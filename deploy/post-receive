@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Git post-receive hook on a CourseForge server: check out the pushed branch and rebuild.
+# Installed by deploy/setup-remote.sh as ~/courseforge.git/hooks/post-receive.
+set -euo pipefail
+BRANCH="$(cat "$HOME/.courseforge-branch")"   # main on dev, prod on prod
+WORK="$HOME/courseforge"
+while read -r _old new ref; do
+  [[ "$ref" == "refs/heads/$BRANCH" ]] || { echo "ignoring $ref (this server deploys $BRANCH)"; continue; }
+  mkdir -p "$WORK"
+  git --work-tree="$WORK" --git-dir="$HOME/courseforge.git" checkout -f "$BRANCH"
+  cd "$WORK"
+  export GIT_SHA="${new:0:7}"
+  echo "building $BRANCH@$GIT_SHA ..."
+  docker compose up -d --build --remove-orphans 2>&1 | tail -3
+  docker image prune -f >/dev/null
+  echo "$(date -Is) deployed $BRANCH@$GIT_SHA" | tee -a "$HOME/deploys.log"
+done
