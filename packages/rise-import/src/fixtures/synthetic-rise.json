@@ -1,0 +1,25 @@
+{
+  "course": {
+    "id": "rise-synthetic",
+    "title": "Synthetic Rise Course",
+    "description": "<div data-editor-id=\"x\"><p>Fixture shaped like a real Rise export (no real content).</p></div>",
+    "theme": { "colorAccent": "#ff631e", "coverPageType": "SPLIT_LEFT_IMAGE", "navigationRestricted": true, "showLessonCount": true },
+    "lessons": [
+      { "id": "sec", "title": "Section", "type": "section" },
+      {
+        "id": "l1", "title": "Lesson one", "type": "blocks",
+        "items": [
+          { "id": "b1", "type": "text", "family": "text", "variant": "heading paragraph", "settings": { "backgroundType": "LIGHT", "paddingTop": 3, "paddingBottom": 3 }, "items": [{ "id": "i1", "heading": "<div data-editor-id=\"a\"><p><strong>Heading</strong></p></div>", "paragraph": "<div data-editor-id=\"b\"><p><span style=\"font-size: 1.5rem\">Body</span> text</p></div>" }] },
+          { "id": "b2", "type": "statement", "family": "statement", "variant": "statement c", "settings": { "backgroundType": "THEME" }, "items": [{ "id": "i2", "paragraph": "<p>Key idea</p>" }] },
+          { "id": "b3", "type": "list", "family": "list", "variant": "numbered", "items": [{ "id": "i3", "paragraph": "<p>One</p>" }, { "id": "i4", "paragraph": "<p>Two</p>" }] },
+          { "id": "b4", "type": "image", "family": "image", "variant": "hero", "items": [{ "id": "i5", "media": { "image": { "key": "rise/courses/x/img.png", "crushedKey": "img.jpg", "useCrushedKey": true, "dimensions": { "originalWidth": 1600, "originalHeight": 900 } } } }] },
+          { "id": "b5", "type": "interactive", "family": "interactive", "variant": "tabs", "items": [{ "id": "t1", "title": "A", "description": "<p>a</p>" }, { "id": "t2", "title": "B", "description": "<p>b</p>" }] },
+          { "id": "b6", "type": "divider", "family": "continue", "variant": "continue", "items": [{ "id": "c1", "title": "CONTINUE" }] },
+          { "id": "b7", "type": "knowledgeCheck", "family": "knowledgeCheck", "variant": "multiple choice", "items": [{ "id": "q1", "type": "MULTIPLE_CHOICE", "title": "<p>Q?</p>", "answers": [{ "id": "a1", "title": "<p>Yes</p>", "correct": true }, { "id": "a2", "title": "<p>No</p>", "correct": false }], "feedbackType": "OVERALL", "feedback": "<p>Because.</p>" }] },
+          { "id": "b8", "type": "knowledgeCheck", "family": "knowledgeCheck", "variant": "matching", "items": [{ "id": "q2", "type": "MATCHING", "title": "<p>Match</p>", "answers": [] }] },
+          { "id": "b9", "type": "multimedia", "family": "multimedia", "variant": "embed", "items": [{ "id": "m1" }] }
+        ]
+      }
+    ]
+  }
+}

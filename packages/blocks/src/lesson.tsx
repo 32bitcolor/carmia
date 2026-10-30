@@ -1,0 +1,119 @@
+import type { Block, BlockOf, BlockType } from "@courseforge/schema";
+import { motion, useMotionTokens } from "@courseforge/motion";
+import { ArrowDown, Lock } from "lucide-react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
+import { KnowledgeCheckBlock } from "./assessment-blocks.tsx";
+import { useRuntime, type BlockProps } from "./core.tsx";
+import { AccordionBlock, FlashcardsBlock, ProcessBlock, TabsBlock } from "./interactive-blocks.tsx";
+import { ImageBlock, StatsBlock } from "./media-blocks.tsx";
+import { DividerBlock, ListBlock, NoteBlock, QuoteBlock, StatementBlock, TextBlock } from "./text-blocks.tsx";
+
+/**
+ * The ONE renderer. Editor canvas, preview, web share and SCORM/xAPI exports
+ * all render blocks through this map — there is no second implementation.
+ */
+export const BLOCK_COMPONENTS: { [T in Exclude<BlockType, "continue">]: ComponentType<BlockProps<BlockOf<T>>> } = {
+  text: TextBlock,
+  statement: StatementBlock,
+  note: NoteBlock,
+  quote: QuoteBlock,
+  list: ListBlock,
+  image: ImageBlock,
+  divider: DividerBlock,
+  accordion: AccordionBlock,
+  tabs: TabsBlock,
+  flashcards: FlashcardsBlock,
+  process: ProcessBlock,
+  stats: StatsBlock,
+  "knowledge-check": KnowledgeCheckBlock,
+};
+
+export function BlockRenderer({ block }: { block: Block }) {
+  if (block.type === "continue") return null;
+  const C = BLOCK_COMPONENTS[block.type] as ComponentType<BlockProps>;
+  return <C block={block} />;
+}
+
+/** Blocks whose completion can gate a Continue block. */
+const COMPLETABLE = new Set<BlockType>(["knowledge-check", "accordion", "tabs", "flashcards"]);
+
+interface Segment {
+  blocks: Block[];
+  gate?: BlockOf<"continue">;
+}
+
+function segment(blocks: Block[]): Segment[] {
+  const out: Segment[] = [{ blocks: [] }];
+  for (const b of blocks) {
+    if (b.type === "continue") {
+      out[out.length - 1]!.gate = b;
+      out.push({ blocks: [] });
+    } else out[out.length - 1]!.blocks.push(b);
+  }
+  return out.filter((s, i) => s.blocks.length > 0 || i === 0 || s.gate);
+}
+
+function ContinueGate({ gate, previous, onContinue }: { gate: BlockOf<"continue">; previous?: Block; onContinue: () => void }) {
+  const { completed } = useRuntime();
+  const { tokens, reduced } = useMotionTokens();
+  const needs = gate.content.requireCompletion && previous && COMPLETABLE.has(previous.type) && !completed.has(previous.id);
+  return (
+    <motion.div
+      className="cf-continue"
+      data-surface="page"
+      initial={{ opacity: 0, y: reduced ? 0 : 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scaleX: 0.2 }}
+      transition={{ duration: tokens.durationBase, ease: tokens.ease }}
+    >
+      <button className="cf-btn cf-btn--continue" onClick={onContinue} disabled={!!needs} aria-describedby={needs ? `hint-${gate.id}` : undefined}>
+        {needs ? <Lock size="1em" aria-hidden /> : null}
+        {gate.content.label}
+        {!needs && <ArrowDown size="1em" aria-hidden className="cf-btn__arrow" />}
+      </button>
+      {needs && (
+        <p id={`hint-${gate.id}`} className="cf-continue__hint">
+          Complete the activity above to continue.
+        </p>
+      )}
+    </motion.div>
+  );
+}
+
+/** Renders a lesson's blocks, revealing each Continue-gated segment on demand. */
+export function LessonBlocks({ blocks, lessonId }: { blocks: Block[]; lessonId: string }) {
+  const segments = segment(blocks);
+  const [unlocked, setUnlocked] = useState(0);
+  const anchors = useRef<(HTMLDivElement | null)[]>([]);
+
+  useEffect(() => setUnlocked(0), [lessonId]);
+  useEffect(() => {
+    if (unlocked === 0) return;
+    const el = anchors.current[unlocked];
+    if (el) {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      requestAnimationFrame(() => el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }));
+    }
+  }, [unlocked]);
+
+  return (
+    <>
+      {segments.slice(0, unlocked + 1).map((seg, i) => (
+        <div
+          key={i}
+          className="cf-segment"
+          ref={(el) => {
+            anchors.current[i] = el;
+          }}
+        >
+          {seg.blocks.map((b) => (
+            <BlockRenderer key={b.id} block={b} />
+          ))}
+          {seg.gate && i === unlocked && i < segments.length - 1 && (
+            <ContinueGate gate={seg.gate} previous={seg.blocks.at(-1)} onContinue={() => setUnlocked(i + 1)} />
+          )}
+        </div>
+      ))}
+    </>
+  );
+}

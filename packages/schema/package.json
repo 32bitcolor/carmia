@@ -1,0 +1,9 @@
+{
+  "name": "@courseforge/schema",
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc -p .", "gen": "node --experimental-strip-types scripts/gen-json-schema.ts" },
+  "dependencies": { "zod": "^4.6.7" }
+}

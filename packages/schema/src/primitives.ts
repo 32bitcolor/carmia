@@ -1,0 +1,62 @@
+import { z } from "zod";
+
+export const Id = z.string().min(1).max(64).describe("Stable unique id (any string; nanoid recommended)");
+
+/**
+ * Rich text is a restricted HTML subset so that humans, Tiptap and LLMs can all
+ * read and write it. Allowed: p, br, strong, em, u, s, a[href], code, mark, sub,
+ * sup, ul, ol, li. Anything else is stripped by the player's sanitiser.
+ */
+export const RichText = z
+  .string()
+  .describe("Restricted HTML: p, br, strong, em, u, s, a[href], code, mark, sub, sup, ul, ol, li");
+
+export const PlainText = z.string().describe("Plain text, no markup");
+
+export const Media = z
+  .object({
+    src: z.string().min(1).describe("URL or asset path"),
+    alt: z.string().default("").describe("Alternative text. Required unless decorative is true"),
+    decorative: z.boolean().default(false).describe("Purely decorative image: hidden from screen readers"),
+    focal: z
+      .object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })
+      .default({ x: 0.5, y: 0.5 })
+      .describe("Focal point (0..1) kept in view when the image is cropped"),
+    width: z.number().int().positive().optional(),
+    height: z.number().int().positive().optional(),
+    credit: z.string().optional().describe("Attribution shown in small print"),
+  })
+  .describe("An image reference");
+export type Media = z.infer<typeof Media>;
+
+export const Surface = z
+  .enum(["page", "subtle", "raised", "brand", "brand-tint", "inverse"])
+  .describe("Background surface. Text colours are solved automatically for contrast on every surface");
+export type Surface = z.infer<typeof Surface>;
+
+export const ColumnWidth = z.enum(["narrow", "text", "wide", "full"]).describe("Content column width");
+export type ColumnWidth = z.infer<typeof ColumnWidth>;
+
+export const Spacing = z.enum(["none", "S", "M", "L", "XL"]);
+export type Spacing = z.infer<typeof Spacing>;
+
+export const Entrance = z
+  .enum(["auto", "none", "fade", "rise", "slide-left", "slide-right", "scale", "blur", "reveal", "zoom-out"])
+  .describe("Entrance animation when the block scrolls into view. 'auto' uses the theme's motion personality");
+export type Entrance = z.infer<typeof Entrance>;
+
+export const Stagger = z.enum(["auto", "none", "sequence", "cascade"]).describe("How repeated children enter");
+export type Stagger = z.infer<typeof Stagger>;
+
+export const BlockStyle = z
+  .object({
+    surface: Surface.default("page"),
+    width: ColumnWidth.optional().describe("Overrides the block's default width"),
+    paddingTop: Spacing.default("M"),
+    paddingBottom: Spacing.default("M"),
+    entrance: Entrance.default("auto"),
+    stagger: Stagger.default("auto"),
+    backgroundImage: Media.optional().describe("Optional band background image (a contrast-solved scrim is applied)"),
+  })
+  .describe("Presentation settings shared by every block");
+export type BlockStyle = z.infer<typeof BlockStyle>;

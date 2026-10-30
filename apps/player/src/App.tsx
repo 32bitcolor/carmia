@@ -1,0 +1,419 @@
+import { LessonBlocks, RuntimeProvider } from "@courseforge/blocks";
+import { resolveTheme, themeToCss } from "@courseforge/design";
+import { MotionProvider, motion, useMotionTokens } from "@courseforge/motion";
+import type { Course, Lesson, ThemeSettings } from "@courseforge/schema";
+import { ArrowLeft, ArrowRight, Check, Clock, Menu, Moon, PanelLeft, Sun, X } from "lucide-react";
+import { useScroll, useSpring } from "motion/react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { ReviewToolbar } from "./ReviewToolbar.tsx";
+
+/* ------------------------------------------------------------- state hooks */
+
+function usePersisted<T>(key: string, initial: T) {
+  const [v, setV] = useState<T>(() => {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? (JSON.parse(raw) as T) : initial;
+    } catch {
+      return initial;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(key, JSON.stringify(v));
+    } catch {
+      /* storage unavailable */
+    }
+  }, [key, v]);
+  return [v, setV] as const;
+}
+
+type Route = { view: "cover" } | { view: "lesson"; id: string };
+
+function parseHash(course: Course): Route {
+  const m = location.hash.match(/^#\/lesson\/(.+)$/);
+  if (m && course.lessons.some((l) => l.id === m[1])) return { view: "lesson", id: m[1]! };
+  return { view: "cover" };
+}
+
+/** Navigate with a View Transition where supported (and motion allowed). */
+function transition(update: () => void, reduced: boolean) {
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+  if (!reduced && doc.startViewTransition) doc.startViewTransition(() => flushSync(update));
+  else update();
+}
+
+/* --------------------------------------------------------------------- app */
+
+export function App({ course }: { course: Course }) {
+  const review = new URLSearchParams(location.search).has("review");
+  const [themeOverride, setThemeOverride] = useState<Partial<ThemeSettings>>({});
+  const [learnerDark, setLearnerDark] = usePersisted<boolean | null>(`cf:${course.id}:dark`, null);
+  const [reduceMotion, setReduceMotion] = usePersisted(`cf:${course.id}:reduce`, false);
+
+  const settings: ThemeSettings = useMemo(() => {
+    const base = { ...course.theme, ...themeOverride, brand: { ...course.theme.brand, ...themeOverride.brand } };
+    if (learnerDark !== null && !themeOverride.mode) base.mode = learnerDark ? "dark" : "light";
+    return base;
+  }, [course.theme, themeOverride, learnerDark]);
+  const tokens = useMemo(() => resolveTheme(settings), [settings]);
+  const css = useMemo(() => themeToCss(tokens), [tokens]);
+
+  return (
+    <MotionProvider tokens={tokens.motion} learnerReduce={reduceMotion}>
+      <RuntimeProvider courseId={course.id}>
+        <style>{css}</style>
+        <div className="cf-theme cf-app" data-mode={tokens.mode} data-surface="page">
+          <Player
+            course={course}
+            dark={tokens.mode === "dark"}
+            onToggleDark={() => setLearnerDark(tokens.mode !== "dark")}
+            reduceMotion={reduceMotion}
+            onToggleReduce={() => setReduceMotion((v) => !v)}
+          />
+        </div>
+        {review && <ReviewToolbar value={settings} onChange={setThemeOverride} adjustments={tokens.adjustments} />}
+      </RuntimeProvider>
+    </MotionProvider>
+  );
+}
+
+interface PlayerProps {
+  course: Course;
+  dark: boolean;
+  onToggleDark: () => void;
+  reduceMotion: boolean;
+  onToggleReduce: () => void;
+}
+
+function Player({ course, dark, onToggleDark, reduceMotion, onToggleReduce }: PlayerProps) {
+  const [route, setRoute] = useState<Route>(() => parseHash(course));
+  const [done, setDone] = usePersisted<string[]>(`cf:${course.id}:done`, []);
+  const [navOpen, setNavOpen] = useState(true);
+  const [drawer, setDrawer] = useState(false);
+  const { reduced } = useMotionTokens();
+
+  useEffect(() => {
+    const on = () => setRoute(parseHash(course));
+    addEventListener("hashchange", on);
+    return () => removeEventListener("hashchange", on);
+  }, [course]);
+
+  const go = useCallback(
+    (r: Route) => {
+      transition(() => {
+        setRoute(r);
+        setDrawer(false);
+        history.pushState(null, "", r.view === "cover" ? "#/" : `#/lesson/${r.id}`);
+        window.scrollTo({ top: 0 });
+      }, reduced);
+    },
+    [reduced],
+  );
+
+  const markDone = useCallback((id: string) => setDone((d) => (d.includes(id) ? d : [...d, id])), [setDone]);
+  const lessonIndex = route.view === "lesson" ? course.lessons.findIndex((l) => l.id === route.id) : -1;
+  const lesson = course.lessons[lessonIndex];
+  const firstIncomplete = course.lessons.find((l) => !done.includes(l.id)) ?? course.lessons[0]!;
+
+  if (route.view === "cover" || !lesson) {
+    return <Cover course={course} done={done} onStart={() => go({ view: "lesson", id: firstIncomplete.id })} />;
+  }
+
+  const nav = course.navigation.type !== "none";
+  return (
+    <div className="cf-shell" data-nav={nav && navOpen ? "open" : "closed"}>
+      {nav && (
+        <>
+          <header className="cf-topbar" data-surface="page">
+            <button className="cf-iconbtn" onClick={() => setDrawer(true)} aria-label="Open course menu">
+              <Menu size="1.2em" />
+            </button>
+            <span className="cf-topbar__title">{course.title}</span>
+          </header>
+          <Sidebar
+            course={course}
+            activeId={lesson.id}
+            done={done}
+            open={drawer}
+            onClose={() => setDrawer(false)}
+            onCollapse={() => setNavOpen(false)}
+            onSelect={(id) => go({ view: "lesson", id })}
+            onCover={() => go({ view: "cover" })}
+            dark={dark}
+            onToggleDark={onToggleDark}
+            reduceMotion={reduceMotion}
+            onToggleReduce={onToggleReduce}
+          />
+          {!navOpen && (
+            <button className="cf-iconbtn cf-navreopen" onClick={() => setNavOpen(true)} aria-label="Show course menu">
+              <PanelLeft size="1.15em" />
+            </button>
+          )}
+        </>
+      )}
+      <main className="cf-main" id="main">
+        <LessonView
+          key={lesson.id}
+          course={course}
+          lesson={lesson}
+          index={lessonIndex}
+          onDone={() => markDone(lesson.id)}
+          onNext={() => {
+            const next = course.lessons[lessonIndex + 1];
+            go(next ? { view: "lesson", id: next.id } : { view: "cover" });
+          }}
+          onPrev={lessonIndex > 0 ? () => go({ view: "lesson", id: course.lessons[lessonIndex - 1]!.id }) : undefined}
+        />
+      </main>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------- cover */
+
+function Cover({ course, done, onStart }: { course: Course; done: string[]; onStart: () => void }) {
+  const { tokens, reduced } = useMotionTokens();
+  const c = course.cover;
+  const started = done.length > 0;
+  const complete = done.length === course.lessons.length;
+  const enter = (i: number) => ({
+    initial: reduced ? { opacity: 0 } : { opacity: 0, y: tokens.distance },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: tokens.durationBase * 1.2, ease: tokens.ease, delay: 0.1 + i * tokens.stagger * 1.6 },
+  });
+  return (
+    <div className="cf-cover" data-layout={c.layout} data-surface={c.layout === "minimal" ? "brand" : undefined}>
+      {c.image && (
+        <motion.div
+          className="cf-cover__media"
+          initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 1.08 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: tokens.durationBase * 2.4, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <img src={c.image.src} alt={c.image.alt} style={{ objectPosition: `${c.image.focal.x * 100}% ${c.image.focal.y * 100}%` }} />
+          {c.image.credit && <span className="cf-credit">{c.image.credit}</span>}
+        </motion.div>
+      )}
+      <div className="cf-cover__panel">
+        <div className="cf-cover__content">
+          {c.eyebrow && (
+            <motion.p className="cf-cover__eyebrow" {...enter(0)}>
+              {c.eyebrow}
+            </motion.p>
+          )}
+          <motion.h1 className="cf-cover__title" {...enter(1)}>
+            {course.title}
+          </motion.h1>
+          {course.description && (
+            <motion.div className="cf-cover__desc" {...enter(2)} dangerouslySetInnerHTML={{ __html: course.description }} />
+          )}
+          <motion.div className="cf-cover__meta" {...enter(3)}>
+            {c.showLessonCount && <span>{course.lessons.length} lessons</span>}
+            {c.estimatedMinutes && (
+              <span>
+                <Clock size="1em" aria-hidden /> {c.estimatedMinutes} min
+              </span>
+            )}
+            {started && (
+              <span>
+                <Check size="1em" aria-hidden /> {Math.round((done.length / course.lessons.length) * 100)}% complete
+              </span>
+            )}
+          </motion.div>
+          <motion.div {...enter(4)}>
+            <button className="cf-btn cf-btn--start" onClick={onStart}>
+              {complete ? "Review course" : started ? "Resume course" : "Start course"}
+              <ArrowRight size="1.1em" aria-hidden className="cf-btn__arrow" />
+            </button>
+          </motion.div>
+          <motion.ol className="cf-cover__outline" {...enter(5)}>
+            {course.lessons.map((l, i) => (
+              <li key={l.id} data-done={done.includes(l.id) || undefined}>
+                <span className="cf-cover__num">{done.includes(l.id) ? <Check size="0.9em" strokeWidth={3} /> : i + 1}</span>
+                {l.title}
+              </li>
+            ))}
+          </motion.ol>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------------- sidebar */
+
+function Ring({ value }: { value: number }) {
+  const r = 9;
+  const c = 2 * Math.PI * r;
+  return (
+    <svg className="cf-ring" viewBox="0 0 24 24" aria-hidden>
+      <circle cx="12" cy="12" r={r} className="cf-ring__track" />
+      <motion.circle
+        cx="12"
+        cy="12"
+        r={r}
+        className="cf-ring__fill"
+        strokeDasharray={c}
+        initial={false}
+        animate={{ strokeDashoffset: c * (1 - value) }}
+        transition={{ type: "spring", stiffness: 120, damping: 20 }}
+      />
+    </svg>
+  );
+}
+
+interface SidebarProps {
+  course: Course;
+  activeId: string;
+  done: string[];
+  open: boolean;
+  onClose: () => void;
+  onCollapse: () => void;
+  onSelect: (id: string) => void;
+  onCover: () => void;
+  dark: boolean;
+  onToggleDark: () => void;
+  reduceMotion: boolean;
+  onToggleReduce: () => void;
+}
+
+function Sidebar(p: SidebarProps) {
+  const { course, activeId, done } = p;
+  const pct = done.length / course.lessons.length;
+  const firstLocked = course.navigation.restricted ? course.lessons.findIndex((l) => !done.includes(l.id)) + 1 : Infinity;
+  return (
+    <>
+      <div className="cf-scrim" data-open={p.open || undefined} onClick={p.onClose} aria-hidden />
+      <nav className="cf-sidebar" data-open={p.open || undefined} aria-label="Course" data-surface="subtle">
+        <div className="cf-sidebar__head">
+          <button className="cf-sidebar__course" onClick={p.onCover}>
+            <ArrowLeft size="0.95em" aria-hidden />
+            <span>{course.title}</span>
+          </button>
+          <button className="cf-iconbtn cf-sidebar__collapse" onClick={p.onCollapse} aria-label="Hide course menu">
+            <PanelLeft size="1.1em" />
+          </button>
+          <button className="cf-iconbtn cf-sidebar__close" onClick={p.onClose} aria-label="Close course menu">
+            <X size="1.1em" />
+          </button>
+        </div>
+        <div className="cf-progress" aria-label={`${Math.round(pct * 100)}% complete`}>
+          <div className="cf-progress__bar">
+            <motion.span initial={false} animate={{ scaleX: pct }} transition={{ type: "spring", stiffness: 120, damping: 22 }} />
+          </div>
+          <span>{Math.round(pct * 100)}% complete</span>
+        </div>
+        <ol className="cf-lessons">
+          {course.lessons.map((l, i) => {
+            const locked = i >= firstLocked;
+            const active = l.id === activeId;
+            return (
+              <li key={l.id}>
+                <button
+                  className="cf-lesson-link"
+                  aria-current={active ? "page" : undefined}
+                  disabled={locked}
+                  onClick={() => p.onSelect(l.id)}
+                >
+                  {active && <motion.span layoutId="cf-active-lesson" className="cf-lesson-link__bg" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
+                  <span className="cf-lesson-link__ring">
+                    <Ring value={done.includes(l.id) ? 1 : active ? 0.5 : 0} />
+                    {done.includes(l.id) ? <Check size="0.7em" strokeWidth={3.4} className="cf-ring__check" /> : null}
+                  </span>
+                  <span className="cf-lesson-link__text">
+                    {course.navigation.showLessonNumbers && <span className="cf-lesson-link__num">Lesson {i + 1}</span>}
+                    <span className="cf-lesson-link__title">{l.title}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        <div className="cf-prefs">
+          <button className="cf-pref" onClick={p.onToggleDark} aria-pressed={p.dark}>
+            {p.dark ? <Sun size="1em" aria-hidden /> : <Moon size="1em" aria-hidden />}
+            {p.dark ? "Light mode" : "Dark mode"}
+          </button>
+          <button className="cf-pref" onClick={p.onToggleReduce} aria-pressed={p.reduceMotion}>
+            <span className="cf-switch" data-on={p.reduceMotion || undefined} aria-hidden />
+            Reduce motion
+          </button>
+        </div>
+      </nav>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ lesson */
+
+function ScrollProgress() {
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, { stiffness: 200, damping: 40, restDelta: 0.001 });
+  return <motion.div className="cf-scrollbar" style={{ scaleX }} aria-hidden />;
+}
+
+function LessonHeader({ course, lesson, index }: { course: Course; lesson: Lesson; index: number }) {
+  const { tokens, reduced } = useMotionTokens();
+  const h = lesson.header;
+  const surface = h.style === "band" ? "brand-tint" : "page";
+  const anim = (i: number) => ({
+    initial: reduced ? { opacity: 0 } : { opacity: 0, y: tokens.distance * 0.75 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: tokens.durationBase, ease: tokens.ease, delay: 0.05 + i * tokens.stagger * 1.4 },
+  });
+  return (
+    <header className="cf-lesson-header" data-style={h.style} data-surface={surface}>
+      {h.style === "image" && h.image && (
+        <div className="cf-lesson-header__media" aria-hidden>
+          <img src={h.image.src} alt="" style={{ objectPosition: `${h.image.focal.x * 100}% ${h.image.focal.y * 100}%` }} />
+        </div>
+      )}
+      <div className="cf-lesson-header__inner">
+        {course.navigation.showLessonNumbers && (
+          <motion.p className="cf-lesson-header__eyebrow" {...anim(0)}>
+            Lesson {index + 1} of {course.lessons.length}
+          </motion.p>
+        )}
+        <motion.h1 className="cf-lesson-header__title" {...anim(1)}>
+          {lesson.title}
+        </motion.h1>
+        {lesson.description && <motion.div className="cf-lesson-header__lead" {...anim(2)} dangerouslySetInnerHTML={{ __html: lesson.description }} />}
+      </div>
+    </header>
+  );
+}
+
+function LessonView({ course, lesson, index, onDone, onNext, onPrev }: { course: Course; lesson: Lesson; index: number; onDone: () => void; onNext: () => void; onPrev?: () => void }) {
+  const footer = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = footer.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => e?.isIntersecting && onDone(), { threshold: 0.6 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [onDone]);
+  const next = course.lessons[index + 1];
+  return (
+    <article className="cf-lesson" style={{ viewTransitionName: "lesson" }}>
+      <ScrollProgress />
+      <LessonHeader course={course} lesson={lesson} index={index} />
+      <LessonBlocks blocks={lesson.blocks} lessonId={lesson.id} />
+      <footer className="cf-lesson-footer" ref={footer} data-surface="page">
+        <button className="cf-next" onClick={onNext} data-surface="raised">
+          <span className="cf-next__label">{next ? "Up next" : "You've reached the end"}</span>
+          <span className="cf-next__title">{next ? next.title : "Back to course overview"}</span>
+          <span className="cf-next__arrow" aria-hidden>
+            <ArrowRight size="1.3em" />
+          </span>
+        </button>
+        {onPrev && (
+          <button className="cf-prev" onClick={onPrev}>
+            <ArrowLeft size="1em" aria-hidden /> Previous lesson
+          </button>
+        )}
+      </footer>
+    </article>
+  );
+}
