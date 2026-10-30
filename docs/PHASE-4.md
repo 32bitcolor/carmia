@@ -75,7 +75,7 @@
     - State documents are saved with POST, because xAPI 2.0 LRSs refuse a bare PUT.
     - A failed learner keeps a suspended attempt.
     - cmi5 reloads never re-initialize a session.
-  - **Still to do:** SCORM Cloud verification needs the owner's account (free trial).
+  - **SCORM Cloud (done later the same day):** SCORM 1.2, SCORM 2004 and cmi5 pass; it found three bugs, all fixed (see PHASE-4-REPORT.md).
 - **Step 3 done** (2026-10-30). 11 new block types (28 in total):
   - table (sortable, sticky header, numeric alignment)
   - chart (bar / column / line / donut, animated, with a data table)
