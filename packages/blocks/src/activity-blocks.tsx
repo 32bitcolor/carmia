@@ -1,0 +1,377 @@
+import type { BlockOf } from "@courseforge/schema";
+import { AnimatePresence, motion, useMotionTokens } from "@courseforge/motion";
+import { ArrowRight, Check, CircleCheck, CircleX, MessageCircle, RotateCcw, X } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Frame, Rich, Txt, useBlockSetter, useEditing, useRuntime, type BlockProps } from "./core.tsx";
+import { shuffled } from "./questions.ts";
+
+/* -------------------------------------------------------- labeled graphic */
+
+export function LabeledGraphicBlock({ block }: BlockProps<BlockOf<"labeled-graphic">>) {
+  const { image, markers } = block.content;
+  const { tokens, reduced } = useMotionTokens();
+  const { markComplete } = useRuntime();
+  const setField = useBlockSetter();
+  const [open, setOpen] = useState<string | null>(null);
+  const [visited, setVisited] = useState<Set<string>>(new Set());
+  const stage = useRef<HTMLDivElement>(null);
+  const buttons = useRef(new Map<string, HTMLButtonElement>());
+  const uid = useId();
+  const active = markers.find((m) => m.id === open);
+
+  useEffect(() => {
+    if (markers.length && visited.size === markers.length) markComplete(block.id);
+  }, [visited, markers.length, block.id, markComplete]);
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      buttons.current.get(open)?.focus();
+      setOpen(null);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [open]);
+
+  const toggle = (id: string) => {
+    setOpen((o) => (o === id ? null : id));
+    setVisited((v) => new Set(v).add(id));
+  };
+  /** Editor: drag a marker to move it. */
+  const drag = (e: React.PointerEvent, index: number) => {
+    if (!setField || !stage.current) return;
+    e.preventDefault();
+    const rect = stage.current.getBoundingClientRect();
+    const el = e.currentTarget as HTMLElement;
+    const move = (ev: PointerEvent) => {
+      el.style.left = `${Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width)) * 100}%`;
+      el.style.top = `${Math.min(1, Math.max(0, (ev.clientY - rect.top) / rect.height)) * 100}%`;
+    };
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      const x = +Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width)).toFixed(3);
+      const y = +Math.min(1, Math.max(0, (ev.clientY - rect.top) / rect.height)).toFixed(3);
+      setField(["content", "markers", index], { ...markers[index], x, y });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  return (
+    <Frame block={block} itemCount={markers.length}>
+      <div className="cf-hotspots" data-variant={block.variant}>
+        <div className="cf-hotspots__stage" ref={stage}>
+          <img src={image.src} alt={image.alt} className="cf-hotspots__img" />
+          {markers.map((m, i) => (
+            <motion.button
+              key={m.id}
+              ref={(el: HTMLButtonElement | null) => {
+                if (el) buttons.current.set(m.id, el);
+              }}
+              className="cf-hotspot"
+              style={{ left: `${m.x * 100}%`, top: `${m.y * 100}%` }}
+              aria-expanded={open === m.id}
+              aria-controls={`${uid}-pop`}
+              aria-label={`${i + 1}. ${m.title}${visited.has(m.id) ? " (viewed)" : ""}`}
+              data-open={open === m.id || undefined}
+              data-visited={visited.has(m.id) || undefined}
+              initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.4 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              viewport={{ once: true }}
+              transition={{ type: "spring", stiffness: 420, damping: 22, delay: reduced ? 0 : 0.2 + i * tokens.stagger }}
+              onClick={() => toggle(m.id)}
+              onPointerDown={setField ? (e) => drag(e, i) : undefined}
+            >
+              {block.variant === "numbered" ? i + 1 : visited.has(m.id) ? <Check size="0.75em" strokeWidth={3.2} /> : null}
+            </motion.button>
+          ))}
+          <AnimatePresence>
+            {active && (
+              <motion.div
+                key={active.id}
+                id={`${uid}-pop`}
+                role="region"
+                aria-label={active.title}
+                className="cf-hotspot__pop"
+                data-surface="raised"
+                data-side={active.y > 0.55 ? "above" : "below"}
+                style={{ left: `${Math.min(0.78, Math.max(0.22, active.x)) * 100}%`, top: `${active.y * 100}%` }}
+                initial={reduced ? { opacity: 0 } : { opacity: 0, y: active.y > 0.55 ? 8 : -8, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.12 } }}
+                transition={{ type: "spring", stiffness: 480, damping: 34 }}
+              >
+                <button className="cf-iconbtn cf-hotspot__close" aria-label="Close" onClick={() => (buttons.current.get(active.id)?.focus(), setOpen(null))}>
+                  <X size="1em" />
+                </button>
+                <Txt as="p" className="cf-hotspot__title" value={active.title} field={["content", "markers", markers.indexOf(active), "title"]} placeholder="Label" />
+                <Rich html={active.body} className="cf-prose" field={["content", "markers", markers.indexOf(active), "body"]} placeholder="Describe this point" />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+        <p className="cf-hotspots__hint" aria-live="polite">
+          {setField ? "Drag markers to move them; add markers in the block settings." : `${visited.size} of ${markers.length} explored`}
+        </p>
+      </div>
+    </Frame>
+  );
+}
+
+/* ----------------------------------------------------------------- sorting */
+
+export function SortingBlock({ block }: BlockProps<BlockOf<"sorting">>) {
+  const { instructions, categories, items, feedback } = block.content;
+  const editing = useEditing();
+  const { reduced } = useMotionTokens();
+  const { markComplete } = useRuntime();
+  const [round, setRound] = useState(0);
+  const order = useMemo(() => shuffled(items, `${block.id}:${round}`), [items, block.id, round]);
+  const [placed, setPlaced] = useState<Record<string, string>>({});
+  const [selected, setSelected] = useState<string | null>(null);
+  const [checked, setChecked] = useState(false);
+  const [announce, setAnnounce] = useState("");
+  const uid = useId();
+  const pool = order.filter((it) => !placed[it.id]);
+  const allPlaced = pool.length === 0;
+  const correct = items.filter((it) => placed[it.id] === it.categoryId).length;
+  const title = (id: string) => categories.find((c) => c.id === id)?.title ?? "";
+
+  const place = (itemId: string, categoryId: string | null) => {
+    setPlaced((p) => {
+      const n = { ...p };
+      if (categoryId) n[itemId] = categoryId;
+      else delete n[itemId];
+      return n;
+    });
+    setSelected(null);
+    const it = items.find((x) => x.id === itemId);
+    setAnnounce(categoryId ? `${it?.text} placed in ${title(categoryId)}` : `${it?.text} moved back`);
+  };
+  /** Drag and drop: whatever drop zone is under the pointer when released. */
+  const dropAt = (itemId: string, point: { x: number; y: number }) => {
+    const el = document.elementFromPoint(point.x, point.y)?.closest<HTMLElement>("[data-drop]");
+    if (!el || el.dataset.block !== block.id) return;
+    place(itemId, el.dataset.drop === "pool" ? null : el.dataset.drop!);
+  };
+  const check = () => {
+    setChecked(true);
+    markComplete(block.id);
+  };
+  const retry = () => {
+    setPlaced((p) => Object.fromEntries(Object.entries(p).filter(([id, c]) => items.find((x) => x.id === id)?.categoryId === c)));
+    setChecked(false);
+    setRound((r) => r + 1);
+  };
+
+  const item = (it: (typeof items)[number]) => (
+    <SortItem
+      key={it.id}
+      id={it.id}
+      text={it.text}
+      layoutId={reduced ? undefined : `${uid}-${it.id}`}
+      state={checked && placed[it.id] ? (placed[it.id] === it.categoryId ? "correct" : "incorrect") : selected === it.id ? "selected" : undefined}
+      pressed={selected === it.id}
+      disabled={checked || editing}
+      draggable={!checked && !editing && !reduced}
+      onSelect={() => setSelected((s) => (s === it.id ? null : it.id))}
+      onDrop={(pt) => dropAt(it.id, pt)}
+    />
+  );
+
+  return (
+    <Frame block={block}>
+      <div className="cf-sort" data-surface="raised">
+        {(instructions || editing) && <Rich html={instructions ?? ""} className="cf-prose cf-sort__intro" field={["content", "instructions"]} placeholder="Instructions (optional)" />}
+        <div className="cf-sort__pool" data-drop="pool" data-block={block.id} aria-label="Items to sort" role="group">
+          {pool.map(item)}
+          {allPlaced && !checked && <p className="cf-sort__done">All items placed. Check your answers.</p>}
+          {selected && placed[selected] && (
+            <button className="cf-btn cf-btn--ghost cf-sort__back" onClick={() => place(selected, null)}>
+              Move back
+            </button>
+          )}
+        </div>
+        <div className="cf-sort__cats" style={{ gridTemplateColumns: `repeat(${Math.min(categories.length, 4)}, minmax(0, 1fr))` }}>
+          {categories.map((c, ci) => (
+            <div key={c.id} className="cf-sort__cat" data-drop={c.id} data-block={block.id} data-armed={(selected && !checked) || undefined}>
+              <Txt as="p" className="cf-sort__cattitle" value={c.title} field={["content", "categories", ci, "title"]} placeholder="Category" />
+              <div className="cf-sort__catitems" role="group" aria-label={c.title}>
+                {order.filter((it) => placed[it.id] === c.id).map(item)}
+              </div>
+              {selected && !checked && placed[selected] !== c.id && (
+                <button className="cf-sort__drop" onClick={() => place(selected, c.id)}>
+                  Place “{items.find((x) => x.id === selected)?.text}” here
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+        <p className="cf-sr" aria-live="polite">
+          {announce}
+        </p>
+        <AnimatePresence initial={false}>
+          {checked && (
+            <motion.div className="cf-kc__feedback" role="status" data-result={correct === items.length ? "correct" : "incorrect"} initial={reduced ? { opacity: 0 } : { opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }}>
+              <div className="cf-kc__feedback-inner" data-result={correct === items.length ? "correct" : "incorrect"}>
+                <span className="cf-kc__feedback-icon" aria-hidden>
+                  {correct === items.length ? <CircleCheck size="1.4em" /> : <CircleX size="1.4em" />}
+                </span>
+                <div>
+                  <p className="cf-kc__verdict">
+                    {correct} of {items.length} correct
+                  </p>
+                  {(correct === items.length ? feedback.correct : feedback.incorrect) && <Rich html={(correct === items.length ? feedback.correct : feedback.incorrect)!} className="cf-prose" />}
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <div className="cf-kc__actions">
+          {!checked ? (
+            <button className="cf-btn" onClick={check} disabled={!allPlaced || editing}>
+              Check answers
+            </button>
+          ) : (
+            correct < items.length && (
+              <button className="cf-btn cf-btn--ghost" onClick={retry}>
+                <RotateCcw size="1em" aria-hidden /> Try again
+              </button>
+            )
+          )}
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
+function SortItem(p: { id: string; text: string; layoutId?: string; state?: "correct" | "incorrect" | "selected"; pressed: boolean; disabled: boolean; draggable: boolean; onSelect: () => void; onDrop: (pt: { x: number; y: number }) => void }) {
+  return (
+    <motion.button
+      layout={!!p.layoutId}
+      layoutId={p.layoutId}
+      className="cf-sort__item"
+      data-state={p.state}
+      aria-pressed={p.pressed}
+      disabled={p.disabled}
+      drag={p.draggable}
+      dragSnapToOrigin
+      whileDrag={{ scale: 1.06, zIndex: 20, boxShadow: "var(--cf-shadow-3)" }}
+      // Motion reports page coordinates; elementFromPoint wants viewport ones.
+      onDragEnd={(_, info) => p.onDrop({ x: info.point.x - window.scrollX, y: info.point.y - window.scrollY })}
+      onClick={p.onSelect}
+      transition={{ type: "spring", stiffness: 500, damping: 36 }}
+    >
+      {p.text}
+      {p.state === "correct" && <Check size="0.95em" strokeWidth={3} aria-label="correct" />}
+      {p.state === "incorrect" && <X size="0.95em" strokeWidth={3} aria-label="incorrect" />}
+    </motion.button>
+  );
+}
+
+/* ---------------------------------------------------------------- scenario */
+
+export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
+  const { title, scenes, start } = block.content;
+  const editing = useEditing();
+  const { tokens, reduced } = useMotionTokens();
+  const { markComplete } = useRuntime();
+  const first = scenes.find((s) => s.id === start) ?? scenes[0]!;
+  const [sceneId, setSceneId] = useState(first.id);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [steps, setSteps] = useState(0);
+  const heading = useRef<HTMLDivElement>(null);
+  const scene = scenes.find((s) => s.id === sceneId) ?? first;
+  const choice = scene.choices.find((c) => c.id === chosen);
+  const ending = scene.choices.length === 0;
+  const index = scenes.indexOf(scene);
+
+  useEffect(() => {
+    if (ending && !editing) markComplete(block.id);
+  }, [ending, editing, block.id, markComplete]);
+  useEffect(() => {
+    if (steps) heading.current?.focus({ preventScroll: true });
+  }, [sceneId, steps]);
+
+  const go = (next: string) => {
+    setChosen(null);
+    setSteps((n) => n + 1);
+    setSceneId(next === "end" || !scenes.some((s) => s.id === next) ? (scenes.find((s) => !s.choices.length)?.id ?? first.id) : next);
+  };
+  const pick = (id: string) => {
+    const c = scene.choices.find((x) => x.id === id)!;
+    if (c.feedback) setChosen(id);
+    else go(c.next);
+  };
+  const restart = () => {
+    setChosen(null);
+    setSteps((n) => n + 1);
+    setSceneId(first.id);
+  };
+  const bg = scene.background ?? first.background;
+
+  return (
+    <Frame block={block}>
+      <div className="cf-scenario__stage" data-has-bg={bg ? "" : undefined}>
+        {bg && (
+          <AnimatePresence initial={false}>
+            <motion.img key={bg.src} src={bg.src} alt="" className="cf-scenario__bg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: tokens.durationBase * 1.5 }} />
+          </AnimatePresence>
+        )}
+        <div className="cf-scenario__inner">
+          {(title || editing) && <Txt as="p" className="cf-scenario__title" value={title} field={["content", "title"]} placeholder="Scenario title" />}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={scene.id + (choice?.id ?? "")}
+              className="cf-scenario__scene"
+              initial={reduced ? { opacity: 0 } : { opacity: 0, y: tokens.distance * 0.6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, transition: { duration: 0.15 } }}
+              transition={{ duration: tokens.durationBase, ease: tokens.ease }}
+            >
+              <div className="cf-scenario__speaker">
+                {scene.character?.image ? <img src={scene.character.image.src} alt="" className="cf-scenario__avatar" /> : scene.character ? <span className="cf-scenario__avatar cf-scenario__avatar--initial">{scene.character.name.slice(0, 1)}</span> : null}
+                <div className="cf-scenario__bubble" data-surface="raised" tabIndex={-1} ref={heading} aria-live="polite">
+                  {scene.character && <p className="cf-scenario__name">{scene.character.name}</p>}
+                  {choice ? <Rich html={choice.feedback!} className="cf-prose" /> : <Rich html={scene.text} className="cf-prose" field={["content", "scenes", index, "text"]} />}
+                </div>
+              </div>
+              {choice ? (
+                <div className="cf-scenario__choices">
+                  <p className="cf-scenario__you">You said: “{choice.text}”</p>
+                  <button className="cf-btn" onClick={() => go(choice.next)}>
+                    Continue <ArrowRight size="1em" aria-hidden />
+                  </button>
+                </div>
+              ) : ending ? (
+                <div className="cf-scenario__end" data-ending={scene.ending ?? "neutral"}>
+                  <p className="cf-scenario__outcome">{scene.ending === "good" ? "Great outcome" : scene.ending === "bad" ? "That didn't go well" : "The end"}</p>
+                  <button className="cf-btn cf-btn--ghost" onClick={restart}>
+                    <RotateCcw size="1em" aria-hidden /> Try a different approach
+                  </button>
+                </div>
+              ) : (
+                <div className="cf-scenario__choices" role="group" aria-label="Your response">
+                  {scene.choices.map((c, i) => (
+                    <motion.button
+                      key={c.id}
+                      className="cf-scenario__choice"
+                      onClick={() => pick(c.id)}
+                      initial={reduced ? { opacity: 0 } : { opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: reduced ? 0 : 0.25 + i * tokens.stagger, duration: tokens.durationBase, ease: tokens.ease }}
+                    >
+                      <MessageCircle size="1em" aria-hidden /> {c.text}
+                    </motion.button>
+                  ))}
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
+          {editing && <p className="cf-scenario__edit">Scene {index + 1} of {scenes.length}. Edit scenes and choices in the block settings.</p>}
+        </div>
+      </div>
+    </Frame>
+  );
+}

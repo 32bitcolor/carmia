@@ -1,0 +1,327 @@
+import type { BlockOf } from "@courseforge/schema";
+import { motion, useMotionTokens } from "@courseforge/motion";
+import { ArrowDown, ArrowUp, ArrowUpDown, Table2 } from "lucide-react";
+import { useInView } from "motion/react";
+import { useMemo, useRef, useState } from "react";
+import { Frame, Rich, Txt, useEditing, type BlockProps } from "./core.tsx";
+
+/* ------------------------------------------------------------------ table */
+
+const cellText = (html: string) => html.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").trim();
+const asNumber = (s: string) => {
+  const n = Number(s.replace(/[,%$€£\s]/g, ""));
+  return s.trim() !== "" && Number.isFinite(n) ? n : null;
+};
+
+export function TableBlock({ block }: BlockProps<BlockOf<"table">>) {
+  const { caption, header, sortable, rows } = block.content;
+  const editing = useEditing();
+  const [sort, setSort] = useState<{ col: number; dir: 1 | -1 } | null>(null);
+  const cols = Math.max(...rows.map((r) => r.cells.length));
+  const head = header ? rows[0] : undefined;
+  const body = useMemo(() => {
+    const list = rows.map((r, i) => ({ r, i })).slice(header ? 1 : 0);
+    if (!sort || editing) return list;
+    return [...list].sort((a, b) => {
+      const x = cellText(a.r.cells[sort.col] ?? "");
+      const y = cellText(b.r.cells[sort.col] ?? "");
+      const nx = asNumber(x);
+      const ny = asNumber(y);
+      return (nx !== null && ny !== null ? nx - ny : x.localeCompare(y, undefined, { numeric: true, sensitivity: "base" })) * sort.dir;
+    });
+  }, [rows, header, sort, editing]);
+  const label = caption || "Table";
+  // A column whose body cells are all numbers is right-aligned, heading included.
+  const numeric = Array.from({ length: cols }, (_, c) => {
+    const vals = rows.slice(header ? 1 : 0).map((r) => cellText(r.cells[c] ?? ""));
+    return vals.length > 0 && vals.every((v) => v === "" || asNumber(v) !== null) && vals.some((v) => v !== "");
+  });
+  return (
+    <Frame block={block}>
+      {/* Wide tables scroll inside a focusable region so keyboard users can reach every column. */}
+      <div className="cf-table__scroll" role="region" aria-label={label} tabIndex={0}>
+        <table className="cf-datatable">
+          {(caption || editing) && <Txt as="caption" className="cf-table__caption" value={caption} field={["content", "caption"]} placeholder="Table caption" />}
+          {head && (
+            <thead>
+              <tr>
+                {Array.from({ length: cols }, (_, c) => {
+                  const html = head.cells[c] ?? "";
+                  const state = sort?.col === c ? (sort.dir === 1 ? "ascending" : "descending") : undefined;
+                  return (
+                    <th key={c} scope="col" data-numeric={numeric[c] || undefined} aria-sort={sortable && !editing ? (state ?? "none") : undefined}>
+                      {sortable && !editing ? (
+                        <button className="cf-table__sort" onClick={() => setSort((s) => (s?.col === c ? (s.dir === 1 ? { col: c, dir: -1 } : null) : { col: c, dir: 1 }))}>
+                          <Rich html={html} as="span" />
+                          <span className="cf-table__sorticon" aria-hidden>
+                            {state === "ascending" ? <ArrowUp size="0.9em" /> : state === "descending" ? <ArrowDown size="0.9em" /> : <ArrowUpDown size="0.9em" />}
+                          </span>
+                        </button>
+                      ) : (
+                        <Rich html={html} as="span" field={["content", "rows", 0, "cells", c]} />
+                      )}
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+          )}
+          <tbody>
+            {body.map(({ r, i }) => (
+              <tr key={r.id}>
+                {Array.from({ length: cols }, (_, c) =>
+                  c === 0 && header ? (
+                    <th key={c} scope="row">
+                      <Rich html={r.cells[c] ?? ""} as="span" field={["content", "rows", i, "cells", c]} />
+                    </th>
+                  ) : (
+                    <td key={c} data-numeric={numeric[c] || undefined}>
+                      <Rich html={r.cells[c] ?? ""} as="span" field={["content", "rows", i, "cells", c]} />
+                    </td>
+                  ),
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Frame>
+  );
+}
+
+/* ------------------------------------------------------------------ chart */
+
+const W = 640;
+/** Round a maximum up to a "nice" axis end (1, 2, 2.5, 5 × 10ⁿ). */
+function niceMax(v: number) {
+  if (v <= 0) return 1;
+  const p = 10 ** Math.floor(Math.log10(v));
+  return ([1, 2, 2.5, 5, 10].find((m) => m * p >= v) ?? 10) * p;
+}
+const fmt = (n: number, unit = "") => `${Number.isInteger(n) ? n.toLocaleString() : n.toLocaleString(undefined, { maximumFractionDigits: 1 })}${unit}`;
+
+export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
+  const { title, labels, series, unit, source } = block.content;
+  const editing = useEditing();
+  const { tokens, reduced } = useMotionTokens();
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.35 });
+  const show = inView || editing || reduced;
+  const kind = block.variant;
+  const max = niceMax(Math.max(0, ...series.flatMap((s) => s.values)));
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * max);
+  const dur = reduced ? 0 : tokens.durationBase * 2;
+  const ease = [0.16, 1, 0.3, 1] as const;
+  const desc = `${title ?? "Chart"}: ${series.map((s) => `${s.name}: ${labels.map((l, i) => `${l} ${fmt(s.values[i] ?? 0, unit)}`).join(", ")}`).join("; ")}`;
+
+  let chart: React.ReactNode = null;
+  if (kind === "donut") {
+    const s = series[0]!;
+    const total = s.values.reduce((a, b) => a + Math.max(0, b), 0) || 1;
+    const r = 80;
+    const c = 2 * Math.PI * r;
+    let offset = 0;
+    chart = (
+      <div className="cf-chart__donut">
+        <svg viewBox="0 0 220 220" aria-hidden>
+          <circle cx="110" cy="110" r={r} className="cf-chart__track" />
+          {labels.map((l, i) => {
+            const share = Math.max(0, s.values[i] ?? 0) / total;
+            const el = (
+              <motion.circle
+                key={l + i}
+                cx="110"
+                cy="110"
+                r={r}
+                className="cf-chart__slice"
+                style={{ stroke: `var(--cf-series-${(i % 6) + 1})` }}
+                strokeDasharray={`${share * c} ${c}`}
+                initial={{ strokeDashoffset: -offset * c + share * c, opacity: 0 }}
+                animate={show ? { strokeDashoffset: -offset * c, opacity: 1 } : undefined}
+                transition={{ duration: dur, ease, delay: reduced ? 0 : i * 0.08 }}
+              />
+            );
+            offset += share;
+            return el;
+          })}
+          <text x="110" y="104" textAnchor="middle" className="cf-chart__total">
+            {fmt(total, unit)}
+          </text>
+          <text x="110" y="128" textAnchor="middle" className="cf-chart__totallabel">
+            {s.name}
+          </text>
+        </svg>
+        <ul className="cf-chart__legend cf-chart__legend--donut">
+          {labels.map((l, i) => (
+            <li key={l + i}>
+              <span className="cf-chart__swatch" style={{ background: `var(--cf-series-${(i % 6) + 1})` }} />
+              {l} <strong>{Math.round((Math.max(0, s.values[i] ?? 0) / total) * 100)}%</strong>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  } else if (kind === "bar") {
+    const rowH = 18 * series.length + 22;
+    const H = labels.length * rowH + 30;
+    const left = 120;
+    const x = (v: number) => (Math.max(0, v) / max) * (W - left - 60);
+    chart = (
+      <svg viewBox={`0 0 ${W} ${H}`} aria-hidden className="cf-chart__svg">
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={left + x(t)} x2={left + x(t)} y1={0} y2={H - 24} className="cf-chart__grid" />
+            <text x={left + x(t)} y={H - 6} textAnchor="middle" className="cf-chart__tick">
+              {fmt(t, unit)}
+            </text>
+          </g>
+        ))}
+        {labels.map((l, i) => (
+          <g key={l + i} transform={`translate(0 ${i * rowH + 8})`}>
+            <text x={left - 10} y={(18 * series.length) / 2 + 4} textAnchor="end" className="cf-chart__label">
+              {l}
+            </text>
+            {series.map((s, j) => (
+              <g key={s.id}>
+                <motion.rect
+                  x={left}
+                  y={j * 18}
+                  height={14}
+                  rx={3}
+                  width={x(s.values[i] ?? 0)}
+                  style={{ fill: `var(--cf-series-${(j % 6) + 1})`, originX: 0 }}
+                  initial={{ scaleX: 0 }}
+                  animate={show ? { scaleX: 1 } : undefined}
+                  transition={{ duration: dur, ease, delay: reduced ? 0 : i * 0.06 + j * 0.04 }}
+                />
+                <motion.text x={left + x(s.values[i] ?? 0) + 6} y={j * 18 + 11} className="cf-chart__value" initial={{ opacity: 0 }} animate={show ? { opacity: 1 } : undefined} transition={{ delay: reduced ? 0 : dur * 0.7 + i * 0.06 }}>
+                  {fmt(s.values[i] ?? 0, unit)}
+                </motion.text>
+              </g>
+            ))}
+          </g>
+        ))}
+      </svg>
+    );
+  } else {
+    const H = 300;
+    const top = 16;
+    const bottom = 34;
+    const left = 52;
+    const plotW = W - left - 12;
+    const y = (v: number) => top + (1 - Math.max(0, v) / max) * (H - top - bottom);
+    const band = plotW / labels.length;
+    chart = (
+      <svg viewBox={`0 0 ${W} ${H}`} aria-hidden className="cf-chart__svg">
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={left} x2={W - 12} y1={y(t)} y2={y(t)} className="cf-chart__grid" />
+            <text x={left - 8} y={y(t) + 4} textAnchor="end" className="cf-chart__tick">
+              {fmt(t, unit)}
+            </text>
+          </g>
+        ))}
+        {labels.map((l, i) => (
+          <text key={l + i} x={left + band * i + band / 2} y={H - 12} textAnchor="middle" className="cf-chart__label">
+            {l}
+          </text>
+        ))}
+        {kind === "column"
+          ? labels.map((l, i) => {
+              const gw = Math.min(band * 0.72, 26 * series.length + 8);
+              const bw = gw / series.length - 4;
+              return series.map((s, j) => {
+                const v = s.values[i] ?? 0;
+                const bx = left + band * i + (band - gw) / 2 + j * (bw + 4) + 2;
+                return (
+                  <g key={l + i + s.id}>
+                    <motion.rect
+                      x={bx}
+                      width={bw}
+                      y={y(v)}
+                      height={H - bottom - y(v)}
+                      rx={3}
+                      style={{ fill: `var(--cf-series-${(j % 6) + 1})`, originY: 1 }}
+                      initial={{ scaleY: 0 }}
+                      animate={show ? { scaleY: 1 } : undefined}
+                      transition={{ duration: dur, ease, delay: reduced ? 0 : i * 0.06 + j * 0.04 }}
+                    />
+                    {series.length === 1 && (
+                      <motion.text x={bx + bw / 2} y={y(v) - 6} textAnchor="middle" className="cf-chart__value" initial={{ opacity: 0 }} animate={show ? { opacity: 1 } : undefined} transition={{ delay: reduced ? 0 : dur * 0.7 + i * 0.06 }}>
+                        {fmt(v, unit)}
+                      </motion.text>
+                    )}
+                  </g>
+                );
+              });
+            })
+          : series.map((s, j) => {
+              const pts = labels.map((_, i) => [left + band * i + band / 2, y(s.values[i] ?? 0)] as const);
+              const d = pts.map(([px, py], i) => `${i ? "L" : "M"}${px.toFixed(1)},${py.toFixed(1)}`).join(" ");
+              return (
+                <g key={s.id} style={{ color: `var(--cf-series-${(j % 6) + 1})` }}>
+                  <motion.path d={d} className="cf-chart__line" initial={{ pathLength: 0 }} animate={show ? { pathLength: 1 } : undefined} transition={{ duration: dur * 1.2, ease, delay: reduced ? 0 : j * 0.15 }} />
+                  {pts.map(([px, py], i) => (
+                    <motion.circle key={i} cx={px} cy={py} r={4.5} className="cf-chart__point" initial={{ scale: 0 }} animate={show ? { scale: 1 } : undefined} transition={{ delay: reduced ? 0 : (dur * 1.2 * i) / Math.max(1, pts.length - 1) + j * 0.15 }} />
+                  ))}
+                </g>
+              );
+            })}
+        <line x1={left} x2={W - 12} y1={H - bottom} y2={H - bottom} className="cf-chart__axis" />
+      </svg>
+    );
+  }
+
+  return (
+    <Frame block={block}>
+      <figure className="cf-chart__figure" ref={ref} data-kind={kind}>
+        {(title || editing) && <Txt as="figcaption" className="cf-chart__title" value={title} field={["content", "title"]} placeholder="Chart title" />}
+        <div role="img" aria-label={desc}>
+          {chart}
+        </div>
+        {series.length > 1 && kind !== "donut" && (
+          <ul className="cf-chart__legend">
+            {series.map((s, j) => (
+              <li key={s.id}>
+                <span className="cf-chart__swatch" style={{ background: `var(--cf-series-${(j % 6) + 1})` }} />
+                {s.name}
+              </li>
+            ))}
+          </ul>
+        )}
+        <details className="cf-transcript cf-chart__data">
+          <summary>
+            <Table2 size="1em" aria-hidden /> Data table
+          </summary>
+          <table className="cf-datatable">
+            <thead>
+              <tr>
+                <th scope="col">
+                  <span className="cf-sr">Category</span>
+                </th>
+                {series.map((s) => (
+                  <th key={s.id} scope="col">
+                    {s.name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {labels.map((l, i) => (
+                <tr key={l + i}>
+                  <th scope="row">{l}</th>
+                  {series.map((s) => (
+                    <td key={s.id} data-numeric>
+                      {fmt(s.values[i] ?? 0, unit)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+        {(source || editing) && <Txt as="p" className="cf-chart__source" value={source} field={["content", "source"]} placeholder="Source (optional)" />}
+      </figure>
+    </Frame>
+  );
+}

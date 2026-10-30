@@ -101,6 +101,13 @@ export function EditingProvider({ bridge, children }: { bridge: EditBridge; chil
 /** True inside the studio's editable canvas. */
 export const useEditing = () => useContext(EditCtx) !== null;
 
+/** In the editor: write any field of the current block (null when not editing). */
+export function useBlockSetter(): ((path: FieldPath, value: unknown) => void) | null {
+  const bridge = useContext(EditCtx);
+  const blockId = useContext(BlockIdCtx);
+  return bridge && blockId ? (path, value) => bridge.setField(blockId, path, value) : null;
+}
+
 function useFieldSetter(field?: FieldPath) {
   const bridge = useContext(EditCtx);
   const blockId = useContext(BlockIdCtx);

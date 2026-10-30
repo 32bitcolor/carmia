@@ -1,0 +1,37 @@
+{
+  "id": "blocks-p4",
+  "title": "Phase 4 blocks",
+  "cover": { "layout": "minimal" },
+  "theme": { "preset": "meridian" },
+  "lessons": [
+    { "id": "l1", "title": "Data and text", "blocks": [
+      { "id": "t1", "type": "table", "variant": "striped", "content": { "caption": "Plans compared", "header": true, "sortable": true, "rows": [
+        { "id": "r0", "cells": ["<p>Plan</p>", "<p>Seats</p>", "<p>Price</p>"] },
+        { "id": "r1", "cells": ["<p>Team</p>", "<p>100</p>", "<p>$12</p>"] },
+        { "id": "r2", "cells": ["<p>Starter</p>", "<p>10</p>", "<p>$0</p>"] },
+        { "id": "r3", "cells": ["<p>Enterprise</p>", "<p>1000</p>", "<p>$30</p>"] } ] } },
+      { "id": "c1", "type": "chart", "variant": "column", "content": { "title": "Completions by quarter", "labels": ["Q1", "Q2", "Q3", "Q4"], "series": [{ "id": "s1", "name": "2025", "values": [120, 180, 210, 260] }, { "id": "s2", "name": "2026", "values": [160, 230, 290, 340] }], "source": "Illustrative" } },
+      { "id": "c2", "type": "chart", "variant": "donut", "content": { "title": "Where learners come from", "labels": ["Sales", "Support", "Engineering"], "series": [{ "id": "s1", "name": "Learners", "values": [45, 30, 25] }], "unit": "" } },
+      { "id": "c3", "type": "chart", "variant": "line", "content": { "title": "Weekly active learners", "labels": ["W1", "W2", "W3", "W4", "W5"], "series": [{ "id": "s1", "name": "Active", "values": [40, 55, 52, 70, 88] }] } },
+      { "id": "q1", "type": "quote", "variant": "carousel", "content": { "text": "<p>Finally a course that respects my time.</p>", "name": "Ada", "role": "Engineer", "more": [{ "id": "m1", "text": "<p>The scenarios felt real.</p>", "name": "Grace", "role": "Manager" }] } },
+      { "id": "m1", "type": "math", "content": { "latex": "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}", "caption": "The quadratic formula" } },
+      { "id": "k1", "type": "code-snippet", "content": { "language": "javascript", "filename": "greet.js", "code": "function greet(name) {\n  return `Hello, ${name}!`;\n}" } }
+    ] },
+    { "id": "l2", "title": "Media", "blocks": [
+      { "id": "a1", "type": "audio", "content": { "src": "/golden/sbi-intro.mp4", "title": "Interview: giving feedback", "transcript": "<p>Transcript text.</p>" } },
+      { "id": "e1", "type": "embed", "content": { "url": "https://example.com/", "title": "Example site", "aspect": "16:9" } },
+      { "id": "f1", "type": "attachment", "content": { "file": { "src": "/golden/CREDITS.txt", "name": "credits.txt", "size": 2048 }, "title": "Image credits", "description": "<p>Who made the photos.</p>" } }
+    ] },
+    { "id": "l3", "title": "Activities", "blocks": [
+      { "id": "h1", "type": "labeled-graphic", "variant": "numbered", "content": { "image": { "src": "/golden/desk.jpg", "alt": "A desk with a laptop" }, "markers": [{ "id": "x1", "x": 0.3, "y": 0.4, "title": "Laptop", "body": "<p>Where the work happens.</p>" }, { "id": "x2", "x": 0.7, "y": 0.7, "title": "Notebook", "body": "<p>For quick notes.</p>" }] } },
+      { "id": "s1", "type": "sorting", "content": { "instructions": "<p>Sort each item.</p>", "categories": [{ "id": "fr", "title": "Fruit" }, { "id": "ve", "title": "Vegetable" }], "items": [{ "id": "i1", "text": "Apple", "categoryId": "fr" }, { "id": "i2", "text": "Carrot", "categoryId": "ve" }, { "id": "i3", "text": "Banana", "categoryId": "fr" }], "feedback": { "correct": "<p>Well sorted.</p>" } } },
+      { "id": "sc1", "type": "scenario", "content": { "title": "A difficult conversation", "scenes": [
+        { "id": "a", "background": { "src": "/golden/cafe.jpg", "alt": "" }, "character": { "name": "Sam", "image": { "src": "/golden/portrait.jpg", "alt": "" } }, "text": "<p>I don't think the deadline is realistic.</p>", "choices": [{ "id": "c1", "text": "What would make it work?", "next": "b", "feedback": "<p>Sam relaxes a little.</p>" }, { "id": "c2", "text": "It's fixed, sorry.", "next": "c" }] },
+        { "id": "b", "character": { "name": "Sam" }, "text": "<p>If we cut reporting, we can make it.</p>", "choices": [], "ending": "good" },
+        { "id": "c", "character": { "name": "Sam" }, "text": "<p>OK… I'll try.</p>", "choices": [], "ending": "bad" } ] } },
+      { "id": "cb1", "type": "code-block", "content": { "title": "Click counter", "height": 200, "html": "<button id=b>Click me</button><p id=o>0</p>", "css": "body{font-family:system-ui}", "js": "let n=0;b.onclick=()=>{o.textContent=++n; if(n===2) parent.postMessage({type:'complete'},'*')}" } },
+      { "id": "g1", "type": "continue", "content": { "label": "Continue", "requireCompletion": true } },
+      { "id": "t9", "type": "text", "variant": "paragraph", "content": { "body": "<p>Unlocked after the code block completes.</p>" } }
+    ] }
+  ]
+}

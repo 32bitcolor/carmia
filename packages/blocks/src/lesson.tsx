@@ -5,13 +5,31 @@ import { Suspense, lazy, useEffect, useRef, useState, type ComponentType } from 
 import { LessonIdContext, useRuntime, type BlockProps } from "./core.tsx";
 import { AccordionBlock, FlashcardsBlock, ProcessBlock, TabsBlock } from "./interactive-blocks.tsx";
 import { ImageBlock, StatsBlock } from "./media-blocks.tsx";
-import { ButtonBlock, GalleryBlock, VideoBlock } from "./more-blocks.tsx";
 import { DividerBlock, ListBlock, NoteBlock, QuoteBlock, StatementBlock, TextBlock } from "./text-blocks.tsx";
 
 // Heavier, less common blocks load as separate chunks (the player's initial JS budget is 150 KB).
 // Packaged exports inline every chunk, so they still work offline.
 const KnowledgeCheckBlock = lazy(() => import("./assessment-blocks.tsx").then((m) => ({ default: m.KnowledgeCheckBlock })));
-const LAZY = new Set<BlockType>(["knowledge-check"]);
+const more = () => import("./more-blocks.tsx");
+const GalleryBlock = lazy(() => more().then((m) => ({ default: m.GalleryBlock })));
+const ButtonBlock = lazy(() => more().then((m) => ({ default: m.ButtonBlock })));
+const VideoBlock = lazy(() => more().then((m) => ({ default: m.VideoBlock })));
+const data = () => import("./data-blocks.tsx");
+const media = () => import("./media-extra.tsx");
+const activity = () => import("./activity-blocks.tsx");
+const code = () => import("./code-blocks.tsx");
+const TableBlock = lazy(() => data().then((m) => ({ default: m.TableBlock })));
+const ChartBlock = lazy(() => data().then((m) => ({ default: m.ChartBlock })));
+const AudioBlock = lazy(() => media().then((m) => ({ default: m.AudioBlock })));
+const EmbedBlock = lazy(() => media().then((m) => ({ default: m.EmbedBlock })));
+const AttachmentBlock = lazy(() => media().then((m) => ({ default: m.AttachmentBlock })));
+const CodeSnippetBlock = lazy(() => media().then((m) => ({ default: m.CodeSnippetBlock })));
+const LabeledGraphicBlock = lazy(() => activity().then((m) => ({ default: m.LabeledGraphicBlock })));
+const SortingBlock = lazy(() => activity().then((m) => ({ default: m.SortingBlock })));
+const ScenarioBlock = lazy(() => activity().then((m) => ({ default: m.ScenarioBlock })));
+const CodeBlockBlock = lazy(() => code().then((m) => ({ default: m.CodeBlockBlock })));
+const MathBlock = lazy(() => code().then((m) => ({ default: m.MathBlock })));
+const LAZY = new Set<BlockType>(["gallery", "button", "video", "knowledge-check", "table", "chart", "audio", "embed", "attachment", "code-snippet", "labeled-graphic", "sorting", "scenario", "code-block", "math"]);
 
 /**
  * The ONE renderer. Editor canvas, preview, web share and SCORM/xAPI exports
@@ -34,6 +52,17 @@ export const BLOCK_COMPONENTS: { [T in Exclude<BlockType, "continue">]: Componen
   button: ButtonBlock,
   video: VideoBlock,
   "knowledge-check": KnowledgeCheckBlock,
+  table: TableBlock,
+  chart: ChartBlock,
+  audio: AudioBlock,
+  embed: EmbedBlock,
+  attachment: AttachmentBlock,
+  "code-snippet": CodeSnippetBlock,
+  "labeled-graphic": LabeledGraphicBlock,
+  sorting: SortingBlock,
+  scenario: ScenarioBlock,
+  "code-block": CodeBlockBlock,
+  math: MathBlock,
 };
 
 export function BlockRenderer({ block }: { block: Block }) {
@@ -48,7 +77,7 @@ export function BlockRenderer({ block }: { block: Block }) {
 }
 
 /** Blocks whose completion can gate a Continue block. */
-const COMPLETABLE = new Set<BlockType>(["knowledge-check", "accordion", "tabs", "flashcards"]);
+const COMPLETABLE = new Set<BlockType>(["knowledge-check", "accordion", "tabs", "flashcards", "labeled-graphic", "sorting", "scenario", "code-block"]);
 
 interface Segment {
   blocks: Block[];

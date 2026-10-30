@@ -108,7 +108,7 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [] }: {
 
         {tab === "content" ? (
           <div className="px-4 py-4">
-            <SchemaForm schema={contentSchema} value={block.content} path={["content"]} ops={ops} lessons={lessons} banks={banks} />
+            <SchemaForm schema={contentSchema} value={block.content} path={["content"]} ops={ops} lessons={lessons} banks={banks} blockType={block.type} />
           </div>
         ) : (
           <>

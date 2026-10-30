@@ -1,0 +1,230 @@
+import type { BlockOf } from "@courseforge/schema";
+import { motion, useMotionTokens } from "@courseforge/motion";
+import { Check, Copy, Download, FileArchive, FileSpreadsheet, FileText, FileType, Gauge, Globe, Pause, Play, Presentation } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Frame, Rich, Txt, useEditing, type BlockProps } from "./core.tsx";
+
+/* ------------------------------------------------------------------ audio */
+
+const clock = (s: number) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "0:00");
+const SPEEDS = [1, 1.25, 1.5, 2, 0.75];
+
+/** Decorative waveform bars, stable for a given file. */
+function bars(seed: string, n = 56) {
+  let h = 2166136261;
+  for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return Array.from({ length: n }, (_, i) => {
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    const wave = 0.55 + 0.45 * Math.sin(i / 4.5);
+    return 0.22 + 0.78 * wave * (((h >>> 0) % 1000) / 1000) ** 0.6;
+  });
+}
+
+export function AudioBlock({ block }: BlockProps<BlockOf<"audio">>) {
+  const { src, title, caption, transcript } = block.content;
+  const editing = useEditing();
+  const audio = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const [dur, setDur] = useState(0);
+  const [speed, setSpeed] = useState(1);
+  const shape = useMemo(() => bars(src || block.id), [src, block.id]);
+  const progress = dur ? time / dur : 0;
+  const label = title || "Audio";
+
+  const toggle = () => {
+    const a = audio.current;
+    if (!a) return;
+    if (a.paused) void a.play();
+    else a.pause();
+  };
+  return (
+    <Frame block={block}>
+      <figure className="cf-audio__card" data-surface={block.variant === "compact" ? undefined : "raised"} data-variant={block.variant}>
+        {src ? (
+          <>
+            <audio
+              ref={audio}
+              src={src}
+              preload="metadata"
+              onPlay={() => setPlaying(true)}
+              onPause={() => setPlaying(false)}
+              onEnded={() => setPlaying(false)}
+              onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+              onLoadedMetadata={(e) => setDur(e.currentTarget.duration)}
+            />
+            <div className="cf-audio__row">
+              <button className="cf-audio__play" onClick={toggle} aria-label={playing ? `Pause ${label}` : `Play ${label}`}>
+                {playing ? <Pause size="1.2em" fill="currentColor" /> : <Play size="1.2em" fill="currentColor" />}
+              </button>
+              <div className="cf-audio__main">
+                {block.variant !== "compact" && <Txt as="p" className="cf-audio__title" value={title} field={["content", "title"]} placeholder="Title" />}
+                <div className="cf-audio__wave" aria-hidden>
+                  {shape.map((h, i) => (
+                    <span key={i} style={{ height: `${h * 100}%` }} data-on={i / shape.length < progress || undefined} />
+                  ))}
+                </div>
+                <input
+                  type="range"
+                  className="cf-audio__seek"
+                  min={0}
+                  max={dur || 0}
+                  step={0.1}
+                  value={time}
+                  aria-label={`Seek ${label}`}
+                  aria-valuetext={`${clock(time)} of ${clock(dur)}`}
+                  onChange={(e) => audio.current && (audio.current.currentTime = Number(e.target.value))}
+                />
+              </div>
+              <span className="cf-audio__time">
+                {clock(time)} / {clock(dur)}
+              </span>
+              <button
+                className="cf-audio__speed"
+                aria-label={`Playback speed ${speed}×`}
+                onClick={() => {
+                  const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!;
+                  setSpeed(next);
+                  if (audio.current) audio.current.playbackRate = next;
+                }}
+              >
+                <Gauge size="0.95em" aria-hidden /> {speed}×
+              </button>
+            </div>
+          </>
+        ) : (
+          <p className="cf-audio__empty">{editing ? "Upload an audio file in the block settings" : "Audio unavailable"}</p>
+        )}
+        {(caption || editing) && <Txt as="figcaption" className="cf-figure__caption" value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />}
+        {transcript && (
+          <details className="cf-transcript">
+            <summary>
+              <FileText size="1em" aria-hidden /> Transcript
+            </summary>
+            <Rich html={transcript} className="cf-prose" field={["content", "transcript"]} />
+          </details>
+        )}
+      </figure>
+    </Frame>
+  );
+}
+
+/* ------------------------------------------------------------------ embed */
+
+export function EmbedBlock({ block }: BlockProps<BlockOf<"embed">>) {
+  const { url, title, aspect, height, caption } = block.content;
+  const editing = useEditing();
+  const safe = /^https:\/\//i.test(url) ? url : "";
+  const label = title || "Embedded content";
+  const style = aspect === "fixed" ? { height } : { aspectRatio: aspect.replace(":", " / ") };
+  return (
+    <Frame block={block} width={block.variant === "wide" ? "wide" : undefined}>
+      <figure className="cf-embed__figure">
+        <div className="cf-embed__frame" style={style}>
+          {safe && !editing ? (
+            <iframe src={safe} title={label} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allow="fullscreen; clipboard-write" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation" />
+          ) : (
+            <div className="cf-embed__placeholder">
+              <Globe size="1.6em" aria-hidden />
+              <span>{safe ? `${label} · ${new URL(safe).hostname}` : editing ? "Paste an https:// address in the block settings" : "Content unavailable"}</span>
+            </div>
+          )}
+        </div>
+        {safe && !editing && (
+          <a className="cf-embed__open" href={safe} target="_blank" rel="noopener noreferrer">
+            Open in a new tab
+          </a>
+        )}
+        {(caption || editing) && <Txt as="figcaption" className="cf-figure__caption" value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />}
+      </figure>
+    </Frame>
+  );
+}
+
+/* ------------------------------------------------------------- attachment */
+
+const sizeText = (b?: number) => (b === undefined ? "" : b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`);
+function fileIcon(name: string) {
+  const ext = name.split(".").pop()?.toLowerCase() ?? "";
+  if (["xlsx", "xls", "csv"].includes(ext)) return FileSpreadsheet;
+  if (["pptx", "ppt", "key"].includes(ext)) return Presentation;
+  if (["zip"].includes(ext)) return FileArchive;
+  if (["pdf"].includes(ext)) return FileType;
+  return FileText;
+}
+
+export function AttachmentBlock({ block }: BlockProps<BlockOf<"attachment">>) {
+  const { file, title, description } = block.content;
+  const editing = useEditing();
+  const Icon = fileIcon(file.name);
+  const ext = file.name.split(".").pop()?.toUpperCase();
+  return (
+    <Frame block={block}>
+      <div className="cf-attachment__card" data-surface="raised">
+        <span className="cf-attachment__icon" aria-hidden>
+          <Icon size="1.6em" />
+        </span>
+        <div className="cf-attachment__body">
+          <Txt as="p" className="cf-attachment__title" value={title || file.name} field={["content", "title"]} placeholder="Title" />
+          {(description || editing) && <Rich html={description ?? ""} className="cf-prose cf-attachment__desc" field={["content", "description"]} placeholder="Description (optional)" />}
+          <p className="cf-attachment__meta">{[ext, sizeText(file.size)].filter(Boolean).join(" · ") || (editing ? "Upload a file in the block settings" : "")}</p>
+        </div>
+        {file.src && (
+          <a className="cf-btn" href={file.src} download={file.name || true}>
+            <Download size="1em" aria-hidden /> Download<span className="cf-sr"> {title || file.name}</span>
+          </a>
+        )}
+      </div>
+    </Frame>
+  );
+}
+
+/* ----------------------------------------------------------- code snippet */
+
+export function CodeSnippetBlock({ block }: BlockProps<BlockOf<"code-snippet">>) {
+  const { code, language, filename, caption } = block.content;
+  const editing = useEditing();
+  const { reduced } = useMotionTokens();
+  const [html, setHtml] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const id = useId();
+  useEffect(() => {
+    let live = true;
+    void import("./highlight.ts").then((m) => live && setHtml(m.highlight(code, language)));
+    return () => {
+      live = false;
+    };
+  }, [code, language]);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      /* clipboard blocked (e.g. some LMS frames) */
+    }
+  };
+  const lines = code.split("\n").length;
+  return (
+    <Frame block={block}>
+      <figure className="cf-code" data-surface="inverse">
+        <div className="cf-code__bar">
+          <span className="cf-code__file">{filename || language}</span>
+          <button className="cf-code__copy" onClick={copy} aria-describedby={`${id}-s`}>
+            {copied ? <Check size="1em" aria-hidden /> : <Copy size="1em" aria-hidden />}
+            <motion.span key={String(copied)} initial={reduced ? false : { opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }}>
+              {copied ? "Copied" : "Copy"}
+            </motion.span>
+          </button>
+          <span id={`${id}-s`} className="cf-sr" aria-live="polite">
+            {copied ? "Code copied to the clipboard" : ""}
+          </span>
+        </div>
+        <pre className="cf-code__pre" tabIndex={0} aria-label={`${filename || language} code, ${lines} line${lines === 1 ? "" : "s"}`}>
+          {html !== null ? <code className="hljs" dangerouslySetInnerHTML={{ __html: html }} /> : <code>{code}</code>}
+        </pre>
+        {(caption || editing) && <Txt as="figcaption" className="cf-figure__caption" value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />}
+      </figure>
+    </Frame>
+  );
+}

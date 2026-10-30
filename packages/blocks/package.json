@@ -12,9 +12,11 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@courseforge/schema": "workspace:*",
     "@courseforge/design": "workspace:*",
     "@courseforge/motion": "workspace:*",
+    "@courseforge/schema": "workspace:*",
+    "highlight.js": "^11.12.0",
+    "katex": "^0.19.1",
     "lucide-react": "^1.64.0",
     "motion": "^14.8.0"
   },

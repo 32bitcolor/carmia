@@ -16,21 +16,36 @@ export const KINDS = {
   video: { mimes: ["video/mp4", "video/webm"], max: 95 * 1024 * 1024 },
   captions: { mimes: ["text/vtt"], max: 1024 * 1024 },
   font: { mimes: ["font/woff2", "font/woff", "font/ttf", "font/otf"], max: 10 * 1024 * 1024 },
+  audio: { mimes: ["audio/mpeg", "audio/mp4", "audio/x-m4a", "audio/aac", "audio/ogg", "audio/wav", "audio/x-wav", "audio/webm"], max: 60 * 1024 * 1024 },
+  // Documents learners download (Attachment block). Never served inline as HTML.
+  document: { mimes: [] as string[], max: 60 * 1024 * 1024 },
 } as const;
+
+/** Extensions accepted per kind (MIME types for audio and documents vary wildly between browsers). */
+export const AUDIO_EXT = ["mp3", "m4a", "aac", "ogg", "oga", "wav", "weba"] as const;
+export const DOC_EXT = ["pdf", "docx", "xlsx", "pptx", "doc", "xls", "ppt", "odt", "ods", "odp", "csv", "txt", "md", "zip", "rtf", "key", "pages", "numbers"] as const;
 export type AssetKind = keyof typeof KINDS;
 
 export function kindOf(mime: string, name: string): AssetKind | null {
   if (name.toLowerCase().endsWith(".vtt")) return "captions"; // browsers often send .vtt as text/plain or ""
   if (/\.(woff2?|ttf|otf)$/i.test(name)) return "font"; // font MIME types are inconsistent across browsers
   if (/\.svg$/i.test(name)) return "image";
+  const ext = name.split(".").pop()?.toLowerCase() ?? "";
+  if ((AUDIO_EXT as readonly string[]).includes(ext)) return "audio";
+  if ((DOC_EXT as readonly string[]).includes(ext)) return "document";
   for (const [k, v] of Object.entries(KINDS)) if ((v.mimes as readonly string[]).includes(mime)) return k as AssetKind;
   return null;
 }
 
-const SAFE_KEY = /^[a-z0-9]+\.(webp|mp4|webm|vtt|woff2|woff|ttf|otf)$/;
+const SAFE_KEY = /^[a-z0-9]+\.(webp|mp4|webm|vtt|woff2|woff|ttf|otf|mp3|m4a|aac|ogg|oga|wav|weba|pdf|docx|xlsx|pptx|doc|xls|ppt|odt|ods|odp|csv|txt|md|zip|rtf|key|pages|numbers)$/;
 const TYPES: Record<string, string> = {
   webp: "image/webp", mp4: "video/mp4", webm: "video/webm", vtt: "text/vtt; charset=utf-8",
   woff2: "font/woff2", woff: "font/woff", ttf: "font/ttf", otf: "font/otf",
+  mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", oga: "audio/ogg", wav: "audio/wav", weba: "audio/webm",
+  pdf: "application/pdf", csv: "text/csv; charset=utf-8", txt: "text/plain; charset=utf-8", md: "text/plain; charset=utf-8", zip: "application/zip", rtf: "application/rtf",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", doc: "application/msword", xls: "application/vnd.ms-excel", ppt: "application/vnd.ms-powerpoint",
+  odt: "application/vnd.oasis.opendocument.text", ods: "application/vnd.oasis.opendocument.spreadsheet", odp: "application/vnd.oasis.opendocument.presentation",
 };
 
 /** The font format from its magic bytes (never trust the extension), or null if it isn't a font. */

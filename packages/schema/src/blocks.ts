@@ -53,13 +53,18 @@ export const NoteBlock = block(
 
 export const QuoteBlock = block(
   "quote",
-  ["classic", "large", "card", "on-image"],
+  ["classic", "large", "card", "on-image", "carousel"],
   z.object({
     text: RichText,
     name: PlainText.optional(),
     role: PlainText.optional(),
     avatar: Media.optional(),
     image: Media.optional().describe("Background image for the 'on-image' variant"),
+    more: z
+      .array(z.object({ ...ItemId, text: RichText, name: PlainText.optional(), role: PlainText.optional(), avatar: Media.optional() }))
+      .max(8)
+      .default([])
+      .describe("More quotes, shown one at a time by the 'carousel' variant"),
   }),
   "A quotation with optional attribution and avatar",
 );
@@ -241,6 +246,167 @@ export const KnowledgeCheckBlock = block(
   "An ungraded practice question with feedback: single/multiple choice, fill-in, matching or ordering",
 );
 
+export const TableBlock = block(
+  "table",
+  ["default", "striped", "bordered"],
+  z.object({
+    caption: PlainText.optional().describe("Describes the table (read first by screen readers)"),
+    header: z.boolean().default(true).describe("First row is a header row"),
+    sortable: z.boolean().default(false).describe("Learners can sort by clicking a column heading"),
+    rows: z
+      .array(z.object({ ...ItemId, cells: z.array(RichText).min(1).max(8) }))
+      .min(1)
+      .max(60)
+      .describe("Rows of cells (keep every row the same length)"),
+  }),
+  "A data table with optional header row and sortable columns",
+);
+
+export const AudioBlock = block(
+  "audio",
+  ["default", "compact"],
+  z.object({
+    src: z.string().default("").describe("Audio file (MP3, M4A, OGG, WAV)"),
+    title: PlainText.default(""),
+    caption: PlainText.optional(),
+    transcript: RichText.optional().describe("Full transcript (strongly recommended)"),
+  }),
+  "An audio clip with an accessible player and transcript",
+);
+
+export const EmbedBlock = block(
+  "embed",
+  ["default", "wide"],
+  z.object({
+    url: z.string().default("").describe("https:// address of the page to embed (a form, a map, a slide deck…)"),
+    title: PlainText.default("").describe("What the embedded content is (for screen readers)"),
+    aspect: z.enum(["16:9", "4:3", "1:1", "9:16", "fixed"]).default("16:9"),
+    height: z.number().int().min(120).max(2000).default(480).describe("Height in pixels when aspect is 'fixed'"),
+    caption: PlainText.optional(),
+  }),
+  "Any web page embedded in a sandboxed frame",
+);
+
+export const AttachmentBlock = block(
+  "attachment",
+  ["default"],
+  z.object({
+    file: z
+      .object({ src: z.string().default(""), name: PlainText.default(""), size: z.number().int().nonnegative().optional(), type: z.string().optional() })
+      .default({ src: "", name: "" })
+      .describe("The file learners download"),
+    title: PlainText.optional(),
+    description: RichText.optional(),
+  }),
+  "A downloadable file (PDF, slides, worksheet…)",
+);
+
+export const CODE_LANGUAGES = ["plaintext", "javascript", "typescript", "python", "html", "css", "json", "bash", "powershell", "sql", "java", "csharp", "go", "rust", "ruby", "php", "yaml", "xml", "markdown"] as const;
+
+export const CodeSnippetBlock = block(
+  "code-snippet",
+  ["default"],
+  z.object({
+    code: z.string().default(""),
+    language: z.enum(CODE_LANGUAGES).default("plaintext"),
+    filename: PlainText.optional(),
+    caption: PlainText.optional(),
+  }),
+  "Code with syntax highlighting and a copy button",
+);
+
+export const LabeledGraphicBlock = block(
+  "labeled-graphic",
+  ["numbered", "dots"],
+  z.object({
+    image: Media,
+    markers: z
+      .array(z.object({ ...ItemId, x: z.number().min(0).max(1), y: z.number().min(0).max(1), title: PlainText, body: RichText.default("") }))
+      .max(20)
+      .default([])
+      .describe("Hotspots on the image (x, y from 0 to 1)"),
+  }),
+  "An image with numbered hotspots that open labels",
+);
+
+export const SortingBlock = block(
+  "sorting",
+  ["default"],
+  z.object({
+    instructions: RichText.optional(),
+    categories: z.array(z.object({ ...ItemId, title: PlainText })).min(2).max(12),
+    items: z.array(z.object({ ...ItemId, text: PlainText, categoryId: z.string().describe("The category this item belongs in") })).min(2).max(30),
+    feedback: z.object({ correct: RichText.optional(), incorrect: RichText.optional() }).default({}),
+  }),
+  "Learners sort items into categories, then check their answers",
+);
+
+export const ScenarioBlock = block(
+  "scenario",
+  ["default"],
+  z.object({
+    title: PlainText.optional(),
+    start: z.string().optional().describe("First scene id (default: the first scene)"),
+    scenes: z
+      .array(
+        z.object({
+          ...ItemId,
+          background: Media.optional(),
+          character: z.object({ name: PlainText, image: Media.optional() }).optional(),
+          text: RichText.describe("What the character says or what happens"),
+          choices: z
+            .array(z.object({ ...ItemId, text: PlainText, feedback: RichText.optional(), next: z.string().describe("Scene id to go to, or 'end'") }))
+            .max(4)
+            .default([])
+            .describe("Learner responses. A scene with no choices is an ending"),
+          ending: z.enum(["good", "neutral", "bad"]).optional().describe("For endings: how it turned out"),
+        }),
+      )
+      .min(1)
+      .max(40),
+  }),
+  "A branching conversation or situation where choices lead to different scenes",
+);
+
+export const ChartBlock = block(
+  "chart",
+  ["bar", "column", "line", "donut"],
+  z.object({
+    title: PlainText.optional(),
+    labels: z.array(PlainText).min(1).max(24).describe("Category labels (x axis / slices)"),
+    series: z
+      .array(z.object({ ...ItemId, name: PlainText, values: z.array(z.number()).max(24).describe("One value per label") }))
+      .min(1)
+      .max(6),
+    unit: PlainText.optional().describe("Suffix for values, e.g. % or k"),
+    source: PlainText.optional(),
+  }),
+  "An animated bar, column, line or donut chart with an accessible data table",
+);
+
+export const CodeBlockBlock = block(
+  "code-block",
+  ["default"],
+  z.object({
+    title: PlainText.default("Interactive activity").describe("What the activity is (for screen readers)"),
+    html: z.string().default(""),
+    css: z.string().default(""),
+    js: z.string().default("").describe("Runs sandboxed. Call window.parent.postMessage({ type: 'complete' }, '*') when the learner finishes"),
+    height: z.number().int().min(80).max(2000).default(400),
+  }),
+  "Custom HTML, CSS and JavaScript in a sandboxed frame (can signal completion)",
+);
+
+export const MathBlock = block(
+  "math",
+  ["display"],
+  z.object({
+    latex: z.string().default("").describe("LaTeX, e.g. E = mc^2"),
+    caption: PlainText.optional(),
+  }),
+  "A formula written in LaTeX, rendered as accessible MathML",
+);
+
 export const Block = z.discriminatedUnion("type", [
   TextBlock,
   StatementBlock,
@@ -259,6 +425,17 @@ export const Block = z.discriminatedUnion("type", [
   ButtonBlock,
   VideoBlock,
   KnowledgeCheckBlock,
+  TableBlock,
+  AudioBlock,
+  EmbedBlock,
+  AttachmentBlock,
+  CodeSnippetBlock,
+  LabeledGraphicBlock,
+  SortingBlock,
+  ScenarioBlock,
+  ChartBlock,
+  CodeBlockBlock,
+  MathBlock,
 ]);
 export type Block = z.infer<typeof Block>;
 export type BlockInput = z.input<typeof Block>;

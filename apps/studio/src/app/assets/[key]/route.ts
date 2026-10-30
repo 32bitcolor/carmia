@@ -9,7 +9,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ key: str
   const key = (await params).key;
   const a = await openAsset(key, req.headers.get("range"));
   if (!a) return new Response("Not found", { status: 404 });
-  const base = { "content-type": contentType(key), "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff", "accept-ranges": "bytes" };
+  // Documents always download (never render inline from our origin).
+  const doc = /\.(pdf|docx|xlsx|pptx|doc|xls|ppt|odt|ods|odp|csv|txt|md|zip|rtf|key|pages|numbers)$/.test(key);
+  const base = { "content-type": contentType(key), "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff", "accept-ranges": "bytes", ...(doc && { "content-disposition": "attachment", "content-security-policy": "sandbox" }) };
   if ("invalid" in a) return new Response(null, { status: 416, headers: { ...base, "content-range": `bytes */${a.size}` } });
   const body = Readable.toWeb(a.stream) as ReadableStream;
   if ("start" in a && a.start !== undefined) {

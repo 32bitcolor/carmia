@@ -2,7 +2,7 @@
 
 import { BLOCK_CATALOG, type BlockCategory, type BlockType } from "@courseforge/schema";
 import {
-  ChartColumn, ChevronsDown, CircleHelp, Image, Images, Layers, MousePointerClick, Video, List, ListCollapse, Megaphone, Minus, PanelsTopLeft, Quote, Search, StickyNote, Type, Workflow,
+  ChartColumn, ChartPie, ChevronsDown, CircleHelp, Code, Columns3, FileDown, Globe, Image, Images, Layers, MapPin, MessagesSquare, MousePointerClick, Music, Sigma, SquareCode, Table, Video, List, ListCollapse, Megaphone, Minus, PanelsTopLeft, Quote, Search, StickyNote, Type, Workflow,
   type LucideIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
@@ -26,6 +26,17 @@ export const BLOCK_ICONS: Record<BlockType, LucideIcon> = {
   button: MousePointerClick,
   video: Video,
   "knowledge-check": CircleHelp,
+  table: Table,
+  audio: Music,
+  embed: Globe,
+  attachment: FileDown,
+  "code-snippet": Code,
+  "labeled-graphic": MapPin,
+  sorting: Columns3,
+  scenario: MessagesSquare,
+  chart: ChartPie,
+  "code-block": SquareCode,
+  math: Sigma,
 };
 
 const CATEGORY_LABEL: Record<BlockCategory, string> = { text: "Text", media: "Media", interactive: "Interactive", assessment: "Assessment", structure: "Structure" };

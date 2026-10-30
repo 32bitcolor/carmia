@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   const name = (new URL(req.url).searchParams.get("name") ?? "upload").slice(0, 200);
   const mime = (req.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
   const kind = kindOf(mime, name);
-  if (!kind) return Response.json({ error: "Use an image (JPEG, PNG, WebP, GIF, AVIF, SVG), a video (MP4, WebM), captions (.vtt) or a font (WOFF2, WOFF, TTF, OTF)." }, { status: 415 });
+  if (!kind) return Response.json({ error: "Use an image, a video (MP4, WebM), audio (MP3, M4A, OGG, WAV), captions (.vtt), a font, or a document (PDF, Office, CSV, ZIP…)." }, { status: 415 });
   const limit = KINDS[kind].max;
   if (Number(req.headers.get("content-length") ?? 0) > limit || !req.body) return Response.json({ error: `That file is too large (max ${Math.round(limit / 1048576)} MB).` }, { status: 413 });
 
@@ -47,6 +47,13 @@ export async function POST(req: Request) {
       await moveIntoPlace(upload.tmp, key);
       await prisma.asset.create({ data: { key, name, mime: `font/${fmt}`, bytes: upload.bytes, uploaderId: user.id } });
       return Response.json({ src: `/assets/${key}`, ...faceFromFilename(name) });
+    }
+    if (kind === "audio" || kind === "document") {
+      const ext = name.split(".").pop()!.toLowerCase();
+      const key = `${id}.${ext}`;
+      await moveIntoPlace(upload.tmp, key);
+      await prisma.asset.create({ data: { key, name, mime: kind === "audio" ? `audio/${ext}` : `application/${ext}`, bytes: upload.bytes, uploaderId: user.id } });
+      return Response.json({ src: `/assets/${key}`, name, size: upload.bytes, type: ext });
     }
     if (kind === "captions") {
       const text = await readFile(upload.tmp, "utf8");

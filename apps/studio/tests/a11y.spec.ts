@@ -89,7 +89,7 @@ test("settings pages and an editor with every block type have no violations", as
   await page.click("button:has-text('Create')");
   await page.waitForURL(/\/courses\//);
   await page.waitForSelector(".ed-block");
-  const types = ["Text", "Statement", "Note", "Quote", "List", "Image", "Gallery", "Stats", "Video", "Accordion", "Tabs", "Flashcards", "Process", "Button", "Knowledge check", "Divider", "Continue"];
+  const types = ["Text", "Statement", "Note", "Quote", "List", "Image", "Gallery", "Stats", "Video", "Accordion", "Tabs", "Flashcards", "Process", "Button", "Knowledge check", "Divider", "Table", "Audio", "Embed", "Attachment", "Code snippet", "Labeled graphic", "Sorting activity", "Scenario", "Chart", "Code block", "Math", "Continue"];
   for (const [i, t] of types.entries()) {
     await page.click(".ed-inserter--always button");
     await page.fill('[aria-label="Search blocks"]', t);
