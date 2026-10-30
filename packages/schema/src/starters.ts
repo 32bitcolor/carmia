@@ -2,6 +2,7 @@ import {
   AccordionBlock, ContinueBlock, DividerBlock, FlashcardsBlock, ImageBlock, KnowledgeCheckBlock, ListBlock, NoteBlock, ProcessBlock,
   QuoteBlock, StatementBlock, StatsBlock, TabsBlock, TextBlock, GalleryBlock, ButtonBlock, VideoBlock, type BlockInput, type BlockType,
 } from "./blocks.ts";
+import type { QuestionInput, QuestionKind } from "./questions.ts";
 
 /** Per-type Zod schemas (used by the editor's generated inspector and by MCP tool docs). */
 export const BLOCK_SCHEMAS = {
@@ -23,6 +24,39 @@ export const BLOCK_SCHEMAS = {
   video: VideoBlock,
   "knowledge-check": KnowledgeCheckBlock,
 } as const;
+
+/** Example content for a new question of a kind (also used to fill the fields when an author switches kind). */
+export function starterQuestion(kind: QuestionKind): Omit<QuestionInput, "id"> {
+  switch (kind) {
+    case "fill-in":
+      return { kind, question: "<p>Complete the sentence: the opposite of hot is …</p>", answers: ["cold"] };
+    case "matching":
+      return { kind, question: "<p>Match each term to its meaning.</p>", pairs: [{ id: uid(), prompt: "Term one", match: "Meaning one" }, { id: uid(), prompt: "Term two", match: "Meaning two" }, { id: uid(), prompt: "Term three", match: "Meaning three" }] };
+    case "ordering":
+      return { kind, question: "<p>Put these steps in the right order.</p>", sequence: ["First step", "Second step", "Third step"].map((text) => ({ id: uid(), text })) };
+    case "multiple":
+      return { kind, question: "<p>Which of these apply? Select all that are correct.</p>", choices: [{ id: uid(), text: "<p>A correct answer</p>", correct: true }, { id: uid(), text: "<p>Another correct answer</p>", correct: true }, { id: uid(), text: "<p>A plausible distractor</p>" }] };
+    default:
+      return { kind: "single", question: "<p>Ask a question about what learners just read.</p>", choices: [{ id: uid(), text: "<p>The correct answer</p>", correct: true }, { id: uid(), text: "<p>A plausible distractor</p>" }, { id: uid(), text: "<p>Another plausible distractor</p>" }], feedback: { correct: "<p>Explain why this is right.</p>", incorrect: "<p>Point learners back to the key idea.</p>" } };
+  }
+}
+
+/** Switch a question's kind, keeping its text and filling the new kind's fields if they're empty. */
+export function withKind<T extends { kind?: QuestionKind; question?: string; choices?: unknown[]; answers?: unknown[]; pairs?: unknown[]; sequence?: unknown[] }>(q: T, kind: QuestionKind): T {
+  const s = starterQuestion(kind) as Record<string, unknown>;
+  const out: Record<string, unknown> = { ...q, kind };
+  for (const f of ["choices", "answers", "pairs", "sequence"] as const) if (!(q[f] as unknown[] | undefined)?.length && s[f]) out[f] = s[f];
+  // Single choice needs exactly one correct answer; keep the first.
+  if (kind === "single" && Array.isArray(out.choices)) {
+    let seen = false;
+    out.choices = (out.choices as { correct?: boolean }[]).map((c) => {
+      const correct = !!c.correct && !seen;
+      if (correct) seen = true;
+      return { ...c, correct };
+    });
+  }
+  return out as T;
+}
 
 const PLACEHOLDER_IMAGE = { src: "/golden/valley.jpg", alt: "Mountains above a lake at dusk", focal: { x: 0.5, y: 0.5 } };
 const uid = () => Math.random().toString(36).slice(2, 9);

@@ -1,13 +1,15 @@
 "use client";
 
 import type { Lesson } from "@courseforge/schema";
-import { Copy, GripVertical, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { Copy, GripVertical, Library, ListChecks, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { AnimatePresence, Reorder, motion, useDragControls } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
 export interface OutlineActions {
   select: (id: string) => void;
   add: () => void;
+  addQuiz: () => void;
+  openBanks: () => void;
   rename: (id: string, title: string) => void;
   duplicate: (id: string) => void;
   remove: (id: string) => void;
@@ -106,7 +108,16 @@ function LessonRow({ lesson, index, active, total, actions, readOnly, onDragEnd 
             <span className="min-w-0">
               <span className="block truncate">{lesson.title}</span>
               <span className="block text-xs font-normal text-ink-3">
-                {lesson.blocks.length} block{lesson.blocks.length === 1 ? "" : "s"}
+                {lesson.type === "quiz" ? (
+                  <span className="inline-flex items-center gap-1">
+                    <ListChecks size={11} /> Quiz · {lesson.quiz?.questions.length ?? 0} question{lesson.quiz?.questions.length === 1 ? "" : "s"}
+                    {lesson.quiz?.draws.length ? " + random" : ""}
+                  </span>
+                ) : (
+                  <>
+                    {lesson.blocks.length} block{lesson.blocks.length === 1 ? "" : "s"}
+                  </>
+                )}
               </span>
             </span>
           </button>
@@ -133,7 +144,7 @@ function LessonRow({ lesson, index, active, total, actions, readOnly, onDragEnd 
 }
 
 /** Lesson list: select, drag to reorder, double-click or menu to rename, duplicate, delete. */
-export function LessonOutline({ lessons, activeId, actions, readOnly }: { lessons: Lesson[]; activeId: string; actions: OutlineActions; readOnly: boolean }) {
+export function LessonOutline({ lessons, activeId, actions, readOnly, bankCount = 0, banksActive = false }: { lessons: Lesson[]; activeId: string; actions: OutlineActions; readOnly: boolean; bankCount?: number; banksActive?: boolean }) {
   const ids = lessons.map((l) => l.id);
   const [order, setOrder] = useState(ids);
   const dragging = useRef(false);
@@ -175,10 +186,21 @@ export function LessonOutline({ lessons, activeId, actions, readOnly }: { lesson
         ))}
       </Reorder.Group>
       {!readOnly && (
-        <button className="btn-ghost mt-2 w-full justify-start text-ink-3" onClick={actions.add}>
-          <Plus size={15} /> Add lesson
-        </button>
+        <div className="mt-2 grid grid-cols-2 gap-1">
+          <button className="btn-ghost justify-start px-2 text-ink-3" onClick={actions.add}>
+            <Plus size={15} /> Lesson
+          </button>
+          <button className="btn-ghost justify-start px-2 text-ink-3" onClick={actions.addQuiz}>
+            <ListChecks size={15} /> Quiz
+          </button>
+        </div>
       )}
+      <div className="mt-4 border-t border-line pt-3">
+        <button className={`btn-ghost w-full justify-start px-2 ${banksActive ? "bg-black/[0.05] text-ink" : "text-ink-2"}`} onClick={actions.openBanks} aria-current={banksActive ? "page" : undefined}>
+          <Library size={15} /> Question banks
+          {bankCount > 0 && <span className="ml-auto text-xs tabular-nums text-ink-3">{bankCount}</span>}
+        </button>
+      </div>
     </nav>
   );
 }

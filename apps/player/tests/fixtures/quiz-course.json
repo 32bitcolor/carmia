@@ -1,0 +1,29 @@
+{
+  "id": "quiz-fixture",
+  "title": "Quiz fixture",
+  "cover": { "layout": "minimal" },
+  "theme": { "preset": "meridian" },
+  "banks": [
+    { "id": "bank1", "title": "Safety basics", "questions": [
+      { "id": "bq1", "kind": "single", "question": "<p>Which colour means stop?</p>", "choices": [{ "id": "a", "text": "<p>Red</p>", "correct": true }, { "id": "b", "text": "<p>Green</p>" }] },
+      { "id": "bq2", "kind": "fill-in", "question": "<p>Type the word <em>safe</em>.</p>", "answers": ["safe"] }
+    ] }
+  ],
+  "lessons": [
+    { "id": "l1", "title": "Practice", "blocks": [
+      { "id": "k1", "type": "knowledge-check", "content": { "kind": "fill-in", "question": "<p>What is the capital of France?</p>", "answers": ["Paris"] } },
+      { "id": "k2", "type": "knowledge-check", "content": { "kind": "matching", "question": "<p>Match each animal to its sound.</p>", "pairs": [{ "id": "p1", "prompt": "Dog", "match": "Bark" }, { "id": "p2", "prompt": "Cat", "match": "Meow" }, { "id": "p3", "prompt": "Cow", "match": "Moo" }] } },
+      { "id": "k3", "type": "knowledge-check", "content": { "kind": "ordering", "question": "<p>Put the steps in order.</p>", "sequence": [{ "id": "s1", "text": "Plan" }, { "id": "s2", "text": "Do" }, { "id": "s3", "text": "Check" }, { "id": "s4", "text": "Act" }] } },
+      { "id": "k4", "type": "knowledge-check", "content": { "kind": "single", "question": "", "bankId": "bank1" } }
+    ] },
+    { "id": "q1", "type": "quiz", "title": "Final quiz", "quiz": {
+      "passingScore": 75, "attempts": 3, "shuffleAnswers": false,
+      "questions": [
+        { "id": "qq1", "kind": "single", "question": "<p>2 + 2 = ?</p>", "choices": [{ "id": "a", "text": "<p>4</p>", "correct": true }, { "id": "b", "text": "<p>5</p>" }], "feedback": { "correct": "<p>Yes.</p>" } },
+        { "id": "qq2", "kind": "multiple", "question": "<p>Which are primary colours?</p>", "choices": [{ "id": "a", "text": "<p>Red</p>", "correct": true }, { "id": "b", "text": "<p>Blue</p>", "correct": true }, { "id": "c", "text": "<p>Purple</p>" }] },
+        { "id": "qq3", "kind": "fill-in", "question": "<p>The opposite of hot is…</p>", "answers": ["cold"] }
+      ],
+      "draws": [{ "id": "d1", "bankId": "bank1", "count": 1 }]
+    } }
+  ]
+}

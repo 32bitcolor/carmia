@@ -1,6 +1,6 @@
 import "server-only";
 import {
-  addBlock, addLesson, deleteBlock, deleteLesson, duplicateBlock, moveBlock, moveLesson, readCourse, setCourseFields, updateBlock, updateLesson,
+  addBank, addBlock, addLesson, deleteBank, deleteBlock, editBankArray, editLessonArray, setBankField, setLessonField, deleteLesson, duplicateBlock, moveBlock, moveLesson, readCourse, setCourseFields, updateBlock, updateLesson,
 } from "@courseforge/collab";
 import { PRESETS } from "@courseforge/design";
 import { validateCourse } from "@courseforge/quality";
@@ -52,7 +52,14 @@ const editorUrl = (id: string) => `${PUBLIC_URL}/courses/${id}`;
 const BlockArg = z
   .object({ type: z.enum(BLOCK_TYPES), variant: z.string().optional(), style: z.record(z.string(), z.unknown()).optional(), content: z.record(z.string(), z.unknown()).default({}) })
   .describe("A block: { type, variant?, style?, content }. See list_block_types / get_block_schema for each type's content.");
-const LessonArg = z.object({ title: z.string().min(1), description: z.string().optional().describe("Restricted HTML"), blocks: z.array(BlockArg).default([]) });
+const LessonArg = z.object({
+  title: z.string().min(1),
+  type: z.enum(["lesson", "quiz"]).default("lesson").describe("'quiz' = a scored assessment lesson"),
+  description: z.string().optional().describe("Restricted HTML"),
+  blocks: z.array(BlockArg).default([]).describe("For quizzes: optional intro content before the quiz"),
+  quiz: z.record(z.string(), z.unknown()).optional().describe("For type 'quiz': settings and questions (see get_question_schema), e.g. { passingScore: 80, questions: [...], draws: [{ bankId, count }] }"),
+});
+type LessonArgs = { title: string; type: "lesson" | "quiz"; description?: string; blocks: Record<string, unknown>[]; quiz?: Record<string, unknown> };
 const ThemeArg = z
   .object({
     preset: z.enum(Object.keys(PRESETS) as [string, ...string[]]).optional(),
@@ -69,9 +76,11 @@ function outline(course: Course) {
     title: course.title,
     theme: course.theme,
     editor_url: editorUrl(course.id),
+    banks: course.banks.map((b) => ({ id: b.id, title: b.title, questions: b.questions.length })),
     lessons: course.lessons.map((l) => ({
       id: l.id,
       title: l.title,
+      ...(l.type === "quiz" && { type: "quiz", quiz: { passingScore: l.quiz?.passingScore, questions: l.quiz?.questions.map((q) => ({ id: q.id, kind: q.kind, summary: q.question.replace(/<[^>]+>/g, "").slice(0, 80) })), draws: l.quiz?.draws } }),
       blocks: l.blocks.map((b) => ({ id: b.id, type: b.type, variant: b.variant, summary: summarise(b) })),
     })),
   };
@@ -159,10 +168,11 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
         brand_kit_id: z.string().optional().describe("Brand the course with this kit (see list_brand_kits). Without theme or brand_kit_id, the organisation's default kit is used if there is one"),
         theme: ThemeArg.optional(),
         cover: z.record(z.string(), z.unknown()).optional().describe("{ layout: split|full-bleed|minimal|card, image?: Media, eyebrow?, estimatedMinutes? }"),
-        lessons: z.array(LessonArg).min(1).default([{ title: "Introduction", blocks: [] }]),
+        lessons: z.array(LessonArg).min(1).default([{ title: "Introduction", type: "lesson", blocks: [] }]),
+        banks: z.array(z.object({ id: z.string().optional().describe("Your own id, to reference in quiz draws"), title: z.string(), questions: z.array(z.record(z.string(), z.unknown())).default([]) })).optional().describe("Question banks that quizzes can draw from (give each an id to reference it in quiz draws)"),
       },
     },
-    async (a: { title: string; description?: string; brand_kit_id?: string; theme?: CourseInput["theme"]; cover?: Record<string, unknown>; lessons: { title: string; description?: string; blocks: Record<string, unknown>[] }[] }) => {
+    async (a: { title: string; description?: string; brand_kit_id?: string; theme?: CourseInput["theme"]; cover?: Record<string, unknown>; lessons: LessonArgs[]; banks?: Record<string, unknown>[] }) => {
       if (user.role === "VIEWER") return fail("Your role is Viewer: you can't create courses.");
       const kit = a.brand_kit_id ? await getKit(a.brand_kit_id) : a.theme ? null : await defaultKit();
       if (a.brand_kit_id && !kit) return fail(`No brand kit with id ${a.brand_kit_id}. Use list_brand_kits.`);
@@ -172,7 +182,8 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
         description: a.description,
         theme: start?.theme ?? a.theme ?? { preset: "meridian" },
         cover: start?.logo ? { ...a.cover, logo: start.logo } : a.cover,
-        lessons: a.lessons.map((l) => ({ id: uid(), title: l.title, description: l.description, blocks: l.blocks.map((b) => ({ ...prepBlock(b), id: uid() })) })),
+        lessons: a.lessons.map((l) => ({ id: uid(), type: l.type, title: l.title, description: l.description, blocks: l.blocks.map((b) => ({ ...prepBlock(b), id: uid() })), ...(l.type === "quiz" && { quiz: withIds(l.quiz ?? {}) }) })),
+        banks: withIds(a.banks ?? []),
       } as Omit<CourseInput, "id">;
       const id = await createCourse(user.id, input);
       const course = await live(id, (doc) => readCourse(doc));
@@ -387,12 +398,90 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     },
   );
 
+
+  /* -------------------------------------------------------------- quizzes */
+
+  tool(
+    "get_question_schema",
+    { title: "Question schema", description: "JSON Schema for questions (single, multiple, fill-in, matching, ordering), quiz settings and question banks, with an example of each kind. Questions are used in knowledge-check blocks, quiz lessons and banks.", annotations: { readOnlyHint: true } },
+    async () => {
+      const { Question, QuizSettings, starterQuestion } = await import("@courseforge/schema");
+      return ok({
+        question_schema: z.toJSONSchema(Question, { io: "input", unrepresentable: "any" }),
+        quiz_settings_schema: z.toJSONSchema(QuizSettings, { io: "input", unrepresentable: "any" }),
+        examples: Object.fromEntries((["single", "multiple", "fill-in", "matching", "ordering"] as const).map((k) => [k, starterQuestion(k)])),
+        notes: "single: exactly one choice correct. multiple: one or more correct. fill-in: list every accepted spelling in answers (case-insensitive unless caseSensitive). matching: pairs of prompt→match, shown shuffled. ordering: sequence in the CORRECT order, shown shuffled. A knowledge-check block takes the same fields as content (plus bankId to show a random bank question).",
+      });
+    },
+  );
+
+  tool(
+    "update_quiz",
+    {
+      title: "Update quiz",
+      description: "Change a quiz lesson: settings (passingScore, attempts, shuffleQuestions, shuffleAnswers, timeLimit, feedback, reveal, retryMissedOnly, requirePass, draws), replace all questions, or append questions.",
+      inputSchema: {
+        course_id: z.string(),
+        lesson_id: z.string(),
+        settings: z.record(z.string(), z.unknown()).optional(),
+        questions: z.array(z.record(z.string(), z.unknown())).optional().describe("Replaces every question"),
+        add_questions: z.array(z.record(z.string(), z.unknown())).optional(),
+      },
+    },
+    async ({ course_id, lesson_id, settings, questions, add_questions }: { course_id: string; lesson_id: string; settings?: Record<string, unknown>; questions?: Record<string, unknown>[]; add_questions?: Record<string, unknown>[] }) => {
+      await assertCourse(course_id);
+      const quiz = await live(
+        course_id,
+        (doc) => {
+          const lesson = readCourse(doc).lessons.find((l) => l.id === lesson_id);
+          if (!lesson) throw new Error(`No lesson ${lesson_id}.`);
+          if (lesson.type !== "quiz") throw new Error(`"${lesson.title}" isn't a quiz lesson.`);
+          for (const [k, v] of Object.entries(settings ?? {})) if (k !== "questions") setLessonField(doc, lesson_id, ["quiz", k], k === "draws" ? withIds(v) : v);
+          if (questions) setLessonField(doc, lesson_id, ["quiz", "questions"], withIds(questions));
+          for (const q of add_questions ?? []) editLessonArray(doc, lesson_id, ["quiz", "questions"], { insert: withIds([q])[0] });
+          return readCourse(doc).lessons.find((l) => l.id === lesson_id)!.quiz;
+        },
+        true,
+      );
+      return ok({ passingScore: quiz?.passingScore, questions: quiz?.questions.length, draws: quiz?.draws }, "Quiz updated. validate_course checks every answer key.");
+    },
+  );
+
+  tool(
+    "create_question_bank",
+    { title: "Create question bank", description: "Add a pool of questions to a course. Quizzes draw random questions from it (update_quiz settings.draws: [{ bankId, count }]) and knowledge checks can show one at random (content.bankId).", inputSchema: { course_id: z.string(), title: z.string().min(1), questions: z.array(z.record(z.string(), z.unknown())).default([]) } },
+    async ({ course_id, title, questions }: { course_id: string; title: string; questions: Record<string, unknown>[] }) => {
+      await assertCourse(course_id);
+      const id = await live(course_id, (doc) => addBank(doc, { title, questions: withIds(questions) }), true);
+      return ok({ bank_id: id, questions: questions.length });
+    },
+  );
+
+  tool(
+    "update_question_bank",
+    { title: "Update question bank", description: "Rename a bank, replace or append its questions, or delete it.", inputSchema: { course_id: z.string(), bank_id: z.string(), title: z.string().optional(), questions: z.array(z.record(z.string(), z.unknown())).optional().describe("Replaces every question"), add_questions: z.array(z.record(z.string(), z.unknown())).optional(), delete: z.boolean().optional() }, annotations: { destructiveHint: true } },
+    async ({ course_id, bank_id, title, questions, add_questions, delete: del }: { course_id: string; bank_id: string; title?: string; questions?: Record<string, unknown>[]; add_questions?: Record<string, unknown>[]; delete?: boolean }) => {
+      await assertCourse(course_id);
+      await live(
+        course_id,
+        (doc) => {
+          if (del) return deleteBank(doc, bank_id);
+          if (title) setBankField(doc, bank_id, ["title"], title);
+          if (questions) setBankField(doc, bank_id, ["questions"], withIds(questions));
+          for (const q of add_questions ?? []) editBankArray(doc, bank_id, ["questions"], { insert: withIds([q])[0] });
+        },
+        true,
+      );
+      return ok({ bank_id, deleted: !!del });
+    },
+  );
+
   /* -------------------------------------------------------------- lessons */
 
   tool(
     "add_lesson",
     { title: "Add lesson", description: "Add a lesson (optionally with blocks) at a position (0-based; default: end).", inputSchema: { course_id: z.string(), lesson: LessonArg, position: z.number().int().min(0).optional() } },
-    async ({ course_id, lesson, position }: { course_id: string; lesson: { title: string; description?: string; blocks: Record<string, unknown>[] }; position?: number }) => {
+    async ({ course_id, lesson, position }: { course_id: string; lesson: LessonArgs; position?: number }) => {
       await assertCourse(course_id);
       // Validate every block first so a bad one doesn't leave a half-built lesson.
       lesson.blocks = lesson.blocks.map(prepBlock);
@@ -401,7 +490,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
         if (!r.success) throw new Error(`blocks.${i}: ${explain(r.error).replace(/\n/g, `\nblocks.${i}: `)}`);
       });
       const id = await live(course_id, (doc) => {
-        const lid = addLesson(doc, { title: lesson.title, description: lesson.description }, position);
+        const lid = addLesson(doc, { title: lesson.title, description: lesson.description, type: lesson.type, quiz: lesson.type === "quiz" ? withIds(lesson.quiz ?? {}) : undefined }, position);
         for (const b of lesson.blocks) addBlock(doc, lid, b as never);
         return lid;
       }, true);

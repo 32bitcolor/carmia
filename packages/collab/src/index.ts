@@ -8,7 +8,7 @@
  * against the schema before writing. Concurrent edits to different fields or
  * blocks merge cleanly; the same field resolves last-writer-wins.
  */
-import { Block, Course, type BlockInput, type CourseInput, type Lesson } from "@courseforge/schema";
+import { Block, Course, Lesson, QuestionBank, QuizSettings, type BlockInput, type CourseInput } from "@courseforge/schema";
 import * as Y from "yjs";
 
 export const ROOT = "course";
@@ -116,9 +116,10 @@ export function replaceTheme(doc: Y.Doc, theme: CourseInput["theme"], cover?: Pa
   assertValid(doc, before);
 }
 
-export function addLesson(doc: Y.Doc, lesson: { title: string; id?: string; description?: string }, index?: number): string {
+export function addLesson(doc: Y.Doc, lesson: { title: string; id?: string; description?: string; type?: "lesson" | "quiz"; quiz?: unknown }, index?: number): string {
   const id = lesson.id ?? newId();
-  const value = { id, title: lesson.title, description: lesson.description, header: { style: "plain" }, blocks: [] } satisfies Partial<Lesson>;
+  const quiz = lesson.type === "quiz" ? QuizSettings.parse(lesson.quiz ?? {}) : undefined;
+  const value = { id, type: lesson.type ?? "lesson", title: lesson.title, description: lesson.description, header: { style: "plain" }, blocks: [], ...(quiz && { quiz }) } satisfies Partial<Lesson>;
   doc.transact(() => {
     const arr = lessons(doc);
     arr.insert(Math.min(index ?? arr.length, arr.length), [toY(value) as Y.Map<unknown>]);
@@ -264,6 +265,86 @@ export function duplicateBlock(doc: Y.Doc, blockId: string): string {
   const { lesson, index, block } = findBlock(doc, blockId);
   const json = block.toJSON() as BlockInput;
   return addBlock(doc, lesson.get("id") as string, { ...json, id: undefined }, index + 1);
+}
+
+/** Run a mutation on a lesson or bank map; roll back and throw if it no longer validates against `schema`. */
+function mutateNode(doc: Y.Doc, node: Y.Map<unknown>, schema: { safeParse: (v: unknown) => { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } } }, fn: (node: Y.Map<unknown>) => void) {
+  const before = node.toJSON();
+  doc.transact(() => fn(node));
+  const r = schema.safeParse(node.toJSON());
+  if (!r.success) {
+    doc.transact(() => {
+      for (const k of [...node.keys()]) node.delete(k);
+      for (const [k, v] of Object.entries(before)) node.set(k, toY(v));
+    });
+    throw new Error(`Invalid update: ${r.error!.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
+  }
+}
+
+function setAt(node: Y.Map<unknown>, path: Path, value: unknown) {
+  const { parent, key } = walk(node, path);
+  if (parent instanceof Y.Map) {
+    if (value === undefined) parent.delete(String(key));
+    else if (parent.get(String(key)) !== value) parent.set(String(key), toY(value));
+  } else {
+    const i = Number(key);
+    parent.delete(i, 1);
+    parent.insert(i, [toY(value)]);
+  }
+}
+
+type ArrayOp = { insert: unknown; at?: number } | { remove: number } | { move: number; to: number };
+function arrayAt(node: Y.Map<unknown>, path: Path, op: ArrayOp) {
+  let parent: unknown = node;
+  for (const seg of path) {
+    if (parent instanceof Y.Map) {
+      if (!parent.has(String(seg))) parent.set(String(seg), new Y.Array());
+      parent = parent.get(String(seg));
+    } else if (parent instanceof Y.Array) parent = parent.get(Number(seg));
+  }
+  if (!(parent instanceof Y.Array)) throw new Error(`${path.join(".")} is not a list`);
+  if ("insert" in op) parent.insert(Math.min(op.at ?? parent.length, parent.length), [toY(op.insert)]);
+  else if ("remove" in op) parent.delete(op.remove, 1);
+  else {
+    const json = (parent.get(op.move) as { toJSON?: () => unknown })?.toJSON?.() ?? parent.get(op.move);
+    parent.delete(op.move, 1);
+    parent.insert(Math.max(0, Math.min(op.to, parent.length)), [toY(json)]);
+  }
+}
+
+/** Set a field inside a lesson, e.g. ["quiz", "questions", 0, "question"]. `undefined` removes it. */
+export function setLessonField(doc: Y.Doc, lessonId: string, path: Path, value: unknown): void {
+  mutateNode(doc, findLesson(doc, lessonId), Lesson, (n) => setAt(n, path, value));
+}
+export function editLessonArray(doc: Y.Doc, lessonId: string, path: Path, op: ArrayOp): void {
+  mutateNode(doc, findLesson(doc, lessonId), Lesson, (n) => arrayAt(n, path, op));
+}
+
+function banks(doc: Y.Doc): Y.Array<Y.Map<unknown>> {
+  const r = root(doc);
+  if (!(r.get("banks") instanceof Y.Array)) doc.transact(() => r.set("banks", new Y.Array()));
+  return r.get("banks") as Y.Array<Y.Map<unknown>>;
+}
+export function addBank(doc: Y.Doc, bank: { title: string; id?: string; questions?: unknown[] }): string {
+  const id = bank.id ?? newId();
+  const value = QuestionBank.parse({ id, title: bank.title, questions: bank.questions ?? [] });
+  doc.transact(() => banks(doc).push([toY(value) as Y.Map<unknown>]));
+  return id;
+}
+function bankIndex(doc: Y.Doc, bankId: string): number {
+  const i = indexById(banks(doc), bankId);
+  if (i < 0) throw new Error(`No question bank ${bankId}`);
+  return i;
+}
+export function deleteBank(doc: Y.Doc, bankId: string): void {
+  const i = bankIndex(doc, bankId);
+  doc.transact(() => banks(doc).delete(i, 1));
+}
+export function setBankField(doc: Y.Doc, bankId: string, path: Path, value: unknown): void {
+  mutateNode(doc, banks(doc).get(bankIndex(doc, bankId)), QuestionBank, (n) => setAt(n, path, value));
+}
+export function editBankArray(doc: Y.Doc, bankId: string, path: Path, op: ArrayOp): void {
+  mutateNode(doc, banks(doc).get(bankIndex(doc, bankId)), QuestionBank, (n) => arrayAt(n, path, op));
 }
 
 /** Roll back a course-level change that made the document invalid. */

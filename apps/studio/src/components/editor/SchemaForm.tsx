@@ -26,6 +26,8 @@ export interface JsonSchema {
   minimum?: number;
   maximum?: number;
   default?: unknown;
+  /** Show only when sibling fields have one of these values (e.g. { kind: ["fill-in"] }). */
+  showWhen?: Record<string, unknown[]>;
 }
 
 export type Path = (string | number)[];
@@ -35,7 +37,7 @@ export interface FormOps {
 }
 
 /** Course-level context some fields need (e.g. lesson pickers). */
-const FormCtx = createContext<{ lessons: { id: string; title: string }[] }>({ lessons: [] });
+const FormCtx = createContext<{ lessons: { id: string; title: string }[]; banks: { id: string; title: string }[] }>({ lessons: [], banks: [] });
 
 const isRich = (s: JsonSchema) => s.type === "string" && s.description?.startsWith("Restricted HTML");
 const isMedia = (s: JsonSchema) => s.type === "object" && !!s.properties?.src && !!s.properties?.focal;
@@ -202,6 +204,22 @@ function LessonSelect({ value, path, ops }: { value?: string; path: Path; ops: F
   );
 }
 
+function BankSelect({ value, path, ops }: { value?: string; path: Path; ops: FormOps }) {
+  const { banks } = useContext(FormCtx);
+  return (
+    <Field label="Draw from question bank" help="Shows a random question from the bank instead of the question above">
+      <select aria-label="Question bank" className={input} value={value ?? ""} onChange={(e) => ops.set(path, e.target.value || undefined)}>
+        <option value="">None: use the question above</option>
+        {banks.map((b) => (
+          <option key={b.id} value={b.id}>
+            {b.title}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
 function ArrayField({ name, schema, value, path, ops }: { name: string; schema: JsonSchema; value: unknown[]; path: Path; ops: FormOps }) {
   const [open, setOpen] = useState<number | null>(null);
   const itemSchema = schema.items ?? {};
@@ -245,8 +263,11 @@ function ArrayField({ name, schema, value, path, ops }: { name: string; schema: 
 function Node({ schema, value, path, ops, name }: { schema: JsonSchema; value: unknown; path: Path; ops: FormOps; name?: string }) {
   if (isMedia(schema)) return name ? <Field label={humanize(name)} help={hint(schema)}><MediaField value={value as Record<string, unknown>} path={path} ops={ops} /></Field> : <MediaField value={value as Record<string, unknown>} path={path} ops={ops} />;
   if (schema.type === "object" && schema.properties) {
+    const obj = (value ?? {}) as Record<string, unknown>;
+    const visible = (s: JsonSchema) =>
+      !s.showWhen || Object.entries(s.showWhen).every(([field, values]) => values.includes(obj[field] ?? schema.properties![field]?.default));
     const body = Object.entries(schema.properties)
-      .filter(([k]) => k !== "id")
+      .filter(([k, s]) => k !== "id" && visible(s))
       .map(([k, s]) => <Node key={k} name={k} schema={s} value={(value as Record<string, unknown> | undefined)?.[k]} path={[...path, k]} ops={ops} />);
     return name ? (
       <fieldset className="space-y-3 rounded-lg border border-dashed border-line p-2.5">
@@ -294,6 +315,7 @@ function Node({ schema, value, path, ops, name }: { schema: JsonSchema; value: u
       </Field>
     );
   if (name === "lessonId") return <LessonSelect value={value as string | undefined} path={path} ops={ops} />;
+  if (name === "bankId") return <BankSelect value={value as string | undefined} path={path} ops={ops} />;
   if (name === "src" && schema.type === "string") {
     const captions = path.includes("captions");
     return (
@@ -316,9 +338,9 @@ function Node({ schema, value, path, ops, name }: { schema: JsonSchema; value: u
   );
 }
 
-export function SchemaForm({ schema, value, path, ops, lessons = [] }: { schema: JsonSchema; value: unknown; path: Path; ops: FormOps; lessons?: { id: string; title: string }[] }) {
+export function SchemaForm({ schema, value, path, ops, lessons = [], banks = [] }: { schema: JsonSchema; value: unknown; path: Path; ops: FormOps; lessons?: { id: string; title: string }[]; banks?: { id: string; title: string }[] }) {
   return (
-    <FormCtx.Provider value={{ lessons }}>
+    <FormCtx.Provider value={{ lessons, banks }}>
       <div className="space-y-4">
         <Node schema={schema} value={value} path={path} ops={ops} />
       </div>

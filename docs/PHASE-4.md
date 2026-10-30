@@ -1,0 +1,64 @@
+# Phase 4: LMS and Rise parity
+
+**Exit criterion (plan §2.11):** SCORM 1.2, SCORM 2004, xAPI and cmi5 packages pass in a real LMS / LRS, and full Rise block parity.
+
+## Steps
+
+### Step 1: Questions and quiz lessons
+
+- One shared `Question` model (`packages/schema/src/questions.ts`) with these kinds:
+  - single and multiple choice (per-choice feedback)
+  - fill-in (accepted answers, optional case sensitivity)
+  - matching (up to 10 pairs, text or image prompts)
+  - ordering
+- The knowledge-check block uses it. It can also draw a random question from a bank.
+- **Quiz lessons** (`lesson.type = "quiz"`):
+  - Settings: passing score, attempts, shuffle questions/answers, time limit, answer reveal policy, **retry only missed questions**.
+  - Questions are written inline and/or drawn at random from course **question banks**.
+  - Learner experience: intro → one question at a time with progress → results with an animated score, pass/fail, answer review, retry.
+- Studio: lesson type, quiz settings, question editor, banks. MCP gains quiz and bank tools.
+
+### Step 2: Tracking and LMS packages
+
+- A player progress store as the single source of truth: lessons viewed/completed, block completions, quiz attempts, question responses, bookmark. Course `tracking` settings:
+  - complete by % of lessons or by a quiz
+  - status pair (passed/incomplete, passed/failed, completed/incomplete, completed/failed)
+  - reset on relaunch
+  - exit link
+- LMS adapters, loaded only in packaged builds:
+  - **SCORM 1.2:** `API`; compact suspend data under 4 KB; score; interactions; `lesson_location`
+  - **SCORM 2004 4th edition:** `API_1484_11`; completion/success status; `progress_measure`; scaled score; interactions; objectives
+  - **xAPI:** TinCan launch; statements for course, lessons, questions and quizzes; state API for resume
+  - **cmi5:** fetch the auth token; `LMS.LaunchData`; cmi5-defined statements in order (initialized → completed/passed/failed → terminated) with the context template; `moveOn`
+- Packagers in the studio: `imsmanifest.xml` (1.2 / 2004), `tincan.xml`, `cmi5.xml`, all built on the web export.
+- **Verification:**
+  - A Playwright LMS harness that implements both SCORM APIs strictly and records every call.
+  - A real LRS (SQL LRS) for xAPI and cmi5, with the statements checked against the cmi5 rules.
+  - SCORM Cloud with the owner's account when available.
+
+### Step 3: Remaining Tier-1 blocks
+
+- **Text:** table (sortable, sticky header).
+- **Quote:** carousel.
+- **Media:** audio, embed, attachment, code snippet.
+- **Interactive:** labeled graphic, sorting activity (unlimited categories, with feedback), scenario (branching).
+- **Data and code:** chart (bar/line/pie, animated, with an accessible table), code block (sandboxed HTML/CSS/JS with completion), math (KaTeX).
+- Heavy blocks load as lazy chunks so the player stays inside its 150 KB budget.
+
+### Step 4: PDF export, review links, MCP
+
+- **PDF export** through the renderer, using a print mode that expands every interaction.
+- **Review links:** a snapshot, an optional password and expiry. Reviewers pin comments to blocks without an account. Comments appear in the editor, where they can be resolved and replied to.
+- **MCP:** `export_course` formats (scorm12 / scorm2004 / xapi / cmi5 / pdf), `create_review_link`, `list_review_comments`, `resolve_comment`.
+
+## Progress
+
+- **Step 1 done** (2026-10-30). Delivered:
+  - **Questions:** five kinds in one shared model (`packages/schema/src/questions.ts`), grading in `packages/blocks/src/questions.ts`, and an answering UI shared by knowledge checks and quizzes.
+  - **Quiz lessons:** intro → questions → animated results → review, plus retry-missed, attempts, time limit, `requirePass`, and draws from question banks.
+  - **Studio:** a quiz editor and a banks editor, and a kind switch that fills in the fields the new kind needs.
+  - **Validator:** checks quizzes and banks.
+  - **MCP:** `get_question_schema`, `update_quiz`, `create_question_bank`, `update_question_bank`; `create_course` and `add_lesson` accept quiz lessons and banks.
+  - **Player:** the knowledge-check block and quiz view load lazily, keeping initial JS at 146.8 KB of 150 KB.
+  - **Tests:** `apps/player/tests/quiz.spec.ts` (grading, keyboard ordering, pass / retry-missed / time limit, axe on every quiz screen) and `apps/studio/tests/quiz.e2e.mjs`.
+  - **Behaviour change:** a wrong knowledge-check answer no longer reveals the key while "Try again" is offered.

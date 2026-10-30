@@ -121,3 +121,25 @@ describe("lesson management", () => {
     expect(() => deleteLesson(doc, "l4")).toThrow(/at least one lesson/);
   });
 });
+
+describe("quizzes and banks", () => {
+  it("adds a quiz lesson, edits questions, validates, and manages banks", async () => {
+    const { Y, addLesson, setLessonField, editLessonArray, addBank, editBankArray, setBankField, deleteBank, createDocState, readCourse } = await import("./index.ts");
+    const doc = new Y.Doc();
+    Y.applyUpdate(doc, createDocState({ id: "c", title: "T", lessons: [{ id: "l1", title: "One", blocks: [] }] }));
+    const id = addLesson(doc, { title: "Quiz", type: "quiz" });
+    editLessonArray(doc, id, ["quiz", "questions"], { insert: { id: "q1", kind: "fill-in", question: "<p>?</p>", answers: ["yes"] } });
+    setLessonField(doc, id, ["quiz", "passingScore"], 90);
+    expect(() => setLessonField(doc, id, ["quiz", "passingScore"], 150)).toThrow(/passingScore/);
+    expect(() => setLessonField(doc, id, ["quiz", "questions", 0, "answers"], [])).toThrow(/at least 1/);
+    const bank = addBank(doc, { title: "Pool" });
+    editBankArray(doc, bank, ["questions"], { insert: { id: "b1", kind: "single", question: "<p>?</p>", choices: [{ id: "a", text: "A", correct: true }, { id: "b", text: "B" }] } });
+    setBankField(doc, bank, ["title"], "Renamed");
+    const c = readCourse(doc);
+    expect(c.lessons[1]!.quiz!.passingScore).toBe(90);
+    expect(c.lessons[1]!.quiz!.questions[0]!.answers).toEqual(["yes"]);
+    expect(c.banks[0]!.title).toBe("Renamed");
+    deleteBank(doc, bank);
+    expect(readCourse(doc).banks).toEqual([]);
+  });
+});

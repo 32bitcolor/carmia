@@ -1,4 +1,5 @@
 import { LessonBlocks, RuntimeProvider } from "@courseforge/blocks";
+import type { QuizAttempt } from "@courseforge/blocks/quiz";
 import type { PreparedTheme, PreparedThemes } from "@courseforge/design";
 import { MotionProvider, motion, useMotionTokens } from "@courseforge/motion";
 import type { Course, Lesson } from "@courseforge/schema";
@@ -7,6 +8,8 @@ import { useScroll, useSpring } from "motion/react";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 // The review toolbar recomputes themes, so it (and the theme engine) loads only with ?review.
+// Quizzes load with the first quiz lesson.
+const QuizView = lazy(() => import("@courseforge/blocks/quiz").then((m) => ({ default: m.QuizView })));
 const ReviewToolbar = lazy(() => import("./ReviewToolbar.tsx").then((m) => ({ default: m.ReviewToolbar })));
 
 /* ------------------------------------------------------------- state hooks */
@@ -64,7 +67,7 @@ export function App({ course, themes }: { course: Course; themes: PreparedThemes
 
   return (
     <MotionProvider tokens={theme.motion} learnerReduce={reduceMotion}>
-      <RuntimeProvider courseId={course.id} goToLesson={goToLesson}>
+      <RuntimeProvider courseId={course.id} goToLesson={goToLesson} banks={course.banks}>
         <style>{theme.css}</style>
         <div className="cf-theme cf-app" data-mode={theme.mode} data-surface="page">
           <Player
@@ -96,6 +99,7 @@ interface PlayerProps {
 function Player({ course, dark, onToggleDark, reduceMotion, onToggleReduce }: PlayerProps) {
   const [route, setRoute] = useState<Route>(() => parseHash(course));
   const [done, setDone] = usePersisted<string[]>(`cf:${course.id}:done`, []);
+  const [quizzes, setQuizzes] = usePersisted<Record<string, QuizAttempt[]>>(`cf:${course.id}:quiz`, {});
   const [navOpen, setNavOpen] = useState(true);
   const [drawer, setDrawer] = useState(false);
   const { reduced } = useMotionTokens();
@@ -166,6 +170,11 @@ function Player({ course, dark, onToggleDark, reduceMotion, onToggleReduce }: Pl
           lesson={lesson}
           index={lessonIndex}
           onDone={() => markDone(lesson.id)}
+          attempts={quizzes[lesson.id] ?? []}
+          onAttempt={(a) => {
+            setQuizzes((m) => ({ ...m, [lesson.id]: [...(m[lesson.id] ?? []), a] }));
+            if (a.passed || !lesson.quiz?.requirePass) markDone(lesson.id);
+          }}
           onNext={() => {
             const next = course.lessons[lessonIndex + 1];
             go(next ? { view: "lesson", id: next.id } : { view: "cover" });
@@ -329,7 +338,7 @@ function Sidebar(p: SidebarProps) {
                     {done.includes(l.id) ? <Check size="0.7em" strokeWidth={3.4} className="cf-ring__check" /> : null}
                   </span>
                   <span className="cf-lesson-link__text">
-                    {course.navigation.showLessonNumbers && <span className="cf-lesson-link__num">Lesson {i + 1}</span>}
+                    {course.navigation.showLessonNumbers && <span className="cf-lesson-link__num">{l.type === "quiz" ? "Quiz" : `Lesson ${i + 1}`}</span>}
                     <span className="cf-lesson-link__title">{l.title}</span>
                   </span>
                 </button>
@@ -391,24 +400,32 @@ function LessonHeader({ course, lesson, index }: { course: Course; lesson: Lesso
   );
 }
 
-function LessonView({ course, lesson, index, onDone, onNext, onPrev }: { course: Course; lesson: Lesson; index: number; onDone: () => void; onNext: () => void; onPrev?: () => void }) {
+function LessonView({ course, lesson, index, onDone, onNext, onPrev, attempts, onAttempt }: { course: Course; lesson: Lesson; index: number; onDone: () => void; onNext: () => void; onPrev?: () => void; attempts: QuizAttempt[]; onAttempt: (a: QuizAttempt) => void }) {
+  const isQuiz = lesson.type === "quiz" && !!lesson.quiz;
   const footer = useRef<HTMLElement>(null);
   // The footer (and lesson completion) only appear once every Continue gate is open.
   const [revealed, setRevealed] = useState(false);
   useEffect(() => {
     const el = footer.current;
-    if (!el || !revealed) return;
+    // A quiz is completed by taking it (or passing it), not by scrolling past.
+    if (!el || !revealed || isQuiz) return;
     const io = new IntersectionObserver(([e]) => e?.isIntersecting && onDone(), { threshold: 0.6 });
     io.observe(el);
     return () => io.disconnect();
-  }, [onDone, revealed]);
+  }, [onDone, revealed, isQuiz]);
+  const quizOpen = isQuiz && (attempts.length === 0 || (lesson.quiz!.requirePass && !attempts.some((a) => a.passed)));
   const next = course.lessons[index + 1];
   return (
     <article className="cf-lesson" style={{ viewTransitionName: "lesson" }}>
       <ScrollProgress />
       <LessonHeader course={course} lesson={lesson} index={index} />
       <LessonBlocks blocks={lesson.blocks} lessonId={lesson.id} onFullyRevealed={setRevealed} />
-      <footer className="cf-lesson-footer" ref={footer} data-surface="page" hidden={!revealed}>
+      {isQuiz && revealed && (
+        <Suspense fallback={<div className="cf-block-loading" aria-hidden />}>
+          <QuizView lesson={lesson} attempts={attempts} onAttempt={onAttempt} onContinue={onNext} />
+        </Suspense>
+      )}
+      <footer className="cf-lesson-footer" ref={footer} data-surface="page" hidden={!revealed || quizOpen}>
         <button className="cf-next" onClick={onNext} data-surface="raised">
           <span className="cf-next__label">{next ? "Up next" : "You've reached the end"}</span>
           <span className="cf-next__title">{next ? next.title : "Back to course overview"}</span>

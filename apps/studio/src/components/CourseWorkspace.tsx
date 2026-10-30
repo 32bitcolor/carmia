@@ -3,11 +3,11 @@
 import { BlockRenderer, EditingProvider, RuntimeProvider, type EditBridge } from "@courseforge/blocks";
 import {
   Y, addBlock, addLesson, deleteBlock, deleteLesson, duplicateBlock, duplicateLesson, editBlockArray, moveBlock, moveLesson, setBlockField, setCourseFields,
-  tryReadCourse, updateLesson,
+  tryReadCourse, updateLesson, setLessonField, editLessonArray, addBank, deleteBank, setBankField, editBankArray,
 } from "@courseforge/collab";
 import { resolveTheme, themeToCss } from "@courseforge/design";
 import { MotionProvider } from "@courseforge/motion";
-import { starterBlock, type BlockType, type Course } from "@courseforge/schema";
+import { starterBlock, withKind, type BlockType, type Course } from "@courseforge/schema";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { ArrowLeft, Download, Eye, Lock, Redo2, Undo2 } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
@@ -18,6 +18,7 @@ import { LessonCanvas, type CanvasActions } from "./editor/LessonCanvas";
 import { LessonOutline, type OutlineActions } from "./editor/LessonOutline";
 import { PreviewOverlay } from "./editor/PreviewOverlay";
 import { ThemePicker, type KitOption } from "./editor/ThemePicker";
+import { BanksEditor, QuizEditor } from "./editor/QuizEditor";
 import { RichField } from "./editor/RichField";
 import type { FormOps } from "./editor/SchemaForm";
 import { uploadImage } from "@/lib/upload";
@@ -94,6 +95,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
   const { doc, course, status, synced, peers, provider, undo, stack } = useCourseDoc(courseId, collabUrl, user);
   const [lessonId, setLessonId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [view, setView] = useState<"lesson" | "banks">("lesson");
   const [inspector, setInspector] = useState(true);
   const [pickerAt, setPickerAt] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -166,10 +168,12 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
 
   const outline: OutlineActions | null = useMemo(() => {
     if (!course || !lesson) return null;
-    const pick = (id: string) => (setLessonId(id), setSelectedId(null));
+    const pick = (id: string) => (setLessonId(id), setSelectedId(null), setView("lesson"));
     return {
       select: pick,
       add: step(safe(() => pick(addLesson(doc, { title: "Untitled lesson" }, course.lessons.indexOf(lesson) + 1)))),
+      addQuiz: step(safe(() => pick(addLesson(doc, { title: "Quiz", type: "quiz" }, course.lessons.indexOf(lesson) + 1)))),
+      openBanks: () => (setView("banks"), setSelectedId(null)),
       rename: step(safe((id: string, title: string) => updateLesson(doc, id, { title }))),
       duplicate: step(safe((id: string) => pick(duplicateLesson(doc, id)))),
       move: step(safe((id: string, to: number) => moveLesson(doc, id, to))),
@@ -186,11 +190,35 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
       selected
         ? {
             // Layout/style picks are discrete steps; typing in content fields merges.
-            set: (path, value) => (path[0] === "content" && typeof value === "string" ? safe(setBlockField) : step(safe(setBlockField)))(doc, selected.id, path, value),
+            set: (path, value) => {
+              // Switching question kind fills the new kind's fields in the same step.
+              if (selected.type === "knowledge-check" && path.length === 2 && path[0] === "content" && path[1] === "kind")
+                return step(safe(setBlockField))(doc, selected.id, ["content"], withKind(selected.content, value as never));
+              (path[0] === "content" && typeof value === "string" ? safe(setBlockField) : step(safe(setBlockField)))(doc, selected.id, path, value);
+            },
             array: (path, op) => step(safe(editBlockArray))(doc, selected.id, path, op),
           }
         : null,
     [doc, selected, safe, step],
+  );
+
+  // Quiz settings/questions and question banks: typing merges, everything else is a discrete step.
+  const lessonOps: FormOps | null = useMemo(
+    () =>
+      lesson
+        ? {
+            set: (path, value) => (typeof value === "string" ? safe(setLessonField) : step(safe(setLessonField)))(doc, lesson.id, path, value),
+            array: (path, op) => step(safe(editLessonArray))(doc, lesson.id, path, op),
+          }
+        : null,
+    [doc, lesson, safe, step],
+  );
+  const bankOps = useCallback(
+    (bankId: string): FormOps => ({
+      set: (path, value) => (typeof value === "string" ? safe(setBankField) : step(safe(setBankField)))(doc, bankId, path, value),
+      array: (path, op) => step(safe(editBankArray))(doc, bankId, path, op),
+    }),
+    [doc, safe, step],
   );
 
   // Keyboard: undo/redo everywhere; block shortcuts when not typing.
@@ -289,7 +317,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
 
       <div className={`grid min-h-0 ${showInspector ? "grid-cols-[248px_1fr_330px]" : "grid-cols-[248px_1fr]"}`}>
         {/* ------------------------------------------------------------ outline */}
-        <LessonOutline lessons={course.lessons} activeId={lesson.id} actions={outline!} readOnly={readOnly} />
+        <LessonOutline lessons={course.lessons} activeId={view === "banks" ? "" : lesson.id} actions={outline!} readOnly={readOnly} bankCount={course.banks.length} banksActive={view === "banks"} />
 
         {/* ------------------------------------------------------------- canvas */}
         <main
@@ -298,14 +326,24 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
           onPointerDown={(e) => e.target === e.currentTarget && setSelectedId(null)}
         >
           <style>{css}</style>
+          {view === "banks" ? (
+            <BanksEditor
+              banks={course.banks}
+              readOnly={readOnly}
+              onAdd={step(safe(() => void addBank(doc, { title: `Question bank ${course.banks.length + 1}` })))}
+              onDelete={step(safe((id: string) => deleteBank(doc, id)))}
+              bankOps={bankOps}
+            />
+          ) : (
+          <>
           <style>{[...peerOn].map(([id, p]) => `[data-block-id="${id}"]{--ed-peer:${p.color}}[data-block-id="${id}"]::after{content:"${p.name.replace(/["\\]/g, "")}";display:block}`).join("")}</style>
           <div className="cf-theme ed-canvas mx-auto max-w-[1180px] rounded-xl shadow-[0_1px_3px_rgb(0_0_0/0.06),0_20px_50px_-20px_rgb(0_0_0/0.18)]" data-mode={theme.mode} data-surface="page" data-readonly={readOnly || undefined}>
             <MotionProvider tokens={theme.motion}>
-              <RuntimeProvider courseId={course.id}>
+              <RuntimeProvider courseId={course.id} banks={course.banks}>
                 <header className="cf-lesson-header" data-surface="page" style={{ paddingBottom: 12 }}>
                   <div className="cf-lesson-header__inner">
                     <p className="cf-lesson-header__eyebrow">
-                      Lesson {lessonIndex + 1} of {course.lessons.length}
+                      {lesson.type === "quiz" ? "Quiz · " : ""}Lesson {lessonIndex + 1} of {course.lessons.length}
                     </p>
                     <input
                       aria-label="Lesson title"
@@ -335,14 +373,17 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
               </RuntimeProvider>
             </MotionProvider>
           </div>
+          {lesson.type === "quiz" && lessonOps && <QuizEditor lesson={lesson} banks={course.banks} ops={lessonOps} readOnly={readOnly} onPreview={() => setPreview(true)} onOpenBanks={() => setView("banks")} />}
           <p className="mx-auto mt-4 max-w-[1180px] text-center text-xs text-ink-3">
             <kbd>/</kbd> insert · <kbd>↑</kbd>
             <kbd>↓</kbd> select · <kbd>Alt</kbd>+<kbd>↑</kbd>
             <kbd>↓</kbd> move · <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate · <kbd>Del</kbd> delete · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo
           </p>
+          </>
+          )}
         </main>
 
-        {showInspector && <Inspector key={selected.id} block={selected} theme={theme} ops={ops} onClose={() => setInspector(false)} lessons={course.lessons.map((l) => ({ id: l.id, title: l.title }))} />}
+        {showInspector && <Inspector key={selected.id} block={selected} theme={theme} ops={ops} onClose={() => setInspector(false)} lessons={course.lessons.map((l) => ({ id: l.id, title: l.title }))} banks={course.banks.map((b) => ({ id: b.id, title: b.title }))} />}
       </div>
 
       <AnimatePresence>{preview && <PreviewOverlay course={course} lessonId={lesson.id} onClose={() => setPreview(false)} />}</AnimatePresence>

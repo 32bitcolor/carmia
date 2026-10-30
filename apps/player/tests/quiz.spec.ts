@@ -1,0 +1,119 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+
+// Questions and quiz lessons (Phase 4 step 1): every question kind grades
+// correctly, quizzes pass/fail/retry as configured, and every screen is AA.
+const fixture = JSON.parse(readFileSync(new URL("./fixtures/quiz-course.json", import.meta.url), "utf8"));
+const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+async function open(page: Page, hash: string, patch?: (c: typeof fixture) => void) {
+  const course = structuredClone(fixture);
+  patch?.(course);
+  await page.route((u) => u.pathname === "/_test/quiz.json", (r) => r.fulfill({ json: course }));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`/?src=/_test/quiz.json${hash}`);
+}
+async function axe(page: Page, label: string) {
+  const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  expect.soft(r.violations.map((v) => `${label}: ${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
+}
+const card = (page: Page, i: number) => page.locator(".cf-kc").nth(i);
+
+test("knowledge checks: fill-in, matching, ordering (keyboard) and bank draws", async ({ page }) => {
+  await open(page, "#/lesson/l1");
+  await card(page, 0).locator(".cf-fillin__input").fill("  PARIS. ");
+  await card(page, 0).getByRole("button", { name: "Submit" }).click();
+  await expect(card(page, 0)).toHaveAttribute("data-result", "correct");
+
+  const selects = card(page, 1).locator("select");
+  await selects.nth(0).selectOption({ label: "Bark" });
+  await selects.nth(1).selectOption({ label: "Meow" });
+  await expect(card(page, 1).getByRole("button", { name: "Submit" })).toBeDisabled(); // every row must be matched
+  await selects.nth(2).selectOption({ label: "Moo" });
+  await card(page, 1).getByRole("button", { name: "Submit" }).click();
+  await expect(card(page, 1)).toHaveAttribute("data-result", "correct");
+
+  // Ordering with the move buttons only (keyboard and screen-reader path).
+  const order = card(page, 2);
+  for (const [i, label] of ["Plan", "Do", "Check", "Act"].entries()) {
+    for (let guard = 0; guard < 4; guard++) {
+      const items = await order.locator(".cf-order__text").allTextContents();
+      const at = items.findIndex((t) => t.startsWith(label));
+      if (at === i) break;
+      await order.getByRole("button", { name: `Move ${label} up` }).press("Enter");
+    }
+  }
+  await expect(order.locator(".cf-order__text")).toHaveText(["Plan", "Do", "Check", "Act"]);
+  await order.getByRole("button", { name: "Submit" }).click();
+  await expect(order).toHaveAttribute("data-result", "correct");
+
+  // The bank-drawn question is one of the bank's.
+  await expect(card(page, 3).locator(".cf-kc__question")).toContainText(/stop|safe/);
+  await axe(page, "knowledge checks");
+});
+
+async function answerQuiz(page: Page, right: boolean, count = 4) {
+  for (let i = 0; i < count; i++) {
+    await expect(page.locator(".cf-quiz__progress-label")).toHaveText(`Question ${i + 1} of ${count}`);
+    await expect(page.locator(".cf-quiz .cf-kc")).toHaveCount(1);
+    const q = page.locator(".cf-quiz .cf-kc");
+    const text = (await q.locator(".cf-kc__question").textContent()) ?? "";
+    if (await q.locator(".cf-fillin__input").count()) await q.locator(".cf-fillin__input").fill(right ? (/hot/.test(text) ? "cold" : "safe") : "nope");
+    else if (/2 \+ 2/.test(text)) await q.locator(".cf-choice", { hasText: right ? "4" : "5" }).click();
+    else if (/primary/.test(text)) {
+      await q.locator(".cf-choice", { hasText: "Red" }).click();
+      if (right) await q.locator(".cf-choice", { hasText: "Blue" }).click();
+    } else await q.locator(".cf-choice", { hasText: right ? "Red" : "Green" }).click();
+    await q.getByRole("button", { name: "Submit" }).click();
+    await page.getByRole("button", { name: /Next question|See results/ }).click();
+  }
+}
+
+test("quiz: intro → questions → results; pass unlocks Continue", async ({ page }) => {
+  await open(page, "#/lesson/q1");
+  await expect(page.getByRole("heading", { name: "Ready for the quiz?" })).toBeVisible();
+  await expect(page.locator(".cf-quiz__facts")).toContainText("4 questions");
+  await axe(page, "quiz intro");
+  await page.getByRole("button", { name: "Start quiz" }).click();
+  await expect(page.locator(".cf-quiz__progress-label")).toHaveText("Question 1 of 4");
+  // Focus moves to the question for keyboard and screen-reader users.
+  await expect(page.locator(".cf-quiz .cf-kc__question")).toBeFocused();
+  await axe(page, "quiz question");
+  await answerQuiz(page, true);
+  await expect(page.locator(".cf-score__value")).toContainText("100");
+  await expect(page.getByRole("heading", { name: /You passed/ })).toBeVisible();
+  await axe(page, "quiz results");
+  await page.getByRole("button", { name: "Review answers" }).click();
+  await expect(page.locator(".cf-quiz__review-item")).toHaveCount(4);
+  await axe(page, "quiz review");
+});
+
+test("quiz: failing, then retrying only the missed questions", async ({ page }) => {
+  await open(page, "#/lesson/q1", (c) => (c.lessons[1].quiz.requirePass = true));
+  await page.getByRole("button", { name: "Start quiz" }).click();
+  await answerQuiz(page, false);
+  await expect(page.getByRole("heading", { name: "Not quite there yet" })).toBeVisible();
+  await expect(page.locator(".cf-quiz__attempts")).toHaveText("2 attempts left");
+  // requirePass: no way forward yet.
+  await expect(page.getByRole("button", { name: "Continue" })).toHaveCount(0);
+  await expect(page.locator(".cf-lesson-footer")).toBeHidden();
+  await page.getByRole("button", { name: /Retry 4 missed questions/ }).click();
+  await expect(page.locator(".cf-quiz__progress-label")).toHaveText("Question 1 of 4");
+  await answerQuiz(page, true);
+  await expect(page.locator(".cf-score__value")).toContainText("100");
+  await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
+  // Progress persists: reloading shows the results, not the intro.
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /You passed/ })).toBeVisible();
+});
+
+// Real time on purpose: Playwright's fake clock stalls Motion's exit animations.
+test("quiz: time limit ends the attempt", async ({ page }) => {
+  test.slow();
+  await open(page, "#/lesson/q1", (c) => (c.lessons[1].quiz.timeLimit = 1));
+  await page.getByRole("button", { name: "Start quiz" }).click();
+  await expect(page.locator(".cf-quiz__timer")).toContainText(/0:5\d|1:00/);
+  await expect(page.getByRole("heading", { name: "Not quite there yet" })).toBeVisible({ timeout: 70_000 });
+  await expect(page.locator(".cf-quiz__summary")).toContainText("0 of 4 correct");
+});

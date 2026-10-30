@@ -1,9 +1,29 @@
-import type { Block, BlockStyle, ColumnWidth } from "@courseforge/schema";
+import type { Block, BlockStyle, ColumnWidth, QuestionBank, QuestionKind } from "@courseforge/schema";
+import type { Answer } from "./questions.ts";
 import { BLOCK_CATALOG } from "@courseforge/schema/catalog";
 import { Reveal, type EntranceName, type StaggerName } from "@courseforge/motion";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ElementType, type ReactNode } from "react";
 
 /* ------------------------------------------------------------------ runtime */
+
+/** What blocks and quizzes report to the player (which forwards it to the LMS, if any). */
+export type TrackEvent =
+  | {
+      type: "answer";
+      source: "knowledge-check" | "quiz";
+      questionId: string;
+      lessonId?: string;
+      kind: QuestionKind;
+      answer: Answer;
+      correct: boolean;
+      /** Question, learner answer and correct answer as plain text (LMS reports). */
+      text: string;
+      description: string;
+      correctDescription: string;
+      choices?: { id: string; text: string }[];
+      latencyMs: number;
+    }
+  | { type: "quiz"; lessonId: string; score: number; passed: boolean; attempt: number; correct: number; total: number };
 
 interface LessonRuntime {
   courseId: string;
@@ -11,19 +31,47 @@ interface LessonRuntime {
   markComplete: (blockId: string) => void;
   /** Navigate to a lesson (provided by the player; absent in the editor). */
   goToLesson?: (lessonId: string) => void;
+  /** The course's question banks (for knowledge checks that draw a random question). */
+  banks: QuestionBank[];
+  track: (e: TrackEvent) => void;
 }
 
-const RuntimeCtx = createContext<LessonRuntime>({ courseId: "preview", completed: new Set(), markComplete: () => {} });
+const RuntimeCtx = createContext<LessonRuntime>({ courseId: "preview", completed: new Set(), markComplete: () => {}, banks: [], track: () => {} });
 export const useRuntime = () => useContext(RuntimeCtx);
 
-export function RuntimeProvider({ courseId, goToLesson, children }: { courseId: string; goToLesson?: (lessonId: string) => void; children: ReactNode }) {
-  const [completed, setCompleted] = useState<Set<string>>(() => new Set());
-  const markComplete = useCallback((id: string) => {
-    setCompleted((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
-  }, []);
-  const value = useMemo(() => ({ courseId, completed, markComplete, goToLesson }), [courseId, completed, markComplete, goToLesson]);
+export function RuntimeProvider({
+  courseId,
+  goToLesson,
+  banks = [],
+  track,
+  initialCompleted,
+  onComplete,
+  children,
+}: {
+  courseId: string;
+  goToLesson?: (lessonId: string) => void;
+  banks?: QuestionBank[];
+  track?: (e: TrackEvent) => void;
+  /** Block completions restored from a saved session (e.g. LMS suspend data). */
+  initialCompleted?: readonly string[];
+  onComplete?: (blockId: string) => void;
+  children: ReactNode;
+}) {
+  const [completed, setCompleted] = useState<Set<string>>(() => new Set(initialCompleted));
+  const markComplete = useCallback(
+    (id: string) => {
+      setCompleted((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
+      onComplete?.(id);
+    },
+    [onComplete],
+  );
+  const trackFn = useCallback((e: TrackEvent) => track?.(e), [track]);
+  const value = useMemo(() => ({ courseId, completed, markComplete, goToLesson, banks, track: trackFn }), [courseId, completed, markComplete, goToLesson, banks, trackFn]);
   return <RuntimeCtx.Provider value={value}>{children}</RuntimeCtx.Provider>;
 }
+
+/** The lesson a block is rendered in (for tracking). */
+export const LessonIdContext = createContext<string | undefined>(undefined);
 
 /* ------------------------------------------------------------------ editing */
 

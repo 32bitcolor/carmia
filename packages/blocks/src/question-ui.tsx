@@ -1,0 +1,199 @@
+import { AnimatePresence, motion, useMotionTokens } from "@courseforge/motion";
+import { ArrowDown, ArrowUp, Check, GripVertical, X } from "lucide-react";
+import { Reorder, useDragControls } from "motion/react";
+import { useId, useMemo, useState } from "react";
+import { Rich } from "./core.tsx";
+import { shuffled, type Answer, type QuestionData } from "./questions.ts";
+
+export interface QuestionInputProps {
+  q: QuestionData;
+  answer: Answer;
+  onAnswer: (a: Answer) => void;
+  /** Answer locked in (graded). */
+  submitted: boolean;
+  /** Show which answers were right (after submitting). */
+  reveal: boolean;
+  /** Seed for shuffling answers (stable across renders). */
+  seed: string;
+  shuffleChoices?: boolean;
+}
+
+/** The answering UI for every question kind. Stateless: the caller owns the answer and grading. */
+export function QuestionInput(p: QuestionInputProps) {
+  switch (p.q.kind) {
+    case "fill-in":
+      return <FillIn {...p} />;
+    case "matching":
+      return <Matching {...p} />;
+    case "ordering":
+      return <Ordering {...p} />;
+    default:
+      return <Choices {...p} />;
+  }
+}
+
+export const promptHint = (q: QuestionData) =>
+  q.kind === "multiple" ? "Select all that apply" : q.kind === "fill-in" ? "Type your answer" : q.kind === "matching" ? "Match each item" : q.kind === "ordering" ? "Put these in order" : "Choose one answer";
+
+function Choices({ q, answer, onAnswer, submitted, reveal, seed, shuffleChoices }: QuestionInputProps) {
+  const { reduced } = useMotionTokens();
+  const uid = useId();
+  const multiple = q.kind === "multiple";
+  const selected = new Set(answer as string[]);
+  const choices = useMemo(() => (shuffleChoices ? shuffled(q.choices, seed) : q.choices), [q.choices, seed, shuffleChoices]);
+  const pick = (id: string) => {
+    if (submitted) return;
+    if (!multiple) return onAnswer([id]);
+    const n = new Set(selected);
+    if (n.has(id)) n.delete(id);
+    else n.add(id);
+    onAnswer([...n]);
+  };
+  return (
+    <fieldset className="cf-kc__choices" disabled={submitted}>
+      <legend className="cf-sr">Answer choices</legend>
+      {choices.map((c) => {
+        const isSel = selected.has(c.id);
+        // Without reveal, a submitted answer stays neutral: the verdict is shown, not the key.
+        const state = !submitted ? (isSel ? "selected" : "idle") : !reveal ? (isSel ? "selected" : "idle") : c.correct ? "correct" : isSel ? "incorrect" : "idle";
+        return (
+          <label key={c.id} className="cf-choice" data-state={state}>
+            <input type={multiple ? "checkbox" : "radio"} name={`${uid}-q`} checked={isSel} onChange={() => pick(c.id)} className="cf-sr" />
+            <span className="cf-choice__control" data-shape={multiple ? "square" : "round"} aria-hidden>
+              <AnimatePresence initial={false}>
+                {(isSel || state === "correct") && (
+                  <motion.span
+                    className="cf-choice__dot"
+                    initial={reduced ? { opacity: 0 } : { scale: 0.4, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.4, opacity: 0 }}
+                    transition={{ type: "spring", stiffness: 500, damping: 28 }}
+                  >
+                    {state === "correct" ? <Check size="0.8em" strokeWidth={3.2} /> : state === "incorrect" ? <X size="0.8em" strokeWidth={3.2} /> : multiple ? <Check size="0.8em" strokeWidth={3.2} /> : null}
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </span>
+            <Rich html={c.text} as="span" className="cf-choice__text" />
+            {submitted && (state === "correct" || state === "incorrect") && <span className="cf-sr">{state === "correct" ? "(correct answer)" : "(your answer, incorrect)"}</span>}
+          </label>
+        );
+      })}
+    </fieldset>
+  );
+}
+
+function FillIn({ q, answer, onAnswer, submitted, reveal }: QuestionInputProps) {
+  const id = useId();
+  const right = submitted && q.answers.some((a) => a.trim() && (q.caseSensitive ? a.trim() : a.trim().toLowerCase()) === (q.caseSensitive ? String(answer).trim() : String(answer).trim().toLowerCase()));
+  const accepted = q.answers.filter((a) => a.trim());
+  return (
+    <div className="cf-fillin" data-state={submitted ? (right ? "correct" : "incorrect") : undefined}>
+      <label htmlFor={id} className="cf-sr">
+        Your answer
+      </label>
+      <input id={id} className="cf-fillin__input" value={answer as string} disabled={submitted} autoComplete="off" spellCheck={false} placeholder="Type your answer" onChange={(e) => onAnswer(e.target.value)} />
+      {submitted && reveal && !right && accepted.length > 0 && (
+        <p className="cf-fillin__accepted">
+          Accepted answer{accepted.length > 1 ? "s" : ""}: <strong>{accepted.join(", ")}</strong>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Matching({ q, answer, onAnswer, submitted, reveal, seed }: QuestionInputProps) {
+  const uid = useId();
+  const map = answer as Record<string, string>;
+  const options = useMemo(() => shuffled(q.pairs, `${seed}:m`), [q.pairs, seed]);
+  return (
+    <div className="cf-match" role="group" aria-label="Matching">
+      {q.pairs.map((p, i) => {
+        const chosen = map[p.id];
+        const ok = chosen && q.pairs.find((x) => x.id === chosen)?.match.trim().toLowerCase() === p.match.trim().toLowerCase();
+        const state = submitted ? (ok ? "correct" : "incorrect") : chosen ? "selected" : "idle";
+        return (
+          <div key={p.id} className="cf-match__row" data-state={state}>
+            <label className="cf-match__prompt" htmlFor={`${uid}-${i}`}>
+              {p.image && <img src={p.image.src} alt={p.image.alt} className="cf-match__img" />}
+              <span>{p.prompt}</span>
+            </label>
+            <span className="cf-match__arrow" aria-hidden>
+              →
+            </span>
+            <span className="cf-match__select">
+              <select id={`${uid}-${i}`} value={chosen ?? ""} disabled={submitted} onChange={(e) => onAnswer({ ...map, [p.id]: e.target.value })}>
+                <option value="" disabled>
+                  Choose…
+                </option>
+                {options.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.match}
+                  </option>
+                ))}
+              </select>
+              {submitted && <span className="cf-match__mark" aria-hidden>{ok ? <Check size="1em" strokeWidth={3} /> : <X size="1em" strokeWidth={3} />}</span>}
+            </span>
+            {submitted && !ok && reveal && <span className="cf-match__answer">Answer: {p.match}</span>}
+            {submitted && <span className="cf-sr">{ok ? "correct" : "incorrect"}</span>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Ordering({ q, answer, onAnswer, submitted, reveal }: QuestionInputProps) {
+  const order = answer as string[];
+  const [announce, setAnnounce] = useState("");
+  const text = (id: string) => q.sequence.find((s) => s.id === id)?.text ?? "";
+  const move = (from: number, to: number) => {
+    if (to < 0 || to >= order.length) return;
+    const n = [...order];
+    const [x] = n.splice(from, 1);
+    n.splice(to, 0, x!);
+    onAnswer(n);
+    setAnnounce(`${text(x!)} moved to position ${to + 1} of ${n.length}`);
+  };
+  return (
+    <div className="cf-order">
+      <Reorder.Group axis="y" values={order} onReorder={(v) => !submitted && onAnswer(v)} className="cf-order__list" as="ol">
+        {order.map((id, i) => (
+          <OrderItem key={id} id={id} index={i} count={order.length} label={text(id)} submitted={submitted} correct={q.sequence[i]?.id === id} reveal={reveal} correctIndex={q.sequence.findIndex((s) => s.id === id)} onMove={move} />
+        ))}
+      </Reorder.Group>
+      <p className="cf-sr" aria-live="polite">
+        {announce}
+      </p>
+    </div>
+  );
+}
+
+function OrderItem({ id, index, count, label, submitted, correct, reveal, correctIndex, onMove }: { id: string; index: number; count: number; label: string; submitted: boolean; correct: boolean; reveal: boolean; correctIndex: number; onMove: (from: number, to: number) => void }) {
+  const controls = useDragControls();
+  return (
+    <Reorder.Item value={id} dragListener={false} dragControls={controls} className="cf-order__item" data-state={submitted ? (correct ? "correct" : "incorrect") : undefined} as="li">
+      <span className="cf-order__grip" aria-hidden onPointerDown={(e) => !submitted && controls.start(e)}>
+        <GripVertical size="1.1em" />
+      </span>
+      <span className="cf-order__num" aria-hidden>
+        {index + 1}
+      </span>
+      <span className="cf-order__text">
+        {label}
+        {submitted && !correct && reveal && <span className="cf-order__hint"> (belongs at {correctIndex + 1})</span>}
+        {submitted && <span className="cf-sr">{correct ? ", correct position" : ", wrong position"}</span>}
+      </span>
+      {!submitted && (
+        <span className="cf-order__btns">
+          <button type="button" className="cf-iconbtn" aria-label={`Move ${label} up`} disabled={index === 0} onClick={() => onMove(index, index - 1)}>
+            <ArrowUp size="1em" />
+          </button>
+          <button type="button" className="cf-iconbtn" aria-label={`Move ${label} down`} disabled={index === count - 1} onClick={() => onMove(index, index + 1)}>
+            <ArrowDown size="1em" />
+          </button>
+        </span>
+      )}
+    </Reorder.Item>
+  );
+}

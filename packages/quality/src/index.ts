@@ -3,7 +3,26 @@
  * design heuristics. Pure and deterministic, so AI agents (via MCP) and the
  * studio get the same answers.
  */
-import type { Block, Course, Media } from "@courseforge/schema";
+import type { Block, Course, Media, Question } from "@courseforge/schema";
+
+type QuestionLike = Pick<Question, "kind" | "question" | "choices" | "answers" | "pairs" | "sequence" | "feedback">;
+
+/** Answer-key sanity for any question (knowledge check, quiz or bank). */
+function questionIssues(q: QuestionLike, what: string, add: (severity: Severity, code: string, message: string) => void) {
+  if (!plain(q.question)) add("error", "question-empty", `${what} has no question text.`);
+  if (q.kind === "single" || q.kind === "multiple") {
+    const correct = q.choices.filter((c) => c.correct).length;
+    if (correct === 0) add("error", "kc-no-answer", `${what} has no correct answer.`);
+    if (q.kind === "single" && correct > 1) add("error", "kc-multiple-correct", `${what} is single-answer but has ${correct} correct answers; switch kind to "multiple".`);
+    if (q.choices.some((c) => !plain(c.text))) add("error", "choice-empty", `${what} has an empty answer choice.`);
+  }
+  if (q.kind === "fill-in" && !q.answers.some((a) => a.trim())) add("error", "fillin-no-answer", `${what} has no accepted answer.`);
+  if (q.kind === "matching") {
+    if (q.pairs.some((p) => !p.prompt.trim() || !p.match.trim())) add("error", "matching-empty", `${what} has an incomplete pair.`);
+  }
+  if (q.kind === "ordering" && q.sequence.some((s) => !s.text.trim())) add("error", "ordering-empty", `${what} has an empty item.`);
+  if (!q.feedback.correct && !q.feedback.incorrect && q.choices.every((c) => !c.feedback)) add("suggestion", "kc-feedback", `Add feedback to ${what.toLowerCase()} so learners understand why an answer is right or wrong.`);
+}
 
 export type Severity = "error" | "warning" | "suggestion";
 export interface Issue {
@@ -56,7 +75,25 @@ export function validateCourse(course: Course): Report {
   for (const lesson of course.lessons) {
     const at = { lessonId: lesson.id };
     titles.set(lesson.title.trim().toLowerCase(), (titles.get(lesson.title.trim().toLowerCase()) ?? 0) + 1);
-    if (lesson.blocks.length === 0) add("error", "lesson-empty", `Lesson "${lesson.title}" has no blocks.`, at);
+    if (lesson.type === "quiz") {
+      const quiz = lesson.quiz;
+      if (!quiz) add("error", "quiz-settings", `Quiz "${lesson.title}" has no quiz settings.`, at);
+      else {
+        let drawn = 0;
+        for (const d of quiz.draws) {
+          const bank = course.banks.find((b) => b.id === d.bankId);
+          if (!bank) add("error", "quiz-bank-missing", `Quiz "${lesson.title}" draws from a question bank that doesn't exist.`, at);
+          else if (bank.questions.length < d.count) add("warning", "quiz-bank-small", `Quiz "${lesson.title}" draws ${d.count} questions from "${bank.title}", which has only ${bank.questions.length}.`, at);
+          drawn += Math.min(d.count, bank?.questions.length ?? 0);
+        }
+        const total = quiz.questions.length + drawn;
+        if (total === 0) add("error", "quiz-empty", `Quiz "${lesson.title}" has no questions.`, at);
+        else if (total < 3) add("suggestion", "quiz-short", `Quiz "${lesson.title}" has only ${total} question${total === 1 ? "" : "s"}; a pass mark means little with so few.`, at);
+        quiz.questions.forEach((q, i) => questionIssues(q, `Question ${i + 1} of quiz "${lesson.title}"`, (sev, code, msg) => add(sev, code, msg, { ...at, path: `quiz.questions.${i}` })));
+        if (quiz.attempts > 0 && quiz.requirePass && course.navigation.restricted && quiz.passingScore > 0)
+          add("suggestion", "quiz-dead-end", `Quiz "${lesson.title}" requires a pass with limited attempts in a restricted course; learners who run out of attempts can't continue.`, at);
+      }
+    } else if (lesson.blocks.length === 0) add("error", "lesson-empty", `Lesson "${lesson.title}" has no blocks.`, at);
     if (lesson.blocks.length > 18) add("warning", "lesson-long", `Lesson "${lesson.title}" has ${lesson.blocks.length} blocks; consider splitting it (8–15 is typical).`, at);
     if (lesson.blocks.at(-1)?.type === "continue") add("warning", "continue-last", `Lesson "${lesson.title}" ends with a Continue block, which gates nothing.`, { ...at, blockId: lesson.blocks.at(-1)!.id });
 
@@ -82,10 +119,11 @@ export function validateCourse(course: Course): Report {
           break;
         case "knowledge-check": {
           kcs++;
-          const correct = b.content.choices.filter((c) => c.correct).length;
-          if (correct === 0) add("error", "kc-no-answer", "Knowledge check has no correct answer.", bat);
-          if (b.content.kind === "single" && correct > 1) add("error", "kc-multiple-correct", "Single-answer knowledge check has more than one correct answer; switch kind to 'multiple'.", bat);
-          if (!b.content.feedback.correct && !b.content.feedback.incorrect && b.content.choices.every((c) => !c.feedback)) add("suggestion", "kc-feedback", "Add feedback so learners understand why an answer is right or wrong.", bat);
+          if (b.content.bankId) {
+            const bank = course.banks.find((x) => x.id === b.content.bankId);
+            if (!bank) add("error", "kc-bank-missing", "Knowledge check draws from a question bank that doesn't exist.", bat);
+            else if (!bank.questions.length) add("error", "kc-bank-empty", `Knowledge check draws from "${bank.title}", which is empty.`, bat);
+          } else questionIssues(b.content, "Knowledge check", (sev, code, msg) => add(sev, code, msg, bat));
           break;
         }
         case "list":
@@ -115,6 +153,11 @@ export function validateCourse(course: Course): Report {
       }
     }
     if (statements > 2) add("suggestion", "statement-overuse", `Lesson "${lesson.title}" has ${statements} statements; they lose impact when overused.`, at);
+  }
+
+  for (const bank of course.banks) {
+    if (!bank.questions.length) add("warning", "bank-empty", `Question bank "${bank.title}" is empty.`);
+    bank.questions.forEach((q, i) => questionIssues(q, `Question ${i + 1} in bank "${bank.title}"`, (sev, code, msg) => add(sev, code, msg, { path: `banks.${bank.id}.questions.${i}` })));
   }
 
   for (const [t, n] of titles) if (n > 1) add("warning", "lesson-duplicate-title", `${n} lessons share the title "${t}".`);
