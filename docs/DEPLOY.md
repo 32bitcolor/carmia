@@ -9,6 +9,23 @@ Two Proxmox VMs on the homelab host (10.0.1.65), set up like Tavoro's:
 
 Both run Ubuntu 24.04 (cloud image, 4 vCPU / 8 GB / 40 GB) with Docker, ufw (SSH and HTTP from 10.0.1.0/24 only), unattended upgrades and the QEMU guest agent. SSH: `ssh ladmin@10.0.1.38` with the m18 key. One-time setup: `deploy/provision-vm.sh`.
 
+## Stack (docker compose)
+
+| Service | Role |
+|---|---|
+| `edge` | nginx on :80. `/` → studio, `/collab` → collab (websocket), `/demo/` → player |
+| `db` | Postgres 17 (volume `pgdata`) |
+| `migrate` | One-shot `prisma migrate deploy`; studio and collab wait for it |
+| `studio` | Next.js standalone server |
+| `collab` | Hocuspocus (Yjs sync + persistence) |
+| `player` | Static Phase-0 player demo |
+
+Secrets live in `~/courseforge/.env` on each server (mode 600, never in git; see `.env.example`): `POSTGRES_PASSWORD`, `SESSION_SECRET`, `COLLAB_SECRET`, `COLLAB_PUBLIC_URL` (e.g. `wss://courseforge-dev.lanternbay.net/collab`), `SETUP_TOKEN`.
+
+**First run:** the owner account is claimed at `/setup?token=<SETUP_TOKEN>`. Read the token with `ssh ladmin@10.0.1.38 'grep SETUP_TOKEN ~/courseforge/.env'`.
+
+**Known:** a deploy restarts containers, so expect a few seconds of 502s. Zero-downtime deploys come later.
+
 ## Push to deploy
 
 The servers hold **no GitHub credentials**. Each has a bare repo (`~/courseforge.git`) whose `post-receive` hook checks out the pushed branch and runs `docker compose up -d --build`. Remotes are added by `deploy/setup-remote.sh`.
