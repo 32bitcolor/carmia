@@ -13,5 +13,7 @@ while read -r _old new ref; do
   echo "building $BRANCH@$GIT_SHA ..."
   docker compose up -d --build --remove-orphans 2>&1 | tail -3
   docker image prune -f >/dev/null
+  # Build cache grows by GBs per deploy; keep only the last few days of it.
+  docker builder prune -f --filter until=72h >/dev/null
   echo "$(date -Is) deployed $BRANCH@$GIT_SHA" | tee -a "$HOME/deploys.log"
 done

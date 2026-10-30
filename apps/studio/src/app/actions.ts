@@ -1,9 +1,9 @@
 "use server";
 
-import { createDocState } from "@courseforge/collab";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { endSession, hashPassword, requireUser, startSession, verifyPassword } from "@/lib/auth";
+import { createCourse } from "@/lib/courses";
 import { prisma } from "@/lib/db";
 import { TEMPLATES, type TemplateId } from "@/lib/templates";
 
@@ -31,7 +31,9 @@ export async function loginAction(_: FormState, form: FormData): Promise<FormSta
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user || !(await verifyPassword(password, user.passwordHash))) return { error: "Email or password is incorrect." };
   await startSession(user.id);
-  redirect("/");
+  // Only same-site relative paths (prevents open redirects).
+  const next = String(form.get("next") ?? "/");
+  redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/");
 }
 
 export async function logoutAction() {
@@ -44,11 +46,8 @@ export async function createCourseAction(form: FormData) {
   if (user.role === "VIEWER") throw new Error("Viewers can't create courses");
   const template = (String(form.get("template") ?? "blank") as TemplateId) in TEMPLATES ? (String(form.get("template")) as TemplateId) : "blank";
   const title = String(form.get("title") ?? "").trim() || "Untitled course";
-  // Create the row first to get the id, then store the initial document with that id.
-  const row = await prisma.course.create({ data: { title, ownerId: user.id, yjsState: new Uint8Array() } });
-  const state = createDocState({ ...TEMPLATES[template].build(title), id: row.id });
-  await prisma.course.update({ where: { id: row.id }, data: { yjsState: new Uint8Array(state) } });
-  redirect(`/courses/${row.id}`);
+  const id = await createCourse(user.id, TEMPLATES[template].build(title));
+  redirect(`/courses/${id}`);
 }
 
 export async function deleteCourseAction(form: FormData) {
@@ -121,4 +120,28 @@ export async function changePasswordAction(_: FormState, form: FormData): Promis
   if (next.length < 10) return { error: "Use a new password of at least 10 characters." };
   await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(next) } });
   return { ok: true };
+}
+
+/* ------------------------------------------------------------ AI connections */
+
+export type TokenState = { error?: string; token?: string; name?: string } | undefined;
+
+export async function createTokenAction(_: TokenState, form: FormData): Promise<TokenState> {
+  const user = await requireUser();
+  const name = String(form.get("name") ?? "").trim() || "Claude Code";
+  const { issueToken } = await import("@/lib/tokens");
+  const token = await issueToken({ userId: user.id, name, kind: "PERSONAL" });
+  revalidatePath("/settings/connections");
+  return { token, name };
+}
+
+export async function revokeTokenAction(form: FormData) {
+  const user = await requireUser();
+  const id = String(form.get("id"));
+  const row = await prisma.apiToken.findUnique({ where: { id } });
+  if (!row || (row.userId !== user.id && user.role !== "OWNER")) return;
+  // Revoking an OAuth connection also revokes its refresh tokens.
+  if (row.clientId) await prisma.apiToken.deleteMany({ where: { userId: row.userId, clientId: row.clientId } });
+  else await prisma.apiToken.delete({ where: { id } });
+  revalidatePath("/settings/connections");
 }

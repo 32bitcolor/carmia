@@ -35,6 +35,10 @@ services:
       COLLAB_SECRET: ${COLLAB_SECRET:?set in .env}
       COLLAB_PUBLIC_URL: ${COLLAB_PUBLIC_URL:?set in .env}
       SETUP_TOKEN: ${SETUP_TOKEN:-}
+      PUBLIC_URL: ${PUBLIC_URL:?set in .env}
+      INTERNAL_SECRET: ${INTERNAL_SECRET:?set in .env}
+      COLLAB_INTERNAL_URL: ws://collab:3200
+      RENDERER_URL: http://renderer:3300
     volumes: ["assets:/data/assets"]
     depends_on: { migrate: { condition: service_completed_successfully } }
 
@@ -45,6 +49,16 @@ services:
       DATABASE_URL: "postgresql://courseforge:${POSTGRES_PASSWORD}@db:5432/courseforge"
       COLLAB_SECRET: ${COLLAB_SECRET}
     depends_on: { migrate: { condition: service_completed_successfully } }
+
+  renderer:
+    build: { context: ., dockerfile: apps/renderer/Dockerfile }
+    restart: unless-stopped
+    init: true
+    shm_size: 512mb
+    environment:
+      INTERNAL_SECRET: ${INTERNAL_SECRET}
+      # The edge serves the player at /demo and course media at /assets and /golden on one origin.
+      PLAYER_URL: http://edge/demo/index.html
 
   player:
     build: { context: ., dockerfile: deploy/docker/player.Dockerfile, args: { GIT_SHA: "${GIT_SHA:-dev}" } }

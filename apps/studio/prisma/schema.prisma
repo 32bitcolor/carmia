@@ -25,6 +25,7 @@ model User {
   createdAt    DateTime  @default(now())
   courses      Course[]
   assets       Asset[]
+  apiTokens    ApiToken[]
 }
 
 model Course {
@@ -53,4 +54,51 @@ model Asset {
   uploaderId String
   uploader   User     @relation(fields: [uploaderId], references: [id])
   createdAt  DateTime @default(now())
+}
+
+enum TokenKind {
+  PERSONAL // created by a user for Claude Code / scripts
+  OAUTH    // issued to an OAuth client (Claude.ai, ChatGPT connectors)
+  REFRESH  // OAuth refresh token
+}
+
+/// Bearer tokens for the MCP endpoint. Only a SHA-256 hash is stored.
+model ApiToken {
+  id         String    @id @default(cuid())
+  name       String
+  tokenHash  String    @unique
+  /// First characters of the token, to help people recognise it ("cf_ab12…").
+  prefix     String
+  kind       TokenKind
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId   String?
+  client     OAuthClient? @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime?
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+}
+
+/// OAuth 2.1 clients registered dynamically (RFC 7591) by MCP hosts.
+model OAuthClient {
+  id           String     @id @default(cuid())
+  name         String
+  redirectUris String[]
+  createdAt    DateTime   @default(now())
+  tokens       ApiToken[]
+  codes        OAuthCode[]
+}
+
+/// Short-lived authorization codes (PKCE S256). Only a hash is stored.
+model OAuthCode {
+  codeHash      String      @id
+  clientId      String
+  client        OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  userId        String
+  redirectUri   String
+  codeChallenge String
+  expiresAt     DateTime
+  createdAt     DateTime    @default(now())
 }

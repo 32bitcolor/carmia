@@ -1,3 +1,4 @@
+import { jwtVerify } from "jose";
 import { Y, readCourse } from "@courseforge/collab";
 import { currentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -9,8 +10,13 @@ import { buildWebExport } from "@/lib/export";
  *   ?format=web             a self-contained website (.zip) that opens offline
  */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await currentUser())) return new Response("Unauthorized", { status: 401 });
   const { id } = await params;
+  // Either a signed-in user, or a signed 1-hour link minted by the MCP export_course tool.
+  const sig = new URL(req.url).searchParams.get("sig");
+  const signed = sig
+    ? await jwtVerify(sig, new TextEncoder().encode(process.env.SESSION_SECRET ?? ""), { audience: "export" }).then((r) => r.payload.course === id, () => false)
+    : false;
+  if (!signed && !(await currentUser())) return new Response("Unauthorized", { status: 401 });
   const row = await prisma.course.findUnique({ where: { id } });
   if (!row) return new Response("Not found", { status: 404 });
   const doc = new Y.Doc();

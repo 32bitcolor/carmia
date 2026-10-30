@@ -358,7 +358,8 @@
             "role": "Product Lead (sample persona)",
             "avatar": {
               "src": "/golden/portrait.jpg",
-              "alt": ""
+              "alt": "",
+              "decorative": true
             }
           }
         }

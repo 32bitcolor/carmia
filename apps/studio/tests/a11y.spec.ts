@@ -77,6 +77,12 @@ test("settings pages and an editor with every block type have no violations", as
   await scan(page, "members");
   await page.goto("/settings/account");
   await scan(page, "account");
+  await page.goto("/settings/connections");
+  await scan(page, "connections");
+  // OAuth consent screen (as Claude.ai would open it).
+  const reg = await (await page.request.post("/oauth/register", { data: { client_name: "Claude", redirect_uris: ["https://claude.ai/api/mcp/auth_callback"] } })).json();
+  await page.goto(`/oauth/authorize?response_type=code&client_id=${reg.client_id}&redirect_uri=${encodeURIComponent("https://claude.ai/api/mcp/auth_callback")}&code_challenge=abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG&code_challenge_method=S256&state=s`);
+  await scan(page, "oauth consent");
 
   await page.goto("/");
   await page.fill("#title", "Every block");

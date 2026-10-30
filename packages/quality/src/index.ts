@@ -1,0 +1,135 @@
+/**
+ * Course quality checks: accessibility, broken references, and instructional
+ * design heuristics. Pure and deterministic, so AI agents (via MCP) and the
+ * studio get the same answers.
+ */
+import type { Block, Course, Media } from "@courseforge/schema";
+
+export type Severity = "error" | "warning" | "suggestion";
+export interface Issue {
+  severity: Severity;
+  code: string;
+  message: string;
+  lessonId?: string;
+  blockId?: string;
+  /** Dot path inside the block, e.g. "content.items.2.image". */
+  path?: string;
+}
+export interface Report {
+  ok: boolean;
+  counts: Record<Severity, number>;
+  issues: Issue[];
+  stats: { lessons: number; blocks: number; words: number; minutes: number; knowledgeChecks: number; interactive: number };
+}
+
+const INTERACTIVE = new Set(["accordion", "tabs", "flashcards", "process", "knowledge-check", "gallery", "button", "video"]);
+const words = (html = "") => html.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
+const plain = (html = "") => html.replace(/<[^>]+>/g, "").trim();
+
+/** Every Media object inside a value, with its path. */
+function media(value: unknown, path: string, out: { path: string; m: Media }[] = []) {
+  if (Array.isArray(value)) value.forEach((v, i) => media(v, `${path}.${i}`, out));
+  else if (value && typeof value === "object") {
+    const o = value as Record<string, unknown>;
+    if (typeof o.src === "string" && "focal" in o && "alt" in o) out.push({ path, m: o as unknown as Media });
+    else for (const [k, v] of Object.entries(o)) media(v, `${path}.${k}`, out);
+  }
+  return out;
+}
+
+function blockText(b: Block): number {
+  return words(JSON.stringify(b.content).replace(/"(id|src|variant|kind|url|lessonId|lang)":"[^"]*"/g, ""));
+}
+
+export function validateCourse(course: Course): Report {
+  const issues: Issue[] = [];
+  const add = (severity: Severity, code: string, message: string, at: Partial<Issue> = {}) => issues.push({ severity, code, message, ...at });
+  const lessonIds = new Set(course.lessons.map((l) => l.id));
+  let totalWords = 0;
+  let kcs = 0;
+  let interactive = 0;
+
+  if (course.cover.image && !course.cover.image.decorative && !course.cover.image.alt.trim()) add("error", "alt-missing", "The cover image has no alt text.");
+  if (!course.description || !plain(course.description)) add("suggestion", "course-description", "Add a course description; it appears on the cover and helps learners decide to start.");
+
+  const titles = new Map<string, number>();
+  for (const lesson of course.lessons) {
+    const at = { lessonId: lesson.id };
+    titles.set(lesson.title.trim().toLowerCase(), (titles.get(lesson.title.trim().toLowerCase()) ?? 0) + 1);
+    if (lesson.blocks.length === 0) add("error", "lesson-empty", `Lesson "${lesson.title}" has no blocks.`, at);
+    if (lesson.blocks.length > 18) add("warning", "lesson-long", `Lesson "${lesson.title}" has ${lesson.blocks.length} blocks; consider splitting it (8–15 is typical).`, at);
+    if (lesson.blocks.at(-1)?.type === "continue") add("warning", "continue-last", `Lesson "${lesson.title}" ends with a Continue block, which gates nothing.`, { ...at, blockId: lesson.blocks.at(-1)!.id });
+
+    let textRun = 0;
+    let statements = 0;
+    for (const b of lesson.blocks) {
+      const bat = { lessonId: lesson.id, blockId: b.id };
+      totalWords += blockText(b);
+      if (INTERACTIVE.has(b.type)) interactive++;
+      textRun = b.type === "text" ? textRun + 1 : 0;
+      if (textRun === 4) add("suggestion", "text-wall", `Lesson "${lesson.title}" has four text blocks in a row; break it up with media or an interaction.`, bat);
+      if (b.type === "statement") statements++;
+
+      for (const { path, m } of media(b.content, "content")) {
+        if (!m.decorative && !m.alt.trim()) add("error", "alt-missing", `Image in a ${b.type} block has no alt text (or mark it decorative).`, { ...bat, path });
+      }
+
+      switch (b.type) {
+        case "text":
+          if (b.variant !== "heading" && b.variant !== "columns" && !plain(b.content.body)) add("error", "text-empty", "Text block has no body text.", bat);
+          if (b.variant !== "paragraph" && b.variant !== "columns" && !b.content.heading?.trim()) add("warning", "heading-empty", "Text block heading is empty.", bat);
+          if (words(b.content.body) > 180) add("suggestion", "text-long", `A text block has ${words(b.content.body)} words; aim for under 150 per block.`, bat);
+          break;
+        case "knowledge-check": {
+          kcs++;
+          const correct = b.content.choices.filter((c) => c.correct).length;
+          if (correct === 0) add("error", "kc-no-answer", "Knowledge check has no correct answer.", bat);
+          if (b.content.kind === "single" && correct > 1) add("error", "kc-multiple-correct", "Single-answer knowledge check has more than one correct answer; switch kind to 'multiple'.", bat);
+          if (!b.content.feedback.correct && !b.content.feedback.incorrect && b.content.choices.every((c) => !c.feedback)) add("suggestion", "kc-feedback", "Add feedback so learners understand why an answer is right or wrong.", bat);
+          break;
+        }
+        case "list":
+          b.content.items.forEach((it, i) => !plain(it.text) && add("error", "item-empty", "List item is empty.", { ...bat, path: `content.items.${i}` }));
+          break;
+        case "button":
+          b.content.items.forEach((it, i) => {
+            const a = it.action;
+            const path = `content.items.${i}.action`;
+            if (a.kind === "lesson" && (!a.lessonId || !lessonIds.has(a.lessonId))) add("error", "button-lesson", `Button "${it.label}" jumps to a lesson that doesn't exist.`, { ...bat, path });
+            if (a.kind === "url" && !/^https?:\/\//i.test(a.url ?? "")) add("error", "button-url", `Button "${it.label}" has no valid web address.`, { ...bat, path });
+            if (a.kind === "email" && !/@/.test(a.email ?? "")) add("error", "button-email", `Button "${it.label}" has no valid email address.`, { ...bat, path });
+          });
+          break;
+        case "video":
+          if (!b.content.src) add("error", "video-src", "Video block has no video.", bat);
+          else if (b.content.source === "embed" && !/youtu\.?be|vimeo\.com/.test(b.content.src)) add("error", "video-embed", "Only YouTube and Vimeo links can be embedded.", bat);
+          if (!b.content.title.trim()) add("warning", "video-title", "Give the video a title for screen-reader users.", bat);
+          if (b.content.source === "file" && b.content.captions.filter((c) => c.src).length === 0) add("warning", "video-captions", "Uploaded video has no captions.", bat);
+          if (!b.content.transcript) add("suggestion", "video-transcript", "Add a transcript so the video is accessible without audio.", bat);
+          break;
+        case "tabs":
+        case "accordion":
+        case "process":
+          b.content.items.forEach((it, i) => !plain(it.body) && add("warning", "item-empty", `${b.type} item "${it.title}" has no content.`, { ...bat, path: `content.items.${i}` }));
+          break;
+      }
+    }
+    if (statements > 2) add("suggestion", "statement-overuse", `Lesson "${lesson.title}" has ${statements} statements; they lose impact when overused.`, at);
+  }
+
+  for (const [t, n] of titles) if (n > 1) add("warning", "lesson-duplicate-title", `${n} lessons share the title "${t}".`);
+  const blocks = course.lessons.reduce((n, l) => n + l.blocks.length, 0);
+  if (kcs === 0 && blocks > 6) add("suggestion", "no-practice", "The course has no knowledge checks; add retrieval practice after key ideas.");
+  if (blocks > 10 && interactive / blocks < 0.15) add("suggestion", "low-interactivity", "Less than 15% of blocks are interactive; consider tabs, flashcards or knowledge checks.");
+
+  const order: Severity[] = ["error", "warning", "suggestion"];
+  issues.sort((a, b) => order.indexOf(a.severity) - order.indexOf(b.severity));
+  const counts = { error: 0, warning: 0, suggestion: 0 } as Record<Severity, number>;
+  for (const i of issues) counts[i.severity]++;
+  return {
+    ok: counts.error === 0,
+    counts,
+    issues,
+    stats: { lessons: course.lessons.length, blocks, words: totalWords, minutes: Math.max(1, Math.round(totalWords / 200 + blocks * 0.25)), knowledgeChecks: kcs, interactive },
+  };
+}

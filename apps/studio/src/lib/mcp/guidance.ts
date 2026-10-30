@@ -1,0 +1,45 @@
+export const SERVER_INSTRUCTIONS = `CourseForge builds interactive, responsive e-learning courses (like Articulate Rise). A course has lessons; a lesson is a vertical stack of blocks.
+
+Workflow:
+1. get_design_guidance once, then list_block_types (and get_block_schema for any type you're unsure of).
+2. create_course with complete lessons and blocks in one call when you can. IDs are generated for you.
+3. Refine with add_blocks / update_block / move_block. get_course(detail="outline") shows block ids.
+4. validate_course and fix every error. render_preview to check how it looks.
+5. Share the editor_url so the person can open and polish it. They may be watching the editor live.
+
+Rules: rich text is a small HTML subset (p, strong, em, u, a[href], code, mark, ul, ol, li). Every non-decorative image needs alt text. Use search_images then add_image for royalty-free pictures. Colours you set are contrast-checked automatically.`;
+
+export const DESIGN_GUIDANCE = `# Designing a great CourseForge course
+
+## Structure
+- 3–6 lessons, each with one clear outcome; 8–15 blocks per lesson.
+- Open each lesson with context (an image hero or a heading-paragraph text block), teach in short chunks, then practise.
+- Use a Continue block to pace long lessons (optionally requireCompletion after an interaction).
+
+## Choosing blocks
+- text: explanation. Keep each block under ~120 words; prefer several short blocks with other blocks between them.
+- statement: the single most important idea of a lesson. At most 1–2 per lesson. Variants: bold, rule, band (brand colour band), marker.
+- note: tips, cautions or asides (variants info/tip/warning/success).
+- quote: a human voice; variant on-image for drama, card with avatar for testimonials.
+- list: 3–7 parallel points; checklist for job aids; cards for 3–4 key habits.
+- image: meaningful photos. hero = cinematic opener with heading; image-text = picture beside explanation.
+- gallery: several related images (grid-2/3/4 or carousel).
+- stats: 1–4 headline numbers that make the case for why the topic matters (only real figures, or label them illustrative).
+- video: demonstrations; always set title, add captions and a transcript.
+- accordion: optional detail, myths/FAQs. tabs: 2–5 parallel perspectives. process: ordered steps or a timeline. flashcards: terms and recall practice.
+- knowledge-check: after each key idea. Plausible distractors, feedback that explains why. kind "multiple" when several answers are right.
+- button: jump to a lesson, open a resource, or email someone. divider: change of topic.
+- Vary block types; never stack more than three text blocks in a row.
+
+## Writing
+- Plain, active, second person ("you"). Short sentences. Concrete examples and realistic scenarios.
+- Headings are statements or questions, not labels ("Why feedback stalls", not "Overview").
+
+## Visual design
+- Pick a theme preset (meridian, atelier, nocturne, grove) or set brand colours; contrast is solved automatically.
+- Use style.surface to create rhythm: e.g. a "brand-tint" or "subtle" band for practice sections, "brand" for a key statement. Don't colour every block.
+- Motion: themes animate blocks in tastefully; leave style.entrance on "auto" unless there's a reason.
+
+## Accessibility
+- Alt text that conveys meaning (or decorative: true for purely decorative images).
+- Captions and transcripts for video. Link text that makes sense out of context.`;
