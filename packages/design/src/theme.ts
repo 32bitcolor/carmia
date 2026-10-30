@@ -1,7 +1,8 @@
 import type { Surface, ThemeSettings } from "@courseforge/schema";
 import { contrast, mix, onColor, palette, solve, toHex, toOklch, type Oklch, type Palette } from "./color.ts";
 import { MOTION, type MotionTokens } from "./motion-tokens.ts";
-import { PRESETS, type FontSpec, type Shape, type ThemePreset } from "./presets.ts";
+import { FALLBACKS, PRESETS, type FontSpec, type Shape, type ThemePreset } from "./presets.ts";
+import type { FontFace } from "@courseforge/schema";
 
 export const SURFACES: Surface[] = ["page", "subtle", "raised", "brand", "brand-tint", "inverse"];
 
@@ -35,7 +36,7 @@ export interface ThemeTokens {
   preset: ThemePreset;
   palettes: { primary: Palette; secondary: Palette; accent: Palette; neutral: Palette };
   surfaces: Record<Surface, SurfaceTokens>;
-  fonts: { heading: FontSpec; body: FontSpec; mono: string };
+  fonts: { heading: FontSpec; body: FontSpec; mono: string; faces: FontFace[] };
   shape: Shape;
   radius: { sm: number; md: number; lg: number };
   headingScale: number;
@@ -66,13 +67,17 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}): ThemeTokens
   const primary = toOklch(brand.primary ?? preset.primary);
   const secondary = toOklch(brand.secondary ?? preset.secondary ?? toHex({ ...primary, h: (primary.h + 30) % 360 }));
   const accent = toOklch(brand.accent ?? preset.accent ?? toHex({ ...primary, h: (primary.h + 180) % 360 }));
-  const neutralSrc: Oklch = { mode: "oklch", l: 0.6, c: preset.neutralTint, h: primary.h };
+  // Greys are tinted towards the brand's neutral if it has one, else towards the primary hue.
+  const neutralIn = brand.neutral ? toOklch(brand.neutral) : null;
+  const tintH = neutralIn && neutralIn.c > 0.004 ? neutralIn.h : primary.h;
+  const neutralTint = neutralIn ? Math.min(Math.max(neutralIn.c, 0.002), 0.035) : preset.neutralTint;
+  const neutralSrc: Oklch = { mode: "oklch", l: 0.6, c: neutralTint, h: tintH };
 
   const palettes = {
     primary: palette(primary),
     secondary: palette(secondary),
     accent: palette(accent),
-    neutral: palette(neutralSrc, preset.neutralTint),
+    neutral: palette(neutralSrc, neutralTint),
   };
   const brandHex = toHex(primary);
   const N = palettes.neutral;
@@ -85,7 +90,7 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}): ThemeTokens
 
   const build = (name: Surface, bg: string, opts: { dark: boolean; accentSeed: Oklch | string; fill?: string }): SurfaceTokens => {
     const { dark } = opts;
-    const tint = primary.h;
+    const tint = tintH;
     const fgSeed = dark ? toHex({ mode: "oklch", l: 0.93, c: 0.01, h: tint }) : toHex({ mode: "oklch", l: 0.27, c: 0.02, h: tint });
     const headSeed = dark ? toHex({ mode: "oklch", l: 0.985, c: 0.006, h: tint }) : toHex({ mode: "oklch", l: 0.2, c: 0.025, h: tint });
     const mutedSeed = dark ? toHex({ mode: "oklch", l: 0.76, c: 0.015, h: tint }) : toHex({ mode: "oklch", l: 0.48, c: 0.018, h: tint });
@@ -122,20 +127,22 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}): ThemeTokens
 
   let surfaces: Record<Surface, SurfaceTokens>;
   if (mode === "light") {
-    const page = toHex({ mode: "oklch", l: 0.993, c: 0.003, h: primary.h });
+    const page = toHex({ mode: "oklch", l: 0.993, c: Math.min(0.003, neutralTint * 0.4), h: tintH });
     const brandFg = onColor(brandHex, primary.h);
+    // Buttons keep the exact brand colour when its label passes AA and the button stands out (3:1).
+    const brandFill = (bg: string) => (contrast(brandFg, brandHex) >= 4.5 && contrast(brandHex, bg) >= 3 ? brandHex : undefined);
     surfaces = {
-      page: build("page", page, { dark: false, accentSeed: primary }),
-      subtle: build("subtle", N[100], { dark: false, accentSeed: primary }),
-      raised: build("raised", "#ffffff", { dark: false, accentSeed: primary }),
+      page: build("page", page, { dark: false, accentSeed: primary, fill: brandFill(page) }),
+      subtle: build("subtle", N[100], { dark: false, accentSeed: primary, fill: brandFill(N[100]) }),
+      raised: build("raised", "#ffffff", { dark: false, accentSeed: primary, fill: brandFill("#ffffff") }),
       brand: build("brand", brandHex, { dark: isLight(brandFg), accentSeed: brandFg, fill: brandFg }),
       "brand-tint": build("brand-tint", P[100], { dark: false, accentSeed: toOklch(P[700]) }),
       inverse: build("inverse", N[950], { dark: true, accentSeed: toOklch(P[300]) }),
     };
   } else {
-    const page = toHex({ mode: "oklch", l: 0.165, c: Math.min(0.03, preset.neutralTint * 1.4), h: primary.h });
-    const raised = toHex({ mode: "oklch", l: 0.215, c: Math.min(0.035, preset.neutralTint * 1.6), h: primary.h });
-    const subtle = toHex({ mode: "oklch", l: 0.195, c: Math.min(0.03, preset.neutralTint * 1.5), h: primary.h });
+    const page = toHex({ mode: "oklch", l: 0.165, c: Math.min(0.03, neutralTint * 1.4), h: tintH });
+    const raised = toHex({ mode: "oklch", l: 0.215, c: Math.min(0.035, neutralTint * 1.6), h: tintH });
+    const subtle = toHex({ mode: "oklch", l: 0.195, c: Math.min(0.03, neutralTint * 1.5), h: tintH });
     const brandBg = toHex({ ...primary, l: Math.min(primary.l, 0.52) });
     const brandFg = onColor(brandBg, primary.h);
     surfaces = {
@@ -157,8 +164,15 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}): ThemeTokens
     3: `0 2px 6px oklch(0.25 0.02 ${sh} / ${0.08 * a}), 0 24px 60px -12px oklch(0.25 0.04 ${sh} / ${0.22 * a})`,
   };
 
-  const heading: FontSpec = brand.headingFont ? { family: brand.headingFont, fallback: preset.heading.fallback, headingWeight: 700 } : preset.heading;
-  const body: FontSpec = brand.bodyFont ? { family: brand.bodyFont, fallback: preset.body.fallback } : preset.body;
+  const heading: FontSpec = {
+    ...(brand.headingFont && brand.headingFont !== preset.heading.family ? { family: brand.headingFont, fallback: preset.heading.fallback, headingWeight: 700 } : preset.heading),
+    ...(brand.headingFallback && { fallback: FALLBACKS[brand.headingFallback] }),
+    ...(brand.headingWeight && { headingWeight: brand.headingWeight }),
+  };
+  const body: FontSpec = {
+    ...(brand.bodyFont && brand.bodyFont !== preset.body.family ? { family: brand.bodyFont, fallback: preset.body.fallback } : preset.body),
+    ...(brand.bodyFallback && { fallback: FALLBACKS[brand.bodyFallback] }),
+  };
 
   return {
     id: preset.id,
@@ -166,7 +180,7 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}): ThemeTokens
     preset,
     palettes,
     surfaces,
-    fonts: { heading, body, mono: 'ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, monospace' },
+    fonts: { heading, body, mono: 'ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, monospace', faces: settings.fonts ?? [] },
     shape,
     radius: RADIUS[shape],
     headingScale: preset.headingScale,

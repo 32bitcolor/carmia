@@ -1,4 +1,4 @@
-import type { Surface } from "@courseforge/schema";
+import type { FontFace, Surface } from "@courseforge/schema";
 import { SURFACES, type SurfaceTokens, type ThemeTokens } from "./theme.ts";
 
 const MIN_VW = 360;
@@ -20,6 +20,18 @@ function surfaceVars(t: SurfaceTokens): string {
     .join("");
 }
 
+const FORMATS: Record<string, string> = { woff2: "woff2", woff: "woff", ttf: "truetype", otf: "opentype" };
+/** A quoted CSS string that can't break out of its declaration (or the <style> element). */
+const cssString = (s: string) => `"${s.replace(/["\\\n\r<>{};]/g, "")}"`;
+
+/** One self-hosted font file as an @font-face rule (the URL stays relative, so exports work offline). */
+export function fontFaceCss(f: FontFace): string {
+  const ext = f.src.split(/[?#]/)[0]!.split(".").pop()!.toLowerCase();
+  const format = FORMATS[ext] ? ` format("${FORMATS[ext]}")` : "";
+  const weight = /^\d{3}( \d{3})?$/.test(f.weight) ? f.weight : "400";
+  return `@font-face{font-family:${cssString(f.family)};src:url(${cssString(f.src)})${format};font-weight:${weight};font-style:${f.style === "italic" ? "italic" : "normal"};${f.unicodeRange && /^[U+0-9A-Fa-f?, -]+$/.test(f.unicodeRange) ? `unicode-range:${f.unicodeRange};` : ""}font-display:swap}`;
+}
+
 /**
  * Emit the theme as CSS. Global tokens live on `.cf-theme`; each surface
  * re-scopes the same `--cf-bg/--cf-fg/...` variables, so block CSS only ever
@@ -29,7 +41,7 @@ export function themeToCss(t: ThemeTokens, scope = ".cf-theme"): string {
   const hs = t.headingScale;
   const h = (min: number, max: number) => fluid(min * hs, max * hs);
   const tr = t.fonts.heading.tracking ?? 1;
-  const font = (f: { family: string; fallback: string }) => `"${f.family}", ${f.fallback}`;
+  const font = (f: { family: string; fallback: string }) => `${cssString(f.family)}, ${f.fallback}`;
   const m = t.motion;
 
   const palettes = Object.entries(t.palettes)
@@ -74,7 +86,7 @@ export function themeToCss(t: ThemeTokens, scope = ".cf-theme"): string {
     palettes,
   ].join("");
 
-  const blocks: string[] = [`${scope}{${global}}`];
+  const blocks: string[] = [...t.fonts.faces.map(fontFaceCss), `${scope}{${global}}`];
   for (const s of SURFACES) {
     const sel =
       s === "page"

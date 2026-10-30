@@ -7,6 +7,23 @@ export const SCHEMA_VERSION = 1;
 export const MotionPersonality = z.enum(["calm", "crisp", "playful", "cinematic"]);
 export type MotionPersonality = z.infer<typeof MotionPersonality>;
 
+export const FontFallback = z.enum(["sans", "serif", "mono"]);
+export type FontFallback = z.infer<typeof FontFallback>;
+
+export const FontFace = z
+  .object({
+    family: z.string().min(1),
+    src: z.string().min(1).describe("Asset path of a woff2/woff/ttf/otf file"),
+    weight: z.string().default("400").describe('A weight ("400") or a variable range ("100 900")'),
+    style: z.enum(["normal", "italic"]).default("normal"),
+    unicodeRange: z.string().optional().describe("Subset this file covers, e.g. U+0000-00FF"),
+  })
+  .describe("A self-hosted font file");
+export type FontFace = z.infer<typeof FontFace>;
+
+export const KitLock = z.enum(["colors", "typography", "shape", "mode", "motion", "logo"]);
+export type KitLock = z.infer<typeof KitLock>;
+
 export const ThemeSettings = z
   .object({
     preset: z.string().default("meridian").describe("Starter theme id: meridian | atelier | nocturne | grove"),
@@ -17,12 +34,21 @@ export const ThemeSettings = z
         primary: z.string().optional().describe("Primary brand colour (any CSS colour)"),
         secondary: z.string().optional(),
         accent: z.string().optional(),
+        neutral: z.string().optional().describe("A grey from the brand: its hue and tint colour every neutral"),
         headingFont: z.string().optional(),
         bodyFont: z.string().optional(),
+        headingFallback: FontFallback.optional(),
+        bodyFallback: FontFallback.optional(),
+        headingWeight: z.number().int().min(100).max(900).optional(),
         shape: z.enum(["sharp", "soft", "round"]).optional(),
       })
       .default({})
       .describe("Brand overrides on top of the preset"),
+    fonts: z.array(FontFace).default([]).describe("Self-hosted font files for brand fonts"),
+    kit: z
+      .object({ id: z.string(), name: z.string(), version: z.number().int(), locks: z.array(KitLock).default([]) })
+      .optional()
+      .describe("The brand kit this theme was applied from (set by apply_brand_kit)"),
   })
   .describe("Look and feel");
 export type ThemeSettings = z.infer<typeof ThemeSettings>;

@@ -1,0 +1,640 @@
+{
+ "url": "https://jumpcloud.com/",
+ "title": "JumpCloud: Unified Platform for Identity, Access, & Devices",
+ "siteName": "JumpCloud",
+ "description": "JumpCloud makes it simple to manage Windows, Apple, Linux, and Android devices and to deliver secure access with SSO, MFA, Zero Trust, RADIUS, and more.",
+ "themeColor": "#ffffff",
+ "cssVars": [
+  {
+   "name": "--wp-block-synced-color",
+   "value": "#7a00df"
+  },
+  {
+   "name": "--wp-bound-block-color",
+   "value": "#7a00df"
+  },
+  {
+   "name": "--wp-editor-canvas-background",
+   "value": "#ddd"
+  },
+  {
+   "name": "--wp-admin-theme-color",
+   "value": "#007cba"
+  },
+  {
+   "name": "--wp-admin-theme-color-darker-10",
+   "value": "#006ba1"
+  },
+  {
+   "name": "--wp-admin-theme-color-darker-20",
+   "value": "#005a87"
+  },
+  {
+   "name": "--wp--preset--color--black",
+   "value": "#000000"
+  },
+  {
+   "name": "--wp--preset--color--cyan-bluish-gray",
+   "value": "#abb8c3"
+  },
+  {
+   "name": "--wp--preset--color--white",
+   "value": "#ffffff"
+  },
+  {
+   "name": "--wp--preset--color--pale-pink",
+   "value": "#f78da7"
+  },
+  {
+   "name": "--wp--preset--color--vivid-red",
+   "value": "#cf2e2e"
+  },
+  {
+   "name": "--wp--preset--color--luminous-vivid-orange",
+   "value": "#ff6900"
+  },
+  {
+   "name": "--wp--preset--color--luminous-vivid-amber",
+   "value": "#fcb900"
+  },
+  {
+   "name": "--wp--preset--color--light-green-cyan",
+   "value": "#7bdcb5"
+  },
+  {
+   "name": "--wp--preset--color--vivid-green-cyan",
+   "value": "#00d084"
+  },
+  {
+   "name": "--wp--preset--color--pale-cyan-blue",
+   "value": "#8ed1fc"
+  },
+  {
+   "name": "--wp--preset--color--vivid-cyan-blue",
+   "value": "#0693e3"
+  },
+  {
+   "name": "--wp--preset--color--vivid-purple",
+   "value": "#9b51e0"
+  }
+ ],
+ "colors": [
+  {
+   "kind": "bg",
+   "value": "rgb(255, 255, 255)",
+   "area": 2219909
+  },
+  {
+   "kind": "bg",
+   "value": "rgb(247, 247, 251)",
+   "area": 480401
+  },
+  {
+   "kind": "bg",
+   "value": "rgb(0, 43, 73)",
+   "area": 299341
+  },
+  {
+   "kind": "bg",
+   "value": "rgb(246, 252, 252)",
+   "area": 241920
+  },
+  {
+   "kind": "text",
+   "value": "rgb(0, 43, 73)",
+   "area": 164438
+  },
+  {
+   "kind": "text",
+   "value": "rgb(255, 255, 255)",
+   "area": 109152
+  },
+  {
+   "kind": "text",
+   "value": "rgb(65, 76, 85)",
+   "area": 13845
+  },
+  {
+   "kind": "text",
+   "value": "rgb(32, 45, 56)",
+   "area": 9458
+  },
+  {
+   "kind": "border",
+   "value": "rgb(255, 255, 255)",
+   "area": 6000
+  },
+  {
+   "kind": "border",
+   "value": "rgb(0, 43, 73)",
+   "area": 213
+  }
+ ],
+ "buttons": [
+  {
+   "bg": "rgb(0, 43, 73)",
+   "fg": "rgb(255, 255, 255)",
+   "radius": 5,
+   "text": "Contact Us",
+   "area": 5419.546875,
+   "family": "canada-type-gibson, sans-serif"
+  }
+ ],
+ "links": [
+  {
+   "color": "rgb(77, 106, 127)",
+   "count": 77
+  },
+  {
+   "color": "rgb(72, 95, 199)",
+   "count": 11
+  },
+  {
+   "color": "rgb(0, 43, 73)",
+   "count": 5
+  },
+  {
+   "color": "rgb(32, 45, 56)",
+   "count": 5
+  }
+ ],
+ "headings": [
+  {
+   "tag": "h1",
+   "family": "canada-type-gibson, BlinkMacSystemFont, -apple-system, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "weight": 600,
+   "color": "rgb(0, 0, 0)",
+   "size": 80
+  },
+  {
+   "tag": "h2",
+   "family": "canada-type-gibson, BlinkMacSystemFont, -apple-system, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "weight": 500,
+   "color": "rgb(0, 0, 0)",
+   "size": 18
+  },
+  {
+   "tag": "h2",
+   "family": "canada-type-gibson, BlinkMacSystemFont, -apple-system, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "weight": 500,
+   "color": "rgb(0, 0, 0)",
+   "size": 48
+  },
+  {
+   "tag": "h2",
+   "family": "canada-type-gibson, BlinkMacSystemFont, -apple-system, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "weight": 600,
+   "color": "rgb(255, 255, 255)",
+   "size": 48
+  },
+  {
+   "tag": "h2",
+   "family": "canada-type-gibson, BlinkMacSystemFont, -apple-system, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "weight": 600,
+   "color": "rgb(65, 76, 85)",
+   "size": 19.2
+  }
+ ],
+ "body": {
+  "family": "canada-type-gibson, BlinkMacSystemFont, -apple-system, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+  "color": "rgb(0, 0, 0)",
+  "bg": "rgb(255, 255, 255)",
+  "size": 18
+ },
+ "header": {
+  "bg": "rgb(255, 255, 255)",
+  "color": "rgb(0, 0, 0)"
+ },
+ "fontFaces": [
+  {
+   "family": "tk-canada-type-gibson-i4",
+   "src": "https://use.typekit.net/af/07547d/00000000000000007759afc8/31/l?primer=7fa3915bdafdf03041871920a205bef951d72bf64dd4c4460fb992e3ecc3a862&fvd=i4&v=3",
+   "weight": "400",
+   "style": "italic"
+  },
+  {
+   "family": "tk-canada-type-gibson-n3",
+   "src": "https://use.typekit.net/af/bbdfca/0000000000000000775a92b9/31/l?primer=7fa3915bdafdf03041871920a205bef951d72bf64dd4c4460fb992e3ecc3a862&fvd=n3&v=3",
+   "weight": "300",
+   "style": "normal"
+  },
+  {
+   "family": "tk-canada-type-gibson-i3",
+   "src": "https://use.typekit.net/af/984d6f/0000000000000000775a92bb/31/l?primer=7fa3915bdafdf03041871920a205bef951d72bf64dd4c4460fb992e3ecc3a862&fvd=i3&v=3",
+   "weight": "300",
+   "style": "italic"
+  },
+  {
+   "family": "tk-canada-type-gibson-n4",
+   "src": "https://use.typekit.net/af/b00ba4/00000000000000007759afd3/31/l?primer=7fa3915bdafdf03041871920a205bef951d72bf64dd4c4460fb992e3ecc3a862&fvd=n4&v=3",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "tk-canada-type-gibson-n6",
+   "src": "https://use.typekit.net/af/ce8cbe/0000000000000000775a92b0/31/l?primer=7fa3915bdafdf03041871920a205bef951d72bf64dd4c4460fb992e3ecc3a862&fvd=n6&v=3",
+   "weight": "600",
+   "style": "normal"
+  },
+  {
+   "family": "tk-canada-type-gibson-i6",
+   "src": "https://use.typekit.net/af/9f6efe/0000000000000000775a92b5/31/l?primer=7fa3915bdafdf03041871920a205bef951d72bf64dd4c4460fb992e3ecc3a862&fvd=i6&v=3",
+   "weight": "600",
+   "style": "italic"
+  },
+  {
+   "family": "tk-canada-type-gibson-n1",
+   "src": "https://use.typekit.net/af/545165/0000000000000000775a92b4/31/l?primer=7fa3915bdafdf03041871920a205bef951d72bf64dd4c4460fb992e3ecc3a862&fvd=n1&v=3",
+   "weight": "100",
+   "style": "normal"
+  },
+  {
+   "family": "tk-canada-type-gibson-n3",
+   "src": "https://use.typekit.net/af/5144b8/0000000000000000775a92af/31/l?primer=7fa3915bdafdf03041871920a205bef951d72bf64dd4c4460fb992e3ecc3a862&fvd=n3&v=3",
+   "weight": "300",
+   "style": "normal"
+  },
+  {
+   "family": "tk-canada-type-gibson-i3",
+   "src": "https://use.typekit.net/af/93f3ba/0000000000000000775a92b8/31/l?primer=7fa3915bdafdf03041871920a205bef951d72bf64dd4c4460fb992e3ecc3a862&fvd=i3&v=3",
+   "weight": "300",
+   "style": "italic"
+  },
+  {
+   "family": "tk-canada-type-gibson-n5",
+   "src": "https://use.typekit.net/af/4475f4/0000000000000000775a92bd/31/l?primer=7fa3915bdafdf03041871920a205bef951d72bf64dd4c4460fb992e3ecc3a862&fvd=n5&v=3",
+   "weight": "500",
+   "style": "normal"
+  },
+  {
+   "family": "tk-canada-type-gibson-i5",
+   "src": "https://use.typekit.net/af/5fabf3/0000000000000000775a92bc/31/l?primer=7fa3915bdafdf03041871920a205bef951d72bf64dd4c4460fb992e3ecc3a862&fvd=i5&v=3",
+   "weight": "500",
+   "style": "italic"
+  },
+  {
+   "family": "tk-field-gothic-condensed-n6",
+   "src": "https://use.typekit.net/af/edeceb/0000000000000000774ec716/31/l?primer=7cdcb44be4a7db8877ffa5c0007b8dd865b3bbc383831fe2ea177f62257a9191&fvd=n6&v=3",
+   "weight": "600",
+   "style": "normal"
+  },
+  {
+   "family": "tk-field-gothic-compact-n3",
+   "src": "https://use.typekit.net/af/62daef/0000000000000000774ec705/31/l?primer=7cdcb44be4a7db8877ffa5c0007b8dd865b3bbc383831fe2ea177f62257a9191&fvd=n3&v=3",
+   "weight": "300",
+   "style": "normal"
+  },
+  {
+   "family": "tk-field-gothic-compact-n5",
+   "src": "https://use.typekit.net/af/8ac510/0000000000000000774ec72a/31/l?primer=7cdcb44be4a7db8877ffa5c0007b8dd865b3bbc383831fe2ea177f62257a9191&fvd=n5&v=3",
+   "weight": "500",
+   "style": "normal"
+  },
+  {
+   "family": "tk-field-gothic-n3",
+   "src": "https://use.typekit.net/af/067941/0000000000000000774ec730/31/l?primer=7fa3915bdafdf03041871920a205bef951d72bf64dd4c4460fb992e3ecc3a862&fvd=n3&v=3",
+   "weight": "300",
+   "style": "normal"
+  },
+  {
+   "family": "tk-field-gothic-n6",
+   "src": "https://use.typekit.net/af/d347d0/0000000000000000774ec734/31/l?primer=7fa3915bdafdf03041871920a205bef951d72bf64dd4c4460fb992e3ecc3a862&fvd=n6&v=3",
+   "weight": "600",
+   "style": "normal"
+  },
+  {
+   "family": "Brandon",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/BrandonText-Regular.woff",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Brandon",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/BrandonText-Bold.woff",
+   "weight": "700",
+   "style": "normal"
+  },
+  {
+   "family": "Lato",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/S6uyw4BMUTPHjxAwXiWtFCfQ7A.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Lato",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/S6uyw4BMUTPHjx4wXiWtFCc.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Lato",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/S6u9w4BMUTPHh6UVSwaPGQ3q5d0N7w.woff2",
+   "weight": "700",
+   "style": "normal"
+  },
+  {
+   "family": "Lato",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/S6u9w4BMUTPHh6UVSwiPGQ3q5d0.woff2",
+   "weight": "700",
+   "style": "normal"
+  },
+  {
+   "family": "Open Sans",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/memvYaGs126MiZpBA-UvWbX2vVnXBbObj2OVTSKmu0SC55K5gw.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Open Sans",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/memvYaGs126MiZpBA-UvWbX2vVnXBbObj2OVTSumu0SC55K5gw.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Open Sans",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/memvYaGs126MiZpBA-UvWbX2vVnXBbObj2OVTSOmu0SC55K5gw.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Open Sans",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/memvYaGs126MiZpBA-UvWbX2vVnXBbObj2OVTSymu0SC55K5gw.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Open Sans",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/memvYaGs126MiZpBA-UvWbX2vVnXBbObj2OVTS2mu0SC55K5gw.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Open Sans",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/memvYaGs126MiZpBA-UvWbX2vVnXBbObj2OVTSCmu0SC55K5gw.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Open Sans",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/memvYaGs126MiZpBA-UvWbX2vVnXBbObj2OVTSGmu0SC55K5gw.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Open Sans",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/memvYaGs126MiZpBA-UvWbX2vVnXBbObj2OVTS-mu0SC55I.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Overpass",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/qFdH35WCmI96Ajtm81GoU9vgwBcIs1s.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Overpass",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/qFdH35WCmI96Ajtm81GhU9vgwBcIs1s.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Overpass",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/qFdH35WCmI96Ajtm81GqU9vgwBcIs1s.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Overpass",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/qFdH35WCmI96Ajtm81GrU9vgwBcIs1s.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Overpass",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/qFdH35WCmI96Ajtm81GlU9vgwBcI.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Roboto",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/KFOmCnqEu92Fr1Mu72xKKTU1Kvnz.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Roboto",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/KFOmCnqEu92Fr1Mu5mxKKTU1Kvnz.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Roboto",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/KFOmCnqEu92Fr1Mu7mxKKTU1Kvnz.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Roboto",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/KFOmCnqEu92Fr1Mu4WxKKTU1Kvnz.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Roboto",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/KFOmCnqEu92Fr1Mu7WxKKTU1Kvnz.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Roboto",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/KFOmCnqEu92Fr1Mu7GxKKTU1Kvnz.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Roboto",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/KFOmCnqEu92Fr1Mu4mxKKTU1Kg.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Roboto",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/KFOlCnqEu92Fr1MmWUlfCRc4AMP6lbBP.woff2",
+   "weight": "700",
+   "style": "normal"
+  },
+  {
+   "family": "Roboto",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/KFOlCnqEu92Fr1MmWUlfABc4AMP6lbBP.woff2",
+   "weight": "700",
+   "style": "normal"
+  },
+  {
+   "family": "Roboto",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/KFOlCnqEu92Fr1MmWUlfCBc4AMP6lbBP.woff2",
+   "weight": "700",
+   "style": "normal"
+  },
+  {
+   "family": "Roboto",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/KFOlCnqEu92Fr1MmWUlfBxc4AMP6lbBP.woff2",
+   "weight": "700",
+   "style": "normal"
+  },
+  {
+   "family": "Roboto",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/KFOlCnqEu92Fr1MmWUlfCxc4AMP6lbBP.woff2",
+   "weight": "700",
+   "style": "normal"
+  },
+  {
+   "family": "Roboto",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/KFOlCnqEu92Fr1MmWUlfChc4AMP6lbBP.woff2",
+   "weight": "700",
+   "style": "normal"
+  },
+  {
+   "family": "Roboto",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/KFOlCnqEu92Fr1MmWUlfBBc4AMP6lQ.woff2",
+   "weight": "700",
+   "style": "normal"
+  },
+  {
+   "family": "Roboto Slab",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/BngMUXZYTXPIvIBgJJSb6ufA5qWr4xCCQ_k.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Roboto Slab",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/BngMUXZYTXPIvIBgJJSb6ufJ5qWr4xCCQ_k.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Roboto Slab",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/BngMUXZYTXPIvIBgJJSb6ufB5qWr4xCCQ_k.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Roboto Slab",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/BngMUXZYTXPIvIBgJJSb6ufO5qWr4xCCQ_k.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Roboto Slab",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/BngMUXZYTXPIvIBgJJSb6ufC5qWr4xCCQ_k.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Roboto Slab",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/BngMUXZYTXPIvIBgJJSb6ufD5qWr4xCCQ_k.woff2",
+   "weight": "400",
+   "style": "normal"
+  },
+  {
+   "family": "Roboto Slab",
+   "src": "https://js.driftt.com/deploy/assets/static/fonts/BngMUXZYTXPIvIBgJJSb6ufN5qWr4xCC.woff2",
+   "weight": "400",
+   "style": "normal"
+  }
+ ],
+ "logos": [
+  {
+   "kind": "header",
+   "png": "(trimmed)",
+   "alt": "JumpCloud, Cloud Directory, Logo",
+   "width": 250,
+   "height": 64,
+   "onDark": false
+  },
+  {
+   "kind": "apple-touch",
+   "src": "https://jumpcloud.com/wp-content/themes/jumpcloud/assets/images/favicons/apple-icon-57x57-light.png",
+   "width": 57,
+   "height": 57
+  },
+  {
+   "kind": "apple-touch",
+   "src": "https://jumpcloud.com/wp-content/themes/jumpcloud/assets/images/favicons/apple-icon-60x60-light.png",
+   "width": 60,
+   "height": 60
+  },
+  {
+   "kind": "apple-touch",
+   "src": "https://jumpcloud.com/wp-content/themes/jumpcloud/assets/images/favicons/apple-icon-72x72-light.png",
+   "width": 72,
+   "height": 72
+  },
+  {
+   "kind": "apple-touch",
+   "src": "https://jumpcloud.com/wp-content/themes/jumpcloud/assets/images/favicons/apple-icon-76x76-light.png",
+   "width": 76,
+   "height": 76
+  },
+  {
+   "kind": "apple-touch",
+   "src": "https://jumpcloud.com/wp-content/themes/jumpcloud/assets/images/favicons/apple-icon-114x114-light.png",
+   "width": 114,
+   "height": 114
+  },
+  {
+   "kind": "apple-touch",
+   "src": "https://jumpcloud.com/wp-content/themes/jumpcloud/assets/images/favicons/apple-icon-120x120-light.png",
+   "width": 120,
+   "height": 120
+  },
+  {
+   "kind": "apple-touch",
+   "src": "https://jumpcloud.com/wp-content/themes/jumpcloud/assets/images/favicons/apple-icon-144x144-light.png",
+   "width": 144,
+   "height": 144
+  },
+  {
+   "kind": "apple-touch",
+   "src": "https://jumpcloud.com/wp-content/themes/jumpcloud/assets/images/favicons/apple-icon-152x152-light.png",
+   "width": 152,
+   "height": 152
+  },
+  {
+   "kind": "apple-touch",
+   "src": "https://jumpcloud.com/wp-content/themes/jumpcloud/assets/images/favicons/apple-icon-180x180-light.png",
+   "width": 180,
+   "height": 180
+  },
+  {
+   "kind": "icon",
+   "src": "https://jumpcloud.com/wp-content/themes/jumpcloud/assets/images/favicons/android-icon-192x192-light.png",
+   "width": 192,
+   "height": 192
+  },
+  {
+   "kind": "icon",
+   "src": "https://jumpcloud.com/wp-content/themes/jumpcloud/assets/images/favicons/favicon-32x32-light.png",
+   "width": 32,
+   "height": 32
+  },
+  {
+   "kind": "icon",
+   "src": "https://jumpcloud.com/wp-content/themes/jumpcloud/assets/images/favicons/favicon-96x96-light.png",
+   "width": 96,
+   "height": 96
+  },
+  {
+   "kind": "icon",
+   "src": "https://jumpcloud.com/wp-content/themes/jumpcloud/assets/images/favicons/favicon-16x16-light.png",
+   "width": 16,
+   "height": 16
+  },
+  {
+   "kind": "og",
+   "src": "https://jumpcloud.com/wp-content/uploads/2023/01/jumpcloud-logo-2023.png",
+   "width": 1200,
+   "height": 630
+  }
+ ]
+}

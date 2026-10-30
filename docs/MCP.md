@@ -25,7 +25,8 @@ Try: *"Use CourseForge to build a 3-lesson course on giving feedback for new man
 | Group | Tools |
 |---|---|
 | Discovery | `get_design_guidance`, `list_block_types`, `get_block_schema`, `list_themes` |
-| Courses | `list_courses`, `get_course` (outline or full), `create_course` (a whole course in one call), `update_course`, `set_theme`, `delete_course` (requires the exact title) |
+| Courses | `list_courses`, `get_course` (outline or full), `create_course` (a whole course in one call; `brand_kit_id`, or the default kit), `update_course`, `set_theme` (refuses locked brand parts), `delete_course` (requires the exact title) |
+| Brand | `list_brand_kits`, `get_brand_kit` (incl. voice, do/don't, imagery guidance), `import_brand_kit` (website URL, skill-package files, or pasted tokens/CSS/Markdown), `create_brand_kit`, `update_brand_kit` (owners can set locks), `apply_brand_kit` (one call), `preview_brand_kit` (sample lesson screenshot) |
 | Lessons | `add_lesson`, `update_lesson`, `move_lesson`, `delete_lesson` |
 | Blocks | `add_blocks` (batch, validated before insert), `update_block`, `move_block`, `duplicate_block`, `delete_block`, `find_replace` |
 | Media | `search_images` (Openverse → Wikimedia Commons, commercial-safe licences), `add_image`, `upload_image_from_url` |
@@ -40,6 +41,7 @@ Prompt: `build-course` (topic, audience, source material). It walks the assistan
 - `apps/studio/src/lib/live-docs.ts`: the studio server joins the course's Yjs document through the collab server, exactly like a browser editor, so AI edits sync live and are persisted by the collab server.
 - `apps/renderer`: headless Chromium service that loads the real player (`/demo/index.html?embed=1`) to take screenshots. Internal only; authenticated with `INTERNAL_SECRET`.
 - `packages/quality`: the validator (also usable in the studio).
+- `packages/brand`: the brand-kit model, importers (site facts, DTCG/Tokens Studio/Figma tokens, CSS/Tailwind/shadcn, skill packages) and exporters (DTCG, CSS, Tailwind, Claude skill). The renderer's `/scrape` endpoint reads live websites for `import_brand_kit`.
 
 ## OAuth details
 
@@ -50,4 +52,4 @@ Prompt: `build-course` (topic, audience, source material). It walks the assistan
 
 ## Tests
 
-`apps/studio/tests/mcp.e2e.mjs` (tools, live edits seen in a browser, validation, images, signed export) and `apps/studio/tests/oauth.e2e.mjs` (full OAuth flow plus attack cases) run against the local stack.
+`apps/studio/tests/mcp.e2e.mjs` (tools, live edits seen in a browser, validation, images, signed export), `apps/studio/tests/oauth.e2e.mjs` (full OAuth flow plus attack cases) and `apps/studio/tests/brand.e2e.mjs` (Phase 3 exit criterion: import jumpcloud.com and a Claude brand skill, apply in one call, locks, skill round-trip) run against the local stack.

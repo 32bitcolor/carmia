@@ -1,8 +1,10 @@
 // CourseForge renderer: screenshots a lesson in the real player (headless Chromium),
 // so AI agents can check what they built (MCP render_preview). Internal service.
 //   POST /render  { course, lessonId, device: desktop|tablet|mobile, section }  → image/jpeg
+//   POST /scrape  { url }  → SiteFacts JSON (brand import; see scrape.mjs)
 import { createServer } from "node:http";
 import { chromium } from "playwright-core";
+import { scrape } from "./scrape.mjs";
 
 const PORT = Number(process.env.PORT ?? 3300);
 const PLAYER_URL = process.env.PLAYER_URL ?? "http://localhost:3100/demo/index.html";
@@ -46,6 +48,9 @@ async function render({ course, lessonId, device = "desktop", section = 1 }) {
     const sections = Math.min(10, Math.max(1, Math.ceil(height / d.section)));
     const s = Math.min(Math.max(1, section), sections);
     const y = (s - 1) * d.section;
+    // Grow the viewport to the requested section so sticky/fixed chrome (the sidebar) spans it.
+    await page.setViewportSize({ width: d.viewport.width, height: Math.min(height, y + d.section) });
+    await page.waitForTimeout(150);
     const image = await page.screenshot({ type: "jpeg", quality: 72, fullPage: true, clip: { x: 0, y, width: d.viewport.width, height: Math.min(d.section, height - y) } });
     return { image, sections };
   } finally {
@@ -55,12 +60,22 @@ async function render({ course, lessonId, device = "desktop", section = 1 }) {
 
 createServer(async (req, res) => {
   if (req.method === "GET" && req.url === "/health") return res.end("ok");
-  if (req.method !== "POST" || req.url !== "/render") return (res.statusCode = 404), res.end();
+  if (req.method !== "POST" || (req.url !== "/render" && req.url !== "/scrape")) return (res.statusCode = 404), res.end();
   if (!SECRET || req.headers["x-internal-secret"] !== SECRET) return (res.statusCode = 403), res.end("forbidden");
   let body = "";
   for await (const chunk of req) {
     body += chunk;
     if (body.length > 5_000_000) return (res.statusCode = 413), res.end("too large");
+  }
+  if (req.url === "/scrape") {
+    try {
+      const facts = await scrape(getBrowser, JSON.parse(body));
+      res.writeHead(200, { "content-type": "application/json" });
+      return res.end(JSON.stringify(facts));
+    } catch (e) {
+      res.statusCode = 422;
+      return res.end(String(e?.message ?? e).slice(0, 300));
+    }
   }
   try {
     const { image, sections } = await render(JSON.parse(body));

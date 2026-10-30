@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { endSession, hashPassword, requireUser, startSession, verifyPassword } from "@/lib/auth";
+import { defaultKit, kitStart } from "@/lib/brand-kits";
 import { createCourse } from "@/lib/courses";
 import { prisma } from "@/lib/db";
 import { TEMPLATES, type TemplateId } from "@/lib/templates";
@@ -46,7 +47,15 @@ export async function createCourseAction(form: FormData) {
   if (user.role === "VIEWER") throw new Error("Viewers can't create courses");
   const template = (String(form.get("template") ?? "blank") as TemplateId) in TEMPLATES ? (String(form.get("template")) as TemplateId) : "blank";
   const title = String(form.get("title") ?? "").trim() || "Untitled course";
-  const id = await createCourse(user.id, TEMPLATES[template].build(title));
+  const input = TEMPLATES[template].build(title);
+  // New courses start in the organisation's default brand kit, if there is one.
+  const kit = await defaultKit();
+  if (kit) {
+    const start = kitStart(kit);
+    input.theme = start.theme;
+    if (start.logo) input.cover = { ...input.cover, logo: start.logo } as typeof input.cover;
+  }
+  const id = await createCourse(user.id, input);
   redirect(`/courses/${id}`);
 }
 

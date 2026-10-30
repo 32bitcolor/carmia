@@ -7,6 +7,7 @@ import "./canvas.css";
 import { notFound } from "next/navigation";
 import { CourseWorkspace } from "@/components/CourseWorkspace";
 import { requireUser } from "@/lib/auth";
+import { listKits } from "@/lib/brand-kits";
 import { prisma } from "@/lib/db";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -18,5 +19,6 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
   const user = await requireUser();
   const { id } = await params;
   if (!(await prisma.course.findUnique({ where: { id }, select: { id: true } }))) notFound();
-  return <CourseWorkspace courseId={id} collabUrl={process.env.COLLAB_PUBLIC_URL ?? "ws://localhost:3200"} user={{ id: user.id, name: user.name, role: user.role }} />;
+  const kits = (await listKits()).map((k) => ({ id: k.id, name: k.name, version: k.version }));
+  return <CourseWorkspace courseId={id} collabUrl={process.env.COLLAB_PUBLIC_URL ?? "ws://localhost:3200"} user={{ id: user.id, name: user.name, role: user.role }} kits={kits} />;
 }

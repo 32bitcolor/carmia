@@ -106,6 +106,16 @@ export function setCourseFields(doc: Y.Doc, patch: Partial<Pick<CourseInput, "ti
   assertValid(doc, before);
 }
 
+/** Replace the whole theme (applying a brand kit leaves no stale overrides behind), plus cover fields. */
+export function replaceTheme(doc: Y.Doc, theme: CourseInput["theme"], cover?: Partial<NonNullable<CourseInput["cover"]>>): void {
+  const before = root(doc).toJSON();
+  doc.transact(() => {
+    root(doc).set("theme", toY(theme));
+    if (cover) merge(root(doc), { cover });
+  });
+  assertValid(doc, before);
+}
+
 export function addLesson(doc: Y.Doc, lesson: { title: string; id?: string; description?: string }, index?: number): string {
   const id = lesson.id ?? newId();
   const value = { id, title: lesson.title, description: lesson.description, header: { style: "plain" }, blocks: [] } satisfies Partial<Lesson>;

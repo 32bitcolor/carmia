@@ -34,6 +34,11 @@ export interface ThemePreset {
 
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const SERIF = 'ui-serif, Georgia, "Times New Roman", serif';
+const MONO = 'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace';
+export const FALLBACKS = { sans: SANS, serif: SERIF, mono: MONO } as const;
+
+/** Families every player ships with (no font files needed). */
+export const BUNDLED_FONTS = ["Inter Variable", "Manrope Variable", "Fraunces Variable", "Space Grotesk Variable", "DM Sans Variable"] as const;
 
 export const PRESETS: Record<string, ThemePreset> = {
   meridian: {

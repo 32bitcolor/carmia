@@ -2,7 +2,7 @@
 
 **The open-source course authoring platform that AI agents can drive.** Courses look art-directed by default, and you own everything.
 
-> Status: **Phase 1 complete** (editor, player, collaboration, 17 blocks, web export). Private until v1. See [`docs/PHASE-1-REPORT.md`](docs/PHASE-1-REPORT.md) and [`docs/DEVELOPING.md`](docs/DEVELOPING.md).
+> Status: **Phase 3 complete**: editor, player, collaboration, 17 blocks and web export (Phase 1); the MCP server with OAuth (Phase 2); brand kits (Phase 3). Private until v1. See [`docs/PHASE-3-REPORT.md`](docs/PHASE-3-REPORT.md), [`docs/MCP.md`](docs/MCP.md) and [`docs/DEVELOPING.md`](docs/DEVELOPING.md).
 
 ## Why
 
@@ -22,10 +22,13 @@ Block-based authoring tools like Articulate Rise are fast, but they're closed, e
 | `packages/motion` | Motion personalities, entrances, reduced-motion policy | MIT |
 | `packages/blocks` | The one block renderer (React) + styles | MIT |
 | `packages/rise-import` | Rise 360 export → CourseForge converter | MIT |
+| `packages/brand` | Brand kits: model, importers (website, tokens, CSS/Tailwind, skill packages), exporters | MIT |
+| `packages/quality` | Course validator (accessibility, links, design heuristics) | MIT |
 | `apps/player` | Learner runtime (used by preview and all exports) | MIT |
 | `packages/collab` | The course as a Yjs document + validated edit operations | MIT |
 | `apps/studio` | Authoring app (Next.js) | AGPL-3.0 |
 | `apps/collab` | Real-time collaboration server (Hocuspocus) | AGPL-3.0 |
+| `apps/renderer` | Headless Chromium: lesson screenshots and brand scraping | AGPL-3.0 |
 | `docs/` | Design spec, motion spec, research and plan, ADRs, spikes | — |
 
 Everything that ships inside an exported course is MIT, so exported courses carry no copyleft obligations into an LMS. The authoring studio and server are AGPL-3.0 (root `LICENSE`).

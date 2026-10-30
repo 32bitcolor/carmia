@@ -106,3 +106,29 @@ test("settings pages and an editor with every block type have no violations", as
   expect(hidden).toBe(0);
   await scan(page, "editor with every block");
 });
+
+test("brand kit pages have no violations", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/login");
+  await page.fill("#email", "owner@courseforge.local");
+  await page.fill("#password", "dev-password-123");
+  await page.click("button:has-text('Sign in')");
+  await page.waitForURL("/");
+  // A kit from a pasted brand document (no network needed).
+  const r = await page.request.post("/api/brand/import", { data: { text: "# Axe Co brand\n\n## Colours\n\n- Primary: #0f766e\n- Accent: #f59e0b\n\n## Typography\n\n- Headings: Manrope\n- Body: Inter\n", filename: "SKILL.md" } });
+  const { id } = await r.json();
+  await page.goto("/brand");
+  await scan(page, "brand kits");
+  await page.click("text=New brand kit");
+  await page.waitForSelector('[role="dialog"]');
+  await page.waitForTimeout(300);
+  await scan(page, "import dialog", '[role="dialog"]');
+  await page.keyboard.press("Escape");
+  await page.goto(`/brand/${id}`);
+  await page.frameLocator('iframe[title="Brand preview"]').locator("h1").first().waitFor();
+  // The player inside the iframe has its own axe gate.
+  await scan(page, "kit editor", undefined, "iframe");
+  await page.getByRole("button", { name: "Change font" }).first().click();
+  await page.waitForTimeout(500);
+  await scan(page, "font picker", undefined, "iframe");
+});

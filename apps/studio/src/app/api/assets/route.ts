@@ -1,13 +1,14 @@
 import { randomBytes } from "node:crypto";
 import { readFile, rm } from "node:fs/promises";
 import { currentUser } from "@/lib/auth";
-import { KINDS, kindOf, moveIntoPlace, processImage, receive, saveAsset } from "@/lib/assets";
+import { faceFromFilename } from "@courseforge/brand";
+import { fontFormat, KINDS, kindOf, moveIntoPlace, processImage, receive, saveAsset } from "@/lib/assets";
 import { prisma } from "@/lib/db";
 
 /**
  * Upload a file as the raw request body (streamed to disk, never held in memory):
  *   POST /api/assets?name=<filename>   Content-Type: <mime>
- * Images are normalised to WebP; videos (MP4/WebM) and WebVTT captions are stored as-is.
+ * Images (incl. SVG, rasterised) are normalised to WebP; videos, WebVTT captions and fonts are stored as-is.
  * Not behind proxy.ts (that would buffer the body), so auth is checked here.
  */
 export async function POST(req: Request) {
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
   const name = (new URL(req.url).searchParams.get("name") ?? "upload").slice(0, 200);
   const mime = (req.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
   const kind = kindOf(mime, name);
-  if (!kind) return Response.json({ error: "Use an image (JPEG, PNG, WebP, GIF, AVIF), a video (MP4, WebM) or captions (.vtt)." }, { status: 415 });
+  if (!kind) return Response.json({ error: "Use an image (JPEG, PNG, WebP, GIF, AVIF, SVG), a video (MP4, WebM), captions (.vtt) or a font (WOFF2, WOFF, TTF, OTF)." }, { status: 415 });
   const limit = KINDS[kind].max;
   if (Number(req.headers.get("content-length") ?? 0) > limit || !req.body) return Response.json({ error: `That file is too large (max ${Math.round(limit / 1048576)} MB).` }, { status: 413 });
 
@@ -38,6 +39,14 @@ export async function POST(req: Request) {
       await saveAsset(key, img.data);
       await prisma.asset.create({ data: { key, name, mime: "image/webp", width: img.width, height: img.height, bytes: img.data.length, uploaderId: user.id } });
       return Response.json({ src: `/assets/${key}`, width: img.width, height: img.height, alt: "" });
+    }
+    if (kind === "font") {
+      const fmt = fontFormat(new Uint8Array(await readFile(upload.tmp)).subarray(0, 4));
+      if (!fmt) return Response.json({ error: "That file isn't a font (WOFF2, WOFF, TTF or OTF)." }, { status: 422 });
+      const key = `${id}.${fmt}`;
+      await moveIntoPlace(upload.tmp, key);
+      await prisma.asset.create({ data: { key, name, mime: `font/${fmt}`, bytes: upload.bytes, uploaderId: user.id } });
+      return Response.json({ src: `/assets/${key}`, ...faceFromFilename(name) });
     }
     if (kind === "captions") {
       const text = await readFile(upload.tmp, "utf8");
