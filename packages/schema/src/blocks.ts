@@ -217,7 +217,8 @@ export const VideoBlock = block(
     title: PlainText.default("").describe("Describes the video for screen readers"),
     poster: Media.optional().describe("Image shown before playback (uploaded videos)"),
     captions: z
-      .array(z.object({ ...ItemId, src: z.string().min(1), label: PlainText.default("English"), lang: z.string().default("en") }))
+      // src may be empty while the author is still uploading the file; the player skips empty tracks.
+      .array(z.object({ ...ItemId, src: z.string().default("").describe("WebVTT file path"), label: PlainText.default("English"), lang: z.string().default("en") }))
       .default([])
       .describe("WebVTT caption files (uploaded videos)"),
     caption: PlainText.optional(),

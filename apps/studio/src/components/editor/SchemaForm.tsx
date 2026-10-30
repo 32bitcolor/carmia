@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, ChevronRight, ImageUp, Images, Loader2, Plus, Trash
 import { AnimatePresence } from "motion/react";
 import { StockPicker } from "./StockPicker";
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
+import { freshItem } from "@/lib/form-items";
 import { uploadFile, uploadImage } from "@/lib/upload";
 import { RichField } from "./RichField";
 
@@ -40,7 +41,6 @@ const isRich = (s: JsonSchema) => s.type === "string" && s.description?.startsWi
 const isMedia = (s: JsonSchema) => s.type === "object" && !!s.properties?.src && !!s.properties?.focal;
 const humanize = (k: string) => k.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
 const hint = (s: JsonSchema) => (s.description && !s.description.startsWith("Restricted HTML") && !s.description.startsWith("Plain text") && !s.description.startsWith("Stable unique") && s.description !== "An image reference" ? s.description : undefined);
-const newId = () => Math.random().toString(36).slice(2, 10);
 
 function Field({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
   return (
@@ -62,20 +62,6 @@ function summary(v: unknown): string {
     for (const k of ["title", "label", "text", "front"]) if (o[k] !== undefined) return summary(o[k]);
   }
   return "Item";
-}
-
-/** Clone an item for "Add": same shape, fresh ids, blanked text. */
-function freshItem(template: unknown, schema: JsonSchema): unknown {
-  if (template === undefined) return schema.type === "string" ? "" : { id: newId() };
-  const walk = (v: unknown, key?: string): unknown => {
-    if (key === "id") return newId();
-    if (Array.isArray(v)) return v.map((x) => walk(x));
-    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, k)]));
-    if (typeof v === "string" && (key === "title" || key === "label" || key === "text")) return key === "text" ? "<p>New item</p>" : "New item";
-    if (key === "correct") return false;
-    return v;
-  };
-  return walk(template);
 }
 
 function MediaField({ value, path, ops }: { value?: Record<string, unknown>; path: Path; ops: FormOps }) {

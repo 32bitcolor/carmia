@@ -1,0 +1,61 @@
+/**
+ * Creating new list items in the generated inspector. Pure (no React) so it
+ * can be unit-tested against every block schema.
+ */
+export interface ItemSchema {
+  type?: string | string[];
+  description?: string;
+  enum?: string[];
+  properties?: Record<string, ItemSchema>;
+  required?: string[];
+  items?: ItemSchema;
+  default?: unknown;
+}
+
+const newId = () => Math.random().toString(36).slice(2, 10);
+const PLACEHOLDER_IMAGE = { src: "/golden/valley.jpg", alt: "", focal: { x: 0.5, y: 0.5 } };
+const isMedia = (s: ItemSchema) => s.type === "object" && !!s.properties?.src && !!s.properties?.focal;
+const isRich = (s: ItemSchema) => s.description?.startsWith("Restricted HTML") ?? false;
+
+/** A minimal valid value for a schema node (used when there's no item to copy). */
+export function fromSchema(s: ItemSchema, key?: string): unknown {
+  if (key === "id") return newId();
+  if (s.default !== undefined) return structuredClone(s.default);
+  if (isMedia(s)) return { ...PLACEHOLDER_IMAGE };
+  if (s.enum) return s.enum[0];
+  switch (s.type) {
+    case "object": {
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(s.properties ?? {})) {
+        // Optional fields stay absent unless they carry a default.
+        if (!(s.required ?? []).includes(k) && v.default === undefined && k !== "id") continue;
+        out[k] = fromSchema(v, k);
+      }
+      return out;
+    }
+    case "array":
+      return [];
+    case "number":
+    case "integer":
+      return 0;
+    case "boolean":
+      return false;
+    default:
+      if (isRich(s)) return "<p>New item</p>";
+      return key === "title" || key === "label" ? "New item" : "";
+  }
+}
+
+/** A new list item: a copy of the last one (fresh ids, blanked text), or built from the schema. */
+export function freshItem(template: unknown, schema: ItemSchema): unknown {
+  if (template === undefined) return fromSchema(schema);
+  const walk = (v: unknown, key?: string): unknown => {
+    if (key === "id") return newId();
+    if (Array.isArray(v)) return v.map((x) => walk(x));
+    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, k)]));
+    if (typeof v === "string" && (key === "title" || key === "label" || key === "text")) return key === "text" ? "<p>New item</p>" : "New item";
+    if (key === "correct") return false;
+    return v;
+  };
+  return walk(template);
+}
