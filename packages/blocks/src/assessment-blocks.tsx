@@ -5,7 +5,7 @@ import { CircleCheck, CircleX, RotateCcw } from "lucide-react";
 import { useContext, useMemo, useRef, useState } from "react";
 import { Frame, LessonIdContext, Rich, useRuntime, type BlockProps } from "./core.tsx";
 import { promptHint, QuestionInput } from "./question-ui.tsx";
-import { correctAnswer, describeAnswer, gradeQuestion, initialAnswer, isAnswered, questionText, type Answer, type QuestionData } from "./questions.ts";
+import { correctAnswer, describeAnswer, itemIds, gradeQuestion, initialAnswer, isAnswered, questionText, type Answer, type QuestionData } from "./questions.ts";
 
 type KC = BlockOf<"knowledge-check">;
 
@@ -53,7 +53,7 @@ function Check({ q, id, blockId, allowRetry }: { q: QuestionData; id: string; bl
     track({
       type: "answer", source: "knowledge-check", questionId: id, lessonId, kind: q.kind, answer, correct: ok,
       text: questionText(q), description: describeAnswer(q, answer), correctDescription: describeAnswer(q, correctAnswer(q)),
-      choices: choiceList, latencyMs: Date.now() - started.current,
+      choices: choiceList, correctAnswer: correctAnswer(q), itemIds: itemIds(q), latencyMs: Date.now() - started.current,
     });
   };
   const retry = () => {

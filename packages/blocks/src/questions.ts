@@ -98,3 +98,6 @@ export function correctAnswer(q: QuestionData): Answer {
 }
 
 export const questionText = (q: QuestionData) => plain(q.question);
+
+/** Choice / pair / item ids in authored order. */
+export const itemIds = (q: QuestionData): string[] => (q.kind === "matching" ? q.pairs.map((p) => p.id) : q.kind === "ordering" ? q.sequence.map((s) => s.id) : q.choices.map((c) => c.id));

@@ -1,0 +1,161 @@
+import type { QuizAttempt } from "@courseforge/blocks/quiz";
+import type { TrackEvent } from "@courseforge/blocks";
+import type { Course } from "@courseforge/schema";
+import { emptyState, summarize, type ProgressState, type Summary } from "./state.ts";
+
+export type AnswerEvent = Extract<TrackEvent, { type: "answer" }>;
+export type QuizEvent = Extract<TrackEvent, { type: "quiz" }>;
+
+/** What a launch gives the player: saved progress and how to behave. */
+export interface LaunchInfo {
+  state: ProgressState | null;
+  learnerName?: string;
+  /** "browse"/"review": learners can look, but nothing is recorded as a result. */
+  mode: "normal" | "browse" | "review";
+  /** cmi5 masteryScore (0..1) overrides the quiz's passing score. */
+  masteryScore?: number;
+  /** The LMS session already ended (a reload after Exit): look, but nothing is sent. */
+  ended?: boolean;
+}
+
+/** One LMS standard (or local storage). The tracker calls these; adapters never decide status themselves. */
+export interface LmsAdapter {
+  readonly standard: "local" | "scorm12" | "scorm2004" | "xapi" | "cmi5";
+  init(course: Course): Promise<LaunchInfo>;
+  /** Persist progress and report status (called after every meaningful change, debounced). */
+  save(state: ProgressState, summary: Summary): void;
+  lessonCompleted?(lessonId: string, title: string): void;
+  answer?(e: AnswerEvent): void;
+  quiz?(e: QuizEvent, summary: Summary): void;
+  /** End the session (page closing or the Exit button). Must be safe to call twice. */
+  terminate(state: ProgressState, summary: Summary): void;
+  /** After terminate on the Exit button: where to go (cmi5 returnURL) or close. */
+  exitTarget?(): string | undefined;
+}
+
+/**
+ * The player's single source of truth for progress. Components read state via
+ * subscribe/getState (useSyncExternalStore) and report through the methods
+ * below; the adapter persists and reports to the LMS.
+ */
+export class Tracker {
+  private state: ProgressState;
+  private listeners = new Set<() => void>();
+  private saveTimer: ReturnType<typeof setTimeout> | undefined;
+  private ended = false;
+  readonly launch: LaunchInfo;
+
+  constructor(
+    readonly course: Course,
+    readonly adapter: LmsAdapter,
+    launch: LaunchInfo,
+  ) {
+    this.launch = launch;
+    this.state = course.tracking.resetOnRelaunch || !launch.state ? emptyState() : launch.state;
+    // Pages can be killed at any time; save what we have when they're hidden or closed.
+    addEventListener("pagehide", () => this.end());
+    document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && this.flush());
+  }
+
+  get standard() {
+    return this.adapter.standard;
+  }
+  get inLms() {
+    return this.adapter.standard !== "local";
+  }
+  /** The learner's actions don't count (cmi5 browse/review mode). */
+  get recording() {
+    return this.launch.mode === "normal";
+  }
+
+  getState = () => this.state;
+  subscribe = (fn: () => void) => {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  };
+  summary(): Summary {
+    return summarize(this.course, this.state, this.launch.masteryScore);
+  }
+
+  private set(next: ProgressState, immediate = false) {
+    this.state = next;
+    this.listeners.forEach((l) => l());
+    clearTimeout(this.saveTimer);
+    if (immediate) this.flush();
+    else this.saveTimer = setTimeout(() => this.flush(), 400);
+  }
+
+  flush() {
+    clearTimeout(this.saveTimer);
+    if (!this.ended) this.adapter.save(this.state, this.summary());
+  }
+
+  markDone(lessonId: string) {
+    if (this.state.done.includes(lessonId)) return;
+    this.set({ ...this.state, done: [...this.state.done, lessonId] }, true);
+    const l = this.course.lessons.find((x) => x.id === lessonId);
+    if (l && this.recording) this.adapter.lessonCompleted?.(lessonId, l.title);
+  }
+
+  setLocation(lessonId: string | undefined) {
+    if (this.state.location !== lessonId) this.set({ ...this.state, location: lessonId });
+  }
+
+  addAttempt(lessonId: string, a: QuizAttempt) {
+    this.set({ ...this.state, quizzes: { ...this.state.quizzes, [lessonId]: [...(this.state.quizzes[lessonId] ?? []), a] } }, true);
+  }
+
+  /** Events from blocks and quizzes (answers, quiz results). */
+  track = (e: TrackEvent) => {
+    if (!this.recording) return;
+    if (e.type === "answer") this.adapter.answer?.(e);
+    else this.adapter.quiz?.(e, this.summary());
+  };
+
+  end() {
+    if (this.ended) return;
+    this.flush();
+    this.ended = true;
+    this.adapter.terminate(this.state, this.summary());
+  }
+
+  /** The Exit button: end the session, then leave (cmi5 returnURL) or close the window. */
+  exit() {
+    this.end();
+    const target = this.adapter.exitTarget?.();
+    if (target) location.href = target;
+    else {
+      window.close();
+      // If the LMS opened us in a frame, closing does nothing; say so instead of looking broken.
+      setTimeout(() => (document.body.dataset.exited = "true"), 300);
+    }
+  }
+}
+
+/** Outside an LMS: progress lives in this browser. */
+export const localAdapter = (courseId: string): LmsAdapter => {
+  const key = `cf:${courseId}:progress`;
+  return {
+    standard: "local",
+    async init() {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw) return { state: JSON.parse(raw) as ProgressState, mode: "normal" };
+        // Phase 1–3 players kept these separately.
+        const done = JSON.parse(localStorage.getItem(`cf:${courseId}:done`) ?? "null") as string[] | null;
+        const quizzes = JSON.parse(localStorage.getItem(`cf:${courseId}:quiz`) ?? "null") as ProgressState["quizzes"] | null;
+        return { state: done || quizzes ? { done: done ?? [], quizzes: quizzes ?? {} } : null, mode: "normal" };
+      } catch {
+        return { state: null, mode: "normal" };
+      }
+    },
+    save(state) {
+      try {
+        localStorage.setItem(key, JSON.stringify(state));
+      } catch {
+        /* storage unavailable (private mode, quota) */
+      }
+    },
+    terminate() {},
+  };
+};

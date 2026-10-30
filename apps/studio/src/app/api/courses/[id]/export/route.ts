@@ -1,13 +1,14 @@
 import { jwtVerify } from "jose";
-import { Y, readCourse } from "@courseforge/collab";
 import { currentUser } from "@/lib/auth";
-import { prisma } from "@/lib/db";
+import { readLiveCourse } from "@/lib/live-docs";
 import { buildWebExport } from "@/lib/export";
+import { buildLmsPackage, LMS_STANDARDS, type LmsStandard } from "@/lib/lms-export";
 
 /**
  * Download the course:
  *   ?format=json (default)  the course document (the format the player and MCP tools use)
  *   ?format=web             a self-contained website (.zip) that opens offline
+ *   ?format=scorm12|scorm2004|xapi|cmi5   an LMS package (.zip)
  */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -17,13 +18,21 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     ? await jwtVerify(sig, new TextEncoder().encode(process.env.SESSION_SECRET ?? ""), { audience: "export" }).then((r) => r.payload.course === id, () => false)
     : false;
   if (!signed && !(await currentUser())) return new Response("Unauthorized", { status: 401 });
-  const row = await prisma.course.findUnique({ where: { id } });
-  if (!row) return new Response("Not found", { status: 404 });
-  const doc = new Y.Doc();
-  Y.applyUpdate(doc, new Uint8Array(row.yjsState));
-  const course = readCourse(doc);
+  const course = await readLiveCourse(id, (await currentUser()) ?? undefined);
+  if (!course) return new Response("Not found", { status: 404 });
   const slug = course.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "course";
-  if (new URL(req.url).searchParams.get("format") === "web") {
+  const format = new URL(req.url).searchParams.get("format");
+  if (format && format in LMS_STANDARDS) {
+    try {
+      const { zip, missing } = await buildLmsPackage(course, format as LmsStandard);
+      return new Response(new Uint8Array(zip), {
+        headers: { "content-type": "application/zip", "content-disposition": `attachment; filename="${slug}-${format}.zip"`, ...(missing.length ? { "x-courseforge-missing": String(missing.length) } : {}) },
+      });
+    } catch (e) {
+      return Response.json({ error: e instanceof Error ? e.message : "Export failed." }, { status: 500 });
+    }
+  }
+  if (format === "web") {
     try {
       const { zip, missing } = await buildWebExport(course);
       return new Response(new Uint8Array(zip), {

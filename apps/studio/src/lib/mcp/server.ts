@@ -193,8 +193,12 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "update_course",
-    { title: "Update course details", description: "Change the course title, description, cover or navigation.", inputSchema: { course_id: z.string(), title: z.string().optional(), description: z.string().optional(), cover: z.record(z.string(), z.unknown()).optional(), navigation: z.record(z.string(), z.unknown()).optional() } },
-    async ({ course_id, ...patch }: { course_id: string; title?: string; description?: string; cover?: Record<string, unknown>; navigation?: Record<string, unknown> }) => {
+    {
+      title: "Update course details",
+      description: "Change the course title, description, cover, navigation, or LMS tracking ({ completeBy: lessons|quiz, lessonThreshold, quizLessonId, report: completed-incomplete|passed-incomplete|passed-failed|completed-failed, resetOnRelaunch, exitButton }).",
+      inputSchema: { course_id: z.string(), title: z.string().optional(), description: z.string().optional(), cover: z.record(z.string(), z.unknown()).optional(), navigation: z.record(z.string(), z.unknown()).optional(), tracking: z.record(z.string(), z.unknown()).optional() },
+    },
+    async ({ course_id, ...patch }: { course_id: string; title?: string; description?: string; cover?: Record<string, unknown>; navigation?: Record<string, unknown>; tracking?: Record<string, unknown> }) => {
       await assertCourse(course_id);
       await live(course_id, (doc) => setCourseFields(doc, defined(patch) as never), true);
       return ok({ updated: Object.keys(patch) });
@@ -687,8 +691,13 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "export_course",
-    { title: "Export course", description: "Get a download link (valid 1 hour) for the course as a self-contained website (.zip, opens offline) or as a course file (.json). SCORM/xAPI/cmi5 are coming later.", inputSchema: { course_id: z.string(), format: z.enum(["web", "json"]).default("web") }, annotations: { readOnlyHint: true } },
-    async ({ course_id, format }: { course_id: string; format: "web" | "json" }) => {
+    {
+      title: "Export course",
+      description: "Get a download link (valid 1 hour): an LMS package (scorm12, scorm2004, xapi, cmi5), a self-contained website (web, opens offline) or the course file (json). LMS packages report progress, quiz scores and question-level answers as set by the course's tracking settings (update_course tracking).",
+      inputSchema: { course_id: z.string(), format: z.enum(["web", "json", "scorm12", "scorm2004", "xapi", "cmi5"]).default("web") },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ course_id, format }: { course_id: string; format: string }) => {
       await assertCourse(course_id);
       const sig = await new SignJWT({ course: course_id, format }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("1h").setAudience("export").sign(new TextEncoder().encode(process.env.SESSION_SECRET ?? ""));
       return ok({ url: `${PUBLIC_URL}/api/courses/${course_id}/export?format=${format}&sig=${sig}`, expires_in_minutes: 60 });

@@ -1,0 +1,329 @@
+// LMS conformance harness (Phase 4 exit criterion, local part).
+//   SCORM 1.2 and 2004: a strict runtime (tests/lms/scorm-lms.js) validates every call.
+//   xAPI and cmi5: a real LRS (SQL LRS on :8090); this script plays the LMS/launcher,
+//   then checks the stored statements against the cmi5 rules.
+// Each package is built by the studio, unzipped, served at http://lms.test/pkg/, and
+// taken by a "learner": fail the quiz, exit, relaunch, retry the missed question, pass.
+// Needs: studio :3100, collab :3200, LRS :8090 (see docs/DEVELOPING.md). Usage: node tests/lms.e2e.mjs
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { chromium } from "@playwright/test";
+import { unzipSync } from "fflate";
+import { readFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+
+const base = process.env.STUDIO_URL ?? "http://localhost:3100";
+const LRS = process.env.LRS_URL ?? "http://127.0.0.1:8090/xapi/";
+const LRS_AUTH = `Basic ${Buffer.from(process.env.LRS_CREDS ?? "cfkey:cfsecret").toString("base64")}`;
+const only = process.argv[2];
+let failures = 0;
+const check = (ok, msg) => { console.log(`  ${ok ? "✓" : "✗"} ${msg}`); if (!ok) failures++; };
+
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+const page = await ctx.newPage();
+await page.goto(base + "/login"); await page.fill("#email", "owner@courseforge.local"); await page.fill("#password", "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
+await page.goto(base + "/settings/connections"); await page.fill("#t-name", "LMS e2e"); await page.click("button:has-text('Create token')");
+const token = await page.locator('[role="status"] code').first().textContent();
+const mcp = new Client({ name: "lms-e2e", version: "1.0.0" });
+await mcp.connect(new StreamableHTTPClientTransport(new URL(base + "/mcp"), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
+const call = async (name, args) => {
+  const r = await mcp.callTool({ name, arguments: args });
+  const text = r.content.find((c) => c.type === "text")?.text ?? "";
+  if (r.isError) throw new Error(`${name}: ${text}`);
+  try { return JSON.parse(text.slice(text.search(/[[{]/))); } catch { return text; }
+};
+
+const course = await call("create_course", {
+  title: "LMS conformance",
+  description: "<p>Two lessons and a quiz.</p>",
+  lessons: [
+    { title: "One", blocks: [{ type: "text", variant: "heading-paragraph", content: { heading: "First", body: "<p>Read this.</p>" } }] },
+    { title: "Two", blocks: [{ type: "text", variant: "heading-paragraph", content: { heading: "Second", body: "<p>And this.</p>" } }] },
+    { title: "Quiz", type: "quiz", quiz: { passingScore: 100, shuffleAnswers: false, questions: [
+      { id: "qa", kind: "single", question: "<p>Which is right?</p>", choices: [{ id: "r", text: "<p>Right</p>", correct: true }, { id: "w", text: "<p>Wrong</p>" }] },
+      { id: "qb", kind: "matching", question: "<p>Match them.</p>", pairs: [{ id: "p1", prompt: "Cat", match: "Meow" }, { id: "p2", prompt: "Dog", match: "Woof" }] },
+    ] } },
+  ],
+});
+await call("update_course", { course_id: course.id, tracking: { completeBy: "quiz", report: "passed-failed" } });
+const stored = (await call("get_course", { course_id: course.id, detail: "full" })).tracking;
+check(stored?.completeBy === "quiz" && stored?.report === "passed-failed", `tracking saved: ${JSON.stringify(stored)}`);
+
+async function getPackage(format) {
+  const r = await page.request.get(`${base}/api/courses/${course.id}/export?format=${format}`);
+  if (!r.ok()) throw new Error(`export ${format}: ${r.status()} ${await r.text()}`);
+  return unzipSync(new Uint8Array(await r.body()));
+}
+const TYPES = { html: "text/html", js: "text/javascript", css: "text/css", woff2: "font/woff2", webp: "image/webp", jpg: "image/jpeg", xml: "application/xml", json: "application/json" };
+
+/** Serve the package and the LMS shell from http://lms.test (a fresh context per launch, like a new browser session). */
+async function launch(files, { shell, iframeSrc, fetchToken }) {
+  const c = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const close = c.close.bind(c);
+  // Give keepalive requests from the closing page a moment to reach the LRS, like a real browser would.
+  c.close = async () => (await new Promise((r) => setTimeout(r, 500)), close());
+  let fetched = 0;
+  await c.route("http://lms.test/**", async (route) => {
+    const url = new URL(route.request().url());
+    // The LRS, proxied through the LMS origin (browsers block public pages from calling loopback addresses).
+    if (url.pathname.startsWith("/lrs/")) {
+      try {
+        const r = await route.fetch({ url: LRS.replace(/xapi\/$/, "") + url.pathname.slice(5) + url.search });
+        return await route.fulfill({ response: r });
+      } catch {
+        return; // the page (and its context) closed mid-request
+      }
+    }
+    if (url.pathname === "/lms.html") return route.fulfill({ contentType: "text/html", body: shell });
+    if (url.pathname === "/scorm-lms.js") return route.fulfill({ contentType: "text/javascript", body: readFileSync(new URL("./lms/scorm-lms.js", import.meta.url)) });
+    if (url.pathname === "/returned.html") return route.fulfill({ contentType: "text/html", body: "<h1>Back in the LMS</h1>" });
+    if (url.pathname === "/fetch") {
+      fetched++;
+      if (route.request().method() !== "POST") return route.fulfill({ status: 405, body: "" });
+      return route.fulfill({ json: fetched === 1 ? { "auth-token": fetchToken } : { "error-code": "1", "error-text": "already used" } });
+    }
+    if (url.pathname.startsWith("/pkg/")) {
+      const f = files[decodeURIComponent(url.pathname.slice(5))];
+      if (!f) return route.fulfill({ status: 404, body: "not in package" });
+      return route.fulfill({ contentType: TYPES[url.pathname.split(".").pop()] ?? "application/octet-stream", body: Buffer.from(f) });
+    }
+    return route.fulfill({ status: 404, body: "" });
+  });
+  const p = await c.newPage();
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(String(e)));
+  // (A first launch's state lookup is a 404 by design; browsers log it.)
+  p.on("console", (m) => m.type() === "error" && !/favicon|status of 404/.test(m.text()) && errors.push(m.text()));
+  await p.goto("http://lms.test/lms.html");
+  const course = p.frameLocator("#sco");
+  return { c, p, course, errors, fetchCount: () => fetched, iframeSrc };
+}
+const shellFor = (src, head = "") => `<!doctype html><html><head><title>LMS</title>${head}</head><body style="margin:0"><iframe id="sco" src="${src}" style="width:100%;height:900px;border:0"></iframe></body></html>`;
+
+/** First session: both lessons, then fail the quiz (1 of 2 right), then Exit. */
+async function sessionOne(f) {
+  await f.getByRole("button", { name: /Start course/ }).click();
+  for (const title of ["One", "Two"]) {
+    await f.locator(".cf-lesson-header__title", { hasText: title }).waitFor();
+    await f.locator(".cf-next").waitFor();
+    await f.locator("body").evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await f.locator(".cf-lesson-link[aria-current] .cf-ring__check").waitFor(); // lesson marked complete
+    await f.locator(".cf-next").click();
+  }
+  await f.getByRole("button", { name: "Start quiz" }).click();
+  await f.locator(".cf-choice", { hasText: "Right" }).click();
+  await f.getByRole("button", { name: "Submit" }).click();
+  await f.getByRole("button", { name: "Next question" }).click();
+  await f.locator(".cf-quiz__progress-label", { hasText: "Question 2" }).waitFor();
+  await f.locator(".cf-match select").nth(0).selectOption({ label: "Woof" });
+  await f.locator(".cf-match select").nth(1).selectOption({ label: "Meow" });
+  await f.getByRole("button", { name: "Submit" }).click();
+  await f.getByRole("button", { name: "See results" }).click();
+  await f.getByRole("heading", { name: "Not quite there yet" }).waitFor();
+}
+/** Second session: resume, go to the quiz, retry only the missed question, pass. */
+async function sessionTwo(f) {
+  await f.getByRole("button", { name: /Resume course|Review course/ }).click();
+  await f.locator(".cf-lesson-link", { hasText: "Quiz" }).click();
+  await f.getByRole("heading", { name: "Not quite there yet" }).waitFor();
+  await f.getByRole("button", { name: /Retry 1 missed question/ }).click();
+  await f.locator(".cf-quiz__progress-label", { hasText: "Question 1 of 1" }).waitFor();
+  await f.locator(".cf-match select").nth(0).selectOption({ label: "Meow" });
+  await f.locator(".cf-match select").nth(1).selectOption({ label: "Woof" });
+  await f.getByRole("button", { name: "Submit" }).click();
+  await f.getByRole("button", { name: "See results" }).click();
+  await f.getByRole("heading", { name: /You passed/ }).waitFor();
+}
+const exit = (f) => f.locator(".cf-sidebar").getByRole("button", { name: "Exit course" }).click();
+
+/* ------------------------------------------------------------------ SCORM */
+
+for (const [format, flavor] of [["scorm12", "1.2"], ["scorm2004", "2004"]]) {
+  if (only && only !== format) continue;
+  console.log(`\n${format}`);
+  const files = await getPackage(format);
+  const embedded = JSON.parse(new TextDecoder().decode(files["index.html"]).match(/<script id="cf-course" type="application\/json">([\s\S]*?)<\/script>/)[1]).course;
+  check(embedded.tracking?.completeBy === "quiz", `package carries the tracking settings (${JSON.stringify(embedded.tracking)})`);
+  const manifest = new TextDecoder().decode(files["imsmanifest.xml"]);
+  check(manifest.includes(flavor === "1.2" ? "<schemaversion>1.2</schemaversion>" : "<schemaversion>2004 4th Edition</schemaversion>") && manifest.includes('href="index.html"'), "imsmanifest.xml: schema version and launch file");
+  check(Object.keys(files).filter((f) => f !== "imsmanifest.xml").every((f) => manifest.includes(`href="${f}"`)), "imsmanifest.xml lists every file in the package");
+  const k = flavor === "1.2"
+    ? { status: "cmi.core.lesson_status", raw: "cmi.core.score.raw", entry: "cmi.core.entry", exit: "cmi.core.exit", fresh: { "cmi.core.lesson_status": "not attempted", "cmi.core.entry": "ab-initio", "cmi.core.student_name": "Lovelace, Ada", "cmi.core.lesson_mode": "normal", "cmi.interactions._count": "0" } }
+    : { status: "cmi.success_status", raw: "cmi.score.raw", entry: "cmi.entry", exit: "cmi.exit", fresh: { "cmi.completion_status": "not attempted", "cmi.success_status": "unknown", "cmi.entry": "ab-initio", "cmi.learner_name": "Lovelace, Ada", "cmi.mode": "normal", "cmi.interactions._count": "0" } };
+
+  // Session 1
+  let s = await launch(files, { shell: shellFor("/pkg/index.html", `<script>window.__flavor=${JSON.stringify(flavor)};window.__stored=${JSON.stringify(k.fresh)}</script><script src="/scorm-lms.js"></script>`) });
+  await sessionOne(s.course);
+  await exit(s.course);
+  await s.p.waitForFunction(() => window.__finished === true, null, { timeout: 5000 });
+  let dm = await s.p.evaluate(() => window.__dm);
+  let violations = await s.p.evaluate(() => window.__violations);
+  check(violations.length === 0, `session 1: strict runtime saw no violations${violations.length ? `: ${violations.slice(0, 4).join("; ")}` : ""}`);
+  check(dm[k.status] === "failed" && dm[k.raw] === "50", `session 1: ${k.status}=${dm[k.status]}, score ${dm[k.raw]} (expected failed, 50)`);
+  if (flavor === "2004") check(dm["cmi.completion_status"] === "completed" && dm["cmi.progress_measure"] === "1.00", `completion ${dm["cmi.completion_status"]}, progress ${dm["cmi.progress_measure"]}`);
+  check(dm[k.exit] === "suspend", `exit=suspend so the LMS resumes the attempt (got "${dm[k.exit]}")`);
+  check(dm["cmi.interactions._count"] === "2", `2 interactions recorded (got ${dm["cmi.interactions._count"]})`);
+  const resp = flavor === "1.2" ? "student_response" : "learner_response";
+  check(dm[`cmi.interactions.1.type`] === "matching" && dm[`cmi.interactions.1.${resp}`] === (flavor === "1.2" ? "1.b,2.a" : "1[.]b[,]2[.]a") && dm[`cmi.interactions.1.result`] === (flavor === "1.2" ? "wrong" : "incorrect"), `matching interaction: ${dm[`cmi.interactions.1.${resp}`]} / ${dm["cmi.interactions.1.result"]}`);
+  check(dm["cmi.suspend_data"].length < 4096, `suspend_data ${dm["cmi.suspend_data"].length} chars (< 4,096)`);
+  check(s.errors.length === 0, `no page errors${s.errors.length ? `: ${s.errors[0]}` : ""}`);
+  await s.c.close();
+
+  // Session 2: the LMS hands back the stored data model with entry=resume (write-only values aren't kept).
+  const stored = Object.fromEntries(Object.entries(dm).filter(([key]) => !/exit|session_time|adl\.nav/.test(key)));
+  stored[k.entry] = "resume";
+  s = await launch(files, { shell: shellFor("/pkg/index.html", `<script>window.__flavor=${JSON.stringify(flavor)};window.__stored=${JSON.stringify(stored)}</script><script src="/scorm-lms.js"></script>`) });
+  await s.course.getByText("Welcome back, Ada.").waitFor();
+  await sessionTwo(s.course);
+  await exit(s.course);
+  await s.p.waitForFunction(() => window.__finished === true, null, { timeout: 5000 });
+  dm = await s.p.evaluate(() => window.__dm);
+  violations = await s.p.evaluate(() => window.__violations);
+  check(violations.length === 0, `session 2: no violations${violations.length ? `: ${violations.slice(0, 4).join("; ")}` : ""}`);
+  check(dm[k.status] === "passed" && dm[k.raw] === "100", `session 2: resumed, retried the missed question: ${k.status}=${dm[k.status]}, score ${dm[k.raw]}`);
+  check(dm[k.exit] === (flavor === "1.2" ? "" : "normal"), `exit="${dm[k.exit]}" (attempt finished)`);
+  check(dm["cmi.interactions._count"] === "3", `3 interactions across both sessions (got ${dm["cmi.interactions._count"]})`);
+  await s.c.close();
+}
+
+/* ---------------------------------------------------------- xAPI and cmi5 */
+
+async function lrs(path, init = {}) {
+  const r = await fetch(LRS + path, { ...init, headers: { Authorization: LRS_AUTH, "X-Experience-API-Version": "1.0.3", "Content-Type": "application/json", ...(init.headers ?? {}) } });
+  if (!r.ok && r.status !== 204) throw new Error(`LRS ${path}: ${r.status} ${await r.text()}`);
+  return r.status === 204 ? null : r.json();
+}
+async function statementsFor(registration) {
+  await new Promise((r) => setTimeout(r, 800)); // keepalive requests from the closed page land
+  const out = [];
+  let next = `statements?registration=${registration}&ascending=true&limit=500`;
+  while (next) {
+    const r = await lrs(next.replace(/^\/xapi\//, ""));
+    out.push(...r.statements);
+    next = r.more || "";
+  }
+  return out;
+}
+const v = (s) => s.verb.id.split("/").pop();
+
+if (!only || only === "xapi") {
+  console.log("\nxapi");
+  const files = await getPackage("xapi");
+  const tincan = new TextDecoder().decode(files["tincan.xml"]);
+  const activityId = tincan.match(/activity id="([^"]+)"/)[1];
+  check(/<launch lang="en-US">index.html<\/launch>/.test(tincan), `tincan.xml: activity ${activityId}`);
+  const registration = randomUUID();
+  const actor = { mbox: ["mailto:ada@example.com"], name: ["Ada Lovelace"], objectType: "Agent" };
+  const q = new URLSearchParams({ endpoint: "http://lms.test/lrs/xapi/", auth: LRS_AUTH, actor: JSON.stringify(actor), registration, activity_id: activityId });
+  for (const session of [1, 2]) {
+    const s = await launch(files, { shell: shellFor(`/pkg/index.html?${q}`) });
+    if (session === 1) await sessionOne(s.course);
+    else {
+      await s.course.getByText("Welcome back, Ada.").waitFor();
+      await sessionTwo(s.course);
+    }
+    await exit(s.course);
+    await s.p.waitForTimeout(500);
+    check(s.errors.length === 0, `session ${session}: no page errors${s.errors.length ? `: ${s.errors[0]}` : ""}`);
+    await s.c.close();
+    if (process.env.DEBUG_LMS) console.log("    state:", JSON.stringify(await lrs(`activities/state?${new URLSearchParams({ stateId: "cf-progress", activityId, agent: JSON.stringify({ objectType: "Agent", mbox: "mailto:ada@example.com", name: "Ada Lovelace" }), registration })}`)));
+  }
+  const st = await statementsFor(registration);
+  const verbs = st.map(v);
+  console.log(`    ${verbs.join(" → ")}`);
+  check(verbs[0] === "initialized" && verbs.includes("resumed"), "initialized, then resumed in session 2");
+  check(st.filter((s) => v(s) === "answered").length === 3 && st.find((s) => v(s) === "answered").object.definition.interactionType === "choice", "3 answered statements with interaction definitions");
+  check(st.some((s) => v(s) === "failed" && s.object.id === activityId && s.result.score.scaled === 0.5), "course failed at 50% after session 1");
+  check(st.some((s) => v(s) === "passed" && s.object.id === activityId && s.result.score.scaled === 1), "course passed at 100% in session 2");
+  check(verbs.at(-1) === "terminated" && verbs.includes("suspended"), "suspended at the end of session 1, terminated at the end of session 2");
+  check(st.every((s) => s.context?.registration === registration && s.actor.mbox === "mailto:ada@example.com"), "every statement carries the registration and the launch actor");
+}
+
+if (!only || only === "cmi5") {
+  console.log("\ncmi5");
+  const files = await getPackage("cmi5");
+  const xml = new TextDecoder().decode(files["cmi5.xml"]);
+  const auId = xml.match(/<au id="([^"]+)"/)[1];
+  check(/moveOn="Passed"/.test(xml) && /masteryScore="1.00"/.test(xml), `cmi5.xml: AU ${auId}, moveOn Passed, masteryScore 1.00`);
+  const registration = randomUUID();
+  const actor = { objectType: "Agent", account: { homePage: "http://lms.test", name: "ada" }, name: "Ada Lovelace" };
+  const sessionIds = [];
+  const launchAu = async (mode) => {
+    const sessionid = randomUUID();
+    sessionIds.push(sessionid);
+    const launchData = {
+      contextTemplate: { contextActivities: { grouping: [{ objectType: "Activity", id: auId.replace(/\/au$/, "") }] }, extensions: { "https://w3id.org/xapi/cmi5/context/extensions/sessionid": sessionid } },
+      launchMode: mode, moveOn: "Passed", masteryScore: 1, returnURL: "http://lms.test/returned.html",
+    };
+    const sq = new URLSearchParams({ stateId: "LMS.LaunchData", activityId: auId, agent: JSON.stringify(actor), registration });
+    await lrs(`activities/state?${sq}`, { method: "POST", body: JSON.stringify(launchData) });
+    const q = new URLSearchParams({ endpoint: "http://lms.test/lrs/xapi/", fetch: "http://lms.test/fetch", actor: JSON.stringify(actor), registration, activityId: auId });
+    return launch(files, { shell: shellFor(`/pkg/index.html?${q}`), fetchToken: Buffer.from(process.env.LRS_CREDS ?? "cfkey:cfsecret").toString("base64") });
+  };
+
+  // Session 1: fail; then (same session) retry and pass. cmi5 allows one judgement per session,
+  // so the pass must be reported at the next launch.
+  let s = await launchAu("Normal");
+  await sessionOne(s.course);
+  await s.course.getByRole("button", { name: /Retry 1 missed question/ }).click();
+  await s.course.locator(".cf-quiz__progress-label", { hasText: "Question 1 of 1" }).waitFor();
+  await s.course.locator(".cf-match select").nth(0).selectOption({ label: "Meow" });
+  await s.course.locator(".cf-match select").nth(1).selectOption({ label: "Woof" });
+  await s.course.getByRole("button", { name: "Submit" }).click();
+  await s.course.getByRole("button", { name: "See results" }).click();
+  await s.course.getByRole("heading", { name: /You passed/ }).waitFor();
+  await exit(s.course);
+  // The AU's own window/frame goes to the returnURL.
+  await s.course.getByRole("heading", { name: "Back in the LMS" }).waitFor({ timeout: 5000 }).catch(() => {});
+  check(s.p.frames().some((f) => f.url() === "http://lms.test/returned.html"), "Exit sends the AU to the LMS's returnURL");
+  // A reload of an ended session (same session id) must send nothing and must not re-use the fetch URL.
+  await s.p.reload();
+  await s.course.getByText("This session has ended.", { exact: false }).waitFor();
+  check(s.fetchCount() === 1, `fetch URL called once in the session (reload reused the token): ${s.fetchCount()}`);
+  check(s.errors.length === 0, `no page errors${s.errors.length ? `: ${s.errors[0]}` : ""}`);
+  await s.c.close();
+  // Session 2: nothing new to do; the pass from session 1 is reported now.
+  s = await launchAu("Normal");
+  await s.course.getByRole("button", { name: /Review course|Resume course/ }).click();
+  await exit(s.course);
+  await s.course.getByRole("heading", { name: "Back in the LMS" }).waitFor({ timeout: 5000 });
+  await s.c.close();
+  // Session 3: Browse mode must not judge anything.
+  s = await launchAu("Browse");
+  await s.course.getByText("Review mode: your progress isn't recorded.").waitFor();
+  await s.course.getByRole("button", { name: /Review course|Resume course/ }).click();
+  await exit(s.course);
+  await s.course.getByRole("heading", { name: "Back in the LMS" }).waitFor({ timeout: 5000 });
+  await s.c.close();
+
+  const st = await statementsFor(registration);
+  console.log(`    ${st.map(v).join(" → ")}`);
+  const CMI5 = "https://w3id.org/xapi/cmi5/context/categories/cmi5";
+  const MOVEON = "https://w3id.org/xapi/cmi5/context/categories/moveon";
+  const cats = (s) => (s.context?.contextActivities?.category ?? []).map((c) => c.id);
+  const defined = (s) => cats(s).includes(CMI5);
+  const sid = (s) => s.context?.extensions?.["https://w3id.org/xapi/cmi5/context/extensions/sessionid"];
+  for (const [i, id] of sessionIds.entries()) {
+    const ss = st.filter((s) => sid(s) === id);
+    const verbs = ss.map(v);
+    check(verbs[0] === "initialized" && defined(ss[0]) && verbs.at(-1) === "terminated" && defined(ss.at(-1)), `session ${i + 1}: initialized first, terminated last (${verbs.join(", ")})`);
+    check(ss.filter((s) => defined(s) && ["passed", "failed"].includes(v(s))).length <= 1, `session ${i + 1}: at most one passed/failed`);
+  }
+  check(st.every((s) => s.context?.registration === registration && sid(s)), "every statement has the registration and a session id");
+  check(st.filter((s) => defined(s) && v(s) === "passed").length === 1 && st.filter((s) => defined(s) && v(s) === "completed").length === 1, "exactly one passed and one completed for the registration");
+  const passedAt = st.findIndex((s) => defined(s) && v(s) === "passed");
+  check(passedAt > -1 && !st.slice(passedAt).some((s) => defined(s) && v(s) === "failed"), "no failed after passed");
+  check(st.filter((s) => ["passed", "failed", "completed"].includes(v(s)) && defined(s)).every((s) => cats(s).includes(MOVEON) && s.result?.duration), "passed/failed/completed carry the moveOn category and a duration");
+  check(st.filter((s) => defined(s) && !["passed", "failed", "completed"].includes(v(s))).every((s) => !cats(s).includes(MOVEON) && !s.result?.score), "other cmi5 statements have no moveOn category or score");
+  check(st.filter((s) => defined(s) && ["passed", "failed"].includes(v(s))).every((s) => (v(s) === "passed" ? s.result.score.scaled >= 1 : s.result.score.scaled < 1) && s.context.extensions["https://w3id.org/xapi/cmi5/context/extensions/masteryscore"] === 1), "scores agree with masteryScore, which is reported in context");
+  check(st.filter((s) => !defined(s)).every((s) => !cats(s).includes(MOVEON)), "cmi5-allowed statements (answered, experienced) have neither cmi5 nor moveOn category");
+  const browse = st.filter((s) => sid(s) === sessionIds[2]);
+  check(browse.every((s) => !["passed", "failed", "completed"].includes(v(s))), "Browse mode: no completed/passed/failed");
+}
+
+await call("delete_course", { course_id: course.id, confirm_title: "LMS conformance" });
+await mcp.close();
+await browser.close();
+console.log(failures ? `\n${failures} check(s) failed` : "\nall checks passed");
+process.exitCode = failures ? 1 : 0;

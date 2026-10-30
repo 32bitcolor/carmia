@@ -3,9 +3,10 @@ import type { QuizAttempt } from "@courseforge/blocks/quiz";
 import type { PreparedTheme, PreparedThemes } from "@courseforge/design";
 import { MotionProvider, motion, useMotionTokens } from "@courseforge/motion";
 import type { Course, Lesson } from "@courseforge/schema";
-import { ArrowLeft, ArrowRight, Check, Clock, Menu, Moon, PanelLeft, Sun, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Clock, LogOut, Menu, Moon, PanelLeft, Sun, X } from "lucide-react";
 import { useScroll, useSpring } from "motion/react";
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { Tracker } from "./lms/tracker.ts";
 import { flushSync } from "react-dom";
 // The review toolbar recomputes themes, so it (and the theme engine) loads only with ?review.
 // Quizzes load with the first quiz lesson.
@@ -56,7 +57,7 @@ function transition(update: () => void, reduced: boolean) {
 
 /* --------------------------------------------------------------------- app */
 
-export function App({ course, themes }: { course: Course; themes: PreparedThemes }) {
+export function App({ course, themes, tracker }: { course: Course; themes: PreparedThemes; tracker: Tracker }) {
   const review = new URLSearchParams(location.search).has("review");
   const [override, setOverride] = useState<PreparedTheme | null>(null);
   const [learnerDark, setLearnerDark] = usePersisted<boolean | null>(`cf:${course.id}:dark`, null);
@@ -67,11 +68,12 @@ export function App({ course, themes }: { course: Course; themes: PreparedThemes
 
   return (
     <MotionProvider tokens={theme.motion} learnerReduce={reduceMotion}>
-      <RuntimeProvider courseId={course.id} goToLesson={goToLesson} banks={course.banks}>
+      <RuntimeProvider courseId={course.id} goToLesson={goToLesson} banks={course.banks} track={tracker.track}>
         <style>{theme.css}</style>
         <div className="cf-theme cf-app" data-mode={theme.mode} data-surface="page">
           <Player
             course={course}
+            tracker={tracker}
             dark={theme.mode === "dark"}
             onToggleDark={() => setLearnerDark(theme.mode !== "dark")}
             reduceMotion={reduceMotion}
@@ -90,16 +92,18 @@ export function App({ course, themes }: { course: Course; themes: PreparedThemes
 
 interface PlayerProps {
   course: Course;
+  tracker: Tracker;
   dark: boolean;
   onToggleDark: () => void;
   reduceMotion: boolean;
   onToggleReduce: () => void;
 }
 
-function Player({ course, dark, onToggleDark, reduceMotion, onToggleReduce }: PlayerProps) {
+function Player({ course, tracker, dark, onToggleDark, reduceMotion, onToggleReduce }: PlayerProps) {
   const [route, setRoute] = useState<Route>(() => parseHash(course));
-  const [done, setDone] = usePersisted<string[]>(`cf:${course.id}:done`, []);
-  const [quizzes, setQuizzes] = usePersisted<Record<string, QuizAttempt[]>>(`cf:${course.id}:quiz`, {});
+  const progress = useSyncExternalStore(tracker.subscribe, tracker.getState);
+  const { done, quizzes } = progress;
+  const exitable = tracker.inLms && course.tracking.exitButton;
   const [navOpen, setNavOpen] = useState(true);
   const [drawer, setDrawer] = useState(false);
   const { reduced } = useMotionTokens();
@@ -122,13 +126,18 @@ function Player({ course, dark, onToggleDark, reduceMotion, onToggleReduce }: Pl
     [reduced],
   );
 
-  const markDone = useCallback((id: string) => setDone((d) => (d.includes(id) ? d : [...d, id])), [setDone]);
+  const markDone = useCallback((id: string) => tracker.markDone(id), [tracker]);
+  // The resume point follows the learner.
+  useEffect(() => {
+    if (route.view === "lesson") tracker.setLocation(route.id);
+  }, [route, tracker]);
   const lessonIndex = route.view === "lesson" ? course.lessons.findIndex((l) => l.id === route.id) : -1;
   const lesson = course.lessons[lessonIndex];
-  const firstIncomplete = course.lessons.find((l) => !done.includes(l.id)) ?? course.lessons[0]!;
+  const resumeAt = course.lessons.find((l) => l.id === progress.location && !done.includes(l.id));
+  const firstIncomplete = resumeAt ?? course.lessons.find((l) => !done.includes(l.id)) ?? course.lessons[0]!;
 
   if (route.view === "cover" || !lesson) {
-    return <Cover course={course} done={done} onStart={() => go({ view: "lesson", id: firstIncomplete.id })} />;
+    return <Cover course={course} done={done} onStart={() => go({ view: "lesson", id: firstIncomplete.id })} learnerName={tracker.launch.learnerName} onExit={exitable ? () => tracker.exit() : undefined} notice={tracker.launch.ended ? "This session has ended. Open the course from your learning platform again to continue." : !tracker.recording ? "Review mode: your progress isn't recorded." : undefined} />;
   }
 
   const nav = course.navigation.type !== "none";
@@ -155,6 +164,7 @@ function Player({ course, dark, onToggleDark, reduceMotion, onToggleReduce }: Pl
             onToggleDark={onToggleDark}
             reduceMotion={reduceMotion}
             onToggleReduce={onToggleReduce}
+            onExit={exitable ? () => tracker.exit() : undefined}
           />
           {!navOpen && (
             <button className="cf-iconbtn cf-navreopen" onClick={() => setNavOpen(true)} aria-label="Show course menu">
@@ -172,7 +182,7 @@ function Player({ course, dark, onToggleDark, reduceMotion, onToggleReduce }: Pl
           onDone={() => markDone(lesson.id)}
           attempts={quizzes[lesson.id] ?? []}
           onAttempt={(a) => {
-            setQuizzes((m) => ({ ...m, [lesson.id]: [...(m[lesson.id] ?? []), a] }));
+            tracker.addAttempt(lesson.id, a);
             if (a.passed || !lesson.quiz?.requirePass) markDone(lesson.id);
           }}
           onNext={() => {
@@ -188,7 +198,7 @@ function Player({ course, dark, onToggleDark, reduceMotion, onToggleReduce }: Pl
 
 /* ------------------------------------------------------------------- cover */
 
-function Cover({ course, done, onStart }: { course: Course; done: string[]; onStart: () => void }) {
+function Cover({ course, done, onStart, learnerName, onExit, notice }: { course: Course; done: string[]; onStart: () => void; learnerName?: string; onExit?: () => void; notice?: string }) {
   const { tokens, reduced } = useMotionTokens();
   const c = course.cover;
   const started = done.length > 0;
@@ -237,11 +247,18 @@ function Cover({ course, done, onStart }: { course: Course; done: string[]; onSt
               </span>
             )}
           </motion.div>
-          <motion.div {...enter(4)}>
+          <motion.div {...enter(4)} className="cf-cover__actions">
+            {learnerName && started && <p className="cf-cover__welcome">Welcome back, {learnerName.split(" ")[0]}.</p>}
             <button className="cf-btn cf-btn--start" onClick={onStart}>
               {complete ? "Review course" : started ? "Resume course" : "Start course"}
               <ArrowRight size="1.1em" aria-hidden className="cf-btn__arrow" />
             </button>
+            {onExit && (
+              <button className="cf-btn cf-btn--ghost cf-exit" onClick={onExit}>
+                <LogOut size="1em" aria-hidden /> Exit course
+              </button>
+            )}
+            {notice && <p className="cf-cover__notice">{notice}</p>}
           </motion.div>
           <motion.ol className="cf-cover__outline" {...enter(5)}>
             {course.lessons.map((l, i) => (
@@ -292,6 +309,7 @@ interface SidebarProps {
   onToggleDark: () => void;
   reduceMotion: boolean;
   onToggleReduce: () => void;
+  onExit?: () => void;
 }
 
 function Sidebar(p: SidebarProps) {
@@ -355,6 +373,11 @@ function Sidebar(p: SidebarProps) {
             <span className="cf-switch" data-on={p.reduceMotion || undefined} aria-hidden />
             Reduce motion
           </button>
+          {p.onExit && (
+            <button className="cf-pref" onClick={p.onExit}>
+              <LogOut size="1em" aria-hidden /> Exit course
+            </button>
+          )}
         </div>
       </nav>
     </>

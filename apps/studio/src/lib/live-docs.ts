@@ -41,8 +41,8 @@ function open(courseId: string, user: SessionUser, agent: string): Entry {
     onSynced: ({ state }) => state && resolve(),
     onAuthenticationFailed: ({ reason }) => reject(new Error(`Not allowed to open this course (${reason})`)),
   });
-  // Show up in the editor's presence avatars.
-  provider.setAwarenessField("user", { name: `${agent} (AI)`, color: "#d97757" });
+  // Show up in the editor's presence avatars (system readers such as exports stay invisible).
+  if (!agent.startsWith("system:")) provider.setAwarenessField("user", { name: `${agent} (AI)`, color: "#d97757" });
   const timeout = setTimeout(() => reject(new Error("Timed out connecting to the collaboration server")), 10_000);
   ready.finally(() => clearTimeout(timeout)).catch(() => {});
   const entry: Entry = { doc, provider, ready, readOnly: user.role === "VIEWER" };
@@ -87,5 +87,25 @@ export async function withLiveDoc<T>(courseId: string, user: SessionUser, agent:
     return result;
   } finally {
     e.timer = setTimeout(() => close(key), IDLE_MS);
+  }
+}
+
+/**
+ * The course as it is right now. Reads through the collab server (the database
+ * copy lags live edits by a few seconds), falling back to the stored state if
+ * the collab server can't be reached.
+ */
+export async function readLiveCourse(courseId: string, user?: SessionUser) {
+  const { prisma } = await import("./db");
+  const { readCourse } = await import("@courseforge/collab");
+  const row = await prisma.course.findUnique({ where: { id: courseId }, include: { owner: true } });
+  if (!row) return null;
+  const reader = user ?? { id: row.owner.id, email: row.owner.email, name: row.owner.name, role: row.owner.role };
+  try {
+    return await withLiveDoc(courseId, reader, "system:export", (doc) => readCourse(doc));
+  } catch {
+    const doc = new Y.Doc();
+    Y.applyUpdate(doc, new Uint8Array(row.yjsState));
+    return readCourse(doc);
   }
 }

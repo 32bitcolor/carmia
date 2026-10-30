@@ -369,3 +369,19 @@ body { background: #000; }
 .cf-review select, .cf-review input { font: inherit; color: #fff; background: rgb(255 255 255 / 0.08); border: 1px solid rgb(255 255 255 / 0.14); border-radius: 6px; padding: 4px 6px; }
 .cf-review input[type="color"] { width: 44px; height: 26px; padding: 1px; }
 .cf-review__note { margin: 0; color: #a1a6b3; }
+
+/* LMS: resume greeting, exit, review-mode notice, and the "you can close this window" state. */
+.cf-cover__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.cf-cover__welcome { flex-basis: 100%; color: var(--cf-fg-muted); font-size: var(--cf-step-small); }
+.cf-cover__notice { flex-basis: 100%; font-size: var(--cf-step-small); color: var(--cf-fg-muted); }
+body[data-exited] #root { display: none; }
+body[data-exited]::after {
+  content: "You've left the course. You can close this window.";
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 600 18px/1.4 system-ui, sans-serif;
+  color: #3c4049;
+  background: #fbfbfc;
+}

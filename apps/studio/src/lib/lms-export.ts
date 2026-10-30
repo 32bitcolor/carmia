@@ -1,0 +1,141 @@
+import "server-only";
+import type { Course } from "@courseforge/schema";
+import { zipSync, type Zippable } from "fflate";
+import { webFiles } from "./export";
+
+export type LmsStandard = "scorm12" | "scorm2004" | "xapi" | "cmi5";
+export const LMS_STANDARDS: Record<LmsStandard, string> = { scorm12: "SCORM 1.2", scorm2004: "SCORM 2004 (4th edition)", xapi: "xAPI (Tin Can)", cmi5: "cmi5" };
+
+const PUBLIC_URL = (process.env.PUBLIC_URL ?? "http://localhost:3100").replace(/\/$/, "");
+const xml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+const plain = (html = "") => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+/** A stable IRI for the course (xAPI / cmi5 activity id). */
+export const activityIri = (course: Course) => `${PUBLIC_URL}/xapi/courses/${encodeURIComponent(course.id)}`;
+
+/** The quiz that decides the result, if the course is tracked by a quiz. */
+function decidingQuiz(course: Course) {
+  if (course.tracking.completeBy !== "quiz") return undefined;
+  const id = course.tracking.quizLessonId;
+  return (id ? course.lessons.find((l) => l.id === id) : undefined) ?? [...course.lessons].reverse().find((l) => l.type === "quiz" && l.quiz);
+}
+
+function fileList(files: Zippable) {
+  return Object.keys(files)
+    .filter((f) => f !== "imsmanifest.xml")
+    .map((f) => `      <file href="${xml(f)}"/>`)
+    .join("\n");
+}
+
+function scorm12Manifest(course: Course, files: Zippable) {
+  const t = xml(course.title);
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<manifest identifier="courseforge-${xml(course.id)}" version="1.0"
+  xmlns="http://www.imsproject.org/xsd/imscp_rootv1p1p2"
+  xmlns:adlcp="http://www.adlnet.org/xsd/adlcp_rootv1p2"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.imsproject.org/xsd/imscp_rootv1p1p2 imscp_rootv1p1p2.xsd http://www.imsglobal.org/xsd/imsmd_rootv1p2p1 imsmd_rootv1p2p1.xsd http://www.adlnet.org/xsd/adlcp_rootv1p2 adlcp_rootv1p2.xsd">
+  <metadata>
+    <schema>ADL SCORM</schema>
+    <schemaversion>1.2</schemaversion>
+  </metadata>
+  <organizations default="org">
+    <organization identifier="org">
+      <title>${t}</title>
+      <item identifier="item" identifierref="sco" isvisible="true">
+        <title>${t}</title>
+      </item>
+    </organization>
+  </organizations>
+  <resources>
+    <resource identifier="sco" type="webcontent" adlcp:scormtype="sco" href="index.html">
+${fileList(files)}
+    </resource>
+  </resources>
+</manifest>
+`;
+}
+
+function scorm2004Manifest(course: Course, files: Zippable) {
+  const t = xml(course.title);
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<manifest identifier="courseforge-${xml(course.id)}" version="1"
+  xmlns="http://www.imsglobal.org/xsd/imscp_v1p1"
+  xmlns:adlcp="http://www.adlnet.org/xsd/adlcp_v1p3"
+  xmlns:adlseq="http://www.adlnet.org/xsd/adlseq_v1p3"
+  xmlns:adlnav="http://www.adlnet.org/xsd/adlnav_v1p3"
+  xmlns:imsss="http://www.imsglobal.org/xsd/imsss"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.imsglobal.org/xsd/imscp_v1p1 imscp_v1p1.xsd http://www.adlnet.org/xsd/adlcp_v1p3 adlcp_v1p3.xsd http://www.adlnet.org/xsd/adlseq_v1p3 adlseq_v1p3.xsd http://www.adlnet.org/xsd/adlnav_v1p3 adlnav_v1p3.xsd http://www.imsglobal.org/xsd/imsss imsss_v1p0.xsd">
+  <metadata>
+    <schema>ADL SCORM</schema>
+    <schemaversion>2004 4th Edition</schemaversion>
+  </metadata>
+  <organizations default="org">
+    <organization identifier="org">
+      <title>${t}</title>
+      <item identifier="item" identifierref="sco" isvisible="true">
+        <title>${t}</title>
+        <imsss:sequencing>
+          <imsss:deliveryControls completionSetByContent="true" objectiveSetByContent="true"/>
+        </imsss:sequencing>
+      </item>
+      <imsss:sequencing>
+        <imsss:controlMode choice="true" flow="true"/>
+      </imsss:sequencing>
+    </organization>
+  </organizations>
+  <resources>
+    <resource identifier="sco" type="webcontent" adlcp:scormType="sco" href="index.html">
+${fileList(files)}
+    </resource>
+  </resources>
+</manifest>
+`;
+}
+
+function tincanXml(course: Course) {
+  return `<?xml version="1.0" encoding="utf-8" ?>
+<tincan xmlns="http://projecttincan.com/tincan.xsd">
+  <activities>
+    <activity id="${xml(activityIri(course))}" type="http://adlnet.gov/expapi/activities/course">
+      <name>${xml(course.title)}</name>
+      <description lang="en-US">${xml(plain(course.description) || course.title)}</description>
+      <launch lang="en-US">index.html</launch>
+    </activity>
+  </activities>
+</tincan>
+`;
+}
+
+function cmi5Xml(course: Course) {
+  const quiz = decidingQuiz(course);
+  const moveOn = quiz ? "Passed" : "Completed";
+  const desc = xml(plain(course.description) || course.title);
+  const t = xml(course.title);
+  return `<?xml version="1.0" encoding="utf-8"?>
+<courseStructure xmlns="https://w3id.org/xapi/profiles/cmi5/v1/CourseStructure.xsd">
+  <course id="${xml(activityIri(course))}">
+    <title><langstring lang="en-US">${t}</langstring></title>
+    <description><langstring lang="en-US">${desc}</langstring></description>
+  </course>
+  <au id="${xml(activityIri(course))}/au" moveOn="${moveOn}"${quiz?.quiz ? ` masteryScore="${(quiz.quiz.passingScore / 100).toFixed(2)}"` : ""} launchMethod="AnyWindow">
+    <title><langstring lang="en-US">${t}</langstring></title>
+    <description><langstring lang="en-US">${desc}</langstring></description>
+    <url>index.html</url>
+  </au>
+</courseStructure>
+`;
+}
+
+/** An LMS package: the web export plus the standard's manifest and the player's launch config. */
+export async function buildLmsPackage(course: Course, standard: LmsStandard): Promise<{ zip: Uint8Array; missing: string[] }> {
+  const config = JSON.stringify({ standard, activityId: activityIri(course) }).replace(/</g, "\\u003c");
+  const { files, missing } = await webFiles(course, `  <script id="cf-lms" type="application/json">${config}</script>\n`);
+  const enc = new TextEncoder();
+  delete files["README.txt"];
+  if (standard === "scorm12") files["imsmanifest.xml"] = [enc.encode(scorm12Manifest(course, files)), { level: 6 }];
+  else if (standard === "scorm2004") files["imsmanifest.xml"] = [enc.encode(scorm2004Manifest(course, files)), { level: 6 }];
+  else if (standard === "xapi") files["tincan.xml"] = [enc.encode(tincanXml(course)), { level: 6 }];
+  else files["cmi5.xml"] = [enc.encode(cmi5Xml(course)), { level: 6 }];
+  return { zip: zipSync(files), missing };
+}

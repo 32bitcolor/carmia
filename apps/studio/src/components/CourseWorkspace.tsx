@@ -19,6 +19,7 @@ import { LessonOutline, type OutlineActions } from "./editor/LessonOutline";
 import { PreviewOverlay } from "./editor/PreviewOverlay";
 import { ThemePicker, type KitOption } from "./editor/ThemePicker";
 import { BanksEditor, QuizEditor } from "./editor/QuizEditor";
+import { LmsExportDialog } from "./editor/LmsExportDialog";
 import { RichField } from "./editor/RichField";
 import type { FormOps } from "./editor/SchemaForm";
 import { uploadImage } from "@/lib/upload";
@@ -96,6 +97,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
   const [lessonId, setLessonId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<"lesson" | "banks">("lesson");
+  const [lms, setLms] = useState(false);
   const [inspector, setInspector] = useState(true);
   const [pickerAt, setPickerAt] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -307,7 +309,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
         <button className="btn-primary h-8" onClick={() => setPreview(true)}>
           <Eye size={15} /> Preview
         </button>
-        <ExportMenu courseId={courseId} />
+        <ExportMenu courseId={courseId} onLms={() => setLms(true)} />
         {readOnly && (
           <span className="flex items-center gap-1 text-xs text-ink-3">
             <Lock size={12} /> View only
@@ -386,6 +388,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
         {showInspector && <Inspector key={selected.id} block={selected} theme={theme} ops={ops} onClose={() => setInspector(false)} lessons={course.lessons.map((l) => ({ id: l.id, title: l.title }))} banks={course.banks.map((b) => ({ id: b.id, title: b.title }))} />}
       </div>
 
+      <AnimatePresence>{lms && <LmsExportDialog course={course} readOnly={readOnly} onTracking={step(safe((patch: Partial<Course["tracking"]>) => setCourseFields(doc, { tracking: patch })))} onClose={() => setLms(false)} />}</AnimatePresence>
       <AnimatePresence>{preview && <PreviewOverlay course={course} lessonId={lesson.id} onClose={() => setPreview(false)} />}</AnimatePresence>
 
       <AnimatePresence>
@@ -406,7 +409,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
   );
 }
 
-function ExportMenu({ courseId }: { courseId: string }) {
+function ExportMenu({ courseId, onLms }: { courseId: string; onLms: () => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -440,7 +443,12 @@ function ExportMenu({ courseId }: { courseId: string }) {
               <span className="block text-xs text-ink-2">For backups, version control and AI tools</span>
             </span>
           </a>
-          <p className="px-2.5 pb-1 pt-2 text-[11px] text-ink-2">SCORM, xAPI and cmi5 packages are coming in a later release.</p>
+          <button role="menuitem" className={item} onClick={() => (setOpen(false), onLms())}>
+            <span>
+              <span className="block text-sm font-semibold">LMS package…</span>
+              <span className="block text-xs text-ink-2">SCORM 1.2, SCORM 2004, cmi5 or xAPI, with tracking options</span>
+            </span>
+          </button>
         </div>
       )}
     </div>
