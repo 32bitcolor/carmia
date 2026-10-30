@@ -11,6 +11,9 @@ export type FormState = { error?: string } | undefined;
 export async function setupAction(_: FormState, form: FormData): Promise<FormState> {
   // First-run only: the first account becomes the owner.
   if ((await prisma.user.count()) > 0) return { error: "Setup is already complete. Sign in instead." };
+  // On a public server, only someone holding SETUP_TOKEN (from the server's .env) can claim ownership.
+  const required = process.env.SETUP_TOKEN;
+  if (required && form.get("token") !== required) return { error: "This setup link is invalid. Use the link with the setup token." };
   const name = String(form.get("name") ?? "").trim();
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const password = String(form.get("password") ?? "");

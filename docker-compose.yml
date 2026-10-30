@@ -34,6 +34,7 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:?set in .env}
       COLLAB_SECRET: ${COLLAB_SECRET:?set in .env}
       COLLAB_PUBLIC_URL: ${COLLAB_PUBLIC_URL:?set in .env}
+      SETUP_TOKEN: ${SETUP_TOKEN:-}
     depends_on: { migrate: { condition: service_completed_successfully } }
 
   collab:
