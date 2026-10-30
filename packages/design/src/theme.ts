@@ -1,0 +1,178 @@
+import type { Surface, ThemeSettings } from "@courseforge/schema";
+import { contrast, mix, onColor, palette, solve, toHex, toOklch, type Oklch, type Palette } from "./color.ts";
+import { MOTION, type MotionTokens } from "./motion-tokens.ts";
+import { PRESETS, type FontSpec, type Shape, type ThemePreset } from "./presets.ts";
+
+export const SURFACES: Surface[] = ["page", "subtle", "raised", "brand", "brand-tint", "inverse"];
+
+export interface SurfaceTokens {
+  bg: string;
+  fg: string;
+  fgHeading: string;
+  fgMuted: string;
+  border: string;
+  /** Interactive colour (links, icons, controls) legible on this surface. */
+  accent: string;
+  /** Solid fill for primary buttons / selected states on this surface. */
+  fill: string;
+  /** Text on `fill`. */
+  fillFg: string;
+  /** Hover wash. */
+  hover: string;
+  focus: string;
+  success: string;
+  danger: string;
+  warning: string;
+  info: string;
+  /** Soft background for feedback panels. */
+  successBg: string;
+  dangerBg: string;
+}
+
+export interface ThemeTokens {
+  id: string;
+  mode: "light" | "dark";
+  preset: ThemePreset;
+  palettes: { primary: Palette; secondary: Palette; accent: Palette; neutral: Palette };
+  surfaces: Record<Surface, SurfaceTokens>;
+  fonts: { heading: FontSpec; body: FontSpec; mono: string };
+  shape: Shape;
+  radius: { sm: number; md: number; lg: number };
+  headingScale: number;
+  cardStyle: ThemePreset["cardStyle"];
+  shadow: { 1: string; 2: string; 3: string };
+  motion: MotionTokens;
+  /** Every place the solver had to move a colour to meet contrast. */
+  adjustments: string[];
+}
+
+const RADIUS: Record<Shape, ThemeTokens["radius"]> = {
+  sharp: { sm: 2, md: 4, lg: 6 },
+  soft: { sm: 6, md: 10, lg: 16 },
+  round: { sm: 10, md: 18, lg: 28 },
+};
+
+/** True when `hex` is a light colour (so the surface behind it is dark). */
+const isLight = (hex: string) => contrast(hex, "#000000") > contrast(hex, "#ffffff");
+
+const SEMANTIC_HUES = { success: 150, danger: 25, warning: 70, info: 245 } as const;
+
+export function resolveTheme(settings: Partial<ThemeSettings> = {}): ThemeTokens {
+  const preset = PRESETS[settings.preset ?? "meridian"] ?? PRESETS.meridian!;
+  const brand = settings.brand ?? {};
+  const mode = settings.mode ?? preset.mode;
+  const adjustments: string[] = [];
+
+  const primary = toOklch(brand.primary ?? preset.primary);
+  const secondary = toOklch(brand.secondary ?? preset.secondary ?? toHex({ ...primary, h: (primary.h + 30) % 360 }));
+  const accent = toOklch(brand.accent ?? preset.accent ?? toHex({ ...primary, h: (primary.h + 180) % 360 }));
+  const neutralSrc: Oklch = { mode: "oklch", l: 0.6, c: preset.neutralTint, h: primary.h };
+
+  const palettes = {
+    primary: palette(primary),
+    secondary: palette(secondary),
+    accent: palette(accent),
+    neutral: palette(neutralSrc, preset.neutralTint),
+  };
+  const brandHex = toHex(primary);
+  const N = palettes.neutral;
+  const P = palettes.primary;
+
+  const track = (label: string, r: { hex: string; adjusted: boolean }) => {
+    if (r.adjusted) adjustments.push(label);
+    return r.hex;
+  };
+
+  const build = (name: Surface, bg: string, opts: { dark: boolean; accentSeed: Oklch | string; fill?: string }): SurfaceTokens => {
+    const { dark } = opts;
+    const tint = primary.h;
+    const fgSeed = dark ? toHex({ mode: "oklch", l: 0.93, c: 0.01, h: tint }) : toHex({ mode: "oklch", l: 0.27, c: 0.02, h: tint });
+    const headSeed = dark ? toHex({ mode: "oklch", l: 0.985, c: 0.006, h: tint }) : toHex({ mode: "oklch", l: 0.2, c: 0.025, h: tint });
+    const mutedSeed = dark ? toHex({ mode: "oklch", l: 0.76, c: 0.015, h: tint }) : toHex({ mode: "oklch", l: 0.48, c: 0.018, h: tint });
+    const fg = track(`${name}.fg`, solve(fgSeed, bg, 7));
+    const fgHeading = track(`${name}.fgHeading`, solve(headSeed, bg, 7));
+    const fgMuted = track(`${name}.fgMuted`, solve(mutedSeed, bg, 4.5));
+    const accentHex = track(`${name}.accent`, solve(opts.accentSeed, bg, 4.5));
+    const fill = opts.fill ?? accentHex;
+    const fillFg = onColor(fill, tint);
+    const sem = (h: number, min: number) =>
+      solve({ mode: "oklch", l: dark ? 0.78 : 0.5, c: 0.15, h }, bg, min).hex;
+    // Built directly at the semantic hue: mixing with a tinted bg in OKLCH would drift the hue.
+    const bgL = toOklch(bg).l;
+    const semBg = (h: number) => toHex({ mode: "oklch", l: dark ? Math.min(bgL + 0.08, 0.32) : Math.max(bgL - 0.04, 0.93), c: dark ? 0.05 : 0.045, h });
+    return {
+      bg,
+      fg,
+      fgHeading,
+      fgMuted,
+      border: mix(bg, fg, dark ? 0.2 : 0.13),
+      accent: accentHex,
+      fill,
+      fillFg,
+      hover: mix(bg, accentHex, dark ? 0.14 : 0.07),
+      focus: track(`${name}.focus`, solve(opts.accentSeed, bg, 3)),
+      success: sem(SEMANTIC_HUES.success, 4.5),
+      danger: sem(SEMANTIC_HUES.danger, 4.5),
+      warning: sem(SEMANTIC_HUES.warning, 4.5),
+      info: sem(SEMANTIC_HUES.info, 4.5),
+      successBg: semBg(SEMANTIC_HUES.success),
+      dangerBg: semBg(SEMANTIC_HUES.danger),
+    };
+  };
+
+  let surfaces: Record<Surface, SurfaceTokens>;
+  if (mode === "light") {
+    const page = toHex({ mode: "oklch", l: 0.993, c: 0.003, h: primary.h });
+    const brandFg = onColor(brandHex, primary.h);
+    surfaces = {
+      page: build("page", page, { dark: false, accentSeed: primary }),
+      subtle: build("subtle", N[100], { dark: false, accentSeed: primary }),
+      raised: build("raised", "#ffffff", { dark: false, accentSeed: primary }),
+      brand: build("brand", brandHex, { dark: isLight(brandFg), accentSeed: brandFg, fill: brandFg }),
+      "brand-tint": build("brand-tint", P[100], { dark: false, accentSeed: toOklch(P[700]) }),
+      inverse: build("inverse", N[950], { dark: true, accentSeed: toOklch(P[300]) }),
+    };
+  } else {
+    const page = toHex({ mode: "oklch", l: 0.165, c: Math.min(0.03, preset.neutralTint * 1.4), h: primary.h });
+    const raised = toHex({ mode: "oklch", l: 0.215, c: Math.min(0.035, preset.neutralTint * 1.6), h: primary.h });
+    const subtle = toHex({ mode: "oklch", l: 0.195, c: Math.min(0.03, preset.neutralTint * 1.5), h: primary.h });
+    const brandBg = toHex({ ...primary, l: Math.min(primary.l, 0.52) });
+    const brandFg = onColor(brandBg, primary.h);
+    surfaces = {
+      page: build("page", page, { dark: true, accentSeed: toOklch(P[300]), fill: P[400] }),
+      subtle: build("subtle", subtle, { dark: true, accentSeed: toOklch(P[300]), fill: P[400] }),
+      raised: build("raised", raised, { dark: true, accentSeed: toOklch(P[300]), fill: P[400] }),
+      brand: build("brand", brandBg, { dark: isLight(brandFg), accentSeed: brandFg, fill: brandFg }),
+      "brand-tint": build("brand-tint", toHex({ ...primary, l: 0.26, c: Math.min(primary.c, 0.07) }), { dark: true, accentSeed: toOklch(P[200]), fill: P[300] }),
+      inverse: build("inverse", N[50], { dark: false, accentSeed: toOklch(P[700]) }),
+    };
+  }
+
+  const shape = brand.shape ?? preset.shape;
+  const sh = primary.h;
+  const a = mode === "dark" ? 2.4 : 1;
+  const shadow = {
+    1: `0 1px 2px oklch(0.25 0.02 ${sh} / ${0.06 * a}), 0 2px 8px oklch(0.25 0.02 ${sh} / ${0.05 * a})`,
+    2: `0 1px 3px oklch(0.25 0.02 ${sh} / ${0.07 * a}), 0 10px 28px -6px oklch(0.25 0.03 ${sh} / ${0.12 * a})`,
+    3: `0 2px 6px oklch(0.25 0.02 ${sh} / ${0.08 * a}), 0 24px 60px -12px oklch(0.25 0.04 ${sh} / ${0.22 * a})`,
+  };
+
+  const heading: FontSpec = brand.headingFont ? { family: brand.headingFont, fallback: preset.heading.fallback, headingWeight: 700 } : preset.heading;
+  const body: FontSpec = brand.bodyFont ? { family: brand.bodyFont, fallback: preset.body.fallback } : preset.body;
+
+  return {
+    id: preset.id,
+    mode,
+    preset,
+    palettes,
+    surfaces,
+    fonts: { heading, body, mono: 'ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, monospace' },
+    shape,
+    radius: RADIUS[shape],
+    headingScale: preset.headingScale,
+    cardStyle: preset.cardStyle,
+    shadow,
+    motion: MOTION[settings.motion ?? preset.motion],
+    adjustments,
+  };
+}

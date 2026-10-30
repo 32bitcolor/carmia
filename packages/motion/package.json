@@ -1,0 +1,11 @@
+{
+  "name": "@courseforge/motion",
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "exports": { ".": "./src/index.tsx" },
+  "scripts": { "typecheck": "tsc -p ." },
+  "dependencies": { "motion": "^14.8.0", "@courseforge/design": "workspace:*" },
+  "peerDependencies": { "react": "^19.3.1" },
+  "devDependencies": { "@types/react": "^19.3.0", "react": "^19.3.1" }
+}

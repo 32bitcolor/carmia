@@ -1,0 +1,264 @@
+{
+  "schemaVersion": 1,
+  "id": "golden-feedback",
+  "title": "The Art of Giving Feedback",
+  "description": "<p>Learn a simple, repeatable way to give feedback that people actually act on — and that makes them want more of it.</p>",
+  "author": { "name": "CourseForge Sample", "avatar": { "src": "/golden/portrait.jpg", "alt": "" } },
+  "cover": {
+    "layout": "split",
+    "eyebrow": "Leadership essentials",
+    "image": { "src": "/golden/cover.jpg", "alt": "A person in a scarf looking out over the sea at sunset", "focal": { "x": 0.55, "y": 0.45 }, "credit": "Photo: Matthew Wiebe / Unsplash" },
+    "estimatedMinutes": 18
+  },
+  "theme": { "preset": "meridian" },
+  "lessons": [
+    {
+      "id": "l1",
+      "title": "Why feedback matters",
+      "description": "<p>The case for feedback, and why most of it misses the mark.</p>",
+      "blocks": [
+        {
+          "id": "b1",
+          "type": "image",
+          "variant": "hero",
+          "content": {
+            "image": { "src": "/golden/hero-perspective.jpg", "alt": "A person standing at the edge of a lake facing distant mountains", "focal": { "x": 0.5, "y": 0.55 }, "credit": "Photo: Joshua Earle / Unsplash" },
+            "heading": "Feedback is a gift. Most of us wrap it badly.",
+            "body": "<p>In this lesson you'll see why feedback is the cheapest performance tool you have, and why it so often lands with a thud.</p>"
+          }
+        },
+        {
+          "id": "b2",
+          "type": "text",
+          "variant": "heading-paragraph",
+          "content": {
+            "heading": "The feedback gap",
+            "body": "<p>Almost everyone says they want more feedback. Almost everyone also says the feedback they get isn't very useful. That gap is where careers stall, small problems become big ones, and good work goes unnoticed.</p><p>The fix isn't giving <em>more</em> feedback. It's giving feedback that is <strong>specific</strong>, <strong>timely</strong> and <strong>about behaviour</strong> — so the other person knows exactly what to keep doing or change.</p>"
+          }
+        },
+        {
+          "id": "b3",
+          "type": "stats",
+          "variant": "row",
+          "content": {
+            "items": [
+              { "id": "s1", "value": 4, "suffix": "×", "label": "more likely to act on feedback that names a specific behaviour" },
+              { "id": "s2", "value": 48, "suffix": " hrs", "label": "the window in which feedback feels relevant rather than like an ambush" },
+              { "id": "s3", "value": 72, "suffix": "%", "label": "of people say they'd improve faster with clearer feedback" }
+            ],
+            "source": "Illustrative figures for this sample course."
+          }
+        },
+        {
+          "id": "b4",
+          "type": "statement",
+          "variant": "marker",
+          "content": { "text": "<p>Good feedback describes what someone <em>did</em> and what it <em>caused</em>. It never tells them who they <em>are</em>.</p>" }
+        },
+        {
+          "id": "b5",
+          "type": "image",
+          "variant": "image-text",
+          "content": {
+            "image": { "src": "/golden/cafe.jpg", "alt": "Two people talking over coffee at a café table", "credit": "Photo: Jeff Sheldon / Unsplash" },
+            "heading": "Small moments, big impact",
+            "body": "<p>Feedback doesn't need a meeting invite. The most effective feedback is often a two-minute conversation right after the moment it's about — on the walk back from a presentation, or at the end of a call.</p><p>Short and frequent beats long and annual. Every time.</p>"
+          }
+        },
+        {
+          "id": "b6",
+          "type": "list",
+          "variant": "cards",
+          "content": {
+            "heading": "Three habits of great feedback givers",
+            "items": [
+              { "id": "h1", "text": "<p><strong>They're specific.</strong> “Your opening slide set up the problem in one sentence” beats “great presentation.”</p>" },
+              { "id": "h2", "text": "<p><strong>They're timely.</strong> They share it while the moment is still fresh — hours, not months.</p>" },
+              { "id": "h3", "text": "<p><strong>They're curious.</strong> They finish with a question, not a verdict, and genuinely listen.</p>" }
+            ]
+          }
+        },
+        {
+          "id": "b7",
+          "type": "quote",
+          "variant": "on-image",
+          "content": {
+            "text": "<p>The best feedback I ever got took thirty seconds. My manager told me exactly what worked, exactly what didn't, and then asked what I thought.</p>",
+            "name": "Maya Chen",
+            "role": "Engineering Manager (sample persona)",
+            "image": { "src": "/golden/canoe.jpg", "alt": "", "decorative": true, "focal": { "x": 0.5, "y": 0.6 } }
+          }
+        },
+        { "id": "b8", "type": "continue", "content": { "label": "Bust some myths" } },
+        {
+          "id": "b9",
+          "type": "accordion",
+          "variant": "default",
+          "content": {
+            "heading": "Four myths that make feedback worse",
+            "items": [
+              { "id": "m1", "title": "“Sandwich criticism between two compliments.”", "body": "<p>People learn to brace for the “but” and stop hearing the praise. Give positive and corrective feedback separately, each on its own merits.</p>" },
+              { "id": "m2", "title": "“Save it for the performance review.”", "body": "<p>By review time the moment is gone and the detail is fuzzy. Annual reviews should contain no surprises — just a summary of conversations you've already had.</p>" },
+              { "id": "m3", "title": "“Feedback should come from managers.”", "body": "<p>Peers often see more of your day-to-day work than your manager does. Healthy teams give feedback in every direction, including upward.</p>" },
+              { "id": "m4", "title": "“If they didn't ask, don't say anything.”", "body": "<p>Silence isn't neutral. Withholding feedback that would help someone is a choice to let them keep struggling.</p>" }
+            ]
+          }
+        },
+        {
+          "id": "b10",
+          "type": "note",
+          "variant": "tip",
+          "content": { "title": "Try this today", "body": "<p>Pick one person whose work you noticed this week. Tell them one specific thing they did and the effect it had. That's it — you've just given great feedback.</p>" }
+        }
+      ]
+    },
+    {
+      "id": "l2",
+      "title": "The SBI model",
+      "description": "<p>A three-part structure that keeps feedback specific and fair.</p>",
+      "header": { "style": "band" },
+      "blocks": [
+        {
+          "id": "c1",
+          "type": "text",
+          "variant": "paragraph",
+          "content": { "body": "<p>The <strong>Situation–Behaviour–Impact</strong> model is popular for a reason: it's simple enough to remember under pressure and it stops you from drifting into opinions about someone's character. You describe <em>when</em>, <em>what</em> and <em>so what</em> — then hand the conversation over.</p>" }
+        },
+        {
+          "id": "c2",
+          "type": "process",
+          "variant": "steps",
+          "content": {
+            "heading": "Four steps, every time",
+            "items": [
+              { "id": "p1", "title": "Situation", "body": "<p>Anchor the feedback to a specific moment: <em>“In Tuesday's client call…”</em> It shows you're talking about one event, not a pattern you've been storing up.</p>" },
+              { "id": "p2", "title": "Behaviour", "body": "<p>Describe what you saw or heard — something a camera could record. <em>“…you summarised their three concerns before answering…”</em></p>" },
+              { "id": "p3", "title": "Impact", "body": "<p>Explain the effect it had on you, the team or the outcome. <em>“…and they visibly relaxed. It turned the whole call around.”</em></p>" },
+              { "id": "p4", "title": "Ask and listen", "body": "<p>Close with an open question: <em>“How did it feel from your side?”</em> Feedback is the start of a conversation, not a verdict.</p>" }
+            ]
+          }
+        },
+        {
+          "id": "c3",
+          "type": "tabs",
+          "variant": "underline",
+          "content": {
+            "heading": "SBI in three situations",
+            "items": [
+              { "id": "t1", "title": "Recognising great work", "media": { "src": "/golden/notes.jpg", "alt": "A person writing notes in a notebook next to a laptop", "credit": "Photo: Alejandro Escamilla / Unsplash" }, "body": "<p><strong>Situation:</strong> “At yesterday's sprint review…”</p><p><strong>Behaviour:</strong> “…you demoed the edge cases before anyone asked…”</p><p><strong>Impact:</strong> “…which saved us at least two follow-up meetings. Keep doing that.”</p>" },
+              { "id": "t2", "title": "Redirecting", "media": { "src": "/golden/desk.jpg", "alt": "A laptop and open notebook on a wooden desk", "credit": "Photo: Galymzhan Abdugalimov / Unsplash" }, "body": "<p><strong>Situation:</strong> “In this morning's stand-up…”</p><p><strong>Behaviour:</strong> “…you said the release was on track, but the tests were still failing…”</p><p><strong>Impact:</strong> “…so the team planned around a date we couldn't hit. What got in the way of flagging it?”</p>" },
+              { "id": "t3", "title": "Feedback to your manager", "media": { "src": "/golden/laptop.jpg", "alt": "A person typing on a laptop at a wooden table", "credit": "Photo: Alejandro Escamilla / Unsplash" }, "body": "<p><strong>Situation:</strong> “In our last two one-to-ones…”</p><p><strong>Behaviour:</strong> “…we ran out of time before getting to my agenda items…”</p><p><strong>Impact:</strong> “…so I've been carrying blockers for two weeks. Could we start with my list next time?”</p>" }
+            ]
+          }
+        },
+        { "id": "c4", "type": "divider", "variant": "numbered", "content": { "number": 2, "label": "Practice" } },
+        {
+          "id": "c5",
+          "type": "flashcards",
+          "variant": "grid",
+          "content": {
+            "heading": "Rewrite the vague version",
+            "items": [
+              { "id": "f1", "front": { "text": "<p>“Great job on the report.”</p>" }, "back": { "text": "<p>“The one-page summary at the front of your report meant leadership read it before the meeting. That's why we got the decision in one session.”</p>" } },
+              { "id": "f2", "front": { "text": "<p>“You need to be more of a team player.”</p>" }, "back": { "text": "<p>“In the last two planning sessions you declined the shared tasks, so Sam and Priya picked them up on top of their own. What's making those hard to take on?”</p>" } },
+              { "id": "f3", "front": { "text": "<p>“Your emails are confusing.”</p>" }, "back": { "text": "<p>“Your update yesterday had the ask in the last paragraph, so two people missed it. Could you lead with the ask next time?”</p>" } },
+              { "id": "f4", "front": { "text": "<p>“Thanks for your help.”</p>" }, "back": { "text": "<p>“Staying on to pair with me on Friday got the fix out before the weekend — our customer noticed and said so. Thank you.”</p>" } }
+            ]
+          }
+        },
+        {
+          "id": "c6",
+          "type": "statement",
+          "variant": "band",
+          "content": { "text": "<p>If a camera couldn't record it, it isn't a <strong>behaviour</strong>. It's an opinion.</p>" }
+        },
+        {
+          "id": "c7",
+          "type": "quote",
+          "variant": "card",
+          "content": {
+            "text": "<p>SBI felt robotic for the first week. By the third week my team was using it on me — and our retros got twice as useful.</p>",
+            "name": "Elena Ruiz",
+            "role": "Product Lead (sample persona)",
+            "avatar": { "src": "/golden/portrait.jpg", "alt": "" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "l3",
+      "title": "Check your understanding",
+      "description": "<p>Two quick questions, then a checklist for your next conversation.</p>",
+      "header": { "style": "image", "image": { "src": "/golden/valley.jpg", "alt": "", "decorative": true, "focal": { "x": 0.5, "y": 0.6 } } },
+      "blocks": [
+        {
+          "id": "d1",
+          "type": "knowledge-check",
+          "variant": "default",
+          "style": { "surface": "subtle" },
+          "content": {
+            "kind": "single",
+            "question": "<p>Which of these describes a <strong>behaviour</strong> rather than an opinion?</p>",
+            "choices": [
+              { "id": "a1", "text": "<p>“You seemed disengaged in the meeting.”</p>", "feedback": "<p>“Disengaged” is an interpretation. What did you actually see?</p>" },
+              { "id": "a2", "text": "<p>“You checked your phone during most of the demo.”</p>", "correct": true },
+              { "id": "a3", "text": "<p>“You don't care about this project.”</p>", "feedback": "<p>This is a judgement about character, not something a camera could record.</p>" },
+              { "id": "a4", "text": "<p>“You have a bad attitude lately.”</p>", "feedback": "<p>“Attitude” can't be observed directly. Describe the specific actions instead.</p>" }
+            ],
+            "feedback": { "correct": "<p>Exactly. A camera could record someone checking their phone — that makes it a behaviour you can discuss without arguing about intent.</p>", "incorrect": "<p>Look for the option that describes something observable, without interpreting why it happened.</p>" }
+          }
+        },
+        {
+          "id": "d2",
+          "type": "knowledge-check",
+          "variant": "default",
+          "style": { "surface": "subtle" },
+          "content": {
+            "kind": "multiple",
+            "question": "<p>Which of these make feedback more likely to be acted on? Select all that apply.</p>",
+            "choices": [
+              { "id": "m1", "text": "<p>Giving it within a day or two of the moment</p>", "correct": true },
+              { "id": "m2", "text": "<p>Wrapping criticism between two compliments</p>" },
+              { "id": "m3", "text": "<p>Describing the impact the behaviour had</p>", "correct": true },
+              { "id": "m4", "text": "<p>Ending with an open question</p>", "correct": true },
+              { "id": "m5", "text": "<p>Saving it all for the annual review</p>" }
+            ],
+            "feedback": { "correct": "<p>You've got it: timely, impact-focused, and ending in a real conversation.</p>", "incorrect": "<p>Think back to the four myths in Lesson 1 and the final step of SBI.</p>" }
+          }
+        },
+        { "id": "d3", "type": "continue", "content": { "label": "Get your checklist", "requireCompletion": true } },
+        {
+          "id": "d4",
+          "type": "list",
+          "variant": "checklist",
+          "content": {
+            "heading": "Before your next feedback conversation",
+            "items": [
+              { "id": "k1", "text": "<p>I can name the specific <strong>situation</strong> I'm talking about.</p>" },
+              { "id": "k2", "text": "<p>I've described the <strong>behaviour</strong> as something a camera could record.</p>" },
+              { "id": "k3", "text": "<p>I know the <strong>impact</strong> it had, and why it matters.</p>" },
+              { "id": "k4", "text": "<p>I've prepared an open question to start the conversation.</p>" },
+              { "id": "k5", "text": "<p>I'm having it within 48 hours of the moment.</p>" }
+            ]
+          }
+        },
+        {
+          "id": "d5",
+          "type": "image",
+          "variant": "text-on-image",
+          "content": {
+            "image": { "src": "/golden/waterfall.jpg", "alt": "A person with arms raised in front of a huge waterfall with a rainbow", "focal": { "x": 0.5, "y": 0.5 }, "credit": "Photo: Jared Erondu / Unsplash" },
+            "heading": "Now go have the conversation.",
+            "body": "<p>Pick one moment from this week. Use SBI. Ask a question. Listen.</p>"
+          }
+        },
+        {
+          "id": "d6",
+          "type": "statement",
+          "variant": "rule",
+          "content": { "text": "<p>Feedback is a skill, not a talent. Every conversation makes the next one easier.</p>" }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "@courseforge/design",
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc -p ." },
+  "dependencies": { "culori": "^4.0.2", "@courseforge/schema": "workspace:*" },
+  "devDependencies": { "@types/culori": "^4.0.1" }
+}
