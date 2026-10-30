@@ -2,7 +2,7 @@ import type { BlockOf, Media } from "@courseforge/schema";
 import { RevealItem, motion, useCountUp, useMotionTokens } from "@courseforge/motion";
 import { useScroll, useTransform } from "motion/react";
 import { useRef } from "react";
-import { BlockHeading, Frame, Rich, type BlockProps } from "./core.tsx";
+import { BlockHeading, Frame, Rich, Txt, useEditing, type BlockProps } from "./core.tsx";
 
 export function Img({ media, className, eager }: { media: Media; className?: string; eager?: boolean }) {
   return (
@@ -38,6 +38,7 @@ function Parallax({ media, strength = 0.12 }: { media: Media; strength?: number 
 export function ImageBlock({ block }: BlockProps<BlockOf<"image">>) {
   const { image, caption, heading, body, imageSide } = block.content;
   const v = block.variant;
+  const editing = useEditing();
 
   if (v === "hero" || v === "text-on-image") {
     return (
@@ -46,8 +47,8 @@ export function ImageBlock({ block }: BlockProps<BlockOf<"image">>) {
           <Parallax media={image} strength={v === "hero" ? 0.14 : 0.08} />
           <div className="cf-hero__scrim" aria-hidden />
           <div className="cf-hero__content">
-            {heading && <h2 className="cf-hero__title">{heading}</h2>}
-            {body && <Rich html={body} className="cf-hero__body" />}
+            <Txt as="h2" className="cf-hero__title" value={heading} field={["content", "heading"]} placeholder="Headline" />
+            {(body || editing) && <Rich html={body ?? ""} className="cf-hero__body" field={["content", "body"]} placeholder="Supporting text" />}
           </div>
           {image.credit && <span className="cf-credit">{image.credit}</span>}
         </div>
@@ -63,8 +64,10 @@ export function ImageBlock({ block }: BlockProps<BlockOf<"image">>) {
             <Img media={image} />
           </figure>
           <div className="cf-imgtext__text">
-            <BlockHeading>{heading}</BlockHeading>
-            {body && <Rich html={body} className="cf-prose" />}
+            <BlockHeading field={["content", "heading"]} placeholder="Heading">
+              {heading}
+            </BlockHeading>
+            {(body || editing) && <Rich html={body ?? ""} className="cf-prose" field={["content", "body"]} placeholder="Write something…" />}
           </div>
         </div>
       </Frame>
@@ -78,9 +81,9 @@ export function ImageBlock({ block }: BlockProps<BlockOf<"image">>) {
         <div className="cf-figure__frame">
           <Img media={image} />
         </div>
-        {(caption || image.credit) && (
+        {(caption || image.credit || editing) && (
           <figcaption className="cf-figure__caption">
-            {caption}
+            <Txt value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />
             {image.credit && <span className="cf-credit-inline">{image.credit}</span>}
           </figcaption>
         )}
@@ -89,7 +92,7 @@ export function ImageBlock({ block }: BlockProps<BlockOf<"image">>) {
   );
 }
 
-function Stat({ item, card }: { item: BlockOf<"stats">["content"]["items"][number]; card: boolean }) {
+function Stat({ item, card, index }: { item: BlockOf<"stats">["content"]["items"][number]; card: boolean; index: number }) {
   const { ref, text } = useCountUp(item.value, item.decimals);
   return (
     <RevealItem className="cf-stat" data-surface={card ? "raised" : undefined}>
@@ -101,7 +104,7 @@ function Stat({ item, card }: { item: BlockOf<"stats">["content"]["items"][numbe
           {item.suffix}
         </span>
       </p>
-      <p className="cf-stat__label">{item.label}</p>
+      <Txt as="p" className="cf-stat__label" value={item.label} field={["content", "items", index, "label"]} />
     </RevealItem>
   );
 }
@@ -110,10 +113,10 @@ export function StatsBlock({ block }: BlockProps<BlockOf<"stats">>) {
   const { heading, items, source } = block.content;
   return (
     <Frame block={block} itemCount={items.length}>
-      <BlockHeading>{heading}</BlockHeading>
+      <BlockHeading field={["content", "heading"]}>{heading}</BlockHeading>
       <div className="cf-stats" style={{ "--cf-cols": items.length } as React.CSSProperties}>
-        {items.map((it) => (
-          <Stat key={it.id} item={it} card={block.variant === "cards"} />
+        {items.map((it, i) => (
+          <Stat key={it.id} item={it} index={i} card={block.variant === "cards"} />
         ))}
       </div>
       {source && <p className="cf-stats__source">{source}</p>}

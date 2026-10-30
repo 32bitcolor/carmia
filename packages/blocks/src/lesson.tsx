@@ -87,8 +87,12 @@ export function LessonBlocks({ blocks, lessonId, onFullyRevealed }: { blocks: Bl
   const anchors = useRef<(HTMLDivElement | null)[]>([]);
   const fully = unlocked >= segments.length - 1;
 
-  useEffect(() => setUnlocked(0), [lessonId]);
-  useEffect(() => onFullyRevealed?.(fully), [fully, onFullyRevealed]);
+  useEffect(() => {
+    setUnlocked(0);
+  }, [lessonId]);
+  useEffect(() => {
+    onFullyRevealed?.(fully);
+  }, [fully, onFullyRevealed]);
   useEffect(() => {
     if (unlocked === 0) return;
     const el = anchors.current[unlocked];

@@ -15,7 +15,9 @@ export function ReviewToolbar({ base, mode, onTheme }: { base: ThemeSettings; mo
   const activeMode = settings.mode ?? mode;
   const theme = Object.keys(patch).length ? prepareTheme(settings, activeMode) : null;
 
-  useEffect(() => onTheme(theme), [JSON.stringify(patch), activeMode]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    onTheme(theme);
+  }, [JSON.stringify(patch), activeMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (p: Partial<ThemeSettings>) => setPatch((prev) => ({ ...prev, ...p, brand: { ...prev.brand, ...p.brand } }));
   return (

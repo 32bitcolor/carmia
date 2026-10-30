@@ -6,3 +6,74 @@
 .cf-continue-marker { display: flex; align-items: center; gap: 12px; padding: 8px var(--cf-gutter); color: var(--cf-fg-muted); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
 .cf-continue-marker::before, .cf-continue-marker::after { content: ""; flex: 1; height: 1px; background: repeating-linear-gradient(90deg, var(--cf-border) 0 6px, transparent 6px 12px); }
 .cf-continue-marker span { margin-inline: auto; }
+
+/* ------------------------------------------------------------ editor chrome */
+/* Chrome colours are fixed (not theme tokens) so they read on any course theme. */
+.ed-canvas { --ed-accent: #3d5afe; position: relative; }
+.ed-blocks { position: relative; }
+.ed-block { position: relative; outline: 0 solid transparent; transition: outline-color 120ms; background: var(--cf-bg); }
+.ed-block::before {
+  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  border-radius: 2px; box-shadow: inset 0 0 0 0 transparent; transition: box-shadow 140ms ease;
+}
+.ed-block:hover::before { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ed-accent) 45%, transparent); }
+.ed-block[data-selected]::before { box-shadow: inset 0 0 0 2px var(--ed-accent); }
+/* A co-editor's selection: the workspace sets --ed-peer and the name label per block. */
+.ed-block:not([data-selected])::before { box-shadow: inset 0 0 0 2px var(--ed-peer, transparent); }
+.ed-block:not([data-selected]):hover::before { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ed-accent) 45%, transparent), inset 0 0 0 2px var(--ed-peer, transparent); }
+.ed-block::after {
+  display: none; position: absolute; right: 10px; bottom: 8px; z-index: 4; pointer-events: none;
+  font: 600 11px/1 ui-sans-serif, system-ui, sans-serif; color: #fff; background: var(--ed-peer);
+  padding: 4px 7px; border-radius: 5px;
+}
+
+.ed-toolbar {
+  position: absolute; top: 8px; right: 10px; z-index: 6;
+  display: flex; align-items: center; gap: 1px; padding: 3px;
+  border-radius: 9px; background: #16181d; color: #fff;
+  box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.45);
+  font: 600 12px/1 "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  opacity: 0; transform: translateY(-3px); pointer-events: none;
+  transition: opacity 140ms ease, transform 160ms cubic-bezier(.2,.8,.2,1);
+}
+.ed-block:hover > .ed-toolbar, .ed-block[data-selected] > .ed-toolbar, .ed-toolbar:focus-within { opacity: 1; transform: none; pointer-events: auto; }
+.ed-toolbar__label { display: inline-flex; align-items: center; gap: 5px; padding: 0 8px 0 2px; color: rgb(255 255 255 / 0.78); letter-spacing: 0.01em; }
+.ed-tool { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: rgb(255 255 255 / 0.8); cursor: pointer; }
+.ed-tool:hover:not(:disabled) { background: rgb(255 255 255 / 0.12); color: #fff; }
+.ed-tool:disabled { opacity: 0.3; cursor: default; }
+.ed-tool--danger:hover:not(:disabled) { background: #e5484d; }
+.ed-grip { cursor: grab; touch-action: none; }
+.ed-grip:active { cursor: grabbing; }
+
+/* Inserter: a hairline with a "+" between blocks */
+.ed-inserter { position: absolute; left: 0; right: 0; top: -11px; height: 22px; z-index: 7; display: flex; justify-content: center; align-items: center; }
+.ed-inserter::before { content: ""; position: absolute; left: 24px; right: 24px; top: 50%; height: 2px; border-radius: 2px; background: var(--ed-accent); opacity: 0; transform: scaleX(0.6); transition: opacity 140ms, transform 200ms cubic-bezier(.2,.8,.2,1); }
+.ed-inserter__btn {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; height: 22px; min-width: 22px; justify-content: center;
+  padding: 0 4px; border: 0; border-radius: 999px; background: var(--ed-accent); color: #fff; cursor: pointer;
+  font: 600 12px/1 "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  opacity: 0; transform: scale(0.7); transition: opacity 140ms, transform 200ms cubic-bezier(.34,1.4,.64,1);
+  box-shadow: 0 4px 12px -2px color-mix(in oklab, var(--ed-accent) 55%, transparent);
+}
+.ed-inserter:hover::before, .ed-inserter[data-open]::before { opacity: 1; transform: none; }
+.ed-inserter:hover .ed-inserter__btn, .ed-inserter[data-open] .ed-inserter__btn, .ed-inserter__btn:focus-visible { opacity: 1; transform: none; }
+.ed-inserter--always { position: relative; top: 0; height: auto; padding: 28px 0 40px; background: var(--cf-bg); border-radius: 0 0 12px 12px; }
+.ed-inserter--always::before { display: none; }
+.ed-inserter--always .ed-inserter__btn { opacity: 1; transform: none; height: 36px; padding: 0 16px 0 12px; font-size: 13px; background: transparent; color: var(--cf-fg-muted); box-shadow: inset 0 0 0 1.5px var(--cf-border); }
+.ed-inserter--always .ed-inserter__btn:hover { color: var(--ed-accent); box-shadow: inset 0 0 0 1.5px var(--ed-accent); }
+.ed-inserter__menu { position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 40; }
+
+/* Inline editing */
+.cf-editable { outline: none; border-radius: 3px; cursor: text; caret-color: var(--ed-accent); }
+.cf-editable:empty::before { content: attr(data-placeholder); color: var(--cf-fg-muted); opacity: 0.55; pointer-events: none; }
+.cf-editable:focus { box-shadow: 0 0 0 4px color-mix(in oklab, var(--ed-accent) 18%, transparent); background: color-mix(in oklab, var(--ed-accent) 4%, transparent); }
+.cf-rich-edit { outline: none; caret-color: var(--ed-accent); border-radius: 3px; }
+.cf-rich-edit:focus { box-shadow: 0 0 0 4px color-mix(in oklab, var(--ed-accent) 18%, transparent); background: color-mix(in oklab, var(--ed-accent) 4%, transparent); }
+.cf-rich-edit > * + * { margin-top: 0.85em; }
+.cf-rich-edit p.is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; height: 0; pointer-events: none; color: var(--cf-fg-muted); opacity: 0.55; }
+.cf-rich-edit a { color: var(--cf-accent); text-decoration: underline; }
+.cf-rich-edit ul, .cf-rich-edit ol { padding-left: 1.3em; }
+.cf-rich-edit--compact > * + * { margin-top: 0.5em; }
+.cf-acc__trigger[data-editing] { cursor: text; }
+kbd { font: 600 10.5px/1 ui-monospace, monospace; padding: 2px 5px; border: 1px solid var(--color-line, #e6e7ea); border-bottom-width: 2px; border-radius: 4px; background: #fff; margin: 0 1px; }
+.ed-block:focus { outline: none; }

@@ -2,19 +2,20 @@ import type { BlockOf } from "@courseforge/schema";
 import { RevealItem, motion } from "@courseforge/motion";
 import { Check, CircleCheck, Info, Lightbulb, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
-import { BlockHeading, Frame, Rich, useRuntime, type BlockProps } from "./core.tsx";
+import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, type BlockProps } from "./core.tsx";
 
 export function TextBlock({ block }: BlockProps<BlockOf<"text">>) {
   const { heading, body, columns } = block.content;
+  const editing = useEditing();
   const v = block.variant;
   if (v === "columns") {
     const cols = columns?.length ? columns : [body];
     return (
       <Frame block={block} width="wide">
-        <BlockHeading>{heading}</BlockHeading>
+        <BlockHeading field={["content", "heading"]}>{heading}</BlockHeading>
         <div className="cf-columns" style={{ "--cf-cols": cols.length } as React.CSSProperties}>
           {cols.map((c, i) => (
-            <Rich key={i} html={c} className="cf-prose" />
+            <Rich key={i} html={c} className="cf-prose" field={columns?.length ? ["content", "columns", i] : ["content", "body"]} />
           ))}
         </div>
       </Frame>
@@ -22,8 +23,12 @@ export function TextBlock({ block }: BlockProps<BlockOf<"text">>) {
   }
   return (
     <Frame block={block}>
-      {v !== "paragraph" && <BlockHeading>{heading}</BlockHeading>}
-      {v !== "heading" && body && <Rich html={body} className="cf-prose" />}
+      {v !== "paragraph" && (
+        <BlockHeading field={["content", "heading"]} placeholder="Heading">
+          {heading}
+        </BlockHeading>
+      )}
+      {v !== "heading" && (body || editing) && <Rich html={body} className="cf-prose" field={["content", "body"]} placeholder="Write something…" />}
     </Frame>
   );
 }
@@ -39,8 +44,8 @@ export function StatementBlock({ block }: BlockProps<BlockOf<"statement">>) {
       width={block.variant === "bold" || block.variant === "marker" ? "text" : band ? "text" : "narrow"}
     >
       <figure className="cf-statement__body">
-        <Rich html={text} className="cf-statement__text" />
-        {attribution && <figcaption className="cf-statement__by">{attribution}</figcaption>}
+        <Rich html={text} className="cf-statement__text" field={["content", "text"]} />
+        <Txt as="figcaption" className="cf-statement__by" value={attribution} field={attribution ? ["content", "attribution"] : undefined} />
       </figure>
     </Frame>
   );
@@ -57,8 +62,8 @@ export function NoteBlock({ block }: BlockProps<BlockOf<"note">>) {
           <Icon size="1.25em" strokeWidth={1.9} />
         </span>
         <div>
-          {block.content.title && <p className="cf-note__title">{block.content.title}</p>}
-          <Rich html={block.content.body} className="cf-prose" />
+          <Txt as="p" className="cf-note__title" value={block.content.title} field={["content", "title"]} placeholder="Title (optional)" />
+          <Rich html={block.content.body} className="cf-prose" field={["content", "body"]} />
         </div>
       </aside>
     </Frame>
@@ -68,6 +73,7 @@ export function NoteBlock({ block }: BlockProps<BlockOf<"note">>) {
 export function QuoteBlock({ block }: BlockProps<BlockOf<"quote">>) {
   const { text, name, role, avatar, image } = block.content;
   const onImage = block.variant === "on-image";
+  const editing = useEditing();
   return (
     <Frame block={block} width={onImage ? "full" : undefined} bleed={onImage}>
       {onImage && image && (
@@ -80,14 +86,14 @@ export function QuoteBlock({ block }: BlockProps<BlockOf<"quote">>) {
           “
         </span>
         <blockquote className="cf-quote__text">
-          <Rich html={text} />
+          <Rich html={text} field={["content", "text"]} />
         </blockquote>
-        {(name || role) && (
+        {(name || role || editing) && (
           <figcaption className="cf-quote__by">
             {avatar && <img className="cf-quote__avatar" src={avatar.src} alt="" />}
             <span>
-              {name && <span className="cf-quote__name">{name}</span>}
-              {role && <span className="cf-quote__role">{role}</span>}
+              <Txt className="cf-quote__name" value={name} field={["content", "name"]} placeholder="Name" />
+              <Txt className="cf-quote__role" value={role} field={["content", "role"]} placeholder="Role" />
             </span>
           </figcaption>
         )}
@@ -126,15 +132,21 @@ export function ListBlock({ block }: BlockProps<BlockOf<"list">>) {
   const { heading, items } = block.content;
   const { courseId } = useRuntime();
   const { checked, toggle } = useChecklist(courseId, block.id);
+  const editing = useEditing();
   const v = block.variant;
   const Tag = v === "numbered" ? "ol" : "ul";
   return (
     <Frame block={block} width={v === "cards" ? "wide" : undefined} itemCount={items.length}>
-      <BlockHeading>{heading}</BlockHeading>
+      <BlockHeading field={["content", "heading"]}>{heading}</BlockHeading>
       <Tag className="cf-list__items" role="list">
         {items.map((it, i) => (
           <RevealItem as="li" key={it.id} className="cf-list__item" data-surface={v === "cards" ? "raised" : undefined}>
-            {v === "checklist" ? (
+            {v === "checklist" && editing ? (
+              <div className="cf-check">
+                <span className="cf-check__box" aria-hidden />
+                <Rich html={it.text} as="span" className="cf-check__label" field={["content", "items", i, "text"]} />
+              </div>
+            ) : v === "checklist" ? (
               <label className="cf-check" data-checked={checked.has(it.id) || undefined}>
                 <input type="checkbox" checked={checked.has(it.id)} onChange={() => toggle(it.id)} />
                 <span className="cf-check__box" aria-hidden>
@@ -158,7 +170,7 @@ export function ListBlock({ block }: BlockProps<BlockOf<"list">>) {
                 <span className="cf-list__marker" aria-hidden>
                   {v === "numbered" ? i + 1 : v === "cards" ? String(i + 1).padStart(2, "0") : null}
                 </span>
-                <Rich html={it.text} className="cf-list__text" />
+                <Rich html={it.text} className="cf-list__text" field={["content", "items", i, "text"]} />
               </>
             )}
           </RevealItem>
@@ -180,7 +192,7 @@ export function DividerBlock({ block }: BlockProps<BlockOf<"divider">>) {
       {v === "numbered" ? (
         <div className="cf-divider__numbered" role="separator">
           <span>{block.content.number ?? 1}</span>
-          {block.content.label && <em>{block.content.label}</em>}
+          <Txt as="em" value={block.content.label} field={["content", "label"]} placeholder="Label" />
         </div>
       ) : v === "ornament" ? (
         <div className="cf-divider__ornament" role="separator" aria-hidden>

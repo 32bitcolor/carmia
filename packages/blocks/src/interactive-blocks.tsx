@@ -2,7 +2,7 @@ import type { BlockOf } from "@courseforge/schema";
 import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@courseforge/motion";
 import { ChevronLeft, ChevronRight, Plus, RotateCcw } from "lucide-react";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
-import { BlockHeading, Frame, Rich, useRuntime, type BlockProps } from "./core.tsx";
+import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, type BlockProps } from "./core.tsx";
 import { Img } from "./media-blocks.tsx";
 
 /* --------------------------------------------------------------- accordion */
@@ -11,7 +11,10 @@ export function AccordionBlock({ block }: BlockProps<BlockOf<"accordion">>) {
   const { heading, items, allowMultiple } = block.content;
   const { tokens, reduced } = useMotionTokens();
   const { markComplete } = useRuntime();
-  const [open, setOpen] = useState<Set<string>>(new Set());
+  const editing = useEditing();
+  const [openState, setOpen] = useState<Set<string>>(new Set());
+  // In the editor every panel is open so all content can be edited in place.
+  const open = editing ? new Set(items.map((i) => i.id)) : openState;
   const seen = useRef(new Set<string>());
   const uid = useId();
 
@@ -29,20 +32,27 @@ export function AccordionBlock({ block }: BlockProps<BlockOf<"accordion">>) {
   const spring = { type: "spring" as const, stiffness: tokens.spring.stiffness, damping: tokens.spring.damping + 6 };
   return (
     <Frame block={block} itemCount={items.length}>
-      <BlockHeading>{heading}</BlockHeading>
+      <BlockHeading field={["content", "heading"]}>{heading}</BlockHeading>
       <div className="cf-acc">
-        {items.map((it) => {
+        {items.map((it, idx) => {
           const isOpen = open.has(it.id);
           const pid = `${uid}-${it.id}`;
           return (
             <RevealItem key={it.id} className="cf-acc__row" data-open={isOpen || undefined} data-surface={block.variant === "cards" ? "raised" : undefined}>
               <h3 className="cf-acc__heading">
-                <button className="cf-acc__trigger" aria-expanded={isOpen} aria-controls={pid} onClick={() => toggle(it.id)}>
-                  <span>{it.title}</span>
-                  <motion.span className="cf-acc__icon" aria-hidden animate={{ rotate: isOpen ? 45 : 0 }} transition={reduced ? { duration: 0 } : spring}>
-                    <Plus size="1.1em" strokeWidth={2.2} />
-                  </motion.span>
-                </button>
+                {editing ? (
+                  // Editor: a plain row (buttons can't host editable text); panels are always open.
+                  <div className="cf-acc__trigger" data-editing>
+                    <Txt value={it.title} field={["content", "items", idx, "title"]} />
+                  </div>
+                ) : (
+                  <button className="cf-acc__trigger" aria-expanded={isOpen} aria-controls={pid} onClick={() => toggle(it.id)}>
+                    <span>{it.title}</span>
+                    <motion.span className="cf-acc__icon" aria-hidden animate={{ rotate: isOpen ? 45 : 0 }} transition={reduced ? { duration: 0 } : spring}>
+                      <Plus size="1.1em" strokeWidth={2.2} />
+                    </motion.span>
+                  </button>
+                )}
               </h3>
               <AnimatePresence initial={false}>
                 {isOpen && (
@@ -56,7 +66,7 @@ export function AccordionBlock({ block }: BlockProps<BlockOf<"accordion">>) {
                   >
                     <div className="cf-acc__content">
                       {it.media && <Img media={it.media} className="cf-acc__media" />}
-                      <Rich html={it.body} className="cf-prose" />
+                      <Rich html={it.body} className="cf-prose" field={["content", "items", idx, "body"]} />
                     </div>
                   </motion.div>
                 )}
@@ -102,7 +112,7 @@ export function TabsBlock({ block }: BlockProps<BlockOf<"tabs">>) {
 
   return (
     <Frame block={block}>
-      <BlockHeading>{heading}</BlockHeading>
+      <BlockHeading field={["content", "heading"]}>{heading}</BlockHeading>
       <div className="cf-tabs">
         <div className="cf-tabs__list" role="tablist" onKeyDown={onKey}>
           {items.map((t, i) => (
@@ -147,7 +157,7 @@ export function TabsBlock({ block }: BlockProps<BlockOf<"tabs">>) {
             >
               <div className={item.media ? "cf-tabs__grid" : undefined}>
                 {item.media && <Img media={item.media} className="cf-tabs__media" />}
-                <Rich html={item.body} className="cf-prose" />
+                <Rich html={item.body} className="cf-prose" field={["content", "items", active, "body"]} />
               </div>
             </motion.div>
           </AnimatePresence>
@@ -225,7 +235,7 @@ export function FlashcardsBlock({ block }: BlockProps<BlockOf<"flashcards">>) {
     const card = items[index]!;
     return (
       <Frame block={block} width="text">
-        <BlockHeading>{heading}</BlockHeading>
+        <BlockHeading field={["content", "heading"]}>{heading}</BlockHeading>
         <div className="cf-stack">
           <div className="cf-stack__deck" data-remaining={Math.min(2, items.length - index - 1)}>
             <AnimatePresence mode="popLayout" initial={false}>
@@ -258,7 +268,7 @@ export function FlashcardsBlock({ block }: BlockProps<BlockOf<"flashcards">>) {
 
   return (
     <Frame block={block} itemCount={items.length}>
-      <BlockHeading>{heading}</BlockHeading>
+      <BlockHeading field={["content", "heading"]}>{heading}</BlockHeading>
       <div className="cf-cardgrid" role="list">
         {items.map((c, i) => (
           <RevealItem key={c.id} role="listitem">
@@ -277,7 +287,7 @@ export function ProcessBlock({ block }: BlockProps<BlockOf<"process">>) {
   const timeline = block.variant === "timeline";
   return (
     <Frame block={block} itemCount={items.length}>
-      <BlockHeading>{heading}</BlockHeading>
+      <BlockHeading field={["content", "heading"]}>{heading}</BlockHeading>
       <ol className="cf-process" data-kind={block.variant}>
         {items.map((s, i) => (
           <RevealItem as="li" key={s.id} className="cf-process__step">
@@ -285,8 +295,8 @@ export function ProcessBlock({ block }: BlockProps<BlockOf<"process">>) {
               {timeline ? null : i + 1}
             </span>
             <div className="cf-process__body">
-              <h3 className="cf-process__title">{s.title}</h3>
-              <Rich html={s.body} className="cf-prose" />
+              <Txt as="h3" className="cf-process__title" value={s.title} field={["content", "items", i, "title"]} />
+              <Rich html={s.body} className="cf-prose" field={["content", "items", i, "body"]} />
               {s.media && <Img media={s.media} className="cf-process__media" />}
             </div>
           </RevealItem>

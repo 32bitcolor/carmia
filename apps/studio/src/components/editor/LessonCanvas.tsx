@@ -1,0 +1,152 @@
+"use client";
+
+import { BlockRenderer } from "@courseforge/blocks";
+import { BLOCK_CATALOG, type Block, type BlockType } from "@courseforge/schema";
+import { ArrowDown, ArrowUp, Copy, GripVertical, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
+import { AnimatePresence, Reorder, useDragControls } from "motion/react";
+import { useEffect, useState } from "react";
+import { BLOCK_ICONS, BlockPicker } from "./BlockPicker";
+
+export interface CanvasActions {
+  insert: (type: BlockType, index: number) => void;
+  move: (blockId: string, toIndex: number) => void;
+  duplicate: (blockId: string) => void;
+  remove: (blockId: string) => void;
+}
+
+/** "+" between blocks; opens the block picker. */
+function Inserter({ index, open, setOpen, onPick, always }: { index: number; open: boolean; setOpen: (i: number | null) => void; onPick: (t: BlockType) => void; always?: boolean }) {
+  return (
+    <div className={`ed-inserter ${always ? "ed-inserter--always" : ""}`} data-open={open || undefined}>
+      <button type="button" className="ed-inserter__btn" aria-label="Insert block here" onClick={() => setOpen(open ? null : index)}>
+        <Plus size={14} strokeWidth={2.5} />
+        {always && <span>Add block</span>}
+      </button>
+      <AnimatePresence>
+        {open && (
+          <div className="ed-inserter__menu">
+            <BlockPicker
+              onClose={() => setOpen(null)}
+              onPick={(t) => {
+                setOpen(null);
+                onPick(t);
+              }}
+            />
+          </div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function EditableBlock({
+  block, index, count, selected, onSelect, actions, onOpenSettings, onDragStart, onDragEnd, pickerAt, setPickerAt,
+}: {
+  block: Block; index: number; count: number; selected: boolean; onSelect: () => void; actions: CanvasActions; onOpenSettings: () => void;
+  onDragStart: () => void; onDragEnd: () => void; pickerAt: number | null; setPickerAt: (i: number | null) => void;
+}) {
+  const controls = useDragControls();
+  const meta = BLOCK_CATALOG[block.type];
+  const Icon = BLOCK_ICONS[block.type];
+  return (
+    <Reorder.Item
+      value={block.id}
+      dragListener={false}
+      dragControls={controls}
+      as="div"
+      // Clicking a block moves focus to it, so only the selected block shows its toolbar.
+      tabIndex={-1}
+      onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
+      className="ed-block"
+      data-selected={selected || undefined}
+      data-block-id={block.id}
+      onPointerDownCapture={onSelect}
+      onFocusCapture={onSelect}
+      layout="position"
+      transition={{ type: "spring", stiffness: 500, damping: 40 }}
+    >
+      <Inserter index={index} open={pickerAt === index} setOpen={setPickerAt} onPick={(t) => actions.insert(t, index)} />
+      <div className="ed-toolbar" role="toolbar" aria-label={`${meta.label} block`}>
+        <button type="button" className="ed-tool ed-grip" aria-label="Drag to reorder" onPointerDown={(e) => controls.start(e)}>
+          <GripVertical size={15} />
+        </button>
+        <span className="ed-toolbar__label">
+          <Icon size={13} /> {meta.label}
+        </span>
+        <button type="button" className="ed-tool" aria-label="Block settings" onClick={onOpenSettings}>
+          <SlidersHorizontal size={14} />
+        </button>
+        <button type="button" className="ed-tool" aria-label="Move up" disabled={index === 0} onClick={() => actions.move(block.id, index - 1)}>
+          <ArrowUp size={14} />
+        </button>
+        <button type="button" className="ed-tool" aria-label="Move down" disabled={index === count - 1} onClick={() => actions.move(block.id, index + 1)}>
+          <ArrowDown size={14} />
+        </button>
+        <button type="button" className="ed-tool" aria-label="Duplicate" onClick={() => actions.duplicate(block.id)}>
+          <Copy size={14} />
+        </button>
+        <button type="button" className="ed-tool ed-tool--danger" aria-label="Delete" onClick={() => actions.remove(block.id)}>
+          <Trash2 size={14} />
+        </button>
+      </div>
+      {block.type === "continue" ? (
+        <div className="cf-continue-marker" data-surface="page">
+          <span>{block.content.label} ▾</span>
+        </div>
+      ) : (
+        <BlockRenderer block={block} />
+      )}
+    </Reorder.Item>
+  );
+}
+
+/**
+ * The editable lesson: the real renderer, wrapped with selection, a floating
+ * toolbar, drag-to-reorder (by the grip) and inserters between blocks.
+ */
+export function LessonCanvas({
+  blocks, selectedId, onSelect, actions, onOpenSettings, pickerAt, setPickerAt,
+}: {
+  blocks: Block[]; selectedId: string | null; onSelect: (id: string) => void; actions: CanvasActions; onOpenSettings: () => void;
+  pickerAt: number | null; setPickerAt: (i: number | null) => void;
+}) {
+  // Local order while dragging; committed to the document on drop.
+  const ids = blocks.map((b) => b.id);
+  const [order, setOrder] = useState(ids);
+  const [dragging, setDragging] = useState<string | null>(null);
+  const key = ids.join(",");
+  useEffect(() => {
+    if (!dragging) setOrder(ids);
+  }, [key, dragging]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const byId = new Map(blocks.map((b) => [b.id, b]));
+  const visible = order.filter((id) => byId.has(id));
+  return (
+    <>
+      <Reorder.Group axis="y" values={visible} onReorder={setOrder} as="div" className="ed-blocks">
+        {visible.map((id, i) => (
+          <EditableBlock
+            key={id}
+            block={byId.get(id)!}
+            index={i}
+            count={visible.length}
+            selected={selectedId === id}
+            onSelect={() => onSelect(id)}
+            onDragStart={() => setDragging(id)}
+            actions={actions}
+            onOpenSettings={onOpenSettings}
+            pickerAt={pickerAt}
+            setPickerAt={setPickerAt}
+            onDragEnd={() => {
+              const to = order.indexOf(id);
+              setDragging(null);
+              if (to !== ids.indexOf(id)) actions.move(id, to);
+            }}
+          />
+        ))}
+      </Reorder.Group>
+      <Inserter always index={blocks.length} open={pickerAt === blocks.length} setOpen={setPickerAt} onPick={(t) => actions.insert(t, blocks.length)} />
+    </>
+  );
+}

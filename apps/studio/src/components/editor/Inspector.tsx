@@ -1,0 +1,176 @@
+"use client";
+
+import type { ThemeTokens } from "@courseforge/design";
+import { BLOCK_CATALOG, BLOCK_SCHEMAS, type Block, type Surface } from "@courseforge/schema";
+import { X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { z } from "zod";
+import { BLOCK_ICONS } from "./BlockPicker";
+import { SchemaForm, type FormOps, type JsonSchema } from "./SchemaForm";
+
+const SURFACES: { id: Surface; label: string }[] = [
+  { id: "page", label: "Page" },
+  { id: "subtle", label: "Subtle" },
+  { id: "raised", label: "Raised" },
+  { id: "brand-tint", label: "Tint" },
+  { id: "brand", label: "Brand" },
+  { id: "inverse", label: "Inverse" },
+];
+const SPACING = ["none", "S", "M", "L", "XL"] as const;
+const WIDTHS = ["auto", "narrow", "text", "wide", "full"] as const;
+const ENTRANCES = ["auto", "none", "fade", "rise", "slide-left", "slide-right", "scale", "blur", "reveal", "zoom-out"] as const;
+
+function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: readonly T[]; onChange: (v: T) => void; label: string }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex rounded-lg bg-black/[0.05] p-0.5">
+      {options.map((o) => (
+        <button
+          key={o}
+          type="button"
+          role="radio"
+          aria-checked={value === o}
+          onClick={() => onChange(o)}
+          className={`h-7 flex-1 rounded-md text-[12px] font-semibold capitalize transition ${value === o ? "bg-white text-ink shadow-sm" : "text-ink-3 hover:text-ink-2"}`}
+        >
+          {o === "none" ? "0" : o}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
+  <section className="space-y-3 border-b border-line px-4 py-4">
+    <h3 className="text-[11px] font-semibold tracking-wide text-ink-3">{title.toUpperCase()}</h3>
+    {children}
+  </section>
+);
+
+/** Right-hand panel for the selected block: layout variant, content and style. */
+export function Inspector({ block, theme, ops, onClose }: { block: Block; theme: ThemeTokens; ops: FormOps; onClose: () => void }) {
+  const meta = BLOCK_CATALOG[block.type];
+  const Icon = BLOCK_ICONS[block.type];
+  const [tab, setTab] = useState<"content" | "style">("content");
+  const contentSchema = useMemo(
+    () => z.toJSONSchema(BLOCK_SCHEMAS[block.type].shape.content, { io: "input", unrepresentable: "any" }) as JsonSchema,
+    [block.type],
+  );
+  const s = block.style;
+  const variants = Object.entries(meta.variants);
+
+  return (
+    <aside aria-label="Block settings" className="flex min-h-0 flex-col border-l border-line bg-white">
+      <div className="flex h-12 shrink-0 items-center gap-2.5 border-b border-line px-4">
+        <span className="grid size-7 place-items-center rounded-md bg-accent/10 text-accent">
+          <Icon size={15} />
+        </span>
+        <span className="flex-1 text-sm font-semibold">{meta.label}</span>
+        <button type="button" className="btn-ghost h-7 px-1.5" onClick={onClose} aria-label="Close settings">
+          <X size={15} />
+        </button>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {variants.length > 1 && (
+          <Section title="Layout">
+            <div className="grid grid-cols-2 gap-1.5">
+              {variants.map(([id, desc]) => (
+                <button
+                  key={id}
+                  type="button"
+                  title={desc}
+                  aria-pressed={block.variant === id}
+                  onClick={() => ops.set(["variant"], id)}
+                  className={`rounded-lg border px-2.5 py-2 text-left text-[12.5px] font-semibold capitalize transition ${block.variant === id ? "border-accent bg-accent/[0.07] text-ink" : "border-line text-ink-2 hover:border-ink-3/40"}`}
+                >
+                  {id.replace(/-/g, " ")}
+                  <span className="mt-0.5 block text-[11px] font-normal normal-case leading-snug text-ink-3">{desc}</span>
+                </button>
+              ))}
+            </div>
+          </Section>
+        )}
+
+        <div className="flex gap-1 border-b border-line px-4 pt-2" role="tablist">
+          {(["content", "style"] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={tab === t}
+              onClick={() => setTab(t)}
+              className={`-mb-px border-b-2 px-2 pb-2 text-[13px] font-semibold capitalize ${tab === t ? "border-accent text-ink" : "border-transparent text-ink-3"}`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+
+        {tab === "content" ? (
+          <div className="px-4 py-4">
+            <SchemaForm schema={contentSchema} value={block.content} path={["content"]} ops={ops} />
+          </div>
+        ) : (
+          <>
+            <Section title="Background">
+              <div className="grid grid-cols-3 gap-1.5">
+                {SURFACES.map((o) => {
+                  const t = theme.surfaces[o.id];
+                  return (
+                    <button
+                      key={o.id}
+                      type="button"
+                      aria-pressed={s.surface === o.id}
+                      onClick={() => ops.set(["style", "surface"], o.id)}
+                      className={`overflow-hidden rounded-lg border text-left transition ${s.surface === o.id ? "border-accent ring-2 ring-accent/25" : "border-line"}`}
+                    >
+                      <span className="flex h-9 items-center justify-center gap-1" style={{ background: t.bg }}>
+                        <span className="text-[13px] font-bold" style={{ color: t.fgHeading }}>
+                          Aa
+                        </span>
+                        <span className="size-2 rounded-full" style={{ background: t.accent }} />
+                      </span>
+                      <span className="block px-2 py-1 text-[11px] font-semibold text-ink-2">{o.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </Section>
+            <Section title="Width">
+              <Segmented label="Width" value={s.width ?? "auto"} options={WIDTHS} onChange={(v) => ops.set(["style", "width"], v === "auto" ? undefined : v)} />
+            </Section>
+            <Section title="Spacing">
+              <p className="text-[12px] font-semibold text-ink-2">Top</p>
+              <Segmented label="Top padding" value={s.paddingTop} options={SPACING} onChange={(v) => ops.set(["style", "paddingTop"], v)} />
+              <p className="text-[12px] font-semibold text-ink-2">Bottom</p>
+              <Segmented label="Bottom padding" value={s.paddingBottom} options={SPACING} onChange={(v) => ops.set(["style", "paddingBottom"], v)} />
+            </Section>
+            <Section title="Motion">
+              <label className="block space-y-1.5">
+                <span className="text-[12px] font-semibold text-ink-2">Entrance</span>
+                <select className="h-8 w-full rounded-md border border-line bg-white px-2 text-[13px]" value={s.entrance} onChange={(e) => ops.set(["style", "entrance"], e.target.value)}>
+                  {ENTRANCES.map((o) => (
+                    <option key={o} value={o}>
+                      {o === "auto" ? "Auto (theme default)" : o.replace("-", " ")}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {meta.hasItems && (
+                <label className="block space-y-1.5">
+                  <span className="text-[12px] font-semibold text-ink-2">Items enter</span>
+                  <select className="h-8 w-full rounded-md border border-line bg-white px-2 text-[13px]" value={s.stagger} onChange={(e) => ops.set(["style", "stagger"], e.target.value)}>
+                    <option value="auto">Auto</option>
+                    <option value="none">Together</option>
+                    <option value="sequence">One after another</option>
+                    <option value="cascade">Cascade</option>
+                  </select>
+                </label>
+              )}
+            </Section>
+          </>
+        )}
+      </div>
+    </aside>
+  );
+}

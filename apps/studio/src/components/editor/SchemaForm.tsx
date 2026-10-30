@@ -1,0 +1,208 @@
+"use client";
+
+import { ArrowDown, ArrowUp, ChevronRight, Plus, Trash2 } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { RichField } from "./RichField";
+
+/**
+ * A form generated from a block's JSON Schema, so every field of every block
+ * (including future ones) is editable without hand-written forms.
+ * Recognises: rich text (by the RichText description), media objects,
+ * enums, numbers, booleans, nested objects and arrays.
+ */
+export interface JsonSchema {
+  type?: string | string[];
+  description?: string;
+  enum?: string[];
+  properties?: Record<string, JsonSchema>;
+  required?: string[];
+  items?: JsonSchema;
+  minItems?: number;
+  maxItems?: number;
+  minimum?: number;
+  maximum?: number;
+  default?: unknown;
+}
+
+export type Path = (string | number)[];
+export interface FormOps {
+  set: (path: Path, value: unknown) => void;
+  array: (path: Path, op: { insert: unknown; at?: number } | { remove: number } | { move: number; to: number }) => void;
+}
+
+const isRich = (s: JsonSchema) => s.type === "string" && s.description?.startsWith("Restricted HTML");
+const isMedia = (s: JsonSchema) => s.type === "object" && !!s.properties?.src && !!s.properties?.focal;
+const humanize = (k: string) => k.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
+const hint = (s: JsonSchema) => (s.description && !s.description.startsWith("Restricted HTML") && !s.description.startsWith("Plain text") && !s.description.startsWith("Stable unique") && s.description !== "An image reference" ? s.description : undefined);
+const newId = () => Math.random().toString(36).slice(2, 10);
+
+function Field({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <p className="text-[12px] font-semibold text-ink-2">{label}</p>
+      {children}
+      {help && <p className="text-[11.5px] leading-snug text-ink-3">{help}</p>}
+    </div>
+  );
+}
+
+const input = "h-8 w-full rounded-md border border-line bg-white px-2.5 text-[13px] outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/15";
+
+/** A summary line for an array item (first text-ish field). */
+function summary(v: unknown): string {
+  if (typeof v === "string") return v.replace(/<[^>]+>/g, "").trim() || "Empty";
+  if (v && typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    for (const k of ["title", "label", "text", "front"]) if (o[k] !== undefined) return summary(o[k]);
+  }
+  return "Item";
+}
+
+/** Clone an item for "Add": same shape, fresh ids, blanked text. */
+function freshItem(template: unknown, schema: JsonSchema): unknown {
+  if (template === undefined) return schema.type === "string" ? "" : { id: newId() };
+  const walk = (v: unknown, key?: string): unknown => {
+    if (key === "id") return newId();
+    if (Array.isArray(v)) return v.map((x) => walk(x));
+    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, k)]));
+    if (typeof v === "string" && (key === "title" || key === "label" || key === "text")) return key === "text" ? "<p>New item</p>" : "New item";
+    if (key === "correct") return false;
+    return v;
+  };
+  return walk(template);
+}
+
+function MediaField({ value, path, ops }: { value?: Record<string, unknown>; path: Path; ops: FormOps }) {
+  const v = (value ?? {}) as { src?: string; alt?: string; decorative?: boolean; focal?: { x: number; y: number } };
+  const focal = v.focal ?? { x: 0.5, y: 0.5 };
+  return (
+    <div className="space-y-2 rounded-lg border border-line p-2.5">
+      {v.src ? (
+        <button
+          type="button"
+          title="Click to set the focal point (kept in view when cropped)"
+          className="relative block aspect-video w-full overflow-hidden rounded-md bg-canvas"
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            ops.set([...path, "focal"], { x: +((e.clientX - r.left) / r.width).toFixed(3), y: +((e.clientY - r.top) / r.height).toFixed(3) });
+          }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={v.src} alt="" className="h-full w-full object-cover" style={{ objectPosition: `${focal.x * 100}% ${focal.y * 100}%` }} />
+          <span className="absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.4)]" style={{ left: `${focal.x * 100}%`, top: `${focal.y * 100}%` }} />
+        </button>
+      ) : null}
+      <input className={input} placeholder="Image URL" value={v.src ?? ""} onChange={(e) => (e.target.value ? ops.set([...path, "src"], e.target.value) : undefined)} aria-label="Image URL" />
+      <input className={input} placeholder="Alt text: describe the image" value={v.alt ?? ""} disabled={v.decorative} onChange={(e) => ops.set([...path, "alt"], e.target.value)} aria-label="Alt text" />
+      <label className="flex items-center gap-2 text-[12px] text-ink-2">
+        <input type="checkbox" checked={!!v.decorative} onChange={(e) => ops.set([...path, "decorative"], e.target.checked)} /> Decorative (hidden from screen readers)
+      </label>
+    </div>
+  );
+}
+
+function ArrayField({ name, schema, value, path, ops }: { name: string; schema: JsonSchema; value: unknown[]; path: Path; ops: FormOps }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const itemSchema = schema.items ?? {};
+  const atMax = schema.maxItems !== undefined && value.length >= schema.maxItems;
+  const atMin = value.length <= (schema.minItems ?? 0);
+  return (
+    <Field label={`${humanize(name)} (${value.length})`} help={hint(schema)}>
+      <ol className="space-y-1.5">
+        {value.map((item, i) => (
+          <li key={(item as { id?: string })?.id ?? i} className="rounded-lg border border-line bg-white">
+            <div className="flex items-center gap-1 px-1.5 py-1">
+              <button type="button" className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-1 text-left text-[13px]" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}>
+                <ChevronRight size={14} className={`shrink-0 text-ink-3 transition ${open === i ? "rotate-90" : ""}`} />
+                <span className="truncate">{summary(item)}</span>
+              </button>
+              <button type="button" aria-label="Move up" disabled={i === 0} className="grid size-6 place-items-center rounded text-ink-3 hover:bg-black/5 disabled:opacity-30" onClick={() => ops.array(path, { move: i, to: i - 1 })}>
+                <ArrowUp size={13} />
+              </button>
+              <button type="button" aria-label="Move down" disabled={i === value.length - 1} className="grid size-6 place-items-center rounded text-ink-3 hover:bg-black/5 disabled:opacity-30" onClick={() => ops.array(path, { move: i, to: i + 1 })}>
+                <ArrowDown size={13} />
+              </button>
+              <button type="button" aria-label="Remove" disabled={atMin} className="grid size-6 place-items-center rounded text-ink-3 hover:bg-red-50 hover:text-red-600 disabled:opacity-30" onClick={() => ops.array(path, { remove: i })}>
+                <Trash2 size={13} />
+              </button>
+            </div>
+            {open === i && (
+              <div className="space-y-3 border-t border-line p-2.5">
+                <Node schema={itemSchema} value={item} path={[...path, i]} ops={ops} />
+              </div>
+            )}
+          </li>
+        ))}
+      </ol>
+      <button type="button" disabled={atMax} className="btn-ghost h-8 w-full justify-start px-2 text-[13px] text-ink-3" onClick={() => (ops.array(path, { insert: freshItem(value.at(-1), itemSchema) }), setOpen(value.length))}>
+        <Plus size={14} /> Add {humanize(name).replace(/s$/, "").toLowerCase()}
+      </button>
+    </Field>
+  );
+}
+
+function Node({ schema, value, path, ops, name }: { schema: JsonSchema; value: unknown; path: Path; ops: FormOps; name?: string }) {
+  if (isMedia(schema)) return name ? <Field label={humanize(name)} help={hint(schema)}><MediaField value={value as Record<string, unknown>} path={path} ops={ops} /></Field> : <MediaField value={value as Record<string, unknown>} path={path} ops={ops} />;
+  if (schema.type === "object" && schema.properties) {
+    const body = Object.entries(schema.properties)
+      .filter(([k]) => k !== "id")
+      .map(([k, s]) => <Node key={k} name={k} schema={s} value={(value as Record<string, unknown> | undefined)?.[k]} path={[...path, k]} ops={ops} />);
+    return name ? (
+      <fieldset className="space-y-3 rounded-lg border border-dashed border-line p-2.5">
+        <legend className="px-1 text-[12px] font-semibold text-ink-2">{humanize(name)}</legend>
+        {body}
+      </fieldset>
+    ) : (
+      <>{body}</>
+    );
+  }
+  if (schema.type === "array") return <ArrayField name={name ?? "items"} schema={schema} value={(value as unknown[]) ?? []} path={path} ops={ops} />;
+  const label = humanize(name ?? "");
+  if (isRich(schema))
+    return (
+      <Field label={label} help={hint(schema)}>
+        <RichField compact html={(value as string) ?? ""} onChange={(h) => ops.set(path, h || undefined)} className="rounded-md border border-line bg-white px-2.5 py-1.5 text-[13px] focus-within:border-accent" />
+      </Field>
+    );
+  if (schema.enum)
+    return (
+      <Field label={label} help={hint(schema)}>
+        <select className={input} value={(value as string) ?? (schema.default as string) ?? ""} onChange={(e) => ops.set(path, e.target.value)}>
+          {schema.enum.map((o) => (
+            <option key={o} value={o}>
+              {humanize(o)}
+            </option>
+          ))}
+        </select>
+      </Field>
+    );
+  if (schema.type === "boolean")
+    return (
+      <label className="flex items-start gap-2 text-[13px] text-ink-2">
+        <input type="checkbox" className="mt-0.5" checked={(value as boolean) ?? (schema.default as boolean) ?? false} onChange={(e) => ops.set(path, e.target.checked)} />
+        <span>
+          {label}
+          {hint(schema) && <span className="block text-[11.5px] text-ink-3">{hint(schema)}</span>}
+        </span>
+      </label>
+    );
+  if (schema.type === "number" || schema.type === "integer")
+    return (
+      <Field label={label} help={hint(schema)}>
+        <input type="number" className={input} value={(value as number) ?? ""} min={schema.minimum} max={schema.maximum} step={schema.type === "integer" ? 1 : "any"} onChange={(e) => e.target.value !== "" && ops.set(path, Number(e.target.value))} />
+      </Field>
+    );
+  return (
+    <Field label={label} help={hint(schema)}>
+      <input className={input} value={(value as string) ?? ""} onChange={(e) => ops.set(path, e.target.value === "" && !schema.default ? undefined : e.target.value)} />
+    </Field>
+  );
+}
+
+export function SchemaForm({ schema, value, path, ops }: { schema: JsonSchema; value: unknown; path: Path; ops: FormOps }) {
+  return (
+    <div className="space-y-4">
+      <Node schema={schema} value={value} path={path} ops={ops} />
+    </div>
+  );
+}

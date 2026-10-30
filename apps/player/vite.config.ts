@@ -10,7 +10,7 @@ import { defineConfig, type Plugin } from "vite";
  */
 function courseModule(): Plugin {
   const id = "virtual:cf-course";
-  const file = resolve(__dirname, process.env.CF_COURSE ?? "../../examples/golden/the-art-of-feedback.json");
+  const file = resolve(import.meta.dirname, process.env.CF_COURSE ?? "../../examples/golden/the-art-of-feedback.json");
   return {
     name: "cf-course",
     resolveId: (s) => (s === id ? "\0" + id : undefined),
