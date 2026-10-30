@@ -1,0 +1,31 @@
+import type { Course } from "@courseforge/schema";
+import { addComment, currentReviewer, linkByToken, listComments } from "@/lib/reviews";
+
+async function session(token: string) {
+  const r = await linkByToken(token);
+  if ("error" in r) return { error: Response.json({ error: r.error }, { status: 404 }) } as const;
+  const reviewer = await currentReviewer(r.link.id);
+  if (!reviewer) return { error: Response.json({ error: "Enter your name to comment." }, { status: 401 }) } as const;
+  return { link: r.link, reviewer } as const;
+}
+
+/** This link's comment threads (every reviewer on the link sees them). */
+export async function GET(_req: Request, { params }: { params: Promise<{ token: string }> }) {
+  const s = await session((await params).token);
+  if ("error" in s) return s.error;
+  return Response.json({ comments: await listComments({ courseId: s.link.courseId, linkId: s.link.id }) });
+}
+
+export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
+  const s = await session((await params).token);
+  if ("error" in s) return s.error;
+  const b = (await req.json().catch(() => ({}))) as { lessonId?: string; blockId?: string; parentId?: string; body?: string };
+  const snapshot = s.link.snapshot as unknown as Course;
+  if (b.blockId && !snapshot.lessons.some((l) => l.blocks.some((x) => x.id === b.blockId))) return Response.json({ error: "That block isn't in this review." }, { status: 400 });
+  try {
+    const id = await addComment({ courseId: s.link.courseId, linkId: s.link.id, lessonId: b.lessonId, blockId: b.blockId, parentId: b.parentId, body: b.body ?? "", author: { name: s.reviewer.name, email: s.reviewer.email }, snapshot });
+    return Response.json({ id });
+  } catch (e) {
+    return Response.json({ error: e instanceof Error ? e.message : "Couldn't post the comment." }, { status: 400 });
+  }
+}

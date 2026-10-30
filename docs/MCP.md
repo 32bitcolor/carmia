@@ -31,7 +31,9 @@ Try: *"Use CourseForge to build a 3-lesson course on giving feedback for new man
 | Blocks | `add_blocks` (batch, validated before insert), `update_block`, `move_block`, `duplicate_block`, `delete_block`, `find_replace` |
 | Media | `search_images` (Openverse → Wikimedia Commons, commercial-safe licences), `add_image`, `upload_image_from_url` |
 | Quality | `validate_course` (accessibility, broken links, empty content, design heuristics), `render_preview` (screenshot in the real player: desktop/tablet/mobile, in sections) |
-| Ship | `export_course` (1-hour signed link: self-contained website `.zip` or `.json`) |
+| Quizzes | `get_question_schema` (5 kinds + quiz settings), `update_quiz`, `create_question_bank`, `update_question_bank`; quiz lessons via `create_course` / `add_lesson` (`type: "quiz"`) |
+| Review | `create_review_link` (snapshot, optional password/expiry), `list_review_comments` (pinned to blocks), `resolve_comment` (optionally replying) |
+| Ship | `export_course` (1-hour signed link: SCORM 1.2, SCORM 2004, xAPI, cmi5, PDF, self-contained website or `.json`); tracking via `update_course` `tracking` |
 
 Prompt: `build-course` (topic, audience, source material). It walks the assistant through the full workflow.
 

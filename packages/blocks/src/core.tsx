@@ -74,6 +74,36 @@ export function RuntimeProvider({
   return <RuntimeCtx.Provider value={value}>{children}</RuntimeCtx.Provider>;
 }
 
+/**
+ * Print / PDF rendering: the print presentations of interactive blocks
+ * (from "@courseforge/blocks/print", loaded only when printing). null = screen.
+ */
+export const PrintContext = createContext<Partial<Record<string, ComponentType<BlockProps<never>>>> | null>(null);
+export const usePrint = () => useContext(PrintContext);
+
+/** Review mode: comment pins on blocks (reviewer view and studio). null = no pins. */
+export interface CommentBridge {
+  counts: Record<string, number>;
+  /** The block whose thread is open. */
+  active?: string;
+  onComment: (blockId: string) => void;
+}
+export const CommentContext = createContext<CommentBridge | null>(null);
+
+function CommentPin({ blockId }: { blockId: string }) {
+  const c = useContext(CommentContext);
+  if (!c) return null;
+  const n = c.counts[blockId] ?? 0;
+  return (
+    <button type="button" className="cf-commentpin" data-count={n || undefined} data-active={c.active === blockId || undefined} aria-label={n ? `${n} comment${n === 1 ? "" : "s"} on this block` : "Comment on this block"} onClick={() => c.onComment(blockId)}>
+      <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z" />
+      </svg>
+      {n > 0 && <span>{n}</span>}
+    </button>
+  );
+}
+
 /** The lesson a block is rendered in (for tracking). */
 export const LessonIdContext = createContext<string | undefined>(undefined);
 
@@ -243,6 +273,7 @@ export function Frame({
   const band = surf !== "page";
   const pad = (v: BlockStyle["paddingTop"]) => (v === "none" ? "0px" : `var(--cf-pad-${band && v === "M" ? "L" : v})`);
   const style = { "--cf-pt": pad(s.paddingTop), "--cf-pb": pad(s.paddingBottom) } as CSSProperties;
+  const comments = useContext(CommentContext);
   return (
     <section
       className={`cf-block cf-${block.type} ${className ?? ""}`}
@@ -253,7 +284,9 @@ export function Frame({
       data-bleed={bleed || undefined}
       id={`block-${block.id}`}
       style={style}
+      data-commenting={comments?.active === block.id || undefined}
     >
+      <CommentPin blockId={block.id} />
       {s.backgroundImage && (
         <div className="cf-block__bg" aria-hidden>
           <img src={s.backgroundImage.src} alt="" style={{ objectPosition: `${s.backgroundImage.focal.x * 100}% ${s.backgroundImage.focal.y * 100}%` }} />

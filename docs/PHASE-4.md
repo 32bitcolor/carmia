@@ -91,3 +91,10 @@
   - **Studio:** audio and document uploads (documents always download, sandboxed), and code fields as monospace text areas.
   - **Inspector fix:** "Add item" now honours a list's minimum (a new table row gets a cell).
   - **Tests:** `apps/player/tests/blocks-p4.spec.ts` (axe in light and dark, keyboard paths for every interaction, sandbox isolation), and the studio's every-block editor axe test now covers all 28 blocks.
+- **Step 4 done** (2026-10-30). Delivered:
+  - **PDF export:** the renderer drives the player's print mode. Every interaction is shown expanded, quizzes are listed, and the PDF has a cover with contents and page numbers.
+  - **Review links:** a snapshot, an optional password and expiry, and an encrypted token so the link can be copied again. Reviewers need no account: name, then comment pins on every block, threads and replies.
+  - **Editor:** a comments panel (open and resolved, reply, resolve, go to block) and a Share dialog.
+  - **MCP:** `create_review_link`, `list_review_comments`, `resolve_comment`, and `export_course` pdf.
+  - **Player:** embed mode and the sample course data load lazily; initial JS is 142.6 KB.
+  - **Tests:** `apps/studio/tests/review.e2e.mjs`, 13 checks including axe on the gate, the room and the panel.

@@ -20,3 +20,16 @@ export async function renderLesson(course: Course, lessonId: string, device: "de
   const sections = Number(r.headers.get("x-sections") ?? 1);
   return { data: Buffer.from(await r.arrayBuffer()).toString("base64"), sections };
 }
+
+/** The whole course as a PDF, rendered by the player's print mode. */
+export async function renderPdf(course: Course, format: "A4" | "Letter" = "A4"): Promise<Uint8Array> {
+  const r = await fetch(`${RENDERER_URL}/pdf`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-internal-secret": process.env.INTERNAL_SECRET ?? "" },
+    body: JSON.stringify({ course, format }),
+    signal: AbortSignal.timeout(120_000),
+  }).catch(() => null);
+  if (!r) throw new Error("The PDF renderer isn't reachable right now.");
+  if (!r.ok) throw new Error(`PDF failed: ${await r.text()}`);
+  return new Uint8Array(await r.arrayBuffer());
+}

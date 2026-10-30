@@ -2,7 +2,7 @@
 
 **The open-source course authoring platform that AI agents can drive.** Courses look art-directed by default, and you own everything.
 
-> Status: **Phase 3 complete**: editor, player, collaboration, 17 blocks and web export (Phase 1); the MCP server with OAuth (Phase 2); brand kits (Phase 3). Private until v1. See [`docs/PHASE-3-REPORT.md`](docs/PHASE-3-REPORT.md), [`docs/MCP.md`](docs/MCP.md) and [`docs/DEVELOPING.md`](docs/DEVELOPING.md).
+> Status: **Phase 4 complete**: editor, player and collaboration (Phase 1); the MCP server with OAuth (Phase 2); brand kits (Phase 3); 28 blocks, quizzes and question banks, SCORM 1.2 / SCORM 2004 / xAPI / cmi5 / PDF export, and review links with comments (Phase 4). Private until v1. See [`docs/PHASE-4-REPORT.md`](docs/PHASE-4-REPORT.md), [`docs/MCP.md`](docs/MCP.md) and [`docs/DEVELOPING.md`](docs/DEVELOPING.md).
 
 ## Why
 
