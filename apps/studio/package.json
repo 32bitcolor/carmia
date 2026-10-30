@@ -12,7 +12,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "postinstall": "prisma generate",
-    "assets": "rm -rf public/golden && cp -r ../player/public/golden public/"
+    "assets": "mkdir -p public && rm -rf public/golden && cp -r ../player/public/golden public/golden"
   },
   "dependencies": {
     "@courseforge/blocks": "workspace:*",

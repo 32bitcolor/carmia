@@ -6,7 +6,7 @@ const b = await chromium.launch();
 const errs = [];
 const a = await b.newContext({ viewport: { width: 1440, height: 900 } }); const pa = await a.newPage();
 pa.on("pageerror", e => errs.push("A " + e)); pa.on("console", m => m.type() === "error" && errs.push("A " + m.text()));
-await pa.goto(base + "/");
+await pa.goto(process.env.SETUP_TOKEN ? `${base}/setup?token=${process.env.SETUP_TOKEN}` : base + "/");
 console.log("landed:", pa.url());
 if (pa.url().includes("/setup")) {
   await pa.fill("#name", "AJ Funk"); await pa.fill("#email", "owner@courseforge.local"); await pa.fill("#password", "dev-password-123");
