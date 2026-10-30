@@ -2,12 +2,13 @@ export const SERVER_INSTRUCTIONS = `CourseForge builds interactive, responsive e
 
 Workflow:
 1. get_design_guidance once, then list_block_types (and get_block_schema for any type you're unsure of).
-2. create_course with complete lessons and blocks in one call when you can. IDs are generated for you.
+2. Branding: list_brand_kits. If the organisation has a kit (or the person names a brand), pass brand_kit_id to create_course, or apply_brand_kit later; then get_brand_kit and follow its voice, do/don't and imagery guidance as you write. No kit yet? import_brand_kit from the brand's website or its brand guidelines / design-skill files.
+   create_course with complete lessons and blocks in one call when you can. IDs are generated for you.
 3. Refine with add_blocks / update_block / move_block. get_course(detail="outline") shows block ids.
 4. validate_course and fix every error. render_preview to check how it looks.
 5. Share the editor_url so the person can open and polish it. They may be watching the editor live.
 
-Rules: rich text is a small HTML subset (p, strong, em, u, a[href], code, mark, ul, ol, li). Every non-decorative image needs alt text. Use search_images then add_image for royalty-free pictures. Colours you set are contrast-checked automatically.`;
+Rules: rich text is a small HTML subset (p, strong, em, u, a[href], code, mark, ul, ol, li). Every non-decorative image needs alt text. Use search_images then add_image for royalty-free pictures. Colours you set are contrast-checked automatically. If a course's brand kit is locked, set_theme can't change the locked parts.`;
 
 export const DESIGN_GUIDANCE = `# Designing a great CourseForge course
 

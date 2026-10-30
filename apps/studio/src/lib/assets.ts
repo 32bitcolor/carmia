@@ -1,6 +1,6 @@
 import "server-only";
 import { createReadStream, createWriteStream } from "node:fs";
-import { mkdir, rename, rm, stat } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -9,23 +9,39 @@ import sharp from "sharp";
 // turbopackIgnore: these are runtime paths; without it the build traces the whole repo into the image.
 export const ASSET_DIR = process.env.ASSET_DIR ?? join(/* turbopackIgnore: true */ process.cwd(), "data", "assets");
 
-/** What can be uploaded, and how big. SVG is deliberately excluded: it can carry scripts. */
+/** What can be uploaded, and how big. SVG is accepted but always rasterised (it can carry scripts). */
 export const KINDS = {
-  image: { mimes: ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"], max: 20 * 1024 * 1024 },
+  image: { mimes: ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "image/svg+xml"], max: 20 * 1024 * 1024 },
   // Cloudflare's free plan caps request bodies at 100 MB; larger videos need chunked uploads (later).
   video: { mimes: ["video/mp4", "video/webm"], max: 95 * 1024 * 1024 },
   captions: { mimes: ["text/vtt"], max: 1024 * 1024 },
+  font: { mimes: ["font/woff2", "font/woff", "font/ttf", "font/otf"], max: 10 * 1024 * 1024 },
 } as const;
 export type AssetKind = keyof typeof KINDS;
 
 export function kindOf(mime: string, name: string): AssetKind | null {
   if (name.toLowerCase().endsWith(".vtt")) return "captions"; // browsers often send .vtt as text/plain or ""
+  if (/\.(woff2?|ttf|otf)$/i.test(name)) return "font"; // font MIME types are inconsistent across browsers
+  if (/\.svg$/i.test(name)) return "image";
   for (const [k, v] of Object.entries(KINDS)) if ((v.mimes as readonly string[]).includes(mime)) return k as AssetKind;
   return null;
 }
 
-const SAFE_KEY = /^[a-z0-9]+\.(webp|mp4|webm|vtt)$/;
-const TYPES: Record<string, string> = { webp: "image/webp", mp4: "video/mp4", webm: "video/webm", vtt: "text/vtt; charset=utf-8" };
+const SAFE_KEY = /^[a-z0-9]+\.(webp|mp4|webm|vtt|woff2|woff|ttf|otf)$/;
+const TYPES: Record<string, string> = {
+  webp: "image/webp", mp4: "video/mp4", webm: "video/webm", vtt: "text/vtt; charset=utf-8",
+  woff2: "font/woff2", woff: "font/woff", ttf: "font/ttf", otf: "font/otf",
+};
+
+/** The font format from its magic bytes (never trust the extension), or null if it isn't a font. */
+export function fontFormat(buf: Uint8Array): "woff2" | "woff" | "ttf" | "otf" | null {
+  const tag = String.fromCharCode(...buf.subarray(0, 4));
+  if (tag === "wOF2") return "woff2";
+  if (tag === "wOFF") return "woff";
+  if (tag === "OTTO") return "otf";
+  if (tag === "true" || (buf[0] === 0 && buf[1] === 1 && buf[2] === 0 && buf[3] === 0)) return "ttf";
+  return null;
+}
 export const contentType = (key: string) => TYPES[key.split(".").pop()!] ?? "application/octet-stream";
 const path = (key: string) => join(/* turbopackIgnore: true */ ASSET_DIR, key);
 
@@ -55,8 +71,12 @@ export async function receive(body: ReadableStream<Uint8Array>, max: number): Pr
  * location), cap the long edge at 2400px and encode as WebP (animated GIFs
  * stay animated).
  */
-export async function processImage(input: Buffer | string): Promise<{ data: Buffer; width: number; height: number }> {
-  const img = sharp(input, { animated: true, failOn: "error" }).rotate().resize({ width: 2400, height: 2400, fit: "inside", withoutEnlargement: true });
+export async function processImage(input: Buffer | string, opts: { maxEdge?: number } = {}): Promise<{ data: Buffer; width: number; height: number }> {
+  // SVG is rendered by librsvg (no scripts run) at a density that gives a crisp raster.
+  if (typeof input === "string") input = await readFile(input);
+  const svg = /<svg[\s>]/i.test(input.subarray(0, 4096).toString("utf8"));
+  const max = opts.maxEdge ?? 2400;
+  const img = sharp(input, { animated: !svg, failOn: "error", ...(svg && { density: 288 }) }).rotate().resize({ width: max, height: max, fit: "inside", withoutEnlargement: true });
   const { data, info } = await img.webp({ quality: 82, effort: 4 }).toBuffer({ resolveWithObject: true });
   return { data, width: info.width, height: info.pageHeight ?? info.height };
 }

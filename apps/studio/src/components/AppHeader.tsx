@@ -1,10 +1,10 @@
-import { Bot, LogOut, Settings, Users } from "lucide-react";
+import { Bot, LogOut, Palette, Settings, Users } from "lucide-react";
 import Link from "next/link";
 import { logoutAction } from "@/app/actions";
 import type { SessionUser } from "@/lib/auth";
 import { Logo } from "./AuthCard";
 
-export function AppHeader({ user, active }: { user: SessionUser; active?: "courses" | "members" | "account" | "connections" }) {
+export function AppHeader({ user, active }: { user: SessionUser; active?: "courses" | "brand" | "members" | "account" | "connections" }) {
   const link = (on: boolean) => `btn-ghost h-8 px-2.5 ${on ? "bg-black/[0.05] text-ink" : ""}`;
   return (
     <header className="sticky top-0 z-10 border-b border-line bg-white/85 backdrop-blur">
@@ -17,6 +17,9 @@ export function AppHeader({ user, active }: { user: SessionUser; active?: "cours
           <nav aria-label="Main" className="flex items-center gap-1 text-sm">
             <Link href="/" className={link(active === "courses")} aria-current={active === "courses" ? "page" : undefined}>
               Courses
+            </Link>
+            <Link href="/brand" className={link(active === "brand")} aria-current={active === "brand" ? "page" : undefined}>
+              <Palette size={15} /> Brand kits
             </Link>
             {user.role === "OWNER" && (
               <Link href="/settings/members" className={link(active === "members")} aria-current={active === "members" ? "page" : undefined}>

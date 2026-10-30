@@ -26,6 +26,7 @@ model User {
   courses      Course[]
   assets       Asset[]
   apiTokens    ApiToken[]
+  brandKits    BrandKit[]
 }
 
 model Course {
@@ -101,4 +102,22 @@ model OAuthCode {
   codeChallenge String
   expiresAt     DateTime
   createdAt     DateTime    @default(now())
+}
+
+/// An organisation brand kit (packages/brand BrandKit document). Courses snapshot it when it's applied.
+model BrandKit {
+  id          String   @id @default(cuid())
+  /// Denormalised from data.name for listing.
+  name        String
+  data        Json
+  /// Incremented on every save, so courses can tell when their snapshot is stale.
+  version     Int      @default(1)
+  /// New courses start from the default kit.
+  isDefault   Boolean  @default(false)
+  createdById String
+  createdBy   User     @relation(fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([updatedAt])
 }

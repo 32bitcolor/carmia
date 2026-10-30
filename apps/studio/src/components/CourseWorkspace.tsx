@@ -5,7 +5,7 @@ import {
   Y, addBlock, addLesson, deleteBlock, deleteLesson, duplicateBlock, duplicateLesson, editBlockArray, moveBlock, moveLesson, setBlockField, setCourseFields,
   tryReadCourse, updateLesson,
 } from "@courseforge/collab";
-import { PRESETS, resolveTheme, themeToCss } from "@courseforge/design";
+import { resolveTheme, themeToCss } from "@courseforge/design";
 import { MotionProvider } from "@courseforge/motion";
 import { starterBlock, type BlockType, type Course } from "@courseforge/schema";
 import { HocuspocusProvider } from "@hocuspocus/provider";
@@ -17,6 +17,7 @@ import { Inspector } from "./editor/Inspector";
 import { LessonCanvas, type CanvasActions } from "./editor/LessonCanvas";
 import { LessonOutline, type OutlineActions } from "./editor/LessonOutline";
 import { PreviewOverlay } from "./editor/PreviewOverlay";
+import { ThemePicker, type KitOption } from "./editor/ThemePicker";
 import { RichField } from "./editor/RichField";
 import type { FormOps } from "./editor/SchemaForm";
 import { uploadImage } from "@/lib/upload";
@@ -89,7 +90,7 @@ function useCourseDoc(courseId: string, collabUrl: string, user: { id: string; n
 
 const isTextTarget = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 
-export function CourseWorkspace({ courseId, collabUrl, user }: { courseId: string; collabUrl: string; user: { id: string; name: string; role: string } }) {
+export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { courseId: string; collabUrl: string; user: { id: string; name: string; role: string }; kits?: KitOption[] }) {
   const { doc, course, status, synced, peers, provider, undo, stack } = useCourseDoc(courseId, collabUrl, user);
   const [lessonId, setLessonId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -274,13 +275,7 @@ export function CourseWorkspace({ courseId, collabUrl, user }: { courseId: strin
           <span className={`size-2 rounded-full ${status === "connected" ? "bg-emerald-500" : status === "connecting" ? "bg-amber-400" : "bg-red-500"}`} />
           {status === "connected" ? "Saved" : status === "connecting" ? "Connecting" : "Offline"}
         </span>
-        <select aria-label="Theme" className="field h-8 w-36 py-0" value={course.theme.preset} disabled={readOnly} onChange={(e) => safe(setCourseFields)(doc, { theme: { preset: e.target.value } })}>
-          {Object.values(PRESETS).map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
+        <ThemePicker doc={doc} theme={course.theme} kits={kits} readOnly={readOnly} onError={fail} />
         <button className="btn-primary h-8" onClick={() => setPreview(true)}>
           <Eye size={15} /> Preview
         </button>

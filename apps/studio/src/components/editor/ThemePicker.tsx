@@ -1,0 +1,87 @@
+"use client";
+
+import { replaceTheme, type Y } from "@courseforge/collab";
+import { PRESETS } from "@courseforge/design";
+import type { ThemeSettings } from "@courseforge/schema";
+import { Loader2, Lock, RefreshCw } from "lucide-react";
+import { useState } from "react";
+
+export interface KitOption {
+  id: string;
+  name: string;
+  version: number;
+}
+
+/**
+ * Starter themes and the organisation's brand kits in one menu. Picking a kit
+ * snapshots it into the course (live for everyone); a locked kit can't be
+ * swapped out here, only synced to its newest version.
+ */
+export function ThemePicker({ doc, theme, kits, readOnly, onError }: { doc: Y.Doc; theme: ThemeSettings; kits: KitOption[]; readOnly: boolean; onError: (e: unknown) => void }) {
+  const [busy, setBusy] = useState(false);
+  const locked = (theme.kit?.locks.length ?? 0) > 0;
+  const latest = kits.find((k) => k.id === theme.kit?.id);
+  const stale = !!(latest && theme.kit && latest.version > theme.kit.version);
+
+  const applyKit = async (id: string) => {
+    setBusy(true);
+    try {
+      const r = await fetch(`/api/brand/${id}`);
+      const d = (await r.json()) as { theme: ThemeSettings; logo?: object; error?: string };
+      if (!r.ok) throw new Error(d.error ?? "Couldn't load the brand kit.");
+      replaceTheme(doc, d.theme, d.logo ? { logo: d.logo as never } : undefined);
+    } catch (e) {
+      onError(e);
+    }
+    setBusy(false);
+  };
+
+  const onChange = (value: string) => {
+    if (value.startsWith("kit:")) return void applyKit(value.slice(4));
+    try {
+      replaceTheme(doc, { preset: value, brand: {}, fonts: [] });
+    } catch (e) {
+      onError(e);
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-1.5">
+      {stale && !readOnly && (
+        <button className="btn-ghost h-8 px-2 text-[12.5px] text-accent" onClick={() => applyKit(theme.kit!.id)} disabled={busy} title={`${theme.kit!.name} was updated. Apply the latest version.`}>
+          <RefreshCw size={14} /> Sync brand
+        </button>
+      )}
+      <span className="relative flex items-center">
+        {locked && <Lock size={12} className="pointer-events-none absolute left-2.5 text-ink-3" aria-hidden />}
+        <select
+          aria-label="Theme"
+          title={locked ? `Locked by the ${theme.kit!.name} brand kit` : undefined}
+          className={`field h-8 w-44 py-0 ${locked ? "pl-7" : ""}`}
+          value={theme.kit ? `kit:${theme.kit.id}` : theme.preset}
+          disabled={readOnly || locked || busy}
+          onChange={(e) => onChange(e.target.value)}
+        >
+          {kits.length > 0 && (
+            <optgroup label="Brand kits">
+              {kits.map((k) => (
+                <option key={k.id} value={`kit:${k.id}`}>
+                  {k.name}
+                </option>
+              ))}
+            </optgroup>
+          )}
+          {theme.kit && !latest && <option value={`kit:${theme.kit.id}`}>{theme.kit.name} (deleted kit)</option>}
+          <optgroup label="Starter themes">
+            {Object.values(PRESETS).map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </optgroup>
+        </select>
+        {busy && <Loader2 size={14} className="absolute -right-5 animate-spin text-ink-3" />}
+      </span>
+    </div>
+  );
+}
