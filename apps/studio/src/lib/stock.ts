@@ -233,3 +233,34 @@ export async function importStock(id: string, uploaderId: string): Promise<Stock
   await prisma.asset.create({ data: { key, name: (title || "stock image").slice(0, 200), mime: "image/webp", width: img.width, height: img.height, bytes: img.data.length, uploaderId } });
   return { src: `/assets/${key}`, width: img.width, height: img.height, alt: title, credit };
 }
+
+/**
+ * A numbered contact sheet of search results (JPEG, base64), so AI agents can
+ * see the images before choosing one instead of picking by title.
+ */
+export async function contactSheet(results: StockImage[]): Promise<string | null> {
+  const sharp = (await import("sharp")).default;
+  const W = 300, H = 200, COLS = 4, GAP = 6;
+  const items = results.slice(0, 12);
+  const tiles = await Promise.all(
+    items.map(async (r, i) => {
+      try {
+        const res = await get(r.thumb, 6000);
+        if (!res.ok) return null;
+        const img = await sharp(Buffer.from(await res.arrayBuffer())).resize(W, H, { fit: "cover" }).toBuffer();
+        const label = Buffer.from(`<svg width="${W}" height="${H}"><rect x="6" y="6" width="38" height="28" rx="6" fill="rgba(0,0,0,0.75)"/><text x="25" y="26" font-family="sans-serif" font-size="18" font-weight="700" fill="#fff" text-anchor="middle">${i + 1}</text></svg>`);
+        return { input: await sharp(img).composite([{ input: label }]).toBuffer(), i };
+      } catch {
+        return null;
+      }
+    }),
+  );
+  const ok = tiles.filter((t): t is NonNullable<typeof t> => !!t);
+  if (ok.length === 0) return null;
+  const rows = Math.ceil(items.length / COLS);
+  const sheet = await sharp({ create: { width: COLS * W + (COLS + 1) * GAP, height: rows * H + (rows + 1) * GAP, channels: 3, background: "#1b1d22" } })
+    .composite(ok.map(({ input, i }) => ({ input, left: GAP + (i % COLS) * (W + GAP), top: GAP + Math.floor(i / COLS) * (H + GAP) })))
+    .jpeg({ quality: 70 })
+    .toBuffer();
+  return sheet.toString("base64");
+}
