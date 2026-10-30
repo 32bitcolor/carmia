@@ -5,8 +5,9 @@ import { Placeholder } from "@tiptap/extensions";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
-import { Bold, Highlighter, Italic, Link as LinkIcon, List, ListOrdered, Underline } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { ArrowLeft, BookA, Bold, Highlighter, Italic, Link as LinkIcon, List, ListOrdered, Underline } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useRichRefs, type RichRefs } from "./rich-refs";
 
 /**
  * Rich-text field for the RichText subset (ADR 0003). Writes HTML on every
@@ -16,6 +17,8 @@ import { useEffect, useRef } from "react";
  */
 export function RichField({ html, onChange, className, placeholder, compact, label }: { html: string; onChange: (html: string) => void; className?: string; placeholder?: string; compact?: boolean; label?: string }) {
   const last = useRef(html);
+  const refs = useRichRefs();
+  const [panel, setPanel] = useState<null | "term" | "note">(null);
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -25,7 +28,8 @@ export function RichField({ html, onChange, className, placeholder, compact, lab
         blockquote: false,
         horizontalRule: false,
         undoRedo: false,
-        link: { openOnClick: false, autolink: true, HTMLAttributes: { rel: "noopener noreferrer" } },
+        // #term:ID and #fn:ID are glossary and footnote references.
+        link: { openOnClick: false, autolink: true, HTMLAttributes: { rel: "noopener noreferrer" }, isAllowedUri: (url, ctx) => /^#(term|fn):[\w-]+$/.test(url) || ctx.defaultValidate(url) },
       }),
       Highlight,
       Placeholder.configure({ placeholder: placeholder ?? "Write something…" }),
@@ -52,7 +56,7 @@ export function RichField({ html, onChange, className, placeholder, compact, lab
     `grid size-8 place-items-center rounded-md transition focus-visible:outline-2 focus-visible:outline-accent ${active ? "bg-accent/12 text-accent" : "text-ink-2 hover:bg-black/[0.05] hover:text-ink"}`;
   return (
     <>
-      <BubbleMenu editor={editor} options={{ placement: "top", offset: 10, flip: true, shift: { padding: 8 } }} className="flex items-center gap-0.5 rounded-xl border border-line bg-white p-1 text-ink-2 shadow-[0_1px_2px_rgb(16_18_24/0.06),0_10px_28px_-6px_rgb(16_18_24/0.22)]">
+      <BubbleMenu editor={editor} appendTo={() => document.body} options={{ placement: "top", offset: 10, flip: true, shift: { padding: 8 }, strategy: "fixed" }} className="relative z-50 flex items-center gap-0.5 rounded-xl border border-line bg-white p-1 text-ink-2 shadow-[0_1px_2px_rgb(16_18_24/0.06),0_10px_28px_-6px_rgb(16_18_24/0.22)]">
         <button type="button" aria-label="Bold" title="Bold" className={btn(editor.isActive("bold"))} onClick={() => editor.chain().focus().toggleBold().run()}>
           <Bold size={15} strokeWidth={2.4} />
         </button>
@@ -78,6 +82,22 @@ export function RichField({ html, onChange, className, placeholder, compact, lab
         >
           <LinkIcon size={15} />
         </button>
+        {refs && (
+          <>
+            <button
+              type="button"
+              aria-label="Glossary term"
+              title="Glossary term"
+              className={btn(isRef(editor, "term"))}
+              onClick={() => (isRef(editor, "term") ? editor.chain().focus().unsetLink().run() : setPanel("term"))}
+            >
+              <BookA size={15} />
+            </button>
+            <button type="button" aria-label="Footnote" title="Footnote" className={`${btn(false)} text-[13px] font-bold`} onClick={() => setPanel("note")}>
+              <sup>1</sup>
+            </button>
+          </>
+        )}
         <span className="mx-0.5 h-5 w-px bg-line" />
         <button type="button" aria-label="Bulleted list" title="Bulleted list" className={btn(editor.isActive("bulletList"))} onClick={() => editor.chain().focus().toggleBulletList().run()}>
           <List size={15} />
@@ -85,8 +105,90 @@ export function RichField({ html, onChange, className, placeholder, compact, lab
         <button type="button" aria-label="Numbered list" title="Numbered list" className={btn(editor.isActive("orderedList"))} onClick={() => editor.chain().focus().toggleOrderedList().run()}>
           <ListOrdered size={15} />
         </button>
+        {panel && refs && <RefPanel kind={panel} editor={editor} refs={refs} onDone={() => setPanel(null)} />}
       </BubbleMenu>
       <EditorContent editor={editor} className={className} />
     </>
+  );
+}
+
+type Ed = NonNullable<ReturnType<typeof useEditor>>;
+const isRef = (editor: Ed, kind: "term" | "fn") => editor.isActive("link") && String(editor.getAttributes("link").href ?? "").startsWith(`#${kind}:`);
+
+/** Link the selection to a glossary term (existing or new), or add a footnote after it. */
+function RefPanel({ kind, editor, refs, onDone }: { kind: "term" | "note"; editor: Ed; refs: RichRefs; onDone: () => void }) {
+  const { from, to } = editor.state.selection;
+  const selected = editor.state.doc.textBetween(from, to, " ").trim();
+  const [q, setQ] = useState(selected);
+  const [text, setText] = useState("");
+  const matches = refs.glossary.filter((g) => g.term.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6);
+  const exact = refs.glossary.some((g) => g.term.toLowerCase() === q.trim().toLowerCase());
+  const link = (id: string) => {
+    editor.chain().focus().setTextSelection({ from, to }).setLink({ href: `#term:${id}` }).run();
+    onDone();
+  };
+  const field = "w-full rounded-md border border-line bg-white px-2 py-1.5 text-[13px] outline-none focus:border-accent";
+  return (
+    <div className="absolute left-0 top-full z-10 mt-1.5 w-[300px] space-y-2 rounded-xl border border-line bg-white p-3 text-[13px] shadow-[0_10px_28px_-6px_rgb(16_18_24/0.25)]" onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onDone())}>
+      <button type="button" className="flex items-center gap-1 text-[12px] text-ink-3 hover:text-ink" onClick={onDone}>
+        <ArrowLeft size={12} /> Back
+      </button>
+      {kind === "term" ? (
+        <>
+          <label className="block text-[12px] font-semibold text-ink-2">
+            Glossary term
+            <input autoFocus className={`${field} mt-1`} value={q} onChange={(e) => setQ(e.target.value)} />
+          </label>
+          {matches.length > 0 && (
+            <ul className="space-y-0.5">
+              {matches.map((g) => (
+                <li key={g.id}>
+                  <button type="button" className="w-full rounded-md px-2 py-1 text-left hover:bg-accent/10" onClick={() => link(g.id)}>
+                    Link to “{g.term}”
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {q.trim() && !exact && (
+            <form
+              className="space-y-1.5 border-t border-line pt-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const id = refs.addTerm(q.trim(), `<p>${text.trim().replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]!)}</p>`);
+                if (id) link(id);
+              }}
+            >
+              <label className="block text-[12px] font-semibold text-ink-2">
+                New term “{q.trim()}”: definition
+                <textarea className={`${field} mt-1`} rows={3} value={text} onChange={(e) => setText(e.target.value)} />
+              </label>
+              <button className="btn-primary h-7 px-2.5 text-[12px]" disabled={!text.trim()}>
+                Add to glossary and link
+              </button>
+            </form>
+          )}
+        </>
+      ) : (
+        <form
+          className="space-y-1.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const id = refs.addFootnote(`<p>${text.trim().replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]!)}</p>`);
+            if (!id) return;
+            editor.chain().focus().setTextSelection(to).insertContent({ type: "text", text: "*", marks: [{ type: "link", attrs: { href: `#fn:${id}` } }] }).run();
+            onDone();
+          }}
+        >
+          <label className="block text-[12px] font-semibold text-ink-2">
+            Footnote text
+            <textarea autoFocus className={`${field} mt-1`} rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="Source, aside or clarification" />
+          </label>
+          <button className="btn-primary h-7 px-2.5 text-[12px]" disabled={!text.trim()}>
+            Add footnote
+          </button>
+        </form>
+      )}
+    </div>
   );
 }

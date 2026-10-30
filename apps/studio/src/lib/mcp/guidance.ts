@@ -28,6 +28,9 @@ export const DESIGN_GUIDANCE = `# Designing a great CourseForge course
 - stats: 1–4 headline numbers that make the case for why the topic matters (only real figures, or label them illustrative).
 - video: demonstrations; always set title, add captions and a transcript.
 - accordion: optional detail, myths/FAQs. tabs: 2–5 parallel perspectives. process: ordered steps or a timeline. flashcards: terms and recall practice.
+- hero: one per lesson at most, as the first block, for module openers. cards: 3–9 parallel ideas (icon variant needs no images). before-after: a visible change; both images the same size and framing.
+- Glossary: define jargon once in the course glossary (update_course glossary) and link the first use in each lesson with <a href="#term:ID">word</a>. Footnotes (update_course footnotes, cited with <a href="#fn:ID">*</a>) for sources and asides, not core content.
+- Templates: list_templates shows reusable block runs (e.g. "Lesson opener"); insert_template drops one in, then edit it with update_block.
 - knowledge-check: after each key idea (ungraded practice). kinds: single, multiple, fill-in (list accepted spellings), matching (2–10 pairs), ordering (items in the correct order), hotspot (click regions on an image), numeric (a number with tolerance; slider for estimates), likert (rating, unscored: use for attitude/confidence checks), reflection (free response, unscored, give a sampleAnswer). Plausible distractors, feedback that explains why. See get_question_schema.
 
 ## Assessment

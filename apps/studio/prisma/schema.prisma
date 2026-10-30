@@ -29,6 +29,7 @@ model User {
   brandKits    BrandKit[]
   reviewLinks  ReviewLink[]
   comments     Comment[]
+  templates    BlockTemplate[]
 }
 
 model Course {
@@ -179,4 +180,19 @@ model Comment {
   createdAt    DateTime      @default(now())
 
   @@index([courseId, status])
+}
+
+/// A reusable run of blocks, shared across the organisation. Inserting one gives every block a fresh id.
+model BlockTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  description String   @default("")
+  /// Block[] (validated with the course schema on save and on insert).
+  blocks      Json
+  createdById String
+  createdBy   User     @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([updatedAt])
 }

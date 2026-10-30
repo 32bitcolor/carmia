@@ -1,8 +1,8 @@
 import type { Block, BlockOf, BlockType } from "@courseforge/schema";
 import { motion, useMotionTokens } from "@courseforge/motion";
 import { ArrowDown, Lock } from "lucide-react";
-import { Suspense, lazy, useEffect, useRef, useState, type ComponentType } from "react";
-import { LessonIdContext, usePrint, useRuntime, type BlockProps } from "./core.tsx";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { FootnoteContext, LessonIdContext, numberFootnotes, Rich, usePrint, useRuntime, type BlockProps, type FootnoteNumbers } from "./core.tsx";
 import { AccordionBlock, FlashcardsBlock, ProcessBlock, TabsBlock } from "./interactive-blocks.tsx";
 import { ImageBlock, StatsBlock } from "./media-blocks.tsx";
 import { DividerBlock, ListBlock, NoteBlock, QuoteBlock, StatementBlock, TextBlock } from "./text-blocks.tsx";
@@ -29,7 +29,11 @@ const SortingBlock = lazy(() => activity().then((m) => ({ default: m.SortingBloc
 const ScenarioBlock = lazy(() => activity().then((m) => ({ default: m.ScenarioBlock })));
 const CodeBlockBlock = lazy(() => code().then((m) => ({ default: m.CodeBlockBlock })));
 const MathBlock = lazy(() => code().then((m) => ({ default: m.MathBlock })));
-const LAZY = new Set<BlockType>(["gallery", "button", "video", "knowledge-check", "table", "chart", "audio", "embed", "attachment", "code-snippet", "labeled-graphic", "sorting", "scenario", "code-block", "math"]);
+const story = () => import("./story-blocks.tsx");
+const BeforeAfterBlock = lazy(() => story().then((m) => ({ default: m.BeforeAfterBlock })));
+const CardsBlock = lazy(() => story().then((m) => ({ default: m.CardsBlock })));
+const HeroBlock = lazy(() => story().then((m) => ({ default: m.HeroBlock })));
+const LAZY = new Set<BlockType>(["before-after", "cards", "hero", "gallery", "button", "video", "knowledge-check", "table", "chart", "audio", "embed", "attachment", "code-snippet", "labeled-graphic", "sorting", "scenario", "code-block", "math"]);
 
 /**
  * The ONE renderer. Editor canvas, preview, web share and SCORM/xAPI exports
@@ -63,6 +67,9 @@ export const BLOCK_COMPONENTS: { [T in Exclude<BlockType, "continue">]: Componen
   scenario: ScenarioBlock,
   "code-block": CodeBlockBlock,
   math: MathBlock,
+  "before-after": BeforeAfterBlock,
+  cards: CardsBlock,
+  hero: HeroBlock,
 };
 
 export function BlockRenderer({ block }: { block: Block }) {
@@ -132,6 +139,8 @@ export function LessonBlocks({ blocks, lessonId, onFullyRevealed }: { blocks: Bl
   const [unlocked, setUnlocked] = useState(print ? Infinity : 0);
   const anchors = useRef<(HTMLDivElement | null)[]>([]);
   const fully = unlocked >= segments.length - 1;
+  const { footnotes } = useRuntime();
+  const numbers = useMemo(() => numberFootnotes(blocks, footnotes), [blocks, footnotes]);
 
   useEffect(() => {
     if (!print) setUnlocked(0);
@@ -150,6 +159,9 @@ export function LessonBlocks({ blocks, lessonId, onFullyRevealed }: { blocks: Bl
 
   return (
     <LessonIdContext.Provider value={lessonId}>
+      <FootnoteContext.Provider value={numbers}>
+      {/* Footnote links jump within the page by script: the player routes on the URL hash. */}
+      <div style={{ display: "contents" }} onClickCapture={jumpToNote}>
       {segments.slice(0, unlocked + 1).map((seg, i) => (
         <div
           key={i}
@@ -166,6 +178,44 @@ export function LessonBlocks({ blocks, lessonId, onFullyRevealed }: { blocks: Bl
           )}
         </div>
       ))}
+      {fully && numbers.size > 0 && <LessonFootnotes numbers={numbers} />}
+      </div>
+      </FootnoteContext.Provider>
     </LessonIdContext.Provider>
+  );
+}
+
+function jumpToNote(e: React.MouseEvent) {
+  const a = (e.target as Element).closest?.('a[href^="#cf-fn-"], a[href^="#block-"]');
+  if (!a) return;
+  const target = document.getElementById(a.getAttribute("href")!.slice(1));
+  if (!target) return;
+  e.preventDefault();
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+  if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+  target.focus({ preventScroll: true });
+}
+
+/** The lesson's footnotes, in citation order, each with a link back to where it's cited. */
+function LessonFootnotes({ numbers }: { numbers: FootnoteNumbers }) {
+  const { footnotes } = useRuntime();
+  const list = [...numbers.entries()].sort((a, b) => a[1].n - b[1].n);
+  return (
+    <section className="cf-footnotes" aria-labelledby="cf-footnotes-title" data-surface="page">
+      <h2 className="cf-footnotes__title" id="cf-footnotes-title">
+        Notes
+      </h2>
+      <ol>
+        {list.map(([id, { blockId }]) => (
+          <li key={id} id={`cf-fn-${id}`}>
+            <Rich as="span" html={footnotes.find((f) => f.id === id)?.text ?? ""} />
+            <a className="cf-footnotes__back" href={`#block-${blockId}`} aria-label="Back to the text">
+              ↩
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }

@@ -1,7 +1,7 @@
 import {
   AccordionBlock, ContinueBlock, DividerBlock, FlashcardsBlock, ImageBlock, KnowledgeCheckBlock, ListBlock, NoteBlock, ProcessBlock,
   QuoteBlock, StatementBlock, StatsBlock, TabsBlock, TextBlock, GalleryBlock, ButtonBlock, VideoBlock, TableBlock, AudioBlock, EmbedBlock, AttachmentBlock,
-  CodeSnippetBlock, LabeledGraphicBlock, SortingBlock, ScenarioBlock, ChartBlock, CodeBlockBlock, MathBlock, type BlockInput, type BlockType,
+  CodeSnippetBlock, LabeledGraphicBlock, SortingBlock, ScenarioBlock, ChartBlock, CodeBlockBlock, MathBlock, BeforeAfterBlock, CardsBlock, HeroBlock, type BlockInput, type BlockType,
 } from "./blocks.ts";
 import type { QuestionInput, QuestionKind } from "./questions.ts";
 
@@ -35,6 +35,9 @@ export const BLOCK_SCHEMAS = {
   chart: ChartBlock,
   "code-block": CodeBlockBlock,
   math: MathBlock,
+  "before-after": BeforeAfterBlock,
+  cards: CardsBlock,
+  hero: HeroBlock,
 } as const;
 
 /** Example content for a new question of a kind (also used to fill the fields when an author switches kind). */
@@ -225,5 +228,23 @@ export function starterBlock(type: BlockType): Omit<BlockInput, "id"> {
       };
     case "math":
       return { type, variant: "display", content: { latex: "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}", caption: "The quadratic formula" } };
+    case "before-after":
+      return { type, variant: "slider", content: { before: { src: "/golden/desk.jpg", alt: "The desk before" }, after: { src: "/golden/laptop.jpg", alt: "The desk after" }, caption: "Drag the divider to compare" } };
+    case "cards":
+      return {
+        type,
+        variant: "icon",
+        content: {
+          heading: "Three things to remember",
+          columns: 3,
+          items: [
+            { id: uid(), title: "First idea", body: "<p>One sentence that explains it.</p>", icon: "lightbulb" },
+            { id: uid(), title: "Second idea", body: "<p>One sentence that explains it.</p>", icon: "target" },
+            { id: uid(), title: "Third idea", body: "<p>One sentence that explains it.</p>", icon: "users" },
+          ],
+        },
+      };
+    case "hero":
+      return { type, variant: "full-bleed", style: { surface: "inverse" }, content: { eyebrow: "Module 1", heading: "A heading that sets the scene", body: "<p>One or two sentences on what learners will get from this.</p>", image: { ...PLACEHOLDER_IMAGE } } };
   }
 }

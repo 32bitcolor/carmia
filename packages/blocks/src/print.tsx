@@ -219,6 +219,23 @@ const Video = ({ block }: BlockProps<BlockOf<"video">>) => <MediaNote block={blo
 const Embed = ({ block }: BlockProps<BlockOf<"embed">>) => <MediaNote block={block} kind="Online content" title={block.content.title} href={block.content.url} />;
 const CodeBlock = ({ block }: BlockProps<BlockOf<"code-block">>) => <MediaNote block={block} kind="Interactive activity" title={`${block.content.title} (available in the online course)`} />;
 
+const BeforeAfter = ({ block }: BlockProps<BlockOf<"before-after">>) => {
+  const c = block.content;
+  return (
+    <Frame block={block}>
+      <div className="cf-print__pair">
+        {([[c.before, c.beforeLabel], [c.after, c.afterLabel]] as const).map(([m, label]) => (
+          <figure key={label}>
+            <img src={m.src} alt={m.alt} />
+            <figcaption className="cf-print__note">{label}</figcaption>
+          </figure>
+        ))}
+      </div>
+      {c.caption && <p className="cf-print__note">{c.caption}</p>}
+    </Frame>
+  );
+};
+
 export const PRINT_COMPONENTS: Partial<Record<BlockType, ComponentType<BlockProps<never>>>> = {
   accordion: Accordion,
   tabs: Tabs,
@@ -233,6 +250,7 @@ export const PRINT_COMPONENTS: Partial<Record<BlockType, ComponentType<BlockProp
   video: Video,
   embed: Embed,
   "code-block": CodeBlock,
+  "before-after": BeforeAfter,
 } as never;
 
 /** A quiz lesson on paper: its questions, numbered. */

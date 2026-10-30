@@ -100,7 +100,7 @@ function merge(map: Y.Map<unknown>, patch: Record<string, unknown>) {
   }
 }
 
-export function setCourseFields(doc: Y.Doc, patch: Partial<Pick<CourseInput, "title" | "description" | "cover" | "theme" | "navigation" | "author" | "tracking">>): void {
+export function setCourseFields(doc: Y.Doc, patch: Partial<Pick<CourseInput, "title" | "description" | "cover" | "theme" | "navigation" | "author" | "tracking" | "glossary" | "footnotes">>): void {
   const before = root(doc).toJSON();
   doc.transact(() => merge(root(doc), patch as Record<string, unknown>));
   assertValid(doc, before);
@@ -162,7 +162,9 @@ export function duplicateLesson(doc: Y.Doc, lessonId: string): string {
 
 /** Insert a block (validated, defaults filled). Returns its id. */
 export function addBlock(doc: Y.Doc, lessonId: string, block: Omit<BlockInput, "id"> & { id?: string }, index?: number): string {
-  const parsed = Block.parse({ ...block, id: block.id ?? newId() });
+  // Block ids are unique across the course: a clashing id (e.g. from pasted or templated content) gets a fresh one.
+  const taken = block.id !== undefined && lessons(doc).toArray().some((l) => (l.get("blocks") as Y.Array<Y.Map<unknown>>).toArray().some((b) => b.get("id") === block.id));
+  const parsed = Block.parse({ ...block, id: block.id === undefined || taken ? newId() : block.id });
   doc.transact(() => {
     const blocks = findLesson(doc, lessonId).get("blocks") as Y.Array<Y.Map<unknown>>;
     blocks.insert(Math.min(index ?? blocks.length, blocks.length), [toY(parsed) as Y.Map<unknown>]);
@@ -345,6 +347,28 @@ export function setBankField(doc: Y.Doc, bankId: string, path: Path, value: unkn
 }
 export function editBankArray(doc: Y.Doc, bankId: string, path: Path, op: ArrayOp): void {
   mutateNode(doc, banks(doc).get(bankIndex(doc, bankId)), QuestionBank, (n) => arrayAt(n, path, op));
+}
+
+/* Course-level lists edited in place (glossary, footnotes). Validated against the whole course. */
+const COURSE_LISTS = new Set(["glossary", "footnotes"]);
+function courseList(doc: Y.Doc, path: Path) {
+  if (!COURSE_LISTS.has(String(path[0]))) throw new Error(`${path[0]} can't be edited this way`);
+  const r = root(doc);
+  if (!(r.get(String(path[0])) instanceof Y.Array)) doc.transact(() => r.set(String(path[0]), new Y.Array()));
+}
+/** Set a field in a course-level list, e.g. ["glossary", 2, "definition"]. */
+export function setCourseField(doc: Y.Doc, path: Path, value: unknown): void {
+  courseList(doc, path);
+  const before = root(doc).toJSON();
+  doc.transact(() => setAt(root(doc), path, value));
+  assertValid(doc, before);
+}
+/** Insert, remove or move an item in a course-level list (path ["glossary"] or ["footnotes"]). */
+export function editCourseArray(doc: Y.Doc, path: Path, op: ArrayOp): void {
+  courseList(doc, path);
+  const before = root(doc).toJSON();
+  doc.transact(() => arrayAt(root(doc), path, op));
+  assertValid(doc, before);
 }
 
 /** Roll back a course-level change that made the document invalid. */

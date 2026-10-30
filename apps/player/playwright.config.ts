@@ -1,9 +1,18 @@
 import { defineConfig } from "@playwright/test";
 
+// Frame timing and pixel baselines are sensitive to CPU load, so they run after
+// the functional specs, one at a time.
+const SENSITIVE = /(motion-perf|visual)\.spec\.ts/;
+
 export default defineConfig({
   testDir: "tests",
-  testMatch: /.*\.spec\.ts/,
   timeout: 60_000,
+  // Baselines predate the projects split: keep their names (no project suffix).
+  snapshotPathTemplate: "{testDir}/{testFilePath}-snapshots/{arg}{-snapshotSuffix}{ext}",
   use: { baseURL: "http://localhost:5181/", viewport: { width: 1440, height: 900 } },
   webServer: { command: "npx vite --port 5181 --strictPort", url: "http://localhost:5181/", reuseExistingServer: true },
+  projects: [
+    { name: "functional", testMatch: /.*\.spec\.ts/, testIgnore: SENSITIVE },
+    { name: "timing", testMatch: SENSITIVE, dependencies: ["functional"], fullyParallel: false, workers: 1 },
+  ],
 });

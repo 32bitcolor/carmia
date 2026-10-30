@@ -87,3 +87,15 @@ describe("Tier-2 kinds", () => {
     expect(correctAnswer(r)).toBe("");
   });
 });
+
+describe("footnote numbering", () => {
+  it("numbers by first citation in reading order, ignoring unknown ids", async () => {
+    const { numberFootnotes } = await import("./core.tsx");
+    const blocks = [
+      { id: "a", type: "text", content: { body: '<p>One<a href="#fn:x">*</a> two<a href="#fn:y">*</a></p>' } },
+      { id: "b", type: "text", content: { body: '<p>Again<a href="#fn:x">*</a> and<a href="#fn:ghost">*</a></p>' } },
+    ] as never[];
+    const n = numberFootnotes(blocks, [{ id: "x" }, { id: "y" }]);
+    expect([...n.entries()]).toEqual([["x", { n: 1, blockId: "a" }], ["y", { n: 2, blockId: "a" }]]);
+  });
+});

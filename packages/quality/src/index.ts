@@ -83,6 +83,16 @@ export function validateCourse(course: Course): Report {
   let kcs = 0;
   let interactive = 0;
 
+  for (const g of course.glossary) {
+    if (!g.term.trim()) add("error", "glossary-term", "A glossary entry has no term.");
+    if (!plain(g.definition)) add("error", "glossary-definition", `Glossary term "${g.term}" has no definition.`);
+  }
+  const terms = new Map<string, number>();
+  for (const g of course.glossary) terms.set(g.term.trim().toLowerCase(), (terms.get(g.term.trim().toLowerCase()) ?? 0) + 1);
+  for (const [t, n] of terms) if (n > 1 && t) add("warning", "glossary-duplicate", `"${t}" is in the glossary ${n} times.`);
+  const allText = JSON.stringify(course.lessons);
+  for (const f of course.footnotes) if (!plain(f.text)) add("error", "footnote-empty", "A footnote has no text.");
+  for (const f of course.footnotes) if (!allText.includes(`#fn:${f.id}\\"`)) add("suggestion", "footnote-unused", `A footnote ("${plain(f.text).slice(0, 40)}") isn't cited anywhere.`);
   if (course.cover.image && !course.cover.image.decorative && !course.cover.image.alt.trim()) add("error", "alt-missing", "The cover image has no alt text.");
   if (!course.description || !plain(course.description)) add("suggestion", "course-description", "Add a course description; it appears on the cover and helps learners decide to start.");
 
@@ -125,6 +135,20 @@ export function validateCourse(course: Course): Report {
       for (const { path, m } of media(b.content, "content")) {
         if (!m.decorative && !m.alt.trim()) add("error", "alt-missing", `Image in a ${b.type} block has no alt text (or mark it decorative).`, { ...bat, path });
       }
+
+      // Glossary and footnote references must point at entries that exist.
+      for (const m of JSON.stringify(b.content).matchAll(/#(term|fn):([A-Za-z0-9_-]+)/g)) {
+        const list = m[1] === "term" ? course.glossary : course.footnotes;
+        if (!list.some((x) => x.id === m[2])) add("error", m[1] === "term" ? "term-missing" : "footnote-missing", `A ${b.type} block links to a ${m[1] === "term" ? "glossary term" : "footnote"} ("${m[2]}") that doesn't exist.`, bat);
+      }
+      if (b.type === "hero" && lesson.blocks[0]?.id !== b.id) add("suggestion", "hero-position", `The hero in "${lesson.title}" isn't the first block; heroes work best as a lesson's opening.`, bat);
+      if (b.type === "hero" && lesson.blocks.filter((x) => x.type === "hero").length > 1 && lesson.blocks.find((x) => x.type === "hero")!.id !== b.id) add("warning", "hero-many", `Lesson "${lesson.title}" has more than one hero; use one per lesson.`, bat);
+      if (b.type === "cards" && b.variant !== "icon" && b.content.items.some((it) => !it.image)) add("warning", "cards-image", `Some cards in "${lesson.title}" have no image, but the "${b.variant}" variant shows images. Add images or switch to the icon variant.`, bat);
+      if (b.type === "cards" && b.content.items.length === 1) add("suggestion", "cards-one", `A cards block in "${lesson.title}" has a single card; a note or text block may suit it better.`, bat);
+      if (b.type === "before-after" && b.content.before.src === b.content.after.src) add("error", "before-after-same", `The before/after block in "${lesson.title}" shows the same image twice.`, bat);
+      for (const it of b.type === "cards" ? b.content.items : [])
+        if (it.link?.kind === "lesson" && (!it.link.lessonId || !lessonIds.has(it.link.lessonId))) add("error", "cards-lesson", `Card "${it.title}" links to a lesson that doesn't exist.`, bat);
+      if (b.type === "hero" && b.content.cta?.action.kind === "lesson" && (!b.content.cta.action.lessonId || !lessonIds.has(b.content.cta.action.lessonId))) add("error", "hero-lesson", "The hero's button jumps to a lesson that doesn't exist.", bat);
 
       switch (b.type) {
         case "text":

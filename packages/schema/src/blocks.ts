@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BlockStyle, Id, Media, PlainText, RichText } from "./primitives.ts";
+import { BlockStyle, IconName, Id, Media, PlainText, RichText } from "./primitives.ts";
 import { checkQuestion, questionFields } from "./questions.ts";
 
 /**
@@ -170,6 +170,7 @@ export const StatsBlock = block(
           prefix: PlainText.default(""),
           suffix: PlainText.default(""),
           label: PlainText,
+          icon: IconName.optional(),
         }),
       )
       .min(1)
@@ -407,6 +408,59 @@ export const MathBlock = block(
   "A formula written in LaTeX, rendered as accessible MathML",
 );
 
+export const BeforeAfterBlock = block(
+  "before-after",
+  ["slider", "toggle"],
+  z.object({
+    before: Media,
+    after: Media.describe("Same size and framing as the before image"),
+    beforeLabel: PlainText.default("Before"),
+    afterLabel: PlainText.default("After"),
+    start: z.number().min(0).max(1).default(0.5).describe("Slider starting position (0 shows all 'after', 1 all 'before')"),
+    caption: PlainText.optional(),
+  }),
+  "Two images compared: drag a divider across them ('slider') or switch between them ('toggle')",
+);
+
+export const CardsBlock = block(
+  "cards",
+  ["image", "icon", "overlay"],
+  z.object({
+    heading: PlainText.optional(),
+    intro: RichText.optional(),
+    columns: z.number().int().min(2).max(4).default(3).describe("Cards per row on wide screens"),
+    items: z
+      .array(
+        z.object({
+          ...ItemId,
+          title: PlainText,
+          body: RichText.default(""),
+          image: Media.optional().describe("Used by the 'image' and 'overlay' variants"),
+          icon: IconName.optional().describe("Used by the 'icon' variant"),
+          link: ButtonAction.optional().describe("Makes the whole card a link"),
+        }),
+      )
+      .min(1)
+      .max(12),
+  }),
+  "A grid of cards: image cards, icon cards, or text over full-bleed images ('overlay')",
+);
+
+export const HeroBlock = block(
+  "hero",
+  ["full-bleed", "split", "centered"],
+  z.object({
+    eyebrow: PlainText.optional().describe("Small label above the heading"),
+    heading: PlainText,
+    body: RichText.optional(),
+    image: Media.optional(),
+    cta: z.object({ label: PlainText, action: ButtonAction.default({ kind: "url" }) }).optional().describe("Optional call-to-action button"),
+    height: z.enum(["auto", "tall", "screen"]).default("tall").describe("auto fits the text; tall is about two-thirds of the screen; screen fills it"),
+    align: z.enum(["start", "center"]).default("start"),
+  }),
+  "A big opening band: heading and image with a slow cinematic entrance. Use once, at the top of a lesson",
+);
+
 export const Block = z.discriminatedUnion("type", [
   TextBlock,
   StatementBlock,
@@ -436,6 +490,9 @@ export const Block = z.discriminatedUnion("type", [
   ChartBlock,
   CodeBlockBlock,
   MathBlock,
+  BeforeAfterBlock,
+  CardsBlock,
+  HeroBlock,
 ]);
 export type Block = z.infer<typeof Block>;
 export type BlockInput = z.input<typeof Block>;

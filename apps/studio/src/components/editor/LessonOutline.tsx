@@ -1,7 +1,7 @@
 "use client";
 
 import type { Lesson } from "@courseforge/schema";
-import { Copy, GripVertical, Library, ListChecks, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { BookA, BookmarkPlus, Copy, GripVertical, Library, ListChecks, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { AnimatePresence, Reorder, motion, useDragControls } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
@@ -10,13 +10,15 @@ export interface OutlineActions {
   add: () => void;
   addQuiz: () => void;
   openBanks: () => void;
+  openGlossary: () => void;
   rename: (id: string, title: string) => void;
   duplicate: (id: string) => void;
+  saveTemplate: (id: string) => void;
   remove: (id: string) => void;
   move: (id: string, toIndex: number) => void;
 }
 
-function LessonMenu({ onRename, onDuplicate, onDelete, canDelete, onClose }: { onRename: () => void; onDuplicate: () => void; onDelete: () => void; canDelete: boolean; onClose: () => void }) {
+function LessonMenu({ onRename, onDuplicate, onSaveTemplate, onDelete, canDelete, onClose }: { onRename: () => void; onDuplicate: () => void; onSaveTemplate: () => void; onDelete: () => void; canDelete: boolean; onClose: () => void }) {
   const [confirm, setConfirm] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -46,6 +48,9 @@ function LessonMenu({ onRename, onDuplicate, onDelete, canDelete, onClose }: { o
       </button>
       <button role="menuitem" className={item} onClick={onDuplicate}>
         <Copy size={14} /> Duplicate
+      </button>
+      <button role="menuitem" className={item} onClick={onSaveTemplate}>
+        <BookmarkPlus size={14} /> Save blocks as template
       </button>
       {confirm ? (
         <button role="menuitem" className={`${item} bg-red-50 font-semibold text-red-700 hover:bg-red-100`} onClick={onDelete}>
@@ -135,6 +140,7 @@ function LessonRow({ lesson, index, active, total, actions, readOnly, onDragEnd 
             onClose={() => setMenu(false)}
             onRename={() => (setMenu(false), setEditing(true))}
             onDuplicate={() => (setMenu(false), actions.duplicate(lesson.id))}
+            onSaveTemplate={() => (setMenu(false), actions.saveTemplate(lesson.id))}
             onDelete={() => (setMenu(false), actions.remove(lesson.id))}
           />
         )}
@@ -144,7 +150,7 @@ function LessonRow({ lesson, index, active, total, actions, readOnly, onDragEnd 
 }
 
 /** Lesson list: select, drag to reorder, double-click or menu to rename, duplicate, delete. */
-export function LessonOutline({ lessons, activeId, actions, readOnly, bankCount = 0, banksActive = false }: { lessons: Lesson[]; activeId: string; actions: OutlineActions; readOnly: boolean; bankCount?: number; banksActive?: boolean }) {
+export function LessonOutline({ lessons, activeId, actions, readOnly, bankCount = 0, banksActive = false, glossaryCount = 0, glossaryActive = false }: { lessons: Lesson[]; activeId: string; actions: OutlineActions; readOnly: boolean; bankCount?: number; banksActive?: boolean; glossaryCount?: number; glossaryActive?: boolean }) {
   const ids = lessons.map((l) => l.id);
   const [order, setOrder] = useState(ids);
   const dragging = useRef(false);
@@ -199,6 +205,10 @@ export function LessonOutline({ lessons, activeId, actions, readOnly, bankCount 
         <button className={`btn-ghost w-full justify-start px-2 ${banksActive ? "bg-black/[0.05] text-ink" : "text-ink-2"}`} onClick={actions.openBanks} aria-current={banksActive ? "page" : undefined}>
           <Library size={15} /> Question banks
           {bankCount > 0 && <span className="ml-auto text-xs tabular-nums text-ink-3">{bankCount}</span>}
+        </button>
+        <button className={`btn-ghost w-full justify-start px-2 ${glossaryActive ? "bg-black/[0.05] text-ink" : "text-ink-2"}`} onClick={actions.openGlossary} aria-current={glossaryActive ? "page" : undefined}>
+          <BookA size={15} /> Glossary and notes
+          {glossaryCount > 0 && <span className="ml-auto text-xs tabular-nums text-ink-3">{glossaryCount}</span>}
         </button>
       </div>
     </nav>

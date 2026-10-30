@@ -76,3 +76,30 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
   - Validator rules (no image, no correct region, one region only, unlabelled region, answer outside min–max, slider with too many steps), print/PDF layouts, and MCP schema examples and guidance for every kind.
   - Gates: unit 106, player Playwright 87 (new `questions-t2.spec.ts`: every kind by keyboard, axe light and dark, pre-test scoring), studio Playwright 5, `questions-t2.e2e.mjs` (MCP + drawing a region with the mouse), LMS harness 79 checks.
   - Bug found and fixed along the way: the question's `.cf-hotspot` classes collided with the labeled graphic's markers and collapsed the image. They're now `.cf-hsq*`.
+- **Step 2 done** (2026-10-30). Delivered:
+  - **Three new blocks** (31 in total), lazy-loaded in one chunk:
+    - **Hero:** full-bleed (text over a slow push-in image), split, or centred on a brand band; optional button, three heights. It choreographs its own entrance.
+    - **Cards:** image, icon or overlay variants, 2–4 columns; any card can link to a URL, an email or a lesson.
+    - **Before / after:** a slider (a real range input over the images: drag, click or arrow keys, with a spoken value) or a toggle.
+  - **Icons:** a built-in set of 40 named icons, used by cards and now by stats too (loaded on demand, so they stay out of the initial bundle).
+  - **Glossary and footnotes** at course level:
+    - Rich text links them as `#term:ID` and `#fn:ID`.
+    - Learners get a definition popover on terms (click, Enter or hover; Escape returns focus; wired with `aria-describedby`) and a **Glossary** page in the course menu.
+    - Footnotes are numbered per lesson in reading order, listed under "Notes" at the end, with links back. They jump in-page by script, because the player routes on the URL hash.
+    - Studio: a "Glossary and notes" view, plus **Glossary term** and **Footnote** buttons in the formatting toolbar (link an existing term or create one from the selection).
+    - MCP: `update_course` takes `glossary` and `footnotes`.
+  - **Block templates:**
+    - Five built-in templates: Lesson opener, Concept and check, Three key ideas, Compare and reflect, Wrap-up.
+    - Org-wide saved templates (Prisma `BlockTemplate`): "Save as template" on any block, "Save blocks as template" on a lesson, and a **Templates** tab in the block picker.
+    - Inserting gives every block and item fresh ids and remaps internal references (scenario `next`/`start`, sorting `categoryId`). Course-specific links (lesson jumps, bank draws, glossary and footnote references) are removed on save.
+    - MCP: `list_templates`, `insert_template`, `save_template`.
+  - **Validator:** dangling term and footnote references, empty or duplicate glossary terms, uncited footnotes, hero placement, cards missing images, before/after showing the same image, broken card and hero lesson links.
+  - **Safety:** adding a block whose id already exists in the course now gives it a fresh id. Found because the built-in templates first shared one placeholder id.
+  - **Gates:**
+    - unit 112; player Playwright 94 (new `story.spec.ts`: axe light and dark, glossary keyboard path, footnote jumps, hero/cards/before-after by keyboard); studio Playwright 5
+    - `story.e2e.mjs` (templates over MCP and from the picker, toolbar glossary and footnote, glossary view); LMS harness all pass
+    - player initial JS 145.4 KB of 150 KB
+  - **Fixed along the way:**
+    - The image block's inner `.cf-hero*` classes would have collided with the new hero block's section class, so they're renamed `.cf-imghero*` (no visual change).
+    - The formatting toolbar now renders into `document.body`, so neighbouring blocks no longer cover or clip it.
+    - Player Playwright runs the frame-timing and visual-baseline specs last and alone, because they flaked under parallel load.

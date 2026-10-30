@@ -5,6 +5,7 @@ import {
 import { PRESETS } from "@courseforge/design";
 import { validateCourse } from "@courseforge/quality";
 import { BrandKit, brandSampleCourse, contrastReport, lockViolations, type BrandKitInput } from "@courseforge/brand";
+import { listTemplates, saveTemplate, templateBlocks } from "../block-templates";
 import { BLOCK_CATALOG, BLOCK_SCHEMAS, Block, Course, type BlockType, type CourseInput } from "@courseforge/schema";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { SignJWT } from "jose";
@@ -14,7 +15,7 @@ import { importBrand } from "../brand-import";
 import { applyKitToCourse, canEditKit, createKit, defaultKit, fontFromGoogle, getKit, kitStart, listKits, saveKit, type KitRow } from "../brand-kits";
 import { createCourse } from "../courses";
 import { prisma } from "../db";
-import { withLiveDoc } from "../live-docs";
+import { readLiveCourse, withLiveDoc } from "../live-docs";
 import { renderLesson } from "../renderer";
 import { contactSheet, importStock, searchStock } from "../stock";
 import type { TokenAuth } from "../tokens";
@@ -195,10 +196,20 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "update_course",
     {
       title: "Update course details",
-      description: "Change the course title, description, cover, navigation, or LMS tracking ({ completeBy: lessons|quiz, lessonThreshold, quizLessonId, report: completed-incomplete|passed-incomplete|passed-failed|completed-failed, resetOnRelaunch, exitButton }).",
-      inputSchema: { course_id: z.string(), title: z.string().optional(), description: z.string().optional(), cover: z.record(z.string(), z.unknown()).optional(), navigation: z.record(z.string(), z.unknown()).optional(), tracking: z.record(z.string(), z.unknown()).optional() },
+      description:
+        "Change the course title, description, cover, navigation, LMS tracking ({ completeBy: lessons|quiz, lessonThreshold, quizLessonId, report: completed-incomplete|passed-incomplete|passed-failed|completed-failed, resetOnRelaunch, exitButton }), glossary or footnotes. glossary and footnotes replace the whole list: glossary [{ id, term, definition }] (link a term from any rich text with <a href=\"#term:ID\">word</a>: learners get a definition popover and a glossary page); footnotes [{ id, text }] (cite with <a href=\"#fn:ID\">*</a>: numbered per lesson, listed at the lesson's end). Choose short readable ids, e.g. \"sbi\".",
+      inputSchema: {
+        course_id: z.string(),
+        title: z.string().optional(),
+        description: z.string().optional(),
+        cover: z.record(z.string(), z.unknown()).optional(),
+        navigation: z.record(z.string(), z.unknown()).optional(),
+        tracking: z.record(z.string(), z.unknown()).optional(),
+        glossary: z.array(z.object({ id: z.string(), term: z.string(), definition: z.string() })).optional(),
+        footnotes: z.array(z.object({ id: z.string(), text: z.string() })).optional(),
+      },
     },
-    async ({ course_id, ...patch }: { course_id: string; title?: string; description?: string; cover?: Record<string, unknown>; navigation?: Record<string, unknown>; tracking?: Record<string, unknown> }) => {
+    async ({ course_id, ...patch }: { course_id: string; title?: string; description?: string; cover?: Record<string, unknown>; navigation?: Record<string, unknown>; tracking?: Record<string, unknown>; glossary?: unknown[]; footnotes?: unknown[] }) => {
       await assertCourse(course_id);
       await live(course_id, (doc) => setCourseFields(doc, defined(patch) as never), true);
       return ok({ updated: Object.keys(patch) });
@@ -546,6 +557,46 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       });
       const ids = await live(course_id, (doc) => blocks.map((b, i) => addBlock(doc, lesson_id, b as never, position === undefined ? undefined : position + i)), true);
       return ok({ block_ids: ids });
+    },
+  );
+
+  tool(
+    "list_templates",
+    { title: "List block templates", description: "Reusable runs of blocks: built-in ones (ids start with builtin:) and ones your team saved. Insert one with insert_template.", annotations: { readOnlyHint: true } },
+    async () => ok({ templates: await listTemplates() }),
+  );
+
+  tool(
+    "insert_template",
+    {
+      title: "Insert block template",
+      description: "Insert a template's blocks into a lesson at a 0-based position (default: end). Every block gets fresh ids. Then edit the content with update_block.",
+      inputSchema: { course_id: z.string(), lesson_id: z.string(), template_id: z.string(), position: z.number().int().min(0).optional() },
+    },
+    async ({ course_id, lesson_id, template_id, position }: { course_id: string; lesson_id: string; template_id: string; position?: number }) => {
+      await assertCourse(course_id);
+      const blocks = await templateBlocks(template_id);
+      if (!blocks) throw new Error(`No template ${template_id}. Use list_templates.`);
+      const ids = await live(course_id, (doc) => blocks.map((b, i) => addBlock(doc, lesson_id, b as never, position === undefined ? undefined : position + i)), true);
+      return ok({ block_ids: ids });
+    },
+  );
+
+  tool(
+    "save_template",
+    {
+      title: "Save blocks as a template",
+      description: "Save blocks from a lesson (in lesson order) as a template the whole team can insert. Course-specific links (lesson jumps, question banks, glossary and footnote references) are removed.",
+      inputSchema: { course_id: z.string(), block_ids: z.array(z.string()).min(1).max(40), name: z.string().min(1).max(80), description: z.string().max(240).optional() },
+    },
+    async ({ course_id, block_ids, name, description }: { course_id: string; block_ids: string[]; name: string; description?: string }) => {
+      const course = await readLiveCourse(course_id, user);
+      if (!course) throw new Error("That course doesn't exist.");
+      const all = course.lessons.flatMap((l) => l.blocks);
+      const blocks = all.filter((b) => block_ids.includes(b.id));
+      const missing = block_ids.filter((id) => !all.some((b) => b.id === id));
+      if (missing.length) throw new Error(`No block ${missing.join(", ")} in this course.`);
+      return ok(await saveTemplate(user, { name, description, blocks }));
     },
   );
 

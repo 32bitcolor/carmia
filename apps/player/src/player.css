@@ -426,3 +426,10 @@ html:has(.cf-print), body:has(.cf-print) { background: #fff; }
 .cf-print .cf-transcript[open], .cf-print .cf-transcript { display: block; }
 .cf-topbar__exit { margin-left: auto; }
 .cf-print__lines { height: 7em; background: repeating-linear-gradient(to bottom, transparent 0 1.7em, var(--cf-border) 1.7em calc(1.7em + 1px)); margin: 0.6em 0; }
+.cf-print__pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cf-print__pair img { width: 100%; border-radius: var(--cf-radius-md); }
+.cf-glossary-link { margin: 0 10px 8px; width: calc(100% - 20px); }
+.cf-glossary__list { display: grid; gap: 0; }
+.cf-glossary__entry { padding: 1em 0; border-bottom: 1px solid var(--cf-border); }
+.cf-glossary__entry dt { font-family: var(--cf-font-heading); font-weight: var(--cf-heading-weight); font-size: var(--cf-step-h3); color: var(--cf-fg-heading); margin-bottom: 0.25em; }
+.cf-glossary__entry dd { margin: 0; }

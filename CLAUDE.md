@@ -23,6 +23,10 @@ See `docs/DEPLOY.md`. `git push dev main` ships to dev (10.0.1.38); `deploy/prom
 - Don't `pkill -f "vite --port …"` from a shell whose own command line contains the pattern; it kills the shell.
 - nginx: never `add_header` inside a `location` (it drops the server-level security headers).
 - Block sections carry class `cf-<type>`: never reuse that bare class on an inner element (it collided for video/gallery/stats/process). Also grep the stylesheet before naming a new class: `.cf-hotspot` already belonged to the labeled graphic's markers.
+- A new block type's section class `cf-<type>` must not already exist in the stylesheet (`.cf-hero` was the image block's inner class; renamed `.cf-imghero`).
+- Floating editor UI (Tiptap BubbleMenu) must render into `document.body` (`appendTo`): canvas blocks are stacking contexts that clip and cover it.
+- After a Prisma schema change, restart `next dev`: the running server keeps the old client (`prisma.<newModel>` is undefined).
+- The player's dev server on :5181 is reused by Playwright; after a schema change, kill it or tests see a stale course module.
 - The renderer's CSS resets live in `@layer cf-reset`; unlayered CSS beats Tailwind's layered utilities.
 - Uploads bypass `proxy.ts` (it buffers bodies, 10 MB cap) and stream to disk; auth is checked in the route.
 - Next route handlers can get separate module instances: put shared in-memory caches on `globalThis`.
