@@ -24,7 +24,7 @@ Secrets live in `~/courseforge/.env` on each server (mode 600, never in git; see
 
 **First run:** the owner account is claimed at `/setup?token=<SETUP_TOKEN>`. Read the token with `ssh ladmin@10.0.1.38 'grep SETUP_TOKEN ~/courseforge/.env'`.
 
-**Known:** a deploy restarts containers, so expect a few seconds of 502s. Zero-downtime deploys come later.
+**Known:** a deploy restarts containers, so expect a few seconds of 502s. The edge proxy re-resolves containers per request, so it recovers on its own. Zero-downtime deploys come later.
 
 ## Push to deploy
 
