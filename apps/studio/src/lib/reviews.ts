@@ -1,0 +1,203 @@
+import "server-only";
+import type { Course } from "@courseforge/schema";
+import { createCipheriv, createDecipheriv, createHash, randomBytes, scryptSync } from "node:crypto";
+import { jwtVerify, SignJWT } from "jose";
+import { cookies } from "next/headers";
+import type { SessionUser } from "./auth";
+import { hashPassword, verifyPassword } from "./auth";
+import { prisma } from "./db";
+import { readLiveCourse } from "./live-docs";
+
+const PUBLIC_URL = (process.env.PUBLIC_URL ?? "http://localhost:3100").replace(/\/$/, "");
+const secret = () => process.env.SESSION_SECRET ?? "";
+const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+const encKey = () => scryptSync(secret(), "courseforge-review-links", 32);
+
+function encrypt(token: string) {
+  const iv = randomBytes(12);
+  const c = createCipheriv("aes-256-gcm", encKey(), iv);
+  const data = Buffer.concat([c.update(token, "utf8"), c.final()]);
+  return [iv, c.getAuthTag(), data].map((b) => b.toString("base64url")).join(".");
+}
+function decrypt(blob: string) {
+  const [iv, tag, data] = blob.split(".").map((p) => Buffer.from(p, "base64url"));
+  const d = createDecipheriv("aes-256-gcm", encKey(), iv!);
+  d.setAuthTag(tag!);
+  return Buffer.concat([d.update(data!), d.final()]).toString("utf8");
+}
+
+export const reviewUrl = (token: string) => `${PUBLIC_URL}/review/${token}`;
+
+/** Studio-side view of a link (the URL is decrypted for people who can edit the course). */
+export async function listReviewLinks(courseId: string) {
+  const rows = await prisma.reviewLink.findMany({ where: { courseId }, orderBy: { createdAt: "desc" }, include: { _count: { select: { comments: true } } } });
+  return rows.map((r) => ({
+    id: r.id,
+    title: r.title,
+    url: reviewUrl(decrypt(r.tokenEnc)),
+    hasPassword: !!r.passwordHash,
+    expiresAt: r.expiresAt,
+    revoked: !!r.revokedAt,
+    updatedAt: r.updatedAt,
+    comments: r._count.comments,
+  }));
+}
+
+export async function createReviewLink(user: SessionUser, courseId: string, opts: { title?: string; password?: string; expiresDays?: number } = {}) {
+  if (user.role === "VIEWER") throw new Error("Viewers can't share courses for review.");
+  const course = await readLiveCourse(courseId, user);
+  if (!course) throw new Error("That course doesn't exist.");
+  const token = randomBytes(18).toString("base64url");
+  const row = await prisma.reviewLink.create({
+    data: {
+      courseId,
+      title: (opts.title?.trim() || `Review of ${course.title}`).slice(0, 120),
+      tokenHash: sha(token),
+      tokenEnc: encrypt(token),
+      snapshot: course as object,
+      passwordHash: opts.password ? await hashPassword(opts.password) : null,
+      expiresAt: opts.expiresDays ? new Date(Date.now() + opts.expiresDays * 86_400_000) : null,
+      createdById: user.id,
+    },
+  });
+  return { id: row.id, url: reviewUrl(token) };
+}
+
+/** Reviewers see a snapshot; this publishes the course as it is now to the same link. */
+export async function refreshReviewLink(user: SessionUser, linkId: string) {
+  if (user.role === "VIEWER") throw new Error("Viewers can't update review links.");
+  const link = await prisma.reviewLink.findUniqueOrThrow({ where: { id: linkId } });
+  const course = await readLiveCourse(link.courseId, user);
+  await prisma.reviewLink.update({ where: { id: linkId }, data: { snapshot: course as object } });
+}
+
+export async function revokeReviewLink(user: SessionUser, linkId: string) {
+  if (user.role === "VIEWER") throw new Error("Viewers can't revoke review links.");
+  await prisma.reviewLink.update({ where: { id: linkId }, data: { revokedAt: new Date() } });
+}
+
+/** A live link by its URL token, or why it can't be used. */
+export async function linkByToken(token: string) {
+  const row = await prisma.reviewLink.findUnique({ where: { tokenHash: sha(token) } });
+  if (!row) return { error: "This review link doesn't exist." } as const;
+  if (row.revokedAt) return { error: "This review link has been turned off." } as const;
+  if (row.expiresAt && row.expiresAt < new Date()) return { error: "This review link has expired." } as const;
+  return { link: row } as const;
+}
+
+/* --------------------------------------------------------- reviewer session */
+
+export interface Reviewer {
+  name: string;
+  email?: string;
+  link: string;
+}
+const COOKIE = "cf_review";
+
+export async function startReview(token: string, input: { name: string; email?: string; password?: string }) {
+  const r = await linkByToken(token);
+  if ("error" in r) throw new Error(r.error);
+  if (r.link.passwordHash && !(await verifyPassword(input.password ?? "", r.link.passwordHash))) throw new Error("That password isn't right.");
+  const name = input.name.trim().slice(0, 80);
+  if (!name) throw new Error("Enter your name so the team knows who commented.");
+  const email = input.email?.trim().slice(0, 200) || undefined;
+  const jwt = await new SignJWT({ name, email, link: r.link.id }).setProtectedHeader({ alg: "HS256" }).setAudience("review").setIssuedAt().setExpirationTime("30d").sign(new TextEncoder().encode(secret()));
+  (await cookies()).set(COOKIE, jwt, { httpOnly: true, sameSite: "lax", secure: PUBLIC_URL.startsWith("https"), path: "/", maxAge: 30 * 86_400 });
+}
+
+export async function currentReviewer(linkId: string): Promise<Reviewer | null> {
+  const jwt = (await cookies()).get(COOKIE)?.value;
+  if (!jwt) return null;
+  try {
+    const { payload } = await jwtVerify(jwt, new TextEncoder().encode(secret()), { audience: "review" });
+    return payload.link === linkId ? { name: String(payload.name), email: payload.email ? String(payload.email) : undefined, link: linkId } : null;
+  } catch {
+    return null;
+  }
+}
+
+/* ------------------------------------------------------------------ comments */
+
+export type CommentView = Awaited<ReturnType<typeof listComments>>[number];
+
+/** Comments for a course (studio) or one review link (reviewers), threads with replies. */
+export async function listComments(where: { courseId: string; linkId?: string; status?: "OPEN" | "RESOLVED" }) {
+  const rows = await prisma.comment.findMany({
+    where: { courseId: where.courseId, parentId: null, ...(where.linkId && { reviewLinkId: where.linkId }), ...(where.status && { status: where.status }) },
+    orderBy: { createdAt: "asc" },
+    include: { replies: { orderBy: { createdAt: "asc" } }, reviewLink: { select: { title: true } } },
+  });
+  const shape = (c: (typeof rows)[number] | (typeof rows)[number]["replies"][number]) => ({
+    id: c.id,
+    authorName: c.authorName,
+    fromStudio: !!c.userId,
+    body: c.body,
+    createdAt: c.createdAt.toISOString(),
+  });
+  return rows.map((c) => ({ ...shape(c), lessonId: c.lessonId, blockId: c.blockId, context: c.context, status: c.status, link: c.reviewLink?.title, replies: c.replies.map(shape) }));
+}
+
+const g = globalThis as typeof globalThis & { __cfCommentRate?: Map<string, number[]> };
+const recent: Map<string, number[]> = (g.__cfCommentRate ??= new Map());
+/** A reviewer can post at most 30 comments per 10 minutes per link. */
+function rateLimit(key: string) {
+  const now = Date.now();
+  const hits = (recent.get(key) ?? []).filter((t) => now - t < 600_000);
+  if (hits.length >= 30) throw new Error("You're commenting very quickly. Wait a few minutes and try again.");
+  hits.push(now);
+  recent.set(key, hits);
+}
+
+/** What a block says, for the comment's context line. */
+export function blockContext(course: Course, blockId?: string | null): string | undefined {
+  for (const l of course.lessons)
+    for (const b of l.blocks)
+      if (b.id === blockId) {
+        const c = b.content as Record<string, unknown>;
+        const t = String(c.heading ?? c.title ?? c.question ?? c.text ?? c.body ?? c.caption ?? c.label ?? b.type).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+        return `${b.type}: ${t.slice(0, 120)}`;
+      }
+  return undefined;
+}
+
+export async function addComment(input: {
+  courseId: string;
+  linkId?: string;
+  lessonId?: string;
+  blockId?: string;
+  parentId?: string;
+  body: string;
+  author: { name: string; email?: string; userId?: string };
+  snapshot?: Course;
+}) {
+  const body = input.body.trim().slice(0, 4000);
+  if (!body) throw new Error("Write a comment first.");
+  if (!input.author.userId) rateLimit(`${input.linkId}:${input.author.name}`);
+  if (input.parentId) {
+    const parent = await prisma.comment.findUnique({ where: { id: input.parentId } });
+    if (!parent || parent.courseId !== input.courseId || (input.linkId && parent.reviewLinkId !== input.linkId)) throw new Error("That conversation isn't available.");
+  }
+  const row = await prisma.comment.create({
+    data: {
+      courseId: input.courseId,
+      reviewLinkId: input.linkId,
+      lessonId: input.lessonId,
+      blockId: input.blockId,
+      parentId: input.parentId,
+      context: input.snapshot ? blockContext(input.snapshot, input.blockId) : undefined,
+      body,
+      authorName: input.author.name.slice(0, 80),
+      authorEmail: input.author.email,
+      userId: input.author.userId,
+    },
+  });
+  // A reply re-opens a resolved thread.
+  if (input.parentId) await prisma.comment.update({ where: { id: input.parentId }, data: { status: "OPEN", resolvedAt: null } });
+  return row.id;
+}
+
+export async function setCommentStatus(user: SessionUser, commentId: string, status: "OPEN" | "RESOLVED") {
+  if (user.role === "VIEWER") throw new Error("Viewers can't resolve comments.");
+  const c = await prisma.comment.findUniqueOrThrow({ where: { id: commentId } });
+  await prisma.comment.update({ where: { id: c.parentId ?? c.id }, data: { status, resolvedAt: status === "RESOLVED" ? new Date() : null } });
+}

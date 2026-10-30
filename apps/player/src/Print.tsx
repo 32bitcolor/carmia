@@ -1,0 +1,75 @@
+import { LessonBlocks, PrintContext, RuntimeProvider } from "@courseforge/blocks";
+import type { PreparedThemes } from "@courseforge/design";
+import { MotionProvider } from "@courseforge/motion";
+import type { Course } from "@courseforge/schema";
+import { useEffect, useState, type ComponentProps } from "react";
+
+type PrintModule = typeof import("@courseforge/blocks/print");
+
+/**
+ * The whole course on paper (PDF export): a cover page, then every lesson with
+ * interactions expanded and quizzes listed. Always light mode; nothing animates.
+ * Sets body[data-print-ready] once fonts and images have loaded.
+ */
+export function PrintCourse({ course, themes }: { course: Course; themes: PreparedThemes }) {
+  const [mod, setMod] = useState<PrintModule | null>(null);
+  useEffect(() => {
+    void import("@courseforge/blocks/print").then(setMod);
+  }, []);
+  useEffect(() => {
+    if (!mod) return;
+    let live = true;
+    void (async () => {
+      await new Promise((r) => setTimeout(r, 300)); // lazy block chunks render
+      await document.fonts.ready;
+      await Promise.all([...document.images].map((img) => (img.complete ? null : new Promise((r) => ((img.onload = r), (img.onerror = r))))));
+      if (live) document.body.dataset.printReady = "true";
+    })();
+    return () => {
+      live = false;
+    };
+  }, [mod, course]);
+  const theme = themes.light;
+  const c = course.cover;
+  if (!mod) return null;
+  return (
+    <MotionProvider tokens={theme.motion} still>
+      <RuntimeProvider courseId={course.id} banks={course.banks}>
+        <PrintContext.Provider value={mod.PRINT_COMPONENTS as ComponentProps<typeof PrintContext.Provider>["value"]}>
+          <style>{theme.css}</style>
+          <div className="cf-theme cf-print" data-mode="light" data-surface="page">
+            <section className="cf-print__cover">
+              {c.logo && <img className="cf-print__logo" src={c.logo.src} alt={c.logo.alt} />}
+              {c.eyebrow && <p className="cf-cover__eyebrow">{c.eyebrow}</p>}
+              <h1 className="cf-print__title">{course.title}</h1>
+              {course.description && <div className="cf-cover__desc" dangerouslySetInnerHTML={{ __html: course.description }} />}
+              {c.image && <img className="cf-print__hero" src={c.image.src} alt={c.image.alt} />}
+              <ol className="cf-print__toc">
+                {course.lessons.map((l, i) => (
+                  <li key={l.id}>
+                    <span>{l.type === "quiz" ? "Quiz" : `Lesson ${i + 1}`}</span> {l.title}
+                  </li>
+                ))}
+              </ol>
+            </section>
+            {course.lessons.map((l, i) => (
+              <article key={l.id} className="cf-print__lesson">
+                <header className="cf-lesson-header" data-surface="page">
+                  <div className="cf-lesson-header__inner">
+                    <p className="cf-lesson-header__eyebrow">
+                      {l.type === "quiz" ? "Quiz" : "Lesson"} {i + 1} of {course.lessons.length}
+                    </p>
+                    <h2 className="cf-lesson-header__title">{l.title}</h2>
+                    {l.description && <div className="cf-lesson-header__lead" dangerouslySetInnerHTML={{ __html: l.description }} />}
+                  </div>
+                </header>
+                <LessonBlocks blocks={l.blocks} lessonId={l.id} />
+                {l.type === "quiz" && <mod.PrintQuiz lesson={l} />}
+              </article>
+            ))}
+          </div>
+        </PrintContext.Provider>
+      </RuntimeProvider>
+    </MotionProvider>
+  );
+}

@@ -27,10 +27,14 @@ model User {
   assets       Asset[]
   apiTokens    ApiToken[]
   brandKits    BrandKit[]
+  reviewLinks  ReviewLink[]
+  comments     Comment[]
 }
 
 model Course {
   id          String   @id @default(cuid())
+  reviewLinks ReviewLink[]
+  comments    Comment[]
   /// Denormalised from the document for listing; the Yjs document is the source of truth.
   title       String
   /// Yjs document state (Y.encodeStateAsUpdate). Written by the collab server.
@@ -120,4 +124,59 @@ model BrandKit {
   updatedAt   DateTime @updatedAt
 
   @@index([updatedAt])
+}
+
+/// A shareable review link: a snapshot of the course that reviewers can open without an account.
+model ReviewLink {
+  id           String    @id @default(cuid())
+  courseId     String
+  course       Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title        String
+  /// SHA-256 of the URL token (the token itself is shown once, in the link).
+  tokenHash    String    @unique
+  /// The token, AES-256-GCM encrypted with the server secret, so studio users can copy the link again.
+  tokenEnc     String
+  /// The course document reviewers see (refreshed with "Update to latest").
+  snapshot     Json
+  passwordHash String?
+  expiresAt    DateTime?
+  revokedAt    DateTime?
+  createdById  String
+  createdBy    User      @relation(fields: [createdById], references: [id])
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  comments     Comment[]
+
+  @@index([courseId])
+}
+
+enum CommentStatus {
+  OPEN
+  RESOLVED
+}
+
+/// A comment pinned to a block (or a lesson), from a reviewer or a studio user. Replies set parentId.
+model Comment {
+  id           String        @id @default(cuid())
+  courseId     String
+  course       Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  reviewLinkId String?
+  reviewLink   ReviewLink?   @relation(fields: [reviewLinkId], references: [id], onDelete: SetNull)
+  lessonId     String?
+  blockId      String?
+  /// What the block said when the comment was made (helps after edits).
+  context      String?
+  parentId     String?
+  parent       Comment?      @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies      Comment[]     @relation("Replies")
+  authorName   String
+  authorEmail  String?
+  userId       String?
+  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  body         String
+  status       CommentStatus @default(OPEN)
+  resolvedAt   DateTime?
+  createdAt    DateTime      @default(now())
+
+  @@index([courseId, status])
 }

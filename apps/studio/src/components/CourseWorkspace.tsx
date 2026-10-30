@@ -1,6 +1,6 @@
 "use client";
 
-import { BlockRenderer, EditingProvider, RuntimeProvider, type EditBridge } from "@courseforge/blocks";
+import { BlockRenderer, CommentContext, EditingProvider, RuntimeProvider, type EditBridge } from "@courseforge/blocks";
 import {
   Y, addBlock, addLesson, deleteBlock, deleteLesson, duplicateBlock, duplicateLesson, editBlockArray, moveBlock, moveLesson, setBlockField, setCourseFields,
   tryReadCourse, updateLesson, setLessonField, editLessonArray, addBank, deleteBank, setBankField, editBankArray,
@@ -9,7 +9,7 @@ import { resolveTheme, themeToCss } from "@courseforge/design";
 import { MotionProvider } from "@courseforge/motion";
 import { starterBlock, withKind, type BlockType, type Course } from "@courseforge/schema";
 import { HocuspocusProvider } from "@hocuspocus/provider";
-import { ArrowLeft, Download, Eye, Lock, Redo2, Undo2 } from "lucide-react";
+import { ArrowLeft, Download, Eye, Lock, MessagesSquare, Redo2, Share2, Undo2 } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -20,6 +20,9 @@ import { PreviewOverlay } from "./editor/PreviewOverlay";
 import { ThemePicker, type KitOption } from "./editor/ThemePicker";
 import { BanksEditor, QuizEditor } from "./editor/QuizEditor";
 import { LmsExportDialog } from "./editor/LmsExportDialog";
+import { CommentsPanel } from "./review/CommentsPanel";
+import { ReviewDialog } from "./review/ReviewDialog";
+import type { ThreadComment } from "./review/Thread";
 import { RichField } from "./editor/RichField";
 import type { FormOps } from "./editor/SchemaForm";
 import { uploadImage } from "@/lib/upload";
@@ -98,6 +101,25 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<"lesson" | "banks">("lesson");
   const [lms, setLms] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [comments, setComments] = useState<ThreadComment[]>([]);
+  const [commentTarget, setCommentTarget] = useState<string | null>(null);
+  const loadComments = useCallback(async () => {
+    const r = await fetch(`/api/courses/${courseId}/comments`).catch(() => null);
+    if (r?.ok) setComments((await r.json()).comments);
+  }, [courseId]);
+  useEffect(() => {
+    void loadComments();
+    const t = setInterval(loadComments, 20_000);
+    return () => clearInterval(t);
+  }, [loadComments]);
+  const openComments = comments.filter((c) => c.status !== "RESOLVED").length;
+  const commentCounts = useMemo(() => {
+    const m: Record<string, number> = {};
+    for (const c of comments) if (c.blockId && c.status !== "RESOLVED") m[c.blockId] = (m[c.blockId] ?? 0) + 1;
+    return m;
+  }, [comments]);
   const [inspector, setInspector] = useState(true);
   const [pickerAt, setPickerAt] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -267,7 +289,8 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
 
   const lessonIndex = course.lessons.indexOf(lesson);
   const peerOn = new Map(peers.filter((p) => p.blockId).map((p) => [p.blockId!, p]));
-  const showInspector = inspector && !!selected && !!ops && !readOnly;
+  const showInspector = !commentsOpen && inspector && !!selected && !!ops && !readOnly;
+  const sidePanel = showInspector || commentsOpen;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -309,6 +332,15 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
         <button className="btn-primary h-8" onClick={() => setPreview(true)}>
           <Eye size={15} /> Preview
         </button>
+        <button className="btn-ghost relative" aria-pressed={commentsOpen} onClick={() => setCommentsOpen((o) => !o)}>
+          <MessagesSquare size={15} /> Comments
+          {openComments > 0 && <span className="rounded-full bg-amber-300 px-1.5 text-[11px] font-bold text-amber-950">{openComments}</span>}
+        </button>
+        {!readOnly && (
+          <button className="btn-ghost" onClick={() => setReviewOpen(true)}>
+            <Share2 size={15} /> Share
+          </button>
+        )}
         <ExportMenu courseId={courseId} onLms={() => setLms(true)} />
         {readOnly && (
           <span className="flex items-center gap-1 text-xs text-ink-3">
@@ -317,7 +349,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
         )}
       </header>
 
-      <div className={`grid min-h-0 ${showInspector ? "grid-cols-[248px_1fr_330px]" : "grid-cols-[248px_1fr]"}`}>
+      <div className={`grid min-h-0 ${sidePanel ? (commentsOpen ? "grid-cols-[248px_1fr_360px]" : "grid-cols-[248px_1fr_330px]") : "grid-cols-[248px_1fr]"}`}>
         {/* ------------------------------------------------------------ outline */}
         <LessonOutline lessons={course.lessons} activeId={view === "banks" ? "" : lesson.id} actions={outline!} readOnly={readOnly} bankCount={course.banks.length} banksActive={view === "banks"} />
 
@@ -341,6 +373,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
           <style>{[...peerOn].map(([id, p]) => `[data-block-id="${id}"]{--ed-peer:${p.color}}[data-block-id="${id}"]::after{content:"${p.name.replace(/["\\]/g, "")}";display:block}`).join("")}</style>
           <div className="cf-theme ed-canvas mx-auto max-w-[1180px] rounded-xl shadow-[0_1px_3px_rgb(0_0_0/0.06),0_20px_50px_-20px_rgb(0_0_0/0.18)]" data-mode={theme.mode} data-surface="page" data-readonly={readOnly || undefined}>
             <MotionProvider tokens={theme.motion}>
+              <CommentContext.Provider value={commentsOpen ? { counts: commentCounts, active: commentTarget ?? undefined, onComment: (id) => (setCommentTarget(id), setSelectedId(id)) } : null}>
               <RuntimeProvider courseId={course.id} banks={course.banks}>
                 <header className="cf-lesson-header" data-surface="page" style={{ paddingBottom: 12 }}>
                   <div className="cf-lesson-header__inner">
@@ -373,6 +406,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
                   </EditingProvider>
                 )}
               </RuntimeProvider>
+              </CommentContext.Provider>
             </MotionProvider>
           </div>
           {lesson.type === "quiz" && lessonOps && <QuizEditor lesson={lesson} banks={course.banks} ops={lessonOps} readOnly={readOnly} onPreview={() => setPreview(true)} onOpenBanks={() => setView("banks")} />}
@@ -385,9 +419,27 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
           )}
         </main>
 
+        {commentsOpen && (
+          <CommentsPanel
+            courseId={courseId}
+            course={course}
+            comments={comments}
+            reload={loadComments}
+            target={commentTarget}
+            onTarget={setCommentTarget}
+            readOnly={readOnly}
+            onClose={() => (setCommentsOpen(false), setCommentTarget(null))}
+            onShow={(c) => {
+              if (c.lessonId && course.lessons.some((l) => l.id === c.lessonId)) setLessonId(c.lessonId);
+              setView("lesson");
+              if (c.blockId) setSelectedId(c.blockId);
+            }}
+          />
+        )}
         {showInspector && <Inspector key={selected.id} block={selected} theme={theme} ops={ops} onClose={() => setInspector(false)} lessons={course.lessons.map((l) => ({ id: l.id, title: l.title }))} banks={course.banks.map((b) => ({ id: b.id, title: b.title }))} />}
       </div>
 
+      <AnimatePresence>{reviewOpen && <ReviewDialog courseId={courseId} courseTitle={course.title} onClose={() => (setReviewOpen(false), void loadComments())} />}</AnimatePresence>
       <AnimatePresence>{lms && <LmsExportDialog course={course} readOnly={readOnly} onTracking={step(safe((patch: Partial<Course["tracking"]>) => setCourseFields(doc, { tracking: patch })))} onClose={() => setLms(false)} />}</AnimatePresence>
       <AnimatePresence>{preview && <PreviewOverlay course={course} lessonId={lesson.id} onClose={() => setPreview(false)} />}</AnimatePresence>
 
@@ -435,6 +487,12 @@ function ExportMenu({ courseId, onLms }: { courseId: string; onLms: () => void }
             <span>
               <span className="block text-sm font-semibold">Website (.zip)</span>
               <span className="block text-xs text-ink-2">Self-contained; opens offline or on any web host</span>
+            </span>
+          </a>
+          <a role="menuitem" className={item} href={`/api/courses/${courseId}/export?format=pdf`} onClick={() => setOpen(false)}>
+            <span>
+              <span className="block text-sm font-semibold">PDF</span>
+              <span className="block text-xs text-ink-2">Printable handout with every interaction expanded</span>
             </span>
           </a>
           <a role="menuitem" className={item} href={`/api/courses/${courseId}/export?format=json`} onClick={() => setOpen(false)}>

@@ -693,14 +693,50 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "export_course",
     {
       title: "Export course",
-      description: "Get a download link (valid 1 hour): an LMS package (scorm12, scorm2004, xapi, cmi5), a self-contained website (web, opens offline) or the course file (json). LMS packages report progress, quiz scores and question-level answers as set by the course's tracking settings (update_course tracking).",
-      inputSchema: { course_id: z.string(), format: z.enum(["web", "json", "scorm12", "scorm2004", "xapi", "cmi5"]).default("web") },
+      description: "Get a download link (valid 1 hour): an LMS package (scorm12, scorm2004, xapi, cmi5), a self-contained website (web, opens offline), a printable PDF (pdf) or the course file (json). LMS packages report progress, quiz scores and question-level answers as set by the course's tracking settings (update_course tracking).",
+      inputSchema: { course_id: z.string(), format: z.enum(["web", "json", "scorm12", "scorm2004", "xapi", "cmi5", "pdf"]).default("web") },
       annotations: { readOnlyHint: true },
     },
     async ({ course_id, format }: { course_id: string; format: string }) => {
       await assertCourse(course_id);
       const sig = await new SignJWT({ course: course_id, format }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("1h").setAudience("export").sign(new TextEncoder().encode(process.env.SESSION_SECRET ?? ""));
       return ok({ url: `${PUBLIC_URL}/api/courses/${course_id}/export?format=${format}&sig=${sig}`, expires_in_minutes: 60 });
+    },
+  );
+
+  /* -------------------------------------------------------------- reviews */
+
+  tool(
+    "create_review_link",
+    { title: "Create review link", description: "Share a snapshot of the course with reviewers (no account needed). They pin comments to blocks; read them with list_review_comments.", inputSchema: { course_id: z.string(), title: z.string().optional(), password: z.string().optional(), expires_days: z.number().int().min(1).max(365).optional() } },
+    async ({ course_id, title, password, expires_days }: { course_id: string; title?: string; password?: string; expires_days?: number }) => {
+      await assertCourse(course_id);
+      const { createReviewLink } = await import("../reviews");
+      const r = await createReviewLink(user, course_id, { title, password, expiresDays: expires_days });
+      return ok({ url: r.url, id: r.id }, "Send this link to reviewers. If you change the course, the link keeps showing this snapshot until it's updated in the editor (Share → Update to latest changes).");
+    },
+  );
+
+  tool(
+    "list_review_comments",
+    { title: "List review comments", description: "Comment threads on a course (from review links and the team), with the block each is pinned to. Use them to revise the course, then resolve_comment.", inputSchema: { course_id: z.string(), status: z.enum(["OPEN", "RESOLVED", "ALL"]).default("OPEN") }, annotations: { readOnlyHint: true } },
+    async ({ course_id, status }: { course_id: string; status: "OPEN" | "RESOLVED" | "ALL" }) => {
+      await assertCourse(course_id);
+      const { listComments } = await import("../reviews");
+      const list = await listComments({ courseId: course_id, ...(status !== "ALL" && { status }) });
+      return ok(list.map((c) => ({ id: c.id, status: c.status, block_id: c.blockId, lesson_id: c.lessonId, on: c.context, author: c.authorName, from_team: c.fromStudio, body: c.body, replies: c.replies.map((r) => ({ author: r.authorName, body: r.body })), via: c.link })));
+    },
+  );
+
+  tool(
+    "resolve_comment",
+    { title: "Resolve comment", description: "Mark a comment thread resolved (or reopen it), optionally replying first to say what changed.", inputSchema: { course_id: z.string(), comment_id: z.string(), reply: z.string().optional(), reopen: z.boolean().optional() } },
+    async ({ course_id, comment_id, reply, reopen }: { course_id: string; comment_id: string; reply?: string; reopen?: boolean }) => {
+      await assertCourse(course_id);
+      const { addComment, setCommentStatus } = await import("../reviews");
+      if (reply) await addComment({ courseId: course_id, parentId: comment_id, body: reply, author: { name: `${agent} (AI) for ${user.name}`, userId: user.id } });
+      await setCommentStatus(user, comment_id, reopen ? "OPEN" : "RESOLVED");
+      return ok({ comment_id, status: reopen ? "OPEN" : "RESOLVED" });
     },
   );
 

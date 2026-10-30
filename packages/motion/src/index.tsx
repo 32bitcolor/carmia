@@ -9,6 +9,8 @@ export type StaggerName = "auto" | "none" | "sequence" | "cascade";
 interface MotionCtx {
   tokens: MotionTokens;
   reduced: boolean;
+  /** Print/PDF: everything is shown in its final state, nothing animates. */
+  still: boolean;
   /** Schedules entrances so blocks entering together play in document order. */
   queue: { last: number };
 }
@@ -25,11 +27,11 @@ export function useMotionTokens(): MotionCtx {
  * Provides motion tokens to every block. `learnerReduce` is the player's own
  * "Reduce motion" toggle; the OS preference is always honoured as well.
  */
-export function MotionProvider({ tokens, learnerReduce = false, children }: { tokens: MotionTokens; learnerReduce?: boolean; children: ReactNode }) {
+export function MotionProvider({ tokens, learnerReduce = false, still = false, children }: { tokens: MotionTokens; learnerReduce?: boolean; still?: boolean; children: ReactNode }) {
   const os = useReducedMotion() ?? false;
-  const reduced = os || learnerReduce;
+  const reduced = os || learnerReduce || still;
   const queue = useRef({ last: 0 }).current;
-  const value = useMemo(() => ({ tokens, reduced, queue }), [tokens, reduced, queue]);
+  const value = useMemo(() => ({ tokens, reduced, still, queue }), [tokens, reduced, still, queue]);
   return (
     <Ctx.Provider value={value}>
       <MotionConfig reducedMotion={reduced ? "always" : "never"} transition={{ ease: tokens.ease, duration: tokens.durationBase }}>
@@ -112,10 +114,10 @@ interface RevealProps {
  * the container. Plays once; never replays on re-scroll.
  */
 export function Reveal({ as = "div", entrance = "auto", stagger = "auto", staggerDefault = "sequence", count, className, children, ...rest }: RevealProps) {
-  const { tokens, reduced, queue } = useMotionTokens();
+  const { tokens, reduced, still, queue } = useMotionTokens();
   const ref = useRef<HTMLDivElement>(null);
   const [delay, setDelay] = useState(0);
-  const [go, setGo] = useState(false);
+  const [go, setGo] = useState(still);
 
   // Observe the parent, not the animated element itself: Chromium treats an
   // element clipped to nothing (the "reveal" start state) as never intersecting.
@@ -150,7 +152,7 @@ export function Reveal({ as = "div", entrance = "auto", stagger = "auto", stagge
   };
   const M = useMemo(() => motion.create(as as "div"), [as]);
   return (
-    <M ref={ref} className={className} initial="hidden" animate={go ? "visible" : "hidden"} variants={variants} {...rest}>
+    <M ref={ref} className={className} initial={still ? false : "hidden"} animate={go ? "visible" : "hidden"} variants={variants} {...rest}>
       {children}
     </M>
   );
@@ -171,6 +173,7 @@ export function useCountUp(value: number, decimals = 0) {
   const { tokens, reduced } = useMotionTokens();
   const ref = useRef<HTMLElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.5 });
+  // (Under still/print, `reduced` is true, so the final value shows at once.)
   const [display, setDisplay] = useState(reduced ? value : 0);
   useEffect(() => {
     if (!inView) return;

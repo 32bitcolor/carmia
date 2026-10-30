@@ -1,6 +1,7 @@
 // CourseForge renderer: screenshots a lesson in the real player (headless Chromium),
 // so AI agents can check what they built (MCP render_preview). Internal service.
 //   POST /render  { course, lessonId, device: desktop|tablet|mobile, section }  → image/jpeg
+//   POST /pdf     { course, format: A4|Letter }  → application/pdf (the whole course, print mode)
 //   POST /scrape  { url }  → SiteFacts JSON (brand import; see scrape.mjs)
 import { createServer } from "node:http";
 import { chromium } from "playwright-core";
@@ -58,14 +59,56 @@ async function render({ course, lessonId, device = "desktop", section = 1 }) {
   }
 }
 
+/** The whole course as a PDF (print mode of the real player). */
+async function pdf({ course, format = "A4" }) {
+  const ctx = await (await getBrowser()).newContext({ viewport: { width: 1000, height: 1400 }, reducedMotion: "reduce" });
+  try {
+    const page = await ctx.newPage();
+    await page.goto(`${PLAYER_URL}?embed=1&print=1`, { waitUntil: "domcontentloaded", timeout: 20_000 });
+    for (let i = 0; i < 50; i++) {
+      await page.evaluate((c) => window.postMessage({ type: "cf:course", course: c }, location.origin), course);
+      if (await page.locator(".cf-print").count()) break;
+      await page.waitForTimeout(200);
+    }
+    // Scroll through once so lazily loaded images load, then wait for the player's ready signal.
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    for (let y = 0; y < height; y += 1200) await page.evaluate((y) => window.scrollTo(0, y), y);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.evaluate(() => document.querySelectorAll("img[loading=lazy]").forEach((i) => (i.loading = "eager")));
+    await page.waitForFunction(() => document.body.dataset.printReady === "true", null, { timeout: 30_000 });
+    await page.waitForFunction(() => [...document.images].every((img) => img.complete), null, { timeout: 15_000 }).catch(() => {});
+    const title = String(course.title ?? "").replace(/[<>&]/g, "");
+    return await page.pdf({
+      format: format === "Letter" ? "Letter" : "A4",
+      printBackground: true,
+      margin: { top: "14mm", bottom: "16mm", left: "12mm", right: "12mm" },
+      displayHeaderFooter: true,
+      headerTemplate: "<span></span>",
+      footerTemplate: `<div style="width:100%;font:9px system-ui,sans-serif;color:#777;padding:0 12mm;display:flex;justify-content:space-between"><span>${title}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
+    });
+  } finally {
+    await ctx.close();
+  }
+}
+
 createServer(async (req, res) => {
   if (req.method === "GET" && req.url === "/health") return res.end("ok");
-  if (req.method !== "POST" || (req.url !== "/render" && req.url !== "/scrape")) return (res.statusCode = 404), res.end();
+  if (req.method !== "POST" || !["/render", "/scrape", "/pdf"].includes(req.url)) return (res.statusCode = 404), res.end();
   if (!SECRET || req.headers["x-internal-secret"] !== SECRET) return (res.statusCode = 403), res.end("forbidden");
   let body = "";
   for await (const chunk of req) {
     body += chunk;
-    if (body.length > 5_000_000) return (res.statusCode = 413), res.end("too large");
+    if (body.length > 20_000_000) return (res.statusCode = 413), res.end("too large");
+  }
+  if (req.url === "/pdf") {
+    try {
+      const file = await pdf(JSON.parse(body));
+      res.writeHead(200, { "content-type": "application/pdf" });
+      return res.end(file);
+    } catch (e) {
+      res.statusCode = 500;
+      return res.end(String(e?.message ?? e).slice(0, 300));
+    }
   }
   if (req.url === "/scrape") {
     try {

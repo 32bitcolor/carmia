@@ -10,7 +10,6 @@ import type { PreparedThemes } from "@courseforge/design";
 import type { Course } from "@courseforge/schema";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import prepared from "virtual:cf-course";
 import { App } from "./App.tsx";
 import { startTracker } from "./lms/load.ts";
 
@@ -28,6 +27,8 @@ async function load(): Promise<{ course: Course; themes: PreparedThemes }> {
   if (embedded?.textContent) return JSON.parse(embedded.textContent) as { course: Course; themes: PreparedThemes };
   const src = params.get("src");
   const preset = params.get("theme");
+  // The bundled sample course is data, not code: loaded on demand so it doesn't count against the JS budget.
+  const prepared = (await import("virtual:cf-course")).default;
   if (!src && !preset) return prepared;
   const [{ Course }, { prepareThemes }] = await Promise.all([import("@courseforge/schema"), import("@courseforge/design")]);
   const course = src ? Course.parse(await (await fetch(src)).json()) : structuredClone(prepared.course);
@@ -35,39 +36,8 @@ async function load(): Promise<{ course: Course; themes: PreparedThemes }> {
   return { course, themes: prepareThemes(course.theme) };
 }
 
-/**
- * Embed mode (`?embed`): the studio's live preview. The parent window posts the
- * current course on every change; only same-origin messages are accepted.
- */
-/** The studio preview starts fresh each time it opens. */
-const trackers = new Map<string, Awaited<ReturnType<typeof startTracker>>>();
-let tracker: (c: Course) => Awaited<ReturnType<typeof startTracker>>;
-
-async function embed() {
-  const { Tracker, localAdapter } = await import("./lms/tracker.ts");
-  tracker = (c) => {
-    // One per course for the life of the preview (edits arrive many times a second; progress persists across them).
-    let t = trackers.get(c.id);
-    if (!t) trackers.set(c.id, (t = new Tracker(c, localAdapter(`preview:${c.id}`), { state: null, mode: "normal" })));
-    return t;
-  };
-  const [{ Course }, { prepareThemes }] = await Promise.all([import("@courseforge/schema"), import("@courseforge/design")]);
-  const root = createRoot(document.getElementById("root")!);
-  window.addEventListener("message", (e) => {
-    if (e.origin !== location.origin || e.data?.type !== "cf:course") return;
-    const parsed = Course.safeParse(e.data.course);
-    if (!parsed.success) return;
-    document.title = parsed.data.title;
-    root.render(
-      <StrictMode>
-        <App course={parsed.data} themes={prepareThemes(parsed.data.theme)} tracker={tracker(parsed.data)} />
-      </StrictMode>,
-    );
-  });
-  window.parent.postMessage({ type: "cf:ready" }, location.origin);
-}
-
-if (params.has("embed")) embed();
+// Embed mode (studio preview, PDF renderer) loads its own module; learners never download it.
+if (params.has("embed")) void import("./embed.tsx").then((m) => m.embed());
 else
   load().then(async ({ course, themes }) => {
     document.title = course.title;

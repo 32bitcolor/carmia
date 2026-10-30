@@ -2,7 +2,7 @@ import type { Block, BlockOf, BlockType } from "@courseforge/schema";
 import { motion, useMotionTokens } from "@courseforge/motion";
 import { ArrowDown, Lock } from "lucide-react";
 import { Suspense, lazy, useEffect, useRef, useState, type ComponentType } from "react";
-import { LessonIdContext, useRuntime, type BlockProps } from "./core.tsx";
+import { LessonIdContext, usePrint, useRuntime, type BlockProps } from "./core.tsx";
 import { AccordionBlock, FlashcardsBlock, ProcessBlock, TabsBlock } from "./interactive-blocks.tsx";
 import { ImageBlock, StatsBlock } from "./media-blocks.tsx";
 import { DividerBlock, ListBlock, NoteBlock, QuoteBlock, StatementBlock, TextBlock } from "./text-blocks.tsx";
@@ -66,7 +66,10 @@ export const BLOCK_COMPONENTS: { [T in Exclude<BlockType, "continue">]: Componen
 };
 
 export function BlockRenderer({ block }: { block: Block }) {
+  const print = usePrint();
   if (block.type === "continue") return null;
+  const P = print?.[block.type];
+  if (P) return <P block={block as never} />;
   const C = BLOCK_COMPONENTS[block.type] as ComponentType<BlockProps>;
   if (!LAZY.has(block.type)) return <C block={block} />;
   return (
@@ -124,14 +127,15 @@ function ContinueGate({ gate, previous, onContinue }: { gate: BlockOf<"continue"
 
 /** Renders a lesson's blocks, revealing each Continue-gated segment on demand. */
 export function LessonBlocks({ blocks, lessonId, onFullyRevealed }: { blocks: Block[]; lessonId: string; onFullyRevealed?: (revealed: boolean) => void }) {
+  const print = usePrint();
   const segments = segment(blocks);
-  const [unlocked, setUnlocked] = useState(0);
+  const [unlocked, setUnlocked] = useState(print ? Infinity : 0);
   const anchors = useRef<(HTMLDivElement | null)[]>([]);
   const fully = unlocked >= segments.length - 1;
 
   useEffect(() => {
-    setUnlocked(0);
-  }, [lessonId]);
+    if (!print) setUnlocked(0);
+  }, [lessonId, print]);
   useEffect(() => {
     onFullyRevealed?.(fully);
   }, [fully, onFullyRevealed]);

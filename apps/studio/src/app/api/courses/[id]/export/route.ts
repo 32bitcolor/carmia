@@ -1,6 +1,7 @@
 import { jwtVerify } from "jose";
 import { currentUser } from "@/lib/auth";
 import { readLiveCourse } from "@/lib/live-docs";
+import { renderPdf } from "@/lib/renderer";
 import { buildWebExport } from "@/lib/export";
 import { buildLmsPackage, LMS_STANDARDS, type LmsStandard } from "@/lib/lms-export";
 
@@ -9,6 +10,7 @@ import { buildLmsPackage, LMS_STANDARDS, type LmsStandard } from "@/lib/lms-expo
  *   ?format=json (default)  the course document (the format the player and MCP tools use)
  *   ?format=web             a self-contained website (.zip) that opens offline
  *   ?format=scorm12|scorm2004|xapi|cmi5   an LMS package (.zip)
+ *   ?format=pdf             the whole course as a printable PDF (&paper=Letter for US letter)
  */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -30,6 +32,14 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       });
     } catch (e) {
       return Response.json({ error: e instanceof Error ? e.message : "Export failed." }, { status: 500 });
+    }
+  }
+  if (format === "pdf") {
+    try {
+      const file = await renderPdf(course, new URL(req.url).searchParams.get("paper") === "Letter" ? "Letter" : "A4");
+      return new Response(file as BodyInit, { headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename="${slug}.pdf"` } });
+    } catch (e) {
+      return Response.json({ error: e instanceof Error ? e.message : "PDF export failed." }, { status: 502 });
     }
   }
   if (format === "web") {
