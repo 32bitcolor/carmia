@@ -150,9 +150,30 @@ export function addBlock(doc: Y.Doc, lessonId: string, block: Omit<BlockInput, "
 
 /** Patch a block's variant, style or content. Rejected (and rolled back) if the result is invalid. */
 export function updateBlock(doc: Y.Doc, blockId: string, patch: { variant?: string; style?: Record<string, unknown>; content?: Record<string, unknown> }): void {
+  mutateBlock(doc, blockId, (block) => merge(block, patch));
+}
+
+type Path = (string | number)[];
+
+/** Walk a path of keys/indices from a block's Y.Map to the container holding the last segment. */
+function walk(block: Y.Map<unknown>, path: Path): { parent: Y.Map<unknown> | Y.Array<unknown>; key: string | number } {
+  let node: unknown = block;
+  for (const seg of path.slice(0, -1)) {
+    if (node instanceof Y.Map) {
+      if (!node.has(String(seg))) node.set(String(seg), new Y.Map());
+      node = node.get(String(seg));
+    } else if (node instanceof Y.Array) node = node.get(Number(seg));
+    else throw new Error(`Bad path ${path.join(".")}`);
+  }
+  if (!(node instanceof Y.Map) && !(node instanceof Y.Array)) throw new Error(`Bad path ${path.join(".")}`);
+  return { parent: node, key: path[path.length - 1]! };
+}
+
+/** Run a mutation on one block; roll back and throw if the block no longer validates. */
+function mutateBlock(doc: Y.Doc, blockId: string, fn: (block: Y.Map<unknown>) => void) {
   const { block } = findBlock(doc, blockId);
   const before = block.toJSON();
-  doc.transact(() => merge(block, patch));
+  doc.transact(() => fn(block));
   const r = Block.safeParse(block.toJSON());
   if (!r.success) {
     doc.transact(() => {
@@ -161,6 +182,45 @@ export function updateBlock(doc: Y.Doc, blockId: string, patch: { variant?: stri
     });
     throw new Error(`Invalid block update: ${r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
   }
+}
+
+/**
+ * Set one field inside a block, e.g. ["content", "items", 2, "title"].
+ * `undefined` removes the field. This is what inline editing calls on every keystroke batch.
+ */
+export function setBlockField(doc: Y.Doc, blockId: string, path: Path, value: unknown): void {
+  mutateBlock(doc, blockId, (block) => {
+    const { parent, key } = walk(block, path);
+    if (parent instanceof Y.Map) {
+      if (value === undefined) parent.delete(String(key));
+      else if (parent.get(String(key)) !== value) parent.set(String(key), toY(value));
+    } else {
+      const i = Number(key);
+      parent.delete(i, 1);
+      parent.insert(i, [toY(value)]);
+    }
+  });
+}
+
+/** Insert, remove or move an element of an array field (items, choices, columns). */
+export function editBlockArray(
+  doc: Y.Doc,
+  blockId: string,
+  path: Path,
+  op: { insert: unknown; at?: number } | { remove: number } | { move: number; to: number },
+): void {
+  mutateBlock(doc, blockId, (block) => {
+    const { parent, key } = walk(block, [...path, 0]);
+    void key;
+    if (!(parent instanceof Y.Array)) throw new Error(`${path.join(".")} is not a list`);
+    if ("insert" in op) parent.insert(Math.min(op.at ?? parent.length, parent.length), [toY(op.insert)]);
+    else if ("remove" in op) parent.delete(op.remove, 1);
+    else {
+      const json = (parent.get(op.move) as { toJSON?: () => unknown })?.toJSON?.() ?? parent.get(op.move);
+      parent.delete(op.move, 1);
+      parent.insert(Math.max(0, Math.min(op.to, parent.length)), [toY(json)]);
+    }
+  });
 }
 
 export function deleteBlock(doc: Y.Doc, blockId: string): void {

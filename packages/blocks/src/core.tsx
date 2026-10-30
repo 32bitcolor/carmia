@@ -1,7 +1,7 @@
 import type { Block, BlockStyle, ColumnWidth } from "@courseforge/schema";
 import { BLOCK_CATALOG } from "@courseforge/schema/catalog";
 import { Reveal, type EntranceName, type StaggerName } from "@courseforge/motion";
-import { createContext, useCallback, useContext, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ElementType, type ReactNode } from "react";
 
 /* ------------------------------------------------------------------ runtime */
 
@@ -21,6 +21,74 @@ export function RuntimeProvider({ courseId, children }: { courseId: string; chil
   }, []);
   const value = useMemo(() => ({ courseId, completed, markComplete }), [courseId, completed, markComplete]);
   return <RuntimeCtx.Provider value={value}>{children}</RuntimeCtx.Provider>;
+}
+
+/* ------------------------------------------------------------------ editing */
+
+export type FieldPath = (string | number)[];
+
+/**
+ * Supplied by the studio to turn the renderer into an editor. The player never
+ * provides it, so learners get exactly the static path (and no editor code).
+ */
+export interface EditBridge {
+  setField: (blockId: string, path: FieldPath, value: unknown) => void;
+  /** The studio's rich-text editor (Tiptap); kept out of the blocks package. */
+  RichEditor: ComponentType<{ html: string; onChange: (html: string) => void; className?: string; placeholder?: string }>;
+}
+
+const EditCtx = createContext<EditBridge | null>(null);
+const BlockIdCtx = createContext<string | null>(null);
+
+export function EditingProvider({ bridge, children }: { bridge: EditBridge; children: ReactNode }) {
+  return <EditCtx.Provider value={bridge}>{children}</EditCtx.Provider>;
+}
+
+/** True inside the studio's editable canvas. */
+export const useEditing = () => useContext(EditCtx) !== null;
+
+function useFieldSetter(field?: FieldPath) {
+  const bridge = useContext(EditCtx);
+  const blockId = useContext(BlockIdCtx);
+  if (!bridge || !blockId || !field) return null;
+  return { bridge, set: (v: unknown) => bridge.setField(blockId, field, v) };
+}
+
+/**
+ * Plain text that becomes editable in place in the studio. Uncontrolled while
+ * focused (so the caret never jumps); external changes (a co-editor, undo)
+ * are applied whenever they differ from what this field last wrote.
+ */
+export function Txt({ value, field, as: As = "span", className, placeholder }: { value?: string; field?: FieldPath; as?: ElementType; className?: string; placeholder?: string }) {
+  const edit = useFieldSetter(field);
+  const ref = useRef<HTMLElement>(null);
+  const last = useRef(value ?? "");
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !edit) return;
+    if ((value ?? "") !== last.current || el.textContent !== (value ?? "")) {
+      if ((value ?? "") !== el.textContent) el.textContent = value ?? "";
+      last.current = value ?? "";
+    }
+  }, [value, edit]);
+  if (!edit) return value ? <As className={className}>{value}</As> : null;
+  return (
+    <As
+      ref={ref}
+      className={`${className ?? ""} cf-editable`}
+      contentEditable="plaintext-only"
+      suppressContentEditableWarning
+      spellCheck
+      data-placeholder={placeholder ?? "Type…"}
+      onInput={(e: React.FormEvent<HTMLElement>) => {
+        last.current = e.currentTarget.textContent ?? "";
+        edit.set(last.current);
+      }}
+      onKeyDown={(e: React.KeyboardEvent) => {
+        if (e.key === "Enter") e.preventDefault();
+      }}
+    />
+  );
 }
 
 /* ---------------------------------------------------------------- rich text */
@@ -57,8 +125,13 @@ export function sanitize(html: string): string {
   return doc.body.innerHTML;
 }
 
-export function Rich({ html, as: As = "div", className }: { html: string; as?: "div" | "span" | "p"; className?: string }) {
-  const clean = useMemo(() => sanitize(html), [html]);
+export function Rich({ html, as: As = "div", className, field, placeholder }: { html: string; as?: "div" | "span" | "p"; className?: string; field?: FieldPath; placeholder?: string }) {
+  const edit = useFieldSetter(field);
+  const clean = useMemo(() => (edit ? "" : sanitize(html)), [html, edit]);
+  if (edit) {
+    const Editor = edit.bridge.RichEditor;
+    return <Editor html={html} onChange={(h) => edit.set(h)} className={className} placeholder={placeholder} />;
+  }
   return <As className={className} dangerouslySetInnerHTML={{ __html: clean }} />;
 }
 
@@ -122,6 +195,7 @@ export function Frame({
           <img src={s.backgroundImage.src} alt="" style={{ objectPosition: `${s.backgroundImage.focal.x * 100}% ${s.backgroundImage.focal.y * 100}%` }} />
         </div>
       )}
+      <BlockIdCtx.Provider value={block.id}>
       <Reveal
         className="cf-block__inner"
         entrance={entrance}
@@ -131,12 +205,14 @@ export function Frame({
       >
         {children}
       </Reveal>
+      </BlockIdCtx.Provider>
     </section>
   );
 }
 
-export function BlockHeading({ children, level = 2 }: { children?: ReactNode; level?: 2 | 3 }) {
-  if (!children) return null;
-  const H = `h${level}` as const;
-  return <H className={`cf-heading cf-h${level}`}>{children}</H>;
+export function BlockHeading({ children, level = 2, field, placeholder }: { children?: string; level?: 2 | 3; field?: FieldPath; placeholder?: string }) {
+  const editing = useEditing();
+  // In the editor an optional heading only shows when it has text or is required (placeholder given).
+  if (!children && !(editing && field && placeholder)) return null;
+  return <Txt as={`h${level}`} className={`cf-heading cf-h${level}`} value={children} field={field} placeholder={placeholder} />;
 }

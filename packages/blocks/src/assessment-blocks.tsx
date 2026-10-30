@@ -49,7 +49,7 @@ export function KnowledgeCheckBlock({ block }: BlockProps<KC>) {
     <Frame block={block}>
       <div ref={scope} className="cf-kc" data-surface="raised" data-result={submitted ? (result ? "correct" : "incorrect") : undefined}>
         <p className="cf-kc__eyebrow">{multiple ? "Select all that apply" : "Knowledge check"}</p>
-        <Rich html={question} className="cf-kc__question" />
+        <Rich html={question} className="cf-kc__question" field={["content", "question"]} />
         <fieldset className="cf-kc__choices" disabled={submitted}>
           <legend className="cf-sr">Answer choices</legend>
           {choices.map((c) => {

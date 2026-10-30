@@ -66,3 +66,35 @@ describe("course document", () => {
     expect(blocks.at(-1)!.type).toBe("divider");
   });
 });
+
+import { editBlockArray, setBlockField } from "./index.ts";
+import { BLOCK_CATALOG, Block, starterBlock, type BlockType } from "@courseforge/schema";
+
+describe("field-level editing", () => {
+  it("sets nested fields and array items", () => {
+    const doc = load();
+    setBlockField(doc, "b9", ["content", "items", 1, "title"], "Edited title");
+    const acc = readCourse(doc).lessons[0]!.blocks.find((b) => b.id === "b9") as { content: { items: { title: string }[] } };
+    expect(acc.content.items[1]!.title).toBe("Edited title");
+    setBlockField(doc, "b2", ["style", "surface"], "brand-tint");
+    expect(readCourse(doc).lessons[0]!.blocks.find((b) => b.id === "b2")!.style.surface).toBe("brand-tint");
+  });
+  it("inserts, moves and removes array items", () => {
+    const doc = load();
+    const items = () => (readCourse(doc).lessons[0]!.blocks.find((b) => b.id === "b9") as { content: { items: { id: string; title: string }[] } }).content.items;
+    editBlockArray(doc, "b9", ["content", "items"], { insert: { id: "new", title: "New", body: "<p>x</p>" }, at: 0 });
+    expect(items()[0]!.id).toBe("new");
+    editBlockArray(doc, "b9", ["content", "items"], { move: 0, to: 4 });
+    expect(items()[4]!.id).toBe("new");
+    editBlockArray(doc, "b9", ["content", "items"], { remove: 4 });
+    expect(items().some((i) => i.id === "new")).toBe(false);
+  });
+  it("refuses to remove the last required item", () => {
+    const doc = load();
+    editBlockArray(doc, "c3", ["content", "items"], { remove: 0 }); // 3 → 2 tabs
+    expect(() => editBlockArray(doc, "c3", ["content", "items"], { remove: 0 })).toThrow(/Invalid/); // tabs need ≥ 2
+  });
+  it("every block type has valid starter content", () => {
+    for (const type of Object.keys(BLOCK_CATALOG) as BlockType[]) expect(() => Block.parse({ ...starterBlock(type), id: "x" })).not.toThrow();
+  });
+});

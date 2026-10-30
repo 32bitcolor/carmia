@@ -1,34 +1,45 @@
 "use client";
 
-import { BlockRenderer, RuntimeProvider } from "@courseforge/blocks";
-import { Y, addLesson, setCourseFields, tryReadCourse, updateLesson } from "@courseforge/collab";
+import { BlockRenderer, EditingProvider, RuntimeProvider, type EditBridge } from "@courseforge/blocks";
+import {
+  Y, addBlock, addLesson, deleteBlock, duplicateBlock, editBlockArray, moveBlock, setBlockField, setCourseFields, tryReadCourse, updateLesson,
+} from "@courseforge/collab";
 import { PRESETS, resolveTheme, themeToCss } from "@courseforge/design";
 import { MotionProvider } from "@courseforge/motion";
-import type { Course } from "@courseforge/schema";
+import { starterBlock, type BlockType, type Course } from "@courseforge/schema";
 import { HocuspocusProvider } from "@hocuspocus/provider";
-import { ArrowLeft, Download, Lock, Plus } from "lucide-react";
+import { ArrowLeft, Download, Lock, Plus, Redo2, Undo2 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Inspector } from "./editor/Inspector";
+import { LessonCanvas, type CanvasActions } from "./editor/LessonCanvas";
+import { RichField } from "./editor/RichField";
+import type { FormOps } from "./editor/SchemaForm";
 
 type Status = "connecting" | "connected" | "disconnected";
 interface Peer {
   clientId: number;
   name: string;
   color: string;
+  blockId?: string;
 }
 
 const PEER_COLORS = ["#e5484d", "#f76b15", "#ffb224", "#30a46c", "#0090ff", "#8e4ec6", "#d6409f", "#12a594"];
 
-/** One connection per course: Yjs doc + Hocuspocus provider + derived course JSON. */
+/** One connection per course: Yjs doc + Hocuspocus provider + derived course JSON + undo. */
 function useCourseDoc(courseId: string, collabUrl: string, user: { id: string; name: string }) {
   const [doc] = useState(() => new Y.Doc());
   const [course, setCourse] = useState<Course | null>(null);
   const [status, setStatus] = useState<Status>("connecting");
   const [synced, setSynced] = useState(false);
   const [peers, setPeers] = useState<Peer[]>([]);
+  const [provider, setProvider] = useState<HocuspocusProvider | null>(null);
+  const [undo, setUndo] = useState<Y.UndoManager | null>(null);
+  const [stack, setStack] = useState({ undo: 0, redo: 0 });
 
   useEffect(() => {
-    const provider = new HocuspocusProvider({
+    const p = new HocuspocusProvider({
       url: collabUrl,
       name: courseId,
       document: doc,
@@ -40,40 +51,149 @@ function useCourseDoc(courseId: string, collabUrl: string, user: { id: string; n
       onStatus: ({ status }) => setStatus(status as Status),
       onSynced: ({ state }) => setSynced(state),
     });
+    setProvider(p);
     const color = PEER_COLORS[[...user.id].reduce((n, c) => n + c.charCodeAt(0), 0) % PEER_COLORS.length]!;
-    provider.setAwarenessField("user", { name: user.name, color });
+    p.setAwarenessField("user", { name: user.name, color });
     const onAwareness = () => {
-      const states = provider.awareness?.getStates() ?? new Map();
+      const states = p.awareness?.getStates() ?? new Map();
       setPeers(
         [...states.entries()]
           .filter(([id, s]) => id !== doc.clientID && s.user)
-          .map(([clientId, s]) => ({ clientId, name: s.user.name, color: s.user.color })),
+          .map(([clientId, s]) => ({ clientId, name: s.user.name, color: s.user.color, blockId: s.blockId })),
       );
     };
-    provider.awareness?.on("change", onAwareness);
+    p.awareness?.on("change", onAwareness);
     const root = doc.getMap("course");
     const onChange = () => setCourse(tryReadCourse(doc));
     root.observeDeep(onChange);
+    // Only local changes are tracked, so undo never reverts a co-editor's work.
+    const um = new Y.UndoManager(root, { captureTimeout: 600 });
+    const onStack = () => setStack({ undo: um.undoStack.length, redo: um.redoStack.length });
+    um.on("stack-item-added", onStack);
+    um.on("stack-item-popped", onStack);
+    setUndo(um);
     return () => {
       root.unobserveDeep(onChange);
-      provider.awareness?.off("change", onAwareness);
-      provider.destroy();
+      p.awareness?.off("change", onAwareness);
+      um.destroy();
+      p.destroy();
     };
   }, [doc, courseId, collabUrl, user.id, user.name]);
 
-  return { doc, course, status, synced, peers };
+  return { doc, course, status, synced, peers, provider, undo, stack };
 }
 
+const isTextTarget = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+
 export function CourseWorkspace({ courseId, collabUrl, user }: { courseId: string; collabUrl: string; user: { id: string; name: string; role: string } }) {
-  const { doc, course, status, synced, peers } = useCourseDoc(courseId, collabUrl, user);
+  const { doc, course, status, synced, peers, provider, undo, stack } = useCourseDoc(courseId, collabUrl, user);
   const [lessonId, setLessonId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [inspector, setInspector] = useState(true);
+  const [pickerAt, setPickerAt] = useState<number | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const readOnly = user.role === "VIEWER";
   const lesson = course?.lessons.find((l) => l.id === lessonId) ?? course?.lessons[0];
+  const selected = lesson?.blocks.find((b) => b.id === selectedId) ?? null;
 
   const theme = useMemo(() => (course ? resolveTheme(course.theme) : null), [course?.theme]); // eslint-disable-line react-hooks/exhaustive-deps
   const css = useMemo(() => (theme ? themeToCss(theme) : ""), [theme]);
 
-  if (!synced || !course || !lesson || !theme) {
+  const fail = useCallback((e: unknown) => {
+    setToast(e instanceof Error ? e.message.replace(/^Invalid block update: /, "Can't do that: ") : String(e));
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 3500);
+  }, []);
+  const safe = useCallback(<A extends unknown[]>(fn: (...a: A) => void) => (...a: A) => {
+    try {
+      fn(...a);
+    } catch (e) {
+      fail(e);
+    }
+  }, [fail]);
+
+  // Share which block I'm on, so co-editors see it.
+  useEffect(() => {
+    provider?.setAwarenessField("blockId", selectedId ?? undefined);
+  }, [provider, selectedId]);
+
+  const bridge: EditBridge = useMemo(
+    () => ({ setField: (blockId, path, value) => safe(setBlockField)(doc, blockId, path, value), RichEditor: RichField }),
+    [doc, safe],
+  );
+
+  // Discrete actions are always their own undo step; only continuous typing merges.
+  const step = useCallback(<A extends unknown[]>(fn: (...a: A) => void) => (...a: A) => {
+    undo?.stopCapturing();
+    fn(...a);
+    undo?.stopCapturing();
+  }, [undo]);
+
+  const actions: CanvasActions | null = useMemo(() => {
+    if (!lesson) return null;
+    return {
+      insert: step(safe((type: BlockType, index: number) => {
+        const id = addBlock(doc, lesson.id, starterBlock(type), index);
+        setSelectedId(id);
+      })),
+      move: step(safe((id: string, to: number) => moveBlock(doc, id, lesson.id, to))),
+      duplicate: step(safe((id: string) => setSelectedId(duplicateBlock(doc, id)))),
+      remove: step(safe((id: string) => {
+        const i = lesson.blocks.findIndex((b) => b.id === id);
+        deleteBlock(doc, id);
+        setSelectedId(lesson.blocks[i + 1]?.id ?? lesson.blocks[i - 1]?.id ?? null);
+      })),
+    };
+  }, [doc, lesson, safe, step]);
+
+  const ops: FormOps | null = useMemo(
+    () =>
+      selected
+        ? {
+            // Layout/style picks are discrete steps; typing in content fields merges.
+            set: (path, value) => (path[0] === "content" && typeof value === "string" ? safe(setBlockField) : step(safe(setBlockField)))(doc, selected.id, path, value),
+            array: (path, op) => step(safe(editBlockArray))(doc, selected.id, path, op),
+          }
+        : null,
+    [doc, selected, safe, step],
+  );
+
+  // Keyboard: undo/redo everywhere; block shortcuts when not typing.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) undo?.redo();
+        else undo?.undo();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === "y") return (e.preventDefault(), void undo?.redo());
+      if (readOnly || isTextTarget(e.target) || !actions || !lesson) return;
+      const i = lesson.blocks.findIndex((b) => b.id === selectedId);
+      if (e.key === "/") {
+        e.preventDefault();
+        setPickerAt(i >= 0 ? i + 1 : lesson.blocks.length);
+      } else if (i < 0) return;
+      else if (e.key === "Delete" || e.key === "Backspace") (e.preventDefault(), actions.remove(selectedId!));
+      else if (mod && e.key.toLowerCase() === "d") (e.preventDefault(), actions.duplicate(selectedId!));
+      else if (e.altKey && e.key === "ArrowUp" && i > 0) (e.preventDefault(), actions.move(selectedId!, i - 1));
+      else if (e.altKey && e.key === "ArrowDown" && i < lesson.blocks.length - 1) (e.preventDefault(), actions.move(selectedId!, i + 1));
+      else if (e.key === "ArrowUp" && i > 0) (e.preventDefault(), setSelectedId(lesson.blocks[i - 1]!.id));
+      else if (e.key === "ArrowDown" && i < lesson.blocks.length - 1) (e.preventDefault(), setSelectedId(lesson.blocks[i + 1]!.id));
+      else if (e.key === "Escape") setSelectedId(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo, actions, lesson, selectedId, readOnly]);
+
+  // Keep the selected block in view when it changes via keyboard.
+  useEffect(() => {
+    if (selectedId) document.querySelector(`[data-block-id="${selectedId}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [selectedId]);
+
+  if (!synced || !course || !lesson || !theme || !actions) {
     return (
       <div className="grid min-h-screen place-items-center text-sm text-ink-3" role="status">
         {status === "disconnected" ? "Can't reach the collaboration server. Retrying…" : "Opening course…"}
@@ -82,6 +202,9 @@ export function CourseWorkspace({ courseId, collabUrl, user }: { courseId: strin
   }
 
   const lessonIndex = course.lessons.indexOf(lesson);
+  const peerOn = new Map(peers.filter((p) => p.blockId).map((p) => [p.blockId!, p]));
+  const showInspector = inspector && !!selected && !!ops && !readOnly;
+
   return (
     <div className="grid h-screen grid-rows-[56px_1fr]">
       {/* ------------------------------------------------------------ top bar */}
@@ -94,8 +217,18 @@ export function CourseWorkspace({ courseId, collabUrl, user }: { courseId: strin
           className="min-w-0 flex-1 truncate rounded-md bg-transparent px-2 py-1 text-[15px] font-semibold tracking-tight outline-none hover:bg-black/[0.04] focus:bg-black/[0.04]"
           value={course.title}
           readOnly={readOnly}
-          onChange={(e) => setCourseFields(doc, { title: e.target.value })}
+          onChange={(e) => safe(setCourseFields)(doc, { title: e.target.value })}
         />
+        {!readOnly && (
+          <div className="flex items-center">
+            <button className="btn-ghost h-8 px-2" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!stack.undo} onClick={() => undo?.undo()}>
+              <Undo2 size={16} />
+            </button>
+            <button className="btn-ghost h-8 px-2" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!stack.redo} onClick={() => undo?.redo()}>
+              <Redo2 size={16} />
+            </button>
+          </div>
+        )}
         <div className="flex items-center -space-x-1.5" aria-label={`${peers.length} other editor${peers.length === 1 ? "" : "s"}`}>
           {peers.map((p) => (
             <span key={p.clientId} title={p.name} className="grid size-7 place-items-center rounded-full border-2 border-white text-[11px] font-bold text-white" style={{ background: p.color }}>
@@ -107,13 +240,7 @@ export function CourseWorkspace({ courseId, collabUrl, user }: { courseId: strin
           <span className={`size-2 rounded-full ${status === "connected" ? "bg-emerald-500" : status === "connecting" ? "bg-amber-400" : "bg-red-500"}`} />
           {status === "connected" ? "Saved" : status === "connecting" ? "Connecting" : "Offline"}
         </span>
-        <select
-          aria-label="Theme"
-          className="field h-8 w-36 py-0"
-          value={course.theme.preset}
-          disabled={readOnly}
-          onChange={(e) => setCourseFields(doc, { theme: { preset: e.target.value } })}
-        >
+        <select aria-label="Theme" className="field h-8 w-36 py-0" value={course.theme.preset} disabled={readOnly} onChange={(e) => safe(setCourseFields)(doc, { theme: { preset: e.target.value } })}>
           {Object.values(PRESETS).map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -130,7 +257,7 @@ export function CourseWorkspace({ courseId, collabUrl, user }: { courseId: strin
         )}
       </header>
 
-      <div className="grid min-h-0 grid-cols-[260px_1fr]">
+      <div className={`grid min-h-0 ${showInspector ? "grid-cols-[248px_1fr_330px]" : "grid-cols-[248px_1fr]"}`}>
         {/* ------------------------------------------------------------ outline */}
         <nav aria-label="Lessons" className="min-h-0 overflow-y-auto border-r border-line bg-white p-3">
           <p className="px-2 pb-2 text-[11px] font-semibold tracking-wide text-ink-3">LESSONS</p>
@@ -138,7 +265,7 @@ export function CourseWorkspace({ courseId, collabUrl, user }: { courseId: strin
             {course.lessons.map((l, i) => (
               <li key={l.id}>
                 <button
-                  onClick={() => setLessonId(l.id)}
+                  onClick={() => (setLessonId(l.id), setSelectedId(null))}
                   aria-current={l.id === lesson.id ? "page" : undefined}
                   className={`flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-left text-sm transition ${l.id === lesson.id ? "bg-accent/10 font-semibold text-ink" : "text-ink-2 hover:bg-black/[0.04]"}`}
                 >
@@ -152,16 +279,21 @@ export function CourseWorkspace({ courseId, collabUrl, user }: { courseId: strin
             ))}
           </ol>
           {!readOnly && (
-            <button className="btn-ghost mt-2 w-full justify-start text-ink-3" onClick={() => setLessonId(addLesson(doc, { title: "Untitled lesson" }))}>
+            <button className="btn-ghost mt-2 w-full justify-start text-ink-3" onClick={() => (setLessonId(addLesson(doc, { title: "Untitled lesson" })), setSelectedId(null))}>
               <Plus size={15} /> Add lesson
             </button>
           )}
         </nav>
 
         {/* ------------------------------------------------------------- canvas */}
-        <main className="min-h-0 overflow-y-auto bg-canvas p-6" aria-label="Lesson canvas">
+        <main
+          className="min-h-0 overflow-y-auto bg-canvas px-6 py-6"
+          aria-label="Lesson canvas"
+          onPointerDown={(e) => e.target === e.currentTarget && setSelectedId(null)}
+        >
           <style>{css}</style>
-          <div className="cf-theme mx-auto max-w-[1180px] overflow-hidden rounded-xl shadow-[0_1px_3px_rgb(0_0_0/0.06),0_20px_50px_-20px_rgb(0_0_0/0.18)]" data-mode={theme.mode} data-surface="page">
+          <style>{[...peerOn].map(([id, p]) => `[data-block-id="${id}"]{--ed-peer:${p.color}}[data-block-id="${id}"]::after{content:"${p.name.replace(/["\\]/g, "")}";display:block}`).join("")}</style>
+          <div className="cf-theme ed-canvas mx-auto max-w-[1180px] rounded-xl shadow-[0_1px_3px_rgb(0_0_0/0.06),0_20px_50px_-20px_rgb(0_0_0/0.18)]" data-mode={theme.mode} data-surface="page" data-readonly={readOnly || undefined}>
             <MotionProvider tokens={theme.motion}>
               <RuntimeProvider courseId={course.id}>
                 <header className="cf-lesson-header" data-surface="page" style={{ paddingBottom: 12 }}>
@@ -174,25 +306,60 @@ export function CourseWorkspace({ courseId, collabUrl, user }: { courseId: strin
                       className="cf-lesson-header__title w-full bg-transparent outline-none"
                       value={lesson.title}
                       readOnly={readOnly}
-                      onChange={(e) => updateLesson(doc, lesson.id, { title: e.target.value })}
+                      onChange={(e) => safe(updateLesson)(doc, lesson.id, { title: e.target.value })}
                     />
                   </div>
                 </header>
-                {lesson.blocks.map((b) =>
-                  b.type === "continue" ? (
-                    <div key={b.id} className="cf-continue-marker" data-surface="page">
-                      <span>{b.content.label} ▾</span>
-                    </div>
-                  ) : (
-                    <BlockRenderer key={b.id} block={b} />
-                  ),
+                {readOnly ? (
+                  <LessonCanvasReadOnly blocks={lesson.blocks} />
+                ) : (
+                  <EditingProvider bridge={bridge}>
+                    <LessonCanvas
+                      key={lesson.id}
+                      blocks={lesson.blocks}
+                      selectedId={selectedId}
+                      onSelect={setSelectedId}
+                      actions={actions}
+                      onOpenSettings={() => setInspector(true)}
+                      pickerAt={pickerAt}
+                      setPickerAt={setPickerAt}
+                    />
+                  </EditingProvider>
                 )}
-                {lesson.blocks.length === 0 && <p className="p-16 text-center text-sm text-ink-3">This lesson has no blocks yet. Block editing arrives in the next step.</p>}
               </RuntimeProvider>
             </MotionProvider>
           </div>
+          <p className="mx-auto mt-4 max-w-[1180px] text-center text-xs text-ink-3">
+            <kbd>/</kbd> insert · <kbd>↑</kbd>
+            <kbd>↓</kbd> select · <kbd>Alt</kbd>+<kbd>↑</kbd>
+            <kbd>↓</kbd> move · <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate · <kbd>Del</kbd> delete · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo
+          </p>
         </main>
+
+        {showInspector && <Inspector key={selected.id} block={selected} theme={theme} ops={ops} onClose={() => setInspector(false)} />}
       </div>
+
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            role="alert"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-[#16181d] px-4 py-2.5 text-sm text-white shadow-lg"
+          >
+            {toast}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
+  );
+}
+
+function LessonCanvasReadOnly({ blocks }: { blocks: Course["lessons"][number]["blocks"] }) {
+  return (
+    <>
+      {blocks.map((b) => (b.type === "continue" ? null : <BlockRenderer key={b.id} block={b} />))}
+    </>
   );
 }
