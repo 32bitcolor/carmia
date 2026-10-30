@@ -51,7 +51,7 @@ export function cmi5Adapter(course: Course): LmsAdapter {
   const au = () => ({ objectType: "Activity", id: activityId });
   const normal = () => launch?.launchMode === "Normal";
   const dur = () => isoDuration(Date.now() - started);
-  const save = (state: ProgressState, keepalive = false) => lrs?.saveState(activityId, "cf-progress", { progress: encodeState(course, state), reported: { completed: reported.completed, passed: reported.passed } } satisfies StoredState, keepalive);
+  const save = (state: ProgressState, keepalive = false) => lrs?.saveState(activityId, "cf-progress", { progress: encodeState(course, state), reported: { completed: reported.completed, passed: reported.passed, failedScore: reported.failedScore } } satisfies StoredState, keepalive);
 
   const report = (s: Summary) => {
     if (!lrs || !normal() || terminated) return;
@@ -59,7 +59,7 @@ export function cmi5Adapter(course: Course): LmsAdapter {
     // "completed" means the learner has experienced the content (lesson threshold), whatever the quiz says.
     if (lessonsDone && !reported.completed) {
       reported.completed = true;
-      lrs.send({ verb: verb("completed"), object: au(), result: { completion: true, duration: dur() }, context: ctx(true, true) });
+      void lrs.send({ verb: verb("completed"), object: au(), result: { completion: true, duration: dur() }, context: ctx(true, true) }).then((ok) => ok || (reported.completed = false));
     }
     if (s.score === undefined) return;
     // Spec 9.3: one of {passed, failed} per session; passed once per registration; no failed after passed.
@@ -68,12 +68,22 @@ export function cmi5Adapter(course: Course): LmsAdapter {
     const fromLms = typeof launch?.masteryScore === "number";
     const mastery = fromLms ? launch!.masteryScore! : s.passingScore !== undefined ? s.passingScore / 100 : undefined;
     const passed = mastery !== undefined ? scaled >= mastery : s.success === "passed";
+    // A failure is reported once per score: resuming with an old, already-reported score is not news
+    // (and would use up this session's one judgement before the learner can retry and pass).
+    if (!passed && reported.failedScore === s.score) return;
     const context = ctx(true, true);
     if (fromLms) context.extensions = { ...(context.extensions ?? {}), "https://w3id.org/xapi/cmi5/context/extensions/masteryscore": mastery };
     reported.judgedThisSession = true;
     remember({ judged: true });
     if (passed) reported.passed = true;
-    lrs.send({ verb: verb(passed ? "passed" : "failed"), object: au(), result: { score: { scaled }, success: passed, duration: dur() }, context });
+    else reported.failedScore = s.score;
+    void lrs.send({ verb: verb(passed ? "passed" : "failed"), object: au(), result: { score: { scaled }, success: passed, duration: dur() }, context }).then((ok) => {
+      if (ok) return;
+      reported.judgedThisSession = false;
+      remember({ judged: false });
+      if (passed) reported.passed = false;
+      else reported.failedScore = undefined;
+    });
   };
 
   return {
@@ -96,6 +106,9 @@ export function cmi5Adapter(course: Course): LmsAdapter {
       lrs = new Lrs(endpoint, `Basic ${token}`, actor, registration);
       launch = await lrs.getState<LaunchData>(activityId, "LMS.LaunchData");
       if (!launch) throw new Error("cmi5: the LMS didn't provide LMS.LaunchData");
+      // cmi5 §11: the AU reads the learner's preferences before sending anything (strict LMSs refuse statements otherwise).
+      const prefs = await lrs.getAgentProfile<{ languagePreference?: string; audioPreference?: "on" | "off" }>("cmi5LearnerPreferences").catch(() => null);
+      if (prefs?.languagePreference) document.documentElement.dataset.learnerLanguage = prefs.languagePreference;
       const stored = await lrs.getState<StoredState>(activityId, "cf-progress").catch(() => null);
       Object.assign(reported, stored?.reported ?? {});
       // A reload is the same session: "initialized" is sent once, and after "terminated" nothing more may be sent.

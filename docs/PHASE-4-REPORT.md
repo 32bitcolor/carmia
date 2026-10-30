@@ -6,7 +6,23 @@
 
 > SCORM Cloud passes for all formats; full Rise block parity.
 
-**LMS formats.** Verified locally with stricter tooling than a typical LMS, but not yet in SCORM Cloud itself; that needs the owner's account (see "Still to do"). `apps/studio/tests/lms.e2e.mjs` builds each package through the real studio and serves it in a mock LMS. A learner takes it end to end: two lessons, fail the quiz, exit, relaunch and resume, retry only the missed question, pass.
+**SCORM Cloud (2026-10-30): all three tested formats pass.** I used the owner's trial account, which allows 3 courses: SCORM 1.2, SCORM 2004 4th edition and cmi5. xAPI passed earlier against a real LRS. For each course, the same learner journey ran inside one registration: two lessons, fail the quiz, Exit, relaunch, resume ("Welcome back"), retry only the missed question, pass.
+
+| Format | SCORM Cloud parser | After session 1 | After session 2 | Debug log |
+|---|---|---|---|---|
+| SCORM 1.2 | "Your manifest looks great!" | incomplete · failed · 50% | complete · passed · 100% | 0 failed calls; `entry` resume, `suspend_data` read back; `session_time` + `LMSFinish` |
+| SCORM 2004 4th | "Your manifest looks great!" | complete · failed · 50% | complete · passed · 100% | 0 failed calls; `cmi.entry = resume`; Terminate with no navigation request; status rolls up |
+| cmi5 | "Your manifest looks great!" | incomplete (moveOn = Passed) · failed · 50% | complete · passed · 100%, and SCORM Cloud issues "satisfied" | All statements accepted, in cmi5 order |
+
+SCORM Cloud found three real bugs that the local tooling hadn't caught. Each is fixed, re-verified in SCORM Cloud, and now covered by the local harness:
+
+1. **SCORM 2004 `adl.nav.request = suspendAll`** left the attempt open, so the course status never rolled up, and a learner who failed showed "unknown". The player now relies on `cmi.exit` alone; resume still works (`cmi.entry = resume`).
+2. **cmi5: SCORM Cloud requires the AU to read the `cmi5LearnerPreferences` agent profile before any statement** (spec §11), and refused every statement otherwise. The player now reads it at launch. Results are also marked as reported only once the LRS accepts them; before, a refused "completed" was never retried.
+3. **cmi5: on resume, the previous session's failure was re-sent.** That used up the session's one judgement, so a learner who came back and passed was never reported as passed. Failures are now reported once per score.
+
+UX found in the same runs: small LMS windows show the compact layout, so Exit is now also in the top bar.
+
+**Local conformance harness.** Stricter than a typical LMS; it runs on every change. `apps/studio/tests/lms.e2e.mjs` builds each package through the real studio and serves it in a mock LMS. A learner takes it end to end: two lessons, fail the quiz, exit, relaunch and resume, retry only the missed question, pass.
 
 | Format | Verified against | Result |
 |---|---|---|
@@ -94,7 +110,7 @@ The cmi5 run checks every rule that applies to an AU (assignable unit):
 
 ## Still to do
 
-- **SCORM Cloud.** The packages pass a stricter local runtime and a real LRS, but haven't been uploaded to SCORM Cloud. That needs a (free) Rustici account; with one, I can run the four packages through it.
+- **SCORM Cloud:** done for SCORM 1.2, SCORM 2004 and cmi5 (above). xAPI-in-SCORM-Cloud wasn't tested (trial limit of 3 courses); xAPI passed against SQL LRS.
 - **Real LMSs** (Moodle, Canvas, Cornerstone, Workday) are untested.
 - **Deferred to Phase 5:** block templates, the custom canvas block, scrollytelling, interactive video, live (connected) packages, and an AICC export.
 - **MCP media:** agents can't yet upload audio or attachment files (only images, by URL).

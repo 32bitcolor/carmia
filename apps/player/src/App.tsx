@@ -150,6 +150,11 @@ function Player({ course, tracker, dark, onToggleDark, reduceMotion, onToggleRed
               <Menu size="1.2em" />
             </button>
             <span className="cf-topbar__title">{course.title}</span>
+            {exitable && (
+              <button className="cf-iconbtn cf-topbar__exit" onClick={() => tracker.exit()} aria-label="Exit course" title="Exit course">
+                <LogOut size="1.1em" />
+              </button>
+            )}
           </header>
           <Sidebar
             course={course}

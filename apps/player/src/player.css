@@ -424,3 +424,4 @@ html:has(.cf-print), body:has(.cf-print) { background: #fff; }
 /* Paper can't be clicked: drop interactive chrome. */
 .cf-print .cf-code__copy, .cf-print .cf-chart__data, .cf-print .cf-table__sorticon, .cf-print .cf-attachment__card .cf-btn, .cf-print .cf-embed__open, .cf-print .cf-transcript summary { display: none; }
 .cf-print .cf-transcript[open], .cf-print .cf-transcript { display: block; }
+.cf-topbar__exit { margin-left: auto; }

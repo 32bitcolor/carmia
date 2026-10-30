@@ -64,10 +64,15 @@ async function launch(files, { shell, iframeSrc, fetchToken }) {
   // Give keepalive requests from the closing page a moment to reach the LRS, like a real browser would.
   c.close = async () => (await new Promise((r) => setTimeout(r, 500)), close());
   let fetched = 0;
+  let prefsRead = false;
+  let firstStatementAfterPrefs;
   await c.route("http://lms.test/**", async (route) => {
     const url = new URL(route.request().url());
     // The LRS, proxied through the LMS origin (browsers block public pages from calling loopback addresses).
     if (url.pathname.startsWith("/lrs/")) {
+      // cmi5 §11 (enforced by SCORM Cloud): learner preferences are read before the first statement.
+      if (url.pathname.endsWith("/agents/profile") && url.searchParams.get("profileId") === "cmi5LearnerPreferences") prefsRead = true;
+      if (url.pathname.endsWith("/statements") && route.request().method() === "POST" && firstStatementAfterPrefs === undefined) firstStatementAfterPrefs = prefsRead;
       try {
         const r = await route.fetch({ url: LRS.replace(/xapi\/$/, "") + url.pathname.slice(5) + url.search });
         return await route.fulfill({ response: r });
@@ -97,7 +102,7 @@ async function launch(files, { shell, iframeSrc, fetchToken }) {
   p.on("console", (m) => m.type() === "error" && !/favicon|status of 404/.test(m.text()) && errors.push(m.text()));
   await p.goto("http://lms.test/lms.html");
   const course = p.frameLocator("#sco");
-  return { c, p, course, errors, fetchCount: () => fetched, iframeSrc };
+  return { c, p, course, errors, fetchCount: () => fetched, prefsFirst: () => firstStatementAfterPrefs, iframeSrc };
 }
 const shellFor = (src, head = "") => `<!doctype html><html><head><title>LMS</title>${head}</head><body style="margin:0"><iframe id="sco" src="${src}" style="width:100%;height:900px;border:0"></iframe></body></html>`;
 
@@ -246,7 +251,7 @@ if (!only || only === "cmi5") {
   const xml = new TextDecoder().decode(files["cmi5.xml"]);
   const auId = xml.match(/<au id="([^"]+)"/)[1];
   check(/moveOn="Passed"/.test(xml) && /masteryScore="1.00"/.test(xml), `cmi5.xml: AU ${auId}, moveOn Passed, masteryScore 1.00`);
-  const registration = randomUUID();
+  let registration = randomUUID();
   const actor = { objectType: "Agent", account: { homePage: "http://lms.test", name: "ada" }, name: "Ada Lovelace" };
   const sessionIds = [];
   const launchAu = async (mode) => {
@@ -281,6 +286,7 @@ if (!only || only === "cmi5") {
   await s.p.reload();
   await s.course.getByText("This session has ended.", { exact: false }).waitFor();
   check(s.fetchCount() === 1, `fetch URL called once in the session (reload reused the token): ${s.fetchCount()}`);
+  check(s.prefsFirst() === true, "learner preferences (agent profile) read before the first statement");
   check(s.errors.length === 0, `no page errors${s.errors.length ? `: ${s.errors[0]}` : ""}`);
   await s.c.close();
   // Session 2: nothing new to do; the pass from session 1 is reported now.
@@ -296,6 +302,27 @@ if (!only || only === "cmi5") {
   await exit(s.course);
   await s.course.getByRole("heading", { name: "Back in the LMS" }).waitFor({ timeout: 5000 });
   await s.c.close();
+
+  // A second registration: fail → Exit → relaunch → pass. The pass must be reported in session 2,
+  // and resuming must not re-send the old failure (that would use up session 2's one judgement).
+  const reg1 = registration;
+  registration = randomUUID();
+  s = await launchAu("Normal");
+  await sessionOne(s.course);
+  await exit(s.course);
+  await s.course.getByRole("heading", { name: "Back in the LMS" }).waitFor({ timeout: 5000 });
+  await s.c.close();
+  s = await launchAu("Normal");
+  await sessionTwo(s.course);
+  await exit(s.course);
+  await s.course.getByRole("heading", { name: "Back in the LMS" }).waitFor({ timeout: 5000 });
+  await s.c.close();
+  const st2 = await statementsFor(registration);
+  console.log(`    fail-then-pass registration: ${st2.map(v).join(" → ")}`);
+  const sess2 = st2.filter((x) => (x.context?.extensions ?? {})["https://w3id.org/xapi/cmi5/context/extensions/sessionid"] === sessionIds.at(-1));
+  check(sess2.some((x) => v(x) === "passed") && !sess2.some((x) => v(x) === "failed"), "fail → exit → relaunch → pass: passed reported in session 2, the old failure not re-sent");
+  sessionIds.splice(-2, 2);
+  registration = reg1;
 
   const st = await statementsFor(registration);
   console.log(`    ${st.map(v).join(" → ")}`);
