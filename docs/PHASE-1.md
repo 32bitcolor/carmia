@@ -51,6 +51,30 @@
 - Images are URLs only; uploads come with asset storage.
 - Tab titles, flashcard faces and knowledge-check choices are edited in the inspector, not inline.
 
-## Next: step 4, core blocks hardened for editing
+## Step 4: lessons, preview, images, studio accessibility ✅ (2026-10-30)
 
-Each block passes every gate in edit mode too. Then lesson management (reorder/delete/rename in the outline), image upload, and preview-as-learner.
+- **Lesson outline:** drag to reorder, rename (double-click or menu), duplicate (fresh block ids), delete with a confirm step. All undoable.
+- **Live learner preview:** the real player in an iframe, fed the live document over same-origin `postMessage` (player `?embed` mode), so it shows unsaved edits as you type. Desktop/tablet/mobile sizes and open-in-new-tab.
+- **Image uploads** (`/api/assets`):
+  - accepts JPEG/PNG/WebP/GIF/AVIF; SVG is refused because it can carry scripts
+  - sharp pipeline: EXIF rotation, metadata (incl. GPS) stripped, long edge capped at 2400 px, WebP output
+  - stored on the `assets` volume and served immutable
+  - upload, drop or paste in the inspector, or drop a file straight onto an image block
+- **Free stock images:**
+  - Openverse, falling back automatically to Wikimedia Commons; licences limited to CC0, public domain, CC BY and CC BY-SA
+  - picks are imported, not hotlinked, with credit and alt text prefilled
+  - the server only fetches by provider id, and keeps recent results' metadata so imports don't depend on a second upstream call
+- **Studio accessibility gate** (`apps/studio/tests/a11y.spec.ts`): zero WCAG 2.2 AA violations across login, dashboard, editor, inspector (content and style), block picker, lesson menu, preview chrome and stock picker. Fixed along the way: field names on editable text, contrast, the picker's listbox pattern, button names, reduced motion in studio chrome.
+- **Your review fixes:**
+  - The formatting toolbar was unreadable because the renderer's unlayered button reset overrode Tailwind's layered utilities. Resets now live in `@layer cf-reset`.
+  - Both toolbars are now light studio chrome.
+  - Selection uses an accent tint; the focus ring is quieter.
+
+**Known:**
+- Openverse is sometimes degraded; the Commons fallback covers it.
+- Assets are on local disk; an S3 adapter can come later.
+
+## Next
+
+- Phase 1 wrap-up: harden the remaining blocks in edit mode.
+- Phase 2: MCP server.
