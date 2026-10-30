@@ -1,0 +1,127 @@
+{
+ "id": "scen",
+ "title": "Scenario 2",
+ "cover": {
+  "layout": "minimal"
+ },
+ "theme": {
+  "preset": "meridian"
+ },
+ "lessons": [
+  {
+   "id": "l1",
+   "title": "A tough conversation",
+   "blocks": [
+    {
+     "id": "sc",
+     "type": "scenario",
+     "content": {
+      "title": "Giving feedback to Maya",
+      "variables": [
+       {
+        "id": "trust",
+        "name": "Trust",
+        "initial": 1,
+        "show": true
+       },
+       {
+        "id": "time",
+        "name": "Minutes",
+        "initial": 0
+       }
+      ],
+      "characters": [
+       {
+        "id": "maya",
+        "name": "Maya",
+        "role": "Designer",
+        "images": {
+         "neutral": {
+          "src": "/golden/portrait.jpg",
+          "alt": "Maya"
+         },
+         "upset": {
+          "src": "/golden/cafe.jpg",
+          "alt": "Maya, upset"
+         }
+        }
+       }
+      ],
+      "scenes": [
+       {
+        "id": "s1",
+        "label": "Opening",
+        "characterId": "maya",
+        "text": "<p>You wanted to talk about the launch?</p>",
+        "choices": [
+         {
+          "id": "c1",
+          "text": "Yes. Can I share what I noticed?",
+          "next": "s2",
+          "effects": [
+           {
+            "id": "e1",
+            "variableId": "trust",
+            "value": 2
+           },
+           {
+            "id": "e2",
+            "variableId": "time",
+            "value": 5
+           }
+          ]
+         },
+         {
+          "id": "c2",
+          "text": "The launch was a mess.",
+          "next": "s2",
+          "feedback": "<p>That's a judgement, not a behaviour.</p>",
+          "effects": [
+           {
+            "id": "e3",
+            "variableId": "trust",
+            "op": "set",
+            "value": 0
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "id": "s2",
+        "label": "Check trust",
+        "text": "",
+        "routes": [
+         {
+          "id": "r1",
+          "variableId": "trust",
+          "op": "gte",
+          "value": 3,
+          "next": "good"
+         }
+        ],
+        "next": "bad"
+       },
+       {
+        "id": "good",
+        "label": "Good end",
+        "characterId": "maya",
+        "emotion": "happy",
+        "text": "<p>Thanks. Trust is now {{Trust}}.</p>",
+        "ending": "good"
+       },
+       {
+        "id": "bad",
+        "label": "Bad end",
+        "characterId": "maya",
+        "emotion": "upset",
+        "text": "<p>I'd rather not talk about it.</p>",
+        "ending": "bad"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

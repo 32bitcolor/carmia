@@ -1854,3 +1854,11 @@ a.cf-btn[aria-disabled] { opacity: 0.45; pointer-events: none; }
 /* Narrow screens lay a stat out in a row (value | label); an icon takes its own row above. */
 @media (max-width: 560px) { .cf-stat__icon { grid-column: 1 / -1; margin-bottom: 0; } }
 .cf-termpop { box-sizing: border-box; }
+
+/* Scenario 2.0: title row with visible variables */
+.cf-scenario__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6em 1em; }
+.cf-scenario__vars { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.cf-scenario__var { display: inline-flex; align-items: baseline; gap: 0.45em; padding: 0.3em 0.8em; border-radius: 999px; background: var(--cf-bg); color: var(--cf-fg); box-shadow: var(--cf-shadow-1); font-size: var(--cf-step-small); }
+.cf-scenario__var dt { font-weight: 600; }
+.cf-scenario__var dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--cf-fg-heading); }
+.cf-scenario__var dd span { display: inline-block; }

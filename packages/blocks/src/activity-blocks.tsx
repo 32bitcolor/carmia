@@ -1,9 +1,10 @@
 import type { BlockOf } from "@courseforge/schema";
 import { AnimatePresence, motion, useMotionTokens } from "@courseforge/motion";
 import { ArrowRight, Check, CircleCheck, CircleX, MessageCircle, RotateCcw, X } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Frame, Rich, Txt, useBlockSetter, useEditing, useRuntime, type BlockProps } from "./core.tsx";
 import { shuffled } from "./questions.ts";
+import { applyEffects, initialValues, interpolate, isDecision, isEnding, routeFrom, startScene, type Values } from "@courseforge/schema/scenario";
 
 /* -------------------------------------------------------- labeled graphic */
 
@@ -273,43 +274,72 @@ function SortItem(p: { id: string; text: string; layoutId?: string; state?: "cor
 /* ---------------------------------------------------------------- scenario */
 
 export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
-  const { title, scenes, start } = block.content;
+  const c = block.content;
+  const { title, scenes, variables, characters } = c;
   const editing = useEditing();
   const { tokens, reduced } = useMotionTokens();
   const { markComplete } = useRuntime();
-  const first = scenes.find((s) => s.id === start) ?? scenes[0]!;
+  const first = startScene(c);
   const [sceneId, setSceneId] = useState(first.id);
+  const [values, setValues] = useState<Values>(() => initialValues(c));
   const [chosen, setChosen] = useState<string | null>(null);
   const [steps, setSteps] = useState(0);
+  const [said, setSaid] = useState("");
   const heading = useRef<HTMLDivElement>(null);
   const scene = scenes.find((s) => s.id === sceneId) ?? first;
-  const choice = scene.choices.find((c) => c.id === chosen);
-  const ending = scene.choices.length === 0;
+  const choice = scene.choices.find((x) => x.id === chosen);
+  const ending = isEnding(scene);
+  const decision = isDecision(scene);
   const index = scenes.indexOf(scene);
+  const firstEnding = scenes.find(isEnding);
 
   useEffect(() => {
     if (ending && !editing) markComplete(block.id);
   }, [ending, editing, block.id, markComplete]);
-  useEffect(() => {
-    if (steps) heading.current?.focus({ preventScroll: true });
-  }, [sceneId, steps]);
+  // Each scene's bubble takes focus when it mounts (after the previous one has animated out).
+  const focusBubble = useCallback(
+    (el: HTMLDivElement | null) => {
+      heading.current = el;
+      if (el && steps) el.focus({ preventScroll: true });
+    },
+    [steps],
+  );
 
-  const go = (next: string) => {
+  /** Move to a scene; decision scenes without text route straight through (guarding against loops). */
+  const go = (next: string | undefined, vals: Values) => {
+    let id = next === "end" || !scenes.some((s) => s.id === next) ? (firstEnding?.id ?? first.id) : next!;
+    for (let hops = 0; hops < 20; hops++) {
+      const s = scenes.find((x) => x.id === id)!;
+      if (!isDecision(s) || s.text.replace(/<[^>]+>/g, "").trim()) break;
+      const to = routeFrom(s, vals);
+      id = to && scenes.some((x) => x.id === to) ? to : (firstEnding?.id ?? first.id);
+    }
     setChosen(null);
     setSteps((n) => n + 1);
-    setSceneId(next === "end" || !scenes.some((s) => s.id === next) ? (scenes.find((s) => !s.choices.length)?.id ?? first.id) : next);
+    setSceneId(id);
   };
   const pick = (id: string) => {
-    const c = scene.choices.find((x) => x.id === id)!;
-    if (c.feedback) setChosen(id);
-    else go(c.next);
+    const ch = scene.choices.find((x) => x.id === id)!;
+    const next = applyEffects(values, ch.effects);
+    // Tell screen-reader users what changed in the visible counters.
+    setSaid(variables.filter((v) => v.show && next[v.id] !== values[v.id]).map((v) => `${v.name} is now ${next[v.id]}`).join(". "));
+    setValues(next);
+    if (ch.feedback) setChosen(id);
+    else go(ch.next, next);
   };
   const restart = () => {
-    setChosen(null);
-    setSteps((n) => n + 1);
-    setSceneId(first.id);
+    const v = initialValues(c);
+    setValues(v);
+    setSaid("");
+    go(first.id, v);
   };
+
+  // The speaker: a cast member with this scene's expression, or a one-off character.
+  const cast = characters.find((x) => x.id === scene.characterId);
+  const speaker = cast ? { name: cast.name, image: cast.images[scene.emotion] ?? cast.images.neutral } : scene.character;
   const bg = scene.background ?? first.background;
+  const shown = variables.filter((v) => v.show);
+  const text = (html: string) => (editing ? html : interpolate(html, variables, values));
 
   return (
     <Frame block={block}>
@@ -320,7 +350,26 @@ export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
           </AnimatePresence>
         )}
         <div className="cf-scenario__inner">
-          {(title || editing) && <Txt as="p" className="cf-scenario__title" value={title} field={["content", "title"]} placeholder="Scenario title" />}
+          <div className="cf-scenario__top">
+            {(title || editing) && <Txt as="p" className="cf-scenario__title" value={title} field={["content", "title"]} placeholder="Scenario title" />}
+            {shown.length > 0 && (
+              <dl className="cf-scenario__vars" aria-label="Your progress">
+                {shown.map((v) => (
+                  <div key={v.id} className="cf-scenario__var">
+                    <dt>{v.name}</dt>
+                    <dd>
+                      <motion.span key={values[v.id]} initial={reduced ? false : { scale: 1.35 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 18 }}>
+                        {values[v.id] ?? v.initial}
+                      </motion.span>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </div>
+          <p className="cf-sr" aria-live="polite">
+            {said}
+          </p>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={scene.id + (choice?.id ?? "")}
@@ -331,16 +380,33 @@ export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
               transition={{ duration: tokens.durationBase, ease: tokens.ease }}
             >
               <div className="cf-scenario__speaker">
-                {scene.character?.image ? <img src={scene.character.image.src} alt="" className="cf-scenario__avatar" /> : scene.character ? <span className="cf-scenario__avatar cf-scenario__avatar--initial">{scene.character.name.slice(0, 1)}</span> : null}
-                <div className="cf-scenario__bubble" data-surface="raised" tabIndex={-1} ref={heading} aria-live="polite">
-                  {scene.character && <p className="cf-scenario__name">{scene.character.name}</p>}
-                  {choice ? <Rich html={choice.feedback!} className="cf-prose" /> : <Rich html={scene.text} className="cf-prose" field={["content", "scenes", index, "text"]} />}
+                {speaker?.image ? (
+                  <motion.img key={speaker.image.src} src={speaker.image.src} alt="" className="cf-scenario__avatar" data-emotion={cast ? scene.emotion : undefined} initial={reduced ? false : { scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 380, damping: 22 }} />
+                ) : speaker ? (
+                  <span className="cf-scenario__avatar cf-scenario__avatar--initial" aria-hidden>
+                    {speaker.name.slice(0, 1)}
+                  </span>
+                ) : null}
+                <div className="cf-scenario__bubble" data-surface="raised" tabIndex={-1} ref={focusBubble} aria-live="polite">
+                  {speaker && (
+                    <p className="cf-scenario__name">
+                      {speaker.name}
+                      {cast && scene.emotion !== "neutral" && <span className="cf-sr"> (looks {scene.emotion})</span>}
+                    </p>
+                  )}
+                  {choice ? <Rich html={text(choice.feedback!)} className="cf-prose" /> : <Rich html={text(scene.text)} className="cf-prose" field={["content", "scenes", index, "text"]} />}
                 </div>
               </div>
               {choice ? (
                 <div className="cf-scenario__choices">
                   <p className="cf-scenario__you">You said: “{choice.text}”</p>
-                  <button className="cf-btn" onClick={() => go(choice.next)}>
+                  <button className="cf-btn" onClick={() => go(choice.next, values)}>
+                    Continue <ArrowRight size="1em" aria-hidden />
+                  </button>
+                </div>
+              ) : decision ? (
+                <div className="cf-scenario__choices">
+                  <button className="cf-btn" onClick={() => go(routeFrom(scene, values), values)} disabled={editing}>
                     Continue <ArrowRight size="1em" aria-hidden />
                   </button>
                 </div>
@@ -353,23 +419,23 @@ export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
                 </div>
               ) : (
                 <div className="cf-scenario__choices" role="group" aria-label="Your response">
-                  {scene.choices.map((c, i) => (
+                  {scene.choices.map((ch, i) => (
                     <motion.button
-                      key={c.id}
+                      key={ch.id}
                       className="cf-scenario__choice"
-                      onClick={() => pick(c.id)}
+                      onClick={() => pick(ch.id)}
                       initial={reduced ? { opacity: 0 } : { opacity: 0, x: -10 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: reduced ? 0 : 0.25 + i * tokens.stagger, duration: tokens.durationBase, ease: tokens.ease }}
                     >
-                      <MessageCircle size="1em" aria-hidden /> {c.text}
+                      <MessageCircle size="1em" aria-hidden /> {ch.text}
                     </motion.button>
                   ))}
                 </div>
               )}
             </motion.div>
           </AnimatePresence>
-          {editing && <p className="cf-scenario__edit">Scene {index + 1} of {scenes.length}. Edit scenes and choices in the block settings.</p>}
+          {editing && <p className="cf-scenario__edit">Scene {index + 1} of {scenes.length}. Open the scenario map from the block settings to edit the branches.</p>}
         </div>
       </div>
     </Frame>

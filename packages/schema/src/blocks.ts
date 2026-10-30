@@ -342,31 +342,93 @@ export const SortingBlock = block(
   "Learners sort items into categories, then check their answers",
 );
 
+export const EMOTIONS = ["neutral", "happy", "concerned", "upset", "surprised"] as const;
+export const Emotion = z.enum(EMOTIONS).describe("The character's expression in this scene");
+
+const VarRef = z.string().describe("A variable id from the scenario's variables");
+
 export const ScenarioBlock = block(
   "scenario",
   ["default"],
   z.object({
     title: PlainText.optional(),
     start: z.string().optional().describe("First scene id (default: the first scene)"),
+    variables: z
+      .array(
+        z.object({
+          ...ItemId,
+          name: PlainText.describe("Shown to learners if 'show' is on, and usable in scene text as {{name}}"),
+          initial: z.number().default(0),
+          show: z.boolean().default(false).describe("Show the current value to learners while they play"),
+        }),
+      )
+      .max(10)
+      .default([])
+      .describe("Numbers that choices change (trust, score, time…). Decision scenes route on them"),
+    characters: z
+      .array(
+        z.object({
+          ...ItemId,
+          name: PlainText,
+          role: PlainText.optional(),
+          images: z
+            .object({ neutral: Media.optional(), happy: Media.optional(), concerned: Media.optional(), upset: Media.optional(), surprised: Media.optional() })
+            .default({})
+            .describe("A picture per expression (any can be empty: the neutral one is used instead)"),
+        }),
+      )
+      .max(8)
+      .default([])
+      .describe("The cast: reuse a character across scenes with different expressions"),
     scenes: z
       .array(
         z.object({
           ...ItemId,
+          label: PlainText.optional().describe("Short name for the scene in the editor's map (not shown to learners)"),
           background: Media.optional(),
-          character: z.object({ name: PlainText, image: Media.optional() }).optional(),
-          text: RichText.describe("What the character says or what happens"),
+          characterId: z.string().optional().describe("A character from the cast"),
+          emotion: Emotion.default("neutral"),
+          character: z.object({ name: PlainText, image: Media.optional() }).optional().describe("A one-off speaker (prefer the cast and characterId)"),
+          text: RichText.describe("What the character says or what happens. {{Variable name}} shows a variable's value"),
           choices: z
-            .array(z.object({ ...ItemId, text: PlainText, feedback: RichText.optional(), next: z.string().describe("Scene id to go to, or 'end'") }))
+            .array(
+              z.object({
+                ...ItemId,
+                text: PlainText,
+                feedback: RichText.optional(),
+                next: z.string().describe("Scene id to go to, or 'end'"),
+                effects: z
+                  .array(z.object({ ...ItemId, variableId: VarRef, op: z.enum(["add", "set"]).default("add"), value: z.number() }))
+                  .max(5)
+                  .default([])
+                  .describe("Changes to variables when this choice is picked"),
+              }),
+            )
             .max(4)
             .default([])
-            .describe("Learner responses. A scene with no choices is an ending"),
+            .describe("Learner responses. A scene with no choices and no routes is an ending"),
+          routes: z
+            .array(
+              z.object({
+                ...ItemId,
+                variableId: VarRef,
+                op: z.enum(["gte", "gt", "lte", "lt", "eq"]).default("gte").describe("gte ≥, gt >, lte ≤, lt <, eq ="),
+                value: z.number(),
+                next: z.string().describe("Scene id to go to when the condition holds"),
+              }),
+            )
+            .max(6)
+            .default([])
+            .describe("Decision scene: after its text, go to the first route whose condition holds, otherwise to 'next'"),
+          next: z.string().optional().describe("Decision scenes: where to go when no route matches"),
           ending: z.enum(["good", "neutral", "bad"]).optional().describe("For endings: how it turned out"),
+          pos: z.object({ x: z.number(), y: z.number() }).optional().describe("Position in the editor's map (editor only)"),
         }),
       )
       .min(1)
-      .max(40),
+      .max(60),
   }),
-  "A branching conversation or situation where choices lead to different scenes",
+  "A branching conversation or situation: choices lead to different scenes, can change variables, and decision scenes route on them",
 );
 
 export const ChartBlock = block(

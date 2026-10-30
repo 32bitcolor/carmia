@@ -4,3 +4,4 @@ export * from "./course.ts";
 export * from "./catalog.ts";
 export * from "./starters.ts";
 export * from "./questions.ts";
+export * from "./scenario.ts";

@@ -2,7 +2,7 @@
 
 import type { ThemeTokens } from "@courseforge/design";
 import { BLOCK_CATALOG, BLOCK_SCHEMAS, type Block, type Surface } from "@courseforge/schema";
-import { X } from "lucide-react";
+import { GitFork, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { z } from "zod";
 import { BLOCK_ICONS } from "./BlockPicker";
@@ -47,7 +47,7 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
 );
 
 /** Right-hand panel for the selected block: layout variant, content and style. */
-export function Inspector({ block, theme, ops, onClose, lessons, banks = [] }: { block: Block; theme: ThemeTokens; ops: FormOps; onClose: () => void; lessons: { id: string; title: string }[]; banks?: { id: string; title: string }[] }) {
+export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onOpenScenario }: { block: Block; theme: ThemeTokens; ops: FormOps; onClose: () => void; lessons: { id: string; title: string }[]; banks?: { id: string; title: string }[]; onOpenScenario?: () => void }) {
   const meta = BLOCK_CATALOG[block.type];
   const Icon = BLOCK_ICONS[block.type];
   const [tab, setTab] = useState<"content" | "style">("content");
@@ -71,6 +71,14 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [] }: {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
+        {block.type === "scenario" && onOpenScenario && (
+          <div className="border-b border-line px-4 py-3">
+            <button type="button" className="btn-primary h-9 w-full" onClick={onOpenScenario}>
+              <GitFork size={15} /> Open scenario map
+            </button>
+            <p className="mt-1.5 text-[11.5px] leading-snug text-ink-3">See every scene and branch, connect them by dragging, and set up the cast and variables.</p>
+          </div>
+        )}
         {variants.length > 1 && (
           <Section title="Layout">
             <div className="grid grid-cols-2 gap-1.5">
@@ -108,7 +116,24 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [] }: {
 
         {tab === "content" ? (
           <div className="px-4 py-4">
-            <SchemaForm schema={contentSchema} value={block.content} path={["content"]} ops={ops} lessons={lessons} banks={banks} blockType={block.type} />
+            <SchemaForm
+              schema={contentSchema}
+              value={block.content}
+              path={["content"]}
+              ops={ops}
+              lessons={lessons}
+              banks={banks}
+              blockType={block.type}
+              scenario={
+                block.type === "scenario"
+                  ? {
+                      scenes: block.content.scenes.map((x, i) => ({ id: x.id, label: `${i + 1}. ${x.label?.trim() || `Scene ${i + 1}`}` })),
+                      characters: block.content.characters.map((x) => ({ id: x.id, name: x.name })),
+                      variables: block.content.variables.map((x) => ({ id: x.id, name: x.name })),
+                    }
+                  : undefined
+              }
+            />
           </div>
         ) : (
           <>
