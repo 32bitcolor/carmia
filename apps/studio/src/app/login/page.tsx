@@ -7,12 +7,15 @@ import { loginAction } from "../actions";
 
 export const metadata = { title: "Sign in" };
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   await connection(); // reads the database: render per request
-  if (await currentUser()) redirect("/");
+  const { next } = await searchParams;
+  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  if (await currentUser()) redirect(safeNext);
   if ((await prisma.user.count()) === 0) redirect("/setup");
   return (
-    <AuthCard title="Sign in" subtitle="Welcome back." action={loginAction} submit="Sign in">
+    <AuthCard title="Sign in" subtitle={safeNext.startsWith("/oauth/") ? "Sign in to connect an app to CourseForge." : "Welcome back."} action={loginAction} submit="Sign in">
+      <input type="hidden" name="next" value={safeNext} />
       <div>
         <label className="label" htmlFor="email">Email</label>
         <input className="field" id="email" name="email" type="email" autoComplete="email" required autoFocus />

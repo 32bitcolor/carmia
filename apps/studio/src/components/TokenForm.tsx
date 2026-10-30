@@ -1,0 +1,50 @@
+"use client";
+
+import { Check, Copy, KeyRound } from "lucide-react";
+import { useActionState, useState } from "react";
+import { createTokenAction, type TokenState } from "@/app/actions";
+
+function CopyButton({ text }: { text: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button type="button" className="btn-ghost h-8 shrink-0 border border-line bg-white px-2.5 text-[12.5px]" onClick={() => (navigator.clipboard.writeText(text), setDone(true))}>
+      {done ? <Check size={14} /> : <Copy size={14} />} {done ? "Copied" : "Copy"}
+    </button>
+  );
+}
+
+export function TokenForm({ mcpUrl }: { mcpUrl: string }) {
+  const [state, action, pending] = useActionState<TokenState, FormData>(createTokenAction, undefined);
+  const cmd = state?.token ? `claude mcp add --transport http courseforge ${mcpUrl} --header "Authorization: Bearer ${state.token}"` : "";
+  return (
+    <div className="card p-5">
+      <h2 className="text-[15px] font-semibold">Personal token (Claude Code, scripts)</h2>
+      <p className="mt-1 text-sm text-ink-2">A token acts as you, with your role. Treat it like a password.</p>
+      <form action={action} className="mt-4 flex flex-wrap items-end gap-3">
+        <div className="min-w-64 flex-1">
+          <label className="label" htmlFor="t-name">Name</label>
+          <input className="field" id="t-name" name="name" placeholder="Claude Code on my laptop" />
+        </div>
+        <button className="btn-primary h-10" disabled={pending}>
+          <KeyRound size={16} /> {pending ? "Creating…" : "Create token"}
+        </button>
+      </form>
+      {state?.token && (
+        <div role="status" className="mt-4 space-y-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
+          <p className="font-semibold">Token “{state.name}” created. It won’t be shown again.</p>
+          <div className="flex items-center gap-2">
+            <code className="min-w-0 flex-1 truncate rounded-md border border-emerald-200 bg-white px-2.5 py-1.5 font-mono text-[12.5px]">{state.token}</code>
+            <CopyButton text={state.token} />
+          </div>
+          <p>Add CourseForge to Claude Code:</p>
+          <div className="flex items-start gap-2">
+            <code className="min-w-0 flex-1 break-all rounded-md border border-emerald-200 bg-white px-2.5 py-1.5 font-mono text-[12px]">{cmd}</code>
+            <CopyButton text={cmd} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export { CopyButton };

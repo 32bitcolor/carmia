@@ -1,0 +1,446 @@
+import "server-only";
+import {
+  addBlock, addLesson, deleteBlock, deleteLesson, duplicateBlock, moveBlock, moveLesson, readCourse, setCourseFields, updateBlock, updateLesson,
+} from "@courseforge/collab";
+import { PRESETS } from "@courseforge/design";
+import { validateCourse } from "@courseforge/quality";
+import { BLOCK_CATALOG, BLOCK_SCHEMAS, Block, Course, type BlockType, type CourseInput } from "@courseforge/schema";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { SignJWT } from "jose";
+import { z } from "zod";
+import { importUrlImage } from "../asset-import";
+import { createCourse } from "../courses";
+import { prisma } from "../db";
+import { withLiveDoc } from "../live-docs";
+import { renderLesson } from "../renderer";
+import { importStock, searchStock } from "../stock";
+import type { TokenAuth } from "../tokens";
+import { DESIGN_GUIDANCE, SERVER_INSTRUCTIONS } from "./guidance";
+
+export const PUBLIC_URL = (process.env.PUBLIC_URL ?? "http://localhost:3100").replace(/\/$/, "");
+const BLOCK_TYPES = Object.keys(BLOCK_CATALOG) as [BlockType, ...BlockType[]];
+
+type Result = { content: ({ type: "text"; text: string } | { type: "image"; data: string; mimeType: string })[]; isError?: boolean; structuredContent?: Record<string, unknown> };
+const ok = (data: unknown, note?: string): Result => ({
+  content: [{ type: "text", text: (note ? `${note}\n\n` : "") + JSON.stringify(data, null, 1) }],
+});
+const fail = (message: string): Result => ({ content: [{ type: "text", text: message }], isError: true });
+
+/** Zod errors as "path: message" lines an agent can act on. */
+function explain(e: unknown): string {
+  if (e instanceof z.ZodError) return e.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`).join("\n");
+  return e instanceof Error ? e.message : String(e);
+}
+
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-3);
+
+/** Agents shouldn't have to invent ids: give every object inside a list one if it lacks it. */
+function withIds<T>(value: T): T {
+  if (Array.isArray(value)) return value.map((v) => (v && typeof v === "object" && !Array.isArray(v) && !("id" in v) ? withIds({ id: uid(), ...v }) : withIds(v))) as T;
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, withIds(v)])) as T;
+  return value;
+}
+/** Drop undefined keys: to the document merge, undefined means "remove this field". */
+const defined = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
+const prepBlock = (b: Record<string, unknown>) => ({ ...b, content: withIds(b.content ?? {}) });
+const editorUrl = (id: string) => `${PUBLIC_URL}/courses/${id}`;
+
+/** A block from an agent: any object with type/variant/style/content; validated against the real schema. */
+const BlockArg = z
+  .object({ type: z.enum(BLOCK_TYPES), variant: z.string().optional(), style: z.record(z.string(), z.unknown()).optional(), content: z.record(z.string(), z.unknown()).default({}) })
+  .describe("A block: { type, variant?, style?, content }. See list_block_types / get_block_schema for each type's content.");
+const LessonArg = z.object({ title: z.string().min(1), description: z.string().optional().describe("Restricted HTML"), blocks: z.array(BlockArg).default([]) });
+const ThemeArg = z
+  .object({
+    preset: z.enum(Object.keys(PRESETS) as [string, ...string[]]).optional(),
+    mode: z.enum(["light", "dark"]).optional(),
+    motion: z.enum(["calm", "crisp", "playful", "cinematic"]).optional(),
+    brand: z.object({ primary: z.string().optional(), secondary: z.string().optional(), accent: z.string().optional(), headingFont: z.string().optional(), bodyFont: z.string().optional(), shape: z.enum(["sharp", "soft", "round"]).optional() }).optional(),
+  })
+  .describe("Look and feel. Brand colours are contrast-checked automatically.");
+
+/** Short structural summary so agents can find ids without pulling the full document. */
+function outline(course: Course) {
+  return {
+    id: course.id,
+    title: course.title,
+    theme: course.theme,
+    editor_url: editorUrl(course.id),
+    lessons: course.lessons.map((l) => ({
+      id: l.id,
+      title: l.title,
+      blocks: l.blocks.map((b) => ({ id: b.id, type: b.type, variant: b.variant, summary: summarise(b) })),
+    })),
+  };
+}
+function summarise(b: Block): string {
+  const c = b.content as Record<string, unknown>;
+  const text = String(c.heading ?? c.title ?? c.question ?? c.text ?? c.body ?? c.caption ?? c.label ?? "").replace(/<[^>]+>/g, "").trim();
+  return text.length > 80 ? `${text.slice(0, 77)}…` : text;
+}
+
+async function assertCourse(id: string) {
+  if (!(await prisma.course.findUnique({ where: { id }, select: { id: true } }))) throw new Error(`No course with id ${id}. Use list_courses to find ids.`);
+}
+
+/** Build an MCP server bound to one authenticated user (stateless: one per request). */
+export function buildMcpServer(auth: TokenAuth): McpServer {
+  const { user, agent } = auth;
+  const server = new McpServer({ name: "courseforge", title: "CourseForge", version: "0.2.0" }, { instructions: SERVER_INSTRUCTIONS, capabilities: { tools: {}, prompts: {} } });
+  const live = <T,>(courseId: string, fn: Parameters<typeof withLiveDoc<T>>[3], write = false) => withLiveDoc<T>(courseId, user, agent, fn, { write });
+  type ToolConfig = { title?: string; description?: string; inputSchema?: Record<string, z.ZodType>; annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean } };
+  const tool = (name: string, config: ToolConfig, run: (args: never) => Promise<Result>) =>
+    server.registerTool(name, config as never, (async (args: never) => {
+      try {
+        return await run(args);
+      } catch (e) {
+        return fail(explain(e));
+      }
+    }) as never);
+
+  /* ------------------------------------------------------------ discovery */
+
+  tool("get_design_guidance", { title: "Design guidance", description: "How to design an effective, good-looking CourseForge course: structure, block choice, writing style, accessibility and motion. Read this before building a course.", annotations: { readOnlyHint: true } }, async () => ({ content: [{ type: "text", text: DESIGN_GUIDANCE }] }));
+
+  tool(
+    "list_block_types",
+    { title: "List block types", description: "Every block type with its layout variants and when to use it. Call get_block_schema for the exact content fields of a type.", annotations: { readOnlyHint: true } },
+    async () => ok(Object.values(BLOCK_CATALOG).map((m) => ({ type: m.type, label: m.label, category: m.category, use_when: m.useWhen, variants: m.variants }))),
+  );
+
+  tool(
+    "get_block_schema",
+    { title: "Block schema", description: "The JSON Schema of a block type's `content` (and an example), so you can construct valid blocks.", inputSchema: { type: z.enum(BLOCK_TYPES) }, annotations: { readOnlyHint: true } },
+    async ({ type }: { type: BlockType }) => {
+      const { starterBlock } = await import("@courseforge/schema");
+      return ok({ type, variants: BLOCK_CATALOG[type].variants, content_schema: z.toJSONSchema(BLOCK_SCHEMAS[type].shape.content, { io: "input", unrepresentable: "any" }), example: starterBlock(type) });
+    },
+  );
+
+  tool(
+    "list_themes",
+    { title: "List themes", description: "Starter themes (presets). Any preset can be customised with brand colours and fonts via set_theme.", annotations: { readOnlyHint: true } },
+    async () => ok(Object.values(PRESETS).map((p) => ({ id: p.id, name: p.name, description: p.description, mode: p.mode, primary: p.primary, motion: p.motion }))),
+  );
+
+  /* -------------------------------------------------------------- courses */
+
+  tool("list_courses", { title: "List courses", description: "Courses in this CourseForge, most recently edited first.", annotations: { readOnlyHint: true } }, async () => {
+    const rows = await prisma.course.findMany({ orderBy: { updatedAt: "desc" }, take: 100, include: { owner: { select: { name: true } } } });
+    return ok(rows.map((r) => ({ id: r.id, title: r.title, owner: r.owner.name, updated_at: r.updatedAt.toISOString(), editor_url: editorUrl(r.id) })));
+  });
+
+  tool(
+    "get_course",
+    {
+      title: "Get course",
+      description: "Read a course. detail='outline' (default) returns lessons and block ids/summaries; 'full' returns the complete document including every block's content.",
+      inputSchema: { course_id: z.string(), detail: z.enum(["outline", "full"]).default("outline") },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ course_id, detail }: { course_id: string; detail: "outline" | "full" }) => {
+      await assertCourse(course_id);
+      const course = await live(course_id, (doc) => readCourse(doc));
+      return ok(detail === "full" ? { ...course, editor_url: editorUrl(course.id) } : outline(course));
+    },
+  );
+
+  tool(
+    "create_course",
+    {
+      title: "Create course",
+      description: "Create a course, optionally complete with lessons and blocks in one call. Blocks are validated; errors name the exact field. Returns the outline and an editor link the user can open.",
+      inputSchema: {
+        title: z.string().min(1),
+        description: z.string().optional().describe("Restricted HTML shown on the cover"),
+        theme: ThemeArg.optional(),
+        cover: z.record(z.string(), z.unknown()).optional().describe("{ layout: split|full-bleed|minimal|card, image?: Media, eyebrow?, estimatedMinutes? }"),
+        lessons: z.array(LessonArg).min(1).default([{ title: "Introduction", blocks: [] }]),
+      },
+    },
+    async (a: { title: string; description?: string; theme?: CourseInput["theme"]; cover?: Record<string, unknown>; lessons: { title: string; description?: string; blocks: Record<string, unknown>[] }[] }) => {
+      if (user.role === "VIEWER") return fail("Your role is Viewer: you can't create courses.");
+      const input = {
+        title: a.title,
+        description: a.description,
+        theme: a.theme ?? { preset: "meridian" },
+        cover: a.cover,
+        lessons: a.lessons.map((l) => ({ id: uid(), title: l.title, description: l.description, blocks: l.blocks.map((b) => ({ ...prepBlock(b), id: uid() })) })),
+      } as Omit<CourseInput, "id">;
+      const id = await createCourse(user.id, input);
+      const course = await live(id, (doc) => readCourse(doc));
+      return ok(outline(course), `Created "${course.title}". Open it in the editor: ${editorUrl(id)}`);
+    },
+  );
+
+  tool(
+    "update_course",
+    { title: "Update course details", description: "Change the course title, description, cover or navigation.", inputSchema: { course_id: z.string(), title: z.string().optional(), description: z.string().optional(), cover: z.record(z.string(), z.unknown()).optional(), navigation: z.record(z.string(), z.unknown()).optional() } },
+    async ({ course_id, ...patch }: { course_id: string; title?: string; description?: string; cover?: Record<string, unknown>; navigation?: Record<string, unknown> }) => {
+      await assertCourse(course_id);
+      await live(course_id, (doc) => setCourseFields(doc, defined(patch) as never), true);
+      return ok({ updated: Object.keys(patch) });
+    },
+  );
+
+  tool(
+    "set_theme",
+    { title: "Set theme", description: "Change the theme preset, light/dark mode, motion personality and brand (colours, fonts, shape). Text and accent colours are re-solved for WCAG AA contrast automatically.", inputSchema: { course_id: z.string(), theme: ThemeArg } },
+    async ({ course_id, theme }: { course_id: string; theme: CourseInput["theme"] }) => {
+      await assertCourse(course_id);
+      await live(course_id, (doc) => setCourseFields(doc, { theme: defined(theme as Record<string, unknown>) as typeof theme }), true);
+      return ok({ theme }, "Theme updated. Use render_preview to see it.");
+    },
+  );
+
+  tool(
+    "delete_course",
+    { title: "Delete course", description: "Permanently delete a course. Only its owner or an Owner can delete. Confirm with the user first.", inputSchema: { course_id: z.string(), confirm_title: z.string().describe("The course's exact title, as a safety check") }, annotations: { destructiveHint: true } },
+    async ({ course_id, confirm_title }: { course_id: string; confirm_title: string }) => {
+      const row = await prisma.course.findUnique({ where: { id: course_id } });
+      if (!row) return fail("No such course.");
+      if (row.title !== confirm_title) return fail(`confirm_title doesn't match. The course is titled "${row.title}".`);
+      if (user.role !== "OWNER" && row.ownerId !== user.id) return fail("Only the course's owner or an Owner can delete it.");
+      await prisma.course.delete({ where: { id: course_id } });
+      return ok({ deleted: course_id });
+    },
+  );
+
+  /* -------------------------------------------------------------- lessons */
+
+  tool(
+    "add_lesson",
+    { title: "Add lesson", description: "Add a lesson (optionally with blocks) at a position (0-based; default: end).", inputSchema: { course_id: z.string(), lesson: LessonArg, position: z.number().int().min(0).optional() } },
+    async ({ course_id, lesson, position }: { course_id: string; lesson: { title: string; description?: string; blocks: Record<string, unknown>[] }; position?: number }) => {
+      await assertCourse(course_id);
+      // Validate every block first so a bad one doesn't leave a half-built lesson.
+      lesson.blocks = lesson.blocks.map(prepBlock);
+      lesson.blocks.forEach((b, i) => {
+        const r = Block.safeParse({ ...b, id: "x" });
+        if (!r.success) throw new Error(`blocks.${i}: ${explain(r.error).replace(/\n/g, `\nblocks.${i}: `)}`);
+      });
+      const id = await live(course_id, (doc) => {
+        const lid = addLesson(doc, { title: lesson.title, description: lesson.description }, position);
+        for (const b of lesson.blocks) addBlock(doc, lid, b as never);
+        return lid;
+      }, true);
+      return ok({ lesson_id: id });
+    },
+  );
+
+  tool(
+    "update_lesson",
+    { title: "Update lesson", description: "Rename a lesson or change its description or header ({ style: plain|band|image, image?: Media }).", inputSchema: { course_id: z.string(), lesson_id: z.string(), title: z.string().optional(), description: z.string().optional(), header: z.record(z.string(), z.unknown()).optional() } },
+    async ({ course_id, lesson_id, ...patch }: { course_id: string; lesson_id: string; title?: string; description?: string; header?: Record<string, unknown> }) => {
+      await live(course_id, (doc) => updateLesson(doc, lesson_id, defined(patch) as never), true);
+      return ok({ updated: lesson_id });
+    },
+  );
+
+  tool(
+    "move_lesson",
+    { title: "Move lesson", description: "Move a lesson to a new 0-based position.", inputSchema: { course_id: z.string(), lesson_id: z.string(), position: z.number().int().min(0) } },
+    async ({ course_id, lesson_id, position }: { course_id: string; lesson_id: string; position: number }) => {
+      await live(course_id, (doc) => moveLesson(doc, lesson_id, position), true);
+      return ok({ moved: lesson_id, position });
+    },
+  );
+
+  tool(
+    "delete_lesson",
+    { title: "Delete lesson", description: "Delete a lesson and its blocks. A course keeps at least one lesson.", inputSchema: { course_id: z.string(), lesson_id: z.string() }, annotations: { destructiveHint: true } },
+    async ({ course_id, lesson_id }: { course_id: string; lesson_id: string }) => {
+      await live(course_id, (doc) => deleteLesson(doc, lesson_id), true);
+      return ok({ deleted: lesson_id });
+    },
+  );
+
+  /* --------------------------------------------------------------- blocks */
+
+  tool(
+    "add_blocks",
+    {
+      title: "Add blocks",
+      description: "Insert one or more blocks into a lesson at a 0-based position (default: end). All blocks are validated before any is inserted. Ids (for blocks and list items) are generated for you. Rich text fields use a small HTML subset: p, strong, em, u, a[href], code, mark, ul, ol, li.",
+      inputSchema: { course_id: z.string(), lesson_id: z.string(), blocks: z.array(BlockArg).min(1), position: z.number().int().min(0).optional() },
+    },
+    async ({ course_id, lesson_id, blocks: raw, position }: { course_id: string; lesson_id: string; blocks: Record<string, unknown>[]; position?: number }) => {
+      const blocks = raw.map(prepBlock);
+      blocks.forEach((b, i) => {
+        const r = Block.safeParse({ ...b, id: "x" });
+        if (!r.success) throw new Error(`blocks.${i}: ${explain(r.error).replace(/\n/g, `\nblocks.${i}: `)}`);
+      });
+      const ids = await live(course_id, (doc) => blocks.map((b, i) => addBlock(doc, lesson_id, b as never, position === undefined ? undefined : position + i)), true);
+      return ok({ block_ids: ids });
+    },
+  );
+
+  tool(
+    "update_block",
+    {
+      title: "Update block",
+      description: "Change a block's variant, style or content. Objects are merged; arrays (e.g. items) are replaced whole, so send the complete list. To change a block's type, add a new block and delete the old one.",
+      inputSchema: { course_id: z.string(), block_id: z.string(), variant: z.string().optional(), style: z.record(z.string(), z.unknown()).optional(), content: z.record(z.string(), z.unknown()).optional() },
+    },
+    async ({ course_id, block_id, ...patch }: { course_id: string; block_id: string; variant?: string; style?: Record<string, unknown>; content?: Record<string, unknown> }) => {
+      // Only send keys that were provided: an undefined value would mean "remove" to the merge.
+      const clean = Object.fromEntries(Object.entries({ ...patch, content: patch.content && withIds(patch.content) }).filter(([, v]) => v !== undefined));
+      await live(course_id, (doc) => updateBlock(doc, block_id, clean), true);
+      return ok({ updated: block_id });
+    },
+  );
+
+  tool(
+    "move_block",
+    { title: "Move block", description: "Move a block within or across lessons to a 0-based position.", inputSchema: { course_id: z.string(), block_id: z.string(), lesson_id: z.string(), position: z.number().int().min(0) } },
+    async ({ course_id, block_id, lesson_id, position }: { course_id: string; block_id: string; lesson_id: string; position: number }) => {
+      await live(course_id, (doc) => moveBlock(doc, block_id, lesson_id, position), true);
+      return ok({ moved: block_id });
+    },
+  );
+
+  tool(
+    "duplicate_block",
+    { title: "Duplicate block", description: "Copy a block (placed right after the original).", inputSchema: { course_id: z.string(), block_id: z.string() } },
+    async ({ course_id, block_id }: { course_id: string; block_id: string }) => ok({ block_id: await live(course_id, (doc) => duplicateBlock(doc, block_id), true) }),
+  );
+
+  tool(
+    "delete_block",
+    { title: "Delete block", description: "Delete a block.", inputSchema: { course_id: z.string(), block_id: z.string() }, annotations: { destructiveHint: true } },
+    async ({ course_id, block_id }: { course_id: string; block_id: string }) => {
+      await live(course_id, (doc) => deleteBlock(doc, block_id), true);
+      return ok({ deleted: block_id });
+    },
+  );
+
+  tool(
+    "find_replace",
+    { title: "Find and replace", description: "Replace text across the whole course: titles, headings, body text, items and captions (never ids, links or file paths). Returns how many fields changed.", inputSchema: { course_id: z.string(), find: z.string().min(1), replace: z.string(), match_case: z.boolean().default(false) } },
+    async ({ course_id, find, replace, match_case }: { course_id: string; find: string; replace: string; match_case: boolean }) => {
+      const re = new RegExp(find.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), match_case ? "g" : "gi");
+      const SKIP = new Set(["id", "src", "url", "lessonId", "email", "kind", "variant", "lang", "type", "credit"]);
+      let changed = 0;
+      const swap = (v: unknown, key?: string): unknown => {
+        if (typeof v === "string" && !SKIP.has(key ?? "")) {
+          // Replace only in text, not inside HTML tags.
+          const out = v.replace(/(<[^>]*>)|([^<]+)/g, (m, tag, text) => (tag ? tag : text.replace(re, replace)));
+          if (out !== v) changed++;
+          return out;
+        }
+        if (Array.isArray(v)) return v.map((x) => swap(x));
+        if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, SKIP.has(k) ? x : swap(x, k)]));
+        return v;
+      };
+      await live(course_id, (doc) => {
+        const c = readCourse(doc);
+        const title = swap(c.title, "title") as string;
+        if (title !== c.title) setCourseFields(doc, { title });
+        for (const l of c.lessons) {
+          const lt = swap(l.title, "title") as string;
+          if (lt !== l.title) updateLesson(doc, l.id, { title: lt });
+          for (const b of l.blocks) {
+            const content = swap(b.content) as Record<string, unknown>;
+            if (JSON.stringify(content) !== JSON.stringify(b.content)) updateBlock(doc, b.id, { content });
+          }
+        }
+      }, true);
+      return ok({ fields_changed: changed });
+    },
+  );
+
+  /* ---------------------------------------------------------------- media */
+
+  tool(
+    "search_images",
+    { title: "Search free images", description: "Search openly licensed images (Openverse, falling back to Wikimedia Commons), limited to licences that allow commercial use and modification. Then call add_image with a result id.", inputSchema: { query: z.string().min(1), page: z.number().int().min(1).max(10).default(1) }, annotations: { readOnlyHint: true } },
+    async ({ query, page }: { query: string; page: number }) => {
+      const r = await searchStock(query, page, "auto");
+      return ok({ source: r.source, results: r.results.slice(0, 12).map((x) => ({ id: x.id, title: x.title, size: x.width && x.height ? `${x.width}×${x.height}` : undefined, creator: x.creator, license: x.license })) });
+    },
+  );
+
+  tool(
+    "add_image",
+    { title: "Import a free image", description: "Import a search_images result into this CourseForge (with credit and licence) and return a Media object to put in a block, e.g. content.image. Improve its alt text to describe what matters in the lesson.", inputSchema: { image_id: z.string().describe("An id from search_images, e.g. ov:… or wm:…") } },
+    async ({ image_id }: { image_id: string }) => {
+      if (user.role === "VIEWER") return fail("Viewers can't add images.");
+      const m = await importStock(image_id, user.id);
+      return ok({ src: m.src, alt: m.alt, credit: m.credit, width: m.width, height: m.height });
+    },
+  );
+
+  tool(
+    "upload_image_from_url",
+    { title: "Upload image from URL", description: "Download an image from a public https URL into this CourseForge (resized, metadata stripped, WebP) and return a Media object. Only use images you have the right to use.", inputSchema: { url: z.string().url(), alt: z.string().default("") } },
+    async ({ url, alt }: { url: string; alt: string }) => {
+      if (user.role === "VIEWER") return fail("Viewers can't upload.");
+      return ok({ ...(await importUrlImage(url, user.id)), alt });
+    },
+  );
+
+  /* -------------------------------------------------------------- quality */
+
+  tool(
+    "validate_course",
+    { title: "Validate course", description: "Check a course for accessibility problems (missing alt text, captions), broken links and lesson jumps, empty content, and instructional-design issues. Fix errors before sharing; consider warnings and suggestions.", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
+    async ({ course_id }: { course_id: string }) => ok(validateCourse(await live(course_id, (doc) => readCourse(doc)))),
+  );
+
+  tool(
+    "render_preview",
+    {
+      title: "Preview lesson",
+      description: "Screenshot a lesson exactly as learners see it, so you can check layout and visual quality. Long lessons are captured in sections (use `section`).",
+      inputSchema: { course_id: z.string(), lesson_id: z.string().optional().describe("Default: first lesson"), device: z.enum(["desktop", "tablet", "mobile"]).default("desktop"), section: z.number().int().min(1).max(10).default(1) },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ course_id, lesson_id, device, section }: { course_id: string; lesson_id?: string; device: "desktop" | "tablet" | "mobile"; section: number }) => {
+      const course = await live(course_id, (doc) => readCourse(doc));
+      const lesson = course.lessons.find((l) => l.id === lesson_id) ?? course.lessons[0]!;
+      const shot = await renderLesson(course, lesson.id, device, section);
+      return {
+        content: [
+          { type: "image", data: shot.data, mimeType: "image/jpeg" },
+          { type: "text", text: `Lesson "${lesson.title}" on ${device}, section ${section} of ${shot.sections}.${shot.sections > section ? ` Call again with section=${section + 1} to see more.` : ""}` },
+        ],
+      };
+    },
+  );
+
+  /* ----------------------------------------------------------------- ship */
+
+  tool(
+    "export_course",
+    { title: "Export course", description: "Get a download link (valid 1 hour) for the course as a self-contained website (.zip, opens offline) or as a course file (.json). SCORM/xAPI/cmi5 are coming later.", inputSchema: { course_id: z.string(), format: z.enum(["web", "json"]).default("web") }, annotations: { readOnlyHint: true } },
+    async ({ course_id, format }: { course_id: string; format: "web" | "json" }) => {
+      await assertCourse(course_id);
+      const sig = await new SignJWT({ course: course_id, format }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("1h").setAudience("export").sign(new TextEncoder().encode(process.env.SESSION_SECRET ?? ""));
+      return ok({ url: `${PUBLIC_URL}/api/courses/${course_id}/export?format=${format}&sig=${sig}`, expires_in_minutes: 60 });
+    },
+  );
+
+  /* -------------------------------------------------------------- prompts */
+
+  server.registerPrompt(
+    "build-course",
+    {
+      title: "Build a course",
+      description: "Turn a topic or source material into a polished, interactive CourseForge course.",
+      argsSchema: { topic: z.string().describe("What the course teaches"), audience: z.string().optional().describe("Who it's for"), source: z.string().optional().describe("Source material to base it on (text)") },
+    },
+    ({ topic, audience, source }) => ({
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text",
+            text: `Build a CourseForge course about: ${topic}${audience ? `\nAudience: ${audience}` : ""}\n\nFirst call get_design_guidance and list_block_types. Plan 3–5 lessons with clear outcomes, then create the course with create_course (complete lessons and blocks in one call), using a variety of blocks, knowledge checks after key ideas, and free images via search_images/add_image with meaningful alt text. Then run validate_course and fix every error, check two lessons with render_preview, and finish by sharing the editor link.${source ? `\n\nSource material:\n${source}` : ""}`,
+          },
+        },
+      ],
+    }),
+  );
+
+  return server;
+}

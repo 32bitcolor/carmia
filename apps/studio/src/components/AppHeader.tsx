@@ -1,10 +1,10 @@
-import { LogOut, Settings, Users } from "lucide-react";
+import { Bot, LogOut, Settings, Users } from "lucide-react";
 import Link from "next/link";
 import { logoutAction } from "@/app/actions";
 import type { SessionUser } from "@/lib/auth";
 import { Logo } from "./AuthCard";
 
-export function AppHeader({ user, active }: { user: SessionUser; active?: "courses" | "members" | "account" }) {
+export function AppHeader({ user, active }: { user: SessionUser; active?: "courses" | "members" | "account" | "connections" }) {
   const link = (on: boolean) => `btn-ghost h-8 px-2.5 ${on ? "bg-black/[0.05] text-ink" : ""}`;
   return (
     <header className="sticky top-0 z-10 border-b border-line bg-white/85 backdrop-blur">
@@ -23,6 +23,9 @@ export function AppHeader({ user, active }: { user: SessionUser; active?: "cours
                 <Users size={15} /> Members
               </Link>
             )}
+            <Link href="/settings/connections" className={link(active === "connections")} aria-current={active === "connections" ? "page" : undefined}>
+              <Bot size={15} /> AI connections
+            </Link>
           </nav>
         </div>
         <div className="flex items-center gap-1 text-sm">
