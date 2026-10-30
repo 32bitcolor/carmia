@@ -1,0 +1,67 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+// Accessibility gate for the authoring UI (not just the learner player):
+// zero WCAG 2.2 AA violations on every studio surface.
+const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+async function scan(page: Page, label: string, include?: string, exclude?: string) {
+  let b = new AxeBuilder({ page }).withTags(TAGS);
+  if (include) b = b.include(include);
+  if (exclude) b = b.exclude(exclude);
+  const r = await b.analyze();
+  const summary = r.violations.map((v) => `${label}: ${v.id} (${v.nodes.length}) ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`);
+  expect.soft(summary).toEqual([]);
+}
+
+test("studio surfaces have no WCAG 2.2 AA violations", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/login");
+  await scan(page, "login");
+  await page.fill("#email", "owner@courseforge.local");
+  await page.fill("#password", "dev-password-123");
+  await page.click("button:has-text('Sign in')");
+  await page.waitForURL("/");
+  await scan(page, "dashboard");
+
+  await page.fill("#title", "A11y check");
+  await page.selectOption("#template", "sample");
+  await page.click("button:has-text('Create')");
+  await page.waitForURL(/\/courses\//);
+  await page.waitForSelector(".ed-block");
+  await page.waitForTimeout(800);
+  await scan(page, "editor");
+
+  await page.locator(".ed-block").nth(1).click({ position: { x: 40, y: 40 } });
+  await page.waitForSelector('aside[aria-label="Block settings"]');
+  await scan(page, "inspector:content", 'aside[aria-label="Block settings"]');
+  await page.click('aside[aria-label="Block settings"] [role="tab"]:has-text("style")');
+  await scan(page, "inspector:style", 'aside[aria-label="Block settings"]');
+
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press("/");
+  await page.waitForSelector('[aria-label="Insert block"]');
+  await page.waitForTimeout(300);
+  await scan(page, "block picker", '[aria-label="Insert block"]');
+  await page.keyboard.press("Escape");
+
+  await page.locator('nav[aria-label="Lessons"] li').first().hover();
+  await page.locator('nav[aria-label="Lessons"] button[aria-haspopup="menu"]').first().click();
+  await page.waitForTimeout(300);
+  // The open menu necessarily covers the row beneath it; scan the menu itself.
+  await scan(page, "lesson menu", '[role="menu"]');
+  await page.keyboard.press("Escape");
+
+  await page.click('button:has-text("Preview")');
+  await page.frameLocator('iframe[title="Learner preview"]').locator("h1").first().waitFor();
+  // The player inside the iframe has its own axe gate (apps/player/tests/a11y.spec.ts).
+  await scan(page, "preview chrome", '[aria-label="Learner preview"]', "iframe");
+  await page.keyboard.press("Escape");
+
+  const img = page.locator('.ed-block:has([data-cf-block="image"][data-variant="image-text"])');
+  await img.click({ position: { x: 30, y: 30 } });
+  await page.click('aside[aria-label="Block settings"] button:has-text("Free images")');
+  await page.fill('[aria-label="Search images"]', "lake");
+  await page.waitForSelector('[aria-label="Search free images"] ul li', { timeout: 20000 });
+  await scan(page, "stock picker", '[aria-label="Search free images"]');
+});

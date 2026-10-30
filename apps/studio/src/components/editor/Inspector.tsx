@@ -30,7 +30,7 @@ function Segmented<T extends string>({ value, options, onChange, label }: { valu
           role="radio"
           aria-checked={value === o}
           onClick={() => onChange(o)}
-          className={`h-7 flex-1 rounded-md text-[12px] font-semibold capitalize transition ${value === o ? "bg-white text-ink shadow-sm" : "text-ink-3 hover:text-ink-2"}`}
+          className={`h-7 flex-1 rounded-md text-[12px] font-semibold capitalize transition ${value === o ? "bg-white text-ink shadow-sm" : "text-ink-2 hover:text-ink"}`}
         >
           {o === "none" ? "0" : o}
         </button>
@@ -84,7 +84,7 @@ export function Inspector({ block, theme, ops, onClose }: { block: Block; theme:
                   className={`rounded-lg border px-2.5 py-2 text-left text-[12.5px] font-semibold capitalize transition ${block.variant === id ? "border-accent bg-accent/[0.07] text-ink" : "border-line text-ink-2 hover:border-ink-3/40"}`}
                 >
                   {id.replace(/-/g, " ")}
-                  <span className="mt-0.5 block text-[11px] font-normal normal-case leading-snug text-ink-3">{desc}</span>
+                  <span className="mt-0.5 block text-[11px] font-normal normal-case leading-snug text-ink-2">{desc}</span>
                 </button>
               ))}
             </div>

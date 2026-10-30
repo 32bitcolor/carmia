@@ -1,7 +1,10 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ChevronRight, Plus, Trash2 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, ChevronRight, ImageUp, Images, Loader2, Plus, Trash2 } from "lucide-react";
+import { AnimatePresence } from "motion/react";
+import { StockPicker } from "./StockPicker";
+import { useRef, useState, type ReactNode } from "react";
+import { uploadImage } from "@/lib/upload";
 import { RichField } from "./RichField";
 
 /**
@@ -73,10 +76,68 @@ function freshItem(template: unknown, schema: JsonSchema): unknown {
 }
 
 function MediaField({ value, path, ops }: { value?: Record<string, unknown>; path: Path; ops: FormOps }) {
-  const v = (value ?? {}) as { src?: string; alt?: string; decorative?: boolean; focal?: { x: number; y: number } };
+  const v = (value ?? {}) as { src?: string; alt?: string; decorative?: boolean; focal?: { x: number; y: number }; credit?: string };
   const focal = v.focal ?? { x: 0.5, y: 0.5 };
+  const [stock, setStock] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [over, setOver] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const upload = async (file?: File | null) => {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const media = await uploadImage(file);
+      // New image: keep the alt text if any, reset the focal point.
+      ops.set(path, { ...v, ...media, alt: v.alt ?? "", focal: { x: 0.5, y: 0.5 } });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Upload failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
-    <div className="space-y-2 rounded-lg border border-line p-2.5">
+    <div
+      className={`space-y-2 rounded-lg border p-2.5 transition ${over ? "border-accent bg-accent/[0.04]" : "border-line"}`}
+      onDragOver={(e) => (e.preventDefault(), setOver(true))}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setOver(false);
+        upload(e.dataTransfer.files[0]);
+      }}
+      onPaste={(e) => {
+        const f = [...e.clipboardData.files].find((x) => x.type.startsWith("image/"));
+        if (f) (e.preventDefault(), upload(f));
+      }}
+    >
+      <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" className="hidden" onChange={(e) => (upload(e.target.files?.[0]), (e.target.value = ""))} aria-label="Upload image file" />
+      <div className="grid grid-cols-2 gap-1.5">
+        <button type="button" title="Upload, or drop / paste an image here" className="btn-ghost h-8 border border-dashed border-line px-2 text-[12.5px]" disabled={busy} onClick={() => fileInput.current?.click()}>
+          {busy ? <Loader2 size={14} className="animate-spin" /> : <ImageUp size={14} />} {busy ? "Uploading…" : "Upload"}
+        </button>
+        <button type="button" title="Search royalty-free images" className="btn-ghost h-8 border border-dashed border-line px-2 text-[12.5px]" onClick={() => setStock(true)}>
+          <Images size={14} /> Free images
+        </button>
+      </div>
+      <AnimatePresence>
+        {stock && (
+          <StockPicker
+            initialQuery={v.alt ?? ""}
+            onClose={() => setStock(false)}
+            onPick={(m) => {
+              setStock(false);
+              ops.set(path, { ...v, ...m, alt: m.alt || v.alt || "", decorative: false, focal: { x: 0.5, y: 0.5 } });
+            }}
+          />
+        )}
+      </AnimatePresence>
+      {error && (
+        <p role="alert" className="text-[12px] text-red-600">
+          {error}
+        </p>
+      )}
       {v.src ? (
         <button
           type="button"
@@ -94,6 +155,7 @@ function MediaField({ value, path, ops }: { value?: Record<string, unknown>; pat
       ) : null}
       <input className={input} placeholder="Image URL" value={v.src ?? ""} onChange={(e) => (e.target.value ? ops.set([...path, "src"], e.target.value) : undefined)} aria-label="Image URL" />
       <input className={input} placeholder="Alt text: describe the image" value={v.alt ?? ""} disabled={v.decorative} onChange={(e) => ops.set([...path, "alt"], e.target.value)} aria-label="Alt text" />
+      <input className={input} placeholder="Credit (e.g. Photo: Name / Source)" value={v.credit ?? ""} onChange={(e) => ops.set([...path, "credit"], e.target.value || undefined)} aria-label="Image credit" />
       <label className="flex items-center gap-2 text-[12px] text-ink-2">
         <input type="checkbox" checked={!!v.decorative} onChange={(e) => ops.set([...path, "decorative"], e.target.checked)} /> Decorative (hidden from screen readers)
       </label>
@@ -161,13 +223,13 @@ function Node({ schema, value, path, ops, name }: { schema: JsonSchema; value: u
   if (isRich(schema))
     return (
       <Field label={label} help={hint(schema)}>
-        <RichField compact html={(value as string) ?? ""} onChange={(h) => ops.set(path, h || undefined)} className="rounded-md border border-line bg-white px-2.5 py-1.5 text-[13px] focus-within:border-accent" />
+        <RichField compact label={label} html={(value as string) ?? ""} onChange={(h) => ops.set(path, h || undefined)} className="rounded-md border border-line bg-white px-2.5 py-1.5 text-[13px] focus-within:border-accent" />
       </Field>
     );
   if (schema.enum)
     return (
       <Field label={label} help={hint(schema)}>
-        <select className={input} value={(value as string) ?? (schema.default as string) ?? ""} onChange={(e) => ops.set(path, e.target.value)}>
+        <select aria-label={label} className={input} value={(value as string) ?? (schema.default as string) ?? ""} onChange={(e) => ops.set(path, e.target.value)}>
           {schema.enum.map((o) => (
             <option key={o} value={o}>
               {humanize(o)}
@@ -189,12 +251,12 @@ function Node({ schema, value, path, ops, name }: { schema: JsonSchema; value: u
   if (schema.type === "number" || schema.type === "integer")
     return (
       <Field label={label} help={hint(schema)}>
-        <input type="number" className={input} value={(value as number) ?? ""} min={schema.minimum} max={schema.maximum} step={schema.type === "integer" ? 1 : "any"} onChange={(e) => e.target.value !== "" && ops.set(path, Number(e.target.value))} />
+        <input type="number" aria-label={label} className={input} value={(value as number) ?? ""} min={schema.minimum} max={schema.maximum} step={schema.type === "integer" ? 1 : "any"} onChange={(e) => e.target.value !== "" && ops.set(path, Number(e.target.value))} />
       </Field>
     );
   return (
     <Field label={label} help={hint(schema)}>
-      <input className={input} value={(value as string) ?? ""} onChange={(e) => ops.set(path, e.target.value === "" && !schema.default ? undefined : e.target.value)} />
+      <input aria-label={label} className={input} value={(value as string) ?? ""} onChange={(e) => ops.set(path, e.target.value === "" && !schema.default ? undefined : e.target.value)} />
     </Field>
   );
 }

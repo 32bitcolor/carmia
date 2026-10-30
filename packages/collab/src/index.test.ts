@@ -98,3 +98,27 @@ describe("field-level editing", () => {
     for (const type of Object.keys(BLOCK_CATALOG) as BlockType[]) expect(() => Block.parse({ ...starterBlock(type), id: "x" })).not.toThrow();
   });
 });
+
+import { deleteLesson, duplicateLesson, moveLesson } from "./index.ts";
+
+describe("lesson management", () => {
+  it("duplicates with fresh ids, moves and deletes lessons", () => {
+    const doc = load();
+    const copy = duplicateLesson(doc, "l2");
+    let c = readCourse(doc);
+    expect(c.lessons.map((l) => l.id)).toEqual(["l1", "l2", copy, "l3"]);
+    expect(c.lessons[2]!.title).toBe("The SBI model (copy)");
+    const ids = c.lessons.flatMap((l) => l.blocks.map((b) => b.id));
+    expect(new Set(ids).size).toBe(ids.length); // block ids stay unique across the course
+    moveLesson(doc, copy, 0);
+    deleteLesson(doc, "l3");
+    c = readCourse(doc);
+    expect(c.lessons.map((l) => l.id)).toEqual([copy, "l1", "l2"]);
+  });
+  it("refuses to delete the last lesson", () => {
+    const doc = load();
+    deleteLesson(doc, "l1");
+    deleteLesson(doc, "l2");
+    expect(() => deleteLesson(doc, "l3")).toThrow(/at least one lesson/);
+  });
+});

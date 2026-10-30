@@ -22,6 +22,9 @@ WORKDIR /app
 COPY --from=build --chown=node:node /repo/apps/studio/.next/standalone ./
 COPY --from=build --chown=node:node /repo/apps/studio/.next/static ./apps/studio/.next/static
 COPY --from=build --chown=node:node /repo/apps/studio/public ./apps/studio/public
+# Uploaded images live on a volume mounted here.
+RUN mkdir -p /data/assets && chown node:node /data/assets
+ENV ASSET_DIR=/data/assets
 USER node
 ARG GIT_SHA=dev
 ENV GIT_SHA=${GIT_SHA}

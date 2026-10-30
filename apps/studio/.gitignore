@@ -3,3 +3,5 @@ src/generated/
 next-env.d.ts
 public/golden/
 AGENTS.md
+public/demo/
+data/

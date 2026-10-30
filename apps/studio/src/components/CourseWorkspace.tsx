@@ -2,20 +2,24 @@
 
 import { BlockRenderer, EditingProvider, RuntimeProvider, type EditBridge } from "@courseforge/blocks";
 import {
-  Y, addBlock, addLesson, deleteBlock, duplicateBlock, editBlockArray, moveBlock, setBlockField, setCourseFields, tryReadCourse, updateLesson,
+  Y, addBlock, addLesson, deleteBlock, deleteLesson, duplicateBlock, duplicateLesson, editBlockArray, moveBlock, moveLesson, setBlockField, setCourseFields,
+  tryReadCourse, updateLesson,
 } from "@courseforge/collab";
 import { PRESETS, resolveTheme, themeToCss } from "@courseforge/design";
 import { MotionProvider } from "@courseforge/motion";
 import { starterBlock, type BlockType, type Course } from "@courseforge/schema";
 import { HocuspocusProvider } from "@hocuspocus/provider";
-import { ArrowLeft, Download, Lock, Plus, Redo2, Undo2 } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { ArrowLeft, Download, Eye, Lock, Redo2, Undo2 } from "lucide-react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Inspector } from "./editor/Inspector";
 import { LessonCanvas, type CanvasActions } from "./editor/LessonCanvas";
+import { LessonOutline, type OutlineActions } from "./editor/LessonOutline";
+import { PreviewOverlay } from "./editor/PreviewOverlay";
 import { RichField } from "./editor/RichField";
 import type { FormOps } from "./editor/SchemaForm";
+import { uploadImage } from "@/lib/upload";
 
 type Status = "connecting" | "connected" | "disconnected";
 interface Peer {
@@ -92,6 +96,7 @@ export function CourseWorkspace({ courseId, collabUrl, user }: { courseId: strin
   const [inspector, setInspector] = useState(true);
   const [pickerAt, setPickerAt] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [preview, setPreview] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const readOnly = user.role === "VIEWER";
   const lesson = course?.lessons.find((l) => l.id === lessonId) ?? course?.lessons[0];
@@ -144,8 +149,36 @@ export function CourseWorkspace({ courseId, collabUrl, user }: { courseId: strin
         deleteBlock(doc, id);
         setSelectedId(lesson.blocks[i + 1]?.id ?? lesson.blocks[i - 1]?.id ?? null);
       })),
+      dropImage: (id: string, file: File) => {
+        setToast("Uploading image…");
+        uploadImage(file)
+          .then((media) => {
+            const b = lesson.blocks.find((x) => x.id === id);
+            const current = b?.type === "image" ? b.content.image : undefined;
+            step(safe(setBlockField))(doc, id, ["content", "image"], { ...current, ...media, alt: current?.alt ?? "", focal: { x: 0.5, y: 0.5 } });
+            setToast(null);
+          })
+          .catch(fail);
+      },
     };
-  }, [doc, lesson, safe, step]);
+  }, [doc, lesson, safe, step, fail]);
+
+  const outline: OutlineActions | null = useMemo(() => {
+    if (!course || !lesson) return null;
+    const pick = (id: string) => (setLessonId(id), setSelectedId(null));
+    return {
+      select: pick,
+      add: step(safe(() => pick(addLesson(doc, { title: "Untitled lesson" }, course.lessons.indexOf(lesson) + 1)))),
+      rename: step(safe((id: string, title: string) => updateLesson(doc, id, { title }))),
+      duplicate: step(safe((id: string) => pick(duplicateLesson(doc, id)))),
+      move: step(safe((id: string, to: number) => moveLesson(doc, id, to))),
+      remove: step(safe((id: string) => {
+        const i = course.lessons.findIndex((l) => l.id === id);
+        deleteLesson(doc, id);
+        if (id === lesson.id) pick(course.lessons[i + 1]?.id ?? course.lessons[i - 1]!.id);
+      })),
+    };
+  }, [doc, course, lesson, safe, step]);
 
   const ops: FormOps | null = useMemo(
     () =>
@@ -170,7 +203,7 @@ export function CourseWorkspace({ courseId, collabUrl, user }: { courseId: strin
         return;
       }
       if (mod && e.key.toLowerCase() === "y") return (e.preventDefault(), void undo?.redo());
-      if (readOnly || isTextTarget(e.target) || !actions || !lesson) return;
+      if (preview || readOnly || isTextTarget(e.target) || !actions || !lesson) return;
       const i = lesson.blocks.findIndex((b) => b.id === selectedId);
       if (e.key === "/") {
         e.preventDefault();
@@ -186,14 +219,14 @@ export function CourseWorkspace({ courseId, collabUrl, user }: { courseId: strin
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [undo, actions, lesson, selectedId, readOnly]);
+  }, [undo, actions, lesson, selectedId, readOnly, preview]);
 
   // Keep the selected block in view when it changes via keyboard.
   useEffect(() => {
     if (selectedId) document.querySelector(`[data-block-id="${selectedId}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [selectedId]);
 
-  if (!synced || !course || !lesson || !theme || !actions) {
+  if (!synced || !course || !lesson || !theme || !actions || !outline) {
     return (
       <div className="grid min-h-screen place-items-center text-sm text-ink-3" role="status">
         {status === "disconnected" ? "Can't reach the collaboration server. Retrying…" : "Opening course…"}
@@ -206,6 +239,7 @@ export function CourseWorkspace({ courseId, collabUrl, user }: { courseId: strin
   const showInspector = inspector && !!selected && !!ops && !readOnly;
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="grid h-screen grid-rows-[56px_1fr]">
       {/* ------------------------------------------------------------ top bar */}
       <header className="flex items-center gap-3 border-b border-line bg-white px-3">
@@ -229,7 +263,7 @@ export function CourseWorkspace({ courseId, collabUrl, user }: { courseId: strin
             </button>
           </div>
         )}
-        <div className="flex items-center -space-x-1.5" aria-label={`${peers.length} other editor${peers.length === 1 ? "" : "s"}`}>
+        <div role="group" className="flex items-center -space-x-1.5" aria-label={`${peers.length} other editor${peers.length === 1 ? "" : "s"}`}>
           {peers.map((p) => (
             <span key={p.clientId} title={p.name} className="grid size-7 place-items-center rounded-full border-2 border-white text-[11px] font-bold text-white" style={{ background: p.color }}>
               {p.name.slice(0, 1).toUpperCase()}
@@ -247,6 +281,9 @@ export function CourseWorkspace({ courseId, collabUrl, user }: { courseId: strin
             </option>
           ))}
         </select>
+        <button className="btn-primary h-8" onClick={() => setPreview(true)}>
+          <Eye size={15} /> Preview
+        </button>
         <a className="btn-ghost" href={`/api/courses/${courseId}/export`}>
           <Download size={15} /> JSON
         </a>
@@ -259,31 +296,7 @@ export function CourseWorkspace({ courseId, collabUrl, user }: { courseId: strin
 
       <div className={`grid min-h-0 ${showInspector ? "grid-cols-[248px_1fr_330px]" : "grid-cols-[248px_1fr]"}`}>
         {/* ------------------------------------------------------------ outline */}
-        <nav aria-label="Lessons" className="min-h-0 overflow-y-auto border-r border-line bg-white p-3">
-          <p className="px-2 pb-2 text-[11px] font-semibold tracking-wide text-ink-3">LESSONS</p>
-          <ol className="space-y-0.5">
-            {course.lessons.map((l, i) => (
-              <li key={l.id}>
-                <button
-                  onClick={() => (setLessonId(l.id), setSelectedId(null))}
-                  aria-current={l.id === lesson.id ? "page" : undefined}
-                  className={`flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-left text-sm transition ${l.id === lesson.id ? "bg-accent/10 font-semibold text-ink" : "text-ink-2 hover:bg-black/[0.04]"}`}
-                >
-                  <span className="mt-px w-4 shrink-0 text-right text-xs tabular-nums text-ink-3">{i + 1}</span>
-                  <span className="min-w-0">
-                    <span className="block truncate">{l.title}</span>
-                    <span className="block text-xs font-normal text-ink-3">{l.blocks.length} blocks</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ol>
-          {!readOnly && (
-            <button className="btn-ghost mt-2 w-full justify-start text-ink-3" onClick={() => (setLessonId(addLesson(doc, { title: "Untitled lesson" })), setSelectedId(null))}>
-              <Plus size={15} /> Add lesson
-            </button>
-          )}
-        </nav>
+        <LessonOutline lessons={course.lessons} activeId={lesson.id} actions={outline!} readOnly={readOnly} />
 
         {/* ------------------------------------------------------------- canvas */}
         <main
@@ -339,6 +352,8 @@ export function CourseWorkspace({ courseId, collabUrl, user }: { courseId: strin
         {showInspector && <Inspector key={selected.id} block={selected} theme={theme} ops={ops} onClose={() => setInspector(false)} />}
       </div>
 
+      <AnimatePresence>{preview && <PreviewOverlay course={course} lessonId={lesson.id} onClose={() => setPreview(false)} />}</AnimatePresence>
+
       <AnimatePresence>
         {toast && (
           <motion.div
@@ -353,6 +368,7 @@ export function CourseWorkspace({ courseId, collabUrl, user }: { courseId: strin
         )}
       </AnimatePresence>
     </div>
+    </MotionConfig>
   );
 }
 

@@ -71,35 +71,47 @@ export function BlockPicker({ onPick, onClose }: { onPick: (type: BlockType) => 
         <Search size={15} className="text-ink-3" />
         <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search blocks…" aria-label="Search blocks" className="h-11 flex-1 bg-transparent text-sm outline-none" />
       </div>
-      <ul className="max-h-[360px] overflow-y-auto p-1.5" role="listbox" aria-label="Blocks">
-        {items.map((m, i) => {
-          const Icon = BLOCK_ICONS[m.type];
-          const first = i === 0 || items[i - 1]!.category !== m.category;
+      <div className="max-h-[360px] overflow-y-auto p-1.5" role="listbox" aria-label="Blocks" aria-activedescendant={items[active] ? `bp-${items[active]!.type}` : undefined}>
+        {ORDER.map((cat) => {
+          const group = items.filter((m) => m.category === cat);
+          if (group.length === 0) return null;
           return (
-            <li key={m.type}>
-              {first && !q && <p className="px-2.5 pb-1 pt-2.5 text-[11px] font-semibold tracking-wide text-ink-3">{CATEGORY_LABEL[m.category].toUpperCase()}</p>}
-              <button
-                type="button"
-                role="option"
-                aria-selected={i === active}
-                data-index={i}
-                onMouseEnter={() => setActive(i)}
-                onClick={() => onPick(m.type)}
-                className={`flex w-full items-start gap-3 rounded-lg px-2.5 py-2 text-left ${i === active ? "bg-accent/10" : ""}`}
-              >
-                <span className={`grid size-8 shrink-0 place-items-center rounded-md border ${i === active ? "border-accent/30 bg-white text-accent" : "border-line text-ink-2"}`}>
-                  <Icon size={16} />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold">{m.label}</span>
-                  <span className="line-clamp-2 block text-xs text-ink-3">{m.useWhen}</span>
-                </span>
-              </button>
-            </li>
+            <div key={cat} role="group" aria-label={CATEGORY_LABEL[cat]}>
+              {!q && (
+                <p role="presentation" className="px-2.5 pb-1 pt-2.5 text-[11px] font-semibold tracking-wide text-ink-3">
+                  {CATEGORY_LABEL[cat].toUpperCase()}
+                </p>
+              )}
+              {group.map((m) => {
+                const i = items.indexOf(m);
+                const Icon = BLOCK_ICONS[m.type];
+                return (
+                  <button
+                    key={m.type}
+                    id={`bp-${m.type}`}
+                    type="button"
+                    role="option"
+                    aria-selected={i === active}
+                    data-index={i}
+                    onMouseEnter={() => setActive(i)}
+                    onClick={() => onPick(m.type)}
+                    className={`flex w-full items-start gap-3 rounded-lg px-2.5 py-2 text-left ${i === active ? "bg-accent/10" : ""}`}
+                  >
+                    <span className={`grid size-8 shrink-0 place-items-center rounded-md border ${i === active ? "border-accent/30 bg-white text-accent" : "border-line text-ink-2"}`}>
+                      <Icon size={16} />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold">{m.label}</span>
+                      <span className="line-clamp-2 block text-xs text-ink-2">{m.useWhen}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           );
         })}
-        {items.length === 0 && <li className="px-3 py-6 text-center text-sm text-ink-3">No blocks match “{q}”.</li>}
-      </ul>
+        {items.length === 0 && <p className="px-3 py-6 text-center text-sm text-ink-3">No blocks match “{q}”.</p>}
+      </div>
     </motion.div>
   );
 }

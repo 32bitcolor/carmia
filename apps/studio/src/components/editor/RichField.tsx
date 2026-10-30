@@ -14,7 +14,7 @@ import { useEffect, useRef } from "react";
  * so it covers every kind of edit consistently. External changes (co-editors,
  * undo) are applied whenever they differ from what this field last wrote.
  */
-export function RichField({ html, onChange, className, placeholder, compact }: { html: string; onChange: (html: string) => void; className?: string; placeholder?: string; compact?: boolean }) {
+export function RichField({ html, onChange, className, placeholder, compact, label }: { html: string; onChange: (html: string) => void; className?: string; placeholder?: string; compact?: boolean; label?: string }) {
   const last = useRef(html);
   const editor = useEditor({
     immediatelyRender: false,
@@ -31,7 +31,7 @@ export function RichField({ html, onChange, className, placeholder, compact }: {
       Placeholder.configure({ placeholder: placeholder ?? "Write something…" }),
     ],
     content: html,
-    editorProps: { attributes: { class: `cf-rich-edit ${compact ? "cf-rich-edit--compact" : ""}` } },
+    editorProps: { attributes: { class: `cf-rich-edit ${compact ? "cf-rich-edit--compact" : ""}`, role: "textbox", "aria-multiline": "true", "aria-label": label ?? placeholder ?? "Rich text" } },
     onUpdate: ({ editor }) => {
       const out = editor.isEmpty ? "" : editor.getHTML();
       last.current = out;
