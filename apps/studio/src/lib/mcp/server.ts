@@ -13,7 +13,7 @@ import { createCourse } from "../courses";
 import { prisma } from "../db";
 import { withLiveDoc } from "../live-docs";
 import { renderLesson } from "../renderer";
-import { importStock, searchStock } from "../stock";
+import { contactSheet, importStock, searchStock } from "../stock";
 import type { TokenAuth } from "../tokens";
 import { DESIGN_GUIDANCE, SERVER_INSTRUCTIONS } from "./guidance";
 
@@ -353,10 +353,15 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "search_images",
-    { title: "Search free images", description: "Search openly licensed images (Openverse, falling back to Wikimedia Commons), limited to licences that allow commercial use and modification. Then call add_image with a result id.", inputSchema: { query: z.string().min(1), page: z.number().int().min(1).max(10).default(1) }, annotations: { readOnlyHint: true } },
+    { title: "Search free images", description: "Search openly licensed images (Openverse, falling back to Wikimedia Commons), limited to licences that allow commercial use and modification. Returns a numbered contact sheet of the images plus their ids: look at the sheet, pick the image that best fits the lesson, then call add_image with its id.", inputSchema: { query: z.string().min(1), page: z.number().int().min(1).max(10).default(1) }, annotations: { readOnlyHint: true } },
     async ({ query, page }: { query: string; page: number }) => {
       const r = await searchStock(query, page, "auto");
-      return ok({ source: r.source, results: r.results.slice(0, 12).map((x) => ({ id: x.id, title: x.title, size: x.width && x.height ? `${x.width}×${x.height}` : undefined, creator: x.creator, license: x.license })) });
+      const results = r.results.slice(0, 12);
+      const listing = ok({ source: r.source, results: results.map((x, i) => ({ number: i + 1, id: x.id, title: x.title, size: x.width && x.height ? `${x.width}×${x.height}` : undefined, creator: x.creator, license: x.license })) });
+      // Show the agent the images themselves (numbered to match), so it can choose by looking.
+      const sheet = await contactSheet(results).catch(() => null);
+      if (sheet) listing.content.unshift({ type: "image", data: sheet, mimeType: "image/jpeg" });
+      return listing;
     },
   );
 
