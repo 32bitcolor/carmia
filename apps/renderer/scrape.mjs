@@ -120,22 +120,39 @@ function extract() {
     const r = el.getBoundingClientRect();
     if (r.top > depth || r.bottom < 0 || r.height < 28 || r.height > 96 || r.width < 56 || r.width > 480) continue;
     const cs = getComputedStyle(el);
-    if (!shown(cs) || transparent(cs.backgroundColor)) continue;
+    if (!shown(cs)) continue;
+    // The fill may be painted by a pseudo-element or an inner element covering the button.
+    let fill = cs.backgroundColor;
+    if (transparent(fill)) {
+      const inner = [getComputedStyle(el, "::before").backgroundColor, getComputedStyle(el, "::after").backgroundColor];
+      const child = el.firstElementChild;
+      if (child) {
+        const cr = child.getBoundingClientRect();
+        if (cr.width * cr.height >= r.width * r.height * 0.8) inner.push(getComputedStyle(child).backgroundColor);
+      }
+      fill = inner.find((c) => !transparent(c)) ?? fill;
+    }
+    if (transparent(fill)) continue;
     const behind = el.parentElement ? bgOf(el.parentElement) : "rgb(255, 255, 255)";
-    if (cs.backgroundColor === behind) continue;
+    if (fill === behind) continue;
     const text = (el.innerText || el.value || "").trim().replace(/\s+/g, " ");
     if (text.length < 2 || text.length > 40) continue;
     // Consent banners and floating widgets aren't the brand's buttons.
     if (/cookie|consent|accept all|reject|privacy settings|manage preferences/i.test(text)) continue;
-    if (el.closest('[id*=cookie i], [class*=cookie i], [id*=consent i], [class*=consent i], [id*=onetrust i], [class*=onetrust i], [aria-modal="true"], [role="dialog"]')) continue;
+    const banner = el.closest('[id*=cookie i], [class*=cookie i], [id*=consent i], [class*=consent i], [id*=onetrust i], [class*=onetrust i], [aria-modal="true"], [role="dialog"]');
+    // (Sites often flag <body> or a page wrapper with "cookie…" classes; only a real banner counts.)
+    if (banner && banner !== document.body && banner !== document.documentElement && banner.getBoundingClientRect().height < vh) continue;
+    // Floating widgets are fixed boxes; a fixed full-width bar at the top is the site header.
     let floating = false;
     for (let e = el; e && e !== document.body; e = e.parentElement) {
-      const p = getComputedStyle(e).position;
-      if (p === "fixed" && !e.matches("header, nav, [role=banner]")) floating = true;
+      if (getComputedStyle(e).position !== "fixed") continue;
+      const b = e.getBoundingClientRect();
+      const topBar = b.top <= 10 && b.width >= vw * 0.8 && b.height <= 200;
+      if (!topBar && !e.matches("header, nav, [role=banner]")) floating = true;
     }
     if (floating) continue;
     const inHeader = !!el.closest("header, nav, [role=banner]");
-    buttons.push({ bg: cs.backgroundColor, fg: cs.color, radius: Math.min(parseFloat(cs.borderTopLeftRadius) || 0, 999), text, area: r.width * r.height * (r.top < vh ? 1.5 : 1) * (inHeader ? 1.3 : 1), family: cs.fontFamily });
+    buttons.push({ bg: fill, fg: cs.color, radius: Math.min(parseFloat(cs.borderTopLeftRadius) || 0, 999), text, area: r.width * r.height * (r.top < vh ? 1.5 : 1) * (inHeader ? 1.3 : 1), family: cs.fontFamily });
   }
   buttons.sort((a, b) => b.area - a.area);
 
