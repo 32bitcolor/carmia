@@ -21,6 +21,10 @@ export type TrackEvent =
       description: string;
       correctDescription: string;
       choices?: { id: string; text: string }[];
+      /** The answer key, same shape as `answer`. */
+      correctAnswer: Answer;
+      /** Choice / pair / sequence ids in authored order (SCORM letters a, b, c… follow this order). */
+      itemIds: string[];
       latencyMs: number;
     }
   | { type: "quiz"; lessonId: string; score: number; passed: boolean; attempt: number; correct: number; total: number };

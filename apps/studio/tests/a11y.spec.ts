@@ -90,10 +90,11 @@ test("settings pages and an editor with every block type have no violations", as
   await page.waitForURL(/\/courses\//);
   await page.waitForSelector(".ed-block");
   const types = ["Text", "Statement", "Note", "Quote", "List", "Image", "Gallery", "Stats", "Video", "Accordion", "Tabs", "Flashcards", "Process", "Button", "Knowledge check", "Divider", "Continue"];
-  for (const t of types) {
+  for (const [i, t] of types.entries()) {
     await page.click(".ed-inserter--always button");
     await page.fill('[aria-label="Search blocks"]', t);
     await page.keyboard.press("Enter");
+    await expect(page.locator(".ed-block")).toHaveCount(i + 2); // some blocks load their code lazily
   }
   await expect(page.locator(".ed-block")).toHaveCount(types.length + 1);
   // The canvas scrolls inside its own panel: scroll it to the end so every block has entered.
@@ -131,4 +132,23 @@ test("brand kit pages have no violations", async ({ page }) => {
   await page.getByRole("button", { name: "Change font" }).first().click();
   await page.waitForTimeout(500);
   await scan(page, "font picker", undefined, "iframe");
+});
+
+test("LMS export dialog has no violations", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/login");
+  await page.fill("#email", "owner@courseforge.local");
+  await page.fill("#password", "dev-password-123");
+  await page.click("button:has-text('Sign in')");
+  await page.waitForURL("/");
+  await page.fill("#title", "LMS dialog check");
+  await page.click("button:has-text('Create')");
+  await page.waitForURL(/\/courses\//);
+  await page.waitForSelector(".ed-block");
+  await page.click("button:has-text('Export')");
+  await page.click("text=LMS package…");
+  await page.waitForSelector('[aria-labelledby="lms-title"]');
+  await page.waitForTimeout(300);
+  await scan(page, "lms dialog", '[aria-labelledby="lms-title"]');
+  await page.screenshot({ path: test.info().outputPath("lms-dialog.png") });
 });

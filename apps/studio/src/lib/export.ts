@@ -33,11 +33,12 @@ async function readMedia(url: string): Promise<Uint8Array | null> {
 }
 
 /**
- * A self-contained website: the player (classic script, so it opens from
- * file://), the course and its precomputed themes embedded in index.html, and
- * exactly the media the course uses under media/.
+ * The files of a self-contained website: the player (classic script, so it
+ * opens from file://), the course and its precomputed themes embedded in
+ * index.html, and exactly the media the course uses under media/. `extraHead`
+ * is injected into <head> (the LMS packager adds its launch config there).
  */
-export async function buildWebExport(course: Course): Promise<{ zip: Uint8Array; missing: string[] }> {
+export async function webFiles(course: Course, extraHead = ""): Promise<{ files: Zippable; missing: string[] }> {
   const urls = [...mediaUrls(course)];
   const map = new Map(urls.map((u) => [u, `media/${basename(u)}`]));
   const exported = rewrite(course, map);
@@ -49,7 +50,7 @@ export async function buildWebExport(course: Course): Promise<{ zip: Uint8Array;
   const title = course.title.replace(/[<>&"]/g, "");
   const html = indexHtml
     .replace(/<title>.*?<\/title>/, `<title>${title}</title>`)
-    .replace("</head>", `  <script id="cf-course" type="application/json">${payload}</script>\n  </head>`);
+    .replace("</head>", `  <script id="cf-course" type="application/json">${payload}</script>\n${extraHead}  </head>`);
 
   const enc = new TextEncoder();
   const files: Zippable = { "index.html": [enc.encode(html), { level: 6 }] };
@@ -63,5 +64,10 @@ export async function buildWebExport(course: Course): Promise<{ zip: Uint8Array;
     else missing.push(u);
   }
   files["README.txt"] = [enc.encode(`${course.title}\n\nOpen index.html in a browser, or upload this folder to any static web host.\nMade with CourseForge.\n`), { level: 6 }];
+  return { files, missing };
+}
+
+export async function buildWebExport(course: Course): Promise<{ zip: Uint8Array; missing: string[] }> {
+  const { files, missing } = await webFiles(course);
   return { zip: zipSync(files), missing };
 }

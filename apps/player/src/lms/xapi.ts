@@ -1,0 +1,211 @@
+import type { Course } from "@courseforge/schema";
+import { isoDuration } from "./interactions.ts";
+import { decodeState, encodeState, type ProgressState, type Summary } from "./state.ts";
+import type { AnswerEvent, LmsAdapter } from "./tracker.ts";
+
+export type Statement = Record<string, unknown>;
+export const VERBS = {
+  initialized: "http://adlnet.gov/expapi/verbs/initialized",
+  completed: "http://adlnet.gov/expapi/verbs/completed",
+  passed: "http://adlnet.gov/expapi/verbs/passed",
+  failed: "http://adlnet.gov/expapi/verbs/failed",
+  terminated: "http://adlnet.gov/expapi/verbs/terminated",
+  answered: "http://adlnet.gov/expapi/verbs/answered",
+  experienced: "http://adlnet.gov/expapi/verbs/experienced",
+  suspended: "http://adlnet.gov/expapi/verbs/suspended",
+  resumed: "http://adlnet.gov/expapi/verbs/resumed",
+} as const;
+export const verb = (name: keyof typeof VERBS) => ({ id: VERBS[name], display: { "en-US": name } });
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (Number(c) ^ (crypto.getRandomValues(new Uint8Array(1))[0]! & (15 >> (Number(c) / 4)))).toString(16)));
+
+/**
+ * A minimal xAPI client: statements are queued and posted in order (so
+ * "initialized" always lands first and "terminated" last), and the final
+ * flush on page close uses keepalive so it survives the tab closing.
+ */
+export class Lrs {
+  private queue: Statement[] = [];
+  private busy: Promise<void> = Promise.resolve();
+
+  constructor(
+    readonly endpoint: string,
+    private auth: string,
+    readonly actor: Record<string, unknown>,
+    readonly registration?: string,
+  ) {
+    this.endpoint = endpoint.endsWith("/") ? endpoint : `${endpoint}/`;
+  }
+
+  private headers(json = true): HeadersInit {
+    return { Authorization: this.auth, "X-Experience-API-Version": "1.0.3", ...(json && { "Content-Type": "application/json" }) };
+  }
+
+  private stateUrl(activityId: string, stateId: string) {
+    const q = new URLSearchParams({ stateId, activityId, agent: JSON.stringify(this.actor), ...(this.registration && { registration: this.registration }) });
+    return `${this.endpoint}activities/state?${q}`;
+  }
+
+  async getState<T>(activityId: string, stateId: string): Promise<T | null> {
+    const r = await fetch(this.stateUrl(activityId, stateId), { headers: this.headers(false) });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error(`LRS state ${stateId}: ${r.status}`);
+    return (await r.json()) as T;
+  }
+
+  /**
+   * Save a JSON state document. POST merges top-level keys, which for our flat
+   * documents is a replace, and unlike PUT needs no ETag concurrency headers
+   * (LRSs enforcing xAPI 2.0 rules refuse a bare PUT to an existing document).
+   */
+  saveState(activityId: string, stateId: string, body: Record<string, unknown>, keepalive = false) {
+    return fetch(this.stateUrl(activityId, stateId), { method: "POST", headers: this.headers(), body: JSON.stringify(body), keepalive }).catch(() => undefined);
+  }
+
+  /** Queue a statement (ids and timestamps are assigned now, so order is preserved). */
+  send(s: Statement) {
+    this.queue.push({ id: uuid(), timestamp: new Date().toISOString(), actor: this.actor, ...s });
+    this.busy = this.busy.then(() => this.flush());
+  }
+
+  private async flush(keepalive = false) {
+    if (!this.queue.length) return;
+    const batch = this.queue.splice(0);
+    const r = await fetch(`${this.endpoint}statements`, { method: "POST", headers: this.headers(), body: JSON.stringify(batch), keepalive }).catch(() => null);
+    if (!r?.ok) {
+      console.warn("CourseForge: the LRS rejected statements", r?.status, await r?.text().catch(() => ""));
+      if (!r) this.queue.unshift(...batch); // network error: retry with the next batch
+    }
+  }
+
+  /** On page close: post everything still queued in one keepalive request. */
+  flushNow() {
+    if (!this.queue.length) return;
+    const batch = this.queue.splice(0);
+    void fetch(`${this.endpoint}statements`, { method: "POST", headers: this.headers(), body: JSON.stringify(batch), keepalive: true }).catch(() => undefined);
+  }
+}
+
+const plain = (s: string) => s.slice(0, 500);
+
+/** The question as an xAPI cmi.interaction activity. */
+export function interactionActivity(e: AnswerEvent, base: string) {
+  const ids = e.itemIds;
+  const type = e.kind === "single" || e.kind === "multiple" ? "choice" : e.kind === "fill-in" ? "fill-in" : e.kind === "matching" ? "matching" : "sequencing";
+  const def: Record<string, unknown> = {
+    type: "http://adlnet.gov/expapi/activities/cmi.interaction",
+    name: { "en-US": plain(e.text) || "Question" },
+    interactionType: type,
+    correctResponsesPattern: [xapiResponse(e, e.correctAnswer)],
+  };
+  if (type === "choice") def.choices = (e.choices ?? []).map((c) => ({ id: c.id, description: { "en-US": plain(c.text) } }));
+  if (type === "sequencing") def.choices = ids.map((id) => ({ id, description: { "en-US": id } }));
+  if (type === "matching") {
+    def.source = ids.map((id) => ({ id, description: { "en-US": id } }));
+    def.target = ids.map((id) => ({ id, description: { "en-US": id } }));
+  }
+  return { objectType: "Activity", id: `${base}/questions/${encodeURIComponent(e.questionId)}`, definition: def };
+}
+
+/** xAPI response strings use the item ids themselves. */
+export function xapiResponse(e: AnswerEvent, a: AnswerEvent["answer"]): string {
+  if (e.kind === "fill-in") return String(a).trim();
+  if (e.kind === "matching") return Object.entries(a as Record<string, string>).map(([s, t]) => `${s}[.]${t}`).join("[,]");
+  return (a as string[]).join("[,]");
+}
+
+export const lessonActivity = (base: string, id: string, title: string) => ({
+  objectType: "Activity",
+  id: `${base}/lessons/${encodeURIComponent(id)}`,
+  definition: { type: "http://adlnet.gov/expapi/activities/lesson", name: { "en-US": title } },
+});
+
+/** Progress plus what has already been reported (so each result is sent once). */
+export interface StoredState {
+  progress: string;
+  reported: { completed?: boolean; passed?: boolean; failedScore?: number };
+}
+
+/**
+ * Plain xAPI ("Tin Can" launch: endpoint, auth, actor, registration,
+ * activity_id). Progress resumes from the State API.
+ */
+export function xapiAdapter(course: Course, cfg: { activityId: string }): LmsAdapter {
+  const p = new URLSearchParams(location.search);
+  const endpoint = p.get("endpoint");
+  const auth = p.get("auth");
+  let lrs: Lrs | null = null;
+  const activityId = p.get("activity_id") || cfg.activityId;
+  const courseActivity = { objectType: "Activity", id: activityId, definition: { type: "http://adlnet.gov/expapi/activities/course", name: { "en-US": course.title } } };
+  const reported: StoredState["reported"] = {};
+  const started = Date.now();
+
+  const context = (parent = true) => ({
+    ...(lrs?.registration && { registration: lrs.registration }),
+    ...(parent && { contextActivities: { parent: [{ id: activityId, objectType: "Activity" }] } }),
+  });
+  const save = (state: ProgressState, keepalive = false) => lrs?.saveState(activityId, "cf-progress", { progress: encodeState(course, state), reported } satisfies StoredState, keepalive);
+
+  const report = (s: Summary) => {
+    if (!lrs) return;
+    const result = (extra: object = {}) => ({ ...(s.score !== undefined && { score: { scaled: s.score / 100, raw: s.score, min: 0, max: 100 } }), duration: isoDuration(Date.now() - started), ...extra });
+    if (s.completion === "completed" && s.status !== "failed" && !reported.completed) {
+      reported.completed = true;
+      lrs.send({ verb: verb("completed"), object: courseActivity, result: result({ completion: true }), context: context(false) });
+    }
+    if (s.success === "passed" && !reported.passed) {
+      reported.passed = true;
+      lrs.send({ verb: verb("passed"), object: courseActivity, result: result({ success: true, completion: true }), context: context(false) });
+    }
+    // A failure is reported once per score (a new, still-failing best score is news; a reload isn't).
+    if (s.success === "failed" && !reported.passed && s.score !== reported.failedScore) {
+      reported.failedScore = s.score;
+      lrs.send({ verb: verb("failed"), object: courseActivity, result: result({ success: false }), context: context(false) });
+    }
+  };
+
+  return {
+    standard: "xapi",
+    async init() {
+      if (!endpoint || !auth) {
+        console.warn("CourseForge: launched without xAPI parameters; progress is kept in this browser only.");
+        return { state: null, mode: "normal" };
+      }
+      let actor: Record<string, unknown>;
+      try {
+        actor = JSON.parse(p.get("actor") ?? "");
+      } catch {
+        return { state: null, mode: "normal" };
+      }
+      // Tin Can launchers pass the actor's name/mbox as arrays; xAPI wants single values.
+      for (const k of ["name", "mbox", "mbox_sha1sum", "openid", "account"]) if (Array.isArray(actor[k])) actor[k] = (actor[k] as unknown[])[0];
+      lrs = new Lrs(endpoint, auth, { objectType: "Agent", ...actor }, p.get("registration") ?? undefined);
+      const stored = await lrs.getState<StoredState>(activityId, "cf-progress").catch(() => null);
+      Object.assign(reported, stored?.reported ?? {});
+      lrs.send({ verb: verb(stored ? "resumed" : "initialized"), object: courseActivity, context: context(false) });
+      return { state: decodeState(course, stored?.progress), learnerName: typeof actor.name === "string" ? actor.name : undefined, mode: "normal" };
+    },
+    save(state, s) {
+      if (!lrs) return;
+      report(s);
+      void save(state);
+    },
+    lessonCompleted(id, title) {
+      lrs?.send({ verb: verb("completed"), object: lessonActivity(activityId, id, title), result: { completion: true }, context: context() });
+    },
+    answer(e) {
+      lrs?.send({ verb: verb("answered"), object: interactionActivity(e, activityId), result: { success: e.correct, response: xapiResponse(e, e.answer), duration: isoDuration(e.latencyMs) }, context: context() });
+    },
+    quiz(e) {
+      const lesson = course.lessons.find((l) => l.id === e.lessonId);
+      lrs?.send({ verb: verb(e.passed ? "passed" : "failed"), object: { ...lessonActivity(activityId, e.lessonId, lesson?.title ?? "Quiz"), definition: { type: "http://adlnet.gov/expapi/activities/assessment", name: { "en-US": lesson?.title ?? "Quiz" } } }, result: { score: { scaled: e.score / 100, raw: e.score, min: 0, max: 100 }, success: e.passed, completion: true }, context: context() });
+    },
+    terminate(state, s) {
+      if (!lrs) return;
+      report(s);
+      const finished = s.status === "passed" || s.status === "completed";
+      lrs.send({ verb: verb(finished ? "terminated" : "suspended"), object: courseActivity, result: { duration: isoDuration(Date.now() - started) }, context: context(false) });
+      lrs.flushNow();
+      void save(state, true);
+    },
+  };
+}

@@ -100,7 +100,7 @@ function merge(map: Y.Map<unknown>, patch: Record<string, unknown>) {
   }
 }
 
-export function setCourseFields(doc: Y.Doc, patch: Partial<Pick<CourseInput, "title" | "description" | "cover" | "theme" | "navigation" | "author">>): void {
+export function setCourseFields(doc: Y.Doc, patch: Partial<Pick<CourseInput, "title" | "description" | "cover" | "theme" | "navigation" | "author" | "tracking">>): void {
   const before = root(doc).toJSON();
   doc.transact(() => merge(root(doc), patch as Record<string, unknown>));
   assertValid(doc, before);

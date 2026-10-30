@@ -1,0 +1,120 @@
+import type { QuizAttempt } from "@courseforge/blocks/quiz";
+import type { Course } from "@courseforge/schema";
+
+/** Everything the player remembers about one learner's progress through one course. */
+export interface ProgressState {
+  /** Completed lesson ids. */
+  done: string[];
+  /** Quiz attempts per quiz lesson id. */
+  quizzes: Record<string, QuizAttempt[]>;
+  /** The lesson the learner was last on (resume point). */
+  location?: string;
+}
+
+export const emptyState = (): ProgressState => ({ done: [], quizzes: {} });
+
+/** What an LMS needs to know, derived from the state and the course's tracking settings. */
+export interface Summary {
+  /** 0..1 share of lessons completed. */
+  progress: number;
+  completion: "completed" | "incomplete";
+  success: "passed" | "failed" | "unknown";
+  /** Single SCORM 1.2-style status for the configured status pair. */
+  status: "completed" | "passed" | "failed" | "incomplete";
+  /** Best score (0–100) of the quiz that decides the result, if it has been attempted. */
+  score?: number;
+  /** The passing score in force (0–100), if a quiz decides the result. */
+  passingScore?: number;
+}
+
+/** The quiz lesson that decides the result: the configured one, else the last quiz. */
+export function resultQuiz(course: Course) {
+  const id = course.tracking.quizLessonId;
+  return (id ? course.lessons.find((l) => l.id === id && l.type === "quiz") : undefined) ?? [...course.lessons].reverse().find((l) => l.type === "quiz" && l.quiz);
+}
+
+/**
+ * The status rules (Rise-compatible status pairs):
+ *   completed/incomplete · passed/incomplete · passed/failed · completed/failed
+ * "Complete" means the lesson threshold is met (completeBy lessons) or the
+ * deciding quiz is passed (completeBy quiz). "Failed" appears only in the
+ * *-failed pairs, after a failed attempt at the deciding quiz.
+ */
+export function summarize(course: Course, s: ProgressState, masteryOverride?: number): Summary {
+  const t = course.tracking;
+  const ids = new Set(course.lessons.map((l) => l.id));
+  const progress = course.lessons.length ? s.done.filter((id) => ids.has(id)).length / course.lessons.length : 0;
+  const quiz = resultQuiz(course);
+  const passingScore = quiz?.quiz ? (masteryOverride !== undefined ? Math.round(masteryOverride * 100) : quiz.quiz.passingScore) : undefined;
+  const attempts = quiz ? s.quizzes[quiz.id] ?? [] : [];
+  const score = attempts.length ? Math.max(...attempts.map((a) => a.score)) : undefined;
+  const quizPassed = score !== undefined && passingScore !== undefined && score >= passingScore;
+  const quizFailed = attempts.length > 0 && !quizPassed;
+
+  const complete = t.completeBy === "quiz" && quiz ? quizPassed : Math.round(progress * 100) >= t.lessonThreshold;
+  const failsAllowed = t.report.endsWith("failed");
+  const failed = !complete && failsAllowed && quizFailed;
+  const status = complete ? (t.report.startsWith("passed") ? "passed" : "completed") : failed ? "failed" : "incomplete";
+  const success = status === "passed" || (complete && quizPassed) ? "passed" : failed ? "failed" : "unknown";
+  return { progress, completion: complete || failed ? "completed" : "incomplete", success, status, score, passingScore };
+}
+
+/*
+ * Compact persistence. SCORM 1.2 allows only 4,096 characters of suspend_data,
+ * so lessons are stored by index and only the latest attempt per quiz keeps the
+ * question ids that "retry missed questions" needs.
+ */
+interface Packed {
+  v: 1;
+  d: number[];
+  q: Record<string, (number | string)[][]>;
+  l?: number;
+}
+
+export function encodeState(course: Course, s: ProgressState, limit = Infinity): string {
+  const idx = new Map(course.lessons.map((l, i) => [l.id, i]));
+  const pack = (full: boolean): Packed => ({
+    v: 1,
+    d: s.done.map((id) => idx.get(id)).filter((i): i is number => i !== undefined),
+    q: Object.fromEntries(
+      Object.entries(s.quizzes)
+        .filter(([id]) => idx.has(id))
+        .map(([id, atts]) => [
+          String(idx.get(id)),
+          atts.slice(-5).map((a, i, arr) => {
+            const row: (number | string)[] = [a.attempt, a.score, a.passed ? 1 : 0, a.correct, a.total];
+            if (full && i === arr.length - 1) row.push(a.questionIds.join("|"), a.correctIds.join("|"));
+            return row;
+          }),
+        ]),
+    ),
+    ...(s.location && idx.has(s.location) && { l: idx.get(s.location) }),
+  });
+  let out = JSON.stringify(pack(true));
+  if (out.length > limit) out = JSON.stringify(pack(false));
+  if (out.length > limit) out = JSON.stringify({ ...pack(false), q: {} });
+  return out;
+}
+
+export function decodeState(course: Course, raw: string | null | undefined): ProgressState | null {
+  if (!raw) return null;
+  try {
+    const p = JSON.parse(raw) as Packed;
+    if (p.v !== 1) return null;
+    const at = (i: number | string) => course.lessons[Number(i)]?.id;
+    const quizzes: Record<string, QuizAttempt[]> = {};
+    for (const [i, rows] of Object.entries(p.q ?? {})) {
+      const id = at(i);
+      if (!id) continue;
+      quizzes[id] = rows.map((r) => ({
+        attempt: Number(r[0]), score: Number(r[1]), passed: r[2] === 1, correct: Number(r[3]), total: Number(r[4]),
+        questionIds: typeof r[5] === "string" && r[5] ? r[5].split("|") : [],
+        correctIds: typeof r[6] === "string" && r[6] ? r[6].split("|") : [],
+        at: 0,
+      }));
+    }
+    return { done: (p.d ?? []).map(at).filter((x): x is string => !!x), quizzes, location: p.l !== undefined ? at(p.l) : undefined };
+  } catch {
+    return null;
+  }
+}

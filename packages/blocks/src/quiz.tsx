@@ -5,7 +5,7 @@ import { ArrowRight, CircleCheck, CircleX, Clock, ListChecks, RotateCcw, Trophy 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Rich, useRuntime } from "./core.tsx";
 import { promptHint, QuestionInput } from "./question-ui.tsx";
-import { correctAnswer, describeAnswer, gradeQuestion, initialAnswer, isAnswered, questionText, shuffled, type Answer } from "./questions.ts";
+import { correctAnswer, describeAnswer, itemIds, gradeQuestion, initialAnswer, isAnswered, questionText, shuffled, type Answer } from "./questions.ts";
 
 /** One finished attempt (what the player stores and reports to the LMS). */
 export interface QuizAttempt {
@@ -118,7 +118,7 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
     track({
       type: "answer", source: "quiz", questionId: q.id, lessonId: lesson.id, kind: q.kind, answer: answers[q.id]!, correct: ok,
       text: questionText(q), description: describeAnswer(q, answers[q.id]), correctDescription: describeAnswer(q, correctAnswer(q)),
-      choices: q.choices.map((c) => ({ id: c.id, text: c.text.replace(/<[^>]+>/g, "") })), latencyMs: Date.now() - shownAt.current,
+      choices: q.choices.map((c) => ({ id: c.id, text: c.text.replace(/<[^>]+>/g, "") })), correctAnswer: correctAnswer(q), itemIds: itemIds(q), latencyMs: Date.now() - shownAt.current,
     });
     return ok;
   };

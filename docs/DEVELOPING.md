@@ -32,6 +32,8 @@ Create the first account at http://localhost:3100/setup. The Playwright suites e
 | Studio: axe on every surface, members + two-user collaboration | `cd apps/studio && npx playwright test` (needs the local stack) |
 | End-to-end scripts | `node apps/studio/tests/studio-editor.e2e.mjs <dir>` and `UPLOAD_FILE=<jpg> node apps/studio/tests/studio-step4.e2e.mjs <dir>` |
 | Brand kits (needs the renderer on :3300 and internet) | `node apps/studio/tests/brand.e2e.mjs <dir>` |
+| Quizzes over MCP | `node apps/studio/tests/quiz.e2e.mjs <dir>` |
+| LMS conformance (SCORM 1.2/2004 strict runtime; xAPI and cmi5 against a real LRS) | Start the LRS once: `podman run -d --name cf-lrs -p 127.0.0.1:8090:8080 -e LRSQL_API_KEY_DEFAULT=cfkey -e LRSQL_API_SECRET_DEFAULT=cfsecret -e LRSQL_ADMIN_USER_DEFAULT=admin -e LRSQL_ADMIN_PASS_DEFAULT=admin-pass-123 -e LRSQL_ALLOW_ALL_ORIGINS=true docker.io/yetanalytics/lrsql:latest`, build the export player (`pnpm --filter @courseforge/player build:export`), then `node apps/studio/tests/lms.e2e.mjs [scorm12\|scorm2004\|xapi\|cmi5]` |
 
 Update visual baselines only on purpose: `npx playwright test visual --update-snapshots`, after checking the diffs.
 
