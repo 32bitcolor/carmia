@@ -11,4 +11,4 @@ export function proxy(req: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/((?!_next/|favicon|fonts/|golden/).*)"] };
+export const config = { matcher: ["/((?!_next/|favicon|icon|fonts/|golden/).*)"] };
