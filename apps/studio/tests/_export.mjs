@@ -1,0 +1,24 @@
+import { chromium } from "@playwright/test";
+import { execSync } from "node:child_process";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+const base = "http://localhost:3100"; const out = mkdtempSync(join(process.argv[2], "export-"));
+const b = await chromium.launch(); const ctx = await b.newContext(); const p = await ctx.newPage();
+await p.goto(base + "/login"); await p.fill("#email", "owner@courseforge.local"); await p.fill("#password", "dev-password-123"); await p.click("button:has-text('Sign in')"); await p.waitForURL(base + "/");
+await p.fill("#title", "Export test"); await p.selectOption("#template", "sample"); await p.click("button:has-text('Create')"); await p.waitForURL(/\/courses\//);
+const id = p.url().split("/courses/")[1];
+const r = await p.request.get(`${base}/api/courses/${id}/export?format=web`);
+console.log("zip:", r.status(), Math.round((await r.body()).length / 1024), "KB, missing:", r.headers()["x-courseforge-missing"] ?? 0);
+writeFileSync(join(out, "site.zip"), await r.body()); execSync(`cd ${out} && unzip -q site.zip -d site`);
+const errs = []; const q = await ctx.newPage(); q.on("pageerror", (e) => errs.push(String(e))); q.on("console", (m) => m.type() === "error" && errs.push(m.text().slice(0, 140)));
+await q.goto(`file://${out}/site/index.html#/lesson/l4`); await q.waitForTimeout(1500);
+console.log("file:// h1:", await q.locator("h1").first().textContent(), "| video readyState:", await q.locator("video").evaluate((v) => v.readyState));
+console.log("file:// errors:", JSON.stringify(errs.slice(0, 4)));
+// And served over HTTP (how most people will host it).
+execSync(`cd ${out}/site && (python3 -m http.server 8765 >/dev/null 2>&1 &) && sleep 1`);
+const errs2 = []; const h = await ctx.newPage(); h.on("console", (m) => m.type() === "error" && errs2.push(m.text().slice(0, 140)));
+await h.goto("http://localhost:8765/index.html#/lesson/l4"); await h.waitForTimeout(1500);
+console.log("http h1:", await h.locator("h1").first().textContent(), "| caption tracks:", await h.locator("video").evaluate((v) => { v.textTracks[0].mode = "showing"; return v.textTracks[0].label; }), "| errors:", JSON.stringify(errs2.slice(0, 3)));
+await h.screenshot({ path: join(process.argv[2], "export-http.png"), fullPage: false });
+execSync("pkill -f 'http.server 8765' || true");
+await b.close();

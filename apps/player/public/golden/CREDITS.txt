@@ -8,3 +8,4 @@ notes.jpg | picsum id 4 | Alejandro Escamilla | https://unsplash.com/photos/y83J
 portrait.jpg | picsum id 1027 | Roksolana Zasiadko | https://unsplash.com/photos/LyeduBb2Auk
 valley.jpg | picsum id 916 | Larry Chen | https://unsplash.com/photos/Nte-4RiRfwU
 waterfall.jpg | picsum id 1035 | Jared Erondu | https://unsplash.com/photos/j4PaE7E2_Ws
+sbi-intro.mp4 / sbi-intro-poster.jpg / sbi-intro.vtt | generated with ffmpeg for CourseForge (no third-party content)

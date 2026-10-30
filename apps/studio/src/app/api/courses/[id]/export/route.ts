@@ -1,9 +1,14 @@
 import { Y, readCourse } from "@courseforge/collab";
 import { currentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { buildWebExport } from "@/lib/export";
 
-/** Download the course document as JSON (the format the player and MCP tools use). */
-export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
+/**
+ * Download the course:
+ *   ?format=json (default)  the course document (the format the player and MCP tools use)
+ *   ?format=web             a self-contained website (.zip) that opens offline
+ */
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!(await currentUser())) return new Response("Unauthorized", { status: 401 });
   const { id } = await params;
   const row = await prisma.course.findUnique({ where: { id } });
@@ -12,6 +17,16 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   Y.applyUpdate(doc, new Uint8Array(row.yjsState));
   const course = readCourse(doc);
   const slug = course.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "course";
+  if (new URL(req.url).searchParams.get("format") === "web") {
+    try {
+      const { zip, missing } = await buildWebExport(course);
+      return new Response(new Uint8Array(zip), {
+        headers: { "content-type": "application/zip", "content-disposition": `attachment; filename="${slug}-website.zip"`, ...(missing.length ? { "x-courseforge-missing": String(missing.length) } : {}) },
+      });
+    } catch (e) {
+      return Response.json({ error: e instanceof Error ? e.message : "Export failed." }, { status: 500 });
+    }
+  }
   return new Response(JSON.stringify(course, null, 2), {
     headers: { "content-type": "application/json", "content-disposition": `attachment; filename="${slug}.courseforge.json"` },
   });

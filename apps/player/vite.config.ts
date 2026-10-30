@@ -25,9 +25,30 @@ function courseModule(): Plugin {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), courseModule()],
-  // Relative base so the built player runs from any folder (LMS packages, file shares).
-  base: "./",
-  server: { port: 5180, fs: { allow: ["../.."] } },
+/**
+ * Export build (`vite build --mode export`): one classic script, no ES modules,
+ * because browsers refuse module scripts from file:// — exported courses must
+ * open by double-clicking index.html.
+ */
+function classicScript(): Plugin {
+  return {
+    name: "cf-classic-script",
+    apply: "build",
+    transformIndexHtml: (html) => html.replace(/<script type="module" crossorigin/g, '<script defer').replace(/ crossorigin/g, ""),
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const exporting = mode === "export";
+  return {
+    plugins: [react(), courseModule(), ...(exporting ? [classicScript()] : [])],
+    // Relative base so the built player runs from any folder (LMS packages, file shares).
+    base: "./",
+    server: { port: 5180, fs: { allow: ["../.."] } },
+    build: exporting
+      ? { outDir: "dist-export", modulePreload: false, cssCodeSplit: false, rolldownOptions: { output: { format: "iife", inlineDynamicImports: true } } }
+      : undefined,
+    // The exporter copies exactly the media a course uses; don't ship the sample folder.
+    publicDir: exporting ? false : "public",
+  };
 });

@@ -1,0 +1,306 @@
+import type { BlockOf } from "@courseforge/schema";
+import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@courseforge/motion";
+import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Expand, FileText, Mail, X } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, type BlockProps } from "./core.tsx";
+import { Img } from "./media-blocks.tsx";
+
+/* ---------------------------------------------------------------- gallery */
+
+type GalleryItem = BlockOf<"gallery">["content"]["items"][number];
+
+/** Full-screen image viewer: ← → to move, Esc to close, focus kept inside. */
+function Lightbox({ items, index, onIndex, onClose }: { items: GalleryItem[]; index: number; onIndex: (i: number) => void; onClose: () => void }) {
+  const { tokens, reduced } = useMotionTokens();
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const returnTo = useRef<Element | null>(null);
+  const item = items[index]!;
+  useEffect(() => {
+    returnTo.current = document.activeElement;
+    closeRef.current?.focus();
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+      (returnTo.current as HTMLElement | null)?.focus?.();
+    };
+  }, []);
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") onClose();
+    else if (e.key === "ArrowRight") onIndex((index + 1) % items.length);
+    else if (e.key === "ArrowLeft") onIndex((index - 1 + items.length) % items.length);
+    else if (e.key === "Tab") {
+      // Keep focus inside the dialog.
+      const f = [...(e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>("button")];
+      if (!f.length) return;
+      const i = f.indexOf(document.activeElement as HTMLElement);
+      if (e.shiftKey && i <= 0) (e.preventDefault(), f.at(-1)!.focus());
+      else if (!e.shiftKey && i === f.length - 1) (e.preventDefault(), f[0]!.focus());
+    }
+  };
+  return createPortal(
+    <motion.div
+      className="cf-theme cf-lightbox"
+      data-surface="inverse"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Image ${index + 1} of ${items.length}`}
+      onKeyDown={onKey}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: reduced ? 0.1 : tokens.durationBase * 0.6 }}
+    >
+      <button ref={closeRef} className="cf-lightbox__close" onClick={onClose} aria-label="Close">
+        <X size="1.3em" />
+      </button>
+      {items.length > 1 && (
+        <>
+          <button className="cf-lightbox__nav" data-dir="prev" onClick={() => onIndex((index - 1 + items.length) % items.length)} aria-label="Previous image">
+            <ChevronLeft size="1.5em" />
+          </button>
+          <button className="cf-lightbox__nav" data-dir="next" onClick={() => onIndex((index + 1) % items.length)} aria-label="Next image">
+            <ChevronRight size="1.5em" />
+          </button>
+        </>
+      )}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.figure
+          key={item.id}
+          className="cf-lightbox__figure"
+          initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: reduced ? 0.1 : tokens.durationBase * 0.6, ease: tokens.ease }}
+        >
+          <img src={item.image.src} alt={item.image.decorative ? "" : item.image.alt} />
+          {(item.caption || item.image.credit) && (
+            <figcaption>
+              {item.caption}
+              {item.image.credit && <span className="cf-lightbox__credit">{item.image.credit}</span>}
+            </figcaption>
+          )}
+        </motion.figure>
+      </AnimatePresence>
+    </motion.div>,
+    document.body,
+  );
+}
+
+function GalleryTile({ item, index, onOpen, lightbox }: { item: GalleryItem; index: number; onOpen: (i: number) => void; lightbox: boolean }) {
+  const editing = useEditing();
+  const img = <Img media={item.image} className="cf-gallery__img" />;
+  return (
+    <figure className="cf-gallery__tile">
+      {lightbox && !editing ? (
+        <button className="cf-gallery__open" onClick={() => onOpen(index)} aria-label={`Enlarge: ${item.image.alt || item.caption || `image ${index + 1}`}`}>
+          {img}
+          <span className="cf-gallery__expand" aria-hidden>
+            <Expand size="1em" />
+          </span>
+        </button>
+      ) : (
+        <div className="cf-gallery__open">{img}</div>
+      )}
+      {(item.caption || editing) && <Txt as="figcaption" className="cf-gallery__caption" value={item.caption} field={["content", "items", index, "caption"]} placeholder="Caption" />}
+    </figure>
+  );
+}
+
+export function GalleryBlock({ block }: BlockProps<BlockOf<"gallery">>) {
+  const { heading, items, lightbox } = block.content;
+  const [open, setOpen] = useState<number | null>(null);
+  const [slide, setSlide] = useState(0);
+  const track = useRef<HTMLDivElement>(null);
+  const { reduced } = useMotionTokens();
+  const uid = useId();
+  const carousel = block.variant === "carousel";
+
+  // Keep the dots in sync with manual (touch/trackpad) scrolling.
+  useEffect(() => {
+    const el = track.current;
+    if (!el || !carousel) return;
+    const onScroll = () => setSlide(Math.round(el.scrollLeft / el.clientWidth));
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, [carousel]);
+  const go = useCallback(
+    (i: number) => {
+      const el = track.current;
+      const n = Math.max(0, Math.min(items.length - 1, i));
+      el?.scrollTo({ left: n * el.clientWidth, behavior: reduced ? "auto" : "smooth" });
+      setSlide(n);
+    },
+    [items.length, reduced],
+  );
+
+  return (
+    <Frame block={block} width={carousel ? "text" : undefined} itemCount={carousel ? undefined : items.length}>
+      <BlockHeading field={["content", "heading"]}>{heading}</BlockHeading>
+      {carousel ? (
+        <div className="cf-carousel" role="region" aria-roledescription="carousel" aria-label={heading || "Image gallery"}>
+          <div
+            ref={track}
+            className="cf-carousel__track"
+            tabIndex={0}
+            aria-live="polite"
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight") (e.preventDefault(), go(slide + 1));
+              if (e.key === "ArrowLeft") (e.preventDefault(), go(slide - 1));
+            }}
+          >
+            {items.map((it, i) => (
+              <div key={it.id} className="cf-carousel__slide" role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${items.length}`} inert={i !== slide} id={`${uid}-s${i}`}>
+                <GalleryTile item={it} index={i} onOpen={setOpen} lightbox={lightbox} />
+              </div>
+            ))}
+          </div>
+          {items.length > 1 && (
+            <div className="cf-carousel__controls">
+              <button className="cf-iconbtn" onClick={() => go(slide - 1)} disabled={slide === 0} aria-label="Previous image">
+                <ChevronLeft size="1.2em" />
+              </button>
+              <div className="cf-carousel__dots">
+                {items.map((it, i) => (
+                  <button key={it.id} className="cf-carousel__dot" aria-label={`Go to image ${i + 1}`} aria-current={i === slide || undefined} aria-controls={`${uid}-s${i}`} onClick={() => go(i)} />
+                ))}
+              </div>
+              <button className="cf-iconbtn" onClick={() => go(slide + 1)} disabled={slide === items.length - 1} aria-label="Next image">
+                <ChevronRight size="1.2em" />
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="cf-gallery__grid" style={{ "--cf-cols": Number(block.variant.split("-")[1]) } as React.CSSProperties} role="list">
+          {items.map((it, i) => (
+            <RevealItem key={it.id} role="listitem">
+              <GalleryTile item={it} index={i} onOpen={setOpen} lightbox={lightbox} />
+            </RevealItem>
+          ))}
+        </div>
+      )}
+      <AnimatePresence>{open !== null && <Lightbox items={items} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />}</AnimatePresence>
+    </Frame>
+  );
+}
+
+/* ----------------------------------------------------------------- button */
+
+export function ButtonBlock({ block }: BlockProps<BlockOf<"button">>) {
+  const { heading, body, items, align } = block.content;
+  const { goToLesson } = useRuntime();
+  const editing = useEditing();
+  const stack = block.variant === "stack";
+  const buttons = (
+    <div className="cf-buttons" data-align={align}>
+      {items.map((b, i) => {
+        const cls = `cf-btn ${b.emphasis === "secondary" ? "cf-btn--ghost" : ""} cf-btn--cta`;
+        const label = <Txt value={b.label} field={["content", "items", i, "label"]} />;
+        const a = b.action;
+        if (editing) return <span key={b.id} className={cls}>{label}</span>;
+        if (a.kind === "lesson")
+          return (
+            <button key={b.id} className={cls} onClick={() => a.lessonId && goToLesson?.(a.lessonId)} disabled={!a.lessonId || !goToLesson}>
+              {label} <ArrowRight size="1em" aria-hidden className="cf-btn__arrow" />
+            </button>
+          );
+        const href = a.kind === "email" ? (a.email ? `mailto:${a.email}` : undefined) : a.url && /^https?:\/\//i.test(a.url) ? a.url : undefined;
+        return (
+          <a key={b.id} className={cls} href={href} target={a.kind === "url" ? "_blank" : undefined} rel={a.kind === "url" ? "noopener noreferrer" : undefined} aria-disabled={!href || undefined}>
+            {label}
+            {a.kind === "email" ? <Mail size="1em" aria-hidden /> : <ArrowUpRight size="1em" aria-hidden className="cf-btn__arrow" />}
+            {a.kind === "url" && <span className="cf-sr"> (opens in a new tab)</span>}
+          </a>
+        );
+      })}
+    </div>
+  );
+  return (
+    <Frame block={block}>
+      {stack ? (
+        <div className="cf-cta" data-surface="raised">
+          <BlockHeading field={["content", "heading"]} placeholder="Heading">
+            {heading}
+          </BlockHeading>
+          {(body || editing) && <Rich html={body ?? ""} className="cf-prose cf-cta__body" field={["content", "body"]} placeholder="Describe what's behind the button" />}
+          {buttons}
+        </div>
+      ) : (
+        <>
+          <BlockHeading field={["content", "heading"]}>{heading}</BlockHeading>
+          {buttons}
+        </>
+      )}
+    </Frame>
+  );
+}
+
+/* ------------------------------------------------------------------ video */
+
+/** Only YouTube and Vimeo are embedded, via their privacy-enhanced players. */
+export function embedUrl(src: string): string | null {
+  try {
+    const u = new URL(src);
+    const host = u.hostname.replace(/^www\.|^m\./, "");
+    if (host === "youtu.be") return `https://www.youtube-nocookie.com/embed/${u.pathname.slice(1)}?rel=0`;
+    if (host === "youtube.com" || host === "youtube-nocookie.com") {
+      const id = u.searchParams.get("v") ?? u.pathname.match(/\/(embed|shorts|live)\/([^/?]+)/)?.[2];
+      return id ? `https://www.youtube-nocookie.com/embed/${id}?rel=0` : null;
+    }
+    if (host === "vimeo.com" || host === "player.vimeo.com") {
+      const id = u.pathname.match(/(\d{6,})/)?.[1];
+      return id ? `https://player.vimeo.com/video/${id}?dnt=1` : null;
+    }
+  } catch {
+    /* not a URL */
+  }
+  return null;
+}
+
+export function VideoBlock({ block }: BlockProps<BlockOf<"video">>) {
+  const { source, src, title, poster, captions, caption, transcript } = block.content;
+  const editing = useEditing();
+  const embed = source === "embed" ? embedUrl(src) : null;
+  const label = title || caption || "Video";
+  return (
+    <Frame block={block} width={block.variant === "wide" ? "wide" : undefined}>
+      <figure className="cf-video__figure">
+        <div className="cf-video__frame">
+          {source === "file" && src ? (
+            <video controls preload="metadata" playsInline poster={poster?.src} aria-label={label}>
+              <source src={src} />
+              {captions.map((c, i) => (
+                <track key={c.id} kind="captions" src={c.src} srcLang={c.lang} label={c.label} default={i === 0} />
+              ))}
+            </video>
+          ) : embed ? (
+            editing ? (
+              // In the editor a live iframe would swallow clicks; show a still placeholder instead.
+              <div className="cf-video__placeholder">
+                <span>▶</span> {label}
+              </div>
+            ) : (
+              <iframe src={embed} title={label} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+            )
+          ) : (
+            <div className="cf-video__placeholder">
+              <span>▶</span> {editing ? "Add a YouTube/Vimeo link or upload a video in the block settings" : "Video unavailable"}
+            </div>
+          )}
+        </div>
+        {(caption || editing) && <Txt as="figcaption" className="cf-figure__caption" value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />}
+        {transcript && (
+          <details className="cf-transcript">
+            <summary>
+              <FileText size="1em" aria-hidden /> Transcript
+            </summary>
+            <Rich html={transcript} className="cf-prose" field={["content", "transcript"]} />
+          </details>
+        )}
+      </figure>
+    </Frame>
+  );
+}

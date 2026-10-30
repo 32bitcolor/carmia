@@ -5,10 +5,12 @@ WORKDIR /repo
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
 COPY packages ./packages
 COPY apps/studio ./apps/studio
-COPY apps/player/public/golden ./apps/player/public/golden
+COPY apps/player ./apps/player
 COPY examples ./examples
-RUN pnpm install --frozen-lockfile --filter "@courseforge/studio..."
+RUN pnpm install --frozen-lockfile --filter "@courseforge/studio..." --filter "@courseforge/player..."
 ENV NEXT_TELEMETRY_DISABLED=1
+# The export player (classic script, opens from file://) is packaged into web exports.
+RUN pnpm --filter @courseforge/player build:export
 RUN pnpm --filter @courseforge/studio build
 
 # One-shot migration job (has the Prisma CLI).
@@ -22,6 +24,8 @@ WORKDIR /app
 COPY --from=build --chown=node:node /repo/apps/studio/.next/standalone ./
 COPY --from=build --chown=node:node /repo/apps/studio/.next/static ./apps/studio/.next/static
 COPY --from=build --chown=node:node /repo/apps/studio/public ./apps/studio/public
+COPY --from=build --chown=node:node /repo/apps/player/dist-export ./player-export
+ENV PLAYER_EXPORT_DIR=/app/player-export
 # Uploaded images live on a volume mounted here.
 RUN mkdir -p /data/assets && chown node:node /data/assets
 ENV ASSET_DIR=/data/assets

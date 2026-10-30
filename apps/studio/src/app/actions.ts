@@ -1,6 +1,7 @@
 "use server";
 
 import { createDocState } from "@courseforge/collab";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { endSession, hashPassword, requireUser, startSession, verifyPassword } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -58,4 +59,66 @@ export async function deleteCourseAction(form: FormData) {
   if (user.role !== "OWNER" && course.ownerId !== user.id) throw new Error("Not allowed");
   await prisma.course.delete({ where: { id } });
   redirect("/");
+}
+
+/* ------------------------------------------------------------------ members */
+
+const ROLES = ["OWNER", "EDITOR", "VIEWER"] as const;
+type RoleName = (typeof ROLES)[number];
+
+async function requireOwner() {
+  const user = await requireUser();
+  if (user.role !== "OWNER") throw new Error("Only owners can manage members.");
+  return user;
+}
+
+export type MemberState = { error?: string; created?: { name: string; email: string; password: string } } | undefined;
+
+/** Owner adds a member; a one-time password is generated and shown once. */
+export async function addMemberAction(_: MemberState, form: FormData): Promise<MemberState> {
+  await requireOwner();
+  const name = String(form.get("name") ?? "").trim();
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  const role = String(form.get("role") ?? "EDITOR") as RoleName;
+  if (!name || !email.includes("@")) return { error: "Enter a name and a valid email." };
+  if (!ROLES.includes(role)) return { error: "Choose a role." };
+  if (await prisma.user.findUnique({ where: { email } })) return { error: "Someone with that email is already a member." };
+  const password = (await import("node:crypto")).randomBytes(12).toString("base64url");
+  await prisma.user.create({ data: { name, email, role, passwordHash: await hashPassword(password) } });
+  revalidatePath("/settings/members");
+  return { created: { name, email, password } };
+}
+
+export async function changeRoleAction(form: FormData) {
+  const me = await requireOwner();
+  const id = String(form.get("id"));
+  const role = String(form.get("role")) as RoleName;
+  if (!ROLES.includes(role)) return;
+  if (id === me.id && role !== "OWNER" && (await prisma.user.count({ where: { role: "OWNER" } })) <= 1) return; // keep at least one owner
+  await prisma.user.update({ where: { id }, data: { role } });
+  revalidatePath("/settings/members");
+}
+
+export async function removeMemberAction(form: FormData) {
+  const me = await requireOwner();
+  const id = String(form.get("id"));
+  if (id === me.id) return; // owners can't remove themselves
+  // Their courses and uploads move to the owner removing them.
+  await prisma.$transaction([
+    prisma.course.updateMany({ where: { ownerId: id }, data: { ownerId: me.id } }),
+    prisma.asset.updateMany({ where: { uploaderId: id }, data: { uploaderId: me.id } }),
+    prisma.user.delete({ where: { id } }),
+  ]);
+  revalidatePath("/settings/members");
+}
+
+export async function changePasswordAction(_: FormState, form: FormData): Promise<FormState & { ok?: boolean }> {
+  const user = await requireUser();
+  const current = String(form.get("current") ?? "");
+  const next = String(form.get("next") ?? "");
+  const row = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+  if (!(await verifyPassword(current, row.passwordHash))) return { error: "Your current password is incorrect." };
+  if (next.length < 10) return { error: "Use a new password of at least 10 characters." };
+  await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(next) } });
+  return { ok: true };
 }

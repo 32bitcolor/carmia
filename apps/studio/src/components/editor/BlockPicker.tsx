@@ -2,7 +2,7 @@
 
 import { BLOCK_CATALOG, type BlockCategory, type BlockType } from "@courseforge/schema";
 import {
-  ChartColumn, ChevronsDown, CircleHelp, Image, Layers, List, ListCollapse, Megaphone, Minus, PanelsTopLeft, Quote, Search, StickyNote, Type, Workflow,
+  ChartColumn, ChevronsDown, CircleHelp, Image, Images, Layers, MousePointerClick, Video, List, ListCollapse, Megaphone, Minus, PanelsTopLeft, Quote, Search, StickyNote, Type, Workflow,
   type LucideIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
@@ -22,6 +22,9 @@ export const BLOCK_ICONS: Record<BlockType, LucideIcon> = {
   flashcards: Layers,
   process: Workflow,
   stats: ChartColumn,
+  gallery: Images,
+  button: MousePointerClick,
+  video: Video,
   "knowledge-check": CircleHelp,
 };
 

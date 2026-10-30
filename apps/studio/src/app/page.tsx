@@ -1,12 +1,12 @@
 import { Y, tryReadCourse } from "@courseforge/collab";
 import { PRESETS } from "@courseforge/design";
-import { BookOpen, LogOut, Plus } from "lucide-react";
+import { BookOpen, Plus } from "lucide-react";
 import Link from "next/link";
-import { Logo } from "@/components/AuthCard";
+import { AppHeader } from "@/components/AppHeader";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { TEMPLATES } from "@/lib/templates";
-import { createCourseAction, logoutAction } from "./actions";
+import { createCourseAction } from "./actions";
 
 export const metadata = { title: "Courses" };
 
@@ -31,28 +31,13 @@ export default async function Dashboard() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-10 border-b border-line bg-white/85 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
-          <div className="flex items-center gap-2.5">
-            <Logo />
-            <span className="text-[15px] font-bold tracking-tight">CourseForge</span>
-          </div>
-          <div className="flex items-center gap-3 text-sm">
-            <span className="text-ink-3">{user.name}</span>
-            <form action={logoutAction}>
-              <button className="btn-ghost" aria-label="Sign out">
-                <LogOut size={16} />
-              </button>
-            </form>
-          </div>
-        </div>
-      </header>
+      <AppHeader user={user} active="courses" />
 
       <main className="mx-auto max-w-6xl px-6 py-10">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
             <h1 className="text-[28px] font-bold tracking-tight">Courses</h1>
-            <p className="mt-1 text-sm text-ink-3">{courses.length === 0 ? "Create your first course to get started." : `${courses.length} course${courses.length === 1 ? "" : "s"}`}</p>
+            <p className="mt-1 text-sm text-ink-2">{courses.length === 0 ? "Create your first course to get started." : `${courses.length} course${courses.length === 1 ? "" : "s"}`}</p>
           </div>
           {user.role !== "VIEWER" && (
             <form action={createCourseAction} className="card flex flex-wrap items-end gap-3 p-3">

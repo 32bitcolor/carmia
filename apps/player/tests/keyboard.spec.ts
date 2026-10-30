@@ -85,3 +85,31 @@ test("sidebar: lessons reachable and focus is always visible", async ({ page }) 
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Why feedback matters");
 });
+
+test("gallery: lightbox opens with Enter, arrows move, Esc closes and restores focus", async ({ page }) => {
+  await page.goto("/#/lesson/l4");
+  await tabTo(page, focusedIs(page, ".cf-gallery__open"));
+  await page.keyboard.press("Enter");
+  const box = page.getByRole("dialog");
+  await expect(box).toHaveAttribute("aria-label", "Image 1 of 3");
+  await expect(page.getByRole("button", { name: "Close" })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(box).toHaveAttribute("aria-label", "Image 2 of 3");
+  await page.keyboard.press("Escape");
+  await expect(box).toHaveCount(0);
+  await expect(page.locator(".cf-gallery__open").first()).toBeFocused();
+});
+
+test("carousel: arrow keys move between slides", async ({ page }) => {
+  await page.goto("/#/lesson/l4");
+  await tabTo(page, focusedIs(page, ".cf-carousel__track"));
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator(".cf-carousel__dot").nth(1)).toHaveAttribute("aria-current", "true");
+});
+
+test("button: jumps to another lesson with Enter", async ({ page }) => {
+  await page.goto("/#/lesson/l4");
+  await tabTo(page, () => page.evaluate(() => document.activeElement?.textContent?.includes("Revisit the SBI model") ?? false));
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("The SBI model");
+});

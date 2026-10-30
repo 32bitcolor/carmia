@@ -2,7 +2,7 @@
 
 **The open-source course authoring platform that AI agents can drive.** Courses look art-directed by default, and you own everything.
 
-> Status: **Phase 0 (foundations)**. Private until v1. See [`docs/PHASE-0-REPORT.md`](docs/PHASE-0-REPORT.md).
+> Status: **Phase 1 complete** (editor, player, collaboration, 17 blocks, web export). Private until v1. See [`docs/PHASE-1-REPORT.md`](docs/PHASE-1-REPORT.md) and [`docs/DEVELOPING.md`](docs/DEVELOPING.md).
 
 ## Why
 
@@ -23,7 +23,9 @@ Block-based authoring tools like Articulate Rise are fast, but they're closed, e
 | `packages/blocks` | The one block renderer (React) + styles | MIT |
 | `packages/rise-import` | Rise 360 export → CourseForge converter | MIT |
 | `apps/player` | Learner runtime (used by preview and all exports) | MIT |
-| `apps/studio` | Authoring app (Phase 1) | AGPL-3.0 |
+| `packages/collab` | The course as a Yjs document + validated edit operations | MIT |
+| `apps/studio` | Authoring app (Next.js) | AGPL-3.0 |
+| `apps/collab` | Real-time collaboration server (Hocuspocus) | AGPL-3.0 |
 | `docs/` | Design spec, motion spec, research and plan, ADRs, spikes | — |
 
 Everything that ships inside an exported course is MIT, so exported courses carry no copyleft obligations into an LMS. The authoring studio and server are AGPL-3.0 (root `LICENSE`).

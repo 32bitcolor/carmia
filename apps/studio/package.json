@@ -34,6 +34,7 @@
     "@tiptap/pm": "^3.32.1",
     "@tiptap/react": "^3.32.1",
     "@tiptap/starter-kit": "^3.32.1",
+    "fflate": "^0.8.3",
     "jose": "^6.2.14",
     "lucide-react": "^1.64.0",
     "motion": "^14.8.0",

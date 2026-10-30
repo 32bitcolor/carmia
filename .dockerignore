@@ -4,3 +4,8 @@
 **/playwright-report
 .git
 apps/player/public/_local
+**/dist-export
+apps/studio/public/demo
+apps/studio/public/golden
+apps/studio/data
+apps/studio/.next

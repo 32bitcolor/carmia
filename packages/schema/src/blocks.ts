@@ -173,6 +173,59 @@ export const StatsBlock = block(
   "Headline numbers that count up when they come into view",
 );
 
+export const GalleryBlock = block(
+  "gallery",
+  ["carousel", "grid-2", "grid-3", "grid-4"],
+  z.object({
+    heading: PlainText.optional(),
+    items: z.array(z.object({ ...ItemId, image: Media, caption: PlainText.optional() })).min(1).max(24),
+    lightbox: z.boolean().default(true).describe("Clicking an image opens it full screen"),
+  }),
+  "Several images as a carousel or a grid, with an optional full-screen lightbox",
+);
+
+export const ButtonAction = z
+  .object({
+    kind: z.enum(["url", "lesson", "email"]).default("url"),
+    url: z.string().optional().describe("Web address (for kind 'url')"),
+    lessonId: z.string().optional().describe("Lesson to jump to (for kind 'lesson')"),
+    email: z.string().optional().describe("Email address (for kind 'email')"),
+  })
+  .describe("What the button does");
+
+export const ButtonBlock = block(
+  "button",
+  ["single", "stack"],
+  z.object({
+    heading: PlainText.optional(),
+    body: RichText.optional(),
+    align: z.enum(["start", "center"]).default("start"),
+    items: z
+      .array(z.object({ ...ItemId, label: PlainText, action: ButtonAction.default({ kind: "url" }), emphasis: z.enum(["primary", "secondary"]).default("primary") }))
+      .min(1)
+      .max(6),
+  }),
+  "Call-to-action buttons: open a link, jump to a lesson or send an email. 'stack' shows several with a description",
+);
+
+export const VideoBlock = block(
+  "video",
+  ["default", "wide"],
+  z.object({
+    source: z.enum(["file", "embed"]).default("embed").describe("'file' for an uploaded video, 'embed' for YouTube or Vimeo"),
+    src: z.string().default("").describe("Uploaded video path, or a YouTube/Vimeo URL"),
+    title: PlainText.default("").describe("Describes the video for screen readers"),
+    poster: Media.optional().describe("Image shown before playback (uploaded videos)"),
+    captions: z
+      .array(z.object({ ...ItemId, src: z.string().min(1), label: PlainText.default("English"), lang: z.string().default("en") }))
+      .default([])
+      .describe("WebVTT caption files (uploaded videos)"),
+    caption: PlainText.optional(),
+    transcript: RichText.optional().describe("Full transcript, shown in an expandable section"),
+  }),
+  "A video: an uploaded file with captions, or a privacy-enhanced YouTube/Vimeo embed",
+);
+
 export const KnowledgeCheckBlock = block(
   "knowledge-check",
   ["default"],
@@ -203,6 +256,9 @@ export const Block = z.discriminatedUnion("type", [
   FlashcardsBlock,
   ProcessBlock,
   StatsBlock,
+  GalleryBlock,
+  ButtonBlock,
+  VideoBlock,
   KnowledgeCheckBlock,
 ]);
 export type Block = z.infer<typeof Block>;

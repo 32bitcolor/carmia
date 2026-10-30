@@ -3,8 +3,8 @@
 import { ArrowDown, ArrowUp, ChevronRight, ImageUp, Images, Loader2, Plus, Trash2 } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { StockPicker } from "./StockPicker";
-import { useRef, useState, type ReactNode } from "react";
-import { uploadImage } from "@/lib/upload";
+import { createContext, useContext, useRef, useState, type ReactNode } from "react";
+import { uploadFile, uploadImage } from "@/lib/upload";
 import { RichField } from "./RichField";
 
 /**
@@ -32,6 +32,9 @@ export interface FormOps {
   set: (path: Path, value: unknown) => void;
   array: (path: Path, op: { insert: unknown; at?: number } | { remove: number } | { move: number; to: number }) => void;
 }
+
+/** Course-level context some fields need (e.g. lesson pickers). */
+const FormCtx = createContext<{ lessons: { id: string; title: string }[] }>({ lessons: [] });
 
 const isRich = (s: JsonSchema) => s.type === "string" && s.description?.startsWith("Restricted HTML");
 const isMedia = (s: JsonSchema) => s.type === "object" && !!s.properties?.src && !!s.properties?.focal;
@@ -163,6 +166,56 @@ function MediaField({ value, path, ops }: { value?: Record<string, unknown>; pat
   );
 }
 
+/** A URL field with an upload button (video files, caption files). */
+function FileUrlField({ value, path, ops, accept, placeholder, label }: { value?: string; path: Path; ops: FormOps; accept: string; placeholder: string; label: string }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <div className="space-y-1.5">
+      <div className="flex gap-1.5">
+        <input aria-label={label} className={input} placeholder={placeholder} value={value ?? ""} onChange={(e) => ops.set(path, e.target.value)} />
+        <input ref={ref} type="file" accept={accept} className="hidden" aria-label={`Upload ${label.toLowerCase()}`}
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (!f) return;
+            setBusy(true);
+            setError(null);
+            try {
+              ops.set(path, (await uploadFile(f)).src);
+            } catch (err) {
+              setError(err instanceof Error ? err.message : "Upload failed.");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+        <button type="button" className="btn-ghost h-8 shrink-0 border border-line px-2 text-[12.5px]" disabled={busy} onClick={() => ref.current?.click()}>
+          {busy ? <Loader2 size={14} className="animate-spin" /> : <ImageUp size={14} />} {busy ? "Uploading…" : "Upload"}
+        </button>
+      </div>
+      {error && <p role="alert" className="text-[12px] text-red-600">{error}</p>}
+    </div>
+  );
+}
+
+function LessonSelect({ value, path, ops }: { value?: string; path: Path; ops: FormOps }) {
+  const { lessons } = useContext(FormCtx);
+  return (
+    <Field label="Lesson">
+      <select aria-label="Lesson" className={input} value={value ?? ""} onChange={(e) => ops.set(path, e.target.value || undefined)}>
+        <option value="">Choose a lesson…</option>
+        {lessons.map((l, i) => (
+          <option key={l.id} value={l.id}>
+            {i + 1}. {l.title}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
 function ArrayField({ name, schema, value, path, ops }: { name: string; schema: JsonSchema; value: unknown[]; path: Path; ops: FormOps }) {
   const [open, setOpen] = useState<number | null>(null);
   const itemSchema = schema.items ?? {};
@@ -254,6 +307,22 @@ function Node({ schema, value, path, ops, name }: { schema: JsonSchema; value: u
         <input type="number" aria-label={label} className={input} value={(value as number) ?? ""} min={schema.minimum} max={schema.maximum} step={schema.type === "integer" ? 1 : "any"} onChange={(e) => e.target.value !== "" && ops.set(path, Number(e.target.value))} />
       </Field>
     );
+  if (name === "lessonId") return <LessonSelect value={value as string | undefined} path={path} ops={ops} />;
+  if (name === "src" && schema.type === "string") {
+    const captions = path.includes("captions");
+    return (
+      <Field label={captions ? "Caption file" : "Video"} help={hint(schema)}>
+        <FileUrlField
+          value={value as string}
+          path={path}
+          ops={ops}
+          label={captions ? "Caption file" : "Video"}
+          accept={captions ? ".vtt,text/vtt" : "video/mp4,video/webm"}
+          placeholder={captions ? "/assets/….vtt" : "YouTube/Vimeo link, or upload an MP4/WebM"}
+        />
+      </Field>
+    );
+  }
   return (
     <Field label={label} help={hint(schema)}>
       <input aria-label={label} className={input} value={(value as string) ?? ""} onChange={(e) => ops.set(path, e.target.value === "" && !schema.default ? undefined : e.target.value)} />
@@ -261,10 +330,12 @@ function Node({ schema, value, path, ops, name }: { schema: JsonSchema; value: u
   );
 }
 
-export function SchemaForm({ schema, value, path, ops }: { schema: JsonSchema; value: unknown; path: Path; ops: FormOps }) {
+export function SchemaForm({ schema, value, path, ops, lessons = [] }: { schema: JsonSchema; value: unknown; path: Path; ops: FormOps; lessons?: { id: string; title: string }[] }) {
   return (
-    <div className="space-y-4">
-      <Node schema={schema} value={value} path={path} ops={ops} />
-    </div>
+    <FormCtx.Provider value={{ lessons }}>
+      <div className="space-y-4">
+        <Node schema={schema} value={value} path={path} ops={ops} />
+      </div>
+    </FormCtx.Provider>
   );
 }

@@ -65,3 +65,38 @@ test("studio surfaces have no WCAG 2.2 AA violations", async ({ page }) => {
   await page.waitForSelector('[aria-label="Search free images"] ul li', { timeout: 20000 });
   await scan(page, "stock picker", '[aria-label="Search free images"]');
 });
+
+test("settings pages and an editor with every block type have no violations", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/login");
+  await page.fill("#email", "owner@courseforge.local");
+  await page.fill("#password", "dev-password-123");
+  await page.click("button:has-text('Sign in')");
+  await page.waitForURL("/");
+  await page.goto("/settings/members");
+  await scan(page, "members");
+  await page.goto("/settings/account");
+  await scan(page, "account");
+
+  await page.goto("/");
+  await page.fill("#title", "Every block");
+  await page.click("button:has-text('Create')");
+  await page.waitForURL(/\/courses\//);
+  await page.waitForSelector(".ed-block");
+  const types = ["Text", "Statement", "Note", "Quote", "List", "Image", "Gallery", "Stats", "Video", "Accordion", "Tabs", "Flashcards", "Process", "Button", "Knowledge check", "Divider", "Continue"];
+  for (const t of types) {
+    await page.click(".ed-inserter--always button");
+    await page.fill('[aria-label="Search blocks"]', t);
+    await page.keyboard.press("Enter");
+  }
+  await expect(page.locator(".ed-block")).toHaveCount(types.length + 1);
+  // The canvas scrolls inside its own panel: scroll it to the end so every block has entered.
+  await page.evaluate(() => {
+    const m = document.querySelector('main[aria-label="Lesson canvas"]')!;
+    m.scrollTop = m.scrollHeight;
+  });
+  await page.waitForTimeout(1200);
+  const hidden = await page.locator(".cf-block__inner").evaluateAll((els) => els.filter((e) => getComputedStyle(e).opacity !== "1").length);
+  expect(hidden).toBe(0);
+  await scan(page, "editor with every block");
+});

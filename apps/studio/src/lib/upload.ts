@@ -1,9 +1,11 @@
-/** Client helper: upload an image file, returning a Media-shaped object. */
-export async function uploadImage(file: File): Promise<{ src: string; width: number; height: number; alt: string }> {
-  const body = new FormData();
-  body.set("file", file);
-  const r = await fetch("/api/assets", { method: "POST", body });
-  const json = await r.json().catch(() => ({ error: "Upload failed." }));
+/** Client helpers: upload a file as the raw request body (streamed server-side). */
+export async function uploadFile(file: File): Promise<{ src: string; width?: number; height?: number; alt?: string }> {
+  const r = await fetch(`/api/assets?name=${encodeURIComponent(file.name)}`, { method: "POST", body: file, headers: { "content-type": file.type || "application/octet-stream" } });
+  const json = await r.json().catch(() => ({ error: r.status === 413 ? "That file is too large." : "Upload failed." }));
   if (!r.ok) throw new Error(json.error ?? "Upload failed.");
   return json;
+}
+
+export async function uploadImage(file: File): Promise<{ src: string; width: number; height: number; alt: string }> {
+  return (await uploadFile(file)) as { src: string; width: number; height: number; alt: string };
 }

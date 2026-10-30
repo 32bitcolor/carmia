@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 // golden lesson, in every starter theme, light and dark.
 const THEMES = ["meridian", "atelier", "nocturne", "grove"];
 const MODES = ["light", "dark"];
-const PAGES = ["#/", "#/lesson/l1", "#/lesson/l2", "#/lesson/l3"];
+const PAGES = ["#/", "#/lesson/l1", "#/lesson/l2", "#/lesson/l3", "#/lesson/l4"];
 
 async function revealAll(page: Page) {
   // Open continue gates and answer the gated knowledge check so every block is rendered.
