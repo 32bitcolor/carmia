@@ -1,12 +1,13 @@
 import { LessonBlocks, RuntimeProvider } from "@courseforge/blocks";
-import { resolveTheme, themeToCss } from "@courseforge/design";
+import type { PreparedTheme, PreparedThemes } from "@courseforge/design";
 import { MotionProvider, motion, useMotionTokens } from "@courseforge/motion";
-import type { Course, Lesson, ThemeSettings } from "@courseforge/schema";
+import type { Course, Lesson } from "@courseforge/schema";
 import { ArrowLeft, ArrowRight, Check, Clock, Menu, Moon, PanelLeft, Sun, X } from "lucide-react";
 import { useScroll, useSpring } from "motion/react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { ReviewToolbar } from "./ReviewToolbar.tsx";
+// The review toolbar recomputes themes, so it (and the theme engine) loads only with ?review.
+const ReviewToolbar = lazy(() => import("./ReviewToolbar.tsx").then((m) => ({ default: m.ReviewToolbar })));
 
 /* ------------------------------------------------------------- state hooks */
 
@@ -46,34 +47,33 @@ function transition(update: () => void, reduced: boolean) {
 
 /* --------------------------------------------------------------------- app */
 
-export function App({ course }: { course: Course }) {
+export function App({ course, themes }: { course: Course; themes: PreparedThemes }) {
   const review = new URLSearchParams(location.search).has("review");
-  const [themeOverride, setThemeOverride] = useState<Partial<ThemeSettings>>({});
+  const [override, setOverride] = useState<PreparedTheme | null>(null);
   const [learnerDark, setLearnerDark] = usePersisted<boolean | null>(`cf:${course.id}:dark`, null);
   const [reduceMotion, setReduceMotion] = usePersisted(`cf:${course.id}:reduce`, false);
 
-  const settings: ThemeSettings = useMemo(() => {
-    const base = { ...course.theme, ...themeOverride, brand: { ...course.theme.brand, ...themeOverride.brand } };
-    if (learnerDark !== null && !themeOverride.mode) base.mode = learnerDark ? "dark" : "light";
-    return base;
-  }, [course.theme, themeOverride, learnerDark]);
-  const tokens = useMemo(() => resolveTheme(settings), [settings]);
-  const css = useMemo(() => themeToCss(tokens), [tokens]);
+  const mode = learnerDark === null ? themes.initial : learnerDark ? "dark" : "light";
+  const theme = override ?? themes[mode];
 
   return (
-    <MotionProvider tokens={tokens.motion} learnerReduce={reduceMotion}>
+    <MotionProvider tokens={theme.motion} learnerReduce={reduceMotion}>
       <RuntimeProvider courseId={course.id}>
-        <style>{css}</style>
-        <div className="cf-theme cf-app" data-mode={tokens.mode} data-surface="page">
+        <style>{theme.css}</style>
+        <div className="cf-theme cf-app" data-mode={theme.mode} data-surface="page">
           <Player
             course={course}
-            dark={tokens.mode === "dark"}
-            onToggleDark={() => setLearnerDark(tokens.mode !== "dark")}
+            dark={theme.mode === "dark"}
+            onToggleDark={() => setLearnerDark(theme.mode !== "dark")}
             reduceMotion={reduceMotion}
             onToggleReduce={() => setReduceMotion((v) => !v)}
           />
         </div>
-        {review && <ReviewToolbar value={settings} onChange={setThemeOverride} adjustments={tokens.adjustments} />}
+        {review && (
+          <Suspense fallback={null}>
+            <ReviewToolbar base={course.theme} mode={mode} onTheme={setOverride} />
+          </Suspense>
+        )}
       </RuntimeProvider>
     </MotionProvider>
   );
@@ -387,20 +387,22 @@ function LessonHeader({ course, lesson, index }: { course: Course; lesson: Lesso
 
 function LessonView({ course, lesson, index, onDone, onNext, onPrev }: { course: Course; lesson: Lesson; index: number; onDone: () => void; onNext: () => void; onPrev?: () => void }) {
   const footer = useRef<HTMLElement>(null);
+  // The footer (and lesson completion) only appear once every Continue gate is open.
+  const [revealed, setRevealed] = useState(false);
   useEffect(() => {
     const el = footer.current;
-    if (!el) return;
+    if (!el || !revealed) return;
     const io = new IntersectionObserver(([e]) => e?.isIntersecting && onDone(), { threshold: 0.6 });
     io.observe(el);
     return () => io.disconnect();
-  }, [onDone]);
+  }, [onDone, revealed]);
   const next = course.lessons[index + 1];
   return (
     <article className="cf-lesson" style={{ viewTransitionName: "lesson" }}>
       <ScrollProgress />
       <LessonHeader course={course} lesson={lesson} index={index} />
-      <LessonBlocks blocks={lesson.blocks} lessonId={lesson.id} />
-      <footer className="cf-lesson-footer" ref={footer} data-surface="page">
+      <LessonBlocks blocks={lesson.blocks} lessonId={lesson.id} onFullyRevealed={setRevealed} />
+      <footer className="cf-lesson-footer" ref={footer} data-surface="page" hidden={!revealed}>
         <button className="cf-next" onClick={onNext} data-surface="raised">
           <span className="cf-next__label">{next ? "Up next" : "You've reached the end"}</span>
           <span className="cf-next__title">{next ? next.title : "Back to course overview"}</span>

@@ -6,10 +6,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/check-budget.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -p .",
-    "test:visual": "playwright test"
+    "test:visual": "playwright test",
+    "budget": "node scripts/check-budget.mjs"
   },
   "dependencies": {
     "@courseforge/blocks": "workspace:*",

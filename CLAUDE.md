@@ -8,11 +8,17 @@ Open-source Rise alternative: MCP-first, design-led, brand kits. Plan: `docs/res
 2. **Tokens only.** Block CSS reads `--cf-*` variables. No hard-coded colours, sizes or durations. Anything visually distinct sits on a real surface (`data-surface="raised"` etc.), never a `color-mix` tint (ADR 0002).
 3. **Contrast is solved, not hoped for.** Colour changes go through `packages/design`, and `pnpm test` must stay green.
 4. **Motion** comes from `@courseforge/motion` (`Reveal`, `RevealItem`, tokens). Respect reduced motion. Animate only transform, opacity, filter and clip-path.
-5. **Quality gates before adding blocks:** typecheck, unit tests, `npx playwright test` in `apps/player` (zero axe violations), and a screenshot review at 1440 and 390 in light and dark (`node tests/shoot.mjs <dir> <theme> <width> [dark]`).
+5. **Quality gates before adding blocks:** `pnpm -r typecheck`, `pnpm test`, the player build (fails over the 150 KB budget), and `npx playwright test` in `apps/player`: axe (0 violations), keyboard journeys, visual baselines, and 4×-throttled frame timing. Plus a human screenshot review at 1440 and 390 in light and dark (`node tests/shoot.mjs <dir> <theme> <width> [dark]`). Update visual baselines only deliberately.
 6. Exported-player code (schema, design, motion, blocks, player) is MIT. Studio and server code is AGPL.
+
+## Deploy
+
+See `docs/DEPLOY.md`. `git push dev main` ships to dev (10.0.1.38); `deploy/promote.sh` ships to prod (10.0.1.39).
 
 ## Gotchas
 
 - Playwright on this machine (Bazzite): if pages render with **no text or crash**, move `~/.cache/fontconfig/*.cache-*` aside (stale fontconfig cache).
 - Chromium's IntersectionObserver ignores elements clipped to nothing, so `Reveal` observes its parent.
 - Base resets use `:where(.cf-theme)` so they never beat component classes.
+- Don't `pkill -f "vite --port …"` from a shell whose own command line contains the pattern; it kills the shell.
+- nginx: never `add_header` inside a `location` (it drops the server-level security headers).

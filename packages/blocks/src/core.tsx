@@ -1,5 +1,5 @@
 import type { Block, BlockStyle, ColumnWidth } from "@courseforge/schema";
-import { BLOCK_CATALOG } from "@courseforge/schema";
+import { BLOCK_CATALOG } from "@courseforge/schema/catalog";
 import { Reveal, type EntranceName, type StaggerName } from "@courseforge/motion";
 import { createContext, useCallback, useContext, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
