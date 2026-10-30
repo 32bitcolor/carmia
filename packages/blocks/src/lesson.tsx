@@ -6,6 +6,7 @@ import { KnowledgeCheckBlock } from "./assessment-blocks.tsx";
 import { useRuntime, type BlockProps } from "./core.tsx";
 import { AccordionBlock, FlashcardsBlock, ProcessBlock, TabsBlock } from "./interactive-blocks.tsx";
 import { ImageBlock, StatsBlock } from "./media-blocks.tsx";
+import { ButtonBlock, GalleryBlock, VideoBlock } from "./more-blocks.tsx";
 import { DividerBlock, ListBlock, NoteBlock, QuoteBlock, StatementBlock, TextBlock } from "./text-blocks.tsx";
 
 /**
@@ -25,6 +26,9 @@ export const BLOCK_COMPONENTS: { [T in Exclude<BlockType, "continue">]: Componen
   flashcards: FlashcardsBlock,
   process: ProcessBlock,
   stats: StatsBlock,
+  gallery: GalleryBlock,
+  button: ButtonBlock,
+  video: VideoBlock,
   "knowledge-check": KnowledgeCheckBlock,
 };
 

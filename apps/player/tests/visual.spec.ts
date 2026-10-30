@@ -7,7 +7,7 @@ const CASES = [
   { name: "nocturne-dark-desktop", theme: "nocturne", mode: "dark", width: 1440 },
   { name: "meridian-light-mobile", theme: "meridian", mode: "light", width: 390 },
 ];
-const PAGES = ["cover", "l1", "l2", "l3"];
+const PAGES = ["cover", "l1", "l2", "l3", "l4"];
 
 async function settle(page: Page) {
   // Open gates (answering the gated question) so every block is rendered.

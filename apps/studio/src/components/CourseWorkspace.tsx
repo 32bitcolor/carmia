@@ -284,9 +284,7 @@ export function CourseWorkspace({ courseId, collabUrl, user }: { courseId: strin
         <button className="btn-primary h-8" onClick={() => setPreview(true)}>
           <Eye size={15} /> Preview
         </button>
-        <a className="btn-ghost" href={`/api/courses/${courseId}/export`}>
-          <Download size={15} /> JSON
-        </a>
+        <ExportMenu courseId={courseId} />
         {readOnly && (
           <span className="flex items-center gap-1 text-xs text-ink-3">
             <Lock size={12} /> View only
@@ -349,7 +347,7 @@ export function CourseWorkspace({ courseId, collabUrl, user }: { courseId: strin
           </p>
         </main>
 
-        {showInspector && <Inspector key={selected.id} block={selected} theme={theme} ops={ops} onClose={() => setInspector(false)} />}
+        {showInspector && <Inspector key={selected.id} block={selected} theme={theme} ops={ops} onClose={() => setInspector(false)} lessons={course.lessons.map((l) => ({ id: l.id, title: l.title }))} />}
       </div>
 
       <AnimatePresence>{preview && <PreviewOverlay course={course} lessonId={lesson.id} onClose={() => setPreview(false)} />}</AnimatePresence>
@@ -369,6 +367,47 @@ export function CourseWorkspace({ courseId, collabUrl, user }: { courseId: strin
       </AnimatePresence>
     </div>
     </MotionConfig>
+  );
+}
+
+function ExportMenu({ courseId }: { courseId: string }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("mousedown", down);
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("mousedown", down);
+      window.removeEventListener("keydown", key);
+    };
+  }, [open]);
+  const item = "flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left hover:bg-black/[0.05]";
+  return (
+    <div ref={ref} className="relative">
+      <button className="btn-ghost" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <Download size={15} /> Export
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 top-10 z-40 w-72 rounded-xl border border-line bg-white p-1.5 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)]">
+          <a role="menuitem" className={item} href={`/api/courses/${courseId}/export?format=web`} onClick={() => setOpen(false)}>
+            <span>
+              <span className="block text-sm font-semibold">Website (.zip)</span>
+              <span className="block text-xs text-ink-2">Self-contained; opens offline or on any web host</span>
+            </span>
+          </a>
+          <a role="menuitem" className={item} href={`/api/courses/${courseId}/export?format=json`} onClick={() => setOpen(false)}>
+            <span>
+              <span className="block text-sm font-semibold">Course file (.json)</span>
+              <span className="block text-xs text-ink-2">For backups, version control and AI tools</span>
+            </span>
+          </a>
+          <p className="px-2.5 pb-1 pt-2 text-[11px] text-ink-2">SCORM, xAPI and cmi5 packages are coming in a later release.</p>
+        </div>
+      )}
+    </div>
   );
 }
 

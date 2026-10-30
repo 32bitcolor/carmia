@@ -288,7 +288,7 @@ export function ProcessBlock({ block }: BlockProps<BlockOf<"process">>) {
   return (
     <Frame block={block} itemCount={items.length}>
       <BlockHeading field={["content", "heading"]}>{heading}</BlockHeading>
-      <ol className="cf-process" data-kind={block.variant}>
+      <ol className="cf-process__list" data-kind={block.variant}>
         {items.map((s, i) => (
           <RevealItem as="li" key={s.id} className="cf-process__step">
             <span className="cf-process__marker" aria-hidden>

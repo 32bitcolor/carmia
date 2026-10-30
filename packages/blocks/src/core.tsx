@@ -9,17 +9,19 @@ interface LessonRuntime {
   courseId: string;
   completed: ReadonlySet<string>;
   markComplete: (blockId: string) => void;
+  /** Navigate to a lesson (provided by the player; absent in the editor). */
+  goToLesson?: (lessonId: string) => void;
 }
 
 const RuntimeCtx = createContext<LessonRuntime>({ courseId: "preview", completed: new Set(), markComplete: () => {} });
 export const useRuntime = () => useContext(RuntimeCtx);
 
-export function RuntimeProvider({ courseId, children }: { courseId: string; children: ReactNode }) {
+export function RuntimeProvider({ courseId, goToLesson, children }: { courseId: string; goToLesson?: (lessonId: string) => void; children: ReactNode }) {
   const [completed, setCompleted] = useState<Set<string>>(() => new Set());
   const markComplete = useCallback((id: string) => {
     setCompleted((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
   }, []);
-  const value = useMemo(() => ({ courseId, completed, markComplete }), [courseId, completed, markComplete]);
+  const value = useMemo(() => ({ courseId, completed, markComplete, goToLesson }), [courseId, completed, markComplete, goToLesson]);
   return <RuntimeCtx.Provider value={value}>{children}</RuntimeCtx.Provider>;
 }
 

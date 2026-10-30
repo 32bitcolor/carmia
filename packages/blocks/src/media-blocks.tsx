@@ -114,7 +114,7 @@ export function StatsBlock({ block }: BlockProps<BlockOf<"stats">>) {
   return (
     <Frame block={block} itemCount={items.length}>
       <BlockHeading field={["content", "heading"]}>{heading}</BlockHeading>
-      <div className="cf-stats" style={{ "--cf-cols": items.length } as React.CSSProperties}>
+      <div className="cf-stats__grid" style={{ "--cf-cols": items.length } as React.CSSProperties}>
         {items.map((it, i) => (
           <Stat key={it.id} item={it} index={i} card={block.variant === "cards"} />
         ))}

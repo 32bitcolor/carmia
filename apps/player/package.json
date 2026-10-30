@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc -p .",
     "test:visual": "playwright test",
-    "budget": "node scripts/check-budget.mjs"
+    "budget": "node scripts/check-budget.mjs",
+    "build:export": "vite build --mode export"
   },
   "dependencies": {
     "@courseforge/blocks": "workspace:*",

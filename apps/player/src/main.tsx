@@ -22,6 +22,9 @@ const params = new URLSearchParams(location.search);
  * and theme engine, as lazy chunks.
  */
 async function load(): Promise<{ course: Course; themes: PreparedThemes }> {
+  // Exported courses embed the (already validated) course and its themes in index.html.
+  const embedded = document.getElementById("cf-course");
+  if (embedded?.textContent) return JSON.parse(embedded.textContent) as { course: Course; themes: PreparedThemes };
   const src = params.get("src");
   const preset = params.get("theme");
   if (!src && !preset) return prepared;

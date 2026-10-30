@@ -1,28 +1,54 @@
 import { randomBytes } from "node:crypto";
+import { readFile, rm } from "node:fs/promises";
 import { currentUser } from "@/lib/auth";
-import { MAX_UPLOAD_BYTES, isAcceptedImage, processImage, saveAsset } from "@/lib/assets";
+import { KINDS, kindOf, moveIntoPlace, processImage, receive, saveAsset } from "@/lib/assets";
 import { prisma } from "@/lib/db";
 
-/** Upload an image. Returns a Media-shaped object ready to drop into a block. */
+/**
+ * Upload a file as the raw request body (streamed to disk, never held in memory):
+ *   POST /api/assets?name=<filename>   Content-Type: <mime>
+ * Images are normalised to WebP; videos (MP4/WebM) and WebVTT captions are stored as-is.
+ * Not behind proxy.ts (that would buffer the body), so auth is checked here.
+ */
 export async function POST(req: Request) {
   const user = await currentUser();
   if (!user) return Response.json({ error: "Sign in first." }, { status: 401 });
   if (user.role === "VIEWER") return Response.json({ error: "Viewers can't upload." }, { status: 403 });
-  const form = await req.formData().catch(() => null);
-  const file = form?.get("file");
-  if (!(file instanceof File)) return Response.json({ error: "No file." }, { status: 400 });
-  if (!isAcceptedImage(file.type)) return Response.json({ error: "Use a JPEG, PNG, WebP, GIF or AVIF image." }, { status: 415 });
-  if (file.size > MAX_UPLOAD_BYTES) return Response.json({ error: "Images must be under 20 MB." }, { status: 413 });
-  let processed;
+  const name = (new URL(req.url).searchParams.get("name") ?? "upload").slice(0, 200);
+  const mime = (req.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
+  const kind = kindOf(mime, name);
+  if (!kind) return Response.json({ error: "Use an image (JPEG, PNG, WebP, GIF, AVIF), a video (MP4, WebM) or captions (.vtt)." }, { status: 415 });
+  const limit = KINDS[kind].max;
+  if (Number(req.headers.get("content-length") ?? 0) > limit || !req.body) return Response.json({ error: `That file is too large (max ${Math.round(limit / 1048576)} MB).` }, { status: 413 });
+
+  let upload;
   try {
-    processed = await processImage(Buffer.from(await file.arrayBuffer()));
-  } catch {
-    return Response.json({ error: "That file couldn't be read as an image." }, { status: 422 });
+    upload = await receive(req.body, limit);
+  } catch (e) {
+    const big = e instanceof Error && e.message === "TOO_LARGE";
+    return Response.json({ error: big ? `That file is too large (max ${Math.round(limit / 1048576)} MB).` : "Upload interrupted." }, { status: big ? 413 : 400 });
   }
-  const key = `${randomBytes(12).toString("hex")}.webp`;
-  await saveAsset(key, processed.data);
-  await prisma.asset.create({
-    data: { key, name: file.name.slice(0, 200), mime: "image/webp", width: processed.width, height: processed.height, bytes: processed.data.length, uploaderId: user.id },
-  });
-  return Response.json({ src: `/assets/${key}`, width: processed.width, height: processed.height, alt: "" });
+
+  const id = randomBytes(12).toString("hex");
+  try {
+    if (kind === "image") {
+      const img = await processImage(upload.tmp).catch(() => null);
+      if (!img) return Response.json({ error: "That file couldn't be read as an image." }, { status: 422 });
+      const key = `${id}.webp`;
+      await saveAsset(key, img.data);
+      await prisma.asset.create({ data: { key, name, mime: "image/webp", width: img.width, height: img.height, bytes: img.data.length, uploaderId: user.id } });
+      return Response.json({ src: `/assets/${key}`, width: img.width, height: img.height, alt: "" });
+    }
+    if (kind === "captions") {
+      const text = await readFile(upload.tmp, "utf8");
+      if (!text.replace(/^﻿/, "").startsWith("WEBVTT")) return Response.json({ error: "Caption files must be WebVTT (.vtt)." }, { status: 422 });
+    }
+    const ext = kind === "captions" ? "vtt" : mime === "video/webm" ? "webm" : "mp4";
+    const key = `${id}.${ext}`;
+    await moveIntoPlace(upload.tmp, key);
+    await prisma.asset.create({ data: { key, name, mime: kind === "captions" ? "text/vtt" : mime, bytes: upload.bytes, uploaderId: user.id } });
+    return Response.json({ src: `/assets/${key}` });
+  } finally {
+    await rm(upload.tmp, { force: true });
+  }
 }

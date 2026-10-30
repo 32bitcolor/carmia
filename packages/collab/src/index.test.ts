@@ -15,7 +15,7 @@ describe("course document", () => {
   it("round-trips the golden course losslessly", () => {
     const doc = load();
     const course = readCourse(doc);
-    expect(course.lessons).toHaveLength(3);
+    expect(course.lessons).toHaveLength(4);
     expect(course.lessons[1]!.blocks.map((b) => b.id)).toEqual(["c1", "c2", "c3", "c4", "c5", "c6", "c7"]);
   });
 
@@ -106,19 +106,18 @@ describe("lesson management", () => {
     const doc = load();
     const copy = duplicateLesson(doc, "l2");
     let c = readCourse(doc);
-    expect(c.lessons.map((l) => l.id)).toEqual(["l1", "l2", copy, "l3"]);
+    expect(c.lessons.map((l) => l.id)).toEqual(["l1", "l2", copy, "l3", "l4"]);
     expect(c.lessons[2]!.title).toBe("The SBI model (copy)");
     const ids = c.lessons.flatMap((l) => l.blocks.map((b) => b.id));
     expect(new Set(ids).size).toBe(ids.length); // block ids stay unique across the course
     moveLesson(doc, copy, 0);
     deleteLesson(doc, "l3");
     c = readCourse(doc);
-    expect(c.lessons.map((l) => l.id)).toEqual([copy, "l1", "l2"]);
+    expect(c.lessons.map((l) => l.id)).toEqual([copy, "l1", "l2", "l4"]);
   });
   it("refuses to delete the last lesson", () => {
     const doc = load();
-    deleteLesson(doc, "l1");
-    deleteLesson(doc, "l2");
-    expect(() => deleteLesson(doc, "l3")).toThrow(/at least one lesson/);
+    for (const id of ["l1", "l2", "l3"]) deleteLesson(doc, id);
+    expect(() => deleteLesson(doc, "l4")).toThrow(/at least one lesson/);
   });
 });

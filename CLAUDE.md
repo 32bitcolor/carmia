@@ -4,7 +4,7 @@ Open-source Rise alternative: MCP-first, design-led, brand kits. Plan: `docs/res
 
 ## Rules that must not be broken
 
-1. **One renderer** (ADR 0001). A block exists in exactly two places: its schema in `packages/schema/src/blocks.ts` (plus its `BLOCK_CATALOG` entry) and its component in `packages/blocks`. Never write a second renderer for export.
+1. **One renderer** (ADR 0001). How to add a block: `docs/DEVELOPING.md`. A block exists in exactly two places: its schema in `packages/schema/src/blocks.ts` (plus its `BLOCK_CATALOG` entry) and its component in `packages/blocks`. Never write a second renderer for export.
 2. **Tokens only.** Block CSS reads `--cf-*` variables. No hard-coded colours, sizes or durations. Anything visually distinct sits on a real surface (`data-surface="raised"` etc.), never a `color-mix` tint (ADR 0002).
 3. **Contrast is solved, not hoped for.** Colour changes go through `packages/design`, and `pnpm test` must stay green.
 4. **Motion** comes from `@courseforge/motion` (`Reveal`, `RevealItem`, tokens). Respect reduced motion. Animate only transform, opacity, filter and clip-path.
@@ -22,3 +22,7 @@ See `docs/DEPLOY.md`. `git push dev main` ships to dev (10.0.1.38); `deploy/prom
 - Base resets use `:where(.cf-theme)` so they never beat component classes.
 - Don't `pkill -f "vite --port …"` from a shell whose own command line contains the pattern; it kills the shell.
 - nginx: never `add_header` inside a `location` (it drops the server-level security headers).
+- Block sections carry class `cf-<type>`: never reuse that bare class on an inner element (it collided for video/gallery/stats/process).
+- The renderer's CSS resets live in `@layer cf-reset`; unlayered CSS beats Tailwind's layered utilities.
+- Uploads bypass `proxy.ts` (it buffers bodies, 10 MB cap) and stream to disk; auth is checked in the route.
+- Next route handlers can get separate module instances: put shared in-memory caches on `globalThis`.

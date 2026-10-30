@@ -1,6 +1,6 @@
 import {
   AccordionBlock, ContinueBlock, DividerBlock, FlashcardsBlock, ImageBlock, KnowledgeCheckBlock, ListBlock, NoteBlock, ProcessBlock,
-  QuoteBlock, StatementBlock, StatsBlock, TabsBlock, TextBlock, type BlockInput, type BlockType,
+  QuoteBlock, StatementBlock, StatsBlock, TabsBlock, TextBlock, GalleryBlock, ButtonBlock, VideoBlock, type BlockInput, type BlockType,
 } from "./blocks.ts";
 
 /** Per-type Zod schemas (used by the editor's generated inspector and by MCP tool docs). */
@@ -18,6 +18,9 @@ export const BLOCK_SCHEMAS = {
   flashcards: FlashcardsBlock,
   process: ProcessBlock,
   stats: StatsBlock,
+  gallery: GalleryBlock,
+  button: ButtonBlock,
+  video: VideoBlock,
   "knowledge-check": KnowledgeCheckBlock,
 } as const;
 
@@ -56,6 +59,22 @@ export function starterBlock(type: BlockType): Omit<BlockInput, "id"> {
       return { type, variant: "steps", content: { items: ["Plan", "Do", "Review"].map((t) => ({ id: uid(), title: t, body: `<p>Describe the ${t.toLowerCase()} step.</p>` })) } };
     case "stats":
       return { type, variant: "row", content: { items: [{ id: uid(), value: 87, suffix: "%", label: "Describe what this number means" }, { id: uid(), value: 3, suffix: "×", label: "Another headline figure" }] } };
+    case "gallery":
+      return {
+        type,
+        variant: "carousel",
+        content: {
+          items: [
+            { id: uid(), image: { src: "/golden/valley.jpg", alt: "Mountains above a lake at dusk" }, caption: "First image" },
+            { id: uid(), image: { src: "/golden/canoe.jpg", alt: "Two people in a canoe on a misty lake" }, caption: "Second image" },
+            { id: uid(), image: { src: "/golden/waterfall.jpg", alt: "A person in front of a waterfall with a rainbow" }, caption: "Third image" },
+          ],
+        },
+      };
+    case "button":
+      return { type, variant: "single", content: { items: [{ id: uid(), label: "Open the resource", action: { kind: "url", url: "https://example.com" } }] } };
+    case "video":
+      return { type, variant: "default", content: { source: "embed", src: "", title: "", caption: "Paste a YouTube or Vimeo link, or upload a video, in the block settings." } };
     case "knowledge-check":
       return {
         type,

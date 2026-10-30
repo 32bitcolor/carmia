@@ -1,17 +1,53 @@
 import "server-only";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createReadStream, createWriteStream } from "node:fs";
+import { mkdir, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { Readable, Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import sharp from "sharp";
 
 // turbopackIgnore: these are runtime paths; without it the build traces the whole repo into the image.
 export const ASSET_DIR = process.env.ASSET_DIR ?? join(/* turbopackIgnore: true */ process.cwd(), "data", "assets");
-export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
-// SVG is deliberately excluded: it can carry scripts.
-const ACCEPTED = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"]);
-const MAX_EDGE = 2400;
 
-export function isAcceptedImage(mime: string) {
-  return ACCEPTED.has(mime);
+/** What can be uploaded, and how big. SVG is deliberately excluded: it can carry scripts. */
+export const KINDS = {
+  image: { mimes: ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"], max: 20 * 1024 * 1024 },
+  // Cloudflare's free plan caps request bodies at 100 MB; larger videos need chunked uploads (later).
+  video: { mimes: ["video/mp4", "video/webm"], max: 95 * 1024 * 1024 },
+  captions: { mimes: ["text/vtt"], max: 1024 * 1024 },
+} as const;
+export type AssetKind = keyof typeof KINDS;
+
+export function kindOf(mime: string, name: string): AssetKind | null {
+  if (name.toLowerCase().endsWith(".vtt")) return "captions"; // browsers often send .vtt as text/plain or ""
+  for (const [k, v] of Object.entries(KINDS)) if ((v.mimes as readonly string[]).includes(mime)) return k as AssetKind;
+  return null;
+}
+
+const SAFE_KEY = /^[a-z0-9]+\.(webp|mp4|webm|vtt)$/;
+const TYPES: Record<string, string> = { webp: "image/webp", mp4: "video/mp4", webm: "video/webm", vtt: "text/vtt; charset=utf-8" };
+export const contentType = (key: string) => TYPES[key.split(".").pop()!] ?? "application/octet-stream";
+const path = (key: string) => join(/* turbopackIgnore: true */ ASSET_DIR, key);
+
+/** Stream a request body to a temp file, aborting past `max` bytes. Returns the temp path and size. */
+export async function receive(body: ReadableStream<Uint8Array>, max: number): Promise<{ tmp: string; bytes: number }> {
+  await mkdir(/* turbopackIgnore: true */ ASSET_DIR, { recursive: true });
+  const tmp = path(`.upload-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  let bytes = 0;
+  const limit = new Transform({
+    transform(chunk, _enc, cb) {
+      bytes += chunk.length;
+      if (bytes > max) cb(new Error("TOO_LARGE"));
+      else cb(null, chunk);
+    },
+  });
+  try {
+    await pipeline(Readable.fromWeb(body as import("node:stream/web").ReadableStream), limit, createWriteStream(tmp));
+  } catch (e) {
+    await rm(tmp, { force: true });
+    throw e;
+  }
+  return { tmp, bytes };
 }
 
 /**
@@ -19,25 +55,37 @@ export function isAcceptedImage(mime: string) {
  * location), cap the long edge at 2400px and encode as WebP (animated GIFs
  * stay animated).
  */
-export async function processImage(input: Buffer): Promise<{ data: Buffer; width: number; height: number }> {
-  const img = sharp(input, { animated: true, failOn: "error" }).rotate().resize({ width: MAX_EDGE, height: MAX_EDGE, fit: "inside", withoutEnlargement: true });
+export async function processImage(input: Buffer | string): Promise<{ data: Buffer; width: number; height: number }> {
+  const img = sharp(input, { animated: true, failOn: "error" }).rotate().resize({ width: 2400, height: 2400, fit: "inside", withoutEnlargement: true });
   const { data, info } = await img.webp({ quality: 82, effort: 4 }).toBuffer({ resolveWithObject: true });
   return { data, width: info.width, height: info.pageHeight ?? info.height };
 }
 
-const SAFE_KEY = /^[a-z0-9]+\.webp$/;
-
 export async function saveAsset(key: string, data: Buffer) {
   if (!SAFE_KEY.test(key)) throw new Error("bad key");
   await mkdir(/* turbopackIgnore: true */ ASSET_DIR, { recursive: true });
-  await writeFile(join(/* turbopackIgnore: true */ ASSET_DIR, key), data);
+  const { writeFile } = await import("node:fs/promises");
+  await writeFile(path(key), data);
 }
 
-export async function readAsset(key: string): Promise<Buffer | null> {
+export async function moveIntoPlace(tmp: string, key: string) {
+  if (!SAFE_KEY.test(key)) throw new Error("bad key");
+  await rename(tmp, path(key));
+}
+
+/** Open an asset for serving, optionally a byte range (needed for video seeking). */
+export async function openAsset(key: string, range?: string | null) {
   if (!SAFE_KEY.test(key)) return null;
-  try {
-    return await readFile(join(/* turbopackIgnore: true */ ASSET_DIR, key));
-  } catch {
-    return null;
+  const s = await stat(path(key)).catch(() => null);
+  if (!s?.isFile()) return null;
+  const m = range?.match(/^bytes=(\d*)-(\d*)$/);
+  if (m && (m[1] || m[2])) {
+    let start = m[1] ? Number(m[1]) : s.size - Number(m[2]);
+    let end = m[1] && m[2] ? Number(m[2]) : s.size - 1;
+    start = Math.max(0, start);
+    end = Math.min(end, s.size - 1);
+    if (start > end) return { size: s.size, invalid: true as const };
+    return { size: s.size, start, end, stream: createReadStream(path(key), { start, end }) };
   }
+  return { size: s.size, stream: createReadStream(path(key)) };
 }

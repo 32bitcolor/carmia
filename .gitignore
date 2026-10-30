@@ -8,3 +8,4 @@ playwright-report/
 .env*
 !.env.example
 apps/player/public/_local/
+dist-export/

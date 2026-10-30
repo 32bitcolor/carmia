@@ -1,0 +1,43 @@
+# Developing CourseForge
+
+## Local stack
+
+```bash
+pnpm install
+podman start cf-postgres 2>/dev/null || podman run -d --name cf-postgres -e POSTGRES_USER=courseforge \
+  -e POSTGRES_PASSWORD=courseforge -e POSTGRES_DB=courseforge -p 127.0.0.1:5433:5432 docker.io/library/postgres:17-alpine
+(cd apps/studio && npx prisma migrate deploy)
+
+# collab server (:3200)
+(cd apps/collab && DATABASE_URL=postgresql://courseforge:courseforge@localhost:5433/courseforge \
+  COLLAB_SECRET=dev-collab-secret-change-me-0123456789abcdef node src/server.ts)
+
+# player builds (the studio's live preview and web export use them)
+pnpm --filter @courseforge/player build && pnpm --filter @courseforge/player build:export
+
+# studio (:3100, reads apps/studio/.env.local; copies sample media + player into public/)
+pnpm --filter @courseforge/studio dev
+```
+
+Create the first account at http://localhost:3100/setup. The Playwright suites expect `owner@courseforge.local` / `dev-password-123`.
+
+## Gates (run before every merge)
+
+| Gate | Command |
+|---|---|
+| Types | `pnpm -r typecheck` |
+| Unit (contrast contract, collab ops, Rise import) | `pnpm test` |
+| Player budget (≤150 KB gz initial JS) | `pnpm --filter @courseforge/player build` |
+| Player: axe, keyboard, visual baselines, 60fps | `cd apps/player && npx playwright test` |
+| Studio: axe on every surface, members + two-user collaboration | `cd apps/studio && npx playwright test` (needs the local stack) |
+| End-to-end scripts | `node apps/studio/tests/studio-editor.e2e.mjs <dir>` and `UPLOAD_FILE=<jpg> node apps/studio/tests/studio-step4.e2e.mjs <dir>` |
+
+Update visual baselines only on purpose: `npx playwright test visual --update-snapshots`, after checking the diffs.
+
+## Adding a block
+
+1. Schema in `packages/schema/src/blocks.ts` (add it to the `Block` union), plus entries in `catalog.ts` (`BLOCK_CATALOG`) and `starters.ts` (`BLOCK_SCHEMAS`, `starterBlock`). The type system then forces the rest.
+2. Component in `packages/blocks` registered in `BLOCK_COMPONENTS`. Use `Txt` / `Rich` with a `field` path for inline editing.
+3. Icon in `apps/studio/src/components/editor/BlockPicker.tsx`.
+4. Styles in `packages/blocks/src/styles/index.css`, using tokens only. Inner elements must not use the bare `cf-<type>` class (that's the section's).
+5. Add it to the golden sample and run every gate. The inspector form is generated automatically.

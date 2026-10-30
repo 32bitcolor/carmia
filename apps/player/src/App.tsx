@@ -32,6 +32,12 @@ function usePersisted<T>(key: string, initial: T) {
 
 type Route = { view: "cover" } | { view: "lesson"; id: string };
 
+/** Button blocks can jump to a lesson; the player follows the hash route. */
+const goToLesson = (id: string) => {
+  location.hash = `#/lesson/${id}`;
+  window.scrollTo({ top: 0 });
+};
+
 function parseHash(course: Course): Route {
   const m = location.hash.match(/^#\/lesson\/(.+)$/);
   if (m && course.lessons.some((l) => l.id === m[1])) return { view: "lesson", id: m[1]! };
@@ -58,7 +64,7 @@ export function App({ course, themes }: { course: Course; themes: PreparedThemes
 
   return (
     <MotionProvider tokens={theme.motion} learnerReduce={reduceMotion}>
-      <RuntimeProvider courseId={course.id}>
+      <RuntimeProvider courseId={course.id} goToLesson={goToLesson}>
         <style>{theme.css}</style>
         <div className="cf-theme cf-app" data-mode={theme.mode} data-surface="page">
           <Player
