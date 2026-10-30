@@ -1,9 +1,9 @@
 import { AnimatePresence, motion, useMotionTokens } from "@courseforge/motion";
 import { ArrowDown, ArrowUp, Check, GripVertical, X } from "lucide-react";
 import { Reorder, useDragControls } from "motion/react";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, type CSSProperties } from "react";
 import { Rich } from "./core.tsx";
-import { shuffled, type Answer, type QuestionData } from "./questions.ts";
+import { numericOf, scaleOf, shuffled, wordCount, type Answer, type QuestionData } from "./questions.ts";
 
 export interface QuestionInputProps {
   q: QuestionData;
@@ -27,13 +27,59 @@ export function QuestionInput(p: QuestionInputProps) {
       return <Matching {...p} />;
     case "ordering":
       return <Ordering {...p} />;
+    case "hotspot":
+      return <Hotspot {...p} />;
+    case "numeric":
+      return <NumericInput {...p} />;
+    case "likert":
+      return <Likert {...p} />;
+    case "reflection":
+      return <Reflection {...p} />;
     default:
       return <Choices {...p} />;
   }
 }
 
-export const promptHint = (q: QuestionData) =>
-  q.kind === "multiple" ? "Select all that apply" : q.kind === "fill-in" ? "Type your answer" : q.kind === "matching" ? "Match each item" : q.kind === "ordering" ? "Put these in order" : "Choose one answer";
+const HINTS: Record<QuestionData["kind"], string> = {
+  single: "Choose one answer",
+  multiple: "Select all that apply",
+  "fill-in": "Type your answer",
+  matching: "Match each item",
+  ordering: "Put these in order",
+  hotspot: "Click the correct part of the image",
+  numeric: "Enter a number",
+  likert: "Rate this statement",
+  reflection: "Reflect and respond",
+};
+const multiHotspot = (q: QuestionData) => (q.regions ?? []).filter((r) => r.correct).length > 1;
+
+export const promptHint = (q: QuestionData) => (q.kind === "hotspot" && multiHotspot(q) ? "Click all the correct parts of the image" : q.kind === "numeric" && numericOf(q).input === "slider" ? "Choose a value" : HINTS[q.kind] ?? HINTS.single);
+
+/** Confidence levels a learner can give before submitting. */
+export const CONFIDENCE = [
+  { value: 1, label: "Guessing" },
+  { value: 2, label: "Fairly sure" },
+  { value: 3, label: "Certain" },
+] as const;
+export type Confidence = 1 | 2 | 3;
+
+/** "How sure are you?", asked before submitting when the question turns it on. */
+export function ConfidencePicker({ value, onChange, disabled }: { value: Confidence | undefined; onChange: (c: Confidence) => void; disabled: boolean }) {
+  const uid = useId();
+  return (
+    <fieldset className="cf-confidence" disabled={disabled}>
+      <legend className="cf-confidence__legend">How sure are you?</legend>
+      <div className="cf-confidence__options">
+        {CONFIDENCE.map((c) => (
+          <label key={c.value} className="cf-confidence__option" data-state={value === c.value ? "selected" : "idle"}>
+            <input type="radio" className="cf-sr" name={`${uid}-c`} checked={value === c.value} onChange={() => onChange(c.value)} />
+            {c.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 
 function Choices({ q, answer, onAnswer, submitted, reveal, seed, shuffleChoices }: QuestionInputProps) {
   const { reduced } = useMotionTokens();
@@ -195,5 +241,153 @@ function OrderItem({ id, index, count, label, submitted, correct, reveal, correc
         </span>
       )}
     </Reorder.Item>
+  );
+}
+
+function Hotspot({ q, answer, onAnswer, submitted, reveal }: QuestionInputProps) {
+  const uid = useId();
+  const multiple = multiHotspot(q);
+  const selected = new Set(answer as string[]);
+  const regions = q.regions ?? [];
+  if (!q.image) return <p>This question needs an image.</p>;
+  const pick = (id: string) => {
+    if (submitted) return;
+    if (!multiple) return onAnswer([id]);
+    const n = new Set(selected);
+    if (n.has(id)) n.delete(id);
+    else n.add(id);
+    onAnswer([...n]);
+  };
+  return (
+    <fieldset className="cf-hsq" disabled={submitted}>
+      <legend className="cf-sr">Parts of the image</legend>
+      <div className="cf-hsq__stage">
+        <img className="cf-hsq__img" src={q.image.src} alt={q.image.alt} draggable={false} />
+        {regions.map((r) => {
+          const isSel = selected.has(r.id);
+          const state = !submitted || !reveal ? (isSel ? "selected" : "idle") : r.correct ? "correct" : isSel ? "incorrect" : "idle";
+          return (
+            <label key={r.id} className="cf-hsq__region" data-state={state} style={{ left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%` }}>
+              <input type={multiple ? "checkbox" : "radio"} name={`${uid}-h`} className="cf-sr" checked={isSel} onChange={() => pick(r.id)} />
+              <span className="cf-sr">
+                {r.label}
+                {submitted && reveal && (r.correct ? " (correct answer)" : isSel ? " (your answer, incorrect)" : "")}
+              </span>
+              {(isSel || state === "correct") && (
+                <span className="cf-hsq__mark" aria-hidden>
+                  {state === "incorrect" ? <X size="1em" strokeWidth={3} /> : <Check size="1em" strokeWidth={3} />}
+                </span>
+              )}
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+function NumericInput({ q, answer, onAnswer, submitted, reveal }: QuestionInputProps) {
+  const id = useId();
+  const n = numericOf(q);
+  const value = answer as string;
+  const right = submitted && value !== "" && Math.abs(Number(value) - n.answer) <= n.tolerance + 1e-9;
+  const key = `${n.answer}${n.unit ? ` ${n.unit}` : ""}${n.tolerance ? ` (± ${n.tolerance})` : ""}`;
+  return (
+    <div className="cf-numeric" data-state={submitted ? (right ? "correct" : "incorrect") : undefined}>
+      {n.input === "slider" ? (
+        <div className="cf-numeric__slider" data-untouched={value === "" || undefined}>
+          <label htmlFor={id} className="cf-sr">
+            Your answer{n.unit ? ` in ${n.unit}` : ""}
+          </label>
+          <output className="cf-numeric__value" htmlFor={id} aria-live="off">
+            {value === "" ? "–" : value}
+            {n.unit && <span className="cf-numeric__unit">{n.unit}</span>}
+          </output>
+          <input
+            id={id}
+            type="range"
+            className="cf-numeric__range"
+            min={n.min}
+            max={n.max}
+            step={n.step}
+            disabled={submitted}
+            value={value === "" ? (n.min + n.max) / 2 : value}
+            aria-valuetext={value === "" ? "Not answered yet" : `${value}${n.unit ? ` ${n.unit}` : ""}`}
+            onChange={(e) => onAnswer(e.target.value)}
+            // A click on the thumb's starting position fires no change event; it's still an answer.
+            onPointerUp={(e) => value === "" && onAnswer((e.target as HTMLInputElement).value)}
+          />
+          <div className="cf-numeric__ends" aria-hidden>
+            <span>{n.min}</span>
+            <span>{n.max}</span>
+          </div>
+        </div>
+      ) : (
+        <div className="cf-numeric__field">
+          <label htmlFor={id} className="cf-sr">
+            Your answer{n.unit ? ` in ${n.unit}` : ""}
+          </label>
+          <input id={id} className="cf-fillin__input cf-numeric__input" type="number" inputMode="decimal" step="any" value={value} disabled={submitted} autoComplete="off" onChange={(e) => onAnswer(e.target.value)} />
+          {n.unit && <span className="cf-numeric__unit">{n.unit}</span>}
+        </div>
+      )}
+      {submitted && reveal && !right && (
+        <p className="cf-fillin__accepted">
+          Correct answer: <strong>{key}</strong>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Likert({ q, answer, onAnswer, submitted }: QuestionInputProps) {
+  const uid = useId();
+  const s = scaleOf(q);
+  const points = Array.from({ length: s.points }, (_, i) => String(i + 1));
+  return (
+    <fieldset className="cf-likert" disabled={submitted}>
+      <legend className="cf-sr">
+        Rating from 1 ({s.low}) to {s.points} ({s.high})
+      </legend>
+      <div className="cf-likert__scale" style={{ "--cf-likert-points": s.points } as CSSProperties}>
+        {points.map((v, i) => (
+          <label key={v} className="cf-likert__point" data-state={answer === v ? "selected" : "idle"}>
+            <input type="radio" className="cf-sr" name={`${uid}-l`} checked={answer === v} onChange={() => onAnswer(v)} />
+            <span className="cf-likert__dot" aria-hidden>
+              {v}
+            </span>
+            <span className="cf-sr">{i === 0 ? `${v}, ${s.low}` : i === s.points - 1 ? `${v}, ${s.high}` : v}</span>
+          </label>
+        ))}
+      </div>
+      <div className="cf-likert__ends" aria-hidden>
+        <span>{s.low}</span>
+        <span>{s.high}</span>
+      </div>
+    </fieldset>
+  );
+}
+
+function Reflection({ q, answer, onAnswer, submitted }: QuestionInputProps) {
+  const id = useId();
+  const words = wordCount(answer as string);
+  const min = q.minWords ?? 0;
+  return (
+    <div className="cf-reflection">
+      <label htmlFor={id} className="cf-sr">
+        Your response
+      </label>
+      <textarea id={id} className="cf-reflection__input" rows={5} value={answer as string} readOnly={submitted} aria-describedby={`${id}-count`} placeholder="Write your thoughts…" onChange={(e) => onAnswer(e.target.value)} />
+      <p id={`${id}-count`} className="cf-reflection__count" data-short={min > 0 && words < min ? true : undefined}>
+        {words} word{words === 1 ? "" : "s"}
+        {min > 0 && ` · at least ${min}`}
+      </p>
+      {submitted && q.sampleAnswer && (
+        <div className="cf-reflection__sample" data-surface="subtle">
+          <p className="cf-reflection__sample-title">Points to consider</p>
+          <Rich html={q.sampleAnswer} className="cf-prose" />
+        </div>
+      )}
+    </div>
   );
 }

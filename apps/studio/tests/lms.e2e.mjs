@@ -349,6 +349,83 @@ if (!only || only === "cmi5") {
   check(browse.every((s) => !["passed", "failed", "completed"].includes(v(s))), "Browse mode: no completed/passed/failed");
 }
 
+/* ------------------------------------------- Tier-2 question kinds (Phase 5) */
+
+if (!only || only === "tier2") {
+  console.log("\ntier-2 questions");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#cde"/><path d="M200 20 L260 280 H140 Z" fill="#456"/></svg>`;
+  const img = { src: `data:image/svg+xml,${encodeURIComponent(svg)}`, alt: "A tall tower" };
+  const t2 = await call("create_course", {
+    title: "LMS tier-2",
+    lessons: [
+      { title: "Quiz", type: "quiz", quiz: { passingScore: 100, shuffleAnswers: false, questions: [
+        { id: "h", kind: "hotspot", question: "<p>Click the top.</p>", image: img, regions: [{ id: "top", label: "The top", x: 0.3, y: 0, w: 0.4, h: 0.3, correct: true }, { id: "base", label: "The base", x: 0.1, y: 0.7, w: 0.8, h: 0.3 }] },
+        { id: "n", kind: "numeric", confidence: true, question: "<p>How tall is it, in metres?</p>", numeric: { answer: 330, tolerance: 10, input: "field", min: 0, max: 1000, step: 1, unit: "m" } },
+        { id: "l", kind: "likert", question: "<p>I'd like to visit.</p>", scale: { points: 5, low: "No", high: "Yes" } },
+        { id: "r", kind: "reflection", question: "<p>Why?</p>" },
+      ] } },
+    ],
+  });
+  const takeQuiz = async (f) => {
+    await f.getByRole("button", { name: /Start course/ }).click();
+    await f.getByRole("button", { name: "Start quiz" }).click();
+    const pick = async (name) => { const r = f.getByRole("radio", { name, exact: true }); await r.focus(); await r.press("Space"); };
+    const next = () => f.getByRole("button", { name: /Next question|See results/ }).click();
+    await pick("The top"); await f.getByRole("button", { name: "Submit" }).click(); await next();
+    await f.getByRole("spinbutton").fill("325"); await pick("Certain"); await f.getByRole("button", { name: "Submit" }).click(); await next();
+    await pick("4"); await f.getByRole("button", { name: "Submit" }).click(); await next();
+    await f.getByRole("textbox", { name: "Your response" }).fill("The view from the top, at night."); await f.getByRole("button", { name: "Submit" }).click(); await next();
+    await f.getByRole("heading", { name: /You passed/ }).waitFor();
+  };
+  const exportOf = async (format) => {
+    const r = await page.request.get(`${base}/api/courses/${t2.id}/export?format=${format}`);
+    return unzipSync(new Uint8Array(await r.body()));
+  };
+  for (const flavor of ["1.2", "2004"]) {
+    const files = await exportOf(flavor === "1.2" ? "scorm12" : "scorm2004");
+    const fresh = flavor === "1.2"
+      ? { "cmi.core.lesson_status": "not attempted", "cmi.core.entry": "ab-initio", "cmi.core.student_name": "Lovelace, Ada", "cmi.core.lesson_mode": "normal", "cmi.interactions._count": "0" }
+      : { "cmi.completion_status": "not attempted", "cmi.success_status": "unknown", "cmi.entry": "ab-initio", "cmi.learner_name": "Lovelace, Ada", "cmi.mode": "normal", "cmi.interactions._count": "0" };
+    const s = await launch(files, { shell: shellFor("/pkg/index.html", `<script>window.__flavor=${JSON.stringify(flavor)};window.__stored=${JSON.stringify(fresh)}</script><script src="/scorm-lms.js"></script>`) });
+    await takeQuiz(s.course);
+    await exit(s.course);
+    await s.p.waitForFunction(() => window.__finished === true, null, { timeout: 5000 });
+    const dm = await s.p.evaluate(() => window.__dm);
+    const violations = await s.p.evaluate(() => window.__violations);
+    const resp = flavor === "1.2" ? "student_response" : "learner_response";
+    const i = (n, f) => dm[`cmi.interactions.${n}.${f}`];
+    check(violations.length === 0, `SCORM ${flavor}: strict runtime saw no violations${violations.length ? `: ${violations.slice(0, 4).join("; ")}` : ""}`);
+    check(dm[flavor === "1.2" ? "cmi.core.score.raw" : "cmi.score.raw"] === "100", `SCORM ${flavor}: 100% (the two unscored questions don't count)`);
+    check(i(0, "type") === "choice" && i(0, resp) === "a" && i(0, "result") === "correct", `hotspot → choice "${i(0, resp)}" ${i(0, "result")}`);
+    check(i(1, "type") === "numeric" && i(1, resp) === "325" && i(1, "correct_responses.0.pattern") === (flavor === "1.2" ? "330" : "320[:]340") && i(1, "result") === "correct", `numeric ${i(1, resp)}, key ${i(1, "correct_responses.0.pattern")}`);
+    check(i(2, "type") === "likert" && i(2, resp) === "4" && i(2, "result") === "neutral" && i(2, "correct_responses.0.pattern") === undefined && i(2, "weighting") === "0", `likert ${i(2, resp)}, neutral, no key, weight 0`);
+    check(i(3, "type") === (flavor === "1.2" ? "fill-in" : "long-fill-in") && i(3, resp) === "The view from the top, at night." && i(3, "result") === "neutral", `reflection → ${i(3, "type")}, neutral`);
+    check(s.errors.length === 0, `no page errors${s.errors.length ? `: ${s.errors[0]}` : ""}`);
+    await s.c.close();
+  }
+  {
+    const files = await exportOf("xapi");
+    const activityId = new TextDecoder().decode(files["tincan.xml"]).match(/activity id="([^"]+)"/)[1];
+    const registration = randomUUID();
+    const q = new URLSearchParams({ endpoint: "http://lms.test/lrs/xapi/", auth: LRS_AUTH, actor: JSON.stringify({ mbox: ["mailto:ada@example.com"], name: ["Ada Lovelace"], objectType: "Agent" }), registration, activity_id: activityId });
+    const s = await launch(files, { shell: shellFor(`/pkg/index.html?${q}`) });
+    await takeQuiz(s.course);
+    await exit(s.course);
+    await s.p.waitForTimeout(500);
+    await s.c.close();
+    const st = await statementsFor(registration);
+    const answered = st.filter((x) => v(x) === "answered");
+    const def = (n) => answered[n]?.object.definition ?? {};
+    check(answered.length === 4, `xAPI: 4 answered statements accepted by the LRS (got ${answered.length})`);
+    check(def(0).interactionType === "choice" && def(0).choices?.some((c) => c.description["en-US"] === "The top"), "hotspot: choice with the region labels");
+    check(def(1).interactionType === "numeric" && def(1).correctResponsesPattern?.[0] === "320[:]340" && answered[1].result.extensions?.["https://courseforge.dev/xapi/extensions/confidence"] === 3, "numeric: range pattern, confidence extension 3");
+    check(def(2).interactionType === "likert" && def(2).scale?.length === 5 && !("correctResponsesPattern" in def(2)) && !("success" in answered[2].result), "likert: scale, no key, no success");
+    check(def(3).interactionType === "long-fill-in" && answered[3].result.response.startsWith("The view") && !("success" in answered[3].result), "reflection: long-fill-in, no success");
+    check(st.some((x) => v(x) === "passed" && x.result.score.scaled === 1), "course passed at 100%");
+  }
+  await call("delete_course", { course_id: t2.id, confirm_title: "LMS tier-2" });
+}
+
 await call("delete_course", { course_id: course.id, confirm_title: "LMS conformance" });
 await mcp.close();
 await browser.close();

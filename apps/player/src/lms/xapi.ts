@@ -1,5 +1,5 @@
 import type { Course } from "@courseforge/schema";
-import { isoDuration } from "./interactions.ts";
+import { interactionType, isoDuration, isUnscored } from "./interactions.ts";
 import { decodeState, encodeState, type ProgressState, type Summary } from "./state.ts";
 import type { AnswerEvent, LmsAdapter } from "./tracker.ts";
 
@@ -108,14 +108,16 @@ const plain = (s: string) => s.slice(0, 500);
 /** The question as an xAPI cmi.interaction activity. */
 export function interactionActivity(e: AnswerEvent, base: string) {
   const ids = e.itemIds;
-  const type = e.kind === "single" || e.kind === "multiple" ? "choice" : e.kind === "fill-in" ? "fill-in" : e.kind === "matching" ? "matching" : "sequencing";
+  const type = interactionType(e.kind);
   const def: Record<string, unknown> = {
     type: "http://adlnet.gov/expapi/activities/cmi.interaction",
     name: { "en-US": plain(e.text) || "Question" },
     interactionType: type,
-    correctResponsesPattern: [xapiResponse(e, e.correctAnswer)],
   };
+  // Likert and reflection have no right answer, so no correct-responses pattern.
+  if (!isUnscored(e.kind)) def.correctResponsesPattern = [e.kind === "numeric" ? numericXapiPattern(e) : xapiResponse(e, e.correctAnswer)];
   if (type === "choice") def.choices = (e.choices ?? []).map((c) => ({ id: c.id, description: { "en-US": plain(c.text) } }));
+  if (type === "likert") def.scale = (e.choices ?? []).map((c) => ({ id: c.id, description: { "en-US": plain(c.text) } }));
   if (type === "sequencing") def.choices = ids.map((id) => ({ id, description: { "en-US": id } }));
   if (type === "matching") {
     def.source = ids.map((id) => ({ id, description: { "en-US": id } }));
@@ -124,9 +126,28 @@ export function interactionActivity(e: AnswerEvent, base: string) {
   return { objectType: "Activity", id: `${base}/questions/${encodeURIComponent(e.questionId)}`, definition: def };
 }
 
+/** xAPI numeric pattern: "n", or "min[:]max" when there's a tolerance. */
+function numericXapiPattern(e: AnswerEvent): string {
+  const [lo, hi] = e.numericRange ?? [Number(e.correctAnswer), Number(e.correctAnswer)];
+  return lo === hi ? String(lo) : `${+lo.toFixed(6)}[:]${+hi.toFixed(6)}`;
+}
+
+export const CONFIDENCE_EXTENSION = "https://courseforge.dev/xapi/extensions/confidence";
+
+/** The result of an answered statement: success only for scored kinds, plus the learner's confidence (1–3) if asked. */
+export function answerResult(e: AnswerEvent) {
+  return {
+    ...(!isUnscored(e.kind) && { success: e.correct }),
+    response: xapiResponse(e, e.answer),
+    duration: isoDuration(e.latencyMs),
+    ...(e.confidence && { extensions: { [CONFIDENCE_EXTENSION]: e.confidence } }),
+  };
+}
+
 /** xAPI response strings use the item ids themselves. */
 export function xapiResponse(e: AnswerEvent, a: AnswerEvent["answer"]): string {
-  if (e.kind === "fill-in") return String(a).trim();
+  if (e.kind === "fill-in" || e.kind === "reflection") return String(a).trim();
+  if (e.kind === "numeric" || e.kind === "likert") return String(a);
   if (e.kind === "matching") return Object.entries(a as Record<string, string>).map(([s, t]) => `${s}[.]${t}`).join("[,]");
   return (a as string[]).join("[,]");
 }
@@ -212,7 +233,7 @@ export function xapiAdapter(course: Course, cfg: { activityId: string }): LmsAda
       lrs?.send({ verb: verb("completed"), object: lessonActivity(activityId, id, title), result: { completion: true }, context: context() });
     },
     answer(e) {
-      lrs?.send({ verb: verb("answered"), object: interactionActivity(e, activityId), result: { success: e.correct, response: xapiResponse(e, e.answer), duration: isoDuration(e.latencyMs) }, context: context() });
+      lrs?.send({ verb: verb("answered"), object: interactionActivity(e, activityId), result: answerResult(e), context: context() });
     },
     quiz(e) {
       const lesson = course.lessons.find((l) => l.id === e.lessonId);

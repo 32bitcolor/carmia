@@ -409,7 +409,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
               </CommentContext.Provider>
             </MotionProvider>
           </div>
-          {lesson.type === "quiz" && lessonOps && <QuizEditor lesson={lesson} banks={course.banks} ops={lessonOps} readOnly={readOnly} onPreview={() => setPreview(true)} onOpenBanks={() => setView("banks")} />}
+          {lesson.type === "quiz" && lessonOps && <QuizEditor lesson={lesson} lessons={course.lessons.filter((l) => l.id !== lesson.id).map((l) => ({ id: l.id, title: l.title }))} banks={course.banks} ops={lessonOps} readOnly={readOnly} onPreview={() => setPreview(true)} onOpenBanks={() => setView("banks")} />}
           <p className="mx-auto mt-4 max-w-[1180px] text-center text-xs text-ink-3">
             <kbd>/</kbd> insert · <kbd>↑</kbd>
             <kbd>↓</kbd> select · <kbd>Alt</kbd>+<kbd>↑</kbd>

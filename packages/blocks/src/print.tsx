@@ -66,7 +66,7 @@ function Check({ block }: BlockProps<BlockOf<"knowledge-check">>) {
 }
 
 /** A question as printed: the prompt and its options, no answer key. */
-export function QuestionBody({ q }: { q: Pick<BlockOf<"knowledge-check">["content"], "kind" | "question" | "choices" | "pairs" | "sequence"> }) {
+export function QuestionBody({ q }: { q: Pick<BlockOf<"knowledge-check">["content"], "kind" | "question" | "choices" | "pairs" | "sequence"> & Partial<Pick<BlockOf<"knowledge-check">["content"], "regions" | "image" | "numeric" | "scale" | "minWords">> }) {
   return (
     <>
       <Rich html={q.question} className="cf-kc__question" />
@@ -90,6 +90,19 @@ export function QuestionBody({ q }: { q: Pick<BlockOf<"knowledge-check">["conten
           <p className="cf-print__note">Options: {[...q.pairs].reverse().map((p) => p.match).join(" · ")}</p>
         </>
       )}
+      {q.kind === "hotspot" && q.image && (
+        <>
+          <img className="cf-kc__image" src={q.image.src} alt={q.image.alt} />
+          <p className="cf-print__note">Choose: {(q.regions ?? []).map((r) => r.label).join(" · ")}</p>
+        </>
+      )}
+      {q.kind === "numeric" && <p className="cf-print__blank">Answer: ____________ {q.numeric?.unit}</p>}
+      {q.kind === "likert" && (
+        <p className="cf-print__note">
+          {q.scale?.low} {Array.from({ length: q.scale?.points ?? 5 }, (_, i) => `☐ ${i + 1}`).join("  ")} {q.scale?.high}
+        </p>
+      )}
+      {q.kind === "reflection" && <div className="cf-print__lines" aria-hidden />}
       {q.kind === "ordering" && (
         <ul className="cf-print__choices">
           {[...q.sequence].reverse().map((s) => (

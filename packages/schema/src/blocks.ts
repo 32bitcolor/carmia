@@ -243,7 +243,7 @@ export const KnowledgeCheckBlock = block(
       bankId: z.string().optional().describe("Instead of the question above, show a random question from this question bank"),
     })
     .superRefine((c, ctx) => (c.bankId ? undefined : checkQuestion(c, ctx))),
-  "An ungraded practice question with feedback: single/multiple choice, fill-in, matching or ordering",
+  "An ungraded practice question with feedback: single/multiple choice, fill-in, matching, ordering, hotspot, numeric, a likert rating or a reflection",
 );
 
 export const TableBlock = block(

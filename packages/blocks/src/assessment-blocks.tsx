@@ -1,11 +1,11 @@
 import type { BlockOf } from "@courseforge/schema";
 import { AnimatePresence, motion, useMotionTokens } from "@courseforge/motion";
 import { useAnimate } from "motion/react";
-import { CircleCheck, CircleX, RotateCcw } from "lucide-react";
-import { useContext, useMemo, useRef, useState } from "react";
+import { CircleCheck, CircleX, MessageSquareText, RotateCcw } from "lucide-react";
+import { useContext, useRef, useState } from "react";
 import { Frame, LessonIdContext, Rich, useRuntime, type BlockProps } from "./core.tsx";
-import { promptHint, QuestionInput } from "./question-ui.tsx";
-import { correctAnswer, describeAnswer, itemIds, gradeQuestion, initialAnswer, isAnswered, questionText, type Answer, type QuestionData } from "./questions.ts";
+import { ConfidencePicker, promptHint, QuestionInput, type Confidence } from "./question-ui.tsx";
+import { choiceList, numericRange, correctAnswer, describeAnswer, itemIds, gradeQuestion, initialAnswer, isAnswered, isScored, questionText, type Answer, type QuestionData } from "./questions.ts";
 
 type KC = BlockOf<"knowledge-check">;
 
@@ -40,10 +40,12 @@ function Check({ q, id, blockId, allowRetry }: { q: QuestionData; id: string; bl
   const seed = `${id}:${attempt}`;
   const [answer, setAnswer] = useState<Answer>(() => initialAnswer(q, seed));
   const [result, setResult] = useState<null | boolean>(null);
+  const [confidence, setConfidence] = useState<Confidence>();
   const [scope, animate] = useAnimate<HTMLDivElement>();
   const started = useRef(Date.now());
   const submitted = result !== null;
-  const choiceList = useMemo(() => q.choices.map((c) => ({ id: c.id, text: c.text.replace(/<[^>]+>/g, "") })), [q.choices]);
+  const scored = isScored(q);
+  const askConfidence = scored && !!q.confidence;
 
   const submit = () => {
     const ok = gradeQuestion(q, answer);
@@ -53,7 +55,9 @@ function Check({ q, id, blockId, allowRetry }: { q: QuestionData; id: string; bl
     track({
       type: "answer", source: "knowledge-check", questionId: id, lessonId, kind: q.kind, answer, correct: ok,
       text: questionText(q), description: describeAnswer(q, answer), correctDescription: describeAnswer(q, correctAnswer(q)),
-      choices: choiceList, correctAnswer: correctAnswer(q), itemIds: itemIds(q), latencyMs: Date.now() - started.current,
+      choices: choiceList(q), correctAnswer: correctAnswer(q), itemIds: itemIds(q), latencyMs: Date.now() - started.current,
+      ...(askConfidence && { confidence }),
+      ...(q.kind === "numeric" && { numericRange: numericRange(q) }),
     });
   };
   const retry = () => {
@@ -61,17 +65,20 @@ function Check({ q, id, blockId, allowRetry }: { q: QuestionData; id: string; bl
     setAttempt(next);
     setAnswer(initialAnswer(q, `${id}:${next}`));
     setResult(null);
+    setConfidence(undefined);
     started.current = Date.now();
   };
   const perChoice = q.kind === "single" || q.kind === "multiple" ? q.choices.filter((c) => (answer as string[]).includes(c.id) && c.feedback) : [];
   const feedback = result ? q.feedback.correct : q.feedback.incorrect;
+  const verdict = !scored ? "Thanks for your response" : result ? "That's right" : confidence === 3 ? "Not quite, even though you were sure" : "Not quite";
 
   return (
-    <div ref={scope} className="cf-kc" data-surface="raised" data-result={submitted ? (result ? "correct" : "incorrect") : undefined}>
+    <div ref={scope} className="cf-kc" data-surface="raised" data-result={submitted ? (!scored ? "neutral" : result ? "correct" : "incorrect") : undefined}>
       <p className="cf-kc__eyebrow">{promptHint(q)}</p>
       <Rich html={q.question} className="cf-kc__question" field={["content", "question"]} />
-      {q.image && <img className="cf-kc__image" src={q.image.src} alt={q.image.alt} />}
+      {q.image && q.kind !== "hotspot" && <img className="cf-kc__image" src={q.image.src} alt={q.image.alt} />}
       <QuestionInput q={q} answer={answer} onAnswer={setAnswer} submitted={submitted} reveal={submitted && (result || !allowRetry)} seed={seed} shuffleChoices={false} />
+      {askConfidence && <ConfidencePicker value={confidence} onChange={setConfidence} disabled={submitted} />}
 
       <AnimatePresence initial={false}>
         {submitted && (
@@ -84,11 +91,11 @@ function Check({ q, id, blockId, allowRetry }: { q: QuestionData; id: string; bl
           >
             <div className="cf-kc__feedback-inner">
               <span className="cf-kc__feedback-icon" aria-hidden>
-                {result ? <CircleCheck size="1.4em" /> : <CircleX size="1.4em" />}
+                {!scored ? <MessageSquareText size="1.4em" /> : result ? <CircleCheck size="1.4em" /> : <CircleX size="1.4em" />}
               </span>
               <div>
-                <p className="cf-kc__verdict">{result ? "That's right" : "Not quite"}</p>
-                {feedback && <Rich html={feedback} className="cf-prose" />}
+                <p className="cf-kc__verdict">{verdict}</p>
+                {(scored ? feedback : q.feedback.correct) && <Rich html={(scored ? feedback : q.feedback.correct)!} className="cf-prose" />}
                 {perChoice.map((c) => (
                   <Rich key={c.id} html={c.feedback!} className="cf-prose cf-kc__choice-fb" />
                 ))}
@@ -100,12 +107,13 @@ function Check({ q, id, blockId, allowRetry }: { q: QuestionData; id: string; bl
 
       <div className="cf-kc__actions">
         {!submitted ? (
-          <button className="cf-btn" onClick={submit} disabled={!isAnswered(q, answer)}>
+          <button className="cf-btn" onClick={submit} disabled={!isAnswered(q, answer) || (askConfidence && !confidence)}>
             Submit
           </button>
         ) : (
           allowRetry &&
-          !result && (
+          !result &&
+          scored && (
             <button className="cf-btn cf-btn--ghost" onClick={retry}>
               <RotateCcw size="1em" aria-hidden /> Try again
             </button>

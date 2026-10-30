@@ -6,6 +6,7 @@ import { StockPicker } from "./StockPicker";
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import { freshItem } from "@/lib/form-items";
 import { uploadFile, uploadImage } from "@/lib/upload";
+import { RegionsField } from "./RegionsField";
 import { RichField } from "./RichField";
 
 /**
@@ -28,6 +29,8 @@ export interface JsonSchema {
   default?: unknown;
   /** Show only when sibling fields have one of these values (e.g. { kind: ["fill-in"] }). */
   showWhen?: Record<string, unknown[]>;
+  /** A custom editor for this field (e.g. "regions": draw boxes on the sibling image). */
+  widget?: string;
 }
 
 export type Path = (string | number)[];
@@ -248,6 +251,30 @@ function DocumentField({ value, path, ops }: { value?: Record<string, unknown>; 
   );
 }
 
+/** Pick lessons (e.g. the lessons a passed pre-test completes). */
+function LessonChecklist({ value, path, ops, help }: { value: string[]; path: Path; ops: FormOps; help?: string }) {
+  const { lessons } = useContext(FormCtx);
+  const on = new Set(value);
+  return (
+    <Field label="Pre-test: lessons completed by passing" help={help}>
+      {lessons.length === 0 ? (
+        <p className="text-[12px] text-ink-3">Add other lessons to the course first.</p>
+      ) : (
+        <ul className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-line bg-white p-2">
+          {lessons.map((l) => (
+            <li key={l.id}>
+              <label className="flex items-center gap-2 text-[13px] text-ink-2">
+                <input type="checkbox" checked={on.has(l.id)} onChange={(e) => ops.set(path, e.target.checked ? [...value, l.id] : value.filter((id) => id !== l.id))} />
+                <span className="truncate">{l.title}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Field>
+  );
+}
+
 function BankSelect({ value, path, ops }: { value?: string; path: Path; ops: FormOps }) {
   const { banks } = useContext(FormCtx);
   return (
@@ -313,7 +340,13 @@ function Node({ schema, value, path, ops, name }: { schema: JsonSchema; value: u
       !s.showWhen || Object.entries(s.showWhen).every(([field, values]) => values.includes(obj[field] ?? schema.properties![field]?.default));
     const body = Object.entries(schema.properties)
       .filter(([k, s]) => k !== "id" && visible(s))
-      .map(([k, s]) => <Node key={k} name={k} schema={s} value={(value as Record<string, unknown> | undefined)?.[k]} path={[...path, k]} ops={ops} />);
+      .map(([k, s]) =>
+        s.widget === "regions" ? (
+          <RegionsField key={k} image={obj.image as { src?: string; alt?: string } | undefined} value={(obj[k] as never[]) ?? []} path={[...path, k]} ops={ops} max={s.maxItems ?? 12} />
+        ) : (
+          <Node key={k} name={k} schema={s} value={(value as Record<string, unknown> | undefined)?.[k]} path={[...path, k]} ops={ops} />
+        ),
+      );
     return name ? (
       <fieldset className="space-y-3 rounded-lg border border-dashed border-line p-2.5">
         <legend className="px-1 text-[12px] font-semibold text-ink-2">{humanize(name)}</legend>
@@ -323,6 +356,7 @@ function Node({ schema, value, path, ops, name }: { schema: JsonSchema; value: u
       <>{body}</>
     );
   }
+  if (schema.type === "array" && name === "skipLessons") return <LessonChecklist value={(value as string[]) ?? []} path={path} ops={ops} help={hint(schema)} />;
   if (schema.type === "array") return <ArrayField name={name ?? "items"} schema={schema} value={(value as unknown[]) ?? []} path={path} ops={ops} />;
   const label = humanize(name ?? "");
   if (isRich(schema))

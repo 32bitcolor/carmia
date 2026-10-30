@@ -407,14 +407,14 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "get_question_schema",
-    { title: "Question schema", description: "JSON Schema for questions (single, multiple, fill-in, matching, ordering), quiz settings and question banks, with an example of each kind. Questions are used in knowledge-check blocks, quiz lessons and banks.", annotations: { readOnlyHint: true } },
+    { title: "Question schema", description: "JSON Schema for questions (single, multiple, fill-in, matching, ordering, hotspot, numeric, likert, reflection), quiz settings and question banks, with an example of each kind. Questions are used in knowledge-check blocks, quiz lessons and banks.", annotations: { readOnlyHint: true } },
     async () => {
-      const { Question, QuizSettings, starterQuestion } = await import("@courseforge/schema");
+      const { Question, QuestionKind, QuizSettings, starterQuestion } = await import("@courseforge/schema");
       return ok({
         question_schema: z.toJSONSchema(Question, { io: "input", unrepresentable: "any" }),
         quiz_settings_schema: z.toJSONSchema(QuizSettings, { io: "input", unrepresentable: "any" }),
-        examples: Object.fromEntries((["single", "multiple", "fill-in", "matching", "ordering"] as const).map((k) => [k, starterQuestion(k)])),
-        notes: "single: exactly one choice correct. multiple: one or more correct. fill-in: list every accepted spelling in answers (case-insensitive unless caseSensitive). matching: pairs of prompt→match, shown shuffled. ordering: sequence in the CORRECT order, shown shuffled. A knowledge-check block takes the same fields as content (plus bankId to show a random bank question).",
+        examples: Object.fromEntries(QuestionKind.options.map((k) => [k, starterQuestion(k)])),
+        notes: "single: exactly one choice correct. multiple: one or more correct. fill-in: list every accepted spelling in answers (case-insensitive unless caseSensitive). matching: pairs of prompt→match, shown shuffled. ordering: sequence in the CORRECT order, shown shuffled. hotspot: needs image plus regions (x, y, w, h as 0–1 fractions of the image, a descriptive label each, at least one correct, add distractor regions). numeric: numeric.answer with numeric.tolerance, input 'field' or 'slider' (min/max/step/unit). likert: a statement rated on scale.points (3–7) between scale.low and scale.high; no right answer, never scored. reflection: free text, optional sampleAnswer shown afterwards and minWords; never scored. confidence: true asks How sure are you? before submitting (scored kinds). Quiz skipLessons makes the quiz a pre-test: passing completes those lessons. A knowledge-check block takes the same fields as content (plus bankId to show a random bank question).",
       });
     },
   );

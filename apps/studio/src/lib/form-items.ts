@@ -10,6 +10,7 @@ export interface ItemSchema {
   required?: string[];
   items?: ItemSchema;
   minItems?: number;
+  minimum?: number;
   default?: unknown;
 }
 
@@ -39,7 +40,7 @@ export function fromSchema(s: ItemSchema, key?: string): unknown {
       return s.items ? Array.from({ length: s.minItems ?? 0 }, () => fromSchema(s.items!)) : [];
     case "number":
     case "integer":
-      return 0;
+      return Math.max(0, s.minimum ?? 0);
     case "boolean":
       return false;
     default:

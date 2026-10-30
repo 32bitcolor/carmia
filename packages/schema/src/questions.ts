@@ -1,11 +1,17 @@
 import { z } from "zod";
 import { Id, Media, PlainText, RichText } from "./primitives.ts";
 
-export const QuestionKind = z.enum(["single", "multiple", "fill-in", "matching", "ordering"]).describe("single / multiple choice, fill in the blank, matching pairs, or put in order");
+export const QuestionKind = z
+  .enum(["single", "multiple", "fill-in", "matching", "ordering", "hotspot", "numeric", "likert", "reflection"])
+  .describe("single / multiple choice, fill in the blank, matching pairs, put in order, click the right part of an image (hotspot), a number (numeric), a rating scale (likert, not scored) or a free-text reflection (not scored)");
 export type QuestionKind = z.infer<typeof QuestionKind>;
 
 /** Editor hint: show a field only for some kinds (read by the studio's generated forms). */
 const only = (...kinds: QuestionKind[]) => ({ showWhen: { kind: kinds } });
+
+/** Kinds with no right answer: they collect a response and never count towards a score. */
+export const UNSCORED_KINDS: readonly QuestionKind[] = ["likert", "reflection"];
+export const isScoredKind = (k: QuestionKind) => !UNSCORED_KINDS.includes(k);
 
 /**
  * The fields every question has, shared by knowledge-check blocks, quiz
@@ -36,10 +42,54 @@ export const questionFields = {
     .default([])
     .meta(only("ordering"))
     .describe("Items in the CORRECT order (2–10). Learners see them shuffled"),
+  regions: z
+    .array(
+      z.object({
+        id: Id,
+        label: PlainText.describe("What this part of the image is (read to screen-reader and keyboard users)"),
+        x: z.number().min(0).max(1).describe("Left edge, 0–1 of the image width"),
+        y: z.number().min(0).max(1).describe("Top edge, 0–1 of the image height"),
+        w: z.number().min(0.02).max(1).describe("Width, 0–1 of the image width"),
+        h: z.number().min(0.02).max(1).describe("Height, 0–1 of the image height"),
+        correct: z.boolean().default(false),
+      }),
+    )
+    .max(12)
+    .default([])
+    .meta({ ...only("hotspot"), widget: "regions" })
+    .describe("Clickable regions on the image (2–12). Mark the correct one(s). Needs an image"),
+  numeric: z
+    .object({
+      answer: z.number().default(0).describe("The correct number"),
+      tolerance: z.number().min(0).default(0).describe("Answers within ± this much are correct"),
+      input: z.enum(["field", "slider"]).default("field").describe("A number field, or a slider from min to max"),
+      min: z.number().default(0),
+      max: z.number().default(100),
+      step: z.number().positive().default(1),
+      unit: PlainText.default("").describe("Shown after the number, e.g. %, kg, minutes"),
+    })
+    .default({ answer: 0, tolerance: 0, input: "field", min: 0, max: 100, step: 1, unit: "" })
+    .meta(only("numeric")),
+  scale: z
+    .object({
+      points: z.number().int().min(3).max(7).default(5),
+      low: PlainText.default("Strongly disagree"),
+      high: PlainText.default("Strongly agree"),
+    })
+    .default({ points: 5, low: "Strongly disagree", high: "Strongly agree" })
+    .meta(only("likert"))
+    .describe("The rating scale. There's no right answer"),
+  sampleAnswer: RichText.optional().meta(only("reflection")).describe("A model answer or points to consider, shown after the learner submits"),
+  minWords: z.number().int().min(0).max(500).default(0).meta(only("reflection")).describe("Words required before submitting (0 = any)"),
+  confidence: z
+    .boolean()
+    .default(false)
+    .meta(only("single", "multiple", "fill-in", "matching", "ordering", "hotspot", "numeric"))
+    .describe("Ask learners how sure they are before they submit (reported to the LMS; quiz reviews flag sure-but-wrong answers)"),
   feedback: z.object({ correct: RichText.optional(), incorrect: RichText.optional() }).default({}),
 };
 
-type QuestionLike = { kind: QuestionKind; choices: unknown[]; answers: unknown[]; pairs: unknown[]; sequence: unknown[] };
+type QuestionLike = { kind: QuestionKind; choices: unknown[]; answers: unknown[]; pairs: unknown[]; sequence: unknown[]; regions: unknown[]; image?: unknown; numeric: { min: number; max: number } };
 
 /** Structural rules per kind (correct-answer sanity is the validator's job, so drafts stay saveable). */
 export function checkQuestion(q: QuestionLike, ctx: z.RefinementCtx) {
@@ -50,12 +100,17 @@ export function checkQuestion(q: QuestionLike, ctx: z.RefinementCtx) {
   if (q.kind === "fill-in") need("answers", 1, "accepted answer");
   if (q.kind === "matching") need("pairs", 2, "pairs");
   if (q.kind === "ordering") need("sequence", 2, "items");
+  if (q.kind === "hotspot") {
+    need("regions", 1, "region");
+    if (!q.image) ctx.addIssue({ code: "custom", path: ["image"], message: "A hotspot question needs an image" });
+  }
+  if (q.kind === "numeric" && q.numeric.min >= q.numeric.max) ctx.addIssue({ code: "custom", path: ["numeric", "max"], message: "max must be greater than min" });
 }
 
 export const Question = z
   .object({ id: Id, ...questionFields, points: z.number().int().min(1).max(10).default(1).describe("Weight in a quiz score") })
   .superRefine(checkQuestion)
-  .describe("A question: single/multiple choice, fill-in, matching or ordering");
+  .describe("A question: single/multiple choice, fill-in, matching, ordering, hotspot, numeric, likert (rating) or reflection");
 export type Question = z.infer<typeof Question>;
 export type QuestionInput = z.input<typeof Question>;
 
@@ -75,6 +130,7 @@ export const QuizSettings = z
     reveal: z.enum(["always", "after-pass", "never"]).default("always").describe("When the review shows correct answers"),
     retryMissedOnly: z.boolean().default(true).describe("A retry asks only the questions answered wrongly"),
     requirePass: z.boolean().default(false).describe("Learners must pass before moving on"),
+    skipLessons: z.array(z.string()).max(50).default([]).describe("Lesson ids completed automatically when a learner passes this quiz. Put the quiz before those lessons"),
     questions: z.array(Question).default([]).describe("Questions written for this quiz"),
     draws: z
       .array(z.object({ id: Id, bankId: z.string(), count: z.number().int().min(1).max(50).default(5) }))

@@ -1,0 +1,244 @@
+{
+ "id": "tier2",
+ "title": "Tier-2 questions",
+ "cover": {
+  "layout": "minimal"
+ },
+ "theme": {
+  "preset": "meridian"
+ },
+ "lessons": [
+  {
+   "id": "l1",
+   "title": "Practice",
+   "blocks": [
+    {
+     "id": "h1",
+     "type": "knowledge-check",
+     "content": {
+      "kind": "hotspot",
+      "question": "<p>Where would snow settle first?</p>",
+      "image": {
+       "src": "/golden/valley.jpg",
+       "alt": "Mountains above a lake at dusk"
+      },
+      "regions": [
+       {
+        "id": "peak",
+        "label": "The mountain peaks",
+        "x": 0.3,
+        "y": 0.1,
+        "w": 0.4,
+        "h": 0.3,
+        "correct": true
+       },
+       {
+        "id": "lake",
+        "label": "The lake",
+        "x": 0.1,
+        "y": 0.62,
+        "w": 0.8,
+        "h": 0.28
+       }
+      ],
+      "feedback": {
+       "correct": "<p>Yes: the peaks are highest and coldest.</p>",
+       "incorrect": "<p>Think about altitude.</p>"
+      }
+     }
+    },
+    {
+     "id": "n1",
+     "type": "knowledge-check",
+     "content": {
+      "kind": "numeric",
+      "question": "<p>How many days are in a leap year?</p>",
+      "numeric": {
+       "answer": 366,
+       "tolerance": 0,
+       "input": "field",
+       "min": 0,
+       "max": 400,
+       "step": 1,
+       "unit": "days"
+      }
+     }
+    },
+    {
+     "id": "n2",
+     "type": "knowledge-check",
+     "content": {
+      "kind": "numeric",
+      "question": "<p>Estimate the share of feedback that is acted on.</p>",
+      "numeric": {
+       "answer": 40,
+       "tolerance": 10,
+       "input": "slider",
+       "min": 0,
+       "max": 100,
+       "step": 5,
+       "unit": "%"
+      }
+     }
+    },
+    {
+     "id": "lk",
+     "type": "knowledge-check",
+     "content": {
+      "kind": "likert",
+      "question": "<p>I feel confident giving feedback.</p>",
+      "scale": {
+       "points": 5,
+       "low": "Strongly disagree",
+       "high": "Strongly agree"
+      }
+     }
+    },
+    {
+     "id": "rf",
+     "type": "knowledge-check",
+     "content": {
+      "kind": "reflection",
+      "question": "<p>What will you try this week?</p>",
+      "minWords": 3,
+      "sampleAnswer": "<p>Name one conversation and one change.</p>"
+     }
+    },
+    {
+     "id": "cf",
+     "type": "knowledge-check",
+     "content": {
+      "kind": "single",
+      "confidence": true,
+      "question": "<p>Which is a behaviour, not a judgement?</p>",
+      "choices": [
+       {
+        "id": "a",
+        "text": "<p>You interrupted twice</p>",
+        "correct": true
+       },
+       {
+        "id": "b",
+        "text": "<p>You were rude</p>"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "pre",
+   "type": "quiz",
+   "title": "Pre-test",
+   "quiz": {
+    "passingScore": 100,
+    "feedback": "each",
+    "shuffleAnswers": false,
+    "skipLessons": [
+     "l3",
+     "l4"
+    ],
+    "questions": [
+     {
+      "id": "q1",
+      "kind": "hotspot",
+      "question": "<p>Click the lake.</p>",
+      "image": {
+       "src": "/golden/valley.jpg",
+       "alt": "Mountains above a lake at dusk"
+      },
+      "regions": [
+       {
+        "id": "peak",
+        "label": "The mountain peaks",
+        "x": 0.3,
+        "y": 0.1,
+        "w": 0.4,
+        "h": 0.3,
+        "correct": false
+       },
+       {
+        "id": "lake",
+        "label": "The lake",
+        "x": 0.1,
+        "y": 0.62,
+        "w": 0.8,
+        "h": 0.28,
+        "correct": true
+       }
+      ]
+     },
+     {
+      "id": "q2",
+      "kind": "numeric",
+      "confidence": true,
+      "question": "<p>What is 6 \u00d7 7?</p>",
+      "numeric": {
+       "answer": 42,
+       "tolerance": 0,
+       "input": "field",
+       "min": 0,
+       "max": 100,
+       "step": 1,
+       "unit": ""
+      }
+     },
+     {
+      "id": "q3",
+      "kind": "likert",
+      "question": "<p>This topic is new to me.</p>",
+      "scale": {
+       "points": 3,
+       "low": "Disagree",
+       "high": "Agree"
+      }
+     },
+     {
+      "id": "q4",
+      "kind": "reflection",
+      "question": "<p>Why are you taking this course?</p>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "l3",
+   "title": "Basics",
+   "blocks": [
+    {
+     "id": "t3",
+     "type": "text",
+     "content": {
+      "body": "<p>Basics.</p>"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l4",
+   "title": "More basics",
+   "blocks": [
+    {
+     "id": "t4",
+     "type": "text",
+     "content": {
+      "body": "<p>More.</p>"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l5",
+   "title": "Advanced",
+   "blocks": [
+    {
+     "id": "t5",
+     "type": "text",
+     "content": {
+      "body": "<p>Advanced.</p>"
+     }
+    }
+   ]
+  }
+ ]
+}

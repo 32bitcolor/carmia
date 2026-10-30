@@ -1,5 +1,5 @@
 import type { Course } from "@courseforge/schema";
-import { formatResponse, interactionId, interactionType, isoDuration, time12, timespan12, timestamp2004, type Flavor } from "./interactions.ts";
+import { formatResponse, interactionId, interactionType, isoDuration, isUnscored, numericPattern, time12, timespan12, timestamp2004, type Flavor } from "./interactions.ts";
 import { decodeState, encodeState } from "./state.ts";
 import type { LmsAdapter } from "./tracker.ts";
 import type { Summary } from "./state.ts";
@@ -150,23 +150,27 @@ export function scormAdapter(flavor: Flavor, course: Course): LmsAdapter {
       if (!live || !rt || e.source !== "quiz") return;
       const n = next++;
       const p = `cmi.interactions.${n}`;
-      const type = interactionType(e.kind);
+      const type = interactionType(e.kind, flavor);
+      const unscored = isUnscored(e.kind);
+      // Likert and reflection have no answer key: no pattern, result "neutral", no weight in the score.
+      const pattern = unscored ? null : e.kind === "numeric" ? numericPattern(e, flavor) : formatResponse(e, e.correctAnswer, flavor);
+      const result = unscored ? "neutral" : e.correct ? "correct" : is12 ? "wrong" : "incorrect";
       rt.set(`${p}.id`, interactionId(e, flavor));
       rt.set(`${p}.type`, type);
       if (is12) {
         rt.set(`${p}.time`, time12());
-        rt.set(`${p}.weighting`, "1");
+        rt.set(`${p}.weighting`, unscored ? "0" : "1");
         rt.set(`${p}.student_response`, formatResponse(e, e.answer, flavor));
-        rt.set(`${p}.correct_responses.0.pattern`, formatResponse(e, e.correctAnswer, flavor));
-        rt.set(`${p}.result`, e.correct ? "correct" : "wrong");
+        if (pattern !== null) rt.set(`${p}.correct_responses.0.pattern`, pattern);
+        rt.set(`${p}.result`, result);
         rt.set(`${p}.latency`, timespan12(e.latencyMs));
       } else {
         rt.set(`${p}.timestamp`, timestamp2004());
-        rt.set(`${p}.weighting`, "1");
+        rt.set(`${p}.weighting`, unscored ? "0" : "1");
         rt.set(`${p}.description`, e.text.slice(0, 250));
-        rt.set(`${p}.correct_responses.0.pattern`, formatResponse(e, e.correctAnswer, flavor));
+        if (pattern !== null) rt.set(`${p}.correct_responses.0.pattern`, pattern);
         rt.set(`${p}.learner_response`, formatResponse(e, e.answer, flavor));
-        rt.set(`${p}.result`, e.correct ? "correct" : "incorrect");
+        rt.set(`${p}.result`, result);
         rt.set(`${p}.latency`, isoDuration(e.latencyMs));
       }
       rt.commit();

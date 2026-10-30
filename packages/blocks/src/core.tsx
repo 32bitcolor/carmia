@@ -26,6 +26,10 @@ export type TrackEvent =
       /** Choice / pair / sequence ids in authored order (SCORM letters a, b, c… follow this order). */
       itemIds: string[];
       latencyMs: number;
+      /** Learner's confidence before submitting (1 guessing, 2 fairly sure, 3 certain), when the question asks. */
+      confidence?: 1 | 2 | 3;
+      /** Numeric questions: the range of correct answers (answer ± tolerance). */
+      numericRange?: [number, number];
     }
   | { type: "quiz"; lessonId: string; score: number; passed: boolean; attempt: number; correct: number; total: number };
 
