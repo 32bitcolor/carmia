@@ -288,6 +288,7 @@ body { background: #000; }
 
 /* ----------------------------------------------------------- lesson footer */
 
+.cf-lesson-footer[hidden] { display: none; }
 .cf-lesson-footer {
   display: grid;
   justify-items: center;

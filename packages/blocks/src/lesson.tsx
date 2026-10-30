@@ -81,12 +81,14 @@ function ContinueGate({ gate, previous, onContinue }: { gate: BlockOf<"continue"
 }
 
 /** Renders a lesson's blocks, revealing each Continue-gated segment on demand. */
-export function LessonBlocks({ blocks, lessonId }: { blocks: Block[]; lessonId: string }) {
+export function LessonBlocks({ blocks, lessonId, onFullyRevealed }: { blocks: Block[]; lessonId: string; onFullyRevealed?: (revealed: boolean) => void }) {
   const segments = segment(blocks);
   const [unlocked, setUnlocked] = useState(0);
   const anchors = useRef<(HTMLDivElement | null)[]>([]);
+  const fully = unlocked >= segments.length - 1;
 
   useEffect(() => setUnlocked(0), [lessonId]);
+  useEffect(() => onFullyRevealed?.(fully), [fully, onFullyRevealed]);
   useEffect(() => {
     if (unlocked === 0) return;
     const el = anchors.current[unlocked];

@@ -1,20 +1,23 @@
-import { PRESETS } from "@courseforge/design";
+import { PRESETS, prepareTheme, type PreparedTheme } from "@courseforge/design";
 import type { MotionPersonality, ThemeSettings } from "@courseforge/schema";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 /**
- * Phase-0 review tool (?review in the URL): switch preset, mode, motion
- * personality and brand colour live. Not part of the learner experience.
+ * Review tool (?review in the URL): switch preset, mode, motion personality
+ * and brand colour live. Lazy-loaded, so the theme engine never ships to
+ * learners. Not part of the learner experience.
  */
-export function ReviewToolbar({ value, onChange, adjustments }: { value: ThemeSettings; onChange: (v: Partial<ThemeSettings>) => void; adjustments: string[] }) {
+export function ReviewToolbar({ base, mode, onTheme }: { base: ThemeSettings; mode: "light" | "dark"; onTheme: (t: PreparedTheme | null) => void }) {
   const [open, setOpen] = useState(true);
-  const [state, setState] = useState<Partial<ThemeSettings>>({});
-  const set = (patch: Partial<ThemeSettings>) => {
-    const next = { ...state, ...patch, brand: { ...state.brand, ...patch.brand } };
-    setState(next);
-    onChange(next);
-  };
-  const preset = PRESETS[value.preset]!;
+  const [patch, setPatch] = useState<Partial<ThemeSettings>>({});
+  const settings: ThemeSettings = { ...base, ...patch, brand: { ...base.brand, ...patch.brand } };
+  const preset = PRESETS[settings.preset] ?? PRESETS.meridian!;
+  const activeMode = settings.mode ?? mode;
+  const theme = Object.keys(patch).length ? prepareTheme(settings, activeMode) : null;
+
+  useEffect(() => onTheme(theme), [JSON.stringify(patch), activeMode]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const set = (p: Partial<ThemeSettings>) => setPatch((prev) => ({ ...prev, ...p, brand: { ...prev.brand, ...p.brand } }));
   return (
     <div className="cf-review" data-open={open || undefined}>
       <button className="cf-review__toggle" onClick={() => setOpen((o) => !o)}>
@@ -24,7 +27,7 @@ export function ReviewToolbar({ value, onChange, adjustments }: { value: ThemeSe
         <div className="cf-review__body">
           <label>
             Preset
-            <select value={value.preset} onChange={(e) => set({ preset: e.target.value, mode: undefined, motion: undefined, brand: { primary: undefined } })}>
+            <select value={settings.preset} onChange={(e) => set({ preset: e.target.value, motion: undefined, brand: { primary: undefined } })}>
               {Object.values(PRESETS).map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -34,14 +37,14 @@ export function ReviewToolbar({ value, onChange, adjustments }: { value: ThemeSe
           </label>
           <label>
             Mode
-            <select value={value.mode ?? preset.mode} onChange={(e) => set({ mode: e.target.value as "light" | "dark" })}>
+            <select value={activeMode} onChange={(e) => set({ mode: e.target.value as "light" | "dark" })}>
               <option value="light">Light</option>
               <option value="dark">Dark</option>
             </select>
           </label>
           <label>
             Motion
-            <select value={value.motion ?? preset.motion} onChange={(e) => set({ motion: e.target.value as MotionPersonality })}>
+            <select value={settings.motion ?? preset.motion} onChange={(e) => set({ motion: e.target.value as MotionPersonality })}>
               {["calm", "crisp", "playful", "cinematic"].map((m) => (
                 <option key={m}>{m}</option>
               ))}
@@ -49,11 +52,13 @@ export function ReviewToolbar({ value, onChange, adjustments }: { value: ThemeSe
           </label>
           <label>
             Brand
-            <input type="color" value={value.brand.primary ?? preset.primary} onChange={(e) => set({ brand: { primary: e.target.value } })} />
+            <input type="color" value={settings.brand.primary ?? preset.primary} onChange={(e) => set({ brand: { primary: e.target.value } })} />
           </label>
-          <p className="cf-review__note" title={adjustments.join("\n")}>
-            {adjustments.length} contrast fixes
-          </p>
+          {theme && (
+            <p className="cf-review__note" title={theme.adjustments.join("\n")}>
+              {theme.adjustments.length} contrast fixes
+            </p>
+          )}
         </div>
       )}
     </div>

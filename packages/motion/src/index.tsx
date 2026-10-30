@@ -129,7 +129,9 @@ export function Reveal({ as = "div", entrance = "auto", stagger = "auto", stagge
         setDelay(nextDelay(queue));
         setGo(true);
       },
-      { threshold: 0.15, rootMargin: "0px 0px -10% 0px" },
+      // The huge top margin counts anything already scrolled past as visible, so a fast
+      // jump (End key, anchor link) never leaves blocks above the viewport hidden.
+      { threshold: 0.15, rootMargin: "100000px 0px -10% 0px" },
     );
     io.observe(el);
     return () => io.disconnect();
