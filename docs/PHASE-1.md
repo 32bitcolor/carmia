@@ -11,6 +11,31 @@
 - **Fixes:** blocks scrolled past by a fast jump now enter immediately (MOTION-SPEC §6). The "Up next" card stays hidden until every Continue gate is open.
 - **Hosting:** dev and prod VMs with push-to-deploy (see `DEPLOY.md`).
 
-## Next: step 2, studio shell
+## Step 2: studio shell ✅ (2026-10-30)
 
-Next.js app (AGPL) with Postgres, sign-in, course list, and Yjs-backed course documents. Then step 3 (WYSIWYG editing on the real renderer) and step 4 (12 core blocks hardened for editing).
+- **`apps/studio`** (AGPL): Next.js 16 + Prisma 7 / Postgres.
+  - First-run owner setup, protected by `SETUP_TOKEN` on public servers.
+  - Email/password sign-in: scrypt hashes and a signed, httpOnly session cookie.
+  - Course dashboard with covers, brand colours and lesson counts.
+  - Create a course from a blank or sample template; JSON export.
+- **`packages/collab`** (MIT): the course as a Yjs document. Validated operations (add, update, move, duplicate and delete for blocks and lessons) used by every editor. Invalid edits are rejected and rolled back. 5 tests, including concurrent edits from two editors converging.
+- **`apps/collab`** (AGPL): Hocuspocus server.
+  - Per-course tokens from the studio (10 min); viewers are read-only.
+  - Debounced persistence to Postgres; flushes on shutdown.
+- **Course workspace:**
+  - Live sync over websocket, presence avatars, saved/offline status.
+  - Lesson outline with add lesson, inline course and lesson titles, theme switcher.
+  - The canvas is rendered by the shared block renderer.
+- **Verified end to end on the public dev URL** (`tests/studio-collab.e2e.mjs`): two browsers on one course, title/theme/lesson edits appear live in the other, survive reload, export correctly, no errors.
+- **Deploy:** edge nginx (`/` studio, `/collab` websocket, `/demo/` player), Postgres, one-shot migrate job, secrets in the server's `.env`.
+
+## Next: step 3, editing on the canvas
+
+WYSIWYG editing directly on the rendered blocks:
+- hover toolbar (variant, style, move, duplicate, delete) and a slash-command block picker
+- drag to reorder
+- inline rich text (Tiptap bound to Yjs)
+- undo/redo (Y.UndoManager)
+- style panel (surface, width, padding, entrance)
+
+Then step 4 hardens the core blocks for editing, each passing every gate.
