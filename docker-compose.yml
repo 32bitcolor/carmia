@@ -1,0 +1,10 @@
+# CourseForge deployment. Phase 1 will add: studio (Next.js), postgres, redis, minio.
+services:
+  player:
+    build:
+      context: .
+      args:
+        GIT_SHA: ${GIT_SHA:-dev}
+    restart: unless-stopped
+    ports:
+      - "80:80"
