@@ -103,3 +103,30 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
     - The image block's inner `.cf-hero*` classes would have collided with the new hero block's section class, so they're renamed `.cf-imghero*` (no visual change).
     - The formatting toolbar now renders into `document.body`, so neighbouring blocks no longer cover or clip it.
     - Player Playwright runs the frame-timing and visual-baseline specs last and alone, because they flaked under parallel load.
+- Prod was promoted to step 2 (`e3d17f7`) on 2026-10-30, at the owner's request.
+- **Step 3 done** (2026-10-30). Delivered:
+  - **Scenario 2.0 schema** (backwards compatible: existing scenarios still validate and play the same):
+    - **Variables** (up to 10): name, starting value, optionally shown to learners.
+    - **Choice effects** (add or set). **Decision scenes** have routes (`≥ > ≤ < =` on a variable) and an "otherwise" fallback. A decision scene with no text routes straight on.
+    - `{{Variable name}}` in scene text shows the value.
+    - A **cast** of up to 8 characters with a picture per **emotion** (neutral, happy, concerned, upset, surprised); scenes pick `characterId` + `emotion`.
+    - Scene **labels** and map **positions**.
+  - **Shared logic** in `@courseforge/schema/scenario`: endings, decisions, routing, effects, interpolation, edges, and `analyzeScenario`. That's unreachable scenes, loops with no way to an ending, decisions without a fallback, unknown variables and broken links. The player, the validator and the studio map all use it.
+  - **Player:**
+    - Visible variables as chips that pop when they change; a screen-reader announcement says what changed.
+    - Cast avatars swap with the emotion, and the emotion is read as "(looks upset)".
+    - Restart resets the variables. Focus moves to each new scene once it mounts.
+  - **Studio, the scenario map** ("Open scenario map" in the block settings; React Flow, studio only):
+    - Scenes are cards showing their choices, routes and "otherwise".
+    - Drag from a choice's dot onto any card to link it, or onto empty space to create the next scene, already linked.
+    - Drag cards to arrange, or press **Arrange** for a layered layout. Delete removes scenes and links and cleans up references.
+    - Problems are flagged on the cards and listed in the header (click one to select that scene).
+    - The side panel edits the selected scene and the cast and variables, with pickers for scenes, characters and variables instead of raw ids, so everything also works by keyboard.
+    - The map dialog has no axe violations, and workspace shortcuts are paused while it's open.
+  - **Validator:** stuck loops, decisions without a fallback, unknown variables and cast members, unused variables, characters without pictures.
+  - **Print/PDF:** the scenario script shows effects and decision routes.
+  - **MCP:** guidance for cast, effects, decisions and `{{variables}}`; block schema docs are generated.
+  - **Gates:**
+    - unit 117 (new scenario logic tests); player Playwright 96 (new `scenario.spec.ts`: good and bad paths by keyboard, decision routing, emotions, restart, axe light and dark); studio Playwright 5
+    - `scenario.e2e.mjs` 14 checks (MCP build, map drag-to-link, drop-to-create, side panel, delete, arrange, axe, Escape)
+    - quiz, Tier-2 and story e2e and the LMS harness all pass; player initial JS 145.3 KB

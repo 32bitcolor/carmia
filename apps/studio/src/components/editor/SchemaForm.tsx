@@ -42,7 +42,29 @@ export interface FormOps {
 }
 
 /** Course-level context some fields need (e.g. lesson pickers). */
-const FormCtx = createContext<{ lessons: { id: string; title: string }[]; banks: { id: string; title: string }[]; blockType?: string }>({ lessons: [], banks: [] });
+/** Scenario references (scene, cast and variable ids) shown as pickers instead of raw ids. */
+export interface ScenarioRefs {
+  scenes: { id: string; label: string }[];
+  characters: { id: string; name: string }[];
+  variables: { id: string; name: string }[];
+}
+const FormCtx = createContext<{ lessons: { id: string; title: string }[]; banks: { id: string; title: string }[]; blockType?: string; scenario?: ScenarioRefs }>({ lessons: [], banks: [] });
+
+function RefSelect({ label, value, path, ops, options, empty, help }: { label: string; value?: string; path: Path; ops: FormOps; options: { id: string; label: string }[]; empty?: string; help?: string }) {
+  return (
+    <Field label={label} help={help}>
+      <select aria-label={label} className={input} value={value ?? ""} onChange={(e) => ops.set(path, e.target.value || undefined)}>
+        {empty !== undefined && <option value="">{empty}</option>}
+        {value && !options.some((o) => o.id === value) && <option value={value}>Missing: {value}</option>}
+        {options.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
 const CODE_FIELDS = new Set(["code", "html", "css", "js", "latex"]);
 
 const isRich = (s: JsonSchema) => s.type === "string" && s.description?.startsWith("Restricted HTML");
@@ -334,14 +356,14 @@ function ArrayField({ name, schema, value, path, ops }: { name: string; schema: 
 }
 
 function Node({ schema, value, path, ops, name }: { schema: JsonSchema; value: unknown; path: Path; ops: FormOps; name?: string }) {
-  const { blockType } = useContext(FormCtx);
+  const { blockType, scenario: sc } = useContext(FormCtx);
   if (isMedia(schema)) return name ? <Field label={humanize(name)} help={hint(schema)}><MediaField value={value as Record<string, unknown>} path={path} ops={ops} /></Field> : <MediaField value={value as Record<string, unknown>} path={path} ops={ops} />;
   if (schema.type === "object" && schema.properties) {
     const obj = (value ?? {}) as Record<string, unknown>;
     const visible = (s: JsonSchema) =>
       !s.showWhen || Object.entries(s.showWhen).every(([field, values]) => values.includes(obj[field] ?? schema.properties![field]?.default));
     const body = Object.entries(schema.properties)
-      .filter(([k, s]) => k !== "id" && visible(s))
+      .filter(([k, s]) => k !== "id" && k !== "pos" && visible(s))
       .map(([k, s]) =>
         s.widget === "regions" ? (
           <RegionsField key={k} image={obj.image as { src?: string; alt?: string } | undefined} value={(obj[k] as never[]) ?? []} path={[...path, k]} ops={ops} max={s.maxItems ?? 12} />
@@ -395,6 +417,24 @@ function Node({ schema, value, path, ops, name }: { schema: JsonSchema; value: u
         <input type="number" aria-label={label} className={input} value={(value as number) ?? ""} min={schema.minimum} max={schema.maximum} step={schema.type === "integer" ? 1 : "any"} onChange={(e) => e.target.value !== "" && ops.set(path, Number(e.target.value))} />
       </Field>
     );
+  if (sc && schema.type === "string" && !schema.enum) {
+    const inChoice = path.includes("choices");
+    const inRoute = path.includes("routes");
+    if (name === "next")
+      return (
+        <RefSelect
+          label={inChoice ? "Leads to" : inRoute ? "Then go to" : "Otherwise go to"}
+          value={value as string | undefined}
+          path={path}
+          ops={ops}
+          options={[...sc.scenes.map((x) => ({ id: x.id, label: x.label })), ...(inChoice ? [{ id: "end", label: "The end (first ending)" }] : [])]}
+          empty={inChoice || inRoute ? undefined : "No fallback (an ending)"}
+        />
+      );
+    if (name === "start") return <RefSelect label="First scene" value={value as string | undefined} path={path} ops={ops} options={sc.scenes.map((x) => ({ id: x.id, label: x.label }))} empty="The first scene in the list" />;
+    if (name === "characterId") return <RefSelect label="Character" value={value as string | undefined} path={path} ops={ops} options={sc.characters.map((x) => ({ id: x.id, label: x.name }))} empty="Nobody from the cast" />;
+    if (name === "variableId") return <RefSelect label="Variable" value={value as string | undefined} path={path} ops={ops} options={sc.variables.map((x) => ({ id: x.id, label: x.name }))} />;
+  }
   if (name === "lessonId") return <LessonSelect value={value as string | undefined} path={path} ops={ops} />;
   if (name === "bankId") return <BankSelect value={value as string | undefined} path={path} ops={ops} />;
   if (name && CODE_FIELDS.has(name) && schema.type === "string") return <CodeField label={label} help={hint(schema)} value={value as string} path={path} ops={ops} rows={name === "latex" ? 3 : 8} />;
@@ -429,9 +469,9 @@ function Node({ schema, value, path, ops, name }: { schema: JsonSchema; value: u
   );
 }
 
-export function SchemaForm({ schema, value, path, ops, lessons = [], banks = [], blockType }: { schema: JsonSchema; value: unknown; path: Path; ops: FormOps; lessons?: { id: string; title: string }[]; banks?: { id: string; title: string }[]; blockType?: string }) {
+export function SchemaForm({ schema, value, path, ops, lessons = [], banks = [], blockType, scenario }: { schema: JsonSchema; value: unknown; path: Path; ops: FormOps; lessons?: { id: string; title: string }[]; banks?: { id: string; title: string }[]; blockType?: string; scenario?: ScenarioRefs }) {
   return (
-    <FormCtx.Provider value={{ lessons, banks, blockType }}>
+    <FormCtx.Provider value={{ lessons, banks, blockType, scenario }}>
       <div className="space-y-4">
         <Node schema={schema} value={value} path={path} ops={ops} />
       </div>

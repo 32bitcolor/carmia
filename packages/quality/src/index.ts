@@ -3,7 +3,7 @@
  * design heuristics. Pure and deterministic, so AI agents (via MCP) and the
  * studio get the same answers.
  */
-import type { Block, Course, Media, Question } from "@courseforge/schema";
+import { analyzeScenario, type Block, type Course, type Media, type Question } from "@courseforge/schema";
 
 type QuestionLike = Pick<Question, "kind" | "question" | "choices" | "answers" | "pairs" | "sequence" | "feedback"> & Partial<Pick<Question, "regions" | "image" | "numeric" | "scale">>;
 
@@ -224,21 +224,21 @@ export function validateCourse(course: Course): Report {
           break;
         }
         case "scenario": {
-          const ids = new Set(b.content.scenes.map((sc) => sc.id));
-          b.content.scenes.forEach((sc, i) =>
-            sc.choices.forEach((ch, j) => ch.next !== "end" && !ids.has(ch.next) && add("error", "scenario-link", `A choice in scene ${i + 1} leads to a scene that doesn't exist.`, { ...bat, path: `content.scenes.${i}.choices.${j}` })),
-          );
-          if (!b.content.scenes.some((sc) => !sc.choices.length)) add("error", "scenario-no-ending", "Scenario has no ending (a scene without choices), so learners can never finish.", bat);
-          // Scenes no path reaches.
-          const start = b.content.scenes.find((sc) => sc.id === b.content.start) ?? b.content.scenes[0]!;
-          const seen = new Set([start.id]);
-          const queue = [start];
-          while (queue.length) for (const ch of queue.shift()!.choices) {
-            const next = b.content.scenes.find((sc) => sc.id === ch.next);
-            if (next && !seen.has(next.id)) (seen.add(next.id), queue.push(next));
-          }
-          const orphans = b.content.scenes.filter((sc) => !seen.has(sc.id)).length;
-          if (orphans) add("warning", "scenario-unreachable", `${orphans} scene${orphans === 1 ? " is" : "s are"} unreachable from the start.`, bat);
+          const c = b.content;
+          const p = analyzeScenario(c);
+          const n = (id: string) => c.scenes.findIndex((sc) => sc.id === id) + 1;
+          const name = (id: string) => c.scenes.find((sc) => sc.id === id)?.label || `scene ${n(id)}`;
+          for (const x of p.broken) add("error", "scenario-link", `In "${name(x.scene)}", a ${x.via.startsWith("route") ? "route" : x.via === "else" ? "fallback" : "choice"} leads to a scene that doesn't exist.`, { ...bat, path: `content.scenes.${n(x.scene) - 1}` });
+          if (p.noEnding) add("error", "scenario-no-ending", "Scenario has no ending (a scene without choices or routes), so learners can never finish.", bat);
+          if (p.unreachable.length) add("warning", "scenario-unreachable", `${p.unreachable.length} scene${p.unreachable.length === 1 ? " is" : "s are"} unreachable from the start: ${p.unreachable.map(name).join(", ")}.`, bat);
+          if (p.trapped.length) add("error", "scenario-trapped", `Learners can get stuck in a loop: no ending can be reached from ${p.trapped.map(name).join(", ")}.`, bat);
+          for (const id of p.noFallback) add("error", "scenario-no-fallback", `Decision scene "${name(id)}" has no fallback ('next'), so learners get stuck when no route matches.`, { ...bat, path: `content.scenes.${n(id) - 1}` });
+          for (const x of p.unknownVariables) add("error", "scenario-variable", `In "${name(x.scene)}", a ${x.via.startsWith("route") ? "route" : "choice"} uses a variable that doesn't exist.`, { ...bat, path: `content.scenes.${n(x.scene) - 1}` });
+          for (const sc of c.scenes)
+            if (sc.characterId && !c.characters.some((ch) => ch.id === sc.characterId)) add("error", "scenario-character", `"${name(sc.id)}" uses a character that isn't in the cast.`, { ...bat, path: `content.scenes.${n(sc.id) - 1}` });
+          const usedVars = new Set([...c.scenes.flatMap((sc) => [...sc.choices.flatMap((ch) => ch.effects.map((e) => e.variableId)), ...sc.routes.map((r) => r.variableId)])]);
+          for (const v of c.variables) if (!usedVars.has(v.id) && !JSON.stringify(c.scenes).toLowerCase().includes(`{{${v.name.toLowerCase()}}}`)) add("suggestion", "scenario-variable-unused", `Scenario variable "${v.name}" is never changed, tested or shown.`, bat);
+          for (const ch of c.characters) if (!Object.values(ch.images).some(Boolean)) add("suggestion", "scenario-character-image", `Character "${ch.name}" has no pictures; learners see an initial instead.`, bat);
           break;
         }
         case "chart":

@@ -20,6 +20,7 @@ import { PreviewOverlay } from "./editor/PreviewOverlay";
 import { ThemePicker, type KitOption } from "./editor/ThemePicker";
 import { BanksEditor, QuizEditor } from "./editor/QuizEditor";
 import { GlossaryEditor } from "./editor/GlossaryEditor";
+import { ScenarioMap } from "./editor/ScenarioMap";
 import { RichRefsContext, type RichRefs } from "./editor/rich-refs";
 import { LmsExportDialog } from "./editor/LmsExportDialog";
 import { CommentsPanel } from "./review/CommentsPanel";
@@ -103,6 +104,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<"lesson" | "banks" | "glossary">("lesson");
   const [lms, setLms] = useState(false);
+  const [scenarioMap, setScenarioMap] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [comments, setComments] = useState<ThreadComment[]>([]);
@@ -326,7 +328,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
         return;
       }
       if (mod && e.key.toLowerCase() === "y") return (e.preventDefault(), void undo?.redo());
-      if (preview || readOnly || isTextTarget(e.target) || !actions || !lesson) return;
+      if (preview || scenarioMap || readOnly || isTextTarget(e.target) || !actions || !lesson) return;
       const i = lesson.blocks.findIndex((b) => b.id === selectedId);
       if (e.key === "/") {
         e.preventDefault();
@@ -342,7 +344,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [undo, actions, lesson, selectedId, readOnly, preview]);
+  }, [undo, actions, lesson, selectedId, readOnly, preview, scenarioMap]);
 
   // Keep the selected block in view when it changes via keyboard.
   useEffect(() => {
@@ -509,8 +511,9 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
             }}
           />
         )}
-        {showInspector && <Inspector key={selected.id} block={selected} theme={theme} ops={ops} onClose={() => setInspector(false)} lessons={course.lessons.map((l) => ({ id: l.id, title: l.title }))} banks={course.banks.map((b) => ({ id: b.id, title: b.title }))} />}
+        {showInspector && <Inspector key={selected.id} block={selected} theme={theme} ops={ops} onClose={() => setInspector(false)} lessons={course.lessons.map((l) => ({ id: l.id, title: l.title }))} banks={course.banks.map((b) => ({ id: b.id, title: b.title }))} onOpenScenario={() => setScenarioMap(true)} />}
       </div>
+      {scenarioMap && selected?.type === "scenario" && ops && <ScenarioMap block={selected} ops={ops} readOnly={readOnly} onClose={() => setScenarioMap(false)} />}
 
       <AnimatePresence>{reviewOpen && <ReviewDialog courseId={courseId} courseTitle={course.title} onClose={() => (setReviewOpen(false), void loadComments())} />}</AnimatePresence>
       <AnimatePresence>{lms && <LmsExportDialog course={course} readOnly={readOnly} onTracking={step(safe((patch: Partial<Course["tracking"]>) => setCourseFields(doc, { tracking: patch })))} onClose={() => setLms(false)} />}</AnimatePresence>

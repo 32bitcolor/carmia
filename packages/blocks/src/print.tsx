@@ -172,30 +172,47 @@ function Sorting({ block }: BlockProps<BlockOf<"sorting">>) {
 }
 
 function Scenario({ block }: BlockProps<BlockOf<"scenario">>) {
-  const { title, scenes } = block.content;
+  const { title, scenes, variables, characters } = block.content;
   const num = new Map(scenes.map((s, i) => [s.id, i + 1]));
+  const to = (id?: string) => (!id || id === "end" || !num.has(id) ? "end" : `scene ${num.get(id)}`);
+  const varName = (id: string) => variables.find((v) => v.id === id)?.name ?? "?";
+  const OPS = { gte: "≥", gt: ">", lte: "≤", lt: "<", eq: "=" } as const;
   return (
     <Frame block={block}>
       {title && <H>{title}</H>}
+      {variables.length > 0 && <p className="cf-print__note">Tracks: {variables.map((v) => `${v.name} (starts at ${v.initial})`).join(", ")}</p>}
       <ol className="cf-print__scenes">
-        {scenes.map((s) => (
-          <li key={s.id} id={`scene-${block.id}-${s.id}`}>
-            {s.character && <strong>{s.character.name}: </strong>}
-            <Rich html={s.text} as="span" />
-            {s.choices.length > 0 ? (
-              <ul>
-                {s.choices.map((c) => (
-                  <li key={c.id}>
-                    “{c.text}” → {c.next === "end" || !num.has(c.next) ? "end" : `scene ${num.get(c.next)}`}
-                    {c.feedback && <em> ({plain(c.feedback)})</em>}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="cf-print__note">Ending{s.ending ? ` (${s.ending})` : ""}.</p>
-            )}
-          </li>
-        ))}
+        {scenes.map((s) => {
+          const who = characters.find((c) => c.id === s.characterId)?.name ?? s.character?.name;
+          return (
+            <li key={s.id} id={`scene-${block.id}-${s.id}`}>
+              {who && <strong>{who}: </strong>}
+              <Rich html={s.text} as="span" />
+              {s.choices.length > 0 ? (
+                <ul>
+                  {s.choices.map((c) => (
+                    <li key={c.id}>
+                      “{c.text}” → {to(c.next)}
+                      {c.effects.length > 0 && <span> [{c.effects.map((e) => `${varName(e.variableId)} ${e.op === "set" ? "=" : e.value >= 0 ? "+" : ""}${e.value}`).join(", ")}]</span>}
+                      {c.feedback && <em> ({plain(c.feedback)})</em>}
+                    </li>
+                  ))}
+                </ul>
+              ) : s.routes.length || s.next ? (
+                <ul>
+                  {s.routes.map((r) => (
+                    <li key={r.id}>
+                      If {varName(r.variableId)} {OPS[r.op]} {r.value} → {to(r.next)}
+                    </li>
+                  ))}
+                  {s.next && <li>Otherwise → {to(s.next)}</li>}
+                </ul>
+              ) : (
+                <p className="cf-print__note">Ending{s.ending ? ` (${s.ending})` : ""}.</p>
+              )}
+            </li>
+          );
+        })}
       </ol>
     </Frame>
   );
