@@ -24,7 +24,7 @@ const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-400
  * flush on page close uses keepalive so it survives the tab closing.
  */
 export class Lrs {
-  private queue: Statement[] = [];
+  private queue: { s: Statement; done: (ok: boolean) => void }[] = [];
   private busy: Promise<void> = Promise.resolve();
 
   constructor(
@@ -61,27 +61,45 @@ export class Lrs {
     return fetch(this.stateUrl(activityId, stateId), { method: "POST", headers: this.headers(), body: JSON.stringify(body), keepalive }).catch(() => undefined);
   }
 
-  /** Queue a statement (ids and timestamps are assigned now, so order is preserved). */
-  send(s: Statement) {
-    this.queue.push({ id: uuid(), timestamp: new Date().toISOString(), actor: this.actor, ...s });
-    this.busy = this.busy.then(() => this.flush());
+  /** An agent profile document (e.g. cmi5LearnerPreferences); null if there isn't one. */
+  async getAgentProfile<T>(profileId: string): Promise<T | null> {
+    const q = new URLSearchParams({ profileId, agent: JSON.stringify(this.actor) });
+    const r = await fetch(`${this.endpoint}agents/profile?${q}`, { headers: this.headers(false) });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error(`LRS agent profile ${profileId}: ${r.status}`);
+    return (await r.json().catch(() => null)) as T | null;
+  }
+
+  /**
+   * Queue a statement (ids and timestamps are assigned now, so order is
+   * preserved). Resolves true once the LRS has accepted it.
+   */
+  send(s: Statement): Promise<boolean> {
+    return new Promise((done) => {
+      this.queue.push({ s: { id: uuid(), timestamp: new Date().toISOString(), actor: this.actor, ...s }, done });
+      this.busy = this.busy.then(() => this.flush());
+    });
   }
 
   private async flush(keepalive = false) {
     if (!this.queue.length) return;
     const batch = this.queue.splice(0);
-    const r = await fetch(`${this.endpoint}statements`, { method: "POST", headers: this.headers(), body: JSON.stringify(batch), keepalive }).catch(() => null);
-    if (!r?.ok) {
-      console.warn("CourseForge: the LRS rejected statements", r?.status, await r?.text().catch(() => ""));
-      if (!r) this.queue.unshift(...batch); // network error: retry with the next batch
+    const r = await fetch(`${this.endpoint}statements`, { method: "POST", headers: this.headers(), body: JSON.stringify(batch.map((b) => b.s)), keepalive }).catch(() => null);
+    if (!r) {
+      this.queue.unshift(...batch); // network error: retry with the next batch
+      return;
     }
+    if (!r.ok) console.warn("CourseForge: the LRS rejected statements", r.status, await r.text().catch(() => ""));
+    batch.forEach((b) => b.done(r.ok));
   }
 
   /** On page close: post everything still queued in one keepalive request. */
   flushNow() {
     if (!this.queue.length) return;
     const batch = this.queue.splice(0);
-    void fetch(`${this.endpoint}statements`, { method: "POST", headers: this.headers(), body: JSON.stringify(batch), keepalive: true }).catch(() => undefined);
+    void fetch(`${this.endpoint}statements`, { method: "POST", headers: this.headers(), body: JSON.stringify(batch.map((b) => b.s)), keepalive: true })
+      .then((r) => batch.forEach((b) => b.done(r.ok)))
+      .catch(() => undefined);
   }
 }
 
@@ -148,13 +166,14 @@ export function xapiAdapter(course: Course, cfg: { activityId: string }): LmsAda
   const report = (s: Summary) => {
     if (!lrs) return;
     const result = (extra: object = {}) => ({ ...(s.score !== undefined && { score: { scaled: s.score / 100, raw: s.score, min: 0, max: 100 } }), duration: isoDuration(Date.now() - started), ...extra });
+    // Flags are set straight away (no duplicates while in flight) and cleared if the LRS refuses.
     if (s.completion === "completed" && s.status !== "failed" && !reported.completed) {
       reported.completed = true;
-      lrs.send({ verb: verb("completed"), object: courseActivity, result: result({ completion: true }), context: context(false) });
+      void lrs.send({ verb: verb("completed"), object: courseActivity, result: result({ completion: true }), context: context(false) }).then((ok) => ok || (reported.completed = false));
     }
     if (s.success === "passed" && !reported.passed) {
       reported.passed = true;
-      lrs.send({ verb: verb("passed"), object: courseActivity, result: result({ success: true, completion: true }), context: context(false) });
+      void lrs.send({ verb: verb("passed"), object: courseActivity, result: result({ success: true, completion: true }), context: context(false) }).then((ok) => ok || (reported.passed = false));
     }
     // A failure is reported once per score (a new, still-failing best score is news; a reload isn't).
     if (s.success === "failed" && !reported.passed && s.score !== reported.failedScore) {

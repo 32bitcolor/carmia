@@ -175,8 +175,10 @@ export function scormAdapter(flavor: Flavor, course: Course): LmsAdapter {
       if (!live || !rt) return;
       live = false;
       rt.set(K.session, is12 ? timespan12(Date.now() - started) : isoDuration(Date.now() - started));
+      // cmi.exit alone tells the LMS to suspend (resume next time) or finish. No adl.nav.request:
+      // a suspendAll request leaves the attempt open, so the LMS never rolls the course status up
+      // (SCORM Cloud then shows a failed learner as "unknown").
       rt.set(K.exit, finished(s) ? (is12 ? "" : "normal") : "suspend");
-      if (!is12) rt.set("adl.nav.request", finished(s) ? "exitAll" : "suspendAll");
       rt.commit();
       rt.finish();
     },
