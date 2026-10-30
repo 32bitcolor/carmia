@@ -1,6 +1,7 @@
 import {
   AccordionBlock, ContinueBlock, DividerBlock, FlashcardsBlock, ImageBlock, KnowledgeCheckBlock, ListBlock, NoteBlock, ProcessBlock,
-  QuoteBlock, StatementBlock, StatsBlock, TabsBlock, TextBlock, GalleryBlock, ButtonBlock, VideoBlock, type BlockInput, type BlockType,
+  QuoteBlock, StatementBlock, StatsBlock, TabsBlock, TextBlock, GalleryBlock, ButtonBlock, VideoBlock, TableBlock, AudioBlock, EmbedBlock, AttachmentBlock,
+  CodeSnippetBlock, LabeledGraphicBlock, SortingBlock, ScenarioBlock, ChartBlock, CodeBlockBlock, MathBlock, type BlockInput, type BlockType,
 } from "./blocks.ts";
 import type { QuestionInput, QuestionKind } from "./questions.ts";
 
@@ -23,6 +24,17 @@ export const BLOCK_SCHEMAS = {
   button: ButtonBlock,
   video: VideoBlock,
   "knowledge-check": KnowledgeCheckBlock,
+  table: TableBlock,
+  audio: AudioBlock,
+  embed: EmbedBlock,
+  attachment: AttachmentBlock,
+  "code-snippet": CodeSnippetBlock,
+  "labeled-graphic": LabeledGraphicBlock,
+  sorting: SortingBlock,
+  scenario: ScenarioBlock,
+  chart: ChartBlock,
+  "code-block": CodeBlockBlock,
+  math: MathBlock,
 } as const;
 
 /** Example content for a new question of a kind (also used to fill the fields when an author switches kind). */
@@ -125,5 +137,71 @@ export function starterBlock(type: BlockType): Omit<BlockInput, "id"> {
           feedback: { correct: "<p>Explain why this is right.</p>", incorrect: "<p>Point learners back to the key idea.</p>" },
         },
       } as Omit<BlockInput, "id">;
+    case "table":
+      return {
+        type, variant: "striped",
+        content: { caption: "How the plans compare", header: true, sortable: false, rows: [["Plan", "Users", "Support"], ["Starter", "Up to 10", "Email"], ["Team", "Up to 100", "Chat and email"], ["Enterprise", "Unlimited", "Dedicated manager"]].map((cells) => ({ id: uid(), cells: cells.map((c) => `<p>${c}</p>`) })) },
+      };
+    case "audio":
+      return { type, variant: "default", content: { src: "", title: "", caption: "Upload an audio file in the block settings." } };
+    case "embed":
+      return { type, variant: "default", content: { url: "", title: "", aspect: "16:9", height: 480, caption: "Paste the address of the page to embed in the block settings." } };
+    case "attachment":
+      return { type, variant: "default", content: { file: { src: "", name: "" }, title: "Download the job aid", description: "<p>Keep this one-page summary handy.</p>" } };
+    case "code-snippet":
+      return { type, variant: "default", content: { language: "javascript", filename: "greet.js", code: 'function greet(name) {\n  return `Hello, ${name}!`;\n}\n\nconsole.log(greet("world"));' } };
+    case "labeled-graphic":
+      return {
+        type, variant: "numbered",
+        content: { image: PLACEHOLDER_IMAGE, markers: [{ id: uid(), x: 0.32, y: 0.4, title: "First point", body: "<p>Explain what this part is and why it matters.</p>" }, { id: uid(), x: 0.68, y: 0.62, title: "Second point", body: "<p>Describe the next detail.</p>" }] },
+      };
+    case "sorting": {
+      const a = uid();
+      const b = uid();
+      return {
+        type, variant: "default", style: { surface: "subtle" },
+        content: {
+          instructions: "<p>Sort each item into the right category.</p>",
+          categories: [{ id: a, title: "Fruit" }, { id: b, title: "Vegetable" }],
+          items: [["Apple", a], ["Carrot", b], ["Banana", a], ["Broccoli", b]].map(([text, categoryId]) => ({ id: uid(), text: text!, categoryId: categoryId! })),
+          feedback: { correct: "<p>All sorted correctly.</p>", incorrect: "<p>Some items are in the wrong place. Try moving them.</p>" },
+        },
+      };
+    }
+    case "scenario": {
+      const s1 = uid();
+      const s2 = uid();
+      const s3 = uid();
+      return {
+        type, variant: "default",
+        content: {
+          title: "A difficult conversation",
+          start: s1,
+          scenes: [
+            { id: s1, character: { name: "Sam" }, text: "<p>I don't think the deadline is realistic, and nobody asked me.</p>", choices: [{ id: uid(), text: "That sounds frustrating. What would make it work?", next: s2 }, { id: uid(), text: "The deadline is fixed, I'm afraid.", next: s3 }] },
+            { id: s2, character: { name: "Sam" }, text: "<p>Thanks for asking. If we cut the reporting feature, we can make it.</p>", choices: [], ending: "good" },
+            { id: s3, character: { name: "Sam" }, text: "<p>OK… I'll try.</p>", choices: [], ending: "bad" },
+          ],
+        },
+      };
+    }
+    case "chart":
+      return {
+        type, variant: "column",
+        content: { title: "Course completions by quarter", labels: ["Q1", "Q2", "Q3", "Q4"], series: [{ id: uid(), name: "2025", values: [120, 180, 210, 260] }, { id: uid(), name: "2026", values: [160, 230, 290, 340] }], source: "Illustrative data" },
+      };
+    case "code-block":
+      return {
+        type, variant: "default",
+        content: {
+          title: "Click counter",
+          height: 240,
+          html: '<button id="b">Click me</button>\n<p id="out">0 clicks</p>',
+          css: "body { font-family: system-ui; display: grid; place-items: center; height: 100vh; margin: 0; }\nbutton { font: inherit; padding: 0.6em 1.2em; }",
+          js: 'let n = 0;\ndocument.getElementById("b").onclick = () => {\n  document.getElementById("out").textContent = `${++n} clicks`;\n  if (n === 3) window.parent.postMessage({ type: "complete" }, "*");\n};',
+        },
+      };
+    case "math":
+      return { type, variant: "display", content: { latex: "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}", caption: "The quadratic formula" } };
   }
 }

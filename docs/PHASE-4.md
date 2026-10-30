@@ -76,3 +76,18 @@
     - A failed learner keeps a suspended attempt.
     - cmi5 reloads never re-initialize a session.
   - **Still to do:** SCORM Cloud verification needs the owner's account (free trial).
+- **Step 3 done** (2026-10-30). 11 new block types (28 in total):
+  - table (sortable, sticky header, numeric alignment)
+  - chart (bar / column / line / donut, animated, with a data table)
+  - audio (custom accessible player, transcript), embed (sandboxed), attachment (document uploads), code snippet (highlight.js, copy)
+  - labeled graphic (keyboard markers, drag to place in the editor), sorting activity (drag or keyboard, check, retry the wrong ones), scenario (branching, feedback, endings)
+  - code block (sandboxed HTML/CSS/JS with a completion message that opens Continue gates), math (KaTeX → MathML, no font payload)
+  - plus the quote carousel variant
+
+  Every new block, plus gallery, button and video, loads lazily, keeping initial JS at 148.7 KB.
+
+  Also in this step:
+  - **Validator:** rules for each new block, including scenario links, unreachable scenes and a missing ending.
+  - **Studio:** audio and document uploads (documents always download, sandboxed), and code fields as monospace text areas.
+  - **Inspector fix:** "Add item" now honours a list's minimum (a new table row gets a cell).
+  - **Tests:** `apps/player/tests/blocks-p4.spec.ts` (axe in light and dark, keyboard paths for every interaction, sandbox isolation), and the studio's every-block editor axe test now covers all 28 blocks.

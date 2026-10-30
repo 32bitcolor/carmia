@@ -41,7 +41,7 @@ export interface Report {
   stats: { lessons: number; blocks: number; words: number; minutes: number; knowledgeChecks: number; interactive: number };
 }
 
-const INTERACTIVE = new Set(["accordion", "tabs", "flashcards", "process", "knowledge-check", "gallery", "button", "video"]);
+const INTERACTIVE = new Set(["accordion", "tabs", "flashcards", "process", "knowledge-check", "gallery", "button", "video", "audio", "labeled-graphic", "sorting", "scenario", "code-block", "chart"]);
 const words = (html = "") => html.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
 const plain = (html = "") => html.replace(/<[^>]+>/g, "").trim();
 
@@ -144,6 +144,67 @@ export function validateCourse(course: Course): Report {
           if (!b.content.title.trim()) add("warning", "video-title", "Give the video a title for screen-reader users.", bat);
           if (b.content.source === "file" && b.content.captions.filter((c) => c.src).length === 0) add("warning", "video-captions", "Uploaded video has no captions.", bat);
           if (!b.content.transcript) add("suggestion", "video-transcript", "Add a transcript so the video is accessible without audio.", bat);
+          break;
+        case "table": {
+          const widths = new Set(b.content.rows.map((r) => r.cells.length));
+          if (widths.size > 1) add("warning", "table-ragged", "Table rows have different numbers of cells.", bat);
+          if (!b.content.caption?.trim()) add("suggestion", "table-caption", "Give the table a caption so screen-reader users know what it shows.", bat);
+          if (b.content.rows.every((r) => r.cells.every((c) => !plain(c)))) add("error", "table-empty", "Table is empty.", bat);
+          break;
+        }
+        case "audio":
+          if (!b.content.src) add("error", "audio-src", "Audio block has no audio file.", bat);
+          if (!b.content.title.trim()) add("warning", "audio-title", "Give the audio a title for screen-reader users.", bat);
+          if (!b.content.transcript) add("warning", "audio-transcript", "Add a transcript so the audio is accessible without sound.", bat);
+          break;
+        case "embed":
+          if (!/^https:\/\//i.test(b.content.url)) add("error", "embed-url", "Embed needs an https:// address.", bat);
+          if (!b.content.title.trim()) add("error", "embed-title", "Give the embedded content a title (frames need one for screen readers).", bat);
+          break;
+        case "attachment":
+          if (!b.content.file.src) add("error", "attachment-file", "Attachment block has no file.", bat);
+          break;
+        case "code-snippet":
+          if (!b.content.code.trim()) add("error", "code-empty", "Code snippet is empty.", bat);
+          break;
+        case "code-block":
+          if (!b.content.html.trim() && !b.content.js.trim()) add("error", "codeblock-empty", "Code block has no HTML or JavaScript.", bat);
+          if (!b.content.title.trim()) add("warning", "codeblock-title", "Give the code block a title for screen-reader users.", bat);
+          break;
+        case "math":
+          if (!b.content.latex.trim()) add("error", "math-empty", "Math block has no formula.", bat);
+          break;
+        case "labeled-graphic":
+          if (!b.content.markers.length) add("error", "hotspots-empty", "Labeled graphic has no markers.", bat);
+          b.content.markers.forEach((m, i) => !m.title.trim() && add("error", "hotspot-title", `Marker ${i + 1} has no label.`, { ...bat, path: `content.markers.${i}` }));
+          break;
+        case "sorting": {
+          const cats = new Set(b.content.categories.map((c) => c.id));
+          b.content.items.forEach((it, i) => !cats.has(it.categoryId) && add("error", "sorting-category", `Item "${it.text}" belongs to a category that doesn't exist.`, { ...bat, path: `content.items.${i}` }));
+          for (const c of b.content.categories) if (!b.content.items.some((it) => it.categoryId === c.id)) add("warning", "sorting-empty-category", `Category "${c.title}" has no items.`, bat);
+          break;
+        }
+        case "scenario": {
+          const ids = new Set(b.content.scenes.map((sc) => sc.id));
+          b.content.scenes.forEach((sc, i) =>
+            sc.choices.forEach((ch, j) => ch.next !== "end" && !ids.has(ch.next) && add("error", "scenario-link", `A choice in scene ${i + 1} leads to a scene that doesn't exist.`, { ...bat, path: `content.scenes.${i}.choices.${j}` })),
+          );
+          if (!b.content.scenes.some((sc) => !sc.choices.length)) add("error", "scenario-no-ending", "Scenario has no ending (a scene without choices), so learners can never finish.", bat);
+          // Scenes no path reaches.
+          const start = b.content.scenes.find((sc) => sc.id === b.content.start) ?? b.content.scenes[0]!;
+          const seen = new Set([start.id]);
+          const queue = [start];
+          while (queue.length) for (const ch of queue.shift()!.choices) {
+            const next = b.content.scenes.find((sc) => sc.id === ch.next);
+            if (next && !seen.has(next.id)) (seen.add(next.id), queue.push(next));
+          }
+          const orphans = b.content.scenes.filter((sc) => !seen.has(sc.id)).length;
+          if (orphans) add("warning", "scenario-unreachable", `${orphans} scene${orphans === 1 ? " is" : "s are"} unreachable from the start.`, bat);
+          break;
+        }
+        case "chart":
+          if (b.content.series.some((sr) => sr.values.length !== b.content.labels.length)) add("warning", "chart-mismatch", "Each chart series should have one value per label.", bat);
+          if (b.content.series.every((sr) => sr.values.every((v) => v === 0))) add("error", "chart-empty", "Chart has no data.", bat);
           break;
         case "tabs":
         case "accordion":

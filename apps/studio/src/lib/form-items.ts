@@ -9,6 +9,7 @@ export interface ItemSchema {
   properties?: Record<string, ItemSchema>;
   required?: string[];
   items?: ItemSchema;
+  minItems?: number;
   default?: unknown;
 }
 
@@ -34,7 +35,8 @@ export function fromSchema(s: ItemSchema, key?: string): unknown {
       return out;
     }
     case "array":
-      return [];
+      // A list with a minimum (e.g. a table row needs at least one cell) starts with that many items.
+      return s.items ? Array.from({ length: s.minItems ?? 0 }, () => fromSchema(s.items!)) : [];
     case "number":
     case "integer":
       return 0;

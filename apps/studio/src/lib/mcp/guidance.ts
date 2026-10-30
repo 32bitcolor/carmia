@@ -35,6 +35,9 @@ export const DESIGN_GUIDANCE = `# Designing a great CourseForge course
 - For retakes that aren't a memory test, put questions in a question bank (create_question_bank) and draw from it: quiz.draws = [{ bankId, count }].
 - Write every question so the answer depends on understanding, not on spotting the longest option.
 - button: jump to a lesson, open a resource, or email someone. divider: change of topic.
+- table: compare options or structured facts (caption required; sortable for long tables). chart: a trend or comparison at a glance (bar/column/line/donut); always label the source.
+- labeled-graphic: explain parts of an image with 2–8 markers. sorting: classify items into 2–5 categories. scenario: practise a conversation with branching choices; every path must reach an ending.
+- audio (with transcript), embed (forms, maps, decks; give it a title), attachment (job aids), code-snippet (commands, config), math (LaTeX), code-block (custom HTML/JS activities; sandboxed, postMessage({type:"complete"}) to signal completion).
 - Vary block types; never stack more than three text blocks in a row.
 
 ## Writing

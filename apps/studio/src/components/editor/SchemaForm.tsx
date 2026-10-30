@@ -37,7 +37,8 @@ export interface FormOps {
 }
 
 /** Course-level context some fields need (e.g. lesson pickers). */
-const FormCtx = createContext<{ lessons: { id: string; title: string }[]; banks: { id: string; title: string }[] }>({ lessons: [], banks: [] });
+const FormCtx = createContext<{ lessons: { id: string; title: string }[]; banks: { id: string; title: string }[]; blockType?: string }>({ lessons: [], banks: [] });
+const CODE_FIELDS = new Set(["code", "html", "css", "js", "latex"]);
 
 const isRich = (s: JsonSchema) => s.type === "string" && s.description?.startsWith("Restricted HTML");
 const isMedia = (s: JsonSchema) => s.type === "object" && !!s.properties?.src && !!s.properties?.focal;
@@ -204,6 +205,49 @@ function LessonSelect({ value, path, ops }: { value?: string; path: Path; ops: F
   );
 }
 
+function CodeField({ label, help, value, path, ops, rows }: { label: string; help?: string; value?: string; path: Path; ops: FormOps; rows: number }) {
+  return (
+    <Field label={label} help={help}>
+      <textarea aria-label={label} spellCheck={false} rows={rows} className="w-full resize-y rounded-md border border-line bg-[#fbfbfc] px-2.5 py-2 font-mono text-[12.5px] leading-relaxed outline-none focus:border-accent focus:ring-2 focus:ring-accent/15" value={value ?? ""} onChange={(e) => ops.set(path, e.target.value)} />
+    </Field>
+  );
+}
+
+function DocumentField({ value, path, ops }: { value?: Record<string, unknown>; path: Path; ops: FormOps }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const ref = useRef<HTMLInputElement>(null);
+  const name = (value?.name as string) || "";
+  return (
+    <Field label="File" help="PDF, Word, Excel, PowerPoint, CSV, text or ZIP (up to 60 MB)">
+      <div className="flex items-center gap-1.5">
+        <span className="min-w-0 flex-1 truncate rounded-md border border-line bg-white px-2.5 py-1.5 text-[13px] text-ink-2">{name || "No file yet"}</span>
+        <input ref={ref} type="file" className="hidden" aria-label="Upload file" accept=".pdf,.docx,.xlsx,.pptx,.doc,.xls,.ppt,.odt,.ods,.odp,.csv,.txt,.md,.zip,.rtf"
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (!f) return;
+            setBusy(true);
+            setError(null);
+            try {
+              const r = (await uploadFile(f)) as { src: string; name?: string; size?: number; type?: string };
+              ops.set(path, { src: r.src, name: r.name ?? f.name, size: r.size ?? f.size, type: r.type });
+            } catch (err) {
+              setError(err instanceof Error ? err.message : "Upload failed.");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+        <button type="button" className="btn-ghost h-8 shrink-0 border border-line px-2 text-[12.5px]" disabled={busy} onClick={() => ref.current?.click()}>
+          {busy ? <Loader2 size={14} className="animate-spin" /> : <ImageUp size={14} />} {busy ? "Uploading…" : name ? "Replace" : "Upload"}
+        </button>
+      </div>
+      {error && <p role="alert" className="text-[12px] text-red-600">{error}</p>}
+    </Field>
+  );
+}
+
 function BankSelect({ value, path, ops }: { value?: string; path: Path; ops: FormOps }) {
   const { banks } = useContext(FormCtx);
   return (
@@ -261,6 +305,7 @@ function ArrayField({ name, schema, value, path, ops }: { name: string; schema: 
 }
 
 function Node({ schema, value, path, ops, name }: { schema: JsonSchema; value: unknown; path: Path; ops: FormOps; name?: string }) {
+  const { blockType } = useContext(FormCtx);
   if (isMedia(schema)) return name ? <Field label={humanize(name)} help={hint(schema)}><MediaField value={value as Record<string, unknown>} path={path} ops={ops} /></Field> : <MediaField value={value as Record<string, unknown>} path={path} ops={ops} />;
   if (schema.type === "object" && schema.properties) {
     const obj = (value ?? {}) as Record<string, unknown>;
@@ -316,6 +361,16 @@ function Node({ schema, value, path, ops, name }: { schema: JsonSchema; value: u
     );
   if (name === "lessonId") return <LessonSelect value={value as string | undefined} path={path} ops={ops} />;
   if (name === "bankId") return <BankSelect value={value as string | undefined} path={path} ops={ops} />;
+  if (name && CODE_FIELDS.has(name) && schema.type === "string") return <CodeField label={label} help={hint(schema)} value={value as string} path={path} ops={ops} rows={name === "latex" ? 3 : 8} />;
+  if (name === "file" && schema.type === "object") return <DocumentField value={value as Record<string, unknown> | undefined} path={path} ops={ops} />;
+  if (name === "src" && schema.type === "string" && path.length === 2) {
+    if (blockType === "audio")
+      return (
+        <Field label="Audio file" help={hint(schema)}>
+          <FileUrlField value={value as string} path={path} ops={ops} label="Audio file" accept=".mp3,.m4a,.aac,.ogg,.oga,.wav,.weba,audio/*" placeholder="Upload an MP3, M4A, OGG or WAV" />
+        </Field>
+      );
+  }
   if (name === "src" && schema.type === "string") {
     const captions = path.includes("captions");
     return (
@@ -338,9 +393,9 @@ function Node({ schema, value, path, ops, name }: { schema: JsonSchema; value: u
   );
 }
 
-export function SchemaForm({ schema, value, path, ops, lessons = [], banks = [] }: { schema: JsonSchema; value: unknown; path: Path; ops: FormOps; lessons?: { id: string; title: string }[]; banks?: { id: string; title: string }[] }) {
+export function SchemaForm({ schema, value, path, ops, lessons = [], banks = [], blockType }: { schema: JsonSchema; value: unknown; path: Path; ops: FormOps; lessons?: { id: string; title: string }[]; banks?: { id: string; title: string }[]; blockType?: string }) {
   return (
-    <FormCtx.Provider value={{ lessons, banks }}>
+    <FormCtx.Provider value={{ lessons, banks, blockType }}>
       <div className="space-y-4">
         <Node schema={schema} value={value} path={path} ops={ops} />
       </div>

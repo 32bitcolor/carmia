@@ -1,6 +1,6 @@
 import type { BlockOf } from "@courseforge/schema";
-import { RevealItem, motion } from "@courseforge/motion";
-import { Check, CircleCheck, Info, Lightbulb, TriangleAlert } from "lucide-react";
+import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@courseforge/motion";
+import { Check, ChevronLeft, ChevronRight, CircleCheck, Info, Lightbulb, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, type BlockProps } from "./core.tsx";
 
@@ -70,10 +70,72 @@ export function NoteBlock({ block }: BlockProps<BlockOf<"note">>) {
   );
 }
 
+function QuoteCarousel({ block }: BlockProps<BlockOf<"quote">>) {
+  const { text, name, role, avatar, more } = block.content;
+  const quotes = [{ id: "first", text, name, role, avatar }, ...more];
+  const [i, setI] = useState(0);
+  const [dir, setDir] = useState(1);
+  const { tokens, reduced } = useMotionTokens();
+  const q = quotes[Math.min(i, quotes.length - 1)]!;
+  const go = (n: number) => {
+    setDir(n > i || (i === quotes.length - 1 && n === 0) ? 1 : -1);
+    setI((n + quotes.length) % quotes.length);
+  };
+  const field = (k: string): (string | number)[] | undefined => (i === 0 ? ["content", k] : ["content", "more", i - 1, k]);
+  return (
+    <Frame block={block}>
+      <div className="cf-quotes" role="region" aria-roledescription="carousel" aria-label="Quotes">
+        <AnimatePresence mode="wait" initial={false} custom={dir}>
+          <motion.figure
+            key={q.id}
+            className="cf-quote__figure"
+            aria-roledescription="slide"
+            aria-label={`${i + 1} of ${quotes.length}`}
+            initial={reduced ? { opacity: 0 } : { opacity: 0, x: dir * 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, x: -dir * 24 }}
+            transition={{ duration: tokens.durationBase, ease: tokens.ease }}
+          >
+            <span className="cf-quote__mark" aria-hidden>
+              “
+            </span>
+            <blockquote className="cf-quote__text">
+              <Rich html={q.text} field={field("text")} />
+            </blockquote>
+            <figcaption className="cf-quote__by">
+              {q.avatar && <img className="cf-quote__avatar" src={q.avatar.src} alt="" />}
+              <span>
+                <Txt className="cf-quote__name" value={q.name} field={field("name")} placeholder="Name" />
+                <Txt className="cf-quote__role" value={q.role} field={field("role")} placeholder="Role" />
+              </span>
+            </figcaption>
+          </motion.figure>
+        </AnimatePresence>
+        {quotes.length > 1 && (
+          <div className="cf-quotes__nav">
+            <button className="cf-iconbtn" aria-label="Previous quote" onClick={() => go(i - 1)}>
+              <ChevronLeft size="1.1em" />
+            </button>
+            <div className="cf-quotes__dots">
+              {quotes.map((x, n) => (
+                <button key={x.id} className="cf-quotes__dot" aria-label={`Quote ${n + 1}`} aria-current={n === i} onClick={() => go(n)} />
+              ))}
+            </div>
+            <button className="cf-iconbtn" aria-label="Next quote" onClick={() => go(i + 1)}>
+              <ChevronRight size="1.1em" />
+            </button>
+          </div>
+        )}
+      </div>
+    </Frame>
+  );
+}
+
 export function QuoteBlock({ block }: BlockProps<BlockOf<"quote">>) {
   const { text, name, role, avatar, image } = block.content;
   const onImage = block.variant === "on-image";
   const editing = useEditing();
+  if (block.variant === "carousel") return <QuoteCarousel block={block} />;
   return (
     <Frame block={block} width={onImage ? "full" : undefined} bleed={onImage}>
       {onImage && image && (
