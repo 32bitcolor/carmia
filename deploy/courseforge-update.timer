@@ -1,9 +1,0 @@
-[Unit]
-Description=CourseForge dev auto-deploy (every 2 minutes)
-
-[Timer]
-OnBootSec=1min
-OnUnitActiveSec=2min
-
-[Install]
-WantedBy=timers.target
