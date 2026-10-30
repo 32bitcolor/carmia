@@ -1,0 +1,14 @@
+import { NextResponse, type NextRequest } from "next/server";
+
+// Cheap gate: no session cookie → sign in. Real verification happens in the
+// pages and actions (currentUser/requireUser), never only here.
+const PUBLIC = ["/login", "/setup", "/api/health"];
+
+export function proxy(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+  if (PUBLIC.some((p) => pathname.startsWith(p))) return NextResponse.next();
+  if (!req.cookies.has("cf_session")) return NextResponse.redirect(new URL("/login", req.url));
+  return NextResponse.next();
+}
+
+export const config = { matcher: ["/((?!_next/|favicon|fonts/|golden/).*)"] };
