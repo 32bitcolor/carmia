@@ -17,6 +17,12 @@
   text-rendering: optimizeLegibility;
   font-optical-sizing: auto;
 }
+/*
+ * Resets live in a cascade layer so they can never beat an app's own utility
+ * classes (e.g. the studio's Tailwind, which is layered; unlayered CSS always
+ * wins over layered CSS). Block styles below stay unlayered and override these.
+ */
+@layer cf-reset {
 :where(.cf-theme) *,
 :where(.cf-theme) *::before,
 :where(.cf-theme) *::after {
@@ -41,6 +47,8 @@
   outline-offset: 3px;
   border-radius: var(--cf-radius-sm);
 }
+}
+
 /* Anything that switches surface re-resolves its text colour from that surface. */
 :where(.cf-theme [data-surface]) {
   color: var(--cf-fg);

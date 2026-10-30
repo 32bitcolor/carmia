@@ -3,7 +3,8 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
 
-export const ASSET_DIR = process.env.ASSET_DIR ?? join(process.cwd(), "data", "assets");
+// turbopackIgnore: these are runtime paths; without it the build traces the whole repo into the image.
+export const ASSET_DIR = process.env.ASSET_DIR ?? join(/* turbopackIgnore: true */ process.cwd(), "data", "assets");
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 // SVG is deliberately excluded: it can carry scripts.
 const ACCEPTED = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"]);
@@ -28,14 +29,14 @@ const SAFE_KEY = /^[a-z0-9]+\.webp$/;
 
 export async function saveAsset(key: string, data: Buffer) {
   if (!SAFE_KEY.test(key)) throw new Error("bad key");
-  await mkdir(ASSET_DIR, { recursive: true });
-  await writeFile(join(ASSET_DIR, key), data);
+  await mkdir(/* turbopackIgnore: true */ ASSET_DIR, { recursive: true });
+  await writeFile(join(/* turbopackIgnore: true */ ASSET_DIR, key), data);
 }
 
 export async function readAsset(key: string): Promise<Buffer | null> {
   if (!SAFE_KEY.test(key)) return null;
   try {
-    return await readFile(join(ASSET_DIR, key));
+    return await readFile(join(/* turbopackIgnore: true */ ASSET_DIR, key));
   } catch {
     return null;
   }

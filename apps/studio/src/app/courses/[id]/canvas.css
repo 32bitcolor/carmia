@@ -27,21 +27,24 @@
   padding: 4px 7px; border-radius: 5px;
 }
 
+/* Block toolbar: light, like the rest of the studio chrome; legible on any course theme. */
 .ed-toolbar {
   position: absolute; top: 8px; right: 10px; z-index: 6;
   display: flex; align-items: center; gap: 1px; padding: 3px;
-  border-radius: 9px; background: #16181d; color: #fff;
-  box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.45);
+  border-radius: 10px; background: #fff; color: #3c4049;
+  border: 1px solid #e6e7ea;
+  box-shadow: 0 1px 2px rgb(16 18 24 / 0.06), 0 8px 24px -6px rgb(16 18 24 / 0.18);
   font: 600 12px/1 "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   opacity: 0; transform: translateY(-3px); pointer-events: none;
   transition: opacity 140ms ease, transform 160ms cubic-bezier(.2,.8,.2,1);
 }
 .ed-block:hover > .ed-toolbar, .ed-block[data-selected] > .ed-toolbar, .ed-toolbar:focus-within { opacity: 1; transform: none; pointer-events: auto; }
-.ed-toolbar__label { display: inline-flex; align-items: center; gap: 5px; padding: 0 8px 0 2px; color: rgb(255 255 255 / 0.78); letter-spacing: 0.01em; }
-.ed-tool { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: rgb(255 255 255 / 0.8); cursor: pointer; }
-.ed-tool:hover:not(:disabled) { background: rgb(255 255 255 / 0.12); color: #fff; }
-.ed-tool:disabled { opacity: 0.3; cursor: default; }
-.ed-tool--danger:hover:not(:disabled) { background: #e5484d; }
+.ed-toolbar__label { display: inline-flex; align-items: center; gap: 5px; padding: 0 8px 0 2px; color: #16181d; letter-spacing: 0.01em; }
+.ed-tool { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: #4a4f59; cursor: pointer; transition: background 120ms, color 120ms; }
+.ed-tool:hover:not(:disabled) { background: #f0f1f4; color: #16181d; }
+.ed-tool:focus-visible { outline: 2px solid var(--ed-accent); outline-offset: 1px; }
+.ed-tool:disabled { opacity: 0.35; cursor: default; }
+.ed-tool--danger:hover:not(:disabled) { background: #fdecec; color: #c62828; }
 .ed-grip { cursor: grab; touch-action: none; }
 .ed-grip:active { cursor: grabbing; }
 
@@ -66,9 +69,12 @@
 /* Inline editing */
 .cf-editable { outline: none; border-radius: 3px; cursor: text; caret-color: var(--ed-accent); }
 .cf-editable:empty::before { content: attr(data-placeholder); color: var(--cf-fg-muted); opacity: 0.55; pointer-events: none; }
-.cf-editable:focus { box-shadow: 0 0 0 4px color-mix(in oklab, var(--ed-accent) 18%, transparent); background: color-mix(in oklab, var(--ed-accent) 4%, transparent); }
+.cf-editable:focus { box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--ed-accent) 70%, transparent), 0 0 0 5px color-mix(in oklab, var(--ed-accent) 12%, transparent); }
 .cf-rich-edit { outline: none; caret-color: var(--ed-accent); border-radius: 3px; }
-.cf-rich-edit:focus { box-shadow: 0 0 0 4px color-mix(in oklab, var(--ed-accent) 18%, transparent); background: color-mix(in oklab, var(--ed-accent) 4%, transparent); }
+.cf-rich-edit:focus { box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--ed-accent) 70%, transparent), 0 0 0 5px color-mix(in oklab, var(--ed-accent) 12%, transparent); }
+/* Selection in the editor: a soft accent tint instead of the browser's cyan. */
+.ed-canvas ::selection { background: color-mix(in oklab, var(--ed-accent) 26%, transparent); color: inherit; }
+.ed-canvas [data-surface="brand"] ::selection, .ed-canvas [data-surface="inverse"] ::selection { background: rgb(255 255 255 / 0.32); }
 .cf-rich-edit > * + * { margin-top: 0.85em; }
 .cf-rich-edit p.is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; height: 0; pointer-events: none; color: var(--cf-fg-muted); opacity: 0.55; }
 .cf-rich-edit a { color: var(--cf-accent); text-decoration: underline; }

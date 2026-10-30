@@ -1,3 +1,5 @@
+/* Lowest priority first: the course renderer's resets, then Tailwind's layers. */
+@layer cf-reset, theme, base, components, utilities;
 @import "tailwindcss";
 
 /* Studio chrome: deliberately neutral so the course canvas carries the colour. */
