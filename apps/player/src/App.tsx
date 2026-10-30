@@ -189,6 +189,8 @@ function Player({ course, tracker, dark, onToggleDark, reduceMotion, onToggleRed
           onAttempt={(a) => {
             tracker.addAttempt(lesson.id, a);
             if (a.passed || !lesson.quiz?.requirePass) markDone(lesson.id);
+            // A passed pre-test completes the lessons it covers.
+            if (a.passed) for (const id of lesson.quiz?.skipLessons ?? []) if (course.lessons.some((l) => l.id === id)) markDone(id);
           }}
           onNext={() => {
             const next = course.lessons[lessonIndex + 1];
@@ -348,7 +350,7 @@ function Sidebar(p: SidebarProps) {
             const locked = i >= firstLocked;
             const active = l.id === activeId;
             return (
-              <li key={l.id}>
+              <li key={l.id} data-done={done.includes(l.id) || undefined}>
                 <button
                   className="cf-lesson-link"
                   aria-current={active ? "page" : undefined}
@@ -363,6 +365,7 @@ function Sidebar(p: SidebarProps) {
                   <span className="cf-lesson-link__text">
                     {course.navigation.showLessonNumbers && <span className="cf-lesson-link__num">{l.type === "quiz" ? "Quiz" : `Lesson ${i + 1}`}</span>}
                     <span className="cf-lesson-link__title">{l.title}</span>
+                    {done.includes(l.id) && <span className="cf-sr">, completed</span>}
                   </span>
                 </button>
               </li>

@@ -2,7 +2,7 @@ import type { Course } from "@courseforge/schema";
 import { isoDuration } from "./interactions.ts";
 import { decodeState, encodeState, type ProgressState, type Summary } from "./state.ts";
 import type { LmsAdapter } from "./tracker.ts";
-import { interactionActivity, lessonActivity, Lrs, verb, xapiResponse, type StoredState } from "./xapi.ts";
+import { answerResult, interactionActivity, lessonActivity, Lrs, verb, type StoredState } from "./xapi.ts";
 
 const CAT_CMI5 = { id: "https://w3id.org/xapi/cmi5/context/categories/cmi5", objectType: "Activity" };
 const CAT_MOVEON = { id: "https://w3id.org/xapi/cmi5/context/categories/moveon", objectType: "Activity" };
@@ -139,7 +139,7 @@ export function cmi5Adapter(course: Course): LmsAdapter {
       if (!terminated) lrs?.send({ verb: verb("experienced"), object: lessonActivity(activityId, id, title), context: { ...ctx(false), contextActivities: { ...ctx(false).contextActivities, parent: [au()] } } });
     },
     answer(e) {
-      if (!terminated) lrs?.send({ verb: verb("answered"), object: interactionActivity(e, activityId), result: { success: e.correct, response: xapiResponse(e, e.answer), duration: isoDuration(e.latencyMs) }, context: { ...ctx(false), contextActivities: { ...ctx(false).contextActivities, parent: [au()] } } });
+      if (!terminated) lrs?.send({ verb: verb("answered"), object: interactionActivity(e, activityId), result: answerResult(e), context: { ...ctx(false), contextActivities: { ...ctx(false).contextActivities, parent: [au()] } } });
     },
     terminate(state, s) {
       if (!lrs || terminated) return;

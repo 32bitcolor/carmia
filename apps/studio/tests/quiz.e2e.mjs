@@ -22,7 +22,7 @@ const call = async (name, args = {}) => {
   return { r, text, data };
 };
 const schema = (await call("get_question_schema")).data;
-check(Object.keys(schema.examples).length === 5, "question schema with 5 kinds");
+check(Object.keys(schema.examples).length === 9, "question schema with 9 kinds");
 const course = (await call("create_course", {
   title: "Quiz e2e",
   banks: [{ id: "pool", title: "Pool", questions: [

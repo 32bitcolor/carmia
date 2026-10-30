@@ -75,7 +75,12 @@
       if (type === "choice" || type === "sequencing") return /^[a-z0-9](,[a-z0-9])*$/.test(v);
       if (type === "matching") return /^[a-z0-9]\.[a-z0-9](,[a-z0-9]\.[a-z0-9])*$/.test(v);
       if (type === "fill-in") return v.length <= 255;
+      if (type === "numeric") return /^-?\d+(\.\d+)?$/.test(v);
+      if (type === "likert") return /^[a-z0-9]?$/.test(v);
     } else {
+      if (type === "numeric") return /^-?\d+(\.\d+)?$/.test(v) || /^(-?\d+(\.\d+)?)?\[:\](-?\d+(\.\d+)?)?$/.test(v);
+      if (type === "likert") return v.length <= 250 && !/\s/.test(v);
+      if (type === "long-fill-in") return v.length <= 4000;
       if (type === "choice" || type === "sequencing") return v === "" || /^[^\s\[\]]+(\[,\][^\s\[\]]+)*$/.test(v);
       if (type === "matching") return /^[^\s\[\]]+\[\.\][^\s\[\]]+(\[,\][^\s\[\]]+\[\.\][^\s\[\]]+)*$/.test(v);
       if (type === "fill-in") return v.length <= 250;

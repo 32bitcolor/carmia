@@ -1,0 +1,78 @@
+# Phase 5: Beyond Rise
+
+**Exit criterion (plan §2.11):** public v1.0 launch: repo, docs site, demo course, one-line Docker install.
+
+Phase 5 is the largest phase (about 6 weeks in the plan), so it ships in steps. Each step goes to dev when it's done. Prod follows only when the owner asks.
+
+## Steps
+
+### Step 1: Tier-2 questions
+
+New question kinds, in the shared `Question` model. They work in knowledge checks, quizzes and banks:
+- **hotspot:** click the right region(s) of an image. Studio gets a visual region editor; keyboard and screen-reader users choose regions from a list.
+- **numeric:** a number with a tolerance, answered with a slider or a number field (with a unit).
+- **rating (likert):** a 3–7 point scale with end labels. No right answer, not scored.
+- **reflection:** free response with an optional sample answer shown after submitting. Not scored.
+
+Plus:
+- **Confidence rating:** an optional "How sure are you?" step. It's reported to the LMS (xAPI result extension) and shown on the quiz review ("sure but wrong" is flagged).
+- **Skip-ahead pre-tests:** a quiz can list lessons that are marked complete when the learner passes it.
+- LMS reporting for every new kind: SCORM `choice`/`numeric`/`likert`/`long-fill-in` (`fill-in` in 1.2), xAPI interaction types, and `neutral` results for unscored kinds.
+- Validator, print/PDF, MCP schema and guidance, and studio editors for all of the above.
+
+### Step 2: Storytelling blocks and block templates
+
+- **Before/after** image comparison slider (keyboard operable).
+- **Card grid**, **hero cover** (full-bleed title band with motion), **stat counters** gain icons and cards.
+- **Glossary terms** with inline tooltips (course-level glossary, marked in rich text) and **footnotes**.
+- **Block templates:** save any block, or a run of blocks, as a reusable template (org-wide); insert from the block picker; MCP `list_templates` / `insert_template`. Deferred from Phase 4.
+
+### Step 3: Scenario 2.0
+
+- A **visual node-graph editor** for the scenario block: scenes as nodes, choices as edges, drag to connect, auto-layout, dead-end and unreachable warnings shown on the graph.
+- **Variables and scoring** (choices change variables; endings can depend on them), a **character library** with **emotion states**.
+
+### Step 4: Scrollytelling and interactive video
+
+- **Scrollytelling section:** a sticky media pane (image, chart or video frame) that changes as text steps scroll past. Reduced motion falls back to a stacked layout.
+- **Interactive video:** chapters, in-video questions that pause playback, hotspots on the video, and branching to another clip or lesson.
+
+### Step 5: Custom block canvas
+
+A free-form block that does what Rise's custom block can't: a responsive grid **with layering**, element **states** (normal, hover, selected, visited), **triggers** (click, hover, enter view, timeline) that change states, show or hide elements, set **variables** or navigate, and a simple **timeline** for entrance animation. One renderer in the player; a dedicated canvas editor in the studio; MCP tools to build it.
+
+### Step 6: Platform
+
+- **Live packages:** a thin SCORM shim that loads the latest published version from the server (like Rise's connected packages).
+- **AICC** export (only if cheap after live packages).
+- **XLIFF 2.0** export and import, including code-block strings; per-language course variants; RTL-correct player.
+- **Importers:** Markdown, DOCX, PPTX, PDF → lessons, and the Rise importer (Phase 0 spike) productised in the studio and MCP.
+- **MCP Apps inline player:** the course preview renders inside Claude / ChatGPT where the client supports MCP Apps; screenshots everywhere else.
+
+### Step 7: v1.0 launch
+
+- Docs site (install, authoring, MCP, block reference, self-hosting), a public demo course, and a one-line Docker install.
+- Making the repo public is the owner's call; it isn't done without asking.
+
+## Progress
+
+- Prod was promoted to Phase 4 (`cea2511`) on 2026-10-30, at the owner's request, before Phase 5 started.
+- **Step 1 done** (2026-10-30). Delivered:
+  - **Four new question kinds** in the shared model, everywhere questions go (knowledge checks, quizzes, banks):
+    - **hotspot:** regions drawn on the question's image; single or multiple correct regions.
+    - **numeric:** an answer ± a tolerance, as a field or a slider, with a unit.
+    - **likert** (shown as "Rating" in the studio): a 3–7 point scale.
+    - **reflection:** free text, an optional minimum word count, and a sample answer shown afterwards.
+  - Likert and reflection are **unscored**: a neutral result, no retry, and they never count towards a quiz score. A quiz made only of them is a survey: no score ring, "Thanks for your responses".
+  - **Confidence rating** on any scored question. Quiz reviews flag answers the learner was certain of but got wrong.
+  - **Pre-tests:** a quiz's `skipLessons` are completed when the learner passes it. The intro says how many lessons it can skip.
+  - **Keyboard and screen reader:** hotspot regions are radio buttons (or checkboxes) named by their labels; the slider has a value text and counts as unanswered until moved; likert points read as "5, Strongly agree". The sidebar now also announces completed lessons.
+  - **LMS reporting**, verified by the strict SCORM runtime and the SQL LRS (`node apps/studio/tests/lms.e2e.mjs tier2`):
+    - hotspot → `choice`; numeric → `numeric` (key `330` in 1.2, `320[:]340` in 2004 and xAPI)
+    - likert → `likert`; reflection → `long-fill-in` (`fill-in` in SCORM 1.2)
+    - unscored → result `neutral`, weighting 0, no answer key; xAPI has no `success`
+    - confidence → xAPI result extension `https://courseforge.dev/xapi/extensions/confidence` (1–3)
+  - **Studio:** the kind switcher has all nine kinds. Hotspot questions get a visual region editor: drag to draw, move or resize, plus labelled rows with exact positions for keyboard users. Quiz settings get a lesson checklist for pre-tests.
+  - Validator rules (no image, no correct region, one region only, unlabelled region, answer outside min–max, slider with too many steps), print/PDF layouts, and MCP schema examples and guidance for every kind.
+  - Gates: unit 106, player Playwright 87 (new `questions-t2.spec.ts`: every kind by keyboard, axe light and dark, pre-test scoring), studio Playwright 5, `questions-t2.e2e.mjs` (MCP + drawing a region with the mouse), LMS harness 79 checks.
+  - Bug found and fixed along the way: the question's `.cf-hotspot` classes collided with the labeled graphic's markers and collapsed the image. They're now `.cf-hsq*`.

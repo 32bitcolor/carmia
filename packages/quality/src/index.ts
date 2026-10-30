@@ -5,7 +5,7 @@
  */
 import type { Block, Course, Media, Question } from "@courseforge/schema";
 
-type QuestionLike = Pick<Question, "kind" | "question" | "choices" | "answers" | "pairs" | "sequence" | "feedback">;
+type QuestionLike = Pick<Question, "kind" | "question" | "choices" | "answers" | "pairs" | "sequence" | "feedback"> & Partial<Pick<Question, "regions" | "image" | "numeric" | "scale">>;
 
 /** Answer-key sanity for any question (knowledge check, quiz or bank). */
 function questionIssues(q: QuestionLike, what: string, add: (severity: Severity, code: string, message: string) => void) {
@@ -21,6 +21,21 @@ function questionIssues(q: QuestionLike, what: string, add: (severity: Severity,
     if (q.pairs.some((p) => !p.prompt.trim() || !p.match.trim())) add("error", "matching-empty", `${what} has an incomplete pair.`);
   }
   if (q.kind === "ordering" && q.sequence.some((s) => !s.text.trim())) add("error", "ordering-empty", `${what} has an empty item.`);
+  if (q.kind === "hotspot") {
+    const regions = q.regions ?? [];
+    if (!q.image?.src) add("error", "hotspot-no-image", `${what} is a hotspot question with no image.`);
+    if (!regions.some((r) => r.correct)) add("error", "hotspot-no-answer", `${what} has no correct region.`);
+    if (regions.length < 2) add("warning", "hotspot-one-region", `${what} has only one region, so any click on it is right. Add distractor regions.`);
+    if (regions.some((r) => !r.label.trim())) add("error", "hotspot-label", `${what} has a region without a label (keyboard and screen-reader users choose regions by label).`);
+    if (regions.some((r) => r.x + r.w > 1.001 || r.y + r.h > 1.001)) add("warning", "hotspot-bounds", `${what} has a region that runs off the image.`);
+  }
+  if (q.kind === "numeric" && q.numeric) {
+    const n = q.numeric;
+    if (n.answer < n.min || n.answer > n.max) add("error", "numeric-range", `${what}: the answer ${n.answer} is outside the allowed range ${n.min}–${n.max}.`);
+    if (n.input === "slider" && (n.max - n.min) / n.step > 1000) add("warning", "numeric-step", `${what}: the slider has over 1,000 steps, which is hard to use by keyboard. Use a bigger step or a number field.`);
+  }
+  // Likert and reflection have no right answer, so there's nothing to give feedback on.
+  if (q.kind === "likert" || q.kind === "reflection") return;
   if (!q.feedback.correct && !q.feedback.incorrect && q.choices.every((c) => !c.feedback)) add("suggestion", "kc-feedback", `Add feedback to ${what.toLowerCase()} so learners understand why an answer is right or wrong.`);
 }
 

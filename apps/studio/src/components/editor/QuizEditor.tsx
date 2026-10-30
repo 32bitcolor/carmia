@@ -1,7 +1,7 @@
 "use client";
 
 import { Question, QuizSettings, starterQuestion, withKind, type Lesson, type QuestionBank, type QuestionKind } from "@courseforge/schema";
-import { ArrowDown, ArrowUp, CheckSquare, ChevronRight, CircleDot, Copy, Eye, Library, ListOrdered, Plus, Shuffle, TextCursorInput, Trash2, Waypoints } from "lucide-react";
+import { ArrowDown, ArrowUp, CheckSquare, ChevronRight, CircleDot, Copy, Eye, Gauge, Library, ListOrdered, MousePointerClick, NotebookPen, Plus, Shuffle, SlidersHorizontal, TextCursorInput, Trash2, Waypoints } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { z } from "zod";
@@ -13,6 +13,10 @@ const KINDS: { id: QuestionKind; label: string; icon: typeof CircleDot }[] = [
   { id: "fill-in", label: "Fill in", icon: TextCursorInput },
   { id: "matching", label: "Matching", icon: Waypoints },
   { id: "ordering", label: "Ordering", icon: ListOrdered },
+  { id: "hotspot", label: "Hotspot", icon: MousePointerClick },
+  { id: "numeric", label: "Numeric", icon: SlidersHorizontal },
+  { id: "likert", label: "Rating", icon: Gauge },
+  { id: "reflection", label: "Reflection", icon: NotebookPen },
 ];
 const kindOf = (k: QuestionKind) => KINDS.find((x) => x.id === k)!;
 const plain = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
@@ -114,7 +118,7 @@ function IconBtn({ label, icon: Icon, onClick, disabled }: { label: string; icon
 }
 
 /** Quiz lesson editor: settings, questions, and random draws from banks. Edits go to the live document. */
-export function QuizEditor({ lesson, banks, ops, readOnly, onPreview, onOpenBanks }: { lesson: Lesson; banks: QuestionBank[]; ops: FormOps; readOnly: boolean; onPreview: () => void; onOpenBanks: () => void }) {
+export function QuizEditor({ lesson, lessons, banks, ops, readOnly, onPreview, onOpenBanks }: { lesson: Lesson; lessons: { id: string; title: string }[]; banks: QuestionBank[]; ops: FormOps; readOnly: boolean; onPreview: () => void; onOpenBanks: () => void }) {
   const quiz = lesson.quiz ?? QuizSettings.parse({});
   const settingsSchema = useMemo(() => {
     const s = z.toJSONSchema(QuizSettings, { io: "input", unrepresentable: "any" }) as JsonSchema;
@@ -193,7 +197,7 @@ export function QuizEditor({ lesson, banks, ops, readOnly, onPreview, onOpenBank
         <aside className="h-fit rounded-xl border border-line bg-white p-4">
           <h3 className="mb-3 text-[13px] font-bold">Settings</h3>
           <fieldset disabled={readOnly} className="min-w-0">
-            <SchemaForm schema={settingsSchema} value={quiz} path={["quiz"]} ops={ops} />
+            <SchemaForm schema={settingsSchema} value={quiz} path={["quiz"]} ops={ops} lessons={lessons} />
           </fieldset>
         </aside>
       </div>

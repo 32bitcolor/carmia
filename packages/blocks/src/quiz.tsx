@@ -1,21 +1,22 @@
 import type { Lesson, Question, QuestionBank, QuizSettings } from "@courseforge/schema";
 import { AnimatePresence, motion, useMotionTokens } from "@courseforge/motion";
 import { animate, useAnimate } from "motion/react";
-import { ArrowRight, CircleCheck, CircleX, Clock, ListChecks, RotateCcw, Trophy } from "lucide-react";
+import { ArrowRight, CircleCheck, CircleX, Clock, ListChecks, MessageSquareText, RotateCcw, Trophy } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Rich, useRuntime } from "./core.tsx";
-import { promptHint, QuestionInput } from "./question-ui.tsx";
-import { correctAnswer, describeAnswer, itemIds, gradeQuestion, initialAnswer, isAnswered, questionText, shuffled, type Answer } from "./questions.ts";
+import { ConfidencePicker, promptHint, QuestionInput, type Confidence } from "./question-ui.tsx";
+import { choiceList, numericRange, correctAnswer, describeAnswer, itemIds, gradeQuestion, initialAnswer, isAnswered, isScored, questionText, shuffled, type Answer } from "./questions.ts";
 
 /** One finished attempt (what the player stores and reports to the LMS). */
 export interface QuizAttempt {
   attempt: number;
-  /** 0–100, over the full question set (a "retry missed" attempt keeps earlier correct answers). */
+  /** 0–100, over the scored questions of the full set (a "retry missed" attempt keeps earlier correct answers). */
   score: number;
   passed: boolean;
+  /** Scored questions only: likert and reflection questions are neither right nor wrong. */
   correct: number;
   total: number;
-  /** Question ids answered correctly by the end of this attempt. */
+  /** Question ids answered correctly (or, if unscored, answered) by the end of this attempt. */
   correctIds: string[];
   /** The question set of this attempt (for "retry missed"). */
   questionIds: string[];
@@ -61,6 +62,7 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
   const [carried, setCarried] = useState<string[]>([]);
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [graded, setGraded] = useState<Record<string, boolean>>({});
+  const [confidence, setConfidence] = useState<Record<string, Confidence>>({});
   const [deadline, setDeadline] = useState<number | null>(null);
   const shownAt = useRef(Date.now());
   const heading = useRef<HTMLHeadingElement>(null);
@@ -83,6 +85,7 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
     setAsk(toAsk);
     setAnswers(Object.fromEntries(toAsk.map((q) => [q.id, initialAnswer(q, `${seed}:${q.id}`)])));
     setGraded({});
+    setConfidence({});
     setDeadline(quiz.timeLimit ? Date.now() + quiz.timeLimit * 60_000 : null);
     setStage({ at: "question", index: 0 });
   };
@@ -101,10 +104,13 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
     (finalGraded: Record<string, boolean>) => {
       const correctIds = [...carried, ...Object.entries(finalGraded).filter(([, ok]) => ok).map(([id]) => id)];
       const points = (q: Question) => q.points ?? 1;
-      const totalPts = set.reduce((s, q) => s + points(q), 0) || 1;
-      const got = set.filter((q) => correctIds.includes(q.id)).reduce((s, q) => s + points(q), 0);
-      const score = Math.round((got / totalPts) * 100);
-      const a: QuizAttempt = { attempt: attemptNo, score, passed: score >= quiz.passingScore, correct: correctIds.length, total: set.length, correctIds, questionIds: set.map((q) => q.id), at: Date.now() };
+      const scored = set.filter(isScored);
+      const totalPts = scored.reduce((s, q) => s + points(q), 0);
+      const got = scored.filter((q) => correctIds.includes(q.id)).reduce((s, q) => s + points(q), 0);
+      // A quiz of only unscored questions (a survey) is complete, and passed, once answered.
+      const score = totalPts ? Math.round((got / totalPts) * 100) : 100;
+      const correct = scored.filter((q) => correctIds.includes(q.id)).length;
+      const a: QuizAttempt = { attempt: attemptNo, score, passed: score >= quiz.passingScore, correct, total: scored.length, correctIds, questionIds: set.map((q) => q.id), at: Date.now() };
       onAttempt(a);
       track({ type: "quiz", lessonId: lesson.id, score, passed: a.passed, attempt: attemptNo, correct: a.correct, total: a.total });
       setDeadline(null);
@@ -118,7 +124,9 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
     track({
       type: "answer", source: "quiz", questionId: q.id, lessonId: lesson.id, kind: q.kind, answer: answers[q.id]!, correct: ok,
       text: questionText(q), description: describeAnswer(q, answers[q.id]), correctDescription: describeAnswer(q, correctAnswer(q)),
-      choices: q.choices.map((c) => ({ id: c.id, text: c.text.replace(/<[^>]+>/g, "") })), correctAnswer: correctAnswer(q), itemIds: itemIds(q), latencyMs: Date.now() - shownAt.current,
+      choices: choiceList(q), correctAnswer: correctAnswer(q), itemIds: itemIds(q), latencyMs: Date.now() - shownAt.current,
+      ...(isScored(q) && q.confidence && confidence[q.id] && { confidence: confidence[q.id] }),
+      ...(q.kind === "numeric" && { numericRange: numericRange(q) }),
     });
     return ok;
   };
@@ -169,6 +177,11 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
                   </li>
                 )}
                 <li>{quiz.attempts === 0 ? "Unlimited attempts" : `${quiz.attempts} attempt${quiz.attempts === 1 ? "" : "s"}`}</li>
+                {(quiz.skipLessons?.length ?? 0) > 0 && (
+                  <li>
+                    Pass to skip <strong>{quiz.skipLessons.length}</strong> lesson{quiz.skipLessons.length === 1 ? "" : "s"} you already know
+                  </li>
+                )}
               </ul>
               <button className="cf-btn cf-btn--start" onClick={start} disabled={questionCount(quiz, banks) === 0}>
                 Start quiz <ArrowRight size="1.1em" aria-hidden className="cf-btn__arrow" />
@@ -184,6 +197,8 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
               count={ask.length}
               answer={answers[ask[stage.index]!.id]!}
               onAnswer={(a) => setAnswers((m) => ({ ...m, [ask[stage.index]!.id]: a }))}
+              confidence={confidence[ask[stage.index]!.id]}
+              onConfidence={(c) => setConfidence((m) => ({ ...m, [ask[stage.index]!.id]: c }))}
               result={graded[ask[stage.index]!.id]}
               showFeedback={quiz.feedback === "each"}
               shuffleChoices={quiz.shuffleAnswers}
@@ -230,11 +245,15 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
               {set.map((q, i) => {
                 const ok = carried.includes(q.id) || graded[q.id];
                 const reveal = quiz.reveal === "always" || (quiz.reveal === "after-pass" && passedEver);
+                const scored = isScored(q);
+                const sureButWrong = scored && !ok && confidence[q.id] === 3;
                 return (
-                  <div key={q.id} className="cf-quiz__card cf-quiz__review-item" data-surface="raised" data-result={ok ? "correct" : "incorrect"}>
+                  <div key={q.id} className="cf-quiz__card cf-quiz__review-item" data-surface="raised" data-result={!scored ? "neutral" : ok ? "correct" : "incorrect"}>
                     <p className="cf-quiz__progress-label">
-                      Question {i + 1} · {ok ? "Correct" : "Incorrect"}
+                      Question {i + 1} · {!scored ? "Your response" : ok ? "Correct" : "Incorrect"}
+                      {confidence[q.id] && scored && <> · You were {CONFIDENCE_LABEL[confidence[q.id]!]}</>}
                     </p>
+                    {sureButWrong && <p className="cf-quiz__flag">You were certain, but this one was wrong. It's worth another look.</p>}
                     <Rich html={q.question} className="cf-kc__question" />
                     {answers[q.id] !== undefined ? (
                       <QuestionInput q={q} answer={answers[q.id]!} onAnswer={() => {}} submitted reveal={reveal} seed={`${seed}:${q.id}`} shuffleChoices={quiz.shuffleAnswers} />
@@ -255,6 +274,8 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
   );
 }
 
+const CONFIDENCE_LABEL: Record<Confidence, string> = { 1: "guessing", 2: "fairly sure", 3: "certain" };
+
 function findQuestion(quiz: QuizSettings, banks: QuestionBank[], id: string): Question | undefined {
   return quiz.questions.find((q) => q.id === id) ?? banks.flatMap((b) => b.questions).find((q) => q.id === id);
 }
@@ -271,6 +292,8 @@ function QuestionStep(p: {
   count: number;
   answer: Answer;
   onAnswer: (a: Answer) => void;
+  confidence: Confidence | undefined;
+  onConfidence: (c: Confidence) => void;
   result: boolean | undefined;
   showFeedback: boolean;
   shuffleChoices: boolean;
@@ -289,7 +312,9 @@ function QuestionStep(p: {
   useEffect(() => {
     if (submitted && !result && !reduced && scope.current && p.showFeedback) shake(scope.current, { x: [0, -6, 6, -5, 5, 0] }, { duration: 0.42 });
   }, [submitted]); // eslint-disable-line react-hooks/exhaustive-deps
-  const feedback = result ? q.feedback.correct : q.feedback.incorrect;
+  const scored = isScored(q);
+  const askConfidence = scored && !!q.confidence;
+  const feedback = !scored ? q.feedback.correct : result ? q.feedback.correct : q.feedback.incorrect;
   return (
     <motion.div {...p.motionProps}>
       <div className="cf-quiz__top">
@@ -305,22 +330,23 @@ function QuestionStep(p: {
       <div className="cf-quiz__bar" aria-hidden>
         <motion.span initial={false} animate={{ scaleX: (p.index + (submitted ? 1 : 0)) / p.count }} transition={{ type: "spring", stiffness: 140, damping: 24 }} />
       </div>
-      <div ref={scope} className="cf-quiz__card cf-kc" data-surface="raised" data-result={submitted && p.showFeedback ? (result ? "correct" : "incorrect") : undefined}>
+      <div ref={scope} className="cf-quiz__card cf-kc" data-surface="raised" data-result={submitted && p.showFeedback ? (!scored ? "neutral" : result ? "correct" : "incorrect") : undefined}>
         <p className="cf-kc__eyebrow">{promptHint(q)}</p>
         <h2 className="cf-kc__question" tabIndex={-1} ref={p.heading}>
           <Rich html={q.question} as="span" />
         </h2>
-        {q.image && <img className="cf-kc__image" src={q.image.src} alt={q.image.alt} />}
+        {q.image && q.kind !== "hotspot" && <img className="cf-kc__image" src={q.image.src} alt={q.image.alt} />}
         <QuestionInput q={q} answer={p.answer} onAnswer={p.onAnswer} submitted={submitted} reveal={submitted && p.showFeedback} seed={p.seed} shuffleChoices={p.shuffleChoices} />
+        {askConfidence && <ConfidencePicker value={p.confidence} onChange={p.onConfidence} disabled={submitted} />}
         <AnimatePresence initial={false}>
           {submitted && p.showFeedback && (
             <motion.div className="cf-kc__feedback" role="status" initial={reduced ? { opacity: 0 } : { opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto", transition: { duration: tokens.durationBase, ease: tokens.ease } }}>
               <div className="cf-kc__feedback-inner">
                 <span className="cf-kc__feedback-icon" aria-hidden>
-                  {result ? <CircleCheck size="1.4em" /> : <CircleX size="1.4em" />}
+                  {!scored ? <MessageSquareText size="1.4em" /> : result ? <CircleCheck size="1.4em" /> : <CircleX size="1.4em" />}
                 </span>
                 <div>
-                  <p className="cf-kc__verdict">{result ? "Correct" : "Incorrect"}</p>
+                  <p className="cf-kc__verdict">{!scored ? "Response saved" : result ? "Correct" : "Incorrect"}</p>
                   {feedback && <Rich html={feedback} className="cf-prose" />}
                 </div>
               </div>
@@ -329,7 +355,7 @@ function QuestionStep(p: {
         </AnimatePresence>
         <div className="cf-kc__actions">
           {!submitted || !p.showFeedback ? (
-            <button className="cf-btn" onClick={p.onSubmit} disabled={!isAnswered(q, p.answer) || submitted}>
+            <button className="cf-btn" onClick={p.onSubmit} disabled={!isAnswered(q, p.answer) || submitted || (askConfidence && !p.confidence)}>
               {p.showFeedback ? "Submit" : p.last ? "Finish quiz" : "Next question"}
             </button>
           ) : (
@@ -396,9 +422,11 @@ function Results(p: {
   const a = p.attempt;
   return (
     <motion.div className="cf-quiz__card cf-quiz__results" data-surface="raised" data-passed={a.passed || undefined} {...p.motionProps}>
-      <ScoreRing score={a.score} passingScore={p.passingScore} passed={a.passed} />
+      {a.total > 0 && <ScoreRing score={a.score} passingScore={p.passingScore} passed={a.passed} />}
       <h2 className="cf-quiz__title" tabIndex={-1} ref={p.heading}>
-        {a.passed ? (
+        {a.total === 0 ? (
+          "Thanks for your responses"
+        ) : a.passed ? (
           <>
             <Trophy size="0.9em" aria-hidden className="cf-quiz__trophy" /> You passed
           </>
@@ -407,8 +435,14 @@ function Results(p: {
         )}
       </h2>
       <p className="cf-quiz__summary" role="status">
-        You scored {a.score}%, with {a.correct} of {a.total} correct. {a.passed ? "" : `You need ${p.passingScore}% to pass.`}
-        {p.best > a.score ? ` Your best score is ${p.best}%.` : ""}
+        {a.total === 0 ? (
+          "Your responses are saved."
+        ) : (
+          <>
+            You scored {a.score}%, with {a.correct} of {a.total} correct. {a.passed ? "" : `You need ${p.passingScore}% to pass.`}
+            {p.best > a.score ? ` Your best score is ${p.best}%.` : ""}
+          </>
+        )}
       </p>
       {Number.isFinite(p.attemptsLeft) && !a.passed && <p className="cf-quiz__attempts">{p.attemptsLeft > 0 ? `${p.attemptsLeft} attempt${p.attemptsLeft === 1 ? "" : "s"} left` : "No attempts left"}</p>}
       <div className="cf-quiz__actions">

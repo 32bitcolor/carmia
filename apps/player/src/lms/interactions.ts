@@ -5,8 +5,31 @@ type Answer = AnswerEvent["answer"];
 
 const letter = (i: number) => (i < 26 ? String.fromCharCode(97 + i) : String(i - 26));
 
-/** SCORM interaction type for a question kind. */
-export const interactionType = (kind: AnswerEvent["kind"]) => (kind === "single" || kind === "multiple" ? "choice" : kind === "fill-in" ? "fill-in" : kind === "matching" ? "matching" : "sequencing");
+const TYPES: Record<AnswerEvent["kind"], string> = {
+  single: "choice",
+  multiple: "choice",
+  hotspot: "choice",
+  "fill-in": "fill-in",
+  matching: "matching",
+  ordering: "sequencing",
+  numeric: "numeric",
+  likert: "likert",
+  reflection: "long-fill-in",
+};
+
+/** SCORM interaction type for a question kind (1.2 has no long-fill-in). */
+export const interactionType = (kind: AnswerEvent["kind"], flavor: Flavor = "2004") => (kind === "reflection" && flavor === "1.2" ? "fill-in" : TYPES[kind]);
+
+/** Likert and reflection have no right answer: SCORM result "neutral" and no correct_responses pattern. */
+export const isUnscored = (kind: AnswerEvent["kind"]) => kind === "likert" || kind === "reflection";
+
+/** SCORM numeric answer key: 1.2 takes one number, 2004 a min[:]max range (the tolerance). */
+export function numericPattern(e: AnswerEvent, flavor: Flavor): string {
+  const n = Number(e.correctAnswer);
+  const [lo, hi] = e.numericRange ?? [n, n];
+  if (flavor === "1.2" || lo === hi) return String(n);
+  return `${+lo.toFixed(6)}[:]${+hi.toFixed(6)}`;
+}
 
 /**
  * A learner answer (or the answer key) in SCORM's response format.
@@ -22,6 +45,15 @@ export function formatResponse(e: AnswerEvent, answer: Answer, flavor: Flavor): 
       const text = String(answer).replace(/\s+/g, " ").trim();
       return flavor === "1.2" ? text.slice(0, 255) : text.replace(/\[[,.:]\]/g, " ").slice(0, 250);
     }
+    case "reflection": {
+      const text = String(answer).replace(/\s+/g, " ").trim();
+      return flavor === "1.2" ? text.slice(0, 255) : text.slice(0, 4000);
+    }
+    case "numeric":
+      return String(Number(answer));
+    case "likert":
+      // 1.2 CMIFeedback for likert is a single character; points are 1–7.
+      return String(answer).slice(0, 1);
     case "matching":
       return Object.entries(answer as Record<string, string>)
         .filter(([src, tgt]) => pos(src) >= 0 && pos(tgt) >= 0)

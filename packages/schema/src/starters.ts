@@ -46,6 +46,22 @@ export function starterQuestion(kind: QuestionKind): Omit<QuestionInput, "id"> {
       return { kind, question: "<p>Match each term to its meaning.</p>", pairs: [{ id: uid(), prompt: "Term one", match: "Meaning one" }, { id: uid(), prompt: "Term two", match: "Meaning two" }, { id: uid(), prompt: "Term three", match: "Meaning three" }] };
     case "ordering":
       return { kind, question: "<p>Put these steps in the right order.</p>", sequence: ["First step", "Second step", "Third step"].map((text) => ({ id: uid(), text })) };
+    case "hotspot":
+      return {
+        kind,
+        question: "<p>Click the part of the picture that answers the question.</p>",
+        image: PLACEHOLDER_IMAGE,
+        regions: [
+          { id: uid(), label: "The mountain peaks", x: 0.3, y: 0.12, w: 0.4, h: 0.3, correct: true },
+          { id: uid(), label: "The lake", x: 0.1, y: 0.62, w: 0.8, h: 0.28 },
+        ],
+      };
+    case "numeric":
+      return { kind, question: "<p>Roughly what percentage of … ? Give your best estimate.</p>", numeric: { answer: 40, tolerance: 5, input: "slider", min: 0, max: 100, step: 1, unit: "%" } };
+    case "likert":
+      return { kind, question: "<p>I feel confident applying this on the job.</p>", scale: { points: 5, low: "Strongly disagree", high: "Strongly agree" } };
+    case "reflection":
+      return { kind, question: "<p>Think of a recent situation where this applied. What would you do differently now?</p>", sampleAnswer: "<p>A strong answer names the situation, the specific change, and why it would help.</p>" };
     case "multiple":
       return { kind, question: "<p>Which of these apply? Select all that are correct.</p>", choices: [{ id: uid(), text: "<p>A correct answer</p>", correct: true }, { id: uid(), text: "<p>Another correct answer</p>", correct: true }, { id: uid(), text: "<p>A plausible distractor</p>" }] };
     default:
@@ -54,10 +70,16 @@ export function starterQuestion(kind: QuestionKind): Omit<QuestionInput, "id"> {
 }
 
 /** Switch a question's kind, keeping its text and filling the new kind's fields if they're empty. */
-export function withKind<T extends { kind?: QuestionKind; question?: string; choices?: unknown[]; answers?: unknown[]; pairs?: unknown[]; sequence?: unknown[] }>(q: T, kind: QuestionKind): T {
+export function withKind<T extends { kind?: QuestionKind; question?: string; choices?: unknown[]; answers?: unknown[]; pairs?: unknown[]; sequence?: unknown[]; regions?: unknown[]; image?: unknown }>(q: T, kind: QuestionKind): T {
   const s = starterQuestion(kind) as Record<string, unknown>;
   const out: Record<string, unknown> = { ...q, kind };
-  for (const f of ["choices", "answers", "pairs", "sequence"] as const) if (!(q[f] as unknown[] | undefined)?.length && s[f]) out[f] = s[f];
+  for (const f of ["choices", "answers", "pairs", "sequence", "regions"] as const) if (!(q[f] as unknown[] | undefined)?.length && s[f]) out[f] = s[f];
+  // A hotspot needs a picture to click on; the numeric and scale settings are replaced with sensible examples.
+  if (kind === "hotspot" && !q.image) out.image = s.image;
+  const n = (q as { numeric?: { answer?: number; unit?: string } }).numeric;
+  if (kind === "numeric" && !n?.answer && !n?.unit) out.numeric = s.numeric;
+  if (kind === "likert" && !(q as { scale?: unknown }).scale) out.scale = s.scale;
+  if (kind === "reflection" && !(q as Record<string, unknown>).sampleAnswer) out.sampleAnswer = s.sampleAnswer;
   // Single choice needs exactly one correct answer; keep the first.
   if (kind === "single" && Array.isArray(out.choices)) {
     let seen = false;

@@ -8,4 +8,4 @@ SHA=$(git rev-parse "$REF")
 echo "Promoting $(git log -1 --format='%h %s' "$SHA") to prod"
 git push origin "$SHA:refs/heads/prod"      # record what prod runs
 git push prod "$SHA:refs/heads/prod"        # deploy it
-curl -fsS https://courseforge.lanternbay.net/version.json && echo
+curl -fsS https://courseforge.lanternbay.net/api/health && echo
