@@ -24,6 +24,7 @@ model User {
   role         Role      @default(EDITOR)
   createdAt    DateTime  @default(now())
   courses      Course[]
+  assets       Asset[]
 }
 
 model Course {
@@ -38,4 +39,18 @@ model Course {
   updatedAt   DateTime @updatedAt
 
   @@index([updatedAt])
+}
+
+/// An uploaded file (images for now). Stored on disk under ASSET_DIR/<key>.
+model Asset {
+  id         String   @id @default(cuid())
+  key        String   @unique
+  name       String
+  mime       String
+  width      Int?
+  height     Int?
+  bytes      Int
+  uploaderId String
+  uploader   User     @relation(fields: [uploaderId], references: [id])
+  createdAt  DateTime @default(now())
 }

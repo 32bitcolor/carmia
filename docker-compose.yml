@@ -35,6 +35,7 @@ services:
       COLLAB_SECRET: ${COLLAB_SECRET:?set in .env}
       COLLAB_PUBLIC_URL: ${COLLAB_PUBLIC_URL:?set in .env}
       SETUP_TOKEN: ${SETUP_TOKEN:-}
+    volumes: ["assets:/data/assets"]
     depends_on: { migrate: { condition: service_completed_successfully } }
 
   collab:
@@ -51,3 +52,4 @@ services:
 
 volumes:
   pgdata:
+  assets:

@@ -1,0 +1,184 @@
+"use client";
+
+import type { Lesson } from "@courseforge/schema";
+import { Copy, GripVertical, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { AnimatePresence, Reorder, motion, useDragControls } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+
+export interface OutlineActions {
+  select: (id: string) => void;
+  add: () => void;
+  rename: (id: string, title: string) => void;
+  duplicate: (id: string) => void;
+  remove: (id: string) => void;
+  move: (id: string, toIndex: number) => void;
+}
+
+function LessonMenu({ onRename, onDuplicate, onDelete, canDelete, onClose }: { onRename: () => void; onDuplicate: () => void; onDelete: () => void; canDelete: boolean; onClose: () => void }) {
+  const [confirm, setConfirm] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const down = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && onClose();
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("mousedown", down);
+    window.addEventListener("keydown", key);
+    ref.current?.querySelector("button")?.focus();
+    return () => {
+      window.removeEventListener("mousedown", down);
+      window.removeEventListener("keydown", key);
+    };
+  }, [onClose]);
+  const item = "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] text-ink-2 hover:bg-black/[0.05] disabled:opacity-40";
+  return (
+    <motion.div
+      ref={ref}
+      role="menu"
+      initial={{ opacity: 0, scale: 0.96, y: -4 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.96 }}
+      transition={{ type: "spring", stiffness: 600, damping: 36 }}
+      className="absolute right-1 top-9 z-30 w-48 rounded-lg border border-line bg-white p-1 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)]"
+    >
+      <button role="menuitem" className={item} onClick={onRename}>
+        <Pencil size={14} /> Rename
+      </button>
+      <button role="menuitem" className={item} onClick={onDuplicate}>
+        <Copy size={14} /> Duplicate
+      </button>
+      {confirm ? (
+        <button role="menuitem" className={`${item} bg-red-50 font-semibold text-red-700 hover:bg-red-100`} onClick={onDelete}>
+          <Trash2 size={14} /> Click again to delete
+        </button>
+      ) : (
+        <button role="menuitem" className={`${item} hover:text-red-700`} disabled={!canDelete} title={canDelete ? undefined : "A course needs at least one lesson"} onClick={() => setConfirm(true)}>
+          <Trash2 size={14} /> Delete…
+        </button>
+      )}
+    </motion.div>
+  );
+}
+
+function LessonRow({ lesson, index, active, total, actions, readOnly, onDragEnd }: { lesson: Lesson; index: number; active: boolean; total: number; actions: OutlineActions; readOnly: boolean; onDragEnd: () => void }) {
+  const controls = useDragControls();
+  const [menu, setMenu] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(lesson.title);
+  const commit = () => {
+    setEditing(false);
+    const t = draft.trim();
+    if (t && t !== lesson.title) actions.rename(lesson.id, t);
+    else setDraft(lesson.title);
+  };
+  useEffect(() => {
+    if (!editing) setDraft(lesson.title);
+  }, [lesson.title, editing]);
+
+  return (
+    <Reorder.Item value={lesson.id} as="li" dragListener={false} dragControls={controls} onDragEnd={onDragEnd} className="group relative list-none" layout="position" transition={{ type: "spring", stiffness: 500, damping: 40 }}>
+      <div className={`flex items-start gap-1 rounded-lg pr-1 transition ${active ? "bg-accent/10" : "hover:bg-black/[0.04]"}`}>
+        {!readOnly && (
+          <button type="button" aria-label={`Drag to reorder ${lesson.title}`} className="mt-2 grid h-6 w-4 shrink-0 cursor-grab touch-none place-items-center text-ink-3 opacity-0 transition group-hover:opacity-100 focus:opacity-100" onPointerDown={(e) => controls.start(e)}>
+            <GripVertical size={13} />
+          </button>
+        )}
+        {editing ? (
+          <input
+            autoFocus
+            aria-label="Lesson title"
+            className="my-1.5 min-w-0 flex-1 rounded-md border border-accent bg-white px-1.5 py-1 text-sm outline-none ring-2 ring-accent/15"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") commit();
+              if (e.key === "Escape") (setDraft(lesson.title), setEditing(false));
+            }}
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={() => actions.select(lesson.id)}
+            onDoubleClick={() => !readOnly && setEditing(true)}
+            aria-current={active ? "page" : undefined}
+            className={`flex min-w-0 flex-1 items-start gap-2 py-2 text-left text-sm ${readOnly ? "pl-2" : ""} ${active ? "font-semibold text-ink" : "text-ink-2"}`}
+          >
+            <span className="mt-px w-4 shrink-0 text-right text-xs tabular-nums text-ink-3">{index + 1}</span>
+            <span className="min-w-0">
+              <span className="block truncate">{lesson.title}</span>
+              <span className="block text-xs font-normal text-ink-3">
+                {lesson.blocks.length} block{lesson.blocks.length === 1 ? "" : "s"}
+              </span>
+            </span>
+          </button>
+        )}
+        {!readOnly && !editing && (
+          <button type="button" aria-label={`Lesson options for ${lesson.title}`} aria-haspopup="menu" aria-expanded={menu} className="mt-1.5 grid size-7 shrink-0 place-items-center rounded-md text-ink-3 opacity-0 transition hover:bg-black/5 group-hover:opacity-100 focus:opacity-100 aria-expanded:opacity-100" onClick={() => setMenu((m) => !m)}>
+            <MoreHorizontal size={15} />
+          </button>
+        )}
+      </div>
+      <AnimatePresence>
+        {menu && (
+          <LessonMenu
+            canDelete={total > 1}
+            onClose={() => setMenu(false)}
+            onRename={() => (setMenu(false), setEditing(true))}
+            onDuplicate={() => (setMenu(false), actions.duplicate(lesson.id))}
+            onDelete={() => (setMenu(false), actions.remove(lesson.id))}
+          />
+        )}
+      </AnimatePresence>
+    </Reorder.Item>
+  );
+}
+
+/** Lesson list: select, drag to reorder, double-click or menu to rename, duplicate, delete. */
+export function LessonOutline({ lessons, activeId, actions, readOnly }: { lessons: Lesson[]; activeId: string; actions: OutlineActions; readOnly: boolean }) {
+  const ids = lessons.map((l) => l.id);
+  const [order, setOrder] = useState(ids);
+  const dragging = useRef(false);
+  const key = ids.join(",");
+  useEffect(() => {
+    if (!dragging.current) setOrder(ids);
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const byId = new Map(lessons.map((l) => [l.id, l]));
+  const visible = order.filter((id) => byId.has(id));
+
+  return (
+    <nav aria-label="Lessons" className="min-h-0 overflow-y-auto border-r border-line bg-white p-3">
+      <p className="px-2 pb-2 text-[11px] font-semibold tracking-wide text-ink-3">LESSONS</p>
+      <Reorder.Group
+        axis="y"
+        values={visible}
+        onReorder={(o) => {
+          dragging.current = true;
+          setOrder(o);
+        }}
+        as="ol"
+        className="space-y-0.5"
+      >
+        {visible.map((id, i) => (
+          <LessonRow
+            key={id}
+            lesson={byId.get(id)!}
+            index={i}
+            total={visible.length}
+            active={id === activeId}
+            actions={actions}
+            readOnly={readOnly}
+            onDragEnd={() => {
+              dragging.current = false;
+              const to = order.indexOf(id);
+              if (to !== ids.indexOf(id)) actions.move(id, to);
+            }}
+          />
+        ))}
+      </Reorder.Group>
+      {!readOnly && (
+        <button className="btn-ghost mt-2 w-full justify-start text-ink-3" onClick={actions.add}>
+          <Plus size={15} /> Add lesson
+        </button>
+      )}
+    </nav>
+  );
+}

@@ -34,7 +34,7 @@ export type FieldPath = (string | number)[];
 export interface EditBridge {
   setField: (blockId: string, path: FieldPath, value: unknown) => void;
   /** The studio's rich-text editor (Tiptap); kept out of the blocks package. */
-  RichEditor: ComponentType<{ html: string; onChange: (html: string) => void; className?: string; placeholder?: string }>;
+  RichEditor: ComponentType<{ html: string; onChange: (html: string) => void; className?: string; placeholder?: string; label?: string }>;
 }
 
 const EditCtx = createContext<EditBridge | null>(null);
@@ -80,6 +80,8 @@ export function Txt({ value, field, as: As = "span", className, placeholder }: {
       suppressContentEditableWarning
       spellCheck
       data-placeholder={placeholder ?? "Type…"}
+      role="textbox"
+      aria-label={placeholder ?? (field ? String(field[field.length - 1]).replace(/^\d+$/, "item") : "Text")}
       onInput={(e: React.FormEvent<HTMLElement>) => {
         last.current = e.currentTarget.textContent ?? "";
         edit.set(last.current);
@@ -130,7 +132,8 @@ export function Rich({ html, as: As = "div", className, field, placeholder }: { 
   const clean = useMemo(() => (edit ? "" : sanitize(html)), [html, edit]);
   if (edit) {
     const Editor = edit.bridge.RichEditor;
-    return <Editor html={html} onChange={(h) => edit.set(h)} className={className} placeholder={placeholder} />;
+    const label = field ? String(field[field.length - 1]).replace(/^\d+$/, "item").replace(/^./, (c) => c.toUpperCase()) : "Text";
+    return <Editor html={html} onChange={(h) => edit.set(h)} className={className} placeholder={placeholder} label={label} />;
   }
   return <As className={className} dangerouslySetInnerHTML={{ __html: clean }} />;
 }

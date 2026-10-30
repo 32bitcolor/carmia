@@ -12,7 +12,8 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "postinstall": "prisma generate",
-    "assets": "mkdir -p public && rm -rf public/golden && cp -r ../player/public/golden public/golden"
+    "assets": "mkdir -p public && rm -rf public/golden && cp -r ../player/public/golden public/golden && (test -d ../player/dist && rm -rf public/demo && cp -r ../player/dist public/demo || echo \"(player not built: preview unavailable in dev until you run pnpm --filter @courseforge/player build)\")",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@courseforge/blocks": "workspace:*",
@@ -41,10 +42,13 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1",
+    "sharp": "^0.35.5",
     "yjs": "^13.6.33",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@playwright/test": "^1.64.1",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^24.0.0",
     "@types/pg": "^8.15.0",

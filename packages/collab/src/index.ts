@@ -138,6 +138,17 @@ export function moveLesson(doc: Y.Doc, lessonId: string, toIndex: number): void 
   });
 }
 
+/** Copy a lesson (with fresh lesson and block ids) right after the original. Returns the new lesson id. */
+export function duplicateLesson(doc: Y.Doc, lessonId: string): string {
+  const arr = lessons(doc);
+  const from = indexById(arr, lessonId);
+  const json = arr.get(from).toJSON() as Lesson;
+  const id = newId();
+  const copy = { ...json, id, title: `${json.title} (copy)`, blocks: json.blocks.map((b) => ({ ...b, id: newId() })) };
+  doc.transact(() => arr.insert(from + 1, [toY(copy) as Y.Map<unknown>]));
+  return id;
+}
+
 /** Insert a block (validated, defaults filled). Returns its id. */
 export function addBlock(doc: Y.Doc, lessonId: string, block: Omit<BlockInput, "id"> & { id?: string }, index?: number): string {
   const parsed = Block.parse({ ...block, id: block.id ?? newId() });

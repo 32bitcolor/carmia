@@ -31,7 +31,29 @@ async function load(): Promise<{ course: Course; themes: PreparedThemes }> {
   return { course, themes: prepareThemes(course.theme) };
 }
 
-load().then(({ course, themes }) => {
+/**
+ * Embed mode (`?embed`): the studio's live preview. The parent window posts the
+ * current course on every change; only same-origin messages are accepted.
+ */
+async function embed() {
+  const [{ Course }, { prepareThemes }] = await Promise.all([import("@courseforge/schema"), import("@courseforge/design")]);
+  const root = createRoot(document.getElementById("root")!);
+  window.addEventListener("message", (e) => {
+    if (e.origin !== location.origin || e.data?.type !== "cf:course") return;
+    const parsed = Course.safeParse(e.data.course);
+    if (!parsed.success) return;
+    document.title = parsed.data.title;
+    root.render(
+      <StrictMode>
+        <App course={parsed.data} themes={prepareThemes(parsed.data.theme)} />
+      </StrictMode>,
+    );
+  });
+  window.parent.postMessage({ type: "cf:ready" }, location.origin);
+}
+
+if (params.has("embed")) embed();
+else load().then(({ course, themes }) => {
   document.title = course.title;
   createRoot(document.getElementById("root")!).render(
     <StrictMode>

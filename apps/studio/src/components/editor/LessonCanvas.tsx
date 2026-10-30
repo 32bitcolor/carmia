@@ -12,13 +12,15 @@ export interface CanvasActions {
   move: (blockId: string, toIndex: number) => void;
   duplicate: (blockId: string) => void;
   remove: (blockId: string) => void;
+  /** Upload a dropped image file into an image block. */
+  dropImage: (blockId: string, file: File) => void;
 }
 
 /** "+" between blocks; opens the block picker. */
 function Inserter({ index, open, setOpen, onPick, always }: { index: number; open: boolean; setOpen: (i: number | null) => void; onPick: (t: BlockType) => void; always?: boolean }) {
   return (
     <div className={`ed-inserter ${always ? "ed-inserter--always" : ""}`} data-open={open || undefined}>
-      <button type="button" className="ed-inserter__btn" aria-label="Insert block here" onClick={() => setOpen(open ? null : index)}>
+      <button type="button" className="ed-inserter__btn" aria-label={always ? undefined : "Insert block here"} aria-expanded={open} onClick={() => setOpen(open ? null : index)}>
         <Plus size={14} strokeWidth={2.5} />
         {always && <span>Add block</span>}
       </button>
@@ -46,7 +48,9 @@ function EditableBlock({
   onDragStart: () => void; onDragEnd: () => void; pickerAt: number | null; setPickerAt: (i: number | null) => void;
 }) {
   const controls = useDragControls();
+  const [fileOver, setFileOver] = useState(false);
   const meta = BLOCK_CATALOG[block.type];
+  const acceptsImage = block.type === "image";
   const Icon = BLOCK_ICONS[block.type];
   return (
     <Reorder.Item
@@ -61,6 +65,16 @@ function EditableBlock({
       className="ed-block"
       data-selected={selected || undefined}
       data-block-id={block.id}
+      data-file-over={fileOver || undefined}
+      onDragOver={(e: React.DragEvent) => {
+        if (acceptsImage && e.dataTransfer.types.includes("Files")) (e.preventDefault(), setFileOver(true));
+      }}
+      onDragLeave={() => setFileOver(false)}
+      onDrop={(e: React.DragEvent) => {
+        const f = [...e.dataTransfer.files].find((x) => x.type.startsWith("image/"));
+        setFileOver(false);
+        if (acceptsImage && f) (e.preventDefault(), onSelect(), actions.dropImage(block.id, f));
+      }}
       onPointerDownCapture={onSelect}
       onFocusCapture={onSelect}
       layout="position"
