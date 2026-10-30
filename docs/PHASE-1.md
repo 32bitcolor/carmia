@@ -29,13 +29,28 @@
 - **Verified end to end on the public dev URL** (`tests/studio-collab.e2e.mjs`): two browsers on one course, title/theme/lesson edits appear live in the other, survive reload, export correctly, no errors.
 - **Deploy:** edge nginx (`/` studio, `/collab` websocket, `/demo/` player), Postgres, one-shot migrate job, secrets in the server's `.env`.
 
-## Next: step 3, editing on the canvas
+## Step 3: editing on the canvas ✅ (2026-10-30)
 
-WYSIWYG editing directly on the rendered blocks:
-- hover toolbar (variant, style, move, duplicate, delete) and a slash-command block picker
-- drag to reorder
-- inline rich text (Tiptap bound to Yjs)
-- undo/redo (Y.UndoManager)
-- style panel (surface, width, padding, entrance)
+- **Editing happens on the real renderer.** `@courseforge/blocks` has an optional editing context (`EditingProvider`, `Txt`, editable `Rich`). The studio provides it; the player never does, so learners get identical output (visual baselines unchanged) and the bundle grew only 0.7 KB.
+- **Inline editing** of headings, body text, list and accordion items, process steps, stat labels, captions, quote attributions and knowledge-check questions. Accordions open fully in the editor.
+- **Rich text** via Tiptap, supplied by the studio. A bubble menu offers bold, italic, underline, highlight, link and lists. Output stays within the ADR 0003 HTML subset.
+- **Canvas:**
+  - selection and a floating toolbar (drag grip, settings, move, duplicate, delete)
+  - drag to reorder with spring layout animation
+  - "+" inserters between blocks
+  - searchable, keyboard-driven block picker (`/`), with starter content for every block type
+- **Inspector generated from each block's JSON Schema.** It covers layout variants with descriptions and every content field: add/move/remove items, media with a click-to-set focal point, enums, numbers, toggles, rich text. It also has a style tab (surface swatches rendered in the course theme, width, spacing, entrance, stagger). New blocks get an inspector automatically.
+- **Undo/redo** via `Y.UndoManager`, covering local changes only, so it never reverts a co-editor. Discrete actions are single steps; typing merges.
+- **Keyboard:** `/` insert · `↑↓` select · `Alt+↑↓` move · `Ctrl+D` duplicate · `Del` delete · `Esc` · `Ctrl+Z` / `Ctrl+Shift+Z`.
+- **Collaboration:** co-editors' selected blocks are outlined in their colour with a name label. Invalid edits (e.g. removing a required item) are refused with a toast and rolled back.
+- **Verified** (`tests/studio-editor.e2e.mjs`, 10 steps): inline and rich-text edits sync live to a second browser, insert via `/`, inspector layout and background changes, list items, keyboard reorder, single-step undo, minimum-item guard, Delete, persistence across reload, zero console errors. All gates green: 28 unit tests, 52 Playwright tests, player 142.8 KB.
+- **Fixes along the way:** expression-bodied effects returned values that React called as cleanup functions. The edge proxy now re-resolves containers per request (no 502s after deploys).
 
-Then step 4 hardens the core blocks for editing, each passing every gate.
+**Known limitations:**
+- Two people typing in the *same* text field at the same moment resolve last-writer-wins. Per-field text CRDTs come later (ADR 0003).
+- Images are URLs only; uploads come with asset storage.
+- Tab titles, flashcard faces and knowledge-check choices are edited in the inspector, not inline.
+
+## Next: step 4, core blocks hardened for editing
+
+Each block passes every gate in edit mode too. Then lesson management (reorder/delete/rename in the outline), image upload, and preview-as-learner.
