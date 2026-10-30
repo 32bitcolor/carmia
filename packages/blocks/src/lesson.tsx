@@ -1,13 +1,17 @@
 import type { Block, BlockOf, BlockType } from "@courseforge/schema";
 import { motion, useMotionTokens } from "@courseforge/motion";
 import { ArrowDown, Lock } from "lucide-react";
-import { useEffect, useRef, useState, type ComponentType } from "react";
-import { KnowledgeCheckBlock } from "./assessment-blocks.tsx";
-import { useRuntime, type BlockProps } from "./core.tsx";
+import { Suspense, lazy, useEffect, useRef, useState, type ComponentType } from "react";
+import { LessonIdContext, useRuntime, type BlockProps } from "./core.tsx";
 import { AccordionBlock, FlashcardsBlock, ProcessBlock, TabsBlock } from "./interactive-blocks.tsx";
 import { ImageBlock, StatsBlock } from "./media-blocks.tsx";
 import { ButtonBlock, GalleryBlock, VideoBlock } from "./more-blocks.tsx";
 import { DividerBlock, ListBlock, NoteBlock, QuoteBlock, StatementBlock, TextBlock } from "./text-blocks.tsx";
+
+// Heavier, less common blocks load as separate chunks (the player's initial JS budget is 150 KB).
+// Packaged exports inline every chunk, so they still work offline.
+const KnowledgeCheckBlock = lazy(() => import("./assessment-blocks.tsx").then((m) => ({ default: m.KnowledgeCheckBlock })));
+const LAZY = new Set<BlockType>(["knowledge-check"]);
 
 /**
  * The ONE renderer. Editor canvas, preview, web share and SCORM/xAPI exports
@@ -35,7 +39,12 @@ export const BLOCK_COMPONENTS: { [T in Exclude<BlockType, "continue">]: Componen
 export function BlockRenderer({ block }: { block: Block }) {
   if (block.type === "continue") return null;
   const C = BLOCK_COMPONENTS[block.type] as ComponentType<BlockProps>;
-  return <C block={block} />;
+  if (!LAZY.has(block.type)) return <C block={block} />;
+  return (
+    <Suspense fallback={<div className="cf-block-loading" data-cf-block={block.type} aria-hidden />}>
+      <C block={block} />
+    </Suspense>
+  );
 }
 
 /** Blocks whose completion can gate a Continue block. */
@@ -107,7 +116,7 @@ export function LessonBlocks({ blocks, lessonId, onFullyRevealed }: { blocks: Bl
   }, [unlocked]);
 
   return (
-    <>
+    <LessonIdContext.Provider value={lessonId}>
       {segments.slice(0, unlocked + 1).map((seg, i) => (
         <div
           key={i}
@@ -124,6 +133,6 @@ export function LessonBlocks({ blocks, lessonId, onFullyRevealed }: { blocks: Bl
           )}
         </div>
       ))}
-    </>
+    </LessonIdContext.Provider>
   );
 }

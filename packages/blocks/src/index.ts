@@ -5,3 +5,6 @@ export * from "./media-blocks.tsx";
 export * from "./interactive-blocks.tsx";
 export * from "./assessment-blocks.tsx";
 export * from "./more-blocks.tsx";
+export * from "./questions.ts";
+export * from "./question-ui.tsx";
+export * from "./quiz.tsx";

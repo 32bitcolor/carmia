@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BlockStyle, Id, Media, PlainText, RichText } from "./primitives.ts";
+import { checkQuestion, questionFields } from "./questions.ts";
 
 /**
  * Every block shares { id, type, variant, style } and has a typed `content`.
@@ -230,17 +231,14 @@ export const VideoBlock = block(
 export const KnowledgeCheckBlock = block(
   "knowledge-check",
   ["default"],
-  z.object({
-    kind: z.enum(["single", "multiple"]).default("single"),
-    question: RichText,
-    choices: z
-      .array(z.object({ ...ItemId, text: RichText, correct: z.boolean().default(false), feedback: RichText.optional() }))
-      .min(2)
-      .max(8),
-    feedback: z.object({ correct: RichText.optional(), incorrect: RichText.optional() }).default({}),
-    allowRetry: z.boolean().default(true),
-  }),
-  "An ungraded practice question with feedback (single or multiple correct answers)",
+  z
+    .object({
+      ...questionFields,
+      allowRetry: z.boolean().default(true),
+      bankId: z.string().optional().describe("Instead of the question above, show a random question from this question bank"),
+    })
+    .superRefine((c, ctx) => (c.bankId ? undefined : checkQuestion(c, ctx))),
+  "An ungraded practice question with feedback: single/multiple choice, fill-in, matching or ordering",
 );
 
 export const Block = z.discriminatedUnion("type", [

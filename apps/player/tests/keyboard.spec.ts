@@ -69,6 +69,7 @@ test("flashcards flip with Enter and Space", async ({ page }) => {
 
 test("knowledge check: choose with arrows, submit with Enter", async ({ page }) => {
   await page.goto("/#/lesson/l3");
+  await page.locator(".cf-kc input").first().waitFor({ state: "attached" }); // the block's code loads lazily
   await tabTo(page, focusedIs(page, ".cf-kc input"));
   await page.keyboard.press("ArrowDown"); // radio group: moves to and selects the 2nd choice (correct)
   await tabTo(page, focusedIs(page, ".cf-kc .cf-btn"));

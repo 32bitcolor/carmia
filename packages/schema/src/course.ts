@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Block } from "./blocks.ts";
 import { Id, Media, PlainText, RichText } from "./primitives.ts";
+import { QuestionBank, QuizSettings } from "./questions.ts";
 
 export const SCHEMA_VERSION = 1;
 
@@ -55,6 +56,7 @@ export type ThemeSettings = z.infer<typeof ThemeSettings>;
 
 export const Lesson = z.object({
   id: Id,
+  type: z.enum(["lesson", "quiz"]).default("lesson").describe("A quiz lesson is a scored assessment (see quiz)"),
   title: PlainText,
   description: RichText.optional(),
   header: z
@@ -63,7 +65,8 @@ export const Lesson = z.object({
       image: Media.optional(),
     })
     .default({ style: "plain" }),
-  blocks: z.array(Block).default([]),
+  blocks: z.array(Block).default([]).describe("For quizzes: optional content shown before the quiz starts"),
+  quiz: QuizSettings.optional().describe("Settings and questions when type is 'quiz'"),
 });
 export type Lesson = z.infer<typeof Lesson>;
 
@@ -94,6 +97,7 @@ export const Course = z
       })
       .default({ type: "sidebar", restricted: false, showLessonNumbers: true }),
     lessons: z.array(Lesson).min(1),
+    banks: z.array(QuestionBank).default([]).describe("Question banks quizzes and knowledge checks draw from"),
   })
   .describe("A CourseForge course document");
 export type Course = z.infer<typeof Course>;

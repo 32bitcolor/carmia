@@ -28,7 +28,12 @@ export const DESIGN_GUIDANCE = `# Designing a great CourseForge course
 - stats: 1–4 headline numbers that make the case for why the topic matters (only real figures, or label them illustrative).
 - video: demonstrations; always set title, add captions and a transcript.
 - accordion: optional detail, myths/FAQs. tabs: 2–5 parallel perspectives. process: ordered steps or a timeline. flashcards: terms and recall practice.
-- knowledge-check: after each key idea. Plausible distractors, feedback that explains why. kind "multiple" when several answers are right.
+- knowledge-check: after each key idea (ungraded practice). kinds: single, multiple, fill-in (list accepted spellings), matching (2–10 pairs), ordering (items in the correct order). Plausible distractors, feedback that explains why. See get_question_schema.
+
+## Assessment
+- A quiz is a lesson with type "quiz" (scored). Put it at the end of a module, after the teaching lessons. 5–10 questions, a mix of kinds, aligned to the lesson outcomes; passingScore 80 is a sensible default.
+- For retakes that aren't a memory test, put questions in a question bank (create_question_bank) and draw from it: quiz.draws = [{ bankId, count }].
+- Write every question so the answer depends on understanding, not on spotting the longest option.
 - button: jump to a lesson, open a resource, or email someone. divider: change of topic.
 - Vary block types; never stack more than three text blocks in a row.
 

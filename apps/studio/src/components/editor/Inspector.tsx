@@ -47,7 +47,7 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
 );
 
 /** Right-hand panel for the selected block: layout variant, content and style. */
-export function Inspector({ block, theme, ops, onClose, lessons }: { block: Block; theme: ThemeTokens; ops: FormOps; onClose: () => void; lessons: { id: string; title: string }[] }) {
+export function Inspector({ block, theme, ops, onClose, lessons, banks = [] }: { block: Block; theme: ThemeTokens; ops: FormOps; onClose: () => void; lessons: { id: string; title: string }[]; banks?: { id: string; title: string }[] }) {
   const meta = BLOCK_CATALOG[block.type];
   const Icon = BLOCK_ICONS[block.type];
   const [tab, setTab] = useState<"content" | "style">("content");
@@ -108,7 +108,7 @@ export function Inspector({ block, theme, ops, onClose, lessons }: { block: Bloc
 
         {tab === "content" ? (
           <div className="px-4 py-4">
-            <SchemaForm schema={contentSchema} value={block.content} path={["content"]} ops={ops} lessons={lessons} />
+            <SchemaForm schema={contentSchema} value={block.content} path={["content"]} ops={ops} lessons={lessons} banks={banks} />
           </div>
         ) : (
           <>
