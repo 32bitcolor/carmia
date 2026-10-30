@@ -4,8 +4,8 @@ Two Proxmox VMs on the homelab host (10.0.1.65), set up like Tavoro's:
 
 | Env | VM | IP | Tracks | Public URL |
 |---|---|---|---|---|
-| dev | 112 `courseforge-dev` | 10.0.1.38 | `main` | courseforge-dev.lanternbay.net *(pending)* |
-| prod | 113 `courseforge` | 10.0.1.39 | `prod` | courseforge.lanternbay.net *(pending)* |
+| dev | 112 `courseforge-dev` | 10.0.1.38 | `main` | courseforge-dev.lanternbay.net |
+| prod | 113 `courseforge` | 10.0.1.39 | `prod` | courseforge.lanternbay.net |
 
 Both run Ubuntu 24.04 (cloud image, 4 vCPU / 8 GB / 40 GB) with Docker, ufw (SSH and HTTP from 10.0.1.0/24 only), unattended upgrades and the QEMU guest agent. SSH: `ssh ladmin@10.0.1.38` with the m18 key. One-time setup: `deploy/provision-vm.sh`.
 
@@ -21,7 +21,7 @@ curl http://10.0.1.38/version.json            # which commit is live
 
 Each server logs deploys to `~/deploys.log`.
 
-## Public hostnames (pending approval)
+## Public hostnames (live)
 
 As with Tavoro: a proxied CNAME on lanternbay.net to the `homelab` tunnel, plus a tunnel route via `cf-expose` on the Proxmox host:
 
