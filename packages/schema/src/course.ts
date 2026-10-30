@@ -114,6 +114,16 @@ export const Course = z
     lessons: z.array(Lesson).min(1),
     tracking: Tracking.default(Tracking.parse({})),
     banks: z.array(QuestionBank).default([]).describe("Question banks quizzes and knowledge checks draw from"),
+    glossary: z
+      .array(z.object({ id: Id, term: PlainText, definition: RichText }))
+      .max(500)
+      .default([])
+      .describe("Glossary terms. Link one from rich text with <a href=\"#term:ID\">word</a>: learners get a definition popover, and the course gets a glossary page"),
+    footnotes: z
+      .array(z.object({ id: Id, text: RichText }))
+      .max(500)
+      .default([])
+      .describe("Footnotes. Reference one from rich text with <a href=\"#fn:ID\">*</a>: numbered per lesson, listed at the end of the lesson"),
   })
   .describe("A CourseForge course document");
 export type Course = z.infer<typeof Course>;

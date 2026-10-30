@@ -36,3 +36,7 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 @utility card {
   @apply rounded-xl border border-line bg-panel shadow-[0_1px_2px_rgb(0_0_0/0.04)];
 }
+
+/* Glossary and footnote references while editing. */
+.cf-rich-edit a[href^="#term:"] { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1.5px; text-underline-offset: 0.22em; text-decoration-color: var(--cf-accent, #3355ff); }
+.cf-rich-edit a[href^="#fn:"] { font-size: 0.72em; vertical-align: super; line-height: 0; font-weight: 700; text-decoration: none; }

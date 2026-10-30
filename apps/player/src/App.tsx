@@ -1,9 +1,9 @@
-import { LessonBlocks, RuntimeProvider } from "@courseforge/blocks";
+import { LessonBlocks, Rich, RuntimeProvider } from "@courseforge/blocks";
 import type { QuizAttempt } from "@courseforge/blocks/quiz";
 import type { PreparedTheme, PreparedThemes } from "@courseforge/design";
 import { MotionProvider, motion, useMotionTokens } from "@courseforge/motion";
 import type { Course, Lesson } from "@courseforge/schema";
-import { ArrowLeft, ArrowRight, Check, Clock, LogOut, Menu, Moon, PanelLeft, Sun, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, Clock, LogOut, Menu, Moon, PanelLeft, Sun, X } from "lucide-react";
 import { useScroll, useSpring } from "motion/react";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Tracker } from "./lms/tracker.ts";
@@ -34,7 +34,7 @@ function usePersisted<T>(key: string, initial: T) {
   return [v, setV] as const;
 }
 
-type Route = { view: "cover" } | { view: "lesson"; id: string };
+type Route = { view: "cover" } | { view: "lesson"; id: string } | { view: "glossary" };
 
 /** Button blocks can jump to a lesson; the player follows the hash route. */
 const goToLesson = (id: string) => {
@@ -45,6 +45,7 @@ const goToLesson = (id: string) => {
 function parseHash(course: Course): Route {
   const m = location.hash.match(/^#\/lesson\/(.+)$/);
   if (m && course.lessons.some((l) => l.id === m[1])) return { view: "lesson", id: m[1]! };
+  if (location.hash === "#/glossary" && course.glossary.length) return { view: "glossary" };
   return { view: "cover" };
 }
 
@@ -68,7 +69,7 @@ export function App({ course, themes, tracker }: { course: Course; themes: Prepa
 
   return (
     <MotionProvider tokens={theme.motion} learnerReduce={reduceMotion}>
-      <RuntimeProvider courseId={course.id} goToLesson={goToLesson} banks={course.banks} track={tracker.track}>
+      <RuntimeProvider courseId={course.id} goToLesson={goToLesson} banks={course.banks} glossary={course.glossary} footnotes={course.footnotes} track={tracker.track}>
         <style>{theme.css}</style>
         <div className="cf-theme cf-app" data-mode={theme.mode} data-surface="page">
           <Player
@@ -119,7 +120,7 @@ function Player({ course, tracker, dark, onToggleDark, reduceMotion, onToggleRed
       transition(() => {
         setRoute(r);
         setDrawer(false);
-        history.pushState(null, "", r.view === "cover" ? "#/" : `#/lesson/${r.id}`);
+        history.pushState(null, "", r.view === "cover" ? "#/" : r.view === "glossary" ? "#/glossary" : `#/lesson/${r.id}`);
         window.scrollTo({ top: 0 });
       }, reduced);
     },
@@ -136,7 +137,8 @@ function Player({ course, tracker, dark, onToggleDark, reduceMotion, onToggleRed
   const resumeAt = course.lessons.find((l) => l.id === progress.location && !done.includes(l.id));
   const firstIncomplete = resumeAt ?? course.lessons.find((l) => !done.includes(l.id)) ?? course.lessons[0]!;
 
-  if (route.view === "cover" || !lesson) {
+  const glossary = route.view === "glossary";
+  if (route.view === "cover" || (!lesson && !glossary)) {
     return <Cover course={course} done={done} onStart={() => go({ view: "lesson", id: firstIncomplete.id })} learnerName={tracker.launch.learnerName} onExit={exitable ? () => tracker.exit() : undefined} notice={tracker.launch.ended ? "This session has ended. Open the course from your learning platform again to continue." : !tracker.recording ? "Review mode: your progress isn't recorded." : undefined} />;
   }
 
@@ -158,13 +160,14 @@ function Player({ course, tracker, dark, onToggleDark, reduceMotion, onToggleRed
           </header>
           <Sidebar
             course={course}
-            activeId={lesson.id}
+            activeId={glossary ? "glossary" : lesson!.id}
             done={done}
             open={drawer}
             onClose={() => setDrawer(false)}
             onCollapse={() => setNavOpen(false)}
             onSelect={(id) => go({ view: "lesson", id })}
             onCover={() => go({ view: "cover" })}
+            onGlossary={course.glossary.length ? () => go({ view: "glossary" }) : undefined}
             dark={dark}
             onToggleDark={onToggleDark}
             reduceMotion={reduceMotion}
@@ -179,6 +182,9 @@ function Player({ course, tracker, dark, onToggleDark, reduceMotion, onToggleRed
         </>
       )}
       <main className="cf-main" id="main">
+        {glossary || !lesson ? (
+          <GlossaryView course={course} />
+        ) : (
         <LessonView
           key={lesson.id}
           course={course}
@@ -198,8 +204,36 @@ function Player({ course, tracker, dark, onToggleDark, reduceMotion, onToggleRed
           }}
           onPrev={lessonIndex > 0 ? () => go({ view: "lesson", id: course.lessons[lessonIndex - 1]!.id }) : undefined}
         />
+        )}
       </main>
     </div>
+  );
+}
+
+/* ---------------------------------------------------------------- glossary */
+
+function GlossaryView({ course }: { course: Course }) {
+  const terms = [...course.glossary].sort((a, b) => a.term.localeCompare(b.term, course.locale));
+  return (
+    <article className="cf-lesson cf-glossary">
+      <header className="cf-lesson-header" data-surface="page">
+        <div className="cf-lesson-header__inner">
+          <h1 className="cf-lesson-header__title">Glossary</h1>
+        </div>
+      </header>
+      <section className="cf-block" data-surface="page" style={{ "--cf-pt": "var(--cf-pad-S)", "--cf-pb": "var(--cf-pad-XL)" } as React.CSSProperties}>
+        <dl className="cf-block__inner cf-glossary__list">
+          {terms.map((t) => (
+            <div key={t.id} className="cf-glossary__entry" id={`cf-term-${t.id}`}>
+              <dt>{t.term}</dt>
+              <dd>
+                <Rich html={t.definition} className="cf-prose" />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </article>
   );
 }
 
@@ -312,6 +346,7 @@ interface SidebarProps {
   onCollapse: () => void;
   onSelect: (id: string) => void;
   onCover: () => void;
+  onGlossary?: () => void;
   dark: boolean;
   onToggleDark: () => void;
   reduceMotion: boolean;
@@ -372,6 +407,16 @@ function Sidebar(p: SidebarProps) {
             );
           })}
         </ol>
+        {p.onGlossary && (
+          <button className="cf-lesson-link cf-glossary-link" aria-current={activeId === "glossary" ? "page" : undefined} onClick={p.onGlossary}>
+            <span className="cf-lesson-link__ring" aria-hidden>
+              <BookOpen size="0.95em" />
+            </span>
+            <span className="cf-lesson-link__text">
+              <span className="cf-lesson-link__title">Glossary</span>
+            </span>
+          </button>
+        )}
         <div className="cf-prefs">
           <button className="cf-pref" onClick={p.onToggleDark} aria-pressed={p.dark}>
             {p.dark ? <Sun size="1em" aria-hidden /> : <Moon size="1em" aria-hidden />}

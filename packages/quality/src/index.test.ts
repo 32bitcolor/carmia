@@ -65,3 +65,30 @@ describe("questions and quizzes", () => {
     expect(codes).not.toContain("lesson-empty");
   });
 });
+
+describe("storytelling blocks, glossary and footnotes", () => {
+  it("catches dangling references and misused blocks", () => {
+    const img = { src: "/a.jpg", alt: "A" };
+    const c = Course.parse({
+      id: "s",
+      title: "Story",
+      glossary: [{ id: "sbi", term: "SBI", definition: "<p>Situation, behaviour, impact.</p>" }, { id: "dup", term: "sbi", definition: "" }],
+      footnotes: [{ id: "n1", text: "<p>Source.</p>" }, { id: "n2", text: "<p>Never cited.</p>" }],
+      lessons: [
+        {
+          id: "a",
+          title: "One",
+          blocks: [
+            { id: "t", type: "text", content: { body: '<p>Use <a href="#term:sbi">SBI</a><a href="#fn:n1">*</a>, not <a href="#term:nope">this</a><a href="#fn:gone">*</a>.</p>' } },
+            { id: "h", type: "hero", content: { heading: "Late hero", cta: { label: "Go", action: { kind: "lesson", lessonId: "zzz" } } } },
+            { id: "c", type: "cards", variant: "image", content: { items: [{ id: "1", title: "No picture" }] } },
+            { id: "ba", type: "before-after", content: { before: img, after: img } },
+          ],
+        },
+      ],
+    });
+    const codes = validateCourse(c).issues.map((i) => i.code);
+    for (const code of ["term-missing", "footnote-missing", "glossary-definition", "glossary-duplicate", "footnote-unused", "hero-position", "hero-lesson", "cards-image", "cards-one", "before-after-same"]) expect(codes).toContain(code);
+    expect(codes.filter((x) => x === "term-missing")).toHaveLength(1);
+  });
+});

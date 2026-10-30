@@ -1,0 +1,267 @@
+{
+ "id": "story",
+ "title": "Story blocks",
+ "cover": {
+  "layout": "minimal"
+ },
+ "theme": {
+  "preset": "meridian"
+ },
+ "glossary": [
+  {
+   "id": "sbi",
+   "term": "SBI",
+   "definition": "<p>Situation, behaviour, impact: a way to structure feedback.</p>"
+  },
+  {
+   "id": "ff",
+   "term": "Feedforward",
+   "definition": "<p>Suggestions for the future rather than judgements of the past.</p>"
+  }
+ ],
+ "footnotes": [
+  {
+   "id": "n1",
+   "text": "<p>Center for Creative Leadership, 2019.</p>"
+  },
+  {
+   "id": "n2",
+   "text": "<p>Based on a survey of 900 managers.</p>"
+  }
+ ],
+ "lessons": [
+  {
+   "id": "l1",
+   "title": "Openers",
+   "blocks": [
+    {
+     "id": "h1",
+     "type": "hero",
+     "variant": "full-bleed",
+     "style": {
+      "surface": "inverse"
+     },
+     "content": {
+      "eyebrow": "Module 1",
+      "heading": "Feedback that lands",
+      "body": "<p>Why most feedback fails, and the simple model that fixes it.</p>",
+      "image": {
+       "src": "/golden/cover.jpg",
+       "alt": "A team in conversation"
+      },
+      "cta": {
+       "label": "Start with the model",
+       "action": {
+        "kind": "lesson",
+        "lessonId": "l2"
+       }
+      }
+     }
+    },
+    {
+     "id": "tx",
+     "type": "text",
+     "variant": "paragraph",
+     "content": {
+      "body": "<p>The <a href=\"#term:sbi\">SBI</a> model<a href=\"#fn:n1\">*</a> keeps feedback specific. Pair it with <a href=\"#term:ff\">feedforward</a><a href=\"#fn:n2\">*</a>.</p>"
+     }
+    },
+    {
+     "id": "st",
+     "type": "stats",
+     "variant": "cards",
+     "content": {
+      "items": [
+       {
+        "id": "s1",
+        "value": 72,
+        "suffix": "%",
+        "label": "want more feedback",
+        "icon": "message"
+       },
+       {
+        "id": "s2",
+        "value": 4,
+        "suffix": "\u00d7",
+        "label": "more engaged",
+        "icon": "trending-up"
+       },
+       {
+        "id": "s3",
+        "value": 3,
+        "label": "minutes per conversation",
+        "icon": "clock"
+       }
+      ]
+     }
+    },
+    {
+     "id": "hs",
+     "type": "hero",
+     "variant": "split",
+     "content": {
+      "heading": "Split hero",
+      "body": "<p>Text beside an image.</p>",
+      "image": {
+       "src": "/golden/desk.jpg",
+       "alt": "A tidy desk"
+      },
+      "height": "auto"
+     }
+    },
+    {
+     "id": "hc",
+     "type": "hero",
+     "variant": "centered",
+     "style": {
+      "surface": "brand"
+     },
+     "content": {
+      "eyebrow": "Recap",
+      "heading": "Centred on a brand band",
+      "height": "auto",
+      "align": "center"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2",
+   "title": "Cards and comparisons",
+   "blocks": [
+    {
+     "id": "ci",
+     "type": "cards",
+     "variant": "icon",
+     "content": {
+      "heading": "Three habits",
+      "columns": 3,
+      "items": [
+       {
+        "id": "a",
+        "title": "Be specific",
+        "body": "<p>Name the behaviour.</p>",
+        "icon": "target"
+       },
+       {
+        "id": "b",
+        "title": "Be timely",
+        "body": "<p>Within a day or two.</p>",
+        "icon": "clock"
+       },
+       {
+        "id": "c",
+        "title": "Be kind",
+        "body": "<p>Assume good intent.</p>",
+        "icon": "heart"
+       }
+      ]
+     }
+    },
+    {
+     "id": "cm",
+     "type": "cards",
+     "variant": "image",
+     "content": {
+      "columns": 2,
+      "items": [
+       {
+        "id": "d",
+        "title": "Read the guide",
+        "body": "<p>Opens in a new tab.</p>",
+        "image": {
+         "src": "/golden/notes.jpg",
+         "alt": "Notes on a desk"
+        },
+        "link": {
+         "kind": "url",
+         "url": "https://example.com"
+        }
+       },
+       {
+        "id": "e",
+        "title": "Back to openers",
+        "body": "<p>Jump to lesson 1.</p>",
+        "image": {
+         "src": "/golden/cafe.jpg",
+         "alt": "A caf\u00e9"
+        },
+        "link": {
+         "kind": "lesson",
+         "lessonId": "l1"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "id": "co",
+     "type": "cards",
+     "variant": "overlay",
+     "content": {
+      "columns": 3,
+      "items": [
+       {
+        "id": "f",
+        "title": "Canoe",
+        "image": {
+         "src": "/golden/canoe.jpg",
+         "alt": "A canoe on a lake"
+        }
+       },
+       {
+        "id": "g",
+        "title": "Laptop",
+        "image": {
+         "src": "/golden/laptop.jpg",
+         "alt": "A laptop"
+        }
+       },
+       {
+        "id": "h",
+        "title": "Portrait",
+        "image": {
+         "src": "/golden/portrait.jpg",
+         "alt": "A portrait"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "id": "ba",
+     "type": "before-after",
+     "variant": "slider",
+     "content": {
+      "before": {
+       "src": "/golden/desk.jpg",
+       "alt": "The desk before"
+      },
+      "after": {
+       "src": "/golden/laptop.jpg",
+       "alt": "The desk after"
+      },
+      "caption": "Drag to compare"
+     }
+    },
+    {
+     "id": "bt",
+     "type": "before-after",
+     "variant": "toggle",
+     "content": {
+      "before": {
+       "src": "/golden/canoe.jpg",
+       "alt": "Lake before"
+      },
+      "after": {
+       "src": "/golden/valley.jpg",
+       "alt": "Lake after"
+      },
+      "beforeLabel": "Summer",
+      "afterLabel": "Autumn"
+     }
+    }
+   ]
+  }
+ ]
+}

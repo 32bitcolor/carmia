@@ -31,6 +31,8 @@ export interface JsonSchema {
   showWhen?: Record<string, unknown[]>;
   /** A custom editor for this field (e.g. "regions": draw boxes on the sibling image). */
   widget?: string;
+  /** Lists: the noun on the "Add …" button (default: the field name, singular). */
+  addLabel?: string;
 }
 
 export type Path = (string | number)[];
@@ -65,7 +67,7 @@ function summary(v: unknown): string {
   if (typeof v === "string") return v.replace(/<[^>]+>/g, "").trim() || "Empty";
   if (v && typeof v === "object") {
     const o = v as Record<string, unknown>;
-    for (const k of ["title", "label", "text", "front"]) if (o[k] !== undefined) return summary(o[k]);
+    for (const k of ["title", "label", "term", "text", "front"]) if (o[k] !== undefined) return summary(o[k]);
   }
   return "Item";
 }
@@ -325,7 +327,7 @@ function ArrayField({ name, schema, value, path, ops }: { name: string; schema: 
         ))}
       </ol>
       <button type="button" disabled={atMax} className="btn-ghost h-8 w-full justify-start px-2 text-[13px] text-ink-3" onClick={() => (ops.array(path, { insert: freshItem(value.at(-1), itemSchema) }), setOpen(value.length))}>
-        <Plus size={14} /> Add {humanize(name).replace(/s$/, "").toLowerCase()}
+        <Plus size={14} /> Add {schema.addLabel ?? humanize(name).replace(/s$/, "").toLowerCase()}
       </button>
     </Field>
   );

@@ -3,11 +3,11 @@
 import { BlockRenderer, CommentContext, EditingProvider, RuntimeProvider, type EditBridge } from "@courseforge/blocks";
 import {
   Y, addBlock, addLesson, deleteBlock, deleteLesson, duplicateBlock, duplicateLesson, editBlockArray, moveBlock, moveLesson, setBlockField, setCourseFields,
-  tryReadCourse, updateLesson, setLessonField, editLessonArray, addBank, deleteBank, setBankField, editBankArray,
+  tryReadCourse, updateLesson, setLessonField, editLessonArray, addBank, deleteBank, setBankField, editBankArray, setCourseField, editCourseArray,
 } from "@courseforge/collab";
 import { resolveTheme, themeToCss } from "@courseforge/design";
 import { MotionProvider } from "@courseforge/motion";
-import { starterBlock, withKind, type BlockType, type Course } from "@courseforge/schema";
+import { BLOCK_CATALOG, starterBlock, withKind, type Block, type BlockInput, type BlockType, type Course } from "@courseforge/schema";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { ArrowLeft, Download, Eye, Lock, MessagesSquare, Redo2, Share2, Undo2 } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
@@ -19,6 +19,8 @@ import { LessonOutline, type OutlineActions } from "./editor/LessonOutline";
 import { PreviewOverlay } from "./editor/PreviewOverlay";
 import { ThemePicker, type KitOption } from "./editor/ThemePicker";
 import { BanksEditor, QuizEditor } from "./editor/QuizEditor";
+import { GlossaryEditor } from "./editor/GlossaryEditor";
+import { RichRefsContext, type RichRefs } from "./editor/rich-refs";
 import { LmsExportDialog } from "./editor/LmsExportDialog";
 import { CommentsPanel } from "./review/CommentsPanel";
 import { ReviewDialog } from "./review/ReviewDialog";
@@ -99,7 +101,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
   const { doc, course, status, synced, peers, provider, undo, stack } = useCourseDoc(courseId, collabUrl, user);
   const [lessonId, setLessonId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [view, setView] = useState<"lesson" | "banks">("lesson");
+  const [view, setView] = useState<"lesson" | "banks" | "glossary">("lesson");
   const [lms, setLms] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
@@ -187,8 +189,41 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
           })
           .catch(fail);
       },
+      insertTemplate: (templateId: string, index: number) => {
+        fetch(`/api/templates/${encodeURIComponent(templateId)}`)
+          .then(async (r) => {
+            const d = await r.json();
+            if (!r.ok) throw new Error(d.error ?? "Couldn't load the template.");
+            // All the template's blocks land as one undo step.
+            step(safe(() => {
+              let first: string | null = null;
+              doc.transact(() => (d.blocks as BlockInput[]).forEach((b, i) => {
+                const id = addBlock(doc, lesson.id, b, index + i);
+                first ??= id;
+              }));
+              setSelectedId(first);
+            }))();
+          })
+          .catch(fail);
+      },
+      saveTemplate: (blockId: string) => saveBlocksAsTemplate(lesson.blocks.filter((b) => b.id === blockId)),
     };
-  }, [doc, lesson, safe, step, fail]);
+  }, [doc, lesson, safe, step, fail]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Save blocks as an organisation-wide template (asks for a name). */
+  function saveBlocksAsTemplate(blocks: Block[]) {
+    const name = window.prompt("Template name", blocks.length === 1 ? BLOCK_CATALOG[blocks[0]!.type].label : lesson?.title ?? "");
+    if (!name?.trim()) return;
+    fetch("/api/templates", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, blocks }) })
+      .then(async (r) => {
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error ?? "Couldn't save the template.");
+        setToast(`Saved “${d.name}” to templates`);
+        clearTimeout(toastTimer.current);
+        toastTimer.current = setTimeout(() => setToast(null), 3000);
+      })
+      .catch(fail);
+  }
 
   const outline: OutlineActions | null = useMemo(() => {
     if (!course || !lesson) return null;
@@ -198,6 +233,12 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
       add: step(safe(() => pick(addLesson(doc, { title: "Untitled lesson" }, course.lessons.indexOf(lesson) + 1)))),
       addQuiz: step(safe(() => pick(addLesson(doc, { title: "Quiz", type: "quiz" }, course.lessons.indexOf(lesson) + 1)))),
       openBanks: () => (setView("banks"), setSelectedId(null)),
+      openGlossary: () => (setView("glossary"), setSelectedId(null)),
+      saveTemplate: (id: string) => {
+        const l = course.lessons.find((x) => x.id === id);
+        if (l && l.blocks.length) saveBlocksAsTemplate(l.blocks);
+        else fail(new Error("That lesson has no blocks to save."));
+      },
       rename: step(safe((id: string, title: string) => updateLesson(doc, id, { title }))),
       duplicate: step(safe((id: string) => pick(duplicateLesson(doc, id)))),
       move: step(safe((id: string, to: number) => moveLesson(doc, id, to))),
@@ -236,6 +277,35 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
           }
         : null,
     [doc, lesson, safe, step],
+  );
+  // Glossary and footnotes (course-level lists).
+  const courseOps: FormOps = useMemo(
+    () => ({
+      set: (path, value) => (typeof value === "string" ? safe(setCourseField) : step(safe(setCourseField)))(doc, path, value),
+      array: (path, op) => step(safe(editCourseArray))(doc, path, op),
+    }),
+    [doc, safe, step],
+  );
+  const richRefs: RichRefs | null = useMemo(
+    () =>
+      course && !readOnly
+        ? {
+            glossary: course.glossary.map((g) => ({ id: g.id, term: g.term })),
+            addTerm: (term, definition) => {
+              const id = Math.random().toString(36).slice(2, 10);
+              let ok = false;
+              step(safe(() => (editCourseArray(doc, ["glossary"], { insert: { id, term, definition } }), (ok = true))))();
+              return ok ? id : undefined;
+            },
+            addFootnote: (text) => {
+              const id = Math.random().toString(36).slice(2, 10);
+              let ok = false;
+              step(safe(() => (editCourseArray(doc, ["footnotes"], { insert: { id, text } }), (ok = true))))();
+              return ok ? id : undefined;
+            },
+          }
+        : null,
+    [course, doc, safe, step, readOnly],
   );
   const bankOps = useCallback(
     (bankId: string): FormOps => ({
@@ -294,6 +364,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
 
   return (
     <MotionConfig reducedMotion="user">
+    <RichRefsContext.Provider value={richRefs}>
     <div className="grid h-screen grid-rows-[56px_1fr]">
       {/* ------------------------------------------------------------ top bar */}
       <header className="flex items-center gap-3 border-b border-line bg-white px-3">
@@ -351,7 +422,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
 
       <div className={`grid min-h-0 ${sidePanel ? (commentsOpen ? "grid-cols-[248px_1fr_360px]" : "grid-cols-[248px_1fr_330px]") : "grid-cols-[248px_1fr]"}`}>
         {/* ------------------------------------------------------------ outline */}
-        <LessonOutline lessons={course.lessons} activeId={view === "banks" ? "" : lesson.id} actions={outline!} readOnly={readOnly} bankCount={course.banks.length} banksActive={view === "banks"} />
+        <LessonOutline lessons={course.lessons} activeId={view === "lesson" ? lesson.id : ""} actions={outline!} readOnly={readOnly} bankCount={course.banks.length} banksActive={view === "banks"} glossaryCount={course.glossary.length + course.footnotes.length} glossaryActive={view === "glossary"} />
 
         {/* ------------------------------------------------------------- canvas */}
         <main
@@ -360,7 +431,9 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
           onPointerDown={(e) => e.target === e.currentTarget && setSelectedId(null)}
         >
           <style>{css}</style>
-          {view === "banks" ? (
+          {view === "glossary" ? (
+            <GlossaryEditor course={course} ops={courseOps} readOnly={readOnly} />
+          ) : view === "banks" ? (
             <BanksEditor
               banks={course.banks}
               readOnly={readOnly}
@@ -374,7 +447,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
           <div className="cf-theme ed-canvas mx-auto max-w-[1180px] rounded-xl shadow-[0_1px_3px_rgb(0_0_0/0.06),0_20px_50px_-20px_rgb(0_0_0/0.18)]" data-mode={theme.mode} data-surface="page" data-readonly={readOnly || undefined}>
             <MotionProvider tokens={theme.motion}>
               <CommentContext.Provider value={commentsOpen ? { counts: commentCounts, active: commentTarget ?? undefined, onComment: (id) => (setCommentTarget(id), setSelectedId(id)) } : null}>
-              <RuntimeProvider courseId={course.id} banks={course.banks}>
+              <RuntimeProvider courseId={course.id} banks={course.banks} glossary={course.glossary} footnotes={course.footnotes}>
                 <header className="cf-lesson-header" data-surface="page" style={{ paddingBottom: 12 }}>
                   <div className="cf-lesson-header__inner">
                     <p className="cf-lesson-header__eyebrow">
@@ -457,6 +530,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
         )}
       </AnimatePresence>
     </div>
+    </RichRefsContext.Provider>
     </MotionConfig>
   );
 }

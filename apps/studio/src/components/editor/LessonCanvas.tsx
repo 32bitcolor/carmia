@@ -2,7 +2,7 @@
 
 import { BlockRenderer } from "@courseforge/blocks";
 import { BLOCK_CATALOG, type Block, type BlockType } from "@courseforge/schema";
-import { ArrowDown, ArrowUp, Copy, GripVertical, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, BookmarkPlus, Copy, GripVertical, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
 import { AnimatePresence, Reorder, useDragControls } from "motion/react";
 import { useEffect, useState } from "react";
 import { BLOCK_ICONS, BlockPicker } from "./BlockPicker";
@@ -14,10 +14,12 @@ export interface CanvasActions {
   remove: (blockId: string) => void;
   /** Upload a dropped image file into an image block. */
   dropImage: (blockId: string, file: File) => void;
+  insertTemplate: (templateId: string, index: number) => void;
+  saveTemplate: (blockId: string) => void;
 }
 
 /** "+" between blocks; opens the block picker. */
-function Inserter({ index, open, setOpen, onPick, always }: { index: number; open: boolean; setOpen: (i: number | null) => void; onPick: (t: BlockType) => void; always?: boolean }) {
+function Inserter({ index, open, setOpen, onPick, onPickTemplate, always }: { index: number; open: boolean; setOpen: (i: number | null) => void; onPick: (t: BlockType) => void; onPickTemplate: (id: string) => void; always?: boolean }) {
   return (
     <div className={`ed-inserter ${always ? "ed-inserter--always" : ""}`} data-open={open || undefined}>
       <button type="button" className="ed-inserter__btn" aria-label={always ? undefined : "Insert block here"} aria-expanded={open} onClick={() => setOpen(open ? null : index)}>
@@ -32,6 +34,10 @@ function Inserter({ index, open, setOpen, onPick, always }: { index: number; ope
               onPick={(t) => {
                 setOpen(null);
                 onPick(t);
+              }}
+              onPickTemplate={(id) => {
+                setOpen(null);
+                onPickTemplate(id);
               }}
             />
           </div>
@@ -80,7 +86,7 @@ function EditableBlock({
       layout="position"
       transition={{ type: "spring", stiffness: 500, damping: 40 }}
     >
-      <Inserter index={index} open={pickerAt === index} setOpen={setPickerAt} onPick={(t) => actions.insert(t, index)} />
+      <Inserter index={index} open={pickerAt === index} setOpen={setPickerAt} onPick={(t) => actions.insert(t, index)} onPickTemplate={(id) => actions.insertTemplate(id, index)} />
       <div className="ed-toolbar" role="toolbar" aria-label={`${meta.label} block`}>
         <button type="button" className="ed-tool ed-grip" aria-label="Drag to reorder" onPointerDown={(e) => controls.start(e)}>
           <GripVertical size={15} />
@@ -99,6 +105,9 @@ function EditableBlock({
         </button>
         <button type="button" className="ed-tool" aria-label="Duplicate" onClick={() => actions.duplicate(block.id)}>
           <Copy size={14} />
+        </button>
+        <button type="button" className="ed-tool" aria-label="Save as template" title="Save as template" onClick={() => actions.saveTemplate(block.id)}>
+          <BookmarkPlus size={14} />
         </button>
         <button type="button" className="ed-tool ed-tool--danger" aria-label="Delete" onClick={() => actions.remove(block.id)}>
           <Trash2 size={14} />
@@ -160,7 +169,7 @@ export function LessonCanvas({
           />
         ))}
       </Reorder.Group>
-      <Inserter always index={blocks.length} open={pickerAt === blocks.length} setOpen={setPickerAt} onPick={(t) => actions.insert(t, blocks.length)} />
+      <Inserter always index={blocks.length} open={pickerAt === blocks.length} setOpen={setPickerAt} onPick={(t) => actions.insert(t, blocks.length)} onPickTemplate={(id) => actions.insertTemplate(id, blocks.length)} />
     </>
   );
 }

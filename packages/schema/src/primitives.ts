@@ -9,7 +9,7 @@ export const Id = z.string().min(1).max(64).describe("Stable unique id (any stri
  */
 export const RichText = z
   .string()
-  .describe("Restricted HTML: p, br, strong, em, u, s, a[href], code, mark, sub, sup, ul, ol, li");
+  .describe("Restricted HTML: p, br, strong, em, u, s, a[href], code, mark, sub, sup, ul, ol, li. Link a glossary term with <a href=\"#term:ID\">word</a> and a footnote with <a href=\"#fn:ID\">*</a> (ids from the course glossary / footnotes)");
 
 export const PlainText = z.string().describe("Plain text, no markup");
 
@@ -60,3 +60,12 @@ export const BlockStyle = z
   })
   .describe("Presentation settings shared by every block");
 export type BlockStyle = z.infer<typeof BlockStyle>;
+
+/** Icons blocks can show (stats, cards). Names, not SVG, so content stays portable. */
+export const ICON_NAMES = [
+  "lightbulb", "target", "shield", "users", "user", "clock", "chart", "trending-up", "heart", "star", "check", "alert", "book", "graduation", "rocket", "globe",
+  "lock", "key", "message", "calendar", "trophy", "zap", "leaf", "compass", "flag", "gift", "wrench", "cloud", "home", "mail", "phone", "search",
+  "settings", "smile", "puzzle", "layers", "money", "briefcase", "handshake", "sparkles",
+] as const;
+export const IconName = z.enum(ICON_NAMES).describe("An icon from CourseForge's built-in set");
+export type IconName = z.infer<typeof IconName>;

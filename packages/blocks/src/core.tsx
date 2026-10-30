@@ -1,4 +1,4 @@
-import type { Block, BlockStyle, ColumnWidth, QuestionBank, QuestionKind } from "@courseforge/schema";
+import type { Block, BlockStyle, ColumnWidth, Course, QuestionBank, QuestionKind } from "@courseforge/schema";
 import type { Answer } from "./questions.ts";
 import { BLOCK_CATALOG } from "@courseforge/schema/catalog";
 import { Reveal, type EntranceName, type StaggerName } from "@courseforge/motion";
@@ -42,15 +42,20 @@ interface LessonRuntime {
   /** The course's question banks (for knowledge checks that draw a random question). */
   banks: QuestionBank[];
   track: (e: TrackEvent) => void;
+  /** Course glossary and footnotes, referenced from rich text as #term:ID and #fn:ID. */
+  glossary: Course["glossary"];
+  footnotes: Course["footnotes"];
 }
 
-const RuntimeCtx = createContext<LessonRuntime>({ courseId: "preview", completed: new Set(), markComplete: () => {}, banks: [], track: () => {} });
+const RuntimeCtx = createContext<LessonRuntime>({ courseId: "preview", completed: new Set(), markComplete: () => {}, banks: [], track: () => {}, glossary: [], footnotes: [] });
 export const useRuntime = () => useContext(RuntimeCtx);
 
 export function RuntimeProvider({
   courseId,
   goToLesson,
   banks = [],
+  glossary = NONE,
+  footnotes = NONE,
   track,
   initialCompleted,
   onComplete,
@@ -59,6 +64,8 @@ export function RuntimeProvider({
   courseId: string;
   goToLesson?: (lessonId: string) => void;
   banks?: QuestionBank[];
+  glossary?: Course["glossary"];
+  footnotes?: Course["footnotes"];
   track?: (e: TrackEvent) => void;
   /** Block completions restored from a saved session (e.g. LMS suspend data). */
   initialCompleted?: readonly string[];
@@ -74,8 +81,106 @@ export function RuntimeProvider({
     [onComplete],
   );
   const trackFn = useCallback((e: TrackEvent) => track?.(e), [track]);
-  const value = useMemo(() => ({ courseId, completed, markComplete, goToLesson, banks, track: trackFn }), [courseId, completed, markComplete, goToLesson, banks, trackFn]);
-  return <RuntimeCtx.Provider value={value}>{children}</RuntimeCtx.Provider>;
+  const value = useMemo(() => ({ courseId, completed, markComplete, goToLesson, banks, track: trackFn, glossary, footnotes }), [courseId, completed, markComplete, goToLesson, banks, trackFn, glossary, footnotes]);
+  return (
+    <RuntimeCtx.Provider value={value}>
+      {children}
+      {glossary.length > 0 && <TermPopover glossary={glossary} />}
+    </RuntimeCtx.Provider>
+  );
+}
+const NONE: never[] = [];
+
+/* ---------------------------------------------------- glossary and footnotes */
+
+/** Footnote numbers for the lesson being shown: id → number (by first appearance) and the block that cites it first. */
+export type FootnoteNumbers = Map<string, { n: number; blockId: string }>;
+export const FootnoteContext = createContext<FootnoteNumbers | null>(null);
+
+const FN_REF = /#fn:([A-Za-z0-9_-]+)/g;
+/** Number a lesson's footnote references in reading order. */
+export function numberFootnotes(blocks: readonly Block[], known: readonly { id: string }[]): FootnoteNumbers {
+  const ids = new Set(known.map((f) => f.id));
+  const out: FootnoteNumbers = new Map();
+  for (const b of blocks)
+    for (const m of JSON.stringify(b.content).matchAll(FN_REF)) if (ids.has(m[1]!) && !out.has(m[1]!)) out.set(m[1]!, { n: out.size + 1, blockId: b.id });
+  return out;
+}
+
+/**
+ * Definition popovers for glossary terms (#term:ID links become .cf-term
+ * buttons). One listener for the whole page: click or Enter toggles, hover
+ * peeks, Escape closes and returns focus. The definition is wired to the
+ * button with aria-describedby so screen readers read it.
+ */
+function TermPopover({ glossary }: { glossary: Course["glossary"] }) {
+  const [open, setOpen] = useState<{ el: HTMLElement; id: string; sticky: boolean } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const term = open ? glossary.find((g) => g.id === open.id) : undefined;
+
+  useEffect(() => {
+    const termOf = (t: EventTarget | null) => (t instanceof Element ? (t.closest(".cf-term") as HTMLElement | null) : null);
+    const onClick = (e: MouseEvent) => {
+      const el = termOf(e.target);
+      if (el) {
+        e.preventDefault();
+        setOpen((o) => (o?.el === el && o.sticky ? null : { el, id: el.dataset.term!, sticky: true }));
+      } else if (!pop.current?.contains(e.target as Node)) setOpen(null);
+    };
+    const onOver = (e: MouseEvent) => {
+      const el = termOf(e.target);
+      clearTimeout(hoverTimer.current);
+      if (el) hoverTimer.current = setTimeout(() => setOpen((o) => (o?.sticky ? o : { el, id: el.dataset.term!, sticky: false })), 220);
+      else if (!pop.current?.contains(e.target as Node)) hoverTimer.current = setTimeout(() => setOpen((o) => (o && !o.sticky ? null : o)), 260);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen((o) => {
+        if (o) o.el.focus();
+        return null;
+      });
+    };
+    document.addEventListener("click", onClick);
+    document.addEventListener("mouseover", onOver);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("click", onClick);
+      document.removeEventListener("mouseover", onOver);
+      document.removeEventListener("keydown", onKey);
+      clearTimeout(hoverTimer.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const r = open.el.getBoundingClientRect();
+      const w = Math.min(320, window.innerWidth - 24);
+      const below = r.bottom + 8 + (pop.current?.offsetHeight ?? 120) < window.innerHeight;
+      setPos({ top: below ? r.bottom + 8 : Math.max(8, r.top - 8 - (pop.current?.offsetHeight ?? 120)), left: Math.max(12, Math.min(r.left, window.innerWidth - w - 12)) });
+    };
+    place();
+    open.el.setAttribute("aria-expanded", "true");
+    open.el.setAttribute("aria-describedby", "cf-termpop");
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      open.el.setAttribute("aria-expanded", "false");
+      open.el.removeAttribute("aria-describedby");
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
+  }, [open]);
+
+  if (!open || !term) return null;
+  return (
+    <div ref={pop} id="cf-termpop" role="tooltip" className="cf-theme cf-termpop" data-surface="raised" style={{ top: pos?.top ?? -9999, left: pos?.left ?? 0 }}>
+      <p className="cf-termpop__term">{term.term}</p>
+      <div className="cf-termpop__def" dangerouslySetInnerHTML={{ __html: sanitize(term.definition) }} />
+    </div>
+  );
 }
 
 /**
@@ -195,8 +300,17 @@ const ALLOWED: Record<string, string[]> = {
   UL: [], OL: [], LI: [], A: ["href"],
 };
 
-/** Allow-list sanitiser for the RichText subset (see schema/primitives.ts). */
-export function sanitize(html: string): string {
+export interface TextRefs {
+  terms?: ReadonlySet<string>;
+  footnotes?: FootnoteNumbers | null;
+}
+
+/**
+ * Allow-list sanitiser for the RichText subset (see schema/primitives.ts).
+ * With `refs`, #term:ID links become glossary buttons and #fn:ID links become
+ * numbered footnote references; references to missing entries become plain text.
+ */
+export function sanitize(html: string, refs?: TextRefs): string {
   if (typeof DOMParser === "undefined") return html.replace(/<[^>]*>/g, "");
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
   const walk = (node: Element) => {
@@ -210,6 +324,31 @@ export function sanitize(html: string): string {
       for (const attr of Array.from(child.attributes)) if (!allowed.includes(attr.name)) child.removeAttribute(attr.name);
       if (child.tagName === "A") {
         const href = child.getAttribute("href") ?? "";
+        const term = /^#term:(.+)$/.exec(href)?.[1];
+        const fn = /^#fn:(.+)$/.exec(href)?.[1];
+        if (term !== undefined || fn !== undefined) {
+          if (term !== undefined && refs?.terms?.has(term)) {
+            const b = doc.createElement("button");
+            b.setAttribute("type", "button");
+            b.className = "cf-term";
+            b.dataset.term = term;
+            b.setAttribute("aria-expanded", "false");
+            b.append(...Array.from(child.childNodes));
+            child.replaceWith(b);
+          } else if (fn !== undefined && refs?.footnotes?.has(fn)) {
+            const n = refs.footnotes.get(fn)!.n;
+            const sup = doc.createElement("sup");
+            sup.className = "cf-fnref";
+            const a = doc.createElement("a");
+            a.setAttribute("href", `#cf-fn-${fn}`);
+            a.setAttribute("aria-label", `Footnote ${n}`);
+            a.textContent = String(n);
+            sup.append(a);
+            child.replaceWith(sup);
+          } else if (fn !== undefined) child.remove();
+          else child.replaceWith(...Array.from(child.childNodes));
+          continue;
+        }
         if (!/^(https?:|mailto:|#)/i.test(href)) child.removeAttribute("href");
         else if (/^https?:/i.test(href)) {
           child.setAttribute("target", "_blank");
@@ -224,7 +363,10 @@ export function sanitize(html: string): string {
 
 export function Rich({ html, as: As = "div", className, field, placeholder }: { html: string; as?: "div" | "span" | "p"; className?: string; field?: FieldPath; placeholder?: string }) {
   const edit = useFieldSetter(field);
-  const clean = useMemo(() => (edit ? "" : sanitize(html)), [html, edit]);
+  const { glossary } = useContext(RuntimeCtx);
+  const footnotes = useContext(FootnoteContext);
+  const terms = useMemo(() => new Set(glossary.map((g) => g.id)), [glossary]);
+  const clean = useMemo(() => (edit ? "" : sanitize(html, { terms, footnotes })), [html, edit, terms, footnotes]);
   if (edit) {
     const Editor = edit.bridge.RichEditor;
     const label = field ? String(field[field.length - 1]).replace(/^\d+$/, "item").replace(/^./, (c) => c.toUpperCase()) : "Text";
@@ -243,6 +385,8 @@ const ENTRANCE_DEFAULT: Partial<Record<Block["type"], EntranceName>> = {
   image: "reveal",
   statement: "blur",
   stats: "fade",
+  // The hero choreographs its own entrance (image push-in, text rising in sequence).
+  hero: "none",
 };
 
 /**

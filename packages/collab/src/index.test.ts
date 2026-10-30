@@ -143,3 +143,14 @@ describe("quizzes and banks", () => {
     expect(readCourse(doc).banks).toEqual([]);
   });
 });
+
+describe("block ids", () => {
+  it("a block added with an id already in the course gets a fresh one", async () => {
+    const { Y, createDocState, addBlock, readCourse } = await import("./index.ts");
+    const doc = new Y.Doc();
+    Y.applyUpdate(doc, createDocState({ id: "c", title: "T", lessons: [{ id: "l", title: "L", blocks: [{ id: "dup", type: "text", content: { body: "<p>a</p>" } }] }] }));
+    const id = addBlock(doc, "l", { id: "dup", type: "text", content: { body: "<p>b</p>" } } as never);
+    expect(id).not.toBe("dup");
+    expect(new Set(readCourse(doc).lessons[0]!.blocks.map((b) => b.id)).size).toBe(2);
+  });
+});

@@ -2,7 +2,7 @@
 
 import { BLOCK_CATALOG, type BlockCategory, type BlockType } from "@courseforge/schema";
 import {
-  ChartColumn, ChartPie, ChevronsDown, CircleHelp, Code, Columns3, FileDown, Globe, Image, Images, Layers, MapPin, MessagesSquare, MousePointerClick, Music, Sigma, SquareCode, Table, Video, List, ListCollapse, Megaphone, Minus, PanelsTopLeft, Quote, Search, StickyNote, Type, Workflow,
+  ChartColumn, ChartPie, GalleryHorizontalEnd, LayoutGrid, SplitSquareHorizontal, ChevronsDown, CircleHelp, Code, Columns3, FileDown, Globe, Image, Images, Layers, MapPin, MessagesSquare, MousePointerClick, Music, Sigma, SquareCode, Table, Video, List, ListCollapse, Megaphone, Minus, PanelsTopLeft, Quote, Search, StickyNote, Type, Workflow,
   type LucideIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
@@ -37,21 +37,47 @@ export const BLOCK_ICONS: Record<BlockType, LucideIcon> = {
   chart: ChartPie,
   "code-block": SquareCode,
   math: Sigma,
+  "before-after": SplitSquareHorizontal,
+  cards: LayoutGrid,
+  hero: GalleryHorizontalEnd,
 };
 
 const CATEGORY_LABEL: Record<BlockCategory, string> = { text: "Text", media: "Media", interactive: "Interactive", assessment: "Assessment", structure: "Structure" };
 const ORDER: BlockCategory[] = ["text", "media", "interactive", "assessment", "structure"];
 
-/** Searchable, keyboard-driven block menu (↑ ↓ Enter, Esc to close). */
-export function BlockPicker({ onPick, onClose }: { onPick: (type: BlockType) => void; onClose: () => void }) {
+interface TemplateItem {
+  id: string;
+  name: string;
+  description: string;
+  builtIn: boolean;
+  blockTypes: BlockType[];
+  createdBy?: string;
+}
+
+/** Searchable, keyboard-driven block menu (↑ ↓ Enter, Esc to close), with a Templates tab. */
+export function BlockPicker({ onPick, onPickTemplate, onClose }: { onPick: (type: BlockType) => void; onPickTemplate?: (id: string) => void; onClose: () => void }) {
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
+  const [tab, setTab] = useState<"blocks" | "templates">("blocks");
+  const [templates, setTemplates] = useState<TemplateItem[] | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (tab !== "templates" || templates) return;
+    fetch("/api/templates")
+      .then((r) => (r.ok ? r.json() : { templates: [] }))
+      .then((d) => setTemplates(d.templates))
+      .catch(() => setTemplates([]));
+  }, [tab, templates]);
   const items = useMemo(() => {
     const all = ORDER.flatMap((c) => Object.values(BLOCK_CATALOG).filter((m) => m.category === c));
     const needle = q.trim().toLowerCase();
     return needle ? all.filter((m) => `${m.label} ${m.type} ${m.useWhen}`.toLowerCase().includes(needle)) : all;
   }, [q]);
+  const shownTemplates = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return (templates ?? []).filter((t) => !needle || `${t.name} ${t.description} ${t.blockTypes.join(" ")}`.toLowerCase().includes(needle));
+  }, [q, templates]);
+  const count = tab === "blocks" ? items.length : shownTemplates.length;
 
   useEffect(() => {
     setActive(0);
@@ -75,16 +101,61 @@ export function BlockPicker({ onPick, onClose }: { onPick: (type: BlockType) => 
       transition={{ type: "spring", stiffness: 500, damping: 34 }}
       className="w-[380px] overflow-hidden rounded-xl border border-line bg-white text-ink shadow-[0_24px_60px_-12px_rgb(0_0_0/0.3)]"
       onKeyDown={(e) => {
-        if (e.key === "ArrowDown") (e.preventDefault(), setActive((a) => Math.min(items.length - 1, a + 1)));
+        if (e.key === "ArrowDown") (e.preventDefault(), setActive((a) => Math.min(count - 1, a + 1)));
         else if (e.key === "ArrowUp") (e.preventDefault(), setActive((a) => Math.max(0, a - 1)));
-        else if (e.key === "Enter" && items[active]) (e.preventDefault(), onPick(items[active]!.type));
+        else if (e.key === "Enter" && tab === "blocks" && items[active]) (e.preventDefault(), onPick(items[active]!.type));
+        else if (e.key === "Enter" && tab === "templates" && shownTemplates[active]) (e.preventDefault(), onPickTemplate?.(shownTemplates[active]!.id));
         else if (e.key === "Escape") (e.preventDefault(), onClose());
       }}
     >
       <div className="flex items-center gap-2 border-b border-line px-3">
         <Search size={15} className="text-ink-3" />
-        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search blocks…" aria-label="Search blocks" className="h-11 flex-1 bg-transparent text-sm outline-none" />
+        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={tab === "blocks" ? "Search blocks…" : "Search templates…"} aria-label={tab === "blocks" ? "Search blocks" : "Search templates"} className="h-11 flex-1 bg-transparent text-sm outline-none" />
       </div>
+      {onPickTemplate && (
+        <div role="tablist" aria-label="Insert" className="flex gap-1 border-b border-line px-2 py-1.5">
+          {(["blocks", "templates"] as const).map((t) => (
+            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => (setTab(t), setActive(0))} className={`h-7 rounded-md px-2.5 text-[12.5px] font-semibold ${tab === t ? "bg-accent/10 text-accent" : "text-ink-3 hover:text-ink-2"}`}>
+              {t === "blocks" ? "Blocks" : "Templates"}
+            </button>
+          ))}
+        </div>
+      )}
+      {tab === "templates" ? (
+        <div className="max-h-[360px] overflow-y-auto p-1.5" role="listbox" aria-label="Templates" aria-activedescendant={shownTemplates[active] ? `tp-${shownTemplates[active]!.id}` : undefined}>
+          {templates === null && <p className="px-3 py-6 text-center text-sm text-ink-3">Loading…</p>}
+          {templates !== null && shownTemplates.length === 0 && <p className="px-3 py-6 text-center text-sm text-ink-3">{q ? `No templates match “${q}”.` : "No templates yet."}</p>}
+          {shownTemplates.map((t, i) => (
+            <button
+              key={t.id}
+              id={`tp-${t.id}`}
+              type="button"
+              role="option"
+              aria-selected={i === active}
+              onMouseEnter={() => setActive(i)}
+              onClick={() => onPickTemplate?.(t.id)}
+              className={`flex w-full items-start gap-3 rounded-lg px-2.5 py-2 text-left ${i === active ? "bg-accent/10" : ""}`}
+            >
+              <span className="flex shrink-0 -space-x-1.5 pt-0.5">
+                {t.blockTypes.slice(0, 3).map((bt, j) => {
+                  const I = BLOCK_ICONS[bt] ?? Type;
+                  return (
+                    <span key={j} className="grid size-7 place-items-center rounded-md border border-line bg-white text-ink-2">
+                      <I size={13} />
+                    </span>
+                  );
+                })}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold">
+                  {t.name} <span className="text-xs font-normal text-ink-3">· {t.blockTypes.length} block{t.blockTypes.length === 1 ? "" : "s"}{t.builtIn ? " · built in" : t.createdBy ? ` · ${t.createdBy}` : ""}</span>
+                </span>
+                <span className="line-clamp-2 block text-xs text-ink-2">{t.description || t.blockTypes.map((bt) => BLOCK_CATALOG[bt]?.label ?? bt).join(", ")}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      ) : (
       <div className="max-h-[360px] overflow-y-auto p-1.5" role="listbox" aria-label="Blocks" aria-activedescendant={items[active] ? `bp-${items[active]!.type}` : undefined}>
         {ORDER.map((cat) => {
           const group = items.filter((m) => m.category === cat);
@@ -126,6 +197,7 @@ export function BlockPicker({ onPick, onClose }: { onPick: (type: BlockType) => 
         })}
         {items.length === 0 && <p className="px-3 py-6 text-center text-sm text-ink-3">No blocks match “{q}”.</p>}
       </div>
+      )}
     </motion.div>
   );
 }

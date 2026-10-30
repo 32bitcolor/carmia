@@ -1,8 +1,11 @@
 import type { BlockOf, Media } from "@courseforge/schema";
 import { RevealItem, motion, useCountUp, useMotionTokens } from "@courseforge/motion";
 import { useScroll, useTransform } from "motion/react";
-import { useRef } from "react";
+import { lazy, Suspense, useRef } from "react";
 import { BlockHeading, Frame, Rich, Txt, useEditing, type BlockProps } from "./core.tsx";
+
+// Icons load with the first block that shows one, so they stay out of the initial bundle.
+const LazyIcon = lazy(() => import("./icons.tsx").then((m) => ({ default: m.Icon })));
 
 export function Img({ media, className, eager }: { media: Media; className?: string; eager?: boolean }) {
   return (
@@ -43,12 +46,12 @@ export function ImageBlock({ block }: BlockProps<BlockOf<"image">>) {
   if (v === "hero" || v === "text-on-image") {
     return (
       <Frame block={block} width="full" bleed>
-        <div className="cf-hero">
+        <div className="cf-imghero">
           <Parallax media={image} strength={v === "hero" ? 0.14 : 0.08} />
-          <div className="cf-hero__scrim" aria-hidden />
-          <div className="cf-hero__content">
-            <Txt as="h2" className="cf-hero__title" value={heading} field={["content", "heading"]} placeholder="Headline" />
-            {(body || editing) && <Rich html={body ?? ""} className="cf-hero__body" field={["content", "body"]} placeholder="Supporting text" />}
+          <div className="cf-imghero__scrim" aria-hidden />
+          <div className="cf-imghero__content">
+            <Txt as="h2" className="cf-imghero__title" value={heading} field={["content", "heading"]} placeholder="Headline" />
+            {(body || editing) && <Rich html={body ?? ""} className="cf-imghero__body" field={["content", "body"]} placeholder="Supporting text" />}
           </div>
           {image.credit && <span className="cf-credit">{image.credit}</span>}
         </div>
@@ -96,6 +99,13 @@ function Stat({ item, card, index }: { item: BlockOf<"stats">["content"]["items"
   const { ref, text } = useCountUp(item.value, item.decimals);
   return (
     <RevealItem className="cf-stat" data-surface={card ? "raised" : undefined}>
+      {item.icon && (
+        <span className="cf-stat__icon" aria-hidden>
+          <Suspense fallback={null}>
+            <LazyIcon name={item.icon} />
+          </Suspense>
+        </span>
+      )}
       <p className="cf-stat__value">
         <span className="cf-sr">{`${item.prefix}${item.value.toLocaleString(undefined, { minimumFractionDigits: item.decimals, maximumFractionDigits: item.decimals })}${item.suffix}`}</span>
         <span aria-hidden>

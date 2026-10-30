@@ -34,7 +34,7 @@ export function PrintCourse({ course, themes }: { course: Course; themes: Prepar
   if (!mod) return null;
   return (
     <MotionProvider tokens={theme.motion} still>
-      <RuntimeProvider courseId={course.id} banks={course.banks}>
+      <RuntimeProvider courseId={course.id} banks={course.banks} glossary={course.glossary} footnotes={course.footnotes}>
         <PrintContext.Provider value={mod.PRINT_COMPONENTS as ComponentProps<typeof PrintContext.Provider>["value"]}>
           <style>{theme.css}</style>
           <div className="cf-theme cf-print" data-mode="light" data-surface="page">
