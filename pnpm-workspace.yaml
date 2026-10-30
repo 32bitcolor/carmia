@@ -1,8 +1,12 @@
 packages:
   - "packages/*"
   - "apps/*"
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true
 minimumReleaseAgeExclude:
   - framer-motion@14.8.0
   - lucide-react@1.64.0
   - motion-dom@14.8.0
   - motion@14.8.0
+  - jose@6.2.14

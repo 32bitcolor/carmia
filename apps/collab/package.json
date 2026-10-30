@@ -1,0 +1,17 @@
+{
+  "name": "@courseforge/collab-server",
+  "version": "0.0.0",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "node --watch src/server.ts", "start": "node src/server.ts", "typecheck": "tsc -p ." },
+  "dependencies": {
+    "@courseforge/collab": "workspace:*",
+    "@hocuspocus/extension-database": "^4.8.0",
+    "@hocuspocus/server": "^4.8.0",
+    "jose": "^6.2.14",
+    "pg": "^8.23.1",
+    "yjs": "^13.6.33"
+  },
+  "devDependencies": { "@types/node": "^24.0.0", "@types/pg": "^8.15.0" }
+}

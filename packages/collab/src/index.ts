@@ -1,0 +1,196 @@
+/**
+ * The course document as a Yjs CRDT.
+ *
+ * Shape: doc.getMap("course") mirrors the Course JSON exactly: objects are
+ * Y.Map, arrays are Y.Array, everything else is a plain value. So reading is
+ * just `toJSON()` + schema parse, and every editor (studio UI, MCP server,
+ * importers) changes the course through the operations below, which validate
+ * against the schema before writing. Concurrent edits to different fields or
+ * blocks merge cleanly; the same field resolves last-writer-wins.
+ */
+import { Block, Course, type BlockInput, type CourseInput, type Lesson } from "@courseforge/schema";
+import * as Y from "yjs";
+
+export const ROOT = "course";
+
+type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
+
+/** Convert plain JSON to Yjs types (objects → Y.Map, arrays → Y.Array). */
+export function toY(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    const arr = new Y.Array();
+    arr.push(value.map(toY));
+    return arr;
+  }
+  if (value && typeof value === "object") {
+    const map = new Y.Map();
+    for (const [k, v] of Object.entries(value)) if (v !== undefined) map.set(k, toY(v));
+    return map;
+  }
+  return value;
+}
+
+export function root(doc: Y.Doc): Y.Map<unknown> {
+  return doc.getMap(ROOT);
+}
+
+/** Fill a fresh document from a course (validated first). */
+export function initDoc(doc: Y.Doc, input: CourseInput): void {
+  const course = Course.parse(input);
+  doc.transact(() => {
+    const r = root(doc);
+    for (const k of [...r.keys()]) r.delete(k);
+    for (const [k, v] of Object.entries(course)) if (v !== undefined) r.set(k, toY(v));
+  });
+}
+
+export function createDocState(input: CourseInput): Uint8Array {
+  const doc = new Y.Doc();
+  initDoc(doc, input);
+  return Y.encodeStateAsUpdate(doc);
+}
+
+/** Read the course out of a document. Throws if the document is invalid. */
+export function readCourse(doc: Y.Doc): Course {
+  return Course.parse(root(doc).toJSON());
+}
+
+/** Like readCourse but returns null instead of throwing (for live rendering mid-edit). */
+export function tryReadCourse(doc: Y.Doc): Course | null {
+  const r = Course.safeParse(root(doc).toJSON());
+  return r.success ? r.data : null;
+}
+
+/* ------------------------------------------------------------- locating */
+
+function lessons(doc: Y.Doc): Y.Array<Y.Map<unknown>> {
+  return root(doc).get("lessons") as Y.Array<Y.Map<unknown>>;
+}
+
+function indexById(arr: Y.Array<Y.Map<unknown>>, id: string): number {
+  return arr.toArray().findIndex((m) => m.get("id") === id);
+}
+
+export function findLesson(doc: Y.Doc, lessonId: string): Y.Map<unknown> {
+  const l = lessons(doc).toArray().find((m) => m.get("id") === lessonId);
+  if (!l) throw new Error(`No lesson ${lessonId}`);
+  return l;
+}
+
+export function findBlock(doc: Y.Doc, blockId: string): { lesson: Y.Map<unknown>; blocks: Y.Array<Y.Map<unknown>>; index: number; block: Y.Map<unknown> } {
+  for (const lesson of lessons(doc).toArray()) {
+    const blocks = lesson.get("blocks") as Y.Array<Y.Map<unknown>>;
+    const index = indexById(blocks, blockId);
+    if (index >= 0) return { lesson, blocks, index, block: blocks.get(index) };
+  }
+  throw new Error(`No block ${blockId}`);
+}
+
+/* ------------------------------------------------------------ operations */
+
+const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+
+/** Deep-merge a JSON patch into a Y.Map (objects merge, arrays and values replace). */
+function merge(map: Y.Map<unknown>, patch: Record<string, unknown>) {
+  for (const [k, v] of Object.entries(patch)) {
+    const cur = map.get(k);
+    if (v === undefined || v === null) map.delete(k);
+    else if (cur instanceof Y.Map && v && typeof v === "object" && !Array.isArray(v)) merge(cur, v as Record<string, unknown>);
+    else map.set(k, toY(v));
+  }
+}
+
+export function setCourseFields(doc: Y.Doc, patch: Partial<Pick<CourseInput, "title" | "description" | "cover" | "theme" | "navigation" | "author">>): void {
+  const before = root(doc).toJSON();
+  doc.transact(() => merge(root(doc), patch as Record<string, unknown>));
+  assertValid(doc, before);
+}
+
+export function addLesson(doc: Y.Doc, lesson: { title: string; id?: string; description?: string }, index?: number): string {
+  const id = lesson.id ?? newId();
+  const value = { id, title: lesson.title, description: lesson.description, header: { style: "plain" }, blocks: [] } satisfies Partial<Lesson>;
+  doc.transact(() => {
+    const arr = lessons(doc);
+    arr.insert(Math.min(index ?? arr.length, arr.length), [toY(value) as Y.Map<unknown>]);
+  });
+  return id;
+}
+
+export function updateLesson(doc: Y.Doc, lessonId: string, patch: { title?: string; description?: string; header?: Lesson["header"] }): void {
+  const before = root(doc).toJSON();
+  doc.transact(() => merge(findLesson(doc, lessonId), patch));
+  assertValid(doc, before);
+}
+
+export function deleteLesson(doc: Y.Doc, lessonId: string): void {
+  const arr = lessons(doc);
+  if (arr.length <= 1) throw new Error("A course needs at least one lesson");
+  doc.transact(() => arr.delete(indexById(arr, lessonId), 1));
+}
+
+export function moveLesson(doc: Y.Doc, lessonId: string, toIndex: number): void {
+  const arr = lessons(doc);
+  const from = indexById(arr, lessonId);
+  const json = arr.get(from).toJSON();
+  doc.transact(() => {
+    arr.delete(from, 1);
+    arr.insert(Math.max(0, Math.min(toIndex, arr.length)), [toY(json) as Y.Map<unknown>]);
+  });
+}
+
+/** Insert a block (validated, defaults filled). Returns its id. */
+export function addBlock(doc: Y.Doc, lessonId: string, block: Omit<BlockInput, "id"> & { id?: string }, index?: number): string {
+  const parsed = Block.parse({ ...block, id: block.id ?? newId() });
+  doc.transact(() => {
+    const blocks = findLesson(doc, lessonId).get("blocks") as Y.Array<Y.Map<unknown>>;
+    blocks.insert(Math.min(index ?? blocks.length, blocks.length), [toY(parsed) as Y.Map<unknown>]);
+  });
+  return parsed.id;
+}
+
+/** Patch a block's variant, style or content. Rejected (and rolled back) if the result is invalid. */
+export function updateBlock(doc: Y.Doc, blockId: string, patch: { variant?: string; style?: Record<string, unknown>; content?: Record<string, unknown> }): void {
+  const { block } = findBlock(doc, blockId);
+  const before = block.toJSON();
+  doc.transact(() => merge(block, patch));
+  const r = Block.safeParse(block.toJSON());
+  if (!r.success) {
+    doc.transact(() => {
+      for (const k of [...block.keys()]) block.delete(k);
+      for (const [k, v] of Object.entries(before)) block.set(k, toY(v));
+    });
+    throw new Error(`Invalid block update: ${r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
+  }
+}
+
+export function deleteBlock(doc: Y.Doc, blockId: string): void {
+  const { blocks, index } = findBlock(doc, blockId);
+  doc.transact(() => blocks.delete(index, 1));
+}
+
+/** Move a block within or across lessons. */
+export function moveBlock(doc: Y.Doc, blockId: string, toLessonId: string, toIndex: number): void {
+  const { blocks, index, block } = findBlock(doc, blockId);
+  const json = block.toJSON();
+  doc.transact(() => {
+    blocks.delete(index, 1);
+    const target = findLesson(doc, toLessonId).get("blocks") as Y.Array<Y.Map<unknown>>;
+    target.insert(Math.max(0, Math.min(toIndex, target.length)), [toY(json) as Y.Map<unknown>]);
+  });
+}
+
+export function duplicateBlock(doc: Y.Doc, blockId: string): string {
+  const { lesson, index, block } = findBlock(doc, blockId);
+  const json = block.toJSON() as BlockInput;
+  return addBlock(doc, lesson.get("id") as string, { ...json, id: undefined }, index + 1);
+}
+
+/** Roll back a course-level change that made the document invalid. */
+function assertValid(doc: Y.Doc, before: Record<string, Json | unknown>) {
+  const r = Course.safeParse(root(doc).toJSON());
+  if (r.success) return;
+  initDoc(doc, before as CourseInput);
+  throw new Error(`Invalid change: ${r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
+}
+
+export { Y };

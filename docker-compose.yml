@@ -1,10 +1,52 @@
-# CourseForge deployment. Phase 1 will add: studio (Next.js), postgres, redis, minio.
+# CourseForge stack. Secrets live in .env on the server (see .env.example).
 services:
-  player:
-    build:
-      context: .
-      args:
-        GIT_SHA: ${GIT_SHA:-dev}
+  edge:
+    image: nginx:1.29-alpine
     restart: unless-stopped
-    ports:
-      - "80:80"
+    ports: ["80:80"]
+    volumes: ["./deploy/edge.nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
+    depends_on: [studio, collab, player]
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: courseforge
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_DB: courseforge
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U courseforge"]
+      interval: 5s
+      retries: 20
+
+  migrate:
+    build: { context: ., dockerfile: deploy/docker/studio.Dockerfile, target: migrate }
+    environment: { DATABASE_URL: "postgresql://courseforge:${POSTGRES_PASSWORD}@db:5432/courseforge" }
+    depends_on: { db: { condition: service_healthy } }
+    restart: "no"
+
+  studio:
+    build: { context: ., dockerfile: deploy/docker/studio.Dockerfile, target: runtime, args: { GIT_SHA: "${GIT_SHA:-dev}" } }
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: "postgresql://courseforge:${POSTGRES_PASSWORD}@db:5432/courseforge"
+      SESSION_SECRET: ${SESSION_SECRET:?set in .env}
+      COLLAB_SECRET: ${COLLAB_SECRET:?set in .env}
+      COLLAB_PUBLIC_URL: ${COLLAB_PUBLIC_URL:?set in .env}
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  collab:
+    build: { context: ., dockerfile: deploy/docker/collab.Dockerfile }
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: "postgresql://courseforge:${POSTGRES_PASSWORD}@db:5432/courseforge"
+      COLLAB_SECRET: ${COLLAB_SECRET}
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  player:
+    build: { context: ., dockerfile: deploy/docker/player.Dockerfile, args: { GIT_SHA: "${GIT_SHA:-dev}" } }
+    restart: unless-stopped
+
+volumes:
+  pgdata:

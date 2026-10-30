@@ -1,0 +1,41 @@
+// CourseForge studio. Single organisation for now (plan §2.13); an Organization
+// model is added when multi-tenancy is needed.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  OWNER
+  EDITOR
+  VIEWER
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         Role      @default(EDITOR)
+  createdAt    DateTime  @default(now())
+  courses      Course[]
+}
+
+model Course {
+  id          String   @id @default(cuid())
+  /// Denormalised from the document for listing; the Yjs document is the source of truth.
+  title       String
+  /// Yjs document state (Y.encodeStateAsUpdate). Written by the collab server.
+  yjsState    Bytes
+  ownerId     String
+  owner       User     @relation(fields: [ownerId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([updatedAt])
+}
