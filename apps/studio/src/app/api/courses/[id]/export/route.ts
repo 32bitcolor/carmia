@@ -1,4 +1,5 @@
 import { jwtVerify } from "jose";
+import { audit } from "@/lib/audit";
 import { currentUser } from "@/lib/auth";
 import { readLiveCourse } from "@/lib/live-docs";
 import { renderPdf } from "@/lib/renderer";
@@ -24,6 +25,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!course) return new Response("Not found", { status: 404 });
   const slug = course.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "course";
   const format = new URL(req.url).searchParams.get("format");
+  const who = await currentUser();
+  if (course && format && format !== "json") await audit(who ? { id: who.id, name: who.name } : { id: "", name: "Signed link (AI assistant)" }, "course.exported", { type: "course", id, label: course.title }, { format });
   if (format && format in LMS_STANDARDS) {
     try {
       const { zip, missing } = await buildLmsPackage(course, format as LmsStandard);

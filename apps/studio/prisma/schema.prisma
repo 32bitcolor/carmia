@@ -23,6 +23,14 @@ model User {
   passwordHash String
   role         Role      @default(EDITOR)
   createdAt    DateTime  @default(now())
+  /// Suspended members can't sign in, and their sessions and AI tokens stop working.
+  disabledAt   DateTime?
+  /// Set when an owner resets the password: the member must choose a new one at next sign-in.
+  mustChangePassword Boolean @default(false)
+  lastActiveAt DateTime?
+  /// Personal interface preferences (see lib/preferences.ts).
+  preferences  Json      @default("{}")
+  sessions     Session[]
   courses      Course[]
   assets       Asset[]
   apiTokens    ApiToken[]
@@ -195,4 +203,56 @@ model BlockTemplate {
   updatedAt   DateTime @updatedAt
 
   @@index([updatedAt])
+}
+
+/// A signed-in browser. The session cookie carries its id, so it can be listed and revoked.
+model Session {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent  String    @default("")
+  ip         String    @default("")
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+
+  @@index([userId])
+}
+
+/// Who did what, for owners (lib/audit.ts). Actor and target names are copied so entries survive deletions.
+model AuditEvent {
+  id          String   @id @default(cuid())
+  at          DateTime @default(now())
+  actorId     String?
+  actorName   String   @default("")
+  action      String
+  targetType  String?
+  targetId    String?
+  targetLabel String?
+  detail      Json?
+  ip          String?
+
+  @@index([at])
+  @@index([action])
+}
+
+/// Organisation-wide settings and policies (a single row, id "org").
+model OrgSettings {
+  id                        String   @id @default("org")
+  name                      String   @default("CourseForge")
+  logoSrc                   String?
+  /// Security
+  minPasswordLength         Int      @default(10)
+  sessionDays               Int      @default(30)
+  idleTimeoutHours          Int      @default(0)
+  lockoutAttempts           Int      @default(10)
+  /// Review links
+  reviewLinksEnabled        Boolean  @default(true)
+  reviewLinkRequirePassword Boolean  @default(false)
+  reviewLinkMaxDays         Int      @default(0)
+  /// AI assistants (MCP)
+  aiEnabled                 Boolean  @default(true)
+  aiViewerAccess            Boolean  @default(true)
+  updatedAt                 DateTime @updatedAt
 }

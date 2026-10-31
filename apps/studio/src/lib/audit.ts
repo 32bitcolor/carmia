@@ -1,0 +1,69 @@
+import "server-only";
+import { headers } from "next/headers";
+import { prisma } from "./db";
+
+/** Things owners can see in the audit log. */
+export type AuditAction =
+  | "auth.sign-in" | "auth.sign-in-failed" | "auth.locked" | "auth.sign-out" | "auth.password-changed" | "auth.sessions-revoked"
+  | "member.added" | "member.role-changed" | "member.suspended" | "member.reactivated" | "member.password-reset" | "member.removed" | "member.updated"
+  | "course.created" | "course.deleted" | "course.transferred" | "course.exported"
+  | "review-link.created" | "review-link.revoked"
+  | "token.created" | "token.revoked"
+  | "template.saved" | "template.deleted"
+  | "brand-kit.saved" | "brand-kit.deleted"
+  | "settings.changed" | "account.updated";
+
+export const AUDIT_LABELS: Record<AuditAction, string> = {
+  "auth.sign-in": "Signed in",
+  "auth.sign-in-failed": "Failed sign-in",
+  "auth.locked": "Sign-in locked (too many attempts)",
+  "auth.sign-out": "Signed out",
+  "auth.password-changed": "Changed password",
+  "auth.sessions-revoked": "Signed out of other sessions",
+  "member.added": "Added a member",
+  "member.role-changed": "Changed a role",
+  "member.suspended": "Suspended a member",
+  "member.reactivated": "Reactivated a member",
+  "member.password-reset": "Reset a password",
+  "member.removed": "Removed a member",
+  "member.updated": "Edited a member",
+  "course.created": "Created a course",
+  "course.deleted": "Deleted a course",
+  "course.transferred": "Transferred a course",
+  "course.exported": "Exported a course",
+  "review-link.created": "Created a review link",
+  "review-link.revoked": "Turned off a review link",
+  "token.created": "Created an AI token",
+  "token.revoked": "Revoked an AI token",
+  "template.saved": "Saved a template",
+  "template.deleted": "Deleted a template",
+  "brand-kit.saved": "Saved a brand kit",
+  "brand-kit.deleted": "Deleted a brand kit",
+  "settings.changed": "Changed organisation settings",
+  "account.updated": "Updated their profile",
+};
+
+export async function clientIp(): Promise<string> {
+  try {
+    const h = await headers();
+    return (h.get("cf-connecting-ip") ?? h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "").trim().slice(0, 64);
+  } catch {
+    return "";
+  }
+}
+
+/** Record an event. Never throws: auditing must not break the action it records. */
+export async function audit(
+  actor: { id: string; name: string } | null,
+  action: AuditAction,
+  target?: { type: string; id?: string; label?: string },
+  detail?: Record<string, unknown>,
+) {
+  try {
+    await prisma.auditEvent.create({
+      data: { actorId: actor?.id, actorName: actor?.name ?? "", action, targetType: target?.type, targetId: target?.id, targetLabel: target?.label?.slice(0, 200), detail: detail as object | undefined, ip: await clientIp() },
+    });
+  } catch (e) {
+    console.error("audit failed", e);
+  }
+}

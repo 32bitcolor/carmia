@@ -22,6 +22,15 @@ async function open(page: Page, hash: string, dark = false) {
   await page.locator(".cf-lesson-header__title").waitFor();
 }
 async function axe(page: Page, label: string) {
+  // Blocks fade in as they scroll into view (even with reduced motion): check contrast once settled.
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        // Nothing mid-fade: hidden (0, which axe skips) or fully shown (1).
+        [...document.querySelectorAll(".cf-block__inner, .cf-lesson-header__eyebrow")].every((el) => ["0", "1"].includes(getComputedStyle(el).opacity)),
+      ),
+    )
+    .toBe(true);
   const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   expect.soft(r.violations.map((v) => `${label}: ${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 }

@@ -9,7 +9,7 @@ import { resolveTheme, themeToCss } from "@courseforge/design";
 import { MotionProvider } from "@courseforge/motion";
 import { BLOCK_CATALOG, starterBlock, withKind, type Block, type BlockInput, type BlockType, type Course } from "@courseforge/schema";
 import { HocuspocusProvider } from "@hocuspocus/provider";
-import { ArrowLeft, Download, Eye, Lock, MessagesSquare, Redo2, Share2, Undo2 } from "lucide-react";
+import { ArrowLeft, CircleHelp, Download, Eye, ListChecks, Lock, MessagesSquare, Redo2, Share2, Undo2 } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -21,7 +21,9 @@ import { ThemePicker, type KitOption } from "./editor/ThemePicker";
 import { BanksEditor, QuizEditor } from "./editor/QuizEditor";
 import { GlossaryEditor } from "./editor/GlossaryEditor";
 import { ScenarioMap } from "./editor/ScenarioMap";
+import { CheckPanel } from "./editor/CheckPanel";
 import { RichRefsContext, type RichRefs } from "./editor/rich-refs";
+import { DEFAULT_PREFERENCES, type Preferences } from "@/lib/preferences";
 import { LmsExportDialog } from "./editor/LmsExportDialog";
 import { CommentsPanel } from "./review/CommentsPanel";
 import { ReviewDialog } from "./review/ReviewDialog";
@@ -98,7 +100,7 @@ function useCourseDoc(courseId: string, collabUrl: string, user: { id: string; n
 
 const isTextTarget = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 
-export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { courseId: string; collabUrl: string; user: { id: string; name: string; role: string }; kits?: KitOption[] }) {
+export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = DEFAULT_PREFERENCES }: { courseId: string; collabUrl: string; user: { id: string; name: string; role: string }; kits?: KitOption[]; prefs?: Preferences }) {
   const { doc, course, status, synced, peers, provider, undo, stack } = useCourseDoc(courseId, collabUrl, user);
   const [lessonId, setLessonId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -107,6 +109,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
   const [scenarioMap, setScenarioMap] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
+  const [checkOpen, setCheckOpen] = useState(false);
   const [comments, setComments] = useState<ThreadComment[]>([]);
   const [commentTarget, setCommentTarget] = useState<string | null>(null);
   const loadComments = useCallback(async () => {
@@ -124,7 +127,11 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
     for (const c of comments) if (c.blockId && c.status !== "RESOLVED") m[c.blockId] = (m[c.blockId] ?? 0) + 1;
     return m;
   }, [comments]);
-  const [inspector, setInspector] = useState(true);
+  const [inspector, setInspector] = useState(prefs.openSettingsOnSelect);
+  // With "open settings on select" off, each new selection starts with the panel closed.
+  useEffect(() => {
+    if (!prefs.openSettingsOnSelect) setInspector(false);
+  }, [selectedId, prefs.openSettingsOnSelect]);
   const [pickerAt, setPickerAt] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
@@ -361,11 +368,11 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
 
   const lessonIndex = course.lessons.indexOf(lesson);
   const peerOn = new Map(peers.filter((p) => p.blockId).map((p) => [p.blockId!, p]));
-  const showInspector = !commentsOpen && inspector && !!selected && !!ops && !readOnly;
-  const sidePanel = showInspector || commentsOpen;
+  const showInspector = !commentsOpen && !checkOpen && inspector && !!selected && !!ops && !readOnly;
+  const sidePanel = showInspector || commentsOpen || checkOpen;
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={prefs.reduceMotion === "always" ? "always" : "user"}>
     <RichRefsContext.Provider value={richRefs}>
     <div className="grid h-screen grid-rows-[56px_1fr]">
       {/* ------------------------------------------------------------ top bar */}
@@ -405,7 +412,13 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
         <button className="btn-primary h-8" onClick={() => setPreview(true)}>
           <Eye size={15} /> Preview
         </button>
-        <button className="btn-ghost relative" aria-pressed={commentsOpen} onClick={() => setCommentsOpen((o) => !o)}>
+        <button className="btn-ghost" aria-pressed={checkOpen} onClick={() => (setCheckOpen((o) => !o), setCommentsOpen(false))}>
+          <ListChecks size={15} /> Check
+        </button>
+        <a href="/help" target="_blank" rel="noopener" className="btn-ghost px-2" aria-label="Help (opens in a new tab)" title="Help">
+          <CircleHelp size={16} />
+        </a>
+        <button className="btn-ghost relative" aria-pressed={commentsOpen} onClick={() => (setCommentsOpen((o) => !o), setCheckOpen(false))}>
           <MessagesSquare size={15} /> Comments
           {openComments > 0 && <span className="rounded-full bg-amber-300 px-1.5 text-[11px] font-bold text-amber-950">{openComments}</span>}
         </button>
@@ -422,7 +435,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
         )}
       </header>
 
-      <div className={`grid min-h-0 ${sidePanel ? (commentsOpen ? "grid-cols-[248px_1fr_360px]" : "grid-cols-[248px_1fr_330px]") : "grid-cols-[248px_1fr]"}`}>
+      <div className={`grid min-h-0 ${sidePanel ? (commentsOpen ? "grid-cols-[248px_1fr_360px]" : checkOpen ? "grid-cols-[248px_1fr_360px]" : "grid-cols-[248px_1fr_330px]") : "grid-cols-[248px_1fr]"}`}>
         {/* ------------------------------------------------------------ outline */}
         <LessonOutline lessons={course.lessons} activeId={view === "lesson" ? lesson.id : ""} actions={outline!} readOnly={readOnly} bankCount={course.banks.length} banksActive={view === "banks"} glossaryCount={course.glossary.length + course.footnotes.length} glossaryActive={view === "glossary"} />
 
@@ -485,15 +498,27 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [] }: { cour
             </MotionProvider>
           </div>
           {lesson.type === "quiz" && lessonOps && <QuizEditor lesson={lesson} lessons={course.lessons.filter((l) => l.id !== lesson.id).map((l) => ({ id: l.id, title: l.title }))} banks={course.banks} ops={lessonOps} readOnly={readOnly} onPreview={() => setPreview(true)} onOpenBanks={() => setView("banks")} />}
-          <p className="mx-auto mt-4 max-w-[1180px] text-center text-xs text-ink-3">
+          {prefs.shortcutHints && <p className="mx-auto mt-4 max-w-[1180px] text-center text-xs text-ink-3">
             <kbd>/</kbd> insert · <kbd>↑</kbd>
             <kbd>↓</kbd> select · <kbd>Alt</kbd>+<kbd>↑</kbd>
             <kbd>↓</kbd> move · <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate · <kbd>Del</kbd> delete · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo
-          </p>
+          </p>}
           </>
           )}
         </main>
 
+        {checkOpen && !commentsOpen && (
+          <CheckPanel
+            course={course}
+            onClose={() => setCheckOpen(false)}
+            onGo={(lid, bid) => {
+              if (lid && course.lessons.some((l) => l.id === lid)) setLessonId(lid);
+              setView("lesson");
+              setSelectedId(bid ?? null);
+              if (bid) setTimeout(() => document.querySelector(`[data-block-id="${bid}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
+            }}
+          />
+        )}
         {commentsOpen && (
           <CommentsPanel
             courseId={courseId}

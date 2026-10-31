@@ -1,0 +1,67 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { audit } from "@/lib/audit";
+import { requireUser } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+import { updateOrgSettings } from "@/lib/org";
+
+async function owner() {
+  const u = await requireUser();
+  if (u.role !== "OWNER") throw new Error("Only owners can do that.");
+  return u;
+}
+
+export async function transferCourseAction(form: FormData) {
+  const me = await owner();
+  const id = String(form.get("id"));
+  const to = String(form.get("to"));
+  const [course, target] = await Promise.all([prisma.course.findUnique({ where: { id } }), prisma.user.findUnique({ where: { id: to } })]);
+  if (!course || !target || course.ownerId === to) return;
+  await prisma.course.update({ where: { id }, data: { ownerId: to } });
+  await audit(me, "course.transferred", { type: "course", id, label: course.title }, { to: target.email });
+  revalidatePath("/admin/courses");
+}
+
+export async function adminDeleteCourseAction(form: FormData) {
+  const me = await owner();
+  const id = String(form.get("id"));
+  const course = await prisma.course.findUnique({ where: { id } });
+  if (!course || String(form.get("confirm") ?? "").trim() !== course.title.trim()) return;
+  await prisma.course.delete({ where: { id } });
+  await audit(me, "course.deleted", { type: "course", id, label: course.title });
+  revalidatePath("/admin/courses");
+}
+
+export type SettingsState = { error?: string; ok?: boolean } | undefined;
+const int = (form: FormData, k: string, min: number, max: number, fallback: number) => {
+  const n = Number(form.get(k));
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : fallback;
+};
+
+/** One form per section; only that section's fields are sent. */
+export async function saveSettingsAction(_: SettingsState, form: FormData): Promise<SettingsState> {
+  const me = await owner();
+  const section = String(form.get("section"));
+  let patch: Parameters<typeof updateOrgSettings>[0];
+  if (section === "organization") {
+    const name = String(form.get("name") ?? "").trim().slice(0, 80);
+    if (!name) return { error: "Give the organisation a name." };
+    patch = { name, logoSrc: String(form.get("logoSrc") ?? "").trim() || null };
+  } else if (section === "security") {
+    patch = {
+      minPasswordLength: int(form, "minPasswordLength", 8, 64, 10),
+      sessionDays: int(form, "sessionDays", 1, 90, 30),
+      idleTimeoutHours: int(form, "idleTimeoutHours", 0, 720, 0),
+      lockoutAttempts: int(form, "lockoutAttempts", 0, 50, 10),
+    };
+  } else if (section === "review") {
+    patch = { reviewLinksEnabled: form.get("reviewLinksEnabled") === "on", reviewLinkRequirePassword: form.get("reviewLinkRequirePassword") === "on", reviewLinkMaxDays: int(form, "reviewLinkMaxDays", 0, 365, 0) };
+  } else if (section === "ai") {
+    patch = { aiEnabled: form.get("aiEnabled") === "on", aiViewerAccess: form.get("aiViewerAccess") === "on" };
+  } else return { error: "Unknown section." };
+  await updateOrgSettings(patch);
+  await audit(me, "settings.changed", { type: "settings", label: section }, patch as Record<string, unknown>);
+  revalidatePath("/admin", "layout");
+  return { ok: true };
+}

@@ -1,0 +1,55 @@
+import { Bot, BookOpen, LayoutDashboard, ScrollText, Settings2, Users } from "lucide-react";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { AppHeader } from "@/components/AppHeader";
+import type { SessionUser } from "@/lib/auth";
+
+const NAV = [
+  { id: "overview", href: "/admin", label: "Overview", icon: LayoutDashboard },
+  { id: "members", href: "/admin/members", label: "Members", icon: Users },
+  { id: "courses", href: "/admin/courses", label: "Courses", icon: BookOpen },
+  { id: "ai", href: "/admin/ai", label: "AI access", icon: Bot },
+  { id: "audit", href: "/admin/audit", label: "Audit log", icon: ScrollText },
+  { id: "settings", href: "/admin/settings", label: "Settings", icon: Settings2 },
+] as const;
+export type AdminSection = (typeof NAV)[number]["id"];
+
+/** Owner-only administration: a section nav beside the page. */
+export function AdminShell({ user, active, title, intro, children, actions }: { user: SessionUser; active: AdminSection; title: string; intro?: ReactNode; children: ReactNode; actions?: ReactNode }) {
+  return (
+    <div className="min-h-screen">
+      <AppHeader user={user} active="admin" />
+      <div className="mx-auto grid max-w-6xl grid-cols-[200px_1fr] gap-8 px-6 py-8">
+        <nav aria-label="Administration" className="space-y-0.5 text-sm">
+          <p className="px-2.5 pb-2 text-[11px] font-semibold tracking-wide text-ink-3">ADMINISTRATION</p>
+          {NAV.map((n) => (
+            <Link key={n.id} href={n.href} aria-current={active === n.id ? "page" : undefined} className={`btn-ghost h-9 w-full justify-start px-2.5 ${active === n.id ? "bg-black/[0.05] text-ink" : "text-ink-2"}`}>
+              <n.icon size={15} /> {n.label}
+            </Link>
+          ))}
+        </nav>
+        <main className="min-w-0 space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h1 className="text-[26px] font-bold tracking-tight">{title}</h1>
+              {intro && <p className="mt-1 max-w-2xl text-sm text-ink-2">{intro}</p>}
+            </div>
+            {actions}
+          </div>
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+export const ago = (d: Date | null | undefined) => {
+  if (!d) return "Never";
+  const s = (Date.now() - d.getTime()) / 1000;
+  if (s < 90) return "Just now";
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  if (s < 86400 * 30) return `${Math.round(s / 86400)} days ago`;
+  return d.toLocaleDateString();
+};
+export const bytes = (n: number) => (n < 1024 ? `${n} B` : n < 1024 ** 2 ? `${(n / 1024).toFixed(0)} KB` : n < 1024 ** 3 ? `${(n / 1024 ** 2).toFixed(1)} MB` : `${(n / 1024 ** 3).toFixed(2)} GB`);

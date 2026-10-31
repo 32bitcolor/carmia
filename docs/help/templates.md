@@ -1,0 +1,27 @@
+---
+title: Block templates
+summary: Reuse combinations of blocks across courses, from the built-in set or your team's own.
+section: Building courses
+order: 15
+---
+
+## Inserting a template
+
+In the block picker (**Add block**, **+** or <kbd>/</kbd>), open the **Templates** tab and choose one. Its blocks are inserted as independent copies: edit them freely, the template doesn't change.
+
+Built-in templates:
+
+- **Lesson opener**: a hero, then the numbers that say why this matters.
+- **Concept and check**: explanation, an image with text, and a knowledge check.
+- **Three key ideas**: icon cards, closed with a statement.
+- **Compare and reflect**: a before/after comparison, then a reflection question.
+- **Wrap-up**: the takeaway, a checklist to act on, and where to go next.
+
+## Saving your own
+
+- One block: **Save as template** on its toolbar.
+- A whole lesson's blocks: **⋯ → Save blocks as template** in the lesson list.
+
+Templates are shared with everyone in your organisation. Links that only make sense in one course are removed when you save: jumps to a lesson, question bank draws, glossary terms and footnotes.
+
+To delete a saved template, hover it in the **Templates** tab and choose the bin icon. The person who saved it, or an owner, can delete it; built-in templates stay.

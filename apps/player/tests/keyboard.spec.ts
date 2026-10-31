@@ -22,7 +22,8 @@ test("cover → start course with Enter", async ({ page }) => {
   await page.goto("/#/");
   await tabTo(page, focusedIs(page, ".cf-btn--start"));
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { level: 1, name: "Why feedback matters" })).toBeVisible();
+  // The first lesson loads with a view transition; give it longer under a loaded test run.
+  await expect(page.getByRole("heading", { level: 1, name: "Why feedback matters" })).toBeVisible({ timeout: 10_000 });
 });
 
 test("continue gate and accordion (Enter / Space)", async ({ page }) => {

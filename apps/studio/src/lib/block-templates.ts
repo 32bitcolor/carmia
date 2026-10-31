@@ -2,6 +2,7 @@ import "server-only";
 import { Block, starterBlock, starterQuestion, type BlockInput } from "@courseforge/schema";
 import { z } from "zod";
 import type { SessionUser } from "./auth";
+import { audit } from "./audit";
 import { prisma } from "./db";
 import { instantiate } from "./template-ids";
 export { instantiate };
@@ -99,6 +100,7 @@ export async function saveTemplate(user: SessionUser, input: { name: string; des
     if (x.type === "button") for (const it of x.content.items) if (it.action.kind === "lesson") delete it.action.lessonId;
   }
   const row = await prisma.blockTemplate.create({ data: { name, description: (input.description ?? "").trim().slice(0, 240), blocks: portable as object, createdById: user.id } });
+  await audit(user, "template.saved", { type: "template", id: row.id, label: row.name });
   return { id: row.id, name: row.name };
 }
 
@@ -108,4 +110,5 @@ export async function deleteTemplate(user: SessionUser, id: string) {
   if (!row) throw new Error("That template doesn't exist.");
   if (user.role !== "OWNER" && row.createdById !== user.id) throw new Error("Only the person who saved a template (or the owner) can delete it.");
   await prisma.blockTemplate.delete({ where: { id } });
+  await audit(user, "template.deleted", { type: "template", id, label: row.name });
 }

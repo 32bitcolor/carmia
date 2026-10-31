@@ -11,16 +11,24 @@ async function signIn(browser: Browser, email: string, password: string): Promis
   await page.fill("#email", email);
   await page.fill("#password", password);
   await page.click("button:has-text('Sign in')");
-  await page.waitForURL("/");
+  // New members sign in with a one-time password and must choose their own first.
+  await page.waitForURL((u) => u.pathname === "/" || u.pathname.startsWith("/settings/account"));
+  if (page.url().includes("/settings/account")) {
+    await page.fill("#current", password);
+    await page.fill("#next", `${password}-chosen-1`);
+    await page.click("button:has-text('Change password')");
+    await page.getByText("Password changed").waitFor();
+    await page.goto("/");
+  }
   return page;
 }
 
 async function addMember(owner: Page, name: string, email: string, role: string) {
-  await owner.goto("/settings/members");
+  await owner.goto("/admin/members");
   await owner.fill("#m-name", name);
   await owner.fill("#m-email", email);
   await owner.selectOption("#m-role", role);
-  await owner.click("button:has-text('Add')");
+  await owner.getByRole("button", { name: "Add", exact: true }).click();
   const code = owner.locator('[role="status"] code');
   await expect(code).toBeVisible();
   return (await code.textContent())!;
@@ -61,12 +69,20 @@ test("owner adds members; editor co-edits live; viewer is read-only; removal sig
   await expect(viewer.locator("h2").first()).toHaveText("Edited by Eddie");
 
   // Owner removes the editor; their next request is signed out.
-  await owner.goto("/settings/members");
-  await owner.click(`button[aria-label="Remove Eddie Editor"]`);
-  await expect(owner.getByText(`eddie-${stamp}@example.com`)).toHaveCount(0);
+  await owner.goto("/admin/members");
+  await remove(owner, "Eddie Editor", `eddie-${stamp}@example.com`);
   await editor.goto("/");
   await expect(editor).toHaveURL(/\/login/);
 
   // Clean up the viewer too.
-  await owner.click(`button[aria-label="Remove Vera Viewer"]`);
+  await remove(owner, "Vera Viewer", `vera-${stamp}@example.com`);
 });
+
+/** Admin → Members → ⋯ → Remove…, confirmed by typing the email. */
+async function remove(owner: Page, name: string, email: string) {
+  await owner.locator("tr", { hasText: email }).getByRole("button", { name: `Actions for ${name}` }).click();
+  await owner.getByRole("menuitem", { name: "Remove…" }).click();
+  await owner.getByLabel("Type their email to confirm").fill(email);
+  await owner.click("button:has-text('Remove member')");
+  await expect(owner.getByText(email)).toHaveCount(0);
+}

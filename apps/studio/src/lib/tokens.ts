@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { TokenKind } from "@/generated/prisma/client";
 import type { SessionUser } from "./auth";
 import { prisma } from "./db";
+import { orgSettings } from "./org";
 
 export const hashToken = (t: string) => createHash("sha256").update(t).digest("hex");
 
@@ -36,6 +37,10 @@ export async function authenticateBearer(header: string | null): Promise<TokenAu
   if (!m) return null;
   const row = await prisma.apiToken.findUnique({ where: { tokenHash: hashToken(m[1]!) }, include: { user: true, client: true } });
   if (!row || row.kind === "REFRESH" || (row.expiresAt && row.expiresAt < new Date())) return null;
+  // Suspended members' tokens stop working; owners can turn AI access off, or off for viewers.
+  if (row.user.disabledAt) return null;
+  const org = await orgSettings();
+  if (!org.aiEnabled || (row.user.role === "VIEWER" && !org.aiViewerAccess)) return null;
   if (!row.lastUsedAt || Date.now() - row.lastUsedAt.getTime() > 5 * 60_000) {
     await prisma.apiToken.update({ where: { id: row.id }, data: { lastUsedAt: new Date() } }).catch(() => {});
   }

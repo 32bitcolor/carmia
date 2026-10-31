@@ -1,0 +1,49 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { audit } from "@/lib/audit";
+import { requireUser, revokeSessions, verifyPassword } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+import { readPreferences } from "@/lib/preferences";
+
+export type ProfileState = { error?: string; ok?: boolean } | undefined;
+
+/** Name can change freely; a new sign-in email needs the current password. */
+export async function updateProfileAction(_: ProfileState, form: FormData): Promise<ProfileState> {
+  const user = await requireUser();
+  const name = String(form.get("name") ?? "").trim().slice(0, 80);
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  if (!name) return { error: "Enter your name." };
+  if (!email.includes("@")) return { error: "Enter a valid email." };
+  if (email !== user.email) {
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    if (!(await verifyPassword(String(form.get("password") ?? ""), row.passwordHash))) return { error: "Enter your current password to change your email." };
+    if (await prisma.user.findUnique({ where: { email } })) return { error: "Another member already uses that email." };
+  }
+  await prisma.user.update({ where: { id: user.id }, data: { name, email } });
+  await audit({ id: user.id, name }, "account.updated", { type: "user", id: user.id, label: email }, email !== user.email ? { emailChangedFrom: user.email } : undefined);
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function revokeSessionAction(form: FormData) {
+  const user = await requireUser();
+  const id = String(form.get("id"));
+  if (id === user.sessionId) return;
+  await prisma.session.updateMany({ where: { id, userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } });
+  revalidatePath("/settings/account");
+}
+
+export async function signOutOtherSessionsAction() {
+  const user = await requireUser();
+  await revokeSessions(user.id, user.sessionId);
+  await audit(user, "auth.sessions-revoked", { type: "user", id: user.id, label: user.email }, { own: true });
+  revalidatePath("/settings/account");
+}
+
+export async function savePreferencesAction(_: ProfileState, form: FormData): Promise<ProfileState> {
+  const user = await requireUser();
+  const prefs = readPreferences({ reduceMotion: form.get("reduceMotion"), shortcutHints: form.get("shortcutHints") === "on", openSettingsOnSelect: form.get("openSettingsOnSelect") === "on" });
+  await prisma.user.update({ where: { id: user.id }, data: { preferences: prefs as object } });
+  return { ok: true };
+}

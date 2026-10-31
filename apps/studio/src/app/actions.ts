@@ -2,11 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { endSession, hashPassword, requireUser, startSession, verifyPassword } from "@/lib/auth";
+import { audit } from "@/lib/audit";
+import { currentUser, endSession, hashPassword, requireUser, revokeSessions, startSession, verifyPassword } from "@/lib/auth";
 import { defaultKit, kitStart } from "@/lib/brand-kits";
 import { createCourse } from "@/lib/courses";
 import { prisma } from "@/lib/db";
 import { TEMPLATES, type TemplateId } from "@/lib/templates";
+import { orgSettings } from "@/lib/org";
 
 export type FormState = { error?: string } | undefined;
 
@@ -23,21 +25,41 @@ export async function setupAction(_: FormState, form: FormData): Promise<FormSta
   if (password.length < 10) return { error: "Use a password of at least 10 characters." };
   const user = await prisma.user.create({ data: { name, email, passwordHash: await hashPassword(password), role: "OWNER" } });
   await startSession(user.id);
+  await audit(user, "member.added", { type: "user", id: user.id, label: email }, { role: "OWNER", setup: true });
   redirect("/");
 }
+
+// Failed sign-ins per email (in memory: a restart clears it, which is fine for a lockout).
+const g = globalThis as typeof globalThis & { __cfFails?: Map<string, number[]> };
+const fails: Map<string, number[]> = (g.__cfFails ??= new Map());
+const LOCK_MS = 15 * 60_000;
 
 export async function loginAction(_: FormState, form: FormData): Promise<FormState> {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const password = String(form.get("password") ?? "");
+  const limit = (await orgSettings()).lockoutAttempts;
+  const recent = (fails.get(email) ?? []).filter((t) => Date.now() - t < LOCK_MS);
+  if (limit > 0 && recent.length >= limit) return { error: "Too many attempts. Wait 15 minutes, or ask an owner to reset your password." };
   const user = await prisma.user.findUnique({ where: { email } });
-  if (!user || !(await verifyPassword(password, user.passwordHash))) return { error: "Email or password is incorrect." };
+  if (!user || !(await verifyPassword(password, user.passwordHash))) {
+    recent.push(Date.now());
+    fails.set(email, recent);
+    await audit(user ? { id: user.id, name: user.name } : null, limit > 0 && recent.length >= limit ? "auth.locked" : "auth.sign-in-failed", { type: "user", id: user?.id, label: email });
+    return { error: "Email or password is incorrect." };
+  }
+  if (user.disabledAt) return { error: "This account is suspended. Ask an owner of this CourseForge to reactivate it." };
+  fails.delete(email);
   await startSession(user.id);
+  await audit(user, "auth.sign-in", { type: "user", id: user.id, label: email });
+  if (user.mustChangePassword) redirect("/settings/account?tab=security&required=1");
   // Only same-site relative paths (prevents open redirects).
   const next = String(form.get("next") ?? "/");
   redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/");
 }
 
 export async function logoutAction() {
+  const u = await currentUser();
+  if (u) await audit(u, "auth.sign-out", { type: "user", id: u.id, label: u.email });
   await endSession();
   redirect("/login");
 }
@@ -56,6 +78,7 @@ export async function createCourseAction(form: FormData) {
     if (start.logo) input.cover = { ...input.cover, logo: start.logo } as typeof input.cover;
   }
   const id = await createCourse(user.id, input);
+  await audit(user, "course.created", { type: "course", id, label: title });
   redirect(`/courses/${id}`);
 }
 
@@ -66,6 +89,7 @@ export async function deleteCourseAction(form: FormData) {
   if (!course) return;
   if (user.role !== "OWNER" && course.ownerId !== user.id) throw new Error("Not allowed");
   await prisma.course.delete({ where: { id } });
+  await audit(user, "course.deleted", { type: "course", id, label: course.title });
   redirect("/");
 }
 
@@ -74,50 +98,123 @@ export async function deleteCourseAction(form: FormData) {
 const ROLES = ["OWNER", "EDITOR", "VIEWER"] as const;
 type RoleName = (typeof ROLES)[number];
 
-async function requireOwner() {
+async function requireOwnerAction() {
   const user = await requireUser();
   if (user.role !== "OWNER") throw new Error("Only owners can manage members.");
   return user;
 }
+const temporaryPassword = async () => (await import("node:crypto")).randomBytes(12).toString("base64url");
+const otherOwners = (id: string) => prisma.user.count({ where: { role: "OWNER", disabledAt: null, id: { not: id } } });
 
 export type MemberState = { error?: string; created?: { name: string; email: string; password: string } } | undefined;
 
-/** Owner adds a member; a one-time password is generated and shown once. */
+/** Owner adds a member; a one-time password is generated and shown once (they choose their own at first sign-in). */
 export async function addMemberAction(_: MemberState, form: FormData): Promise<MemberState> {
-  await requireOwner();
+  const me = await requireOwnerAction();
   const name = String(form.get("name") ?? "").trim();
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const role = String(form.get("role") ?? "EDITOR") as RoleName;
   if (!name || !email.includes("@")) return { error: "Enter a name and a valid email." };
   if (!ROLES.includes(role)) return { error: "Choose a role." };
   if (await prisma.user.findUnique({ where: { email } })) return { error: "Someone with that email is already a member." };
-  const password = (await import("node:crypto")).randomBytes(12).toString("base64url");
-  await prisma.user.create({ data: { name, email, role, passwordHash: await hashPassword(password) } });
-  revalidatePath("/settings/members");
+  const password = await temporaryPassword();
+  const user = await prisma.user.create({ data: { name, email, role, passwordHash: await hashPassword(password), mustChangePassword: true } });
+  await audit(me, "member.added", { type: "user", id: user.id, label: email }, { role });
+  revalidatePath("/admin/members");
   return { created: { name, email, password } };
 }
 
 export async function changeRoleAction(form: FormData) {
-  const me = await requireOwner();
+  const me = await requireOwnerAction();
   const id = String(form.get("id"));
   const role = String(form.get("role")) as RoleName;
   if (!ROLES.includes(role)) return;
-  if (id === me.id && role !== "OWNER" && (await prisma.user.count({ where: { role: "OWNER" } })) <= 1) return; // keep at least one owner
+  const target = await prisma.user.findUnique({ where: { id } });
+  if (!target || target.role === role) return;
+  if (target.role === "OWNER" && (await otherOwners(id)) === 0) return; // keep at least one active owner
   await prisma.user.update({ where: { id }, data: { role } });
-  revalidatePath("/settings/members");
+  await audit(me, "member.role-changed", { type: "user", id, label: target.email }, { from: target.role, to: role });
+  revalidatePath("/admin/members");
 }
 
+export async function updateMemberAction(form: FormData) {
+  const me = await requireOwnerAction();
+  const id = String(form.get("id"));
+  const name = String(form.get("name") ?? "").trim();
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  if (!name || !email.includes("@")) return;
+  const clash = await prisma.user.findUnique({ where: { email } });
+  if (clash && clash.id !== id) return;
+  const before = await prisma.user.update({ where: { id }, data: { name, email } });
+  await audit(me, "member.updated", { type: "user", id, label: before.email });
+  revalidatePath("/admin/members");
+}
+
+/** Suspend: can't sign in; sessions end and AI tokens stop working. Courses stay put. */
+export async function suspendMemberAction(form: FormData) {
+  const me = await requireOwnerAction();
+  const id = String(form.get("id"));
+  if (id === me.id) return;
+  const target = await prisma.user.findUnique({ where: { id } });
+  if (!target || target.disabledAt) return;
+  if (target.role === "OWNER" && (await otherOwners(id)) === 0) return;
+  await prisma.user.update({ where: { id }, data: { disabledAt: new Date() } });
+  await revokeSessions(id);
+  await audit(me, "member.suspended", { type: "user", id, label: target.email });
+  revalidatePath("/admin/members");
+}
+
+export async function reactivateMemberAction(form: FormData) {
+  const me = await requireOwnerAction();
+  const id = String(form.get("id"));
+  const target = await prisma.user.update({ where: { id }, data: { disabledAt: null } });
+  await audit(me, "member.reactivated", { type: "user", id, label: target.email });
+  revalidatePath("/admin/members");
+}
+
+export type ResetState = { error?: string; password?: string; email?: string } | undefined;
+
+/** A new one-time password (shown once); the member must change it at sign-in. Their sessions end. */
+export async function resetPasswordAction(_: ResetState, form: FormData): Promise<ResetState> {
+  const me = await requireOwnerAction();
+  const id = String(form.get("id"));
+  if (id === me.id) return { error: "Change your own password on your account page." };
+  const password = await temporaryPassword();
+  const target = await prisma.user.update({ where: { id }, data: { passwordHash: await hashPassword(password), mustChangePassword: true } });
+  await revokeSessions(id);
+  await audit(me, "member.password-reset", { type: "user", id, label: target.email });
+  return { password, email: target.email };
+}
+
+export async function signOutMemberAction(form: FormData) {
+  const me = await requireOwnerAction();
+  const id = String(form.get("id"));
+  const target = await prisma.user.findUniqueOrThrow({ where: { id } });
+  await revokeSessions(id, id === me.id ? me.sessionId : undefined);
+  await audit(me, "auth.sessions-revoked", { type: "user", id, label: target.email });
+  revalidatePath("/admin/members");
+}
+
+/** Remove a member; their courses, uploads, kits and templates move to the chosen member (default: you). */
 export async function removeMemberAction(form: FormData) {
-  const me = await requireOwner();
+  const me = await requireOwnerAction();
   const id = String(form.get("id"));
   if (id === me.id) return; // owners can't remove themselves
-  // Their courses and uploads move to the owner removing them.
+  const to = String(form.get("transferTo") || me.id);
+  const target = await prisma.user.findUnique({ where: { id } });
+  if (!target || to === id || !(await prisma.user.findUnique({ where: { id: to } }))) return;
+  if (target.role === "OWNER" && (await otherOwners(id)) === 0) return;
+  const moved = await prisma.course.count({ where: { ownerId: id } });
   await prisma.$transaction([
-    prisma.course.updateMany({ where: { ownerId: id }, data: { ownerId: me.id } }),
-    prisma.asset.updateMany({ where: { uploaderId: id }, data: { uploaderId: me.id } }),
+    prisma.course.updateMany({ where: { ownerId: id }, data: { ownerId: to } }),
+    prisma.asset.updateMany({ where: { uploaderId: id }, data: { uploaderId: to } }),
+    prisma.brandKit.updateMany({ where: { createdById: id }, data: { createdById: to } }),
+    prisma.blockTemplate.updateMany({ where: { createdById: id }, data: { createdById: to } }),
+    prisma.reviewLink.updateMany({ where: { createdById: id }, data: { createdById: to } }),
     prisma.user.delete({ where: { id } }),
   ]);
-  revalidatePath("/settings/members");
+  await audit(me, "member.removed", { type: "user", id, label: target.email }, { coursesMovedTo: to, courses: moved });
+  revalidatePath("/admin/members");
 }
 
 export async function changePasswordAction(_: FormState, form: FormData): Promise<FormState & { ok?: boolean }> {
@@ -125,9 +222,14 @@ export async function changePasswordAction(_: FormState, form: FormData): Promis
   const current = String(form.get("current") ?? "");
   const next = String(form.get("next") ?? "");
   const row = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+  const min = Math.max(8, (await orgSettings()).minPasswordLength);
   if (!(await verifyPassword(current, row.passwordHash))) return { error: "Your current password is incorrect." };
-  if (next.length < 10) return { error: "Use a new password of at least 10 characters." };
-  await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(next) } });
+  if (next.length < min) return { error: `Use a new password of at least ${min} characters.` };
+  if (next === current) return { error: "Choose a password different from the current one." };
+  await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(next), mustChangePassword: false } });
+  // A new password signs out every other browser.
+  await revokeSessions(user.id, user.sessionId);
+  await audit(user, "auth.password-changed", { type: "user", id: user.id, label: user.email });
   return { ok: true };
 }
 
@@ -140,6 +242,7 @@ export async function createTokenAction(_: TokenState, form: FormData): Promise<
   const name = String(form.get("name") ?? "").trim() || "Claude Code";
   const { issueToken } = await import("@/lib/tokens");
   const token = await issueToken({ userId: user.id, name, kind: "PERSONAL" });
+  await audit(user, "token.created", { type: "token", label: name });
   revalidatePath("/settings/connections");
   return { token, name };
 }
@@ -152,5 +255,7 @@ export async function revokeTokenAction(form: FormData) {
   // Revoking an OAuth connection also revokes its refresh tokens.
   if (row.clientId) await prisma.apiToken.deleteMany({ where: { userId: row.userId, clientId: row.clientId } });
   else await prisma.apiToken.delete({ where: { id } });
+  await audit(user, "token.revoked", { type: "token", id, label: row.name }, row.userId !== user.id ? { owner: row.userId } : undefined);
   revalidatePath("/settings/connections");
+  revalidatePath("/admin/ai");
 }

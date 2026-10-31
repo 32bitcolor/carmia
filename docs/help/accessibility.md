@@ -1,0 +1,40 @@
+---
+title: Accessibility and the course check
+summary: What CourseForge does for you, what authors still need to do, and how the Check panel helps.
+section: Building courses
+order: 17
+---
+
+CourseForge targets **WCAG 2.2 AA**, for the editor and for every course.
+
+## What's handled for you
+
+- **Contrast**: text and button colours are solved on every background, in light and dark.
+- **Keyboard**: every block and interaction works without a mouse, with visible focus.
+- **Screen readers**: blocks use real headings, buttons, lists and form controls; results, changes and new scenes are announced.
+- **Motion**: animations respect the learner's "reduce motion" setting, and courses have their own **Reduce motion** switch.
+- **Learner preferences**: dark mode and reduced motion are one click away in every course.
+- **Structure**: lessons have one main heading; skip links and landmarks are built in.
+
+## What authors need to do
+
+1. **Alt text** on every meaningful image; mark purely decorative images *Decorative*.
+2. **Captions and transcripts** for video, **transcripts** for audio.
+3. **Link text** that makes sense on its own ("Download the checklist", not "click here").
+4. **Plain language**: short sentences, one idea per paragraph, terms in the [glossary](/help/glossary-footnotes).
+5. **Hotspot regions**, **embeds** and **code blocks** need clear labels or titles.
+6. Don't rely on colour alone, for example "the items in red".
+
+## The Check panel
+
+**Check** in the editor runs the course check: the same one AI assistants use.
+
+![The Check panel: issues grouped by severity. Click one to go to the block.](/help/check-panel.png "Check course")
+
+It looks for:
+
+- **Must fix**: missing alt text, video without a title, broken links to lessons or URLs, questions with no right answer, scenarios learners can't finish, glossary or footnote links to entries that don't exist, empty lessons.
+- **Should fix**: lessons that are very long, unreachable scenario scenes, quizzes drawing more questions than a bank holds.
+- **Suggestions**: missing feedback on questions, walls of text, a missing course description.
+
+Click an issue to jump to its lesson and block. Aim for **Ready to publish** (no must-fix issues) before you export.
