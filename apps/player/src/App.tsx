@@ -145,6 +145,17 @@ function Player({ course, tracker, dark, onToggleDark, reduceMotion, onToggleRed
   const nav = course.navigation.type !== "none";
   return (
     <div className="cf-shell" data-nav={nav && navOpen ? "open" : "closed"}>
+      {/* Skip link (by script: the player routes on the URL hash). */}
+      <a
+        href="#main"
+        className="cf-skip"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById("main")?.focus();
+        }}
+      >
+        Skip to lesson
+      </a>
       {nav && (
         <>
           <header className="cf-topbar" data-surface="page">
@@ -181,7 +192,7 @@ function Player({ course, tracker, dark, onToggleDark, reduceMotion, onToggleRed
           )}
         </>
       )}
-      <main className="cf-main" id="main">
+      <main className="cf-main" id="main" tabIndex={-1}>
         {glossary || !lesson ? (
           <GlossaryView course={course} />
         ) : (

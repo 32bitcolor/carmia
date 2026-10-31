@@ -10,7 +10,7 @@ export function AddMemberForm() {
   return (
     <div className="card p-5">
       <h2 className="text-[15px] font-semibold">Add a member</h2>
-      <p className="mt-1 text-sm text-ink-2">They’ll get a one-time password to sign in with. Share it with them privately.</p>
+      <p className="mt-1 text-sm text-ink-2">They’ll get a one-time password to sign in with (share it privately). They choose their own password the first time they sign in.</p>
       <form action={action} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1.3fr_150px_auto] sm:items-end">
         <div>
           <label className="label" htmlFor="m-name">Name</label>

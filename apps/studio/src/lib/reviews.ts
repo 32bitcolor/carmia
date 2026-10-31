@@ -7,6 +7,8 @@ import type { SessionUser } from "./auth";
 import { hashPassword, verifyPassword } from "./auth";
 import { prisma } from "./db";
 import { readLiveCourse } from "./live-docs";
+import { orgSettings } from "./org";
+import { audit } from "./audit";
 
 const PUBLIC_URL = (process.env.PUBLIC_URL ?? "http://localhost:3100").replace(/\/$/, "");
 const secret = () => process.env.SESSION_SECRET ?? "";
@@ -45,6 +47,10 @@ export async function listReviewLinks(courseId: string) {
 
 export async function createReviewLink(user: SessionUser, courseId: string, opts: { title?: string; password?: string; expiresDays?: number } = {}) {
   if (user.role === "VIEWER") throw new Error("Viewers can't share courses for review.");
+  const org = await orgSettings();
+  if (!org.reviewLinksEnabled) throw new Error("Review links are turned off for this CourseForge (Admin → Settings).");
+  if (org.reviewLinkRequirePassword && !opts.password) throw new Error("Review links need a password here: add one.");
+  if (org.reviewLinkMaxDays > 0 && (!opts.expiresDays || opts.expiresDays > org.reviewLinkMaxDays)) opts = { ...opts, expiresDays: org.reviewLinkMaxDays };
   const course = await readLiveCourse(courseId, user);
   if (!course) throw new Error("That course doesn't exist.");
   const token = randomBytes(18).toString("base64url");
@@ -60,6 +66,7 @@ export async function createReviewLink(user: SessionUser, courseId: string, opts
       createdById: user.id,
     },
   });
+  await audit(user, "review-link.created", { type: "course", id: courseId, label: course.title }, { title: row.title, password: !!opts.password, expiresDays: opts.expiresDays ?? null });
   return { id: row.id, url: reviewUrl(token) };
 }
 
@@ -73,13 +80,15 @@ export async function refreshReviewLink(user: SessionUser, linkId: string) {
 
 export async function revokeReviewLink(user: SessionUser, linkId: string) {
   if (user.role === "VIEWER") throw new Error("Viewers can't revoke review links.");
-  await prisma.reviewLink.update({ where: { id: linkId }, data: { revokedAt: new Date() } });
+  const link = await prisma.reviewLink.update({ where: { id: linkId }, data: { revokedAt: new Date() } });
+  await audit(user, "review-link.revoked", { type: "review-link", id: linkId, label: link.title });
 }
 
 /** A live link by its URL token, or why it can't be used. */
 export async function linkByToken(token: string) {
   const row = await prisma.reviewLink.findUnique({ where: { tokenHash: sha(token) } });
   if (!row) return { error: "This review link doesn't exist." } as const;
+  if (!(await orgSettings()).reviewLinksEnabled) return { error: "Review links are turned off." } as const;
   if (row.revokedAt) return { error: "This review link has been turned off." } as const;
   if (row.expiresAt && row.expiresAt < new Date()) return { error: "This review link has expired." } as const;
   return { link: row } as const;

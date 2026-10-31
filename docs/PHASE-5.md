@@ -130,3 +130,44 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
     - unit 117 (new scenario logic tests); player Playwright 96 (new `scenario.spec.ts`: good and bad paths by keyboard, decision routing, emotions, restart, axe light and dark); studio Playwright 5
     - `scenario.e2e.mjs` 14 checks (MCP build, map drag-to-link, drop-to-create, side panel, delete, arrange, axe, Escape)
     - quiz, Tier-2 and story e2e and the LMS harness all pass; player initial JS 145.3 KB
+- Prod was promoted to step 3 (`5c45131`) on 2026-10-30.
+- **Interlude, before step 4: help centre, administration and account controls** (2026-10-31, at the owner's request). Delivered:
+  - **Sessions are server-side now** (Prisma `Session`; the cookie carries its id). That makes three things possible: owners can sign people out, suspended members are locked out on their next request, and each person can see and end their own sessions.
+    - Existing sessions without an id are signed out once by this change.
+  - **Admin area** (`/admin`, owners only). It replaces the old Members page.
+    - **Overview**: counts, storage, activity, failed sign-ins.
+    - **Members**:
+      - search and filter; edit name or email; roles; reset password (one-time, must change at next sign-in); sign out everywhere; suspend and reactivate
+      - remove with a transfer of courses, uploads, brand kits and templates to a chosen member, confirmed by typing their email
+      - new members also choose their own password at first sign-in
+    - **Courses**: every course; filter; transfer ownership; delete with title confirmation.
+    - **AI access**: every connection and token across members, with revoke.
+    - **Audit log** (Prisma `AuditEvent`): sign-ins, failures, lockouts, members, roles, courses, exports, review links, tokens, templates and settings. Filters, paging and CSV export (formula-safe).
+    - **Settings** (Prisma `OrgSettings`), enforced server-side:
+      - organisation name and logo (header and sign-in page)
+      - minimum password length, session length, idle timeout, sign-in lockout
+      - review links (on/off, password required, maximum expiry)
+      - AI assistants (on/off, viewer access)
+  - **Your account** (`/settings/account`):
+    - profile (an email change needs the password)
+    - password: changing it signs out your other browsers
+    - signed-in browsers, with sign-out
+    - preferences: editor motion, open settings on select, shortcut hints. The editor applies them.
+    - **Download my data** (JSON, no secrets)
+  - **Help centre** (`/help`, public so sign-in trouble can be looked up):
+    - 20 task-focused articles in `docs/help/*.md` across seven sections, with 16 screenshots (`node apps/studio/tests/help-screens.mjs` regenerates them).
+    - The block and question-type references are generated from the schema.
+    - Instant search, an on-page contents list, previous/next links, and a Help link in the header and the editor.
+  - **Also added:**
+    - **Check** in the editor: the course check (alt text, broken references, answer keys, scenario paths, design advice) that was only available to AI assistants. Click an issue to go to its block.
+    - The player's **Skip to lesson** link.
+    - Deleting saved templates from the block picker.
+    - Hiding the legacy one-off speaker field in the scenario map when a cast exists.
+  - **Bugs found and fixed along the way:**
+    - Member menu actions (suspend, sign out) closed their menu in `onClick`, which unmounted the form before it submitted, so the action never ran.
+    - The admin lockout needed waiting for results in tests.
+    - A stuck Turbopack dev server reloaded every page endlessly ("HMR hash mismatch"); the fix was `rm -rf apps/studio/.next`.
+  - **Gates:**
+    - `admin.e2e.mjs` 39 checks (axe on every admin and account page); `help.e2e.mjs` 63 checks (axe on every article, images, links, search, signed-out access)
+    - studio Playwright 5; player Playwright 96; unit 117
+    - quiz, Tier-2, story and scenario e2e and the LMS harness all pass

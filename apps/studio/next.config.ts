@@ -7,6 +7,8 @@ const config: NextConfig = {
   outputFileTracingRoot: fileURLToPath(new URL("../..", import.meta.url)),
   transpilePackages: ["@courseforge/schema", "@courseforge/design", "@courseforge/motion", "@courseforge/blocks", "@courseforge/collab", "@courseforge/quality", "@courseforge/brand"],
   poweredByHeader: false,
+  // No floating dev badge (it also shows up in the help centre's screenshots).
+  devIndicators: false,
 };
 
 export default config;

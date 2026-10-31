@@ -1,0 +1,284 @@
+"use client";
+
+import { Check, Copy, KeyRound, LogOut, MoreHorizontal, Pencil, Search, ShieldOff, ShieldCheck, Trash2, X } from "lucide-react";
+import { useActionState, useMemo, useState } from "react";
+import {
+  changeRoleAction, reactivateMemberAction, removeMemberAction, resetPasswordAction, signOutMemberAction, suspendMemberAction, updateMemberAction, type ResetState,
+} from "@/app/actions";
+
+export interface MemberRow {
+  id: string;
+  name: string;
+  email: string;
+  role: "OWNER" | "EDITOR" | "VIEWER";
+  suspended: boolean;
+  mustChangePassword: boolean;
+  courses: number;
+  sessions: number;
+  lastActive: string;
+  added: string;
+}
+
+const ROLE_HELP = { OWNER: "Everything, including administration", EDITOR: "Create and edit courses", VIEWER: "View courses and comment" } as const;
+const roleLabel = (r: MemberRow["role"]) => r[0] + r.slice(1).toLowerCase();
+
+export function MembersTable({ members, meId }: { members: MemberRow[]; meId: string }) {
+  const [q, setQ] = useState("");
+  const [filter, setFilter] = useState<"all" | "active" | "suspended" | MemberRow["role"]>("all");
+  const [open, setOpen] = useState<{ id: string; panel: "edit" | "reset" | "remove" } | null>(null);
+  const shown = useMemo(
+    () =>
+      members.filter((m) => {
+        if (filter === "active" && m.suspended) return false;
+        if (filter === "suspended" && !m.suspended) return false;
+        if (["OWNER", "EDITOR", "VIEWER"].includes(filter) && m.role !== filter) return false;
+        return !q.trim() || `${m.name} ${m.email}`.toLowerCase().includes(q.trim().toLowerCase());
+      }),
+    [members, q, filter],
+  );
+  return (
+    <div className="card overflow-hidden">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
+        <label className="flex h-9 min-w-[240px] flex-1 items-center gap-2 rounded-lg border border-line bg-white px-2.5">
+          <Search size={15} className="text-ink-3" />
+          <span className="sr-only">Search members</span>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or email" className="h-full flex-1 bg-transparent text-sm outline-none" />
+        </label>
+        <label className="sr-only" htmlFor="m-filter">
+          Show
+        </label>
+        <select id="m-filter" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} className="h-9 rounded-lg border border-line bg-white px-2 text-sm">
+          <option value="all">Everyone ({members.length})</option>
+          <option value="active">Active</option>
+          <option value="suspended">Suspended</option>
+          <option value="OWNER">Owners</option>
+          <option value="EDITOR">Editors</option>
+          <option value="VIEWER">Viewers</option>
+        </select>
+      </div>
+      <table className="w-full text-sm">
+        <caption className="sr-only">Members</caption>
+        <thead className="border-b border-line bg-canvas text-left text-[12px] font-semibold text-ink-2">
+          <tr>
+            <th scope="col" className="px-4 py-2.5">Member</th>
+            <th scope="col" className="px-4 py-2.5">Role</th>
+            <th scope="col" className="px-4 py-2.5">Status</th>
+            <th scope="col" className="px-4 py-2.5">Last active</th>
+            <th scope="col" className="px-4 py-2.5 text-right">Courses</th>
+            <th scope="col" className="px-4 py-2.5">
+              <span className="sr-only">Actions</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((m) => (
+            <Row key={m.id} m={m} me={m.id === meId} others={members.filter((x) => x.id !== m.id && !x.suspended)} open={open?.id === m.id ? open.panel : null} setOpen={(p) => setOpen(p ? { id: m.id, panel: p } : null)} />
+          ))}
+          {shown.length === 0 && (
+            <tr>
+              <td colSpan={6} className="px-4 py-8 text-center text-ink-3">
+                No members match.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; others: MemberRow[]; open: "edit" | "reset" | "remove" | null; setOpen: (p: "edit" | "reset" | "remove" | null) => void }) {
+  const [menu, setMenu] = useState(false);
+  const item = "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] hover:bg-black/[0.04]";
+  return (
+    <>
+      <tr className={`border-b border-line ${m.suspended ? "bg-canvas/60" : ""}`}>
+        <td className="px-4 py-3">
+          <p className="font-medium">
+            {m.name}
+            {me && <span className="ml-2 rounded bg-black/[0.05] px-1.5 py-0.5 text-[11px] font-semibold text-ink-2">You</span>}
+          </p>
+          <p className="text-[12.5px] text-ink-2">{m.email}</p>
+        </td>
+        <td className="px-4 py-3">
+          <form action={changeRoleAction} className="flex items-center gap-1.5">
+            <input type="hidden" name="id" value={m.id} />
+            <select name="role" defaultValue={m.role} aria-label={`Role for ${m.name}`} className="h-8 rounded-md border border-line bg-white px-2 text-[13px]" title={ROLE_HELP[m.role]} onChange={(e) => e.currentTarget.form?.requestSubmit()}>
+              {(["OWNER", "EDITOR", "VIEWER"] as const).map((r) => (
+                <option key={r} value={r}>
+                  {roleLabel(r)}
+                </option>
+              ))}
+            </select>
+          </form>
+        </td>
+        <td className="px-4 py-3">
+          {m.suspended ? (
+            <span className="rounded-full bg-red-50 px-2 py-0.5 text-[12px] font-semibold text-red-800">Suspended</span>
+          ) : m.mustChangePassword ? (
+            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[12px] font-semibold text-amber-900">Password change pending</span>
+          ) : (
+            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[12px] font-semibold text-emerald-800">Active</span>
+          )}
+        </td>
+        <td className="px-4 py-3 text-ink-2">
+          {m.lastActive}
+          {m.sessions > 0 && <span className="block text-[11.5px] text-ink-3">{m.sessions} signed-in browser{m.sessions === 1 ? "" : "s"}</span>}
+        </td>
+        <td className="px-4 py-3 text-right tabular-nums text-ink-2">{m.courses}</td>
+        <td className="relative px-4 py-3 text-right">
+          <button type="button" className="btn-ghost h-8 px-2" aria-label={`Actions for ${m.name}`} aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
+            <MoreHorizontal size={16} />
+          </button>
+          {menu && (
+            <div role="menu" className="absolute right-4 top-12 z-20 w-60 rounded-xl border border-line bg-white p-1.5 text-left shadow-lg" onKeyDown={(e) => e.key === "Escape" && setMenu(false)}>
+              <button role="menuitem" className={item} onClick={() => (setMenu(false), setOpen("edit"))}>
+                <Pencil size={14} /> Edit name or email
+              </button>
+              {!me && (
+                <button role="menuitem" className={item} onClick={() => (setMenu(false), setOpen("reset"))}>
+                  <KeyRound size={14} /> Reset password
+                </button>
+              )}
+              {/* Close the menu from the action, not onClick: unmounting the form in onClick cancels its submit. */}
+              <form action={async (f) => (setMenu(false), await signOutMemberAction(f))}>
+                <input type="hidden" name="id" value={m.id} />
+                <button role="menuitem" className={item}>
+                  <LogOut size={14} /> {me ? "Sign out my other browsers" : "Sign out everywhere"}
+                </button>
+              </form>
+              {!me && (
+                <form action={async (f) => (setMenu(false), await (m.suspended ? reactivateMemberAction : suspendMemberAction)(f))}>
+                  <input type="hidden" name="id" value={m.id} />
+                  <button role="menuitem" className={item}>
+                    {m.suspended ? <ShieldCheck size={14} /> : <ShieldOff size={14} />} {m.suspended ? "Reactivate" : "Suspend"}
+                  </button>
+                </form>
+              )}
+              {!me && (
+                <button role="menuitem" className={`${item} text-red-700 hover:bg-red-50`} onClick={() => (setMenu(false), setOpen("remove"))}>
+                  <Trash2 size={14} /> Remove…
+                </button>
+              )}
+            </div>
+          )}
+        </td>
+      </tr>
+      {open && (
+        <tr className="border-b border-line bg-canvas/50">
+          <td colSpan={6} className="px-4 py-4">
+            {open === "edit" && <EditPanel m={m} onDone={() => setOpen(null)} />}
+            {open === "reset" && <ResetPanel m={m} onDone={() => setOpen(null)} />}
+            {open === "remove" && <RemovePanel m={m} others={others} onDone={() => setOpen(null)} />}
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+function Panel({ title, onDone, children }: { title: string; onDone: () => void; children: React.ReactNode }) {
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <p className="text-[13.5px] font-semibold">{title}</p>
+        <button type="button" className="btn-ghost h-7 px-1.5" aria-label="Close" onClick={onDone}>
+          <X size={15} />
+        </button>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function EditPanel({ m, onDone }: { m: MemberRow; onDone: () => void }) {
+  return (
+    <Panel title={`Edit ${m.name}`} onDone={onDone}>
+      <form action={async (f) => (await updateMemberAction(f), onDone())} className="grid gap-3 sm:grid-cols-[1fr_1.3fr_auto] sm:items-end">
+        <input type="hidden" name="id" value={m.id} />
+        <div>
+          <label className="label" htmlFor={`e-name-${m.id}`}>
+            Name
+          </label>
+          <input className="field" id={`e-name-${m.id}`} name="name" defaultValue={m.name} required />
+        </div>
+        <div>
+          <label className="label" htmlFor={`e-email-${m.id}`}>
+            Email (used to sign in)
+          </label>
+          <input className="field" id={`e-email-${m.id}`} name="email" type="email" defaultValue={m.email} required />
+        </div>
+        <button className="btn-primary">Save</button>
+      </form>
+    </Panel>
+  );
+}
+
+function ResetPanel({ m, onDone }: { m: MemberRow; onDone: () => void }) {
+  const [state, action, pending] = useActionState<ResetState, FormData>(resetPasswordAction, undefined);
+  const [copied, setCopied] = useState(false);
+  return (
+    <Panel title={`Reset ${m.name}'s password`} onDone={onDone}>
+      {state?.password ? (
+        <div role="status" className="space-y-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm">
+          <p>
+            One-time password for <strong>{state.email}</strong>. It&apos;s shown only once: share it privately. They&apos;ll choose a new one when they sign in. Their browsers have been signed out.
+          </p>
+          <div className="flex items-center gap-2">
+            <code className="rounded bg-white px-2 py-1 font-mono">{state.password}</code>
+            <button type="button" className="btn-ghost h-8 border border-line px-2 text-[12.5px]" onClick={() => (navigator.clipboard.writeText(state.password!), setCopied(true))}>
+              {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? "Copied" : "Copy"}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <form action={action} className="flex flex-wrap items-center gap-3">
+          <input type="hidden" name="id" value={m.id} />
+          <p className="text-sm text-ink-2">This signs them out everywhere and gives them a one-time password.</p>
+          <button className="btn-primary" disabled={pending}>
+            {pending ? "Resetting…" : "Reset password"}
+          </button>
+          {state?.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
+        </form>
+      )}
+    </Panel>
+  );
+}
+
+function RemovePanel({ m, others, onDone }: { m: MemberRow; others: MemberRow[]; onDone: () => void }) {
+  const [confirm, setConfirm] = useState("");
+  return (
+    <Panel title={`Remove ${m.name}`} onDone={onDone}>
+      <form action={async (f) => (await removeMemberAction(f), onDone())} className="space-y-3">
+        <input type="hidden" name="id" value={m.id} />
+        <p className="text-sm text-ink-2">
+          They lose access immediately. Their {m.courses} course{m.courses === 1 ? "" : "s"}, uploads, brand kits and templates move to the member you choose. Consider <strong>Suspend</strong> instead if they might come back.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+          <div>
+            <label className="label" htmlFor={`t-${m.id}`}>
+              Move their work to
+            </label>
+            <select className="field" id={`t-${m.id}`} name="transferTo" defaultValue="">
+              <option value="">Me</option>
+              {others.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name} ({o.email})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="label" htmlFor={`c-${m.id}`}>
+              Type their email to confirm
+            </label>
+            <input className="field" id={`c-${m.id}`} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" />
+          </div>
+          <button className="btn-primary bg-red-700 hover:bg-red-800" disabled={confirm.trim().toLowerCase() !== m.email}>
+            Remove member
+          </button>
+        </div>
+      </form>
+    </Panel>
+  );
+}

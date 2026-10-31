@@ -26,6 +26,9 @@ COPY --from=build --chown=node:node /repo/apps/studio/.next/static ./apps/studio
 COPY --from=build --chown=node:node /repo/apps/studio/public ./apps/studio/public
 COPY --from=build --chown=node:node /repo/apps/player/dist-export ./player-export
 ENV PLAYER_EXPORT_DIR=/app/player-export
+# The help centre's articles (Markdown, read at runtime).
+COPY --chown=node:node docs/help ./help
+ENV HELP_DIR=/app/help
 # Uploaded images live on a volume mounted here.
 RUN mkdir -p /data/assets && chown node:node /data/assets
 ENV ASSET_DIR=/data/assets

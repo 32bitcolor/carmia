@@ -433,3 +433,6 @@ html:has(.cf-print), body:has(.cf-print) { background: #fff; }
 .cf-glossary__entry { padding: 1em 0; border-bottom: 1px solid var(--cf-border); }
 .cf-glossary__entry dt { font-family: var(--cf-font-heading); font-weight: var(--cf-heading-weight); font-size: var(--cf-step-h3); color: var(--cf-fg-heading); margin-bottom: 0.25em; }
 .cf-glossary__entry dd { margin: 0; }
+.cf-skip { position: fixed; left: 12px; top: -60px; z-index: 100; padding: 0.6em 1em; border-radius: var(--cf-radius-md); background: var(--cf-fill); color: var(--cf-fill-fg); font-weight: 700; text-decoration: none; transition: top var(--cf-dur-fast); }
+.cf-skip:focus { top: 12px; outline: 2px solid var(--cf-focus); outline-offset: 2px; }
+.cf-main:focus { outline: none; }

@@ -2,7 +2,7 @@
 
 import { BLOCK_CATALOG, type BlockCategory, type BlockType } from "@courseforge/schema";
 import {
-  ChartColumn, ChartPie, GalleryHorizontalEnd, LayoutGrid, SplitSquareHorizontal, ChevronsDown, CircleHelp, Code, Columns3, FileDown, Globe, Image, Images, Layers, MapPin, MessagesSquare, MousePointerClick, Music, Sigma, SquareCode, Table, Video, List, ListCollapse, Megaphone, Minus, PanelsTopLeft, Quote, Search, StickyNote, Type, Workflow,
+  ChartColumn, ChartPie, GalleryHorizontalEnd, LayoutGrid, SplitSquareHorizontal, ChevronsDown, CircleHelp, Code, Columns3, FileDown, Globe, Image, Images, Layers, MapPin, MessagesSquare, MousePointerClick, Music, Sigma, SquareCode, Table, Video, List, ListCollapse, Megaphone, Minus, PanelsTopLeft, Quote, Search, StickyNote, Trash2, Type, Workflow,
   type LucideIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
@@ -126,8 +126,8 @@ export function BlockPicker({ onPick, onPickTemplate, onClose }: { onPick: (type
           {templates === null && <p className="px-3 py-6 text-center text-sm text-ink-3">Loading…</p>}
           {templates !== null && shownTemplates.length === 0 && <p className="px-3 py-6 text-center text-sm text-ink-3">{q ? `No templates match “${q}”.` : "No templates yet."}</p>}
           {shownTemplates.map((t, i) => (
+            <div key={t.id} className="group relative">
             <button
-              key={t.id}
               id={`tp-${t.id}`}
               type="button"
               role="option"
@@ -153,6 +153,23 @@ export function BlockPicker({ onPick, onPickTemplate, onClose }: { onPick: (type
                 <span className="line-clamp-2 block text-xs text-ink-2">{t.description || t.blockTypes.map((bt) => BLOCK_CATALOG[bt]?.label ?? bt).join(", ")}</span>
               </span>
             </button>
+            {!t.builtIn && (
+              <button
+                type="button"
+                aria-label={`Delete template ${t.name}`}
+                title="Delete template"
+                className="absolute right-2 top-2 grid size-7 place-items-center rounded-md text-ink-3 opacity-0 transition hover:bg-red-50 hover:text-red-600 focus-visible:opacity-100 group-hover:opacity-100"
+                onClick={async () => {
+                  if (!window.confirm(`Delete the template “${t.name}” for everyone?`)) return;
+                  const r = await fetch(`/api/templates/${encodeURIComponent(t.id)}`, { method: "DELETE" });
+                  if (r.ok) setTemplates((list) => list?.filter((x) => x.id !== t.id) ?? null);
+                  else window.alert((await r.json().catch(() => ({}))).error ?? "Couldn't delete the template.");
+                }}
+              >
+                <Trash2 size={13} />
+              </button>
+            )}
+            </div>
           ))}
         </div>
       ) : (

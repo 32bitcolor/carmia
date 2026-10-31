@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { AuthCard } from "@/components/AuthCard";
 import { currentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { orgSettings } from "@/lib/org";
 import { loginAction } from "../actions";
 
 export const metadata = { title: "Sign in" };
@@ -13,8 +14,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
   if (await currentUser()) redirect(safeNext);
   if ((await prisma.user.count()) === 0) redirect("/setup");
+  const org = await orgSettings();
+  const named = org.name && org.name !== "CourseForge";
   return (
-    <AuthCard title="Sign in" subtitle={safeNext.startsWith("/oauth/") ? "Sign in to connect an app to CourseForge." : "Welcome back."} action={loginAction} submit="Sign in">
+    <AuthCard title={named ? `Sign in to ${org.name}` : "Sign in"} subtitle={safeNext.startsWith("/oauth/") ? "Sign in to connect an app to CourseForge." : "Welcome back."} action={loginAction} submit="Sign in">
       <input type="hidden" name="next" value={safeNext} />
       <div>
         <label className="label" htmlFor="email">Email</label>

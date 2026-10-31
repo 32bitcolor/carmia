@@ -253,6 +253,14 @@ function MapCanvas({ content, ops, readOnly, selected, setSelected }: { content:
   );
 }
 
+/** With a cast, the old one-off speaker field is hidden (unless this scene still uses it), so there's one way to pick who speaks. */
+function sceneSchema(schema: JsonSchema, hideOneOff: boolean): JsonSchema {
+  if (!hideOneOff || !schema.properties) return schema;
+  const { character: _c, ...rest } = schema.properties;
+  void _c;
+  return { ...schema, properties: rest };
+}
+
 function newScene(kind: "scene" | "decision" | "ending", id: string, pos: { x: number; y: number }): Scene {
   const base = { id, emotion: "neutral" as const, choices: [], routes: [], pos };
   if (kind === "decision") return { ...base, label: "Decision", text: "", next: "end" };
@@ -413,7 +421,7 @@ export function ScenarioMap({ block, ops, readOnly, onClose }: { block: BlockOf<
                           <Trash2 size={13} /> Delete scene
                         </button>
                       </div>
-                      <SchemaForm key={scene.id} schema={schemas.scene} value={scene} path={["content", "scenes", index]} ops={ops} scenario={refs} blockType="scenario" />
+                      <SchemaForm key={scene.id} schema={sceneSchema(schemas.scene, content.characters.length > 0 && !scene.character)} value={scene} path={["content", "scenes", index]} ops={ops} scenario={refs} blockType="scenario" />
                     </>
                   ) : (
                     <p className="rounded-lg border border-dashed border-line px-3 py-6 text-center text-[13px] text-ink-3">Select a scene on the map, or choose one above.</p>
