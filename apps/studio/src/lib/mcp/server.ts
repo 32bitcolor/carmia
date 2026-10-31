@@ -678,11 +678,21 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "search_images",
-    { title: "Search free images", description: "Search openly licensed images (Openverse, falling back to Wikimedia Commons), limited to licences that allow commercial use and modification. Returns a numbered contact sheet of the images plus their ids: look at the sheet, pick the image that best fits the lesson, then call add_image with its id.", inputSchema: { query: z.string().min(1), page: z.number().int().min(1).max(10).default(1) }, annotations: { readOnlyHint: true } },
-    async ({ query, page }: { query: string; page: number }) => {
-      const r = await searchStock(query, page, "auto");
+    {
+      title: "Search free images",
+      description:
+        "Search openly licensed images (Openverse, falling back to Wikimedia Commons), limited to licences that allow commercial use and modification. Returns a numbered contact sheet of the images plus their ids: look at the sheet, pick the image that best fits the lesson, then call add_image with its id. If the result says it fell back to Wikimedia Commons, expect more documentary photos: use concrete, visual queries (\"server racks\", \"padlock\") and skip anything off-topic. source forces one library.",
+      inputSchema: { query: z.string().min(1), page: z.number().int().min(1).max(10).default(1), source: z.enum(["auto", "openverse", "commons"]).default("auto").describe("auto tries Openverse first, then Wikimedia Commons") },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ query, page, source }: { query: string; page: number; source: "auto" | "openverse" | "commons" }) => {
+      const r = await searchStock(query, page, source);
       const results = r.results.slice(0, 12);
-      const listing = ok({ source: r.source, results: results.map((x, i) => ({ number: i + 1, id: x.id, title: x.title, size: x.width && x.height ? `${x.width}×${x.height}` : undefined, creator: x.creator, license: x.license })) });
+      const listing = ok({
+        source: r.source,
+        ...(r.fellBack && { note: "Openverse didn't respond, so these results come from Wikimedia Commons. Try again later for Openverse, or keep queries concrete and visual." }),
+        results: results.map((x, i) => ({ number: i + 1, id: x.id, title: x.title, size: x.width && x.height ? `${x.width}×${x.height}` : undefined, creator: x.creator, license: x.license })),
+      });
       // Show the agent the images themselves (numbered to match), so it can choose by looking.
       const sheet = await contactSheet(results).catch(() => null);
       if (sheet) listing.content.unshift({ type: "image", data: sheet, mimeType: "image/jpeg" });
