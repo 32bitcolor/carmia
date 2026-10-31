@@ -22,10 +22,23 @@ const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-400
  * A minimal xAPI client: statements are queued and posted in order (so
  * "initialized" always lands first and "terminated" last), and the final
  * flush on page close uses keepalive so it survives the tab closing.
+ *
+ * Some LMS-hosted LRSs (LearnUpon's) sit on another origin and fail the CORS
+ * preflight that an Authorization header or a JSON body triggers. When a
+ * request fails that way, the client switches to xAPI 1.0's alternate request
+ * syntax (a form-encoded POST, which needs no preflight) for the rest of the
+ * session.
  */
 export class Lrs {
   private queue: { s: Statement; done: (ok: boolean) => void }[] = [];
   private busy: Promise<void> = Promise.resolve();
+  /** Use the alternate request syntax (set after a preflight failure). */
+  alt = false;
+  /**
+   * Also keep state without a registration, for LMSs that start a new
+   * registration on every launch (plain xAPI only: cmi5 registrations matter).
+   */
+  looseState = false;
 
   constructor(
     readonly endpoint: string,
@@ -36,35 +49,75 @@ export class Lrs {
     this.endpoint = endpoint.endsWith("/") ? endpoint : `${endpoint}/`;
   }
 
-  private headers(json = true): HeadersInit {
-    return { Authorization: this.auth, "X-Experience-API-Version": "1.0.3", ...(json && { "Content-Type": "application/json" }) };
+  /** One LRS request, in the normal or the alternate syntax. Rejects only on a network error. */
+  async request(path: string, opts: { method?: "GET" | "POST"; query?: Record<string, string>; body?: unknown; keepalive?: boolean } = {}): Promise<Response> {
+    const method = opts.method ?? "GET";
+    const query = opts.query ?? {};
+    const body = opts.body === undefined ? undefined : JSON.stringify(opts.body);
+    const send = (alt: boolean) => {
+      if (!alt) {
+        const q = new URLSearchParams(query).toString();
+        const headers: Record<string, string> = { Authorization: this.auth, "X-Experience-API-Version": "1.0.3" };
+        if (body !== undefined) headers["Content-Type"] = "application/json";
+        return fetch(`${this.endpoint}${path}${q ? `?${q}` : ""}`, { method, headers, body, keepalive: opts.keepalive });
+      }
+      // Alternate syntax: everything but the method moves into a form-encoded body.
+      const form = new URLSearchParams({ ...query, Authorization: this.auth, "X-Experience-API-Version": "1.0.3" });
+      if (body !== undefined) {
+        form.set("Content-Type", "application/json");
+        form.set("content", body);
+      }
+      return fetch(`${this.endpoint}${path}?method=${method}`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form, keepalive: opts.keepalive });
+    };
+    if (this.alt) return send(true);
+    try {
+      return await send(false);
+    } catch (e) {
+      // A CORS preflight failure looks like a network error; retry the alternate way and stay there if it works.
+      const r = await send(true).catch(() => null);
+      if (!r) throw e;
+      this.alt = true;
+      return r;
+    }
   }
 
-  private stateUrl(activityId: string, stateId: string) {
-    const q = new URLSearchParams({ stateId, activityId, agent: JSON.stringify(this.actor), ...(this.registration && { registration: this.registration }) });
-    return `${this.endpoint}activities/state?${q}`;
-  }
-
-  async getState<T>(activityId: string, stateId: string): Promise<T | null> {
-    const r = await fetch(this.stateUrl(activityId, stateId), { headers: this.headers(false) });
-    if (r.status === 404) return null;
-    if (!r.ok) throw new Error(`LRS state ${stateId}: ${r.status}`);
-    return (await r.json()) as T;
+  private stateQuery(activityId: string, stateId: string, registration: string | undefined) {
+    return { stateId, activityId, agent: JSON.stringify(this.actor), ...(registration && { registration }) };
   }
 
   /**
-   * Save a JSON state document. POST merges top-level keys, which for our flat
-   * documents is a replace, and unlike PUT needs no ETag concurrency headers
-   * (LRSs enforcing xAPI 2.0 rules refuse a bare PUT to an existing document).
+   * Read a JSON state document. With looseState, falls back to the document
+   * saved without a registration: some LMSs (LearnUpon) start a new
+   * registration on every launch, which would otherwise lose the learner's place.
+   */
+  async getState<T>(activityId: string, stateId: string): Promise<T | null> {
+    const read = async (registration: string | undefined) => {
+      const r = await this.request("activities/state", { query: this.stateQuery(activityId, stateId, registration) });
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error(`LRS state ${stateId}: ${r.status}`);
+      return ((await r.json().catch(() => null)) as T | null) ?? null;
+    };
+    const own = await read(this.registration);
+    if (own || !this.registration || !this.looseState) return own;
+    return read(undefined).catch(() => null);
+  }
+
+  /**
+   * Save a JSON state document, for this registration and (with looseState)
+   * without, so the next launch finds it either way. POST merges top-level
+   * keys, which for our flat documents is a replace, and unlike PUT needs no
+   * ETag concurrency headers (LRSs enforcing xAPI 2.0 rules refuse a bare PUT
+   * to an existing document).
    */
   saveState(activityId: string, stateId: string, body: Record<string, unknown>, keepalive = false) {
-    return fetch(this.stateUrl(activityId, stateId), { method: "POST", headers: this.headers(), body: JSON.stringify(body), keepalive }).catch(() => undefined);
+    const post = (registration: string | undefined) =>
+      this.request("activities/state", { method: "POST", query: this.stateQuery(activityId, stateId, registration), body, keepalive }).catch(() => undefined);
+    return Promise.all([post(this.registration), ...(this.registration && this.looseState ? [post(undefined)] : [])]);
   }
 
   /** An agent profile document (e.g. cmi5LearnerPreferences); null if there isn't one. */
   async getAgentProfile<T>(profileId: string): Promise<T | null> {
-    const q = new URLSearchParams({ profileId, agent: JSON.stringify(this.actor) });
-    const r = await fetch(`${this.endpoint}agents/profile?${q}`, { headers: this.headers(false) });
+    const r = await this.request("agents/profile", { query: { profileId, agent: JSON.stringify(this.actor) } });
     if (r.status === 404) return null;
     if (!r.ok) throw new Error(`LRS agent profile ${profileId}: ${r.status}`);
     return (await r.json().catch(() => null)) as T | null;
@@ -84,7 +137,7 @@ export class Lrs {
   private async flush(keepalive = false) {
     if (!this.queue.length) return;
     const batch = this.queue.splice(0);
-    const r = await fetch(`${this.endpoint}statements`, { method: "POST", headers: this.headers(), body: JSON.stringify(batch.map((b) => b.s)), keepalive }).catch(() => null);
+    const r = await this.request("statements", { method: "POST", body: batch.map((b) => b.s), keepalive }).catch(() => null);
     if (!r) {
       this.queue.unshift(...batch); // network error: retry with the next batch
       return;
@@ -97,7 +150,7 @@ export class Lrs {
   flushNow() {
     if (!this.queue.length) return;
     const batch = this.queue.splice(0);
-    void fetch(`${this.endpoint}statements`, { method: "POST", headers: this.headers(), body: JSON.stringify(batch.map((b) => b.s)), keepalive: true })
+    void this.request("statements", { method: "POST", body: batch.map((b) => b.s), keepalive: true })
       .then((r) => batch.forEach((b) => b.done(r.ok)))
       .catch(() => undefined);
   }
@@ -219,6 +272,7 @@ export function xapiAdapter(course: Course, cfg: { activityId: string }): LmsAda
       // Tin Can launchers pass the actor's name/mbox as arrays; xAPI wants single values.
       for (const k of ["name", "mbox", "mbox_sha1sum", "openid", "account"]) if (Array.isArray(actor[k])) actor[k] = (actor[k] as unknown[])[0];
       lrs = new Lrs(endpoint, auth, { objectType: "Agent", ...actor }, p.get("registration") ?? undefined);
+      lrs.looseState = true;
       const stored = await lrs.getState<StoredState>(activityId, "cf-progress").catch(() => null);
       Object.assign(reported, stored?.reported ?? {});
       lrs.send({ verb: verb(stored ? "resumed" : "initialized"), object: courseActivity, context: context(false) });

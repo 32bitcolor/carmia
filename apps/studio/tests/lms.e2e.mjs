@@ -17,6 +17,7 @@ const LRS = process.env.LRS_URL ?? "http://127.0.0.1:8090/xapi/";
 const LRS_AUTH = `Basic ${Buffer.from(process.env.LRS_CREDS ?? "cfkey:cfsecret").toString("base64")}`;
 const only = process.argv[2];
 let failures = 0;
+let altRequests = 0;
 const check = (ok, msg) => { console.log(`  ${ok ? "✓" : "✗"} ${msg}`); if (!ok) failures++; };
 
 const browser = await chromium.launch();
@@ -66,6 +67,28 @@ async function launch(files, { shell, iframeSrc, fetchToken }) {
   let fetched = 0;
   let prefsRead = false;
   let firstStatementAfterPrefs;
+  // A LearnUpon-style LRS on another origin: normal requests fail like a refused CORS preflight
+  // (a network error to the page), only xAPI's alternate syntax works.
+  await c.route("http://lrs.other.test/**", async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const cors = { "access-control-allow-origin": "*" };
+    const method = url.searchParams.get("method");
+    if (req.method() !== "POST" || !method || !(req.headers()["content-type"] ?? "").startsWith("application/x-www-form-urlencoded")) return route.abort("failed");
+    const form = new URLSearchParams(req.postData() ?? "");
+    const headers = {};
+    for (const h of ["Authorization", "X-Experience-API-Version", "Content-Type"]) if (form.has(h)) (headers[h] = form.get(h), form.delete(h));
+    const content = form.get("content");
+    form.delete("content");
+    altRequests++;
+    try {
+      const r = await fetch(LRS + url.pathname.replace(/^\/tincan_api\//, "") + (form.size ? `?${form}` : ""), { method, headers, body: content ?? undefined });
+      if (process.env.DEBUG_LMS) console.log("    alt", method, url.pathname, [...form.keys()].join(","), r.status);
+      return await route.fulfill({ status: r.status, headers: { ...cors, "content-type": r.headers.get("content-type") ?? "application/json" }, body: Buffer.from(await r.arrayBuffer()) });
+    } catch {
+      return; // the page closed mid-request
+    }
+  });
   await c.route("http://lms.test/**", async (route) => {
     const url = new URL(route.request().url());
     // The LRS, proxied through the LMS origin (browsers block public pages from calling loopback addresses).
@@ -243,6 +266,36 @@ if (!only || only === "xapi") {
   check(st.some((s) => v(s) === "passed" && s.object.id === activityId && s.result.score.scaled === 1), "course passed at 100% in session 2");
   check(verbs.at(-1) === "terminated" && verbs.includes("suspended"), "suspended at the end of session 1, terminated at the end of session 2");
   check(st.every((s) => s.context?.registration === registration && s.actor.mbox === "mailto:ada@example.com"), "every statement carries the registration and the launch actor");
+}
+
+if (!only || only === "learnupon") {
+  // LearnUpon's Tin Can launch: the LRS is on another origin and fails CORS preflights, and every
+  // launch brings a new registration. Progress must still resume and the result must still land.
+  console.log("\nlearnupon (xAPI)");
+  const files = await getPackage("xapi");
+  const activityId = new TextDecoder().decode(files["tincan.xml"]).match(/activity id="([^"]+)"/)[1];
+  const actor = { mbox: ["mailto:grace@example.com"], name: ["Grace Hopper"] };
+  const regs = [randomUUID(), randomUUID()];
+  for (const [i, registration] of regs.entries()) {
+    const q = new URLSearchParams({ endpoint: "http://lrs.other.test/tincan_api/", auth: LRS_AUTH, actor: JSON.stringify(actor), registration, activity_id: activityId });
+    const s = await launch(files, { shell: shellFor(`/pkg/index.html?${q}`) });
+    if (i === 0) await sessionOne(s.course);
+    else {
+      await s.course.getByText("Welcome back, Grace.").waitFor();
+      await sessionTwo(s.course);
+    }
+    await exit(s.course);
+    await s.p.waitForTimeout(500);
+    // The browser logs the one blocked request that makes the client switch syntax.
+    const errs = s.errors.filter((e) => !/ERR_FAILED/.test(e));
+    check(errs.length === 0, `session ${i + 1}: no page errors${errs.length ? `: ${errs[0]}` : ""}`);
+    await s.c.close();
+  }
+  check(altRequests > 0, `the client switched to the alternate request syntax (${altRequests} requests)`);
+  const st = [...(await statementsFor(regs[0])), ...(await statementsFor(regs[1]))];
+  console.log(`    ${st.map(v).join(" → ")}`);
+  check(st.some((s) => v(s) === "failed" && s.object.id === activityId) && st.some((s) => v(s) === "resumed" && s.context.registration === regs[1]), "failed in launch 1; resumed under launch 2's new registration");
+  check(st.some((s) => v(s) === "passed" && s.object.id === activityId && s.result.score.scaled === 1), "course passed at 100% in launch 2");
 }
 
 if (!only || only === "cmi5") {
