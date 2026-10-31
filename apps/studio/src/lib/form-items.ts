@@ -14,6 +14,8 @@ export interface ItemSchema {
   default?: unknown;
 }
 
+import { starterQuestion } from "@courseforge/schema";
+
 const newId = () => Math.random().toString(36).slice(2, 10);
 const PLACEHOLDER_IMAGE = { src: "/golden/valley.jpg", alt: "", focal: { x: 0.5, y: 0.5 } };
 const isMedia = (s: ItemSchema) => s.type === "object" && !!s.properties?.src && !!s.properties?.focal;
@@ -51,13 +53,16 @@ export function fromSchema(s: ItemSchema, key?: string): unknown {
 
 /** A new list item: a copy of the last one (fresh ids, blanked text), or built from the schema. */
 export function freshItem(template: unknown, schema: ItemSchema): unknown {
+  // A question (in an interactive video, for example) starts from the same example a quiz uses: a minimal one isn't valid.
+  const p = schema.properties;
+  if (template === undefined && p?.kind && p.question && p.choices) return { ...(fromSchema(schema) as object), ...starterQuestion("single") };
   if (template === undefined) return fromSchema(schema);
   const walk = (v: unknown, key?: string): unknown => {
     if (key === "id") return newId();
     if (Array.isArray(v)) return v.map((x) => walk(x));
     if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, k)]));
     if (typeof v === "string" && (key === "title" || key === "label" || key === "text")) return key === "text" ? "<p>New item</p>" : "New item";
-    if (key === "correct") return false;
+    if (key === "correct" && typeof v === "boolean") return false;
     return v;
   };
   return walk(template);

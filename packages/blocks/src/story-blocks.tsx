@@ -1,7 +1,7 @@
 import type { BlockOf, Media } from "@courseforge/schema";
 import { RevealItem, motion, useMotionTokens } from "@courseforge/motion";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { useId, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, type BlockProps } from "./core.tsx";
 import { Icon } from "./icons.tsx";
 import { Img } from "./media-blocks.tsx";
@@ -214,6 +214,79 @@ export function HeroBlock({ block }: BlockProps<BlockOf<"hero">>) {
             <HeroMedia media={image} />
           </div>
         )}
+      </div>
+    </Frame>
+  );
+}
+
+/* ------------------------------------------------------------ scrollytelling */
+
+/**
+ * Steps scroll past a sticky image that follows the step in view. In the
+ * editor, on narrow screens, in print and with reduced motion's stacked
+ * fallback, each step shows its own image inline.
+ */
+export function ScrollytellingBlock({ block }: BlockProps<BlockOf<"scrollytelling">>) {
+  const { heading, steps, side } = block.content;
+  const editing = useEditing();
+  const { reduced } = useMotionTokens();
+  const [active, setActive] = useState(0);
+  const refs = useRef<(HTMLElement | null)[]>([]);
+  // Each step's image, carrying the previous one forward when a step has none.
+  const images = useMemo(() => {
+    let last: Media | undefined;
+    return steps.map((s) => (last = s.image ?? last));
+  }, [steps]);
+  useEffect(() => {
+    if (editing) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.step));
+      },
+      { rootMargin: "-45% 0px -45% 0px" },
+    );
+    refs.current.forEach((el) => el && io.observe(el));
+    return () => io.disconnect();
+  }, [editing, steps.length]);
+  const overlay = block.variant === "overlay";
+  const distinct = [...new Set(images.filter(Boolean))] as Media[];
+  return (
+    <Frame block={block} width={overlay ? "full" : "wide"} bleed={overlay}>
+      <BlockHeading field={["content", "heading"]}>{heading}</BlockHeading>
+      <div className="cf-scrolly" data-variant={block.variant} data-side={side} data-editing={editing || undefined}>
+        {!editing && (
+          <div className="cf-scrolly__pane" aria-hidden>
+            {distinct.map((m) => (
+              <div key={m.src} className="cf-scrolly__media" data-on={images[active] === m || undefined} data-instant={reduced || undefined}>
+                <Img media={m} eager />
+              </div>
+            ))}
+          </div>
+        )}
+        <ol className="cf-scrolly__steps">
+          {steps.map((s, i) => (
+            <li
+              key={s.id}
+              className="cf-scrolly__step"
+              data-step={i}
+              data-on={i === active || undefined}
+              ref={(el) => {
+                refs.current[i] = el;
+              }}
+            >
+              {/* Inline image for the stacked fallback (narrow screens, print, editor). */}
+              {s.image && (
+                <span className="cf-scrolly__inline">
+                  <Img media={s.image} />
+                </span>
+              )}
+              <div className="cf-scrolly__card" data-surface="raised">
+                <Rich html={s.text} className="cf-prose" field={["content", "steps", i, "text"]} placeholder="What happens in this step…" />
+                {!editing && s.image && !s.image.decorative && <span className="cf-sr">Image: {s.image.alt}</span>}
+              </div>
+            </li>
+          ))}
+        </ol>
       </div>
     </Frame>
   );

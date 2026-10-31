@@ -1862,3 +1862,97 @@ a.cf-btn[aria-disabled] { opacity: 0.45; pointer-events: none; }
 .cf-scenario__var dt { font-weight: 600; }
 .cf-scenario__var dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--cf-fg-heading); }
 .cf-scenario__var dd span { display: inline-block; }
+
+/* ------------------------------------------------------------ scrollytelling */
+.cf-scrolly { position: relative; }
+.cf-scrolly__steps { list-style: none; margin: 0; padding: 0; }
+.cf-scrolly__inline { display: none; }
+.cf-scrolly__inline img { width: 100%; height: auto; border-radius: var(--cf-radius-lg); display: block; }
+.cf-scrolly__card { background: var(--cf-bg); color: var(--cf-fg); padding: 1.3em 1.4em; border-radius: var(--cf-radius-lg); box-shadow: var(--cf-card-shadow); border: 1px solid var(--cf-card-border); }
+.cf-scrolly__card .cf-prose p:last-child { margin-bottom: 0; }
+
+/* side: sticky pane beside the steps */
+.cf-scrolly[data-variant="side"]:not([data-editing]) { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); }
+.cf-scrolly[data-variant="side"][data-side="left"]:not([data-editing]) .cf-scrolly__pane { order: -1; }
+.cf-scrolly[data-variant="side"][data-side="right"]:not([data-editing]) .cf-scrolly__steps { order: -1; }
+.cf-scrolly[data-variant="side"] .cf-scrolly__pane { position: sticky; top: 12vh; height: 76vh; border-radius: var(--cf-radius-lg); overflow: hidden; box-shadow: var(--cf-shadow-2); }
+.cf-scrolly[data-variant="side"] .cf-scrolly__step { min-height: 72vh; display: flex; align-items: center; }
+.cf-scrolly[data-variant="side"] .cf-scrolly__step:first-child { min-height: 50vh; align-items: flex-start; }
+.cf-scrolly[data-variant="side"] .cf-scrolly__step:last-child { min-height: 60vh; }
+/* The step in view is marked with an accent edge (not by dimming the others, which would fail contrast). */
+.cf-scrolly__step .cf-scrolly__card { transition: box-shadow var(--cf-dur) var(--cf-ease), transform var(--cf-dur) var(--cf-ease); }
+.cf-scrolly:not([data-editing]) .cf-scrolly__step[data-on] .cf-scrolly__card { box-shadow: inset 4px 0 0 var(--cf-fill), var(--cf-shadow-2); }
+
+/* overlay: steps scroll over a full-bleed sticky image */
+.cf-scrolly[data-variant="overlay"]:not([data-editing]) .cf-scrolly__pane { position: sticky; top: 0; height: 100vh; margin-bottom: -100vh; }
+.cf-scrolly[data-variant="overlay"] .cf-scrolly__pane::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(6 8 14 / 0.35), rgb(6 8 14 / 0) 70%); }
+.cf-scrolly[data-variant="overlay"] .cf-scrolly__steps { position: relative; max-width: calc(var(--cf-w-text) + 2 * var(--cf-gutter)); margin-inline: auto; padding: 0 var(--cf-gutter); }
+.cf-scrolly[data-variant="overlay"] .cf-scrolly__step { min-height: 100vh; display: flex; align-items: center; }
+.cf-scrolly[data-variant="overlay"] .cf-scrolly__card { max-width: 30em; }
+
+.cf-scrolly__pane { position: relative; }
+.cf-scrolly__media { position: absolute; inset: 0; opacity: 0; transition: opacity var(--cf-dur-slow) var(--cf-ease); }
+.cf-scrolly__media[data-on] { opacity: 1; }
+.cf-scrolly__media[data-instant] { transition: none; }
+.cf-scrolly__media img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Stacked fallback: editor, narrow screens, print */
+.cf-scrolly[data-editing] .cf-scrolly__inline { display: block; margin-bottom: 12px; }
+.cf-scrolly[data-editing] .cf-scrolly__step + .cf-scrolly__step { margin-top: 24px; }
+@media (max-width: 760px) {
+  .cf-scrolly[data-variant] { display: block !important; }
+  .cf-scrolly .cf-scrolly__pane { display: none; }
+  .cf-scrolly .cf-scrolly__inline { display: block; margin-bottom: 12px; }
+  .cf-scrolly .cf-scrolly__step { min-height: 0 !important; display: block !important; }
+  .cf-scrolly .cf-scrolly__step + .cf-scrolly__step { margin-top: 28px; }
+  .cf-scrolly[data-variant="overlay"] .cf-scrolly__steps { padding: 0 var(--cf-gutter); }
+}
+@media print {
+  .cf-scrolly__pane { display: none !important; }
+  .cf-scrolly__inline { display: block !important; }
+  .cf-scrolly__step { min-height: 0 !important; display: block !important; break-inside: avoid; margin-bottom: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .cf-scrolly__step .cf-scrolly__card { transition: none; } }
+
+/* ---------------------------------------------------------- interactive video */
+.cf-ivideo { margin: 0; }
+/* Video and overlay share one grid cell: a question taller than the video grows the stage instead of being cut off. */
+.cf-ivideo__stage { position: relative; display: grid; border-radius: var(--cf-radius-lg); overflow: hidden; background: #000; line-height: 0; box-shadow: var(--cf-shadow-2); }
+.cf-ivideo__stage > video, .cf-ivideo__stage > .cf-ivideo__overlay { grid-area: 1 / 1; }
+.cf-ivideo__stage video { width: 100%; height: auto; display: block; aspect-ratio: 16 / 9; background: #000; align-self: start; }
+.cf-ivideo__spot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: var(--cf-fill);
+  color: var(--cf-fill-fg);
+  font: 700 22px/1 var(--cf-font-body);
+  cursor: pointer;
+  box-shadow: 0 0 0 6px rgb(255 255 255 / 0.25), 0 6px 16px rgb(0 0 0 / 0.4);
+  animation: cf-spot-pulse 2.2s var(--cf-ease) infinite;
+}
+.cf-ivideo__spot:focus-visible { outline: 3px solid var(--cf-focus); outline-offset: 3px; }
+@keyframes cf-spot-pulse { 0%, 100% { box-shadow: 0 0 0 6px rgb(255 255 255 / 0.25), 0 6px 16px rgb(0 0 0 / 0.4); } 50% { box-shadow: 0 0 0 12px rgb(255 255 255 / 0.08), 0 6px 16px rgb(0 0 0 / 0.4); } }
+@media (prefers-reduced-motion: reduce) { .cf-ivideo__spot { animation: none; } }
+.cf-ivideo__overlay { position: relative; z-index: 2; display: grid; place-items: center; padding: clamp(10px, 3vw, 28px); background: rgb(6 8 14 / 0.62); line-height: 1.5; }
+.cf-ivideo__panel { position: relative; width: min(100%, 34em); padding: 1.4em 1.5em; border-radius: var(--cf-radius-lg); box-shadow: var(--cf-shadow-3); background: var(--cf-bg); color: var(--cf-fg); }
+.cf-ivideo__panel.cf-kc { margin: 0; }
+.cf-ivideo__close { position: absolute; top: 10px; right: 10px; }
+.cf-ivideo__eyebrow { font-size: var(--cf-step-label); font-weight: 700; color: var(--cf-fg-muted); margin-bottom: 0.3em; }
+.cf-ivideo__title { font-family: var(--cf-font-heading); font-weight: var(--cf-heading-weight); font-size: var(--cf-step-h3); color: var(--cf-fg-heading); margin-bottom: 0.5em; padding-right: 2em; }
+.cf-ivideo__panel .cf-btn { margin-top: 0.8em; }
+.cf-ivideo__choices { display: grid; gap: 8px; }
+.cf-ivideo__choices .cf-btn { margin-top: 0; justify-content: space-between; }
+.cf-ivideo__chapters { margin-top: 14px; }
+.cf-ivideo__chapters ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.cf-ivideo__chapters button { font: inherit; font-size: var(--cf-step-small); display: inline-flex; align-items: baseline; gap: 0.45em; padding: 0.45em 0.85em; border-radius: 999px; border: 1.5px solid var(--cf-border); background: var(--cf-bg); color: var(--cf-fg); cursor: pointer; }
+.cf-ivideo__chapters button:hover { border-color: color-mix(in oklab, var(--cf-accent) 50%, var(--cf-border)); }
+.cf-ivideo__chapters button[aria-current] { border-color: var(--cf-fill); background: var(--cf-fill); color: var(--cf-fill-fg); }
+.cf-ivideo__chapters button:focus-visible { outline: 2px solid var(--cf-focus); outline-offset: 2px; }
+.cf-ivideo__time { font-variant-numeric: tabular-nums; font-weight: 700; }
+.cf-ivideo__hint { margin-top: 10px; font-size: var(--cf-step-small); color: var(--cf-fg-muted); }

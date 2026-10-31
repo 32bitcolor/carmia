@@ -253,6 +253,30 @@ const BeforeAfter = ({ block }: BlockProps<BlockOf<"before-after">>) => {
   );
 };
 
+const InteractiveVideo = ({ block }: BlockProps<BlockOf<"interactive-video">>) => {
+  const c = block.content;
+  const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  return (
+    <Frame block={block}>
+      <div className="cf-print__media" data-surface="raised">
+        <p>
+          <strong>Interactive video:</strong> {c.title || "untitled"} (available in the online course)
+        </p>
+        {c.chapters.length > 0 && <p className="cf-print__note">Chapters: {[...c.chapters].sort((a, b) => a.time - b.time).map((ch) => `${clock(ch.time)} ${ch.title}`).join(" · ")}</p>}
+        {c.questions.map((q, i) => (
+          <div key={q.id} className="cf-print__question">
+            <p className="cf-print__note">
+              Question {i + 1} (at {clock(q.time)})
+            </p>
+            <QuestionBody q={q} />
+          </div>
+        ))}
+        {c.transcript && <Rich html={c.transcript} className="cf-prose" />}
+      </div>
+    </Frame>
+  );
+};
+
 export const PRINT_COMPONENTS: Partial<Record<BlockType, ComponentType<BlockProps<never>>>> = {
   accordion: Accordion,
   tabs: Tabs,
@@ -268,6 +292,7 @@ export const PRINT_COMPONENTS: Partial<Record<BlockType, ComponentType<BlockProp
   embed: Embed,
   "code-block": CodeBlock,
   "before-after": BeforeAfter,
+  "interactive-video": InteractiveVideo,
 } as never;
 
 /** A quiz lesson on paper: its questions, numbered. */

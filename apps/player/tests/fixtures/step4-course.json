@@ -1,0 +1,191 @@
+{
+ "id": "step4",
+ "title": "Step 4 blocks",
+ "cover": {
+  "layout": "minimal"
+ },
+ "theme": {
+  "preset": "meridian"
+ },
+ "lessons": [
+  {
+   "id": "l1",
+   "title": "Scrollytelling",
+   "blocks": [
+    {
+     "id": "intro",
+     "type": "text",
+     "content": {
+      "body": "<p>Scroll down to follow the story.</p>"
+     }
+    },
+    {
+     "id": "sc",
+     "type": "scrollytelling",
+     "variant": "side",
+     "content": {
+      "heading": "A morning at the caf\u00e9",
+      "steps": [
+       {
+        "id": "a",
+        "text": "<p><strong>7:00.</strong> The caf\u00e9 opens and the first regulars arrive.</p>",
+        "image": {
+         "src": "/golden/cafe.jpg",
+         "alt": "A busy caf\u00e9 interior"
+        }
+       },
+       {
+        "id": "b",
+        "text": "<p><strong>8:30.</strong> Laptops come out: the caf\u00e9 becomes an office.</p>",
+        "image": {
+         "src": "/golden/laptop.jpg",
+         "alt": "A laptop on a caf\u00e9 table"
+        }
+       },
+       {
+        "id": "c",
+        "text": "<p><strong>10:00.</strong> A quiet spell. Notes get written up.</p>",
+        "image": {
+         "src": "/golden/notes.jpg",
+         "alt": "Handwritten notes beside a laptop"
+        }
+       },
+       {
+        "id": "d",
+        "text": "<p><strong>12:00.</strong> The lunch rush begins.</p>"
+       }
+      ]
+     }
+    },
+    {
+     "id": "so",
+     "type": "scrollytelling",
+     "variant": "overlay",
+     "content": {
+      "steps": [
+       {
+        "id": "e",
+        "text": "<p>The lake at dawn.</p>",
+        "image": {
+         "src": "/golden/valley.jpg",
+         "alt": "Mountains above a lake at dusk"
+        }
+       },
+       {
+        "id": "f",
+        "text": "<p>A canoe sets out.</p>",
+        "image": {
+         "src": "/golden/canoe.jpg",
+         "alt": "A canoe on a misty lake"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "id": "after",
+     "type": "text",
+     "content": {
+      "body": "<p>The end of the story.</p>"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2",
+   "title": "Interactive video",
+   "blocks": [
+    {
+     "id": "iv",
+     "type": "interactive-video",
+     "content": {
+      "src": "/_test/clock.webm",
+      "title": "A test pattern with a clock",
+      "transcript": "<p>A colourful test pattern counts up for twenty seconds.</p>",
+      "chapters": [
+       {
+        "id": "c1",
+        "time": 0,
+        "title": "Start"
+       },
+       {
+        "id": "c2",
+        "time": 8,
+        "title": "Middle"
+       },
+       {
+        "id": "c3",
+        "time": 15,
+        "title": "End"
+       }
+      ],
+      "questions": [
+       {
+        "id": "q1",
+        "time": 3,
+        "kind": "single",
+        "requireCorrect": true,
+        "question": "<p>What are you watching?</p>",
+        "choices": [
+         {
+          "id": "r",
+          "text": "<p>A test pattern</p>",
+          "correct": true
+         },
+         {
+          "id": "w",
+          "text": "<p>A cooking show</p>"
+         }
+        ],
+        "feedback": {
+         "correct": "<p>Yes.</p>",
+         "incorrect": "<p>Look again.</p>"
+        }
+       },
+       {
+        "id": "q2",
+        "time": 12,
+        "kind": "likert",
+        "question": "<p>How clear was the picture?</p>",
+        "scale": {
+         "points": 5,
+         "low": "Unclear",
+         "high": "Very clear"
+        }
+       }
+      ],
+      "hotspots": [
+       {
+        "id": "h1",
+        "start": 5,
+        "end": 11,
+        "x": 0.7,
+        "y": 0.3,
+        "label": "The colour bars",
+        "body": "<p>Engineers use these to check colour.</p>"
+       }
+      ],
+      "endChoices": [
+       {
+        "id": "e1",
+        "label": "Watch the middle again",
+        "action": {
+         "kind": "seek",
+         "time": 8
+        }
+       },
+       {
+        "id": "e2",
+        "label": "Back to the story",
+        "action": {
+         "kind": "lesson",
+         "lessonId": "l1"
+        }
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

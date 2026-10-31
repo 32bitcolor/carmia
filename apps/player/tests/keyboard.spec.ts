@@ -20,6 +20,8 @@ test.beforeEach(async ({ page }) => {
 
 test("cover → start course with Enter", async ({ page }) => {
   await page.goto("/#/");
+  // The cover animates in; under a loaded run, Tab can run out before the button exists.
+  await page.locator(".cf-btn--start").waitFor();
   await tabTo(page, focusedIs(page, ".cf-btn--start"));
   await page.keyboard.press("Enter");
   // The first lesson loads with a view transition; give it longer under a loaded test run.
