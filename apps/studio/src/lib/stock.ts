@@ -168,13 +168,20 @@ async function searchCommons(q: string, page: number) {
 
 export async function searchStock(q: string, page: number, source: StockSource | "auto" = "auto"): Promise<{ results: StockImage[]; hasMore: boolean; source: StockSource; fellBack: boolean }> {
   if (source === "commons") return { ...(await searchCommons(q, page)), source: "commons", fellBack: false };
+  // After Openverse fails, "auto" skips it for a while instead of waiting for it to time out on every search.
+  if (source === "auto" && Date.now() < breaker.openverseDownUntil) return { ...(await searchCommons(q, page)), source: "commons", fellBack: true };
   try {
-    return { ...(await searchOpenverse(q, page)), source: "openverse", fellBack: false };
+    const r = await searchOpenverse(q, page);
+    breaker.openverseDownUntil = 0;
+    return { ...r, source: "openverse", fellBack: false };
   } catch (e) {
+    breaker.openverseDownUntil = Date.now() + 10 * 60_000;
     if (source === "openverse") throw new Error("Openverse is unavailable right now. Try Wikimedia Commons.", { cause: e });
     return { ...(await searchCommons(q, page)), source: "commons", fellBack: true };
   }
 }
+// On globalThis: Next route handlers can get separate module instances.
+const breaker: { openverseDownUntil: number } = ((globalThis as typeof globalThis & { __cfStockBreaker?: { openverseDownUntil: number } }).__cfStockBreaker ??= { openverseDownUntil: 0 });
 
 /* ----------------------------------------------------------------- import */
 

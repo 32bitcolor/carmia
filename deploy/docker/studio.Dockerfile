@@ -20,6 +20,8 @@ CMD ["npx", "prisma", "migrate", "deploy"]
 
 FROM node:24-alpine AS runtime
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+# Fonts for text sharp draws into images (the numbers on image-search contact sheets); without them it renders empty boxes.
+RUN apk add --no-cache fontconfig font-dejavu
 WORKDIR /app
 COPY --from=build --chown=node:node /repo/apps/studio/.next/standalone ./
 COPY --from=build --chown=node:node /repo/apps/studio/.next/static ./apps/studio/.next/static
