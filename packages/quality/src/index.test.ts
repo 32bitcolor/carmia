@@ -92,3 +92,32 @@ describe("storytelling blocks, glossary and footnotes", () => {
     expect(codes.filter((x) => x === "term-missing")).toHaveLength(1);
   });
 });
+
+describe("scrollytelling and interactive video", () => {
+  it("flags missing media, titles, broken choices and bad hotspot times", () => {
+    const c = Course.parse({
+      id: "v",
+      title: "Video",
+      lessons: [
+        {
+          id: "a",
+          title: "One",
+          blocks: [
+            { id: "s", type: "scrollytelling", content: { steps: [{ id: "1", text: "<p>First</p>" }, { id: "2", text: "" }] } },
+            {
+              id: "iv",
+              type: "interactive-video",
+              content: {
+                questions: [{ id: "q", time: 3, question: "<p>Q</p>", choices: [{ id: "a", text: "<p>a</p>" }, { id: "b", text: "<p>b</p>" }] }],
+                hotspots: [{ id: "h", start: 9, end: 4, x: 0.5, y: 0.5, label: "Bars" }],
+                endChoices: [{ id: "e", label: "Next", action: { kind: "lesson", lessonId: "nope" } }],
+              },
+            },
+          ],
+        },
+      ],
+    });
+    const codes = validateCourse(c).issues.map((i) => i.code);
+    for (const code of ["scrolly-first-image", "scrolly-empty-step", "ivideo-src", "ivideo-title", "ivideo-captions", "kc-no-answer", "ivideo-hotspot-time", "ivideo-lesson"]) expect(codes).toContain(code);
+  });
+});

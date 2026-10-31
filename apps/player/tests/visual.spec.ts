@@ -23,7 +23,9 @@ async function settle(page: Page) {
   }
   // Jumping to the bottom reveals everything above it (scrolled-past blocks enter immediately).
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await page.waitForTimeout(600);
+  // Under load, entrances can still be running: wait until every block is fully shown.
+  await page.waitForFunction(() => [...document.querySelectorAll(".cf-block__inner")].every((el) => getComputedStyle(el).opacity === "1"), null, { timeout: 15_000 });
+  await page.waitForTimeout(300);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.evaluate(() => document.fonts.ready);
   await page.waitForFunction(() => [...document.images].every((i) => i.complete));

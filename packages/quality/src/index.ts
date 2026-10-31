@@ -150,6 +150,26 @@ export function validateCourse(course: Course): Report {
         if (it.link?.kind === "lesson" && (!it.link.lessonId || !lessonIds.has(it.link.lessonId))) add("error", "cards-lesson", `Card "${it.title}" links to a lesson that doesn't exist.`, bat);
       if (b.type === "hero" && b.content.cta?.action.kind === "lesson" && (!b.content.cta.action.lessonId || !lessonIds.has(b.content.cta.action.lessonId))) add("error", "hero-lesson", "The hero's button jumps to a lesson that doesn't exist.", bat);
 
+      if (b.type === "scrollytelling") {
+        if (!b.content.steps[0]?.image) add("error", "scrolly-first-image", `The scrollytelling block in "${lesson.title}" needs an image on its first step.`, bat);
+        if (b.content.steps.some((st) => !plain(st.text))) add("error", "scrolly-empty-step", `A scrollytelling step in "${lesson.title}" has no text.`, bat);
+        if (b.content.steps.length > 8) add("suggestion", "scrolly-long", `The scrollytelling block in "${lesson.title}" has ${b.content.steps.length} steps; 3–6 keep it moving.`, bat);
+      }
+      if (b.type === "interactive-video") {
+        const c = b.content;
+        if (!c.src) add("error", "ivideo-src", `The interactive video in "${lesson.title}" has no video file.`, bat);
+        if (!c.title.trim()) add("error", "ivideo-title", `Give the interactive video in "${lesson.title}" a title for screen readers.`, bat);
+        if (!c.transcript && !c.captions.some((x) => x.src)) add("warning", "ivideo-captions", `The interactive video in "${lesson.title}" has no captions or transcript.`, bat);
+        c.questions.forEach((q, i) => questionIssues(q, `Question ${i + 1} in the interactive video in "${lesson.title}"`, (sev, code, msg) => add(sev, code, msg, { ...bat, path: `content.questions.${i}` })));
+        c.hotspots.forEach((h, i) => h.end <= h.start && add("error", "ivideo-hotspot-time", `Hotspot "${h.label}" in "${lesson.title}" ends before it starts.`, { ...bat, path: `content.hotspots.${i}` }));
+        for (const ch of c.endChoices) {
+          if (ch.action.kind === "lesson" && (!ch.action.lessonId || !lessonIds.has(ch.action.lessonId))) add("error", "ivideo-lesson", `End choice "${ch.label}" goes to a lesson that doesn't exist.`, bat);
+          if (ch.action.kind === "url" && !/^https?:\/\//i.test(ch.action.url ?? "")) add("error", "ivideo-url", `End choice "${ch.label}" has no valid web address.`, bat);
+        }
+        const times = c.questions.map((q) => q.time);
+        if (new Set(times).size !== times.length) add("warning", "ivideo-question-time", `Two questions in the interactive video in "${lesson.title}" pause at the same moment.`, bat);
+      }
+
       switch (b.type) {
         case "text":
           if (b.variant !== "heading" && b.variant !== "columns" && !plain(b.content.body)) add("error", "text-empty", "Text block has no body text.", bat);

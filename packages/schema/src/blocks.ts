@@ -523,6 +523,87 @@ export const HeroBlock = block(
   "A big opening band: heading and image with a slow cinematic entrance. Use once, at the top of a lesson",
 );
 
+export const ScrollytellingBlock = block(
+  "scrollytelling",
+  ["side", "overlay"],
+  z.object({
+    heading: PlainText.optional(),
+    side: z.enum(["left", "right"]).default("right").describe("Where the sticky image sits in the 'side' layout"),
+    steps: z
+      .array(z.object({ ...ItemId, text: RichText, image: Media.optional().describe("Shown while this step is in view (if empty, the previous step's image stays)") }))
+      .min(2)
+      .max(12)
+      .describe("The story, step by step. The first step needs an image"),
+  }),
+  "A story told in steps: as each step scrolls past, the sticky image beside it (or behind it, in 'overlay') changes. Falls back to a simple stack on small screens and in print",
+);
+
+const VideoTime = z.number().min(0).describe("Seconds from the start of the video");
+
+export const InteractiveVideoBlock = block(
+  "interactive-video",
+  ["default", "wide"],
+  z.object({
+    src: z.string().default("").describe("Uploaded video file (MP4 or WebM). Interactions need an uploaded file, not a YouTube link"),
+    title: PlainText.default("").describe("Describes the video for screen readers"),
+    poster: Media.optional(),
+    captions: z
+      .array(z.object({ ...ItemId, src: z.string().default("").describe("WebVTT file path"), label: PlainText.default("English"), lang: z.string().default("en") }))
+      .default([])
+      .describe("WebVTT caption files"),
+    transcript: RichText.optional().describe("Full transcript, shown in an expandable section"),
+    chapters: z.array(z.object({ ...ItemId, time: VideoTime, title: PlainText })).max(30).default([]).describe("Named points learners can jump to"),
+    questions: z
+      .array(
+        z
+          .object({
+            ...ItemId,
+            time: VideoTime.describe("When the video pauses for this question"),
+            ...questionFields,
+            requireCorrect: z.boolean().default(false).describe("Learners must answer correctly before the video continues"),
+          })
+          .superRefine(checkQuestion),
+      )
+      .max(20)
+      .default([])
+      .describe("Questions that pause the video at a moment"),
+    hotspots: z
+      .array(
+        z.object({
+          ...ItemId,
+          start: VideoTime.describe("When the hotspot appears"),
+          end: VideoTime.describe("When it disappears"),
+          x: z.number().min(0).max(1).describe("0–1 across the video"),
+          y: z.number().min(0).max(1).describe("0–1 down the video"),
+          label: PlainText.describe("What the hotspot points at (also its accessible name)"),
+          body: RichText.default(""),
+        }),
+      )
+      .max(20)
+      .default([])
+      .describe("Clickable markers on the video that pause it and explain something on screen"),
+    endChoices: z
+      .array(
+        z.object({
+          ...ItemId,
+          label: PlainText,
+          action: z
+            .object({
+              kind: z.enum(["seek", "lesson", "url"]).default("seek").describe("seek: jump to a time in this video; lesson: go to a lesson; url: open a web page"),
+              time: VideoTime.optional(),
+              lessonId: z.string().optional(),
+              url: z.string().optional(),
+            })
+            .default({ kind: "seek" }),
+        }),
+      )
+      .max(4)
+      .default([])
+      .describe("Branching: choices shown when the video ends"),
+  }),
+  "A video learners interact with: chapters, questions that pause playback, clickable hotspots and branching choices at the end. Needs an uploaded video file",
+);
+
 export const Block = z.discriminatedUnion("type", [
   TextBlock,
   StatementBlock,
@@ -555,6 +636,8 @@ export const Block = z.discriminatedUnion("type", [
   BeforeAfterBlock,
   CardsBlock,
   HeroBlock,
+  ScrollytellingBlock,
+  InteractiveVideoBlock,
 ]);
 export type Block = z.infer<typeof Block>;
 export type BlockInput = z.input<typeof Block>;

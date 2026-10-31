@@ -1,7 +1,7 @@
 import {
   AccordionBlock, ContinueBlock, DividerBlock, FlashcardsBlock, ImageBlock, KnowledgeCheckBlock, ListBlock, NoteBlock, ProcessBlock,
   QuoteBlock, StatementBlock, StatsBlock, TabsBlock, TextBlock, GalleryBlock, ButtonBlock, VideoBlock, TableBlock, AudioBlock, EmbedBlock, AttachmentBlock,
-  CodeSnippetBlock, LabeledGraphicBlock, SortingBlock, ScenarioBlock, ChartBlock, CodeBlockBlock, MathBlock, BeforeAfterBlock, CardsBlock, HeroBlock, type BlockInput, type BlockType,
+  CodeSnippetBlock, LabeledGraphicBlock, SortingBlock, ScenarioBlock, ChartBlock, CodeBlockBlock, MathBlock, BeforeAfterBlock, CardsBlock, HeroBlock, ScrollytellingBlock, InteractiveVideoBlock, type BlockInput, type BlockType,
 } from "./blocks.ts";
 import type { QuestionInput, QuestionKind } from "./questions.ts";
 
@@ -38,6 +38,8 @@ export const BLOCK_SCHEMAS = {
   "before-after": BeforeAfterBlock,
   cards: CardsBlock,
   hero: HeroBlock,
+  scrollytelling: ScrollytellingBlock,
+  "interactive-video": InteractiveVideoBlock,
 } as const;
 
 /** Example content for a new question of a kind (also used to fill the fields when an author switches kind). */
@@ -242,6 +244,30 @@ export function starterBlock(type: BlockType): Omit<BlockInput, "id"> {
             { id: uid(), title: "Second idea", body: "<p>One sentence that explains it.</p>", icon: "target" },
             { id: uid(), title: "Third idea", body: "<p>One sentence that explains it.</p>", icon: "users" },
           ],
+        },
+      };
+    case "scrollytelling":
+      return {
+        type,
+        variant: "side",
+        content: {
+          heading: "How it works",
+          steps: [
+            { id: uid(), text: "<p><strong>Step one.</strong> Set the scene: what are we looking at?</p>", image: { ...PLACEHOLDER_IMAGE } },
+            { id: uid(), text: "<p><strong>Step two.</strong> Point out the first thing that matters.</p>" },
+            { id: uid(), text: "<p><strong>Step three.</strong> Show what changes, and why it matters.</p>", image: { src: "/golden/desk.jpg", alt: "A tidy desk" } },
+          ],
+        },
+      };
+    case "interactive-video":
+      return {
+        type,
+        variant: "default",
+        content: {
+          src: "",
+          title: "",
+          chapters: [{ id: uid(), time: 0, title: "Introduction" }],
+          questions: [{ id: uid(), time: 5, kind: "single", question: "<p>What did you just see?</p>", choices: [{ id: uid(), text: "<p>The right answer</p>", correct: true }, { id: uid(), text: "<p>A plausible distractor</p>" }], feedback: { correct: "<p>Explain why.</p>", incorrect: "<p>Rewatch the last few seconds.</p>" } }],
         },
       };
     case "hero":

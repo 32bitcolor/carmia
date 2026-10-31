@@ -43,6 +43,7 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
 
 ### Step 6: Platform
 
+- **LMS verification, LearnUpon first** (owner's decision, 2026-10-31): test SCORM 1.2/2004 and xAPI packages in LearnUpon, document its quirks and settings in the help centre, then Moodle, Canvas, Cornerstone and Workday.
 - **Live packages:** a thin SCORM shim that loads the latest published version from the server (like Rise's connected packages).
 - **AICC** export (only if cheap after live packages).
 - **XLIFF 2.0** export and import, including code-block strings; per-language course variants; RTL-correct player.
@@ -171,3 +172,27 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
     - `admin.e2e.mjs` 39 checks (axe on every admin and account page); `help.e2e.mjs` 63 checks (axe on every article, images, links, search, signed-out access)
     - studio Playwright 5; player Playwright 96; unit 117
     - quiz, Tier-2, story and scenario e2e and the LMS harness all pass
+- **Fixes before step 4** (2026-10-31):
+  - Image-search contact sheets showed empty boxes instead of numbers on servers: the studio image had no fonts. It now installs DejaVu.
+  - `search_images` now says when it fell back to Wikimedia Commons and accepts a `source` argument.
+  - A failing Openverse is skipped for 10 minutes instead of being waited on every search. Openverse was unreachable from both the homelab and the m18 that day.
+- **Step 4 done** (2026-10-31). Delivered:
+  - **Scrollytelling block** (33 blocks in total):
+    - Text steps scroll past a sticky image that follows the step in view: *side* (image beside the steps, left or right) or *overlay* (steps over a full-width image). Steps without an image keep the previous one.
+    - The active step gets an accent edge. The others aren't dimmed, which would fail contrast.
+    - Each step's image description is in the text for screen readers.
+    - Stacks with inline images on narrow screens, in print and in the editor.
+  - **Interactive video block** (uploaded MP4/WebM; YouTube stays in the Video block):
+    - Chapters (jump buttons, with the current chapter marked).
+    - Questions that pause playback; seeking past one still stops there. All nine question types, and `requireCorrect` offers "Try again" or "Rewatch this part".
+    - Hotspots on the video that pause it and explain something on screen.
+    - Choices at the end: rewatch from a time, go to a lesson, or open a URL.
+    - Native controls kept (keyboard, captions, speed, fullscreen). Overlays take focus. A question taller than the video grows the stage instead of being cut off. Answers are tracked like knowledge checks, and the block completes when the video ends with every question answered.
+  - **Also:** validator rules for both blocks, print layouts (video chapters and questions as a sheet), MCP guidance, and inspector forms.
+    - Adding a question in a form now starts from a valid example.
+    - Copying a list item no longer turns `feedback.correct` text into a boolean.
+  - **Gates:**
+    - unit 124; player Playwright 103, with the new `step4.spec.ts` (sticky image follows the steps, mobile stacking, the full video journey by keyboard, axe light and dark)
+    - the test clip is served with byte ranges, because browsers can't seek without them
+    - studio Playwright 5; player initial JS 145.8 KB
+  - **Flaky tests fixed:** the keyboard test waits for the cover button, and visual baselines wait until every block is revealed.
