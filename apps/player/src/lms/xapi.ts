@@ -23,17 +23,12 @@ const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-400
  * "initialized" always lands first and "terminated" last), and the final
  * flush on page close uses keepalive so it survives the tab closing.
  *
- * Some LMS-hosted LRSs (LearnUpon's) sit on another origin and fail the CORS
- * preflight that an Authorization header or a JSON body triggers. When a
- * request fails that way, the client switches to xAPI 1.0's alternate request
- * syntax (a form-encoded POST, which needs no preflight) for the rest of the
- * session.
+ * Statements are posted one per request: some LMS-hosted LRSs (LearnUpon's)
+ * fail on an array body.
  */
 export class Lrs {
   private queue: { s: Statement; done: (ok: boolean) => void }[] = [];
   private busy: Promise<void> = Promise.resolve();
-  /** Use the alternate request syntax (set after a preflight failure). */
-  alt = false;
   /**
    * Also keep state without a registration, for LMSs that start a new
    * registration on every launch (plain xAPI only: cmi5 registrations matter).
@@ -45,40 +40,27 @@ export class Lrs {
     private auth: string,
     readonly actor: Record<string, unknown>,
     readonly registration?: string,
+    /**
+     * Extra launch parameters sent with every request, as TinCanJS does. LMSs
+     * use them to identify the session: LearnUpon refuses requests without its
+     * enroll_id, lup_tincandata_id, slt etc.
+     */
+    private extended: Record<string, string> = {},
   ) {
     this.endpoint = endpoint.endsWith("/") ? endpoint : `${endpoint}/`;
   }
 
-  /** One LRS request, in the normal or the alternate syntax. Rejects only on a network error. */
-  async request(path: string, opts: { method?: "GET" | "POST"; query?: Record<string, string>; body?: unknown; keepalive?: boolean } = {}): Promise<Response> {
-    const method = opts.method ?? "GET";
-    const query = opts.query ?? {};
-    const body = opts.body === undefined ? undefined : JSON.stringify(opts.body);
-    const send = (alt: boolean) => {
-      if (!alt) {
-        const q = new URLSearchParams(query).toString();
-        const headers: Record<string, string> = { Authorization: this.auth, "X-Experience-API-Version": "1.0.3" };
-        if (body !== undefined) headers["Content-Type"] = "application/json";
-        return fetch(`${this.endpoint}${path}${q ? `?${q}` : ""}`, { method, headers, body, keepalive: opts.keepalive });
-      }
-      // Alternate syntax: everything but the method moves into a form-encoded body.
-      const form = new URLSearchParams({ ...query, Authorization: this.auth, "X-Experience-API-Version": "1.0.3" });
-      if (body !== undefined) {
-        form.set("Content-Type", "application/json");
-        form.set("content", body);
-      }
-      return fetch(`${this.endpoint}${path}?method=${method}`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form, keepalive: opts.keepalive });
-    };
-    if (this.alt) return send(true);
-    try {
-      return await send(false);
-    } catch (e) {
-      // A CORS preflight failure looks like a network error; retry the alternate way and stay there if it works.
-      const r = await send(true).catch(() => null);
-      if (!r) throw e;
-      this.alt = true;
-      return r;
-    }
+  /** One LRS request. Rejects only on a network error. */
+  request(path: string, opts: { method?: "GET" | "POST"; query?: Record<string, string>; body?: unknown; keepalive?: boolean } = {}): Promise<Response> {
+    const q = new URLSearchParams({ ...this.extended, ...opts.query }).toString();
+    const headers: Record<string, string> = { Authorization: this.auth, "X-Experience-API-Version": "1.0.3" };
+    if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+    return fetch(`${this.endpoint}${path}${q ? `?${q}` : ""}`, {
+      method: opts.method ?? "GET",
+      headers,
+      body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+      keepalive: opts.keepalive,
+    });
   }
 
   private stateQuery(activityId: string, stateId: string, registration: string | undefined) {
@@ -134,25 +116,24 @@ export class Lrs {
     });
   }
 
-  private async flush(keepalive = false) {
-    if (!this.queue.length) return;
-    const batch = this.queue.splice(0);
-    const r = await this.request("statements", { method: "POST", body: batch.map((b) => b.s), keepalive }).catch(() => null);
-    if (!r) {
-      this.queue.unshift(...batch); // network error: retry with the next batch
-      return;
+  private async flush() {
+    while (this.queue.length) {
+      const next = this.queue[0]!;
+      const r = await this.request("statements", { method: "POST", body: next.s }).catch(() => null);
+      if (!r) return; // network error: it stays queued and goes with the next send
+      this.queue.shift();
+      if (!r.ok) console.warn("CourseForge: the LRS rejected a statement", r.status, await r.text().catch(() => ""));
+      next.done(r.ok);
     }
-    if (!r.ok) console.warn("CourseForge: the LRS rejected statements", r.status, await r.text().catch(() => ""));
-    batch.forEach((b) => b.done(r.ok));
   }
 
-  /** On page close: post everything still queued in one keepalive request. */
+  /** On page close: post everything still queued, each in a keepalive request. */
   flushNow() {
-    if (!this.queue.length) return;
-    const batch = this.queue.splice(0);
-    void this.request("statements", { method: "POST", body: batch.map((b) => b.s), keepalive: true })
-      .then((r) => batch.forEach((b) => b.done(r.ok)))
-      .catch(() => undefined);
+    for (const b of this.queue.splice(0)) {
+      void this.request("statements", { method: "POST", body: b.s, keepalive: true })
+        .then((r) => b.done(r.ok))
+        .catch(() => undefined);
+    }
   }
 }
 
@@ -271,7 +252,10 @@ export function xapiAdapter(course: Course, cfg: { activityId: string }): LmsAda
       }
       // Tin Can launchers pass the actor's name/mbox as arrays; xAPI wants single values.
       for (const k of ["name", "mbox", "mbox_sha1sum", "openid", "account"]) if (Array.isArray(actor[k])) actor[k] = (actor[k] as unknown[])[0];
-      lrs = new Lrs(endpoint, auth, { objectType: "Agent", ...actor }, p.get("registration") ?? undefined);
+      // Anything else the LMS put on the launch URL goes back with every request (see Lrs).
+      const known = new Set(["endpoint", "auth", "actor", "activity_id", "registration", "activity_platform", "grouping"]);
+      const extended = Object.fromEntries([...p].filter(([k]) => !known.has(k)));
+      lrs = new Lrs(endpoint, auth, { objectType: "Agent", ...actor }, p.get("registration") ?? undefined, extended);
       lrs.looseState = true;
       const stored = await lrs.getState<StoredState>(activityId, "cf-progress").catch(() => null);
       Object.assign(reported, stored?.reported ?? {});

@@ -40,6 +40,8 @@ These are saved with the course, so every export uses them.
 
 Before you roll a course out, upload the package to a test area of your LMS, or to SCORM Cloud (free trial), and go through it as a learner: fail the quiz, exit, come back, pass. Check the status, score and resume.
 
+Using LearnUpon? See [Using CourseForge courses in LearnUpon](/help/lms-learnupon) for the package to choose and the module settings that matter.
+
 ## Troubleshooting
 
 | Problem | Try |
