@@ -1,6 +1,7 @@
 "use client";
 
-import { BlockRenderer, CommentContext, EditingProvider, RuntimeProvider, type EditBridge } from "@courseforge/blocks";
+import { BlockRenderer, CommentContext, EditingProvider, LabelsProvider, RuntimeProvider, type EditBridge } from "@courseforge/blocks";
+import { textDirection } from "@courseforge/schema/labels";
 import {
   Y, addBlock, addLesson, deleteBlock, deleteLesson, duplicateBlock, duplicateLesson, editBlockArray, moveBlock, moveLesson, setBlockField, setCourseFields,
   tryReadCourse, updateLesson, setLessonField, editLessonArray, addBank, deleteBank, setBankField, editBankArray, setCourseField, editCourseArray,
@@ -26,6 +27,7 @@ import { CheckPanel } from "./editor/CheckPanel";
 import { RichRefsContext, type RichRefs } from "./editor/rich-refs";
 import { DEFAULT_PREFERENCES, type Preferences } from "@/lib/preferences";
 import { LmsExportDialog } from "./editor/LmsExportDialog";
+import { TranslationsDialog } from "./editor/TranslationsDialog";
 import { CommentsPanel } from "./review/CommentsPanel";
 import { ReviewDialog } from "./review/ReviewDialog";
 import type { ThreadComment } from "./review/Thread";
@@ -107,6 +109,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<"lesson" | "banks" | "glossary">("lesson");
   const [lms, setLms] = useState(false);
+  const [translate, setTranslate] = useState(false);
   const [scenarioMap, setScenarioMap] = useState(false);
   const [canvasEditor, setCanvasEditor] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -429,7 +432,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
             <Share2 size={15} /> Share
           </button>
         )}
-        <ExportMenu courseId={courseId} onLms={() => setLms(true)} />
+        <ExportMenu courseId={courseId} onLms={() => setLms(true)} onTranslate={() => setTranslate(true)} />
         {readOnly && (
           <span className="flex items-center gap-1 text-xs text-ink-3">
             <Lock size={12} /> View only
@@ -461,7 +464,8 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
           ) : (
           <>
           <style>{[...peerOn].map(([id, p]) => `[data-block-id="${id}"]{--ed-peer:${p.color}}[data-block-id="${id}"]::after{content:"${p.name.replace(/["\\]/g, "")}";display:block}`).join("")}</style>
-          <div className="cf-theme ed-canvas mx-auto max-w-[1180px] rounded-xl shadow-[0_1px_3px_rgb(0_0_0/0.06),0_20px_50px_-20px_rgb(0_0_0/0.18)]" data-mode={theme.mode} data-surface="page" data-readonly={readOnly || undefined}>
+          <div className="cf-theme ed-canvas mx-auto max-w-[1180px] rounded-xl shadow-[0_1px_3px_rgb(0_0_0/0.06),0_20px_50px_-20px_rgb(0_0_0/0.18)]" data-mode={theme.mode} data-surface="page" data-readonly={readOnly || undefined} lang={course.locale} dir={textDirection(course.locale)}>
+            <LabelsProvider labels={course.labels} locale={course.locale}>
             <MotionProvider tokens={theme.motion}>
               <CommentContext.Provider value={commentsOpen ? { counts: commentCounts, active: commentTarget ?? undefined, onComment: (id) => (setCommentTarget(id), setSelectedId(id)) } : null}>
               <RuntimeProvider courseId={course.id} banks={course.banks} glossary={course.glossary} footnotes={course.footnotes}>
@@ -498,6 +502,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
               </RuntimeProvider>
               </CommentContext.Provider>
             </MotionProvider>
+            </LabelsProvider>
           </div>
           {lesson.type === "quiz" && lessonOps && <QuizEditor lesson={lesson} lessons={course.lessons.filter((l) => l.id !== lesson.id).map((l) => ({ id: l.id, title: l.title }))} banks={course.banks} ops={lessonOps} readOnly={readOnly} onPreview={() => setPreview(true)} onOpenBanks={() => setView("banks")} />}
           {prefs.shortcutHints && <p className="mx-auto mt-4 max-w-[1180px] text-center text-xs text-ink-3">
@@ -544,6 +549,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
       {canvasEditor && selected?.type === "canvas" && ops && theme && <CanvasEditor block={selected} ops={ops} readOnly={readOnly} theme={theme} lessons={course.lessons.map((l) => ({ id: l.id, title: l.title }))} onClose={() => setCanvasEditor(false)} />}
 
       <AnimatePresence>{reviewOpen && <ReviewDialog courseId={courseId} courseTitle={course.title} onClose={() => (setReviewOpen(false), void loadComments())} />}</AnimatePresence>
+      <AnimatePresence>{translate && <TranslationsDialog course={course} readOnly={readOnly} onClose={() => setTranslate(false)} />}</AnimatePresence>
       <AnimatePresence>{lms && <LmsExportDialog course={course} readOnly={readOnly} onTracking={step(safe((patch: Partial<Course["tracking"]>) => setCourseFields(doc, { tracking: patch })))} onClose={() => setLms(false)} />}</AnimatePresence>
       <AnimatePresence>{preview && <PreviewOverlay course={course} lessonId={lesson.id} onClose={() => setPreview(false)} />}</AnimatePresence>
 
@@ -566,7 +572,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   );
 }
 
-function ExportMenu({ courseId, onLms }: { courseId: string; onLms: () => void }) {
+function ExportMenu({ courseId, onLms, onTranslate }: { courseId: string; onLms: () => void; onTranslate: () => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -610,6 +616,12 @@ function ExportMenu({ courseId, onLms }: { courseId: string; onLms: () => void }
             <span>
               <span className="block text-sm font-semibold">LMS package…</span>
               <span className="block text-xs text-ink-2">SCORM 1.2, SCORM 2004, cmi5 or xAPI, with tracking options</span>
+            </span>
+          </button>
+          <button role="menuitem" className={item} onClick={() => (setOpen(false), onTranslate())}>
+            <span>
+              <span className="block text-sm font-semibold">Language and translations…</span>
+              <span className="block text-xs text-ink-2">Course language, XLIFF for translators, translated copies</span>
             </span>
           </button>
         </div>

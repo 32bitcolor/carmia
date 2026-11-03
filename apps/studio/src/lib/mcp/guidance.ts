@@ -57,4 +57,8 @@ export const DESIGN_GUIDANCE = `# Designing a great CourseForge course
 
 ## Accessibility
 - Alt text that conveys meaning (or decorative: true for purely decorative images).
-- Captions and transcripts for video. Link text that makes sense out of context.`;
+- Captions and transcripts for video. Link text that makes sense out of context.
+
+## Language and translation
+- Set locale (update_course) when the course isn't in English: it sets the player's language, number formats and right-to-left layout (ar, he, fa, ur).
+- To translate, call get_translation_units for the target language, translate every unit (rich text: keep tags and href values, translate only words; labels.*: keep {placeholders} and ICU plural syntax, adding the plural forms the language needs), then apply_translation. The translation is a linked copy; edit the original and re-apply, not the copy. Write for the target culture (examples, names, units), not word for word.`;

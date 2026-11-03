@@ -1,8 +1,9 @@
+import "@courseforge/schema/labels/questions";
 import type { BlockOf } from "@courseforge/schema";
 import { AnimatePresence, motion, useMotionTokens } from "@courseforge/motion";
 import { ArrowRight, ArrowUpRight, CircleCheck, CircleX, FileText, Play, RotateCcw, X } from "lucide-react";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { Frame, LessonIdContext, Rich, useEditing, useRuntime, type BlockProps } from "./core.tsx";
+import { Frame, LessonIdContext, Rich, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
 import { promptHint, QuestionInput } from "./question-ui.tsx";
 import { choiceList, correctAnswer, describeAnswer, gradeQuestion, initialAnswer, isAnswered, isScored, itemIds, questionText, type Answer } from "./questions.ts";
 
@@ -18,6 +19,7 @@ export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s
  * fullscreen); interactions are overlays that take focus and give it back.
  */
 export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
+  const t = useT();
   const { src, title, poster, captions, transcript, chapters, questions, hotspots, endChoices } = block.content;
   const editing = useEditing();
   const { tokens, reduced } = useMotionTokens();
@@ -30,7 +32,7 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
   const [spot, setSpot] = useState<Hotspot | null>(null);
   const [ended, setEnded] = useState(false);
   const sorted = [...questions].sort((a, b) => a.time - b.time);
-  const label = title || "Interactive video";
+  const label = title || t("interactiveVideo");
 
   // Pause at the first unanswered question the playhead has reached (seeking past one still stops there).
   const onTime = useCallback(() => {
@@ -67,7 +69,7 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
       <Frame block={block}>
         <div className="cf-video__frame">
           <div className="cf-video__placeholder">
-            <span>▶</span> {editing ? "Upload a video in the block settings, then add chapters, questions and hotspots" : "Video unavailable"}
+            <span>▶</span> {editing ? "Upload a video in the block settings, then add chapters, questions and hotspots" : t("videoUnavailable")}
           </div>
         </div>
       </Frame>
@@ -103,7 +105,7 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
                 type="button"
                 className="cf-ivideo__spot"
                 style={{ left: `${h.x * 100}%`, top: `${h.y * 100}%` }}
-                aria-label={`Hotspot: ${h.label}`}
+                aria-label={t("hotspot", { name: h.label })}
                 onClick={() => (video.current?.pause(), setSpot(h))}
               >
                 <span aria-hidden>+</span>
@@ -136,19 +138,19 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
                   />
                 ) : spot ? (
                   <div className="cf-ivideo__panel" data-surface="raised" role="dialog" aria-label={spot.label}>
-                    <button type="button" className="cf-iconbtn cf-ivideo__close" aria-label="Close and resume" onClick={() => (setSpot(null), resume())} autoFocus>
+                    <button type="button" className="cf-iconbtn cf-ivideo__close" aria-label={t("closeAndResume")} onClick={() => (setSpot(null), resume())} autoFocus>
                       <X size="1.1em" />
                     </button>
-                    <p className="cf-ivideo__eyebrow">At {clock(time)}</p>
+                    <p className="cf-ivideo__eyebrow">{t("at", { time: clock(time) })}</p>
                     <h3 className="cf-ivideo__title">{spot.label}</h3>
                     {spot.body && <Rich html={spot.body} className="cf-prose" />}
                     <button type="button" className="cf-btn" onClick={() => (setSpot(null), resume())}>
-                      <Play size="1em" aria-hidden /> Resume video
+                      <Play size="1em" aria-hidden /> {t("resumeVideo")}
                     </button>
                   </div>
                 ) : (
-                  <div className="cf-ivideo__panel" data-surface="raised" role="dialog" aria-label="What next?">
-                    <h3 className="cf-ivideo__title">What next?</h3>
+                  <div className="cf-ivideo__panel" data-surface="raised" role="dialog" aria-label={t("whatNext")}>
+                    <h3 className="cf-ivideo__title">{t("whatNext")}</h3>
                     <div className="cf-ivideo__choices">
                       {endChoices.map((c, i) => {
                         const a = c.action;
@@ -179,7 +181,7 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
           </AnimatePresence>
         </div>
         {chapters.length > 0 && (
-          <nav className="cf-ivideo__chapters" aria-label="Chapters">
+          <nav className="cf-ivideo__chapters" aria-label={t("chapters")}>
             <ol>
               {[...chapters]
                 .sort((a, b) => a.time - b.time)
@@ -195,14 +197,14 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
         )}
         {(questions.length > 0 || hotspots.length > 0) && (
           <p className="cf-ivideo__hint">
-            {questions.length > 0 && `${questions.length} question${questions.length === 1 ? "" : "s"} will pause the video. `}
-            {hotspots.length > 0 && "Select the + markers to learn more."}
+            {questions.length > 0 && `${t("videoPauses", { n: questions.length })} `}
+            {hotspots.length > 0 && t("selectMarkers")}
           </p>
         )}
         {transcript && (
           <details className="cf-transcript">
             <summary>
-              <FileText size="1em" aria-hidden /> Transcript
+              <FileText size="1em" aria-hidden /> {t("transcript")}
             </summary>
             <Rich html={transcript} className="cf-prose" field={["content", "transcript"]} />
           </details>
@@ -213,6 +215,7 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
 }
 
 function VideoQuestion({ q, onDone, onContinue, onRewatch }: { q: VQ; onDone: (ok: boolean, a: Answer, ms: number) => void; onContinue: () => void; onRewatch: () => void }) {
+  const t = useT();
   const [attempt, setAttempt] = useState(0);
   const [answer, setAnswer] = useState<Answer>(() => initialAnswer(q, `${q.id}:0`));
   const [result, setResult] = useState<boolean | null>(null);
@@ -225,8 +228,8 @@ function VideoQuestion({ q, onDone, onContinue, onRewatch }: { q: VQ; onDone: (o
   const blocked = q.requireCorrect && scored && result === false;
   const feedback = !scored ? q.feedback.correct : result ? q.feedback.correct : q.feedback.incorrect;
   return (
-    <div className="cf-ivideo__panel cf-kc" data-surface="raised" role="dialog" aria-label="Question" data-result={result === null ? undefined : !scored ? "neutral" : result ? "correct" : "incorrect"}>
-      <p className="cf-kc__eyebrow">{promptHint(q)}</p>
+    <div className="cf-ivideo__panel cf-kc" data-surface="raised" role="dialog" aria-label={t("question")} data-result={result === null ? undefined : !scored ? "neutral" : result ? "correct" : "incorrect"}>
+      <p className="cf-kc__eyebrow">{promptHint(q, t)}</p>
       <h3 className="cf-kc__question" tabIndex={-1} ref={heading}>
         <Rich html={q.question} as="span" />
       </h3>
@@ -238,7 +241,7 @@ function VideoQuestion({ q, onDone, onContinue, onRewatch }: { q: VQ; onDone: (o
               {result || !scored ? <CircleCheck size="1.4em" /> : <CircleX size="1.4em" />}
             </span>
             <div>
-              <p className="cf-kc__verdict">{!scored ? "Thanks for your response" : result ? "That's right" : q.requireCorrect ? "Not quite: try again or rewatch" : "Not quite"}</p>
+              <p className="cf-kc__verdict">{!scored ? t("thanksResponse") : result ? t("thatsRight") : q.requireCorrect ? t("notQuiteRewatch") : t("notQuite")}</p>
               {feedback && <Rich html={feedback} className="cf-prose" />}
             </div>
           </div>
@@ -255,7 +258,7 @@ function VideoQuestion({ q, onDone, onContinue, onRewatch }: { q: VQ; onDone: (o
               onDone(ok, answer, Date.now() - started.current);
             }}
           >
-            Submit
+            {t("submit")}
           </button>
         ) : blocked ? (
           <>
@@ -268,15 +271,15 @@ function VideoQuestion({ q, onDone, onContinue, onRewatch }: { q: VQ; onDone: (o
                 started.current = Date.now();
               }}
             >
-              <RotateCcw size="1em" aria-hidden /> Try again
+              <RotateCcw size="1em" aria-hidden /> {t("tryAgain")}
             </button>
             <button className="cf-btn cf-btn--ghost" onClick={onRewatch}>
-              Rewatch this part
+              {t("rewatch")}
             </button>
           </>
         ) : (
           <button className="cf-btn" onClick={onContinue}>
-            Continue video <Play size="1em" aria-hidden />
+            {t("continueVideo")} <Play size="1em" aria-hidden />
           </button>
         )}
       </div>

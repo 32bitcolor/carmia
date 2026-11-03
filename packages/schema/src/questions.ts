@@ -28,7 +28,7 @@ export const questionFields = {
     .default([])
     .meta(only("single", "multiple"))
     .describe("Answer choices (2–8). Mark the correct one(s)"),
-  answers: z.array(z.string().max(200)).max(20).default([]).meta(only("fill-in")).describe("Accepted answers"),
+  answers: z.array(PlainText.max(200)).max(20).default([]).meta(only("fill-in")).describe("Accepted answers"),
   caseSensitive: z.boolean().default(false).meta(only("fill-in")).describe("Answers must match upper/lower case"),
   pairs: z
     .array(z.object({ id: Id, prompt: PlainText, image: Media.optional(), match: PlainText }))

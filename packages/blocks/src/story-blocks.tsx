@@ -1,8 +1,9 @@
+import "@courseforge/schema/labels/blocks";
 import type { BlockOf, Media } from "@courseforge/schema";
 import { RevealItem, motion, useMotionTokens } from "@courseforge/motion";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, type BlockProps } from "./core.tsx";
+import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
 import { Icon } from "./icons.tsx";
 import { Img } from "./media-blocks.tsx";
 
@@ -20,6 +21,7 @@ function useAction(a: Action | undefined): { href?: string; onClick?: () => void
 /* ----------------------------------------------------------- before / after */
 
 export function BeforeAfterBlock({ block }: BlockProps<BlockOf<"before-after">>) {
+  const t = useT();
   const { before, after, beforeLabel, afterLabel, start, caption } = block.content;
   const editing = useEditing();
   const id = useId();
@@ -39,7 +41,7 @@ export function BeforeAfterBlock({ block }: BlockProps<BlockOf<"before-after">>)
                 <Img media={before} />
               </div>
             </div>
-            <div className="cf-ba__switch" role="group" aria-label="Compare images">
+            <div className="cf-ba__switch" role="group" aria-label={t("compareImages")}>
               {(["before", "after"] as const).map((k) => (
                 <button key={k} type="button" className="cf-ba__option" aria-pressed={showing === k} onClick={() => setShowing(k)}>
                   {k === "before" ? beforeLabel : afterLabel}
@@ -69,7 +71,7 @@ export function BeforeAfterBlock({ block }: BlockProps<BlockOf<"before-after">>)
             </span>
             {/* A real range input over the images: drag, click, or arrow keys. */}
             <label className="cf-sr" htmlFor={id}>
-              Compare {beforeLabel} and {afterLabel}
+              {t("compare", { before: beforeLabel, after: afterLabel })}
             </label>
             <input
               id={id}
@@ -227,6 +229,7 @@ export function HeroBlock({ block }: BlockProps<BlockOf<"hero">>) {
  * fallback, each step shows its own image inline.
  */
 export function ScrollytellingBlock({ block }: BlockProps<BlockOf<"scrollytelling">>) {
+  const t = useT();
   const { heading, steps, side } = block.content;
   const editing = useEditing();
   const { reduced } = useMotionTokens();
@@ -282,7 +285,7 @@ export function ScrollytellingBlock({ block }: BlockProps<BlockOf<"scrollytellin
               )}
               <div className="cf-scrolly__card" data-surface="raised">
                 <Rich html={s.text} className="cf-prose" field={["content", "steps", i, "text"]} placeholder="What happens in this step…" />
-                {!editing && s.image && !s.image.decorative && <span className="cf-sr">Image: {s.image.alt}</span>}
+                {!editing && s.image && !s.image.decorative && <span className="cf-sr">{t("printImage")} {s.image.alt}</span>}
               </div>
             </li>
           ))}

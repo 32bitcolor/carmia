@@ -17,6 +17,8 @@ import { useRichRefs, type RichRefs } from "./rich-refs";
  */
 export function RichField({ html, onChange, className, placeholder, compact, label }: { html: string; onChange: (html: string) => void; className?: string; placeholder?: string; compact?: boolean; label?: string }) {
   const last = useRef(html);
+  // Set once the author has been in this field: until then, updates are only the editor normalising its input.
+  const touched = useRef(false);
   const refs = useRichRefs();
   const [panel, setPanel] = useState<null | "term" | "note">(null);
   const editor = useEditor({
@@ -28,15 +30,23 @@ export function RichField({ html, onChange, className, placeholder, compact, lab
         blockquote: false,
         horizontalRule: false,
         undoRedo: false,
-        // #term:ID and #fn:ID are glossary and footnote references.
-        link: { openOnClick: false, autolink: true, HTMLAttributes: { rel: "noopener noreferrer" }, isAllowedUri: (url, ctx) => /^#(term|fn):[\w-]+$/.test(url) || ctx.defaultValidate(url) },
+        // No empty paragraph appended after lists: it changed the text just by opening a course.
+        trailingNode: false,
+        // #term:ID and #fn:ID are glossary and footnote references. Links are stored bare: the player
+        // adds target and rel to web links when it renders them.
+        link: { openOnClick: false, autolink: true, HTMLAttributes: { target: null, rel: null }, isAllowedUri: (url, ctx) => /^#(term|fn):[\w-]+$/.test(url) || ctx.defaultValidate(url) },
       }),
       Highlight,
       Placeholder.configure({ placeholder: placeholder ?? "Write something…" }),
     ],
     content: html,
     editorProps: { attributes: { class: `cf-rich-edit ${compact ? "cf-rich-edit--compact" : ""}`, role: "textbox", "aria-multiline": "true", "aria-label": label ?? placeholder ?? "Rich text" } },
+    onFocus: () => {
+      touched.current = true;
+    },
     onUpdate: ({ editor }) => {
+      // Only the author's edits are saved, never the editor normalising text it was handed.
+      if (!touched.current) return;
       const out = editor.isEmpty ? "" : editor.getHTML();
       last.current = out;
       onChange(out);

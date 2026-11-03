@@ -197,7 +197,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "Update course details",
       description:
-        "Change the course title, description, cover, navigation, LMS tracking ({ completeBy: lessons|quiz, lessonThreshold, quizLessonId, report: completed-incomplete|passed-incomplete|passed-failed|completed-failed, resetOnRelaunch, exitButton }), glossary or footnotes. glossary and footnotes replace the whole list: glossary [{ id, term, definition }] (link a term from any rich text with <a href=\"#term:ID\">word</a>: learners get a definition popover and a glossary page); footnotes [{ id, text }] (cite with <a href=\"#fn:ID\">*</a>: numbered per lesson, listed at the lesson's end). Choose short readable ids, e.g. \"sbi\".",
+        "Change the course title, description, cover, navigation, LMS tracking ({ completeBy: lessons|quiz, lessonThreshold, quizLessonId, report: completed-incomplete|passed-incomplete|passed-failed|completed-failed, resetOnRelaunch, exitButton }), glossary, footnotes, locale or labels. locale is the course's BCP 47 language (en, fr-CA, ar…): it sets the player's language, number formats and text direction (right to left for Arabic, Hebrew, Persian, Urdu). labels overrides the player's own text by key (see get_translation_units for every key and its English default), e.g. { startCourse: \"Let's go\" }. glossary and footnotes replace the whole list: glossary [{ id, term, definition }] (link a term from any rich text with <a href=\"#term:ID\">word</a>: learners get a definition popover and a glossary page); footnotes [{ id, text }] (cite with <a href=\"#fn:ID\">*</a>: numbered per lesson, listed at the lesson's end). Choose short readable ids, e.g. \"sbi\".",
       inputSchema: {
         course_id: z.string(),
         title: z.string().optional(),
@@ -207,10 +207,16 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
         tracking: z.record(z.string(), z.unknown()).optional(),
         glossary: z.array(z.object({ id: z.string(), term: z.string(), definition: z.string() })).optional(),
         footnotes: z.array(z.object({ id: z.string(), text: z.string() })).optional(),
+        locale: z.string().optional(),
+        labels: z.record(z.string(), z.string()).optional(),
       },
     },
-    async ({ course_id, ...patch }: { course_id: string; title?: string; description?: string; cover?: Record<string, unknown>; navigation?: Record<string, unknown>; tracking?: Record<string, unknown>; glossary?: unknown[]; footnotes?: unknown[] }) => {
+    async ({ course_id, ...patch }: { course_id: string; title?: string; description?: string; cover?: Record<string, unknown>; navigation?: Record<string, unknown>; tracking?: Record<string, unknown>; glossary?: unknown[]; footnotes?: unknown[]; locale?: string; labels?: Record<string, string> }) => {
       await assertCourse(course_id);
+      if (patch.locale) {
+        const { setCourseLocale } = await import("../translations");
+        patch.locale = await setCourseLocale(user, course_id, patch.locale);
+      }
       await live(course_id, (doc) => setCourseFields(doc, defined(patch) as never), true);
       return ok({ updated: Object.keys(patch) });
     },
@@ -826,6 +832,55 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       await assertCourse(course_id);
       const sig = await new SignJWT({ course: course_id, format }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("1h").setAudience("export").sign(new TextEncoder().encode(process.env.SESSION_SECRET ?? ""));
       return ok({ url: `${PUBLIC_URL}/api/courses/${course_id}/export?format=${format}&sig=${sig}`, expires_in_minutes: 60 });
+    },
+  );
+
+  /* ---------------------------------------------------------- translation */
+
+  tool(
+    "get_translation_units",
+    {
+      title: "Get text to translate",
+      description:
+        "Every piece of learner-facing text in the course as translation units { id, kind: plain|rich, text }, plus the player's own interface text (ids labels.*), with the existing translation into target_language where there is one. Translate each text (rich text: keep the HTML tags and href values exactly, translate only the words; labels: keep {placeholders} and ICU plural syntax {n, plural, one {…} other {…}}, adding the plural categories the language needs) and send them back with apply_translation. Use only_untranslated to continue a partial translation.",
+      inputSchema: { course_id: z.string(), target_language: z.string().describe("BCP 47 tag: fr, de, es-MX, ar, ja…"), only_untranslated: z.boolean().default(false), include_labels: z.boolean().default(true) },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ course_id, target_language, only_untranslated, include_labels }: { course_id: string; target_language: string; only_untranslated: boolean; include_labels: boolean }) => {
+      await assertCourse(course_id);
+      const { translationUnits } = await import("../translations");
+      const r = await translationUnits(user, course_id, target_language);
+      const units = r.units
+        .filter((u) => include_labels || !u.id.startsWith("labels."))
+        .filter((u) => !only_untranslated || !r.targets.has(u.id))
+        .map((u) => ({ id: u.id, kind: u.kind, text: u.text, ...(r.targets.has(u.id) && { translation: r.targets.get(u.id) }) }));
+      return ok({ source_language: r.course.locale || "en", target_language: r.trg, existing_translation_id: r.existingId ?? null, count: units.length, units });
+    },
+  );
+
+  tool(
+    "apply_translation",
+    {
+      title: "Apply translation",
+      description:
+        "Create or update the course's translation into target_language from translated text by unit id (from get_translation_units). The translation is its own course, linked to this one, with the language set (right to left for Arabic, Hebrew…). It's rebuilt from this course's current content, so new blocks come along; units you leave out keep an earlier translation, or else the source text. Send large courses in several calls: each call adds to what's there.",
+      inputSchema: { course_id: z.string(), target_language: z.string(), texts: z.record(z.string(), z.string()).describe("{ unit id: translated text }") },
+    },
+    async ({ course_id, target_language, texts }: { course_id: string; target_language: string; texts: Record<string, string> }) => {
+      await assertCourse(course_id);
+      const { applyTranslation } = await import("../translations");
+      const r = await applyTranslation(user, course_id, target_language, new Map(Object.entries(texts)));
+      return ok({ ...r, editor_url: `${PUBLIC_URL}/courses/${r.courseId}` }, r.untranslated ? `${r.untranslated} units are still in the source language: call get_translation_units with only_untranslated to finish.` : "Every unit is translated. validate_course on the translation, then render_preview to check it.");
+    },
+  );
+
+  tool(
+    "list_translations",
+    { title: "List translations", description: "A course's translations (language, title, id), or for a translation, the course it came from.", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
+    async ({ course_id }: { course_id: string }) => {
+      await assertCourse(course_id);
+      const { listTranslations } = await import("../translations");
+      return ok(await listTranslations(course_id));
     },
   );
 

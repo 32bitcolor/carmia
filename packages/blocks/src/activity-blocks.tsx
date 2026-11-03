@@ -1,8 +1,10 @@
+import "@courseforge/schema/labels/blocks";
+import type { LabelKey } from "@courseforge/schema/labels";
 import type { BlockOf } from "@courseforge/schema";
 import { AnimatePresence, motion, useMotionTokens } from "@courseforge/motion";
 import { ArrowRight, Check, CircleCheck, CircleX, MessageCircle, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { Frame, Rich, Txt, useBlockSetter, useEditing, useRuntime, type BlockProps } from "./core.tsx";
+import { Frame, Rich, Txt, useBlockSetter, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
 import { shuffled } from "./questions.ts";
 import { applyEffects, initialValues, interpolate, isDecision, isEnding, routeFrom, startScene, type Values } from "@courseforge/schema/scenario";
 
@@ -10,6 +12,7 @@ import { applyEffects, initialValues, interpolate, isDecision, isEnding, routeFr
 
 export function LabeledGraphicBlock({ block }: BlockProps<BlockOf<"labeled-graphic">>) {
   const { image, markers } = block.content;
+  const t = useT();
   const { tokens, reduced } = useMotionTokens();
   const { markComplete } = useRuntime();
   const setField = useBlockSetter();
@@ -74,7 +77,7 @@ export function LabeledGraphicBlock({ block }: BlockProps<BlockOf<"labeled-graph
               style={{ left: `${m.x * 100}%`, top: `${m.y * 100}%` }}
               aria-expanded={open === m.id}
               aria-controls={`${uid}-pop`}
-              aria-label={`${i + 1}. ${m.title}${visited.has(m.id) ? " (viewed)" : ""}`}
+              aria-label={`${i + 1}. ${m.title}${visited.has(m.id) ? ` ${t("viewed")}` : ""}`}
               data-open={open === m.id || undefined}
               data-visited={visited.has(m.id) || undefined}
               initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.4 }}
@@ -103,7 +106,7 @@ export function LabeledGraphicBlock({ block }: BlockProps<BlockOf<"labeled-graph
                 exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.12 } }}
                 transition={{ type: "spring", stiffness: 480, damping: 34 }}
               >
-                <button className="cf-iconbtn cf-hotspot__close" aria-label="Close" onClick={() => (buttons.current.get(active.id)?.focus(), setOpen(null))}>
+                <button className="cf-iconbtn cf-hotspot__close" aria-label={t("close")} onClick={() => (buttons.current.get(active.id)?.focus(), setOpen(null))}>
                   <X size="1em" />
                 </button>
                 <Txt as="p" className="cf-hotspot__title" value={active.title} field={["content", "markers", markers.indexOf(active), "title"]} placeholder="Label" />
@@ -124,6 +127,7 @@ export function LabeledGraphicBlock({ block }: BlockProps<BlockOf<"labeled-graph
 
 export function SortingBlock({ block }: BlockProps<BlockOf<"sorting">>) {
   const { instructions, categories, items, feedback } = block.content;
+  const t = useT();
   const editing = useEditing();
   const { reduced } = useMotionTokens();
   const { markComplete } = useRuntime();
@@ -148,7 +152,7 @@ export function SortingBlock({ block }: BlockProps<BlockOf<"sorting">>) {
     });
     setSelected(null);
     const it = items.find((x) => x.id === itemId);
-    setAnnounce(categoryId ? `${it?.text} placed in ${title(categoryId)}` : `${it?.text} moved back`);
+    setAnnounce(categoryId ? t("placedIn", { item: it?.text ?? "", category: title(categoryId) }) : t("movedBack", { item: it?.text ?? "" }));
   };
   /** Drag and drop: whatever drop zone is under the pointer when released. */
   const dropAt = (itemId: string, point: { x: number; y: number }) => {
@@ -185,12 +189,12 @@ export function SortingBlock({ block }: BlockProps<BlockOf<"sorting">>) {
     <Frame block={block}>
       <div className="cf-sort" data-surface="raised">
         {(instructions || editing) && <Rich html={instructions ?? ""} className="cf-prose cf-sort__intro" field={["content", "instructions"]} placeholder="Instructions (optional)" />}
-        <div className="cf-sort__pool" data-drop="pool" data-block={block.id} aria-label="Items to sort" role="group">
+        <div className="cf-sort__pool" data-drop="pool" data-block={block.id} aria-label={t("itemsToSort")} role="group">
           {pool.map(item)}
-          {allPlaced && !checked && <p className="cf-sort__done">All items placed. Check your answers.</p>}
+          {allPlaced && !checked && <p className="cf-sort__done">{t("allPlaced")}</p>}
           {selected && placed[selected] && (
             <button className="cf-btn cf-btn--ghost cf-sort__back" onClick={() => place(selected, null)}>
-              Move back
+              {t("moveBack")}
             </button>
           )}
         </div>
@@ -203,7 +207,7 @@ export function SortingBlock({ block }: BlockProps<BlockOf<"sorting">>) {
               </div>
               {selected && !checked && placed[selected] !== c.id && (
                 <button className="cf-sort__drop" onClick={() => place(selected, c.id)}>
-                  Place “{items.find((x) => x.id === selected)?.text}” here
+                  {t("placeHere", { item: items.find((x) => x.id === selected)?.text ?? "" })}
                 </button>
               )}
             </div>
@@ -221,7 +225,7 @@ export function SortingBlock({ block }: BlockProps<BlockOf<"sorting">>) {
                 </span>
                 <div>
                   <p className="cf-kc__verdict">
-                    {correct} of {items.length} correct
+                    {t("correctOf", { n: correct, total: items.length })}
                   </p>
                   {(correct === items.length ? feedback.correct : feedback.incorrect) && <Rich html={(correct === items.length ? feedback.correct : feedback.incorrect)!} className="cf-prose" />}
                 </div>
@@ -232,12 +236,12 @@ export function SortingBlock({ block }: BlockProps<BlockOf<"sorting">>) {
         <div className="cf-kc__actions">
           {!checked ? (
             <button className="cf-btn" onClick={check} disabled={!allPlaced || editing}>
-              Check answers
+              {t("checkAnswers")}
             </button>
           ) : (
             correct < items.length && (
               <button className="cf-btn cf-btn--ghost" onClick={retry}>
-                <RotateCcw size="1em" aria-hidden /> Try again
+                <RotateCcw size="1em" aria-hidden /> {t("tryAgain")}
               </button>
             )
           )}
@@ -248,6 +252,7 @@ export function SortingBlock({ block }: BlockProps<BlockOf<"sorting">>) {
 }
 
 function SortItem(p: { id: string; text: string; layoutId?: string; state?: "correct" | "incorrect" | "selected"; pressed: boolean; disabled: boolean; draggable: boolean; onSelect: () => void; onDrop: (pt: { x: number; y: number }) => void }) {
+  const t = useT();
   return (
     <motion.button
       layout={!!p.layoutId}
@@ -265,8 +270,8 @@ function SortItem(p: { id: string; text: string; layoutId?: string; state?: "cor
       transition={{ type: "spring", stiffness: 500, damping: 36 }}
     >
       {p.text}
-      {p.state === "correct" && <Check size="0.95em" strokeWidth={3} aria-label="correct" />}
-      {p.state === "incorrect" && <X size="0.95em" strokeWidth={3} aria-label="incorrect" />}
+      {p.state === "correct" && <Check size="0.95em" strokeWidth={3} aria-label={t("correct")} />}
+      {p.state === "incorrect" && <X size="0.95em" strokeWidth={3} aria-label={t("incorrect")} />}
     </motion.button>
   );
 }
@@ -276,6 +281,7 @@ function SortItem(p: { id: string; text: string; layoutId?: string; state?: "cor
 export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
   const c = block.content;
   const { title, scenes, variables, characters } = c;
+  const t = useT();
   const editing = useEditing();
   const { tokens, reduced } = useMotionTokens();
   const { markComplete } = useRuntime();
@@ -353,7 +359,7 @@ export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
           <div className="cf-scenario__top">
             {(title || editing) && <Txt as="p" className="cf-scenario__title" value={title} field={["content", "title"]} placeholder="Scenario title" />}
             {shown.length > 0 && (
-              <dl className="cf-scenario__vars" aria-label="Your progress">
+              <dl className="cf-scenario__vars" aria-label={t("yourProgress")}>
                 {shown.map((v) => (
                   <div key={v.id} className="cf-scenario__var">
                     <dt>{v.name}</dt>
@@ -391,7 +397,7 @@ export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
                   {speaker && (
                     <p className="cf-scenario__name">
                       {speaker.name}
-                      {cast && scene.emotion !== "neutral" && <span className="cf-sr"> (looks {scene.emotion})</span>}
+                      {cast && scene.emotion !== "neutral" && <span className="cf-sr"> {t("looks", { emotion: t(`emotion_${scene.emotion}` as LabelKey) })}</span>}
                     </p>
                   )}
                   {choice ? <Rich html={text(choice.feedback!)} className="cf-prose" /> : <Rich html={text(scene.text)} className="cf-prose" field={["content", "scenes", index, "text"]} />}
@@ -399,26 +405,26 @@ export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
               </div>
               {choice ? (
                 <div className="cf-scenario__choices">
-                  <p className="cf-scenario__you">You said: “{choice.text}”</p>
+                  <p className="cf-scenario__you">{t("youSaid", { text: choice.text })}</p>
                   <button className="cf-btn" onClick={() => go(choice.next, values)}>
-                    Continue <ArrowRight size="1em" aria-hidden />
+                    {t("continue")} <ArrowRight size="1em" aria-hidden />
                   </button>
                 </div>
               ) : decision ? (
                 <div className="cf-scenario__choices">
                   <button className="cf-btn" onClick={() => go(routeFrom(scene, values), values)} disabled={editing}>
-                    Continue <ArrowRight size="1em" aria-hidden />
+                    {t("continue")} <ArrowRight size="1em" aria-hidden />
                   </button>
                 </div>
               ) : ending ? (
                 <div className="cf-scenario__end" data-ending={scene.ending ?? "neutral"}>
-                  <p className="cf-scenario__outcome">{scene.ending === "good" ? "Great outcome" : scene.ending === "bad" ? "That didn't go well" : "The end"}</p>
+                  <p className="cf-scenario__outcome">{scene.ending === "good" ? t("greatOutcome") : scene.ending === "bad" ? t("badOutcome") : t("theEnd")}</p>
                   <button className="cf-btn cf-btn--ghost" onClick={restart}>
-                    <RotateCcw size="1em" aria-hidden /> Try a different approach
+                    <RotateCcw size="1em" aria-hidden /> {t("tryDifferent")}
                   </button>
                 </div>
               ) : (
-                <div className="cf-scenario__choices" role="group" aria-label="Your response">
+                <div className="cf-scenario__choices" role="group" aria-label={t("yourResponse")}>
                   {scene.choices.map((ch, i) => (
                     <motion.button
                       key={ch.id}

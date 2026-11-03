@@ -1,6 +1,8 @@
+import "@courseforge/schema/labels/print";
+import type { LabelKey } from "@courseforge/schema/labels";
 import { readingOrder, type Block, type BlockOf, type BlockType, type Lesson } from "@courseforge/schema";
 import type { ComponentType } from "react";
-import { Frame, Rich, type BlockProps } from "./core.tsx";
+import { Frame, Rich, useT, type BlockProps } from "./core.tsx";
 import { GalleryBlock } from "./more-blocks.tsx";
 
 /*
@@ -54,12 +56,13 @@ function Flashcards({ block }: BlockProps<BlockOf<"flashcards">>) {
 const Gallery = ({ block }: BlockProps<BlockOf<"gallery">>) => <GalleryBlock block={{ ...block, variant: block.variant === "carousel" ? "grid-2" : block.variant }} />;
 
 function Check({ block }: BlockProps<BlockOf<"knowledge-check">>) {
+  const t = useT();
   const c = block.content;
   return (
     <Frame block={block}>
       <div className="cf-print__question" data-surface="raised">
-        <p className="cf-kc__eyebrow">Knowledge check</p>
-        {c.bankId ? <p>A question drawn at random from a question bank.</p> : <QuestionBody q={c} />}
+        <p className="cf-kc__eyebrow">{t("knowledgeCheck")}</p>
+        {c.bankId ? <p>{t("printBankQuestion")}</p> : <QuestionBody q={c} />}
       </div>
     </Frame>
   );
@@ -67,6 +70,7 @@ function Check({ block }: BlockProps<BlockOf<"knowledge-check">>) {
 
 /** A question as printed: the prompt and its options, no answer key. */
 export function QuestionBody({ q }: { q: Pick<BlockOf<"knowledge-check">["content"], "kind" | "question" | "choices" | "pairs" | "sequence"> & Partial<Pick<BlockOf<"knowledge-check">["content"], "regions" | "image" | "numeric" | "scale" | "minWords">> }) {
+  const t = useT();
   return (
     <>
       <Rich html={q.question} className="cf-kc__question" />
@@ -79,7 +83,7 @@ export function QuestionBody({ q }: { q: Pick<BlockOf<"knowledge-check">["conten
           ))}
         </ul>
       )}
-      {q.kind === "fill-in" && <p className="cf-print__blank">Answer: ______________________</p>}
+      {q.kind === "fill-in" && <p className="cf-print__blank">{t("answer")} ______________________</p>}
       {q.kind === "matching" && (
         <>
           <ul className="cf-print__choices">
@@ -87,16 +91,16 @@ export function QuestionBody({ q }: { q: Pick<BlockOf<"knowledge-check">["conten
               <li key={p.id}>{p.prompt} → ______________</li>
             ))}
           </ul>
-          <p className="cf-print__note">Options: {[...q.pairs].reverse().map((p) => p.match).join(" · ")}</p>
+          <p className="cf-print__note">{t("printOptions")} {[...q.pairs].reverse().map((p) => p.match).join(" · ")}</p>
         </>
       )}
       {q.kind === "hotspot" && q.image && (
         <>
           <img className="cf-kc__image" src={q.image.src} alt={q.image.alt} />
-          <p className="cf-print__note">Choose: {(q.regions ?? []).map((r) => r.label).join(" · ")}</p>
+          <p className="cf-print__note">{t("printChoose")} {(q.regions ?? []).map((r) => r.label).join(" · ")}</p>
         </>
       )}
-      {q.kind === "numeric" && <p className="cf-print__blank">Answer: ____________ {q.numeric?.unit}</p>}
+      {q.kind === "numeric" && <p className="cf-print__blank">{t("answer")} ____________ {q.numeric?.unit}</p>}
       {q.kind === "likert" && (
         <p className="cf-print__note">
           {q.scale?.low} {Array.from({ length: q.scale?.points ?? 5 }, (_, i) => `☐ ${i + 1}`).join("  ")} {q.scale?.high}
@@ -154,11 +158,12 @@ function Hotspots({ block }: BlockProps<BlockOf<"labeled-graphic">>) {
 }
 
 function Sorting({ block }: BlockProps<BlockOf<"sorting">>) {
+  const t = useT();
   const { instructions, categories, items } = block.content;
   return (
     <Frame block={block}>
       {instructions && <Rich html={instructions} className="cf-prose" />}
-      <p className="cf-print__note">Sort these items: {items.map((i) => i.text).join(" · ")}</p>
+      <p className="cf-print__note">{t("printSort")} {items.map((i) => i.text).join(" · ")}</p>
       <div className="cf-print__cats">
         {categories.map((c) => (
           <div key={c.id} className="cf-print__cat">
@@ -172,15 +177,16 @@ function Sorting({ block }: BlockProps<BlockOf<"sorting">>) {
 }
 
 function Scenario({ block }: BlockProps<BlockOf<"scenario">>) {
+  const t = useT();
   const { title, scenes, variables, characters } = block.content;
   const num = new Map(scenes.map((s, i) => [s.id, i + 1]));
-  const to = (id?: string) => (!id || id === "end" || !num.has(id) ? "end" : `scene ${num.get(id)}`);
+  const to = (id?: string) => (!id || id === "end" || !num.has(id) ? t("printEnd") : t("printScene", { n: num.get(id)! }));
   const varName = (id: string) => variables.find((v) => v.id === id)?.name ?? "?";
   const OPS = { gte: "≥", gt: ">", lte: "≤", lt: "<", eq: "=" } as const;
   return (
     <Frame block={block}>
       {title && <H>{title}</H>}
-      {variables.length > 0 && <p className="cf-print__note">Tracks: {variables.map((v) => `${v.name} (starts at ${v.initial})`).join(", ")}</p>}
+      {variables.length > 0 && <p className="cf-print__note">{t("printTracks")} {variables.map((v) => t("printStartsAt", { name: v.name, n: v.initial })).join(", ")}</p>}
       <ol className="cf-print__scenes">
         {scenes.map((s) => {
           const who = characters.find((c) => c.id === s.characterId)?.name ?? s.character?.name;
@@ -202,13 +208,13 @@ function Scenario({ block }: BlockProps<BlockOf<"scenario">>) {
                 <ul>
                   {s.routes.map((r) => (
                     <li key={r.id}>
-                      If {varName(r.variableId)} {OPS[r.op]} {r.value} → {to(r.next)}
+                      {t("printIf")} {varName(r.variableId)} {OPS[r.op]} {r.value} → {to(r.next)}
                     </li>
                   ))}
-                  {s.next && <li>Otherwise → {to(s.next)}</li>}
+                  {s.next && <li>{t("printOtherwise")} {to(s.next)}</li>}
                 </ul>
               ) : (
-                <p className="cf-print__note">Ending{s.ending ? ` (${s.ending})` : ""}.</p>
+                <p className="cf-print__note">{t("printEnding")}.</p>
               )}
             </li>
           );
@@ -218,12 +224,14 @@ function Scenario({ block }: BlockProps<BlockOf<"scenario">>) {
   );
 }
 
-function MediaNote({ block, kind, title, transcript, href }: { block: Block; kind: string; title: string; transcript?: string; href?: string }) {
+function MediaNote({ block, kind, title, transcript, href, online }: { block: Block; kind: LabelKey; title: string; transcript?: string; href?: string; online?: boolean }) {
+  const t = useT();
   return (
     <Frame block={block}>
       <div className="cf-print__media" data-surface="subtle">
         <p>
-          <strong>{kind}:</strong> {title || "untitled"}
+          <strong>{t(kind)}:</strong> {title || t("printUntitled")}
+          {online && ` ${t("printOnline")}`}
           {href && <span className="cf-print__url"> ({href})</span>}
         </p>
         {transcript && <Rich html={transcript} className="cf-prose" />}
@@ -231,10 +239,10 @@ function MediaNote({ block, kind, title, transcript, href }: { block: Block; kin
     </Frame>
   );
 }
-const Audio = ({ block }: BlockProps<BlockOf<"audio">>) => <MediaNote block={block} kind="Audio" title={block.content.title} transcript={block.content.transcript} />;
-const Video = ({ block }: BlockProps<BlockOf<"video">>) => <MediaNote block={block} kind="Video" title={block.content.title || block.content.caption || ""} transcript={block.content.transcript} href={block.content.source === "embed" ? block.content.src : undefined} />;
-const Embed = ({ block }: BlockProps<BlockOf<"embed">>) => <MediaNote block={block} kind="Online content" title={block.content.title} href={block.content.url} />;
-const CodeBlock = ({ block }: BlockProps<BlockOf<"code-block">>) => <MediaNote block={block} kind="Interactive activity" title={`${block.content.title} (available in the online course)`} />;
+const Audio = ({ block }: BlockProps<BlockOf<"audio">>) => <MediaNote block={block} kind="audio" title={block.content.title} transcript={block.content.transcript} />;
+const Video = ({ block }: BlockProps<BlockOf<"video">>) => <MediaNote block={block} kind="video" title={block.content.title || block.content.caption || ""} transcript={block.content.transcript} href={block.content.source === "embed" ? block.content.src : undefined} />;
+const Embed = ({ block }: BlockProps<BlockOf<"embed">>) => <MediaNote block={block} kind="embeddedContent" title={block.content.title} href={block.content.url} />;
+const CodeBlock = ({ block }: BlockProps<BlockOf<"code-block">>) => <MediaNote block={block} kind="interactiveActivity" title={block.content.title} online />;
 
 const BeforeAfter = ({ block }: BlockProps<BlockOf<"before-after">>) => {
   const c = block.content;
@@ -255,18 +263,19 @@ const BeforeAfter = ({ block }: BlockProps<BlockOf<"before-after">>) => {
 
 const InteractiveVideo = ({ block }: BlockProps<BlockOf<"interactive-video">>) => {
   const c = block.content;
+  const t = useT();
   const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
   return (
     <Frame block={block}>
       <div className="cf-print__media" data-surface="raised">
         <p>
-          <strong>Interactive video:</strong> {c.title || "untitled"} (available in the online course)
+          <strong>{t("printInteractiveVideo")}</strong> {c.title || t("printUntitled")} {t("printOnline")}
         </p>
-        {c.chapters.length > 0 && <p className="cf-print__note">Chapters: {[...c.chapters].sort((a, b) => a.time - b.time).map((ch) => `${clock(ch.time)} ${ch.title}`).join(" · ")}</p>}
+        {c.chapters.length > 0 && <p className="cf-print__note">{t("printChapters")} {[...c.chapters].sort((a, b) => a.time - b.time).map((ch) => `${clock(ch.time)} ${ch.title}`).join(" · ")}</p>}
         {c.questions.map((q, i) => (
           <div key={q.id} className="cf-print__question">
             <p className="cf-print__note">
-              Question {i + 1} (at {clock(q.time)})
+              {t("questionNumber", { n: i + 1 })} ({t("at", { time: clock(q.time) })})
             </p>
             <QuestionBody q={q} />
           </div>
@@ -280,17 +289,18 @@ const InteractiveVideo = ({ block }: BlockProps<BlockOf<"interactive-video">>) =
 /** A canvas on paper: every element in reading order, including the ones learners reveal (marked), without the layout. */
 const Canvas = ({ block }: BlockProps<BlockOf<"canvas">>) => {
   const c = block.content;
+  const t = useT();
   const shown = (html: string) => html.replace(/\{\{\s*([^}]+?)\s*\}\}/g, "…");
   return (
     <Frame block={block}>
       <div className="cf-print__media" data-surface="raised">
         <p>
-          <strong>Interactive:</strong> {c.title || "custom canvas"} (fully interactive in the online course)
+          <strong>{t("printInteractive")}</strong> {c.title || t("interactiveCanvas")} {t("printFullyOnline")}
         </p>
         {readingOrder(c.elements).map((e) => {
-          const note = e.hidden ? <p className="cf-print__note">Revealed online</p> : null;
+          const note = e.hidden ? <p className="cf-print__note">{t("printRevealed")}</p> : null;
           if (e.kind === "image" && e.image) return <figure key={e.id}>{note}<img src={e.image.src} alt={e.image.decorative ? "" : e.image.alt} /></figure>;
-          if (e.kind === "button") return <p key={e.id} className="cf-print__note">Button: {plain(e.text) || e.label}</p>;
+          if (e.kind === "button") return <p key={e.id} className="cf-print__note">{t("printButton")} {plain(e.text) || e.label}</p>;
           if (e.kind === "icon" || !plain(e.text)) return null;
           return <div key={e.id}>{note}<Rich html={shown(e.text)} className="cf-prose" /></div>;
         })}
@@ -320,13 +330,14 @@ export const PRINT_COMPONENTS: Partial<Record<BlockType, ComponentType<BlockProp
 
 /** A quiz lesson on paper: its questions, numbered. */
 export function PrintQuiz({ lesson }: { lesson: Lesson }) {
+  const t = useT();
   const quiz = lesson.quiz;
   if (!quiz) return null;
   return (
     <section className="cf-print__quiz">
       <p className="cf-print__note">
-        {quiz.questions.length + quiz.draws.reduce((n, d) => n + d.count, 0)} questions · {quiz.passingScore}% to pass
-        {quiz.draws.length ? " · some questions are drawn at random online" : ""}
+        {t("printQuizSummary", { n: quiz.questions.length + quiz.draws.reduce((n, d) => n + d.count, 0), pass: quiz.passingScore })}
+        {quiz.draws.length ? t("printRandom") : ""}
       </p>
       <ol className="cf-print__questions">
         {quiz.questions.map((q) => (

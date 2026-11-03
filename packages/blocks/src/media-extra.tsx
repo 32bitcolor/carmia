@@ -1,8 +1,9 @@
+import "@courseforge/schema/labels/blocks";
 import type { BlockOf } from "@courseforge/schema";
 import { motion, useMotionTokens } from "@courseforge/motion";
 import { Check, Copy, Download, FileArchive, FileSpreadsheet, FileText, FileType, Gauge, Globe, Pause, Play, Presentation } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Frame, Rich, Txt, useEditing, type BlockProps } from "./core.tsx";
+import { Frame, Rich, Txt, useEditing, useT, type BlockProps } from "./core.tsx";
 
 /* ------------------------------------------------------------------ audio */
 
@@ -21,6 +22,7 @@ function bars(seed: string, n = 56) {
 }
 
 export function AudioBlock({ block }: BlockProps<BlockOf<"audio">>) {
+  const t = useT();
   const { src, title, caption, transcript } = block.content;
   const editing = useEditing();
   const audio = useRef<HTMLAudioElement>(null);
@@ -30,7 +32,7 @@ export function AudioBlock({ block }: BlockProps<BlockOf<"audio">>) {
   const [speed, setSpeed] = useState(1);
   const shape = useMemo(() => bars(src || block.id), [src, block.id]);
   const progress = dur ? time / dur : 0;
-  const label = title || "Audio";
+  const label = title || t("audio");
 
   const toggle = () => {
     const a = audio.current;
@@ -54,7 +56,7 @@ export function AudioBlock({ block }: BlockProps<BlockOf<"audio">>) {
               onLoadedMetadata={(e) => setDur(e.currentTarget.duration)}
             />
             <div className="cf-audio__row">
-              <button className="cf-audio__play" onClick={toggle} aria-label={playing ? `Pause ${label}` : `Play ${label}`}>
+              <button className="cf-audio__play" onClick={toggle} aria-label={playing ? t("pause", { name: label }) : t("play", { name: label })}>
                 {playing ? <Pause size="1.2em" fill="currentColor" /> : <Play size="1.2em" fill="currentColor" />}
               </button>
               <div className="cf-audio__main">
@@ -71,8 +73,8 @@ export function AudioBlock({ block }: BlockProps<BlockOf<"audio">>) {
                   max={dur || 0}
                   step={0.1}
                   value={time}
-                  aria-label={`Seek ${label}`}
-                  aria-valuetext={`${clock(time)} of ${clock(dur)}`}
+                  aria-label={t("seek", { name: label })}
+                  aria-valuetext={t("timeOf", { time: clock(time), total: clock(dur) })}
                   onChange={(e) => audio.current && (audio.current.currentTime = Number(e.target.value))}
                 />
               </div>
@@ -81,7 +83,7 @@ export function AudioBlock({ block }: BlockProps<BlockOf<"audio">>) {
               </span>
               <button
                 className="cf-audio__speed"
-                aria-label={`Playback speed ${speed}×`}
+                aria-label={t("playbackSpeed", { n: speed })}
                 onClick={() => {
                   const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!;
                   setSpeed(next);
@@ -93,13 +95,13 @@ export function AudioBlock({ block }: BlockProps<BlockOf<"audio">>) {
             </div>
           </>
         ) : (
-          <p className="cf-audio__empty">{editing ? "Upload an audio file in the block settings" : "Audio unavailable"}</p>
+          <p className="cf-audio__empty">{editing ? "Upload an audio file in the block settings" : t("audioUnavailable")}</p>
         )}
         {(caption || editing) && <Txt as="figcaption" className="cf-figure__caption" value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />}
         {transcript && (
           <details className="cf-transcript">
             <summary>
-              <FileText size="1em" aria-hidden /> Transcript
+              <FileText size="1em" aria-hidden /> {t("transcript")}
             </summary>
             <Rich html={transcript} className="cf-prose" field={["content", "transcript"]} />
           </details>
@@ -112,10 +114,11 @@ export function AudioBlock({ block }: BlockProps<BlockOf<"audio">>) {
 /* ------------------------------------------------------------------ embed */
 
 export function EmbedBlock({ block }: BlockProps<BlockOf<"embed">>) {
+  const t = useT();
   const { url, title, aspect, height, caption } = block.content;
   const editing = useEditing();
   const safe = /^https:\/\//i.test(url) ? url : "";
-  const label = title || "Embedded content";
+  const label = title || t("embeddedContent");
   const style = aspect === "fixed" ? { height } : { aspectRatio: aspect.replace(":", " / ") };
   return (
     <Frame block={block} width={block.variant === "wide" ? "wide" : undefined}>
@@ -126,13 +129,13 @@ export function EmbedBlock({ block }: BlockProps<BlockOf<"embed">>) {
           ) : (
             <div className="cf-embed__placeholder">
               <Globe size="1.6em" aria-hidden />
-              <span>{safe ? `${label} · ${new URL(safe).hostname}` : editing ? "Paste an https:// address in the block settings" : "Content unavailable"}</span>
+              <span>{safe ? `${label} · ${new URL(safe).hostname}` : editing ? "Paste an https:// address in the block settings" : t("contentUnavailable")}</span>
             </div>
           )}
         </div>
         {safe && !editing && (
           <a className="cf-embed__open" href={safe} target="_blank" rel="noopener noreferrer">
-            Open in a new tab
+            {t("openInNewTab")}
           </a>
         )}
         {(caption || editing) && <Txt as="figcaption" className="cf-figure__caption" value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />}
@@ -154,6 +157,7 @@ function fileIcon(name: string) {
 }
 
 export function AttachmentBlock({ block }: BlockProps<BlockOf<"attachment">>) {
+  const t = useT();
   const { file, title, description } = block.content;
   const editing = useEditing();
   const Icon = fileIcon(file.name);
@@ -171,7 +175,7 @@ export function AttachmentBlock({ block }: BlockProps<BlockOf<"attachment">>) {
         </div>
         {file.src && (
           <a className="cf-btn" href={file.src} download={file.name || true}>
-            <Download size="1em" aria-hidden /> Download<span className="cf-sr"> {title || file.name}</span>
+            <Download size="1em" aria-hidden /> {t("download")}<span className="cf-sr"> {title || file.name}</span>
           </a>
         )}
       </div>
@@ -182,6 +186,7 @@ export function AttachmentBlock({ block }: BlockProps<BlockOf<"attachment">>) {
 /* ----------------------------------------------------------- code snippet */
 
 export function CodeSnippetBlock({ block }: BlockProps<BlockOf<"code-snippet">>) {
+  const t = useT();
   const { code, language, filename, caption } = block.content;
   const editing = useEditing();
   const { reduced } = useMotionTokens();
@@ -213,14 +218,14 @@ export function CodeSnippetBlock({ block }: BlockProps<BlockOf<"code-snippet">>)
           <button className="cf-code__copy" onClick={copy} aria-describedby={`${id}-s`}>
             {copied ? <Check size="1em" aria-hidden /> : <Copy size="1em" aria-hidden />}
             <motion.span key={String(copied)} initial={reduced ? false : { opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }}>
-              {copied ? "Copied" : "Copy"}
+              {copied ? t("copied") : t("copy")}
             </motion.span>
           </button>
           <span id={`${id}-s`} className="cf-sr" aria-live="polite">
-            {copied ? "Code copied to the clipboard" : ""}
+            {copied ? t("codeCopied") : ""}
           </span>
         </div>
-        <pre className="cf-code__pre" tabIndex={0} aria-label={`${filename || language} code, ${lines} line${lines === 1 ? "" : "s"}`}>
+        <pre className="cf-code__pre" tabIndex={0} aria-label={t("codeLabel", { name: filename || language, n: lines })}>
           {html !== null ? <code className="hljs" dangerouslySetInnerHTML={{ __html: html }} /> : <code>{code}</code>}
         </pre>
         {(caption || editing) && <Txt as="figcaption" className="cf-figure__caption" value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />}

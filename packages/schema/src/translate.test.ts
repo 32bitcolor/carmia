@@ -1,0 +1,73 @@
+import goldenJson from "../../../examples/golden/the-art-of-feedback.json";
+import { describe, expect, it } from "vitest";
+import { Course } from "./course.ts";
+import { formatMessage, makeT, textDirection } from "./labels.ts";
+import { LABEL_KEYS } from "./labels-all.ts";
+import { applyText, extractText } from "./translate.ts";
+
+const golden = Course.parse(goldenJson);
+
+describe("translation units", () => {
+  const c = Course.parse({
+    id: "c", title: "Safety", description: "<p>Stay <strong>safe</strong>.</p>",
+    lessons: [
+      { id: "l1", title: "Intro", blocks: [
+        { id: "b1", type: "text", variant: "heading-paragraph", content: { heading: "Hello", body: "<p>Body</p>" }, style: { surface: "raised" } },
+        { id: "b2", type: "image", variant: "full", content: { image: { src: "/assets/x.jpg", alt: "A hard hat" } } },
+        { id: "b3", type: "code-snippet", content: { code: "print('hi')", language: "python", caption: "Say hi" } },
+      ] },
+      { id: "q", type: "quiz", title: "Check", quiz: { questions: [{ id: "qa", kind: "fill-in", question: "<p>Colour?</p>", answers: ["red", "Red"] }] } },
+    ],
+  });
+  const units = extractText(c, { labels: false });
+  const byId = Object.fromEntries(units.map((u) => [u.id, u]));
+
+  it("finds text by schema, with id-based paths, and nothing else", () => {
+    expect(byId["title"]).toMatchObject({ kind: "plain", text: "Safety" });
+    expect(byId["description"]!.kind).toBe("rich");
+    expect(byId["lessons[l1].blocks[b1].content.heading"]!.text).toBe("Hello");
+    expect(byId["lessons[l1].blocks[b2].content.image.alt"]!.text).toBe("A hard hat");
+    expect(byId["lessons[l1].blocks[b3].content.caption"]!.text).toBe("Say hi");
+    expect(byId["lessons[q].quiz.questions[qa].answers[1]"]!.text).toBe("Red");
+    const all = units.map((u) => u.text);
+    for (const never of ["/assets/x.jpg", "raised", "print('hi')", "python", "heading-paragraph", "l1", "en", "meridian"]) expect(all).not.toContain(never);
+  });
+
+  it("applies translations back, leaving everything else alone", () => {
+    const fr = applyText(c, { title: "Sécurité", "lessons[l1].blocks[b1].content.heading": "Bonjour", "lessons[q].quiz.questions[qa].answers[0]": "rouge", "labels.startCourse": "Commencer" });
+    expect(fr.title).toBe("Sécurité");
+    expect((fr.lessons[0]!.blocks[0]!.content as { heading: string }).heading).toBe("Bonjour");
+    expect((fr.lessons[0]!.blocks[0]!.content as { body: string }).body).toBe("<p>Body</p>");
+    expect(fr.lessons[1]!.quiz!.questions[0]).toMatchObject({ answers: ["rouge", "Red"] });
+    expect(fr.labels.startCourse).toBe("Commencer");
+    expect(Course.safeParse(fr).success).toBe(true);
+    // The original is untouched.
+    expect(c.title).toBe("Safety");
+  });
+
+  it("round-trips the golden course and every player label", () => {
+    const all = extractText(golden);
+    expect(all.filter((u) => u.id.startsWith("labels.")).length).toBe(LABEL_KEYS.length);
+    expect(new Set(all.map((u) => u.id)).size).toBe(all.length);
+    const upper = applyText(golden, Object.fromEntries(all.map((u) => [u.id, `«${u.text}»`])));
+    expect(extractText(upper).every((u) => u.text.startsWith("«"))).toBe(true);
+    expect(Course.safeParse(upper).success).toBe(true);
+  });
+});
+
+describe("labels", () => {
+  it("formats values and plurals in the course's language", () => {
+    expect(formatMessage("{n, plural, one {# lesson} other {# lessons}}", { n: 1 })).toBe("1 lesson");
+    expect(formatMessage("{n, plural, one {# lesson} other {# lessons}}", { n: 3 })).toBe("3 lessons");
+    expect(formatMessage("{n, plural, =0 {None left} one {# left} other {# left}}", { n: 0 })).toBe("None left");
+    // Arabic has a "two" form.
+    expect(formatMessage("{n, plural, one {درس} two {درسان} other {# دروس}}", { n: 2 }, "ar")).toBe("درسان");
+    expect(formatMessage("Hello {name}, {missing}", { name: "Ada" })).toBe("Hello Ada, {missing}");
+    expect(makeT({ startCourse: "Commencer" }, "fr")("startCourse")).toBe("Commencer");
+    expect(makeT(undefined)("questionOf", { n: 2, total: 5 })).toBe("Question 2 of 5");
+  });
+  it("knows which languages are written right to left", () => {
+    expect(["ar", "he", "fa-IR", "ur", "ku-Arab"].map(textDirection)).toEqual(["rtl", "rtl", "rtl", "rtl", "rtl"]);
+    expect(["en", "fr-CA", "zh-Hans", undefined].map(textDirection)).toEqual(["ltr", "ltr", "ltr", "ltr"]);
+  });
+});

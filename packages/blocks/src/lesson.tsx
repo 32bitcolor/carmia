@@ -2,7 +2,7 @@ import type { Block, BlockOf, BlockType } from "@courseforge/schema";
 import { motion, useMotionTokens } from "@courseforge/motion";
 import { ArrowDown, Lock } from "lucide-react";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
-import { FootnoteContext, LessonIdContext, numberFootnotes, Rich, usePrint, useRuntime, type BlockProps, type FootnoteNumbers } from "./core.tsx";
+import { FootnoteContext, LessonIdContext, numberFootnotes, Rich, usePrint, useRuntime, useT, type BlockProps, type FootnoteNumbers } from "./core.tsx";
 import { AccordionBlock, FlashcardsBlock, ProcessBlock, TabsBlock } from "./interactive-blocks.tsx";
 import { ImageBlock, StatsBlock } from "./media-blocks.tsx";
 import { DividerBlock, ListBlock, NoteBlock, QuoteBlock, StatementBlock, TextBlock } from "./text-blocks.tsx";
@@ -113,6 +113,7 @@ function segment(blocks: Block[]): Segment[] {
 
 function ContinueGate({ gate, previous, onContinue }: { gate: BlockOf<"continue">; previous?: Block; onContinue: () => void }) {
   const { completed } = useRuntime();
+  const t = useT();
   const { tokens, reduced } = useMotionTokens();
   const needs = gate.content.requireCompletion && previous && COMPLETABLE.has(previous.type) && !completed.has(previous.id);
   return (
@@ -131,7 +132,7 @@ function ContinueGate({ gate, previous, onContinue }: { gate: BlockOf<"continue"
       </button>
       {needs && (
         <p id={`hint-${gate.id}`} className="cf-continue__hint">
-          Complete the activity above to continue.
+          {t("continueGate")}
         </p>
       )}
     </motion.div>
@@ -206,17 +207,18 @@ function jumpToNote(e: React.MouseEvent) {
 /** The lesson's footnotes, in citation order, each with a link back to where it's cited. */
 function LessonFootnotes({ numbers }: { numbers: FootnoteNumbers }) {
   const { footnotes } = useRuntime();
+  const t = useT();
   const list = [...numbers.entries()].sort((a, b) => a[1].n - b[1].n);
   return (
     <section className="cf-footnotes" aria-labelledby="cf-footnotes-title" data-surface="page">
       <h2 className="cf-footnotes__title" id="cf-footnotes-title">
-        Notes
+        {t("notes")}
       </h2>
       <ol>
         {list.map(([id, { blockId }]) => (
           <li key={id} id={`cf-fn-${id}`}>
             <Rich as="span" html={footnotes.find((f) => f.id === id)?.text ?? ""} />
-            <a className="cf-footnotes__back" href={`#block-${blockId}`} aria-label="Back to the text">
+            <a className="cf-footnotes__back" href={`#block-${blockId}`} aria-label={t("backToText")}>
               ↩
             </a>
           </li>

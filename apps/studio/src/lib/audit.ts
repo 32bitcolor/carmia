@@ -6,7 +6,7 @@ import { prisma } from "./db";
 export type AuditAction =
   | "auth.sign-in" | "auth.sign-in-failed" | "auth.locked" | "auth.sign-out" | "auth.password-changed" | "auth.sessions-revoked"
   | "member.added" | "member.role-changed" | "member.suspended" | "member.reactivated" | "member.password-reset" | "member.removed" | "member.updated"
-  | "course.created" | "course.deleted" | "course.transferred" | "course.exported"
+  | "course.created" | "course.deleted" | "course.transferred" | "course.exported" | "course.translated"
   | "review-link.created" | "review-link.revoked"
   | "live-package.created" | "live-package.published" | "live-package.revoked"
   | "token.created" | "token.revoked"
@@ -32,6 +32,7 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "course.deleted": "Deleted a course",
   "course.transferred": "Transferred a course",
   "course.exported": "Exported a course",
+  "course.translated": "Imported a translation",
   "review-link.created": "Created a review link",
   "review-link.revoked": "Turned off a review link",
   "live-package.created": "Created a live package",

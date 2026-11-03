@@ -1,10 +1,11 @@
+import "@courseforge/schema/labels/blocks";
 import {
   accessibleName, canvasText, clickElement, clickTargets, completionRule, initialCanvasState, interactiveIds, readingOrder, runTriggers,
   type BlockOf, type CanvasEffect, type CanvasElement, type CanvasState, type CanvasTrigger,
 } from "@courseforge/schema";
 import { useMotionTokens } from "@courseforge/motion";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from "react";
-import { Frame, LessonIdContext, Rich, useEditing, useRuntime, type BlockProps } from "./core.tsx";
+import { Frame, LessonIdContext, Rich, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
 import { Icon } from "./icons.tsx";
 
 type CB = BlockOf<"canvas">;
@@ -224,12 +225,13 @@ export function CanvasStage({
   content: CB["content"]; state: CanvasState; stageRef?: Ref<HTMLDivElement>; hover?: string | null; pressedFor?: (id: string) => boolean | undefined;
   entered?: boolean; ready?: boolean; onClick?: (id: string) => void; onHover?: (id: string, on: boolean) => void; announce?: string; edit?: boolean;
 }) {
+  const t = useT();
   const ratio = RATIO[c.aspect];
   const interactive = useMemo(() => interactiveIds(c), [c]);
   const ordered = useMemo(() => readingOrder(c.elements.map((e, i) => ({ e, layer: i, frame: e.frame }))), [c.elements]);
   return (
     <div className="cf-cv" data-small={c.small} data-edit={edit || undefined} style={{ "--cf-cv-ratio": ratio } as CSSProperties}>
-      <div ref={stageRef} className="cf-cv__stage" role="group" aria-label={c.title || "Interactive canvas"} data-ready={ready || undefined}>
+      <div ref={stageRef} className="cf-cv__stage" role="group" aria-label={c.title || t("interactiveCanvas")} data-ready={ready || undefined}>
         {ordered.map(({ e, layer }) => (
           <CanvasEl
             key={e.id}

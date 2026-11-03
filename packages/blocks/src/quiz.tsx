@@ -1,9 +1,10 @@
+import "@courseforge/schema/labels/questions";
 import type { Lesson, Question, QuestionBank, QuizSettings } from "@courseforge/schema";
 import { AnimatePresence, motion, useMotionTokens } from "@courseforge/motion";
 import { animate, useAnimate } from "motion/react";
 import { ArrowRight, CircleCheck, CircleX, Clock, ListChecks, MessageSquareText, RotateCcw, Trophy } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Rich, useRuntime } from "./core.tsx";
+import { Rich, useLocale, useRuntime, useT } from "./core.tsx";
 import { ConfidencePicker, promptHint, QuestionInput, type Confidence } from "./question-ui.tsx";
 import { choiceList, numericRange, correctAnswer, describeAnswer, itemIds, gradeQuestion, initialAnswer, isAnswered, isScored, questionText, shuffled, type Answer } from "./questions.ts";
 
@@ -51,6 +52,7 @@ export interface QuizViewProps {
 export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewProps) {
   const quiz = lesson.quiz!;
   const { banks, track } = useRuntime();
+  const t = useT();
   const { tokens, reduced } = useMotionTokens();
   const last = attempts.at(-1);
   const best = attempts.reduce((m, a) => Math.max(m, a.score), 0);
@@ -148,14 +150,16 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
     }
   }, [now]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Questions arrive from the side the text reads towards.
+  const sign = useLocale().dir === "rtl" ? -1 : 1;
   const slide = {
-    initial: reduced ? { opacity: 0 } : { opacity: 0, x: tokens.distance * 1.5 },
+    initial: reduced ? { opacity: 0 } : { opacity: 0, x: sign * tokens.distance * 1.5 },
     animate: { opacity: 1, x: 0, transition: { duration: tokens.durationBase, ease: tokens.ease } },
-    exit: reduced ? { opacity: 0 } : { opacity: 0, x: -tokens.distance * 1.5, transition: { duration: tokens.durationBase * 0.6, ease: tokens.ease } },
+    exit: reduced ? { opacity: 0 } : { opacity: 0, x: -sign * tokens.distance * 1.5, transition: { duration: tokens.durationBase * 0.6, ease: tokens.ease } },
   };
 
   return (
-    <section className="cf-quiz" aria-label="Quiz" data-surface="page">
+    <section className="cf-quiz" aria-label={t("quiz")} data-surface="page">
       <div className="cf-quiz__inner">
         <AnimatePresence mode="wait" initial={false}>
           {stage.at === "intro" && (
@@ -163,28 +167,28 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
               <span className="cf-quiz__badge" aria-hidden>
                 <ListChecks size="1.5em" />
               </span>
-              <h2 className="cf-quiz__title">Ready for the quiz?</h2>
+              <h2 className="cf-quiz__title">{t("quizReady")}</h2>
               <ul className="cf-quiz__facts">
                 <li>
-                  <strong>{questionCount(quiz, banks)}</strong> questions
+                  <Numbers text={t("questionCount", { n: questionCount(quiz, banks) })} />
                 </li>
                 <li>
-                  <strong>{quiz.passingScore}%</strong> to pass
+                  <Numbers text={t("toPass", { n: quiz.passingScore })} />
                 </li>
                 {quiz.timeLimit > 0 && (
                   <li>
-                    <strong>{quiz.timeLimit}</strong> minute time limit
+                    <Numbers text={t("timeLimit", { n: quiz.timeLimit })} />
                   </li>
                 )}
-                <li>{quiz.attempts === 0 ? "Unlimited attempts" : `${quiz.attempts} attempt${quiz.attempts === 1 ? "" : "s"}`}</li>
+                <li>{quiz.attempts === 0 ? t("unlimitedAttempts") : t("attemptsAllowed", { n: quiz.attempts })}</li>
                 {(quiz.skipLessons?.length ?? 0) > 0 && (
                   <li>
-                    Pass to skip <strong>{quiz.skipLessons.length}</strong> lesson{quiz.skipLessons.length === 1 ? "" : "s"} you already know
+                    <Numbers text={t("passToSkip", { n: quiz.skipLessons.length })} />
                   </li>
                 )}
               </ul>
               <button className="cf-btn cf-btn--start" onClick={start} disabled={questionCount(quiz, banks) === 0}>
-                Start quiz <ArrowRight size="1.1em" aria-hidden className="cf-btn__arrow" />
+                {t("startQuiz")} <ArrowRight size="1.1em" aria-hidden className="cf-btn__arrow" />
               </button>
             </motion.div>
           )}
@@ -227,7 +231,7 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
               heading={focusRef}
               motionProps={slide}
               canRetry={attemptsLeft > 0 && !(last.passed && quiz.attempts > 0)}
-              retryLabel={quiz.retryMissedOnly && !last.passed ? `Retry ${last.total - last.correct} missed question${last.total - last.correct === 1 ? "" : "s"}` : "Retake quiz"}
+              retryLabel={quiz.retryMissedOnly && !last.passed ? t("retryMissed", { n: last.total - last.correct }) : t("retakeQuiz")}
               attemptsLeft={attemptsLeft}
               canContinue={!quiz.requirePass || passedEver}
               canReview={set.length > 0 && quiz.reveal !== "never"}
@@ -240,7 +244,7 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
           {stage.at === "review" && (
             <motion.div key="review" className="cf-quiz__review" {...slide}>
               <h2 className="cf-quiz__title" tabIndex={-1} ref={focusRef}>
-                Your answers
+                {t("yourAnswers")}
               </h2>
               {set.map((q, i) => {
                 const ok = carried.includes(q.id) || graded[q.id];
@@ -250,21 +254,21 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
                 return (
                   <div key={q.id} className="cf-quiz__card cf-quiz__review-item" data-surface="raised" data-result={!scored ? "neutral" : ok ? "correct" : "incorrect"}>
                     <p className="cf-quiz__progress-label">
-                      Question {i + 1} · {!scored ? "Your response" : ok ? "Correct" : "Incorrect"}
-                      {confidence[q.id] && scored && <> · You were {CONFIDENCE_LABEL[confidence[q.id]!]}</>}
+                      {t("questionNumber", { n: i + 1 })} · {!scored ? t("yourResponse") : ok ? t("correct") : t("incorrect")}
+                      {confidence[q.id] && scored && <> · {t("youWere", { confidence: t(CONFIDENCE_LABEL[confidence[q.id]!]).toLocaleLowerCase() })}</>}
                     </p>
-                    {sureButWrong && <p className="cf-quiz__flag">You were certain, but this one was wrong. It's worth another look.</p>}
+                    {sureButWrong && <p className="cf-quiz__flag">{t("certainButWrong")}</p>}
                     <Rich html={q.question} className="cf-kc__question" />
                     {answers[q.id] !== undefined ? (
                       <QuestionInput q={q} answer={answers[q.id]!} onAnswer={() => {}} submitted reveal={reveal} seed={`${seed}:${q.id}`} shuffleChoices={quiz.shuffleAnswers} />
                     ) : (
-                      <p className="cf-quiz__carried">Answered correctly in an earlier attempt.</p>
+                      <p className="cf-quiz__carried">{t("correctEarlier")}</p>
                     )}
                   </div>
                 );
               })}
               <button className="cf-btn cf-btn--ghost" onClick={() => setStage({ at: "results" })}>
-                Back to results
+                {t("backToResults")}
               </button>
             </motion.div>
           )}
@@ -274,7 +278,16 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
   );
 }
 
-const CONFIDENCE_LABEL: Record<Confidence, string> = { 1: "guessing", 2: "fairly sure", 3: "certain" };
+const CONFIDENCE_LABEL = { 1: "guessing", 2: "fairlySure", 3: "certain" } as const;
+
+/** Labels with numbers in them ("10 questions"): the numbers in bold. */
+function Numbers({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(\p{Nd}+(?:[.,\u066B\u066C\u00A0\u202F]\p{Nd}+)*\s?%?)/u).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}
+    </>
+  );
+}
 
 function findQuestion(quiz: QuizSettings, banks: QuestionBank[], id: string): Question | undefined {
   return quiz.questions.find((q) => q.id === id) ?? banks.flatMap((b) => b.questions).find((q) => q.id === id);
@@ -306,6 +319,7 @@ function QuestionStep(p: {
   last: boolean;
 }) {
   const { q, result } = p;
+  const t = useT();
   const { tokens, reduced } = useMotionTokens();
   const [scope, shake] = useAnimate<HTMLDivElement>();
   const submitted = result !== undefined;
@@ -319,10 +333,10 @@ function QuestionStep(p: {
     <motion.div {...p.motionProps}>
       <div className="cf-quiz__top">
         <p className="cf-quiz__progress-label">
-          Question {p.index + 1} of {p.count}
+          {t("questionOf", { n: p.index + 1, total: p.count })}
         </p>
         {p.remaining !== null && (
-          <p className="cf-quiz__timer" data-low={p.remaining < 60_000 || undefined} aria-label={`Time left ${mmss(p.remaining)}`}>
+          <p className="cf-quiz__timer" data-low={p.remaining < 60_000 || undefined} aria-label={t("timeLeft", { time: mmss(p.remaining) })}>
             <Clock size="1em" aria-hidden /> {mmss(p.remaining)}
           </p>
         )}
@@ -331,7 +345,7 @@ function QuestionStep(p: {
         <motion.span initial={false} animate={{ scaleX: (p.index + (submitted ? 1 : 0)) / p.count }} transition={{ type: "spring", stiffness: 140, damping: 24 }} />
       </div>
       <div ref={scope} className="cf-quiz__card cf-kc" data-surface="raised" data-result={submitted && p.showFeedback ? (!scored ? "neutral" : result ? "correct" : "incorrect") : undefined}>
-        <p className="cf-kc__eyebrow">{promptHint(q)}</p>
+        <p className="cf-kc__eyebrow">{promptHint(q, t)}</p>
         <h2 className="cf-kc__question" tabIndex={-1} ref={p.heading}>
           <Rich html={q.question} as="span" />
         </h2>
@@ -346,7 +360,7 @@ function QuestionStep(p: {
                   {!scored ? <MessageSquareText size="1.4em" /> : result ? <CircleCheck size="1.4em" /> : <CircleX size="1.4em" />}
                 </span>
                 <div>
-                  <p className="cf-kc__verdict">{!scored ? "Response saved" : result ? "Correct" : "Incorrect"}</p>
+                  <p className="cf-kc__verdict">{!scored ? t("responseSaved") : result ? t("correct") : t("incorrect")}</p>
                   {feedback && <Rich html={feedback} className="cf-prose" />}
                 </div>
               </div>
@@ -356,11 +370,11 @@ function QuestionStep(p: {
         <div className="cf-kc__actions">
           {!submitted || !p.showFeedback ? (
             <button className="cf-btn" onClick={p.onSubmit} disabled={!isAnswered(q, p.answer) || submitted || (askConfidence && !p.confidence)}>
-              {p.showFeedback ? "Submit" : p.last ? "Finish quiz" : "Next question"}
+              {p.showFeedback ? t("submit") : p.last ? t("finishQuiz") : t("nextQuestion")}
             </button>
           ) : (
             <button className="cf-btn" onClick={p.onNext}>
-              {p.last ? "See results" : "Next question"} <ArrowRight size="1em" aria-hidden />
+              {p.last ? t("seeResults") : t("nextQuestion")} <ArrowRight size="1em" aria-hidden />
             </button>
           )}
         </div>
@@ -420,35 +434,36 @@ function Results(p: {
   onContinue?: () => void;
 }) {
   const a = p.attempt;
+  const t = useT();
   return (
     <motion.div className="cf-quiz__card cf-quiz__results" data-surface="raised" data-passed={a.passed || undefined} {...p.motionProps}>
       {a.total > 0 && <ScoreRing score={a.score} passingScore={p.passingScore} passed={a.passed} />}
       <h2 className="cf-quiz__title" tabIndex={-1} ref={p.heading}>
         {a.total === 0 ? (
-          "Thanks for your responses"
+          t("thanksResponses")
         ) : a.passed ? (
           <>
-            <Trophy size="0.9em" aria-hidden className="cf-quiz__trophy" /> You passed
+            <Trophy size="0.9em" aria-hidden className="cf-quiz__trophy" /> {t("passed")}
           </>
         ) : (
-          "Not quite there yet"
+          t("notThereYet")
         )}
       </h2>
       <p className="cf-quiz__summary" role="status">
         {a.total === 0 ? (
-          "Your responses are saved."
+          t("responsesSaved")
         ) : (
           <>
-            You scored {a.score}%, with {a.correct} of {a.total} correct. {a.passed ? "" : `You need ${p.passingScore}% to pass.`}
-            {p.best > a.score ? ` Your best score is ${p.best}%.` : ""}
+            {t("scored", { score: a.score, correct: a.correct, total: a.total })} {a.passed ? "" : t("needToPass", { n: p.passingScore })}
+            {p.best > a.score ? ` ${t("bestScore", { n: p.best })}` : ""}
           </>
         )}
       </p>
-      {Number.isFinite(p.attemptsLeft) && !a.passed && <p className="cf-quiz__attempts">{p.attemptsLeft > 0 ? `${p.attemptsLeft} attempt${p.attemptsLeft === 1 ? "" : "s"} left` : "No attempts left"}</p>}
+      {Number.isFinite(p.attemptsLeft) && !a.passed && <p className="cf-quiz__attempts">{t("attemptsLeft", { n: p.attemptsLeft })}</p>}
       <div className="cf-quiz__actions">
         {p.canContinue && p.onContinue && (
           <button className="cf-btn" onClick={p.onContinue}>
-            Continue <ArrowRight size="1em" aria-hidden />
+            {t("continue")} <ArrowRight size="1em" aria-hidden />
           </button>
         )}
         {p.canRetry && (
@@ -458,7 +473,7 @@ function Results(p: {
         )}
         {p.canReview && (
           <button className="cf-btn cf-btn--ghost" onClick={p.onReview}>
-            Review answers
+            {t("reviewAnswers")}
           </button>
         )}
       </div>

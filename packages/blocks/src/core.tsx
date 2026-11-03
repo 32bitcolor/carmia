@@ -1,8 +1,26 @@
 import type { Block, BlockStyle, ColumnWidth, Course, QuestionBank, QuestionKind } from "@courseforge/schema";
 import type { Answer } from "./questions.ts";
 import { BLOCK_CATALOG } from "@courseforge/schema/catalog";
+import { makeT, textDirection, type Labels, type T } from "@courseforge/schema/labels";
 import { Reveal, type EntranceName, type StaggerName } from "@courseforge/motion";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ElementType, type ReactNode } from "react";
+
+/* ------------------------------------------------------------------- labels */
+
+/** The player's own text in the course's language (course.labels over the English defaults). */
+interface LabelsValue {
+  t: T;
+  locale: string;
+  dir: "ltr" | "rtl";
+}
+const EN: LabelsValue = { t: makeT(undefined, "en"), locale: "en", dir: "ltr" };
+const LabelsCtx = createContext<LabelsValue>(EN);
+export const useT = () => useContext(LabelsCtx).t;
+export const useLocale = () => useContext(LabelsCtx);
+export function LabelsProvider({ labels, locale = "en", children }: { labels?: Labels; locale?: string; children: ReactNode }) {
+  const value = useMemo(() => ({ t: makeT(labels, locale), locale, dir: textDirection(locale) }), [labels, locale]);
+  return <LabelsCtx.Provider value={value}>{children}</LabelsCtx.Provider>;
+}
 
 /* ------------------------------------------------------------------ runtime */
 
@@ -307,6 +325,8 @@ const ALLOWED: Record<string, string[]> = {
 export interface TextRefs {
   terms?: ReadonlySet<string>;
   footnotes?: FootnoteNumbers | null;
+  /** The accessible name of footnote n (translated). */
+  footnoteLabel?: (n: number) => string;
 }
 
 /**
@@ -345,7 +365,7 @@ export function sanitize(html: string, refs?: TextRefs): string {
             sup.className = "cf-fnref";
             const a = doc.createElement("a");
             a.setAttribute("href", `#cf-fn-${fn}`);
-            a.setAttribute("aria-label", `Footnote ${n}`);
+            a.setAttribute("aria-label", refs.footnoteLabel?.(n) ?? `Footnote ${n}`);
             a.textContent = String(n);
             sup.append(a);
             child.replaceWith(sup);
@@ -370,7 +390,8 @@ export function Rich({ html, as: As = "div", className, field, placeholder }: { 
   const { glossary } = useContext(RuntimeCtx);
   const footnotes = useContext(FootnoteContext);
   const terms = useMemo(() => new Set(glossary.map((g) => g.id)), [glossary]);
-  const clean = useMemo(() => (edit ? "" : sanitize(html, { terms, footnotes })), [html, edit, terms, footnotes]);
+  const t = useT();
+  const clean = useMemo(() => (edit ? "" : sanitize(html, { terms, footnotes, footnoteLabel: (n) => t("footnote", { n }) })), [html, edit, terms, footnotes, t]);
   if (edit) {
     const Editor = edit.bridge.RichEditor;
     const label = field ? String(field[field.length - 1]).replace(/^\d+$/, "item").replace(/^./, (c) => c.toUpperCase()) : "Text";

@@ -52,10 +52,17 @@ model Course {
   yjsState    Bytes
   ownerId     String
   owner       User     @relation(fields: [ownerId], references: [id])
+  /// Denormalised course.locale (BCP 47), for listing translations.
+  locale      String   @default("en")
+  /// Set on a translated copy: the course it was translated from.
+  sourceId    String?
+  source      Course?  @relation("Translations", fields: [sourceId], references: [id], onDelete: SetNull)
+  translations Course[] @relation("Translations")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   @@index([updatedAt])
+  @@index([sourceId])
 }
 
 /// An uploaded file (images for now). Stored on disk under ASSET_DIR/<key>.
