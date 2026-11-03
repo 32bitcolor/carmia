@@ -3,7 +3,7 @@
  * design heuristics. Pure and deterministic, so AI agents (via MCP) and the
  * studio get the same answers.
  */
-import { analyzeScenario, type Block, type Course, type Media, type Question } from "@courseforge/schema";
+import { analyzeCanvas, analyzeScenario, type Block, type Course, type Media, type Question } from "@courseforge/schema";
 
 type QuestionLike = Pick<Question, "kind" | "question" | "choices" | "answers" | "pairs" | "sequence" | "feedback"> & Partial<Pick<Question, "regions" | "image" | "numeric" | "scale">>;
 
@@ -154,6 +154,15 @@ export function validateCourse(course: Course): Report {
         if (!b.content.steps[0]?.image) add("error", "scrolly-first-image", `The scrollytelling block in "${lesson.title}" needs an image on its first step.`, bat);
         if (b.content.steps.some((st) => !plain(st.text))) add("error", "scrolly-empty-step", `A scrollytelling step in "${lesson.title}" has no text.`, bat);
         if (b.content.steps.length > 8) add("suggestion", "scrolly-long", `The scrollytelling block in "${lesson.title}" has ${b.content.steps.length} steps; 3–6 keep it moving.`, bat);
+      }
+      if (b.type === "canvas") {
+        const c = b.content;
+        const where = `the canvas in "${lesson.title}"`;
+        if (!c.title.trim()) add("error", "canvas-title", `Give ${where} a title for screen readers.`, bat);
+        if (c.elements.length === 0) add("error", "canvas-empty", `${where[0]!.toUpperCase()}${where.slice(1)} has nothing on it.`, bat);
+        for (const p of analyzeCanvas(c)) add(p.severity, p.code, `${p.message.replace(/\.$/, "")} (${where}).`, bat);
+        for (const t of c.triggers)
+          for (const a of t.actions) if (a.do === "go-to-lesson" && (!a.lessonId || !lessonIds.has(a.lessonId))) add("error", "canvas-lesson", `A trigger in ${where} goes to a lesson that doesn't exist.`, bat);
       }
       if (b.type === "interactive-video") {
         const c = b.content;

@@ -1,12 +1,12 @@
 import "server-only";
 import {
-  addBank, addBlock, addLesson, deleteBank, deleteBlock, editBankArray, editLessonArray, setBankField, setLessonField, deleteLesson, duplicateBlock, moveBlock, moveLesson, readCourse, setCourseFields, updateBlock, updateLesson,
+  addBank, addBlock, addLesson, deleteBank, deleteBlock, editBankArray, editLessonArray, setBankField, setLessonField, deleteLesson, duplicateBlock, moveBlock, moveLesson, readCourse, setBlockField, setCourseFields, updateBlock, updateLesson,
 } from "@courseforge/collab";
 import { PRESETS } from "@courseforge/design";
 import { validateCourse } from "@courseforge/quality";
 import { BrandKit, brandSampleCourse, contrastReport, lockViolations, type BrandKitInput } from "@courseforge/brand";
 import { listTemplates, saveTemplate, templateBlocks } from "../block-templates";
-import { BLOCK_CATALOG, BLOCK_SCHEMAS, Block, Course, type BlockType, type CourseInput } from "@courseforge/schema";
+import { BLOCK_CATALOG, BLOCK_SCHEMAS, Block, Course, analyzeCanvas, type BlockType, type CourseInput } from "@courseforge/schema";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { SignJWT } from "jose";
 import { z } from "zod";
@@ -612,6 +612,70 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       const clean = Object.fromEntries(Object.entries({ ...patch, content: patch.content && withIds(patch.content) }).filter(([, v]) => v !== undefined));
       await live(course_id, (doc) => updateBlock(doc, block_id, clean), true);
       return ok({ updated: block_id });
+    },
+  );
+
+  tool(
+    "update_canvas",
+    {
+      title: "Update a custom canvas",
+      description:
+        "Edit a 'canvas' block piece by piece instead of resending it whole. Operations run in this order: settings, variables, remove, add, update. Elements and triggers you add keep the ids you give them (give elements ids so triggers can point at them). update_* entries are { id, ...fields } and merge shallowly (a nested object such as frame, states or entrance is replaced whole). Returns the canvas's problems (broken references, missing labels, elements nothing shows).",
+      inputSchema: {
+        course_id: z.string(),
+        block_id: z.string(),
+        settings: z.object({ title: z.string().optional(), aspect: z.enum(["16:9", "3:2", "4:3", "1:1", "4:5"]).optional(), small: z.enum(["stack", "scale"]).optional() }).optional(),
+        variables: z.array(z.record(z.string(), z.unknown())).optional().describe("Replaces the variable list: [{ id, name, initial }]"),
+        add_elements: z.array(z.record(z.string(), z.unknown())).optional().describe("New elements, drawn on top of the existing ones (see get_block_schema('canvas'))"),
+        update_elements: z.array(z.record(z.string(), z.unknown())).optional(),
+        remove_elements: z.array(z.string()).optional().describe("Element ids. Triggers listening to them are removed and actions changing them are dropped"),
+        add_triggers: z.array(z.record(z.string(), z.unknown())).optional(),
+        update_triggers: z.array(z.record(z.string(), z.unknown())).optional(),
+        remove_triggers: z.array(z.string()).optional(),
+      },
+    },
+    async (args: {
+      course_id: string; block_id: string; settings?: Record<string, unknown>; variables?: Record<string, unknown>[];
+      add_elements?: Record<string, unknown>[]; update_elements?: Record<string, unknown>[]; remove_elements?: string[];
+      add_triggers?: Record<string, unknown>[]; update_triggers?: Record<string, unknown>[]; remove_triggers?: string[];
+    }) => {
+      const problems = await live(
+        args.course_id,
+        (doc) => {
+          const block = readCourse(doc).lessons.flatMap((l) => l.blocks).find((b) => b.id === args.block_id);
+          if (!block) throw new Error(`No block ${args.block_id}. Use get_course(detail="outline") to find block ids.`);
+          if (block.type !== "canvas") throw new Error(`Block ${args.block_id} is a ${block.type}, not a canvas.`);
+          const c = structuredClone(block.content) as unknown as Record<string, unknown> & { elements: Record<string, unknown>[]; triggers: Record<string, unknown>[] };
+          Object.assign(c, defined(args.settings ?? {}));
+          if (args.variables) c.variables = withIds(args.variables);
+          const gone = new Set(args.remove_elements ?? []);
+          if (gone.size) {
+            c.elements = c.elements.filter((e) => !gone.has(e.id as string));
+            c.triggers = c.triggers
+              .filter((t) => !gone.has(t.element as string))
+              .map((t) => ({ ...t, actions: (t.actions as { target?: string }[]).filter((a) => !a.target || !gone.has(a.target)) }))
+              .filter((t) => (t.actions as unknown[]).length > 0);
+          }
+          const dropT = new Set(args.remove_triggers ?? []);
+          c.triggers = c.triggers.filter((t) => !dropT.has(t.id as string));
+          c.elements.push(...withIds(args.add_elements ?? []));
+          c.triggers.push(...withIds(args.add_triggers ?? []));
+          const patch = (list: Record<string, unknown>[], updates: Record<string, unknown>[] | undefined, what: string) => {
+            for (const u of updates ?? []) {
+              const i = list.findIndex((x) => x.id === u.id);
+              if (i < 0) throw new Error(`No ${what} with id ${String(u.id)} on this canvas.`);
+              list[i] = { ...list[i], ...withIds(u) };
+            }
+          };
+          patch(c.elements, args.update_elements, "element");
+          patch(c.triggers, args.update_triggers, "trigger");
+          setBlockField(doc, args.block_id, ["content"], c);
+          const after = readCourse(doc).lessons.flatMap((l) => l.blocks).find((b) => b.id === args.block_id);
+          return after?.type === "canvas" ? analyzeCanvas(after.content) : [];
+        },
+        true,
+      );
+      return ok({ updated: args.block_id, problems }, problems.length ? "Saved. Fix these problems next:" : "Saved. No problems found.");
     },
   );
 

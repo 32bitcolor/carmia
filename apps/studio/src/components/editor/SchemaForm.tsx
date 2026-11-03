@@ -48,7 +48,12 @@ export interface ScenarioRefs {
   characters: { id: string; name: string }[];
   variables: { id: string; name: string }[];
 }
-const FormCtx = createContext<{ lessons: { id: string; title: string }[]; banks: { id: string; title: string }[]; blockType?: string; scenario?: ScenarioRefs }>({ lessons: [], banks: [] });
+/** Custom canvas references: element and variable ids shown as pickers. */
+export interface CanvasRefs {
+  elements: { id: string; label: string }[];
+  variables: { id: string; name: string }[];
+}
+const FormCtx = createContext<{ lessons: { id: string; title: string }[]; banks: { id: string; title: string }[]; blockType?: string; scenario?: ScenarioRefs; canvas?: CanvasRefs; summarize?: (item: unknown) => string | undefined }>({ lessons: [], banks: [] });
 
 function RefSelect({ label, value, path, ops, options, empty, help }: { label: string; value?: string; path: Path; ops: FormOps; options: { id: string; label: string }[]; empty?: string; help?: string }) {
   return (
@@ -317,6 +322,7 @@ function BankSelect({ value, path, ops }: { value?: string; path: Path; ops: For
 
 function ArrayField({ name, schema, value, path, ops }: { name: string; schema: JsonSchema; value: unknown[]; path: Path; ops: FormOps }) {
   const [open, setOpen] = useState<number | null>(null);
+  const { summarize } = useContext(FormCtx);
   const itemSchema = schema.items ?? {};
   const atMax = schema.maxItems !== undefined && value.length >= schema.maxItems;
   const atMin = value.length <= (schema.minItems ?? 0);
@@ -328,7 +334,7 @@ function ArrayField({ name, schema, value, path, ops }: { name: string; schema: 
             <div className="flex items-center gap-1 px-1.5 py-1">
               <button type="button" className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-1 text-left text-[13px]" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}>
                 <ChevronRight size={14} className={`shrink-0 text-ink-3 transition ${open === i ? "rotate-90" : ""}`} />
-                <span className="truncate">{summary(item)}</span>
+                <span className="truncate">{summarize?.(item) ?? summary(item)}</span>
               </button>
               <button type="button" aria-label="Move up" disabled={i === 0} className="grid size-6 place-items-center rounded text-ink-3 hover:bg-black/5 disabled:opacity-30" onClick={() => ops.array(path, { move: i, to: i - 1 })}>
                 <ArrowUp size={13} />
@@ -355,8 +361,8 @@ function ArrayField({ name, schema, value, path, ops }: { name: string; schema: 
   );
 }
 
-function Node({ schema, value, path, ops, name }: { schema: JsonSchema; value: unknown; path: Path; ops: FormOps; name?: string }) {
-  const { blockType, scenario: sc } = useContext(FormCtx);
+function Node({ schema, value, path, ops, name, required }: { schema: JsonSchema; value: unknown; path: Path; ops: FormOps; name?: string; required?: boolean }) {
+  const { blockType, scenario: sc, canvas: cv } = useContext(FormCtx);
   if (isMedia(schema)) return name ? <Field label={humanize(name)} help={hint(schema)}><MediaField value={value as Record<string, unknown>} path={path} ops={ops} /></Field> : <MediaField value={value as Record<string, unknown>} path={path} ops={ops} />;
   if (schema.type === "object" && schema.properties) {
     const obj = (value ?? {}) as Record<string, unknown>;
@@ -368,7 +374,7 @@ function Node({ schema, value, path, ops, name }: { schema: JsonSchema; value: u
         s.widget === "regions" ? (
           <RegionsField key={k} image={obj.image as { src?: string; alt?: string } | undefined} value={(obj[k] as never[]) ?? []} path={[...path, k]} ops={ops} max={s.maxItems ?? 12} />
         ) : (
-          <Node key={k} name={k} schema={s} value={(value as Record<string, unknown> | undefined)?.[k]} path={[...path, k]} ops={ops} />
+          <Node key={k} name={k} schema={s} value={(value as Record<string, unknown> | undefined)?.[k]} path={[...path, k]} ops={ops} required={schema.required?.includes(k)} />
         ),
       );
     return name ? (
@@ -392,7 +398,9 @@ function Node({ schema, value, path, ops, name }: { schema: JsonSchema; value: u
   if (schema.enum)
     return (
       <Field label={label} help={hint(schema)}>
-        <select aria-label={label} className={input} value={(value as string) ?? (schema.default as string) ?? ""} onChange={(e) => ops.set(path, e.target.value)}>
+        <select aria-label={label} className={input} value={(value as string) ?? (schema.default as string) ?? ""} onChange={(e) => ops.set(path, e.target.value || undefined)}>
+          {/* An optional choice with no default can be left unset (e.g. a state that keeps the normal surface). */}
+          {schema.default === undefined && !required && <option value="">Not set</option>}
           {schema.enum.map((o) => (
             <option key={o} value={o}>
               {humanize(o)}
@@ -417,6 +425,11 @@ function Node({ schema, value, path, ops, name }: { schema: JsonSchema; value: u
         <input type="number" aria-label={label} className={input} value={(value as number) ?? ""} min={schema.minimum} max={schema.maximum} step={schema.type === "integer" ? 1 : "any"} onChange={(e) => e.target.value !== "" && ops.set(path, Number(e.target.value))} />
       </Field>
     );
+  if (cv && schema.type === "string" && !schema.enum) {
+    if (name === "element") return <RefSelect label="Element" value={value as string | undefined} path={path} ops={ops} options={cv.elements} empty="Choose an element…" />;
+    if (name === "target") return <RefSelect label="Element" value={value as string | undefined} path={path} ops={ops} options={cv.elements} empty="Choose an element…" />;
+    if (name === "variableId") return <RefSelect label="Variable" value={value as string | undefined} path={path} ops={ops} options={cv.variables.map((x) => ({ id: x.id, label: x.name }))} empty="Choose a variable…" />;
+  }
   if (sc && schema.type === "string" && !schema.enum) {
     const inChoice = path.includes("choices");
     const inRoute = path.includes("routes");
@@ -469,9 +482,11 @@ function Node({ schema, value, path, ops, name }: { schema: JsonSchema; value: u
   );
 }
 
-export function SchemaForm({ schema, value, path, ops, lessons = [], banks = [], blockType, scenario }: { schema: JsonSchema; value: unknown; path: Path; ops: FormOps; lessons?: { id: string; title: string }[]; banks?: { id: string; title: string }[]; blockType?: string; scenario?: ScenarioRefs }) {
+export function SchemaForm({
+  schema, value, path, ops, lessons = [], banks = [], blockType, scenario, canvas, summarize,
+}: { schema: JsonSchema; value: unknown; path: Path; ops: FormOps; lessons?: { id: string; title: string }[]; banks?: { id: string; title: string }[]; blockType?: string; scenario?: ScenarioRefs; canvas?: CanvasRefs; summarize?: (item: unknown) => string | undefined }) {
   return (
-    <FormCtx.Provider value={{ lessons, banks, blockType, scenario }}>
+    <FormCtx.Provider value={{ lessons, banks, blockType, scenario, canvas, summarize }}>
       <div className="space-y-4">
         <Node schema={schema} value={value} path={path} ops={ops} />
       </div>

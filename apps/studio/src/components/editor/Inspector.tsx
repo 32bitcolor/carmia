@@ -2,7 +2,7 @@
 
 import type { ThemeTokens } from "@courseforge/design";
 import { BLOCK_CATALOG, BLOCK_SCHEMAS, type Block, type Surface } from "@courseforge/schema";
-import { GitFork, X } from "lucide-react";
+import { GitFork, Shapes, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { z } from "zod";
 import { BLOCK_ICONS } from "./BlockPicker";
@@ -47,7 +47,7 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
 );
 
 /** Right-hand panel for the selected block: layout variant, content and style. */
-export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onOpenScenario }: { block: Block; theme: ThemeTokens; ops: FormOps; onClose: () => void; lessons: { id: string; title: string }[]; banks?: { id: string; title: string }[]; onOpenScenario?: () => void }) {
+export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onOpenScenario, onOpenCanvas }: { block: Block; theme: ThemeTokens; ops: FormOps; onClose: () => void; lessons: { id: string; title: string }[]; banks?: { id: string; title: string }[]; onOpenScenario?: () => void; onOpenCanvas?: () => void }) {
   const meta = BLOCK_CATALOG[block.type];
   const Icon = BLOCK_ICONS[block.type];
   const [tab, setTab] = useState<"content" | "style">("content");
@@ -77,6 +77,14 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onO
               <GitFork size={15} /> Open scenario map
             </button>
             <p className="mt-1.5 text-[11.5px] leading-snug text-ink-3">See every scene and branch, connect them by dragging, and set up the cast and variables.</p>
+          </div>
+        )}
+        {block.type === "canvas" && onOpenCanvas && (
+          <div className="border-b border-line px-4 py-3">
+            <button type="button" className="btn-primary h-9 w-full" onClick={onOpenCanvas}>
+              <Shapes size={15} /> Open canvas editor
+            </button>
+            <p className="mt-1.5 text-[11.5px] leading-snug text-ink-3">Place and layer elements, then add states, triggers, variables and entrances, with a live preview.</p>
           </div>
         )}
         {variants.length > 1 && (

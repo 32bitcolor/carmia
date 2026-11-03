@@ -35,7 +35,8 @@ const CardsBlock = lazy(() => story().then((m) => ({ default: m.CardsBlock })));
 const HeroBlock = lazy(() => story().then((m) => ({ default: m.HeroBlock })));
 const ScrollytellingBlock = lazy(() => story().then((m) => ({ default: m.ScrollytellingBlock })));
 const InteractiveVideoBlock = lazy(() => import("./video-extra.tsx").then((m) => ({ default: m.InteractiveVideoBlock })));
-const LAZY = new Set<BlockType>(["scrollytelling", "interactive-video", "before-after", "cards", "hero", "gallery", "button", "video", "knowledge-check", "table", "chart", "audio", "embed", "attachment", "code-snippet", "labeled-graphic", "sorting", "scenario", "code-block", "math"]);
+const CanvasBlock = lazy(() => import("./canvas-block.tsx").then((m) => ({ default: m.CanvasBlock })));
+const LAZY = new Set<BlockType>(["canvas", "scrollytelling", "interactive-video", "before-after", "cards", "hero", "gallery", "button", "video", "knowledge-check", "table", "chart", "audio", "embed", "attachment", "code-snippet", "labeled-graphic", "sorting", "scenario", "code-block", "math"]);
 
 /**
  * The ONE renderer. Editor canvas, preview, web share and SCORM/xAPI exports
@@ -74,6 +75,7 @@ export const BLOCK_COMPONENTS: { [T in Exclude<BlockType, "continue">]: Componen
   hero: HeroBlock,
   scrollytelling: ScrollytellingBlock,
   "interactive-video": InteractiveVideoBlock,
+  canvas: CanvasBlock,
 };
 
 export function BlockRenderer({ block }: { block: Block }) {
@@ -91,7 +93,7 @@ export function BlockRenderer({ block }: { block: Block }) {
 }
 
 /** Blocks whose completion can gate a Continue block. */
-const COMPLETABLE = new Set<BlockType>(["knowledge-check", "accordion", "tabs", "flashcards", "labeled-graphic", "sorting", "scenario", "code-block"]);
+const COMPLETABLE = new Set<BlockType>(["knowledge-check", "accordion", "tabs", "flashcards", "labeled-graphic", "sorting", "scenario", "code-block", "canvas"]);
 
 interface Segment {
   blocks: Block[];

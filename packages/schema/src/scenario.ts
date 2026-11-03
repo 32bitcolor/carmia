@@ -31,7 +31,7 @@ export function routeFrom(scene: Scene, values: Values): string | undefined {
 }
 
 /** {{Variable name}} → its current value (names match case-insensitively). */
-export function interpolate(html: string, variables: ScenarioContent["variables"], values: Values): string {
+export function interpolate(html: string, variables: readonly { id: string; name: string; initial: number }[], values: Values): string {
   if (!html.includes("{{")) return html;
   return html.replace(/\{\{\s*([^}]+?)\s*\}\}/g, (m, name: string) => {
     const v = variables.find((x) => x.name.trim().toLowerCase() === name.toLowerCase());

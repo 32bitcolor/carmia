@@ -5,7 +5,7 @@ import { MotionProvider, motion, useMotionTokens } from "@courseforge/motion";
 import type { Course, Lesson } from "@courseforge/schema";
 import { ArrowLeft, ArrowRight, BookOpen, Check, Clock, LogOut, Menu, Moon, PanelLeft, Sun, X } from "lucide-react";
 import { useScroll, useSpring } from "motion/react";
-import { Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Tracker } from "./lms/tracker.ts";
 import { flushSync } from "react-dom";
 // The review toolbar recomputes themes, so it (and the theme engine) loads only with ?review.
@@ -66,10 +66,11 @@ export function App({ course, themes, tracker }: { course: Course; themes: Prepa
 
   const mode = learnerDark === null ? themes.initial : learnerDark ? "dark" : "light";
   const theme = override ?? themes[mode];
+  const lessonIds = useMemo(() => course.lessons.map((l) => l.id), [course]);
 
   return (
     <MotionProvider tokens={theme.motion} learnerReduce={reduceMotion}>
-      <RuntimeProvider courseId={course.id} goToLesson={goToLesson} banks={course.banks} glossary={course.glossary} footnotes={course.footnotes} track={tracker.track}>
+      <RuntimeProvider courseId={course.id} goToLesson={goToLesson} lessonIds={lessonIds} banks={course.banks} glossary={course.glossary} footnotes={course.footnotes} track={tracker.track}>
         <style>{theme.css}</style>
         <div className="cf-theme cf-app" data-mode={theme.mode} data-surface="page">
           <Player

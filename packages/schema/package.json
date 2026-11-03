@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./catalog": "./src/catalog.ts",
-    "./scenario": "./src/scenario.ts"
+    "./scenario": "./src/scenario.ts",
+    "./canvas": "./src/canvas.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",

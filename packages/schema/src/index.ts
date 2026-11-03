@@ -5,3 +5,4 @@ export * from "./catalog.ts";
 export * from "./starters.ts";
 export * from "./questions.ts";
 export * from "./scenario.ts";
+export * from "./canvas.ts";

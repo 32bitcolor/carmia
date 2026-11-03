@@ -1,4 +1,4 @@
-import { Course } from "@courseforge/schema";
+import { Course, starterBlock } from "@courseforge/schema";
 import { describe, expect, it } from "vitest";
 import golden from "../../../examples/golden/the-art-of-feedback.json";
 import { validateCourse } from "./index.ts";
@@ -119,5 +119,39 @@ describe("scrollytelling and interactive video", () => {
     });
     const codes = validateCourse(c).issues.map((i) => i.code);
     for (const code of ["scrolly-first-image", "scrolly-empty-step", "ivideo-src", "ivideo-title", "ivideo-captions", "kc-no-answer", "ivideo-hotspot-time", "ivideo-lesson"]) expect(codes).toContain(code);
+  });
+});
+
+describe("custom canvas", () => {
+  it("passes the starter and flags titles, lesson links, broken triggers and text on pictures", () => {
+    const f = { x: 0, y: 0, w: 50, h: 50 };
+    const c = Course.parse({
+      id: "cv",
+      title: "Canvas",
+      lessons: [
+        { id: "a", title: "One", blocks: [{ id: "ok", ...starterBlock("canvas") }] },
+        {
+          id: "b",
+          title: "Two",
+          blocks: [
+            {
+              id: "bad",
+              type: "canvas",
+              content: {
+                elements: [
+                  { id: "pic", kind: "image", image: { src: "x.jpg", alt: "A view" }, frame: f },
+                  { id: "words", kind: "text", text: "<p>Over the picture</p>", frame: { ...f, x: 10, y: 10 } },
+                ],
+                triggers: [{ id: "t", on: "click", element: "pic", actions: [{ do: "go-to-lesson", lessonId: "nope" }, { do: "hide", target: "gone" }] }],
+              },
+            },
+          ],
+        },
+      ],
+    });
+    const issues = validateCourse(c).issues;
+    expect(issues.filter((i) => i.blockId === "ok")).toEqual([]);
+    const codes = issues.filter((i) => i.blockId === "bad").map((i) => i.code);
+    for (const code of ["canvas-title", "canvas-lesson", "canvas-unknown-target", "canvas-text-on-image"]) expect(codes).toContain(code);
   });
 });

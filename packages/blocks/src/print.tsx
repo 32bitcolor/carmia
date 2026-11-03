@@ -1,4 +1,4 @@
-import type { Block, BlockOf, BlockType, Lesson } from "@courseforge/schema";
+import { readingOrder, type Block, type BlockOf, type BlockType, type Lesson } from "@courseforge/schema";
 import type { ComponentType } from "react";
 import { Frame, Rich, type BlockProps } from "./core.tsx";
 import { GalleryBlock } from "./more-blocks.tsx";
@@ -277,6 +277,28 @@ const InteractiveVideo = ({ block }: BlockProps<BlockOf<"interactive-video">>) =
   );
 };
 
+/** A canvas on paper: every element in reading order, including the ones learners reveal (marked), without the layout. */
+const Canvas = ({ block }: BlockProps<BlockOf<"canvas">>) => {
+  const c = block.content;
+  const shown = (html: string) => html.replace(/\{\{\s*([^}]+?)\s*\}\}/g, "…");
+  return (
+    <Frame block={block}>
+      <div className="cf-print__media" data-surface="raised">
+        <p>
+          <strong>Interactive:</strong> {c.title || "custom canvas"} (fully interactive in the online course)
+        </p>
+        {readingOrder(c.elements).map((e) => {
+          const note = e.hidden ? <p className="cf-print__note">Revealed online</p> : null;
+          if (e.kind === "image" && e.image) return <figure key={e.id}>{note}<img src={e.image.src} alt={e.image.decorative ? "" : e.image.alt} /></figure>;
+          if (e.kind === "button") return <p key={e.id} className="cf-print__note">Button: {plain(e.text) || e.label}</p>;
+          if (e.kind === "icon" || !plain(e.text)) return null;
+          return <div key={e.id}>{note}<Rich html={shown(e.text)} className="cf-prose" /></div>;
+        })}
+      </div>
+    </Frame>
+  );
+};
+
 export const PRINT_COMPONENTS: Partial<Record<BlockType, ComponentType<BlockProps<never>>>> = {
   accordion: Accordion,
   tabs: Tabs,
@@ -293,6 +315,7 @@ export const PRINT_COMPONENTS: Partial<Record<BlockType, ComponentType<BlockProp
   "code-block": CodeBlock,
   "before-after": BeforeAfter,
   "interactive-video": InteractiveVideo,
+  canvas: Canvas,
 } as never;
 
 /** A quiz lesson on paper: its questions, numbered. */

@@ -604,6 +604,123 @@ export const InteractiveVideoBlock = block(
   "A video learners interact with: chapters, questions that pause playback, clickable hotspots and branching choices at the end. Needs an uploaded video file",
 );
 
+/* ------------------------------------------------------------------- canvas */
+
+const Pct = (what: string) => z.number().min(0).max(100).describe(what);
+/** Where an element sits on the canvas, in % of the canvas width (x, w) and height (y, h). */
+export const CanvasFrame = z
+  .object({ x: Pct("Left edge, % of the canvas width"), y: Pct("Top edge, % of the canvas height"), w: z.number().min(1).max(100).describe("Width, % of the canvas width"), h: z.number().min(1).max(100).describe("Height, % of the canvas height") })
+  .describe("Position and size in % of the canvas, so the layout scales with it");
+
+/** Theme surfaces only: text colours are solved for contrast on each. 'none' is transparent (the canvas shows through). */
+const CanvasSurface = z.enum(["none", "page", "subtle", "raised", "brand-tint", "brand", "inverse"]);
+
+/** How an element looks in a state: anything left out keeps the normal look. */
+export const CanvasLook = z
+  .object({
+    surface: CanvasSurface.optional(),
+    outline: z.boolean().optional().describe("An accent-coloured border"),
+    shadow: z.boolean().optional(),
+    opacity: z.number().min(0).max(1).optional(),
+    scale: z.number().min(0.5).max(1.5).optional().describe("1 = normal size"),
+    rotate: z.number().min(-180).max(180).optional().describe("Degrees"),
+    text: RichText.optional(),
+    image: Media.optional().describe("Replaces the element's image in this state"),
+  })
+  .describe("Changes to the element's look in this state");
+
+export const CANVAS_STATES = ["normal", "hover", "selected", "visited"] as const;
+const CanvasVarRef = z.string().describe("A variable id from the canvas's variables");
+const textKinds = { showWhen: { kind: ["text", "shape", "button"] } };
+const CanvasElRef = z.string().describe("An element id on this canvas");
+export const CanvasCondition = z.object({ variableId: CanvasVarRef, op: z.enum(["gte", "gt", "lte", "lt", "eq", "neq"]).default("eq").describe("gte ≥, gt >, lte ≤, lt <, eq =, neq ≠"), value: z.number() });
+
+export const CanvasAction = z
+  .object({
+    do: z
+      .enum(["show", "hide", "toggle", "set-state", "toggle-selected", "set-variable", "add-variable", "go-to-lesson", "next-lesson", "open-url", "complete", "replay"])
+      .describe(
+        "show / hide / toggle: an element's visibility. set-state: put an element in a state. toggle-selected: switch an element between selected and normal. set-variable / add-variable: change a variable. go-to-lesson / next-lesson: navigate. open-url: open a web page in a new tab. complete: mark the block complete. replay: run the entrance timeline again",
+      ),
+    target: CanvasElRef.optional().describe("The element to change").meta({ showWhen: { do: ["show", "hide", "toggle", "set-state", "toggle-selected"] } }),
+    state: z.enum(["normal", "selected", "visited"]).optional().describe("normal clears selected and visited").meta({ showWhen: { do: ["set-state"] } }),
+    variableId: CanvasVarRef.optional().meta({ showWhen: { do: ["set-variable", "add-variable"] } }),
+    value: z.number().optional().describe("The new value, or the amount to add (negative subtracts)").meta({ showWhen: { do: ["set-variable", "add-variable"] } }),
+    lessonId: z.string().optional().meta({ showWhen: { do: ["go-to-lesson"] } }),
+    url: z.string().optional().describe("https:// address").meta({ showWhen: { do: ["open-url"] } }),
+  })
+  .describe("What a trigger does");
+
+export const CanvasBlock = block(
+  "canvas",
+  ["default"],
+  z.object({
+    title: PlainText.default("").describe("Names the canvas for screen readers (not shown)"),
+    aspect: z.enum(["16:9", "3:2", "4:3", "1:1", "4:5"]).default("16:9").describe("Shape of the canvas"),
+    small: z.enum(["stack", "scale"]).default("stack").describe("On narrow screens: 'stack' lists the elements in reading order (best for text); 'scale' shrinks the whole canvas (for pictures and diagrams)"),
+    variables: z
+      .array(z.object({ ...ItemId, name: PlainText.describe("Usable in element text as {{name}}"), initial: z.number().default(0) }))
+      .max(10)
+      .default([])
+      .describe("Numbers triggers can change and test (a score, a count of things found, 0/1 for yes/no)")
+      .meta({ addLabel: "variable" }),
+    elements: z
+      .array(
+        z.object({
+          ...ItemId,
+          name: PlainText.optional().describe("Layer name in the editor (not shown to learners)"),
+          kind: z.enum(["text", "image", "shape", "button", "icon"]).describe("text: rich text; image; shape: a box, pill or circle (may hold text); button: a real button with a label; icon: a named icon"),
+          frame: CanvasFrame,
+          text: RichText.default("").meta(textKinds),
+          textSize: z.enum(["s", "m", "l", "xl", "display"]).default("m").meta(textKinds),
+          align: z.enum(["start", "center", "end"]).default("start").describe("Horizontal text alignment").meta(textKinds),
+          valign: z.enum(["start", "center", "end"]).default("start").describe("Vertical alignment of the content in the box"),
+          image: Media.optional().describe("The picture").meta({ showWhen: { kind: ["image"] } }),
+          fit: z.enum(["cover", "contain"]).default("cover").describe("Fill the box (cropping) or fit inside it").meta({ showWhen: { kind: ["image"] } }),
+          icon: IconName.optional().describe("Which icon").meta({ showWhen: { kind: ["icon"] } }),
+          shape: z.enum(["rect", "pill", "circle"]).default("rect").describe("Corner style for shapes, buttons and images"),
+          surface: CanvasSurface.default("none").describe("Background from the theme. Text colour follows it, so contrast is always solved"),
+          outline: z.boolean().default(false),
+          shadow: z.boolean().default(false),
+          opacity: z.number().min(0).max(1).default(1),
+          label: PlainText.optional().describe("Accessible name for icons and for clickable elements without text"),
+          hidden: z.boolean().default(false).describe("Starts hidden: a trigger shows it"),
+          states: z
+            .object({ hover: CanvasLook.optional(), selected: CanvasLook.optional(), visited: CanvasLook.optional() })
+            .default({})
+            .describe("hover also applies on keyboard focus; selected and visited are set by triggers (visited also after the first click)"),
+          entrance: z
+            .object({
+              effect: z.enum(["none", "fade", "rise", "drop", "slide-left", "slide-right", "scale", "blur"]).default("none"),
+              delay: z.number().min(0).max(30).default(0).describe("Seconds after the canvas comes into view"),
+              duration: z.number().min(0.1).max(3).default(0.6),
+            })
+            .default({ effect: "none", delay: 0, duration: 0.6 })
+            .describe("The timeline: how and when the element enters. Reduced motion shows it without movement"),
+        }),
+      )
+      .max(40)
+      .default([])
+      .describe("Everything on the canvas. Later elements sit on top (layer order); screen readers read top-to-bottom, left-to-right"),
+    triggers: z
+      .array(
+        z.object({
+          ...ItemId,
+          on: z.enum(["click", "hover", "enter-view", "time", "variable"]).describe("click (also Enter/Space) or hover (also keyboard focus) on an element; enter-view: the canvas comes into view; time: seconds after that; variable: the moment its conditions become true"),
+          element: CanvasElRef.optional().describe("The element learners click or hover").meta({ showWhen: { on: ["click", "hover"] } }),
+          at: z.number().min(0).max(120).optional().describe("Seconds after the canvas comes into view").meta({ showWhen: { on: ["time"] } }),
+          when: z.array(CanvasCondition).max(4).default([]).describe("Conditions: all must hold for the trigger to run (for 'variable', the trigger runs when they become true)").meta({ addLabel: "condition" }),
+          actions: z.array(CanvasAction).min(1).max(8).meta({ addLabel: "action" }),
+        }),
+      )
+      .max(60)
+      .default([])
+      .describe("What happens, when")
+      .meta({ addLabel: "trigger" }),
+  }),
+  "A free-form canvas: place text, images, shapes, icons and buttons anywhere, layer them, and make them interactive with states, triggers and variables, plus a timeline of entrances",
+);
+
 export const Block = z.discriminatedUnion("type", [
   TextBlock,
   StatementBlock,
@@ -638,6 +755,7 @@ export const Block = z.discriminatedUnion("type", [
   HeroBlock,
   ScrollytellingBlock,
   InteractiveVideoBlock,
+  CanvasBlock,
 ]);
 export type Block = z.infer<typeof Block>;
 export type BlockInput = z.input<typeof Block>;
