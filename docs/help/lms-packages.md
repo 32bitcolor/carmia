@@ -5,7 +5,7 @@ section: Sharing and publishing
 order: 22
 ---
 
-**Export → LMS package…** builds a package your learning platform can import, with tracking.
+**Export → LMS package…** builds a package your learning platform can import, with tracking. To update a course without re-uploading it, use a [live package](/help/live-packages).
 
 ![Export for an LMS: the standard and the tracking settings.](/help/lms-dialog.png "LMS package")
 

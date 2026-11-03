@@ -15,13 +15,14 @@ const secret = () => process.env.SESSION_SECRET ?? "";
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 const encKey = () => scryptSync(secret(), "courseforge-review-links", 32);
 
-function encrypt(token: string) {
+/** Seal a URL token so people who can edit the course can copy the link again (also used by live packages). */
+export function encrypt(token: string) {
   const iv = randomBytes(12);
   const c = createCipheriv("aes-256-gcm", encKey(), iv);
   const data = Buffer.concat([c.update(token, "utf8"), c.final()]);
   return [iv, c.getAuthTag(), data].map((b) => b.toString("base64url")).join(".");
 }
-function decrypt(blob: string) {
+export function decrypt(blob: string) {
   const [iv, tag, data] = blob.split(".").map((p) => Buffer.from(p, "base64url"));
   const d = createDecipheriv("aes-256-gcm", encKey(), iv!);
   d.setAuthTag(tag!);

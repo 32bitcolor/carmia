@@ -7,19 +7,19 @@ import { basename, join } from "node:path";
 import { ASSET_DIR } from "./assets";
 
 // Runtime paths (turbopackIgnore keeps the bundler from tracing the whole repo).
-const PLAYER_DIR = process.env.PLAYER_EXPORT_DIR ?? join(/* turbopackIgnore: true */ process.cwd(), "..", "player", "dist-export");
+export const PLAYER_DIR = process.env.PLAYER_EXPORT_DIR ?? join(/* turbopackIgnore: true */ process.cwd(), "..", "player", "dist-export");
 const PUBLIC_DIR = join(/* turbopackIgnore: true */ process.cwd(), "public");
 const STORED = /\.(woff2?|webp|jpe?g|png|gif|avif|mp4|webm|zip)$/i; // already compressed
 
 /** Every local media URL in the course (uploaded assets and bundled samples). */
-function mediaUrls(value: unknown, out = new Set<string>()): Set<string> {
+export function mediaUrls(value: unknown, out = new Set<string>()): Set<string> {
   if (typeof value === "string" && /^\/(assets|golden)\/[\w.-]+$/.test(value)) out.add(value);
   else if (Array.isArray(value)) value.forEach((v) => mediaUrls(v, out));
   else if (value && typeof value === "object") Object.values(value).forEach((v) => mediaUrls(v, out));
   return out;
 }
 
-function rewrite<T>(value: T, map: Map<string, string>): T {
+export function rewrite<T>(value: T, map: Map<string, string>): T {
   if (typeof value === "string") return (map.get(value) ?? value) as T;
   if (Array.isArray(value)) return value.map((v) => rewrite(v, map)) as T;
   if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, rewrite(v, map)])) as T;

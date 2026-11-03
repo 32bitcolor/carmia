@@ -829,6 +829,50 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     },
   );
 
+  /* -------------------------------------------------------- live packages */
+
+  const liveDownload = async (course_id: string, pkg: string) => {
+    const sig = await new SignJWT({ pkg }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("1h").setAudience("live-package").sign(new TextEncoder().encode(process.env.SESSION_SECRET ?? ""));
+    return `${PUBLIC_URL}/api/courses/${course_id}/live/${pkg}?sig=${sig}`;
+  };
+
+  tool(
+    "create_live_package",
+    {
+      title: "Create live package",
+      description: "Create a live LMS package: a small zip uploaded to the LMS once that loads the published version of the course from this server at every launch. Later changes reach learners with publish_live_package, with no re-upload. Learners need a connection to this server; use export_course for an offline package. Returns a download link (valid 1 hour).",
+      inputSchema: { course_id: z.string(), standard: z.enum(["scorm12", "scorm2004", "xapi", "cmi5"]).default("scorm12"), title: z.string().optional() },
+    },
+    async ({ course_id, standard, title }: { course_id: string; standard: "scorm12" | "scorm2004" | "xapi" | "cmi5"; title?: string }) => {
+      await assertCourse(course_id);
+      const { createLivePackage } = await import("../live-packages");
+      const p = await createLivePackage(user, course_id, standard, title);
+      return ok({ id: p.id, title: p.title, version: 1, download_url: await liveDownload(course_id, p.id), expires_in_minutes: 60 }, "Upload the zip to the LMS once. After changing the course, call publish_live_package so learners get the changes at their next launch.");
+    },
+  );
+
+  tool(
+    "list_live_packages",
+    { title: "List live packages", description: "The course's live LMS packages: standard, published version and date, launches, and whether each is turned off.", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
+    async ({ course_id }: { course_id: string }) => {
+      await assertCourse(course_id);
+      const { listLivePackages } = await import("../live-packages");
+      return ok((await listLivePackages(course_id)).map((p) => ({ id: p.id, title: p.title, standard: p.standard, version: p.version, published_at: p.publishedAt, launches: p.launches, turned_off: p.revoked })));
+    },
+  );
+
+  tool(
+    "publish_live_package",
+    { title: "Publish live package update", description: "Publish the course as it is now to a live package: learners get it at their next launch. Their progress carries over (lessons are matched by id, so added or reordered lessons are fine). Validate the course first.", inputSchema: { course_id: z.string(), package_id: z.string() } },
+    async ({ course_id, package_id }: { course_id: string; package_id: string }) => {
+      await assertCourse(course_id);
+      const { listLivePackages, publishLivePackage } = await import("../live-packages");
+      if (!(await listLivePackages(course_id)).some((p) => p.id === package_id)) throw new Error("That live package doesn't belong to this course.");
+      const r = await publishLivePackage(user, package_id);
+      return ok({ version: r.version }, `Published version ${r.version}.`);
+    },
+  );
+
   /* -------------------------------------------------------------- reviews */
 
   tool(

@@ -38,12 +38,14 @@ model User {
   reviewLinks  ReviewLink[]
   comments     Comment[]
   templates    BlockTemplate[]
+  livePackages LivePackage[]
 }
 
 model Course {
   id          String   @id @default(cuid())
   reviewLinks ReviewLink[]
   comments    Comment[]
+  livePackages LivePackage[]
   /// Denormalised from the document for listing; the Yjs document is the source of truth.
   title       String
   /// Yjs document state (Y.encodeStateAsUpdate). Written by the collab server.
@@ -155,6 +157,32 @@ model ReviewLink {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   comments     Comment[]
+
+  @@index([courseId])
+}
+
+/// A live LMS package: a small shim uploaded to the LMS once, which loads the published version of the course from this server at every launch.
+model LivePackage {
+  id          String    @id @default(cuid())
+  courseId    String
+  course      Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  /// scorm12 | scorm2004 | xapi | cmi5
+  standard    String
+  title       String
+  /// SHA-256 of the URL token baked into the package.
+  tokenHash   String    @unique
+  /// The token, AES-256-GCM encrypted with the server secret, so the package can be downloaded again.
+  tokenEnc    String
+  /// The course learners get (replaced by "Publish update").
+  snapshot    Json
+  version     Int       @default(1)
+  publishedAt DateTime  @default(now())
+  revokedAt   DateTime?
+  launches    Int       @default(0)
+  lastLaunchAt DateTime?
+  createdById String
+  createdBy   User      @relation(fields: [createdById], references: [id])
+  createdAt   DateTime  @default(now())
 
   @@index([courseId])
 }

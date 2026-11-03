@@ -131,11 +131,16 @@ function cmi5Xml(course: Course) {
 export async function buildLmsPackage(course: Course, standard: LmsStandard): Promise<{ zip: Uint8Array; missing: string[] }> {
   const config = JSON.stringify({ standard, activityId: activityIri(course) }).replace(/</g, "\\u003c");
   const { files, missing } = await webFiles(course, `  <script id="cf-lms" type="application/json">${config}</script>\n`);
-  const enc = new TextEncoder();
   delete files["README.txt"];
-  if (standard === "scorm12") files["imsmanifest.xml"] = [enc.encode(scorm12Manifest(course, files)), { level: 6 }];
-  else if (standard === "scorm2004") files["imsmanifest.xml"] = [enc.encode(scorm2004Manifest(course, files)), { level: 6 }];
-  else if (standard === "xapi") files["tincan.xml"] = [enc.encode(tincanXml(course)), { level: 6 }];
-  else files["cmi5.xml"] = [enc.encode(cmi5Xml(course)), { level: 6 }];
+  const m = buildManifest(course, standard, files);
+  files[m.name] = [new TextEncoder().encode(m.xml), { level: 6 }];
   return { zip: zipSync(files), missing };
+}
+
+/** The standard's manifest for a package holding `files` (full packages and live packages). */
+export function buildManifest(course: Course, standard: LmsStandard, files: Zippable): { name: string; xml: string } {
+  if (standard === "scorm12") return { name: "imsmanifest.xml", xml: scorm12Manifest(course, files) };
+  if (standard === "scorm2004") return { name: "imsmanifest.xml", xml: scorm2004Manifest(course, files) };
+  if (standard === "xapi") return { name: "tincan.xml", xml: tincanXml(course) };
+  return { name: "cmi5.xml", xml: cmi5Xml(course) };
 }

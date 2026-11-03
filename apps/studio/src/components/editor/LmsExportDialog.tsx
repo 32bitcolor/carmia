@@ -1,9 +1,10 @@
 "use client";
 
 import type { Course, Tracking } from "@courseforge/schema";
-import { Download, X } from "lucide-react";
+import { Download, Radio, Upload, X } from "lucide-react";
 import { motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { createLivePackageAction, livePackagesAction, publishLivePackageAction, revokeLivePackageAction } from "@/app/courses/live-actions";
 
 const STANDARDS = [
   { id: "scorm12", label: "SCORM 1.2", hint: "Works in nearly every LMS. The safest choice when unsure." },
@@ -11,6 +12,9 @@ const STANDARDS = [
   { id: "cmi5", label: "cmi5", hint: "Modern xAPI-based standard with LMS rules. Recommended when supported." },
   { id: "xapi", label: "xAPI (Tin Can)", hint: "Detailed learning records to an LRS." },
 ] as const;
+
+const STANDARD_LABEL: Record<string, string> = Object.fromEntries(STANDARDS.map((s) => [s.id, s.label]));
+type LivePkg = { id: string; title: string; standard: string; version: number; publishedAt: Date; revoked: boolean; launches: number; lastLaunchAt: Date | null };
 
 const REPORTS: { id: Tracking["report"]; label: string }[] = [
   { id: "completed-incomplete", label: "Complete / Incomplete" },
@@ -22,6 +26,32 @@ const REPORTS: { id: Tracking["report"]; label: string }[] = [
 /** Choose an LMS standard and how progress is reported, then download the package. Tracking is saved with the course. */
 export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { course: Course; readOnly: boolean; onTracking: (patch: Partial<Tracking>) => void; onClose: () => void }) {
   const [standard, setStandard] = useState<(typeof STANDARDS)[number]["id"]>("scorm12");
+  const [live, setLive] = useState(false);
+  const [pkgs, setPkgs] = useState<LivePkg[] | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<{ text: string; error?: boolean } | null>(null);
+  const reload = useCallback(async () => {
+    const r = await livePackagesAction(course.id);
+    if (r.ok) setPkgs(r.data ?? []);
+    else setNote({ text: r.error, error: true });
+  }, [course.id]);
+  useEffect(() => {
+    if (live && !pkgs) void reload();
+  }, [live, pkgs, reload]);
+  const download = (id: string) => {
+    const a = document.createElement("a");
+    a.href = `/api/courses/${course.id}/live/${id}`;
+    a.download = "";
+    a.click();
+  };
+  async function run(key: string, fn: () => Promise<{ ok: boolean; error?: string }>, done: string) {
+    setBusy(key);
+    setNote(null);
+    const r = await fn();
+    setBusy(null);
+    setNote(r.ok ? { text: done } : { text: r.error ?? "Something went wrong.", error: true });
+    if (r.ok) await reload();
+  }
   const t = course.tracking;
   const quizzes = course.lessons.filter((l) => l.type === "quiz");
   const byQuiz = t.completeBy === "quiz" && quizzes.length > 0;
@@ -54,6 +84,25 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
           </button>
         </div>
         <div className="space-y-5 p-5">
+          <fieldset>
+            <legend className={label}>Package</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {[
+                { live: false, title: "Full package", hint: "Everything inside: works offline. Re-upload to update.", Icon: Download },
+                { live: true, title: "Live package", hint: "Upload once, then publish updates from here. Needs a connection to this server.", Icon: Radio },
+              ].map((o) => (
+                <label key={o.title} className={`flex cursor-pointer gap-2.5 rounded-xl border p-3 transition has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent ${live === o.live ? "border-accent bg-accent/[0.04] ring-2 ring-accent/15" : "border-line hover:border-ink-3/40"}`}>
+                  <input type="radio" name="package" className="sr-only" checked={live === o.live} onChange={() => setLive(o.live)} />
+                  <o.Icon size={16} className="mt-0.5 shrink-0 text-ink-2" aria-hidden />
+                  <span>
+                    <span className="block text-sm font-semibold">{o.title}</span>
+                    <span className="mt-0.5 block text-xs text-ink-2">{o.hint}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
           <fieldset>
             <legend className={label}>Standard</legend>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -132,11 +181,79 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
             </label>
           </fieldset>
 
+          {live && (
+            <section aria-labelledby="live-list" className="space-y-2">
+              <h3 id="live-list" className={label}>
+                Live packages for this course
+              </h3>
+              {pkgs === null ? (
+                <p className="text-xs text-ink-3">Loading…</p>
+              ) : pkgs.length === 0 ? (
+                <p className="text-xs text-ink-3">None yet. Create one below, upload it to your LMS, and publish updates here whenever the course changes.</p>
+              ) : (
+                <ul className="divide-y divide-line rounded-xl border border-line">
+                  {pkgs.map((p) => (
+                    <li key={p.id} className="flex flex-wrap items-center gap-2 px-3 py-2.5">
+                      <div className="min-w-0 flex-1">
+                        <p className={`truncate text-[13px] font-semibold ${p.revoked ? "text-ink-3 line-through" : ""}`}>{p.title}</p>
+                        <p className="text-xs text-ink-3">
+                          {STANDARD_LABEL[p.standard] ?? p.standard} · version {p.version}, published {new Date(p.publishedAt).toLocaleString()} · {p.launches} launch{p.launches === 1 ? "" : "es"}
+                          {p.revoked ? " · turned off" : ""}
+                        </p>
+                      </div>
+                      {!p.revoked && !readOnly && (
+                        <>
+                          <button className="btn-ghost h-8 border border-line px-2 text-[12.5px]" disabled={busy === p.id} onClick={() => run(p.id, () => publishLivePackageAction(p.id), `Published. Learners get version ${p.version + 1} at their next launch.`)}>
+                            <Upload size={14} /> Publish update
+                          </button>
+                          <button className="btn-ghost h-8 px-2 text-[12.5px]" onClick={() => download(p.id)} aria-label={`Download ${p.title} again`}>
+                            <Download size={14} />
+                          </button>
+                          <button className="btn-ghost h-8 px-2 text-[12.5px] text-red-700" disabled={busy === p.id} onClick={() => confirm("Turn off this live package? Learners who launch it will see that the course has been withdrawn. This can't be undone.") && run(p.id, () => revokeLivePackageAction(p.id), "Turned off.")}>
+                            Turn off
+                          </button>
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+
+          <p role="status" className={`min-h-4 text-xs ${note?.error ? "text-red-700" : "text-ink-2"}`}>
+            {note?.text}
+          </p>
+
           <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
-            <p className="text-xs text-ink-3">Quiz answers are reported question by question. Media and fonts are included, so the package needs no internet.</p>
-            <a className="btn-primary shrink-0" href={`/api/courses/${course.id}/export?format=${standard}`} download onClick={() => setTimeout(onClose, 300)}>
-              <Download size={15} /> Download
-            </a>
+            {live ? (
+              <>
+                <p className="text-xs text-ink-3">The package holds no course content: every launch loads the published version from this server, with the latest player. Tracking settings are published with it.</p>
+                <button
+                  className="btn-primary shrink-0"
+                  disabled={readOnly || busy === "new"}
+                  onClick={async () => {
+                    setBusy("new");
+                    setNote(null);
+                    const r = await createLivePackageAction(course.id, standard);
+                    setBusy(null);
+                    if (!r.ok) return setNote({ text: r.error, error: true });
+                    download(r.data!.id);
+                    setNote({ text: "Created. Upload the downloaded file to your LMS once; publish updates here." });
+                    await reload();
+                  }}
+                >
+                  <Radio size={15} /> Create live package
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="text-xs text-ink-3">Quiz answers are reported question by question. Media and fonts are included, so the package needs no internet.</p>
+                <a className="btn-primary shrink-0" href={`/api/courses/${course.id}/export?format=${standard}`} download onClick={() => setTimeout(onClose, 300)}>
+                  <Download size={15} /> Download
+                </a>
+              </>
+            )}
           </div>
         </div>
       </motion.div>
