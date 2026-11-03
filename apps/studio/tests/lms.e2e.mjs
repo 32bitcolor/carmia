@@ -17,7 +17,7 @@ const LRS = process.env.LRS_URL ?? "http://127.0.0.1:8090/xapi/";
 const LRS_AUTH = `Basic ${Buffer.from(process.env.LRS_CREDS ?? "cfkey:cfsecret").toString("base64")}`;
 const only = process.argv[2];
 let failures = 0;
-let altRequests = 0;
+let lmsRequests = 0;
 const check = (ok, msg) => { console.log(`  ${ok ? "✓" : "✗"} ${msg}`); if (!ok) failures++; };
 
 const browser = await chromium.launch();
@@ -67,23 +67,20 @@ async function launch(files, { shell, iframeSrc, fetchToken }) {
   let fetched = 0;
   let prefsRead = false;
   let firstStatementAfterPrefs;
-  // A LearnUpon-style LRS on another origin: normal requests fail like a refused CORS preflight
-  // (a network error to the page), only xAPI's alternate syntax works.
+  // A LearnUpon-style LRS on another origin (CORS allowed). Like LearnUpon's tincan_api it only
+  // accepts requests carrying the launch's extra parameters (lup_tincandata_id, slt…), and an
+  // array of statements breaks it (a 500 without CORS headers, so a network error to the page).
   await c.route("http://lrs.other.test/**", async (route) => {
     const req = route.request();
     const url = new URL(req.url());
-    const cors = { "access-control-allow-origin": "*" };
-    const method = url.searchParams.get("method");
-    if (req.method() !== "POST" || !method || !(req.headers()["content-type"] ?? "").startsWith("application/x-www-form-urlencoded")) return route.abort("failed");
-    const form = new URLSearchParams(req.postData() ?? "");
-    const headers = {};
-    for (const h of ["Authorization", "X-Experience-API-Version", "Content-Type"]) if (form.has(h)) (headers[h] = form.get(h), form.delete(h));
-    const content = form.get("content");
-    form.delete("content");
-    altRequests++;
+    const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type, x-experience-api-version", "access-control-allow-methods": "GET, POST, PUT, OPTIONS" };
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    if (url.searchParams.get("lup_tincandata_id") !== "777" || url.searchParams.get("slt") !== "s3ss10n") return route.fulfill({ status: 401, headers: cors, json: { success: false, error_code: "006" } });
+    if ((req.postData() ?? "").trimStart().startsWith("[")) return route.abort("failed");
+    for (const k of ["enroll_id", "course_id", "component_id", "lup_tincandata_id", "slt", "lv"]) url.searchParams.delete(k);
+    lmsRequests++;
     try {
-      const r = await fetch(LRS + url.pathname.replace(/^\/tincan_api\//, "") + (form.size ? `?${form}` : ""), { method, headers, body: content ?? undefined });
-      if (process.env.DEBUG_LMS) console.log("    alt", method, url.pathname, [...form.keys()].join(","), r.status);
+      const r = await fetch(LRS + url.pathname.replace(/^\/tincan_api\//, "") + url.search, { method: req.method(), headers: { Authorization: req.headers()["authorization"], "X-Experience-API-Version": "1.0.3", ...(req.postData() ? { "Content-Type": "application/json" } : {}) }, body: req.postData() ?? undefined });
       return await route.fulfill({ status: r.status, headers: { ...cors, "content-type": r.headers.get("content-type") ?? "application/json" }, body: Buffer.from(await r.arrayBuffer()) });
     } catch {
       return; // the page closed mid-request
@@ -269,15 +266,16 @@ if (!only || only === "xapi") {
 }
 
 if (!only || only === "learnupon") {
-  // LearnUpon's Tin Can launch: the LRS is on another origin and fails CORS preflights, and every
-  // launch brings a new registration. Progress must still resume and the result must still land.
+  // LearnUpon's Tin Can launch: the LRS is on another origin, needs the extra launch parameters
+  // back on every request, can't take statement arrays, and every launch brings a new
+  // registration. Progress must still resume and the result must still land.
   console.log("\nlearnupon (xAPI)");
   const files = await getPackage("xapi");
   const activityId = new TextDecoder().decode(files["tincan.xml"]).match(/activity id="([^"]+)"/)[1];
   const actor = { mbox: ["mailto:grace@example.com"], name: ["Grace Hopper"] };
   const regs = [randomUUID(), randomUUID()];
   for (const [i, registration] of regs.entries()) {
-    const q = new URLSearchParams({ endpoint: "http://lrs.other.test/tincan_api/", auth: LRS_AUTH, actor: JSON.stringify(actor), registration, activity_id: activityId });
+    const q = new URLSearchParams({ endpoint: "http://lrs.other.test/tincan_api/", actor: JSON.stringify(actor), auth: LRS_AUTH, activity_id: activityId, registration, enroll_id: "42", course_id: "7", component_id: "9", lup_tincandata_id: "777", slt: "s3ss10n", lv: "null" });
     const s = await launch(files, { shell: shellFor(`/pkg/index.html?${q}`) });
     if (i === 0) await sessionOne(s.course);
     else {
@@ -286,12 +284,10 @@ if (!only || only === "learnupon") {
     }
     await exit(s.course);
     await s.p.waitForTimeout(500);
-    // The browser logs the one blocked request that makes the client switch syntax.
-    const errs = s.errors.filter((e) => !/ERR_FAILED/.test(e));
-    check(errs.length === 0, `session ${i + 1}: no page errors${errs.length ? `: ${errs[0]}` : ""}`);
+    check(s.errors.length === 0, `session ${i + 1}: no page errors${s.errors.length ? `: ${s.errors[0]}` : ""}`);
     await s.c.close();
   }
-  check(altRequests > 0, `the client switched to the alternate request syntax (${altRequests} requests)`);
+  check(lmsRequests > 0, `every LRS request carried the launch's extra parameters (${lmsRequests} accepted)`);
   const st = [...(await statementsFor(regs[0])), ...(await statementsFor(regs[1]))];
   console.log(`    ${st.map(v).join(" → ")}`);
   check(st.some((s) => v(s) === "failed" && s.object.id === activityId) && st.some((s) => v(s) === "resumed" && s.context.registration === regs[1]), "failed in launch 1; resumed under launch 2's new registration");
