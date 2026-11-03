@@ -31,7 +31,16 @@ async function open(page: Page, lesson: string, dark = false) {
   await page.locator(".cf-lesson-header__title").waitFor();
 }
 async function axe(page: Page, label: string) {
-  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll(".cf-block__inner, .cf-lesson-header__eyebrow, .cf-ivideo__overlay")].every((el) => ["0", "1"].includes(getComputedStyle(el).opacity)))).toBe(true);
+  // Blocks may still be waiting to reveal (0), but the header and an open overlay must have finished fading in.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          [...document.querySelectorAll(".cf-block__inner")].every((el) => ["0", "1"].includes(getComputedStyle(el).opacity)) &&
+          [...document.querySelectorAll(".cf-lesson-header__eyebrow, .cf-ivideo__overlay")].every((el) => getComputedStyle(el).opacity === "1"),
+      ),
+    )
+    .toBe(true);
   const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   expect.soft(r.violations.map((v) => `${label}: ${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 }

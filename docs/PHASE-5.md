@@ -196,3 +196,32 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
     - the test clip is served with byte ranges, because browsers can't seek without them
     - studio Playwright 5; player initial JS 145.8 KB
   - **Flaky tests fixed:** the keyboard test waits for the cover button, and visual baselines wait until every block is revealed.
+- **LearnUpon xAPI fixed** (2026-11-03): LearnUpon authenticates Tin Can requests by the extra parameters on the launch URL, so the player now sends them with every LRS request (as Rise's TinCanJS does) and posts statements one at a time. Verified in the LearnUpon sandbox (fail, resume, pass). Prod promoted to `794aad8`.
+- **Step 5 done** (2026-11-03). Delivered:
+  - **Custom canvas block** (`canvas`, 34 blocks in total), lazy-loaded in its own chunk:
+    - **Elements:** text, image, shape (box, pill or circle, may hold text), button and icon, placed in % of a fixed-shape canvas (16:9, 3:2, 4:3, 1:1, 4:5) and sized in canvas units, so the layout scales as one. Later elements sit on top (layering).
+    - **Theme surfaces only** (none, page, subtle, raised, brand-tint, brand, inverse): text colours follow the surface, so contrast stays solved. No free colours.
+    - **States:** hover (also on keyboard focus), selected and visited, each overriding only what it sets: surface, outline, shadow, opacity, scale, rotation, text or picture.
+    - **Triggers:** click (Enter/Space), hover (focus), enter-view, time and variable. Actions: show, hide, toggle, set-state, toggle-selected, set-variable, add-variable, go-to-lesson, next-lesson, open-url, complete and replay. Conditions (all must hold) are read at the moment a trigger fires, so paired triggers work as if/otherwise. A variable trigger fires when its conditions become true, cascading at most 8 rounds.
+    - **Variables** (up to 10), shown in text with `{{Name}}`.
+    - **Timeline:** an entrance per element (fade, rise, drop, slide, scale, blur) with a delay and duration, starting when the canvas comes into view. Reduced motion shows everything at once.
+    - **Accessibility:** clickable elements are real buttons (toggles report `aria-pressed`); hidden elements leave the tab order and accessibility tree; newly shown text is announced in a live region; reading order is top-to-bottom, left-to-right.
+    - **Small screens:** `stack` (default) lists elements in reading order at normal type sizes; `scale` keeps the shape.
+    - **Completion:** a `complete` action, or else visiting every clickable element, or else on view. It can gate a Continue block.
+  - **Shared logic** in `@courseforge/schema/canvas` (`runTriggers`, `clickElement`, `readingOrder`, `completionRule`, `analyzeCanvas`), used by the player, the validator, the editor and MCP.
+  - **Studio canvas editor** ("Open canvas editor" in the block settings), drawn by the same renderer (`CanvasStage` from `@courseforge/blocks/canvas`):
+    - drag to move and handles to resize, snapping to a 24-column grid (Alt for free placement)
+    - arrows nudge, Alt+arrows resize, `[` `]` change the layer, Delete removes, Ctrl+D duplicates; exact position fields
+    - a layers panel (top first) with "starts hidden" and layer order; elements that start hidden are ghosted
+    - element, states, entrance, triggers and canvas settings, with element and variable pickers instead of ids and triggers summarised as sentences ("Click “The desk” → show, hide, set variable")
+    - a live preview that runs the real canvas, and a problems list
+  - **Validator:** canvas title, empty canvas, broken element and variable references, missing labels and alt text, hidden elements nothing shows, inert buttons, elements outside the canvas, text with no surface on a picture, lesson links.
+  - **MCP:** `update_canvas` (settings, variables, add/update/remove elements and triggers by id; returns the canvas's problems), schema docs and design guidance. Print/PDF lists every element in reading order, marking those revealed online.
+  - **Runtime:** `lessonIds` in the lesson runtime, for "next lesson".
+  - **SchemaForm:** `showWhen` metadata on canvas fields, canvas pickers, per-list row summaries, `addLabel`s, and an optional choice with no default can now be left "Not set".
+  - **Help:** a new "Custom canvas" article with a screenshot.
+  - **Gates:**
+    - unit 133 (new `canvas.test.ts` and validator tests); player Playwright 109, with the new `canvas.spec.ts` (keyboard journeys, toggles, timed and variable triggers, navigation, timeline and reduced motion, stack and scale on phones, axe light and dark)
+    - `canvas.e2e.mjs` 25 checks (MCP build and repair, drag with snapping, resize, keyboard, layers, states, triggers, preview, axe on the editor and the preview)
+    - studio Playwright 5; scenario, story, quiz, Tier-2 and help e2e and the LMS harness all pass; player initial JS 146.0 KB
+  - **Flaky test fixed:** the step 4 hotspot axe check could run while the overlay was still fading in (it accepted opacity 0). It now waits for opacity 1.

@@ -1,0 +1,59 @@
+---
+title: Custom canvas
+summary: Place and layer anything, then make it interactive with states, triggers, variables and an entrance timeline.
+section: Building courses
+order: 14
+---
+
+A **Custom canvas** block is for the interactions no ready-made block covers: a diagram learners explore by clicking, a scene with things to find, an infographic that builds itself, or a small game with a score. If a ready-made block does the job (tabs, a labeled graphic, a scenario), use that instead: it's quicker to build and already tested with keyboards and screen readers.
+
+## The canvas editor
+
+Select a canvas block and choose **Open canvas editor** in its settings.
+
+![The canvas editor: layers on the left, the canvas in the middle, and the selected element's settings on the right.](/help/canvas-editor.png "The canvas editor")
+
+- **Add** text, images, shapes, buttons and icons from the toolbar.
+- **Drag** an element to move it, and drag a corner or edge handle to resize it. Elements snap to the grid; hold **Alt** to place them freely, or turn **Snap to grid** off.
+- With an element selected, the **arrow keys** nudge it (**Shift** for a grid step), **Alt + arrows** resize it, **[** and **]** change its layer, and **Delete** removes it. **Position and size** in the side panel take exact numbers.
+- **Layers** lists everything, top layer first. The eye button sets whether an element **starts hidden**, and the arrows move it forward or back. Elements that start hidden are shown faded in the editor.
+- **Preview** runs the real canvas, so you can click through it; **Restart** plays it again from the beginning.
+- The header lists **problems**: triggers pointing at elements that no longer exist, clickable elements with no label, hidden elements that nothing ever shows, and text sitting on a picture with no background.
+
+## Elements
+
+- **Text**, **Shape** (a box, pill or circle that can hold text) and **Button** have text, a size and alignment.
+- Colours come from your theme's **surfaces** (Raised, Brand, Inverse and so on), never free colours, so text on them always meets contrast rules. Text with no surface placed over a picture can't be checked: give it a surface.
+- Give every **image** alt text (or mark it decorative), and give **icons** that mean something, and any clickable element without text, a **Label**.
+
+## States
+
+Each element can look different when it's hovered or focused, **selected** or **visited**. Under **States**, change only what should differ (a surface, an outline, a shadow, opacity, size, rotation, or even its text or picture); the rest keeps the normal look. **Visited** applies after the first click; **selected** is set by triggers.
+
+## Triggers
+
+A trigger says *when* and *what happens*. Find them on the **Triggers** tab, or add one for the selected element with **Add a click trigger**.
+
+- **When:** a click (also Enter or Space), a hover (also keyboard focus), the canvas coming into view, a number of seconds after that, or variables reaching a value.
+- **What happens:** show, hide or toggle an element; set its state; set or change a variable; go to a lesson or the next lesson; open a web page; mark the block complete; or replay the entrances.
+- **Conditions** limit a trigger to when variables have certain values. They're checked at the moment the trigger fires, so two click triggers with opposite conditions work as "if … otherwise …" (a toggle that counts up and back down, for example).
+
+## Variables
+
+Variables are numbers your triggers change and test, such as a score, how many things the learner has found, or 0/1 for yes/no. Add them on the **Canvas** tab. Write `{{Score}}` in any text to show the current value. A trigger that runs **when** variables reach a value fires once, at the moment they get there: "when Found = 3, show the summary and complete the block".
+
+## The timeline
+
+Under **Entrance**, choose how an element appears (fade, rise, slide, scale, blur) and when: seconds after the canvas comes into view. Learners who prefer reduced motion see everything straight away, without movement.
+
+## Completion and small screens
+
+- The block counts as complete when a trigger says **complete**. With no such trigger it's complete once every clickable element has been clicked, or, with nothing to click, as soon as it's seen. A **Continue** block can wait for it.
+- On phones, **Stack** (the default) lists the elements top to bottom at normal text sizes. **Scale** shrinks the whole canvas instead: use it only for diagrams that make no sense stacked.
+- In print and PDF, every element is listed in reading order, including the ones learners reveal.
+
+## Tips
+
+- Screen readers read the canvas top to bottom, left to right, so lay it out in that order.
+- When something appears, it's announced to screen-reader users: keep revealed text short and self-contained.
+- AI assistants can build and edit canvases too, with the `update_canvas` tool.

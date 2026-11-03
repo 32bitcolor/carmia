@@ -39,6 +39,8 @@ interface LessonRuntime {
   markComplete: (blockId: string) => void;
   /** Navigate to a lesson (provided by the player; absent in the editor). */
   goToLesson?: (lessonId: string) => void;
+  /** Lesson ids in course order (for "next lesson" actions). */
+  lessonIds: readonly string[];
   /** The course's question banks (for knowledge checks that draw a random question). */
   banks: QuestionBank[];
   track: (e: TrackEvent) => void;
@@ -47,12 +49,13 @@ interface LessonRuntime {
   footnotes: Course["footnotes"];
 }
 
-const RuntimeCtx = createContext<LessonRuntime>({ courseId: "preview", completed: new Set(), markComplete: () => {}, banks: [], track: () => {}, glossary: [], footnotes: [] });
+const RuntimeCtx = createContext<LessonRuntime>({ courseId: "preview", completed: new Set(), markComplete: () => {}, lessonIds: [], banks: [], track: () => {}, glossary: [], footnotes: [] });
 export const useRuntime = () => useContext(RuntimeCtx);
 
 export function RuntimeProvider({
   courseId,
   goToLesson,
+  lessonIds = NONE,
   banks = [],
   glossary = NONE,
   footnotes = NONE,
@@ -63,6 +66,7 @@ export function RuntimeProvider({
 }: {
   courseId: string;
   goToLesson?: (lessonId: string) => void;
+  lessonIds?: readonly string[];
   banks?: QuestionBank[];
   glossary?: Course["glossary"];
   footnotes?: Course["footnotes"];
@@ -81,7 +85,7 @@ export function RuntimeProvider({
     [onComplete],
   );
   const trackFn = useCallback((e: TrackEvent) => track?.(e), [track]);
-  const value = useMemo(() => ({ courseId, completed, markComplete, goToLesson, banks, track: trackFn, glossary, footnotes }), [courseId, completed, markComplete, goToLesson, banks, trackFn, glossary, footnotes]);
+  const value = useMemo(() => ({ courseId, completed, markComplete, goToLesson, lessonIds, banks, track: trackFn, glossary, footnotes }), [courseId, completed, markComplete, goToLesson, lessonIds, banks, trackFn, glossary, footnotes]);
   return (
     <RuntimeCtx.Provider value={value}>
       {children}

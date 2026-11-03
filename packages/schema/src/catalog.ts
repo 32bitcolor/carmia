@@ -378,4 +378,14 @@ export const BLOCK_CATALOG: Record<BlockType, BlockMeta> = {
     hasItems: false,
     variants: { default: "Video in the text column", wide: "Wider video" },
   },
+  canvas: {
+    type: "canvas",
+    label: "Custom canvas",
+    category: "interactive",
+    useWhen: "A bespoke interaction no other block covers: click-to-reveal diagrams, explore-the-scene activities, a styled infographic that builds on a timeline, or a mini game with a score. Prefer a ready-made block when one fits.",
+    defaultWidth: "wide",
+    defaultSurface: "page",
+    hasItems: false,
+    variants: { default: "Free-form canvas" },
+  },
 };

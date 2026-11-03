@@ -1,0 +1,1009 @@
+{
+ "schemaVersion": 1,
+ "id": "canvas",
+ "title": "Canvas",
+ "locale": "en",
+ "cover": {
+  "layout": "minimal",
+  "showLessonCount": true
+ },
+ "theme": {
+  "preset": "meridian",
+  "brand": {},
+  "fonts": []
+ },
+ "navigation": {
+  "type": "sidebar",
+  "restricted": false,
+  "showLessonNumbers": true
+ },
+ "lessons": [
+  {
+   "id": "l1",
+   "type": "lesson",
+   "title": "Explore",
+   "header": {
+    "style": "plain"
+   },
+   "blocks": [
+    {
+     "id": "explore",
+     "type": "canvas",
+     "variant": "default",
+     "style": {
+      "surface": "page",
+      "paddingTop": "M",
+      "paddingBottom": "M",
+      "entrance": "auto",
+      "stagger": "auto"
+     },
+     "content": {
+      "title": "Explore the workspace",
+      "aspect": "16:9",
+      "small": "stack",
+      "variables": [
+       {
+        "id": "osh7wkl",
+        "name": "desk",
+        "initial": 0
+       },
+       {
+        "id": "aejganw",
+        "name": "light",
+        "initial": 0
+       },
+       {
+        "id": "impw8ef",
+        "name": "plants",
+        "initial": 0
+       }
+      ],
+      "elements": [
+       {
+        "id": "uffdo4r",
+        "name": "Photo",
+        "kind": "image",
+        "frame": {
+         "x": 0,
+         "y": 0,
+         "w": 48,
+         "h": 100
+        },
+        "text": "",
+        "textSize": "m",
+        "align": "start",
+        "valign": "start",
+        "image": {
+         "src": "/golden/valley.jpg",
+         "alt": "A bright, tidy workspace",
+         "decorative": false,
+         "focal": {
+          "x": 0.5,
+          "y": 0.5
+         }
+        },
+        "fit": "cover",
+        "shape": "rect",
+        "surface": "none",
+        "outline": false,
+        "shadow": false,
+        "opacity": 1,
+        "hidden": false,
+        "states": {},
+        "entrance": {
+         "effect": "fade",
+         "delay": 0,
+         "duration": 0.8
+        }
+       },
+       {
+        "id": "x4ubnst",
+        "name": "Heading",
+        "kind": "text",
+        "frame": {
+         "x": 53,
+         "y": 8,
+         "w": 44,
+         "h": 16
+        },
+        "text": "<p><strong>Explore the workspace</strong></p><p>Select each part to find out more.</p>",
+        "textSize": "m",
+        "align": "start",
+        "valign": "start",
+        "fit": "cover",
+        "shape": "rect",
+        "surface": "none",
+        "outline": false,
+        "shadow": false,
+        "opacity": 1,
+        "hidden": false,
+        "states": {},
+        "entrance": {
+         "effect": "rise",
+         "delay": 0.2,
+         "duration": 0.6
+        }
+       },
+       {
+        "id": "awnbz8f",
+        "name": "Button: The desk",
+        "kind": "button",
+        "frame": {
+         "x": 53,
+         "y": 30,
+         "w": 19,
+         "h": 10
+        },
+        "text": "The desk",
+        "textSize": "m",
+        "align": "center",
+        "valign": "center",
+        "fit": "cover",
+        "shape": "pill",
+        "surface": "brand",
+        "outline": false,
+        "shadow": false,
+        "opacity": 1,
+        "hidden": false,
+        "states": {
+         "hover": {
+          "scale": 1.04
+         },
+         "visited": {
+          "surface": "brand-tint"
+         }
+        },
+        "entrance": {
+         "effect": "rise",
+         "delay": 0.4,
+         "duration": 0.5
+        }
+       },
+       {
+        "id": "d2mei9v",
+        "name": "Button: The light",
+        "kind": "button",
+        "frame": {
+         "x": 53,
+         "y": 44,
+         "w": 19,
+         "h": 10
+        },
+        "text": "The light",
+        "textSize": "m",
+        "align": "center",
+        "valign": "center",
+        "fit": "cover",
+        "shape": "pill",
+        "surface": "brand",
+        "outline": false,
+        "shadow": false,
+        "opacity": 1,
+        "hidden": false,
+        "states": {
+         "hover": {
+          "scale": 1.04
+         },
+         "visited": {
+          "surface": "brand-tint"
+         }
+        },
+        "entrance": {
+         "effect": "rise",
+         "delay": 0.52,
+         "duration": 0.5
+        }
+       },
+       {
+        "id": "1xa3h11",
+        "name": "Button: The plants",
+        "kind": "button",
+        "frame": {
+         "x": 53,
+         "y": 58,
+         "w": 19,
+         "h": 10
+        },
+        "text": "The plants",
+        "textSize": "m",
+        "align": "center",
+        "valign": "center",
+        "fit": "cover",
+        "shape": "pill",
+        "surface": "brand",
+        "outline": false,
+        "shadow": false,
+        "opacity": 1,
+        "hidden": false,
+        "states": {
+         "hover": {
+          "scale": 1.04
+         },
+         "visited": {
+          "surface": "brand-tint"
+         }
+        },
+        "entrance": {
+         "effect": "rise",
+         "delay": 0.64,
+         "duration": 0.5
+        }
+       },
+       {
+        "id": "9suaz31",
+        "name": "Card: The desk",
+        "kind": "shape",
+        "frame": {
+         "x": 75,
+         "y": 30,
+         "w": 22,
+         "h": 38
+        },
+        "text": "<p><strong>The desk.</strong> Clear surfaces make it easier to focus.</p>",
+        "textSize": "m",
+        "align": "start",
+        "valign": "center",
+        "fit": "cover",
+        "shape": "rect",
+        "surface": "raised",
+        "outline": false,
+        "shadow": true,
+        "opacity": 1,
+        "hidden": true,
+        "states": {},
+        "entrance": {
+         "effect": "none",
+         "delay": 0,
+         "duration": 0.6
+        }
+       },
+       {
+        "id": "8x2becz",
+        "name": "Card: The light",
+        "kind": "shape",
+        "frame": {
+         "x": 75,
+         "y": 30,
+         "w": 22,
+         "h": 38
+        },
+        "text": "<p><strong>The light.</strong> Daylight from the side avoids glare on the screen.</p>",
+        "textSize": "m",
+        "align": "start",
+        "valign": "center",
+        "fit": "cover",
+        "shape": "rect",
+        "surface": "raised",
+        "outline": false,
+        "shadow": true,
+        "opacity": 1,
+        "hidden": true,
+        "states": {},
+        "entrance": {
+         "effect": "none",
+         "delay": 0,
+         "duration": 0.6
+        }
+       },
+       {
+        "id": "g4u1ph7",
+        "name": "Card: The plants",
+        "kind": "shape",
+        "frame": {
+         "x": 75,
+         "y": 30,
+         "w": 22,
+         "h": 38
+        },
+        "text": "<p><strong>The plants.</strong> A little green makes a space feel calmer.</p>",
+        "textSize": "m",
+        "align": "start",
+        "valign": "center",
+        "fit": "cover",
+        "shape": "rect",
+        "surface": "raised",
+        "outline": false,
+        "shadow": true,
+        "opacity": 1,
+        "hidden": true,
+        "states": {},
+        "entrance": {
+         "effect": "none",
+         "delay": 0,
+         "duration": 0.6
+        }
+       },
+       {
+        "id": "2stjkmf",
+        "name": "Done message",
+        "kind": "shape",
+        "frame": {
+         "x": 53,
+         "y": 76,
+         "w": 44,
+         "h": 14
+        },
+        "text": "<p>Nice work: you've explored the whole space.</p>",
+        "textSize": "m",
+        "align": "start",
+        "valign": "center",
+        "fit": "cover",
+        "shape": "rect",
+        "surface": "brand-tint",
+        "outline": false,
+        "shadow": false,
+        "opacity": 1,
+        "hidden": true,
+        "states": {},
+        "entrance": {
+         "effect": "none",
+         "delay": 0,
+         "duration": 0.6
+        }
+       }
+      ],
+      "triggers": [
+       {
+        "id": "5i743d9",
+        "on": "click",
+        "element": "awnbz8f",
+        "when": [],
+        "actions": [
+         {
+          "do": "show",
+          "target": "9suaz31"
+         },
+         {
+          "do": "hide",
+          "target": "8x2becz"
+         },
+         {
+          "do": "hide",
+          "target": "g4u1ph7"
+         },
+         {
+          "do": "set-variable",
+          "variableId": "osh7wkl",
+          "value": 1
+         }
+        ]
+       },
+       {
+        "id": "oskrozb",
+        "on": "click",
+        "element": "d2mei9v",
+        "when": [],
+        "actions": [
+         {
+          "do": "hide",
+          "target": "9suaz31"
+         },
+         {
+          "do": "show",
+          "target": "8x2becz"
+         },
+         {
+          "do": "hide",
+          "target": "g4u1ph7"
+         },
+         {
+          "do": "set-variable",
+          "variableId": "aejganw",
+          "value": 1
+         }
+        ]
+       },
+       {
+        "id": "l0mmztj",
+        "on": "click",
+        "element": "1xa3h11",
+        "when": [],
+        "actions": [
+         {
+          "do": "hide",
+          "target": "9suaz31"
+         },
+         {
+          "do": "hide",
+          "target": "8x2becz"
+         },
+         {
+          "do": "show",
+          "target": "g4u1ph7"
+         },
+         {
+          "do": "set-variable",
+          "variableId": "impw8ef",
+          "value": 1
+         }
+        ]
+       },
+       {
+        "id": "na3e4h8",
+        "on": "variable",
+        "when": [
+         {
+          "variableId": "osh7wkl",
+          "op": "eq",
+          "value": 1
+         },
+         {
+          "variableId": "aejganw",
+          "op": "eq",
+          "value": 1
+         },
+         {
+          "variableId": "impw8ef",
+          "op": "eq",
+          "value": 1
+         }
+        ],
+        "actions": [
+         {
+          "do": "show",
+          "target": "2stjkmf"
+         },
+         {
+          "do": "complete"
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "id": "gate",
+     "type": "continue",
+     "variant": "button",
+     "style": {
+      "surface": "page",
+      "paddingTop": "M",
+      "paddingBottom": "M",
+      "entrance": "auto",
+      "stagger": "auto"
+     },
+     "content": {
+      "label": "Continue",
+      "requireCompletion": true
+     }
+    },
+    {
+     "id": "after",
+     "type": "text",
+     "variant": "paragraph",
+     "style": {
+      "surface": "page",
+      "paddingTop": "M",
+      "paddingBottom": "M",
+      "entrance": "auto",
+      "stagger": "auto"
+     },
+     "content": {
+      "body": "<p>After the gate.</p>"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2",
+   "type": "lesson",
+   "title": "Pack",
+   "header": {
+    "style": "plain"
+   },
+   "blocks": [
+    {
+     "id": "tools",
+     "type": "canvas",
+     "variant": "default",
+     "style": {
+      "surface": "subtle",
+      "paddingTop": "M",
+      "paddingBottom": "M",
+      "entrance": "auto",
+      "stagger": "auto"
+     },
+     "content": {
+      "title": "Pack your bag",
+      "aspect": "4:3",
+      "small": "scale",
+      "variables": [
+       {
+        "id": "picked",
+        "name": "Picked",
+        "initial": 0
+       },
+       {
+        "id": "mapOn",
+        "name": "Map on",
+        "initial": 0
+       },
+       {
+        "id": "torchOn",
+        "name": "Torch on",
+        "initial": 0
+       }
+      ],
+      "elements": [
+       {
+        "id": "head",
+        "kind": "text",
+        "frame": {
+         "x": 6,
+         "y": 6,
+         "w": 70,
+         "h": 12
+        },
+        "text": "<p>Pack your bag</p>",
+        "textSize": "xl",
+        "align": "start",
+        "valign": "start",
+        "fit": "cover",
+        "shape": "rect",
+        "surface": "none",
+        "outline": false,
+        "shadow": false,
+        "opacity": 1,
+        "hidden": false,
+        "states": {},
+        "entrance": {
+         "effect": "rise",
+         "delay": 0,
+         "duration": 0.5
+        }
+       },
+       {
+        "id": "count",
+        "kind": "text",
+        "frame": {
+         "x": 6,
+         "y": 20,
+         "w": 60,
+         "h": 8
+        },
+        "text": "<p>{{Picked}} of 2 packed</p>",
+        "textSize": "m",
+        "align": "start",
+        "valign": "start",
+        "fit": "cover",
+        "shape": "rect",
+        "surface": "none",
+        "outline": false,
+        "shadow": false,
+        "opacity": 1,
+        "hidden": false,
+        "states": {},
+        "entrance": {
+         "effect": "none",
+         "delay": 0,
+         "duration": 0.6
+        }
+       },
+       {
+        "id": "map",
+        "name": "Map toggle",
+        "kind": "button",
+        "frame": {
+         "x": 6,
+         "y": 34,
+         "w": 26,
+         "h": 12
+        },
+        "text": "Map",
+        "textSize": "m",
+        "align": "center",
+        "valign": "center",
+        "fit": "cover",
+        "shape": "pill",
+        "surface": "raised",
+        "outline": false,
+        "shadow": false,
+        "opacity": 1,
+        "hidden": false,
+        "states": {
+         "hover": {
+          "scale": 1.05
+         },
+         "selected": {
+          "surface": "brand"
+         }
+        },
+        "entrance": {
+         "effect": "none",
+         "delay": 0,
+         "duration": 0.6
+        }
+       },
+       {
+        "id": "torch",
+        "name": "Torch toggle",
+        "kind": "button",
+        "frame": {
+         "x": 36,
+         "y": 34,
+         "w": 26,
+         "h": 12
+        },
+        "text": "Torch",
+        "textSize": "m",
+        "align": "center",
+        "valign": "center",
+        "fit": "cover",
+        "shape": "pill",
+        "surface": "raised",
+        "outline": false,
+        "shadow": false,
+        "opacity": 1,
+        "hidden": false,
+        "states": {
+         "selected": {
+          "surface": "brand"
+         }
+        },
+        "entrance": {
+         "effect": "none",
+         "delay": 0,
+         "duration": 0.6
+        }
+       },
+       {
+        "id": "info",
+        "name": "Info icon",
+        "kind": "icon",
+        "frame": {
+         "x": 86,
+         "y": 6,
+         "w": 8,
+         "h": 10
+        },
+        "text": "",
+        "textSize": "m",
+        "align": "start",
+        "valign": "start",
+        "fit": "cover",
+        "icon": "lightbulb",
+        "shape": "rect",
+        "surface": "none",
+        "outline": false,
+        "shadow": false,
+        "opacity": 1,
+        "label": "A tip",
+        "hidden": false,
+        "states": {},
+        "entrance": {
+         "effect": "none",
+         "delay": 0,
+         "duration": 0.6
+        }
+       },
+       {
+        "id": "tip",
+        "name": "Tip",
+        "kind": "shape",
+        "frame": {
+         "x": 56,
+         "y": 18,
+         "w": 38,
+         "h": 12
+        },
+        "text": "<p>Pack light: two things are enough.</p>",
+        "textSize": "s",
+        "align": "start",
+        "valign": "start",
+        "fit": "cover",
+        "shape": "rect",
+        "surface": "inverse",
+        "outline": false,
+        "shadow": false,
+        "opacity": 1,
+        "hidden": true,
+        "states": {},
+        "entrance": {
+         "effect": "none",
+         "delay": 0,
+         "duration": 0.6
+        }
+       },
+       {
+        "id": "hint",
+        "name": "Timed hint",
+        "kind": "text",
+        "frame": {
+         "x": 6,
+         "y": 52,
+         "w": 80,
+         "h": 8
+        },
+        "text": "<p>Hint: you'll need to see in the dark.</p>",
+        "textSize": "s",
+        "align": "start",
+        "valign": "start",
+        "fit": "cover",
+        "shape": "rect",
+        "surface": "none",
+        "outline": false,
+        "shadow": false,
+        "opacity": 1,
+        "hidden": true,
+        "states": {},
+        "entrance": {
+         "effect": "fade",
+         "delay": 0,
+         "duration": 0.3
+        }
+       },
+       {
+        "id": "ready",
+        "name": "Ready",
+        "kind": "shape",
+        "frame": {
+         "x": 6,
+         "y": 64,
+         "w": 56,
+         "h": 12
+        },
+        "text": "<p>All packed. Off you go!</p>",
+        "textSize": "m",
+        "align": "start",
+        "valign": "center",
+        "fit": "cover",
+        "shape": "rect",
+        "surface": "brand-tint",
+        "outline": false,
+        "shadow": false,
+        "opacity": 1,
+        "hidden": true,
+        "states": {},
+        "entrance": {
+         "effect": "none",
+         "delay": 0,
+         "duration": 0.6
+        }
+       },
+       {
+        "id": "go",
+        "name": "Next lesson button",
+        "kind": "button",
+        "frame": {
+         "x": 6,
+         "y": 80,
+         "w": 34,
+         "h": 12
+        },
+        "text": "Next lesson",
+        "textSize": "m",
+        "align": "center",
+        "valign": "center",
+        "fit": "cover",
+        "shape": "rect",
+        "surface": "brand",
+        "outline": false,
+        "shadow": false,
+        "opacity": 1,
+        "hidden": true,
+        "states": {},
+        "entrance": {
+         "effect": "none",
+         "delay": 0,
+         "duration": 0.6
+        }
+       }
+      ],
+      "triggers": [
+       {
+        "id": "t-info",
+        "on": "hover",
+        "element": "info",
+        "when": [],
+        "actions": [
+         {
+          "do": "show",
+          "target": "tip"
+         }
+        ]
+       },
+       {
+        "id": "t-hint",
+        "on": "time",
+        "at": 1,
+        "when": [],
+        "actions": [
+         {
+          "do": "show",
+          "target": "hint"
+         }
+        ]
+       },
+       {
+        "id": "t-ready",
+        "on": "variable",
+        "when": [
+         {
+          "variableId": "picked",
+          "op": "eq",
+          "value": 2
+         }
+        ],
+        "actions": [
+         {
+          "do": "show",
+          "target": "ready"
+         },
+         {
+          "do": "show",
+          "target": "go"
+         },
+         {
+          "do": "complete"
+         }
+        ]
+       },
+       {
+        "id": "t-go",
+        "on": "click",
+        "element": "go",
+        "when": [],
+        "actions": [
+         {
+          "do": "next-lesson"
+         }
+        ]
+       },
+       {
+        "id": "t-map-on",
+        "on": "click",
+        "element": "map",
+        "when": [
+         {
+          "variableId": "mapOn",
+          "op": "eq",
+          "value": 0
+         }
+        ],
+        "actions": [
+         {
+          "do": "set-state",
+          "target": "map",
+          "state": "selected"
+         },
+         {
+          "do": "set-variable",
+          "variableId": "mapOn",
+          "value": 1
+         },
+         {
+          "do": "add-variable",
+          "variableId": "picked",
+          "value": 1
+         }
+        ]
+       },
+       {
+        "id": "t-map-off",
+        "on": "click",
+        "element": "map",
+        "when": [
+         {
+          "variableId": "mapOn",
+          "op": "eq",
+          "value": 1
+         }
+        ],
+        "actions": [
+         {
+          "do": "set-state",
+          "target": "map",
+          "state": "normal"
+         },
+         {
+          "do": "set-variable",
+          "variableId": "mapOn",
+          "value": 0
+         },
+         {
+          "do": "add-variable",
+          "variableId": "picked",
+          "value": -1
+         }
+        ]
+       },
+       {
+        "id": "t-torch-on",
+        "on": "click",
+        "element": "torch",
+        "when": [
+         {
+          "variableId": "torchOn",
+          "op": "eq",
+          "value": 0
+         }
+        ],
+        "actions": [
+         {
+          "do": "set-state",
+          "target": "torch",
+          "state": "selected"
+         },
+         {
+          "do": "set-variable",
+          "variableId": "torchOn",
+          "value": 1
+         },
+         {
+          "do": "add-variable",
+          "variableId": "picked",
+          "value": 1
+         }
+        ]
+       },
+       {
+        "id": "t-torch-off",
+        "on": "click",
+        "element": "torch",
+        "when": [
+         {
+          "variableId": "torchOn",
+          "op": "eq",
+          "value": 1
+         }
+        ],
+        "actions": [
+         {
+          "do": "set-state",
+          "target": "torch",
+          "state": "normal"
+         },
+         {
+          "do": "set-variable",
+          "variableId": "torchOn",
+          "value": 0
+         },
+         {
+          "do": "add-variable",
+          "variableId": "picked",
+          "value": -1
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "l3",
+   "type": "lesson",
+   "title": "The end",
+   "header": {
+    "style": "plain"
+   },
+   "blocks": [
+    {
+     "id": "end",
+     "type": "text",
+     "variant": "paragraph",
+     "style": {
+      "surface": "page",
+      "paddingTop": "M",
+      "paddingBottom": "M",
+      "entrance": "auto",
+      "stagger": "auto"
+     },
+     "content": {
+      "body": "<p>The last lesson.</p>"
+     }
+    }
+   ]
+  }
+ ],
+ "tracking": {
+  "completeBy": "lessons",
+  "lessonThreshold": 100,
+  "report": "completed-incomplete",
+  "resetOnRelaunch": false,
+  "exitButton": true
+ },
+ "banks": [],
+ "glossary": [],
+ "footnotes": []
+}

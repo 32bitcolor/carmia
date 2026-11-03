@@ -1,7 +1,7 @@
 import {
   AccordionBlock, ContinueBlock, DividerBlock, FlashcardsBlock, ImageBlock, KnowledgeCheckBlock, ListBlock, NoteBlock, ProcessBlock,
   QuoteBlock, StatementBlock, StatsBlock, TabsBlock, TextBlock, GalleryBlock, ButtonBlock, VideoBlock, TableBlock, AudioBlock, EmbedBlock, AttachmentBlock,
-  CodeSnippetBlock, LabeledGraphicBlock, SortingBlock, ScenarioBlock, ChartBlock, CodeBlockBlock, MathBlock, BeforeAfterBlock, CardsBlock, HeroBlock, ScrollytellingBlock, InteractiveVideoBlock, type BlockInput, type BlockType,
+  CodeSnippetBlock, LabeledGraphicBlock, SortingBlock, ScenarioBlock, ChartBlock, CodeBlockBlock, MathBlock, BeforeAfterBlock, CardsBlock, HeroBlock, ScrollytellingBlock, InteractiveVideoBlock, CanvasBlock, type BlockInput, type BlockType,
 } from "./blocks.ts";
 import type { QuestionInput, QuestionKind } from "./questions.ts";
 
@@ -40,6 +40,7 @@ export const BLOCK_SCHEMAS = {
   hero: HeroBlock,
   scrollytelling: ScrollytellingBlock,
   "interactive-video": InteractiveVideoBlock,
+  canvas: CanvasBlock,
 } as const;
 
 /** Example content for a new question of a kind (also used to fill the fields when an author switches kind). */
@@ -270,6 +271,45 @@ export function starterBlock(type: BlockType): Omit<BlockInput, "id"> {
           questions: [{ id: uid(), time: 5, kind: "single", question: "<p>What did you just see?</p>", choices: [{ id: uid(), text: "<p>The right answer</p>", correct: true }, { id: uid(), text: "<p>A plausible distractor</p>" }], feedback: { correct: "<p>Explain why.</p>", incorrect: "<p>Rewatch the last few seconds.</p>" } }],
         },
       };
+    case "canvas": {
+      // A click-to-reveal starter: three buttons, each showing its card; seeing all three completes the block.
+      const [img, title, done] = [uid(), uid(), uid()];
+      const spots = [
+        { label: "The desk", text: "<p><strong>The desk.</strong> Clear surfaces make it easier to focus.</p>", y: 30 },
+        { label: "The light", text: "<p><strong>The light.</strong> Daylight from the side avoids glare on the screen.</p>", y: 44 },
+        { label: "The plants", text: "<p><strong>The plants.</strong> A little green makes a space feel calmer.</p>", y: 58 },
+      ].map((x) => ({ ...x, btn: uid(), card: uid(), v: uid() }));
+      const look = { textSize: "m" as const, align: "start" as const, valign: "center" as const };
+      return {
+        type,
+        variant: "default",
+        content: {
+          title: "Explore the workspace",
+          aspect: "16:9",
+          small: "stack",
+          variables: spots.map((x) => ({ id: x.v, name: x.label.replace(/^The /, ""), initial: 0 })),
+          elements: [
+            { id: img, name: "Photo", kind: "image", frame: { x: 0, y: 0, w: 48, h: 100 }, image: { ...PLACEHOLDER_IMAGE, alt: "A bright, tidy workspace" }, entrance: { effect: "fade", delay: 0, duration: 0.8 } },
+            { id: title, name: "Heading", kind: "text", frame: { x: 53, y: 8, w: 44, h: 16 }, text: "<p><strong>Explore the workspace</strong></p><p>Select each part to find out more.</p>", textSize: "m", entrance: { effect: "rise", delay: 0.2, duration: 0.6 } },
+            ...spots.map((x, i) => ({ id: x.btn, name: `Button: ${x.label}`, kind: "button" as const, frame: { x: 53, y: x.y, w: 19, h: 10 }, text: x.label, shape: "pill" as const, surface: "brand" as const, align: "center" as const, valign: "center" as const, states: { hover: { scale: 1.04 }, visited: { surface: "brand-tint" as const } }, entrance: { effect: "rise" as const, delay: 0.4 + i * 0.12, duration: 0.5 } })),
+            ...spots.map((x) => ({ id: x.card, name: `Card: ${x.label}`, kind: "shape" as const, frame: { x: 75, y: 30, w: 22, h: 38 }, text: x.text, surface: "raised" as const, shadow: true, hidden: true, ...look })),
+            { id: done, name: "Done message", kind: "shape", frame: { x: 53, y: 76, w: 44, h: 14 }, text: "<p>Nice work: you've explored the whole space.</p>", surface: "brand-tint", hidden: true, ...look },
+          ],
+          triggers: [
+            ...spots.map((x) => ({
+              id: uid(),
+              on: "click" as const,
+              element: x.btn,
+              actions: [
+                ...spots.map((y) => ({ do: y === x ? ("show" as const) : ("hide" as const), target: y.card })),
+                { do: "set-variable" as const, variableId: x.v, value: 1 },
+              ],
+            })),
+            { id: uid(), on: "variable", when: spots.map((x) => ({ variableId: x.v, op: "eq" as const, value: 1 })), actions: [{ do: "show", target: done }, { do: "complete" }] },
+          ],
+        },
+      };
+    }
     case "hero":
       return { type, variant: "full-bleed", style: { surface: "inverse" }, content: { eyebrow: "Module 1", heading: "A heading that sets the scene", body: "<p>One or two sentences on what learners will get from this.</p>", image: { ...PLACEHOLDER_IMAGE } } };
   }
