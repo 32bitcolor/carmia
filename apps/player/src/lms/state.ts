@@ -69,12 +69,23 @@ interface Packed {
   d: number[];
   q: Record<string, (number | string)[][]>;
   l?: number;
+  /** Lesson keys (4 characters each, in course order) when the state was saved, so indices map onto a course that has changed since (live packages). */
+  k?: string;
 }
+
+/** A short, stable key for a lesson id (FNV-1a, base 36). */
+export function lessonKey(id: string) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 0x01000193);
+  return ((h >>> 0) % 1679616).toString(36).padStart(4, "0");
+}
+const lessonKeys = (course: Course) => course.lessons.map((l) => lessonKey(l.id)).join("");
 
 export function encodeState(course: Course, s: ProgressState, limit = Infinity): string {
   const idx = new Map(course.lessons.map((l, i) => [l.id, i]));
   const pack = (full: boolean): Packed => ({
     v: 1,
+    k: lessonKeys(course),
     d: s.done.map((id) => idx.get(id)).filter((i): i is number => i !== undefined),
     q: Object.fromEntries(
       Object.entries(s.quizzes)
@@ -101,7 +112,10 @@ export function decodeState(course: Course, raw: string | null | undefined): Pro
   try {
     const p = JSON.parse(raw) as Packed;
     if (p.v !== 1) return null;
-    const at = (i: number | string) => course.lessons[Number(i)]?.id;
+    // Saved against a different version of the course: follow each lesson by its key, not its position.
+    const now = lessonKeys(course);
+    const byKey = p.k && p.k !== now ? new Map(course.lessons.map((l) => [lessonKey(l.id), l.id])) : undefined;
+    const at = (i: number | string) => (byKey ? byKey.get(p.k!.slice(Number(i) * 4, Number(i) * 4 + 4)) : course.lessons[Number(i)]?.id);
     const quizzes: Record<string, QuizAttempt[]> = {};
     for (const [i, rows] of Object.entries(p.q ?? {})) {
       const id = at(i);

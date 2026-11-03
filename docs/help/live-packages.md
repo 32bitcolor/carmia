@@ -1,0 +1,40 @@
+---
+title: Live packages (update without re-uploading)
+summary: Upload a small package to your LMS once, then publish course updates from CourseForge. Learners get them at their next launch.
+section: Sharing and publishing
+order: 22.5
+---
+
+A normal LMS package holds the whole course, so every change means exporting again and replacing the package in your LMS. A **live package** holds no course content. Each time a learner launches it, it loads the version you last published from your CourseForge server, inside the LMS, with tracking as usual.
+
+![The LMS export dialog with Live package selected, listing two live packages with Publish update, download and Turn off buttons](/help/live-packages.png)
+
+## Create one
+
+1. Open the course and choose **Export → LMS package…**.
+2. Under **Package**, choose **Live package**, then pick the standard (SCORM 1.2, SCORM 2004, cmi5 or xAPI) as you would for a full package.
+3. Choose **Create live package**. A small ZIP downloads.
+4. Upload it to your LMS once, exactly like a normal package.
+
+You can make several live packages for one course: one per LMS, for example. Each one is listed in the dialog with its version, when it was published and how many times it has been launched. The download button gets the same ZIP again.
+
+## Publish an update
+
+Edit the course as usual. Nothing changes for learners until you choose **Publish update** on the package. From their next launch they get the new version, with the latest CourseForge player too.
+
+- **Progress carries over.** Lessons are matched by their identity, not their position, so you can add, remove and reorder lessons. A learner who finished a lesson keeps it finished.
+- **Tracking settings are published too** (how learners finish, the pass mark, the status pair). Changing them on a course that learners have already started can change their result at the next launch; do it before you roll the course out.
+- **cmi5 and the pass mark.** A cmi5 LMS reads the pass mark from the package when you upload it. If you change the quiz's pass mark later, export a new package.
+
+AI assistants can do the same with `create_live_package`, `list_live_packages` and `publish_live_package`.
+
+## Turn one off
+
+**Turn off** stops a package for good: learners who launch it see that the course has been withdrawn. This can't be undone; create a new live package if you need one again.
+
+## Things to know
+
+- **Learners need to reach your CourseForge server.** The package loads the course from it at every launch. If the server can't be reached, learners see a message with a **Try again** button. For offline use or locked-down networks, use a full package.
+- **Self-hosting on a private network.** If your LMS is in the cloud but CourseForge is only reachable inside your network, browsers may block the course or ask learners for permission to reach a local device. Serve CourseForge on a public HTTPS address for live packages.
+- **Pictures and fonts come from your server.** They're cached by browsers, so later launches are fast.
+- **Your LMS still keeps the records.** Status, score, answers and resume data are stored by the LMS exactly as with a full package.

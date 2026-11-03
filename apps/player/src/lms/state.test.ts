@@ -46,6 +46,18 @@ describe("suspend data", () => {
     const huge: ProgressState = { done: [], quizzes: { q: [{ ...attempt(10), questionIds: Array.from({ length: 900 }, (_, i) => `question-${i}`), correctIds: [] }] } };
     expect(encodeState(c, huge, 4096).length).toBeLessThanOrEqual(4096);
   });
+  it("follows lessons by key when the course changed since (live packages)", () => {
+    const c = course({});
+    const saved = encodeState(c, { done: ["a", "q"], location: "b", quizzes: { q: [attempt(90)] } });
+    // A lesson inserted at the front, B removed: positions no longer line up.
+    const changed = Course.parse({ ...c, lessons: [{ id: "new", title: "N", blocks: [] }, c.lessons[0], c.lessons[2]] });
+    const back = decodeState(changed, saved)!;
+    expect(back.done).toEqual(["a", "q"]);
+    expect(back.location).toBeUndefined();
+    expect(back.quizzes.q![0]!.score).toBe(90);
+    // Packages from before lesson keys still decode by position.
+    expect(decodeState(c, JSON.stringify({ v: 1, d: [0], q: {} }))!.done).toEqual(["a"]);
+  });
 });
 
 describe("SCORM formats", () => {
