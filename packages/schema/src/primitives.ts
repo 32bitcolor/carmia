@@ -7,16 +7,22 @@ export const Id = z.string().min(1).max(64).describe("Stable unique id (any stri
  * read and write it. Allowed: p, br, strong, em, u, s, a[href], code, mark, sub,
  * sup, ul, ol, li. Anything else is stripped by the player's sanitiser.
  */
+// Marker checks (they always pass) identify text fields to translation tools, and,
+// unlike metadata, they survive .describe(), .default() and other clones.
+export const RICH_TEXT_MARK = (_: string) => true;
+export const PLAIN_TEXT_MARK = (_: string) => true;
+
 export const RichText = z
   .string()
+  .refine(RICH_TEXT_MARK)
   .describe("Restricted HTML: p, br, strong, em, u, s, a[href], code, mark, sub, sup, ul, ol, li. Link a glossary term with <a href=\"#term:ID\">word</a> and a footnote with <a href=\"#fn:ID\">*</a> (ids from the course glossary / footnotes)");
 
-export const PlainText = z.string().describe("Plain text, no markup");
+export const PlainText = z.string().refine(PLAIN_TEXT_MARK).describe("Plain text, no markup");
 
 export const Media = z
   .object({
     src: z.string().min(1).describe("URL or asset path"),
-    alt: z.string().default("").describe("Alternative text. Required unless decorative is true"),
+    alt: PlainText.default("").describe("Alternative text. Required unless decorative is true"),
     decorative: z.boolean().default(false).describe("Purely decorative image: hidden from screen readers"),
     focal: z
       .object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })
@@ -24,7 +30,7 @@ export const Media = z
       .describe("Focal point (0..1) kept in view when the image is cropped"),
     width: z.number().int().positive().optional(),
     height: z.number().int().positive().optional(),
-    credit: z.string().optional().describe("Attribution shown in small print"),
+    credit: PlainText.optional().describe("Attribution shown in small print"),
   })
   .describe("An image reference");
 export type Media = z.infer<typeof Media>;

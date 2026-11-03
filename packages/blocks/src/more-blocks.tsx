@@ -1,9 +1,10 @@
+import "@courseforge/schema/labels/blocks";
 import type { BlockOf } from "@courseforge/schema";
 import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@courseforge/motion";
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Expand, FileText, Mail, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, type BlockProps } from "./core.tsx";
+import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
 import { Img } from "./media-blocks.tsx";
 
 /* ---------------------------------------------------------------- gallery */
@@ -12,6 +13,7 @@ type GalleryItem = BlockOf<"gallery">["content"]["items"][number];
 
 /** Full-screen image viewer: ← → to move, Esc to close, focus kept inside. */
 function Lightbox({ items, index, onIndex, onClose }: { items: GalleryItem[]; index: number; onIndex: (i: number) => void; onClose: () => void }) {
+  const t = useT();
   const { tokens, reduced } = useMotionTokens();
   const closeRef = useRef<HTMLButtonElement>(null);
   const returnTo = useRef<Element | null>(null);
@@ -45,7 +47,7 @@ function Lightbox({ items, index, onIndex, onClose }: { items: GalleryItem[]; in
       data-surface="inverse"
       role="dialog"
       aria-modal="true"
-      aria-label={`Image ${index + 1} of ${items.length}`}
+      aria-label={t("imageOf", { n: index + 1, total: items.length })}
       onKeyDown={onKey}
       onClick={(e) => e.target === e.currentTarget && onClose()}
       initial={{ opacity: 0 }}
@@ -53,15 +55,15 @@ function Lightbox({ items, index, onIndex, onClose }: { items: GalleryItem[]; in
       exit={{ opacity: 0 }}
       transition={{ duration: reduced ? 0.1 : tokens.durationBase * 0.6 }}
     >
-      <button ref={closeRef} className="cf-lightbox__close" onClick={onClose} aria-label="Close">
+      <button ref={closeRef} className="cf-lightbox__close" onClick={onClose} aria-label={t("close")}>
         <X size="1.3em" />
       </button>
       {items.length > 1 && (
         <>
-          <button className="cf-lightbox__nav" data-dir="prev" onClick={() => onIndex((index - 1 + items.length) % items.length)} aria-label="Previous image">
+          <button className="cf-lightbox__nav" data-dir="prev" onClick={() => onIndex((index - 1 + items.length) % items.length)} aria-label={t("previousImage")}>
             <ChevronLeft size="1.5em" />
           </button>
-          <button className="cf-lightbox__nav" data-dir="next" onClick={() => onIndex((index + 1) % items.length)} aria-label="Next image">
+          <button className="cf-lightbox__nav" data-dir="next" onClick={() => onIndex((index + 1) % items.length)} aria-label={t("nextImage")}>
             <ChevronRight size="1.5em" />
           </button>
         </>
@@ -90,12 +92,13 @@ function Lightbox({ items, index, onIndex, onClose }: { items: GalleryItem[]; in
 }
 
 function GalleryTile({ item, index, onOpen, lightbox }: { item: GalleryItem; index: number; onOpen: (i: number) => void; lightbox: boolean }) {
+  const t = useT();
   const editing = useEditing();
   const img = <Img media={item.image} className="cf-gallery__img" />;
   return (
     <figure className="cf-gallery__tile">
       {lightbox && !editing ? (
-        <button className="cf-gallery__open" onClick={() => onOpen(index)} aria-label={`Enlarge: ${item.image.alt || item.caption || `image ${index + 1}`}`}>
+        <button className="cf-gallery__open" onClick={() => onOpen(index)} aria-label={t("enlarge", { name: item.image.alt || item.caption || t("imageNumber", { n: index + 1 }) })}>
           {img}
           <span className="cf-gallery__expand" aria-hidden>
             <Expand size="1em" />
@@ -110,6 +113,7 @@ function GalleryTile({ item, index, onOpen, lightbox }: { item: GalleryItem; ind
 }
 
 export function GalleryBlock({ block }: BlockProps<BlockOf<"gallery">>) {
+  const t = useT();
   const { heading, items, lightbox } = block.content;
   const [open, setOpen] = useState<number | null>(null);
   const [slide, setSlide] = useState(0);
@@ -140,7 +144,7 @@ export function GalleryBlock({ block }: BlockProps<BlockOf<"gallery">>) {
     <Frame block={block} width={carousel ? "text" : undefined} itemCount={carousel ? undefined : items.length}>
       <BlockHeading field={["content", "heading"]}>{heading}</BlockHeading>
       {carousel ? (
-        <div className="cf-carousel" role="region" aria-roledescription="carousel" aria-label={heading || "Image gallery"}>
+        <div className="cf-carousel" role="region" aria-roledescription="carousel" aria-label={heading || t("imageGallery")}>
           <div
             ref={track}
             className="cf-carousel__track"
@@ -152,22 +156,22 @@ export function GalleryBlock({ block }: BlockProps<BlockOf<"gallery">>) {
             }}
           >
             {items.map((it, i) => (
-              <div key={it.id} className="cf-carousel__slide" role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${items.length}`} inert={i !== slide} id={`${uid}-s${i}`}>
+              <div key={it.id} className="cf-carousel__slide" role="group" aria-roledescription="slide" aria-label={t("of", { n: i + 1, total: items.length })} inert={i !== slide} id={`${uid}-s${i}`}>
                 <GalleryTile item={it} index={i} onOpen={setOpen} lightbox={lightbox} />
               </div>
             ))}
           </div>
           {items.length > 1 && (
             <div className="cf-carousel__controls">
-              <button className="cf-iconbtn" onClick={() => go(slide - 1)} disabled={slide === 0} aria-label="Previous image">
+              <button className="cf-iconbtn" onClick={() => go(slide - 1)} disabled={slide === 0} aria-label={t("previousImage")}>
                 <ChevronLeft size="1.2em" />
               </button>
               <div className="cf-carousel__dots">
                 {items.map((it, i) => (
-                  <button key={it.id} className="cf-carousel__dot" aria-label={`Go to image ${i + 1}`} aria-current={i === slide || undefined} aria-controls={`${uid}-s${i}`} onClick={() => go(i)} />
+                  <button key={it.id} className="cf-carousel__dot" aria-label={t("goToImage", { n: i + 1 })} aria-current={i === slide || undefined} aria-controls={`${uid}-s${i}`} onClick={() => go(i)} />
                 ))}
               </div>
-              <button className="cf-iconbtn" onClick={() => go(slide + 1)} disabled={slide === items.length - 1} aria-label="Next image">
+              <button className="cf-iconbtn" onClick={() => go(slide + 1)} disabled={slide === items.length - 1} aria-label={t("nextImage")}>
                 <ChevronRight size="1.2em" />
               </button>
             </div>
@@ -190,6 +194,7 @@ export function GalleryBlock({ block }: BlockProps<BlockOf<"gallery">>) {
 /* ----------------------------------------------------------------- button */
 
 export function ButtonBlock({ block }: BlockProps<BlockOf<"button">>) {
+  const t = useT();
   const { heading, body, items, align } = block.content;
   const { goToLesson } = useRuntime();
   const editing = useEditing();
@@ -212,7 +217,7 @@ export function ButtonBlock({ block }: BlockProps<BlockOf<"button">>) {
           <a key={b.id} className={cls} href={href} target={a.kind === "url" ? "_blank" : undefined} rel={a.kind === "url" ? "noopener noreferrer" : undefined} aria-disabled={!href || undefined}>
             {label}
             {a.kind === "email" ? <Mail size="1em" aria-hidden /> : <ArrowUpRight size="1em" aria-hidden className="cf-btn__arrow" />}
-            {a.kind === "url" && <span className="cf-sr"> (opens in a new tab)</span>}
+            {a.kind === "url" && <span className="cf-sr"> {t("opensInNewTab")}</span>}
           </a>
         );
       })}
@@ -261,10 +266,11 @@ export function embedUrl(src: string): string | null {
 }
 
 export function VideoBlock({ block }: BlockProps<BlockOf<"video">>) {
+  const t = useT();
   const { source, src, title, poster, captions, caption, transcript } = block.content;
   const editing = useEditing();
   const embed = source === "embed" ? embedUrl(src) : null;
-  const label = title || caption || "Video";
+  const label = title || caption || t("video");
   return (
     <Frame block={block} width={block.variant === "wide" ? "wide" : undefined}>
       <figure className="cf-video__figure">
@@ -287,7 +293,7 @@ export function VideoBlock({ block }: BlockProps<BlockOf<"video">>) {
             )
           ) : (
             <div className="cf-video__placeholder">
-              <span>▶</span> {editing ? "Add a YouTube/Vimeo link or upload a video in the block settings" : "Video unavailable"}
+              <span>▶</span> {editing ? "Add a YouTube/Vimeo link or upload a video in the block settings" : t("videoUnavailable")}
             </div>
           )}
         </div>
@@ -295,7 +301,7 @@ export function VideoBlock({ block }: BlockProps<BlockOf<"video">>) {
         {transcript && (
           <details className="cf-transcript">
             <summary>
-              <FileText size="1em" aria-hidden /> Transcript
+              <FileText size="1em" aria-hidden /> {t("transcript")}
             </summary>
             <Rich html={transcript} className="cf-prose" field={["content", "transcript"]} />
           </details>

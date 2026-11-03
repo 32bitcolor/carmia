@@ -1,9 +1,10 @@
+import "@courseforge/schema/labels/questions";
 import type { BlockOf } from "@courseforge/schema";
 import { AnimatePresence, motion, useMotionTokens } from "@courseforge/motion";
 import { useAnimate } from "motion/react";
 import { CircleCheck, CircleX, MessageSquareText, RotateCcw } from "lucide-react";
 import { useContext, useRef, useState } from "react";
-import { Frame, LessonIdContext, Rich, useRuntime, type BlockProps } from "./core.tsx";
+import { Frame, LessonIdContext, Rich, useRuntime, useT, type BlockProps } from "./core.tsx";
 import { ConfidencePicker, promptHint, QuestionInput, type Confidence } from "./question-ui.tsx";
 import { choiceList, numericRange, correctAnswer, describeAnswer, itemIds, gradeQuestion, initialAnswer, isAnswered, isScored, questionText, type Answer, type QuestionData } from "./questions.ts";
 
@@ -14,6 +15,7 @@ export const gradeKnowledgeCheck = (block: KC, selected: ReadonlySet<string>) =>
 
 export function KnowledgeCheckBlock({ block }: BlockProps<KC>) {
   const { banks } = useRuntime();
+  const t = useT();
   // "Draw from a bank": one random question per visit (fixed for the life of the block).
   const [pick] = useState(() => Math.random());
   const bank = block.content.bankId ? banks.find((b) => b.id === block.content.bankId) : undefined;
@@ -24,8 +26,8 @@ export function KnowledgeCheckBlock({ block }: BlockProps<KC>) {
         <Check key={q.id ?? block.id} q={q} id={q.id ?? block.id} blockId={block.id} allowRetry={block.content.allowRetry} />
       ) : (
         <div className="cf-kc" data-surface="raised">
-          <p className="cf-kc__eyebrow">Knowledge check</p>
-          <p>This question bank is empty.</p>
+          <p className="cf-kc__eyebrow">{t("knowledgeCheck")}</p>
+          <p>{t("bankEmpty")}</p>
         </div>
       )}
     </Frame>
@@ -35,6 +37,7 @@ export function KnowledgeCheckBlock({ block }: BlockProps<KC>) {
 function Check({ q, id, blockId, allowRetry }: { q: QuestionData; id: string; blockId: string; allowRetry: boolean }) {
   const { tokens, reduced } = useMotionTokens();
   const { markComplete, track } = useRuntime();
+  const t = useT();
   const lessonId = useContext(LessonIdContext);
   const [attempt, setAttempt] = useState(0);
   const seed = `${id}:${attempt}`;
@@ -70,11 +73,11 @@ function Check({ q, id, blockId, allowRetry }: { q: QuestionData; id: string; bl
   };
   const perChoice = q.kind === "single" || q.kind === "multiple" ? q.choices.filter((c) => (answer as string[]).includes(c.id) && c.feedback) : [];
   const feedback = result ? q.feedback.correct : q.feedback.incorrect;
-  const verdict = !scored ? "Thanks for your response" : result ? "That's right" : confidence === 3 ? "Not quite, even though you were sure" : "Not quite";
+  const verdict = !scored ? t("thanksResponse") : result ? t("thatsRight") : confidence === 3 ? t("notQuiteSure") : t("notQuite");
 
   return (
     <div ref={scope} className="cf-kc" data-surface="raised" data-result={submitted ? (!scored ? "neutral" : result ? "correct" : "incorrect") : undefined}>
-      <p className="cf-kc__eyebrow">{promptHint(q)}</p>
+      <p className="cf-kc__eyebrow">{promptHint(q, t)}</p>
       <Rich html={q.question} className="cf-kc__question" field={["content", "question"]} />
       {q.image && q.kind !== "hotspot" && <img className="cf-kc__image" src={q.image.src} alt={q.image.alt} />}
       <QuestionInput q={q} answer={answer} onAnswer={setAnswer} submitted={submitted} reveal={submitted && (result || !allowRetry)} seed={seed} shuffleChoices={false} />
@@ -108,14 +111,14 @@ function Check({ q, id, blockId, allowRetry }: { q: QuestionData; id: string; bl
       <div className="cf-kc__actions">
         {!submitted ? (
           <button className="cf-btn" onClick={submit} disabled={!isAnswered(q, answer) || (askConfidence && !confidence)}>
-            Submit
+            {t("submit")}
           </button>
         ) : (
           allowRetry &&
           !result &&
           scored && (
             <button className="cf-btn cf-btn--ghost" onClick={retry}>
-              <RotateCcw size="1em" aria-hidden /> Try again
+              <RotateCcw size="1em" aria-hidden /> {t("tryAgain")}
             </button>
           )
         )}

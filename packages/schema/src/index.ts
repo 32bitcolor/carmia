@@ -6,3 +6,7 @@ export * from "./starters.ts";
 export * from "./questions.ts";
 export * from "./scenario.ts";
 export * from "./canvas.ts";
+export * from "./labels.ts";
+export * from "./labels-all.ts";
+export * from "./translate.ts";
+export * from "./xliff.ts";

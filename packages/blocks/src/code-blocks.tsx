@@ -1,7 +1,8 @@
+import "@courseforge/schema/labels/blocks";
 import type { BlockOf } from "@courseforge/schema";
 import { Code2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Frame, Txt, useEditing, useRuntime, type BlockProps } from "./core.tsx";
+import { Frame, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
 
 /* ------------------------------------------------------------- code block */
 
@@ -12,6 +13,7 @@ import { Frame, Txt, useEditing, useRuntime, type BlockProps } from "./core.tsx"
  * for a height with postMessage({ type: "resize", height }).
  */
 export function CodeBlockBlock({ block }: BlockProps<BlockOf<"code-block">>) {
+  const t = useT();
   const { title, html, css, js, height } = block.content;
   const editing = useEditing();
   const { markComplete } = useRuntime();
@@ -36,7 +38,7 @@ export function CodeBlockBlock({ block }: BlockProps<BlockOf<"code-block">>) {
   return (
     <Frame block={block}>
       <div className="cf-codeblock" data-editing={editing || undefined}>
-        <iframe ref={frame} title={title || "Interactive activity"} srcDoc={doc} sandbox="allow-scripts allow-forms allow-popups allow-modals" style={{ height: h }} loading="lazy" />
+        <iframe ref={frame} title={title || t("interactiveActivity")} srcDoc={doc} sandbox="allow-scripts allow-forms allow-popups allow-modals" style={{ height: h }} loading="lazy" />
         {editing && (
           <p className="cf-codeblock__note">
             <Code2 size="1em" aria-hidden /> Edit the HTML, CSS and JavaScript in the block settings. It runs live in the preview and for learners.

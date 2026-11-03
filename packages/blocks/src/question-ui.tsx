@@ -1,8 +1,10 @@
+import "@courseforge/schema/labels/questions";
 import { AnimatePresence, motion, useMotionTokens } from "@courseforge/motion";
 import { ArrowDown, ArrowUp, Check, GripVertical, X } from "lucide-react";
 import { Reorder, useDragControls } from "motion/react";
 import { useId, useMemo, useState, type CSSProperties } from "react";
-import { Rich } from "./core.tsx";
+import type { LabelKey, T } from "@courseforge/schema/labels";
+import { Rich, useT } from "./core.tsx";
 import { numericOf, scaleOf, shuffled, wordCount, type Answer, type QuestionData } from "./questions.ts";
 
 export interface QuestionInputProps {
@@ -40,40 +42,41 @@ export function QuestionInput(p: QuestionInputProps) {
   }
 }
 
-const HINTS: Record<QuestionData["kind"], string> = {
-  single: "Choose one answer",
-  multiple: "Select all that apply",
-  "fill-in": "Type your answer",
-  matching: "Match each item",
-  ordering: "Put these in order",
-  hotspot: "Click the correct part of the image",
-  numeric: "Enter a number",
-  likert: "Rate this statement",
-  reflection: "Reflect and respond",
+const HINTS: Record<QuestionData["kind"], LabelKey> = {
+  single: "chooseOne",
+  multiple: "selectAll",
+  "fill-in": "typeAnswer",
+  matching: "matchEach",
+  ordering: "putInOrder",
+  hotspot: "clickImagePart",
+  numeric: "enterNumber",
+  likert: "rateStatement",
+  reflection: "reflect",
 };
 const multiHotspot = (q: QuestionData) => (q.regions ?? []).filter((r) => r.correct).length > 1;
 
-export const promptHint = (q: QuestionData) => (q.kind === "hotspot" && multiHotspot(q) ? "Click all the correct parts of the image" : q.kind === "numeric" && numericOf(q).input === "slider" ? "Choose a value" : HINTS[q.kind] ?? HINTS.single);
+export const promptHint = (q: QuestionData, t: T) => t(q.kind === "hotspot" && multiHotspot(q) ? "clickImageParts" : q.kind === "numeric" && numericOf(q).input === "slider" ? "chooseValue" : HINTS[q.kind] ?? HINTS.single);
 
 /** Confidence levels a learner can give before submitting. */
 export const CONFIDENCE = [
-  { value: 1, label: "Guessing" },
-  { value: 2, label: "Fairly sure" },
-  { value: 3, label: "Certain" },
+  { value: 1, label: "guessing" },
+  { value: 2, label: "fairlySure" },
+  { value: 3, label: "certain" },
 ] as const;
 export type Confidence = 1 | 2 | 3;
 
 /** "How sure are you?", asked before submitting when the question turns it on. */
 export function ConfidencePicker({ value, onChange, disabled }: { value: Confidence | undefined; onChange: (c: Confidence) => void; disabled: boolean }) {
   const uid = useId();
+  const t = useT();
   return (
     <fieldset className="cf-confidence" disabled={disabled}>
-      <legend className="cf-confidence__legend">How sure are you?</legend>
+      <legend className="cf-confidence__legend">{t("howSure")}</legend>
       <div className="cf-confidence__options">
         {CONFIDENCE.map((c) => (
           <label key={c.value} className="cf-confidence__option" data-state={value === c.value ? "selected" : "idle"}>
             <input type="radio" className="cf-sr" name={`${uid}-c`} checked={value === c.value} onChange={() => onChange(c.value)} />
-            {c.label}
+            {t(c.label)}
           </label>
         ))}
       </div>
@@ -83,6 +86,7 @@ export function ConfidencePicker({ value, onChange, disabled }: { value: Confide
 
 function Choices({ q, answer, onAnswer, submitted, reveal, seed, shuffleChoices }: QuestionInputProps) {
   const { reduced } = useMotionTokens();
+  const t = useT();
   const uid = useId();
   const multiple = q.kind === "multiple";
   const selected = new Set(answer as string[]);
@@ -97,7 +101,7 @@ function Choices({ q, answer, onAnswer, submitted, reveal, seed, shuffleChoices 
   };
   return (
     <fieldset className="cf-kc__choices" disabled={submitted}>
-      <legend className="cf-sr">Answer choices</legend>
+      <legend className="cf-sr">{t("answerChoices")}</legend>
       {choices.map((c) => {
         const isSel = selected.has(c.id);
         // Without reveal, a submitted answer stays neutral: the verdict is shown, not the key.
@@ -131,17 +135,18 @@ function Choices({ q, answer, onAnswer, submitted, reveal, seed, shuffleChoices 
 
 function FillIn({ q, answer, onAnswer, submitted, reveal }: QuestionInputProps) {
   const id = useId();
+  const t = useT();
   const right = submitted && q.answers.some((a) => a.trim() && (q.caseSensitive ? a.trim() : a.trim().toLowerCase()) === (q.caseSensitive ? String(answer).trim() : String(answer).trim().toLowerCase()));
   const accepted = q.answers.filter((a) => a.trim());
   return (
     <div className="cf-fillin" data-state={submitted ? (right ? "correct" : "incorrect") : undefined}>
       <label htmlFor={id} className="cf-sr">
-        Your answer
+        {t("yourAnswer")}
       </label>
       <input id={id} className="cf-fillin__input" value={answer as string} disabled={submitted} autoComplete="off" spellCheck={false} placeholder="Type your answer" onChange={(e) => onAnswer(e.target.value)} />
       {submitted && reveal && !right && accepted.length > 0 && (
         <p className="cf-fillin__accepted">
-          Accepted answer{accepted.length > 1 ? "s" : ""}: <strong>{accepted.join(", ")}</strong>
+          {t("acceptedAnswer", { n: accepted.length })} <strong>{accepted.join(", ")}</strong>
         </p>
       )}
     </div>
@@ -150,10 +155,11 @@ function FillIn({ q, answer, onAnswer, submitted, reveal }: QuestionInputProps) 
 
 function Matching({ q, answer, onAnswer, submitted, reveal, seed }: QuestionInputProps) {
   const uid = useId();
+  const t = useT();
   const map = answer as Record<string, string>;
   const options = useMemo(() => shuffled(q.pairs, `${seed}:m`), [q.pairs, seed]);
   return (
-    <div className="cf-match" role="group" aria-label="Matching">
+    <div className="cf-match" role="group" aria-label={t("matching")}>
       {q.pairs.map((p, i) => {
         const chosen = map[p.id];
         const ok = chosen && q.pairs.find((x) => x.id === chosen)?.match.trim().toLowerCase() === p.match.trim().toLowerCase();
@@ -170,7 +176,7 @@ function Matching({ q, answer, onAnswer, submitted, reveal, seed }: QuestionInpu
             <span className="cf-match__select">
               <select id={`${uid}-${i}`} value={chosen ?? ""} disabled={submitted} onChange={(e) => onAnswer({ ...map, [p.id]: e.target.value })}>
                 <option value="" disabled>
-                  Choose…
+                  {t("choose")}
                 </option>
                 {options.map((o) => (
                   <option key={o.id} value={o.id}>
@@ -180,7 +186,7 @@ function Matching({ q, answer, onAnswer, submitted, reveal, seed }: QuestionInpu
               </select>
               {submitted && <span className="cf-match__mark" aria-hidden>{ok ? <Check size="1em" strokeWidth={3} /> : <X size="1em" strokeWidth={3} />}</span>}
             </span>
-            {submitted && !ok && reveal && <span className="cf-match__answer">Answer: {p.match}</span>}
+            {submitted && !ok && reveal && <span className="cf-match__answer">{t("answer")} {p.match}</span>}
             {submitted && <span className="cf-sr">{ok ? "correct" : "incorrect"}</span>}
           </div>
         );
@@ -191,6 +197,7 @@ function Matching({ q, answer, onAnswer, submitted, reveal, seed }: QuestionInpu
 
 function Ordering({ q, answer, onAnswer, submitted, reveal }: QuestionInputProps) {
   const order = answer as string[];
+  const t = useT();
   const [announce, setAnnounce] = useState("");
   const text = (id: string) => q.sequence.find((s) => s.id === id)?.text ?? "";
   const move = (from: number, to: number) => {
@@ -199,7 +206,7 @@ function Ordering({ q, answer, onAnswer, submitted, reveal }: QuestionInputProps
     const [x] = n.splice(from, 1);
     n.splice(to, 0, x!);
     onAnswer(n);
-    setAnnounce(`${text(x!)} moved to position ${to + 1} of ${n.length}`);
+    setAnnounce(t("movedTo", { item: text(x!), n: to + 1, total: n.length }));
   };
   return (
     <div className="cf-order">
@@ -217,6 +224,7 @@ function Ordering({ q, answer, onAnswer, submitted, reveal }: QuestionInputProps
 
 function OrderItem({ id, index, count, label, submitted, correct, reveal, correctIndex, onMove }: { id: string; index: number; count: number; label: string; submitted: boolean; correct: boolean; reveal: boolean; correctIndex: number; onMove: (from: number, to: number) => void }) {
   const controls = useDragControls();
+  const t = useT();
   return (
     <Reorder.Item value={id} dragListener={false} dragControls={controls} className="cf-order__item" data-state={submitted ? (correct ? "correct" : "incorrect") : undefined} as="li">
       <span className="cf-order__grip" aria-hidden onPointerDown={(e) => !submitted && controls.start(e)}>
@@ -227,15 +235,15 @@ function OrderItem({ id, index, count, label, submitted, correct, reveal, correc
       </span>
       <span className="cf-order__text">
         {label}
-        {submitted && !correct && reveal && <span className="cf-order__hint"> (belongs at {correctIndex + 1})</span>}
+        {submitted && !correct && reveal && <span className="cf-order__hint"> {t("belongsAt", { n: correctIndex + 1 })}</span>}
         {submitted && <span className="cf-sr">{correct ? ", correct position" : ", wrong position"}</span>}
       </span>
       {!submitted && (
         <span className="cf-order__btns">
-          <button type="button" className="cf-iconbtn" aria-label={`Move ${label} up`} disabled={index === 0} onClick={() => onMove(index, index - 1)}>
+          <button type="button" className="cf-iconbtn" aria-label={t("moveUp", { item: label })} disabled={index === 0} onClick={() => onMove(index, index - 1)}>
             <ArrowUp size="1em" />
           </button>
-          <button type="button" className="cf-iconbtn" aria-label={`Move ${label} down`} disabled={index === count - 1} onClick={() => onMove(index, index + 1)}>
+          <button type="button" className="cf-iconbtn" aria-label={t("moveDown", { item: label })} disabled={index === count - 1} onClick={() => onMove(index, index + 1)}>
             <ArrowDown size="1em" />
           </button>
         </span>
@@ -246,10 +254,11 @@ function OrderItem({ id, index, count, label, submitted, correct, reveal, correc
 
 function Hotspot({ q, answer, onAnswer, submitted, reveal }: QuestionInputProps) {
   const uid = useId();
+  const t = useT();
   const multiple = multiHotspot(q);
   const selected = new Set(answer as string[]);
   const regions = q.regions ?? [];
-  if (!q.image) return <p>This question needs an image.</p>;
+  if (!q.image) return <p>{t("needsImage")}</p>;
   const pick = (id: string) => {
     if (submitted) return;
     if (!multiple) return onAnswer([id]);
@@ -260,7 +269,7 @@ function Hotspot({ q, answer, onAnswer, submitted, reveal }: QuestionInputProps)
   };
   return (
     <fieldset className="cf-hsq" disabled={submitted}>
-      <legend className="cf-sr">Parts of the image</legend>
+      <legend className="cf-sr">{t("imageParts")}</legend>
       <div className="cf-hsq__stage">
         <img className="cf-hsq__img" src={q.image.src} alt={q.image.alt} draggable={false} />
         {regions.map((r) => {
@@ -288,6 +297,7 @@ function Hotspot({ q, answer, onAnswer, submitted, reveal }: QuestionInputProps)
 
 function NumericInput({ q, answer, onAnswer, submitted, reveal }: QuestionInputProps) {
   const id = useId();
+  const t = useT();
   const n = numericOf(q);
   const value = answer as string;
   const right = submitted && value !== "" && Math.abs(Number(value) - n.answer) <= n.tolerance + 1e-9;
@@ -297,7 +307,7 @@ function NumericInput({ q, answer, onAnswer, submitted, reveal }: QuestionInputP
       {n.input === "slider" ? (
         <div className="cf-numeric__slider" data-untouched={value === "" || undefined}>
           <label htmlFor={id} className="cf-sr">
-            Your answer{n.unit ? ` in ${n.unit}` : ""}
+            {n.unit ? t("answerIn", { unit: n.unit }) : t("yourAnswer")}
           </label>
           <output className="cf-numeric__value" htmlFor={id} aria-live="off">
             {value === "" ? "–" : value}
@@ -312,7 +322,7 @@ function NumericInput({ q, answer, onAnswer, submitted, reveal }: QuestionInputP
             step={n.step}
             disabled={submitted}
             value={value === "" ? (n.min + n.max) / 2 : value}
-            aria-valuetext={value === "" ? "Not answered yet" : `${value}${n.unit ? ` ${n.unit}` : ""}`}
+            aria-valuetext={value === "" ? t("notAnswered") : `${value}${n.unit ? ` ${n.unit}` : ""}`}
             onChange={(e) => onAnswer(e.target.value)}
             // A click on the thumb's starting position fires no change event; it's still an answer.
             onPointerUp={(e) => value === "" && onAnswer((e.target as HTMLInputElement).value)}
@@ -325,7 +335,7 @@ function NumericInput({ q, answer, onAnswer, submitted, reveal }: QuestionInputP
       ) : (
         <div className="cf-numeric__field">
           <label htmlFor={id} className="cf-sr">
-            Your answer{n.unit ? ` in ${n.unit}` : ""}
+            {n.unit ? t("answerIn", { unit: n.unit }) : t("yourAnswer")}
           </label>
           <input id={id} className="cf-fillin__input cf-numeric__input" type="number" inputMode="decimal" step="any" value={value} disabled={submitted} autoComplete="off" onChange={(e) => onAnswer(e.target.value)} />
           {n.unit && <span className="cf-numeric__unit">{n.unit}</span>}
@@ -333,7 +343,7 @@ function NumericInput({ q, answer, onAnswer, submitted, reveal }: QuestionInputP
       )}
       {submitted && reveal && !right && (
         <p className="cf-fillin__accepted">
-          Correct answer: <strong>{key}</strong>
+          {t("correctAnswer")} <strong>{key}</strong>
         </p>
       )}
     </div>
@@ -342,12 +352,13 @@ function NumericInput({ q, answer, onAnswer, submitted, reveal }: QuestionInputP
 
 function Likert({ q, answer, onAnswer, submitted }: QuestionInputProps) {
   const uid = useId();
+  const t = useT();
   const s = scaleOf(q);
   const points = Array.from({ length: s.points }, (_, i) => String(i + 1));
   return (
     <fieldset className="cf-likert" disabled={submitted}>
       <legend className="cf-sr">
-        Rating from 1 ({s.low}) to {s.points} ({s.high})
+        {t("ratingRange", { low: s.low, n: s.points, high: s.high })}
       </legend>
       <div className="cf-likert__scale" style={{ "--cf-likert-points": s.points } as CSSProperties}>
         {points.map((v, i) => (
@@ -370,21 +381,22 @@ function Likert({ q, answer, onAnswer, submitted }: QuestionInputProps) {
 
 function Reflection({ q, answer, onAnswer, submitted }: QuestionInputProps) {
   const id = useId();
+  const t = useT();
   const words = wordCount(answer as string);
   const min = q.minWords ?? 0;
   return (
     <div className="cf-reflection">
       <label htmlFor={id} className="cf-sr">
-        Your response
+        {t("yourResponse")}
       </label>
-      <textarea id={id} className="cf-reflection__input" rows={5} value={answer as string} readOnly={submitted} aria-describedby={`${id}-count`} placeholder="Write your thoughts…" onChange={(e) => onAnswer(e.target.value)} />
+      <textarea id={id} className="cf-reflection__input" rows={5} value={answer as string} readOnly={submitted} aria-describedby={`${id}-count`} placeholder={t("writeThoughts")} onChange={(e) => onAnswer(e.target.value)} />
       <p id={`${id}-count`} className="cf-reflection__count" data-short={min > 0 && words < min ? true : undefined}>
-        {words} word{words === 1 ? "" : "s"}
-        {min > 0 && ` · at least ${min}`}
+        {t("wordCount", { n: words })}
+        {min > 0 && t("atLeast", { n: min })}
       </p>
       {submitted && q.sampleAnswer && (
         <div className="cf-reflection__sample" data-surface="subtle">
-          <p className="cf-reflection__sample-title">Points to consider</p>
+          <p className="cf-reflection__sample-title">{t("pointsToConsider")}</p>
           <Rich html={q.sampleAnswer} className="cf-prose" />
         </div>
       )}

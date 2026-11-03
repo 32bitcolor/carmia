@@ -1,9 +1,10 @@
+import "@courseforge/schema/labels/blocks";
 import type { BlockOf } from "@courseforge/schema";
 import { motion, useMotionTokens } from "@courseforge/motion";
 import { ArrowDown, ArrowUp, ArrowUpDown, Table2 } from "lucide-react";
 import { useInView } from "motion/react";
 import { useMemo, useRef, useState } from "react";
-import { Frame, Rich, Txt, useEditing, type BlockProps } from "./core.tsx";
+import { Frame, Rich, Txt, useEditing, useT, type BlockProps } from "./core.tsx";
 
 /* ------------------------------------------------------------------ table */
 
@@ -101,6 +102,7 @@ function niceMax(v: number) {
 const fmt = (n: number, unit = "") => `${Number.isInteger(n) ? n.toLocaleString() : n.toLocaleString(undefined, { maximumFractionDigits: 1 })}${unit}`;
 
 export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
+  const t = useT();
   const { title, labels, series, unit, source } = block.content;
   const editing = useEditing();
   const { tokens, reduced } = useMotionTokens();
@@ -291,13 +293,13 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
         )}
         <details className="cf-transcript cf-chart__data">
           <summary>
-            <Table2 size="1em" aria-hidden /> Data table
+            <Table2 size="1em" aria-hidden /> {t("dataTable")}
           </summary>
           <table className="cf-datatable">
             <thead>
               <tr>
                 <th scope="col">
-                  <span className="cf-sr">Category</span>
+                  <span className="cf-sr">{t("category")}</span>
                 </th>
                 {series.map((s) => (
                   <th key={s.id} scope="col">

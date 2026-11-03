@@ -1,4 +1,6 @@
-import { LessonBlocks, PrintContext, RuntimeProvider } from "@courseforge/blocks";
+import "@courseforge/schema/labels/print";
+import { LabelsProvider, LessonBlocks, PrintContext, RuntimeProvider } from "@courseforge/blocks";
+import { makeT } from "@courseforge/schema/labels";
 import type { PreparedThemes } from "@courseforge/design";
 import { MotionProvider } from "@courseforge/motion";
 import type { Course } from "@courseforge/schema";
@@ -12,6 +14,7 @@ type PrintModule = typeof import("@courseforge/blocks/print");
  * Sets body[data-print-ready] once fonts and images have loaded.
  */
 export function PrintCourse({ course, themes }: { course: Course; themes: PreparedThemes }) {
+  const t = makeT(course.labels, course.locale);
   const [mod, setMod] = useState<PrintModule | null>(null);
   useEffect(() => {
     void import("@courseforge/blocks/print").then(setMod);
@@ -33,6 +36,7 @@ export function PrintCourse({ course, themes }: { course: Course; themes: Prepar
   const c = course.cover;
   if (!mod) return null;
   return (
+    <LabelsProvider labels={course.labels} locale={course.locale}>
     <MotionProvider tokens={theme.motion} still>
       <RuntimeProvider courseId={course.id} banks={course.banks} glossary={course.glossary} footnotes={course.footnotes}>
         <PrintContext.Provider value={mod.PRINT_COMPONENTS as ComponentProps<typeof PrintContext.Provider>["value"]}>
@@ -47,7 +51,7 @@ export function PrintCourse({ course, themes }: { course: Course; themes: Prepar
               <ol className="cf-print__toc">
                 {course.lessons.map((l, i) => (
                   <li key={l.id}>
-                    <span>{l.type === "quiz" ? "Quiz" : `Lesson ${i + 1}`}</span> {l.title}
+                    <span>{l.type === "quiz" ? t("quiz") : t("lessonNumber", { n: i + 1 })}</span> {l.title}
                   </li>
                 ))}
               </ol>
@@ -57,7 +61,7 @@ export function PrintCourse({ course, themes }: { course: Course; themes: Prepar
                 <header className="cf-lesson-header" data-surface="page">
                   <div className="cf-lesson-header__inner">
                     <p className="cf-lesson-header__eyebrow">
-                      {l.type === "quiz" ? "Quiz" : "Lesson"} {i + 1} of {course.lessons.length}
+                      {l.type === "quiz" ? `${t("quiz")} · ${t("of", { n: i + 1, total: course.lessons.length })}` : t("lessonOf", { n: i + 1, total: course.lessons.length })}
                     </p>
                     <h2 className="cf-lesson-header__title">{l.title}</h2>
                     {l.description && <div className="cf-lesson-header__lead" dangerouslySetInnerHTML={{ __html: l.description }} />}
@@ -71,5 +75,6 @@ export function PrintCourse({ course, themes }: { course: Course; themes: Prepar
         </PrintContext.Provider>
       </RuntimeProvider>
     </MotionProvider>
+    </LabelsProvider>
   );
 }

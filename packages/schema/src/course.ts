@@ -91,7 +91,15 @@ export const Course = z
     id: Id,
     title: PlainText,
     description: RichText.optional(),
-    locale: z.string().default("en"),
+    locale: z.string().default("en").describe("BCP 47 language tag (en, fr-CA, ar…): the player's language, number formats and text direction (right to left for Arabic, Hebrew, Persian, Urdu…)"),
+    labels: z
+      .record(z.string(), PlainText)
+      .default({})
+      .describe("Overrides for the player's own text (buttons, messages, screen-reader labels), by key. See get_course_labels for the keys and English defaults"),
+    translation: z
+      .object({ sourceId: z.string(), sourceLocale: z.string() })
+      .optional()
+      .describe("Set on a translated copy: the course it was translated from"),
     author: z.object({ name: PlainText, avatar: Media.optional() }).optional(),
     cover: z
       .object({

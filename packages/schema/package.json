@@ -7,7 +7,14 @@
     ".": "./src/index.ts",
     "./catalog": "./src/catalog.ts",
     "./scenario": "./src/scenario.ts",
-    "./canvas": "./src/canvas.ts"
+    "./canvas": "./src/canvas.ts",
+    "./labels": "./src/labels.ts",
+    "./translate": "./src/translate.ts",
+    "./labels/questions": "./src/labels-questions.ts",
+    "./labels/blocks": "./src/labels-blocks.ts",
+    "./labels/print": "./src/labels-print.ts",
+    "./labels/all": "./src/labels-all.ts",
+    "./xliff": "./src/xliff.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",

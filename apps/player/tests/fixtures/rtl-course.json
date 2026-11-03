@@ -1,0 +1,290 @@
+{
+ "id": "rtl",
+ "title": "أساسيات التغذية الراجعة",
+ "locale": "ar",
+ "description": "<p>دورة قصيرة عن تقديم ملاحظات <strong>واضحة ولطيفة</strong> لزملائك.</p>",
+ "cover": {
+  "layout": "split",
+  "image": {
+   "src": "/golden/cover.jpg",
+   "alt": "مكتب عليه دفتر ملاحظات وكوب قهوة"
+  },
+  "eyebrow": "برنامج القيادة",
+  "estimatedMinutes": 12
+ },
+ "glossary": [
+  {
+   "id": "g1",
+   "term": "التغذية الراجعة",
+   "definition": "<p>معلومات تساعد الشخص على تحسين عمله.</p>"
+  }
+ ],
+ "labels": {
+  "startCourse": "ابدأ الدورة",
+  "resumeCourse": "تابع الدورة",
+  "reviewCourse": "راجع الدورة",
+  "lessonCount": "{n, plural, zero {لا دروس} one {درس واحد} two {درسان} few {# دروس} many {# درسًا} other {# درس}}",
+  "minutes": "{n} دقيقة",
+  "percentComplete": "اكتمل {n}٪",
+  "exitCourse": "الخروج من الدورة",
+  "skipToLesson": "انتقل إلى الدرس",
+  "courseMenu": "الدورة",
+  "openMenu": "افتح قائمة الدورة",
+  "closeMenu": "أغلق قائمة الدورة",
+  "showMenu": "أظهر قائمة الدورة",
+  "hideMenu": "أخفِ قائمة الدورة",
+  "lessonNumber": "الدرس {n}",
+  "lessonOf": "الدرس {n} من {total}",
+  "completed": "مكتمل",
+  "glossary": "المصطلحات",
+  "lightMode": "الوضع الفاتح",
+  "darkMode": "الوضع الداكن",
+  "reduceMotion": "تقليل الحركة",
+  "upNext": "التالي",
+  "endReached": "وصلت إلى النهاية",
+  "backToOverview": "العودة إلى صفحة الدورة",
+  "previousLesson": "الدرس السابق",
+  "continue": "متابعة",
+  "submit": "إرسال",
+  "tryAgain": "حاول مرة أخرى",
+  "correct": "صحيح",
+  "incorrect": "غير صحيح",
+  "knowledgeCheck": "اختبر معلوماتك",
+  "chooseOne": "اختر إجابة واحدة",
+  "answerChoices": "خيارات الإجابة",
+  "thatsRight": "أحسنت",
+  "notQuite": "ليس تمامًا",
+  "quiz": "اختبار",
+  "quizReady": "هل أنت مستعد للاختبار؟",
+  "questionCount": "{n, plural, one {سؤال واحد} two {سؤالان} few {# أسئلة} other {# سؤالًا}}",
+  "toPass": "{n}٪ للنجاح",
+  "unlimitedAttempts": "محاولات غير محدودة",
+  "startQuiz": "ابدأ الاختبار",
+  "questionOf": "السؤال {n} من {total}",
+  "nextQuestion": "السؤال التالي",
+  "seeResults": "عرض النتائج",
+  "finishQuiz": "إنهاء الاختبار",
+  "passed": "لقد نجحت",
+  "notThereYet": "لم تصل بعد",
+  "scored": "حصلت على {score}٪، {correct} من {total} إجابات صحيحة.",
+  "needToPass": "تحتاج إلى {n}٪ للنجاح.",
+  "retakeQuiz": "أعد الاختبار",
+  "reviewAnswers": "راجع الإجابات",
+  "flip": "اقلب",
+  "cardOf": "البطاقة {n} من {total}",
+  "cardAnswer": "الإجابة",
+  "cardPrompt": "السؤال",
+  "previousCard": "البطاقة السابقة",
+  "nextCard": "البطاقة التالية",
+  "quotes": "اقتباسات",
+  "previousQuote": "الاقتباس السابق",
+  "nextQuote": "الاقتباس التالي",
+  "quoteNumber": "الاقتباس {n}",
+  "of": "{n} من {total}",
+  "stepsDone": "أُنجز {n} من {total}"
+ },
+ "lessons": [
+  {
+   "id": "l1",
+   "title": "لماذا تهم التغذية الراجعة",
+   "description": "<p>ما الذي يجعل الملاحظات مفيدة؟</p>",
+   "blocks": [
+    {
+     "id": "b1",
+     "type": "text",
+     "variant": "heading-paragraph",
+     "content": {
+      "heading": "الملاحظات الجيدة محددة",
+      "body": "<p><a href=\"#term:g1\">التغذية الراجعة</a> الجيدة تصف سلوكًا محددًا وأثره، ولا تحكم على الشخص. قارن بين «عملك سيئ» و«التقرير تأخر يومين، فتأخر الفريق كله».</p>"
+     }
+    },
+    {
+     "id": "b2",
+     "type": "list",
+     "variant": "checklist",
+     "content": {
+      "heading": "قبل أن تتكلم",
+      "items": [
+       {
+        "id": "i1",
+        "text": "اختر الوقت والمكان المناسبين"
+       },
+       {
+        "id": "i2",
+        "text": "صف ما رأيته بالضبط"
+       },
+       {
+        "id": "i3",
+        "text": "اسأل عن وجهة نظر زميلك"
+       }
+      ]
+     }
+    },
+    {
+     "id": "b3",
+     "type": "accordion",
+     "variant": "default",
+     "content": {
+      "heading": "أسئلة شائعة",
+      "items": [
+       {
+        "id": "a1",
+        "title": "متى أقدم الملاحظات؟",
+        "body": "<p>في أقرب وقت ممكن بعد الموقف، وعلى انفراد.</p>"
+       },
+       {
+        "id": "a2",
+        "title": "ماذا لو غضب زميلي؟",
+        "body": "<p>استمع أولًا، ثم عد إلى الحقائق بهدوء.</p>"
+       }
+      ]
+     }
+    },
+    {
+     "id": "b4",
+     "type": "quote",
+     "variant": "carousel",
+     "content": {
+      "text": "الملاحظات هي فطور الأبطال.",
+      "name": "كين بلانشارد",
+      "role": "كاتب",
+      "more": [
+       {
+        "id": "q2",
+        "text": "لا يمكنك تحسين ما لا تقيسه.",
+        "name": "بيتر دركر",
+        "role": "مستشار إداري"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2",
+   "title": "نموذج من ثلاث خطوات",
+   "blocks": [
+    {
+     "id": "b5",
+     "type": "process",
+     "variant": "steps",
+     "content": {
+      "heading": "الموقف، السلوك، الأثر",
+      "items": [
+       {
+        "id": "s1",
+        "title": "الموقف",
+        "body": "<p>متى وأين حدث ذلك؟</p>"
+       },
+       {
+        "id": "s2",
+        "title": "السلوك",
+        "body": "<p>ماذا فعل الشخص بالضبط؟</p>"
+       },
+       {
+        "id": "s3",
+        "title": "الأثر",
+        "body": "<p>ما النتيجة على الفريق أو العمل؟</p>"
+       }
+      ]
+     }
+    },
+    {
+     "id": "b6",
+     "type": "flashcards",
+     "variant": "grid",
+     "content": {
+      "heading": "تدرّب",
+      "items": [
+       {
+        "id": "f1",
+        "front": {
+         "text": "<p>«أنت دائمًا متأخر»</p>"
+        },
+        "back": {
+         "text": "<p>عامة جدًا: اذكر موقفًا محددًا.</p>"
+        }
+       },
+       {
+        "id": "f2",
+        "front": {
+         "text": "<p>«تأخر العرض عشر دقائق صباح اليوم»</p>"
+        },
+        "back": {
+         "text": "<p>محددة وواضحة.</p>"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "id": "b7",
+     "type": "knowledge-check",
+     "variant": "default",
+     "content": {
+      "kind": "single",
+      "question": "<p>أي جملة تصف سلوكًا محددًا؟</p>",
+      "choices": [
+       {
+        "id": "c1",
+        "text": "<p>أنت غير مهتم بالعمل</p>"
+       },
+       {
+        "id": "c2",
+        "text": "<p>لم ترسل التقرير يوم الخميس</p>",
+        "correct": true
+       },
+       {
+        "id": "c3",
+        "text": "<p>أنت شخص فوضوي</p>"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "l3",
+   "title": "اختبار قصير",
+   "type": "quiz",
+   "quiz": {
+    "passingScore": 50,
+    "shuffleAnswers": false,
+    "questions": [
+     {
+      "id": "qa",
+      "kind": "single",
+      "question": "<p>ما أول خطوة في النموذج؟</p>",
+      "choices": [
+       {
+        "id": "r",
+        "text": "<p>الموقف</p>",
+        "correct": true
+       },
+       {
+        "id": "w",
+        "text": "<p>الأثر</p>"
+       }
+      ]
+     },
+     {
+      "id": "qb",
+      "kind": "single",
+      "question": "<p>متى تقدم الملاحظات؟</p>",
+      "choices": [
+       {
+        "id": "r2",
+        "text": "<p>بعد الموقف بقليل</p>",
+        "correct": true
+       },
+       {
+        "id": "w2",
+        "text": "<p>بعد شهر</p>"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -2,7 +2,7 @@ import type { BlockOf } from "@courseforge/schema";
 import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@courseforge/motion";
 import { ChevronLeft, ChevronRight, Plus, RotateCcw } from "lucide-react";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
-import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, type BlockProps } from "./core.tsx";
+import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
 import { Img } from "./media-blocks.tsx";
 
 /* --------------------------------------------------------------- accordion */
@@ -172,6 +172,7 @@ export function TabsBlock({ block }: BlockProps<BlockOf<"tabs">>) {
 type Card = BlockOf<"flashcards">["content"]["items"][number];
 
 function Flashcard({ card, flipped, onFlip, index, total }: { card: Card; flipped: boolean; onFlip: () => void; index: number; total: number }) {
+  const t = useT();
   const { tokens, reduced } = useMotionTokens();
   const spring = { type: "spring" as const, stiffness: tokens.spring.stiffness * 0.8, damping: tokens.spring.damping };
   return (
@@ -181,7 +182,7 @@ function Flashcard({ card, flipped, onFlip, index, total }: { card: Card; flippe
       onClick={onFlip}
       aria-pressed={flipped}
     >
-      <span className="cf-sr">{`Card ${index + 1} of ${total}, ${flipped ? "answer" : "prompt"}: `}</span>
+      <span className="cf-sr">{`${t("cardOf", { n: index + 1, total })}, ${flipped ? t("cardAnswer") : t("cardPrompt")}: `}</span>
       {reduced ? (
         <AnimatePresence mode="wait" initial={false}>
           <motion.span key={flipped ? "b" : "f"} className={`cf-card__face ${flipped ? "cf-card__back" : "cf-card__front"}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
@@ -203,19 +204,21 @@ function Flashcard({ card, flipped, onFlip, index, total }: { card: Card; flippe
 }
 
 function Face({ card, back }: { card: Card; back: boolean }) {
+  const t = useT();
   if (back) return <Rich html={card.back.text} as="span" className="cf-card__text" />;
   return (
     <>
       {card.front.image && <Img media={card.front.image} className="cf-card__img" />}
       {card.front.text && <Rich html={card.front.text} as="span" className="cf-card__text cf-card__prompt" />}
       <span className="cf-card__hint" aria-hidden>
-        <RotateCcw size="0.9em" /> Flip
+        <RotateCcw size="0.9em" /> {t("flip")}
       </span>
     </>
   );
 }
 
 export function FlashcardsBlock({ block }: BlockProps<BlockOf<"flashcards">>) {
+  const t = useT();
   const { heading, items } = block.content;
   const { markComplete } = useRuntime();
   const [flipped, setFlipped] = useState<Set<string>>(new Set());
@@ -251,13 +254,13 @@ export function FlashcardsBlock({ block }: BlockProps<BlockOf<"flashcards">>) {
             </AnimatePresence>
           </div>
           <div className="cf-stack__nav">
-            <button className="cf-iconbtn" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={index === 0} aria-label="Previous card">
+            <button className="cf-iconbtn" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={index === 0} aria-label={t("previousCard")}>
               <ChevronLeft size="1.2em" />
             </button>
             <span className="cf-stack__count" aria-live="polite">
               {index + 1} / {items.length}
             </span>
-            <button className="cf-iconbtn" onClick={() => setIndex((i) => Math.min(items.length - 1, i + 1))} disabled={index === items.length - 1} aria-label="Next card">
+            <button className="cf-iconbtn" onClick={() => setIndex((i) => Math.min(items.length - 1, i + 1))} disabled={index === items.length - 1} aria-label={t("nextCard")}>
               <ChevronRight size="1.2em" />
             </button>
           </div>

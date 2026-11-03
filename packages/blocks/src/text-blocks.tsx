@@ -2,7 +2,7 @@ import type { BlockOf } from "@courseforge/schema";
 import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@courseforge/motion";
 import { Check, ChevronLeft, ChevronRight, CircleCheck, Info, Lightbulb, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
-import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, type BlockProps } from "./core.tsx";
+import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
 
 export function TextBlock({ block }: BlockProps<BlockOf<"text">>) {
   const { heading, body, columns } = block.content;
@@ -71,6 +71,7 @@ export function NoteBlock({ block }: BlockProps<BlockOf<"note">>) {
 }
 
 function QuoteCarousel({ block }: BlockProps<BlockOf<"quote">>) {
+  const t = useT();
   const { text, name, role, avatar, more } = block.content;
   const quotes = [{ id: "first", text, name, role, avatar }, ...more];
   const [i, setI] = useState(0);
@@ -84,13 +85,13 @@ function QuoteCarousel({ block }: BlockProps<BlockOf<"quote">>) {
   const field = (k: string): (string | number)[] | undefined => (i === 0 ? ["content", k] : ["content", "more", i - 1, k]);
   return (
     <Frame block={block}>
-      <div className="cf-quotes" role="region" aria-roledescription="carousel" aria-label="Quotes">
+      <div className="cf-quotes" role="region" aria-roledescription="carousel" aria-label={t("quotes")}>
         <AnimatePresence mode="wait" initial={false} custom={dir}>
           <motion.figure
             key={q.id}
             className="cf-quote__figure"
             aria-roledescription="slide"
-            aria-label={`${i + 1} of ${quotes.length}`}
+            aria-label={t("of", { n: i + 1, total: quotes.length })}
             initial={reduced ? { opacity: 0 } : { opacity: 0, x: dir * 24 }}
             animate={{ opacity: 1, x: 0 }}
             exit={reduced ? { opacity: 0 } : { opacity: 0, x: -dir * 24 }}
@@ -113,15 +114,15 @@ function QuoteCarousel({ block }: BlockProps<BlockOf<"quote">>) {
         </AnimatePresence>
         {quotes.length > 1 && (
           <div className="cf-quotes__nav">
-            <button className="cf-iconbtn" aria-label="Previous quote" onClick={() => go(i - 1)}>
+            <button className="cf-iconbtn" aria-label={t("previousQuote")} onClick={() => go(i - 1)}>
               <ChevronLeft size="1.1em" />
             </button>
             <div className="cf-quotes__dots">
               {quotes.map((x, n) => (
-                <button key={x.id} className="cf-quotes__dot" aria-label={`Quote ${n + 1}`} aria-current={n === i} onClick={() => go(n)} />
+                <button key={x.id} className="cf-quotes__dot" aria-label={t("quoteNumber", { n: n + 1 })} aria-current={n === i} onClick={() => go(n)} />
               ))}
             </div>
-            <button className="cf-iconbtn" aria-label="Next quote" onClick={() => go(i + 1)}>
+            <button className="cf-iconbtn" aria-label={t("nextQuote")} onClick={() => go(i + 1)}>
               <ChevronRight size="1.1em" />
             </button>
           </div>
@@ -191,6 +192,7 @@ function useChecklist(courseId: string, blockId: string) {
 }
 
 export function ListBlock({ block }: BlockProps<BlockOf<"list">>) {
+  const t = useT();
   const { heading, items } = block.content;
   const { courseId } = useRuntime();
   const { checked, toggle } = useChecklist(courseId, block.id);
@@ -240,7 +242,7 @@ export function ListBlock({ block }: BlockProps<BlockOf<"list">>) {
       </Tag>
       {v === "checklist" && (
         <p className="cf-list__progress" aria-live="polite">
-          <Check size="1em" aria-hidden /> {checked.size} of {items.length} done
+          <Check size="1em" aria-hidden /> {t("stepsDone", { n: checked.size, total: items.length })}
         </p>
       )}
     </Frame>
