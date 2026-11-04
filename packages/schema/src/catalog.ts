@@ -196,7 +196,7 @@ export const BLOCK_CATALOG: Record<BlockType, BlockMeta> = {
     defaultWidth: "text",
     defaultSurface: "page",
     hasItems: true,
-    variants: { single: "Buttons in a row", stack: "Heading, description and buttons in a panel" },
+    variants: { single: "Optional heading and description with the button beside them (like a Rise button block)", stack: "Heading, description and buttons in a panel" },
   },
   video: {
     type: "video",

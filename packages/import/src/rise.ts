@@ -298,7 +298,9 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
       case "divider": {
         if (fam === "continue" || v === "continue") {
           const label = plainText(first?.title ?? "") || "Continue";
-          return out({ type: "continue", content: { label: label === label.toUpperCase() ? label[0] + label.slice(1).toLowerCase() : label } });
+          // Rise's "complete the block above first" options become requireCompletion.
+          const requireCompletion = !!(first as { type?: string } | undefined)?.type;
+          return out({ type: "continue", content: { label: label === label.toUpperCase() ? label[0] + label.slice(1).toLowerCase() : label, requireCompletion } });
         }
         const variant = v.includes("number") ? "numbered" : v.includes("spac") ? "spacer" : "line";
         return out({ type: "divider", variant, content: {} });
@@ -313,6 +315,12 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
           });
           if (!btns.length) break;
           const text = rich(first?.description, true);
+          // Rise writes the button's title as a bold first line, then a line break and the description.
+          const lead = !text.heading && /^<p><strong>([^<]{1,120})<\/strong>(?:<br>)+([\s\S]*)$/.exec(text.body);
+          if (lead) {
+            text.heading = lead[1]!.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
+            text.body = lead[2]!.startsWith("</p>") ? lead[2]!.slice(4) : `<p>${lead[2]}`;
+          }
           return out({ type: "button", variant: btns.length > 1 ? "stack" : "single", content: { ...(text.heading && { heading: text.heading }), ...(text.body && { body: text.body }), items: btns.slice(0, 6) } });
         }
         if (v.includes("labeledgraphic") || v.includes("labeled graphic")) {
@@ -344,10 +352,16 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
   };
 
   const lessons: CourseInput["lessons"] = [];
-  let sections = 0;
+  // A Rise section is a heading row in the lesson list: it becomes the `section` of the next lesson.
+  let section: string | undefined;
+  const take = () => {
+    const s = section;
+    section = undefined;
+    return s ? { section: s.slice(0, 120) } : {};
+  };
   for (const l of data.course.lessons) {
     if (l.type === "section") {
-      sections++;
+      section = plainText(l.title) || undefined;
       continue;
     }
     if (l.type === "quiz") {
@@ -362,6 +376,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
         id: id(),
         type: "quiz",
         title: plainText(l.title) || "Quiz",
+        ...take(),
         ...(l.description && plainText(l.description) && { description: rich(l.description).body }),
         blocks: [],
         quiz: {
@@ -382,9 +397,8 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     }
     const blocks = (l.items ?? []).flatMap(convertBlock);
     r.converted += blocks.length;
-    lessons.push({ id: id(), title: plainText(l.title) || "Untitled lesson", ...(l.description && plainText(l.description) && { description: rich(l.description).body }), blocks });
+    lessons.push({ id: id(), title: plainText(l.title) || "Untitled lesson", ...take(), ...(l.description && plainText(l.description) && { description: rich(l.description).body }), blocks });
   }
-  if (sections) r.skip("section", `Rise sections (${sections}) aren't kept: CourseForge has no lesson groups yet, so their lessons follow one another`);
 
   const c = data.course as RiseData["course"] & { color?: string; navigationMode?: string; coverImage?: RiseMedia & { media?: RiseMedia } };
   const t = c.theme ?? {};

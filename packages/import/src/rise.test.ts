@@ -46,7 +46,8 @@ describe("convertRise", () => {
   });
   it("reports what it skipped", () => {
     expect(report.converted).toBe(7);
-    expect(report.skipped.map((s) => s.kind).sort()).toEqual(["knowledgeCheck / matching", "multimedia / embed", "section"]);
+    expect(report.skipped.map((s) => s.kind).sort()).toEqual(["knowledgeCheck / matching", "multimedia / embed"]);
+    expect(parsed.lessons[0]!.section).toBe("Section");
   });
   it("strips Rise editor wrappers", () => {
     expect(cleanHtml('<div data-editor-id="a"><p><span style="x">Hi</span></p></div>')).toBe("<p>Hi</p>");
@@ -80,7 +81,8 @@ describe("Rise 2024+ exports (scormcontent/runtime-data.js)", async () => {
     expect(parsed.cover.layout).toBe("full-bleed");
     expect(parsed.cover.image?.src).toBe("media:rise-cover.png");
     expect(parsed.lessons.map((l) => l.title)).toEqual(["1.1: Getting started", "1.2: Pop Quiz"]);
-    expect(r.report.skipped).toEqual([expect.objectContaining({ kind: "section" })]);
+    expect(r.report.skipped).toEqual([]);
+    expect(parsed.lessons.map((l) => l.section)).toEqual(["Part one", undefined]);
   });
   it("maps the blocks", () => {
     expect(b.map((x) => `${x.type}:${x.variant}`)).toEqual(["image:image-text", "text:heading", "note:info", "table:default", "embed:default", "video:default", "embed:default", "button:single", "labeled-graphic:numbered", "divider:spacer", "gallery:grid-2", "list:bulleted"]);
@@ -98,7 +100,7 @@ describe("Rise 2024+ exports (scormcontent/runtime-data.js)", async () => {
     expect(b[4]!.content).toMatchObject({ url: "https://fast.wistia.net/embed/iframe/abc123", title: "Video (Wistia)" });
     expect(b[5]!.content).toMatchObject({ source: "embed", src: "https://www.youtube.com/embed/dQw4w9WgXcQ" });
     expect(b[6]!.content).toMatchObject({ url: "https://capture.navattic.com/demo1", title: "Interactive demo" });
-    expect(b[7]!.content).toMatchObject({ body: "<p>Read the article.</p>", items: [{ label: "Help Center", action: { kind: "url", url: "https://example.com/help" } }] });
+    expect(b[7]!.content).toMatchObject({ heading: "Use the App Catalog", body: "<p>Read the article.</p>", items: [{ label: "Help Center", action: { kind: "url", url: "https://example.com/help" } }] });
     expect(b[8]!.content.markers.map((m: { x: number; y: number }) => [m.x, m.y])).toEqual([[0.195, 0.4], [0.6, 0.7525]]);
     expect(b[8]!.content.image.src).toBe("media:rise-Screen.png");
   });

@@ -6,7 +6,7 @@ import { MotionProvider, motion, useMotionTokens } from "@courseforge/motion";
 import type { Course, Lesson } from "@courseforge/schema";
 import { ArrowLeft, ArrowRight, BookOpen, Check, Clock, LogOut, Menu, Moon, PanelLeft, Sun, X } from "lucide-react";
 import { useScroll, useSpring } from "motion/react";
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import type { Tracker } from "./lms/tracker.ts";
 import { flushSync } from "react-dom";
 // The review toolbar recomputes themes, so it (and the theme engine) loads only with ?review.
@@ -328,10 +328,13 @@ function Cover({ course, done, onStart, learnerName, onExit, notice }: { course:
           </motion.div>
           <motion.ol className="cf-cover__outline" {...enter(5)}>
             {course.lessons.map((l, i) => (
-              <li key={l.id} data-done={done.includes(l.id) || undefined}>
-                <span className="cf-cover__num">{done.includes(l.id) ? <Check size="0.9em" strokeWidth={3} /> : i + 1}</span>
-                {l.title}
-              </li>
+              <Fragment key={l.id}>
+                {l.section && <li className="cf-cover__section">{l.section}</li>}
+                <li data-done={done.includes(l.id) || undefined}>
+                  <span className="cf-cover__num">{done.includes(l.id) ? <Check size="0.9em" strokeWidth={3} /> : i + 1}</span>
+                  {l.title}
+                </li>
+              </Fragment>
             ))}
           </motion.ol>
         </div>
@@ -411,7 +414,13 @@ function Sidebar(p: SidebarProps) {
             const locked = i >= firstLocked;
             const active = l.id === activeId;
             return (
-              <li key={l.id} data-done={done.includes(l.id) || undefined}>
+              <Fragment key={l.id}>
+              {l.section && (
+                <li className="cf-lessons__section">
+                  <span>{l.section}</span>
+                </li>
+              )}
+              <li data-done={done.includes(l.id) || undefined}>
                 <button
                   className="cf-lesson-link"
                   aria-current={active ? "page" : undefined}
@@ -430,6 +439,7 @@ function Sidebar(p: SidebarProps) {
                   </span>
                 </button>
               </li>
+              </Fragment>
             );
           })}
         </ol>

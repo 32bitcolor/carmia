@@ -1,6 +1,6 @@
 "use client";
 
-import { BlockRenderer } from "@courseforge/blocks";
+import { BlockRenderer, ContinueButton } from "@courseforge/blocks";
 import { BLOCK_CATALOG, type Block, type BlockType } from "@courseforge/schema";
 import { ArrowDown, ArrowUp, BookmarkPlus, Copy, GripVertical, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
 import { AnimatePresence, Reorder, useDragControls } from "motion/react";
@@ -114,8 +114,12 @@ function EditableBlock({
         </button>
       </div>
       {block.type === "continue" ? (
-        <div className="cf-continue-marker" data-surface="page">
-          <span>{block.content.label} ▾</span>
+        // The same button learners see, inert here; the note says what it does.
+        <div className="cf-continue ed-continue" data-surface="page">
+          <ContinueButton gate={block} />
+          <p className="ed-continue__note">
+            Learners see the blocks below after selecting this{block.content.requireCompletion ? ", once they've completed the block above" : ""}.
+          </p>
         </div>
       ) : (
         <BlockRenderer block={block} />

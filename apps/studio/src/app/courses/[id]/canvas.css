@@ -3,9 +3,11 @@
 .cf-lesson-header__inner { max-width: var(--cf-w-text); margin-inline: auto; }
 .cf-lesson-header__eyebrow { font-size: var(--cf-step-label); font-weight: 700; letter-spacing: 0.04em; color: var(--cf-accent); margin-bottom: 0.9em; }
 .cf-lesson-header__title { font-family: var(--cf-font-heading); font-weight: var(--cf-heading-weight); font-size: var(--cf-step-h1); line-height: 1.06; letter-spacing: var(--cf-track-h1); color: var(--cf-fg-heading); }
-.cf-continue-marker { display: flex; align-items: center; gap: 12px; padding: 8px var(--cf-gutter); color: var(--cf-fg-muted); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
-.cf-continue-marker::before, .cf-continue-marker::after { content: ""; flex: 1; height: 1px; background: repeating-linear-gradient(90deg, var(--cf-border) 0 6px, transparent 6px 12px); }
-.cf-continue-marker span { margin-inline: auto; }
+/* Continue in the editor: the real (inert) button, then a dashed line where the lesson splits. */
+.ed-continue { position: relative; padding-bottom: 28px; }
+.ed-continue .cf-btn--continue { pointer-events: none; }
+.ed-continue__note { margin: 0; font-size: 12px; color: var(--cf-fg-muted); }
+.ed-continue::after { content: ""; position: absolute; inset-inline: var(--cf-gutter); bottom: 10px; height: 1px; background: repeating-linear-gradient(90deg, var(--cf-border) 0 6px, transparent 6px 12px); }
 
 /* ------------------------------------------------------------ editor chrome */
 /* Chrome colours are fixed (not theme tokens) so they read on any course theme. */

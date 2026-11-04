@@ -233,11 +233,19 @@ export function ButtonBlock({ block }: BlockProps<BlockOf<"button">>) {
           {(body || editing) && <Rich html={body ?? ""} className="cf-prose cf-cta__body" field={["content", "body"]} placeholder="Describe what's behind the button" />}
           {buttons}
         </div>
-      ) : (
-        <>
-          <BlockHeading field={["content", "heading"]}>{heading}</BlockHeading>
+      ) : heading || body || editing ? (
+        // Like Rise's Button block: what the link is about, with the button beside it (stacked on narrow screens).
+        <div className="cf-buttonrow">
+          <div className="cf-buttonrow__text">
+            <BlockHeading level={3} field={["content", "heading"]} placeholder="Heading (optional)">
+              {heading}
+            </BlockHeading>
+            {(body || editing) && <Rich html={body ?? ""} className="cf-prose cf-buttonrow__body" field={["content", "body"]} placeholder="Describe what's behind the button (optional)" />}
+          </div>
           {buttons}
-        </>
+        </div>
+      ) : (
+        buttons
       )}
     </Frame>
   );

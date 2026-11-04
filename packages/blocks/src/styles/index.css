@@ -147,6 +147,10 @@
   border-radius: var(--cf-radius-sm);
 }
 .cf-prose ul, .cf-prose ol { padding-inline-start: 1.3em; }
+/* Explicit, so hosts that reset lists (the studio's Tailwind base) still show bullets and numbers. */
+.cf-prose ul { list-style: disc; }
+.cf-prose ul ul { list-style: circle; }
+.cf-prose ol { list-style: decimal; }
 .cf-prose li + li { margin-top: 0.35em; }
 .cf-prose li::marker { color: var(--cf-accent); }
 
@@ -1118,6 +1122,13 @@ div.cf-gallery__open { cursor: default; }
 /* ----------------------------------------------------------------- button */
 
 .cf-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+/* Single button with text: the text beside the button, stacked when there's no room. */
+.cf-buttonrow { display: flex; flex-wrap: wrap; align-items: center; gap: 1em 2em; }
+.cf-buttonrow__text { flex: 1 1 18em; min-width: 0; }
+.cf-buttonrow__text > :first-child { margin-top: 0; }
+.cf-buttonrow__text > :last-child { margin-bottom: 0; }
+.cf-buttonrow__body { margin-top: 0.4em; }
+.cf-buttonrow > .cf-buttons { flex: 0 0 auto; }
 .cf-buttons[data-align="center"] { justify-content: center; }
 .cf-btn--cta { min-height: 52px; padding-inline: 1.6em; font-size: 0.95rem; border-radius: 999px; text-decoration: none; }
 a.cf-btn[aria-disabled] { opacity: 0.45; pointer-events: none; }

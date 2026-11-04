@@ -1,7 +1,7 @@
 "use client";
 
 import type { Lesson } from "@courseforge/schema";
-import { BookA, BookmarkPlus, Copy, GripVertical, Library, ListChecks, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { BookA, BookmarkPlus, Copy, GripVertical, Heading, Library, ListChecks, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
 import { AnimatePresence, Reorder, motion, useDragControls } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
@@ -12,13 +12,15 @@ export interface OutlineActions {
   openBanks: () => void;
   openGlossary: () => void;
   rename: (id: string, title: string) => void;
+  /** Start (or rename) a section at this lesson; null removes it. */
+  setSection: (id: string, title: string | null) => void;
   duplicate: (id: string) => void;
   saveTemplate: (id: string) => void;
   remove: (id: string) => void;
   move: (id: string, toIndex: number) => void;
 }
 
-function LessonMenu({ onRename, onDuplicate, onSaveTemplate, onDelete, canDelete, onClose }: { onRename: () => void; onDuplicate: () => void; onSaveTemplate: () => void; onDelete: () => void; canDelete: boolean; onClose: () => void }) {
+function LessonMenu({ onRename, onSection, onRemoveSection, hasSection, onDuplicate, onSaveTemplate, onDelete, canDelete, onClose }: { onRename: () => void; onSection: () => void; onRemoveSection: () => void; hasSection: boolean; onDuplicate: () => void; onSaveTemplate: () => void; onDelete: () => void; canDelete: boolean; onClose: () => void }) {
   const [confirm, setConfirm] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -46,6 +48,14 @@ function LessonMenu({ onRename, onDuplicate, onSaveTemplate, onDelete, canDelete
       <button role="menuitem" className={item} onClick={onRename}>
         <Pencil size={14} /> Rename
       </button>
+      <button role="menuitem" className={item} onClick={onSection}>
+        <Heading size={14} /> {hasSection ? "Rename section" : "Start a section here"}
+      </button>
+      {hasSection && (
+        <button role="menuitem" className={item} onClick={onRemoveSection}>
+          <X size={14} /> Remove section heading
+        </button>
+      )}
       <button role="menuitem" className={item} onClick={onDuplicate}>
         <Copy size={14} /> Duplicate
       </button>
@@ -70,6 +80,13 @@ function LessonRow({ lesson, index, active, total, actions, readOnly, onDragEnd 
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(lesson.title);
+  const [sectionEditing, setSectionEditing] = useState(false);
+  const [sectionDraft, setSectionDraft] = useState(lesson.section ?? "");
+  const commitSection = () => {
+    setSectionEditing(false);
+    const t = sectionDraft.trim();
+    if (t !== (lesson.section ?? "")) actions.setSection(lesson.id, t || null);
+  };
   const commit = () => {
     setEditing(false);
     const t = draft.trim();
@@ -82,6 +99,28 @@ function LessonRow({ lesson, index, active, total, actions, readOnly, onDragEnd 
 
   return (
     <Reorder.Item value={lesson.id} as="li" dragListener={false} dragControls={controls} onDragEnd={onDragEnd} className="group relative list-none" layout="position" transition={{ type: "spring", stiffness: 500, damping: 40 }}>
+      {sectionEditing ? (
+        <input
+          autoFocus
+          aria-label="Section title"
+          placeholder="Section title"
+          className="mb-1 mt-3 w-full rounded-md border border-accent bg-white px-2 py-1 text-[11px] font-semibold uppercase tracking-wide outline-none ring-2 ring-accent/15"
+          value={sectionDraft}
+          onChange={(e) => setSectionDraft(e.target.value)}
+          onBlur={commitSection}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") commitSection();
+            if (e.key === "Escape") (setSectionDraft(lesson.section ?? ""), setSectionEditing(false));
+          }}
+        />
+      ) : (
+        lesson.section && (
+          <p className={`px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-3 ${index === 0 ? "pt-0.5" : "pt-3"}`} onDoubleClick={() => !readOnly && (setSectionDraft(lesson.section ?? ""), setSectionEditing(true))}>
+            <span className="sr-only">Section: </span>
+            {lesson.section}
+          </p>
+        )
+      )}
       <div className={`flex items-start gap-1 rounded-lg pr-1 transition ${active ? "bg-accent/10" : "hover:bg-black/[0.04]"}`}>
         {!readOnly && (
           <button type="button" aria-label={`Drag to reorder ${lesson.title}`} className="mt-2 grid h-6 w-4 shrink-0 cursor-grab touch-none place-items-center text-ink-3 opacity-0 transition group-hover:opacity-100 focus:opacity-100" onPointerDown={(e) => controls.start(e)}>
@@ -139,6 +178,9 @@ function LessonRow({ lesson, index, active, total, actions, readOnly, onDragEnd 
             canDelete={total > 1}
             onClose={() => setMenu(false)}
             onRename={() => (setMenu(false), setEditing(true))}
+            hasSection={!!lesson.section}
+            onSection={() => (setMenu(false), setSectionDraft(lesson.section ?? ""), setSectionEditing(true))}
+            onRemoveSection={() => (setMenu(false), actions.setSection(lesson.id, null))}
             onDuplicate={() => (setMenu(false), actions.duplicate(lesson.id))}
             onSaveTemplate={() => (setMenu(false), actions.saveTemplate(lesson.id))}
             onDelete={() => (setMenu(false), actions.remove(lesson.id))}

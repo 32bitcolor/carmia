@@ -4,7 +4,7 @@ import { makeT } from "@courseforge/schema/labels";
 import type { PreparedThemes } from "@courseforge/design";
 import { MotionProvider } from "@courseforge/motion";
 import type { Course } from "@courseforge/schema";
-import { useEffect, useState, type ComponentProps } from "react";
+import { useEffect, useState, type ComponentProps, Fragment } from "react";
 
 type PrintModule = typeof import("@courseforge/blocks/print");
 
@@ -50,14 +50,18 @@ export function PrintCourse({ course, themes }: { course: Course; themes: Prepar
               {c.image && <img className="cf-print__hero" src={c.image.src} alt={c.image.alt} />}
               <ol className="cf-print__toc">
                 {course.lessons.map((l, i) => (
-                  <li key={l.id}>
-                    <span>{l.type === "quiz" ? t("quiz") : t("lessonNumber", { n: i + 1 })}</span> {l.title}
-                  </li>
+                  <Fragment key={l.id}>
+                    {l.section && <li className="cf-print__toc-section">{l.section}</li>}
+                    <li>
+                      <span>{l.type === "quiz" ? t("quiz") : t("lessonNumber", { n: i + 1 })}</span> {l.title}
+                    </li>
+                  </Fragment>
                 ))}
               </ol>
             </section>
             {course.lessons.map((l, i) => (
-              <article key={l.id} className="cf-print__lesson">
+              <article key={l.id} className="cf-print__lesson" data-section-start={l.section ? "" : undefined}>
+                {l.section && <p className="cf-print__section">{l.section}</p>}
                 <header className="cf-lesson-header" data-surface="page">
                   <div className="cf-lesson-header__inner">
                     <p className="cf-lesson-header__eyebrow">
