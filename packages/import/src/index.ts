@@ -32,7 +32,9 @@ export const IMPORT_EXTENSIONS = [".md", ".markdown", ".txt", ".html", ".htm", "
 
 const ext = (name: string) => name.split(".").pop()?.toLowerCase() ?? "";
 const starts = (d: Uint8Array, ...bytes: number[]) => bytes.every((b, i) => d[i] === b);
-const RISE = /deserialize\(\s*"|courseData\s*=\s*"|__resolveJsonp\(\s*"course:/;
+const RISE = /deserialize\(\s*"|courseData\s*=\s*"|__resolveJsonp\(\s*"course:|__jsonp\(\s*"runtime-data\.js"/;
+/** Files in a Rise export that can hold the course data. */
+const RISE_FILE = /(^|\/)(index\.html|runtime-data\.js|locales\/[^/]+\.js)$/;
 
 /** Sniff the format from the name and the first bytes. */
 export function detectFormat(name: string, data: Uint8Array): ImportFormat | "zip" | null {
@@ -86,7 +88,7 @@ function lift(result: ImportResult): ImportResult {
 /** A Rise export: index.html (or a locale file) plus its assets/ folder. */
 function riseFromFiles(files: Record<string, Uint8Array>): ImportResult {
   const candidates = Object.keys(files)
-    .filter((f) => /(^|\/)(index\.html|locales\/[^/]+\.js)$/.test(f) && !f.includes("__MACOSX"))
+    .filter((f) => RISE_FILE.test(f) && !f.includes("__MACOSX"))
     .sort((a, b) => a.split("/").length - b.split("/").length);
   let data: ReturnType<typeof extractRiseData> | null = null;
   let dir = "";
@@ -200,7 +202,10 @@ export async function importFile(name: string, data: Uint8Array, opts: ImportFil
       } catch {
         throw new Error("That zip file couldn't be opened.");
       }
-      const hasRise = Object.keys(files).some((f) => /(^|\/)(index\.html|locales\/[^/]+\.js)$/.test(f) && RISE.test(strFromU8(files[f]!.subarray(0, 4_000_000))));
+      const names = Object.keys(files);
+      const hasRise = names.some((f) => RISE_FILE.test(f) && RISE.test(strFromU8(files[f]!.subarray(0, 4_000_000))));
+      if (!hasRise && names.some((f) => /(^|\/)(imsmanifest\.xml|tincan\.xml|cmi5\.xml)$/.test(f)))
+        throw new Error("This is a SCORM, xAPI or cmi5 package, but not one CourseForge can read. Rise 360 exports are supported (Web, SCORM or xAPI); packages from other tools can't be converted back into editable courses.");
       result = hasRise ? riseFromFiles(files) : documentFromZip(files, fileName);
       break;
     }

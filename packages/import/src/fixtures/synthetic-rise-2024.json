@@ -1,0 +1,41 @@
+{
+  "course": {
+    "id": "rise-2024",
+    "title": "Synthetic 2024 Course",
+    "description": "",
+    "color": "#123456",
+    "navigationMode": "free",
+    "theme": { "colorAccent": "#0b5fff", "coverPageType": "LEFT_OVERLAY", "showLessonCount": false },
+    "coverImage": { "media": { "image": { "key": "rise/x/cover.png", "crushedKey": "cover.png", "useCrushedKey": true } } },
+    "lessons": [
+      { "id": "s1", "title": "Part one", "type": "section", "items": [] },
+      {
+        "id": "l1", "title": "1.1: Getting started", "type": "blocks", "description": "",
+        "items": [
+          { "id": "b1", "type": "image", "family": "image", "variant": "text aside", "settings": { "imagePosition": "right", "backgroundType": "COLOR", "backgroundColor": "#F0FCFD" }, "items": [{ "id": "i1", "media": { "image": { "key": "rise/x/a.png", "crushedKey": "Hero%20Shot.png", "useCrushedKey": true, "dimensions": { "originalWidth": 760, "originalHeight": 420 } } }, "caption": "", "paragraph": "<div data-editor-id=\"z\"><p style=\"line-height: 1.5\"><span style=\"font-size: 3.6rem\"><strong>Big title</strong></span></p><p>Intro body.</p></div>" }] },
+          { "id": "b2", "type": "text", "family": "text", "variant": "subheading", "items": [{ "id": "i2", "heading": "<p><span style=\"font-size: 2.4rem\"><strong>A subheading</strong></span></p>" }] },
+          { "id": "b3", "type": "text", "family": "impact", "variant": "note", "settings": { "backgroundType": "COLOR", "backgroundColor": "#002b49" }, "items": [{ "id": "i3", "paragraph": "<p><span style=\"font-size: 17px;\">Mind the gap.</span></p>" }] },
+          { "id": "b4", "type": "text", "family": "text", "variant": "table", "items": [{ "id": "i4", "paragraph": "<table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody><tr><td><strong>Failed<br></strong></td><td>Retry it.</td></tr></tbody></table>" }] },
+          { "id": "b5", "type": "multimedia", "family": "multimedia", "variant": "embed", "items": [{ "id": "i5", "media": { "embed": { "src": "//cdn.embedly.com/widgets/media.html?src=https%3A%2F%2Ffast.wistia.net%2Fembed%2Fiframe%2Fabc123&display_name=Wistia%2C+Inc.&url=x" } } }] },
+          { "id": "b6", "type": "multimedia", "family": "multimedia", "variant": "embed", "items": [{ "id": "i6", "media": { "embed": { "src": "<iframe src=\"https://www.youtube.com/embed/dQw4w9WgXcQ\"></iframe>" } } }] },
+          { "id": "b7", "type": "multimedia", "family": "multimedia", "variant": "embed", "items": [{ "id": "i7", "media": { "embed": { "src": "<iframe src=\"https://capture.navattic.com/demo1\" allow=\"fullscreen\"></iframe>" } } }] },
+          { "id": "b8", "type": "interactive", "family": "buttons", "variant": "button", "items": [{ "id": "i8", "type": "link", "label": "Help Center", "description": "<p>Read the article.</p>", "destination": "https://example.com/help" }] },
+          { "id": "b9", "type": "interactive", "family": "interactive-fullscreen", "variant": "labeledgraphic", "media": { "image": { "key": "rise/x/b.png", "crushedKey": "Screen.png", "useCrushedKey": true } }, "items": [{ "id": "m1", "x": "19.5", "y": "40", "title": "Name", "description": "<p>Type a name.</p>" }, { "id": "m2", "x": "60", "y": "75.25", "title": "Save", "description": "<p>Click Save.</p>" }] },
+          { "id": "b10", "type": "divider", "family": "divider", "variant": "spacing divider", "items": [] },
+          { "id": "b11", "type": "gallery", "family": "gallery", "variant": "grid 2", "items": [{ "id": "g1", "media": { "image": { "key": "rise/x/a.png", "crushedKey": "Hero%20Shot.png", "useCrushedKey": true } }, "caption": "<p>One</p>" }] },
+          { "id": "b12", "type": "list", "family": "list", "variant": "bulleted", "items": [{ "id": "li1", "paragraph": "<div data-editor-id=\"q\"><p><span style=\"font-size: 1.7rem\"><strong>Duration:</strong> 45m</span></p></div>" }] }
+        ]
+      },
+      {
+        "id": "q1", "title": "1.2: Pop Quiz", "type": "quiz", "description": "<p>Check yourself.</p>",
+        "settings": { "passingScore": 80, "retryCount": -1, "passToContinue": true, "revealAnswers": "all", "shuffleAnswerChoices": true, "randomizeQuestionOrder": true },
+        "items": [
+          { "id": "qa", "type": "MULTIPLE_CHOICE", "title": "<p>Max storage?</p>", "correct": "c25", "corrects": ["c5"], "feedback": "<p>It's 25GB.</p>", "answers": [{ "id": "c25", "title": "<p>25GB</p>", "correct": true }, { "id": "c100", "title": "<p>100GB</p>" }, { "id": "c5", "title": "<p>5TB</p>", "correct": true }] },
+          { "id": "qb", "type": "MULTIPLE_RESPONSE", "title": "<p>Which?</p>", "corrects": ["w", "m"], "answers": [{ "id": "w", "title": "<p>Windows</p>", "correct": true }, { "id": "m", "title": "<p>macOS</p>" }, { "id": "x", "title": "<p>Toaster</p>" }] },
+          { "id": "qc", "type": "FILL_IN_THE_BLANK", "title": "<p>The ___ repo.</p>", "answers": [{ "id": "f1", "title": "private" }, { "id": "f2", "title": "Private" }] },
+          { "id": "qd", "type": "MATCHING", "title": "<p>Match.</p>", "answers": [{ "id": "p1", "title": "Windows", "matchTitle": "Chocolatey" }, { "id": "p2", "title": "Android", "matchTitle": "Managed Play" }] }
+        ]
+      }
+    ]
+  }
+}

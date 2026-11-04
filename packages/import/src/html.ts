@@ -93,7 +93,7 @@ export function inline(nodes: ChildNode[], r: Report): string {
   }
   return out;
 }
-const trimInline = (s: string) => s.replace(/^(\s|<br>)+|(\s|<br>)+$/g, "");
+const trimInline = (s: string) => s.replace(/(?:\s|<br>)+(<\/(?:strong|em|u|s|mark|code|sub|sup|a)>)/g, "$1").replace(/^(\s|<br>)+|(\s|<br>)+$/g, "");
 
 function list(n: Element, r: Report): string {
   const items = n.children.filter((c): c is Element => isEl(c) && c.name === "li");
@@ -406,4 +406,80 @@ export function htmlToCourse(html: string, opts: HtmlToCourseOptions = {}): { co
   for (const l of lessons) if (!l.blocks?.length) r.note(`Lesson "${l.title}" is empty.`);
   const course: CourseInput = { id: id(), title, ...(description && description !== "<p></p>" && { description }), lessons } as CourseInput;
   return { course, report: r };
+}
+
+/* -------------------------------------------- rich text from other tools */
+
+const fontSizePx = (style = "") => {
+  const m = /font-size:\s*([\d.]+)\s*(rem|em|px|pt)/i.exec(style);
+  if (!m) return 0;
+  const v = Number(m[1]);
+  return m[2]!.toLowerCase() === "px" ? v : m[2]!.toLowerCase() === "pt" ? v * 1.333 : v * 10; // Rise's rem is 10px
+};
+function largestFont(n: ChildNode): number {
+  if (!isEl(n)) return 0;
+  return Math.max(fontSizePx(n.attribs.style), ...n.children.map(largestFont), 0);
+}
+
+/**
+ * Another tool's rich text (with inline styles, spans and editor wrappers) as
+ * CourseForge rich text: paragraphs and lists with safe inline markup.
+ * With `heading`, a short first paragraph set in large type (how Rise authors
+ * often write headings) is returned separately as plain text.
+ */
+export function richText(html: string, r: Report, opts: { heading?: boolean } = {}): { heading?: string; body: string } {
+  const doc = parseDocument(html ?? "", { decodeEntities: true });
+  const items = flow(doc.children);
+  let heading: string | undefined;
+  if (opts.heading && items.length) {
+    const first = items[0]!;
+    const t = clean(typeof first === "string" ? first : textOf(first));
+    const size = typeof first === "string" ? 0 : Math.max(largestFont(first), HEADING.test(first.name) ? 30 : 0);
+    if (t && t.length <= 120 && size >= 22) {
+      heading = t;
+      items.shift();
+    }
+  }
+  const parts: string[] = [];
+  for (const e of items) {
+    if (typeof e === "string") {
+      const t = esc(clean(e));
+      if (t) parts.push(`<p>${t}</p>`);
+    } else if (e.name === "ul" || e.name === "ol") {
+      const l = list(e, r);
+      if (l) parts.push(l);
+    } else if (e.name === "table") {
+      r.skip("table inside text", "Tables inside text were flattened to paragraphs");
+      for (const row of flow(e.children)) if (typeof row !== "string") parts.push(`<p>${trimInline(inline([row], r))}</p>`);
+    } else if (e.name !== "img" && e.name !== "hr") {
+      const body = trimInline(inline(e.children, r).replace(/\s+/g, " "));
+      if (body) parts.push(`<p>${body}</p>`);
+    }
+  }
+  return { ...(heading && { heading }), body: parts.join("") };
+}
+
+/** Plain text from rich text (titles, labels). */
+export function plainText(html: string): string {
+  return clean(parseDocument(html ?? "", { decodeEntities: true }).children.map(textOf).join(""));
+}
+
+/** An HTML <table> as table-block rows (header detected from <th> / <thead>). */
+export function tableFromHtml(html: string, r: Report): { header: boolean; rows: string[][] } | null {
+  const doc = parseDocument(html ?? "", { decodeEntities: true });
+  const find = (nodes: ChildNode[]): Element | null => {
+    for (const n of nodes) if (isEl(n)) { if (n.name === "table") return n; const f = find(n.children); if (f) return f; }
+    return null;
+  };
+  const table = find(doc.children);
+  if (!table) return null;
+  const rows: Element[] = [];
+  const walk = (n: Element) => n.children.filter(isEl).forEach((c) => (c.name === "tr" ? rows.push(c) : ["thead", "tbody", "tfoot"].includes(c.name) && walk(c)));
+  walk(table);
+  const cells = rows.map((tr) => tr.children.filter((c): c is Element => isEl(c) && (c.name === "td" || c.name === "th")));
+  const width = Math.min(8, Math.max(0, ...cells.map((c) => c.length)));
+  if (!width) return null;
+  const header = !!cells[0]?.length && cells[0]!.every((c) => c.name === "th");
+  const cell = (c?: Element) => (c ? trimInline(inline(c.children, r).replace(/\s+/g, " ")) : "");
+  return { header, rows: cells.map((row) => Array.from({ length: width }, (_, i) => cell(row[i]))) };
 }

@@ -48,6 +48,19 @@ export async function importCourse(user: SessionUser, name: string, data: Uint8A
   // Pictures from the file → assets.
   const stored = new Map<string, { src: string; width: number; height: number } | null>();
   for (const [key, m] of media) {
+    // Video, audio, captions and documents (from Rise exports) are stored as they are.
+    if (/^(video|audio)\/|^text\/vtt$|^application\//.test(m.type)) {
+      const ext = (m.name.split(".").pop() ?? "bin").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8) || "bin";
+      const k = `${randomBytes(12).toString("hex")}.${ext}`;
+      try {
+        await saveAsset(k, Buffer.from(m.data));
+        await prisma.asset.create({ data: { key: k, name: m.name.slice(0, 200), mime: m.type, bytes: m.data.byteLength, uploaderId: user.id } });
+        stored.set(key, { src: `/assets/${k}`, width: 0, height: 0 });
+      } catch {
+        stored.set(key, null);
+      }
+      continue;
+    }
     if (!m.type.startsWith("image/") || /emf|wmf/.test(m.type)) {
       stored.set(key, null);
       continue;
@@ -78,7 +91,7 @@ export async function importCourse(user: SessionUser, name: string, data: Uint8A
   eachMedia(course, (m) => {
     const hit = m.src.startsWith("media:") ? stored.get(m.src.slice(6)) : remote.get(m.src);
     if (hit) {
-      Object.assign(m, { src: hit.src, width: hit.width, height: hit.height });
+      Object.assign(m, hit.width ? { src: hit.src, width: hit.width, height: hit.height } : { src: hit.src });
       images++;
     } else if (m.src.startsWith("media:")) {
       m.src = "";
