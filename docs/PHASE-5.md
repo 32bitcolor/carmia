@@ -271,3 +271,17 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
     - unit 163, including the new `import.test.ts`. Its fixtures come from `packages/import/src/fixtures/build.ts`, which generates real .docx, .pptx, PDF and Rise zips.
     - `import.e2e.mjs`: 21 checks, also run against a production (standalone) build. `NEXT_DIST_DIR=.next-check` lets one build beside `next dev`.
     - translations 25, help 75, admin 39; mcp and studio-editor OK; the player is unchanged at 147.9 KB.
+- **Step 6, part 4: inline course preview (MCP Apps) done** (2026-11-03). Delivered:
+  - **`preview_course`** (MCP) declares `_meta.ui.resourceUri: ui://courseforge/course-preview.html` (plus the legacy `ui/resourceUri` key). Its model-visible result is a one-line summary with the editor link; `structuredContent` holds only the ids.
+  - **The app** (`lib/mcp/preview-app.ts`, served as `text/html;profile=mcp-app`) is a small vanilla script:
+    - Handshake: `ui/initialize` (protocol 2026-01-26), then `ui/notifications/initialized`.
+    - It waits for `ui/notifications/tool-result` and loads the course through the app-only `get_course_preview` (`visibility: ["app"]`), so the full course never enters the model's context.
+    - It boots the real export player from `/api/live/player/` (as live packages do), with media made absolute. It opens at a lesson through the player's `#/lesson/` route.
+    - Inline it asks for 680 px (`size-changed`). Its toolbar offers **Full screen** (`ui/request-display-mode`) and **Open in editor** (`ui/open-link`). Errors and cancellations show a message, and it answers `ui/resource-teardown`.
+  - **CSP** declared in the resource's `_meta.ui.csp`: this server plus Google Fonts for resources, this server for connections, and YouTube/Vimeo frames for video blocks.
+  - Hosts without MCP Apps get the text and are pointed to `render_preview` screenshots; server instructions now say to use `preview_course` for the person and `render_preview` to check the design.
+  - **Test:** `mcp-app.e2e.mjs` (18 checks) is a minimal spec-following host:
+    - It reads the resource over MCP and renders it in a `sandbox="allow-scripts"` iframe (opaque origin), under a CSP built only from the declared domains.
+    - It pushes tool-input and the result of a real call, and proxies the app's `tools/call`, enforcing visibility.
+    - Checks: handshake, player rendering at the deep-linked lesson, pictures and fonts loading with no CSP violations, size, open link, full screen, and error display. The studio stands in as `http://cf.test` because Chrome's Local Network Access blocks a sandboxed frame from calling localhost.
+  - Not yet verified in a real host (Claude): that needs the dev or prod server connected to Claude as a custom connector.

@@ -30,6 +30,8 @@ Create a **personal token** on the same page (it's shown once) and add CourseFor
 - Apply, import and create brand kits (respecting locks).
 - Insert and save block templates; set the glossary and footnotes.
 - **Check** the course and fix what it finds; take screenshots of lessons to judge the design.
+- Import Word, PowerPoint, PDF, Markdown and Rise files as new courses, and translate courses.
+- **Show you the course, playable, right in the chat** (see below).
 - Create review links, read and resolve comments, and export to any format.
 
 ## Prompts that work
@@ -39,7 +41,13 @@ Create a **personal token** on the same page (it's shown once) and add CourseFor
 - "Make lesson 2 more visual: replace the long text with cards and a before/after."
 - "Translate the course into Spanish as a new course." 
 
-Ask the assistant to **preview** its work: it can render lessons as images and adjust the design.
+## Previews in the conversation
+
+Ask the assistant to "show me the course". In apps that support interactive previews (MCP Apps), such as Claude and Claude Desktop, the course appears inside the conversation and plays exactly as learners will see it: open lessons, flip cards, answer questions. Use **Full screen** for more room, and **Open in editor** to start polishing.
+
+Elsewhere, the assistant gives you the editor link instead, and it can render lessons as images to check and adjust the design itself.
+
+The preview loads the course and the player from your CourseForge server, so it needs to be reachable from the internet (as it is for Claude to connect at all). Previews aren't reported to an LMS or counted anywhere.
 
 ## Staying in control
 
