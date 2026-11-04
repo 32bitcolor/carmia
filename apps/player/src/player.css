@@ -375,6 +375,7 @@ body { background: #000; }
 .cf-cover__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
 .cf-cover__welcome { flex-basis: 100%; color: var(--cf-fg-muted); font-size: var(--cf-step-small); }
 .cf-cover__notice { flex-basis: 100%; font-size: var(--cf-step-small); color: var(--cf-fg-muted); }
+.cf-lesson-notice { box-sizing: content-box; max-inline-size: var(--cf-w-text); margin: 0 auto; padding: 0 var(--cf-gutter); font-size: var(--cf-step-small); color: var(--cf-fg-muted); }
 body[data-exited] #root { display: none; }
 body[data-exited]::after {
   content: "You've left the course. You can close this window.";

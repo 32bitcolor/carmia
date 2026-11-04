@@ -213,6 +213,7 @@ function Player({ course, tracker, dark, onToggleDark, reduceMotion, onToggleRed
           lesson={lesson}
           index={lessonIndex}
           onDone={() => markDone(lesson.id)}
+          notice={!tracker.recording ? t("reviewMode") : undefined}
           attempts={quizzes[lesson.id] ?? []}
           onAttempt={(a) => {
             tracker.addAttempt(lesson.id, a);
@@ -502,7 +503,7 @@ function LessonHeader({ course, lesson, index }: { course: Course; lesson: Lesso
   );
 }
 
-function LessonView({ course, lesson, index, onDone, onNext, onPrev, attempts, onAttempt }: { course: Course; lesson: Lesson; index: number; onDone: () => void; onNext: () => void; onPrev?: () => void; attempts: QuizAttempt[]; onAttempt: (a: QuizAttempt) => void }) {
+function LessonView({ course, lesson, index, onDone, onNext, onPrev, attempts, onAttempt, notice }: { course: Course; lesson: Lesson; index: number; onDone: () => void; onNext: () => void; onPrev?: () => void; attempts: QuizAttempt[]; onAttempt: (a: QuizAttempt) => void; notice?: string }) {
   const t = useT();
   const isQuiz = lesson.type === "quiz" && !!lesson.quiz;
   const footer = useRef<HTMLElement>(null);
@@ -523,6 +524,12 @@ function LessonView({ course, lesson, index, onDone, onNext, onPrev, attempts, o
       <ScrollProgress />
       <LessonHeader course={course} lesson={lesson} index={index} />
       <LessonBlocks blocks={lesson.blocks} lessonId={lesson.id} onFullyRevealed={setRevealed} />
+      {/* In an LMS's review mode a quiz result isn't recorded: say so where it matters. */}
+      {isQuiz && revealed && notice && (
+        <p className="cf-lesson-notice" role="note">
+          {notice}
+        </p>
+      )}
       {isQuiz && revealed && (
         <Suspense fallback={<div className="cf-block-loading" aria-hidden />}>
           <QuizView lesson={lesson} attempts={attempts} onAttempt={onAttempt} onContinue={onNext} />
