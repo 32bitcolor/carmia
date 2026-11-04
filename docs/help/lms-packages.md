@@ -48,6 +48,7 @@ Using LearnUpon? See [Using CourseForge courses in LearnUpon](/help/lms-learnupo
 |---|---|
 | Status stays *incomplete* | Check **Learners finish by**: with *Viewing lessons*, learners must reach the end of the lessons set in **Lessons to view**. With a quiz, they must take it. |
 | Status is *failed* but should be *incomplete* | Choose the Passed/Incomplete pair. |
+| A learner retries and passes, but the LMS keeps the old result | The LMS closed the failed attempt (Moodle reopens it in review mode). Choose Passed/Incomplete, or have learners start a new attempt. See the Moodle and LearnUpon articles. |
 | Learners start from the beginning | Make sure **Start fresh on every launch (don't resume)** is off, and that the LMS lets learners resume attempts. |
 | Course doesn't open | Re-export and upload the whole zip; don't unzip it first. Some LMSs need SCORM 1.2 even if they list 2004. |
 | xAPI statements missing | Check the LRS endpoint and credentials in your LMS's launch settings. |

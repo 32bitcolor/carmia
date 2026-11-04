@@ -22,7 +22,7 @@ export const CORE_LABELS = {
   percentComplete: "{n}% complete",
   exitCourse: "Exit course",
   sessionEnded: "This session has ended. Open the course from your learning platform again to continue.",
-  reviewMode: "Review mode: your progress isn't recorded.",
+  reviewMode: "Review mode: your progress isn't recorded. To try again for a result, start a new attempt in your learning platform.",
   skipToLesson: "Skip to lesson",
   courseMenu: "Course",
   openMenu: "Open course menu",
