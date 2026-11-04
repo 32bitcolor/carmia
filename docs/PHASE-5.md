@@ -313,3 +313,15 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
   - **README:** v1 status, the install command, and demo and docs links.
   - **Gates:** typecheck clean, unit 163, help 83, admin 39, mcp-app 18, mcp OK.
   - **Still the owner's call:** making the repository and the GHCR images public, the docs and demo domain (currently courseforge.lanternbay.net), and tagging v1.0.0.
+- **Rise importer, real-export pass** (2026-11-04). The owner's own Rise xAPI export came back blank.
+  - **Cause:** 2024+ Rise exports keep the course in `scormcontent/runtime-data.js` (`__jsonp("runtime-data.js","<base64>")`), which the importer didn't recognise. It then fell back to importing a stray HTML page as a document.
+  - **Fixed and extended:**
+    - The new form is read. SCORM, xAPI and cmi5 packages from other tools are refused with a clear message instead of producing a blank course.
+    - Quiz lessons are kept, with passing score, attempts, shuffling and pass-to-continue. Rise's question-level `correct`/`corrects` win over stale per-answer flags. Fill-in and matching questions convert.
+    - Sections are reported.
+    - New blocks: subheadings, impact notes, tables (HTML to table block), Embedly-wrapped embeds unwrapped (YouTube/Vimeo become video blocks; Wistia, Navattic and Google Forms become embeds, the forms fixed-height), buttons, labeled graphics, image-with-text-aside (side kept), hero images as full-width, galleries, spacing dividers, and video, audio and attachment files.
+    - Custom background colours map to the nearest surface.
+    - Rise's large-font paragraphs become real headings, and all rich text goes through one cleaner to the safe subset.
+  - **Studio:** imported video, audio and document files are stored as assets.
+  - **Result:** the real course (29 Rise lessons, about 300 blocks) imports as 23 lessons and 4 quizzes, with only the 6 sections reported. It was reviewed in the exported player.
+  - **Tests:** a synthetic 2024-format fixture with 6 new tests (the owner's course isn't in the repo). Unit 169, import e2e 21.

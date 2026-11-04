@@ -7,6 +7,8 @@
  * it uses no Articulate code.
  */
 import type { BlockInput, CourseInput } from "@courseforge/schema";
+import { plainText, richText, tableFromHtml } from "./html.ts";
+import { makeIds, Report } from "./types.ts";
 
 /* ---------------------------------------------------------------- extract */
 
@@ -14,6 +16,7 @@ const PATTERNS = [
   /deserialize\(\s*"([A-Za-z0-9+/=]+)"\s*\)/, // current exports: __fetchCourse → deserialize("…")
   /courseData\s*=\s*"([A-Za-z0-9+/=]+)"/, // older exports: window.courseData = "…"
   /__resolveJsonp\(\s*"course:[^"]*"\s*,\s*"([A-Za-z0-9+/=]+)"\s*\)/, // localised exports: locales/<id>.js
+  /__jsonp\(\s*"runtime-data\.js"\s*,\s*"([A-Za-z0-9+/=]+)"\s*\)/, // 2024+ exports: scormcontent/runtime-data.js
 ];
 
 function b64decode(s: string): string {
@@ -64,7 +67,7 @@ interface RiseBlock {
   family?: string;
   variant?: string;
   items?: RiseItem[];
-  settings?: { backgroundType?: string; paddingTop?: number; paddingBottom?: number; entranceAnimation?: boolean };
+  settings?: { backgroundType?: string; backgroundColor?: string; paddingTop?: number; paddingBottom?: number; entranceAnimation?: boolean; imagePosition?: string };
 }
 interface RiseLesson {
   id: string;
@@ -91,25 +94,21 @@ export interface ImportReport {
 
 /* ---------------------------------------------------------------- convert */
 
-/** Rise wraps rich text in <div data-editor-id> and inline font-size spans; keep the semantic HTML. */
-export function cleanHtml(html = ""): string {
-  return html
-    .replace(/<div[^>]*data-editor-id[^>]*>/g, "")
-    .replace(/<\/div>/g, "")
-    .replace(/<span[^>]*>/g, "")
-    .replace(/<\/span>/g, "")
-    .replace(/<br class="break-when-trailing">/g, "")
-    .replace(/<p><\/p>/g, "")
-    .trim();
+export interface ImportReport {
+  converted: number;
+  skipped: { kind: string; count: number; reason: string }[];
 }
 
-const plain = (html = "") => cleanHtml(html).replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").trim();
+/** Rise wraps rich text in <div data-editor-id> and inline font-size spans; keep the semantic HTML. */
+export function cleanHtml(html = ""): string {
+  return richText(html, new Report()).body;
+}
 
 const SURFACE: Record<string, string> = { LIGHT: "page", GRAY: "subtle", THEME: "brand", THEME_TINT: "brand-tint", DARK: "inverse", BLACK: "inverse" };
 
 /** Rise padding is in 10px units (30px default = 3). */
 function spacing(v?: number): "none" | "S" | "M" | "L" | "XL" {
-  if (v === undefined) return "M";
+  if (v === undefined || v === null) return "M";
   if (v <= 0) return "none";
   if (v <= 2) return "S";
   if (v <= 5) return "M";
@@ -117,20 +116,31 @@ function spacing(v?: number): "none" | "S" | "M" | "L" | "XL" {
   return "XL";
 }
 
+/** A custom background colour → the nearest surface (dark → inverse, tinted → subtle, white → page). */
+function surfaceFor(settings: RiseBlock["settings"]): string {
+  const t = settings?.backgroundType ?? "LIGHT";
+  if (t !== "COLOR") return SURFACE[t] ?? "page";
+  const hex = /^#?([0-9a-f]{6})$/i.exec(settings?.backgroundColor ?? "")?.[1];
+  if (!hex) return "page";
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const lum = 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  return lum < 0.45 ? "inverse" : lum > 0.98 ? "page" : "subtle";
+}
+
 export interface ConvertOptions {
   /** Prefix for asset paths (Rise exports keep media under `assets/`). */
   assetBase?: string;
 }
 
+const VIDEO_HOST = /(youtube\.com|youtu\.be|youtube-nocookie\.com|vimeo\.com)/i;
+
 export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course: CourseInput; report: ImportReport } {
   const base = opts.assetBase ?? "assets/";
-  const skipped = new Map<string, { count: number; reason: string }>();
-  let converted = 0;
-  const skip = (kind: string, reason: string) => {
-    const e = skipped.get(kind) ?? { count: 0, reason };
-    e.count++;
-    skipped.set(kind, e);
-  };
+  const r = new Report();
+  const id = makeIds("r");
+  const rich = (html?: string, heading = false) => richText(html ?? "", r, { heading });
+  /** Rich text as inline content (list items, choices): one paragraph's worth. */
+  const inlineRich = (html?: string) => rich(html).body.replace(/^<p>([\s\S]*)<\/p>$/, "$1").replace(/<\/p><p>/g, "<br>");
 
   const media = (m?: RiseMedia) => {
     const img = m?.image;
@@ -139,122 +149,256 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     if (!file) return undefined;
     return {
       src: /^https?:/.test(file) ? file : base + file,
-      alt: "",
-      width: img.dimensions?.originalWidth,
-      height: img.dimensions?.originalHeight,
+      alt: (img as { altText?: string }).altText ?? "",
+      ...(img.dimensions?.originalWidth && img.dimensions.originalHeight && { width: img.dimensions.originalWidth, height: img.dimensions.originalHeight }),
     };
+  };
+  const fileMedia = (m?: { key?: string; src?: string; originalUrl?: string }) => {
+    const file = m?.key ?? m?.src;
+    return file ? (/^https?:/.test(file) ? file : base + file) : undefined;
   };
 
   const style = (b: RiseBlock) => ({
-    surface: (SURFACE[b.settings?.backgroundType ?? "LIGHT"] ?? "page") as "page",
+    surface: surfaceFor(b.settings) as "page",
     paddingTop: spacing(b.settings?.paddingTop),
     paddingBottom: spacing(b.settings?.paddingBottom),
     entrance: (b.settings?.entranceAnimation === false ? "none" : "auto") as "auto",
   });
 
+  /** A Rise question (knowledge check or quiz item). Rise's question-level `correct` / `corrects` are authoritative. */
+  const question = (q: RiseItem): Record<string, unknown> | null => {
+    const answers = (q.answers ?? []) as (NonNullable<RiseItem["answers"]>[number] & { matchTitle?: string; feedback?: string })[];
+    const feedback = {
+      ...((q.feedbackCorrect || q.feedback) && { correct: rich(q.feedbackCorrect || q.feedback).body }),
+      ...((q.feedbackIncorrect || q.feedback) && { incorrect: rich(q.feedbackIncorrect || q.feedback).body }),
+    };
+    const text = rich(q.title).body || "<p>Question</p>";
+    const t = q.type ?? "";
+    if (t === "MULTIPLE_CHOICE" || t === "MULTIPLE_RESPONSE") {
+      const multi = t === "MULTIPLE_RESPONSE";
+      const corrects = new Set<string>(multi ? ((q.corrects as string[] | undefined) ?? answers.filter((a) => a.correct).map((a) => a.id)) : [String(q.correct ?? answers.find((a) => a.correct)?.id ?? "")]);
+      const choices = answers.map((a) => ({ id: id(), text: rich(a.title).body || "<p></p>", correct: corrects.has(a.id), ...(a.feedback && plainText(a.feedback) && { feedback: rich(a.feedback).body }) }));
+      if (choices.length < 2 || !choices.some((c) => c.correct)) return null;
+      return { kind: multi ? "multiple" : "single", question: text, choices, feedback };
+    }
+    if (t === "FILL_IN_THE_BLANK") {
+      const accepted = answers.map((a) => plainText(a.title)).filter(Boolean);
+      return accepted.length ? { kind: "fill-in", question: text, answers: accepted, feedback } : null;
+    }
+    if (t === "MATCHING") {
+      const pairs = answers.filter((a) => plainText(a.title) && plainText(a.matchTitle ?? "")).map((a) => ({ id: id(), prompt: plainText(a.title), match: plainText(a.matchTitle ?? "") }));
+      return pairs.length >= 2 ? { kind: "matching", question: text, pairs, feedback } : null;
+    }
+    return null;
+  };
+
   const convertBlock = (b: RiseBlock): BlockInput[] => {
     const items = b.items ?? [];
     const v = (b.variant ?? "").toLowerCase();
-    const common = { id: b.id, style: style(b) };
+    const fam = (b.family ?? "").toLowerCase();
+    const common = { id: id(), style: style(b) };
     const first = items[0];
+    const out = (block: Record<string, unknown>) => [{ ...common, ...block } as BlockInput];
     switch (b.type) {
       case "text": {
-        if (v.includes("column")) return [{ ...common, type: "text", variant: "columns", content: { columns: items.map((i) => cleanHtml(i.paragraph)) } }];
-        if (v === "table") break;
-        const heading = first?.heading ? plain(first.heading) : undefined;
-        const body = cleanHtml(first?.paragraph);
-        const variant = heading && body ? "heading-paragraph" : heading ? "heading" : "paragraph";
-        return [{ ...common, type: "text", variant, content: { heading, body } }];
+        if (fam === "impact" || v === "note" || v.startsWith("statement")) {
+          if (v.includes("note")) return out({ type: "note", variant: "info", content: { body: rich(first?.paragraph).body || "<p></p>" } });
+          const map: Record<string, string> = { "statement a": "bold", "statement b": "rule", "statement c": "band", "statement d": "marker" };
+          return out({ type: "statement", variant: map[v] ?? "bold", content: { text: rich(first?.paragraph).body || "<p></p>" } });
+        }
+        if (v === "table") {
+          const t = tableFromHtml(first?.paragraph ?? "", r);
+          if (!t) break;
+          return out({ type: "table", variant: "default", content: { header: t.header, rows: t.rows.map((cells) => ({ id: id(), cells })) } });
+        }
+        if (v.includes("column")) return out({ type: "text", variant: "columns", content: { columns: items.slice(0, 4).map((i) => rich(i.paragraph).body) } });
+        if (v === "heading" || v === "subheading") {
+          const heading = plainText(first?.heading ?? first?.paragraph ?? "");
+          return heading ? out({ type: "text", variant: "heading", content: { heading } }) : [];
+        }
+        const heading = first?.heading ? plainText(first.heading) : undefined;
+        const body = rich(first?.paragraph, !heading);
+        const h = heading || body.heading;
+        if (!h && !body.body) return [];
+        return out({ type: "text", variant: h && body.body ? "heading-paragraph" : h ? "heading" : "paragraph", content: { ...(h && { heading: h }), body: body.body } });
       }
       case "statement": {
-        if (v.includes("note")) return [{ ...common, type: "note", variant: "info", content: { body: cleanHtml(first?.paragraph) } }];
-        const map: Record<string, "bold" | "rule" | "band" | "marker"> = { "statement a": "bold", "statement b": "rule", "statement c": "band", "statement d": "marker" };
-        return [{ ...common, type: "statement", variant: map[v] ?? "bold", content: { text: cleanHtml(first?.paragraph) } }];
+        if (v.includes("note")) return out({ type: "note", variant: "info", content: { body: rich(first?.paragraph).body } });
+        const map: Record<string, string> = { "statement a": "bold", "statement b": "rule", "statement c": "band", "statement d": "marker" };
+        return out({ type: "statement", variant: map[v] ?? "bold", content: { text: rich(first?.paragraph).body } });
       }
       case "quote": {
-        const variant = v.includes("image") || v.includes("background") ? "on-image" : v.endsWith("b") ? "large" : v.endsWith("c") ? "card" : "classic";
-        if (v.includes("carousel") && items.length > 1) skip("quote carousel", "Carousel converted to its first quote");
-        return [{ ...common, type: "quote", variant, content: { text: cleanHtml(first?.paragraph), name: first?.title ? plain(first.title) : undefined, image: media(first?.media) } }];
+        const variant = v.includes("image") || v.includes("background") ? "on-image" : v.includes("carousel") ? "carousel" : v.endsWith("b") ? "large" : v.endsWith("c") ? "card" : "classic";
+        const q = (i: RiseItem) => ({ text: rich(i.paragraph).body, ...(i.title && plainText(i.title) && { name: plainText(i.title) }), ...(media(i.media) && { avatar: media(i.media) }) });
+        return out({ type: "quote", variant, content: { ...q(first ?? ({} as RiseItem)), ...(variant === "on-image" && media(first?.media) && { image: media(first?.media) }), ...(variant === "carousel" && { more: items.slice(1, 9).map((i) => ({ id: id(), ...q(i) })) }) } });
       }
       case "list": {
         const variant = v.includes("number") ? "numbered" : v.includes("check") ? "checklist" : "bulleted";
-        return [{ ...common, type: "list", variant, content: { items: items.map((i) => ({ id: i.id, text: cleanHtml(i.paragraph) })) } }];
+        const li = items.map((i) => ({ id: id(), text: inlineRich(i.paragraph) })).filter((i) => i.text);
+        return li.length ? out({ type: "list", variant, content: { items: li } }) : [];
       }
       case "image": {
         const img = media(first?.media);
         if (!img) break;
-        const variant = v.includes("hero") || v.includes("banner") ? "hero" : v.includes("full") ? "full" : v.includes("overlay") || v.includes("text on") ? "text-on-image" : v.includes("aside") || v.includes("text") ? "image-text" : "centered";
-        return [{ ...common, type: "image", variant, content: { image: img, caption: first?.caption ? plain(first.caption) : undefined, heading: first?.heading ? plain(first.heading) : undefined, body: first?.paragraph ? cleanHtml(first.paragraph) : undefined } }];
+        const text = rich(first?.paragraph, true);
+        const caption = first?.caption ? plainText(first.caption) : "";
+        if (v.includes("aside") || (v.includes("text") && !v.includes("on"))) {
+          const side = (b.settings as { imagePosition?: string } | undefined)?.imagePosition === "right" ? "right" : "left";
+          return out({ type: "image", variant: "image-text", content: { image: img, imageSide: side, ...(text.heading && { heading: text.heading }), ...(text.body && { body: text.body }), ...(caption && { caption }) } });
+        }
+        if (v.includes("overlay") || v.includes("text on")) return out({ type: "image", variant: "text-on-image", content: { image: img, ...(text.heading && { heading: text.heading }), ...(text.body && { body: text.body }) } });
+        const variant = v.includes("hero") || v.includes("banner") || v.includes("full") ? "full" : "centered";
+        return out({ type: "image", variant, content: { image: img, ...(caption && { caption }) } });
+      }
+      case "gallery": {
+        const g = items.map((i) => ({ id: id(), image: media(i.media), caption: i.caption ? plainText(i.caption) : undefined })).filter((i) => i.image);
+        if (!g.length) break;
+        const variant = v.includes("carousel") ? "carousel" : v.includes("4") || v.includes("four") ? "grid-4" : v.includes("2") || v.includes("two") ? "grid-2" : "grid-3";
+        return out({ type: "gallery", variant, content: { items: g.slice(0, 24) } });
+      }
+      case "multimedia": {
+        const m = (first?.media ?? {}) as { embed?: { src?: string; originalUrl?: string; title?: string }; video?: { key?: string; src?: string; originalUrl?: string }; audio?: { key?: string; src?: string }; attachment?: { key?: string; src?: string; originalUrl?: string } };
+        if (v.includes("embed") || m.embed) {
+          const raw = (m.embed?.src ?? m.embed?.originalUrl ?? "").replace(/&amp;/g, "&");
+          let url = (/src=["']([^"']+)["']/i.exec(raw)?.[1] ?? raw).trim();
+          if (url.startsWith("//")) url = `https:${url}`;
+          let provider = "";
+          // Rise wraps many embeds in Embedly; the real player address is its src parameter.
+          if (/^https:\/\/cdn\.embedly\.com\//i.test(url)) {
+            const q = new URL(url).searchParams;
+            provider = q.get("display_name") ?? "";
+            url = q.get("src") ?? q.get("url") ?? "";
+            if (url.startsWith("//")) url = `https:${url}`;
+          }
+          if (!/^https:\/\//i.test(url)) break;
+          const host = new URL(url).hostname;
+          const known = /navattic/i.test(host) ? "Interactive demo" : /docs\.google\.com\/forms/i.test(url) ? "Form" : "";
+          const title = plainText(first?.title ?? "") || m.embed?.title || known || (provider ? provider.replace(/,? Inc\.?$/, "") : "") || host;
+          if (VIDEO_HOST.test(url)) return out({ type: "video", variant: "default", content: { source: "embed", src: url, title } });
+          const form = /docs\.google\.com\/forms|forms\.office\.com|typeform\.com/i.test(url);
+          return out({ type: "embed", variant: "default", content: { url, title: /wistia/i.test(host) ? `Video (${title})` : title, ...(form ? { aspect: "fixed", height: 900 } : { aspect: "16:9" }) } });
+        }
+        if (m.video) {
+          const src = fileMedia(m.video);
+          if (!src) break;
+          return out({ type: "video", variant: "default", content: { source: /^https?:/.test(src) && VIDEO_HOST.test(src) ? "embed" : "file", src, title: plainText(first?.title ?? "") || m.video.originalUrl || "Video", ...(first?.caption && { caption: plainText(first.caption) }) } });
+        }
+        if (m.audio) {
+          const src = fileMedia(m.audio);
+          if (!src) break;
+          return out({ type: "audio", variant: "default", content: { src, title: plainText(first?.title ?? "") || "Audio", ...(first?.caption && { caption: plainText(first.caption) }) } });
+        }
+        if (m.attachment) {
+          const src = fileMedia(m.attachment);
+          if (!src) break;
+          return out({ type: "attachment", content: { file: { src, name: m.attachment.originalUrl ?? "Download" }, ...(first?.title && { title: plainText(first.title) }) } });
+        }
+        break;
       }
       case "divider": {
-        if (b.family === "continue" || v === "continue") return [{ ...common, type: "continue", content: { label: plain(first?.title) || "Continue" } }];
-        const variant = v.includes("number") ? "numbered" : v.includes("spacer") ? "spacer" : "line";
-        return [{ ...common, type: "divider", variant, content: {} }];
+        if (fam === "continue" || v === "continue") {
+          const label = plainText(first?.title ?? "") || "Continue";
+          return out({ type: "continue", content: { label: label === label.toUpperCase() ? label[0] + label.slice(1).toLowerCase() : label } });
+        }
+        const variant = v.includes("number") ? "numbered" : v.includes("spac") ? "spacer" : "line";
+        return out({ type: "divider", variant, content: {} });
       }
       case "interactive": {
-        const panels = items.map((i) => ({ id: i.id, title: plain(i.title), body: cleanHtml(i.description), media: media(i.media) }));
-        if (v === "accordion") return [{ ...common, type: "accordion", content: { items: panels } }];
-        if (v === "tabs" && panels.length >= 2) return [{ ...common, type: "tabs", content: { items: panels } }];
-        if ((v === "process" || v === "timeline") && panels.length >= 2) return [{ ...common, type: "process", variant: v === "timeline" ? "timeline" : "steps", content: { items: panels } }];
+        if (fam === "buttons" || v.includes("button")) {
+          const btns = items.filter((i) => (i as { label?: string }).label).map((i) => {
+            const it = i as RiseItem & { label?: string; destination?: string; type?: string };
+            const dest = it.destination ?? "";
+            const action = dest.startsWith("mailto:") ? { kind: "email", email: dest.slice(7) } : /^https?:/.test(dest) ? { kind: "url", url: dest } : { kind: "url", url: "" };
+            return { id: id(), label: plainText(it.label ?? "") || "Open", action };
+          });
+          if (!btns.length) break;
+          const text = rich(first?.description, true);
+          return out({ type: "button", variant: btns.length > 1 ? "stack" : "single", content: { ...(text.heading && { heading: text.heading }), ...(text.body && { body: text.body }), items: btns.slice(0, 6) } });
+        }
+        if (v.includes("labeledgraphic") || v.includes("labeled graphic")) {
+          const img = media((b as RiseBlock & { media?: RiseMedia }).media);
+          if (!img) break;
+          const clamp = (n: number) => Math.min(1, Math.max(0, n));
+          const markers = items.map((i) => ({ id: id(), x: clamp(Number((i as { x?: string }).x ?? 50) / 100), y: clamp(Number((i as { y?: string }).y ?? 50) / 100), title: plainText(i.title ?? "") || "Detail", body: rich(i.description).body }));
+          return out({ type: "labeled-graphic", variant: "numbered", content: { image: img, markers } });
+        }
+        const panels = items.map((i) => {
+          const m = media(i.media);
+          return { id: id(), title: plainText(i.title ?? "") || "Untitled", body: rich(i.description).body || "<p></p>", ...(m && { media: m }) };
+        });
+        if (v === "accordion") return out({ type: "accordion", content: { items: panels } });
+        if (v === "tabs" && panels.length >= 2) return out({ type: "tabs", content: { items: panels } });
+        if ((v === "process" || v === "timeline") && panels.length >= 2) return out({ type: "process", variant: v === "timeline" ? "timeline" : "steps", content: { items: panels } });
         if (v.includes("flashcard"))
-          return [
-            {
-              ...common,
-              type: "flashcards",
-              variant: v.includes("stack") ? "stack" : "grid",
-              content: { items: items.map((i) => ({ id: i.id, front: { text: cleanHtml(i.front?.description), image: media(i.front?.media) }, back: { text: cleanHtml(i.back?.description) } })) },
-            },
-          ];
+          return out({ type: "flashcards", variant: v.includes("stack") ? "stack" : "grid", content: { items: items.map((i) => ({ id: id(), front: { text: rich(i.front?.description).body, ...(media(i.front?.media) && { image: media(i.front?.media) }) }, back: { text: rich(i.back?.description).body || "<p></p>" } })) } });
         break;
       }
       case "knowledgeCheck": {
-        const q = first;
-        if (!q || !q.answers || (q.type !== "MULTIPLE_CHOICE" && q.type !== "MULTIPLE_RESPONSE")) break;
-        return [
-          {
-            ...common,
-            type: "knowledge-check",
-            content: {
-              kind: q.type === "MULTIPLE_RESPONSE" ? "multiple" : "single",
-              question: cleanHtml(q.title),
-              choices: q.answers.map((a) => ({ id: a.id, text: cleanHtml(a.title), correct: !!a.correct })),
-              feedback: { correct: q.feedbackCorrect ? cleanHtml(q.feedbackCorrect) : q.feedback ? cleanHtml(q.feedback) : undefined, incorrect: q.feedbackIncorrect ? cleanHtml(q.feedbackIncorrect) : q.feedback ? cleanHtml(q.feedback) : undefined },
-            },
-          },
-        ];
+        const q = first && question(first);
+        if (!q) break;
+        return out({ type: "knowledge-check", content: q });
       }
     }
-    skip(`${b.type}${b.variant ? ` / ${b.variant}` : ""}`, "No CourseForge equivalent yet");
+    r.skip(`${b.type}${b.variant ? ` / ${b.variant}` : ""}`, "No CourseForge equivalent yet");
     return [];
   };
 
-  const lessons = data.course.lessons
-    .filter((l) => {
-      if (l.type === "blocks") return true;
-      skip(`lesson: ${l.type}`, l.type === "section" ? "Sections become sidebar groups (not built yet)" : "Lesson type not supported yet");
-      return false;
-    })
-    .map((l) => ({
-      id: l.id,
-      title: l.title,
-      description: l.description ? cleanHtml(l.description) : undefined,
-      blocks: (l.items ?? []).flatMap((b) => {
-        const out = convertBlock(b);
-        converted += out.length;
-        return out;
-      }),
-    }));
+  const lessons: CourseInput["lessons"] = [];
+  let sections = 0;
+  for (const l of data.course.lessons) {
+    if (l.type === "section") {
+      sections++;
+      continue;
+    }
+    if (l.type === "quiz") {
+      const s = ((l as RiseLesson & { settings?: Record<string, unknown> }).settings ?? {}) as { passingScore?: number; shuffleAnswerChoices?: boolean; randomizeQuestionOrder?: boolean; retryCount?: number; passToContinue?: boolean; revealAnswers?: string };
+      const qs = (l.items ?? []).map((q) => {
+        const c = question(q as unknown as RiseItem);
+        if (!c) r.skip(`quiz question: ${(q as unknown as RiseItem).type ?? "?"}`, "Question type not converted yet");
+        return c && { id: id(), ...c };
+      }).filter(Boolean) as Record<string, unknown>[];
+      r.converted += qs.length;
+      lessons.push({
+        id: id(),
+        type: "quiz",
+        title: plainText(l.title) || "Quiz",
+        ...(l.description && plainText(l.description) && { description: rich(l.description).body }),
+        blocks: [],
+        quiz: {
+          passingScore: Math.round(s.passingScore ?? 80),
+          shuffleAnswers: s.shuffleAnswerChoices ?? true,
+          shuffleQuestions: s.randomizeQuestionOrder ?? false,
+          attempts: s.retryCount === undefined || s.retryCount < 0 ? 0 : Math.min(20, s.retryCount + 1),
+          requirePass: !!s.passToContinue,
+          reveal: s.revealAnswers === "none" ? "never" : "always",
+          questions: qs,
+        },
+      } as unknown as CourseInput["lessons"][number]);
+      continue;
+    }
+    if (l.type !== "blocks") {
+      r.skip(`lesson: ${l.type}`, "Lesson type not supported yet");
+      continue;
+    }
+    const blocks = (l.items ?? []).flatMap(convertBlock);
+    r.converted += blocks.length;
+    lessons.push({ id: id(), title: plainText(l.title) || "Untitled lesson", ...(l.description && plainText(l.description) && { description: rich(l.description).body }), blocks });
+  }
+  if (sections) r.skip("section", `Rise sections (${sections}) aren't kept: CourseForge has no lesson groups yet, so their lessons follow one another`);
 
-  const t = data.course.theme ?? {};
-  const cover = t.coverPageType ?? "";
+  const c = data.course as RiseData["course"] & { color?: string; navigationMode?: string; coverImage?: RiseMedia & { media?: RiseMedia } };
+  const t = c.theme ?? {};
+  const cover = (t.coverPageType ?? "").toUpperCase();
+  const coverImage = media(c.coverImage?.media ?? c.coverImage);
   const course: CourseInput = {
-    id: data.course.id,
-    title: data.course.title,
-    description: data.course.description ? cleanHtml(data.course.description) : undefined,
-    cover: { layout: cover.startsWith("SPLIT") ? "split" : cover.includes("FULL") ? "full-bleed" : "split", image: media(data.course.coverImage), showLessonCount: t.showLessonCount ?? true },
-    theme: { preset: "meridian", brand: { primary: t.colorAccent } },
-    navigation: { restricted: !!t.navigationRestricted },
+    id: c.id,
+    title: plainText(c.title) || "Imported course",
+    ...(c.description && plainText(c.description) && { description: rich(c.description).body }),
+    cover: { layout: cover.includes("SPLIT") ? "split" : cover.includes("OVERLAY") || cover.includes("FULL") ? "full-bleed" : "split", ...(coverImage && { image: coverImage }), showLessonCount: t.showLessonCount ?? true },
+    theme: { preset: "meridian", brand: { primary: t.colorAccent ?? c.color } },
+    navigation: { restricted: !!t.navigationRestricted || c.navigationMode === "restricted" },
     lessons: lessons.length ? lessons : [{ id: "empty", title: "Untitled lesson", blocks: [] }],
-  };
-  return { course, report: { converted, skipped: [...skipped].map(([kind, v]) => ({ kind, ...v })) } };
+  } as CourseInput;
+  const rep = r.done("rise");
+  return { course, report: { converted: rep.converted, skipped: rep.skipped } };
 }
