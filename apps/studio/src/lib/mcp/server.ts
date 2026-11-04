@@ -22,6 +22,7 @@ import { renderLesson } from "../renderer";
 import { contactSheet, importStock, searchStock } from "../stock";
 import type { TokenAuth } from "../tokens";
 import { DESIGN_GUIDANCE, SERVER_INSTRUCTIONS } from "./guidance";
+import { APP_MIME, PREVIEW_URI, previewAppHtml, previewCsp, previewPayload } from "./preview-app";
 
 export const PUBLIC_URL = (process.env.PUBLIC_URL ?? "http://localhost:3100").replace(/\/$/, "");
 const BLOCK_TYPES = Object.keys(BLOCK_CATALOG) as [BlockType, ...BlockType[]];
@@ -103,7 +104,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
   const { user, agent } = auth;
   const server = new McpServer({ name: "courseforge", title: "CourseForge", version: "0.2.0" }, { instructions: SERVER_INSTRUCTIONS, capabilities: { tools: {}, prompts: {} } });
   const live = <T,>(courseId: string, fn: Parameters<typeof withLiveDoc<T>>[3], write = false) => withLiveDoc<T>(courseId, user, agent, fn, { write });
-  type ToolConfig = { title?: string; description?: string; inputSchema?: Record<string, z.ZodType>; annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean } };
+  type ToolConfig = { title?: string; description?: string; inputSchema?: Record<string, z.ZodType>; annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean }; _meta?: Record<string, unknown> };
   const tool = (name: string, config: ToolConfig, run: (args: never) => Promise<Result>) =>
     server.registerTool(name, config as never, (async (args: never) => {
       try {
@@ -191,6 +192,55 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       const id = await createCourse(user.id, input);
       const course = await live(id, (doc) => readCourse(doc));
       return ok(outline(course), `Created "${course.title}"${kit ? ` in the ${kit.name} brand` : ""}. Open it in the editor: ${editorUrl(id)}${kit?.kit.guidance.voice ? `\n\nWrite in the brand voice: ${kit.kit.guidance.voice.slice(0, 600)}` : ""}`);
+    },
+  );
+
+  /* ------------------------------------------------------------ inline preview (MCP Apps) */
+
+  server.registerResource(
+    "course-preview",
+    PREVIEW_URI,
+    { title: "Course preview", description: "Plays a CourseForge course inline, for hosts that support MCP Apps.", mimeType: APP_MIME, _meta: { ui: { csp: previewCsp(PUBLIC_URL), prefersBorder: true } } },
+    async () => ({ contents: [{ uri: PREVIEW_URI, mimeType: APP_MIME, text: previewAppHtml(), _meta: { ui: { csp: previewCsp(PUBLIC_URL), prefersBorder: true } } }] }),
+  );
+
+  tool(
+    "preview_course",
+    {
+      title: "Preview course",
+      description:
+        "Show the course to the person as learners will see it, playable right in the conversation (in apps that support MCP Apps, such as Claude). Use it after building or changing a course so the person can try it. Optionally open at a lesson. In apps without MCP Apps this only returns the editor link: use render_preview for screenshots there, or to check the design yourself.",
+      inputSchema: { course_id: z.string(), lesson_id: z.string().optional().describe("Open at this lesson (ids from get_course outline)") },
+      annotations: { readOnlyHint: true },
+      _meta: { ui: { resourceUri: PREVIEW_URI, visibility: ["model", "app"] }, "ui/resourceUri": PREVIEW_URI },
+    },
+    async ({ course_id, lesson_id }: { course_id: string; lesson_id?: string }) => {
+      await assertCourse(course_id);
+      const course = await readLiveCourse(course_id, user);
+      if (!course) return fail(`No course with id ${course_id}.`);
+      if (lesson_id && !course.lessons.some((l) => l.id === lesson_id)) return fail(`No lesson ${lesson_id} in this course. Use get_course(detail="outline") for lesson ids.`);
+      const lesson = lesson_id ? course.lessons.find((l) => l.id === lesson_id)!.title : null;
+      return {
+        content: [{ type: "text", text: `Showing "${course.title}" (${course.lessons.length} lesson${course.lessons.length === 1 ? "" : "s"})${lesson ? `, opened at "${lesson}"` : ""} as a playable preview. Editor: ${editorUrl(course_id)}` }],
+        structuredContent: { course_id, ...(lesson_id && { lesson_id }), title: course.title, editor_url: editorUrl(course_id) },
+      };
+    },
+  );
+
+  tool(
+    "get_course_preview",
+    {
+      title: "Course data for the preview",
+      description: "Used by the inline course preview app to load the course it plays. Not for direct use: call preview_course instead.",
+      inputSchema: { course_id: z.string() },
+      annotations: { readOnlyHint: true },
+      _meta: { ui: { visibility: ["app"] } },
+    },
+    async ({ course_id }: { course_id: string }) => {
+      await assertCourse(course_id);
+      const course = await readLiveCourse(course_id, user);
+      if (!course) return fail(`No course with id ${course_id}.`);
+      return { content: [{ type: "text", text: `Course data for "${course.title}" (loaded by the preview app).` }], structuredContent: await previewPayload(course, PUBLIC_URL) };
     },
   );
 

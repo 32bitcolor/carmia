@@ -76,7 +76,7 @@ export async function revokeLivePackage(user: SessionUser, id: string) {
 }
 
 /** The player's current files (their names are content hashes, so they change with every player build). */
-async function playerFiles() {
+export async function playerFiles() {
   const html = await readFile(join(/* turbopackIgnore: true */ PLAYER_DIR, "index.html"), "utf8").catch(() => {
     throw new Error("The export player isn't built. Run: pnpm --filter @courseforge/player build:export");
   });
