@@ -33,3 +33,5 @@ Owners change roles in **Admin → Members**. See [Members and roles](/help/admi
 2. Learn [the editor](/help/editor-basics) and its keyboard shortcuts.
 3. Browse [all the blocks](/help/blocks) to see what you can build.
 4. [Connect an AI assistant](/help/ai-assistants) to draft courses for you.
+
+Want to see what learners get first? Open the demo course, [Meetings that matter](/demo/tour/), which uses nearly every kind of block.

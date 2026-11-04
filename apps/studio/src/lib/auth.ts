@@ -46,7 +46,7 @@ export async function startSession(userId: string) {
     },
   });
   const token = await new SignJWT({ sid: session.id }).setProtectedHeader({ alg: "HS256" }).setSubject(userId).setIssuedAt().setExpirationTime(`${days * 86_400}s`).sign(key("SESSION_SECRET"));
-  (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: days * 86_400 });
+  (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: "lax", secure: (process.env.PUBLIC_URL ?? "").startsWith("https:"), path: "/", maxAge: days * 86_400 });
   await prisma.user.update({ where: { id: userId }, data: { lastActiveAt: new Date() } });
 }
 

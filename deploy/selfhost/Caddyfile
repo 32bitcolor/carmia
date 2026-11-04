@@ -1,0 +1,31 @@
+# CourseForge edge. CF_SITE is your domain (HTTPS certificates are automatic) or ":80" for plain HTTP.
+(courseforge) {
+	request_body {
+		max_size 100MB
+	}
+	# Real-time collaboration (websocket).
+	handle /collab* {
+		reverse_proxy collab:3200
+	}
+	# The player, for previews and the bundled sample course.
+	redir /demo /demo/
+	handle_path /demo/* {
+		reverse_proxy player:80
+	}
+	handle {
+		reverse_proxy studio:3000
+	}
+	header {
+		-Server
+	}
+}
+
+{$CF_SITE} {
+	import courseforge
+	encode zstd gzip
+}
+
+# Internal name used by the screenshot renderer (never exposed).
+http://edge {
+	import courseforge
+}

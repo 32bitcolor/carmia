@@ -294,3 +294,22 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
   - **Findings:** Moodle's embedded frame is about 630 px wide, so the course uses its compact layout (Exit in the top bar, lessons behind ☰). The test and the help article cover this. New help article: "Using CourseForge courses in Moodle".
   - **AICC deferred:** the committee dissolved in 2014, its cross-domain use case is covered by live packages and cmi5, there's no AICC LMS to verify against, and nobody has asked. Revisit if a customer's LMS accepts nothing else.
   - **Gates:** player Playwright 111 of 113. The two `visual: … desktop l1` baselines fail on one photo's pixels with or without this change (no player code changed since the last green run), so it's environmental and the baselines weren't touched. LMS harness 84, typecheck clean, player 147.9 KB.
+- **Step 7 (v1 launch), first pass** (2026-11-03). Prod was promoted to `9337d21` (all of step 6) first.
+  - **One-line install** (`deploy/selfhost/`): `install.sh` checks Docker, Compose and memory, generates the secrets into `.env` (mode 600, kept on re-runs), fetches `compose.yml` and the `Caddyfile`, pulls the images (or builds them from a checkout with `--source`), starts everything, waits for health, and prints the one-time setup link. Re-running it upgrades.
+    - `--domain` gives automatic HTTPS (Caddy and Let's Encrypt); otherwise it serves plain HTTP at the machine's address. `--url`/`--port` cover running behind your own proxy.
+    - The images are `ghcr.io/32bitcolor/courseforge-{studio,migrate,collab,renderer,player}`, built by `.github/workflows/release-images.yml` on `v*` tags or by hand. Nothing is published until a tag is pushed, and new GHCR packages start private.
+    - **Verified on a throwaway Debian 13 Docker LXC** (115, destroyed afterwards). A source build, then `selfhost-smoke.e2e.mjs` passed 13 checks: setup, collab websocket, live MCP edit in the editor, uploads, renderer screenshot and PDF, SCORM export, Word import, `/demo`. An upgrade re-run kept the data, and the documented backup commands produced a database dump and an uploads archive.
+  - **Fixes found on the way:**
+    - The session cookie was always `Secure` in production, so plain-HTTP installs couldn't sign in. It now follows `PUBLIC_URL`.
+    - The `migrate` image was the whole build stage. It's now a small stage with just the Prisma CLI and the migrations.
+  - **Docs:** the public help centre is the docs site.
+    - Self-hosting was rewritten around the installer: requirements, options, proxy setup, first run, upgrades, backup and restore, configuration and services. Troubleshooting gained a self-hosting section.
+    - A new **Developers** section: the MCP tool reference, generated from the server's own registrations (52 model-visible tools with their inputs); the course format reference, generated from the Zod schema (course, lesson, and all 34 blocks' content fields); and architecture and contributing.
+    - Code blocks in articles are now focusable (axe `scrollable-region-focusable`).
+  - **Demo course:** *Meetings that matter* (`examples/showcase/`).
+    - It's built through MCP by `apps/studio/scripts/build-showcase.mjs`, with validation and 0 checker findings, using only the bundled media.
+    - Content: 5 lessons, 36 blocks covering 30 of the 34 block types (all except video, audio, embed and attachment, which need external media), the newer question kinds, a quiz, a glossary and a footnote.
+    - The player image builds it into `/demo/tour/` (`build:tour`). It was reviewed at 1440 and 390 px. The README and Welcome link to it.
+  - **README:** v1 status, the install command, and demo and docs links.
+  - **Gates:** typecheck clean, unit 163, help 83, admin 39, mcp-app 18, mcp OK.
+  - **Still the owner's call:** making the repository and the GHCR images public, the docs and demo domain (currently courseforge.lanternbay.net), and tagging v1.0.0.
