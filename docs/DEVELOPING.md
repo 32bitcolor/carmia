@@ -35,6 +35,7 @@ Create the first account at http://localhost:3100/setup. The Playwright suites e
 | Quizzes over MCP | `node apps/studio/tests/quiz.e2e.mjs <dir>` |
 | Custom canvas (MCP + canvas editor) | `node apps/studio/tests/canvas.e2e.mjs <dir>` |
 | Translation (XLIFF out/in, linked Arabic course, re-import, MCP translate into German) | `node apps/studio/tests/translations.e2e.mjs` |
+| Importers (Word, PowerPoint, PDF, Rise zip through Import…; Markdown and .pptx over MCP import_course; errors) | `node apps/studio/tests/import.e2e.mjs` |
 | Live packages (MCP, strict SCORM LMS on another origin, publish, resume, turn off) | `node apps/studio/tests/live.e2e.mjs` (needs `pnpm --filter @courseforge/player build:export`) |
 | Review links, comments and PDF export (needs the renderer) | `node apps/studio/tests/review.e2e.mjs <dir>` |
 | LMS conformance (SCORM 1.2/2004 strict runtime; xAPI and cmi5 against a real LRS) | Start the LRS once: `podman run -d --name cf-lrs -p 127.0.0.1:8090:8080 -e LRSQL_API_KEY_DEFAULT=cfkey -e LRSQL_API_SECRET_DEFAULT=cfsecret -e LRSQL_ADMIN_USER_DEFAULT=admin -e LRSQL_ADMIN_PASS_DEFAULT=admin-pass-123 -e LRSQL_ALLOW_ALL_ORIGINS=true docker.io/yetanalytics/lrsql:latest`, build the export player (`pnpm --filter @courseforge/player build:export`), then `node apps/studio/tests/lms.e2e.mjs [scorm12\|scorm2004\|xapi\|cmi5]` |

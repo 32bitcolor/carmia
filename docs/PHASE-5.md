@@ -245,3 +245,29 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
     - Opening a course in the editor rewrote rich text that contained a list: Tiptap's trailing-node extension appended an empty paragraph, and that update saved the normalised HTML, adding `target="_blank"` to every link (including `#term:` links). The trailing node is off, links are stored bare (the player adds `target`/`rel` to web links), and the editor saves only after the author has been in the field.
   - **Help:** a new "Languages and translation" article.
   - **Gates:** unit 144 (new `translate.test.ts`, `xliff.test.ts`, state keys); player Playwright 113 with the new `rtl.spec.ts` (Arabic cover with Arabic plurals, mirrored layout, keyboard journey through accordion, flashcards, knowledge check and quiz, the menu on a phone, axe light and dark); `translations.e2e.mjs` 25 checks.
+- **Step 6, part 3: importers done** (2026-11-03). Delivered:
+  - **`@courseforge/import`** (was `rise-import`, MIT): `importFile(name, bytes)` sniffs the format and returns `{ course, report, media }`. Pictures come back as `media:<key>` references for the caller to store. `data:` images are lifted into media too.
+  - **One converter for documents:** every document importer produces HTML, and `htmlToCourse` holds the rules. A heading level used once at the top is the title (a short line above it, such as a date, is allowed), the next level splits lessons, and deeper headings start text blocks. Paragraphs and lists become body text (sanitised to the rich-text subset), a paragraph that's only a picture becomes an image block, and tables, code (with language), quotes (with attribution) and rules map to their blocks. GitHub alerts become notes, and a "?" question followed by a task list becomes a knowledge check.
+  - **Word** via mammoth (semantic, not visual): Title/Subtitle styles, captions under pictures, alt text, external files off.
+  - **PowerPoint** read directly from the OOXML (fflate + the schema's XML reader, which now keeps qualified attribute names for `r:id`):
+    - Structure: the title slide, PowerPoint sections (or Section Header slides) become lessons, otherwise one lesson per slide.
+    - Content: shapes in reading order, nested bullets, bold/italic/links, tables and alt text.
+    - Left out: hidden slides, and logos repeated on 60% or more of slides. Speaker notes are optional; charts and SmartArt are reported.
+  - **PDF** via unpdf (pdf.js), from the text layer:
+    - Headings: the body size is the one with the most characters, and larger sizes are levels. Standalone bold lines at body size are headings below them, nested by "2.1" numbering. Real font names need `fontExtraProperties`.
+    - Removed: running headers, footers and page numbers, and rotated text.
+    - Text: paragraphs are rejoined across lines and pages, with hyphenation undone; bullets and numbers become lists.
+    - Scanned or password-protected PDFs get a clear error.
+    - On a real 20-page technical report this gives 9 lessons with numbered sub-sections.
+  - **Rise:** the export zip (any of its three embed forms, including locale files) is read with its `assets/`, and pictures are stored. A picture missing from the upload drops its block, and the report says so.
+  - **Markdown** zips (Notion/Obsidian style) resolve relative pictures; front matter `title`/`description` are used.
+  - **Studio:**
+    - **Import…** on the Courses page: a drop zone, a speaker-notes option for .pptx, and a result with "Not imported" / "Worth checking".
+    - `POST /api/import`: streamed to disk and outside `proxy.ts`, like uploads; 100 MB.
+    - `lib/course-import.ts`: stores pictures as WebP assets, copies up to 40 linked web pictures, applies the default brand kit (not for Rise), validates, and creates the course. New audit event `course.imported`.
+  - **MCP:** `import_course` takes `file_name` plus exactly one of `text`, `file_base64` or `file_url` (SSRF-safe fetch), with `include_speaker_notes`. Server instructions and design guidance cover importing and the Markdown conventions.
+  - **Help:** a new "Importing documents and Rise courses" article, with a screenshot of the result dialog.
+  - **Gates:**
+    - unit 163, including the new `import.test.ts`. Its fixtures come from `packages/import/src/fixtures/build.ts`, which generates real .docx, .pptx, PDF and Rise zips.
+    - `import.e2e.mjs`: 21 checks, also run against a production (standalone) build. `NEXT_DIST_DIR=.next-check` lets one build beside `next dev`.
+    - translations 25, help 75, admin 39; mcp and studio-editor OK; the player is unchanged at 147.9 KB.

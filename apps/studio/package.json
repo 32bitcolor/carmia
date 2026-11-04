@@ -19,6 +19,7 @@
     "@courseforge/blocks": "workspace:*",
     "@courseforge/brand": "workspace:*",
     "@courseforge/collab": "workspace:*",
+    "@courseforge/import": "workspace:*",
     "@courseforge/design": "workspace:*",
     "@courseforge/motion": "workspace:*",
     "@courseforge/quality": "workspace:*",

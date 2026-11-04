@@ -182,9 +182,12 @@ export function buildXliff(units: TextUnit[], o: XliffOptions): string {
 
 /* ------------------------------------------------------------------ import */
 
-interface XmlNode {
+export interface XmlNode {
   name: string;
+  /** Attributes by local name (prefix dropped). */
   attrs: Record<string, string>;
+  /** Attributes by qualified name (e.g. r:id), for formats where prefixes matter. */
+  qattrs?: Record<string, string>;
   children: (XmlNode | string)[];
 }
 
@@ -226,8 +229,8 @@ export function parseXml(xml: string): XmlNode {
     } else {
       const m = /^<([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/.exec(xml.slice(lt, lt + 10000));
       if (!m) throw new Error(`Malformed tag near "${xml.slice(lt, lt + 40)}".`);
-      const node: XmlNode = { name: local(m[1]!), attrs: {}, children: [] };
-      for (const a of m[2]!.matchAll(/([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) node.attrs[local(a[1]!)] = decodeEntities(a[2] ?? a[3] ?? "");
+      const node: XmlNode = { name: local(m[1]!), attrs: {}, qattrs: {}, children: [] };
+      for (const a of m[2]!.matchAll(/([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) node.attrs[local(a[1]!)] = node.qattrs![a[1]!] = decodeEntities(a[2] ?? a[3] ?? "");
       top().children.push(node);
       if (!m[3]) stack.push(node);
       i = lt + m[0].length;

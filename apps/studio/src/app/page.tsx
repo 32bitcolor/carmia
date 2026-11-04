@@ -3,6 +3,7 @@ import { PRESETS } from "@courseforge/design";
 import { BookOpen, Plus } from "lucide-react";
 import Link from "next/link";
 import { AppHeader } from "@/components/AppHeader";
+import { ImportCourseDialog } from "@/components/ImportCourseDialog";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { TEMPLATES } from "@/lib/templates";
@@ -40,6 +41,7 @@ export default async function Dashboard() {
             <p className="mt-1 text-sm text-ink-2">{courses.length === 0 ? "Create your first course to get started." : `${courses.length} course${courses.length === 1 ? "" : "s"}`}</p>
           </div>
           {user.role !== "VIEWER" && (
+            <div className="flex flex-wrap items-end gap-3">
             <form action={createCourseAction} className="card flex flex-wrap items-end gap-3 p-3">
               <div>
                 <label className="label" htmlFor="title">New course</label>
@@ -59,6 +61,10 @@ export default async function Dashboard() {
                 <Plus size={16} /> Create
               </button>
             </form>
+            <div className="card p-3">
+              <ImportCourseDialog />
+            </div>
+            </div>
           )}
         </div>
 
