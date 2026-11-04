@@ -65,7 +65,7 @@ The dialog lists everything that was left out. Most often:
 - Videos and embeds (add a video or embed block).
 - Pictures in the middle of a paragraph (put them on their own line before importing).
 - Old .doc and .ppt files: save them as .docx or .pptx first.
-- From Rise: sections (their lessons follow one another; the lesson titles usually carry the numbering), and a few blocks such as sorting activities, scenarios, charts and Storyline. The dialog lists any it found.
+- From Rise: a few blocks such as sorting activities, scenarios, charts and Storyline. The dialog lists any it found. Rise sections come through as section headings in the lesson menu.
 
 ## With an AI assistant
 

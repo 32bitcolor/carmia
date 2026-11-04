@@ -81,6 +81,8 @@ body { background: #000; }
   color: var(--cf-fg-muted);
   border: 1.5px solid var(--cf-border);
 }
+.cf-cover__outline li.cf-cover__section { display: block; padding: 1.4em 0 0.45em; border-bottom: 0; font-size: var(--cf-step-small); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cf-fg-muted); }
+.cf-cover__outline li.cf-cover__section:first-child { padding-top: 0.9em; }
 .cf-cover__outline li[data-done] .cf-cover__num { background: var(--cf-fill); border-color: var(--cf-fill); color: var(--cf-fill-fg); }
 /* full-bleed: image fills the screen, text sits on a scrim */
 .cf-cover[data-layout="full-bleed"], .cf-cover[data-layout="card"] { grid-template-columns: 1fr; position: relative; isolation: isolate; }
@@ -194,6 +196,9 @@ body { background: #000; }
 .cf-progress__bar span { display: block; height: 100%; background: var(--cf-fill); border-radius: inherit; transform-origin: 0 50%; }
 
 .cf-lessons { list-style: none; padding: 4px 12px; margin: 0; flex: 1; overflow-y: auto; }
+/* Section headings in the menu (Rise-style lesson groups). */
+.cf-lessons__section { padding: 1.1em 0.75em 0.35em; font-size: var(--cf-step-small); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cf-fg-muted); }
+.cf-lessons__section:first-child { padding-top: 0.5em; }
 .cf-lesson-link {
   position: relative;
   display: flex;
@@ -395,6 +400,8 @@ body[data-exited]::after {
 .cf-print__title { font-family: var(--cf-font-heading); font-weight: var(--cf-heading-weight); font-size: 44px; line-height: 1.1; color: var(--cf-fg-heading); letter-spacing: var(--cf-track-display); }
 .cf-print__hero { width: 100%; max-height: 300px; object-fit: cover; border-radius: var(--cf-radius-lg); }
 .cf-print__toc { list-style: none; padding: 0; margin: 0.5rem 0 0; display: grid; gap: 0.35rem; color: var(--cf-fg); }
+.cf-print__toc-section { margin-top: 0.6rem; font-weight: 700; font-size: 0.85em; letter-spacing: 0.05em; text-transform: uppercase; color: var(--cf-fg-muted); }
+.cf-print__section { margin: 0; padding: 1.5rem var(--cf-gutter) 0; font-weight: 700; font-size: 0.85em; letter-spacing: 0.05em; text-transform: uppercase; color: var(--cf-fg-muted); }
 .cf-print__toc span { display: inline-block; min-width: 6.5em; color: var(--cf-fg-muted); font-size: 0.85em; }
 .cf-print__lesson { break-before: page; }
 .cf-print__lesson:first-of-type { break-before: auto; }

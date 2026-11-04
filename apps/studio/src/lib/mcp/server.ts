@@ -58,12 +58,13 @@ const BlockArg = z
   .describe("A block: { type, variant?, style?, content }. See list_block_types / get_block_schema for each type's content.");
 const LessonArg = z.object({
   title: z.string().min(1),
+  section: z.string().max(120).optional().describe("Start a section here: a heading shown above this lesson in the course menu (group lessons like Rise's sections, e.g. 'Module 2: Windows')"),
   type: z.enum(["lesson", "quiz"]).default("lesson").describe("'quiz' = a scored assessment lesson"),
   description: z.string().optional().describe("Restricted HTML"),
   blocks: z.array(BlockArg).default([]).describe("For quizzes: optional intro content before the quiz"),
   quiz: z.record(z.string(), z.unknown()).optional().describe("For type 'quiz': settings and questions (see get_question_schema), e.g. { passingScore: 80, questions: [...], draws: [{ bankId, count }] }"),
 });
-type LessonArgs = { title: string; type: "lesson" | "quiz"; description?: string; blocks: Record<string, unknown>[]; quiz?: Record<string, unknown> };
+type LessonArgs = { title: string; section?: string; type: "lesson" | "quiz"; description?: string; blocks: Record<string, unknown>[]; quiz?: Record<string, unknown> };
 const ThemeArg = z
   .object({
     preset: z.enum(Object.keys(PRESETS) as [string, ...string[]]).optional(),
@@ -84,6 +85,7 @@ function outline(course: Course) {
     lessons: course.lessons.map((l) => ({
       id: l.id,
       title: l.title,
+      ...(l.section && { section: l.section }),
       ...(l.type === "quiz" && { type: "quiz", quiz: { passingScore: l.quiz?.passingScore, questions: l.quiz?.questions.map((q) => ({ id: q.id, kind: q.kind, summary: q.question.replace(/<[^>]+>/g, "").slice(0, 80) })), draws: l.quiz?.draws } }),
       blocks: l.blocks.map((b) => ({ id: b.id, type: b.type, variant: b.variant, summary: summarise(b) })),
     })),
@@ -186,7 +188,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
         description: a.description,
         theme: start?.theme ?? a.theme ?? { preset: "meridian" },
         cover: start?.logo ? { ...a.cover, logo: start.logo } : a.cover,
-        lessons: a.lessons.map((l) => ({ id: uid(), type: l.type, title: l.title, description: l.description, blocks: l.blocks.map((b) => ({ ...prepBlock(b), id: uid() })), ...(l.type === "quiz" && { quiz: withIds(l.quiz ?? {}) }) })),
+        lessons: a.lessons.map((l) => ({ id: uid(), type: l.type, title: l.title, ...(l.section && { section: l.section }), description: l.description, blocks: l.blocks.map((b) => ({ ...prepBlock(b), id: uid() })), ...(l.type === "quiz" && { quiz: withIds(l.quiz ?? {}) }) })),
         banks: withIds(a.banks ?? []),
       } as Omit<CourseInput, "id">;
       const id = await createCourse(user.id, input);
@@ -604,7 +606,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
         if (!r.success) throw new Error(`blocks.${i}: ${explain(r.error).replace(/\n/g, `\nblocks.${i}: `)}`);
       });
       const id = await live(course_id, (doc) => {
-        const lid = addLesson(doc, { title: lesson.title, description: lesson.description, type: lesson.type, quiz: lesson.type === "quiz" ? withIds(lesson.quiz ?? {}) : undefined }, position);
+        const lid = addLesson(doc, { title: lesson.title, section: lesson.section, description: lesson.description, type: lesson.type, quiz: lesson.type === "quiz" ? withIds(lesson.quiz ?? {}) : undefined }, position);
         for (const b of lesson.blocks) addBlock(doc, lid, b as never);
         return lid;
       }, true);
@@ -614,9 +616,9 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "update_lesson",
-    { title: "Update lesson", description: "Rename a lesson or change its description or header ({ style: plain|band|image, image?: Media }).", inputSchema: { course_id: z.string(), lesson_id: z.string(), title: z.string().optional(), description: z.string().optional(), header: z.record(z.string(), z.unknown()).optional() } },
-    async ({ course_id, lesson_id, ...patch }: { course_id: string; lesson_id: string; title?: string; description?: string; header?: Record<string, unknown> }) => {
-      await live(course_id, (doc) => updateLesson(doc, lesson_id, defined(patch) as never), true);
+    { title: "Update lesson", description: "Rename a lesson, change its description or header ({ style: plain|band|image, image?: Media }), or start a section at it (section: a heading shown above it in the menu; \"\" removes it).", inputSchema: { course_id: z.string(), lesson_id: z.string(), title: z.string().optional(), section: z.string().max(120).optional(), description: z.string().optional(), header: z.record(z.string(), z.unknown()).optional() } },
+    async ({ course_id, lesson_id, section, ...patch }: { course_id: string; lesson_id: string; title?: string; section?: string; description?: string; header?: Record<string, unknown> }) => {
+      await live(course_id, (doc) => updateLesson(doc, lesson_id, { ...(defined(patch) as object), ...(section !== undefined && { section: section.trim() || null }) } as never), true);
       return ok({ updated: lesson_id });
     },
   );

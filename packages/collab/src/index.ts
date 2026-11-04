@@ -116,10 +116,10 @@ export function replaceTheme(doc: Y.Doc, theme: CourseInput["theme"], cover?: Pa
   assertValid(doc, before);
 }
 
-export function addLesson(doc: Y.Doc, lesson: { title: string; id?: string; description?: string; type?: "lesson" | "quiz"; quiz?: unknown }, index?: number): string {
+export function addLesson(doc: Y.Doc, lesson: { title: string; id?: string; description?: string; type?: "lesson" | "quiz"; quiz?: unknown; section?: string }, index?: number): string {
   const id = lesson.id ?? newId();
   const quiz = lesson.type === "quiz" ? QuizSettings.parse(lesson.quiz ?? {}) : undefined;
-  const value = { id, type: lesson.type ?? "lesson", title: lesson.title, description: lesson.description, header: { style: "plain" }, blocks: [], ...(quiz && { quiz }) } satisfies Partial<Lesson>;
+  const value = { id, type: lesson.type ?? "lesson", title: lesson.title, ...(lesson.section && { section: lesson.section }), description: lesson.description, header: { style: "plain" }, blocks: [], ...(quiz && { quiz }) } satisfies Partial<Lesson>;
   doc.transact(() => {
     const arr = lessons(doc);
     arr.insert(Math.min(index ?? arr.length, arr.length), [toY(value) as Y.Map<unknown>]);
@@ -127,7 +127,7 @@ export function addLesson(doc: Y.Doc, lesson: { title: string; id?: string; desc
   return id;
 }
 
-export function updateLesson(doc: Y.Doc, lessonId: string, patch: { title?: string; description?: string; header?: Lesson["header"] }): void {
+export function updateLesson(doc: Y.Doc, lessonId: string, patch: { title?: string; description?: string; header?: Lesson["header"]; section?: string | null }): void {
   const before = root(doc).toJSON();
   doc.transact(() => merge(findLesson(doc, lessonId), patch));
   assertValid(doc, before);

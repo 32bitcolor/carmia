@@ -13,6 +13,10 @@ order: 3
 
 ![Block settings: layout, then content and style tabs.](/help/inspector.png "Block settings")
 
+## Sections
+
+Group lessons under headings in the course menu, as Rise's sections do. Open a lesson's **⋯** menu in the outline and choose **Start a section here**, then type the heading. That lesson and the ones after it belong to the section until the next one starts. Double-click a heading to rename it, or use **Remove section heading** in the same menu. Sections don't change lesson numbers, progress or tracking; learners see the headings in the menu and on the cover.
+
 ## Working with blocks
 
 Click a block to select it. Its toolbar lets you drag it (grip), open its settings, move it up or down, duplicate it, **save it as a template**, or delete it.

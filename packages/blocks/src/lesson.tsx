@@ -111,11 +111,32 @@ function segment(blocks: Block[]): Segment[] {
   return out.filter((s, i) => s.blocks.length > 0 || i === 0 || s.gate);
 }
 
+/**
+ * The Continue button. The player's gate and the editor's canvas both draw it
+ * with this (one renderer); in the editor it's inert (`onContinue` absent).
+ */
+export function ContinueButton({ gate, locked = false, onContinue }: { gate: BlockOf<"continue">; locked?: boolean; onContinue?: () => void }) {
+  const t = useT();
+  return (
+    <>
+      <button className="cf-btn cf-btn--continue" onClick={onContinue} disabled={locked} tabIndex={onContinue ? undefined : -1} aria-describedby={locked ? `hint-${gate.id}` : undefined}>
+        {locked ? <Lock size="1em" aria-hidden /> : null}
+        {gate.content.label}
+        {!locked && <ArrowDown size="1em" aria-hidden className="cf-btn__arrow" />}
+      </button>
+      {locked && (
+        <p id={`hint-${gate.id}`} className="cf-continue__hint">
+          {t("continueGate")}
+        </p>
+      )}
+    </>
+  );
+}
+
 function ContinueGate({ gate, previous, onContinue }: { gate: BlockOf<"continue">; previous?: Block; onContinue: () => void }) {
   const { completed } = useRuntime();
-  const t = useT();
   const { tokens, reduced } = useMotionTokens();
-  const needs = gate.content.requireCompletion && previous && COMPLETABLE.has(previous.type) && !completed.has(previous.id);
+  const needs = !!(gate.content.requireCompletion && previous && COMPLETABLE.has(previous.type) && !completed.has(previous.id));
   return (
     <motion.div
       className="cf-continue"
@@ -125,16 +146,7 @@ function ContinueGate({ gate, previous, onContinue }: { gate: BlockOf<"continue"
       exit={{ opacity: 0, scaleX: 0.2 }}
       transition={{ duration: tokens.durationBase, ease: tokens.ease }}
     >
-      <button className="cf-btn cf-btn--continue" onClick={onContinue} disabled={!!needs} aria-describedby={needs ? `hint-${gate.id}` : undefined}>
-        {needs ? <Lock size="1em" aria-hidden /> : null}
-        {gate.content.label}
-        {!needs && <ArrowDown size="1em" aria-hidden className="cf-btn__arrow" />}
-      </button>
-      {needs && (
-        <p id={`hint-${gate.id}`} className="cf-continue__hint">
-          {t("continueGate")}
-        </p>
-      )}
+      <ContinueButton gate={gate} locked={needs} onContinue={onContinue} />
     </motion.div>
   );
 }

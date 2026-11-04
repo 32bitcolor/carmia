@@ -73,6 +73,9 @@ export const Lesson = z.object({
   id: Id,
   type: z.enum(["lesson", "quiz"]).default("lesson").describe("A quiz lesson is a scored assessment (see quiz)"),
   title: PlainText,
+  section: PlainText.max(120)
+    .optional()
+    .describe("Starts a section here: this title appears as a heading above this lesson in the course menu and on the cover (like Rise's sections). Later lessons belong to it until the next lesson with a section"),
   description: RichText.optional(),
   header: z
     .object({

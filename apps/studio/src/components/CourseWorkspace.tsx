@@ -254,6 +254,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
         else fail(new Error("That lesson has no blocks to save."));
       },
       rename: step(safe((id: string, title: string) => updateLesson(doc, id, { title }))),
+      setSection: step(safe((id: string, title: string | null) => updateLesson(doc, id, { section: title }))),
       duplicate: step(safe((id: string) => pick(duplicateLesson(doc, id)))),
       move: step(safe((id: string, to: number) => moveLesson(doc, id, to))),
       remove: step(safe((id: string) => {

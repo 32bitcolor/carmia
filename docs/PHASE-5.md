@@ -325,3 +325,14 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
   - **Studio:** imported video, audio and document files are stored as assets.
   - **Result:** the real course (29 Rise lessons, about 300 blocks) imports as 23 lessons and 4 quizzes, with only the 6 sections reported. It was reviewed in the exported player.
   - **Tests:** a synthetic 2024-format fixture with 6 new tests (the owner's course isn't in the repo). Unit 169, import e2e 21.
+- **Sections, Continue in the editor, Button text** (2026-11-04, from the owner's Rise imports):
+  - **Lesson sections:** `Lesson.section`, a heading that starts a group (like Rise's section rows). It's a property of the group's first lesson, not a lesson of its own, so numbering, navigation, progress, completion, LMS tracking and translation need no changes.
+    - The player shows it in the menu (`.cf-lessons__section`, not a control), on the cover outline and in print.
+    - Editor: the lesson ⋯ menu offers "Start a section here" and "Remove section heading"; double-click a heading to rename it; it moves with its lesson.
+    - MCP: `section` on `create_course`, `add_lesson` and `update_lesson` (`""` removes it).
+    - Rise sections import as the next lesson's section.
+    - New `sections.spec.ts`: order, numbering unchanged, axe light, dark and phone.
+  - **Continue in the editor:** the canvas showed a thin "Continue ▾" marker, so the block looked missing. It now draws the real button through a shared `ContinueButton` (one renderer, inert in the editor) with a note on what learners see. Rise's "complete the block above" option maps to `requireCompletion`.
+  - **Button block text:** the single layout ignored `body` (only `stack` showed it), so imported Rise "Help Center" buttons lost their title and description. It now shows the optional heading and description beside the button, stacked on narrow screens, like Rise. Rise's bold first line plus a line break becomes the heading.
+  - **Lists in the editor:** Tailwind's base styles removed bullets inside the editor canvas only. `.cf-prose` now sets its list markers explicitly.
+  - **Gates:** unit 169, player Playwright 115 (all visual baselines pass), initial JS 148.0 KB; import 21, story 13, canvas 25, translations 25, help 83; mcp and studio-editor OK.
