@@ -11,6 +11,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { SignJWT } from "jose";
 import { z } from "zod";
 import { importUrlImage } from "../asset-import";
+import { importCourse } from "../course-import";
+import { safeFetch } from "../net";
 import { importBrand } from "../brand-import";
 import { applyKitToCourse, canEditKit, createKit, defaultKit, fontFromGoogle, getKit, kitStart, listKits, saveKit, type KitRow } from "../brand-kits";
 import { createCourse } from "../courses";
@@ -189,6 +191,47 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       const id = await createCourse(user.id, input);
       const course = await live(id, (doc) => readCourse(doc));
       return ok(outline(course), `Created "${course.title}"${kit ? ` in the ${kit.name} brand` : ""}. Open it in the editor: ${editorUrl(id)}${kit?.kit.guidance.voice ? `\n\nWrite in the brand voice: ${kit.kit.guidance.voice.slice(0, 600)}` : ""}`);
+    },
+  );
+
+  tool(
+    "import_course",
+    {
+      title: "Import course from a file",
+      description:
+        "Create a course from a document or another tool's export: Markdown, HTML, Word (.docx), PowerPoint (.pptx), PDF, or a Rise 360 export (.zip). Headings become lessons and text-block headings; pictures, tables, lists, code, quotes and callouts come along (Markdown: > [!TIP] becomes a note; a question ending in '?' followed by a task list '- [x] right / - [ ] wrong' becomes a knowledge check). Give exactly one of text (Markdown or HTML), file_base64 or file_url. Returns the outline, an editor link and a report of anything that didn't convert. Afterwards, improve the course with the usual tools: vary the blocks, add alt text, add a quiz.",
+      inputSchema: {
+        file_name: z.string().min(1).describe("File name with extension (e.g. onboarding.docx, notes.md); used to detect the format and as the title if the document has none"),
+        text: z.string().optional().describe("Markdown or HTML source"),
+        file_base64: z.string().optional().describe("The file's bytes, base64-encoded (up to about 20 MB)"),
+        file_url: z.string().optional().describe("A public https URL to download the file from"),
+        include_speaker_notes: z.boolean().default(false).describe("PowerPoint: add each slide's speaker notes as text"),
+      },
+    },
+    async (a: { file_name: string; text?: string; file_base64?: string; file_url?: string; include_speaker_notes: boolean }) => {
+      if (user.role === "VIEWER") return fail("Your role is Viewer: you can't create courses.");
+      const given = [a.text, a.file_base64, a.file_url].filter((x) => x !== undefined && x !== "").length;
+      if (given !== 1) return fail("Give exactly one of text, file_base64 or file_url.");
+      let data: Uint8Array;
+      try {
+        if (a.text !== undefined && a.text !== "") data = new TextEncoder().encode(a.text);
+        else if (a.file_base64) data = new Uint8Array(Buffer.from(a.file_base64.replace(/^data:[^,]*,/, ""), "base64"));
+        else data = new Uint8Array((await safeFetch(a.file_url!, { maxBytes: 100 * 1024 * 1024, timeoutMs: 60_000 })).body);
+      } catch (e) {
+        return fail(`Couldn't read the file: ${e instanceof Error ? e.message : String(e)}`);
+      }
+      try {
+        const r = await importCourse(user, a.file_name, data, { notes: a.include_speaker_notes });
+        const course = await live(r.courseId, (doc) => readCourse(doc));
+        const skipped = r.report.skipped.map((x) => `- ${x.kind}${x.count > 1 ? ` (${x.count})` : ""}: ${x.reason}`).join("\n");
+        const notes = r.report.notes.map((n) => `- ${n}`).join("\n");
+        return ok(
+          { ...outline(course), import: { format: r.report.format, lessons: r.lessons, blocks: r.blocks, pictures: r.images, skipped: r.report.skipped, notes: r.report.notes } },
+          `Imported "${r.title}" (${r.lessons} lessons, ${r.blocks} blocks, ${r.images} pictures). Open it in the editor: ${editorUrl(r.courseId)}${skipped ? `\n\nNot imported:\n${skipped}` : ""}${notes ? `\n\nWorth checking:\n${notes}` : ""}`,
+        );
+      } catch (e) {
+        return fail(e instanceof Error ? e.message : String(e));
+      }
     },
   );
 

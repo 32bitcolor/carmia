@@ -21,7 +21,7 @@ Block-based authoring tools like Articulate Rise are fast, but they're closed, e
 | `packages/design` | Theme engine: OKLCH palettes, contrast solver, tokens → CSS | MIT |
 | `packages/motion` | Motion personalities, entrances, reduced-motion policy | MIT |
 | `packages/blocks` | The one block renderer (React) + styles | MIT |
-| `packages/rise-import` | Rise 360 export → CourseForge converter | MIT |
+| `packages/import` | Importers: Word, PowerPoint, PDF, Markdown, HTML and Rise 360 exports → CourseForge courses | MIT |
 | `packages/brand` | Brand kits: model, importers (website, tokens, CSS/Tailwind, skill packages), exporters | MIT |
 | `packages/quality` | Course validator (accessibility, links, design heuristics) | MIT |
 | `apps/player` | Learner runtime (used by preview and all exports) | MIT |

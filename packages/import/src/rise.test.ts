@@ -1,7 +1,7 @@
 import { Course } from "@courseforge/schema";
 import { describe, expect, it } from "vitest";
 import fixture from "./fixtures/synthetic-rise.json";
-import { cleanHtml, convertRise, extractRiseData, type RiseData } from "./index.ts";
+import { cleanHtml, convertRise, extractRiseData, type RiseData } from "./rise.ts";
 
 const b64 = Buffer.from(JSON.stringify(fixture)).toString("base64");
 

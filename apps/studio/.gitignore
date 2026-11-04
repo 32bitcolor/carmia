@@ -1,5 +1,6 @@
 src/generated/
 .next/
+.next-check/
 next-env.d.ts
 public/golden/
 AGENTS.md

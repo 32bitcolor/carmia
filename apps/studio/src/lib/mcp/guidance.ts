@@ -3,7 +3,7 @@ export const SERVER_INSTRUCTIONS = `CourseForge builds interactive, responsive e
 Workflow:
 1. get_design_guidance once, then list_block_types (and get_block_schema for any type you're unsure of).
 2. Branding: list_brand_kits. If the organisation has a kit (or the person names a brand), pass brand_kit_id to create_course, or apply_brand_kit later; then get_brand_kit and follow its voice, do/don't and imagery guidance as you write. No kit yet? import_brand_kit from the brand's website or its brand guidelines / design-skill files.
-   create_course with complete lessons and blocks in one call when you can. IDs are generated for you.
+   create_course with complete lessons and blocks in one call when you can. IDs are generated for you. Starting from an existing document (Word, PowerPoint, PDF, Markdown) or a Rise 360 export? import_course converts it, then refine.
 3. Refine with add_blocks / update_block / move_block. get_course(detail="outline") shows block ids.
 4. validate_course and fix every error. render_preview to check how it looks.
 5. Share the editor_url so the person can open and polish it. They may be watching the editor live.
@@ -61,4 +61,8 @@ export const DESIGN_GUIDANCE = `# Designing a great CourseForge course
 
 ## Language and translation
 - Set locale (update_course) when the course isn't in English: it sets the player's language, number formats and right-to-left layout (ar, he, fa, ur).
-- To translate, call get_translation_units for the target language, translate every unit (rich text: keep tags and href values, translate only words; labels.*: keep {placeholders} and ICU plural syntax, adding the plural forms the language needs), then apply_translation. The translation is a linked copy; edit the original and re-apply, not the copy. Write for the target culture (examples, names, units), not word for word.`;
+- To translate, call get_translation_units for the target language, translate every unit (rich text: keep tags and href values, translate only words; labels.*: keep {placeholders} and ICU plural syntax, adding the plural forms the language needs), then apply_translation. The translation is a linked copy; edit the original and re-apply, not the copy. Write for the target culture (examples, names, units), not word for word.
+
+## Importing
+- import_course turns a document into a first draft: one block per paragraph run, list or picture. Treat it as raw material. Afterwards, break long text into the right blocks (process, accordion, tabs, flashcards, statements), add alt text to pictures the report lists, and add knowledge checks and a quiz.
+- When writing Markdown to import: # course title, ## lessons, ### sections; > [!TIP] / [!NOTE] / [!WARNING] for notes; a question ending in "?" followed by - [x] right / - [ ] wrong for a knowledge check.`;
