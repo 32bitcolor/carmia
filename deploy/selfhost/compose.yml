@@ -1,0 +1,79 @@
+# CourseForge, self-hosted. Installed and upgraded by install.sh; settings live in .env next to this file.
+# Images come from CF_IMAGE_PREFIX (default ghcr.io/32bitcolor/courseforge); compose.build.yml builds them from source instead.
+name: courseforge
+
+services:
+  edge:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["${CF_HTTP_PORT:-80}:80", "${CF_HTTPS_PORT:-443}:443", "${CF_HTTPS_PORT:-443}:443/udp"]
+    environment:
+      CF_SITE: ${CF_SITE:?set by install.sh}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [studio, collab, player]
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: courseforge
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_DB: courseforge
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U courseforge"]
+      interval: 5s
+      retries: 30
+
+  migrate:
+    image: ${CF_IMAGE_PREFIX:-ghcr.io/32bitcolor/courseforge}-migrate:${CF_VERSION:-latest}
+    environment: { DATABASE_URL: "postgresql://courseforge:${POSTGRES_PASSWORD}@db:5432/courseforge" }
+    depends_on: { db: { condition: service_healthy } }
+    restart: "no"
+
+  studio:
+    image: ${CF_IMAGE_PREFIX:-ghcr.io/32bitcolor/courseforge}-studio:${CF_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: "postgresql://courseforge:${POSTGRES_PASSWORD}@db:5432/courseforge"
+      SESSION_SECRET: ${SESSION_SECRET:?set in .env}
+      COLLAB_SECRET: ${COLLAB_SECRET:?set in .env}
+      COLLAB_PUBLIC_URL: ${COLLAB_PUBLIC_URL:?set in .env}
+      SETUP_TOKEN: ${SETUP_TOKEN:-}
+      PUBLIC_URL: ${PUBLIC_URL:?set in .env}
+      INTERNAL_SECRET: ${INTERNAL_SECRET:?set in .env}
+      COLLAB_INTERNAL_URL: ws://collab:3200
+      RENDERER_URL: http://renderer:3300
+    volumes: ["assets:/data/assets"]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  collab:
+    image: ${CF_IMAGE_PREFIX:-ghcr.io/32bitcolor/courseforge}-collab:${CF_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: "postgresql://courseforge:${POSTGRES_PASSWORD}@db:5432/courseforge"
+      COLLAB_SECRET: ${COLLAB_SECRET}
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  renderer:
+    image: ${CF_IMAGE_PREFIX:-ghcr.io/32bitcolor/courseforge}-renderer:${CF_VERSION:-latest}
+    restart: unless-stopped
+    init: true
+    shm_size: 512mb
+    environment:
+      INTERNAL_SECRET: ${INTERNAL_SECRET}
+      # The edge serves the player at /demo and course media at /assets and /golden on one internal origin.
+      PLAYER_URL: http://edge/demo/index.html
+
+  player:
+    image: ${CF_IMAGE_PREFIX:-ghcr.io/32bitcolor/courseforge}-player:${CF_VERSION:-latest}
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  assets:
+  caddy-data:
+  caddy-config:

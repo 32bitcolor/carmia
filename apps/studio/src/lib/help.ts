@@ -1,5 +1,7 @@
 import "server-only";
-import { BLOCK_CATALOG, QuestionKind } from "@courseforge/schema";
+import { BLOCK_CATALOG, BLOCK_SCHEMAS, Course, Lesson, QuestionKind, type BlockType } from "@courseforge/schema";
+import { z } from "zod";
+import { buildMcpServer } from "./mcp/server";
 import { Marked } from "marked";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -23,7 +25,7 @@ export interface HelpArticle extends HelpMeta {
   text: string;
 }
 
-export const SECTIONS = ["Getting started", "Building courses", "Sharing and publishing", "AI assistants", "Your account", "Administration", "Self-hosting"] as const;
+export const SECTIONS = ["Getting started", "Building courses", "Sharing and publishing", "AI assistants", "Your account", "Administration", "Self-hosting", "Developers"] as const;
 
 function dir() {
   const candidates = [process.env.HELP_DIR, join(process.cwd(), "docs/help"), join(process.cwd(), "../../docs/help")].filter(Boolean) as string[];
@@ -60,6 +62,55 @@ const KIND_HELP: Record<string, string> = {
   likert: "A rating scale of 3–7 points with labelled ends. There's no right answer and it never counts towards a score.",
   reflection: "A free-text response with an optional minimum word count; your sample answer is shown afterwards. Not scored.",
 };
+/* ---------------------------------------------------- developer references */
+
+type JsonSchema = { type?: string | string[]; description?: string; properties?: Record<string, JsonSchema>; items?: JsonSchema; enum?: unknown[]; anyOf?: JsonSchema[]; required?: string[]; default?: unknown; $ref?: string };
+const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const cell = (s: string) => escHtml(s).replace(/\|/g, "\\|").replace(/\n/g, " ");
+function typeOf(p: JsonSchema): string {
+  if (p.enum) return p.enum.map((v) => `\`${String(v)}\``).join(" \\| ");
+  if (p.anyOf) return p.anyOf.map(typeOf).filter((t) => t !== "null").join(" or ");
+  if (p.type === "array") return `list of ${p.items ? typeOf(p.items) : "values"}`;
+  if (p.type === "object" || p.properties) return "object";
+  return Array.isArray(p.type) ? p.type.join(" or ") : (p.type ?? "any");
+}
+function fieldTable(schema: z.ZodType, skip: string[] = []): string {
+  const js = z.toJSONSchema(schema, { io: "input", unrepresentable: "any" }) as JsonSchema;
+  const req = new Set(js.required ?? []);
+  const rows = Object.entries(js.properties ?? {})
+    .filter(([k]) => !skip.includes(k))
+    .map(([k, p]) => `| \`${k}\`${req.has(k) ? "" : " *(optional)*"} | ${cell(typeOf(p))} | ${cell(p.description ?? "")} |`);
+  return rows.length ? `| Field | Type | Description |\n|---|---|---|\n${rows.join("\n")}\n` : "_No content fields._\n";
+}
+/** The course document: top level, lessons, and each block's content fields, from the Zod schema. */
+function courseFormat(): string {
+  const blocks = (Object.keys(BLOCK_CATALOG) as BlockType[])
+    .map((t) => {
+      const meta = BLOCK_CATALOG[t];
+      return `### ${meta.label} (\`${t}\`)\n\n${escHtml(meta.useWhen)}\n\nVariants: ${Object.keys(meta.variants).map((v) => `\`${v}\``).join(", ")}.\n\n${fieldTable(BLOCK_SCHEMAS[t].shape.content)}`;
+    })
+    .join("\n");
+  return `## Course\n\n${fieldTable(Course)}\n## Lesson\n\n${fieldTable(Lesson)}\n## Blocks\n\nEvery block has \`id\`, \`type\`, \`variant\` (its layout), \`style\` (surface, spacing, width, entrance) and a \`content\` object whose fields depend on the type:\n\n${blocks}`;
+}
+
+let mcpToolsCache: string | null = null;
+/** Every MCP tool with its inputs, read from the server's own registrations (no network, no user). */
+function mcpTools(): string {
+  if (mcpToolsCache) return mcpToolsCache;
+  const server = buildMcpServer({ user: { id: "docs", name: "Docs", email: "docs@example.invalid", role: "VIEWER" }, agent: "docs" } as never);
+  const tools = (server as unknown as { _registeredTools: Record<string, { title?: string; description?: string; inputSchema?: z.ZodType; _meta?: { ui?: { visibility?: string[] } } }> })._registeredTools;
+  mcpToolsCache = Object.entries(tools)
+    .filter(([, t]) => !(t._meta?.ui?.visibility && !t._meta.ui.visibility.includes("model")))
+    .map(([name, t]) => {
+      const js = t.inputSchema ? (z.toJSONSchema(t.inputSchema, { io: "input", unrepresentable: "any" }) as JsonSchema) : {};
+      const req = new Set(js.required ?? []);
+      const args = Object.entries(js.properties ?? {}).map(([k, p]) => `- \`${k}\`${req.has(k) ? "" : " (optional)"}: ${typeOf(p)}${p.description ? `. ${escHtml(p.description)}` : ""}`);
+      return `### \`${name}\`\n\n${t.title ? `**${t.title}.** ` : ""}${escHtml(t.description ?? "")}\n\n${args.length ? args.join("\n") : "No inputs."}\n`;
+    })
+    .join("\n");
+  return mcpToolsCache;
+}
+
 const questionKinds = () => QuestionKind.options.map((k) => `- **${k === "likert" ? "Rating (likert)" : k[0]!.toUpperCase() + k.slice(1)}**: ${KIND_HELP[k] ?? ""}`).join("\n");
 
 function render(body: string) {
@@ -73,6 +124,11 @@ function render(body: string) {
         if (depth === 2) toc.push({ id, text: text.replace(/<[^>]+>/g, "") });
         return `<h${depth} id="${id}"><a href="#${id}" class="help-anchor" aria-hidden="true" tabindex="-1">#</a>${text}</h${depth}>`;
       },
+      // Code can scroll sideways, so keyboard users must be able to focus it (WCAG 2.1.1).
+      code({ text, lang }) {
+        const esc = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        return `<pre tabindex="0" aria-label="Code${lang ? ` (${lang})` : ""}"><code${lang ? ` class="language-${lang}"` : ""}>${esc}</code></pre>\n`;
+      },
       image({ href, text, title }) {
         return `<figure><img src="${href}" alt="${text}" loading="lazy" />${title ? `<figcaption>${title}</figcaption>` : ""}</figure>`;
       },
@@ -83,7 +139,9 @@ function render(body: string) {
       },
     },
   });
-  const expanded = body.replace("{{blocks}}", blocksReference()).replace("{{question-kinds}}", questionKinds());
+  let expanded = body.replace("{{blocks}}", blocksReference()).replace("{{question-kinds}}", questionKinds());
+  if (expanded.includes("{{course-format}}")) expanded = expanded.replace("{{course-format}}", courseFormat());
+  if (expanded.includes("{{mcp-tools}}")) expanded = expanded.replace("{{mcp-tools}}", mcpTools());
   const html = marked.parse(expanded, { async: false }) as string;
   return { html, toc, text: expanded.replace(/[#*_`>|[\]()-]/g, " ").replace(/\s+/g, " ") };
 }

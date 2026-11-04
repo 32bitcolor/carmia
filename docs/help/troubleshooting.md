@@ -40,3 +40,16 @@ See [Export to your LMS → Troubleshooting](/help/lms-packages#troubleshooting)
 **My assistant says it can't connect.** Check that AI access is on (**Admin → Settings**), that your connection wasn't revoked (**AI connections**), and that your account is active.
 
 **The assistant can't change anything.** Viewers' assistants are read-only, and locked brand kits can't be changed by anyone but owners.
+
+## Self-hosting
+
+**The installer says Docker isn't installed or can't be reached.** Install Docker with the Compose plugin, then run the installer as root (`sudo bash`) or as a user in the `docker` group.
+
+**HTTPS doesn't work with `--domain`.** The domain's DNS must point at the machine, and ports 80 and 443 must reach it from the internet: Let's Encrypt checks both. See `docker compose logs edge` in `/opt/courseforge`.
+
+**Signing in doesn't stick.** `PUBLIC_URL` in `/opt/courseforge/.env` must be the address in your browser's bar, including `https://` or `http://`. Sessions are marked secure on https addresses, so an https `PUBLIC_URL` opened over plain http won't keep you signed in.
+
+**Live editing or "connecting…" never finishes.** `COLLAB_PUBLIC_URL` must match `PUBLIC_URL` (`wss://` for https, `ws://` for http, ending in `/collab`), and any proxy in front must pass websockets through.
+
+**Something's wrong after an upgrade.** `cd /opt/courseforge && docker compose ps` shows what's running, and `docker compose logs studio` (or `collab`, `migrate`) shows why. To go back, set `CF_VERSION` to the previous release in `.env` and run `docker compose up -d`.
+

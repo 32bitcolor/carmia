@@ -2,7 +2,19 @@
 
 **The open-source course authoring platform that AI agents can drive.** Courses look art-directed by default, and you own everything.
 
-> Status: **Phase 4 complete**: editor, player and collaboration (Phase 1); the MCP server with OAuth (Phase 2); brand kits (Phase 3); 28 blocks, quizzes and question banks, SCORM 1.2 / SCORM 2004 / xAPI / cmi5 / PDF export, and review links with comments (Phase 4). Private until v1. See [`docs/PHASE-4-REPORT.md`](docs/PHASE-4-REPORT.md), [`docs/MCP.md`](docs/MCP.md) and [`docs/DEVELOPING.md`](docs/DEVELOPING.md).
+> **Status: v1 release candidate.** Every feature in the plan is built: 34 blocks, nine question kinds, quizzes and question banks, branching scenarios, scrollytelling, interactive video and a free-form canvas; brand kits; real-time co-editing; review links; SCORM 1.2 / 2004, xAPI, cmi5, web and PDF exports, verified in SCORM Cloud, LearnUpon and Moodle; live LMS packages; translation (XLIFF 2.0, right-to-left); importers for Word, PowerPoint, PDF, Markdown and Rise 360; and an MCP server with an inline playable preview for AI assistants. The repository is private until launch.
+
+**See it:** the demo course [*Meetings that matter*](https://courseforge.lanternbay.net/demo/tour/) · **Docs:** [the help centre](https://courseforge.lanternbay.net/help) (also built into every installation at `/help`)
+
+## Install
+
+On a Linux server with Docker (HTTPS is set up automatically for your domain):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/32bitcolor/courseforge/main/deploy/selfhost/install.sh | sudo bash -s -- --domain courses.example.com
+```
+
+Leave out `--domain` to run on the machine's address over plain HTTP. Run the same command again to upgrade. See [Self-hosting](docs/help/self-hosting.md) for options, backups and configuration.
 
 ## Why
 
@@ -29,7 +41,9 @@ Block-based authoring tools like Articulate Rise are fast, but they're closed, e
 | `apps/studio` | Authoring app (Next.js) | AGPL-3.0 |
 | `apps/collab` | Real-time collaboration server (Hocuspocus) | AGPL-3.0 |
 | `apps/renderer` | Headless Chromium: lesson screenshots and brand scraping | AGPL-3.0 |
-| `docs/` | Design spec, motion spec, research and plan, ADRs, spikes | — |
+| `docs/` | Help centre and docs (`docs/help`), design and motion specs, research and plan, ADRs | — |
+| `deploy/selfhost` | The one-line installer, compose file and Caddy edge for self-hosting | — |
+| `examples/` | The golden sample course (visual tests) and the showcase demo course | — |
 
 Everything that ships inside an exported course is MIT, so exported courses carry no copyleft obligations into an LMS. The authoring studio and server are AGPL-3.0 (root `LICENSE`).
 
@@ -38,7 +52,7 @@ Everything that ships inside an exported course is MIT, so exported courses carr
 ```bash
 pnpm install
 pnpm dev              # player with the golden sample → http://localhost:5180/?review
-pnpm test             # unit tests (contrast contract, Rise import)
+pnpm test             # unit tests
 pnpm -r typecheck
 cd apps/player && npx playwright test   # axe accessibility gate (WCAG 2.2 AA)
 ```

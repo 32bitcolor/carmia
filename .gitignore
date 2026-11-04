@@ -9,3 +9,4 @@ playwright-report/
 !.env.example
 apps/player/public/_local/
 dist-export/
+dist-tour/

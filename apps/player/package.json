@@ -11,7 +11,8 @@
     "typecheck": "tsc -p .",
     "test:visual": "playwright test",
     "budget": "node scripts/check-budget.mjs",
-    "build:export": "vite build --mode export"
+    "build:export": "vite build --mode export",
+    "build:tour": "CF_COURSE=../../examples/showcase/meetings-that-matter.json vite build --outDir dist-tour"
   },
   "dependencies": {
     "@courseforge/blocks": "workspace:*",

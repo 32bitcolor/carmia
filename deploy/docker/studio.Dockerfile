@@ -13,9 +13,12 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm --filter @courseforge/player build:export
 RUN pnpm --filter @courseforge/studio build
 
-# One-shot migration job (has the Prisma CLI).
-FROM build AS migrate
-WORKDIR /repo/apps/studio
+# One-shot migration job: just the Prisma CLI and the migrations (a small image for self-hosters).
+FROM node:24-alpine AS migrate
+WORKDIR /migrate
+RUN npm init -y >/dev/null && npm install --no-audit --no-fund --loglevel=error prisma@7.10.1
+COPY apps/studio/prisma ./prisma
+COPY apps/studio/prisma.config.ts ./
 CMD ["npx", "prisma", "migrate", "deploy"]
 
 FROM node:24-alpine AS runtime

@@ -1,5 +1,7 @@
 # Deploying CourseForge
 
+This page is about our own dev and prod servers. Self-hosters use the one-line installer in `deploy/selfhost/` (see `docs/help/self-hosting.md`); its images are published by `.github/workflows/release-images.yml` on version tags.
+
 Two Proxmox VMs on the homelab host (10.0.1.65), set up like Tavoro's:
 
 | Env | VM | IP | Tracks | Public URL |
