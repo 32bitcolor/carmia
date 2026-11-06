@@ -1,0 +1,250 @@
+// Screen capture: sign in to a web app (a capture profile), follow a recipe's steps, and
+// screenshot the result for CourseForge's image library. See docs/CAPTURE.md.
+//
+// Safety: the top-level page only navigates within the profile's allowed hosts; every other
+// request (scripts, styles, images from CDNs) may load from public hosts, and nothing reaches a
+// private network address unless CAPTURE_ALLOW_PRIVATE=1 (development, local test portals).
+import { createHmac } from "node:crypto";
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
+
+const ALLOW_PRIVATE = process.env.CAPTURE_ALLOW_PRIVATE === "1";
+const STEP_TIMEOUT = 15_000;
+
+function isPrivate(ip) {
+  if (isIP(ip) === 4) {
+    const [a, b] = ip.split(".").map(Number);
+    return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 198 && (b === 18 || b === 19)) || a >= 224;
+  }
+  const v6 = ip.toLowerCase();
+  if (v6.startsWith("::ffff:")) return isPrivate(v6.slice(7));
+  return v6 === "::" || v6 === "::1" || /^f[cd]/.test(v6) || /^fe[89ab]/.test(v6) || v6.startsWith("ff");
+}
+const publicHost = new Map();
+async function isPublic(host) {
+  if (ALLOW_PRIVATE) return true;
+  if (publicHost.has(host)) return publicHost.get(host);
+  let ok;
+  if (isIP(host)) ok = !isPrivate(host);
+  else {
+    const addrs = await lookup(host, { all: true }).catch(() => []);
+    ok = addrs.length > 0 && !addrs.some((a) => isPrivate(a.address));
+  }
+  if (publicHost.size > 2000) publicHost.clear();
+  publicHost.set(host, ok);
+  return ok;
+}
+/** "console.example.com" or "*.example.com" (any subdomain, and the domain itself). */
+const hostMatches = (host, patterns) =>
+  patterns.some((p) => {
+    const pat = String(p).toLowerCase().trim();
+    if (pat.startsWith("*.")) return host === pat.slice(2) || host.endsWith(pat.slice(1));
+    return host === pat;
+  });
+
+/** RFC 6238 time-based one-time code (SHA-1, 30 s, 6 digits) from a base32 secret. */
+export function totp(secret, now = Date.now()) {
+  const clean = String(secret).replace(/[\s=-]/g, "").toUpperCase();
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const c of clean) {
+    const v = alphabet.indexOf(c);
+    if (v < 0) throw new Error("The authenticator secret isn't valid base32.");
+    bits += v.toString(2).padStart(5, "0");
+  }
+  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(now / 1000 / 30)));
+  const h = createHmac("sha1", key).update(counter).digest();
+  const o = h[h.length - 1] & 15;
+  const code = ((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).toString();
+  return code.padStart(6, "0");
+}
+
+const USER = 'input[type=email]:visible, input[autocomplete=username]:visible, input[name*=email i]:visible, input[name*=user i]:visible, input[id*=email i]:visible, input[id*=user i]:visible';
+const PASS = "input[type=password]:visible";
+const OTP = 'input[autocomplete=one-time-code]:visible, input[name*=otp i]:visible, input[name*=totp i]:visible, input[id*=otp i]:visible, input[name*=code i][inputmode=numeric]:visible';
+
+async function settle(page) {
+  await page.waitForLoadState("domcontentloaded", { timeout: STEP_TIMEOUT }).catch(() => {});
+  await page.waitForLoadState("networkidle", { timeout: 8_000 }).catch(() => {});
+}
+
+/** Automatic sign-in: fill whichever of username, password and one-time code the page asks for, a few rounds. */
+async function autoLogin(page, creds) {
+  for (let round = 0; round < 5; round++) {
+    const pass = page.locator(PASS).first();
+    const user = page.locator(USER).first();
+    const otp = page.locator(OTP).first();
+    if (await pass.count()) {
+      if ((await user.count()) && creds.username && !(await user.inputValue().catch(() => ""))) await user.fill(creds.username);
+      await pass.fill(creds.password ?? "");
+      await pass.press("Enter");
+    } else if ((await otp.count()) && creds.totp) {
+      await otp.fill(totp(creds.totp));
+      await otp.press("Enter");
+    } else if ((await user.count()) && creds.username) {
+      await user.fill(creds.username);
+      await user.press("Enter");
+    } else return;
+    await settle(page);
+  }
+}
+/** A sign-in screen: a password or code field, or (after being sent away from the page asked for) an email/username field. */
+const needsLogin = async (page, target) =>
+  (await page.locator(PASS).count()) > 0 ||
+  (await page.locator(OTP).count()) > 0 ||
+  (new URL(page.url()).pathname !== target.pathname && (await page.locator(USER).count()) > 0);
+
+const fillVars = (s, creds) =>
+  String(s ?? "")
+    .replaceAll("{{username}}", creds.username ?? "")
+    .replaceAll("{{password}}", creds.password ?? "")
+    .replace(/\{\{totp\}\}/g, () => (creds.totp ? totp(creds.totp) : ""));
+
+/** One step of a recipe (or of a custom sign-in). Targets are Playwright selectors (CSS, text=…, role=…). */
+async function runStep(page, step, base, creds) {
+  const t = step.target ? page.locator(step.target).first() : null;
+  switch (step.action) {
+    case "goto":
+      await page.goto(new URL(fillVars(step.value, creds), base).toString(), { waitUntil: "domcontentloaded", timeout: 30_000 });
+      return settle(page);
+    case "click":
+      await t.click({ timeout: STEP_TIMEOUT });
+      return settle(page);
+    case "fill":
+      return t.fill(fillVars(step.value, creds), { timeout: STEP_TIMEOUT });
+    case "select":
+      return t.selectOption(String(step.value ?? ""), { timeout: STEP_TIMEOUT });
+    case "press":
+      await (t ?? page.keyboard).press(String(step.value ?? "Enter"));
+      return settle(page);
+    case "hover":
+      return t.hover({ timeout: STEP_TIMEOUT });
+    case "scroll":
+      return t ? t.scrollIntoViewIfNeeded({ timeout: STEP_TIMEOUT }) : page.mouse.wheel(0, Number(step.value ?? 600));
+    case "wait":
+      if (t) return t.waitFor({ state: "visible", timeout: Math.min(Number(step.ms ?? STEP_TIMEOUT), 30_000) });
+      return page.waitForTimeout(Math.min(Number(step.ms ?? step.value ?? 1000), 10_000));
+    default:
+      throw new Error(`Unknown step "${step.action}".`);
+  }
+}
+
+/** Highlight boxes (with optional numbered/labelled callouts) and blurred redactions, drawn into the page. */
+async function annotate(page, highlights, redactions) {
+  for (const sel of redactions) {
+    const els = await page.locator(sel).all().catch(() => []);
+    for (const el of els) await el.evaluate((n) => (n.style.filter = "blur(7px)")).catch(() => {});
+  }
+  let n = 0;
+  for (const h of highlights) {
+    const box = await page.locator(h.target).first().boundingBox().catch(() => null);
+    if (!box) continue;
+    n++;
+    const label = h.label ?? (h.numbered ? String(n) : "");
+    await page.evaluate(
+      ({ box, label, color }) => {
+        const sx = window.scrollX, sy = window.scrollY;
+        const ring = document.createElement("div");
+        ring.setAttribute("data-cf-annotation", "");
+        Object.assign(ring.style, { position: "absolute", left: `${box.x + sx - 4}px`, top: `${box.y + sy - 4}px`, width: `${box.width + 8}px`, height: `${box.height + 8}px`, border: `3px solid ${color}`, borderRadius: "8px", boxShadow: "0 0 0 4px rgb(255 255 255 / .6)", zIndex: 2147483646, pointerEvents: "none" });
+        document.body.appendChild(ring);
+        if (label) {
+          const tag = document.createElement("div");
+          tag.setAttribute("data-cf-annotation", "");
+          tag.textContent = label;
+          Object.assign(tag.style, { position: "absolute", left: `${box.x + sx - 16}px`, top: `${box.y + sy - 16}px`, minWidth: "26px", height: "26px", padding: "0 7px", borderRadius: "13px", background: color, color: "#fff", font: "700 14px/26px system-ui, sans-serif", textAlign: "center", boxShadow: "0 2px 6px rgb(0 0 0 / .3)", zIndex: 2147483647, pointerEvents: "none" });
+          document.body.appendChild(tag);
+        }
+      },
+      { box, label, color: /^#[0-9a-f]{6}$/i.test(h.color ?? "") ? h.color : "#e5246b" },
+    );
+  }
+}
+
+/**
+ * profile: { startUrl, allowedHosts[], loginMode: auto|steps|none, loginSteps[], credentials{username,password,totp}, session? }
+ * recipe:  { url, steps[], width, height, scale, crop?, highlights[{target,label?,numbered?,color?}], redactions[], ignore[] }
+ * → { image (PNG), session, url, title, ignore: [{x,y,width,height}] in image pixels }
+ */
+export async function capture(getBrowser, { profile, recipe }) {
+  const allowed = (profile.allowedHosts ?? []).filter(Boolean);
+  const start = new URL(profile.startUrl);
+  if (!allowed.length) allowed.push(start.hostname);
+  const target = new URL(recipe.url || profile.startUrl, profile.startUrl);
+  if (!hostMatches(target.hostname, allowed)) throw new Error(`${target.hostname} isn't one of this profile's allowed domains.`);
+  const width = Math.min(Math.max(Number(recipe.width) || 1440, 320), 3840);
+  const height = Math.min(Math.max(Number(recipe.height) || 900, 240), 2400);
+  const scale = Math.min(Math.max(Number(recipe.scale) || 2, 1), 3);
+  const ctx = await (await getBrowser()).newContext({ viewport: { width, height }, deviceScaleFactor: scale, reducedMotion: "reduce", ...(profile.session && { storageState: profile.session }) });
+  try {
+    await ctx.route("**/*", async (route) => {
+      const req = route.request();
+      let u;
+      try {
+        u = new URL(req.url());
+      } catch {
+        return route.abort();
+      }
+      if (u.protocol === "data:" || u.protocol === "blob:") return route.continue();
+      if (u.protocol !== "https:" && u.protocol !== "http:") return route.abort();
+      const host = u.hostname.replace(/^\[|\]$/g, "");
+      // The page itself stays on the allowed hosts; everything must be a public address.
+      if (req.isNavigationRequest() && req.frame() === req.frame().page()?.mainFrame() && !hostMatches(host, allowed)) return route.abort();
+      if (!(await isPublic(host))) return route.abort();
+      return route.continue();
+    });
+    const page = await ctx.newPage();
+    const creds = profile.credentials ?? {};
+    await page.goto(target.toString(), { waitUntil: "domcontentloaded", timeout: 30_000 });
+    await settle(page);
+    // Sign in if the app asks (a saved session usually skips this).
+    if (profile.loginMode !== "none" && (await needsLogin(page, target))) {
+      if (profile.loginMode === "steps") for (const s of profile.loginSteps ?? []) await runStep(page, s, target, creds);
+      else await autoLogin(page, creds);
+      if (await needsLogin(page, target)) throw new Error("Sign-in didn't work: the app is still asking for a password or code. Check the profile's sign-in details.");
+      if (new URL(page.url()).pathname !== target.pathname) {
+        await page.goto(target.toString(), { waitUntil: "domcontentloaded", timeout: 30_000 });
+        await settle(page);
+      }
+    }
+    for (const [i, s] of (recipe.steps ?? []).entries()) {
+      try {
+        await runStep(page, s, target, creds);
+      } catch (e) {
+        throw new Error(`Step ${i + 1} (${s.action}${s.target ? ` ${s.target}` : ""}) failed: ${String(e?.message ?? e).split("\n")[0]}`);
+      }
+    }
+    await settle(page);
+    await page.evaluate(() => document.fonts?.ready).catch(() => {});
+    await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 8_000 }).catch(() => {});
+    await annotate(page, recipe.highlights ?? [], recipe.redactions ?? []);
+    await page.waitForTimeout(250);
+
+    let clip;
+    if (recipe.crop) {
+      const el = page.locator(recipe.crop).first();
+      await el.scrollIntoViewIfNeeded({ timeout: STEP_TIMEOUT }).catch(() => {});
+      const box = await el.boundingBox();
+      if (!box) throw new Error(`Couldn't find the crop target ${recipe.crop}.`);
+      const pad = 16;
+      const x = Math.max(0, box.x - pad), y = Math.max(0, box.y - pad);
+      clip = { x, y, width: Math.min(box.width + pad * 2, width - x), height: Math.min(box.height + pad * 2, height - y) };
+    }
+    // Ignore regions (dynamic content: dates, counters), relative to the image, in image pixels.
+    const ignore = [];
+    for (const sel of recipe.ignore ?? []) {
+      for (const el of await page.locator(sel).all().catch(() => [])) {
+        const b = await el.boundingBox().catch(() => null);
+        if (!b) continue;
+        const ox = clip?.x ?? 0, oy = clip?.y ?? 0;
+        ignore.push({ x: Math.round((b.x - ox) * scale), y: Math.round((b.y - oy) * scale), width: Math.round(b.width * scale), height: Math.round(b.height * scale) });
+      }
+    }
+    const image = await page.screenshot({ type: "png", ...(clip && { clip }) });
+    return { image, session: await ctx.storageState(), url: page.url(), title: await page.title(), ignore };
+  } finally {
+    await ctx.close();
+  }
+}

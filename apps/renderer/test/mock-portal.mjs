@@ -1,0 +1,67 @@
+// A stand-in "admin portal" for testing screen capture end to end, like a real SaaS console:
+// two-step sign-in (email, then password, then an authenticator code), a session cookie, and a
+// single-page app that loads its data from an API after sign-in (with a live clock to test
+// ignore regions). Usage: node test/mock-portal.mjs [port]  (default 4600)
+//   Sign in as admin@example.test / demo-password, TOTP secret JBSWY3DPEHPK3PXP.
+//   GET /__version?set=2 switches the UI version (a different button label), to test refreshes.
+import { createServer } from "node:http";
+import { randomBytes } from "node:crypto";
+import { totp } from "../capture.mjs";
+
+const PORT = Number(process.argv[2] ?? 4600);
+const SECRET = "JBSWY3DPEHPK3PXP";
+const sessions = new Map(); // id → { stage: "password" | "otp" | "in" }
+let version = 1;
+
+const page = (body, script = "") => `<!doctype html><html><head><meta charset="utf-8"><title>Demo Admin Portal</title>
+<style>body{margin:0;font:15px system-ui,sans-serif;color:#1d2433;background:#f4f6fa}header{background:#0a2540;color:#fff;padding:14px 24px;font-weight:700}
+nav{position:fixed;top:48px;bottom:0;width:200px;background:#fff;border-right:1px solid #e3e7ef;padding:12px}nav a{display:block;padding:9px 12px;border-radius:8px;color:#1d2433;text-decoration:none}nav a.on{background:#e8f0ff;font-weight:600}
+main{margin-left:225px;padding:24px}table{border-collapse:collapse;background:#fff;width:100%;border:1px solid #e3e7ef}td,th{padding:10px 14px;border-bottom:1px solid #eef1f6;text-align:left}
+.btn{background:#1462ff;color:#fff;border:0;padding:9px 16px;border-radius:8px;font-weight:600}.card{background:#fff;border:1px solid #e3e7ef;border-radius:12px;padding:28px;width:340px;margin:80px auto}
+input{display:block;width:100%;box-sizing:border-box;padding:10px;margin:8px 0 14px;border:1px solid #c9d1e0;border-radius:8px}</style></head><body>${body}${script}</body></html>`;
+
+function cookie(req) {
+  return /(?:^|;\s*)demo_sid=([a-f0-9]+)/.exec(req.headers.cookie ?? "")?.[1];
+}
+
+createServer((req, res) => {
+  const url = new URL(req.url, `http://localhost:${PORT}`);
+  const sid = cookie(req);
+  const s = sid ? sessions.get(sid) : undefined;
+  const send = (status, body, type = "text/html", headers = {}) => (res.writeHead(status, { "content-type": type, ...headers }), res.end(body));
+  const read = () => new Promise((r) => { let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => r(new URLSearchParams(b))); });
+
+  if (url.pathname === "/__version") {
+    version = Number(url.searchParams.get("set") ?? 1);
+    return send(200, `version ${version}`, "text/plain");
+  }
+  if (url.pathname === "/login" && req.method === "GET") {
+    const stage = s?.stage ?? "email";
+    if (stage === "password") return send(200, page(`<form class="card" method="post" action="/login"><h2>Password</h2><label>Password<input type="password" name="password" autofocus></label><button class="btn">Continue</button></form>`));
+    if (stage === "otp") return send(200, page(`<form class="card" method="post" action="/login"><h2>Verify</h2><label>Code<input name="otp" autocomplete="one-time-code" inputmode="numeric" autofocus></label><button class="btn">Verify</button></form>`));
+    return send(200, page(`<form class="card" method="post" action="/login"><h2>Sign in</h2><label>Email<input type="email" name="email" autofocus></label><button class="btn">Continue</button></form>`));
+  }
+  if (url.pathname === "/login" && req.method === "POST") {
+    return void read().then((f) => {
+      let id = sid && sessions.has(sid) ? sid : randomBytes(12).toString("hex");
+      const cur = sessions.get(id) ?? { stage: "email" };
+      if (cur.stage === "email" && f.get("email") === "admin@example.test") cur.stage = "password";
+      else if (cur.stage === "password" && f.get("password") === "demo-password") cur.stage = "otp";
+      else if (cur.stage === "otp" && f.get("otp") === totp(SECRET)) cur.stage = "in";
+      sessions.set(id, cur);
+      send(303, "", "text/plain", { location: cur.stage === "in" ? "/app/devices" : "/login", "set-cookie": `demo_sid=${id}; Path=/; HttpOnly` });
+    });
+  }
+  if (url.pathname.startsWith("/api/")) {
+    if (s?.stage !== "in") return send(401, "{}", "application/json");
+    return send(200, JSON.stringify({ devices: [{ name: "MBP-Leela", os: "macOS 15", user: "leela" }, { name: "WIN-Fry", os: "Windows 11", user: "fry" }], now: new Date().toISOString() }), "application/json");
+  }
+  if (url.pathname.startsWith("/app")) {
+    if (s?.stage !== "in") return send(303, "", "text/plain", { location: "/login" });
+    const label = version === 1 ? "+ Add device" : "+ New device";
+    // Rendered by script after an API call, like a real single-page app.
+    return send(200, page(`<header>Demo Admin Portal</header><nav><a class="on" href="/app/devices">Devices</a><a href="/app/users">Users</a></nav><main id="root">Loading…</main>`,
+      `<script>fetch('/api/devices').then(r=>r.json()).then(d=>{document.getElementById('root').innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><h1>Devices</h1><button class="btn" id="add">${label}</button></div><p class="clock">Updated '+d.now+'</p><table id="devices"><tr><th>Name</th><th>OS</th><th>User</th></tr>'+d.devices.map(x=>'<tr><td>'+x.name+'</td><td>'+x.os+'</td><td class="who">'+x.user+'</td></tr>').join('')+'</table>'})</script>`));
+  }
+  return send(303, "", "text/plain", { location: "/app/devices" });
+}).listen(PORT, () => console.log(`mock portal on :${PORT}`));

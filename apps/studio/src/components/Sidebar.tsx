@@ -1,13 +1,13 @@
 "use client";
 
-import { BookOpen, Bot, CircleHelp, Folder, FolderLock, LogOut, Menu, MessageSquareText, Palette, PanelLeftClose, PanelLeftOpen, Shield, Star, X, type LucideIcon } from "lucide-react";
+import { BookOpen, Bot, CircleHelp, Folder, FolderLock, LogOut, Menu, MessageSquareText, Palette, PanelLeftClose, PanelLeftOpen, Shield, Star, X, type LucideIcon, Images } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { logoutAction } from "@/app/actions";
 import { Logo } from "./AuthCard";
 
-export type NavSection = "courses" | "review" | "brand" | "admin" | "account" | "connections" | "help";
+export type NavSection = "courses" | "review" | "images" | "brand" | "admin" | "account" | "connections" | "help";
 
 interface Props {
   active?: NavSection;
@@ -73,6 +73,7 @@ export function Sidebar({ active, collapsed: initial, user, org, badges, shortcu
   const items: { id: NavSection; href: string; label: string; icon: LucideIcon; badge?: number; show?: boolean }[] = [
     { id: "courses", href: "/", label: "Courses", icon: BookOpen },
     { id: "review", href: "/review", label: "Review", icon: MessageSquareText, badge: badges.review },
+    { id: "images", href: "/images", label: "Images", icon: Images },
     { id: "brand", href: "/brand", label: "Brand kits", icon: Palette },
     { id: "connections", href: "/settings/connections", label: "AI connections", icon: Bot },
     { id: "admin", href: "/admin", label: "Admin", icon: Shield, show: user.role === "OWNER" },
