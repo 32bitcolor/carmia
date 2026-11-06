@@ -7,10 +7,12 @@ order: 2
 
 ## 1. Create the course
 
-On the **Courses** page, type a title and choose a starting point:
+On the **Courses** page, select **New course**. Type a title, choose what to start from, and select **Create course**:
 
 - **Blank course** gives you one empty lesson.
 - **Sample** copies a finished course you can explore and take apart.
+
+Inside a folder, **New course** creates the course in that folder. To start from a Word, PowerPoint, PDF or Rise file instead, select **Import** (see [Importing](/help/importing)).
 
 If your organisation has a default brand kit, the new course starts in it.
 

@@ -19,9 +19,11 @@ test("duplicate, delete, restore and delete forever from the course menu", async
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page);
   const title = `Menu course ${stamp}`;
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "New course" }).click();
   await page.fill("#title", title);
-  await page.selectOption("#template", "sample");
-  await page.click("form:has(#title) button");
+  await page.locator("label:has(input[name=template][value=sample])").click();
+  await page.click("button:has-text('Create course')");
   await page.waitForURL(/\/courses\//);
   const id = page.url().split("/courses/")[1]!;
 
@@ -71,8 +73,10 @@ test("duplicate, delete, restore and delete forever from the course menu", async
 test("the editor's top bar fits at every width; narrow windows get a More menu", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "New course" }).click();
   await page.fill("#title", `Bar check ${stamp}`);
-  await page.click("form:has(#title) button");
+  await page.click("button:has-text('Create course')");
   await page.waitForURL(/\/courses\//);
   await page.waitForSelector(".ed-block");
   for (const width of [1600, 1280, 1024, 800, 640, 390]) {

@@ -11,7 +11,7 @@ You don't have to start from a blank page. CourseForge can turn a document you a
 
 ## Import a file
 
-1. On the **Courses** page, select **Import…**.
+1. On the **Courses** page, select **Import**.
 2. Drop a file on the dialog, or click to choose one (up to 100 MB).
 3. Select **Import**. When it's done, the dialog lists what was converted, anything that wasn't, and anything worth checking.
 4. Select **Open the course** to start editing.

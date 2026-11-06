@@ -13,7 +13,9 @@ if (pa.url().includes("/setup")) {
   await pa.click("button:has-text('Create account')");
 } else { await pa.fill("#email", "owner@courseforge.local"); await pa.fill("#password", "dev-password-123"); await pa.click("button:has-text('Sign in')"); }
 await pa.waitForURL(base + "/");
-await pa.fill("#title", "Feedback (studio test)"); await pa.selectOption("#template", "sample"); await pa.click("button:has-text('Create')");
+await pa.waitForLoadState("networkidle");
+  await pa.getByRole("button", { name: "New course" }).click();
+  await pa.fill("#title", "Feedback (studio test)"); await pa.locator("label:has(input[name=template][value=sample])").click(); await pa.click("button:has-text('Create course')");
 await pa.waitForURL(/\/courses\//); const url = pa.url();
 await pa.waitForSelector("[data-cf-block]", { timeout: 20000 });
 console.log("A blocks on lesson 1:", await pa.locator("[data-cf-block]").count());

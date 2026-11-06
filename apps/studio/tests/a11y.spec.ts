@@ -24,9 +24,13 @@ test("studio surfaces have no WCAG 2.2 AA violations", async ({ page }) => {
   await page.waitForURL("/");
   await scan(page, "dashboard");
 
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "New course" }).click();
+  await page.waitForTimeout(450);
+  await scan(page, "new course dialog");
   await page.fill("#title", "A11y check");
-  await page.selectOption("#template", "sample");
-  await page.click("button:has-text('Create')");
+  await page.locator("label:has(input[name=template][value=sample])").click();
+  await page.click("button:has-text('Create course')");
   await page.waitForURL(/\/courses\//);
   await page.waitForSelector(".ed-block");
   await page.waitForTimeout(800);
@@ -85,8 +89,10 @@ test("settings pages and an editor with every block type have no violations", as
   await scan(page, "oauth consent");
 
   await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "New course" }).click();
   await page.fill("#title", "Every block");
-  await page.click("button:has-text('Create')");
+  await page.click("button:has-text('Create course')");
   await page.waitForURL(/\/courses\//);
   await page.waitForSelector(".ed-block");
   const types = ["Text", "Statement", "Note", "Quote", "List", "Image", "Gallery", "Stats", "Video", "Accordion", "Tabs", "Flashcards", "Process", "Button", "Knowledge check", "Divider", "Table", "Audio", "Embed", "Attachment", "Code snippet", "Labeled graphic", "Sorting activity", "Scenario", "Chart", "Code block", "Math", "Continue"];
@@ -141,8 +147,10 @@ test("LMS export dialog has no violations", async ({ page }) => {
   await page.fill("#password", "dev-password-123");
   await page.click("button:has-text('Sign in')");
   await page.waitForURL("/");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "New course" }).click();
   await page.fill("#title", "LMS dialog check");
-  await page.click("button:has-text('Create')");
+  await page.click("button:has-text('Create course')");
   await page.waitForURL(/\/courses\//);
   await page.waitForSelector(".ed-block");
   await page.click("button:has-text('Export')");

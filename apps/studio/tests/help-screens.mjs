@@ -49,9 +49,11 @@ for (const c of (listed.courses ?? listed)) if (TITLES.includes(c.title)) await 
 
 // The sample course, via the real "new course" form.
 await page.goto(base + "/");
-await page.fill("#title", "The Art of Giving Feedback");
-await page.selectOption("#template", "sample");
-await page.click("form:has(#title) button");
+await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "New course" }).click();
+  await page.fill("#title", "The Art of Giving Feedback");
+await page.locator("label:has(input[name=template][value=sample])").click();
+await page.click("button:has-text('Create course')");
 await page.waitForURL(/\/courses\//);
 const courseId = page.url().split("/courses/")[1];
 const img = { src: "/golden/valley.jpg", alt: "Mountains above a lake at dusk" };

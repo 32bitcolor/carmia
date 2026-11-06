@@ -1,14 +1,14 @@
-import { BookOpen, Building2, ChevronRight, Folder, FolderLock, Languages, Lock, MessageSquareText, Plus, Radio, SearchX, Users } from "lucide-react";
+import { BookOpen, Building2, ChevronRight, Folder, FolderLock, Languages, Lock, MessageSquareText, Radio, SearchX, Users } from "lucide-react";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { CourseFilters } from "@/components/CourseFilters";
 import { ImportCourseDialog } from "@/components/ImportCourseDialog";
+import { NewCourseButton } from "@/components/library/NewCourseDialog";
 import { CourseMenu, DeletedCourseActions, FolderToolbar, NewFolderButton, ShortcutButton } from "@/components/library/LibraryControls";
 import { requireUser } from "@/lib/auth";
 import { listLibrary, relative, TRASH_DAYS, type LibraryCourse, type LibraryFolder, type LibraryQuery, type LibraryView } from "@/lib/course-library";
 import { prisma } from "@/lib/db";
 import { TEMPLATES } from "@/lib/templates";
-import { createCourseAction } from "./actions";
 
 export const metadata = { title: "Courses" };
 
@@ -121,7 +121,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   return (
     <AppShell user={user} active="courses">
       <main className="mx-auto max-w-6xl px-6 py-8 lg:py-10">
-        <div className="flex flex-wrap items-end justify-between gap-6">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <div className="min-w-0">
             {folder ? (
               <>
@@ -165,36 +165,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </p>
           </div>
           {user.role !== "VIEWER" && canAdd && (
-            <div className="flex flex-wrap items-end gap-3">
-              <form action={createCourseAction} className="card flex flex-wrap items-end gap-3 p-3">
-                {folder && <input type="hidden" name="folderId" value={folder.id} />}
-                <div>
-                  <label className="label" htmlFor="title">
-                    {folder ? `New course in ${folder.name}` : "New course"}
-                  </label>
-                  <input className="field w-64" id="title" name="title" placeholder="Course title" />
-                </div>
-                <div>
-                  <label className="label" htmlFor="template">
-                    Start from
-                  </label>
-                  <select className="field w-72" id="template" name="template" defaultValue="blank">
-                    {Object.entries(TEMPLATES).map(([id, t]) => (
-                      <option key={id} value={id}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <button className="btn-primary h-10">
-                  <Plus size={16} /> Create
-                </button>
-              </form>
-              {!folder && (
-                <div className="card p-3">
-                  <ImportCourseDialog />
-                </div>
-              )}
+            <div className="flex items-center gap-2">
+              {!folder && <ImportCourseDialog />}
+              <NewCourseButton templates={Object.entries(TEMPLATES).map(([id, t]) => ({ id, label: t.label, description: t.description }))} folder={folder ? { id: folder.id, name: folder.name } : undefined} />
             </div>
           )}
         </div>
