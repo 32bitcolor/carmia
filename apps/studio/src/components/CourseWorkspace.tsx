@@ -10,7 +10,7 @@ import { courseBackgrounds, resolveTheme, themeToCss } from "@courseforge/design
 import { MotionProvider } from "@courseforge/motion";
 import { BLOCK_CATALOG, starterBlock, withKind, type Block, type BlockInput, type BlockType, type Course } from "@courseforge/schema";
 import { HocuspocusProvider } from "@hocuspocus/provider";
-import { ArrowLeft, CircleHelp, Download, Eye, ListChecks, Lock, MessagesSquare, MoreHorizontal, Redo2, Share2, Undo2, Users } from "lucide-react";
+import { ArrowLeft, CircleHelp, Download, Eye, ListChecks, Lock, MessagesSquare, MoreHorizontal, Paintbrush, Redo2, Share2, Undo2, Users } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -19,6 +19,7 @@ import { LessonCanvas, type CanvasActions } from "./editor/LessonCanvas";
 import { LessonOutline, type OutlineActions } from "./editor/LessonOutline";
 import { PreviewOverlay } from "./editor/PreviewOverlay";
 import { ThemePicker, type KitOption } from "./editor/ThemePicker";
+import { DesignPanel } from "./editor/DesignPanel";
 import { BanksEditor, QuizEditor } from "./editor/QuizEditor";
 import { GlossaryEditor } from "./editor/GlossaryEditor";
 import { ScenarioMap } from "./editor/ScenarioMap";
@@ -135,6 +136,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
     return m;
   }, [comments]);
   const [inspector, setInspector] = useState(prefs.openSettingsOnSelect);
+  const [designOpen, setDesignOpen] = useState(false);
   // With "open settings on select" off, each new selection starts with the panel closed.
   useEffect(() => {
     if (!prefs.openSettingsOnSelect) setInspector(false);
@@ -377,8 +379,9 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
 
   const lessonIndex = course.lessons.indexOf(lesson);
   const peerOn = new Map(peers.filter((p) => p.blockId).map((p) => [p.blockId!, p]));
-  const showInspector = !commentsOpen && !checkOpen && inspector && !!selected && !!ops && !readOnly;
-  const sidePanel = showInspector || commentsOpen || checkOpen;
+  const showDesign = designOpen && !commentsOpen && !checkOpen && !readOnly;
+  const showInspector = !showDesign && !commentsOpen && !checkOpen && inspector && !!selected && !!ops && !readOnly;
+  const sidePanel = showInspector || commentsOpen || checkOpen || showDesign;
 
   return (
     <MotionConfig reducedMotion={prefs.reduceMotion === "always" ? "always" : "user"}>
@@ -419,6 +422,11 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
           <span className="max-lg:sr-only">{status === "connected" ? "Saved" : status === "connecting" ? "Connecting" : "Offline"}</span>
         </span>
         <ThemePicker doc={doc} theme={course.theme} kits={kits} readOnly={readOnly} onError={fail} />
+        {!readOnly && (
+          <button className="btn-ghost h-8 shrink-0 px-2 max-md:hidden" aria-pressed={designOpen} aria-label="Design" title="Design: cover page, navigation, lesson headers" onClick={() => (setDesignOpen((o) => !o), setCheckOpen(false), setCommentsOpen(false))}>
+            <Paintbrush size={16} />
+          </button>
+        )}
         <button className="btn-primary h-8 shrink-0 max-xl:px-2.5" onClick={() => setPreview(true)} aria-label="Preview" title="Preview">
           <Eye size={15} /> <span className="max-xl:hidden">Preview</span>
         </button>
@@ -447,6 +455,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
           className="md:hidden"
           items={[
             ...(!readOnly ? [{ label: "Redo", icon: <Redo2 size={15} />, onSelect: () => undo?.redo(), disabled: !stack.redo, className: "sm:hidden" }] : []),
+            ...(!readOnly ? [{ label: "Design", icon: <Paintbrush size={15} />, onSelect: () => (setDesignOpen((o) => !o), setCheckOpen(false), setCommentsOpen(false)) }] : []),
             { label: checkOpen ? "Hide check" : "Check", icon: <ListChecks size={15} />, onSelect: () => (setCheckOpen((o) => !o), setCommentsOpen(false)) },
             { label: openComments > 0 ? `Comments (${openComments} open)` : "Comments", icon: <MessagesSquare size={15} />, onSelect: () => (setCommentsOpen((o) => !o), setCheckOpen(false)) },
             { label: "Collaborate", icon: <Users size={15} />, onSelect: () => setPeopleOpen(true) },
@@ -565,6 +574,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
             }}
           />
         )}
+        {showDesign && <DesignPanel course={course} theme={theme} set={(patch) => step(safe(setCourseFields))(doc, patch)} onClose={() => setDesignOpen(false)} onPreview={() => setPreview(true)} />}
         {showInspector && <Inspector key={selected.id} block={selected} theme={theme} ops={ops} onClose={() => setInspector(false)} lessons={course.lessons.map((l) => ({ id: l.id, title: l.title }))} banks={course.banks.map((b) => ({ id: b.id, title: b.title }))} onOpenScenario={() => setScenarioMap(true)} onOpenCanvas={() => setCanvasEditor(true)} />}
       </div>
       {scenarioMap && selected?.type === "scenario" && ops && <ScenarioMap block={selected} ops={ops} readOnly={readOnly} onClose={() => setScenarioMap(false)} />}

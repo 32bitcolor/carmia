@@ -301,13 +301,16 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "Update course details",
       description:
-        "Change the course title, description, cover, navigation, LMS tracking ({ completeBy: lessons|quiz, lessonThreshold, quizLessonId, report: completed-incomplete|passed-incomplete|passed-failed|completed-failed, resetOnRelaunch, exitButton }), glossary, footnotes, locale or labels. locale is the course's BCP 47 language (en, fr-CA, ar…): it sets the player's language, number formats and text direction (right to left for Arabic, Hebrew, Persian, Urdu). labels overrides the player's own text by key (see get_translation_units for every key and its English default), e.g. { startCourse: \"Let's go\" }. glossary and footnotes replace the whole list: glossary [{ id, term, definition }] (link a term from any rich text with <a href=\"#term:ID\">word</a>: learners get a definition popover and a glossary page); footnotes [{ id, text }] (cite with <a href=\"#fn:ID\">*</a>: numbered per lesson, listed at the lesson's end). Choose short readable ids, e.g. \"sbi\".",
+        "Change the course title, description, author ({ name, avatar? }), cover ({ enabled, layout: split|two-thirds|full-bleed|minimal|card, imageSide: left|right, align: start|center, overlay?: { tone: dark|light, opacity 0-1 }, image, logo, eyebrow, showLessonCount, showStartButton, showAuthor, estimatedMinutes }), navigation ({ type: sidebar|compact|topbar|overlay|none, restricted, showLessonNumbers, search, learnerMarkComplete, videoSpeed, lessonButtons: { show, style: card|bar, surface: raised|subtle|inverse|brand-tint|brand } }), lessonHeader ({ show, surface: page|subtle|brand-tint|brand|inverse|black|custom|image, color (custom), image, overlay: { tone, opacity }, size: S|M|L, showLessonCount, showAuthor }), animateBlocks (block entrance animations on/off), LMS tracking ({ completeBy: lessons|quiz, lessonThreshold, quizLessonId, report: completed-incomplete|passed-incomplete|passed-failed|completed-failed, resetOnRelaunch, exitButton }), glossary, footnotes, locale or labels. locale is the course's BCP 47 language (en, fr-CA, ar…): it sets the player's language, number formats and text direction (right to left for Arabic, Hebrew, Persian, Urdu). labels overrides the player's own text by key (see get_translation_units for every key and its English default), e.g. { startCourse: \"Let's go\" }. glossary and footnotes replace the whole list: glossary [{ id, term, definition }] (link a term from any rich text with <a href=\"#term:ID\">word</a>: learners get a definition popover and a glossary page); footnotes [{ id, text }] (cite with <a href=\"#fn:ID\">*</a>: numbered per lesson, listed at the lesson's end). Choose short readable ids, e.g. \"sbi\".",
       inputSchema: {
         course_id: z.string(),
         title: z.string().optional(),
         description: z.string().optional(),
         cover: z.record(z.string(), z.unknown()).optional(),
         navigation: z.record(z.string(), z.unknown()).optional(),
+        lessonHeader: z.record(z.string(), z.unknown()).optional(),
+        animateBlocks: z.boolean().optional(),
+        author: z.record(z.string(), z.unknown()).optional(),
         tracking: z.record(z.string(), z.unknown()).optional(),
         glossary: z.array(z.object({ id: z.string(), term: z.string(), definition: z.string() })).optional(),
         footnotes: z.array(z.object({ id: z.string(), text: z.string() })).optional(),
@@ -315,7 +318,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
         labels: z.record(z.string(), z.string()).optional(),
       },
     },
-    async ({ course_id, ...patch }: { course_id: string; title?: string; description?: string; cover?: Record<string, unknown>; navigation?: Record<string, unknown>; tracking?: Record<string, unknown>; glossary?: unknown[]; footnotes?: unknown[]; locale?: string; labels?: Record<string, string> }) => {
+    async ({ course_id, ...patch }: { course_id: string; title?: string; description?: string; cover?: Record<string, unknown>; navigation?: Record<string, unknown>; lessonHeader?: Record<string, unknown>; animateBlocks?: boolean; author?: Record<string, unknown>; tracking?: Record<string, unknown>; glossary?: unknown[]; footnotes?: unknown[]; locale?: string; labels?: Record<string, string> }) => {
       await assertCourse(course_id);
       if (patch.locale) {
         const { setCourseLocale } = await import("../translations");

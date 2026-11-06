@@ -65,9 +65,18 @@ interface LessonRuntime {
   /** Course glossary and footnotes, referenced from rich text as #term:ID and #fn:ID. */
   glossary: Course["glossary"];
   footnotes: Course["footnotes"];
+  /** Course presentation switches (theme.blockEntrance, navigation.videoSpeed). */
+  presentation: Presentation;
 }
+export interface Presentation {
+  /** Blocks animate in as they scroll into view. */
+  entrance: boolean;
+  /** Learners can change video playback speed. */
+  videoSpeed: boolean;
+}
+const PRESENTATION: Presentation = { entrance: true, videoSpeed: true };
 
-const RuntimeCtx = createContext<LessonRuntime>({ courseId: "preview", completed: new Set(), markComplete: () => {}, lessonIds: [], banks: [], track: () => {}, glossary: [], footnotes: [] });
+const RuntimeCtx = createContext<LessonRuntime>({ courseId: "preview", completed: new Set(), markComplete: () => {}, lessonIds: [], banks: [], track: () => {}, glossary: [], footnotes: [], presentation: PRESENTATION });
 export const useRuntime = () => useContext(RuntimeCtx);
 
 export function RuntimeProvider({
@@ -80,6 +89,7 @@ export function RuntimeProvider({
   track,
   initialCompleted,
   onComplete,
+  presentation = PRESENTATION,
   children,
 }: {
   courseId: string;
@@ -92,6 +102,7 @@ export function RuntimeProvider({
   /** Block completions restored from a saved session (e.g. LMS suspend data). */
   initialCompleted?: readonly string[];
   onComplete?: (blockId: string) => void;
+  presentation?: Presentation;
   children: ReactNode;
 }) {
   const [completed, setCompleted] = useState<Set<string>>(() => new Set(initialCompleted));
@@ -103,7 +114,7 @@ export function RuntimeProvider({
     [onComplete],
   );
   const trackFn = useCallback((e: TrackEvent) => track?.(e), [track]);
-  const value = useMemo(() => ({ courseId, completed, markComplete, goToLesson, lessonIds, banks, track: trackFn, glossary, footnotes }), [courseId, completed, markComplete, goToLesson, lessonIds, banks, trackFn, glossary, footnotes]);
+  const value = useMemo(() => ({ courseId, completed, markComplete, goToLesson, lessonIds, banks, track: trackFn, glossary, footnotes, presentation }), [courseId, completed, markComplete, goToLesson, lessonIds, banks, trackFn, glossary, footnotes, presentation]);
   return (
     <RuntimeCtx.Provider value={value}>
       {children}
@@ -441,7 +452,8 @@ export function Frame({
   const meta = BLOCK_CATALOG[block.type];
   const w = s.width ?? width ?? meta.defaultWidth;
   const surf = surface ?? s.surface;
-  const entrance: EntranceName = s.entrance === "auto" ? (ENTRANCE_DEFAULT[block.type] ?? "rise") : s.entrance;
+  const { presentation } = useRuntime();
+  const entrance: EntranceName = !presentation.entrance ? "none" : s.entrance === "auto" ? (ENTRANCE_DEFAULT[block.type] ?? "rise") : s.entrance;
   // Coloured bands get more room by default so they read as deliberate sections.
   const bg = s.background?.toLowerCase();
   const band = surf !== "page" || !!bg;

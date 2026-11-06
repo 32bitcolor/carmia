@@ -48,8 +48,8 @@ export async function importCourse(user: SessionUser, name: string, data: Uint8A
   // Pictures from the file → assets.
   const stored = new Map<string, { src: string; width: number; height: number } | null>();
   for (const [key, m] of media) {
-    // Video, audio, captions and documents (from Rise exports) are stored as they are.
-    if (/^(video|audio)\/|^text\/vtt$|^application\//.test(m.type)) {
+    // Video, audio, captions, documents and fonts (from Rise exports) are stored as they are.
+    if (/^(video|audio|font)\/|^text\/vtt$|^application\//.test(m.type)) {
       const ext = (m.name.split(".").pop() ?? "bin").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8) || "bin";
       const k = `${randomBytes(12).toString("hex")}.${ext}`;
       try {

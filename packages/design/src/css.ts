@@ -52,6 +52,7 @@ export function themeToCss(t: ThemeTokens, scope = ".cf-theme"): string {
     `color-scheme:${t.mode};`,
     `--cf-font-heading:${font(t.fonts.heading)};`,
     `--cf-font-body:${font(t.fonts.body)};`,
+    `--cf-font-ui:${font(t.fonts.ui ?? t.fonts.body)};`,
     `--cf-font-mono:${t.fonts.mono};`,
     `--cf-heading-weight:${t.fonts.heading.headingWeight ?? 700};`,
     `--cf-step-display:${h(40, 72)};`,

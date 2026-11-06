@@ -279,12 +279,13 @@ export function VideoBlock({ block }: BlockProps<BlockOf<"video">>) {
   const editing = useEditing();
   const embed = source === "embed" ? embedUrl(src) : null;
   const label = title || caption || t("video");
+  const { presentation } = useRuntime();
   return (
     <Frame block={block} width={block.variant === "wide" ? "wide" : undefined}>
       <figure className="cf-video__figure">
         <div className="cf-video__frame">
           {source === "file" && src ? (
-            <video controls preload="metadata" playsInline poster={poster?.src} aria-label={label}>
+            <video controls controlsList={presentation.videoSpeed ? undefined : "noplaybackrate"} preload="metadata" playsInline poster={poster?.src} aria-label={label}>
               <source src={src} />
               {captions.filter((c) => c.src).map((c, i) => (
                 <track key={c.id} kind="captions" src={c.src} srcLang={c.lang} label={c.label} default={i === 0} />

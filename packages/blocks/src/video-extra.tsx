@@ -23,7 +23,7 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
   const { src, title, poster, captions, transcript, chapters, questions, hotspots, endChoices } = block.content;
   const editing = useEditing();
   const { tokens, reduced } = useMotionTokens();
-  const { markComplete, track, goToLesson } = useRuntime();
+  const { markComplete, track, goToLesson, presentation } = useRuntime();
   const lessonId = useContext(LessonIdContext);
   const video = useRef<HTMLVideoElement>(null);
   const [time, setTime] = useState(0);
@@ -83,6 +83,7 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
           <video
             ref={video}
             controls
+            controlsList={presentation.videoSpeed ? undefined : "noplaybackrate"}
             preload="metadata"
             playsInline
             poster={poster?.src}

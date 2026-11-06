@@ -38,7 +38,8 @@ export interface ThemeTokens {
   surfaces: Record<Surface, SurfaceTokens>;
   /** Surfaces for custom block background colours (by lower-case #rrggbb). */
   custom: Record<string, SurfaceTokens>;
-  fonts: { heading: FontSpec; body: FontSpec; mono: string; faces: FontFace[] };
+  /** `ui`: buttons, menus and labels (absent: the body font). */
+  fonts: { heading: FontSpec; body: FontSpec; ui?: FontSpec; mono: string; faces: FontFace[] };
   shape: Shape;
   radius: { sm: number; md: number; lg: number };
   headingScale: number;
@@ -61,8 +62,12 @@ const isLight = (hex: string) => contrast(hex, "#000000") > contrast(hex, "#ffff
 const SEMANTIC_HUES = { success: 150, danger: 25, warning: 70, info: 245 } as const;
 
 /** The custom background colours a course uses (block style `background`), for resolveTheme. */
-export function courseBackgrounds(course: { lessons?: { blocks?: { style?: { background?: string } }[] }[] }): string[] {
+export function courseBackgrounds(course: { lessons?: { blocks?: { style?: { background?: string } }[] }[]; lessonHeader?: { surface?: string; color?: string } }): string[] {
   const seen = new Set<string>();
+  // Lesson headers: "black" and a custom colour are solved like any custom background.
+  const h = course.lessonHeader;
+  if (h?.surface === "black") seen.add("#000000");
+  if (h?.surface === "custom" && h.color && /^#[0-9a-f]{6}$/i.test(h.color)) seen.add(h.color.toLowerCase());
   for (const l of course.lessons ?? []) for (const b of l.blocks ?? []) if (b.style?.background && /^#[0-9a-f]{6}$/i.test(b.style.background)) seen.add(b.style.background.toLowerCase());
   return [...seen];
 }
@@ -201,7 +206,7 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}, backgrounds:
     palettes,
     surfaces,
     custom,
-    fonts: { heading, body, mono: 'ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, monospace', faces: settings.fonts ?? [] },
+    fonts: { heading, body, ...(brand.uiFont && { ui: { family: brand.uiFont, fallback: brand.uiFallback ? FALLBACKS[brand.uiFallback] : body.fallback } }), mono: 'ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, monospace', faces: settings.fonts ?? [] },
     shape,
     radius: RADIUS[shape],
     headingScale: preset.headingScale,
