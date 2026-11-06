@@ -112,7 +112,8 @@ function summary(v: unknown): string {
   return "Item";
 }
 
-function MediaField({ value, path, ops }: { value?: Record<string, unknown>; path: Path; ops: FormOps }) {
+/** An image: upload, stock search, URL, focal point, alt text. `bare` is for decorative backgrounds (no alt text or credit, and a Remove button). */
+export function MediaField({ value, path, ops, bare = false }: { value?: Record<string, unknown>; path: Path; ops: FormOps; bare?: boolean }) {
   const v = (value ?? {}) as { src?: string; alt?: string; decorative?: boolean; focal?: { x: number; y: number }; credit?: string };
   const focal = v.focal ?? { x: 0.5, y: 0.5 };
   const [stock, setStock] = useState(false);
@@ -127,7 +128,7 @@ function MediaField({ value, path, ops }: { value?: Record<string, unknown>; pat
     try {
       const media = await uploadImage(file);
       // New image: keep the alt text if any, reset the focal point.
-      ops.set(path, { ...v, ...media, alt: v.alt ?? "", focal: { x: 0.5, y: 0.5 } });
+      ops.set(path, { ...v, ...media, alt: v.alt ?? "", ...(bare && { decorative: true }), focal: { x: 0.5, y: 0.5 } });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed.");
     } finally {
@@ -165,7 +166,7 @@ function MediaField({ value, path, ops }: { value?: Record<string, unknown>; pat
             onClose={() => setStock(false)}
             onPick={(m) => {
               setStock(false);
-              ops.set(path, { ...v, ...m, alt: m.alt || v.alt || "", decorative: false, focal: { x: 0.5, y: 0.5 } });
+              ops.set(path, { ...v, ...m, alt: m.alt || v.alt || "", decorative: bare, focal: { x: 0.5, y: 0.5 } });
             }}
           />
         )}
@@ -190,12 +191,22 @@ function MediaField({ value, path, ops }: { value?: Record<string, unknown>; pat
           <span className="absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.4)]" style={{ left: `${focal.x * 100}%`, top: `${focal.y * 100}%` }} />
         </button>
       ) : null}
-      <input className={input} placeholder="Image URL" value={v.src ?? ""} onChange={(e) => (e.target.value ? ops.set([...path, "src"], e.target.value) : undefined)} aria-label="Image URL" />
+      <input className={input} placeholder="Image URL" value={v.src ?? ""} onChange={(e) => (e.target.value ? (v.src ? ops.set([...path, "src"], e.target.value) : ops.set(path, { src: e.target.value, alt: "", decorative: bare, focal: { x: 0.5, y: 0.5 } })) : undefined)} aria-label="Image URL" />
+      {bare ? (
+        v.src && (
+          <button type="button" className="text-[12px] text-ink-3 hover:text-ink" onClick={() => ops.set(path, undefined)}>
+            Remove image
+          </button>
+        )
+      ) : (
+        <>
       <input className={input} placeholder="Alt text: describe the image" value={v.alt ?? ""} disabled={v.decorative} onChange={(e) => ops.set([...path, "alt"], e.target.value)} aria-label="Alt text" />
       <input className={input} placeholder="Credit (e.g. Photo: Name / Source)" value={v.credit ?? ""} onChange={(e) => ops.set([...path, "credit"], e.target.value || undefined)} aria-label="Image credit" />
       <label className="flex items-center gap-2 text-[12px] text-ink-2">
         <input type="checkbox" checked={!!v.decorative} onChange={(e) => ops.set([...path, "decorative"], e.target.checked)} /> Decorative (hidden from screen readers)
       </label>
+        </>
+      )}
     </div>
   );
 }
@@ -497,7 +508,7 @@ function Node({ schema, value, path, ops, name, required }: { schema: JsonSchema
 }
 
 /** A #rrggbb colour: swatch picker plus a typed value; clearing it falls back to the theme. */
-function ColorField({ label, help, value, path, ops }: { label: string; help?: string; value?: string; path: Path; ops: FormOps }) {
+export function ColorField({ label, help, value, path, ops, placeholder = "Theme colour" }: { label: string; help?: string; value?: string; path: Path; ops: FormOps; placeholder?: string }) {
   // An item in a colour list is removed with the list's delete button, so it can't be cleared to nothing.
   const inList = typeof path[path.length - 1] === "number";
   const [draft, setDraft] = useState(value ?? "");
@@ -511,7 +522,7 @@ function ColorField({ label, help, value, path, ops }: { label: string; help?: s
         <input
           aria-label={label}
           className={input}
-          placeholder="Theme colour"
+          placeholder={placeholder}
           value={draft}
           onChange={(e) => {
             const v = e.target.value.trim();

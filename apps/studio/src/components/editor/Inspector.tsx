@@ -6,7 +6,7 @@ import { GitFork, Shapes, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { z } from "zod";
 import { BLOCK_ICONS } from "./BlockPicker";
-import { SchemaForm, type FormOps, type JsonSchema } from "./SchemaForm";
+import { ColorField, MediaField, SchemaForm, type FormOps, type JsonSchema } from "./SchemaForm";
 
 const SURFACES: { id: Surface; label: string }[] = [
   { id: "page", label: "Page" },
@@ -153,9 +153,9 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onO
                     <button
                       key={o.id}
                       type="button"
-                      aria-pressed={s.surface === o.id}
-                      onClick={() => ops.set(["style", "surface"], o.id)}
-                      className={`overflow-hidden rounded-lg border text-left transition ${s.surface === o.id ? "border-accent ring-2 ring-accent/25" : "border-line"}`}
+                      aria-pressed={!s.background && s.surface === o.id}
+                      onClick={() => (ops.set(["style", "surface"], o.id), s.background && ops.set(["style", "background"], undefined))}
+                      className={`overflow-hidden rounded-lg border text-left transition ${!s.background && s.surface === o.id ? "border-accent ring-2 ring-accent/25" : "border-line"}`}
                     >
                       <span className="flex h-9 items-center justify-center gap-1" style={{ background: t.bg }}>
                         <span className="text-[13px] font-bold" style={{ color: t.fgHeading }}>
@@ -168,6 +168,20 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onO
                   );
                 })}
               </div>
+              <ColorField label="Custom colour" help="Any colour. Text, links and buttons on it are adjusted to stay readable." placeholder="#rrggbb" value={s.background} path={["style", "background"]} ops={ops} />
+              <div className="space-y-1.5">
+                <p className="text-[12px] font-semibold text-ink-2">Background image</p>
+                <MediaField bare value={s.backgroundImage as Record<string, unknown> | undefined} path={["style", "backgroundImage"]} ops={ops} />
+              </div>
+              {s.backgroundImage && (
+                <label className="block space-y-1.5">
+                  <span className="flex justify-between text-[12px] font-semibold text-ink-2">
+                    Colour over the image <span className="font-normal tabular-nums text-ink-3">{Math.round((s.overlayOpacity ?? 0.86) * 100)}%</span>
+                  </span>
+                  <input type="range" min={0} max={100} step={5} className="w-full accent-[var(--color-accent)]" aria-label="Colour over the image" value={Math.round((s.overlayOpacity ?? 0.86) * 100)} onChange={(e) => ops.set(["style", "overlayOpacity"], +e.target.value / 100)} />
+                  {(s.overlayOpacity ?? 0.86) < 0.7 && <span className="block text-[12px] text-amber-700">Text may be hard to read over the image.</span>}
+                </label>
+              )}
             </Section>
             <Section title="Width">
               <Segmented label="Width" value={s.width ?? "auto"} options={WIDTHS} onChange={(v) => ops.set(["style", "width"], v === "auto" ? undefined : v)} />

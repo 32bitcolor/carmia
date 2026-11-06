@@ -1,5 +1,5 @@
 import "server-only";
-import { prepareThemes } from "@courseforge/design";
+import { courseBackgrounds, prepareThemes } from "@courseforge/design";
 import type { Course } from "@courseforge/schema";
 import { mediaUrls, rewrite } from "../export";
 import { playerFiles } from "../live-packages";
@@ -28,7 +28,7 @@ export function previewCsp(publicUrl: string) {
 export async function previewPayload(course: Course, publicUrl: string) {
   const map = new Map([...mediaUrls(course)].map((u) => [u, publicUrl + u]));
   const c = rewrite(course, map) as Course;
-  return { course: c, themes: prepareThemes(c.theme), player: await playerFiles() };
+  return { course: c, themes: prepareThemes(c.theme, courseBackgrounds(c)), player: await playerFiles() };
 }
 
 export function previewAppHtml() {

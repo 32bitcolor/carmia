@@ -18,9 +18,9 @@ function courseModule(): Plugin {
       if (s !== "\0" + id) return;
       this.addWatchFile(file);
       const { Course } = await import("@courseforge/schema");
-      const { prepareThemes } = await import("@courseforge/design");
+      const { prepareThemes, courseBackgrounds } = await import("@courseforge/design");
       const course = Course.parse(JSON.parse(readFileSync(file, "utf8")));
-      return `export default ${JSON.stringify({ course, themes: prepareThemes(course.theme) })};`;
+      return `export default ${JSON.stringify({ course, themes: prepareThemes(course.theme, courseBackgrounds(course)) })};`;
     },
   };
 }

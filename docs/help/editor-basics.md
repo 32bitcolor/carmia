@@ -26,7 +26,7 @@ Click a block to select it. Its toolbar lets you drag it (grip), open its settin
 
 - **Layout** switches the block's design (for example a statement's *bold*, *rule*, *band* or *marker*) without losing content.
 - **Content** holds every field, including ones you can't type on the canvas (image alt text, quiz answers, links).
-- **Style** sets the background surface, width, spacing and the entrance animation.
+- **Style** sets the background, width, spacing and the entrance animation. For the background, pick one of the theme's surfaces or any **custom colour**: text, links and buttons on it are adjusted automatically so they stay readable. A block can also have a **background image**, with the background colour washed over it; **Colour over the image** sets how strongly (below 70%, text can be hard to read, and **Check** says so).
 
 Drop an image file onto an image block to replace its picture.
 

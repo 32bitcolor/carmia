@@ -61,7 +61,7 @@ export async function embed() {
     if (!t) trackers.set(c.id, (t = new Tracker(c, localAdapter(`preview:${c.id}`), { state: null, mode: "normal" })));
     return t;
   };
-  const [{ Course }, { prepareThemes }] = await Promise.all([import("@courseforge/schema"), import("@courseforge/design")]);
+  const [{ Course }, { prepareThemes, courseBackgrounds }] = await Promise.all([import("@courseforge/schema"), import("@courseforge/design")]);
   const root = createRoot(document.getElementById("root")!);
   window.addEventListener("message", (e) => {
     if (e.origin !== location.origin || e.data?.type !== "cf:course") return;
@@ -69,10 +69,10 @@ export async function embed() {
     if (!parsed.success) return;
     document.title = parsed.data.title;
     if (params.has("print")) {
-      void import("./Print.tsx").then(({ PrintCourse }) => root.render(<PrintCourse course={parsed.data} themes={prepareThemes(parsed.data.theme)} />));
+      void import("./Print.tsx").then(({ PrintCourse }) => root.render(<PrintCourse course={parsed.data} themes={prepareThemes(parsed.data.theme, courseBackgrounds(parsed.data))} />));
       return;
     }
-    const app = <App course={parsed.data} themes={prepareThemes(parsed.data.theme)} tracker={tracker(parsed.data)} />;
+    const app = <App course={parsed.data} themes={prepareThemes(parsed.data.theme, courseBackgrounds(parsed.data))} tracker={tracker(parsed.data)} />;
     root.render(<StrictMode>{params.has("comments") ? <ReviewPins course={parsed.data}>{app}</ReviewPins> : app}</StrictMode>);
   });
   window.parent.postMessage({ type: "cf:ready" }, location.origin);

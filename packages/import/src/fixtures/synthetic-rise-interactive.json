@@ -1,442 +1,453 @@
 {
- "course": {
-  "id": "rise-interactive",
-  "title": "Synthetic Interactive Course",
-  "lessons": [
-   {
-    "id": "l1",
-    "type": "blocks",
-    "title": "Activities",
-    "items": [
-     {
-      "id": "c1",
-      "type": "chart",
-      "family": "chart",
-      "variant": "bar",
-      "title": "Tickets by team",
-      "valuesLabel": "Tickets",
-      "itemsLabel": "Team",
-      "items": [
-       {
-        "id": "a",
-        "type": "Support",
-        "color": "#ff631e",
-        "value": "42"
-       },
-       {
-        "id": "b",
-        "type": "Sales",
-        "color": "#eb524d",
-        "value": "17"
-       }
-      ]
-     },
-     {
-      "id": "c2",
-      "type": "chart",
-      "family": "chart",
-      "variant": "line",
-      "title": "Weekly logins",
-      "items": [
-       {
-        "id": "a",
-        "type": "Mon",
-        "value": "5"
-       },
-       {
-        "id": "b",
-        "type": "Tue",
-        "value": "8"
-       },
-       {
-        "id": "c",
-        "type": "Wed",
-        "value": "x"
-       }
-      ]
-     },
-     {
-      "id": "c3",
-      "type": "chart",
-      "family": "chart",
-      "variant": "pie",
-      "title": "Device mix",
-      "items": [
-       {
-        "id": "a",
-        "type": "Laptop",
-        "value": "70",
-        "color": "#1F77B4"
-       },
-       {
-        "id": "b",
-        "type": "Phone",
-        "value": "30",
-        "color": "#ff7f0e"
-       }
-      ]
-     },
-     {
-      "id": "s1",
-      "type": "interactive",
-      "family": "interactive-fullscreen",
-      "variant": "sorting",
-      "piles": [
-       {
-        "id": 1,
-        "title": "Fruit"
-       },
-       {
-        "id": 2,
-        "title": "Vegetable"
-       }
-      ],
-      "items": [
-       {
-        "id": "i1",
-        "title": "Apple",
-        "pileId": 1
-       },
-       {
-        "id": "i2",
-        "title": "Carrot",
-        "pileId": 2
-       },
-       {
-        "id": "i3",
-        "title": "Pear",
-        "pileId": 1
-       }
-      ]
-     },
-     {
-      "id": "sc",
-      "type": "interactive",
-      "family": "interactive-fullscreen",
-      "variant": "scenario",
-      "items": [
-       {
-        "id": "scene1",
-        "title": "Front desk",
-        "background": {
-         "media": {
-          "image": {
-           "key": "lobby.jpg",
-           "src": "lobby.jpg"
-          }
-         }
-        },
-        "character": {
-         "id": "char1",
-         "name": "Sam",
-         "poses": {
-          "neutral": {
-           "id": 1,
-           "key": "content-pass/uploads/x/1_full.png",
-           "src": "1_full.png"
+  "course": {
+    "id": "rise-interactive",
+    "title": "Synthetic Interactive Course",
+    "lessons": [
+      {
+        "id": "l1",
+        "type": "blocks",
+        "title": "Activities",
+        "items": [
+          {
+            "id": "c1",
+            "type": "chart",
+            "family": "chart",
+            "variant": "bar",
+            "title": "Tickets by team",
+            "valuesLabel": "Tickets",
+            "itemsLabel": "Team",
+            "items": [
+              {
+                "id": "a",
+                "type": "Support",
+                "color": "#ff631e",
+                "value": "42"
+              },
+              {
+                "id": "b",
+                "type": "Sales",
+                "color": "#eb524d",
+                "value": "17"
+              }
+            ]
           },
-          "happy": {
-           "id": 2,
-           "key": "content-pass/uploads/x/2_full.png",
-           "src": "2_full.png"
+          {
+            "id": "c2",
+            "type": "chart",
+            "family": "chart",
+            "variant": "line",
+            "title": "Weekly logins",
+            "items": [
+              {
+                "id": "a",
+                "type": "Mon",
+                "value": "5"
+              },
+              {
+                "id": "b",
+                "type": "Tue",
+                "value": "8"
+              },
+              {
+                "id": "c",
+                "type": "Wed",
+                "value": "x"
+              }
+            ]
           },
-          "worried": {
-           "id": 3,
-           "key": "content-pass/uploads/x/3_full.png",
-           "src": "3_full.png"
+          {
+            "id": "c3",
+            "type": "chart",
+            "family": "chart",
+            "variant": "pie",
+            "title": "Device mix",
+            "items": [
+              {
+                "id": "a",
+                "type": "Laptop",
+                "value": "70",
+                "color": "#1F77B4"
+              },
+              {
+                "id": "b",
+                "type": "Phone",
+                "value": "30",
+                "color": "#ff7f0e"
+              }
+            ]
           },
-          "disappointed": {
-           "id": 4,
-           "key": "content-pass/uploads/x/4_full.png",
-           "src": "4_full.png"
-          },
-          "surprised": {
-           "id": 5,
-           "key": "content-pass/uploads/x/5_full.png",
-           "src": "5_full.png"
-          }
-         }
-        },
-        "slides": [
-         {
-          "id": "t1",
-          "type": "text",
-          "title": "Welcome",
-          "description": "<p>A guest arrives.</p>",
-          "emotion": "neutral",
-          "hasCharacter": true,
-          "goTo": "next",
-          "responses": []
-         },
-         {
-          "id": "d1",
-          "type": "dialogue",
-          "title": null,
-          "description": "<p>What do you say?</p>",
-          "emotion": "worried",
-          "hasCharacter": true,
-          "goTo": "next",
-          "responses": [
-           {
-            "id": "r1",
-            "description": "<p>Hello, how can I help?</p>",
-            "feedback": "<p>Warm and open.</p>",
-            "action": "continue",
-            "goTo": "next"
-           },
-           {
-            "id": "r2",
-            "description": "<p>Wait there.</p>",
-            "feedback": "<p>Too curt. Try again.</p>",
-            "action": "tryAgain",
-            "goTo": "next"
-           },
-           {
-            "id": "r3",
-            "description": "<p>Start over</p>",
-            "feedback": null,
-            "action": "continue",
-            "goTo": "slide",
-            "nextSlide": {
-             "scene": "scene1",
-             "slide": "t1"
+          {
+            "id": "s1",
+            "type": "interactive",
+            "family": "interactive-fullscreen",
+            "variant": "sorting",
+            "piles": [
+              {
+                "id": 1,
+                "title": "Fruit"
+              },
+              {
+                "id": 2,
+                "title": "Vegetable"
+              }
+            ],
+            "items": [
+              {
+                "id": "i1",
+                "title": "Apple",
+                "pileId": 1
+              },
+              {
+                "id": "i2",
+                "title": "Carrot",
+                "pileId": 2
+              },
+              {
+                "id": "i3",
+                "title": "Pear",
+                "pileId": 1
+              }
+            ],
+            "settings": {
+              "backgroundColor": "#f5f5f5"
             }
-           }
-          ]
-         },
-         {
-          "id": "t2",
-          "type": "text",
-          "title": "The end",
-          "description": "<p>Done.</p>",
-          "emotion": "happy",
-          "hasCharacter": false,
-          "goTo": "end",
-          "responses": []
-         }
+          },
+          {
+            "id": "sc",
+            "type": "interactive",
+            "family": "interactive-fullscreen",
+            "variant": "scenario",
+            "items": [
+              {
+                "id": "scene1",
+                "title": "Front desk",
+                "background": {
+                  "media": {
+                    "image": {
+                      "key": "lobby.jpg",
+                      "src": "lobby.jpg"
+                    }
+                  }
+                },
+                "character": {
+                  "id": "char1",
+                  "name": "Sam",
+                  "poses": {
+                    "neutral": {
+                      "id": 1,
+                      "key": "content-pass/uploads/x/1_full.png",
+                      "src": "1_full.png"
+                    },
+                    "happy": {
+                      "id": 2,
+                      "key": "content-pass/uploads/x/2_full.png",
+                      "src": "2_full.png"
+                    },
+                    "worried": {
+                      "id": 3,
+                      "key": "content-pass/uploads/x/3_full.png",
+                      "src": "3_full.png"
+                    },
+                    "disappointed": {
+                      "id": 4,
+                      "key": "content-pass/uploads/x/4_full.png",
+                      "src": "4_full.png"
+                    },
+                    "surprised": {
+                      "id": 5,
+                      "key": "content-pass/uploads/x/5_full.png",
+                      "src": "5_full.png"
+                    }
+                  }
+                },
+                "slides": [
+                  {
+                    "id": "t1",
+                    "type": "text",
+                    "title": "Welcome",
+                    "description": "<p>A guest arrives.</p>",
+                    "emotion": "neutral",
+                    "hasCharacter": true,
+                    "goTo": "next",
+                    "responses": []
+                  },
+                  {
+                    "id": "d1",
+                    "type": "dialogue",
+                    "title": null,
+                    "description": "<p>What do you say?</p>",
+                    "emotion": "worried",
+                    "hasCharacter": true,
+                    "goTo": "next",
+                    "responses": [
+                      {
+                        "id": "r1",
+                        "description": "<p>Hello, how can I help?</p>",
+                        "feedback": "<p>Warm and open.</p>",
+                        "action": "continue",
+                        "goTo": "next"
+                      },
+                      {
+                        "id": "r2",
+                        "description": "<p>Wait there.</p>",
+                        "feedback": "<p>Too curt. Try again.</p>",
+                        "action": "tryAgain",
+                        "goTo": "next"
+                      },
+                      {
+                        "id": "r3",
+                        "description": "<p>Start over</p>",
+                        "feedback": null,
+                        "action": "continue",
+                        "goTo": "slide",
+                        "nextSlide": {
+                          "scene": "scene1",
+                          "slide": "t1"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "t2",
+                    "type": "text",
+                    "title": "The end",
+                    "description": "<p>Done.</p>",
+                    "emotion": "happy",
+                    "hasCharacter": false,
+                    "goTo": "end",
+                    "responses": []
+                  }
+                ]
+              }
+            ],
+            "settings": {
+              "backgroundColor": "#ffffff"
+            }
+          },
+          {
+            "id": "h1",
+            "type": "html",
+            "family": "html",
+            "variant": "inline",
+            "items": [
+              {
+                "id": "x",
+                "srcdoc": "<p>Custom widget</p>"
+              }
+            ]
+          },
+          {
+            "id": "sv",
+            "type": "survey",
+            "family": "survey",
+            "variant": "survey",
+            "title": "",
+            "items": [
+              {
+                "id": "q1",
+                "question": "<p>How useful was this?</p>",
+                "questionType": "LINEAR_SCALE",
+                "scaleMax": 5,
+                "startLabel": "Not useful",
+                "endLabel": "Very useful"
+              },
+              {
+                "id": "q2",
+                "question": "<p>What will you change?</p>",
+                "questionType": "OPEN_TEXT"
+              },
+              {
+                "id": "q3",
+                "question": "<p>Pick one</p>",
+                "questionType": "SOMETHING_NEW"
+              }
+            ]
+          },
+          {
+            "id": "cs",
+            "type": "multimedia",
+            "family": "multimedia",
+            "variant": "code",
+            "items": [
+              {
+                "id": "x",
+                "code": "const greet = (n) =&gt; `Hi ${n}`;\nexport default greet;",
+                "caption": "A greeter"
+              }
+            ],
+            "settings": {
+              "backgroundColor": "#7A1F5C",
+              "paddingTop": 0,
+              "paddingBottom": 8
+            }
+          }
         ]
-       }
-      ]
-     },
-     {
-      "id": "h1",
-      "type": "html",
-      "family": "html",
-      "variant": "inline",
-      "items": [
-       {
-        "id": "x",
-        "srcdoc": "<p>Custom widget</p>"
-       }
-      ]
-     },
-     {
-      "id": "sv",
-      "type": "survey",
-      "family": "survey",
-      "variant": "survey",
-      "title": "",
-      "items": [
-       {
-        "id": "q1",
-        "question": "<p>How useful was this?</p>",
-        "questionType": "LINEAR_SCALE",
-        "scaleMax": 5,
-        "startLabel": "Not useful",
-        "endLabel": "Very useful"
-       },
-       {
-        "id": "q2",
-        "question": "<p>What will you change?</p>",
-        "questionType": "OPEN_TEXT"
-       },
-       {
-        "id": "q3",
-        "question": "<p>Pick one</p>",
-        "questionType": "SOMETHING_NEW"
-       }
-      ]
-     },
-     {
-      "id": "cs",
-      "type": "multimedia",
-      "family": "multimedia",
-      "variant": "code",
-      "items": [
-       {
-        "id": "x",
-        "code": "const greet = (n) =&gt; `Hi ${n}`;\nexport default greet;",
-        "caption": "A greeter"
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": "l2",
-    "type": "blocks",
-    "title": "Layouts",
-    "items": [
-     {
-      "id": "st",
-      "type": "text",
-      "family": "impact",
-      "variant": "c",
-      "items": [
-       {
-        "id": "x",
-        "paragraph": "<p>Band statement</p>"
-       }
-      ]
-     },
-     {
-      "id": "qa",
-      "type": "quote",
-      "family": "quote",
-      "variant": "background",
-      "items": [
-       {
-        "id": "x",
-        "name": "<p>- Jo Park</p>",
-        "avatar": {
-         "media": {
-          "image": {
-           "key": "lobby.jpg",
-           "src": "lobby.jpg"
+      },
+      {
+        "id": "l2",
+        "type": "blocks",
+        "title": "Layouts",
+        "items": [
+          {
+            "id": "st",
+            "type": "text",
+            "family": "impact",
+            "variant": "c",
+            "items": [
+              {
+                "id": "x",
+                "paragraph": "<p>Band statement</p>"
+              }
+            ]
+          },
+          {
+            "id": "qa",
+            "type": "quote",
+            "family": "quote",
+            "variant": "background",
+            "items": [
+              {
+                "id": "x",
+                "name": "<p>- Jo Park</p>",
+                "avatar": {
+                  "media": {
+                    "image": {
+                      "key": "lobby.jpg",
+                      "src": "lobby.jpg"
+                    }
+                  }
+                },
+                "background": {
+                  "media": {
+                    "image": {
+                      "key": "1_full.png",
+                      "src": "1_full.png"
+                    }
+                  }
+                },
+                "paragraph": "<p>Keep going.</p>"
+              }
+            ]
+          },
+          {
+            "id": "ih",
+            "type": "image",
+            "family": "image",
+            "variant": "hero",
+            "items": [
+              {
+                "id": "x",
+                "media": {
+                  "image": {
+                    "key": "lobby.jpg",
+                    "src": "lobby.jpg"
+                  }
+                },
+                "caption": ""
+              }
+            ]
+          },
+          {
+            "id": "ib",
+            "type": "image",
+            "family": "image",
+            "variant": "banner",
+            "items": [
+              {
+                "id": "x",
+                "media": {
+                  "image": {
+                    "key": "lobby.jpg",
+                    "src": "lobby.jpg"
+                  }
+                },
+                "caption": ""
+              }
+            ]
+          },
+          {
+            "id": "io",
+            "type": "image",
+            "family": "image",
+            "variant": "text overlay",
+            "items": [
+              {
+                "id": "x",
+                "media": {
+                  "image": {
+                    "key": "lobby.jpg",
+                    "src": "lobby.jpg"
+                  }
+                },
+                "paragraph": "<p><strong>Over</strong></p><p>Text</p>"
+              }
+            ]
+          },
+          {
+            "id": "gc",
+            "type": "image",
+            "family": "gallery",
+            "variant": "centered",
+            "items": [
+              {
+                "id": "a",
+                "media": {
+                  "image": {
+                    "key": "1_full.png",
+                    "src": "1_full.png"
+                  }
+                }
+              },
+              {
+                "id": "b",
+                "media": {
+                  "image": {
+                    "key": "2_full.png",
+                    "src": "2_full.png"
+                  }
+                },
+                "caption": "Two"
+              }
+            ]
+          },
+          {
+            "id": "fs",
+            "type": "interactive",
+            "family": "flashcard",
+            "variant": "stack",
+            "items": [
+              {
+                "id": "a",
+                "front": {
+                  "description": "<p>Q</p>"
+                },
+                "back": {
+                  "description": "<p>A</p>"
+                }
+              }
+            ]
+          },
+          {
+            "id": "at",
+            "type": "multimedia",
+            "family": "multimedia",
+            "variant": "attachment",
+            "items": [
+              {
+                "id": "a",
+                "media": {
+                  "attachment": {
+                    "src": "",
+                    "size": 0,
+                    "type": "attachment",
+                    "originalUrl": ""
+                  }
+                }
+              }
+            ]
           }
-         }
-        },
-        "background": {
-         "media": {
-          "image": {
-           "key": "1_full.png",
-           "src": "1_full.png"
-          }
-         }
-        },
-        "paragraph": "<p>Keep going.</p>"
-       }
-      ]
-     },
-     {
-      "id": "ih",
-      "type": "image",
-      "family": "image",
-      "variant": "hero",
-      "items": [
-       {
-        "id": "x",
-        "media": {
-         "image": {
-          "key": "lobby.jpg",
-          "src": "lobby.jpg"
-         }
-        },
-        "caption": ""
-       }
-      ]
-     },
-     {
-      "id": "ib",
-      "type": "image",
-      "family": "image",
-      "variant": "banner",
-      "items": [
-       {
-        "id": "x",
-        "media": {
-         "image": {
-          "key": "lobby.jpg",
-          "src": "lobby.jpg"
-         }
-        },
-        "caption": ""
-       }
-      ]
-     },
-     {
-      "id": "io",
-      "type": "image",
-      "family": "image",
-      "variant": "text overlay",
-      "items": [
-       {
-        "id": "x",
-        "media": {
-         "image": {
-          "key": "lobby.jpg",
-          "src": "lobby.jpg"
-         }
-        },
-        "paragraph": "<p><strong>Over</strong></p><p>Text</p>"
-       }
-      ]
-     },
-     {
-      "id": "gc",
-      "type": "image",
-      "family": "gallery",
-      "variant": "centered",
-      "items": [
-       {
-        "id": "a",
-        "media": {
-         "image": {
-          "key": "1_full.png",
-          "src": "1_full.png"
-         }
-        }
-       },
-       {
-        "id": "b",
-        "media": {
-         "image": {
-          "key": "2_full.png",
-          "src": "2_full.png"
-         }
-        },
-        "caption": "Two"
-       }
-      ]
-     },
-     {
-      "id": "fs",
-      "type": "interactive",
-      "family": "flashcard",
-      "variant": "stack",
-      "items": [
-       {
-        "id": "a",
-        "front": {
-         "description": "<p>Q</p>"
-        },
-        "back": {
-         "description": "<p>A</p>"
-        }
-       }
-      ]
-     },
-     {
-      "id": "at",
-      "type": "multimedia",
-      "family": "multimedia",
-      "variant": "attachment",
-      "items": [
-       {
-        "id": "a",
-        "media": {
-         "attachment": {
-          "src": "",
-          "size": 0,
-          "type": "attachment",
-          "originalUrl": ""
-         }
-        }
-       }
-      ]
-     }
+        ]
+      }
     ]
-   }
-  ]
- }
+  }
 }

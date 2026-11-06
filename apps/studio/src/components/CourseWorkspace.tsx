@@ -6,7 +6,7 @@ import {
   Y, addBlock, addLesson, deleteBlock, deleteLesson, duplicateBlock, duplicateLesson, editBlockArray, moveBlock, moveLesson, setBlockField, setCourseFields,
   tryReadCourse, updateLesson, setLessonField, editLessonArray, addBank, deleteBank, setBankField, editBankArray, setCourseField, editCourseArray,
 } from "@courseforge/collab";
-import { resolveTheme, themeToCss } from "@courseforge/design";
+import { courseBackgrounds, resolveTheme, themeToCss } from "@courseforge/design";
 import { MotionProvider } from "@courseforge/motion";
 import { BLOCK_CATALOG, starterBlock, withKind, type Block, type BlockInput, type BlockType, type Course } from "@courseforge/schema";
 import { HocuspocusProvider } from "@hocuspocus/provider";
@@ -147,7 +147,8 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   const lesson = course?.lessons.find((l) => l.id === lessonId) ?? course?.lessons[0];
   const selected = lesson?.blocks.find((b) => b.id === selectedId) ?? null;
 
-  const theme = useMemo(() => (course ? resolveTheme(course.theme) : null), [course?.theme]); // eslint-disable-line react-hooks/exhaustive-deps
+  const backgrounds = course ? courseBackgrounds(course).sort().join(",") : "";
+  const theme = useMemo(() => (course ? resolveTheme(course.theme, backgrounds ? backgrounds.split(",") : []) : null), [course?.theme, backgrounds]); // eslint-disable-line react-hooks/exhaustive-deps
   const css = useMemo(() => (theme ? themeToCss(theme) : ""), [theme]);
 
   const fail = useCallback((e: unknown) => {

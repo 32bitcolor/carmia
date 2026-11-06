@@ -18,8 +18,8 @@ export interface PreparedThemes {
   dark: PreparedTheme;
 }
 
-export function prepareTheme(settings: Partial<ThemeSettings>, mode: "light" | "dark"): PreparedTheme {
-  const t = resolveTheme({ ...settings, mode });
+export function prepareTheme(settings: Partial<ThemeSettings>, mode: "light" | "dark", backgrounds: string[] = []): PreparedTheme {
+  const t = resolveTheme({ ...settings, mode }, backgrounds);
   return { mode, css: themeToCss(t), motion: t.motion, adjustments: t.adjustments };
 }
 
@@ -27,7 +27,7 @@ export function prepareTheme(settings: Partial<ThemeSettings>, mode: "light" | "
  * Precompute both modes so exported players can switch light/dark without
  * shipping the theme engine. Run at build/export time.
  */
-export function prepareThemes(settings: Partial<ThemeSettings>): PreparedThemes {
+export function prepareThemes(settings: Partial<ThemeSettings>, backgrounds: string[] = []): PreparedThemes {
   const initial = settings.mode ?? resolveTheme(settings).mode;
-  return { initial, light: prepareTheme(settings, "light"), dark: prepareTheme(settings, "dark") };
+  return { initial, light: prepareTheme(settings, "light", backgrounds), dark: prepareTheme(settings, "dark", backgrounds) };
 }

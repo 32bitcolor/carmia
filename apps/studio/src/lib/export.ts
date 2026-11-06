@@ -1,5 +1,5 @@
 import "server-only";
-import { prepareThemes } from "@courseforge/design";
+import { courseBackgrounds, prepareThemes } from "@courseforge/design";
 import type { Course } from "@courseforge/schema";
 import { zipSync, type Zippable } from "fflate";
 import { readdir, readFile } from "node:fs/promises";
@@ -42,7 +42,7 @@ export async function webFiles(course: Course, extraHead = ""): Promise<{ files:
   const urls = [...mediaUrls(course)];
   const map = new Map(urls.map((u) => [u, `media/${basename(u)}`]));
   const exported = rewrite(course, map);
-  const payload = JSON.stringify({ course: exported, themes: prepareThemes(exported.theme) }).replace(/</g, "\\u003c");
+  const payload = JSON.stringify({ course: exported, themes: prepareThemes(exported.theme, courseBackgrounds(exported)) }).replace(/</g, "\\u003c");
 
   const indexHtml = await readFile(join(/* turbopackIgnore: true */ PLAYER_DIR, "index.html"), "utf8").catch(() => {
     throw new Error("The export player isn't built. Run: pnpm --filter @courseforge/player build:export");
