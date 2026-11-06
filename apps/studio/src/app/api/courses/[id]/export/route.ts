@@ -1,4 +1,5 @@
 import { jwtVerify } from "jose";
+import { courseAccess } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { currentUser } from "@/lib/auth";
 import { readLiveCourse } from "@/lib/live-docs";
@@ -20,8 +21,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const signed = sig
     ? await jwtVerify(sig, new TextEncoder().encode(process.env.SESSION_SECRET ?? ""), { audience: "export" }).then((r) => r.payload.course === id, () => false)
     : false;
-  if (!signed && !(await currentUser())) return new Response("Unauthorized", { status: 401 });
-  const course = await readLiveCourse(id, (await currentUser()) ?? undefined);
+  const user = signed ? null : await currentUser();
+  if (!signed && !user) return new Response("Unauthorized", { status: 401 });
+  // A signed-in person needs view access; a signed link was minted after the same check (MCP export_course).
+  if (user && (await courseAccess(user, id)) === "none") return new Response("Not found", { status: 404 });
+  const course = await readLiveCourse(id, user ?? undefined);
   if (!course) return new Response("Not found", { status: 404 });
   const slug = course.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "course";
   const format = new URL(req.url).searchParams.get("format");

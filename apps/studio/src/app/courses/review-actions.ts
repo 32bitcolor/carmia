@@ -1,5 +1,6 @@
 "use server";
 
+import { requireCourse } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
 import { readLiveCourse } from "@/lib/live-docs";
 import { addComment, createReviewLink, listReviewLinks, refreshReviewLink, revokeReviewLink, setCommentStatus } from "@/lib/reviews";
@@ -8,8 +9,9 @@ type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string
 const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof Error ? e.message : "Something went wrong." });
 
 export async function reviewLinksAction(courseId: string): Promise<Result<Awaited<ReturnType<typeof listReviewLinks>>>> {
-  await requireUser();
+  const user = await requireUser();
   try {
+    await requireCourse(user, courseId, "edit"); // the links' URLs are secrets
     return { ok: true, data: await listReviewLinks(courseId) };
   } catch (e) {
     return fail(e);
@@ -50,6 +52,7 @@ export async function teamCommentAction(courseId: string, input: { body: string;
   const user = await requireUser();
   if (user.role === "VIEWER" && !input.parentId) return { ok: false, error: "Viewers can reply but not start comments." };
   try {
+    await requireCourse(user, courseId, "view");
     const course = input.blockId ? ((await readLiveCourse(courseId, user)) ?? undefined) : undefined;
     await addComment({ courseId, ...input, author: { name: user.name, email: user.email, userId: user.id }, snapshot: course });
     return { ok: true };

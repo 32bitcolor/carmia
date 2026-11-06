@@ -1,5 +1,6 @@
 "use server";
 
+import { atLeast, courseAccess, folderAccess } from "@/lib/access";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { audit } from "@/lib/audit";
@@ -77,7 +78,9 @@ export async function createCourseAction(form: FormData) {
     input.theme = start.theme;
     if (start.logo) input.cover = { ...input.cover, logo: start.logo } as typeof input.cover;
   }
-  const id = await createCourse(user.id, input);
+  // Created inside the folder being browsed, when the person may add to it.
+  const folderId = String(form.get("folderId") ?? "") || null;
+  const id = await createCourse(user.id, input, { folderId: folderId && atLeast(await folderAccess(user, folderId), "edit") ? folderId : null });
   await audit(user, "course.created", { type: "course", id, label: title });
   redirect(`/courses/${id}`);
 }
@@ -87,7 +90,7 @@ export async function deleteCourseAction(form: FormData) {
   const id = String(form.get("id"));
   const course = await prisma.course.findUnique({ where: { id } });
   if (!course) return;
-  if (user.role !== "OWNER" && course.ownerId !== user.id) throw new Error("Not allowed");
+  if (!atLeast(await courseAccess(user, id), "manage")) throw new Error("Only the course's owner (or an organisation owner) can delete it.");
   await prisma.course.delete({ where: { id } });
   await audit(user, "course.deleted", { type: "course", id, label: course.title });
   redirect("/");

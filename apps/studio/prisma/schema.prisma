@@ -39,6 +39,94 @@ model User {
   comments     Comment[]
   templates    BlockTemplate[]
   livePackages LivePackage[]
+  folders      Folder[]
+  folderShares FolderMember[]
+  courseShares CourseShare[]  @relation("SharedWith")
+  sharedByMe   CourseShare[]  @relation("SharedBy")
+  shortcuts    Shortcut[]
+}
+
+/// Who can see a course beyond its owner, people it's shared with and team-folder members.
+enum Visibility {
+  PRIVATE // only the owner, people it's shared with, members of its team folder (and org owners)
+  ORG     // everyone in the organisation, at their role's level
+}
+
+/// Edit or view access granted to a person (course share or team-folder member).
+enum AccessLevel {
+  EDIT
+  VIEW
+}
+
+enum FolderKind {
+  PRIVATE // one person's folder
+  TEAM    // shared with its members
+}
+
+/// A folder in the library. Private folders belong to one person; team folders
+/// are shared with their members (set on the top-level folder, inherited below).
+model Folder {
+  id        String         @id @default(cuid())
+  name      String
+  kind      FolderKind
+  ownerId   String
+  owner     User           @relation(fields: [ownerId], references: [id])
+  parentId  String?
+  parent    Folder?        @relation("Subfolders", fields: [parentId], references: [id], onDelete: Cascade)
+  children  Folder[]       @relation("Subfolders")
+  /// Team folders: everyone in the organisation gets this level as well as the listed members.
+  everyone  AccessLevel?
+  members   FolderMember[]
+  courses   Course[]
+  shortcuts Shortcut[]
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@index([ownerId])
+  @@index([parentId])
+}
+
+model FolderMember {
+  folderId String
+  folder   Folder      @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  level    AccessLevel @default(EDIT)
+  addedAt  DateTime    @default(now())
+
+  @@id([folderId, userId])
+  @@index([userId])
+}
+
+/// A course shared with one person.
+model CourseShare {
+  courseId  String
+  course    Course      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User        @relation("SharedWith", fields: [userId], references: [id], onDelete: Cascade)
+  level     AccessLevel @default(EDIT)
+  sharedById String?
+  sharedBy  User?       @relation("SharedBy", fields: [sharedById], references: [id], onDelete: SetNull)
+  createdAt DateTime    @default(now())
+
+  @@id([courseId, userId])
+  @@index([userId])
+}
+
+/// A personal shortcut to a course or folder (shown in the sidebar and the Shortcuts view).
+model Shortcut {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId  String?
+  course    Course?  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  folderId  String?
+  folder    Folder?  @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, courseId])
+  @@unique([userId, folderId])
+  @@index([userId])
 }
 
 model Course {
@@ -58,11 +146,19 @@ model Course {
   sourceId    String?
   source      Course?  @relation("Translations", fields: [sourceId], references: [id], onDelete: SetNull)
   translations Course[] @relation("Translations")
+  /// New courses are private (see OrgSettings.defaultVisibility); courses from before sharing existed are ORG.
+  visibility  Visibility @default(PRIVATE)
+  /// Where the course lives: null = the owner's "My courses"; otherwise a private or team folder.
+  folderId    String?
+  folder      Folder?  @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  shares      CourseShare[]
+  shortcuts   Shortcut[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   @@index([updatedAt])
   @@index([sourceId])
+  @@index([folderId])
 }
 
 /// An uploaded file (images for now). Stored on disk under ASSET_DIR/<key>.
@@ -277,6 +373,8 @@ model OrgSettings {
   id                        String   @id @default("org")
   name                      String   @default("CourseForge")
   logoSrc                   String?
+  /// Who can see a new course: PRIVATE (Rise-style: the author, plus sharing and team folders) or ORG (everyone).
+  defaultVisibility         Visibility @default(PRIVATE)
   /// Security
   minPasswordLength         Int      @default(10)
   sessionDays               Int      @default(30)

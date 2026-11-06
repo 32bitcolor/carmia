@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Bot, CircleHelp, LogOut, Menu, MessageSquareText, Palette, PanelLeftClose, PanelLeftOpen, Shield, X, type LucideIcon } from "lucide-react";
+import { BookOpen, Bot, CircleHelp, Folder, FolderLock, LogOut, Menu, MessageSquareText, Palette, PanelLeftClose, PanelLeftOpen, Shield, Star, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -15,6 +15,7 @@ interface Props {
   user: { name: string; email: string; role: string };
   org: { name: string; logoSrc: string | null };
   badges: { review: number };
+  shortcuts: { href: string; label: string; kind: "course" | "folder" | "team" }[];
 }
 
 const initials = (name: string) =>
@@ -30,7 +31,7 @@ const initials = (name: string) =>
  * icons (remembered in a cookie). Small screens: a top bar with a menu button
  * that opens the same navigation as a drawer.
  */
-export function Sidebar({ active, collapsed: initial, user, org, badges }: Props) {
+export function Sidebar({ active, collapsed: initial, user, org, badges, shortcuts }: Props) {
   const [collapsed, setCollapsed] = useState(initial);
   const [open, setOpen] = useState(false);
   const drawer = useRef<HTMLDivElement>(null);
@@ -113,6 +114,30 @@ export function Sidebar({ active, collapsed: initial, user, org, badges }: Props
               </Link>
             );
           })}
+        {shortcuts.length > 0 && (
+          <div className="pt-4">
+            {narrow ? (
+              <div className="mx-auto mb-1 h-px w-6 bg-line" aria-hidden />
+            ) : (
+              <p className="flex items-center gap-1.5 px-2.5 pb-1 text-[11px] font-semibold tracking-wide text-ink-3">
+                <Star size={11} aria-hidden /> SHORTCUTS
+              </p>
+            )}
+            <ul aria-label="Shortcuts" className="space-y-0.5">
+              {shortcuts.map((s) => {
+                const Icon = s.kind === "course" ? BookOpen : s.kind === "team" ? FolderLock : Folder;
+                return (
+                  <li key={s.href}>
+                    <Link href={s.href} title={s.label} className={`flex h-8 items-center gap-2.5 rounded-lg text-[13px] text-ink-2 transition hover:bg-black/[0.04] hover:text-ink ${narrow ? "justify-center" : "px-2.5"}`}>
+                      <Icon size={15} aria-hidden className="shrink-0 text-ink-3" />
+                      <span className={narrow ? "sr-only" : "truncate"}>{s.label}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
       </nav>
 
       <div className={`shrink-0 space-y-0.5 border-t border-line py-2 ${narrow ? "px-2" : "px-3"}`}>

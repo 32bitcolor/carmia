@@ -29,7 +29,7 @@ await pa.selectOption('select[aria-label="Theme"]', "nocturne");
 await pb.waitForFunction(() => document.querySelector('input[aria-label="Course title"]')?.value === "Renamed live by A", null, { timeout: 5000 });
 console.log("B sees title:", await pb.inputValue('input[aria-label="Course title"]'), "| B canvas mode:", await pb.locator(".cf-theme").getAttribute("data-mode"));
 // B adds a lesson; A sees it.
-await pb.click("button:has-text('Add lesson')");
+await pb.getByRole("button", { name: "Lesson", exact: true }).click();
 await pa.waitForFunction(() => [...document.querySelectorAll('nav[aria-label="Lessons"] li')].length === 4, null, { timeout: 5000 });
 console.log("A lesson count after B adds:", await pa.locator('nav[aria-label="Lessons"] li').count());
 await pa.click('nav[aria-label="Lessons"] li:nth-child(2) button'); await pa.waitForTimeout(1500);

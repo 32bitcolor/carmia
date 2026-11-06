@@ -1,5 +1,6 @@
 "use server";
 
+import { requireCourse } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
 import type { LmsStandard } from "@/lib/lms-export";
 import { createLivePackage, listLivePackages, publishLivePackage, revokeLivePackage } from "@/lib/live-packages";
@@ -8,8 +9,9 @@ type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string
 const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof Error ? e.message : "Something went wrong." });
 
 export async function livePackagesAction(courseId: string): Promise<Result<Awaited<ReturnType<typeof listLivePackages>>>> {
-  await requireUser();
+  const user = await requireUser();
   try {
+    await requireCourse(user, courseId, "view");
     return { ok: true, data: await listLivePackages(courseId) };
   } catch (e) {
     return fail(e);

@@ -27,6 +27,15 @@ export default async function SettingsAdmin() {
         </div>
       </SettingsForm>
 
+      <SettingsForm section="sharing" title="Sharing" intro="Who can see a course when it's created. Course owners can change it any time from the course's Share menu.">
+        <ToggleSetting
+          name="newCoursesPrivate"
+          label="New courses are private"
+          help="On (like Rise): a new course is visible only to its author until it's shared or moved into a team folder. Off: everyone in the organisation can see new courses. Organisation owners can open every course either way."
+          value={s.defaultVisibility === "PRIVATE"}
+        />
+      </SettingsForm>
+
       <SettingsForm section="security" title="Sign-in and sessions" intro="Applies at the next sign-in. Members who change their password are signed out of their other browsers.">
         <NumberSetting name="minPasswordLength" label="Minimum password length" value={s.minPasswordLength} min={8} max={64} unit="characters" />
         <NumberSetting name="sessionDays" label="Stay signed in for" help="How long a browser stays signed in." value={s.sessionDays} min={1} max={90} unit="days" />

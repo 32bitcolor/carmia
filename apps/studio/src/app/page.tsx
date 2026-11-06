@@ -1,20 +1,28 @@
-import { BookOpen, Languages, MessageSquareText, Plus, Radio, SearchX } from "lucide-react";
+import { BookOpen, Building2, ChevronRight, Folder, FolderLock, Languages, Lock, MessageSquareText, Plus, Radio, SearchX, Users } from "lucide-react";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { CourseFilters } from "@/components/CourseFilters";
 import { ImportCourseDialog } from "@/components/ImportCourseDialog";
+import { CourseMenu, FolderToolbar, NewFolderButton, ShortcutButton } from "@/components/library/LibraryControls";
 import { requireUser } from "@/lib/auth";
-import { listLibrary, relative, type LibraryCourse, type LibraryQuery } from "@/lib/course-library";
+import { listLibrary, relative, type LibraryCourse, type LibraryFolder, type LibraryQuery, type LibraryView } from "@/lib/course-library";
 import { prisma } from "@/lib/db";
 import { TEMPLATES } from "@/lib/templates";
 import { createCourseAction } from "./actions";
 
 export const metadata = { title: "Courses" };
 
-type Search = { q?: string; owner?: string; status?: string; sort?: string; view?: string };
+type Search = { tab?: string; folder?: string; q?: string; owner?: string; status?: string; sort?: string; view?: string };
 
 const STATUSES = ["draft", "review", "live", "translation"] as const;
 const SORTS = ["updated", "created", "title", "title-desc"] as const;
+const TABS: { id: LibraryView; label: string; empty: string }[] = [
+  { id: "all", label: "All", empty: "Courses you can open appear here." },
+  { id: "mine", label: "My courses", empty: "Courses you create, and your private folders." },
+  { id: "team", label: "Team folders", empty: "Team folders share every course in them with their members. Create one to work on courses together." },
+  { id: "shared", label: "Shared with me", empty: "Courses other people share with you appear here." },
+  { id: "shortcuts", label: "Shortcuts", empty: "Star a course or folder to keep it here and in the sidebar." },
+];
 
 function Badges({ c }: { c: LibraryCourse }) {
   const pill = "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-semibold";
@@ -40,38 +48,128 @@ function Badges({ c }: { c: LibraryCourse }) {
   );
 }
 
+function Visibility({ c }: { c: LibraryCourse }) {
+  return c.visibility === "ORG" ? (
+    <span title="Everyone in the organisation" className="inline-flex items-center">
+      <Building2 size={13} aria-hidden />
+      <span className="sr-only">Everyone in the organisation</span>
+    </span>
+  ) : (
+    <span title="Only people with access" className="inline-flex items-center">
+      <Lock size={13} aria-hidden />
+      <span className="sr-only">Only people with access</span>
+    </span>
+  );
+}
+
+function FolderCard({ f, href }: { f: LibraryFolder; href: string }) {
+  const Icon = f.kind === "TEAM" ? FolderLock : Folder;
+  return (
+    <li className="relative">
+      <Link href={href} className="card flex items-center gap-3 p-3.5 pr-12 transition hover:-translate-y-0.5 hover:shadow-[0_10px_28px_-14px_rgb(0_0_0/0.25)]">
+        <span className={`grid size-10 shrink-0 place-items-center rounded-lg ${f.kind === "TEAM" ? "bg-accent/10 text-accent" : "bg-black/[0.05] text-ink-2"}`} aria-hidden>
+          <Icon size={19} />
+        </span>
+        <span className="min-w-0 leading-tight">
+          <span className="block truncate text-[14px] font-semibold">{f.name}</span>
+          <span className="mt-0.5 block truncate text-[12px] text-ink-3">
+            {f.courses} course{f.courses === 1 ? "" : "s"}
+            {f.folders ? ` · ${f.folders} folder${f.folders === 1 ? "" : "s"}` : ""}
+            {f.kind === "TEAM" && (f.everyone ? " · everyone" : ` · ${f.members + 1} member${f.members === 0 ? "" : "s"}`)}
+          </span>
+        </span>
+      </Link>
+      <span className="absolute right-2.5 top-1/2 -translate-y-1/2">
+        <ShortcutButton folderId={f.id} on={f.shortcut} label={f.name} />
+      </span>
+    </li>
+  );
+}
+
 export default async function Dashboard({ searchParams }: { searchParams: Promise<Search> }) {
   const user = await requireUser();
   const sp = await searchParams;
+  const tab = TABS.find((t) => t.id === sp.tab)?.id ?? "all";
   const query: LibraryQuery = {
+    view: tab,
+    folder: sp.folder,
     q: sp.q?.slice(0, 200),
     owner: sp.owner,
     status: STATUSES.find((s) => s === sp.status),
     sort: SORTS.find((s) => s === sp.sort),
   };
-  const [{ all, courses }, members] = await Promise.all([
-    listLibrary(user.id, query),
+  const [lib, members] = await Promise.all([
+    listLibrary(user, query),
     prisma.user.findMany({ where: { courses: { some: {} }, NOT: { id: user.id } }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
   ]);
-  const view = sp.view === "list" ? "list" : "grid";
+  const { all, courses, folders, folder, path } = lib;
+  const layout = sp.view === "list" ? "list" : "grid";
   const filtered = !!(query.q || query.owner || query.status);
+  // The tab a folder belongs to, for the breadcrumb and highlighted tab.
+  const activeTab = folder ? (folder.kind === "TEAM" ? "team" : "mine") : tab;
+  const tabInfo = TABS.find((t) => t.id === activeTab)!;
+  const canAdd = !folder || folder.level === "edit" || folder.level === "manage";
+  const keep = (extra: Record<string, string | undefined>) => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries({ view: layout === "list" ? "list" : undefined, ...extra })) if (v) p.set(k, v);
+    const s = p.toString();
+    return s ? `/?${s}` : "/";
+  };
+  const nothing = courses.length === 0 && folders.length === 0;
 
   return (
     <AppShell user={user} active="courses">
       <main className="mx-auto max-w-6xl px-6 py-8 lg:py-10">
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <div>
-            <h1 className="text-[28px] font-bold tracking-tight">Courses</h1>
+          <div className="min-w-0">
+            {folder ? (
+              <>
+                <nav aria-label="Folder path" className="mb-1 flex flex-wrap items-center gap-1 text-[13px] text-ink-3">
+                  <Link href={keep({ tab: activeTab })} className="hover:text-ink hover:underline">
+                    {tabInfo.label}
+                  </Link>
+                  {path.map((p, i) => (
+                    <span key={p.id} className="flex items-center gap-1">
+                      <ChevronRight size={13} aria-hidden />
+                      {i < path.length - 1 ? (
+                        <Link href={keep({ folder: p.id })} className="hover:text-ink hover:underline">
+                          {p.name}
+                        </Link>
+                      ) : (
+                        <span aria-current="page" className="text-ink-2">
+                          {p.name}
+                        </span>
+                      )}
+                    </span>
+                  ))}
+                </nav>
+                <h1 className="flex items-center gap-2.5 text-[28px] font-bold tracking-tight">
+                  {folder.kind === "TEAM" ? <FolderLock size={24} className="text-accent" aria-hidden /> : <Folder size={24} className="text-ink-3" aria-hidden />}
+                  <span className="truncate">{folder.name}</span>
+                </h1>
+              </>
+            ) : (
+              <h1 className="text-[28px] font-bold tracking-tight">Courses</h1>
+            )}
             <p className="mt-1 text-sm text-ink-2" aria-live="polite">
-              {all === 0 ? "Create your first course to get started." : filtered ? `${courses.length} of ${all} course${all === 1 ? "" : "s"}` : `${all} course${all === 1 ? "" : "s"}`}
+              {all === 0 && !folder
+                ? "Create your first course to get started."
+                : folder
+                  ? `${courses.length} course${courses.length === 1 ? "" : "s"}${folders.length ? `, ${folders.length} folder${folders.length === 1 ? "" : "s"}` : ""}${folder.kind === "TEAM" ? (folder.everyone ? " · shared with everyone" : ` · shared with ${folder.members + 1} member${folder.members === 0 ? "" : "s"}`) : " · private"}`
+                  : filtered
+                    ? `${courses.length} of ${all} course${all === 1 ? "" : "s"}`
+                    : tab === "all"
+                      ? `${all} course${all === 1 ? "" : "s"}`
+                      : `${courses.length} course${courses.length === 1 ? "" : "s"}${folders.length ? `, ${folders.length} folder${folders.length === 1 ? "" : "s"}` : ""}`}
             </p>
           </div>
-          {user.role !== "VIEWER" && (
+          {user.role !== "VIEWER" && canAdd && (
             <div className="flex flex-wrap items-end gap-3">
               <form action={createCourseAction} className="card flex flex-wrap items-end gap-3 p-3">
+                {folder && <input type="hidden" name="folderId" value={folder.id} />}
                 <div>
                   <label className="label" htmlFor="title">
-                    New course
+                    {folder ? `New course in ${folder.name}` : "New course"}
                   </label>
                   <input className="field w-64" id="title" name="title" placeholder="Course title" />
                 </div>
@@ -91,29 +189,69 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   <Plus size={16} /> Create
                 </button>
               </form>
-              <div className="card p-3">
-                <ImportCourseDialog />
-              </div>
+              {!folder && (
+                <div className="card p-3">
+                  <ImportCourseDialog />
+                </div>
+              )}
             </div>
           )}
         </div>
 
-        {all > 0 && (
-          <div className="mt-8">
+        <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-b border-line">
+          <nav aria-label="Library" className="-mb-px flex gap-1 overflow-x-auto">
+            {TABS.map((t) => {
+              const on = activeTab === t.id;
+              return (
+                <Link
+                  key={t.id}
+                  href={keep({ tab: t.id === "all" ? undefined : t.id })}
+                  aria-current={on && !folder ? "page" : undefined}
+                  className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-[13.5px] font-semibold transition ${on ? "border-accent text-ink" : "border-transparent text-ink-3 hover:text-ink"}`}
+                >
+                  {t.label}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="mb-2 flex flex-wrap gap-2">
+            {folder ? (
+              <FolderToolbar folder={folder} />
+            ) : (
+              user.role !== "VIEWER" &&
+              (tab === "mine" || tab === "team") && <NewFolderButton kind={tab === "team" ? "TEAM" : "PRIVATE"} label={tab === "team" ? "New team folder" : "New folder"} />
+            )}
+          </div>
+        </div>
+
+        {(all > 0 || folder) && (
+          <div className="mt-5">
             <CourseFilters members={members} />
           </div>
         )}
 
-        {filtered && courses.length === 0 ? (
+        {folders.length > 0 && (
+          <section aria-label="Folders" className="mt-6">
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {folders.map((f) => (
+                <FolderCard key={f.id} f={f} href={keep({ folder: f.id })} />
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {nothing ? (
           <div className="card mt-6 grid place-items-center gap-2 px-6 py-16 text-center">
-            <SearchX size={28} className="text-ink-3" aria-hidden />
-            <p className="text-[15px] font-semibold">No courses match</p>
-            <p className="max-w-md text-sm text-ink-2">Try other words, or clear the filters. Search looks at course titles, descriptions and lesson titles.</p>
-            <Link href={view === "list" ? "/?view=list" : "/"} className="btn-ghost mt-2 h-9 border border-line px-3 text-sm">
-              Clear filters
-            </Link>
+            {filtered ? <SearchX size={28} className="text-ink-3" aria-hidden /> : tab === "team" ? <Users size={28} className="text-ink-3" aria-hidden /> : <BookOpen size={28} className="text-ink-3" aria-hidden />}
+            <p className="text-[15px] font-semibold">{filtered ? "No courses match" : folder ? "This folder is empty" : `Nothing in ${tabInfo.label} yet`}</p>
+            <p className="max-w-md text-sm text-ink-2">{filtered ? "Try other words, or clear the filters. Search looks at course titles, descriptions and lesson titles." : folder ? "Create a course here, or move one in from its ⋯ menu." : tabInfo.empty}</p>
+            {filtered && (
+              <Link href={keep({ tab: tab === "all" ? undefined : tab, folder: folder?.id })} className="btn-ghost mt-2 h-9 border border-line px-3 text-sm">
+                Clear filters
+              </Link>
+            )}
           </div>
-        ) : view === "list" ? (
+        ) : courses.length === 0 ? null : layout === "list" ? (
           <div className="card mt-6 overflow-x-auto">
             <table className="w-full text-left text-[13.5px]">
               <caption className="sr-only">Courses</caption>
@@ -134,6 +272,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   <th scope="col" className="px-4 py-2.5">
                     Updated
                   </th>
+                  <th scope="col" className="px-2 py-2.5">
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -149,14 +290,21 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                       </Link>
                     </td>
                     <td className="px-4 py-2.5">
-                      <span className="flex flex-wrap gap-1">
+                      <span className="flex flex-wrap items-center gap-1 text-ink-3">
+                        <Visibility c={c} />
                         <Badges c={c} />
-                        {!c.live && !c.inReview && !c.translation && <span className="text-ink-3">Draft</span>}
+                        {!c.live && !c.inReview && !c.translation && <span>Draft</span>}
                       </span>
                     </td>
                     <td className="px-4 py-2.5 text-ink-2">{c.lessons}</td>
                     <td className="px-4 py-2.5 text-ink-2">{c.owner.id === user.id ? "You" : c.owner.name}</td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-ink-2">{relative(c.updatedAt)}</td>
+                    <td className="px-2 py-1.5">
+                      <span className="flex items-center justify-end gap-1">
+                        <ShortcutButton courseId={c.id} on={c.shortcut} label={c.title} />
+                        <CourseMenu course={c} />
+                      </span>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -165,7 +313,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         ) : (
           <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {courses.map((c) => (
-              <li key={c.id}>
+              <li key={c.id} className="relative">
                 <Link href={`/courses/${c.id}`} className="card group block overflow-hidden transition hover:-translate-y-0.5 hover:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.18)]">
                   <div className="relative aspect-[16/9] overflow-hidden" style={{ background: `linear-gradient(135deg, ${c.color}, color-mix(in oklab, ${c.color} 55%, #000))` }}>
                     {c.cover && (
@@ -179,11 +327,18 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   <div className="p-4">
                     <h2 className="truncate font-semibold tracking-tight">{c.title}</h2>
                     <p className="mt-1 flex items-center gap-1.5 text-[13px] text-ink-3">
-                      <BookOpen size={13} aria-hidden /> {c.lessons} lesson{c.lessons === 1 ? "" : "s"} · edited {relative(c.updatedAt)}
-                      {c.owner.id !== user.id && <> · {c.owner.name}</>}
+                      <Visibility c={c} />
+                      <span className="truncate">
+                        {c.lessons} lesson{c.lessons === 1 ? "" : "s"} · edited {relative(c.updatedAt)}
+                        {c.owner.id !== user.id && <> · {c.owner.name}</>}
+                      </span>
                     </p>
                   </div>
                 </Link>
+                <span className="absolute right-2.5 top-2.5 flex gap-1.5">
+                  <ShortcutButton courseId={c.id} on={c.shortcut} label={c.title} overlay />
+                  <CourseMenu course={c} />
+                </span>
               </li>
             ))}
           </ul>

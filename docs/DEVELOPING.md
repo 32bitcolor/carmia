@@ -29,7 +29,7 @@ Create the first account at http://localhost:3100/setup. The Playwright suites e
 | Unit (contrast contract, collab ops, Rise import) | `pnpm test` |
 | Player budget (≤150 KB gz initial JS) | `pnpm --filter @courseforge/player build` |
 | Player: axe, keyboard, visual baselines, 60fps | `cd apps/player && npx playwright test` |
-| Studio: axe on every surface, members + two-user collaboration, sidebar + drawer navigation, library search/filters/views | `cd apps/studio && npx playwright test` (needs the local stack) |
+| Studio: axe on every surface, members + two-user collaboration, sidebar + drawer navigation, library search/filters/views, sharing (private courses, people, team folders, org visibility, shortcuts, MCP obeys the same rules) | `cd apps/studio && npx playwright test` (needs the local stack) |
 | End-to-end scripts | `node apps/studio/tests/studio-editor.e2e.mjs <dir>` and `UPLOAD_FILE=<jpg> node apps/studio/tests/studio-step4.e2e.mjs <dir>` |
 | Brand kits (needs the renderer on :3300 and internet) | `node apps/studio/tests/brand.e2e.mjs <dir>` |
 | Quizzes over MCP | `node apps/studio/tests/quiz.e2e.mjs <dir>` |

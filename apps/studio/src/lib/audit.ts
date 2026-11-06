@@ -7,6 +7,8 @@ export type AuditAction =
   | "auth.sign-in" | "auth.sign-in-failed" | "auth.locked" | "auth.sign-out" | "auth.password-changed" | "auth.sessions-revoked"
   | "member.added" | "member.role-changed" | "member.suspended" | "member.reactivated" | "member.password-reset" | "member.removed" | "member.updated"
   | "course.created" | "course.deleted" | "course.transferred" | "course.exported" | "course.translated" | "course.imported"
+  | "course.shared" | "course.unshared" | "course.visibility" | "course.moved"
+  | "folder.created" | "folder.renamed" | "folder.deleted" | "folder.shared"
   | "review-link.created" | "review-link.revoked"
   | "live-package.created" | "live-package.published" | "live-package.revoked"
   | "token.created" | "token.revoked"
@@ -34,6 +36,14 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "course.exported": "Exported a course",
   "course.translated": "Imported a translation",
   "course.imported": "Imported a course from a file",
+  "course.shared": "Shared a course",
+  "course.unshared": "Stopped sharing a course",
+  "course.visibility": "Changed who can see a course",
+  "course.moved": "Moved a course",
+  "folder.created": "Created a folder",
+  "folder.renamed": "Renamed a folder",
+  "folder.deleted": "Deleted a folder",
+  "folder.shared": "Changed a team folder's members",
   "review-link.created": "Created a review link",
   "review-link.revoked": "Turned off a review link",
   "live-package.created": "Created a live package",

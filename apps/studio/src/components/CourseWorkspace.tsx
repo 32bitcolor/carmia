@@ -10,7 +10,7 @@ import { resolveTheme, themeToCss } from "@courseforge/design";
 import { MotionProvider } from "@courseforge/motion";
 import { BLOCK_CATALOG, starterBlock, withKind, type Block, type BlockInput, type BlockType, type Course } from "@courseforge/schema";
 import { HocuspocusProvider } from "@hocuspocus/provider";
-import { ArrowLeft, CircleHelp, Download, Eye, ListChecks, Lock, MessagesSquare, Redo2, Share2, Undo2 } from "lucide-react";
+import { ArrowLeft, CircleHelp, Download, Eye, ListChecks, Lock, MessagesSquare, Redo2, Share2, Undo2, Users } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -28,6 +28,7 @@ import { RichRefsContext, type RichRefs } from "./editor/rich-refs";
 import { DEFAULT_PREFERENCES, type Preferences } from "@/lib/preferences";
 import { LmsExportDialog } from "./editor/LmsExportDialog";
 import { TranslationsDialog } from "./editor/TranslationsDialog";
+import { ShareCourseDialog } from "./library/ShareCourseDialog";
 import { CommentsPanel } from "./review/CommentsPanel";
 import { ReviewDialog } from "./review/ReviewDialog";
 import type { ThreadComment } from "./review/Thread";
@@ -103,7 +104,7 @@ function useCourseDoc(courseId: string, collabUrl: string, user: { id: string; n
 
 const isTextTarget = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 
-export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = DEFAULT_PREFERENCES, startWithComments = false }: { courseId: string; collabUrl: string; user: { id: string; name: string; role: string }; kits?: KitOption[]; prefs?: Preferences; startWithComments?: boolean }) {
+export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = DEFAULT_PREFERENCES, startWithComments = false, access = "edit" }: { courseId: string; collabUrl: string; user: { id: string; name: string; role: string }; kits?: KitOption[]; prefs?: Preferences; startWithComments?: boolean; access?: "view" | "edit" | "manage" }) {
   const { doc, course, status, synced, peers, provider, undo, stack } = useCourseDoc(courseId, collabUrl, user);
   const [lessonId, setLessonId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -114,6 +115,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   const [canvasEditor, setCanvasEditor] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(startWithComments);
+  const [peopleOpen, setPeopleOpen] = useState(false);
   const [checkOpen, setCheckOpen] = useState(false);
   const [comments, setComments] = useState<ThreadComment[]>([]);
   const [commentTarget, setCommentTarget] = useState<string | null>(null);
@@ -428,6 +430,9 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
           <MessagesSquare size={15} /> Comments
           {openComments > 0 && <span className="rounded-full bg-amber-300 px-1.5 text-[11px] font-bold text-amber-950">{openComments}</span>}
         </button>
+        <button className="btn-ghost" onClick={() => setPeopleOpen(true)} title="People who can open and edit this course">
+          <Users size={15} /> Collaborate
+        </button>
         {!readOnly && (
           <button className="btn-ghost" onClick={() => setReviewOpen(true)}>
             <Share2 size={15} /> Share
@@ -549,6 +554,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
       {scenarioMap && selected?.type === "scenario" && ops && <ScenarioMap block={selected} ops={ops} readOnly={readOnly} onClose={() => setScenarioMap(false)} />}
       {canvasEditor && selected?.type === "canvas" && ops && theme && <CanvasEditor block={selected} ops={ops} readOnly={readOnly} theme={theme} lessons={course.lessons.map((l) => ({ id: l.id, title: l.title }))} onClose={() => setCanvasEditor(false)} />}
 
+      <AnimatePresence>{peopleOpen && <ShareCourseDialog courseId={courseId} onClose={() => setPeopleOpen(false)} />}</AnimatePresence>
       <AnimatePresence>{reviewOpen && <ReviewDialog courseId={courseId} courseTitle={course.title} onClose={() => (setReviewOpen(false), void loadComments())} />}</AnimatePresence>
       <AnimatePresence>{translate && <TranslationsDialog course={course} readOnly={readOnly} onClose={() => setTranslate(false)} />}</AnimatePresence>
       <AnimatePresence>{lms && <LmsExportDialog course={course} readOnly={readOnly} onTracking={step(safe((patch: Partial<Course["tracking"]>) => setCourseFields(doc, { tracking: patch })))} onClose={() => setLms(false)} />}</AnimatePresence>

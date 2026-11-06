@@ -1,4 +1,5 @@
 import "server-only";
+import { atLeast, folderAccess } from "./access";
 import { initDoc } from "@courseforge/collab";
 import { applyText, buildXliff, Course, extractText, parseXliff, type CourseInput, type TextUnit } from "@courseforge/schema";
 import type { SessionUser } from "./auth";
@@ -106,7 +107,10 @@ export async function applyTranslation(user: SessionUser, sourceId: string, targ
     await prisma.course.update({ where: { id }, data: { title: copy.title } });
   } else {
     const { id: _drop, ...rest } = doc;
-    id = await createCourse(user.id, rest);
+    // The copy starts where the original lives, with the same visibility, if the translator may put it there.
+    const src = await prisma.course.findUnique({ where: { id: sourceId }, select: { folderId: true, visibility: true } });
+    const folderId = src?.folderId && atLeast(await folderAccess(user, src.folderId), "edit") ? src.folderId : null;
+    id = await createCourse(user.id, rest, { folderId, visibility: src?.visibility });
     await prisma.course.update({ where: { id }, data: { sourceId, locale: trg } });
   }
   await audit(user, "course.translated", { type: "course", id: sourceId, label: course.title }, { locale: trg, translated, untranslated: units.length - translated });
