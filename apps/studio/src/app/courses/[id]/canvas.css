@@ -86,3 +86,15 @@
 kbd { font: 600 10.5px/1 ui-monospace, monospace; padding: 2px 5px; border: 1px solid var(--color-line, #e6e7ea); border-bottom-width: 2px; border-radius: 4px; background: #fff; margin: 0 1px; }
 .ed-block:focus { outline: none; }
 .ed-block[data-file-over]::before { box-shadow: inset 0 0 0 3px var(--ed-accent); background: color-mix(in oklab, var(--ed-accent) 10%, transparent); }
+
+/* Phones and touch-only screens: the toolbar would cover the block's first lines (there's no
+   hover to reveal it briefly). The selected block's toolbar sits in the flow instead: a
+   sticky bar above the content that stays in reach while scrolling a long block. */
+@media (max-width: 640px), (hover: none) and (pointer: coarse) {
+  .ed-block > .ed-toolbar { display: none; }
+  .ed-block[data-selected] > .ed-toolbar,
+  .ed-block > .ed-toolbar:focus-within {
+    display: flex; position: sticky; top: 6px; margin: 6px 6px 0 auto; width: max-content; max-width: calc(100% - 12px);
+    overflow-x: auto; opacity: 1; transform: none; pointer-events: auto;
+  }
+}
