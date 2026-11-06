@@ -192,3 +192,14 @@ describe("narration", () => {
     expect(validateCourse(make("<p>Hi</p>")).issues.some((i) => i.code === "narration-transcript")).toBe(false);
   });
 });
+
+describe("microlearning", () => {
+  it("warns when a microlearning has lessons that won't show", async () => {
+    const { validateCourse } = await import("./index.ts");
+    const { Course } = await import("@courseforge/schema");
+    const l = (id: string) => ({ id, title: id, blocks: [{ id: `b${id}`, type: "text", variant: "paragraph", content: { body: "<p>Hi</p>" } }] });
+    const make = (n: number) => Course.parse({ id: "c", title: "T", format: "microlearning", lessons: Array.from({ length: n }, (_, i) => l(`l${i}`)) });
+    expect(validateCourse(make(2)).issues.some((i) => i.code === "micro-lessons")).toBe(true);
+    expect(validateCourse(make(1)).issues.some((i) => i.code === "micro-lessons")).toBe(false);
+  });
+});

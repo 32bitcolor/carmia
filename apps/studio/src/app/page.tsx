@@ -12,7 +12,7 @@ import { TEMPLATES } from "@/lib/templates";
 
 export const metadata = { title: "Courses" };
 
-type Search = { tab?: string; folder?: string; q?: string; owner?: string; status?: string; sort?: string; view?: string };
+type Search = { tab?: string; folder?: string; q?: string; owner?: string; status?: string; type?: string; sort?: string; view?: string };
 
 const STATUSES = ["draft", "review", "live", "translation"] as const;
 const SORTS = ["updated", "created", "title", "title-desc"] as const;
@@ -97,6 +97,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     q: sp.q?.slice(0, 200),
     owner: sp.owner,
     status: STATUSES.find((s) => s === sp.status),
+    type: sp.type === "course" || sp.type === "microlearning" ? sp.type : undefined,
     sort: SORTS.find((s) => s === sp.sort),
   };
   const [lib, members] = await Promise.all([
@@ -105,7 +106,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   ]);
   const { all, courses, folders, folder, path } = lib;
   const layout = sp.view === "list" ? "list" : "grid";
-  const filtered = !!(query.q || query.owner || query.status);
+  const filtered = !!(query.q || query.owner || query.status || query.type);
   // The tab a folder belongs to, for the breadcrumb and highlighted tab.
   const activeTab = folder ? (folder.kind === "TEAM" ? "team" : "mine") : tab;
   const tabInfo = TABS.find((t) => t.id === activeTab)!;
@@ -307,7 +308,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                         {!c.live && !c.inReview && !c.translation && <span>Draft</span>}
                       </span>
                     </td>
-                    <td className="px-4 py-2.5 text-ink-2">{c.lessons}</td>
+                    <td className="px-4 py-2.5 text-ink-2">{c.micro ? "Microlearning" : c.lessons}</td>
                     <td className="px-4 py-2.5 text-ink-2">{c.owner.id === user.id ? "You" : c.owner.name}</td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-ink-2">{relative(c.updatedAt)}</td>
                     <td className="px-2 py-1.5">
@@ -340,7 +341,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                     <p className="mt-1 flex items-center gap-1.5 text-[13px] text-ink-3">
                       <Visibility c={c} />
                       <span className="truncate">
-                        {c.lessons} lesson{c.lessons === 1 ? "" : "s"} · edited {relative(c.updatedAt)}
+                        {c.micro ? "Microlearning" : `${c.lessons} lesson${c.lessons === 1 ? "" : "s"}`} · edited {relative(c.updatedAt)}
                         {c.owner.id !== user.id && <> · {c.owner.name}</>}
                       </span>
                     </p>

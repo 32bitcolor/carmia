@@ -271,6 +271,27 @@ describe("Rise block format settings", async () => {
   });
 });
 
+describe("Rise microlearning", async () => {
+  const data = structuredClone(riseInteractive) as { course: Record<string, unknown> & { theme: Record<string, unknown>; lessons: unknown[] } };
+  data.course.type = "microlearning";
+  data.course.theme.blockNavigationType = "STEPPED";
+  data.course.lessons = data.course.lessons.slice(0, 1);
+  const r = await importFile("rise-micro.zip", riseZip("scorm12", data));
+  it("is a one-page microlearning with stepped pacing", () => {
+    const c = Course.parse({ ...r.course, id: "x" });
+    expect(c.format).toBe("microlearning");
+    expect(c.navigation.blocks).toBe("step");
+    expect(c.lessons).toHaveLength(1);
+  });
+  it("other Rise course types import as courses, with a note", async () => {
+    const guide = structuredClone(riseInteractive) as { course: Record<string, unknown> };
+    guide.course.type = "guide";
+    const g = await importFile("rise-guide.zip", riseZip("scorm12", guide));
+    expect(Course.parse({ ...g.course, id: "x" }).format).toBe("course");
+    expect(g.report.notes.join(" ")).toMatch(/Quick Reference/);
+  });
+});
+
 describe("Rise layout variants (names as Rise stores them)", async () => {
   const r = await importFile("rise.zip", riseZip("xapi", riseInteractive));
   const b = Course.parse(r.course).lessons[1]!.blocks as { type: string; variant: string; content: Record<string, any> }[];

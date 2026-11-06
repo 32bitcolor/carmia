@@ -96,6 +96,10 @@ export const Course = z
     id: Id,
     title: PlainText,
     description: RichText.optional(),
+    format: z
+      .enum(["course", "microlearning"])
+      .default("course")
+      .describe("course: lessons with a cover page and a menu. microlearning: one focused page (Rise's Microlearning): the first lesson's blocks under the course title, with no cover, menu or lesson buttons, and a summary at the end"),
     locale: z.string().default("en").describe("BCP 47 language tag (en, fr-CA, ar…): the player's language, number formats and text direction (right to left for Arabic, Hebrew, Persian, Urdu…)"),
     labels: z
       .record(z.string(), PlainText)
@@ -137,6 +141,7 @@ export const Course = z
           .describe("sidebar: lesson list beside the content; compact: a small floating menu; topbar: a bar with a lesson menu; overlay: a full-screen menu; none: no menu (lesson buttons only)"),
         restricted: z.boolean().default(false).describe("Lessons unlock in order"),
         showLessonNumbers: z.boolean().default(true),
+        blocks: z.enum(["scroll", "step"]).default("scroll").describe("scroll: the whole lesson at once; step: one block at a time, with Continue after each (knowledge checks, sorting and scenarios must be finished first)"),
         search: z.boolean().default(true).describe("Learners can search the course's text"),
         learnerMarkComplete: z.boolean().default(false).describe("Learners can mark a lesson complete themselves"),
         videoSpeed: z.boolean().default(true).describe("Learners can change the playback speed of uploaded videos"),

@@ -104,6 +104,8 @@ export function validateCourse(course: Course): Report {
   for (const f of course.footnotes) if (!plain(f.text)) add("error", "footnote-empty", "A footnote has no text.");
   for (const f of course.footnotes) if (!allText.includes(`#fn:${f.id}\\"`)) add("suggestion", "footnote-unused", `A footnote ("${plain(f.text).slice(0, 40)}") isn't cited anywhere.`);
   if (course.cover.image && !course.cover.image.decorative && !course.cover.image.alt.trim()) add("error", "alt-missing", "The cover image has no alt text.");
+  if (course.format === "microlearning" && course.lessons.length > 1)
+    add("warning", "micro-lessons", `This microlearning has ${course.lessons.length} lessons, but only the first one shows. Move what you need into it, or switch the format to Course in Design.`);
   if (!course.description || !plain(course.description)) add("suggestion", "course-description", "Add a course description; it appears on the cover and helps learners decide to start.");
 
   const titles = new Map<string, number>();

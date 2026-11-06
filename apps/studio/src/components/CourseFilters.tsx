@@ -38,7 +38,7 @@ export function CourseFilters({ members }: { members: { id: string; name: string
 
   const view = params.get("view") === "list" ? "list" : "grid";
   const select = "h-9 rounded-lg border border-line bg-white px-2.5 text-[13px] text-ink-2 outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/15";
-  const filtered = !!(params.get("q") || params.get("owner") || params.get("status"));
+  const filtered = !!(params.get("q") || params.get("owner") || params.get("status") || params.get("type"));
 
   return (
     <div className="flex flex-wrap items-center gap-2" role="search">
@@ -76,6 +76,11 @@ export function CourseFilters({ members }: { members: { id: string; name: string
         <option value="live">Live in an LMS</option>
         <option value="translation">Translations</option>
       </select>
+      <select aria-label="Type" className={select} value={params.get("type") ?? ""} onChange={(e) => set({ type: e.target.value || null })}>
+        <option value="">All content</option>
+        <option value="course">Courses</option>
+        <option value="microlearning">Microlearning</option>
+      </select>
       <select aria-label="Sort by" className={select} value={params.get("sort") ?? "updated"} onChange={(e) => set({ sort: e.target.value === "updated" ? null : e.target.value })}>
         <option value="updated">Recently updated</option>
         <option value="created">Recently created</option>
@@ -88,7 +93,7 @@ export function CourseFilters({ members }: { members: { id: string; name: string
           className="btn-ghost h-9 px-2.5 text-[13px]"
           onClick={() => {
             setQ("");
-            set({ q: null, owner: null, status: null });
+            set({ q: null, owner: null, status: null, type: null });
           }}
         >
           <X size={14} /> Clear

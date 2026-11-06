@@ -1,4 +1,4 @@
-export const SERVER_INSTRUCTIONS = `CourseForge builds interactive, responsive e-learning courses (like Articulate Rise). A course has lessons; a lesson is a vertical stack of blocks.
+export const SERVER_INSTRUCTIONS = `CourseForge builds interactive, responsive e-learning courses (like Articulate Rise). A course has lessons; a lesson is a vertical stack of blocks. For one short, focused topic, make a microlearning instead: format "microlearning" with a single lesson (one page under the course title, no cover or menu).
 
 Workflow:
 1. get_design_guidance once, then list_block_types (and get_block_schema for any type you're unsure of).

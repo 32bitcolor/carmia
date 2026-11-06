@@ -94,6 +94,8 @@ export function BlockRenderer({ block }: { block: Block }) {
 }
 
 /** Blocks whose completion can gate a Continue block. */
+/** Activities with an answer: stepped pacing waits for them (a learner can step past an accordion unopened). */
+const ANSWERED = new Set<BlockType>(["knowledge-check", "sorting", "scenario"]);
 const COMPLETABLE = new Set<BlockType>(["knowledge-check", "accordion", "tabs", "flashcards", "labeled-graphic", "sorting", "scenario", "code-block", "canvas"]);
 
 interface Segment {
@@ -101,14 +103,23 @@ interface Segment {
   gate?: BlockOf<"continue">;
 }
 
-function segment(blocks: Block[]): Segment[] {
+function segment(blocks: Block[], stepped = false, label = "Continue"): Segment[] {
   const out: Segment[] = [{ blocks: [] }];
-  for (const b of blocks) {
+  blocks.forEach((b, i) => {
     if (b.type === "continue") {
       out[out.length - 1]!.gate = b;
       out.push({ blocks: [] });
-    } else out[out.length - 1]!.blocks.push(b);
-  }
+      return;
+    }
+    out[out.length - 1]!.blocks.push(b);
+    // Stepped pacing (navigation.blocks "step"): a Continue after every block; an
+    // interactive block has to be finished first. An author's own Continue wins.
+    const next = blocks[i + 1];
+    if (stepped && next && next.type !== "continue") {
+      out[out.length - 1]!.gate = { id: `step-${b.id}`, type: "continue", variant: "button", style: b.style, content: { label, requireCompletion: ANSWERED.has(b.type) } } as BlockOf<"continue">;
+      out.push({ blocks: [] });
+    }
+  });
   return out.filter((s, i) => s.blocks.length > 0 || i === 0 || s.gate);
 }
 
@@ -153,9 +164,10 @@ function ContinueGate({ gate, previous, onContinue }: { gate: BlockOf<"continue"
 }
 
 /** Renders a lesson's blocks, revealing each Continue-gated segment on demand. */
-export function LessonBlocks({ blocks, lessonId, onFullyRevealed }: { blocks: Block[]; lessonId: string; onFullyRevealed?: (revealed: boolean) => void }) {
+export function LessonBlocks({ blocks, lessonId, onFullyRevealed, stepped = false }: { blocks: Block[]; lessonId: string; onFullyRevealed?: (revealed: boolean) => void; stepped?: boolean }) {
   const print = usePrint();
-  const segments = segment(blocks);
+  const t = useT();
+  const segments = segment(blocks, stepped && !print, t("continue"));
   const [unlocked, setUnlocked] = useState(print ? Infinity : 0);
   const anchors = useRef<(HTMLDivElement | null)[]>([]);
   const fully = unlocked >= segments.length - 1;

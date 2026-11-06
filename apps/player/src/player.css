@@ -625,3 +625,37 @@ html:has(.cf-print), body:has(.cf-print) { background: #fff; }
 /* The theme's UI font (theme.brand.uiFont; default the body font) for the player's own controls. */
 :is(.cf-sidebar, .cf-topbar, .cf-btn, .cf-pref, .cf-progress, .cf-compactnav, .cf-search, .cf-markdone, .cf-lessonbar, .cf-prev, .cf-cover__meta, .cf-cover__eyebrow, .cf-lesson-header__eyebrow, .cf-next__label) { font-family: var(--cf-font-ui); }
 .cf-search__bar input::-webkit-search-cancel-button { display: none; }
+
+/* ------------------------------------------------------------ microlearning */
+/* One focused page (course.format "microlearning"): no cover, menu or lesson buttons. */
+.cf-microprefs { position: fixed; top: 14px; inset-inline-end: 14px; z-index: 40; }
+.cf-microprefs > .cf-iconbtn { box-shadow: var(--cf-shadow-1); background: var(--cf-bg); }
+.cf-microprefs__menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline-end: 0;
+  width: 220px;
+  padding: 6px;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius-md);
+  background: var(--cf-bg);
+  box-shadow: var(--cf-shadow-3);
+}
+.cf-microdone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 18px;
+  width: min(100%, var(--cf-w-text));
+  padding: clamp(20px, 3vw, 28px) clamp(20px, 3vw, 32px);
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius-lg);
+  background: var(--cf-bg);
+  box-shadow: var(--cf-card-shadow);
+}
+.cf-microdone__icon { display: grid; color: var(--cf-fg-muted); }
+.cf-microdone[data-done] .cf-microdone__icon { color: var(--cf-success); }
+.cf-microdone__text { display: grid; gap: 0.2em; flex: 1; min-width: 12em; }
+.cf-microdone__title { font-size: var(--cf-step-label); font-weight: 700; letter-spacing: 0.04em; color: var(--cf-accent); font-family: var(--cf-font-ui); }
+.cf-microdone__course { font-family: var(--cf-font-heading); font-weight: var(--cf-heading-weight); font-size: var(--cf-step-h3); line-height: 1.2; color: var(--cf-fg-heading); }
+.cf-microdone__actions { display: flex; flex-wrap: wrap; gap: 8px; }
