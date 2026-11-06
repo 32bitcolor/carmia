@@ -1,0 +1,63 @@
+import Link from "next/link";
+import { AppShell } from "@/components/AppShell";
+import { requireUser } from "@/lib/auth";
+import type { RunResult } from "@/lib/capture-refresh";
+import { prisma } from "@/lib/db";
+
+export const metadata = { title: "Image refresh runs" };
+
+export default async function RunsPage() {
+  const user = await requireUser();
+  const runs = await prisma.captureRun.findMany({ orderBy: { startedAt: "desc" }, take: 50, include: { startedBy: { select: { name: true } }, _count: { select: { updates: true } } } });
+  return (
+    <AppShell user={user} active="images">
+      <main className="mx-auto max-w-6xl space-y-6 px-6 py-8 lg:py-10">
+        <div>
+          <Link href="/images" className="text-[13px] text-ink-3 hover:text-ink hover:underline">
+            Images
+          </Link>
+          <h1 className="text-[28px] font-bold tracking-tight">Image refresh runs</h1>
+          <p className="mt-1 text-sm text-ink-2">Each run captures screenshots again, keeps the ones that changed as new versions, and updates the courses that use them for review.</p>
+        </div>
+        {runs.length === 0 ? (
+          <p className="card p-8 text-center text-sm text-ink-2">No runs yet.</p>
+        ) : (
+          <div className="card overflow-hidden">
+            <table className="w-full text-sm">
+              <caption className="sr-only">Refresh runs</caption>
+              <thead className="border-b border-line bg-canvas text-left text-[12px] font-semibold text-ink-2">
+                <tr>
+                  <th scope="col" className="px-4 py-2.5">Started</th>
+                  <th scope="col" className="px-4 py-2.5">By</th>
+                  <th scope="col" className="px-4 py-2.5">Screenshots</th>
+                  <th scope="col" className="px-4 py-2.5">Changed</th>
+                  <th scope="col" className="px-4 py-2.5">Course updates</th>
+                  <th scope="col" className="px-4 py-2.5">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {runs.map((r) => {
+                  const res = r.results as RunResult[];
+                  return (
+                    <tr key={r.id} className="border-b border-line last:border-0">
+                      <td className="px-4 py-3">
+                        <Link href={`/images/runs/${r.id}`} className="font-medium text-accent hover:underline">
+                          {r.startedAt.toLocaleString()}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3 text-ink-2">{r.startedBy.name}</td>
+                      <td className="px-4 py-3 text-ink-2">{res.length}</td>
+                      <td className="px-4 py-3 text-ink-2">{res.filter((x) => x.status === "changed").length}</td>
+                      <td className="px-4 py-3 text-ink-2">{r._count.updates}</td>
+                      <td className="px-4 py-3 capitalize text-ink-2">{r.status}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </main>
+    </AppShell>
+  );
+}

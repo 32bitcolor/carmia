@@ -161,3 +161,20 @@ export async function imageUsageAction(src: string): Promise<Result<{ courseId: 
     return fail(e);
   }
 }
+
+/* ------------------------------------------------- refresh runs (owners) */
+
+/** Capture screenshots again; changed ones get a new version and the courses using them are updated for review. */
+export async function startRefreshAction(scope: { profileId?: string; recipeIds?: string[] } = {}): Promise<Result<{ runId: string }>> {
+  try {
+    const user = await requireOwner();
+    const running = await prisma.captureRun.findFirst({ where: { status: "running", startedAt: { gt: new Date(Date.now() - 30 * 60_000) } } });
+    if (running) return { ok: true, data: { runId: running.id } };
+    const { startRefresh } = await import("@/lib/capture-refresh");
+    const runId = await startRefresh(user, scope);
+    revalidatePath("/images");
+    return { ok: true, data: { runId } };
+  } catch (e) {
+    return fail(e);
+  }
+}

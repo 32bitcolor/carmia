@@ -44,6 +44,8 @@ model User {
   courseShares CourseShare[]  @relation("SharedWith")
   sharedByMe   CourseShare[]  @relation("SharedBy")
   shortcuts    Shortcut[]
+  captureRuns  CaptureRun[]
+  imageReviews CourseImageUpdate[] @relation("ImageReviewer")
   captureProfiles CaptureProfile[]
   captureRecipes  CaptureRecipe[]
 }
@@ -451,7 +453,49 @@ model CaptureVersion {
   /// Share of pixels that differ from the previous version (0–1), outside ignore regions.
   diff      Float?
   runId     String?
+  /// Ignore regions in this image (image pixels), for the next comparison.
+  ignoreRects Json        @default("[]")
   createdAt DateTime      @default(now())
 
   @@unique([recipeId, version])
+}
+
+/// A refresh run: re-capture screenshots, keep the ones that changed, update the courses that use them.
+model CaptureRun {
+  id          String              @id @default(cuid())
+  startedById String
+  startedBy   User                @relation(fields: [startedById], references: [id])
+  /// running | done | failed
+  status      String              @default("running")
+  /// Share of pixels that must differ for a new version (0–1).
+  threshold   Float               @default(0.00002)
+  /// Which recipes: { profileId? , recipeIds? } (empty: all).
+  scope       Json                @default("{}")
+  /// Per recipe: { recipeId, name, profile, status: changed|unchanged|failed, diff, from, to, error }.
+  results     Json                @default("[]")
+  startedAt   DateTime            @default(now())
+  finishedAt  DateTime?
+  updates     CourseImageUpdate[]
+}
+
+/// One course whose image was updated by a refresh run, waiting for (or after) review.
+model CourseImageUpdate {
+  id           String     @id @default(cuid())
+  runId        String
+  run          CaptureRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  courseId     String
+  recipeId     String
+  recipeName   String
+  fromSrc      String
+  toSrc        String
+  /// Where in the course: [{ lessonId?, lessonTitle?, blockId?, path }].
+  places       Json       @default("[]")
+  /// pending | kept | reverted
+  status       String     @default("pending")
+  reviewedById String?
+  reviewedBy   User?      @relation("ImageReviewer", fields: [reviewedById], references: [id])
+  reviewedAt   DateTime?
+  createdAt    DateTime   @default(now())
+
+  @@index([courseId, status])
 }

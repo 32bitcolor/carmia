@@ -1070,6 +1070,46 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     },
   );
 
+  tool(
+    "refresh_screenshots",
+    {
+      title: "Refresh screenshots and update courses",
+      description:
+        "Organisation owners: capture saved screenshots again (all, one app's, or chosen recipes). Each one that changed beyond the threshold (default 0.002% of pixels, about 100 pixels on a 2x screenshot, outside ignore regions; unchanged pages compare as identical) becomes a new version in the image library, and every course using an older version is updated to it and flagged for its owner to review before publishing. Runs in the background: returns a run id; call get_refresh_report to follow it.",
+      inputSchema: { profile_id: z.string().optional(), recipe_ids: z.array(z.string()).max(200).optional(), threshold: z.number().min(0).max(1).optional() },
+    },
+    async ({ profile_id, recipe_ids, threshold }: { profile_id?: string; recipe_ids?: string[]; threshold?: number }) => {
+      if (user.role !== "OWNER") return fail("Only organisation owners can refresh screenshots across courses. Use recapture_screenshot for one screenshot.");
+      const { startRefresh } = await import("../capture-refresh");
+      const runId = await startRefresh(user, { ...(profile_id && { profileId: profile_id }), ...(recipe_ids?.length && { recipeIds: recipe_ids }) }, threshold ?? 0.00002);
+      return ok({ run_id: runId, report: `${PUBLIC_URL}/images/runs/${runId}` }, "Started. Call get_refresh_report with the run id to see progress and results.");
+    },
+  );
+
+  tool(
+    "get_refresh_report",
+    {
+      title: "Get a screenshot refresh report",
+      description: "A refresh run's report: status, each screenshot (changed with how much, unchanged, new, or failed with why), and the courses updated with their review status (pending, kept, reverted). Without run_id: the latest run.",
+      inputSchema: { run_id: z.string().optional() },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ run_id }: { run_id?: string }) => {
+      const run = await prisma.captureRun.findFirst({ where: run_id ? { id: run_id } : undefined, orderBy: { startedAt: "desc" }, include: { updates: true } });
+      if (!run) return fail(run_id ? "No refresh run with that id." : "No refresh runs yet.");
+      const titles = new Map((await prisma.course.findMany({ where: { id: { in: run.updates.map((u) => u.courseId) } }, select: { id: true, title: true } })).map((c) => [c.id, c.title]));
+      return ok({
+        run_id: run.id,
+        status: run.status,
+        started: run.startedAt,
+        finished: run.finishedAt,
+        report: `${PUBLIC_URL}/images/runs/${run.id}`,
+        screenshots: run.results,
+        course_updates: run.updates.map((u) => ({ course_id: u.courseId, course: titles.get(u.courseId), image: u.recipeName, from: u.fromSrc, to: u.toSrc, places: (u.places as unknown[]).length, review: u.status })),
+      });
+    },
+  );
+
   /* ----------------------------------------------------------------- ship */
 
   tool(

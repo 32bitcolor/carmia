@@ -40,7 +40,19 @@ The screenshot is saved to the image library. Copy its address from its details 
 
 ## Keep them current
 
-**Recapture** takes a screenshot again with the same recipe; **Edit** changes the recipe first. Each capture is a new version, and the details show every version and the courses that use the image.
+**Recapture** takes one screenshot again with the same recipe; **Edit** changes the recipe first. Each capture is a new version, and the details show every version and the courses that use the image. Courses keep the version they have until a refresh run updates them.
+
+## Refresh runs (organisation owners)
+
+**Images → Refresh screenshots** captures every screenshot again:
+
+1. Each new capture is compared with the current version, outside the areas marked **Ignore when comparing versions**. Pages that haven't changed compare as identical, so even a renamed button counts as a change.
+2. A changed screenshot becomes a new version.
+3. Every course that uses an older version of it is updated to the new one, and the change is recorded for the course's owner to review.
+
+The run's **report** (also under **Images → Refresh runs**) shows each screenshot (changed, with how much and before and after; unchanged; or failed, with why) and the courses updated, with their review status. Runs continue in the background, and the report updates as they go.
+
+AI assistants can start a run (`refresh_screenshots`, for one app or chosen screenshots) and read its report (`get_refresh_report`).
 
 ## With AI assistants
 

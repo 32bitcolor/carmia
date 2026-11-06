@@ -78,3 +78,81 @@ test("capture profile → screenshot → recapture", async ({ page, request }) =
   await expect(details.getByRole("img", { name: "Version 2" })).toBeVisible();
   await expect(details.getByText("Not used in any course you can open.")).toBeVisible();
 });
+
+test("refresh run: a changed screenshot gets a new version and the course using it is updated for review", async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const up = await request.get(`${PORTAL}/login`).then((r) => r.ok()).catch(() => false);
+  test.skip(!up, "The stand-in portal isn't running (node apps/renderer/test/mock-portal.mjs)");
+  await request.get(`${PORTAL}/__version?set=1`);
+  const stamp = Date.now().toString(36);
+  await signIn(page);
+
+  // A profile (owner) and an MCP connection for the AI assistant's side.
+  await page.goto("/admin/capture");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Add a capture profile" }).click();
+  const form = page.getByRole("form", { name: "New capture profile" });
+  await form.getByLabel("Name", { exact: true }).fill(`Refresh portal ${stamp}`);
+  await form.getByLabel("Start address", { exact: true }).fill(`${PORTAL}/app/devices`);
+  await form.getByLabel("Allowed domains", { exact: true }).fill("localhost");
+  await form.getByLabel("Username or email", { exact: true }).fill("admin@example.test");
+  await form.getByLabel("Password", { exact: true }).fill("demo-password");
+  await form.getByLabel("Authenticator secret (optional)").fill("JBSWY3DPEHPK3PXP");
+  await form.getByRole("button", { name: "Add profile" }).click();
+  await expect(page.getByRole("form", { name: `Refresh portal ${stamp}` })).toBeVisible();
+  await page.goto("/settings/connections");
+  await page.fill("#t-name", `Capture e2e ${stamp}`);
+  await page.click("button:has-text('Create token')");
+  const token = (await page.locator('[role="status"] code').first().textContent())!.trim();
+  const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
+  const { StreamableHTTPClientTransport } = await import("@modelcontextprotocol/sdk/client/streamableHttp.js");
+  const mcp = new Client({ name: "capture-e2e", version: "1.0.0" });
+  await mcp.connect(new StreamableHTTPClientTransport(new URL(`${new URL(page.url()).origin}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
+  const call = async (name: string, args: Record<string, unknown>) => {
+    const r = (await mcp.callTool({ name, arguments: args })) as { content: { type: string; text?: string }[]; isError?: boolean };
+    const text = r.content.find((c) => c.type === "text")?.text ?? "";
+    if (r.isError) throw new Error(`${name}: ${text}`);
+    return { json: JSON.parse(text.slice(text.search(/[[{]/))), content: r.content };
+  };
+
+  // The assistant finds the app, captures a screenshot (it gets the image back), and puts it in a course.
+  const profiles = (await call("list_capture_profiles", {})).json as { id: string; name: string }[];
+  const profile = profiles.find((p) => p.name === `Refresh portal ${stamp}`)!;
+  const shot = await call("capture_screenshot", { profile_id: profile.id, name: `Devices button ${stamp}`, url: "/app/devices", steps: [{ action: "wait", target: "#devices" }], highlights: [{ target: "#add", numbered: true }], ignore: [".clock"], alt: "The Add device button" });
+  expect(shot.content.some((c) => c.type === "image")).toBe(true);
+  const v1 = shot.json.src as string;
+  const course = (await call("create_course", { title: `Refresh ${stamp}`, lessons: [{ title: "Add a device", blocks: [{ type: "image", variant: "centered", content: { image: { src: v1, alt: "The Add device button" } } }] }] })).json as { id: string };
+  const courseId = course.id;
+
+  // The app changes (the button's label), and a refresh run for this app finds it.
+  await request.get(`${PORTAL}/__version?set=2`);
+  try {
+    const run = (await call("refresh_screenshots", { profile_id: profile.id })).json as { run_id: string };
+    let report: { status: string; screenshots: { status: string; diff: number; to: string }[]; course_updates: { course_id: string; review: string; from: string; to: string }[] } | undefined;
+    for (let i = 0; i < 60; i++) {
+      report = (await call("get_refresh_report", { run_id: run.run_id })).json;
+      if (report!.status !== "running") break;
+      await page.waitForTimeout(1000);
+    }
+    expect(report!.status).toBe("done");
+    const changed = report!.screenshots.find((s) => s.status === "changed")!;
+    expect(changed.diff).toBeGreaterThan(0.00002);
+    expect(report!.course_updates).toEqual([expect.objectContaining({ course_id: courseId, review: "pending", from: v1, to: changed.to })]);
+
+    // The course now uses the new version.
+    await expect.poll(async () => (await (await page.request.get(`/api/courses/${courseId}/export?format=json`)).json()).lessons[0].blocks[0].content.image.src).toBe(changed.to);
+
+    // The report page shows the run.
+    await page.goto(`/images/runs/${run.run_id}`);
+    await expect(page.getByRole("heading", { name: "Refresh report" })).toBeVisible();
+    await expect(page.getByText(/Changed \(/).first()).toBeVisible();
+    const row = page.getByRole("row", { name: new RegExp(`Refresh ${stamp}`) });
+    await expect(row).toContainText("Waiting for review");
+    await expect(page.getByRole("img", { name: `Devices button ${stamp}: before` })).toBeVisible();
+    const axe = await new AxeBuilder({ page }).include("main").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+    expect(axe.violations.map((v) => v.id)).toEqual([]);
+  } finally {
+    await request.get(`${PORTAL}/__version?set=1`);
+    await mcp.close();
+  }
+});

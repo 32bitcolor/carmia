@@ -38,6 +38,13 @@ working as the interface changes. The renderer service (headless Chromium) alrea
   after in place, keeps or reverts it, then signs off (audited). Publishing a course with
   unreviewed image updates (LMS export, live package) is blocked until sign-off.
 
+## Status
+
+- Phase 1 done 2026-11-06: profiles, recipes, versions, capture engine, Images page, MCP tools.
+- Phase 2 done 2026-11-06: refresh runs (pixel comparison outside ignore regions; unchanged pages
+  compare as identical, so the default threshold is 0.002%), new versions, live course updates
+  recorded as CourseImageUpdate (pending), run reports (studio and MCP).
+
 ## Phases
 
 1. Profiles, recipes, the capture engine (renderer `POST /capture`), the image library page,
