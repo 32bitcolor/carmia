@@ -1,6 +1,6 @@
 import { Lock, Star } from "lucide-react";
 import Link from "next/link";
-import { AppHeader } from "@/components/AppHeader";
+import { AppShell } from "@/components/AppShell";
 import { ImportKitDialog } from "@/components/brand/ImportKitDialog";
 import { requireUser } from "@/lib/auth";
 import { listKits } from "@/lib/brand-kits";
@@ -11,8 +11,7 @@ export default async function BrandPage() {
   const user = await requireUser();
   const kits = await listKits();
   return (
-    <div className="min-h-screen">
-      <AppHeader user={user} active="brand" />
+    <AppShell user={user} active="brand">
       <main className="mx-auto max-w-6xl space-y-6 px-6 py-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -74,6 +73,6 @@ export default async function BrandPage() {
           </ul>
         )}
       </main>
-    </div>
+    </AppShell>
   );
 }

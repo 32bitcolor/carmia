@@ -87,7 +87,7 @@ export function KitEditor({ id, initial, version: v0, isDefault, canEdit, isOwne
   const lowConfidence = (field: string) => (kit.provenance.confidence[field] ?? 1) < 0.7 && kit.provenance.source !== "manual";
 
   return (
-    <div className="grid h-[calc(100vh-56px)] grid-cols-[minmax(380px,460px)_1fr]">
+    <div className="grid h-[calc(100vh-56px)] grid-cols-[minmax(380px,460px)_1fr] lg:h-screen">
       <style>{faces}</style>
       {/* ------------------------------------------------------------ form */}
       <div className="flex min-h-0 flex-col border-r border-line bg-white">

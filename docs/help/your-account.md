@@ -5,7 +5,7 @@ section: Your account
 order: 40
 ---
 
-Open your name in the header to get to **Your account**.
+Select your name at the bottom of the sidebar to get to **Your account**.
 
 ![Your account: profile, password and sign-in, preferences, and your data.](/help/account.png "Your account")
 

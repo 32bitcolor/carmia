@@ -5,7 +5,7 @@ section: Administration
 order: 51
 ---
 
-**Admin** in the header (owners only) has six sections: Overview, Members, Courses, AI access, Audit log and Settings. **Overview** shows members, courses, storage, sessions active today, open review links, AI tokens and failed sign-ins in the last 24 hours, plus recent activity.
+**Admin** in the sidebar (owners only) has six sections: Overview, Members, Courses, AI access, Audit log and Settings. **Overview** shows members, courses, storage, sessions active today, open review links, AI tokens and failed sign-ins in the last 24 hours, plus recent activity.
 
 ## Settings
 
@@ -13,7 +13,7 @@ order: 51
 
 ### Organisation
 
-The **name** and **logo** shown in the app header and on the sign-in page.
+The **name** and **logo** shown at the top of the sidebar and on the sign-in page.
 
 ### Sign-in and sessions
 

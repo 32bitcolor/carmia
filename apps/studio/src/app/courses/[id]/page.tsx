@@ -16,11 +16,11 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: c?.title ?? "Course" };
 }
 
-export default async function CoursePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CoursePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ comments?: string }> }) {
   const user = await requireUser();
   const { id } = await params;
   if (!(await prisma.course.findUnique({ where: { id }, select: { id: true } }))) notFound();
   const kits = (await listKits()).map((k) => ({ id: k.id, name: k.name, version: k.version }));
   const prefs = readPreferences((await prisma.user.findUnique({ where: { id: user.id }, select: { preferences: true } }))?.preferences);
-  return <CourseWorkspace courseId={id} collabUrl={process.env.COLLAB_PUBLIC_URL ?? "ws://localhost:3200"} user={{ id: user.id, name: user.name, role: user.role }} kits={kits} prefs={prefs} />;
+  return <CourseWorkspace courseId={id} collabUrl={process.env.COLLAB_PUBLIC_URL ?? "ws://localhost:3200"} user={{ id: user.id, name: user.name, role: user.role }} kits={kits} prefs={prefs} startWithComments={(await searchParams).comments === "1"} />;
 }

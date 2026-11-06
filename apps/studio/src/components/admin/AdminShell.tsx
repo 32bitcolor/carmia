@@ -1,7 +1,7 @@
 import { Bot, BookOpen, LayoutDashboard, ScrollText, Settings2, Users } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { AppHeader } from "@/components/AppHeader";
+import { AppShell } from "@/components/AppShell";
 import type { SessionUser } from "@/lib/auth";
 
 const NAV = [
@@ -17,8 +17,7 @@ export type AdminSection = (typeof NAV)[number]["id"];
 /** Owner-only administration: a section nav beside the page. */
 export function AdminShell({ user, active, title, intro, children, actions }: { user: SessionUser; active: AdminSection; title: string; intro?: ReactNode; children: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="min-h-screen">
-      <AppHeader user={user} active="admin" />
+    <AppShell user={user} active="admin">
       <div className="mx-auto grid max-w-6xl grid-cols-[200px_1fr] gap-8 px-6 py-8">
         <nav aria-label="Administration" className="space-y-0.5 text-sm">
           <p className="px-2.5 pb-2 text-[11px] font-semibold tracking-wide text-ink-3">ADMINISTRATION</p>
@@ -39,7 +38,7 @@ export function AdminShell({ user, active, title, intro, children, actions }: { 
           {children}
         </main>
       </div>
-    </div>
+    </AppShell>
   );
 }
 
