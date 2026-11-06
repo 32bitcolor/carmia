@@ -57,6 +57,7 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
 
 ## After v1 (to-do)
 
+- **Rise microlearning extras** (from a crawl of Rise, 2026-11-06): a gallery of ready-made microlearning templates by topic; **AI Tutor** (learners ask an AI about the content; courses too); **Quick Share** (a public learner link with view tracking).
 - **Rise's other course types** (seen in its player, 2026-11-06): Quick Reference ("guide"), Training Deck ("presentation"), Interactive Video and Scenario. They import as courses today (with a note).
 - **Microlearning**: DONE 2026-11-06 (format "microlearning", one-page player, stepped pacing, library type filter, Rise import). Original request (2026-11-05): Rise's single-lesson course type for one focused objective (Create new → Microlearning). Design and build a CourseForge equivalent: creation flow, a single-page player layout without the lesson menu, and export/LMS support.
 - **Rise import:** map Storyline blocks (needs a sample export).

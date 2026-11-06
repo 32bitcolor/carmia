@@ -74,7 +74,7 @@ function PaddingControl({ side, value, onChange }: { side: "Top" | "Bottom"; val
 }
 
 /** Right-hand panel for the selected block: layout variant, content and style. */
-export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onOpenScenario, onOpenCanvas, courseId }: { block: Block; theme: ThemeTokens; ops: FormOps; onClose: () => void; courseId?: string; lessons: { id: string; title: string }[]; banks?: { id: string; title: string }[]; onOpenScenario?: () => void; onOpenCanvas?: () => void }) {
+export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onOpenScenario, onOpenCanvas, courseId, stepped = false }: { block: Block; theme: ThemeTokens; ops: FormOps; onClose: () => void; courseId?: string; stepped?: boolean; lessons: { id: string; title: string }[]; banks?: { id: string; title: string }[]; onOpenScenario?: () => void; onOpenCanvas?: () => void }) {
   const meta = BLOCK_CATALOG[block.type];
   const Icon = BLOCK_ICONS[block.type];
   const [tab, setTab] = useState<"content" | "style">("content");
@@ -222,6 +222,12 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onO
               <Segmented label="Width" value={s.width ?? "auto"} options={WIDTHS} onChange={(v) => ops.set(["style", "width"], v === "auto" ? undefined : v)} />
             </Section>
             <Section title="Spacing">
+              {stepped && (
+                <label className="flex cursor-pointer items-center justify-between gap-3 text-[13px] text-ink">
+                  Same screen as the next block
+                  <input type="checkbox" className="size-4 accent-[var(--color-accent)]" checked={!!s.joinNext} onChange={(e) => ops.set(["style", "joinNext"], e.target.checked || undefined)} />
+                </label>
+              )}
               <PaddingControl side="Top" value={s.paddingTop} onChange={(v) => ops.set(["style", "paddingTop"], v)} />
               <PaddingControl side="Bottom" value={s.paddingBottom} onChange={(v) => ops.set(["style", "paddingBottom"], v)} />
               {!!contentSchema.properties?.heading && (

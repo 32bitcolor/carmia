@@ -217,9 +217,14 @@ export function DesignPanel({ course, theme, set, onClose, onPreview }: { course
             label="Pacing"
             value={n.blocks}
             onChange={(v) => at(["navigation", "blocks"], v)}
-            options={[{ id: "scroll", label: "Scroll" }, { id: "step", label: "One block at a time" }]}
+            options={[{ id: "scroll", label: "Continuous" }, { id: "step", label: "Stepped" }]}
           />
-          {n.blocks === "step" && <p className="text-[12px] leading-snug text-ink-3">Learners select Continue after each block. Knowledge checks, sorting and scenarios have to be answered first.</p>}
+          {n.blocks === "step" && (
+            <>
+              <p className="text-[12px] leading-snug text-ink-3">One block per screen. Learners move with the arrows, the indicator or by scrolling. To keep blocks together, turn on Same screen as the next block in a block's Style.</p>
+              <Seg label="Indicator" value={n.stepIndicator} onChange={(v) => at(["navigation", "stepIndicator"], v)} options={[{ id: "dots", label: "Dots" }, { id: "numbers", label: "Numbers" }, { id: "none", label: "None" }]} />
+            </>
+          )}
         </Section>
 
         {micro ? (
@@ -366,7 +371,7 @@ export function DesignPanel({ course, theme, set, onClose, onPreview }: { course
                   </label>
                 </>
               )}
-              <Seg label="Height" value={h.size} onChange={(v) => at(["lessonHeader", "size"], v)} options={[{ id: "S", label: "Small" }, { id: "M", label: "Medium" }, { id: "L", label: "Large" }]} />
+              <Seg label="Height" value={h.size} onChange={(v) => at(["lessonHeader", "size"], v)} options={[{ id: "S", label: "Small" }, { id: "M", label: "Medium" }, { id: "L", label: "Large" }, { id: "full", label: "Full screen" }]} />
               {!micro && <Toggle label="“Lesson 2 of 6” label" on={h.showLessonCount} onChange={(v) => at(["lessonHeader", "showLessonCount"], v)} />}
               {!micro && <Toggle label="Author" on={h.showAuthor} onChange={(v) => at(["lessonHeader", "showAuthor"], v)} />}
             </>

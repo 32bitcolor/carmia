@@ -275,13 +275,17 @@ describe("Rise microlearning", async () => {
   const data = structuredClone(riseInteractive) as { course: Record<string, unknown> & { theme: Record<string, unknown>; lessons: unknown[] } };
   data.course.type = "microlearning";
   data.course.theme.blockNavigationType = "STEPPED";
+  data.course.theme.progressIndicatorStyle = "NUMBERS";
+  data.course.theme.coverPageType = "ACCENT";
   data.course.lessons = data.course.lessons.slice(0, 1);
   const r = await importFile("rise-micro.zip", riseZip("scorm12", data));
   it("is a one-page microlearning with stepped pacing", () => {
     const c = Course.parse({ ...r.course, id: "x" });
     expect(c.format).toBe("microlearning");
-    expect(c.navigation.blocks).toBe("step");
+    expect(c.navigation).toMatchObject({ blocks: "step", stepIndicator: "numbers" });
     expect(c.lessons).toHaveLength(1);
+    // Its cover is the top of the page: Accent → a full-screen brand-colour header.
+    expect(c.lessonHeader).toMatchObject({ surface: "brand", size: "full" });
   });
   it("other Rise course types import as courses, with a note", async () => {
     const guide = structuredClone(riseInteractive) as { course: Record<string, unknown> };

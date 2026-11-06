@@ -659,3 +659,23 @@ html:has(.cf-print), body:has(.cf-print) { background: #fff; }
 .cf-microdone__title { font-size: var(--cf-step-label); font-weight: 700; letter-spacing: 0.04em; color: var(--cf-accent); font-family: var(--cf-font-ui); }
 .cf-microdone__course { font-family: var(--cf-font-heading); font-weight: var(--cf-heading-weight); font-size: var(--cf-step-h3); line-height: 1.2; color: var(--cf-fg-heading); }
 .cf-microdone__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* A full-screen lesson header (lessonHeader.size "full": a microlearning's cover), with a scroll-down arrow. */
+.cf-theme .cf-lesson-header[data-size="full"] { min-height: 100svh; display: grid; align-content: center; padding-top: var(--cf-pad-XL); padding-bottom: var(--cf-pad-XL); }
+.cf-theme .cf-lesson-header[data-size="full"][data-style="image"] { align-items: center; }
+.cf-lesson-header__down {
+  position: absolute;
+  bottom: clamp(16px, 4vh, 40px);
+  left: 50%;
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--cf-fg-heading);
+  cursor: pointer;
+}
+.cf-lesson-header__down:focus-visible { outline: 2px solid var(--cf-focus); outline-offset: 2px; }

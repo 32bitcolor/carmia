@@ -5,21 +5,26 @@ section: Building courses
 order: 10.5
 ---
 
-A **microlearning** is a short, focused piece: one page that teaches one thing, like Rise's Microlearning. It opens straight on its content under the course title. There's no cover page, no course menu and no lesson buttons, and it ends with a "You've finished" summary. It works everywhere a course does: preview, review links, web and LMS exports, and live packages.
+A **microlearning** is a short, focused piece: one page that teaches one thing, like Rise's Microlearning. It opens on a full-screen cover (the title over a picture, with an arrow to begin), then its blocks. There's no course menu and no lesson buttons, and it ends with a "You've finished" summary. It works everywhere a course does: preview, review links, web and LMS exports, and live packages.
 
 ## Create one
 
-On the **Courses** page, select **New course**, choose **Microlearning**, type a title and select **Create course**. It starts with an introduction, a key idea and a question to check understanding, ready to replace.
+On the **Courses** page, select **New course**, choose **Microlearning**, type a title and select **Create course**. It starts with a full-screen cover, stepped pacing, and an introduction, a key idea and a question to check understanding, ready to replace.
 
 In the editor, the lesson list becomes a single **Page**. The page's header is the course title: edit it there or in the top bar. Question banks and the glossary work as usual.
 
-## Pace it one block at a time
+## Stepped or continuous
 
-In **Design → Format**, choose **Pacing → One block at a time**. Learners see one block, select **Continue** for the next, and have to answer a knowledge check, sorting activity or scenario before moving on. Your own **Continue** blocks still work as before. Courses can use this pacing too.
+In **Design → Format**, **Pacing** is **Stepped** (new microlearnings start this way) or **Continuous**:
+
+- **Stepped**: one block per screen. Learners move with the arrows, the indicator at the side (**Dots**, **Numbers** or **None**), the keyboard or by scrolling; the last screen offers **Start over**. To show two blocks on one screen, select the first block and turn on **Same screen as the next block** in its **Style**.
+- **Continuous**: one scrolling page.
+
+Courses can be stepped too.
 
 ## Settings
 
-**Design** keeps what applies to one page: the page header's background and height, fonts, block animations, whether learners mark it complete, video speed, and the author. Learners reach dark mode and reduced motion from the small button in the corner.
+**Design** keeps what applies to one page: the page header (its background, a picture with a dark or light wash, and its height: **Full screen** makes it a cover), fonts, block animations, whether learners mark it complete, video speed, and the author. Learners reach dark mode and reduced motion from the small button in the corner.
 
 ## Switch formats
 
