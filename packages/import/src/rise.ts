@@ -134,8 +134,13 @@ interface RiseTheme {
   lessonHeaderImageAlpha?: number;
   lessonHeaderImageColor?: string;
   hideLessonHeaders?: boolean;
-  /** Microlearning pacing: STEPPED shows one block at a time. */
+  /** Microlearning pacing: STEPPED shows one block per screen. */
   blockNavigationType?: string;
+  /** Stepped indicator: DOTS, NUMBERS or NONE. */
+  progressIndicatorStyle?: string;
+  /** Microlearning cover overlay tone: DARK or LIGHT. */
+  coverImageColor?: string;
+  hideCoverPage?: boolean;
   showLessonHeaderAuthor?: boolean;
   headingTypefaceId?: string;
   bodyTypefaceId?: string;
@@ -713,6 +718,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     learnerMarkComplete: !!t.markLessonsComplete,
     videoSpeed: t.enableVideoPlaybackSpeed ?? true,
     blocks: (t.blockNavigationType ?? "").toUpperCase() === "STEPPED" ? "step" : "scroll",
+    stepIndicator: (({ NUMBERS: "numbers", NONE: "none" }) as Record<string, string>)[(t.progressIndicatorStyle ?? "").toUpperCase()] ?? "dots",
     lessonButtons: {
       show: t.showNavigationButtons ?? true,
       style: (t.buttonNavigationStyle ?? "FULL").toUpperCase() === "FULL" ? "bar" : "card",
@@ -759,6 +765,18 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     ...(ui[0] && ui[0].name !== body[0]?.name && { uiFont: ui[0].name }),
   };
 
+  // A microlearning's cover is the top of its one page: Image (with a wash), Accent or White, full screen.
+  const micro = c.type === "microlearning";
+  const microHeader = micro
+    ? t.hideCoverPage
+      ? { ...lessonHeader, surface: "page", size: "M" }
+      : cover.includes("ACCENT")
+        ? { ...lessonHeader, surface: "brand", size: "full" }
+        : cover.includes("WHITE") || !coverImage
+          ? { ...lessonHeader, surface: "page", size: "full" }
+          : { ...lessonHeader, surface: "image", image: { ...coverImage, decorative: true }, overlay: { tone: (t.coverImageColor ?? "DARK").toUpperCase() === "LIGHT" ? "light" : "dark", opacity: typeof t.coverImageAlpha === "number" ? Math.min(1, Math.max(0, t.coverImageAlpha / 100)) : 0.55 }, size: "full" }
+    : lessonHeader;
+
   const course: CourseInput = {
     id: c.id,
     title: plainText(c.title) || "Imported course",
@@ -768,7 +786,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     cover: coverOut,
     theme: { preset: "meridian", brand, fonts: faces },
     navigation,
-    lessonHeader,
+    lessonHeader: microHeader,
     animateBlocks: t.animateBlockEntrance ?? true,
     lessons: lessons.length ? lessons : [{ id: "empty", title: "Untitled lesson", blocks: [] }],
   } as CourseInput;

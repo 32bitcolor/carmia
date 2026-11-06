@@ -603,7 +603,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
           />
         )}
         {showDesign && <DesignPanel course={course} theme={theme} set={(patch) => step(safe(setCourseFields))(doc, patch)} onClose={() => setDesignOpen(false)} onPreview={() => setPreview(true)} />}
-        {showInspector && <Inspector key={selected.id} courseId={courseId} block={selected} theme={theme} ops={ops} onClose={() => setInspector(false)} lessons={course.lessons.map((l) => ({ id: l.id, title: l.title }))} banks={course.banks.map((b) => ({ id: b.id, title: b.title }))} onOpenScenario={() => setScenarioMap(true)} onOpenCanvas={() => setCanvasEditor(true)} />}
+        {showInspector && <Inspector key={selected.id} courseId={courseId} stepped={course.navigation.blocks === "step"} block={selected} theme={theme} ops={ops} onClose={() => setInspector(false)} lessons={course.lessons.map((l) => ({ id: l.id, title: l.title }))} banks={course.banks.map((b) => ({ id: b.id, title: b.title }))} onOpenScenario={() => setScenarioMap(true)} onOpenCanvas={() => setCanvasEditor(true)} />}
       </div>
       {scenarioMap && selected?.type === "scenario" && ops && <ScenarioMap block={selected} ops={ops} readOnly={readOnly} onClose={() => setScenarioMap(false)} />}
       {canvasEditor && selected?.type === "canvas" && ops && theme && <CanvasEditor block={selected} ops={ops} readOnly={readOnly} theme={theme} lessons={course.lessons.map((l) => ({ id: l.id, title: l.title }))} onClose={() => setCanvasEditor(false)} />}

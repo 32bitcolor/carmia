@@ -141,7 +141,8 @@ export const Course = z
           .describe("sidebar: lesson list beside the content; compact: a small floating menu; topbar: a bar with a lesson menu; overlay: a full-screen menu; none: no menu (lesson buttons only)"),
         restricted: z.boolean().default(false).describe("Lessons unlock in order"),
         showLessonNumbers: z.boolean().default(true),
-        blocks: z.enum(["scroll", "step"]).default("scroll").describe("scroll: the whole lesson at once; step: one block at a time, with Continue after each (knowledge checks, sorting and scenarios must be finished first)"),
+        blocks: z.enum(["scroll", "step"]).default("scroll").describe("scroll: one continuous page; step: one block per screen (Rise's Stepped), snapping as learners scroll or use the arrows. Blocks with style.joinNext share a screen with the next block"),
+        stepIndicator: z.enum(["dots", "numbers", "none"]).default("dots").describe("With step pacing: the progress indicator at the side"),
         search: z.boolean().default(true).describe("Learners can search the course's text"),
         learnerMarkComplete: z.boolean().default(false).describe("Learners can mark a lesson complete themselves"),
         videoSpeed: z.boolean().default(true).describe("Learners can change the playback speed of uploaded videos"),
@@ -165,7 +166,7 @@ export const Course = z
           .object({ tone: z.enum(["dark", "light"]).default("dark"), opacity: z.number().min(0).max(1).default(0.6) })
           .prefault({})
           .describe("For surface 'image': the wash over the picture"),
-        size: z.enum(["S", "M", "L"]).default("M"),
+        size: z.enum(["S", "M", "L", "full"]).default("M").describe("full: a full-screen header with a scroll-down arrow (a microlearning's cover)"),
         showLessonCount: z.boolean().default(true).describe("'Lesson 2 of 6' above the title"),
         showAuthor: z.boolean().default(false).describe("The author's name and photo under the title"),
       })

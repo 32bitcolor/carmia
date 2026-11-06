@@ -51,6 +51,7 @@ export const CORE_LABELS = {
   viewFullSize: "View full size: {name}",
   microDone: "You've finished",
   backToTop: "Back to the top",
+  begin: "Begin",
   displaySettings: "Display settings",
   continueGate: "Complete the activity above to continue.",
   notes: "Notes",

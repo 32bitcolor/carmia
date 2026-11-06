@@ -11,7 +11,7 @@ Colours, fonts and corner shapes come from the starter theme or brand kit in the
 
 ## Format
 
-**Format** switches between a **Course** (lessons, a cover page and a menu) and a [Microlearning](/help/microlearning) (one page). **Pacing** shows the whole lesson at once (**Scroll**) or **One block at a time**, with Continue after each block.
+**Format** switches between a **Course** (lessons, a cover page and a menu) and a [Microlearning](/help/microlearning) (one page). **Pacing** is **Continuous** (one scrolling page) or **Stepped** (one block per screen, with an indicator of dots, numbers or none). Under **Lesson headers**, **Height → Full screen** turns the header into a cover with an arrow to begin.
 
 ## Cover page
 

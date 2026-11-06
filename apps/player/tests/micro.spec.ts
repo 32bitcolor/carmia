@@ -48,26 +48,42 @@ test("display settings: dark mode from the corner menu; Escape closes it", async
   await expect(btn).toBeFocused();
 });
 
-test("stepped pacing: one block at a time; a question must be answered first", async ({ page }) => {
-  await open(page, micro({ navigation: { blocks: "step" } }));
-  await expect(page.getByText("First idea.")).toBeVisible();
-  await expect(page.getByText("An example.")).toHaveCount(0);
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByText("An example.")).toBeVisible();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.locator(".cf-kc")).toBeVisible();
-  // The question gates the next step until it's answered.
-  await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
-  await page.locator(".cf-kc .cf-choice").first().click();
-  await page.locator(".cf-kc").getByRole("button", { name: "Submit" }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByText("The end.")).toBeVisible();
+test("stepped pacing: one block per screen, an indicator, arrows, and Start over at the end", async ({ page }) => {
+  await open(page, micro({ navigation: { blocks: "step", stepIndicator: "dots" }, lessonHeader: { size: "full" } }));
+  const steps = page.locator("[data-cf-step]");
+  await expect(steps).toHaveCount(4);
+  // Each step fills the screen; nothing is hidden behind a Continue button.
+  const vh = page.viewportSize()!.height;
+  expect(await steps.first().evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(vh - 1);
   await expect(page.getByRole("button", { name: "Continue" })).toHaveCount(0);
+  const nav = page.getByRole("navigation", { name: "Steps" });
+  await expect(nav.getByRole("listitem")).toHaveCount(4);
+  // The full-screen header's arrow, then Next step, move down a screen at a time.
+  await page.getByRole("button", { name: "Begin" }).click();
+  await expect(nav.getByRole("button", { name: "Step 1 of 4, current step" })).toBeVisible();
+  await nav.getByRole("button", { name: "Next step" }).click();
+  await expect(nav.getByRole("button", { name: "Step 2 of 4, current step" })).toBeVisible();
+  await expect(page.getByText("An example.")).toBeInViewport();
+  // Jump with the indicator; the last step offers Start over.
+  await nav.getByRole("button", { name: "Step 4 of 4" }).click();
+  await expect(nav.getByRole("button", { name: "Step 4 of 4, current step" })).toBeVisible();
+  await nav.getByRole("button", { name: "Start over" }).click();
+  await expect(page.locator(".cf-lesson-header__title")).toBeInViewport();
+});
+
+test("joined blocks share a screen; numbers indicator", async ({ page }) => {
+  const course = micro({ navigation: { blocks: "step", stepIndicator: "numbers" } }) as ReturnType<typeof micro> & { lessons: { blocks: { style?: object }[] }[] };
+  course.lessons[0]!.blocks[0]!.style = { joinNext: true };
+  await open(page, course);
+  await expect(page.locator("[data-cf-step]")).toHaveCount(3);
+  await expect(page.locator("[data-cf-step]").first().locator(".cf-block")).toHaveCount(2);
+  await page.locator("[data-cf-step]").first().scrollIntoViewIfNeeded();
+  await expect(page.getByRole("navigation", { name: "Steps" }).getByText("1 / 3")).toBeVisible();
 });
 
 for (const dark of [false, true])
   test(`microlearning is AA (${dark ? "dark" : "light"})`, async ({ page }) => {
-    await open(page, micro({ navigation: { blocks: "step" } }), dark);
+    await open(page, micro({ navigation: { blocks: "step" }, lessonHeader: { size: "full", surface: "brand" } }), dark);
     await page.locator(".cf-lesson-header__title").waitFor();
     await page.waitForFunction(() => [...document.querySelectorAll(".cf-lesson-header *")].every((e) => getComputedStyle(e).opacity === "1"));
     await page.getByRole("button", { name: "Display settings" }).click();

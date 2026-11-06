@@ -4,7 +4,7 @@ import type { QuizAttempt } from "@courseforge/blocks/quiz";
 import type { PreparedTheme, PreparedThemes } from "@courseforge/design";
 import { MotionProvider, motion, useMotionTokens } from "@courseforge/motion";
 import type { Course, Lesson } from "@courseforge/schema";
-import { ArrowLeft, ArrowRight, ArrowUp, BookOpen, Check, CheckCircle2, Circle, Clock, LogOut, Menu, Moon, PanelLeft, Search, Sun, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BookOpen, Check, CheckCircle2, Circle, Clock, LogOut, Menu, Moon, PanelLeft, Search, Sun, X } from "lucide-react";
 import { useScroll, useSpring } from "motion/react";
 import { Suspense, lazy, type CSSProperties, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import type { Tracker } from "./lms/tracker.ts";
@@ -717,6 +717,15 @@ function LessonHeader({ course, lesson, index, micro = false }: { course: Course
           </motion.div>
         )}
       </div>
+      {d.size === "full" && own.style === "plain" && (
+        <button
+          className="cf-lesson-header__down"
+          aria-label={t("begin")}
+          onClick={() => document.querySelector<HTMLElement>(".cf-step, .cf-segment")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" })}
+        >
+          <ArrowDown size="1.4em" aria-hidden />
+        </button>
+      )}
     </header>
   );
 }
@@ -744,7 +753,7 @@ function LessonView({ course, lesson, index, onDone, done, onMarkDone, onNext, o
     <article className="cf-lesson" style={{ viewTransitionName: "lesson" }}>
       <ScrollProgress />
       <LessonHeader course={course} lesson={lesson} index={index} micro={micro} />
-      <LessonBlocks blocks={lesson.blocks} lessonId={lesson.id} onFullyRevealed={setRevealed} stepped={course.navigation.blocks === "step"} />
+      <LessonBlocks blocks={lesson.blocks} lessonId={lesson.id} onFullyRevealed={setRevealed} stepped={course.navigation.blocks === "step"} indicator={course.navigation.stepIndicator} />
       {/* In an LMS's review mode a quiz result isn't recorded: say so where it matters. */}
       {isQuiz && revealed && notice && (
         <p className="cf-lesson-notice" role="note">

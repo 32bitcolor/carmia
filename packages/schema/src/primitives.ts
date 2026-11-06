@@ -80,6 +80,7 @@ export const BlockStyle = z
     paddingTop: Padding.default("M"),
     paddingBottom: Padding.default("M"),
     headingSpacing: z.enum(["S", "M", "L"]).optional().describe("Space between the block's heading and its content (default S)"),
+    joinNext: z.boolean().optional().describe("With step pacing: show this block on the same screen as the next one (Rise's Connect)"),
     entrance: Entrance.default("auto"),
     stagger: Stagger.default("auto"),
     backgroundImage: Media.optional().describe("Optional band background image, under a wash of the block's background colour"),

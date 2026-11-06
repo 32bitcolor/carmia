@@ -2,7 +2,7 @@ import type { Block, BlockOf, BlockType } from "@courseforge/schema";
 import { motion, useMotionTokens } from "@courseforge/motion";
 import { ArrowDown, Lock } from "lucide-react";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
-import { FootnoteContext, LessonIdContext, numberFootnotes, Rich, usePrint, useRuntime, useT, type BlockProps, type FootnoteNumbers } from "./core.tsx";
+import { FootnoteContext, LessonIdContext, numberFootnotes, Rich, useEditing, usePrint, useRuntime, useT, type BlockProps, type FootnoteNumbers } from "./core.tsx";
 import { AccordionBlock, ProcessBlock, TabsBlock } from "./interactive-blocks.tsx";
 import { ImageBlock, StatsBlock } from "./media-blocks.tsx";
 import { DividerBlock, ListBlock, NoteBlock, QuoteBlock, StatementBlock, TextBlock } from "./text-blocks.tsx";
@@ -94,8 +94,6 @@ export function BlockRenderer({ block }: { block: Block }) {
 }
 
 /** Blocks whose completion can gate a Continue block. */
-/** Activities with an answer: stepped pacing waits for them (a learner can step past an accordion unopened). */
-const ANSWERED = new Set<BlockType>(["knowledge-check", "sorting", "scenario"]);
 const COMPLETABLE = new Set<BlockType>(["knowledge-check", "accordion", "tabs", "flashcards", "labeled-graphic", "sorting", "scenario", "code-block", "canvas"]);
 
 interface Segment {
@@ -103,23 +101,14 @@ interface Segment {
   gate?: BlockOf<"continue">;
 }
 
-function segment(blocks: Block[], stepped = false, label = "Continue"): Segment[] {
+function segment(blocks: Block[]): Segment[] {
   const out: Segment[] = [{ blocks: [] }];
-  blocks.forEach((b, i) => {
+  for (const b of blocks) {
     if (b.type === "continue") {
       out[out.length - 1]!.gate = b;
       out.push({ blocks: [] });
-      return;
-    }
-    out[out.length - 1]!.blocks.push(b);
-    // Stepped pacing (navigation.blocks "step"): a Continue after every block; an
-    // interactive block has to be finished first. An author's own Continue wins.
-    const next = blocks[i + 1];
-    if (stepped && next && next.type !== "continue") {
-      out[out.length - 1]!.gate = { id: `step-${b.id}`, type: "continue", variant: "button", style: b.style, content: { label, requireCompletion: ANSWERED.has(b.type) } } as BlockOf<"continue">;
-      out.push({ blocks: [] });
-    }
-  });
+    } else out[out.length - 1]!.blocks.push(b);
+  }
   return out.filter((s, i) => s.blocks.length > 0 || i === 0 || s.gate);
 }
 
@@ -164,10 +153,27 @@ function ContinueGate({ gate, previous, onContinue }: { gate: BlockOf<"continue"
 }
 
 /** Renders a lesson's blocks, revealing each Continue-gated segment on demand. */
-export function LessonBlocks({ blocks, lessonId, onFullyRevealed, stepped = false }: { blocks: Block[]; lessonId: string; onFullyRevealed?: (revealed: boolean) => void; stepped?: boolean }) {
+/** Blocks that share a screen in step pacing: a block with style.joinNext goes with the next one. */
+function steps(blocks: Block[]): Block[][] {
+  const out: Block[][] = [];
+  let cur: Block[] = [];
+  for (const b of blocks) {
+    cur.push(b);
+    if (!b.style?.joinNext) (out.push(cur), (cur = []));
+  }
+  if (cur.length) out.push(cur);
+  return out;
+}
+
+// The step navigator (indicator, arrows, restart) loads only for stepped lessons.
+const StepNav = lazy(() => import("./stepper.tsx"));
+
+export function LessonBlocks({ blocks, lessonId, onFullyRevealed, stepped: steppedProp = false, indicator = "dots" }: { blocks: Block[]; lessonId: string; onFullyRevealed?: (revealed: boolean) => void; stepped?: boolean; indicator?: "dots" | "numbers" | "none" }) {
   const print = usePrint();
-  const t = useT();
-  const segments = segment(blocks, stepped && !print, t("continue"));
+  const editing = useEditing();
+  // Step pacing (Rise's Stepped): one screen per block, snapping as the learner scrolls.
+  const stepped = steppedProp && !print && !editing;
+  const segments = segment(blocks);
   const [unlocked, setUnlocked] = useState(print ? Infinity : 0);
   const anchors = useRef<(HTMLDivElement | null)[]>([]);
   const fully = unlocked >= segments.length - 1;
@@ -202,15 +208,26 @@ export function LessonBlocks({ blocks, lessonId, onFullyRevealed, stepped = fals
             anchors.current[i] = el;
           }}
         >
-          {seg.blocks.map((b) => (
-            <BlockRenderer key={b.id} block={b} />
-          ))}
+          {stepped
+            ? steps(seg.blocks).map((group) => (
+                <div key={group[0]!.id} className="cf-step" data-cf-step="">
+                  {group.map((b) => (
+                    <BlockRenderer key={b.id} block={b} />
+                  ))}
+                </div>
+              ))
+            : seg.blocks.map((b) => <BlockRenderer key={b.id} block={b} />)}
           {seg.gate && i === unlocked && i < segments.length - 1 && (
             <ContinueGate gate={seg.gate} previous={seg.blocks.at(-1)} onContinue={() => setUnlocked(i + 1)} />
           )}
         </div>
       ))}
       {fully && numbers.size > 0 && <LessonFootnotes numbers={numbers} />}
+      {stepped && (
+        <Suspense fallback={null}>
+          <StepNav indicator={indicator} watch={unlocked} />
+        </Suspense>
+      )}
       </div>
       </FootnoteContext.Provider>
     </LessonIdContext.Provider>

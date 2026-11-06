@@ -33,7 +33,7 @@ test("create a microlearning, filter the library, convert it to a course and bac
   await page.getByRole("button", { name: "Design", exact: true }).click();
   const design = page.getByRole("complementary", { name: "Design" });
   await expect(design.getByRole("heading", { name: "Cover page" })).toHaveCount(0);
-  await design.getByRole("radiogroup", { name: "Pacing" }).getByRole("radio", { name: "One block at a time" }).click();
+  await design.getByRole("radiogroup", { name: "Pacing" }).getByRole("radio", { name: "Stepped" }).click();
   await expect.poll(async () => (await course()).navigation.blocks).toBe("step");
   await design.getByRole("radiogroup", { name: "Format" }).getByRole("radio", { name: "Course" }).click();
   await expect.poll(async () => (await course()).format).toBe("course");
