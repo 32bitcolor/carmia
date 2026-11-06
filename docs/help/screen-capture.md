@@ -1,0 +1,47 @@
+---
+title: Screenshots of your apps
+summary: Capture screenshots of a web app (such as a demo tenant's admin portal) into the image library, with highlights and blurring, and capture them again when the app changes.
+section: Building courses
+order: 15.5
+---
+
+CourseForge can sign in to a web app in a headless browser, go to a page, and take a screenshot for your courses: for example, a demo tenant's admin portal for a product walkthrough. Each screenshot keeps its **recipe** (where to go and what to do), so you can capture it again when the app changes, and every capture is kept as a version.
+
+## Set up an app (organisation owners)
+
+Open **Admin → Screen capture** and select **Add a capture profile**:
+
+- **Name** and **Start address**: the app's address, such as `https://console.example.com/`.
+- **Allowed domains**: captures only open pages on these domains (`*.example.com` allows every subdomain). Include the sign-in page's domain if it's different.
+- **Sign-in**:
+  - **Automatic** fills the email (or username), password and one-time code fields as the app asks for them, including two-step sign-ins.
+  - **Custom steps** follow your own list.
+  - **No sign-in** is for public pages.
+
+  Enter the username, password and, if the account uses an authenticator app, the **authenticator secret** (the text key shown when MFA is set up). CourseForge then makes the codes itself.
+
+Sign-in details are encrypted and never shown again, to people or to AI assistants. CourseForge keeps the signed-in session, so it only signs in again when the session expires (**Forget session** makes it sign in next time).
+
+Use a **demo environment**, not production: captures sign in and click through the app.
+
+## Take a screenshot
+
+Open **Images** in the sidebar and select **New screenshot**:
+
+1. Choose the **App**, a **Name**, and the **Page** (a path like `/#/devices` or a full address on the allowed domains).
+2. Add **Steps** if the page needs actions first: click a menu, fill a search box, or wait for something to appear. Targets are CSS selectors (`#add`, `.toolbar button`) or text, like `text=Add device`.
+3. Choose the **Window** size and **Sharpness** (2x is crisp on high-resolution screens), and optionally **Crop to** one element.
+4. **Highlights** draw a box around an element. Turn on **Numbered** to number the steps in a sequence.
+5. **Blur** hides personal data such as names and emails.
+6. **Ignore when comparing versions** marks parts that always change (dates, counters).
+7. Add **Alt text** and select **Capture**.
+
+The screenshot is saved to the image library. Copy its address from its details to use in a block, or ask your AI assistant to place it.
+
+## Keep them current
+
+**Recapture** takes a screenshot again with the same recipe; **Edit** changes the recipe first. Each capture is a new version, and the details show every version and the courses that use the image.
+
+## With AI assistants
+
+Assistants can list the apps (`list_capture_profiles`), take screenshots (`capture_screenshot`), see them, capture them again (`recapture_screenshot`), and find images (`list_images`). For example: *"Capture the Devices page of the demo admin portal, highlight Add device, and put it in lesson 2 of the onboarding course."*

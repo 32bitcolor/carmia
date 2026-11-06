@@ -1,0 +1,163 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { audit } from "@/lib/audit";
+import { requireOwner, requireUser } from "@/lib/auth";
+import { captureRecipe, cleanHosts, cleanRecipe, open, seal, type Credentials, type RecipeInput } from "@/lib/capture";
+import { prisma } from "@/lib/db";
+
+type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
+const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof Error ? e.message : "Something went wrong." });
+
+/* ------------------------------------------------------- profiles (owners) */
+
+export interface ProfileForm {
+  id?: string;
+  name: string;
+  startUrl: string;
+  allowedHosts: string;
+  loginMode: "auto" | "steps" | "none";
+  loginSteps?: string;
+  /** Blank keeps what's saved; "-" clears it. */
+  username?: string;
+  password?: string;
+  totp?: string;
+}
+
+/** Create or update a capture profile. Credentials are write-only: blank keeps the saved value. */
+export async function saveProfileAction(f: ProfileForm): Promise<Result<{ id: string }>> {
+  try {
+    const user = await requireOwner();
+    let start: URL;
+    try {
+      start = new URL(f.startUrl.trim());
+    } catch {
+      return { ok: false, error: "Enter the start address, like https://console.example.com/." };
+    }
+    if (start.protocol !== "https:" && !(start.protocol === "http:" && process.env.CAPTURE_ALLOW_PRIVATE === "1")) return { ok: false, error: "The start address must use https." };
+    const hosts = cleanHosts(f.allowedHosts || start.host);
+    if (!hosts.length) hosts.push(start.host.toLowerCase());
+    let loginSteps: unknown = null;
+    if (f.loginMode === "steps") {
+      try {
+        loginSteps = JSON.parse(f.loginSteps || "[]");
+        if (!Array.isArray(loginSteps)) throw new Error();
+      } catch {
+        return { ok: false, error: "Sign-in steps must be a JSON list of steps." };
+      }
+    }
+    const existing = f.id ? await prisma.captureProfile.findUnique({ where: { id: f.id } }) : null;
+    const saved = open<Credentials>(existing?.credentials) ?? {};
+    const merge = (field: keyof Credentials, value?: string) => (value === "-" ? undefined : value?.trim() ? value.trim() : saved[field]);
+    const credentials: Credentials = { username: merge("username", f.username), password: f.password === "-" ? undefined : f.password ? f.password : saved.password, totp: merge("totp", f.totp?.replace(/\s/g, "")) };
+    const data = {
+      name: f.name.trim().slice(0, 120) || start.host,
+      startUrl: start.toString(),
+      allowedHosts: hosts,
+      loginMode: ["auto", "steps", "none"].includes(f.loginMode) ? f.loginMode : "auto",
+      loginSteps: loginSteps ?? undefined,
+      credentials: seal(credentials),
+    };
+    const p = existing
+      ? await prisma.captureProfile.update({ where: { id: existing.id }, data: { ...data, ...(existing.startUrl !== data.startUrl && { session: null, sessionAt: null }) } })
+      : await prisma.captureProfile.create({ data: { ...data, createdById: user.id } });
+    await audit(user, "capture.profile-saved", { type: "capture-profile", id: p.id, label: p.name });
+    revalidatePath("/admin/capture");
+    return { ok: true, data: { id: p.id } };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function deleteProfileAction(id: string): Promise<Result> {
+  try {
+    const user = await requireOwner();
+    const p = await prisma.captureProfile.delete({ where: { id } });
+    await audit(user, "capture.profile-deleted", { type: "capture-profile", id, label: p.name });
+    revalidatePath("/admin/capture");
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Forget the saved browser session (the next capture signs in again). */
+export async function signOutProfileAction(id: string): Promise<Result> {
+  try {
+    await requireOwner();
+    await prisma.captureProfile.update({ where: { id }, data: { session: null, sessionAt: null } });
+    revalidatePath("/admin/capture");
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/* ---------------------------------------------------- recipes (editors up) */
+
+async function requireEditor() {
+  const user = await requireUser();
+  if (user.role === "VIEWER") throw new Error("Viewers can't take screenshots.");
+  return user;
+}
+
+/** Save a recipe and take its first screenshot (a new image in the library). */
+export async function createCaptureAction(profileId: string, input: RecipeInput): Promise<Result<{ recipeId: string; src: string; width: number; height: number; version: number }>> {
+  try {
+    const user = await requireEditor();
+    const r = cleanRecipe(input);
+    const recipe = await prisma.captureRecipe.create({ data: { ...r, profileId, createdById: user.id } });
+    try {
+      const shot = await captureRecipe(recipe.id, user.id);
+      await audit(user, "capture.taken", { type: "capture", id: recipe.id, label: recipe.name });
+      revalidatePath("/images");
+      return { ok: true, data: { recipeId: recipe.id, src: shot.src, width: shot.width, height: shot.height, version: shot.version } };
+    } catch (e) {
+      // Keep the recipe only if it worked.
+      await prisma.captureRecipe.delete({ where: { id: recipe.id } }).catch(() => {});
+      throw e;
+    }
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Change a recipe and capture it again (a new version). */
+export async function updateCaptureAction(recipeId: string, input: RecipeInput): Promise<Result<{ src: string; version: number }>> {
+  try {
+    const user = await requireEditor();
+    await prisma.captureRecipe.update({ where: { id: recipeId }, data: cleanRecipe(input) });
+    const shot = await captureRecipe(recipeId, user.id);
+    await audit(user, "capture.taken", { type: "capture", id: recipeId, label: input.name });
+    revalidatePath("/images");
+    return { ok: true, data: { src: shot.src, version: shot.version } };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function deleteCaptureAction(recipeId: string): Promise<Result> {
+  try {
+    await requireEditor();
+    // The images stay in the library (courses may use them); only the recipe goes.
+    await prisma.captureRecipe.delete({ where: { id: recipeId } });
+    revalidatePath("/images");
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Where an image is used, in courses the person can open. */
+export async function imageUsageAction(src: string): Promise<Result<{ courseId: string; courseTitle: string; lessonTitle?: string; blockId?: string }[]>> {
+  try {
+    const user = await requireUser();
+    const { accessibleCourses } = await import("@/lib/access");
+    const { findImageUsage } = await import("@/lib/image-usage");
+    const ids = [...(await accessibleCourses(user)).keys()];
+    const uses = (await findImageUsage([src], ids)).get(src) ?? [];
+    return { ok: true, data: uses.map(({ courseId, courseTitle, lessonTitle, blockId }) => ({ courseId, courseTitle, lessonTitle, blockId })) };
+  } catch (e) {
+    return fail(e);
+  }
+}

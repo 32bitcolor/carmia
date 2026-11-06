@@ -1,0 +1,44 @@
+import { AdminShell, ago } from "@/components/admin/AdminShell";
+import { ProfileEditor } from "@/components/capture/ProfileEditor";
+import { requireOwner } from "@/lib/auth";
+import { open, type Credentials } from "@/lib/capture";
+import { prisma } from "@/lib/db";
+
+export const metadata = { title: "Screen capture · Admin" };
+
+export default async function CaptureAdmin() {
+  const user = await requireOwner();
+  const profiles = await prisma.captureProfile.findMany({ orderBy: { name: "asc" }, include: { _count: { select: { recipes: true } } } });
+  return (
+    <AdminShell
+      user={user}
+      active="capture"
+      title="Screen capture"
+      intro="Web apps CourseForge can screenshot for courses, such as a demo tenant's admin portal. Editors and AI assistants use these profiles to capture images into the image library, and refresh them when the app changes. Use demo environments, not production: captures sign in and click through the app."
+    >
+      <div className="space-y-4">
+        {profiles.map((p) => {
+          const c = open<Credentials>(p.credentials) ?? {};
+          return (
+            <ProfileEditor
+              key={p.id}
+              profile={{
+                id: p.id,
+                name: p.name,
+                startUrl: p.startUrl,
+                allowedHosts: p.allowedHosts.join(", "),
+                loginMode: p.loginMode as "auto" | "steps" | "none",
+                loginSteps: p.loginSteps ? JSON.stringify(p.loginSteps, null, 2) : "",
+                // Write-only: the page only learns whether each is set.
+                has: { username: c.username ? c.username : "", password: !!c.password, totp: !!c.totp },
+                signedIn: p.sessionAt ? ago(p.sessionAt) : null,
+                recipes: p._count.recipes,
+              }}
+            />
+          );
+        })}
+        <ProfileEditor />
+      </div>
+    </AdminShell>
+  );
+}

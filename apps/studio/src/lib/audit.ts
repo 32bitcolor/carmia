@@ -15,9 +15,13 @@ export type AuditAction =
   | "token.created" | "token.revoked"
   | "template.saved" | "template.deleted"
   | "brand-kit.saved" | "brand-kit.deleted"
+  | "capture.profile-saved" | "capture.profile-deleted" | "capture.taken"
   | "settings.changed" | "account.updated";
 
 export const AUDIT_LABELS: Record<AuditAction, string> = {
+  "capture.profile-saved": "Saved a capture profile",
+  "capture.profile-deleted": "Deleted a capture profile",
+  "capture.taken": "Captured a screenshot",
   "auth.sign-in": "Signed in",
   "auth.sign-in-failed": "Failed sign-in",
   "auth.locked": "Sign-in locked (too many attempts)",

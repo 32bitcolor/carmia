@@ -44,6 +44,8 @@ model User {
   courseShares CourseShare[]  @relation("SharedWith")
   sharedByMe   CourseShare[]  @relation("SharedBy")
   shortcuts    Shortcut[]
+  captureProfiles CaptureProfile[]
+  captureRecipes  CaptureRecipe[]
 }
 
 /// Who can see a course beyond its owner, people it's shared with and team-folder members.
@@ -392,4 +394,64 @@ model OrgSettings {
   aiEnabled                 Boolean  @default(true)
   aiViewerAccess            Boolean  @default(true)
   updatedAt                 DateTime @updatedAt
+}
+
+/// A web app CourseForge can screenshot (e.g. a demo tenant's admin portal). Owners only.
+model CaptureProfile {
+  id           String          @id @default(cuid())
+  name         String
+  startUrl     String
+  /// Hosts captures may navigate to (subresources from other public hosts still load).
+  allowedHosts String[]
+  /// auto: fill the first email/username, password and one-time-code fields; steps: loginSteps; none.
+  loginMode    String          @default("auto")
+  loginSteps   Json?
+  /// Encrypted { username, password, totp } (AES-256-GCM, key derived from SESSION_SECRET).
+  credentials  Bytes?
+  /// Encrypted Playwright storage state, so captures reuse the signed-in session.
+  session      Bytes?
+  sessionAt    DateTime?
+  createdById  String
+  createdBy    User            @relation(fields: [createdById], references: [id])
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  recipes      CaptureRecipe[]
+}
+
+/// How to take one screenshot: where to go, what to do, what to frame, mark and hide.
+model CaptureRecipe {
+  id          String           @id @default(cuid())
+  profileId   String
+  profile     CaptureProfile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  name        String
+  url         String
+  steps       Json             @default("[]")
+  width       Int              @default(1440)
+  height      Int              @default(900)
+  scale       Float            @default(2)
+  crop        String?
+  highlights  Json             @default("[]")
+  redactions  Json             @default("[]")
+  ignore      Json             @default("[]")
+  alt         String           @default("")
+  createdById String
+  createdBy   User             @relation(fields: [createdById], references: [id])
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  versions    CaptureVersion[]
+}
+
+/// One captured image of a recipe. The newest is current; older ones stay for comparison.
+model CaptureVersion {
+  id        String        @id @default(cuid())
+  recipeId  String
+  recipe    CaptureRecipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  version   Int
+  assetKey  String        @unique
+  /// Share of pixels that differ from the previous version (0–1), outside ignore regions.
+  diff      Float?
+  runId     String?
+  createdAt DateTime      @default(now())
+
+  @@unique([recipeId, version])
 }

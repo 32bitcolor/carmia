@@ -953,6 +953,123 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     },
   );
 
+  /* ---------------------------------------------------------- screenshots */
+
+  const STEP = z.object({ action: z.enum(["goto", "click", "fill", "select", "press", "hover", "scroll", "wait"]), target: z.string().optional().describe("Playwright selector: CSS (#id, .class) or text=Visible text"), value: z.string().optional(), ms: z.number().optional() });
+  const RECIPE = {
+    name: z.string().describe("What the screenshot shows, e.g. 'Devices list'"),
+    url: z.string().describe("Page to open: a path on the app (e.g. /#/devices) or a full address on its allowed domains"),
+    steps: z.array(STEP).max(40).optional().describe("Actions before the screenshot (after sign-in), e.g. open a menu or a dialog"),
+    width: z.number().int().optional().describe("Window width (default 1440)"),
+    height: z.number().int().optional().describe("Window height (default 900)"),
+    scale: z.number().optional().describe("Pixel density: 1, 2 (default, retina) or 3"),
+    crop: z.string().optional().describe("Selector of the element to frame (default: the whole window)"),
+    highlights: z.array(z.object({ target: z.string(), label: z.string().optional(), numbered: z.boolean().optional(), color: z.string().optional() })).max(20).optional().describe("Boxes drawn around elements; numbered ones get 1, 2, 3… callouts"),
+    redactions: z.array(z.string()).max(30).optional().describe("Selectors of elements to blur (names, emails, keys)"),
+    ignore: z.array(z.string()).max(30).optional().describe("Selectors of dynamic areas (dates, counters) to skip when checking for changes"),
+    alt: z.string().optional().describe("Alt text for the image"),
+  };
+  /** A smaller JPEG of a library image, for the assistant to look at. */
+  const previewOf = async (src: string) => {
+    const { readFile } = await import("node:fs/promises");
+    const { join } = await import("node:path");
+    const { ASSET_DIR } = await import("../assets");
+    const sharp = (await import("sharp")).default;
+    const buf = await readFile(join(ASSET_DIR, src.replace(/^\/assets\//, "")));
+    return (await sharp(buf).resize({ width: 1280, withoutEnlargement: true }).jpeg({ quality: 78 }).toBuffer()).toString("base64");
+  };
+
+  tool(
+    "list_capture_profiles",
+    {
+      title: "List apps to screenshot",
+      description: "The web apps CourseForge can screenshot (capture profiles set up by an organisation owner, e.g. a demo tenant's admin portal), with their start address and allowed domains. Use a profile's id with capture_screenshot.",
+      inputSchema: {},
+      annotations: { readOnlyHint: true },
+    },
+    async () => {
+      const profiles = await prisma.captureProfile.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, startUrl: true, allowedHosts: true, _count: { select: { recipes: true } } } });
+      return ok(profiles.map((p) => ({ id: p.id, name: p.name, start_url: p.startUrl, allowed_domains: p.allowedHosts, screenshots: p._count.recipes })), profiles.length ? undefined : "No apps are set up for screenshots. An organisation owner adds them in Admin → Screen capture.");
+    },
+  );
+
+  tool(
+    "capture_screenshot",
+    {
+      title: "Capture a screenshot of an app",
+      description:
+        "Sign in to an app (a capture profile) in a headless browser, follow the steps, and save a screenshot to the image library. Returns the image (so you can check it) and its src for add_image or update_block. The recipe is saved, so the screenshot can be refreshed later when the app changes. Tips: wait for something on the page before capturing ({action:'wait', target:'text=Devices'}); highlight what the learner should click, numbered for a sequence; blur personal data.",
+      inputSchema: { profile_id: z.string(), ...RECIPE },
+    },
+    async ({ profile_id, ...recipe }: { profile_id: string } & import("../capture-types").RecipeInput) => {
+      if (user.role === "VIEWER") return fail("Your role is Viewer: you can't take screenshots.");
+      const { cleanRecipe, captureRecipe } = await import("../capture");
+      const r = await prisma.captureRecipe.create({ data: { ...cleanRecipe(recipe), profileId: profile_id, createdById: user.id } });
+      try {
+        const shot = await captureRecipe(r.id, user.id);
+        await audit(user, "capture.taken", { type: "capture", id: r.id, label: r.name });
+        return {
+          content: [
+            { type: "image", data: await previewOf(shot.src), mimeType: "image/jpeg" },
+            { type: "text", text: JSON.stringify({ recipe_id: r.id, src: shot.src, width: shot.width, height: shot.height, version: shot.version, page: shot.pageTitle, alt: r.alt }) },
+          ],
+        };
+      } catch (e) {
+        await prisma.captureRecipe.delete({ where: { id: r.id } }).catch(() => {});
+        return fail(e instanceof Error ? e.message : "The capture failed.");
+      }
+    },
+  );
+
+  tool(
+    "recapture_screenshot",
+    {
+      title: "Capture a saved screenshot again",
+      description: "Run a saved screenshot recipe again (optionally changing it first) and save the result as its next version. Returns the new image and src. Courses keep using the version they had; image refresh runs (coming) update courses.",
+      inputSchema: { recipe_id: z.string(), changes: z.object(RECIPE).partial().optional().describe("Fields to change before capturing") },
+    },
+    async ({ recipe_id, changes }: { recipe_id: string; changes?: Partial<import("../capture-types").RecipeInput> }) => {
+      if (user.role === "VIEWER") return fail("Your role is Viewer: you can't take screenshots.");
+      const { cleanRecipe, captureRecipe } = await import("../capture");
+      const cur = await prisma.captureRecipe.findUnique({ where: { id: recipe_id } });
+      if (!cur) return fail("No screenshot recipe with that id.");
+      if (changes) await prisma.captureRecipe.update({ where: { id: recipe_id }, data: cleanRecipe({ ...(cur as unknown as import("../capture-types").RecipeInput), ...changes }) });
+      try {
+        const shot = await captureRecipe(recipe_id, user.id);
+        await audit(user, "capture.taken", { type: "capture", id: recipe_id, label: cur.name });
+        return { content: [{ type: "image", data: await previewOf(shot.src), mimeType: "image/jpeg" }, { type: "text", text: JSON.stringify({ recipe_id, src: shot.src, version: shot.version }) }] };
+      } catch (e) {
+        return fail(e instanceof Error ? e.message : "The capture failed.");
+      }
+    },
+  );
+
+  tool(
+    "list_images",
+    {
+      title: "Search the image library",
+      description: "Images in CourseForge's library: screenshots (with their recipe id, app and version) and uploaded or imported pictures. Use an image's src with add_image or in a block's image field.",
+      inputSchema: { query: z.string().optional().describe("Words in the image's name"), kind: z.enum(["all", "screenshots", "uploads"]).default("all"), limit: z.number().int().min(1).max(100).default(30) },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ query, kind, limit }: { query?: string; kind: "all" | "screenshots" | "uploads"; limit: number }) => {
+      const q = query?.trim();
+      const shots =
+        kind === "uploads"
+          ? []
+          : await prisma.captureRecipe.findMany({ where: q ? { name: { contains: q, mode: "insensitive" } } : undefined, orderBy: { updatedAt: "desc" }, take: limit, include: { profile: { select: { name: true } }, versions: { orderBy: { version: "desc" }, take: 1 } } });
+      const captured = new Set((await prisma.captureVersion.findMany({ select: { assetKey: true } })).map((v) => v.assetKey));
+      const others =
+        kind === "screenshots"
+          ? []
+          : (await prisma.asset.findMany({ where: { mime: { startsWith: "image/" }, ...(q && { name: { contains: q, mode: "insensitive" } }) }, orderBy: { createdAt: "desc" }, take: limit * 2, select: { key: true, name: true, width: true, height: true } })).filter((a) => !captured.has(a.key)).slice(0, limit);
+      return ok({
+        screenshots: shots.map((r) => ({ recipe_id: r.id, name: r.name, app: r.profile.name, src: r.versions[0] ? `/assets/${r.versions[0].assetKey}` : null, version: r.versions[0]?.version ?? 0, alt: r.alt })),
+        images: others.map((a) => ({ src: `/assets/${a.key}`, name: a.name, width: a.width, height: a.height })),
+      });
+    },
+  );
+
   /* ----------------------------------------------------------------- ship */
 
   tool(
