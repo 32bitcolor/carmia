@@ -91,8 +91,9 @@ export async function revokeReviewLink(user: SessionUser, linkId: string) {
 
 /** A live link by its URL token, or why it can't be used. */
 export async function linkByToken(token: string) {
-  const row = await prisma.reviewLink.findUnique({ where: { tokenHash: sha(token) } });
+  const row = await prisma.reviewLink.findUnique({ where: { tokenHash: sha(token) }, include: { course: { select: { deletedAt: true } } } });
   if (!row) return { error: "This review link doesn't exist." } as const;
+  if (row.course.deletedAt) return { error: "This course has been deleted." } as const;
   if (!(await orgSettings()).reviewLinksEnabled) return { error: "Review links are turned off." } as const;
   if (row.revokedAt) return { error: "This review link has been turned off." } as const;
   if (row.expiresAt && row.expiresAt < new Date()) return { error: "This review link has expired." } as const;

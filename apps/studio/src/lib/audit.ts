@@ -7,6 +7,7 @@ export type AuditAction =
   | "auth.sign-in" | "auth.sign-in-failed" | "auth.locked" | "auth.sign-out" | "auth.password-changed" | "auth.sessions-revoked"
   | "member.added" | "member.role-changed" | "member.suspended" | "member.reactivated" | "member.password-reset" | "member.removed" | "member.updated"
   | "course.created" | "course.deleted" | "course.transferred" | "course.exported" | "course.translated" | "course.imported"
+  | "course.duplicated" | "course.restored" | "course.purged"
   | "course.shared" | "course.unshared" | "course.visibility" | "course.moved"
   | "folder.created" | "folder.renamed" | "folder.deleted" | "folder.shared"
   | "review-link.created" | "review-link.revoked"
@@ -31,11 +32,14 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "member.removed": "Removed a member",
   "member.updated": "Edited a member",
   "course.created": "Created a course",
-  "course.deleted": "Deleted a course",
+  "course.deleted": "Moved a course to Deleted",
   "course.transferred": "Transferred a course",
   "course.exported": "Exported a course",
   "course.translated": "Imported a translation",
   "course.imported": "Imported a course from a file",
+  "course.duplicated": "Duplicated a course",
+  "course.restored": "Restored a deleted course",
+  "course.purged": "Permanently deleted a course",
   "course.shared": "Shared a course",
   "course.unshared": "Stopped sharing a course",
   "course.visibility": "Changed who can see a course",

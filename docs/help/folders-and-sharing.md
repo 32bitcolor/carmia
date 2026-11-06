@@ -20,6 +20,7 @@ The **Courses** page has five tabs:
 | **Team folders** | Team folders you're a member of. |
 | **Shared with me** | Other people's courses you can open: shared with you, or open to everyone. |
 | **Shortcuts** | Courses and folders you've starred. They're also listed in the sidebar. |
+| **Deleted** | Courses you deleted in the last 30 days. Restore them, or delete them forever. |
 
 Search, filters, sort and the grid or list view work on every tab and inside folders. Each card shows a lock if the course is private and a building if everyone in the organisation can see it.
 
@@ -50,6 +51,13 @@ Sharing is set on the top-level team folder; subfolders inherit it. A course in 
 To put a course in a folder, use **⋯ → Move to…**, or create it from inside the folder. Moving a course into a team folder shares it with the folder's members; moving it out stops that. A course only goes in its owner's private folders.
 
 **Deleting a folder** never deletes courses: whatever was inside moves up a level, and courses at the top go back to their owners' **My courses**. People who could only open them through that folder lose access.
+
+## Duplicate or delete a course
+
+From a course's **⋯** menu:
+
+- **Duplicate** makes your own private copy of everything in the course (lessons, blocks, theme, question banks, glossary), called "… (copy)". It goes in the same folder if you can add to it, otherwise in **My courses**. Review links, comments, live packages and sharing aren't copied.
+- **Delete…** (the owner, or an organisation owner) moves the course to **Deleted**. Until it's restored nobody can open it, its review links stop working, and learners launching its live packages see that the course was withdrawn. From **Deleted**, select **Restore** to put it back where it was, or **Delete forever**. Deleted courses are removed for good after 30 days.
 
 ## Shortcuts
 

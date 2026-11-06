@@ -32,7 +32,7 @@ export async function listTranslations(courseId: string) {
   const sourceId = row.sourceId ?? row.id;
   const [source, copies] = await Promise.all([
     prisma.course.findUnique({ where: { id: sourceId }, select: { id: true, title: true, locale: true } }),
-    prisma.course.findMany({ where: { sourceId }, orderBy: { locale: "asc" }, select: { id: true, title: true, locale: true, updatedAt: true } }),
+    prisma.course.findMany({ where: { sourceId, deletedAt: null }, orderBy: { locale: "asc" }, select: { id: true, title: true, locale: true, updatedAt: true } }),
   ]);
   return { isTranslation: !!row.sourceId, source, translations: copies };
 }
@@ -44,7 +44,7 @@ export async function translationUnits(user: SessionUser, courseId: string, targ
   const trg = tag(targetLocale);
   if (!trg) throw new Error(`"${targetLocale}" isn't a language tag (try fr, de, es-MX, ar…).`);
   const units = extractText(course);
-  const existing = await prisma.course.findFirst({ where: { sourceId: courseId, locale: trg }, select: { id: true } });
+  const existing = await prisma.course.findFirst({ where: { sourceId: courseId, locale: trg, deletedAt: null }, select: { id: true } });
   let targets = new Map<string, string>();
   if (existing) {
     const copy = await readLiveCourse(existing.id, user);

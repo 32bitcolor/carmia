@@ -3,9 +3,9 @@ import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { CourseFilters } from "@/components/CourseFilters";
 import { ImportCourseDialog } from "@/components/ImportCourseDialog";
-import { CourseMenu, FolderToolbar, NewFolderButton, ShortcutButton } from "@/components/library/LibraryControls";
+import { CourseMenu, DeletedCourseActions, FolderToolbar, NewFolderButton, ShortcutButton } from "@/components/library/LibraryControls";
 import { requireUser } from "@/lib/auth";
-import { listLibrary, relative, type LibraryCourse, type LibraryFolder, type LibraryQuery, type LibraryView } from "@/lib/course-library";
+import { listLibrary, relative, TRASH_DAYS, type LibraryCourse, type LibraryFolder, type LibraryQuery, type LibraryView } from "@/lib/course-library";
 import { prisma } from "@/lib/db";
 import { TEMPLATES } from "@/lib/templates";
 import { createCourseAction } from "./actions";
@@ -22,6 +22,7 @@ const TABS: { id: LibraryView; label: string; empty: string }[] = [
   { id: "team", label: "Team folders", empty: "Team folders share every course in them with their members. Create one to work on courses together." },
   { id: "shared", label: "Shared with me", empty: "Courses other people share with you appear here." },
   { id: "shortcuts", label: "Shortcuts", empty: "Star a course or folder to keep it here and in the sidebar." },
+  { id: "deleted", label: "Deleted", empty: `Deleted courses stay here for ${TRASH_DAYS} days, so you can restore them.` },
 ];
 
 function Badges({ c }: { c: LibraryCourse }) {
@@ -240,7 +241,44 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </section>
         )}
 
-        {nothing ? (
+        {tab === "deleted" && !folder && courses.length > 0 ? (
+          <div className="card mt-6 overflow-x-auto">
+            <table className="w-full text-left text-[13.5px]">
+              <caption className="sr-only">Deleted courses</caption>
+              <thead className="border-b border-line text-[12px] font-semibold text-ink-3">
+                <tr>
+                  <th scope="col" className="px-4 py-2.5">
+                    Title
+                  </th>
+                  <th scope="col" className="px-4 py-2.5">
+                    Deleted
+                  </th>
+                  <th scope="col" className="px-4 py-2.5">
+                    Removed for good
+                  </th>
+                  <th scope="col" className="px-4 py-2.5">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {courses.map((c) => {
+                  const left = Math.max(0, Math.ceil((+c.deletedAt! + TRASH_DAYS * 86_400_000 - Date.now()) / 86_400_000));
+                  return (
+                    <tr key={c.id} className="border-b border-line last:border-0">
+                      <td className="px-4 py-2.5 font-semibold">{c.title}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-ink-2">{relative(c.deletedAt!)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-ink-2">{left <= 1 ? "Within a day" : `In ${left} days`}</td>
+                      <td className="px-4 py-2">
+                        <DeletedCourseActions id={c.id} title={c.title} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : nothing ? (
           <div className="card mt-6 grid place-items-center gap-2 px-6 py-16 text-center">
             {filtered ? <SearchX size={28} className="text-ink-3" aria-hidden /> : tab === "team" ? <Users size={28} className="text-ink-3" aria-hidden /> : <BookOpen size={28} className="text-ink-3" aria-hidden />}
             <p className="text-[15px] font-semibold">{filtered ? "No courses match" : folder ? "This folder is empty" : `Nothing in ${tabInfo.label} yet`}</p>
@@ -302,7 +340,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                     <td className="px-2 py-1.5">
                       <span className="flex items-center justify-end gap-1">
                         <ShortcutButton courseId={c.id} on={c.shortcut} label={c.title} />
-                        <CourseMenu course={c} />
+                        <CourseMenu course={c} canCreate={user.role !== "VIEWER"} />
                       </span>
                     </td>
                   </tr>
@@ -337,7 +375,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 </Link>
                 <span className="absolute right-2.5 top-2.5 flex gap-1.5">
                   <ShortcutButton courseId={c.id} on={c.shortcut} label={c.title} overlay />
-                  <CourseMenu course={c} />
+                  <CourseMenu course={c} canCreate={user.role !== "VIEWER"} />
                 </span>
               </li>
             ))}

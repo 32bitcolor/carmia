@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { AccessError, atLeast, courseAccess, folderAccess, loadFolders, requireCourse } from "@/lib/access";
+import { AccessError, atLeast, courseAccess, deletedCourseAccess, folderAccess, loadFolders, requireCourse } from "@/lib/access";
+import { createCourse } from "@/lib/courses";
+import { readLiveCourse } from "@/lib/live-docs";
 import { rootOf } from "@/lib/access-rules";
 import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/auth";
@@ -270,6 +272,83 @@ export async function toggleShortcutAction(target: { courseId?: string; folderId
     else await prisma.shortcut.create({ data: where });
     revalidatePath("/", "layout");
     return { ok: true, data: { on: !existing } };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/* ------------------------------------------------- duplicate, delete, restore */
+
+/**
+ * A copy of a course for the person duplicating it: everything in the course
+ * (lessons, blocks, theme, question banks, glossary), owned by them and private.
+ * It goes in the same folder when they can add to it, otherwise My courses.
+ * Review links, comments, live packages and sharing aren't copied.
+ */
+export async function duplicateCourseAction(courseId: string): Promise<Result<{ id: string; title: string }>> {
+  try {
+    const user = await editor();
+    await requireCourse(user, courseId, "view");
+    const course = await readLiveCourse(courseId, user);
+    if (!course) throw new Error("That course doesn't exist.");
+    const src = await prisma.course.findUniqueOrThrow({ where: { id: courseId }, select: { folderId: true, ownerId: true, locale: true } });
+    const title = `${course.title} (copy)`.slice(0, 200);
+    let folderId: string | null = null;
+    if (src.folderId && atLeast(await folderAccess(user, src.folderId), "edit")) {
+      const f = await prisma.folder.findUnique({ where: { id: src.folderId }, select: { kind: true, ownerId: true } });
+      if (f && (f.kind === "TEAM" || f.ownerId === user.id)) folderId = src.folderId;
+    }
+    const { id: _id, translation: _t, ...rest } = course as typeof course & { translation?: unknown };
+    const id = await createCourse(user.id, { ...rest, title }, { folderId, visibility: "PRIVATE" });
+    await prisma.course.update({ where: { id }, data: { locale: src.locale } });
+    await audit(user, "course.duplicated", { type: "course", id, label: title }, { from: courseId });
+    revalidatePath("/");
+    return { ok: true, data: { id, title } };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Move a course to Deleted: nobody can open it, and its review links and live packages stop working, until it's restored. */
+export async function deleteCourseAction(courseId: string): Promise<Result> {
+  try {
+    const user = await editor();
+    await requireCourse(user, courseId, "manage");
+    const c = await prisma.course.update({ where: { id: courseId }, data: { deletedAt: new Date(), deletedById: user.id } });
+    await prisma.shortcut.deleteMany({ where: { courseId } });
+    await audit(user, "course.deleted", { type: "course", id: courseId, label: c.title });
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function restoreCourseAction(courseId: string): Promise<Result> {
+  try {
+    const user = await editor();
+    if ((await deletedCourseAccess(user, courseId)) !== "manage") throw new AccessError("Only the course's owner (or an organisation owner) can restore it.");
+    // Back where it was, unless its folder has gone (then My courses).
+    const c = await prisma.course.findUniqueOrThrow({ where: { id: courseId }, select: { folderId: true } });
+    const folderOk = !c.folderId || !!(await prisma.folder.findUnique({ where: { id: c.folderId }, select: { id: true } }));
+    const r = await prisma.course.update({ where: { id: courseId }, data: { deletedAt: null, deletedById: null, ...(folderOk ? {} : { folderId: null }) } });
+    await audit(user, "course.restored", { type: "course", id: courseId, label: r.title });
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Delete a course for good (from the Deleted tab). */
+export async function purgeCourseAction(courseId: string): Promise<Result> {
+  try {
+    const user = await editor();
+    if ((await deletedCourseAccess(user, courseId)) !== "manage") throw new AccessError("Only the course's owner (or an organisation owner) can delete it.");
+    const c = await prisma.course.delete({ where: { id: courseId } });
+    await audit(user, "course.purged", { type: "course", id: courseId, label: c.title });
+    revalidatePath("/");
+    return { ok: true };
   } catch (e) {
     return fail(e);
   }

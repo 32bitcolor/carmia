@@ -10,7 +10,7 @@ import { resolveTheme, themeToCss } from "@courseforge/design";
 import { MotionProvider } from "@courseforge/motion";
 import { BLOCK_CATALOG, starterBlock, withKind, type Block, type BlockInput, type BlockType, type Course } from "@courseforge/schema";
 import { HocuspocusProvider } from "@hocuspocus/provider";
-import { ArrowLeft, CircleHelp, Download, Eye, ListChecks, Lock, MessagesSquare, Redo2, Share2, Undo2, Users } from "lucide-react";
+import { ArrowLeft, CircleHelp, Download, Eye, ListChecks, Lock, MessagesSquare, MoreHorizontal, Redo2, Share2, Undo2, Users } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -384,64 +384,79 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
     <RichRefsContext.Provider value={richRefs}>
     <div className="grid h-screen grid-rows-[56px_1fr]">
       {/* ------------------------------------------------------------ top bar */}
-      <header className="flex items-center gap-3 border-b border-line bg-white px-3">
-        <Link href="/" className="btn-ghost px-2" aria-label="All courses">
+      <header className="flex min-w-0 items-center gap-2 border-b border-line bg-white px-3 max-sm:gap-1 max-sm:px-1.5 xl:gap-3">
+        <Link href="/" className="btn-ghost shrink-0 px-2" aria-label="All courses">
           <ArrowLeft size={17} />
         </Link>
         <input
           aria-label="Course title"
-          className="min-w-0 flex-1 truncate rounded-md bg-transparent px-2 py-1 text-[15px] font-semibold tracking-tight outline-none hover:bg-black/[0.04] focus:bg-black/[0.04]"
+          className="min-w-[4.5rem] flex-1 truncate rounded-md bg-transparent px-2 py-1 text-[15px] font-semibold tracking-tight outline-none hover:bg-black/[0.04] focus:bg-black/[0.04]"
           value={course.title}
           readOnly={readOnly}
           onChange={(e) => safe(setCourseFields)(doc, { title: e.target.value })}
         />
         {!readOnly && (
-          <div className="flex items-center">
+          <div className="flex shrink-0 items-center">
             <button className="btn-ghost h-8 px-2" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!stack.undo} onClick={() => undo?.undo()}>
               <Undo2 size={16} />
             </button>
-            <button className="btn-ghost h-8 px-2" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!stack.redo} onClick={() => undo?.redo()}>
+            <button className="btn-ghost h-8 px-2 max-sm:hidden" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!stack.redo} onClick={() => undo?.redo()}>
               <Redo2 size={16} />
             </button>
           </div>
         )}
-        <div role="group" className="flex items-center -space-x-1.5" aria-label={`${peers.length} other editor${peers.length === 1 ? "" : "s"}`}>
+        <div role="group" className="flex shrink-0 items-center -space-x-1.5 max-sm:hidden" aria-label={`${peers.length} other editor${peers.length === 1 ? "" : "s"}`}>
           {peers.map((p) => (
             <span key={p.clientId} title={p.name} className="grid size-7 place-items-center rounded-full border-2 border-white text-[11px] font-bold text-white" style={{ background: p.color }}>
               {p.name.slice(0, 1).toUpperCase()}
             </span>
           ))}
         </div>
-        <span className="flex items-center gap-1.5 text-xs text-ink-3" role="status">
+        <span className="flex shrink-0 items-center gap-1.5 text-xs text-ink-3" role="status" title={status === "connected" ? "Saved" : status === "connecting" ? "Connecting" : "Offline"}>
           <span className={`size-2 rounded-full ${status === "connected" ? "bg-emerald-500" : status === "connecting" ? "bg-amber-400" : "bg-red-500"}`} />
-          {status === "connected" ? "Saved" : status === "connecting" ? "Connecting" : "Offline"}
+          {/* Narrow windows keep the dot; the word stays for screen readers. */}
+          <span className="max-lg:sr-only">{status === "connected" ? "Saved" : status === "connecting" ? "Connecting" : "Offline"}</span>
         </span>
         <ThemePicker doc={doc} theme={course.theme} kits={kits} readOnly={readOnly} onError={fail} />
-        <button className="btn-primary h-8" onClick={() => setPreview(true)}>
-          <Eye size={15} /> Preview
+        <button className="btn-primary h-8 shrink-0 max-xl:px-2.5" onClick={() => setPreview(true)} aria-label="Preview" title="Preview">
+          <Eye size={15} /> <span className="max-xl:hidden">Preview</span>
         </button>
-        <button className="btn-ghost" aria-pressed={checkOpen} onClick={() => (setCheckOpen((o) => !o), setCommentsOpen(false))}>
-          <ListChecks size={15} /> Check
-        </button>
-        <a href="/help" target="_blank" rel="noopener" className="btn-ghost px-2" aria-label="Help (opens in a new tab)" title="Help">
-          <CircleHelp size={16} />
-        </a>
-        <button className="btn-ghost relative" aria-pressed={commentsOpen} onClick={() => (setCommentsOpen((o) => !o), setCheckOpen(false))}>
-          <MessagesSquare size={15} /> Comments
-          {openComments > 0 && <span className="rounded-full bg-amber-300 px-1.5 text-[11px] font-bold text-amber-950">{openComments}</span>}
-        </button>
-        <button className="btn-ghost" onClick={() => setPeopleOpen(true)} title="People who can open and edit this course">
-          <Users size={15} /> Collaborate
-        </button>
-        {!readOnly && (
-          <button className="btn-ghost" onClick={() => setReviewOpen(true)}>
-            <Share2 size={15} /> Share
+        {/* Secondary actions: icons below 1280px, a More menu below 768px. */}
+        <div className="flex shrink-0 items-center max-md:hidden">
+          <button className="btn-ghost max-xl:px-2" aria-pressed={checkOpen} aria-label="Check" title="Check" onClick={() => (setCheckOpen((o) => !o), setCommentsOpen(false))}>
+            <ListChecks size={15} /> <span className="max-xl:hidden">Check</span>
           </button>
-        )}
+          <a href="/help" target="_blank" rel="noopener" className="btn-ghost px-2" aria-label="Help (opens in a new tab)" title="Help">
+            <CircleHelp size={16} />
+          </a>
+          <button className="btn-ghost relative max-xl:px-2" aria-pressed={commentsOpen} aria-label={openComments > 0 ? `Comments, ${openComments} open` : "Comments"} title="Comments" onClick={() => (setCommentsOpen((o) => !o), setCheckOpen(false))}>
+            <MessagesSquare size={15} /> <span className="max-xl:hidden">Comments</span>
+            {openComments > 0 && <span className="rounded-full bg-amber-300 px-1.5 text-[11px] font-bold text-amber-950">{openComments}</span>}
+          </button>
+          <button className="btn-ghost max-xl:px-2" onClick={() => setPeopleOpen(true)} aria-label="Collaborate" title="Collaborate: people who can open and edit this course">
+            <Users size={15} /> <span className="max-xl:hidden">Collaborate</span>
+          </button>
+          {!readOnly && (
+            <button className="btn-ghost max-xl:px-2" onClick={() => setReviewOpen(true)} aria-label="Share" title="Share for review">
+              <Share2 size={15} /> <span className="max-xl:hidden">Share</span>
+            </button>
+          )}
+        </div>
+        <MoreMenu
+          className="md:hidden"
+          items={[
+            ...(!readOnly ? [{ label: "Redo", icon: <Redo2 size={15} />, onSelect: () => undo?.redo(), disabled: !stack.redo, className: "sm:hidden" }] : []),
+            { label: checkOpen ? "Hide check" : "Check", icon: <ListChecks size={15} />, onSelect: () => (setCheckOpen((o) => !o), setCommentsOpen(false)) },
+            { label: openComments > 0 ? `Comments (${openComments} open)` : "Comments", icon: <MessagesSquare size={15} />, onSelect: () => (setCommentsOpen((o) => !o), setCheckOpen(false)) },
+            { label: "Collaborate", icon: <Users size={15} />, onSelect: () => setPeopleOpen(true) },
+            ...(!readOnly ? [{ label: "Share for review", icon: <Share2 size={15} />, onSelect: () => setReviewOpen(true) }] : []),
+            { label: "Help", icon: <CircleHelp size={15} />, href: "/help" },
+          ]}
+        />
         <ExportMenu courseId={courseId} onLms={() => setLms(true)} onTranslate={() => setTranslate(true)} />
         {readOnly && (
-          <span className="flex items-center gap-1 text-xs text-ink-3">
-            <Lock size={12} /> View only
+          <span className="flex shrink-0 items-center gap-1 text-xs text-ink-3" title="View only">
+            <Lock size={12} /> <span className="max-lg:sr-only">View only</span>
           </span>
         )}
       </header>
@@ -596,8 +611,8 @@ function ExportMenu({ courseId, onLms, onTranslate }: { courseId: string; onLms:
   const item = "flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left hover:bg-black/[0.05]";
   return (
     <div ref={ref} className="relative">
-      <button className="btn-ghost" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <Download size={15} /> Export
+      <button className="btn-ghost shrink-0 max-xl:px-2" aria-haspopup="menu" aria-expanded={open} aria-label="Export" title="Export" onClick={() => setOpen((o) => !o)}>
+        <Download size={15} /> <span className="max-xl:hidden">Export</span>
       </button>
       {open && (
         <div role="menu" className="absolute right-0 top-10 z-40 w-72 rounded-xl border border-line bg-white p-1.5 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)]">
@@ -642,5 +657,51 @@ function LessonCanvasReadOnly({ blocks }: { blocks: Course["lessons"][number]["b
     <>
       {blocks.map((b) => (b.type === "continue" ? null : <BlockRenderer key={b.id} block={b} />))}
     </>
+  );
+}
+
+/** The editor bar's "More" menu on narrow windows (actions that don't fit). */
+function MoreMenu({ items, className = "" }: { items: { label: string; icon: React.ReactNode; onSelect?: () => void; href?: string; disabled?: boolean; className?: string }[]; className?: string }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    [...(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])') ?? [])].find((e) => e.offsetParent !== null)?.focus();
+    const down = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") (setOpen(false), ref.current?.querySelector<HTMLElement>("button")?.focus());
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const els = [...(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])') ?? [])].filter((e) => e.offsetParent !== null);
+        const i = els.indexOf(document.activeElement as HTMLElement);
+        els[(i + (e.key === "ArrowDown" ? 1 : -1) + els.length) % els.length]?.focus();
+      }
+    };
+    window.addEventListener("mousedown", down);
+    window.addEventListener("keydown", key);
+    return () => (window.removeEventListener("mousedown", down), window.removeEventListener("keydown", key));
+  }, [open]);
+  const item = "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] text-ink-2 hover:bg-black/[0.04] hover:text-ink focus:bg-black/[0.04] focus:outline-none";
+  return (
+    <div ref={ref} className={`relative shrink-0 ${className}`}>
+      <button className="btn-ghost px-2" aria-haspopup="menu" aria-expanded={open} aria-label="More" title="More" onClick={() => setOpen((o) => !o)}>
+        <MoreHorizontal size={17} />
+      </button>
+      {open && (
+        <div role="menu" aria-label="More" className="absolute right-0 top-10 z-40 w-56 rounded-xl border border-line bg-white p-1.5 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)]">
+          {items.map((it) =>
+            it.href ? (
+              <a key={it.label} role="menuitem" href={it.href} target="_blank" rel="noopener" className={item} onClick={() => setOpen(false)}>
+                {it.icon} {it.label}
+              </a>
+            ) : (
+              <button key={it.label} role="menuitem" type="button" disabled={it.disabled} className={`${item} disabled:opacity-50 ${it.className ?? ""}`} onClick={() => (setOpen(false), it.onSelect?.())}>
+                {it.icon} {it.label}
+              </button>
+            ),
+          )}
+        </div>
+      )}
+    </div>
   );
 }

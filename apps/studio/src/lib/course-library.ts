@@ -8,7 +8,10 @@ import { prisma } from "./db";
 
 export type CourseStatus = "draft" | "review" | "live";
 export type LibrarySort = "updated" | "created" | "title" | "title-desc";
-export type LibraryView = "all" | "mine" | "team" | "shared" | "shortcuts";
+export type LibraryView = "all" | "mine" | "team" | "shared" | "shortcuts" | "deleted";
+
+/** Deleted courses stay restorable this long. */
+export const TRASH_DAYS = 30;
 
 export interface LibraryQuery {
   view?: LibraryView;
@@ -36,6 +39,7 @@ export interface LibraryCourse {
   visibility: "PRIVATE" | "ORG";
   folderId: string | null;
   shortcut: boolean;
+  deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -75,9 +79,13 @@ const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCas
  */
 export async function listLibrary(user: Pick<SessionUser, "id" | "role">, query: LibraryQuery = {}): Promise<Library> {
   const now = new Date();
+  const view = query.view ?? "all";
+  // Courses deleted more than TRASH_DAYS ago are removed for good.
+  await prisma.course.deleteMany({ where: { deletedAt: { lt: new Date(now.getTime() - TRASH_DAYS * 86_400_000) } } });
   const listAs = { id: user.id, role: user.role === "OWNER" ? ("EDITOR" as const) : user.role };
   const [rows, folders, folderRows, shortcuts] = await Promise.all([
     prisma.course.findMany({
+      where: { deletedAt: view === "deleted" ? { not: null } : null },
       include: {
         owner: { select: { id: true, name: true } },
         shares: { where: { userId: user.id }, select: { level: true } },
@@ -113,7 +121,8 @@ export async function listLibrary(user: Pick<SessionUser, "id" | "role">, query:
   const courses: (LibraryCourse & { text: string })[] = [];
   for (const r of rows) {
     const facts = { ownerId: r.ownerId, visibility: r.visibility, folderId: r.folderId, share: r.shares[0]?.level };
-    if (courseLevel(listAs, facts, folders) === "none") continue;
+    // Deleted courses are listed (for restoring) only to the people who could delete them.
+    if (view === "deleted" ? courseLevel(listAs, facts, folders) !== "manage" : courseLevel(listAs, facts, folders) === "none") continue;
     const doc = new Y.Doc();
     Y.applyUpdate(doc, new Uint8Array(r.yjsState));
     const c = tryReadCourse(doc);
@@ -136,13 +145,13 @@ export async function listLibrary(user: Pick<SessionUser, "id" | "role">, query:
       visibility: r.visibility,
       folderId: r.folderId,
       shortcut: starredCourses.has(r.id),
+      deletedAt: r.deletedAt,
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,
       text: fold([r.title, description, ...(c?.lessons.map((l) => l.title) ?? [])].join(" ")),
     });
   }
 
-  const view = query.view ?? "all";
   const current = query.folder ? folderRows.find((f) => f.id === query.folder && visibleFolder(f)) : undefined;
   const path: { id: string; name: string }[] = [];
   for (let f = current, i = 0; f && i < 32; f = folderRows.find((x) => x.id === f!.parentId), i++) path.unshift({ id: f.id, name: f.name });
@@ -161,6 +170,9 @@ export async function listLibrary(user: Pick<SessionUser, "id" | "role">, query:
     shownFolders = folderRows.filter((f) => f.kind === "TEAM" && !f.parentId && visibleFolder(f));
   } else if (view === "shared") {
     scope = courses.filter((c) => c.owner.id !== user.id && !inTeam(c));
+    shownFolders = [];
+  } else if (view === "deleted") {
+    scope = courses;
     shownFolders = [];
   } else if (view === "shortcuts") {
     scope = courses.filter((c) => c.shortcut);

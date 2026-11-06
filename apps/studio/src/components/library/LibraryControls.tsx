@@ -1,11 +1,12 @@
 "use client";
 
-import { FolderInput, FolderPlus, MoreHorizontal, Pencil, Share2, Star, Trash2 } from "lucide-react";
+import { Copy, FolderInput, FolderPlus, Loader2, MoreHorizontal, Pencil, RotateCcw, Share2, Star, Trash2 } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
-import { toggleShortcutAction } from "@/app/library-actions";
+import { deleteCourseAction, duplicateCourseAction, purgeCourseAction, restoreCourseAction, toggleShortcutAction } from "@/app/library-actions";
 import { DeleteFolderDialog, FolderShareDialog, MoveCourseDialog, NewFolderDialog, RenameFolderDialog } from "./FolderDialogs";
+import { Modal } from "./Modal";
 import { ShareCourseDialog } from "./ShareCourseDialog";
 
 /** A small disclosure menu (buttons in a popover); Escape or a click outside closes it. */
@@ -64,10 +65,20 @@ export function ShortcutButton({ courseId, folderId, on: initial, label, overlay
 }
 
 /** The ⋯ menu on a course card: share, move, shortcut. */
-export function CourseMenu({ course }: { course: { id: string; title: string; folderId: string | null; level: string; shortcut: boolean } }) {
+export function CourseMenu({ course, canCreate = true }: { course: { id: string; title: string; folderId: string | null; level: string; shortcut: boolean }; canCreate?: boolean }) {
   const router = useRouter();
-  const [dialog, setDialog] = useState<"share" | "move" | null>(null);
+  const [dialog, setDialog] = useState<"share" | "move" | "delete" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
   const manage = course.level === "manage";
+  const duplicate = async () => {
+    setBusy(true);
+    const r = await duplicateCourseAction(course.id);
+    setBusy(false);
+    if (!r.ok) return setNote(r.error);
+    setNote(`Duplicated as “${r.data!.title}”.`);
+    router.refresh();
+  };
   return (
     <>
       <Menu label={`Actions for ${course.title}`}>
@@ -92,12 +103,29 @@ export function CourseMenu({ course }: { course: { id: string; title: string; fo
             >
               <Star size={15} /> {course.shortcut ? "Remove from shortcuts" : "Add to shortcuts"}
             </button>
+            {canCreate && (
+              <button type="button" className={item} disabled={busy} onClick={() => (close(), void duplicate())}>
+                {busy ? <Loader2 size={15} className="animate-spin" /> : <Copy size={15} />} Duplicate
+              </button>
+            )}
+            {manage && (
+              <>
+                <div className="my-1 h-px bg-line" />
+                <button type="button" className={`${item} text-red-700 hover:bg-red-50 hover:text-red-800`} onClick={() => (close(), setDialog("delete"))}>
+                  <Trash2 size={15} /> Delete…
+                </button>
+              </>
+            )}
           </>
         )}
       </Menu>
+      <span className="sr-only" role="status" aria-live="polite">
+        {note}
+      </span>
       <AnimatePresence>
         {dialog === "share" && <ShareCourseDialog courseId={course.id} onClose={() => (setDialog(null), router.refresh())} />}
         {dialog === "move" && <MoveCourseDialog courseId={course.id} title={course.title} current={course.folderId} onClose={() => setDialog(null)} />}
+        {dialog === "delete" && <DeleteCourseDialog id={course.id} title={course.title} onClose={() => setDialog(null)} />}
       </AnimatePresence>
     </>
   );
@@ -146,5 +174,100 @@ export function FolderToolbar({ folder }: { folder: { id: string; name: string; 
         {dialog === "delete" && <DeleteFolderDialog id={folder.id} name={folder.name} onClose={() => setDialog(null)} />}
       </AnimatePresence>
     </div>
+  );
+}
+
+/** Confirm moving a course to Deleted. */
+function DeleteCourseDialog({ id, title, onClose }: { id: string; title: string; onClose: () => void }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const submit = async () => {
+    setBusy(true);
+    const r = await deleteCourseAction(id);
+    setBusy(false);
+    if (!r.ok) return setError(r.error);
+    onClose();
+    router.refresh();
+  };
+  return (
+    <Modal
+      title={`Delete “${title}”?`}
+      onClose={onClose}
+      width={460}
+      busy={busy}
+      footer={
+        <>
+          <button type="button" className="btn-ghost h-9" onClick={onClose} disabled={busy}>
+            Cancel
+          </button>
+          <button type="button" className="btn h-9 bg-red-600 text-white hover:bg-red-700" onClick={submit} disabled={busy}>
+            <Trash2 size={15} /> Delete course
+          </button>
+        </>
+      }
+    >
+      <p className="text-[13.5px] text-ink-2">
+        It moves to <strong>Deleted</strong>, where you can restore it for 30 days. Until then nobody can open it, and its review links and live packages stop working (learners in your LMS see that the course was withdrawn).
+      </p>
+      {error && (
+        <p className="mt-3 text-[13px] text-red-700" role="alert">
+          {error}
+        </p>
+      )}
+    </Modal>
+  );
+}
+
+/** Restore and Delete forever, for a course in the Deleted tab. */
+export function DeletedCourseActions({ id, title }: { id: string; title: string }) {
+  const router = useRouter();
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const run = async (fn: () => Promise<{ ok: boolean; error?: string }>) => {
+    setBusy(true);
+    const r = await fn();
+    setBusy(false);
+    if (!r.ok) return setError(r.error ?? "Something went wrong.");
+    setConfirm(false);
+    router.refresh();
+  };
+  return (
+    <span className="flex flex-wrap items-center justify-end gap-2">
+      <button type="button" className="btn-ghost h-8 border border-line bg-white px-2.5 text-[13px]" disabled={busy} onClick={() => run(() => restoreCourseAction(id))} aria-label={`Restore ${title}`}>
+        <RotateCcw size={14} /> Restore
+      </button>
+      <button type="button" className="btn-ghost h-8 px-2.5 text-[13px] text-red-700 hover:bg-red-50" disabled={busy} onClick={() => setConfirm(true)} aria-label={`Delete ${title} forever`}>
+        <Trash2 size={14} /> Delete forever
+      </button>
+      {error && (
+        <span className="text-[12.5px] text-red-700" role="alert">
+          {error}
+        </span>
+      )}
+      <AnimatePresence>
+        {confirm && (
+          <Modal
+            title={`Delete “${title}” forever?`}
+            onClose={() => setConfirm(false)}
+            width={440}
+            busy={busy}
+            footer={
+              <>
+                <button type="button" className="btn-ghost h-9" onClick={() => setConfirm(false)}>
+                  Cancel
+                </button>
+                <button type="button" className="btn h-9 bg-red-600 text-white hover:bg-red-700" disabled={busy} onClick={() => run(() => purgeCourseAction(id))}>
+                  <Trash2 size={15} /> Delete forever
+                </button>
+              </>
+            }
+          >
+            <p className="text-[13.5px] text-ink-2">The course, its comments, review links and live packages are removed for good. This can't be undone.</p>
+          </Modal>
+        )}
+      </AnimatePresence>
+    </span>
   );
 }
