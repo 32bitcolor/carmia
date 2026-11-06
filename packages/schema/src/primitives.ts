@@ -39,6 +39,17 @@ export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 export const HexColor = z.string().regex(HEX_COLOR).describe("A colour as #rrggbb");
 export type HexColor = z.infer<typeof HexColor>;
 
+export const Narration = z
+  .object({
+    src: z.string().min(1).describe("Audio file (MP3, M4A, OGG, WAV, WebM)"),
+    transcript: RichText.optional().describe("What the narration says. Strongly recommended: learners who can't hear it read it instead (WCAG 1.2.1)"),
+    position: z.enum(["top", "bottom"]).default("bottom").describe("The player above or below the block's content"),
+    source: z.enum(["upload", "record", "ai"]).optional().describe("Where the audio came from"),
+    voice: PlainText.optional().describe("The AI voice used (source 'ai')"),
+  })
+  .describe("Audio narration for a block: a compact player with a transcript");
+export type Narration = z.infer<typeof Narration>;
+
 export const Surface = z
   .enum(["page", "subtle", "raised", "brand", "brand-tint", "inverse"])
   .describe("Background surface. Text colours are solved automatically for contrast on every surface");

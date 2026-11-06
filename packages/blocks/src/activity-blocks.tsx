@@ -4,7 +4,7 @@ import type { BlockOf } from "@courseforge/schema";
 import { AnimatePresence, motion, useMotionTokens } from "@courseforge/motion";
 import { ArrowRight, Check, CircleCheck, CircleX, MessageCircle, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { Frame, Rich, Txt, useBlockSetter, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
+import { Frame, Rich, Txt, useBlockSetter, useEditing, useRuntime, useT, type BlockProps, NarrationSlot } from "./core.tsx";
 import { shuffled } from "./questions.ts";
 import { applyEffects, initialValues, interpolate, isDecision, isEnding, routeFrom, startScene, type Values } from "@courseforge/schema/scenario";
 
@@ -110,7 +110,9 @@ export function LabeledGraphicBlock({ block }: BlockProps<BlockOf<"labeled-graph
                   <X size="1em" />
                 </button>
                 <Txt as="p" className="cf-hotspot__title" value={active.title} field={["content", "markers", markers.indexOf(active), "title"]} placeholder="Label" />
+                {active.narration?.position === "top" && <NarrationSlot key={active.id} narration={active.narration} label={active.title} />}
                 <Rich html={active.body} className="cf-prose" field={["content", "markers", markers.indexOf(active), "body"]} placeholder="Describe this point" />
+                {active.narration?.position !== "top" && <NarrationSlot key={active.id} narration={active.narration} label={active.title} />}
               </motion.div>
             )}
           </AnimatePresence>

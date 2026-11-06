@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { BlockStyle, HexColor, IconName, Id, Media, PlainText, RichText } from "./primitives.ts";
+import { BlockStyle, HexColor, IconName, Id, Media, Narration, PlainText, RichText } from "./primitives.ts";
 import { checkQuestion, questionFields } from "./questions.ts";
 
 /**
- * Every block shares { id, type, variant, style } and has a typed `content`.
+ * Every block shares { id, type, variant, style, narration? } and has a typed `content`.
  * `variant` is the layout (Rise's "Statement A/B/C/D" etc.) and never changes
  * the content shape, so switching variant is always lossless.
  */
@@ -19,6 +19,7 @@ function block<T extends string, const V extends readonly [string, ...string[]],
       type: z.literal(type),
       variant: z.enum(variants).default(variants[0]),
       style: BlockStyle.default(BlockStyle.parse({})),
+      narration: Narration.optional().describe("Audio narration (any block, like Rise's block audio)"),
       content,
     })
     .describe(description);
@@ -112,7 +113,9 @@ export const ContinueBlock = block(
   "Hides everything below it until the learner clicks continue",
 );
 
-const Panel = z.object({ ...ItemId, title: PlainText, body: RichText, media: Media.optional() });
+/** Audio narration on one item of a multi-item block (Rise lets each panel, step or marker have its own). */
+const ItemNarration = { narration: Narration.optional().describe("Audio narration for this item") };
+const Panel = z.object({ ...ItemId, title: PlainText, body: RichText, media: Media.optional(), ...ItemNarration });
 
 export const AccordionBlock = block(
   "accordion",
@@ -151,7 +154,7 @@ export const ProcessBlock = block(
   ["steps", "timeline"],
   z.object({
     heading: PlainText.optional(),
-    items: z.array(z.object({ ...ItemId, title: PlainText, body: RichText, media: Media.optional() })).min(2),
+    items: z.array(z.object({ ...ItemId, title: PlainText, body: RichText, media: Media.optional(), ...ItemNarration })).min(2),
   }),
   "An ordered sequence: numbered steps or a vertical timeline",
 );
@@ -322,7 +325,7 @@ export const LabeledGraphicBlock = block(
   z.object({
     image: Media,
     markers: z
-      .array(z.object({ ...ItemId, x: z.number().min(0).max(1), y: z.number().min(0).max(1), title: PlainText, body: RichText.default("") }))
+      .array(z.object({ ...ItemId, x: z.number().min(0).max(1), y: z.number().min(0).max(1), title: PlainText, body: RichText.default(""), ...ItemNarration }))
       .max(20)
       .default([])
       .describe("Hotspots on the image (x, y from 0 to 1)"),

@@ -108,6 +108,7 @@ function riseResult(data: ReturnType<typeof extractRiseData>, asset: (file: stri
   const r = new Report();
   r.converted = report.converted;
   for (const s of report.skipped) for (let i = 0; i < s.count; i++) r.skip(s.kind, s.reason);
+  for (const n of report.notes ?? []) r.note(n);
   const media = new Map<string, ImportMedia>();
   let missing = 0;
   const walk = (v: unknown): unknown => {

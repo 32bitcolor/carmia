@@ -136,6 +136,8 @@ export function validateCourse(course: Course): Report {
     let statements = 0;
     for (const b of lesson.blocks) {
       const bat = { lessonId: lesson.id, blockId: b.id };
+      // Audio-only content needs a text alternative (WCAG 1.2.1).
+      if (b.narration && !plain(b.narration.transcript ?? "")) add("warning", "narration-transcript", "This block's narration has no transcript. Add one so learners who can't hear it can read it.", bat);
       if (b.style?.backgroundImage && (b.style.overlayOpacity ?? 0.86) < 0.7)
         add("suggestion", "background-image-legibility", `The colour over this block's background image is ${Math.round((b.style.overlayOpacity ?? 0) * 100)}%, so text on it may be hard to read. Raise it to 70% or more, or use a calmer image.`, bat);
       totalWords += blockText(b);

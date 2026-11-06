@@ -1,6 +1,6 @@
 import "server-only";
 import {
-  addBank, addBlock, addLesson, deleteBank, deleteBlock, editBankArray, editLessonArray, setBankField, setLessonField, deleteLesson, duplicateBlock, moveBlock, moveLesson, readCourse, setBlockField, setCourseFields, updateBlock, updateLesson,
+  addBank, addBlock, addLesson, deleteBank, deleteBlock, findBlock, editBankArray, editLessonArray, setBankField, setLessonField, deleteLesson, duplicateBlock, moveBlock, moveLesson, readCourse, setBlockField, setCourseFields, updateBlock, updateLesson,
 } from "@courseforge/collab";
 import { PRESETS } from "@courseforge/design";
 import { validateCourse } from "@courseforge/quality";
@@ -719,14 +719,40 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "update_block",
     {
       title: "Update block",
-      description: "Change a block's variant, style or content. Objects are merged; arrays (e.g. items) are replaced whole, so send the complete list. To change a block's type, add a new block and delete the old one.",
-      inputSchema: { course_id: z.string(), block_id: z.string(), variant: z.string().optional(), style: z.record(z.string(), z.unknown()).optional(), content: z.record(z.string(), z.unknown()).optional() },
+      description:
+        "Change a block's variant, style, content or narration. Objects are merged; arrays (e.g. items) are replaced whole, so send the complete list. narration is the block's audio: { src, transcript (rich text, strongly recommended), position: top|bottom } (null removes it; narrate_block creates one with an AI voice). To change a block's type, add a new block and delete the old one.",
+      inputSchema: { course_id: z.string(), block_id: z.string(), variant: z.string().optional(), style: z.record(z.string(), z.unknown()).optional(), content: z.record(z.string(), z.unknown()).optional(), narration: z.union([z.record(z.string(), z.unknown()), z.null()]).optional() },
     },
-    async ({ course_id, block_id, ...patch }: { course_id: string; block_id: string; variant?: string; style?: Record<string, unknown>; content?: Record<string, unknown> }) => {
+    async ({ course_id, block_id, ...patch }: { course_id: string; block_id: string; variant?: string; style?: Record<string, unknown>; content?: Record<string, unknown>; narration?: Record<string, unknown> | null }) => {
       // Only send keys that were provided: an undefined value would mean "remove" to the merge.
       const clean = Object.fromEntries(Object.entries({ ...patch, content: patch.content && withIds(patch.content) }).filter(([, v]) => v !== undefined));
       await live(course_id, (doc) => updateBlock(doc, block_id, clean), true);
       return ok({ updated: block_id });
+    },
+  );
+
+  tool(
+    "narrate_block",
+    {
+      title: "Narrate a block with an AI voice",
+      description:
+        "Create audio narration for a block with an AI voice (only when the server has a text-to-speech service: the error says so otherwise). text is the script, read as written and kept as the transcript; leave it out to read the block's own text. voice is one of the voices the server offers (the error lists them if it's unknown). position puts the player above (top) or below (bottom, default) the content.",
+      inputSchema: { course_id: z.string(), block_id: z.string(), text: z.string().max(4000).optional(), voice: z.string().optional(), position: z.enum(["top", "bottom"]).optional() },
+    },
+    async ({ course_id, block_id, text, voice, position }: { course_id: string; block_id: string; text?: string; voice?: string; position?: "top" | "bottom" }) => {
+      await assertCourse(course_id, "edit");
+      const { ttsConfig, synthesize } = await import("../tts");
+      const cfg = ttsConfig();
+      if (!cfg.enabled) throw new Error("No text-to-speech service is connected to this CourseForge server, so AI narration isn't available. Upload or record narration in the editor instead.");
+      if (voice && !cfg.voices.includes(voice)) throw new Error(`Unknown voice "${voice}". Voices: ${cfg.voices.join(", ")}.`);
+      const { blockScript } = await import("../narration-script");
+      const script = text?.trim() || (await live(course_id, (doc) => blockScript(findBlock(doc, block_id).block.toJSON().content)));
+      if (!script) throw new Error("The block has no text to read; pass text.");
+      const audio = await synthesize(user.id, script, voice ?? cfg.voices[0]!);
+      const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const transcript = script.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
+      await live(course_id, (doc) => updateBlock(doc, block_id, { narration: { src: audio.src, transcript, position: position ?? "bottom", source: "ai", voice: audio.voice } }), true);
+      return ok({ narrated: block_id, voice: audio.voice, characters: script.length });
     },
   );
 

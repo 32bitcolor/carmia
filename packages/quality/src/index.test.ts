@@ -181,3 +181,14 @@ describe("block backgrounds", () => {
     expect(validateCourse(img()).issues.some((i) => i.code === "background-image-legibility")).toBe(false);
   });
 });
+
+describe("narration", () => {
+  it("warns when block narration has no transcript", async () => {
+    const { validateCourse } = await import("./index.ts");
+    const { Course } = await import("@courseforge/schema");
+    const make = (transcript?: string) =>
+      Course.parse({ id: "c", title: "T", lessons: [{ id: "l", title: "L", blocks: [{ id: "b", type: "text", variant: "paragraph", narration: { src: "/assets/a.mp3", ...(transcript && { transcript }) }, content: { body: "<p>Hi</p>" } }] }] });
+    expect(validateCourse(make()).issues.some((i) => i.code === "narration-transcript")).toBe(true);
+    expect(validateCourse(make("<p>Hi</p>")).issues.some((i) => i.code === "narration-transcript")).toBe(false);
+  });
+});
