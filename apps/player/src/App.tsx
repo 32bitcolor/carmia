@@ -37,7 +37,7 @@ function usePersisted<T>(key: string, initial: T) {
   return [v, setV] as const;
 }
 
-type Route = { view: "cover" } | { view: "lesson"; id: string } | { view: "glossary" };
+type Route = { view: "cover" } | { view: "lesson"; id: string; block?: string } | { view: "glossary" };
 
 /** Button blocks can jump to a lesson; the player follows the hash route. */
 const goToLesson = (id: string) => {
@@ -46,8 +46,9 @@ const goToLesson = (id: string) => {
 };
 
 function parseHash(course: Course): Route {
-  const m = location.hash.match(/^#\/lesson\/(.+)$/);
-  if (m && course.lessons.some((l) => l.id === m[1])) return { view: "lesson", id: m[1]! };
+  // #/lesson/<id>, or #/lesson/<id>/<blockId> (a link to one block, from the editor's "Copy link to block").
+  const m = location.hash.match(/^#\/lesson\/([^/]+)(?:\/([^/]+))?$/);
+  if (m && course.lessons.some((l) => l.id === m[1])) return { view: "lesson", id: m[1]!, ...(m[2] && { block: decodeURIComponent(m[2]) }) };
   if (location.hash === "#/glossary" && course.glossary.length) return { view: "glossary" };
   return { view: "cover" };
 }
@@ -156,6 +157,22 @@ function Player({ course, tracker, dark, onToggleDark, reduceMotion, onToggleRed
   useEffect(() => {
     if (shownId) tracker.setLocation(shownId);
   }, [shownId, tracker]);
+  // A link to a block: scroll to it once it has rendered (blocks can load on demand), and move focus there.
+  const target = route.view === "lesson" ? route.block : undefined;
+  useEffect(() => {
+    if (!target) return;
+    let tries = 0;
+    const find = () => {
+      const el = document.getElementById(`block-${target}`);
+      if (el) {
+        el.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+        el.setAttribute("tabindex", "-1");
+        el.focus({ preventScroll: true });
+      } else if (tries++ < 40) setTimeout(find, 100);
+    };
+    const t = setTimeout(find, 150);
+    return () => clearTimeout(t);
+  }, [target, shownId, reduced]);
 
   const glossary = shown.view === "glossary";
   const firstLocked = course.navigation.restricted ? course.lessons.findIndex((l) => !done.includes(l.id)) + 1 : Infinity;

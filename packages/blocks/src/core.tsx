@@ -470,8 +470,14 @@ export function Frame({
   // Coloured bands get more room by default so they read as deliberate sections.
   const bg = s.background?.toLowerCase();
   const band = surf !== "page" || !!bg;
-  const pad = (v: BlockStyle["paddingTop"]) => (v === "none" ? "0px" : `var(--cf-pad-${band && v === "M" ? "L" : v})`);
-  const style = { "--cf-pt": pad(s.paddingTop), "--cf-pb": pad(s.paddingBottom), ...(s.backgroundImage && s.overlayOpacity !== undefined && { "--cf-overlay": s.overlayOpacity }) } as CSSProperties;
+  // A spacing step, or exact pixels (Rise's custom padding).
+  const pad = (v: BlockStyle["paddingTop"]) => (typeof v === "number" ? `${v}px` : v === "none" ? "0px" : `var(--cf-pad-${band && v === "M" ? "L" : v})`);
+  const style = {
+    "--cf-pt": pad(s.paddingTop),
+    "--cf-pb": pad(s.paddingBottom),
+    ...(s.backgroundImage && s.overlayOpacity !== undefined && { "--cf-overlay": s.overlayOpacity }),
+    ...(s.headingSpacing && s.headingSpacing !== "S" && { "--cf-heading-gap": s.headingSpacing === "M" ? "1.3em" : "2.1em" }),
+  } as CSSProperties;
   const comments = useContext(CommentContext);
   const narration = block.narration?.src ? block.narration : undefined;
   const narrationEl = narration && (

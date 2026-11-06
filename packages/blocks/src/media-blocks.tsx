@@ -1,8 +1,8 @@
 import type { BlockOf, Media } from "@courseforge/schema";
 import { RevealItem, motion, useCountUp, useMotionTokens } from "@courseforge/motion";
 import { useScroll, useTransform } from "motion/react";
-import { lazy, Suspense, useRef } from "react";
-import { BlockHeading, Frame, Rich, Txt, useEditing, type BlockProps } from "./core.tsx";
+import { lazy, Suspense, useRef, useState, type ReactNode } from "react";
+import { BlockHeading, Frame, Rich, Txt, useEditing, useT, type BlockProps } from "./core.tsx";
 
 // Icons load with the first block that shows one, so they stay out of the initial bundle.
 const LazyIcon = lazy(() => import("./icons.tsx").then((m) => ({ default: m.Icon })));
@@ -38,6 +38,30 @@ function Parallax({ media, strength = 0.12 }: { media: Media; strength?: number 
   );
 }
 
+// The full-screen viewer loads when a learner opens a picture.
+const Lightbox = lazy(() => import("./more-blocks.tsx").then((m) => ({ default: m.Lightbox })));
+
+/** Click (or Enter) to see the picture full screen: Rise's "zoom on click" (content.zoom). */
+function Zoomable({ block, children }: { block: BlockOf<"image">; children: ReactNode }) {
+  const t = useT();
+  const editing = useEditing();
+  const [open, setOpen] = useState(false);
+  const { image, caption, zoom } = block.content;
+  if (zoom === false || editing || image.decorative || !image.src) return <>{children}</>;
+  return (
+    <>
+      <button type="button" className="cf-zoom" aria-haspopup="dialog" aria-label={t("viewFullSize", { name: image.alt })} onClick={() => setOpen(true)}>
+        {children}
+      </button>
+      {open && (
+        <Suspense fallback={null}>
+          <Lightbox items={[{ id: block.id, image, ...(caption && { caption }) }]} index={0} onIndex={() => {}} onClose={() => setOpen(false)} />
+        </Suspense>
+      )}
+    </>
+  );
+}
+
 export function ImageBlock({ block }: BlockProps<BlockOf<"image">>) {
   const { image, caption, heading, body, imageSide } = block.content;
   const v = block.variant;
@@ -64,7 +88,9 @@ export function ImageBlock({ block }: BlockProps<BlockOf<"image">>) {
       <Frame block={block} width="wide">
         <div className="cf-imgtext" data-side={imageSide}>
           <figure className="cf-imgtext__media">
-            <Img media={image} />
+            <Zoomable block={block}>
+              <Img media={image} />
+            </Zoomable>
           </figure>
           <div className="cf-imgtext__text">
             <BlockHeading field={["content", "heading"]} placeholder="Heading">
@@ -82,7 +108,9 @@ export function ImageBlock({ block }: BlockProps<BlockOf<"image">>) {
     <Frame block={block} width={full ? "full" : "text"} bleed={full}>
       <figure className="cf-figure">
         <div className="cf-figure__frame">
-          <Img media={image} />
+          <Zoomable block={block}>
+            <Img media={image} />
+          </Zoomable>
         </div>
         {(caption || image.credit || editing) && (
           <figcaption className="cf-figure__caption">

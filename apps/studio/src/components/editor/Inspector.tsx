@@ -47,6 +47,32 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
   </section>
 );
 
+/** Rough pixel size of each spacing step, to start a custom value from. */
+const STEP_PX: Record<string, number> = { none: 0, S: 20, M: 30, L: 60, XL: 100 };
+
+/** Padding for one side: a theme step, or an exact number of pixels (0–200, like Rise's custom padding). */
+function PaddingControl({ side, value, onChange }: { side: "Top" | "Bottom"; value: number | (typeof SPACING)[number]; onChange: (v: number | (typeof SPACING)[number]) => void }) {
+  const custom = typeof value === "number";
+  return (
+    <div className="space-y-1.5">
+      <p className="text-[12px] font-semibold text-ink-2">{side}</p>
+      <Segmented
+        label={`${side} padding`}
+        value={custom ? "custom" : value}
+        options={[...SPACING, "custom"] as const}
+        onChange={(v) => onChange(v === "custom" ? (custom ? value : STEP_PX[value] ?? 30) : v)}
+      />
+      {custom && (
+        <div className="flex items-center gap-2">
+          <input type="range" min={0} max={200} step={10} value={value} aria-label={`${side} padding in pixels`} className="flex-1 accent-[var(--color-accent)]" onChange={(e) => onChange(+e.target.value)} />
+          <input type="number" min={0} max={200} step={10} value={value} aria-label={`${side} padding, pixels`} className="h-7 w-16 rounded-md border border-line bg-white px-1.5 text-[12.5px] tabular-nums" onChange={(e) => onChange(Math.max(0, Math.min(200, Math.round(+e.target.value || 0))))} />
+          <span className="text-[12px] text-ink-3">px</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Right-hand panel for the selected block: layout variant, content and style. */
 export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onOpenScenario, onOpenCanvas, courseId }: { block: Block; theme: ThemeTokens; ops: FormOps; onClose: () => void; courseId?: string; lessons: { id: string; title: string }[]; banks?: { id: string; title: string }[]; onOpenScenario?: () => void; onOpenCanvas?: () => void }) {
   const meta = BLOCK_CATALOG[block.type];
@@ -196,10 +222,14 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onO
               <Segmented label="Width" value={s.width ?? "auto"} options={WIDTHS} onChange={(v) => ops.set(["style", "width"], v === "auto" ? undefined : v)} />
             </Section>
             <Section title="Spacing">
-              <p className="text-[12px] font-semibold text-ink-2">Top</p>
-              <Segmented label="Top padding" value={s.paddingTop} options={SPACING} onChange={(v) => ops.set(["style", "paddingTop"], v)} />
-              <p className="text-[12px] font-semibold text-ink-2">Bottom</p>
-              <Segmented label="Bottom padding" value={s.paddingBottom} options={SPACING} onChange={(v) => ops.set(["style", "paddingBottom"], v)} />
+              <PaddingControl side="Top" value={s.paddingTop} onChange={(v) => ops.set(["style", "paddingTop"], v)} />
+              <PaddingControl side="Bottom" value={s.paddingBottom} onChange={(v) => ops.set(["style", "paddingBottom"], v)} />
+              {!!contentSchema.properties?.heading && (
+                <>
+                  <p className="text-[12px] font-semibold text-ink-2">Below the heading</p>
+                  <Segmented label="Space below the heading" value={s.headingSpacing ?? "S"} options={["S", "M", "L"] as const} onChange={(v) => ops.set(["style", "headingSpacing"], v === "S" ? undefined : v)} />
+                </>
+              )}
             </Section>
             <Section title="Motion">
               <label className="block space-y-1.5">

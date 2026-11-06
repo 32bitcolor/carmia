@@ -204,7 +204,7 @@ describe("Rise block backgrounds (backgroundColor without backgroundType, as Ris
     expect(l1.find((b) => b.type === "sorting")!.style).toMatchObject({ surface: "subtle" });
     expect(l1.find((b) => b.type === "scenario")!.style).toMatchObject({ surface: "page" });
     expect(l1.find((b) => b.type === "scenario")!.style.background).toBeUndefined();
-    expect(l1.find((b) => b.type === "code-snippet")!.style).toMatchObject({ surface: "page", background: "#7a1f5c", paddingTop: "none", paddingBottom: "L" });
+    expect(l1.find((b) => b.type === "code-snippet")!.style).toMatchObject({ surface: "page", background: "#7a1f5c", paddingTop: "none", paddingBottom: 80 });
   });
 });
 
@@ -250,6 +250,24 @@ describe("Rise block audio (narration)", async () => {
     expect(g.narration?.src).toMatch(/narr-g0/);
     expect(r.report.notes.join(" ")).toMatch(/narration on 2 items/);
     expect([...r.media.values()].filter((m) => m.type === "audio/mpeg")).toHaveLength(3); // st, the first gallery clip, a2
+  });
+});
+
+describe("Rise block format settings", async () => {
+  const r = await importFile("rise-scorm12.zip", riseZip("scorm12", riseInteractive));
+  const c = Course.parse({ ...r.course, id: "x" });
+  const all = c.lessons.flatMap((l) => l.blocks);
+  it("custom padding in pixels, content width and heading spacing", () => {
+    const survey = c.lessons[0]!.blocks.find((b) => b.type === "knowledge-check")!;
+    expect(survey.style).toMatchObject({ paddingTop: 120, width: "narrow", headingSpacing: "M" });
+  });
+  it("image zoom on click, media width, and smooth line charts", () => {
+    const images = all.filter((b) => b.type === "image") as Extract<(typeof all)[number], { type: "image" }>[];
+    expect(images.find((b) => b.variant === "centered")!.content.zoom).toBe(false);
+    expect(images.find((b) => b.variant === "banner")!.content.zoom).toBe(true);
+    expect(images.find((b) => b.variant === "banner")!.style.width).toBe("text");
+    const lines = all.filter((b) => b.type === "chart" && b.variant === "line") as Extract<(typeof all)[number], { type: "chart" }>[];
+    expect(lines[0]!.content.curve).toBe("smooth");
   });
 });
 

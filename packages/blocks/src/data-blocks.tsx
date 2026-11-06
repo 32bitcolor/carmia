@@ -101,6 +101,32 @@ function niceMax(v: number) {
 }
 const fmt = (n: number, unit = "") => `${Number.isInteger(n) ? n.toLocaleString() : n.toLocaleString(undefined, { maximumFractionDigits: 1 })}${unit}`;
 
+/**
+ * A smooth line through every point (monotone cubic, Fritsch–Carlson): it never
+ * overshoots, so the curve doesn't suggest values the data doesn't have.
+ */
+function smoothPath(pts: readonly (readonly [number, number])[]): string {
+  const n = pts.length;
+  const f = (v: number) => v.toFixed(1);
+  if (n < 3) return pts.map(([x, y], i) => `${i ? "L" : "M"}${f(x)},${f(y)}`).join(" ");
+  const dx = pts.slice(1).map(([x], i) => x - pts[i]![0]);
+  const slope = pts.slice(1).map(([, y], i) => (y - pts[i]![1]) / dx[i]!);
+  const m = pts.map((_, i) => (i === 0 ? slope[0]! : i === n - 1 ? slope[n - 2]! : slope[i - 1]! * slope[i]! <= 0 ? 0 : (slope[i - 1]! + slope[i]!) / 2));
+  for (let i = 0; i < n - 1; i++) {
+    if (slope[i] === 0) (m[i] = 0), (m[i + 1] = 0);
+    else {
+      const a = m[i]! / slope[i]!, b = m[i + 1]! / slope[i]!, h = a * a + b * b;
+      if (h > 9) (m[i] = (3 * a * slope[i]!) / Math.sqrt(h)), (m[i + 1] = (3 * b * slope[i]!) / Math.sqrt(h));
+    }
+  }
+  let d = `M${f(pts[0]![0])},${f(pts[0]![1])}`;
+  for (let i = 0; i < n - 1; i++) {
+    const [x0, y0] = pts[i]!, [x1, y1] = pts[i + 1]!, h = dx[i]! / 3;
+    d += ` C${f(x0 + h)},${f(y0 + m[i]! * h)} ${f(x1 - h)},${f(y1 - m[i + 1]! * h)} ${f(x1)},${f(y1)}`;
+  }
+  return d;
+}
+
 export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
   const t = useT();
   const { title, labels, series, unit, source, colors } = block.content;
@@ -271,7 +297,7 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
             })
           : series.map((s, j) => {
               const pts = labels.map((_, i) => [left + band * i + band / 2, y(s.values[i] ?? 0)] as const);
-              const d = pts.map(([px, py], i) => `${i ? "L" : "M"}${px.toFixed(1)},${py.toFixed(1)}`).join(" ");
+              const d = block.content.curve === "smooth" ? smoothPath(pts) : pts.map(([px, py], i) => `${i ? "L" : "M"}${px.toFixed(1)},${py.toFixed(1)}`).join(" ");
               return (
                 <g key={s.id} style={{ color: seriesColor(j) }}>
                   <motion.path d={d} className="cf-chart__line" initial={{ pathLength: 0 }} animate={show ? { pathLength: 1 } : undefined} transition={{ duration: dur * 1.2, ease, delay: reduced ? 0 : j * 0.15 }} />

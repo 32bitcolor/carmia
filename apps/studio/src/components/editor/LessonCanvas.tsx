@@ -2,7 +2,7 @@
 
 import { BlockRenderer, ContinueButton } from "@courseforge/blocks";
 import { BLOCK_CATALOG, type Block, type BlockType } from "@courseforge/schema";
-import { ArrowDown, ArrowUp, BookmarkPlus, Copy, GripVertical, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, BookmarkPlus, Copy, GripVertical, Link2, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
 import { AnimatePresence, Reorder, useDragControls } from "motion/react";
 import { useEffect, useState } from "react";
 import { BLOCK_ICONS, BlockPicker } from "./BlockPicker";
@@ -16,6 +16,7 @@ export interface CanvasActions {
   dropImage: (blockId: string, file: File) => void;
   insertTemplate: (templateId: string, index: number) => void;
   saveTemplate: (blockId: string) => void;
+  copyLink: (blockId: string) => void;
 }
 
 /** "+" between blocks; opens the block picker. */
@@ -105,6 +106,9 @@ function EditableBlock({
         </button>
         <button type="button" className="ed-tool" aria-label="Duplicate" onClick={() => actions.duplicate(block.id)}>
           <Copy size={14} />
+        </button>
+        <button type="button" className="ed-tool" aria-label="Copy link to block" title="Copy link to block" onClick={() => actions.copyLink(block.id)}>
+          <Link2 size={14} />
         </button>
         <button type="button" className="ed-tool" aria-label="Save as template" title="Save as template" onClick={() => actions.saveTemplate(block.id)}>
           <BookmarkPlus size={14} />

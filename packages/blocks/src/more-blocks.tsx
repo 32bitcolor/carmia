@@ -12,7 +12,7 @@ import { Img } from "./media-blocks.tsx";
 type GalleryItem = BlockOf<"gallery">["content"]["items"][number];
 
 /** Full-screen image viewer: ← → to move, Esc to close, focus kept inside. */
-function Lightbox({ items, index, onIndex, onClose }: { items: GalleryItem[]; index: number; onIndex: (i: number) => void; onClose: () => void }) {
+export function Lightbox({ items, index, onIndex, onClose }: { items: GalleryItem[]; index: number; onIndex: (i: number) => void; onClose: () => void }) {
   const t = useT();
   const { tokens, reduced } = useMotionTokens();
   const closeRef = useRef<HTMLButtonElement>(null);
