@@ -1,4 +1,5 @@
 import "server-only";
+import { requireCourse } from "./access";
 import { prepareThemes } from "@courseforge/design";
 import type { Course } from "@courseforge/schema";
 import { zipSync, type Zippable } from "fflate";
@@ -47,6 +48,7 @@ export async function listLivePackages(courseId: string) {
 export async function createLivePackage(user: SessionUser, courseId: string, standard: LmsStandard, title?: string) {
   assertEditor(user);
   if (!(standard in LMS_STANDARDS)) throw new Error("Choose SCORM 1.2, SCORM 2004, xAPI or cmi5.");
+  await requireCourse(user, courseId, "edit");
   const course = await readLiveCourse(courseId, user);
   if (!course) throw new Error("That course doesn't exist.");
   const token = randomBytes(18).toString("base64url");
@@ -61,6 +63,7 @@ export async function createLivePackage(user: SessionUser, courseId: string, sta
 export async function publishLivePackage(user: SessionUser, id: string) {
   assertEditor(user);
   const row = await prisma.livePackage.findUniqueOrThrow({ where: { id } });
+  await requireCourse(user, row.courseId, "edit");
   if (row.revokedAt) throw new Error("This live package is turned off.");
   const course = await readLiveCourse(row.courseId, user);
   if (!course) throw new Error("That course doesn't exist.");
@@ -71,6 +74,7 @@ export async function publishLivePackage(user: SessionUser, id: string) {
 
 export async function revokeLivePackage(user: SessionUser, id: string) {
   assertEditor(user);
+  await requireCourse(user, (await prisma.livePackage.findUniqueOrThrow({ where: { id }, select: { courseId: true } })).courseId, "edit");
   const row = await prisma.livePackage.update({ where: { id }, data: { revokedAt: new Date() } });
   await audit(user, "live-package.revoked", { type: "live-package", id, label: row.title });
 }

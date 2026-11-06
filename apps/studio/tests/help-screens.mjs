@@ -107,6 +107,35 @@ await page.waitForTimeout(4000);
 await page.goto(base + "/");
 await shot("dashboard", { clip: { x: 0, y: 0, width: 1440, height: 515 } });
 
+// Library with folders: a team folder and a private folder on My courses, one course starred.
+const folders = [];
+const newFolder = async (tab, label, name) => {
+  await page.goto(`${base}/?tab=${tab}`);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: label }).click();
+  await page.getByLabel("Folder name").fill(name);
+  await page.getByRole("button", { name: "Create folder" }).click();
+  await page.waitForURL(/folder=/);
+  folders.push(new URL(page.url()).searchParams.get("folder"));
+};
+await newFolder("mine", "New folder", "Drafts");
+await newFolder("mine", "New folder", "Onboarding refresh");
+await newFolder("team", "New team folder", "Customer training");
+await page.goto(`${base}/?tab=mine`);
+await page.waitForLoadState("networkidle");
+await page.getByRole("button", { name: /^Add .* to shortcuts$/ }).first().click();
+await page.waitForTimeout(800);
+await page.goto(`${base}/?tab=mine`);
+await page.waitForLoadState("networkidle");
+await shot("library-folders", { clip: { x: 0, y: 0, width: 1440, height: 640 } });
+for (const id of folders.reverse()) {
+  await page.goto(`${base}/?folder=${id}`);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("button", { name: "Delete folder" }).click();
+  await page.waitForURL((u) => !u.search.includes(id));
+}
+
 // Editor, with a block selected (settings panel open).
 await page.goto(`${base}/courses/${courseId}`);
 await page.locator(".ed-block").nth(1).click();

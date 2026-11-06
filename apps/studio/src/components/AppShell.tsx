@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import type { SessionUser } from "@/lib/auth";
+import { courseAccess, listedCourseIds, loadFolders } from "@/lib/access";
+import { folderLevel } from "@/lib/access-rules";
 import { prisma } from "@/lib/db";
 import { orgSettings } from "@/lib/org";
 import { Sidebar, type NavSection } from "./Sidebar";
@@ -13,11 +15,20 @@ export const NAV_COOKIE = "cf_nav";
  * full-width layout and doesn't use this.
  */
 export async function AppShell({ user, active, children }: { user: SessionUser; active?: NavSection; children: ReactNode }) {
-  const [org, jar, openComments] = await Promise.all([
+  const [org, jar, openComments, starred, folders] = await Promise.all([
     orgSettings(),
     cookies(),
-    prisma.comment.count({ where: { status: "OPEN", parentId: null } }).catch(() => 0),
+    listedCourseIds(user).then((ids) => prisma.comment.count({ where: { status: "OPEN", parentId: null, courseId: { in: ids } } })).catch(() => 0),
+    prisma.shortcut.findMany({ where: { userId: user.id }, orderBy: { createdAt: "asc" }, take: 30, include: { course: { select: { id: true, title: true } }, folder: { select: { id: true, name: true, kind: true } } } }).catch(() => []),
+    loadFolders(),
   ]);
+  // Only shortcuts to things this person can still open.
+  const shortcuts: { href: string; label: string; kind: "course" | "folder" | "team" }[] = [];
+  for (const s of starred) {
+    if (s.course && (await courseAccess(user, s.course.id)) !== "none") shortcuts.push({ href: `/courses/${s.course.id}`, label: s.course.title, kind: "course" });
+    else if (s.folder && folderLevel(user, folders, s.folder.id) !== "none") shortcuts.push({ href: `/?folder=${s.folder.id}`, label: s.folder.name, kind: s.folder.kind === "TEAM" ? "team" : "folder" });
+    if (shortcuts.length >= 8) break;
+  }
   const collapsed = jar.get(NAV_COOKIE)?.value === "collapsed";
   return (
     <div className="cf-shell min-h-screen lg:grid lg:grid-cols-[auto_1fr]" data-collapsed={collapsed || undefined}>
@@ -27,6 +38,7 @@ export async function AppShell({ user, active, children }: { user: SessionUser; 
         user={{ name: user.name, email: user.email, role: user.role }}
         org={{ name: org.name || "CourseForge", logoSrc: org.logoSrc ?? null }}
         badges={{ review: openComments }}
+        shortcuts={shortcuts}
       />
       <div className="min-w-0">{children}</div>
     </div>

@@ -57,6 +57,8 @@ export async function saveSettingsAction(_: SettingsState, form: FormData): Prom
     };
   } else if (section === "review") {
     patch = { reviewLinksEnabled: form.get("reviewLinksEnabled") === "on", reviewLinkRequirePassword: form.get("reviewLinkRequirePassword") === "on", reviewLinkMaxDays: int(form, "reviewLinkMaxDays", 0, 365, 0) };
+  } else if (section === "sharing") {
+    patch = { defaultVisibility: form.get("newCoursesPrivate") === "on" ? "PRIVATE" : "ORG" };
   } else if (section === "ai") {
     patch = { aiEnabled: form.get("aiEnabled") === "on", aiViewerAccess: form.get("aiViewerAccess") === "on" };
   } else return { error: "Unknown section." };

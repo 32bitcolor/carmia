@@ -1,3 +1,4 @@
+import { atLeast, courseAccess } from "@/lib/access";
 import { currentUser } from "@/lib/auth";
 import { buildLivePackage } from "@/lib/live-packages";
 import { jwtVerify } from "jose";
@@ -7,7 +8,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { id, pkg } = await params;
   const sig = new URL(req.url).searchParams.get("sig");
   const signed = sig ? await jwtVerify(sig, new TextEncoder().encode(process.env.SESSION_SECRET ?? ""), { audience: "live-package" }).then((r) => r.payload.pkg === pkg, () => false) : false;
-  if (!signed && !(await currentUser())) return new Response("Unauthorized", { status: 401 });
+  const user = signed ? null : await currentUser();
+  if (!signed && !user) return new Response("Unauthorized", { status: 401 });
+  if (user && !atLeast(await courseAccess(user, id), "edit")) return new Response("Not found", { status: 404 });
   try {
     const p = await buildLivePackage(pkg);
     if (p.courseId !== id) return new Response("Not found", { status: 404 });

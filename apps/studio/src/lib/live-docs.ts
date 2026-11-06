@@ -1,6 +1,7 @@
 import "server-only";
 import { Y } from "@courseforge/collab";
 import { HocuspocusProvider } from "@hocuspocus/provider";
+import { AccessError, asLevel, atLeast, courseAccess } from "./access";
 import { mintCollabToken, type SessionUser } from "./auth";
 
 /**
@@ -26,7 +27,7 @@ const g = globalThis as unknown as { __cfLiveDocs?: Map<string, Entry> };
 const entries = (g.__cfLiveDocs ??= new Map<string, Entry>());
 
 function open(courseId: string, user: SessionUser, agent: string): Entry {
-  const key = `${courseId}:${user.id}:${agent}`;
+  const key = `${courseId}:${user.id}:${user.role}:${agent}`;
   const existing = entries.get(key);
   if (existing) return existing;
   const doc = new Y.Doc();
@@ -75,11 +76,17 @@ function flushed(provider: HocuspocusProvider, ms = 8000): Promise<void> {
  * Run `fn` against the live document. Writes are rejected for viewers; the
  * call resolves only after the collab server has the changes.
  */
-export async function withLiveDoc<T>(courseId: string, user: SessionUser, agent: string, fn: (doc: Y.Doc) => T, opts: { write?: boolean } = {}): Promise<T> {
-  const key = `${courseId}:${user.id}:${agent}`;
+export async function withLiveDoc<T>(courseId: string, person: SessionUser, agent: string, fn: (doc: Y.Doc) => T, opts: { write?: boolean } = {}): Promise<T> {
+  // Every server-side read and write (AI assistants, exports) goes through the same access rules as the editor.
+  const level = await courseAccess(person, courseId);
+  if (level === "none") throw new AccessError(`No course with id ${courseId}. Use list_courses to find ids.`);
+  if (opts.write && !atLeast(level, "edit"))
+    throw new AccessError(person.role === "VIEWER" ? "Your role is Viewer: you can read courses but not change them." : "You can view this course but not change it. Ask its owner for edit access.");
+  const user = asLevel(person, level);
+  const key = `${courseId}:${user.id}:${user.role}:${agent}`;
   const e = open(courseId, user, agent);
   await e.ready;
-  if (opts.write && e.readOnly) throw new Error("Your role is Viewer: you can read courses but not change them.");
+  if (opts.write && e.readOnly) throw new AccessError("Your role is Viewer: you can read courses but not change them.");
   clearTimeout(e.timer);
   try {
     const result = fn(e.doc);
@@ -103,7 +110,9 @@ export async function readLiveCourse(courseId: string, user?: SessionUser) {
   const reader = user ?? { id: row.owner.id, email: row.owner.email, name: row.owner.name, role: row.owner.role };
   try {
     return await withLiveDoc(courseId, reader, "system:export", (doc) => readCourse(doc));
-  } catch {
+  } catch (e) {
+    // Only a connection problem falls back to the stored copy; a refusal stays a refusal.
+    if (e instanceof AccessError) throw e;
     const doc = new Y.Doc();
     Y.applyUpdate(doc, new Uint8Array(row.yjsState));
     return readCourse(doc);

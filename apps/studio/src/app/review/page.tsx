@@ -1,6 +1,7 @@
 import { Link2, MessageSquareText } from "lucide-react";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
+import { listedCourseIds } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
 import { relative } from "@/lib/course-library";
 import { prisma } from "@/lib/db";
@@ -15,8 +16,10 @@ export const metadata = { title: "Review" };
 export default async function ReviewPage() {
   const user = await requireUser();
   const now = new Date();
+  const ids = await listedCourseIds(user);
   const rows = await prisma.course.findMany({
     where: {
+      id: { in: ids },
       OR: [{ reviewLinks: { some: { revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] } } }, { comments: { some: { status: "OPEN", parentId: null } } }],
     },
     select: {

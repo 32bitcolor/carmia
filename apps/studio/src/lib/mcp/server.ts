@@ -17,6 +17,7 @@ import { importBrand } from "../brand-import";
 import { applyKitToCourse, canEditKit, createKit, defaultKit, fontFromGoogle, getKit, kitStart, listKits, saveKit, type KitRow } from "../brand-kits";
 import { createCourse } from "../courses";
 import { prisma } from "../db";
+import { AccessError, accessibleCourses, requireCourse } from "../access";
 import { readLiveCourse, withLiveDoc } from "../live-docs";
 import { renderLesson } from "../renderer";
 import { contactSheet, importStock, searchStock } from "../stock";
@@ -97,15 +98,21 @@ function summarise(b: Block): string {
   return text.length > 80 ? `${text.slice(0, 77)}…` : text;
 }
 
-async function assertCourse(id: string) {
-  if (!(await prisma.course.findUnique({ where: { id }, select: { id: true } }))) throw new Error(`No course with id ${id}. Use list_courses to find ids.`);
-}
 
 /** Build an MCP server bound to one authenticated user (stateless: one per request). */
 export function buildMcpServer(auth: TokenAuth): McpServer {
   const { user, agent } = auth;
   const server = new McpServer({ name: "courseforge", title: "CourseForge", version: "0.2.0" }, { instructions: SERVER_INSTRUCTIONS, capabilities: { tools: {}, prompts: {} } });
   const live = <T,>(courseId: string, fn: Parameters<typeof withLiveDoc<T>>[3], write = false) => withLiveDoc<T>(courseId, user, agent, fn, { write });
+  /** The same access rules as the editor: reading needs view access, changing needs edit, deleting needs manage. */
+  const assertCourse = async (id: string, need: "view" | "edit" | "manage" = "view") => {
+    try {
+      return await requireCourse(user, id, need);
+    } catch (e) {
+      if (e instanceof AccessError && e.message.startsWith("No course")) throw new Error(`No course with id ${id}. Use list_courses to find ids.`);
+      throw e;
+    }
+  };
   type ToolConfig = { title?: string; description?: string; inputSchema?: Record<string, z.ZodType>; annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean }; _meta?: Record<string, unknown> };
   const tool = (name: string, config: ToolConfig, run: (args: never) => Promise<Result>) =>
     server.registerTool(name, config as never, (async (args: never) => {
@@ -144,8 +151,9 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
   /* -------------------------------------------------------------- courses */
 
   tool("list_courses", { title: "List courses", description: "Courses in this CourseForge, most recently edited first.", annotations: { readOnlyHint: true } }, async () => {
-    const rows = await prisma.course.findMany({ orderBy: { updatedAt: "desc" }, take: 100, include: { owner: { select: { name: true } } } });
-    return ok(rows.map((r) => ({ id: r.id, title: r.title, owner: r.owner.name, updated_at: r.updatedAt.toISOString(), editor_url: editorUrl(r.id) })));
+    const access = await accessibleCourses(user);
+    const rows = await prisma.course.findMany({ where: { id: { in: [...access.keys()] } }, orderBy: { updatedAt: "desc" }, take: 100, include: { owner: { select: { name: true } } } });
+    return ok(rows.map((r) => ({ id: r.id, title: r.title, owner: r.owner.name, access: access.get(r.id), updated_at: r.updatedAt.toISOString(), editor_url: editorUrl(r.id) })));
   });
 
   tool(
@@ -321,7 +329,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "set_theme",
     { title: "Set theme", description: "Change the theme preset, light/dark mode, motion personality and brand (colours, fonts, shape). Text and accent colours are re-solved for WCAG AA contrast automatically.", inputSchema: { course_id: z.string(), theme: ThemeArg } },
     async ({ course_id, theme }: { course_id: string; theme: CourseInput["theme"] }) => {
-      await assertCourse(course_id);
+      await assertCourse(course_id, "edit");
       await live(
         course_id,
         (doc) => {
@@ -339,10 +347,10 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "delete_course",
     { title: "Delete course", description: "Permanently delete a course. Only its owner or an Owner can delete. Confirm with the user first.", inputSchema: { course_id: z.string(), confirm_title: z.string().describe("The course's exact title, as a safety check") }, annotations: { destructiveHint: true } },
     async ({ course_id, confirm_title }: { course_id: string; confirm_title: string }) => {
+      await assertCourse(course_id, "manage");
       const row = await prisma.course.findUnique({ where: { id: course_id } });
       if (!row) return fail("No such course.");
       if (row.title !== confirm_title) return fail(`confirm_title doesn't match. The course is titled "${row.title}".`);
-      if (user.role !== "OWNER" && row.ownerId !== user.id) return fail("Only the course's owner or an Owner can delete it.");
       await prisma.course.delete({ where: { id: course_id } });
       return ok({ deleted: course_id });
     },
@@ -494,7 +502,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "apply_brand_kit",
     { title: "Apply brand kit", description: "Brand a course in one call: colours, fonts, shape, motion, light/dark mode and the cover logo. Replaces the course's theme. Every text colour is solved for WCAG AA.", inputSchema: { course_id: z.string(), kit_id: z.string() } },
     async ({ course_id, kit_id }: { course_id: string; kit_id: string }) => {
-      await assertCourse(course_id);
+      await assertCourse(course_id, "edit");
       const { kit, report } = await applyKitToCourse(course_id, kit_id, user, agent);
       const g = kit.kit.guidance;
       const voice = [g.voice && `Voice: ${g.voice}`, g.do.length && `Do: ${g.do.join("; ")}`, g.dont.length && `Don't: ${g.dont.join("; ")}`, g.imagery && `Imagery: ${g.imagery}`].filter(Boolean).join("\n");
@@ -567,7 +575,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "create_question_bank",
     { title: "Create question bank", description: "Add a pool of questions to a course. Quizzes draw random questions from it (update_quiz settings.draws: [{ bankId, count }]) and knowledge checks can show one at random (content.bankId).", inputSchema: { course_id: z.string(), title: z.string().min(1), questions: z.array(z.record(z.string(), z.unknown())).default([]) } },
     async ({ course_id, title, questions }: { course_id: string; title: string; questions: Record<string, unknown>[] }) => {
-      await assertCourse(course_id);
+      await assertCourse(course_id, "edit");
       const id = await live(course_id, (doc) => addBank(doc, { title, questions: withIds(questions) }), true);
       return ok({ bank_id: id, questions: questions.length });
     },
@@ -577,7 +585,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "update_question_bank",
     { title: "Update question bank", description: "Rename a bank, replace or append its questions, or delete it.", inputSchema: { course_id: z.string(), bank_id: z.string(), title: z.string().optional(), questions: z.array(z.record(z.string(), z.unknown())).optional().describe("Replaces every question"), add_questions: z.array(z.record(z.string(), z.unknown())).optional(), delete: z.boolean().optional() }, annotations: { destructiveHint: true } },
     async ({ course_id, bank_id, title, questions, add_questions, delete: del }: { course_id: string; bank_id: string; title?: string; questions?: Record<string, unknown>[]; add_questions?: Record<string, unknown>[]; delete?: boolean }) => {
-      await assertCourse(course_id);
+      await assertCourse(course_id, "edit");
       await live(
         course_id,
         (doc) => {
@@ -598,7 +606,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "add_lesson",
     { title: "Add lesson", description: "Add a lesson (optionally with blocks) at a position (0-based; default: end).", inputSchema: { course_id: z.string(), lesson: LessonArg, position: z.number().int().min(0).optional() } },
     async ({ course_id, lesson, position }: { course_id: string; lesson: LessonArgs; position?: number }) => {
-      await assertCourse(course_id);
+      await assertCourse(course_id, "edit");
       // Validate every block first so a bad one doesn't leave a half-built lesson.
       lesson.blocks = lesson.blocks.map(prepBlock);
       lesson.blocks.forEach((b, i) => {
@@ -675,7 +683,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       inputSchema: { course_id: z.string(), lesson_id: z.string(), template_id: z.string(), position: z.number().int().min(0).optional() },
     },
     async ({ course_id, lesson_id, template_id, position }: { course_id: string; lesson_id: string; template_id: string; position?: number }) => {
-      await assertCourse(course_id);
+      await assertCourse(course_id, "edit");
       const blocks = await templateBlocks(template_id);
       if (!blocks) throw new Error(`No template ${template_id}. Use list_templates.`);
       const ids = await live(course_id, (doc) => blocks.map((b, i) => addBlock(doc, lesson_id, b as never, position === undefined ? undefined : position + i)), true);
@@ -962,7 +970,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       inputSchema: { course_id: z.string(), target_language: z.string(), texts: z.record(z.string(), z.string()).describe("{ unit id: translated text }") },
     },
     async ({ course_id, target_language, texts }: { course_id: string; target_language: string; texts: Record<string, string> }) => {
-      await assertCourse(course_id);
+      await assertCourse(course_id, "edit");
       const { applyTranslation } = await import("../translations");
       const r = await applyTranslation(user, course_id, target_language, new Map(Object.entries(texts)));
       return ok({ ...r, editor_url: `${PUBLIC_URL}/courses/${r.courseId}` }, r.untranslated ? `${r.untranslated} units are still in the source language: call get_translation_units with only_untranslated to finish.` : "Every unit is translated. validate_course on the translation, then render_preview to check it.");
@@ -994,7 +1002,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       inputSchema: { course_id: z.string(), standard: z.enum(["scorm12", "scorm2004", "xapi", "cmi5"]).default("scorm12"), title: z.string().optional() },
     },
     async ({ course_id, standard, title }: { course_id: string; standard: "scorm12" | "scorm2004" | "xapi" | "cmi5"; title?: string }) => {
-      await assertCourse(course_id);
+      await assertCourse(course_id, "edit");
       const { createLivePackage } = await import("../live-packages");
       const p = await createLivePackage(user, course_id, standard, title);
       return ok({ id: p.id, title: p.title, version: 1, download_url: await liveDownload(course_id, p.id), expires_in_minutes: 60 }, "Upload the zip to the LMS once. After changing the course, call publish_live_package so learners get the changes at their next launch.");
@@ -1015,7 +1023,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "publish_live_package",
     { title: "Publish live package update", description: "Publish the course as it is now to a live package: learners get it at their next launch. Their progress carries over (lessons are matched by id, so added or reordered lessons are fine). Validate the course first.", inputSchema: { course_id: z.string(), package_id: z.string() } },
     async ({ course_id, package_id }: { course_id: string; package_id: string }) => {
-      await assertCourse(course_id);
+      await assertCourse(course_id, "edit");
       const { listLivePackages, publishLivePackage } = await import("../live-packages");
       if (!(await listLivePackages(course_id)).some((p) => p.id === package_id)) throw new Error("That live package doesn't belong to this course.");
       const r = await publishLivePackage(user, package_id);
@@ -1029,7 +1037,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "create_review_link",
     { title: "Create review link", description: "Share a snapshot of the course with reviewers (no account needed). They pin comments to blocks; read them with list_review_comments.", inputSchema: { course_id: z.string(), title: z.string().optional(), password: z.string().optional(), expires_days: z.number().int().min(1).max(365).optional() } },
     async ({ course_id, title, password, expires_days }: { course_id: string; title?: string; password?: string; expires_days?: number }) => {
-      await assertCourse(course_id);
+      await assertCourse(course_id, "edit");
       const { createReviewLink } = await import("../reviews");
       const r = await createReviewLink(user, course_id, { title, password, expiresDays: expires_days });
       return ok({ url: r.url, id: r.id }, "Send this link to reviewers. If you change the course, the link keeps showing this snapshot until it's updated in the editor (Share → Update to latest changes).");
@@ -1051,7 +1059,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "resolve_comment",
     { title: "Resolve comment", description: "Mark a comment thread resolved (or reopen it), optionally replying first to say what changed.", inputSchema: { course_id: z.string(), comment_id: z.string(), reply: z.string().optional(), reopen: z.boolean().optional() } },
     async ({ course_id, comment_id, reply, reopen }: { course_id: string; comment_id: string; reply?: string; reopen?: boolean }) => {
-      await assertCourse(course_id);
+      await assertCourse(course_id, "edit");
       const { addComment, setCommentStatus } = await import("../reviews");
       if (reply) await addComment({ courseId: course_id, parentId: comment_id, body: reply, author: { name: `${agent} (AI) for ${user.name}`, userId: user.id } });
       await setCommentStatus(user, comment_id, reopen ? "OPEN" : "RESOLVED");

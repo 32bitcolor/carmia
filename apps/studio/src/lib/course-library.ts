@@ -1,12 +1,18 @@
 import "server-only";
 import { Y, tryReadCourse } from "@courseforge/collab";
 import { PRESETS } from "@courseforge/design";
+import { courseLevel, folderLevel, rootOf, type Level } from "./access-rules";
+import { loadFolders } from "./access";
+import type { SessionUser } from "./auth";
 import { prisma } from "./db";
 
 export type CourseStatus = "draft" | "review" | "live";
 export type LibrarySort = "updated" | "created" | "title" | "title-desc";
+export type LibraryView = "all" | "mine" | "team" | "shared" | "shortcuts";
 
 export interface LibraryQuery {
+  view?: LibraryView;
+  folder?: string;
   q?: string;
   owner?: string; // "me" | a user id | undefined (anyone)
   status?: CourseStatus | "translation";
@@ -26,8 +32,34 @@ export interface LibraryCourse {
   inReview: boolean;
   live: boolean;
   openComments: number;
+  level: Level;
+  visibility: "PRIVATE" | "ORG";
+  folderId: string | null;
+  shortcut: boolean;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface LibraryFolder {
+  id: string;
+  name: string;
+  kind: "PRIVATE" | "TEAM";
+  level: Level;
+  courses: number;
+  folders: number;
+  shortcut: boolean;
+  members: number;
+  everyone: boolean;
+}
+
+export interface Library {
+  /** Courses this person can see at all (for the "x of y" count). */
+  all: number;
+  courses: LibraryCourse[];
+  folders: LibraryFolder[];
+  /** The folder being browsed, with the path to it (top first). */
+  folder?: LibraryFolder & { parentId: string | null };
+  path: { id: string; name: string }[];
 }
 
 const plain = (html = "") => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
@@ -36,30 +68,58 @@ const plain = (html = "") => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /**
- * Every course with what the library shows and filters on. Titles, descriptions
- * and lesson titles are read from each course document, so search covers more
- * than the denormalised title.
+ * The library as one person sees it: one view (all, my courses, team folders,
+ * shared with me, shortcuts), optionally inside a folder, searched, filtered
+ * and sorted. Organisation owners can open every course, but their library
+ * lists what a member would see (Admin → Courses lists everything).
  */
-export async function listLibrary(userId: string, query: LibraryQuery = {}): Promise<{ all: number; courses: LibraryCourse[] }> {
+export async function listLibrary(user: Pick<SessionUser, "id" | "role">, query: LibraryQuery = {}): Promise<Library> {
   const now = new Date();
-  const rows = await prisma.course.findMany({
-    include: {
-      owner: { select: { id: true, name: true } },
-      reviewLinks: { where: { revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] }, select: { id: true } },
-      livePackages: { where: { revokedAt: null }, select: { id: true } },
-      _count: { select: { comments: { where: { status: "OPEN", parentId: null } } } },
-    },
+  const listAs = { id: user.id, role: user.role === "OWNER" ? ("EDITOR" as const) : user.role };
+  const [rows, folders, folderRows, shortcuts] = await Promise.all([
+    prisma.course.findMany({
+      include: {
+        owner: { select: { id: true, name: true } },
+        shares: { where: { userId: user.id }, select: { level: true } },
+        reviewLinks: { where: { revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] }, select: { id: true } },
+        livePackages: { where: { revokedAt: null }, select: { id: true } },
+        _count: { select: { comments: { where: { status: "OPEN", parentId: null } } } },
+      },
+    }),
+    loadFolders(),
+    prisma.folder.findMany({ select: { id: true, name: true, kind: true, parentId: true, ownerId: true, everyone: true, _count: { select: { courses: true, children: true, members: true } } }, orderBy: { name: "asc" } }),
+    prisma.shortcut.findMany({ where: { userId: user.id }, select: { courseId: true, folderId: true } }),
+  ]);
+  const starredCourses = new Set(shortcuts.map((x) => x.courseId).filter(Boolean));
+  const starredFolders = new Set(shortcuts.map((x) => x.folderId).filter(Boolean));
+
+  const folderOut = (f: (typeof folderRows)[number]): LibraryFolder => ({
+    id: f.id,
+    name: f.name,
+    kind: f.kind,
+    level: folderLevel(user, folders, f.id),
+    courses: f._count.courses,
+    folders: f._count.children,
+    shortcut: starredFolders.has(f.id),
+    members: f._count.members,
+    everyone: !!f.everyone,
   });
+  // Folders a member would see: their own private ones, team folders they belong to.
+  const visibleFolder = (f: (typeof folderRows)[number]) => folderLevel(listAs, folders, f.id) !== "none";
+
   const words = fold(query.q ?? "")
     .split(/\s+/)
     .filter(Boolean);
-  const courses: (LibraryCourse & { text: string })[] = rows.map((r) => {
+  const courses: (LibraryCourse & { text: string })[] = [];
+  for (const r of rows) {
+    const facts = { ownerId: r.ownerId, visibility: r.visibility, folderId: r.folderId, share: r.shares[0]?.level };
+    if (courseLevel(listAs, facts, folders) === "none") continue;
     const doc = new Y.Doc();
     Y.applyUpdate(doc, new Uint8Array(r.yjsState));
     const c = tryReadCourse(doc);
     const preset = PRESETS[c?.theme.preset ?? "meridian"] ?? PRESETS.meridian!;
     const description = plain(c?.description);
-    return {
+    courses.push({
       id: r.id,
       title: r.title,
       description,
@@ -72,13 +132,46 @@ export async function listLibrary(userId: string, query: LibraryQuery = {}): Pro
       inReview: r.reviewLinks.length > 0,
       live: r.livePackages.length > 0,
       openComments: r._count.comments,
+      level: courseLevel(user, facts, folders),
+      visibility: r.visibility,
+      folderId: r.folderId,
+      shortcut: starredCourses.has(r.id),
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,
       text: fold([r.title, description, ...(c?.lessons.map((l) => l.title) ?? [])].join(" ")),
-    };
-  });
-  const owner = query.owner === "me" ? userId : query.owner;
-  const hits = courses.filter(
+    });
+  }
+
+  const view = query.view ?? "all";
+  const current = query.folder ? folderRows.find((f) => f.id === query.folder && visibleFolder(f)) : undefined;
+  const path: { id: string; name: string }[] = [];
+  for (let f = current, i = 0; f && i < 32; f = folderRows.find((x) => x.id === f!.parentId), i++) path.unshift({ id: f.id, name: f.name });
+  const inTeam = (c: LibraryCourse) => rootOf(folders, c.folderId)?.kind === "TEAM";
+
+  let scope: typeof courses;
+  let shownFolders: typeof folderRows;
+  if (current) {
+    scope = courses.filter((c) => c.folderId === current.id);
+    shownFolders = folderRows.filter((f) => f.parentId === current.id && visibleFolder(f));
+  } else if (view === "mine") {
+    scope = courses.filter((c) => c.owner.id === user.id && !inTeam(c) && (!c.folderId || words.length > 0));
+    shownFolders = folderRows.filter((f) => f.kind === "PRIVATE" && f.ownerId === user.id && !f.parentId);
+  } else if (view === "team") {
+    scope = words.length ? courses.filter(inTeam) : [];
+    shownFolders = folderRows.filter((f) => f.kind === "TEAM" && !f.parentId && visibleFolder(f));
+  } else if (view === "shared") {
+    scope = courses.filter((c) => c.owner.id !== user.id && !inTeam(c));
+    shownFolders = [];
+  } else if (view === "shortcuts") {
+    scope = courses.filter((c) => c.shortcut);
+    shownFolders = folderRows.filter((f) => starredFolders.has(f.id) && visibleFolder(f));
+  } else {
+    scope = courses;
+    shownFolders = [];
+  }
+
+  const owner = query.owner === "me" ? user.id : query.owner;
+  const hits = scope.filter(
     (c) =>
       words.every((w) => c.text.includes(w)) &&
       (!owner || c.owner.id === owner) &&
@@ -92,7 +185,14 @@ export async function listLibrary(userId: string, query: LibraryQuery = {}): Pro
   hits.sort((a, b) =>
     sort === "created" ? +b.createdAt - +a.createdAt : sort === "title" ? a.title.localeCompare(b.title, undefined, { sensitivity: "base", numeric: true }) : sort === "title-desc" ? b.title.localeCompare(a.title, undefined, { sensitivity: "base", numeric: true }) : +b.updatedAt - +a.updatedAt,
   );
-  return { all: courses.length, courses: hits.map(({ text: _text, ...c }) => c) };
+  const folderHits = shownFolders.filter((f) => words.every((w) => fold(f.name).includes(w)));
+  return {
+    all: courses.length,
+    courses: hits.map(({ text: _text, ...c }) => c),
+    folders: folderHits.map(folderOut),
+    ...(current && { folder: { ...folderOut(current), parentId: current.parentId } }),
+    path,
+  };
 }
 
 export const relative = (d: Date) => {

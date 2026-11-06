@@ -1,4 +1,5 @@
 import "server-only";
+import { requireCourse } from "./access";
 import type { Course } from "@courseforge/schema";
 import { createCipheriv, createDecipheriv, createHash, randomBytes, scryptSync } from "node:crypto";
 import { jwtVerify, SignJWT } from "jose";
@@ -48,6 +49,7 @@ export async function listReviewLinks(courseId: string) {
 
 export async function createReviewLink(user: SessionUser, courseId: string, opts: { title?: string; password?: string; expiresDays?: number } = {}) {
   if (user.role === "VIEWER") throw new Error("Viewers can't share courses for review.");
+  await requireCourse(user, courseId, "edit");
   const org = await orgSettings();
   if (!org.reviewLinksEnabled) throw new Error("Review links are turned off for this CourseForge (Admin → Settings).");
   if (org.reviewLinkRequirePassword && !opts.password) throw new Error("Review links need a password here: add one.");
@@ -75,12 +77,14 @@ export async function createReviewLink(user: SessionUser, courseId: string, opts
 export async function refreshReviewLink(user: SessionUser, linkId: string) {
   if (user.role === "VIEWER") throw new Error("Viewers can't update review links.");
   const link = await prisma.reviewLink.findUniqueOrThrow({ where: { id: linkId } });
+  await requireCourse(user, link.courseId, "edit");
   const course = await readLiveCourse(link.courseId, user);
   await prisma.reviewLink.update({ where: { id: linkId }, data: { snapshot: course as object } });
 }
 
 export async function revokeReviewLink(user: SessionUser, linkId: string) {
   if (user.role === "VIEWER") throw new Error("Viewers can't revoke review links.");
+  await requireCourse(user, (await prisma.reviewLink.findUniqueOrThrow({ where: { id: linkId }, select: { courseId: true } })).courseId, "edit");
   const link = await prisma.reviewLink.update({ where: { id: linkId }, data: { revokedAt: new Date() } });
   await audit(user, "review-link.revoked", { type: "review-link", id: linkId, label: link.title });
 }
@@ -209,5 +213,6 @@ export async function addComment(input: {
 export async function setCommentStatus(user: SessionUser, commentId: string, status: "OPEN" | "RESOLVED") {
   if (user.role === "VIEWER") throw new Error("Viewers can't resolve comments.");
   const c = await prisma.comment.findUniqueOrThrow({ where: { id: commentId } });
+  await requireCourse(user, c.courseId, "edit");
   await prisma.comment.update({ where: { id: c.parentId ?? c.id }, data: { status, resolvedAt: status === "RESOLVED" ? new Date() : null } });
 }
