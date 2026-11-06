@@ -10,10 +10,10 @@ import { courseBackgrounds, resolveTheme, themeToCss } from "@courseforge/design
 import { MotionProvider } from "@courseforge/motion";
 import { BLOCK_CATALOG, starterBlock, withKind, type Block, type BlockInput, type BlockType, type Course } from "@courseforge/schema";
 import { HocuspocusProvider } from "@hocuspocus/provider";
-import { ArrowLeft, CircleHelp, Download, Eye, ListChecks, Lock, MessagesSquare, MoreHorizontal, Paintbrush, Redo2, Share2, Undo2, Users } from "lucide-react";
+import { ArrowLeft, CircleHelp, Download, Eye, ListChecks, Lock, MessagesSquare, MoreHorizontal, Paintbrush, PanelLeft, Redo2, Share2, Undo2, Users } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Inspector } from "./editor/Inspector";
 import { LessonCanvas, type CanvasActions } from "./editor/LessonCanvas";
 import { LessonOutline, type OutlineActions } from "./editor/LessonOutline";
@@ -105,6 +105,20 @@ function useCourseDoc(courseId: string, collabUrl: string, user: { id: string; n
 
 const isTextTarget = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 
+/** True on windows 1024px and wider (Tailwind's lg): the editor's three-column layout. */
+const WIDE = "(min-width: 1024px)";
+function useWide() {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = matchMedia(WIDE);
+      m.addEventListener("change", cb);
+      return () => m.removeEventListener("change", cb);
+    },
+    () => matchMedia(WIDE).matches,
+    () => true,
+  );
+}
+
 export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = DEFAULT_PREFERENCES, startWithComments = false, access = "edit" }: { courseId: string; collabUrl: string; user: { id: string; name: string; role: string }; kits?: KitOption[]; prefs?: Preferences; startWithComments?: boolean; access?: "view" | "edit" | "manage" }) {
   const { doc, course, status, synced, peers, provider, undo, stack } = useCourseDoc(courseId, collabUrl, user);
   const [lessonId, setLessonId] = useState<string | null>(null);
@@ -137,10 +151,21 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   }, [comments]);
   const [inspector, setInspector] = useState(prefs.openSettingsOnSelect);
   const [designOpen, setDesignOpen] = useState(false);
-  // With "open settings on select" off, each new selection starts with the panel closed.
+  // Narrow windows (below 1024px): the lesson list is a drawer and side panels slide over the canvas.
+  const wide = useWide();
+  const [outlineOpen, setOutlineOpen] = useState(false);
+  // With "open settings on select" off (or on a narrow window, where the panel would cover
+  // the canvas), each new selection starts with the panel closed.
   useEffect(() => {
-    if (!prefs.openSettingsOnSelect) setInspector(false);
-  }, [selectedId, prefs.openSettingsOnSelect]);
+    if (!prefs.openSettingsOnSelect || !wide) setInspector(false);
+  }, [selectedId, prefs.openSettingsOnSelect, wide]);
+  useEffect(() => setOutlineOpen(false), [lessonId, view]);
+  useEffect(() => {
+    if (!outlineOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOutlineOpen(false);
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [outlineOpen]);
   const [pickerAt, setPickerAt] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
@@ -404,6 +429,11 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
         <Link href="/" className="btn-ghost shrink-0 px-2" aria-label="All courses">
           <ArrowLeft size={17} />
         </Link>
+        {!wide && (
+          <button className="btn-ghost h-8 shrink-0 px-2" aria-expanded={outlineOpen} aria-label={course.format === "microlearning" ? "Page and question banks" : "Lessons"} title="Lessons" onClick={() => setOutlineOpen((o) => !o)}>
+            <PanelLeft size={17} />
+          </button>
+        )}
         <input
           aria-label="Course title"
           className="min-w-[4.5rem] flex-1 truncate rounded-md bg-transparent px-2 py-1 text-[15px] font-semibold tracking-tight outline-none hover:bg-black/[0.04] focus:bg-black/[0.04]"
@@ -413,7 +443,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
         />
         {!readOnly && (
           <div className="flex shrink-0 items-center">
-            <button className="btn-ghost h-8 px-2" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!stack.undo} onClick={() => undo?.undo()}>
+            <button className="btn-ghost h-8 px-2 max-sm:hidden" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!stack.undo} onClick={() => undo?.undo()}>
               <Undo2 size={16} />
             </button>
             <button className="btn-ghost h-8 px-2 max-sm:hidden" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!stack.redo} onClick={() => undo?.redo()}>
@@ -466,7 +496,12 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
         <MoreMenu
           className="md:hidden"
           items={[
-            ...(!readOnly ? [{ label: "Redo", icon: <Redo2 size={15} />, onSelect: () => undo?.redo(), disabled: !stack.redo, className: "sm:hidden" }] : []),
+            ...(!readOnly
+              ? [
+                  { label: "Undo", icon: <Undo2 size={15} />, onSelect: () => undo?.undo(), disabled: !stack.undo, className: "sm:hidden" },
+                  { label: "Redo", icon: <Redo2 size={15} />, onSelect: () => undo?.redo(), disabled: !stack.redo, className: "sm:hidden" },
+                ]
+              : []),
             ...(!readOnly ? [{ label: "Design", icon: <Paintbrush size={15} />, onSelect: () => (setDesignOpen((o) => !o), setCheckOpen(false), setCommentsOpen(false)) }] : []),
             { label: checkOpen ? "Hide check" : "Check", icon: <ListChecks size={15} />, onSelect: () => (setCheckOpen((o) => !o), setCommentsOpen(false)) },
             { label: openComments > 0 ? `Comments (${openComments} open)` : "Comments", icon: <MessagesSquare size={15} />, onSelect: () => (setCommentsOpen((o) => !o), setCheckOpen(false)) },
@@ -483,13 +518,23 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
         )}
       </header>
 
-      <div className={`grid min-h-0 ${sidePanel ? (commentsOpen ? "grid-cols-[248px_1fr_360px]" : checkOpen ? "grid-cols-[248px_1fr_360px]" : "grid-cols-[248px_1fr_330px]") : "grid-cols-[248px_1fr]"}`}>
+      <div className={`grid min-h-0 grid-cols-1 ${sidePanel ? (commentsOpen || checkOpen ? "lg:grid-cols-[248px_1fr_360px]" : "lg:grid-cols-[248px_1fr_330px]") : "lg:grid-cols-[248px_1fr]"}`}>
+        {/* Narrow windows: a backdrop behind the lesson drawer or a side panel; selecting it closes them. */}
+        {!wide && (outlineOpen || sidePanel) && (
+          <div
+            className="fixed inset-x-0 bottom-0 top-14 z-30 bg-black/30"
+            aria-hidden
+            onClick={() => (setOutlineOpen(false), setInspector(false), setDesignOpen(false), setCommentsOpen(false), setCheckOpen(false))}
+          />
+        )}
         {/* ------------------------------------------------------------ outline */}
+        <div className={wide ? "grid min-h-0" : outlineOpen ? "fixed bottom-0 left-0 top-14 z-40 grid w-[min(300px,85vw)] shadow-2xl" : "hidden"}>
         <LessonOutline micro={course.format === "microlearning"} lessons={course.lessons} activeId={view === "lesson" ? lesson.id : ""} actions={outline!} readOnly={readOnly} bankCount={course.banks.length} banksActive={view === "banks"} glossaryCount={course.glossary.length + course.footnotes.length} glossaryActive={view === "glossary"} />
+        </div>
 
         {/* ------------------------------------------------------------- canvas */}
         <main
-          className="min-h-0 overflow-y-auto bg-canvas px-6 py-6"
+          className="min-h-0 overflow-y-auto bg-canvas px-6 py-6 max-md:px-3 max-md:py-4 max-sm:px-1.5"
           aria-label="Lesson canvas"
           onPointerDown={(e) => e.target === e.currentTarget && setSelectedId(null)}
         >
@@ -573,6 +618,9 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
           )}
         </main>
 
+        {/* Side panels: a column on wide windows, a sheet over the canvas on narrow ones. */}
+        {sidePanel && (
+          <div className={wide ? "grid min-h-0" : "fixed bottom-0 right-0 top-14 z-40 grid w-[min(380px,100vw)] shadow-2xl"}>
         {checkOpen && !commentsOpen && (
           <CheckPanel
             course={course}
@@ -604,6 +652,8 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
         )}
         {showDesign && <DesignPanel course={course} theme={theme} set={(patch) => step(safe(setCourseFields))(doc, patch)} onClose={() => setDesignOpen(false)} onPreview={() => setPreview(true)} />}
         {showInspector && <Inspector key={selected.id} courseId={courseId} stepped={course.navigation.blocks === "step"} block={selected} theme={theme} ops={ops} onClose={() => setInspector(false)} lessons={course.lessons.map((l) => ({ id: l.id, title: l.title }))} banks={course.banks.map((b) => ({ id: b.id, title: b.title }))} onOpenScenario={() => setScenarioMap(true)} onOpenCanvas={() => setCanvasEditor(true)} />}
+          </div>
+        )}
       </div>
       {scenarioMap && selected?.type === "scenario" && ops && <ScenarioMap block={selected} ops={ops} readOnly={readOnly} onClose={() => setScenarioMap(false)} />}
       {canvasEditor && selected?.type === "canvas" && ops && theme && <CanvasEditor block={selected} ops={ops} readOnly={readOnly} theme={theme} lessons={course.lessons.map((l) => ({ id: l.id, title: l.title }))} onClose={() => setCanvasEditor(false)} />}
