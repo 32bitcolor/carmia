@@ -9,7 +9,9 @@ p.on("pageerror", (e) => errs.push(String(e))); p.on("console", (m) => m.type() 
 const log = (...a) => console.log(...a);
 await p.goto(base + "/login"); await p.fill("#email", "owner@courseforge.local"); await p.fill("#password", "dev-password-123"); await p.click("button:has-text('Sign in')");
 await p.waitForURL(base + "/");
-await p.fill("#title", "Step 4 test"); await p.selectOption("#template", "sample"); await p.click("button:has-text('Create')");
+await p.waitForLoadState("networkidle");
+  await p.getByRole("button", { name: "New course" }).click();
+  await p.fill("#title", "Step 4 test"); await p.locator("label:has(input[name=template][value=sample])").click(); await p.click("button:has-text('Create course')");
 await p.waitForURL(/\/courses\//); await p.waitForSelector(".ed-block");
 const lessonTitles = () => p.locator('nav[aria-label="Lessons"] li button[aria-current], nav[aria-label="Lessons"] li > div > button:not([aria-label])').allTextContents();
 const titles = async () => (await p.locator('nav[aria-label="Lessons"] li').allTextContents()).map((t) => t.replace(/\d+ blocks?$/, "").replace(/^\d+/, "").trim());

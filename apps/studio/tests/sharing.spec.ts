@@ -43,8 +43,10 @@ async function addMember(owner: Page, name: string, email: string, role: string)
 }
 async function createCourse(page: Page, title: string, folderId?: string) {
   await page.goto(folderId ? `/?folder=${folderId}` : "/");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "New course" }).click();
   await page.fill("#title", title);
-  await page.click("form:has(#title) button");
+  await page.click("button:has-text('Create course')");
   await page.waitForURL(/\/courses\//);
   return page.url().split("/courses/")[1]!.split("?")[0]!;
 }

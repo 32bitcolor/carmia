@@ -7,7 +7,9 @@ const ctx = await b.newContext({ viewport: { width: 1600, height: 1000 } }); con
 p.on("pageerror", (e) => errs.push("A " + e)); p.on("console", (m) => m.type() === "error" && errs.push("A " + m.text()));
 await p.goto(base + "/login"); await p.fill("#email", "owner@courseforge.local"); await p.fill("#password", "dev-password-123"); await p.click("button:has-text('Sign in')");
 await p.waitForURL(base + "/");
-await p.fill("#title", "Editor test"); await p.selectOption("#template", "blank"); await p.click("button:has-text('Create')");
+await p.waitForLoadState("networkidle");
+  await p.getByRole("button", { name: "New course" }).click();
+  await p.fill("#title", "Editor test"); await p.locator("label:has(input[name=template][value=blank])").click(); await p.click("button:has-text('Create course')");
 await p.waitForURL(/\/courses\//); const url = p.url(); await p.waitForSelector(".ed-block");
 const watcher = await (await b.newContext({ viewport: { width: 1400, height: 900 }, storageState: await ctx.storageState() })).newPage();
 await watcher.goto(url); await watcher.waitForSelector(".ed-block");

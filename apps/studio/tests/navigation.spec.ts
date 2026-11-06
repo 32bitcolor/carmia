@@ -67,8 +67,10 @@ test("library: search, filters, sort and list view live in the URL", async ({ pa
   const stamp = Date.now().toString(36);
   for (const t of [`Zebra onboarding ${stamp}`, `Aardvark safety ${stamp}`]) {
     await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "New course" }).click();
     await page.fill("#title", t);
-    await page.click("button:has-text('Create')");
+    await page.click("button:has-text('Create course')");
     await page.waitForURL(/\/courses\//);
   }
   await page.goto("/");

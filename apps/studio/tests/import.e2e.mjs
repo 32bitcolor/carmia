@@ -37,7 +37,7 @@ const created = [];
 await page.goto(base + "/");
 const openDialog = async () => {
   await page.waitForLoadState("networkidle"); // hydrated: the Import button works
-  await page.getByRole("button", { name: "Import…" }).click();
+  await page.getByRole("button", { name: "Import", exact: true }).click();
   const d = page.getByRole("dialog", { name: "Import a course" });
   await d.waitFor();
   return d;

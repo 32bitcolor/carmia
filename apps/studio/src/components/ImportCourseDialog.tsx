@@ -22,8 +22,8 @@ export function ImportCourseDialog() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className="btn-ghost h-10 border border-line px-3" onClick={() => setOpen(true)}>
-        <Upload size={16} aria-hidden /> Import…
+      <button type="button" className="btn-ghost h-9 border border-line bg-white px-3 text-[13.5px]" onClick={() => setOpen(true)}>
+        <Upload size={15} aria-hidden /> Import
       </button>
       <AnimatePresence>{open && <Dialog onClose={() => setOpen(false)} />}</AnimatePresence>
     </>

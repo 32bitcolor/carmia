@@ -40,8 +40,10 @@ test("owner adds members; editor co-edits live; viewer is read-only; removal sig
   const viewPass = await addMember(owner, "Vera Viewer", `vera-${stamp}@example.com`, "VIEWER");
 
   await owner.goto("/");
+  await owner.waitForLoadState("networkidle");
+  await owner.getByRole("button", { name: "New course" }).click();
   await owner.fill("#title", `Team course ${stamp}`);
-  await owner.click("button:has-text('Create')");
+  await owner.click("button:has-text('Create course')");
   await owner.waitForURL(/\/courses\//);
   const url = owner.url();
   await owner.waitForSelector(".ed-block");
