@@ -81,7 +81,7 @@ export const ListBlock = block(
 
 export const ImageBlock = block(
   "image",
-  ["centered", "full", "hero", "image-text", "text-on-image"],
+  ["centered", "full", "banner", "hero", "image-text", "text-on-image"],
   z.object({
     image: Media,
     caption: PlainText.optional(),
@@ -431,20 +431,29 @@ export const ScenarioBlock = block(
   "A branching conversation or situation: choices lead to different scenes, can change variables, and decision scenes route on them",
 );
 
+/** A #rrggbb colour (charts). */
+export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+export const HexColor = z.string().regex(HEX_COLOR).describe("A colour as #rrggbb");
+
 export const ChartBlock = block(
   "chart",
-  ["bar", "column", "line", "donut"],
+  ["bar", "column", "line", "donut", "pie"],
   z.object({
     title: PlainText.optional(),
     labels: z.array(PlainText).min(1).max(24).describe("Category labels (x axis / slices)"),
     series: z
-      .array(z.object({ ...ItemId, name: PlainText, values: z.array(z.number()).max(24).describe("One value per label") }))
+      .array(z.object({ ...ItemId, name: PlainText, values: z.array(z.number()).max(24).describe("One value per label"), color: HexColor.optional().describe("This series' colour (default: the theme's series colours)") }))
       .min(1)
       .max(6),
+    colors: z
+      .array(HexColor)
+      .max(24)
+      .optional()
+      .describe("A colour per label: each bar, column or slice (single-series charts). Leave empty to use the theme's series colours"),
     unit: PlainText.optional().describe("Suffix for values, e.g. % or k"),
     source: PlainText.optional(),
   }),
-  "An animated bar, column, line or donut chart with an accessible data table",
+  "An animated bar, column, line, donut or pie chart with an accessible data table",
 );
 
 export const CodeBlockBlock = block(

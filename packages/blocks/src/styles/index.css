@@ -400,7 +400,9 @@
   background: color-mix(in oklab, var(--cf-fg) 6%, var(--cf-bg));
 }
 .cf-figure__frame img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
-.cf-image[data-variant="full"] .cf-figure__frame { border-radius: 0; }
+.cf-image[data-variant="full"] .cf-figure__frame, .cf-image[data-variant="banner"] .cf-figure__frame { border-radius: 0; }
+.cf-image[data-variant="banner"] .cf-figure__frame img { aspect-ratio: 4 / 1; width: 100%; max-height: 40vh; object-fit: cover; }
+.cf-image[data-variant="banner"] .cf-figure__caption { padding-inline: var(--cf-gutter); max-width: calc(var(--cf-w-text) + 2 * var(--cf-gutter)); margin-inline: auto; }
 .cf-image[data-variant="full"] .cf-figure__frame img { aspect-ratio: 21 / 9; max-height: 80vh; }
 .cf-figure__caption {
   margin-top: 0.8em;

@@ -103,8 +103,13 @@ const fmt = (n: number, unit = "") => `${Number.isInteger(n) ? n.toLocaleString(
 
 export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
   const t = useT();
-  const { title, labels, series, unit, source } = block.content;
+  const { title, labels, series, unit, source, colors } = block.content;
   const editing = useEditing();
+  // Author colours win; otherwise the theme's contrast-checked series palette.
+  const seriesColor = (j: number) => series[j]?.color ?? `var(--cf-series-${(j % 6) + 1})`;
+  /** Bar, column, point or slice colour: per-label colours apply to single-series charts (and every donut). */
+  const pointColor = (i: number, j: number) => (series.length === 1 && colors?.[i]) || seriesColor(j);
+  const sliceColor = (i: number) => colors?.[i] ?? `var(--cf-series-${(i % 6) + 1})`;
   const { tokens, reduced } = useMotionTokens();
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.35 });
@@ -117,16 +122,19 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
   const desc = `${title ?? "Chart"}: ${series.map((s) => `${s.name}: ${labels.map((l, i) => `${l} ${fmt(s.values[i] ?? 0, unit)}`).join(", ")}`).join("; ")}`;
 
   let chart: React.ReactNode = null;
-  if (kind === "donut") {
+  if (kind === "donut" || kind === "pie") {
     const s = series[0]!;
     const total = s.values.reduce((a, b) => a + Math.max(0, b), 0) || 1;
-    const r = 80;
+    // A pie is a ring as thick as its radius: one stroke-dash technique draws both.
+    const pie = kind === "pie";
+    const r = pie ? 50 : 80;
+    const sw = pie ? 100 : undefined;
     const c = 2 * Math.PI * r;
     let offset = 0;
     chart = (
       <div className="cf-chart__donut">
         <svg viewBox="0 0 220 220" aria-hidden>
-          <circle cx="110" cy="110" r={r} className="cf-chart__track" />
+          <circle cx="110" cy="110" r={r} className="cf-chart__track" style={sw ? { strokeWidth: sw } : undefined} />
           {labels.map((l, i) => {
             const share = Math.max(0, s.values[i] ?? 0) / total;
             const el = (
@@ -136,7 +144,7 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
                 cy="110"
                 r={r}
                 className="cf-chart__slice"
-                style={{ stroke: `var(--cf-series-${(i % 6) + 1})` }}
+                style={{ stroke: sliceColor(i), ...(sw && { strokeWidth: sw }) }}
                 strokeDasharray={`${share * c} ${c}`}
                 initial={{ strokeDashoffset: -offset * c + share * c, opacity: 0 }}
                 animate={show ? { strokeDashoffset: -offset * c, opacity: 1 } : undefined}
@@ -146,17 +154,21 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
             offset += share;
             return el;
           })}
-          <text x="110" y="104" textAnchor="middle" className="cf-chart__total">
-            {fmt(total, unit)}
-          </text>
-          <text x="110" y="128" textAnchor="middle" className="cf-chart__totallabel">
-            {s.name}
-          </text>
+          {!pie && (
+            <>
+              <text x="110" y="104" textAnchor="middle" className="cf-chart__total">
+                {fmt(total, unit)}
+              </text>
+              <text x="110" y="128" textAnchor="middle" className="cf-chart__totallabel">
+                {s.name}
+              </text>
+            </>
+          )}
         </svg>
         <ul className="cf-chart__legend cf-chart__legend--donut">
           {labels.map((l, i) => (
             <li key={l + i}>
-              <span className="cf-chart__swatch" style={{ background: `var(--cf-series-${(i % 6) + 1})` }} />
+              <span className="cf-chart__swatch" style={{ background: sliceColor(i) }} />
               {l} <strong>{Math.round((Math.max(0, s.values[i] ?? 0) / total) * 100)}%</strong>
             </li>
           ))}
@@ -191,7 +203,7 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
                   height={14}
                   rx={3}
                   width={x(s.values[i] ?? 0)}
-                  style={{ fill: `var(--cf-series-${(j % 6) + 1})`, originX: 0 }}
+                  style={{ fill: pointColor(i, j), originX: 0 }}
                   initial={{ scaleX: 0 }}
                   animate={show ? { scaleX: 1 } : undefined}
                   transition={{ duration: dur, ease, delay: reduced ? 0 : i * 0.06 + j * 0.04 }}
@@ -243,7 +255,7 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
                       y={y(v)}
                       height={H - bottom - y(v)}
                       rx={3}
-                      style={{ fill: `var(--cf-series-${(j % 6) + 1})`, originY: 1 }}
+                      style={{ fill: pointColor(i, j), originY: 1 }}
                       initial={{ scaleY: 0 }}
                       animate={show ? { scaleY: 1 } : undefined}
                       transition={{ duration: dur, ease, delay: reduced ? 0 : i * 0.06 + j * 0.04 }}
@@ -261,10 +273,10 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
               const pts = labels.map((_, i) => [left + band * i + band / 2, y(s.values[i] ?? 0)] as const);
               const d = pts.map(([px, py], i) => `${i ? "L" : "M"}${px.toFixed(1)},${py.toFixed(1)}`).join(" ");
               return (
-                <g key={s.id} style={{ color: `var(--cf-series-${(j % 6) + 1})` }}>
+                <g key={s.id} style={{ color: seriesColor(j) }}>
                   <motion.path d={d} className="cf-chart__line" initial={{ pathLength: 0 }} animate={show ? { pathLength: 1 } : undefined} transition={{ duration: dur * 1.2, ease, delay: reduced ? 0 : j * 0.15 }} />
                   {pts.map(([px, py], i) => (
-                    <motion.circle key={i} cx={px} cy={py} r={4.5} className="cf-chart__point" initial={{ scale: 0 }} animate={show ? { scale: 1 } : undefined} transition={{ delay: reduced ? 0 : (dur * 1.2 * i) / Math.max(1, pts.length - 1) + j * 0.15 }} />
+                    <motion.circle key={i} cx={px} cy={py} r={4.5} className="cf-chart__point" style={{ color: pointColor(i, j) }} initial={{ scale: 0 }} animate={show ? { scale: 1 } : undefined} transition={{ delay: reduced ? 0 : (dur * 1.2 * i) / Math.max(1, pts.length - 1) + j * 0.15 }} />
                   ))}
                 </g>
               );
@@ -281,11 +293,11 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
         <div role="img" aria-label={desc}>
           {chart}
         </div>
-        {series.length > 1 && kind !== "donut" && (
+        {series.length > 1 && kind !== "donut" && kind !== "pie" && (
           <ul className="cf-chart__legend">
             {series.map((s, j) => (
               <li key={s.id}>
-                <span className="cf-chart__swatch" style={{ background: `var(--cf-series-${(j % 6) + 1})` }} />
+                <span className="cf-chart__swatch" style={{ background: seriesColor(j) }} />
                 {s.name}
               </li>
             ))}

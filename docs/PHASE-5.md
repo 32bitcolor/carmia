@@ -55,6 +55,18 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
 - Docs site (install, authoring, MCP, block reference, self-hosting), a public demo course, and a one-line Docker install.
 - Making the repo public is the owner's call; it isn't done without asking.
 
+## After v1 (to-do)
+
+- **Microlearning** (owner request, 2026-11-05): Rise's single-lesson course type for one focused objective (Create new → Microlearning). Design and build a CourseForge equivalent: creation flow, a single-page player layout without the lesson menu, and export/LMS support.
+- **Rise import:** map Storyline blocks (needs a sample export).
+- **Rise design-settings parity** (owner request, 2026-11-05): audit Rise's per-block Style and Format tabs (custom background colours and images, content width, card and accent colours, overlay and alignment options, per-variant options) and course-level theme settings (fonts, colours, cover layouts, navigation, lesson headers). Map each in the importer, and build any CourseForge lacks in the renderer and inspector.
+- **Left navigation** (owner request, 2026-11-05): replace the studio's top bar with a collapsible left sidebar like Articulate 360's (Courses/Library, Review, Brand kits, Help, Settings/Admin; account at the bottom). Build it together with the library work below, since folders, shortcuts and "Shared with me" live in that sidebar. The course editor keeps its own full-width layout.
+- **Course library organisation** (owner request, 2026-11-05), matching Rise's Library:
+  - **Private & Team folders:** personal folders plus shared team folders, with courses movable between them.
+  - **Shortcuts:** pin courses (and folders) for quick access without moving them.
+  - **Course sharing:** share a course with specific people or teams, with view or edit rights, plus a "Shared with me" view.
+  - **Search and filters:** full-text search over titles and descriptions, filters by content type, owner, status and folder, and sorting (recently updated, title, created).
+
 ## Progress
 
 - Prod was promoted to Phase 4 (`cea2511`) on 2026-10-30, at the owner's request, before Phase 5 started.
