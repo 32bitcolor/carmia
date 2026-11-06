@@ -94,5 +94,8 @@ export function themeToCss(t: ThemeTokens, scope = ".cf-theme"): string {
         : `${scope} [data-surface="${s}"],${scope}[data-surface="${s}"]`;
     blocks.push(`${sel}{${surfaceVars(t.surfaces[s as Surface])}}`);
   }
+  // Custom block colours come after the surfaces so they win on the block itself;
+  // anything inside with its own data-surface still re-scopes.
+  for (const [hex, tokens] of Object.entries(t.custom ?? {})) blocks.push(`${scope} [data-bg="${hex}"]{${surfaceVars(tokens)}}`);
   return blocks.join("\n");
 }

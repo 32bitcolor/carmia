@@ -36,6 +36,8 @@ export interface ThemeTokens {
   preset: ThemePreset;
   palettes: { primary: Palette; secondary: Palette; accent: Palette; neutral: Palette };
   surfaces: Record<Surface, SurfaceTokens>;
+  /** Surfaces for custom block background colours (by lower-case #rrggbb). */
+  custom: Record<string, SurfaceTokens>;
   fonts: { heading: FontSpec; body: FontSpec; mono: string; faces: FontFace[] };
   shape: Shape;
   radius: { sm: number; md: number; lg: number };
@@ -58,7 +60,14 @@ const isLight = (hex: string) => contrast(hex, "#000000") > contrast(hex, "#ffff
 
 const SEMANTIC_HUES = { success: 150, danger: 25, warning: 70, info: 245 } as const;
 
-export function resolveTheme(settings: Partial<ThemeSettings> = {}): ThemeTokens {
+/** The custom background colours a course uses (block style `background`), for resolveTheme. */
+export function courseBackgrounds(course: { lessons?: { blocks?: { style?: { background?: string } }[] }[] }): string[] {
+  const seen = new Set<string>();
+  for (const l of course.lessons ?? []) for (const b of l.blocks ?? []) if (b.style?.background && /^#[0-9a-f]{6}$/i.test(b.style.background)) seen.add(b.style.background.toLowerCase());
+  return [...seen];
+}
+
+export function resolveTheme(settings: Partial<ThemeSettings> = {}, backgrounds: string[] = []): ThemeTokens {
   const preset = PRESETS[settings.preset ?? "meridian"] ?? PRESETS.meridian!;
   const brand = settings.brand ?? {};
   const mode = settings.mode ?? preset.mode;
@@ -88,7 +97,7 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}): ThemeTokens
     return r.hex;
   };
 
-  const build = (name: Surface, bg: string, opts: { dark: boolean; accentSeed: Oklch | string; fill?: string }): SurfaceTokens => {
+  const build = (name: string, bg: string, opts: { dark: boolean; accentSeed: Oklch | string; fill?: string }): SurfaceTokens => {
     const { dark } = opts;
     const tint = tintH;
     const fgSeed = dark ? toHex({ mode: "oklch", l: 0.93, c: 0.01, h: tint }) : toHex({ mode: "oklch", l: 0.27, c: 0.02, h: tint });
@@ -155,6 +164,17 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}): ThemeTokens
     };
   }
 
+  // Custom colours get the same treatment as the built-in surfaces: dark ones get light
+  // text and a light accent, light ones the brand colour where it passes.
+  const custom: Record<string, SurfaceTokens> = {};
+  for (const raw of backgrounds) {
+    const bg = raw.toLowerCase();
+    if (!/^#[0-9a-f]{6}$/.test(bg) || custom[bg]) continue;
+    const dark = contrast(bg, "#ffffff") > contrast(bg, "#000000");
+    const fill = !dark && contrast(onColor(brandHex, primary.h), brandHex) >= 4.5 && contrast(brandHex, bg) >= 3 ? brandHex : undefined;
+    custom[bg] = build(`bg${bg}`, bg, { dark, accentSeed: dark ? toOklch(P[300]) : primary, fill });
+  }
+
   const shape = brand.shape ?? preset.shape;
   const sh = primary.h;
   const a = mode === "dark" ? 2.4 : 1;
@@ -180,6 +200,7 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}): ThemeTokens
     preset,
     palettes,
     surfaces,
+    custom,
     fonts: { heading, body, mono: 'ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, monospace', faces: settings.fonts ?? [] },
     shape,
     radius: RADIUS[shape],

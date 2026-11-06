@@ -30,10 +30,10 @@ async function load(): Promise<{ course: Course; themes: PreparedThemes }> {
   // The bundled sample course is data, not code: loaded on demand so it doesn't count against the JS budget.
   const prepared = (await import("virtual:cf-course")).default;
   if (!src && !preset) return prepared;
-  const [{ Course }, { prepareThemes }] = await Promise.all([import("@courseforge/schema"), import("@courseforge/design")]);
+  const [{ Course }, { prepareThemes, courseBackgrounds }] = await Promise.all([import("@courseforge/schema"), import("@courseforge/design")]);
   const course = src ? Course.parse(await (await fetch(src)).json()) : structuredClone(prepared.course);
   if (preset) course.theme = { ...course.theme, preset, mode: undefined };
-  return { course, themes: prepareThemes(course.theme) };
+  return { course, themes: prepareThemes(course.theme, courseBackgrounds(course)) };
 }
 
 // Embed mode (studio preview, PDF renderer) loads its own module; learners never download it.

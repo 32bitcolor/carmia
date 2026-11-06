@@ -1,6 +1,6 @@
 import "server-only";
 import { requireCourse } from "./access";
-import { prepareThemes } from "@courseforge/design";
+import { courseBackgrounds, prepareThemes } from "@courseforge/design";
 import type { Course } from "@courseforge/schema";
 import { zipSync, type Zippable } from "fflate";
 import { createHash, randomBytes } from "node:crypto";
@@ -99,7 +99,7 @@ export async function liveLaunch(token: string): Promise<{ status: number; body:
   const map = new Map([...mediaUrls(snapshot)].map((u) => [u, PUBLIC_URL + u]));
   const course = rewrite(snapshot, map);
   await prisma.livePackage.update({ where: { id: row.id }, data: { launches: { increment: 1 }, lastLaunchAt: new Date() } });
-  return { status: 200, body: { version: row.version, course, themes: prepareThemes(course.theme), player: await playerFiles() } };
+  return { status: 200, body: { version: row.version, course, themes: prepareThemes(course.theme, courseBackgrounds(course)), player: await playerFiles() } };
 }
 
 const esc = (s: string) => s.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);

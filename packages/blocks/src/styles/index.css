@@ -96,7 +96,7 @@
   position: absolute;
   inset: 0;
   background: var(--cf-bg);
-  opacity: 0.86;
+  opacity: var(--cf-overlay, 0.86);
 }
 
 /* -------------------------------------------------------------- typography */

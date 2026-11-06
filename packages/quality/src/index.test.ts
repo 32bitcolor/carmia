@@ -166,3 +166,18 @@ describe("chart colours", () => {
     expect(validateCourse(make(["#1f4e79", "#7a1f00"])).issues.some((i) => i.code === "chart-color-contrast")).toBe(false);
   });
 });
+
+describe("block backgrounds", () => {
+  it("checks chart colours against a custom background, and flags a thin colour over a background image", async () => {
+    const { validateCourse } = await import("./index.ts");
+    const { Course } = await import("@courseforge/schema");
+    const chart = (background: string) =>
+      Course.parse({ id: "c", title: "T", lessons: [{ id: "l", title: "L", blocks: [{ id: "b", type: "chart", variant: "column", style: { background }, content: { labels: ["A"], series: [{ id: "s", name: "S", values: [1] }], colors: ["#1f4e79"] } }] }] });
+    expect(validateCourse(chart("#123456")).issues.some((i) => i.code === "chart-color-contrast")).toBe(true);
+    expect(validateCourse(chart("#fffbe6")).issues.some((i) => i.code === "chart-color-contrast")).toBe(false);
+    const img = (overlayOpacity?: number) =>
+      Course.parse({ id: "c", title: "T", lessons: [{ id: "l", title: "L", blocks: [{ id: "b", type: "text", variant: "paragraph", style: { backgroundImage: { src: "a.jpg", decorative: true }, ...(overlayOpacity !== undefined && { overlayOpacity }) }, content: { body: "<p>Hi</p>" } }] }] });
+    expect(validateCourse(img(0.4)).issues.find((i) => i.code === "background-image-legibility")?.message).toMatch(/40%/);
+    expect(validateCourse(img()).issues.some((i) => i.code === "background-image-legibility")).toBe(false);
+  });
+});

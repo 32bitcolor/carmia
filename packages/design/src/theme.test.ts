@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { contrast, solve, toOklch } from "./color.ts";
 import { PRESETS } from "./presets.ts";
-import { SURFACES, resolveTheme } from "./theme.ts";
+import { courseBackgrounds, SURFACES, resolveTheme } from "./theme.ts";
+import { themeToCss } from "./css.ts";
 
 // The contrast contract from DESIGN-SPEC §2.1 must hold for ANY brand colour,
 // on every surface, in both modes.
@@ -54,5 +55,29 @@ describe("solve", () => {
   it("keeps the exact brand colour on the brand surface", () => {
     const t = resolveTheme({ preset: "meridian", brand: { primary: "#2f5bea" } });
     expect(t.surfaces.brand.bg).toBe("#2f5bea");
+  });
+});
+
+describe("custom block backgrounds", () => {
+  it("solves every text colour on any background, light or dark, in both modes", () => {
+    const colours = ["#7a1f5c", "#ffe066", "#002b49", "#f0fcfd", "#ff631e", "#777777", "#000000", "#ffffff"];
+    const failures: string[] = [];
+    for (const mode of ["light", "dark"] as const) {
+      const t = resolveTheme({ preset: "meridian", mode, brand: { primary: "#ff631e" } }, colours);
+      for (const bg of colours) {
+        const v = t.custom[bg]!;
+        expect(v.bg).toBe(bg);
+        for (const [name, fg, min] of [["fg", v.fg, 4.5], ["fgHeading", v.fgHeading, 4.5], ["fgMuted", v.fgMuted, 4.5], ["accent", v.accent, 4.5], ["focus", v.focus, 3]] as const) {
+          if (contrast(fg, bg) < min) failures.push(`${mode} ${bg} ${name} ${contrast(fg, bg).toFixed(2)}`);
+        }
+        if (contrast(v.fillFg, v.fill) < 4.5) failures.push(`${mode} ${bg} fillFg`);
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+  it("emits a rule per colour, collected from the course", () => {
+    const course = { lessons: [{ blocks: [{ style: { background: "#7A1F5C" } }, { style: {} }, { style: { background: "#7a1f5c" } }] }] };
+    expect(courseBackgrounds(course)).toEqual(["#7a1f5c"]);
+    expect(themeToCss(resolveTheme({}, courseBackgrounds(course)))).toContain('.cf-theme [data-bg="#7a1f5c"]{--cf-bg:#7a1f5c;');
   });
 });

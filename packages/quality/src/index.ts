@@ -136,6 +136,8 @@ export function validateCourse(course: Course): Report {
     let statements = 0;
     for (const b of lesson.blocks) {
       const bat = { lessonId: lesson.id, blockId: b.id };
+      if (b.style?.backgroundImage && (b.style.overlayOpacity ?? 0.86) < 0.7)
+        add("suggestion", "background-image-legibility", `The colour over this block's background image is ${Math.round((b.style.overlayOpacity ?? 0) * 100)}%, so text on it may be hard to read. Raise it to 70% or more, or use a calmer image.`, bat);
       totalWords += blockText(b);
       if (INTERACTIVE.has(b.type)) interactive++;
       textRun = b.type === "text" ? textRun + 1 : 0;
@@ -286,7 +288,7 @@ export function validateCourse(course: Course): Report {
           {
             // Custom colours: bars and slices are graphics, so they need 3:1 against the background (WCAG 1.4.11).
             const surface = b.style?.surface ?? "page";
-            const bg = surface === "inverse" ? "#16181d" : surface === "page" || surface === "subtle" ? "#ffffff" : null;
+            const bg = b.style?.background ?? (surface === "inverse" ? "#16181d" : surface === "page" || surface === "subtle" ? "#ffffff" : null);
             const custom = [...(b.content.colors ?? []), ...b.content.series.flatMap((sr) => (sr.color ? [sr.color] : []))];
             const weak = bg ? [...new Set(custom.filter((c) => contrast(c, bg) < 3))] : [];
             if (weak.length) add("suggestion", "chart-color-contrast", `Chart colour${weak.length === 1 ? "" : "s"} ${weak.join(", ")} ${weak.length === 1 ? "is" : "are"} hard to see on this background (below 3:1). Darken ${weak.length === 1 ? "it" : "them"}, or clear the colours to use the theme's.`, bat);

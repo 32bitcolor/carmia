@@ -116,15 +116,20 @@ function spacing(v?: number): "none" | "S" | "M" | "L" | "XL" {
   return "XL";
 }
 
-/** A custom background colour → the nearest surface (dark → inverse, tinted → subtle, white → page). */
-function surfaceFor(settings: RiseBlock["settings"]): string {
-  const t = settings?.backgroundType ?? "LIGHT";
-  if (t !== "COLOR") return SURFACE[t] ?? "page";
-  const hex = /^#?([0-9a-f]{6})$/i.exec(settings?.backgroundColor ?? "")?.[1];
-  if (!hex) return "page";
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-  const lum = 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-  return lum < 0.45 ? "inverse" : lum > 0.98 ? "page" : "subtle";
+/**
+ * A block's background. Rise stores any colour as `backgroundColor` (older exports also had a
+ * `backgroundType`). White is the page and Rise's default grey is the subtle surface, so those
+ * follow the theme; any other colour is kept exactly.
+ */
+function backgroundFor(settings: RiseBlock["settings"]): { surface: string; background?: string } {
+  const t = settings?.backgroundType;
+  if (t && t !== "COLOR") return { surface: SURFACE[t] ?? "page" };
+  const hex = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(settings?.backgroundColor ?? "")?.[1]?.toLowerCase();
+  if (!hex) return { surface: "page" };
+  const full = hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex;
+  if (full === "ffffff") return { surface: "page" };
+  if (full === "f5f5f5") return { surface: "subtle" };
+  return { surface: "page", background: `#${full}` };
 }
 
 export interface ConvertOptions {
@@ -257,7 +262,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
   };
 
   const style = (b: RiseBlock) => ({
-    surface: surfaceFor(b.settings) as "page",
+    ...(backgroundFor(b.settings) as { surface: "page"; background?: string }),
     paddingTop: spacing(b.settings?.paddingTop),
     paddingBottom: spacing(b.settings?.paddingBottom),
     entrance: (b.settings?.entranceAnimation === false ? "none" : "auto") as "auto",

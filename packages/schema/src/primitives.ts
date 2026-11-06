@@ -35,6 +35,10 @@ export const Media = z
   .describe("An image reference");
 export type Media = z.infer<typeof Media>;
 
+export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+export const HexColor = z.string().regex(HEX_COLOR).describe("A colour as #rrggbb");
+export type HexColor = z.infer<typeof HexColor>;
+
 export const Surface = z
   .enum(["page", "subtle", "raised", "brand", "brand-tint", "inverse"])
   .describe("Background surface. Text colours are solved automatically for contrast on every surface");
@@ -57,12 +61,14 @@ export type Stagger = z.infer<typeof Stagger>;
 export const BlockStyle = z
   .object({
     surface: Surface.default("page"),
+    background: HexColor.optional().describe("A custom background colour instead of a surface. Text, links and buttons on it are solved for contrast automatically"),
     width: ColumnWidth.optional().describe("Overrides the block's default width"),
     paddingTop: Spacing.default("M"),
     paddingBottom: Spacing.default("M"),
     entrance: Entrance.default("auto"),
     stagger: Stagger.default("auto"),
-    backgroundImage: Media.optional().describe("Optional band background image (a contrast-solved scrim is applied)"),
+    backgroundImage: Media.optional().describe("Optional band background image, under a wash of the block's background colour"),
+    overlayOpacity: z.number().min(0).max(1).optional().describe("How strongly the background colour covers the background image, 0 (image only) to 1 (colour only). Default 0.86; below about 0.7 text can be hard to read"),
   })
   .describe("Presentation settings shared by every block");
 export type BlockStyle = z.infer<typeof BlockStyle>;

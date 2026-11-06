@@ -443,9 +443,10 @@ export function Frame({
   const surf = surface ?? s.surface;
   const entrance: EntranceName = s.entrance === "auto" ? (ENTRANCE_DEFAULT[block.type] ?? "rise") : s.entrance;
   // Coloured bands get more room by default so they read as deliberate sections.
-  const band = surf !== "page";
+  const bg = s.background?.toLowerCase();
+  const band = surf !== "page" || !!bg;
   const pad = (v: BlockStyle["paddingTop"]) => (v === "none" ? "0px" : `var(--cf-pad-${band && v === "M" ? "L" : v})`);
-  const style = { "--cf-pt": pad(s.paddingTop), "--cf-pb": pad(s.paddingBottom) } as CSSProperties;
+  const style = { "--cf-pt": pad(s.paddingTop), "--cf-pb": pad(s.paddingBottom), ...(s.backgroundImage && s.overlayOpacity !== undefined && { "--cf-overlay": s.overlayOpacity }) } as CSSProperties;
   const comments = useContext(CommentContext);
   return (
     <section
@@ -453,6 +454,7 @@ export function Frame({
       data-cf-block={block.type}
       data-variant={block.variant}
       data-surface={surf}
+      data-bg={bg}
       data-width={w}
       data-bleed={bleed || undefined}
       id={`block-${block.id}`}

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BlockStyle, IconName, Id, Media, PlainText, RichText } from "./primitives.ts";
+import { BlockStyle, HexColor, IconName, Id, Media, PlainText, RichText } from "./primitives.ts";
 import { checkQuestion, questionFields } from "./questions.ts";
 
 /**
@@ -432,8 +432,6 @@ export const ScenarioBlock = block(
 );
 
 /** A #rrggbb colour (charts). */
-export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
-export const HexColor = z.string().regex(HEX_COLOR).describe("A colour as #rrggbb");
 
 export const ChartBlock = block(
   "chart",

@@ -89,9 +89,10 @@ describe("Rise 2024+ exports (scormcontent/runtime-data.js)", async () => {
   });
   it("turns large-type first lines into headings and cleans rich text", () => {
     expect(b[0]!.content).toMatchObject({ heading: "Big title", body: "<p>Intro body.</p>", imageSide: "right", image: { src: "media:rise-Hero_Shot.png", width: 760 } });
-    expect(b[0]!.style.surface).toBe("subtle");
+    // Custom Rise colours are kept exactly (text on them is contrast-solved by the theme).
+    expect(b[0]!.style).toMatchObject({ surface: "page", background: "#f0fcfd" });
     expect(b[1]!.content.heading).toBe("A subheading");
-    expect(b[2]!.style.surface).toBe("inverse");
+    expect(b[2]!.style).toMatchObject({ surface: "page", background: "#002b49" });
     expect(b[11]!.content.items[0].text).toBe("<strong>Duration:</strong> 45m");
   });
   it("tables, embeds (Embedly unwrapped), buttons and labeled graphics", () => {
@@ -189,6 +190,17 @@ describe("Rise interactive blocks, in every export format", async () => {
     ]);
     expect(end.choices).toEqual([]);
     expect(end.characterId).toBeUndefined();
+  });
+});
+
+describe("Rise block backgrounds (backgroundColor without backgroundType, as Rise exports it now)", async () => {
+  const { course } = await importFile("rise-scorm12.zip", riseZip("scorm12", riseInteractive));
+  const l1 = course.lessons[0]!.blocks as { type: string; style: { surface: string; background?: string; paddingTop: string; paddingBottom: string } }[];
+  it("white is the page, Rise's grey is the subtle surface, any other colour is kept exactly", () => {
+    expect(l1.find((b) => b.type === "sorting")!.style).toMatchObject({ surface: "subtle" });
+    expect(l1.find((b) => b.type === "scenario")!.style).toMatchObject({ surface: "page" });
+    expect(l1.find((b) => b.type === "scenario")!.style.background).toBeUndefined();
+    expect(l1.find((b) => b.type === "code-snippet")!.style).toMatchObject({ surface: "page", background: "#7a1f5c", paddingTop: "none", paddingBottom: "L" });
   });
 });
 
