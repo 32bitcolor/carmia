@@ -77,7 +77,7 @@ export function ImageBlock({ block }: BlockProps<BlockOf<"image">>) {
     );
   }
 
-  const full = v === "full";
+  const full = v === "full" || v === "banner";
   return (
     <Frame block={block} width={full ? "full" : "text"} bleed={full}>
       <figure className="cf-figure">

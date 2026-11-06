@@ -106,6 +106,7 @@ export const BLOCK_CATALOG: Record<BlockType, BlockMeta> = {
       hero: "Large cinematic image with heading",
       "image-text": "Image beside text",
       "text-on-image": "Text over the image with a scrim",
+      banner: "A short, full-width strip (a header or divider image)",
     },
   },
   divider: {
@@ -306,7 +307,7 @@ export const BLOCK_CATALOG: Record<BlockType, BlockMeta> = {
     defaultWidth: "wide",
     defaultSurface: "page",
     hasItems: false,
-    variants: { bar: "Horizontal bars", column: "Vertical columns", line: "Line over time", donut: "Share of a whole" },
+    variants: { bar: "Horizontal bars", column: "Vertical columns", line: "Line over time", donut: "Share of a whole (ring with the total)", pie: "Share of a whole (solid pie)" },
   },
   "code-block": {
     type: "code-block",

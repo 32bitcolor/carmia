@@ -155,3 +155,14 @@ describe("custom canvas", () => {
     for (const code of ["canvas-title", "canvas-lesson", "canvas-unknown-target", "canvas-text-on-image"]) expect(codes).toContain(code);
   });
 });
+
+describe("chart colours", () => {
+  it("suggests darker colours when custom chart colours are hard to see", async () => {
+    const { validateCourse } = await import("./index.ts");
+    const { Course } = await import("@courseforge/schema");
+    const make = (colors: string[]) =>
+      Course.parse({ id: "c", title: "T", lessons: [{ id: "l", title: "L", blocks: [{ id: "b", type: "chart", variant: "column", content: { labels: ["A", "B"], series: [{ id: "s", name: "S", values: [1, 2] }], colors } }] }] });
+    expect(validateCourse(make(["#ffd400", "#1f4e79"])).issues.filter((i) => i.code === "chart-color-contrast").map((i) => i.message)[0]).toMatch(/#ffd400 is hard to see/);
+    expect(validateCourse(make(["#1f4e79", "#7a1f00"])).issues.some((i) => i.code === "chart-color-contrast")).toBe(false);
+  });
+});

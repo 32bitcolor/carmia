@@ -33,7 +33,7 @@ describe("convertRise", () => {
       "text:heading-paragraph",
       "statement:band",
       "list:numbered",
-      "image:full",
+      "image:centered", // Rise's "Image centered" is variant "hero"
       "tabs:underline",
       "continue:button",
       "knowledge-check:default",
@@ -118,5 +118,88 @@ describe("Rise 2024+ exports (scormcontent/runtime-data.js)", async () => {
     expect([...r.media.keys()].sort()).toEqual(["rise-Hero_Shot.png", "rise-Screen.png", "rise-cover.png"]);
     const other = zipSync({ "imsmanifest.xml": strToU8("<manifest/>"), "index.html": strToU8("<html><body>Storyline</body></html>") });
     await expect(importFile("storyline.zip", other)).rejects.toThrow(/not one CourseForge can read/);
+  });
+});
+
+import riseInteractive from "./fixtures/synthetic-rise-interactive.json";
+
+/** The same Rise course, packaged the way each Rise export type lays it out. */
+function riseZip(kind: "scorm12" | "scorm2004" | "xapi" | "cmi5" | "web", data: unknown) {
+  const runtime = strToU8(`__jsonp("runtime-data.js","${Buffer.from(JSON.stringify(data)).toString("base64")}")`);
+  const dir = kind === "web" ? "content/" : "scormcontent/";
+  const files: Record<string, Uint8Array> = {
+    [`${dir}index.html`]: strToU8('<!doctype html><script src="runtime-data.js"></script>'),
+    [`${dir}runtime-data.js`]: runtime,
+    [`${dir}assets/lobby.jpg`]: new Uint8Array([1]),
+    ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`${dir}assets/${n}_full.png`, new Uint8Array([n])])),
+  };
+  if (kind !== "web") files["scormdriver/indexAPI.html"] = strToU8("<html><body>driver</body></html>");
+  if (kind === "scorm12" || kind === "scorm2004") files["imsmanifest.xml"] = strToU8(`<manifest><metadata><schemaversion>${kind === "scorm12" ? "1.2" : "2004 4th Edition"}</schemaversion></metadata></manifest>`);
+  if (kind === "xapi") files["tincan.xml"] = strToU8("<tincan/>");
+  if (kind === "cmi5") files["cmi5.xml"] = strToU8("<courseStructure/>");
+  return zipSync(files);
+}
+
+describe("Rise interactive blocks, in every export format", async () => {
+  const kinds = ["scorm12", "scorm2004", "xapi", "cmi5", "web"] as const;
+  const results = await Promise.all(kinds.map((k) => importFile(`rise-${k}.zip`, riseZip(k, riseInteractive))));
+  const strip = (v: unknown) => JSON.stringify(v).replace(/"[a-z0-9]{6,}"/g, '"id"');
+  const r = results[0]!;
+  const parsed = Course.parse(r.course);
+  const b = parsed.lessons[0]!.blocks as { type: string; variant: string; content: Record<string, any> }[];
+
+  it("every format converts to the same course, with nothing skipped but an unknown survey question", () => {
+    for (const x of results) {
+      expect(strip(Course.parse(x.course).lessons)).toBe(strip(parsed.lessons));
+      expect(x.report.skipped).toEqual([
+        { kind: "survey question: SOMETHING_NEW", count: 1, reason: "Survey question type not converted yet" },
+        { kind: "empty attachment", count: 1, reason: "The Rise block had no file attached" },
+      ]);
+      expect([...x.media.keys()].sort()).toEqual([...r.media.keys()].sort());
+    }
+  });
+  it("maps charts, sorting, scenario, code, survey and code snippets", () => {
+    expect(b.map((x) => `${x.type}:${x.variant}`)).toEqual(["chart:column", "chart:line", "chart:pie", "sorting:default", "scenario:default", "code-block:default", "knowledge-check:default", "knowledge-check:default", "code-snippet:default"]);
+    expect(b[0]!.content).toMatchObject({ title: "Tickets by team", labels: ["Support", "Sales"], series: [{ name: "Tickets", values: [42, 17] }] });
+    expect(b[0]!.content.colors).toEqual(["#ff631e", "#eb524d"]);
+    expect(b[1]!.content.colors).toBeUndefined(); // no colours in Rise: the theme's are used
+    expect(b[2]!.content.colors).toEqual(["#1f77b4", "#ff7f0e"]);
+    expect(b[1]!.content).toMatchObject({ labels: ["Mon", "Tue", "Wed"], series: [{ name: "Value", values: [5, 8, 0] }] });
+    expect(b[3]!.content.categories.map((c: { title: string }) => c.title)).toEqual(["Fruit", "Vegetable"]);
+    const cat = (t: string) => b[3]!.content.categories.find((c: { title: string }) => c.title === t).id;
+    expect(b[3]!.content.items.map((i: { text: string; categoryId: string }) => [i.text, i.categoryId])).toEqual([["Apple", cat("Fruit")], ["Carrot", cat("Vegetable")], ["Pear", cat("Fruit")]]);
+    expect(b[5]!.content.html).toBe("<p>Custom widget</p>");
+    expect(b[6]!.content).toMatchObject({ kind: "likert", question: "<p>How useful was this?</p>", scale: { points: 5, low: "Not useful", high: "Very useful" } });
+    expect(b[7]!.content.kind).toBe("reflection");
+    expect(b[8]!.content).toMatchObject({ code: "const greet = (n) => `Hi ${n}`;\nexport default greet;", language: "javascript", caption: "A greeter" });
+  });
+  it("scenario: slides become scenes, responses become choices that branch like Rise", () => {
+    const sc = b[4]!.content;
+    const [welcome, ask, end] = sc.scenes;
+    expect(sc.characters).toHaveLength(1);
+    expect(sc.characters[0]).toMatchObject({ name: "Sam" });
+    expect(Object.keys(sc.characters[0].images).sort()).toEqual(["concerned", "happy", "neutral", "surprised", "upset"]);
+    expect(welcome).toMatchObject({ label: "Front desk · Welcome", background: { src: "media:rise-lobby.jpg" }, emotion: "neutral", choices: [{ text: "Continue", next: ask.id }] });
+    expect(welcome.text).toBe("<p><strong>Welcome</strong></p><p>A guest arrives.</p>");
+    expect(ask.emotion).toBe("concerned");
+    expect(ask.choices.map((c: { text: string; next: string; feedback?: string }) => [c.text, c.next, !!c.feedback])).toEqual([
+      ["Hello, how can I help?", end.id, true],
+      ["Wait there.", ask.id, true],
+      ["Start over", welcome.id, false],
+    ]);
+    expect(end.choices).toEqual([]);
+    expect(end.characterId).toBeUndefined();
+  });
+});
+
+describe("Rise layout variants (names as Rise stores them)", async () => {
+  const r = await importFile("rise.zip", riseZip("xapi", riseInteractive));
+  const b = Course.parse(r.course).lessons[1]!.blocks as { type: string; variant: string; content: Record<string, any> }[];
+  it("statements, quotes, images, galleries and flashcard stacks", () => {
+    expect(b.map((x) => `${x.type}:${x.variant}`)).toEqual(["statement:band", "quote:on-image", "image:centered", "image:banner", "image:text-on-image", "gallery:carousel", "flashcards:stack"]);
+    expect(b[1]!.content).toMatchObject({ name: "Jo Park", avatar: { src: "media:rise-lobby.jpg" }, image: { src: "media:rise-1_full.png" } });
+    expect(b[4]!.content).toMatchObject({ heading: "Over" });
+    expect(b[5]!.content.items).toHaveLength(2);
+    expect(b[5]!.content.items[1].caption).toBe("Two");
   });
 });

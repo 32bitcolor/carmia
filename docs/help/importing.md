@@ -27,7 +27,7 @@ The new course uses your organisation's default brand kit. Rise courses keep the
 | **PDF** | Read from the text layer. Larger text and standalone bold lines become headings; running headers, footers and page numbers are removed; paragraphs are rejoined across lines and pages; bulleted and numbered lines become lists. Pictures aren't imported, so import the original Word or PowerPoint file when you have it. Scanned PDFs need OCR first. |
 | **Markdown** (.md) | `#` is the course title, `##` a lesson, `###` a section. See below for notes and questions. A .zip with the Markdown file and its pictures (such as a Notion or Obsidian export) brings the pictures too. |
 | **HTML** | Read like Markdown, using `h1`–`h6`. |
-| **Rise 360** | Export the course from Rise as **Web**, **SCORM** or **xAPI** and upload the .zip, as it is. Lessons, quizzes (with their passing score and settings) and these blocks convert, with their backgrounds and spacing: text, headings, statements, notes, tables, quotes, lists, images (including image with text beside it), galleries, dividers, continue buttons, buttons, accordions, tabs, process, timeline, flashcards, labeled graphics, embedded videos and web pages, and knowledge checks (multiple choice, multiple response, fill in the blank, matching). Large text Rise authors use as a heading becomes a real heading. |
+| **Rise 360** | Export the course from Rise as **Web**, **SCORM 1.2**, **SCORM 2004**, **xAPI** or **cmi5** and upload the .zip, as it is. Every format gives the same result. Lessons, quizzes (with their passing score and settings) and these blocks convert, with their backgrounds and spacing: text, headings, columns, statements (all four styles), notes, tables, quotes (with names, photos and backgrounds, including quote carousels), lists, images (centered, full width, banner, image with text beside it and text on image), galleries (carousel and grids), dividers, continue buttons, buttons, accordions, tabs, process, timeline, flashcards, labeled graphics, embedded videos and web pages, code snippets, custom code blocks, charts (bar, line and pie, with their colours), sorting activities, scenarios (with their characters, backgrounds and branching), surveys (rating scales and open questions, as unscored knowledge checks), and knowledge checks (multiple choice, multiple response, fill in the blank, matching). Large text Rise authors use as a heading becomes a real heading. |
 
 In every format, a heading level used only once at the very top becomes the course title, and the next level down splits the lessons. A single paragraph before the first lesson becomes the course description; more than that becomes an Introduction lesson.
 
@@ -65,7 +65,7 @@ The dialog lists everything that was left out. Most often:
 - Videos and embeds (add a video or embed block).
 - Pictures in the middle of a paragraph (put them on their own line before importing).
 - Old .doc and .ppt files: save them as .docx or .pptx first.
-- From Rise: a few blocks such as sorting activities, scenarios, charts and Storyline. The dialog lists any it found. Rise sections come through as section headings in the lesson menu.
+- From Rise: Storyline blocks. The dialog lists anything it left out. Rise sections come through as section headings in the lesson menu.
 
 ## With an AI assistant
 

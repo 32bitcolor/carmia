@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowUp, ChevronRight, ImageUp, Images, Loader2, Plus, Trash2 } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { StockPicker } from "./StockPicker";
-import { createContext, useContext, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { freshItem } from "@/lib/form-items";
 import { uploadFile, uploadImage } from "@/lib/upload";
 import { RegionsField } from "./RegionsField";
@@ -26,6 +26,8 @@ export interface JsonSchema {
   maxItems?: number;
   minimum?: number;
   maximum?: number;
+  /** Regex for strings; "^#[0-9a-fA-F]{6}$" renders a colour picker. */
+  pattern?: string;
   default?: unknown;
   /** Show only when sibling fields have one of these values (e.g. { kind: ["fill-in"] }). */
   showWhen?: Record<string, unknown[]>;
@@ -475,9 +477,45 @@ function Node({ schema, value, path, ops, name, required }: { schema: JsonSchema
       </Field>
     );
   }
+  if (schema.type === "string" && schema.pattern === "^#[0-9a-fA-F]{6}$") return <ColorField label={label} help={hint(schema)} value={value as string | undefined} path={path} ops={ops} />;
   return (
     <Field label={label} help={hint(schema)}>
       <input aria-label={label} className={input} value={(value as string) ?? ""} onChange={(e) => ops.set(path, e.target.value === "" && !schema.default ? undefined : e.target.value)} />
+    </Field>
+  );
+}
+
+/** A #rrggbb colour: swatch picker plus a typed value; clearing it falls back to the theme. */
+function ColorField({ label, help, value, path, ops }: { label: string; help?: string; value?: string; path: Path; ops: FormOps }) {
+  // An item in a colour list is removed with the list's delete button, so it can't be cleared to nothing.
+  const inList = typeof path[path.length - 1] === "number";
+  const [draft, setDraft] = useState(value ?? "");
+  useEffect(() => setDraft(value ?? ""), [value]);
+  return (
+    <Field label={label} help={help}>
+      <div className="flex items-center gap-2">
+        <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-md border border-line" style={{ background: value ?? "repeating-conic-gradient(#e5e7eb 0 25%, #fff 0 50%) 0 0 / 10px 10px" }}>
+          <input type="color" aria-label={`${label} picker`} className="absolute inset-0 cursor-pointer opacity-0" value={value ?? "#888888"} onChange={(e) => ops.set(path, e.target.value)} />
+        </span>
+        <input
+          aria-label={label}
+          className={input}
+          placeholder="Theme colour"
+          value={draft}
+          onChange={(e) => {
+            const v = e.target.value.trim();
+            setDraft(v);
+            if (v === "") {
+              if (!inList) ops.set(path, undefined);
+            } else if (/^#[0-9a-fA-F]{6}$/.test(v)) ops.set(path, v.toLowerCase());
+          }}
+        />
+        {value && !inList && (
+          <button type="button" className="shrink-0 text-[12px] text-ink-3 hover:text-ink" onClick={() => ops.set(path, undefined)}>
+            Clear
+          </button>
+        )}
+      </div>
     </Field>
   );
 }

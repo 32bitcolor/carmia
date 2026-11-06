@@ -11,6 +11,7 @@ export interface ItemSchema {
   items?: ItemSchema;
   minItems?: number;
   minimum?: number;
+  pattern?: string;
   default?: unknown;
 }
 
@@ -27,6 +28,8 @@ export function fromSchema(s: ItemSchema, key?: string): unknown {
   if (s.default !== undefined) return structuredClone(s.default);
   if (isMedia(s)) return { ...PLACEHOLDER_IMAGE };
   if (s.enum) return s.enum[0];
+  // A new colour in a colour list starts as a mid blue that passes 3:1 on white.
+  if (s.pattern === "^#[0-9a-fA-F]{6}$") return "#2f6fb3";
   switch (s.type) {
     case "object": {
       const out: Record<string, unknown> = {};
