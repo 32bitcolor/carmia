@@ -1,7 +1,7 @@
 "use client";
 
 import type { Lesson } from "@courseforge/schema";
-import { BookA, BookmarkPlus, Copy, GripVertical, Heading, Library, ListChecks, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
+import { BookA, BookmarkPlus, Copy, FileText, GripVertical, Heading, Library, ListChecks, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
 import { AnimatePresence, Reorder, motion, useDragControls } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
@@ -192,7 +192,7 @@ function LessonRow({ lesson, index, active, total, actions, readOnly, onDragEnd 
 }
 
 /** Lesson list: select, drag to reorder, double-click or menu to rename, duplicate, delete. */
-export function LessonOutline({ lessons, activeId, actions, readOnly, bankCount = 0, banksActive = false, glossaryCount = 0, glossaryActive = false }: { lessons: Lesson[]; activeId: string; actions: OutlineActions; readOnly: boolean; bankCount?: number; banksActive?: boolean; glossaryCount?: number; glossaryActive?: boolean }) {
+export function LessonOutline({ lessons, activeId, actions, readOnly, bankCount = 0, banksActive = false, glossaryCount = 0, glossaryActive = false, micro = false }: { lessons: Lesson[]; activeId: string; actions: OutlineActions; readOnly: boolean; bankCount?: number; banksActive?: boolean; glossaryCount?: number; glossaryActive?: boolean; micro?: boolean }) {
   const ids = lessons.map((l) => l.id);
   const [order, setOrder] = useState(ids);
   const dragging = useRef(false);
@@ -205,6 +205,24 @@ export function LessonOutline({ lessons, activeId, actions, readOnly, bankCount 
 
   return (
     <nav aria-label="Lessons" className="min-h-0 overflow-y-auto border-r border-line bg-white p-3">
+      {micro ? (
+        <>
+          {/* Microlearning is one page: no lesson list, no lessons or quizzes to add. */}
+          <p className="px-2 pb-2 text-[11px] font-semibold tracking-wide text-ink-3">MICROLEARNING</p>
+          <button
+            className={`btn-ghost w-full justify-start px-2 ${!banksActive && !glossaryActive ? "bg-accent/10 text-ink" : "text-ink-2"}`}
+            aria-current={!banksActive && !glossaryActive ? "page" : undefined}
+            onClick={() => lessons[0] && actions.select(lessons[0].id)}
+          >
+            <FileText size={15} /> Page
+            <span className="ml-auto text-xs tabular-nums text-ink-3">
+              {lessons[0]?.blocks.length ?? 0} block{lessons[0]?.blocks.length === 1 ? "" : "s"}
+            </span>
+          </button>
+          {lessons.length > 1 && <p className="mt-2 px-2 text-[12px] leading-snug text-amber-700">Only the first of {lessons.length} lessons shows. Convert to a course in Design to use them all.</p>}
+        </>
+      ) : (
+        <>
       <p className="px-2 pb-2 text-[11px] font-semibold tracking-wide text-ink-3">LESSONS</p>
       <Reorder.Group
         axis="y"
@@ -242,6 +260,8 @@ export function LessonOutline({ lessons, activeId, actions, readOnly, bankCount 
             <ListChecks size={15} /> Quiz
           </button>
         </div>
+      )}
+        </>
       )}
       <div className="mt-4 border-t border-line pt-3">
         <button className={`btn-ghost w-full justify-start px-2 ${banksActive ? "bg-black/[0.05] text-ink" : "text-ink-2"}`} onClick={actions.openBanks} aria-current={banksActive ? "page" : undefined}>

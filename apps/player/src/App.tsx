@@ -4,7 +4,7 @@ import type { QuizAttempt } from "@courseforge/blocks/quiz";
 import type { PreparedTheme, PreparedThemes } from "@courseforge/design";
 import { MotionProvider, motion, useMotionTokens } from "@courseforge/motion";
 import type { Course, Lesson } from "@courseforge/schema";
-import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, Circle, Clock, LogOut, Menu, Moon, PanelLeft, Search, Sun, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUp, BookOpen, Check, CheckCircle2, Circle, Clock, LogOut, Menu, Moon, PanelLeft, Search, Sun, X } from "lucide-react";
 import { useScroll, useSpring } from "motion/react";
 import { Suspense, lazy, type CSSProperties, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import type { Tracker } from "./lms/tracker.ts";
@@ -177,6 +177,43 @@ function Player({ course, tracker, dark, onToggleDark, reduceMotion, onToggleRed
   const glossary = shown.view === "glossary";
   const firstLocked = course.navigation.restricted ? course.lessons.findIndex((l) => !done.includes(l.id)) + 1 : Infinity;
   const isLocked = (id: string) => course.lessons.findIndex((l) => l.id === id) >= firstLocked;
+  if (course.format === "microlearning") {
+    const only = course.lessons[0]!;
+    return (
+      <div className="cf-shell cf-micro" data-nav="closed" data-navtype="none">
+        <a
+          href="#main"
+          className="cf-skip"
+          onClick={(e) => {
+            e.preventDefault();
+            document.getElementById("main")?.focus();
+          }}
+        >
+          {t("skipToLesson")}
+        </a>
+        <MicroPrefs dark={dark} onToggleDark={onToggleDark} reduceMotion={reduceMotion} onToggleReduce={onToggleReduce} onExit={exitable ? () => tracker.exit() : undefined} />
+        <main className="cf-main" id="main" tabIndex={-1}>
+          <LessonView
+            course={course}
+            lesson={only}
+            index={0}
+            micro
+            onDone={() => markDone(only.id)}
+            done={done.includes(only.id)}
+            onMarkDone={course.navigation.learnerMarkComplete ? () => markDone(only.id) : undefined}
+            notice={!tracker.recording ? t("reviewMode") : undefined}
+            attempts={quizzes[only.id] ?? []}
+            onAttempt={(a) => {
+              tracker.addAttempt(only.id, a);
+              if (a.passed || !only.quiz?.requirePass) markDone(only.id);
+            }}
+            onExit={exitable ? () => tracker.exit() : undefined}
+          />
+        </main>
+      </div>
+    );
+  }
+
   if (shown.view === "cover" || (!lesson && !glossary)) {
     return <Cover course={course} done={done} locked={isLocked} onOpen={(id) => go({ view: "lesson", id })} onStart={() => go({ view: "lesson", id: firstIncomplete.id })} learnerName={tracker.launch.learnerName} onExit={exitable ? () => tracker.exit() : undefined} notice={tracker.launch.ended ? t("sessionEnded") : !tracker.recording ? t("reviewMode") : undefined} />;
   }
@@ -452,6 +489,45 @@ function Ring({ value }: { value: number }) {
   );
 }
 
+/** Microlearning has no menu: its display settings sit in a small button at the top. */
+function MicroPrefs({ dark, onToggleDark, reduceMotion, onToggleReduce, onExit }: { dark: boolean; onToggleDark: () => void; reduceMotion: boolean; onToggleReduce: () => void; onExit?: () => void }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && (setOpen(false), box.current?.querySelector<HTMLElement>("button")?.focus());
+    addEventListener("pointerdown", away);
+    addEventListener("keydown", key);
+    return () => (removeEventListener("pointerdown", away), removeEventListener("keydown", key));
+  }, [open]);
+  return (
+    <div className="cf-microprefs" ref={box}>
+      <button className="cf-iconbtn" aria-expanded={open} aria-label={t("displaySettings")} title={t("displaySettings")} onClick={() => setOpen((o) => !o)} data-surface="raised">
+        {dark ? <Moon size="1.05em" /> : <Sun size="1.05em" />}
+      </button>
+      {open && (
+        <div className="cf-microprefs__menu cf-prefs" data-surface="raised">
+          <button className="cf-pref" onClick={onToggleDark} aria-pressed={dark}>
+            {dark ? <Sun size="1em" aria-hidden /> : <Moon size="1em" aria-hidden />}
+            {dark ? t("lightMode") : t("darkMode")}
+          </button>
+          <button className="cf-pref" onClick={onToggleReduce} aria-pressed={reduceMotion}>
+            <span className="cf-switch" data-on={reduceMotion || undefined} aria-hidden />
+            {t("reduceMotion")}
+          </button>
+          {onExit && (
+            <button className="cf-pref" onClick={onExit}>
+              <LogOut size="1em" aria-hidden /> {t("exitCourse")}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 interface SidebarProps {
   course: Course;
   activeId: string;
@@ -590,7 +666,7 @@ function Author({ author }: { author: NonNullable<Course["author"]> }) {
 }
 
 /** The course's lesson header style (course.lessonHeader), unless the lesson has a band or image of its own. */
-function LessonHeader({ course, lesson, index }: { course: Course; lesson: Lesson; index: number }) {
+function LessonHeader({ course, lesson, index, micro = false }: { course: Course; lesson: Lesson; index: number; micro?: boolean }) {
   const t = useT();
   const { tokens, reduced } = useMotionTokens();
   const own = lesson.header;
@@ -605,7 +681,11 @@ function LessonHeader({ course, lesson, index }: { course: Course; lesson: Lesso
     transition: { duration: tokens.durationBase, ease: tokens.ease, delay: 0.05 + i * tokens.stagger * 1.4 },
   });
   // Hidden headers keep the title for screen readers (it's the page's h1).
-  if (!d.show && own.style === "plain") return <h1 className="cf-sr">{lesson.title}</h1>;
+  // Microlearning: the page is the course, so its header shows the course's title.
+  const title = micro ? course.title : lesson.title;
+  const lead = micro ? (course.description ?? lesson.description) : lesson.description;
+  const eyebrow = micro ? course.cover.eyebrow : d.showLessonCount ? t("lessonOf", { n: index + 1, total: course.lessons.length }) : undefined;
+  if (!d.show && own.style === "plain") return <h1 className="cf-sr">{title}</h1>;
   return (
     <header
       className="cf-lesson-header"
@@ -622,16 +702,16 @@ function LessonHeader({ course, lesson, index }: { course: Course; lesson: Lesso
         </div>
       )}
       <div className="cf-lesson-header__inner">
-        {d.showLessonCount && (
+        {eyebrow && (
           <motion.p className="cf-lesson-header__eyebrow" {...anim(0)}>
-            {t("lessonOf", { n: index + 1, total: course.lessons.length })}
+            {eyebrow}
           </motion.p>
         )}
         <motion.h1 className="cf-lesson-header__title" {...anim(1)}>
-          {lesson.title}
+          {title}
         </motion.h1>
-        {lesson.description && <motion.div className="cf-lesson-header__lead" {...anim(2)} dangerouslySetInnerHTML={{ __html: lesson.description }} />}
-        {d.showAuthor && course.author && (
+        {lead && <motion.div className="cf-lesson-header__lead" {...anim(2)} dangerouslySetInnerHTML={{ __html: lead }} />}
+        {(d.showAuthor || (micro && course.cover.showAuthor)) && course.author && (
           <motion.div {...anim(3)}>
             <Author author={course.author} />
           </motion.div>
@@ -641,7 +721,7 @@ function LessonHeader({ course, lesson, index }: { course: Course; lesson: Lesso
   );
 }
 
-function LessonView({ course, lesson, index, onDone, done, onMarkDone, onNext, onPrev, attempts, onAttempt, notice }: { course: Course; lesson: Lesson; index: number; onDone: () => void; done: boolean; onMarkDone?: () => void; onNext?: () => void; onPrev?: () => void; attempts: QuizAttempt[]; onAttempt: (a: QuizAttempt) => void; notice?: string }) {
+function LessonView({ course, lesson, index, onDone, done, onMarkDone, onNext, onPrev, attempts, onAttempt, notice, micro = false, onExit }: { course: Course; lesson: Lesson; index: number; onDone: () => void; done: boolean; onMarkDone?: () => void; onNext?: () => void; onPrev?: () => void; attempts: QuizAttempt[]; onAttempt: (a: QuizAttempt) => void; notice?: string; micro?: boolean; onExit?: () => void }) {
   const t = useT();
   const isQuiz = lesson.type === "quiz" && !!lesson.quiz;
   const manual = !!onMarkDone;
@@ -659,12 +739,12 @@ function LessonView({ course, lesson, index, onDone, done, onMarkDone, onNext, o
   }, [onDone, revealed, isQuiz, manual]);
   const quizOpen = isQuiz && (attempts.length === 0 || (lesson.quiz!.requirePass && !attempts.some((a) => a.passed)));
   const next = course.lessons[index + 1];
-  const buttons = course.navigation.lessonButtons;
+  const buttons = micro ? { ...course.navigation.lessonButtons, show: false } : course.navigation.lessonButtons;
   return (
     <article className="cf-lesson" style={{ viewTransitionName: "lesson" }}>
       <ScrollProgress />
-      <LessonHeader course={course} lesson={lesson} index={index} />
-      <LessonBlocks blocks={lesson.blocks} lessonId={lesson.id} onFullyRevealed={setRevealed} />
+      <LessonHeader course={course} lesson={lesson} index={index} micro={micro} />
+      <LessonBlocks blocks={lesson.blocks} lessonId={lesson.id} onFullyRevealed={setRevealed} stepped={course.navigation.blocks === "step"} />
       {/* In an LMS's review mode a quiz result isn't recorded: say so where it matters. */}
       {isQuiz && revealed && notice && (
         <p className="cf-lesson-notice" role="note">
@@ -682,6 +762,27 @@ function LessonView({ course, lesson, index, onDone, done, onMarkDone, onNext, o
             {done ? <CheckCircle2 size="1.15em" aria-hidden /> : <Circle size="1.15em" aria-hidden />}
             {done ? t("lessonComplete") : t("markLessonComplete")}
           </button>
+        )}
+        {micro && (
+          <div className="cf-microdone" data-surface="raised" role="status" data-done={done || undefined}>
+            <span className="cf-microdone__icon" aria-hidden>
+              {done ? <CheckCircle2 size="1.6em" /> : <Circle size="1.6em" />}
+            </span>
+            <span className="cf-microdone__text">
+              <span className="cf-microdone__title">{done ? t("microDone") : t("endReached")}</span>
+              <span className="cf-microdone__course">{course.title}</span>
+            </span>
+            <span className="cf-microdone__actions">
+              <button className="cf-btn cf-btn--ghost" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
+                <ArrowUp size="1em" aria-hidden /> {t("backToTop")}
+              </button>
+              {onExit && (
+                <button className="cf-btn cf-btn--ghost" onClick={onExit}>
+                  <LogOut size="1em" aria-hidden /> {t("exitCourse")}
+                </button>
+              )}
+            </span>
+          </div>
         )}
         {buttons.show && buttons.style === "card" && onNext && (
           <button className="cf-next" onClick={onNext} data-surface={buttons.surface}>

@@ -485,7 +485,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
 
       <div className={`grid min-h-0 ${sidePanel ? (commentsOpen ? "grid-cols-[248px_1fr_360px]" : checkOpen ? "grid-cols-[248px_1fr_360px]" : "grid-cols-[248px_1fr_330px]") : "grid-cols-[248px_1fr]"}`}>
         {/* ------------------------------------------------------------ outline */}
-        <LessonOutline lessons={course.lessons} activeId={view === "lesson" ? lesson.id : ""} actions={outline!} readOnly={readOnly} bankCount={course.banks.length} banksActive={view === "banks"} glossaryCount={course.glossary.length + course.footnotes.length} glossaryActive={view === "glossary"} />
+        <LessonOutline micro={course.format === "microlearning"} lessons={course.lessons} activeId={view === "lesson" ? lesson.id : ""} actions={outline!} readOnly={readOnly} bankCount={course.banks.length} banksActive={view === "banks"} glossaryCount={course.glossary.length + course.footnotes.length} glossaryActive={view === "glossary"} />
 
         {/* ------------------------------------------------------------- canvas */}
         <main
@@ -514,16 +514,32 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
               <RuntimeProvider courseId={course.id} banks={course.banks} glossary={course.glossary} footnotes={course.footnotes}>
                 <header className="cf-lesson-header" data-surface="page" style={{ paddingBottom: 12 }}>
                   <div className="cf-lesson-header__inner">
-                    <p className="cf-lesson-header__eyebrow">
-                      {lesson.type === "quiz" ? "Quiz · " : ""}Lesson {lessonIndex + 1} of {course.lessons.length}
-                    </p>
-                    <input
-                      aria-label="Lesson title"
-                      className="cf-lesson-header__title w-full bg-transparent outline-none"
-                      value={lesson.title}
-                      readOnly={readOnly}
-                      onChange={(e) => safe(updateLesson)(doc, lesson.id, { title: e.target.value })}
-                    />
+                    {course.format === "microlearning" ? (
+                      <>
+                        {/* One page: its header is the course's title (and the cover's eyebrow, if any). */}
+                        <p className="cf-lesson-header__eyebrow">{course.cover.eyebrow || "Microlearning"}</p>
+                        <input
+                          aria-label="Page title"
+                          className="cf-lesson-header__title w-full bg-transparent outline-none"
+                          value={course.title}
+                          readOnly={readOnly}
+                          onChange={(e) => safe(setCourseFields)(doc, { title: e.target.value })}
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <p className="cf-lesson-header__eyebrow">
+                          {lesson.type === "quiz" ? "Quiz · " : ""}Lesson {lessonIndex + 1} of {course.lessons.length}
+                        </p>
+                        <input
+                          aria-label="Lesson title"
+                          className="cf-lesson-header__title w-full bg-transparent outline-none"
+                          value={lesson.title}
+                          readOnly={readOnly}
+                          onChange={(e) => safe(updateLesson)(doc, lesson.id, { title: e.target.value })}
+                        />
+                      </>
+                    )}
                   </div>
                 </header>
                 {readOnly ? (

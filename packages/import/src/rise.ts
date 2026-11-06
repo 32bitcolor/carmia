@@ -134,6 +134,8 @@ interface RiseTheme {
   lessonHeaderImageAlpha?: number;
   lessonHeaderImageColor?: string;
   hideLessonHeaders?: boolean;
+  /** Microlearning pacing: STEPPED shows one block at a time. */
+  blockNavigationType?: string;
   showLessonHeaderAuthor?: boolean;
   headingTypefaceId?: string;
   bodyTypefaceId?: string;
@@ -678,6 +680,8 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     coverImage?: RiseMedia & { media?: RiseMedia };
     lessonHeaderImage?: RiseMedia & { media?: RiseMedia };
     authors?: { authorName?: string; avatar?: string }[];
+    /** null or "course" for a course; "microlearning" for Rise's one-page microlearning. */
+    type?: string | null;
     headingTypefaceId?: string;
     bodyTypefaceId?: string;
     uiTypefaceId?: string;
@@ -708,6 +712,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     search: t.allowSearch ?? true,
     learnerMarkComplete: !!t.markLessonsComplete,
     videoSpeed: t.enableVideoPlaybackSpeed ?? true,
+    blocks: (t.blockNavigationType ?? "").toUpperCase() === "STEPPED" ? "step" : "scroll",
     lessonButtons: {
       show: t.showNavigationButtons ?? true,
       style: (t.buttonNavigationStyle ?? "FULL").toUpperCase() === "FULL" ? "bar" : "card",
@@ -759,6 +764,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     title: plainText(c.title) || "Imported course",
     ...(c.description && plainText(c.description) && { description: rich(c.description).body }),
     ...(author && { author }),
+    ...(c.type === "microlearning" && { format: "microlearning" }),
     cover: coverOut,
     theme: { preset: "meridian", brand, fonts: faces },
     navigation,
@@ -766,6 +772,8 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     animateBlocks: t.animateBlockEntrance ?? true,
     lessons: lessons.length ? lessons : [{ id: "empty", title: "Untitled lesson", blocks: [] }],
   } as CourseInput;
+  const KINDS: Record<string, string> = { guide: "Quick Reference", presentation: "Training Deck", video: "Interactive Video", scenario: "Scenario" };
+  if (c.type && KINDS[c.type]) r.note(`This was a Rise ${KINDS[c.type]}; it was imported as a course with the same content.`);
   const rep = r.done("rise");
   return { course, report: { converted: rep.converted, skipped: rep.skipped, notes: rep.notes } };
 }

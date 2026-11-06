@@ -18,6 +18,39 @@ export const TEMPLATES = {
       ],
     }),
   },
+  microlearning: {
+    label: "Microlearning",
+    description: "One focused page for a single objective: no cover or menu.",
+    build: (title: string): CourseInput => ({
+      id: "",
+      title,
+      format: "microlearning",
+      theme: { preset: "meridian" },
+      lessons: [
+        {
+          id: "lesson-1",
+          title,
+          blocks: [
+            { id: "b1", type: "text", variant: "paragraph", content: { body: "<p>Start with why this matters to the learner, in a sentence or two.</p>" } },
+            { id: "b2", type: "text", variant: "heading-paragraph", content: { heading: "The one thing to remember", body: "<p>Explain the idea, with an example.</p>" } },
+            {
+              id: "b3",
+              type: "knowledge-check",
+              variant: "default",
+              content: {
+                kind: "single",
+                question: "<p>Check understanding with one question.</p>",
+                choices: [
+                  { id: "c1", text: "The right answer", correct: true },
+                  { id: "c2", text: "A plausible wrong answer", correct: false },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    }),
+  },
   sample: {
     label: "Sample: The Art of Giving Feedback",
     description: "Three lessons showing every block type and the motion system.",

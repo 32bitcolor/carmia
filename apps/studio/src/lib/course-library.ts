@@ -19,6 +19,8 @@ export interface LibraryQuery {
   q?: string;
   owner?: string; // "me" | a user id | undefined (anyone)
   status?: CourseStatus | "translation";
+  /** "course" or "microlearning" (Rise's content type filter). */
+  type?: "course" | "microlearning";
   sort?: LibrarySort;
 }
 
@@ -27,6 +29,8 @@ export interface LibraryCourse {
   title: string;
   description: string;
   lessons: number;
+  /** A one-page microlearning rather than a course with lessons. */
+  micro: boolean;
   cover?: string;
   color: string;
   owner: { id: string; name: string };
@@ -133,6 +137,7 @@ export async function listLibrary(user: Pick<SessionUser, "id" | "role">, query:
       title: r.title,
       description,
       lessons: c?.lessons.length ?? 0,
+      micro: c?.format === "microlearning",
       cover: c?.cover.image?.src,
       color: c?.theme.brand.primary ?? preset.primary,
       owner: r.owner,
@@ -187,6 +192,7 @@ export async function listLibrary(user: Pick<SessionUser, "id" | "role">, query:
     (c) =>
       words.every((w) => c.text.includes(w)) &&
       (!owner || c.owner.id === owner) &&
+      (!query.type || (query.type === "microlearning") === c.micro) &&
       (!query.status ||
         (query.status === "review" && c.inReview) ||
         (query.status === "live" && c.live) ||

@@ -185,6 +185,7 @@ export function DesignPanel({ course, theme, set, onClose, onPreview }: { course
   const n = course.navigation;
   const h = course.lessonHeader;
   const fontsLocked = course.theme.kit?.locks.includes("typography");
+  const micro = course.format === "microlearning";
   const swatch = (id: string) => (id === "black" ? { bg: "#000", fg: "#fff" } : id === "custom" ? { bg: h.color ?? "#e5e7eb", fg: "#111" } : id === "image" ? null : { bg: theme.surfaces[id as keyof ThemeTokens["surfaces"]].bg, fg: theme.surfaces[id as keyof ThemeTokens["surfaces"]].fgHeading });
 
   return (
@@ -201,6 +202,34 @@ export function DesignPanel({ course, theme, set, onClose, onPreview }: { course
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
+        <Section title="Format">
+          <Seg
+            label="Format"
+            value={course.format}
+            onChange={(v) => at(["format"], v)}
+            options={[{ id: "course", label: "Course" }, { id: "microlearning", label: "Microlearning" }]}
+          />
+          <p className="text-[12px] leading-snug text-ink-3">
+            {micro ? "One focused page: the blocks under the course title, with no cover, menu or lesson buttons, and a summary at the end." : "Lessons, with a cover page and a course menu."}
+            {!micro && course.lessons.length > 1 && " Microlearning shows only the first lesson."}
+          </p>
+          <Seg
+            label="Pacing"
+            value={n.blocks}
+            onChange={(v) => at(["navigation", "blocks"], v)}
+            options={[{ id: "scroll", label: "Scroll" }, { id: "step", label: "One block at a time" }]}
+          />
+          {n.blocks === "step" && <p className="text-[12px] leading-snug text-ink-3">Learners select Continue after each block. Knowledge checks, sorting and scenarios have to be answered first.</p>}
+        </Section>
+
+        {micro ? (
+          <Section title="Learners">
+            <Toggle label="Learners mark it complete" help="It completes when the learner says so, not when they reach the end." on={n.learnerMarkComplete} onChange={(v) => at(["navigation", "learnerMarkComplete"], v)} />
+            <Toggle label="Video playback speed" on={n.videoSpeed} onChange={(v) => at(["navigation", "videoSpeed"], v)} />
+            <Toggle label="Author" help={course.author ? undefined : "Add the author's name below."} on={c.showAuthor} onChange={(v) => at(["cover", "showAuthor"], v)} />
+          </Section>
+        ) : (
+          <>
         <Section title="Cover page">
           <Toggle label="Show a cover page" help="Off: the course opens on the first lesson." on={c.enabled} onChange={(v) => at(["cover", "enabled"], v)} />
           {c.enabled && (
@@ -299,7 +328,10 @@ export function DesignPanel({ course, theme, set, onClose, onPreview }: { course
           )}
         </Section>
 
-        <Section title="Lesson headers">
+          </>
+        )}
+
+        <Section title={micro ? "Page header" : "Lesson headers"}>
           <Toggle label="Show lesson headers" help="Off: lessons start with their first block (the title stays for screen readers)." on={h.show} onChange={(v) => at(["lessonHeader", "show"], v)} />
           {h.show && (
             <>
@@ -335,8 +367,8 @@ export function DesignPanel({ course, theme, set, onClose, onPreview }: { course
                 </>
               )}
               <Seg label="Height" value={h.size} onChange={(v) => at(["lessonHeader", "size"], v)} options={[{ id: "S", label: "Small" }, { id: "M", label: "Medium" }, { id: "L", label: "Large" }]} />
-              <Toggle label="“Lesson 2 of 6” label" on={h.showLessonCount} onChange={(v) => at(["lessonHeader", "showLessonCount"], v)} />
-              <Toggle label="Author" on={h.showAuthor} onChange={(v) => at(["lessonHeader", "showAuthor"], v)} />
+              {!micro && <Toggle label="“Lesson 2 of 6” label" on={h.showLessonCount} onChange={(v) => at(["lessonHeader", "showLessonCount"], v)} />}
+              {!micro && <Toggle label="Author" on={h.showAuthor} onChange={(v) => at(["lessonHeader", "showAuthor"], v)} />}
             </>
           )}
         </Section>
