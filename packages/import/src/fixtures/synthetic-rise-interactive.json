@@ -448,6 +448,56 @@
           }
         ]
       }
+    ],
+    "theme": {
+      "colorAccent": "#2266aa",
+      "coverPageType": "CENTERED_OVERLAY",
+      "coverImageAlpha": 30,
+      "showAuthor": true,
+      "navigation": true,
+      "navigationType": "COMPACT",
+      "allowSearch": false,
+      "markLessonsComplete": true,
+      "enableVideoPlaybackSpeed": false,
+      "showNavigationButtons": true,
+      "buttonNavigationStyle": "FULL",
+      "buttonScheme": "DARK",
+      "showLessonCount": false,
+      "animateBlockEntrance": false,
+      "lessonHeaderStyle": "COLOR",
+      "lessonHeaderColor": "#123456",
+      "lessonHeaderSize": "LARGE",
+      "headingTypefaceId": "hf",
+      "bodyTypefaceId": "bf",
+      "uiTypefaceId": "hf"
+    },
+    "authors": [
+      {
+        "authorName": "Sam Writer"
+      }
     ]
-  }
+  },
+  "fonts": [
+    {
+      "id": "hf",
+      "name": "Display Sans",
+      "key": "DS-Bold.woff",
+      "weight": "700",
+      "style": "normal"
+    },
+    {
+      "id": "bf",
+      "name": "Text Serif",
+      "key": "TS-Regular.woff",
+      "weight": "400",
+      "style": "normal"
+    },
+    {
+      "id": "bf",
+      "name": "Text Serif",
+      "key": "TS-Italic.woff",
+      "weight": "400",
+      "style": "italic"
+    }
+  ]
 }

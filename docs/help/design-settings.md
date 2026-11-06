@@ -1,0 +1,58 @@
+---
+title: Cover page, navigation and lesson headers
+summary: The Design panel - cover layouts, the course menu, search, how lessons complete, lesson header styles, the interface font and block animations.
+section: Building courses
+order: 16.5
+---
+
+Select **Design** (the paintbrush in the editor's top bar, or **More → Design** on a narrow window) to open the course's design settings. Changes are saved as you make them. The cover and the course menu only show in **Preview**, so use the panel's **Preview** button to see them.
+
+Colours, fonts and corner shapes come from the starter theme or brand kit in the top bar. See [Themes and brand kits](/help/themes-and-brand-kits).
+
+## Cover page
+
+- **Show a cover page**: turn it off and the course opens straight on the first lesson (or where the learner left off).
+- **Layout**:
+  - **Split**: the image and the text side by side.
+  - **Two-thirds**: the image takes two thirds of the page.
+  - **Overlay**: the text sits on the image.
+  - **Card**: the text is in a card over the image.
+  - **No image**: the text is on a band of your brand colour.
+- **Image side** (Split and Two-thirds) and **Text** alignment (Overlay and No image).
+- **Over the image** (Overlay and Card): **Auto** uses a gradient that always keeps text readable. **Dark** or **Light** with a **Strength** gives you a flat wash instead, with the text colour to match.
+- **Logo**, a **Start / Resume** button, the **lesson count**, and the **author** (name and photo, set under **Author**).
+
+Every lesson in the cover's list is a link. With the start button off, learners begin from the list.
+
+## Navigation
+
+- **Menu**:
+  - **Sidebar**: the lesson list beside the lesson, which learners can collapse.
+  - **Compact**: a small button in the corner shows "Lesson 2 of 6" and progress, and opens the list.
+  - **Top bar**: a bar with a menu button.
+  - **Full screen**: the menu covers the page.
+  - **None**: no menu; learners use the lesson buttons.
+- **Restrict navigation**: lessons unlock in order.
+- **Search**: learners search the whole course (lessons they can't open yet are left out) and jump straight to the block they need.
+- **Learners mark lessons complete**: instead of completing when the learner reaches the end, a lesson completes when the learner selects **Mark lesson complete**. Quizzes still complete when taken.
+- **Video playback speed**: lets learners change the speed of uploaded videos.
+- **Previous / next lesson buttons**: an **Up-next card**, or **Full width** buttons, in the colour you choose.
+
+## Lesson headers
+
+- **Background**: Page, Subtle, Tint, Brand, Inverse, Black, a **Custom** colour, or an **Image** with a dark or light wash. Text on every background is adjusted to stay readable, and a thin wash over an image gets a warning.
+- **Height**: Small, Medium or Large.
+- The **"Lesson 2 of 6"** label and the **author**.
+- Turn headers off and lessons start with their first block. The title is still there for screen readers.
+
+## Fonts
+
+The **Interface font** is used for buttons, menus and labels. Leave it empty to use the body font. A brand kit that locks typography locks it too.
+
+## Blocks
+
+**Entrance animations** switch every block's entrance on or off. Learners who prefer reduced motion never see them either way.
+
+## Imported Rise courses
+
+All of these settings come across from Rise's **Theme** panel when you [import a Rise course](/help/importing), along with its fonts.

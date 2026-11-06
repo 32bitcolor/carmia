@@ -127,6 +127,14 @@ function riseResult(data: ReturnType<typeof extractRiseData>, asset: (file: stri
     return v;
   };
   const out = walk(course) as ImportResult["course"];
+  // Fonts, the author's photo and the lesson header picture are extras: drop any whose file is missing.
+  const gone = (v?: { src?: string }) => !!v?.src?.startsWith("riseasset:");
+  const fontsBefore = out.theme?.fonts?.length ?? 0;
+  if (out.theme?.fonts) out.theme.fonts = out.theme.fonts.filter((f) => !gone(f));
+  const extras = fontsBefore - (out.theme?.fonts?.length ?? 0) + (gone(out.author?.avatar) ? 1 : 0) + (gone(out.lessonHeader?.image) ? 1 : 0);
+  if (out.author?.avatar && gone(out.author.avatar)) delete out.author.avatar;
+  if (out.lessonHeader?.image && gone(out.lessonHeader.image)) (delete out.lessonHeader.image, (out.lessonHeader.surface = "page"));
+  missing -= extras;
   // Images whose files weren't in the upload would be broken: drop them.
   let dropped = 0;
   if (missing) {

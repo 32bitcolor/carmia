@@ -81,7 +81,7 @@ export interface RiseData {
     id: string;
     title: string;
     description?: string;
-    theme?: { colorAccent?: string; coverPageType?: string; navigationRestricted?: boolean; showLessonCount?: boolean; animateBlockEntrance?: boolean };
+    theme?: RiseTheme;
     coverImage?: RiseMedia;
     lessons: RiseLesson[];
   };
@@ -90,6 +90,42 @@ export interface RiseData {
 export interface ImportReport {
   converted: number;
   skipped: { kind: string; count: number; reason: string }[];
+}
+
+/** Rise's course theme (the Theme panel), as exported. */
+interface RiseTheme {
+  colorAccent?: string;
+  coverPageType?: string;
+  coverImageAlpha?: number;
+  showAuthor?: boolean;
+  navigation?: boolean;
+  navigationType?: string;
+  navigationRestricted?: boolean;
+  allowSearch?: boolean;
+  markLessonsComplete?: boolean;
+  enableVideoPlaybackSpeed?: boolean;
+  showNavigationButtons?: boolean;
+  buttonNavigationStyle?: string;
+  buttonScheme?: string;
+  showLessonCount?: boolean;
+  animateBlockEntrance?: boolean;
+  lessonHeaderStyle?: string;
+  lessonHeaderColor?: string | null;
+  lessonHeaderSize?: string;
+  lessonHeaderImageAlpha?: number;
+  lessonHeaderImageColor?: string;
+  hideLessonHeaders?: boolean;
+  showLessonHeaderAuthor?: boolean;
+  headingTypefaceId?: string;
+  bodyTypefaceId?: string;
+  uiTypefaceId?: string;
+}
+interface RiseFont {
+  id: string;
+  name: string;
+  key: string;
+  style?: string;
+  weight?: string;
 }
 
 /* ---------------------------------------------------------------- convert */
@@ -572,17 +608,98 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     lessons.push({ id: id(), title: plainText(l.title) || "Untitled lesson", ...take(), ...(l.description && plainText(l.description) && { description: rich(l.description).body }), blocks });
   }
 
-  const c = data.course as RiseData["course"] & { color?: string; navigationMode?: string; coverImage?: RiseMedia & { media?: RiseMedia } };
+  const c = data.course as RiseData["course"] & {
+    color?: string;
+    navigationMode?: string;
+    coverImage?: RiseMedia & { media?: RiseMedia };
+    lessonHeaderImage?: RiseMedia & { media?: RiseMedia };
+    authors?: { authorName?: string; avatar?: string }[];
+    headingTypefaceId?: string;
+    bodyTypefaceId?: string;
+    uiTypefaceId?: string;
+  };
   const t = c.theme ?? {};
-  const cover = (t.coverPageType ?? "").toUpperCase();
   const coverImage = media(c.coverImage?.media ?? c.coverImage);
+
+  // Cover: Rise names layouts by where the text goes ("Split left image" has the text on the left).
+  const cover = (t.coverPageType ?? "").toUpperCase();
+  const overlay = cover.includes("OVERLAY");
+  const layout = cover.includes("TWO") || cover.includes("THIRD") ? "two-thirds" : cover.includes("SPLIT") ? "split" : overlay ? "full-bleed" : cover.includes("CENTER") || cover === "LEFT" ? "minimal" : "split";
+  const coverOut = {
+    layout,
+    ...((layout === "split" || layout === "two-thirds") && { imageSide: cover.includes("RIGHT") ? "left" : "right" }),
+    ...((layout === "full-bleed" || layout === "minimal") && { align: cover.includes("CENTER") ? "center" : "start" }),
+    ...(overlay && typeof t.coverImageAlpha === "number" && { overlay: { tone: "dark", opacity: Math.min(1, Math.max(0, t.coverImageAlpha / 100)) } }),
+    ...(coverImage && { image: coverImage }),
+    showLessonCount: t.showLessonCount ?? true,
+    showAuthor: !!t.showAuthor,
+  };
+
+  // Navigation.
+  const navType = (t.navigationType ?? "").toUpperCase();
+  const SCHEME: Record<string, string> = { LIGHT: "subtle", DARK: "inverse", TINT: "brand-tint", ACCENT: "brand" };
+  const navigation = {
+    type: t.navigation === false ? "none" : navType === "COMPACT" ? "compact" : navType === "OVERLAY" ? "overlay" : "sidebar",
+    restricted: !!t.navigationRestricted || c.navigationMode === "restricted",
+    search: t.allowSearch ?? true,
+    learnerMarkComplete: !!t.markLessonsComplete,
+    videoSpeed: t.enableVideoPlaybackSpeed ?? true,
+    lessonButtons: {
+      show: t.showNavigationButtons ?? true,
+      style: (t.buttonNavigationStyle ?? "FULL").toUpperCase() === "FULL" ? "bar" : "card",
+      surface: SCHEME[(t.buttonScheme ?? "LIGHT").toUpperCase()] ?? "subtle",
+    },
+  };
+
+  // Lesson headers.
+  const HEADER: Record<string, string> = { LIGHT: "page", GRAY: "subtle", TINT: "brand-tint", ACCENT: "brand", THEME: "brand", DARK: "inverse", BLACK: "black", COLOR: "custom", CUSTOM: "custom", IMAGE: "image" };
+  const headerImage = media(c.lessonHeaderImage?.media ?? c.lessonHeaderImage);
+  let headerSurface = HEADER[(t.lessonHeaderStyle ?? "LIGHT").toUpperCase()] ?? "page";
+  const headerColor = /^#[0-9a-f]{6}$/i.test(t.lessonHeaderColor ?? "") ? t.lessonHeaderColor!.toLowerCase() : undefined;
+  if (headerSurface === "custom" && !headerColor) headerSurface = "page";
+  if (headerSurface === "image" && !headerImage) headerSurface = "page";
+  const lessonHeader = {
+    show: !t.hideLessonHeaders,
+    surface: headerSurface,
+    ...(headerSurface === "custom" && { color: headerColor }),
+    ...(headerSurface === "image" && { image: { ...headerImage!, decorative: true } }),
+    ...(headerSurface === "image" && { overlay: { tone: (t.lessonHeaderImageColor ?? "DARK").toUpperCase() === "LIGHT" ? "light" : "dark", opacity: t.lessonHeaderImageAlpha ?? 0.6 } }),
+    size: ({ SMALL: "S", MEDIUM: "M", LARGE: "L" } as Record<string, string>)[(t.lessonHeaderSize ?? "MEDIUM").toUpperCase()] ?? "M",
+    showLessonCount: t.showLessonCount ?? true,
+    showAuthor: !!t.showLessonHeaderAuthor,
+  };
+
+  // Author (name and photo) for the cover and lesson headers.
+  const a = c.authors?.[0];
+  const author = a?.authorName ? { name: a.authorName, ...(a.avatar && { avatar: { src: base + a.avatar, alt: "", decorative: true } }) } : undefined;
+
+  // Fonts: Rise exports its font files (lib/fonts/…) with a list saying which file is which.
+  const fontList = (data as { fonts?: RiseFont[] }).fonts ?? [];
+  const typeface = (fid?: string) => (fid ? fontList.filter((f) => f.id === fid && f.key && f.name) : []);
+  const heading = typeface(t.headingTypefaceId ?? c.headingTypefaceId);
+  const body = typeface(t.bodyTypefaceId ?? c.bodyTypefaceId);
+  const ui = typeface(t.uiTypefaceId ?? c.uiTypefaceId);
+  const faces = [...heading, ...body, ...ui]
+    .filter((f, i, all) => all.findIndex((x) => x.key === f.key) === i)
+    .slice(0, 24)
+    .map((f) => ({ family: f.name, src: `${base}lib/fonts/${f.key}`, weight: /^\d{3}$/.test(f.weight ?? "") ? f.weight! : "400", style: f.style === "italic" ? "italic" : "normal" }));
+  const brand = {
+    primary: t.colorAccent ?? c.color,
+    ...(heading[0] && { headingFont: heading[0].name }),
+    ...(body[0] && { bodyFont: body[0].name }),
+    ...(ui[0] && ui[0].name !== body[0]?.name && { uiFont: ui[0].name }),
+  };
+
   const course: CourseInput = {
     id: c.id,
     title: plainText(c.title) || "Imported course",
     ...(c.description && plainText(c.description) && { description: rich(c.description).body }),
-    cover: { layout: cover.includes("SPLIT") ? "split" : cover.includes("OVERLAY") || cover.includes("FULL") ? "full-bleed" : "split", ...(coverImage && { image: coverImage }), showLessonCount: t.showLessonCount ?? true },
-    theme: { preset: "meridian", brand: { primary: t.colorAccent ?? c.color } },
-    navigation: { restricted: !!t.navigationRestricted || c.navigationMode === "restricted" },
+    ...(author && { author }),
+    cover: coverOut,
+    theme: { preset: "meridian", brand, fonts: faces },
+    navigation,
+    lessonHeader,
+    animateBlocks: t.animateBlockEntrance ?? true,
     lessons: lessons.length ? lessons : [{ id: "empty", title: "Untitled lesson", blocks: [] }],
   } as CourseInput;
   const rep = r.done("rise");

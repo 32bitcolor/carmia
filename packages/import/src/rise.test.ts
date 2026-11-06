@@ -133,6 +133,9 @@ function riseZip(kind: "scorm12" | "scorm2004" | "xapi" | "cmi5" | "web", data: 
     [`${dir}runtime-data.js`]: runtime,
     [`${dir}assets/lobby.jpg`]: new Uint8Array([1]),
     ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`${dir}assets/${n}_full.png`, new Uint8Array([n])])),
+    // Font files (TS-Italic.woff is left out on purpose: a missing font is dropped quietly).
+    [`${dir}lib/fonts/DS-Bold.woff`]: new Uint8Array([7]),
+    [`${dir}lib/fonts/TS-Regular.woff`]: new Uint8Array([8]),
   };
   if (kind !== "web") files["scormdriver/indexAPI.html"] = strToU8("<html><body>driver</body></html>");
   if (kind === "scorm12" || kind === "scorm2004") files["imsmanifest.xml"] = strToU8(`<manifest><metadata><schemaversion>${kind === "scorm12" ? "1.2" : "2004 4th Edition"}</schemaversion></metadata></manifest>`);
@@ -201,6 +204,29 @@ describe("Rise block backgrounds (backgroundColor without backgroundType, as Ris
     expect(l1.find((b) => b.type === "scenario")!.style).toMatchObject({ surface: "page" });
     expect(l1.find((b) => b.type === "scenario")!.style.background).toBeUndefined();
     expect(l1.find((b) => b.type === "code-snippet")!.style).toMatchObject({ surface: "page", background: "#7a1f5c", paddingTop: "none", paddingBottom: "L" });
+  });
+});
+
+describe("Rise theme settings (Theme panel) carry over", async () => {
+  const r = await importFile("rise-scorm12.zip", riseZip("scorm12", riseInteractive));
+  const c = Course.parse({ ...r.course, id: "x" });
+  it("cover: layout, alignment, overlay, author", () => {
+    expect(c.cover).toMatchObject({ layout: "full-bleed", align: "center", overlay: { tone: "dark", opacity: 0.3 }, showAuthor: true, showLessonCount: false });
+    expect(c.author).toEqual({ name: "Sam Writer" });
+  });
+  it("navigation: type, search, learner completion, video speed, lesson buttons", () => {
+    expect(c.navigation).toMatchObject({ type: "compact", search: false, learnerMarkComplete: true, videoSpeed: false, lessonButtons: { show: true, style: "bar", surface: "inverse" } });
+    expect(c.animateBlocks).toBe(false);
+  });
+  it("lesson headers: custom colour and size", () => {
+    expect(c.lessonHeader).toMatchObject({ show: true, surface: "custom", color: "#123456", size: "L", showLessonCount: false });
+  });
+  it("fonts: heading, body and UI families with their files", () => {
+    expect(c.theme.brand).toMatchObject({ primary: "#2266aa", headingFont: "Display Sans", bodyFont: "Text Serif", uiFont: "Display Sans" });
+    expect(c.theme.fonts.map((f) => `${f.family} ${f.weight} ${f.style}`)).toEqual(["Display Sans 700 normal", "Text Serif 400 normal"]);
+    expect(c.theme.fonts.every((f) => f.src.startsWith("media:"))).toBe(true);
+    expect([...r.media.values()].filter((m) => m.type === "font/woff")).toHaveLength(2);
+    expect(r.report.notes.join(" ")).not.toMatch(/weren't in the upload|wasn't in the upload/);
   });
 });
 

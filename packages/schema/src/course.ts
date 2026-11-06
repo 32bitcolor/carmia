@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Block } from "./blocks.ts";
-import { Id, Media, PlainText, RichText } from "./primitives.ts";
+import { HexColor, Id, Media, PlainText, RichText } from "./primitives.ts";
 import { QuestionBank, QuizSettings } from "./questions.ts";
 
 export const SCHEMA_VERSION = 1;
@@ -42,6 +42,8 @@ export const ThemeSettings = z
         bodyFallback: FontFallback.optional(),
         headingWeight: z.number().int().min(100).max(900).optional(),
         shape: z.enum(["sharp", "soft", "round"]).optional(),
+        uiFont: z.string().optional().describe("Font for buttons, menus and labels (default: the body font)"),
+        uiFallback: FontFallback.optional(),
       })
       .default({})
       .describe("Brand overrides on top of the preset"),
@@ -79,7 +81,7 @@ export const Lesson = z.object({
   description: RichText.optional(),
   header: z
     .object({
-      style: z.enum(["plain", "band", "image"]).default("plain"),
+      style: z.enum(["plain", "band", "image"]).default("plain").describe("'plain' uses the course's lesson header style (lessonHeader); 'band' and 'image' override it for this lesson"),
       image: Media.optional(),
     })
     .default({ style: "plain" }),
@@ -106,22 +108,64 @@ export const Course = z
     author: z.object({ name: PlainText, avatar: Media.optional() }).optional(),
     cover: z
       .object({
-        layout: z.enum(["split", "full-bleed", "minimal", "card"]).default("split"),
+        enabled: z.boolean().default(true).describe("Show a cover page before the first lesson"),
+        layout: z
+          .enum(["split", "two-thirds", "full-bleed", "minimal", "card"])
+          .default("split")
+          .describe("split: text and image side by side (half each); two-thirds: the image takes two thirds; full-bleed: text over the image; minimal: text on a coloured band, no image; card: text in a card over the image"),
+        imageSide: z.enum(["left", "right"]).default("left").describe("For split and two-thirds: which side the image is on"),
+        align: z.enum(["center", "start"]).default("start").describe("For full-bleed and minimal: centred or left-aligned text"),
+        overlay: z
+          .object({ tone: z.enum(["dark", "light"]).default("dark"), opacity: z.number().min(0).max(1).default(0.55) })
+          .optional()
+          .describe("For full-bleed and card: the wash over the image (text colour follows the tone). Default: a dark gradient"),
         image: Media.optional(),
         logo: Media.optional(),
         eyebrow: PlainText.optional().describe("Small label above the title, e.g. a programme name"),
         showLessonCount: z.boolean().default(true),
+        showStartButton: z.boolean().default(true).describe("A Start/Resume button (learners can always start from the lesson list)"),
+        showAuthor: z.boolean().default(false).describe("Show the author's name and photo on the cover"),
         estimatedMinutes: z.number().int().positive().optional(),
       })
-      .default({ layout: "split", showLessonCount: true }),
+      .prefault({}),
     theme: ThemeSettings.default(ThemeSettings.parse({})),
     navigation: z
       .object({
-        type: z.enum(["sidebar", "topbar", "overlay", "none"]).default("sidebar"),
+        type: z
+          .enum(["sidebar", "compact", "topbar", "overlay", "none"])
+          .default("sidebar")
+          .describe("sidebar: lesson list beside the content; compact: a small floating menu; topbar: a bar with a lesson menu; overlay: a full-screen menu; none: no menu (lesson buttons only)"),
         restricted: z.boolean().default(false).describe("Lessons unlock in order"),
         showLessonNumbers: z.boolean().default(true),
+        search: z.boolean().default(true).describe("Learners can search the course's text"),
+        learnerMarkComplete: z.boolean().default(false).describe("Learners can mark a lesson complete themselves"),
+        videoSpeed: z.boolean().default(true).describe("Learners can change the playback speed of uploaded videos"),
+        lessonButtons: z
+          .object({
+            show: z.boolean().default(true).describe("Previous / next lesson buttons at the end of each lesson"),
+            style: z.enum(["card", "bar"]).default("card").describe("card: a large 'Up next' card; bar: full-width buttons"),
+            surface: z.enum(["raised", "subtle", "inverse", "brand-tint", "brand"]).default("raised"),
+          })
+          .prefault({}),
       })
-      .default({ type: "sidebar", restricted: false, showLessonNumbers: true }),
+      .prefault({}),
+    animateBlocks: z.boolean().default(true).describe("Blocks animate in as they scroll into view (each block's own entrance setting applies when on)"),
+    lessonHeader: z
+      .object({
+        show: z.boolean().default(true).describe("Show the lesson title header"),
+        surface: z.enum(["page", "subtle", "brand-tint", "brand", "inverse", "black", "custom", "image"]).default("page"),
+        color: HexColor.optional().describe("For surface 'custom'"),
+        image: Media.optional().describe("For surface 'image'"),
+        overlay: z
+          .object({ tone: z.enum(["dark", "light"]).default("dark"), opacity: z.number().min(0).max(1).default(0.6) })
+          .prefault({})
+          .describe("For surface 'image': the wash over the picture"),
+        size: z.enum(["S", "M", "L"]).default("M"),
+        showLessonCount: z.boolean().default(true).describe("'Lesson 2 of 6' above the title"),
+        showAuthor: z.boolean().default(false).describe("The author's name and photo under the title"),
+      })
+      .prefault({})
+      .describe("How lesson headers look across the course (a lesson can still use a band or image of its own)"),
     lessons: z.array(Lesson).min(1),
     tracking: Tracking.default(Tracking.parse({})),
     banks: z.array(QuestionBank).default([]).describe("Question banks quizzes and knowledge checks draw from"),

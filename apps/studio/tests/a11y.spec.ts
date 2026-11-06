@@ -42,6 +42,15 @@ test("studio surfaces have no WCAG 2.2 AA violations", async ({ page }) => {
   await page.click('aside[aria-label="Block settings"] [role="tab"]:has-text("style")');
   await scan(page, "inspector:style", 'aside[aria-label="Block settings"]');
 
+  // Design panel (cover, navigation, lesson headers), with the custom-colour and image options open.
+  await page.getByRole("button", { name: "Design", exact: true }).click();
+  const design = page.getByRole("complementary", { name: "Design" });
+  await design.getByRole("radiogroup", { name: "Layout" }).getByRole("radio", { name: "Overlay" }).click();
+  await design.getByRole("radiogroup", { name: "Over the image" }).getByRole("radio", { name: "Dark" }).click();
+  await design.getByRole("radiogroup", { name: "Lesson header background" }).getByRole("radio", { name: "Custom" }).click();
+  await scan(page, "design panel", 'aside[aria-label="Design"]');
+  await design.getByRole("button", { name: "Close design" }).click();
+
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press("/");
   await page.waitForSelector('[aria-label="Insert block"]');
