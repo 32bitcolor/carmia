@@ -48,6 +48,7 @@ export const CORE_LABELS = {
   markLessonComplete: "Mark lesson complete",
   lessonComplete: "Lesson complete",
   lessonsList: "Lessons",
+  viewFullSize: "View full size: {name}",
   continueGate: "Complete the activity above to continue.",
   notes: "Notes",
   backToText: "Back to the text",

@@ -1,6 +1,6 @@
 # Rise design settings audit (2026-11-06)
 
-Status: course theme settings done 2026-11-06. Block audio narration done 2026-11-06. Remaining: block padding exact values, heading padding, copy link to block, image zoom on click, chart line curve, labeled graphic media width.
+Status: every setting in this audit is done (course theme, block style/format, block audio) as of 2026-11-06.
 
 Every design setting in Rise 360 (Theme panel, block Style, block Format, block Edit), checked in the
 Rise UI and against real exports, and what CourseForge has. "Export key" is the field in Rise's
@@ -37,11 +37,11 @@ Rise UI and against real exports, and what CourseForge has. "Export key" is the 
 |---|---|---|---|
 | Style: colour | Light, Gray, Theme, Theme tint, Dark, Black, Custom, Image | `settings.backgroundColor`, `opacity`, `opacityColor` | ✓ (custom colours and images added 2026-11-06) |
 | Format: content width | S, M, L | `settings.width` | narrow, text, wide, full ✓ |
-| Format: padding | S, M, L, or custom 0–200 px top/bottom (linked or not) | `settings.paddingTop/Bottom` (10 px units), `paddingLinked` | none, S, M, L, XL. **Missing:** exact custom values |
-| Format: heading padding | 3 steps | | **Missing** |
+| Format: padding | S, M, L, or custom 0–200 px top/bottom (linked or not) | `settings.paddingTop/Bottom` (10 px units), `paddingLinked` | 0–XL steps, or exact px 0–200 per side ✓ (Rise's default stays the fluid theme step; other values import exactly) |
+| Format: heading padding | 3 steps | | S, M, L ✓ (`style.headingSpacing`; imports Rise `textPadding`) |
 | Audio narration on any block | Record, upload, or AI voice; top or bottom | `settings.audioPosition`, item audio | ✓ block narration (upload, record, AI voice via any OpenAI-compatible TTS), top/bottom, transcript; per-item on accordion, tabs, process/timeline, labeled graphic |
-| Copy link to block | Deep link | | **Missing** |
-| Image: zoom on click | On/off | `settings.zoomOnClick` | Gallery lightbox only. **Missing** for image |
-| Chart: line curve | Linear, … | `settings.lineCurve` | **Missing** |
+| Copy link to block | Deep link | | ✓ toolbar button; `#/lesson/<id>/<blockId>` links scroll to and focus the block |
+| Image: zoom on click | On/off | `settings.zoomOnClick` | ✓ `content.zoom` (default on, like Rise), opens the lightbox |
+| Chart: line curve | Linear, … | `settings.lineCurve` | ✓ `content.curve` linear/smooth (monotone, no overshoot); imports `natural` |
 | Code block: height, auto-resize | | `settings.height`, `autoResize` | Auto height ✓ |
-| Labeled graphic: media width | | `settings.mediaWidth` | **Missing** |
+| Labeled graphic: media width | | `settings.mediaWidth` | ✓ imports `mediaWidth` (and text/table width) to `style.width` |

@@ -60,6 +60,9 @@ export type ColumnWidth = z.infer<typeof ColumnWidth>;
 
 export const Spacing = z.enum(["none", "S", "M", "L", "XL"]);
 export type Spacing = z.infer<typeof Spacing>;
+/** Block padding: a theme step, or an exact number of pixels (0–200, like Rise's custom padding). */
+export const Padding = z.union([Spacing, z.number().int().min(0).max(200)]).describe("A spacing step (none, S, M, L, XL) or exact pixels (0–200)");
+export type Padding = z.infer<typeof Padding>;
 
 export const Entrance = z
   .enum(["auto", "none", "fade", "rise", "slide-left", "slide-right", "scale", "blur", "reveal", "zoom-out"])
@@ -74,8 +77,9 @@ export const BlockStyle = z
     surface: Surface.default("page"),
     background: HexColor.optional().describe("A custom background colour instead of a surface. Text, links and buttons on it are solved for contrast automatically"),
     width: ColumnWidth.optional().describe("Overrides the block's default width"),
-    paddingTop: Spacing.default("M"),
-    paddingBottom: Spacing.default("M"),
+    paddingTop: Padding.default("M"),
+    paddingBottom: Padding.default("M"),
+    headingSpacing: z.enum(["S", "M", "L"]).optional().describe("Space between the block's heading and its content (default S)"),
     entrance: Entrance.default("auto"),
     stagger: Stagger.default("auto"),
     backgroundImage: Media.optional().describe("Optional band background image, under a wash of the block's background colour"),

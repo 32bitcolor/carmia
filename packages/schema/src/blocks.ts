@@ -89,6 +89,7 @@ export const ImageBlock = block(
     heading: PlainText.optional().describe("Used by hero, image-text and text-on-image"),
     body: RichText.optional(),
     imageSide: z.enum(["left", "right"]).default("left").describe("Image position for 'image-text'"),
+    zoom: z.boolean().default(true).describe("Learners can click the image to see it full screen (centered, full, banner and image-text)"),
   }),
   "An image, optionally with text beside or over it",
 );
@@ -452,6 +453,7 @@ export const ChartBlock = block(
       .optional()
       .describe("A colour per label: each bar, column or slice (single-series charts). Leave empty to use the theme's series colours"),
     unit: PlainText.optional().describe("Suffix for values, e.g. % or k"),
+    curve: z.enum(["linear", "smooth"]).default("linear").describe("Line charts: straight segments or a smooth curve"),
     source: PlainText.optional(),
   }),
   "An animated bar, column, line, donut or pie chart with an accessible data table",

@@ -115,13 +115,13 @@
   font-size: var(--cf-step-h2);
   line-height: 1.14;
   letter-spacing: var(--cf-track-h2);
-  margin-bottom: calc(0.6em - var(--cf-descender-room));
+  margin-bottom: calc(var(--cf-heading-gap, 0.6em) - var(--cf-descender-room));
 }
 .cf-h3 {
   font-size: var(--cf-step-h3);
   line-height: 1.25;
   letter-spacing: var(--cf-track-h3);
-  margin-bottom: calc(0.5em - var(--cf-descender-room));
+  margin-bottom: calc(var(--cf-heading-gap, 0.5em) - var(--cf-descender-room));
 }
 
 .cf-prose {
@@ -2152,3 +2152,7 @@ a.cf-btn[aria-disabled] { opacity: 0.45; pointer-events: none; }
 @media (max-width: 520px) {
   .cf-narration__label, .cf-narration__time { display: none; }
 }
+
+/* Image zoom (content.zoom): the picture is a button that opens the full-screen viewer. */
+.cf-zoom { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: inherit; }
+.cf-zoom:focus-visible { outline: 2px solid var(--cf-focus); outline-offset: 3px; }

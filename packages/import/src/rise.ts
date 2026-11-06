@@ -69,7 +69,23 @@ interface RiseBlock {
   family?: string;
   variant?: string;
   items?: RiseItem[];
-  settings?: { backgroundType?: string; backgroundColor?: string; paddingTop?: number; paddingBottom?: number; entranceAnimation?: boolean; imagePosition?: string; audioPosition?: string };
+  settings?: {
+    backgroundType?: string;
+    backgroundColor?: string;
+    paddingTop?: number;
+    paddingBottom?: number;
+    entranceAnimation?: boolean;
+    imagePosition?: string;
+    audioPosition?: string;
+    /** Content width: text 52/76/92 (S/M/L), tables likewise, media "0"/"1"/"2". */
+    textWidth?: number;
+    tableWidth?: number;
+    mediaWidth?: string;
+    /** Space below the heading: 0.8 (default), 3.2, 5.6. */
+    textPadding?: number;
+    zoomOnClick?: boolean;
+    lineCurve?: string;
+  };
 }
 interface RiseLesson {
   id: string;
@@ -147,13 +163,20 @@ export function cleanHtml(html = ""): string {
 const SURFACE: Record<string, string> = { LIGHT: "page", GRAY: "subtle", THEME: "brand", THEME_TINT: "brand-tint", DARK: "inverse", BLACK: "inverse" };
 
 /** Rise padding is in 10px units (30px default = 3). */
-function spacing(v?: number): "none" | "S" | "M" | "L" | "XL" {
-  if (v === undefined || v === null) return "M";
+function spacing(v?: number): "none" | "M" | number {
+  // Rise's default (30px) stays the theme's fluid default; anything else is kept exactly.
+  if (v === undefined || v === null || v === 3) return "M";
   if (v <= 0) return "none";
-  if (v <= 2) return "S";
-  if (v <= 5) return "M";
-  if (v <= 9) return "L";
-  return "XL";
+  return Math.min(200, Math.round(v * 10));
+}
+
+/** Rise's content width (text 52/76/92, media "0"/"1"/"2") → CourseForge's column width; the default stays unset. */
+function widthFor(s: RiseBlock["settings"]): "narrow" | "wide" | "full" | "text" | undefined {
+  const w = s?.textWidth ?? s?.tableWidth;
+  if (typeof w === "number") return w < 64 ? "narrow" : w > 84 ? "wide" : undefined;
+  if (s?.mediaWidth === "0") return "text";
+  if (s?.mediaWidth === "2") return "full";
+  return undefined;
 }
 
 /**
@@ -306,6 +329,8 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     paddingTop: spacing(b.settings?.paddingTop),
     paddingBottom: spacing(b.settings?.paddingBottom),
     entrance: (b.settings?.entranceAnimation === false ? "none" : "auto") as "auto",
+    ...(widthFor(b.settings) && { width: widthFor(b.settings) }),
+    ...(typeof b.settings?.textPadding === "number" && b.settings.textPadding >= 2 && { headingSpacing: (b.settings.textPadding >= 4.5 ? "L" : "M") as "M" | "L" }),
   });
 
   /** A Rise question (knowledge check or quiz item). Rise's question-level `correct` / `corrects` are authoritative. */
@@ -357,7 +382,8 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     const audios = (b.items ?? []).map((i) => (i.media?.audio ? narrationOf(i.media.audio, b.settings?.audioPosition) : undefined));
     const count = audios.filter(Boolean).length;
     const out = blocks[0] as (BlockInput & { content?: Record<string, unknown>; narration?: unknown }) | undefined;
-    if (!count || !out) return blocks;
+    // An audio block's file is its content, not narration.
+    if (!count || !out || out.type === "audio") return blocks;
     const key = ITEM_NARRATION[out.type];
     const list = key ? (out.content?.[key] as Record<string, unknown>[] | undefined) : undefined;
     if (list && list.length === audios.length) {
@@ -440,11 +466,11 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
         if (v.includes("overlay") || v.includes("text on")) return out({ type: "image", variant: "text-on-image", content: { image: img, ...(text.heading && { heading: text.heading }), ...(text.body && { body: text.body }) } });
         if (v.includes("aside") || v.includes("text")) {
           const side = (b.settings as { imagePosition?: string } | undefined)?.imagePosition === "right" ? "right" : "left";
-          return out({ type: "image", variant: "image-text", content: { image: img, imageSide: side, ...(text.heading && { heading: text.heading }), ...(text.body && { body: text.body }), ...(caption && { caption }) } });
+          return out({ type: "image", variant: "image-text", content: { image: img, imageSide: side, zoom: b.settings?.zoomOnClick !== false, ...(text.heading && { heading: text.heading }), ...(text.body && { body: text.body }), ...(caption && { caption }) } });
         }
         // Rise's "Image centered" is variant "hero"; "Banner" is a short full-width strip.
         const variant = v.includes("banner") ? "banner" : v.includes("full") ? "full" : "centered";
-        return out({ type: "image", variant, content: { image: img, ...(caption && { caption }) } });
+        return out({ type: "image", variant, content: { image: img, zoom: b.settings?.zoomOnClick !== false, ...(caption && { caption }) } });
       }
       case "gallery":
         return gallery();
@@ -565,7 +591,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
         const title = plainText(bb.title ?? "");
         // Rise's bar chart draws vertical bars (CourseForge "column").
         const variant = v === "line" ? "line" : v === "pie" ? "pie" : "column";
-        return out({ type: "chart", variant, content: { ...(title && { title }), labels: rows.map((x) => x.label), series: [{ id: id(), name: plainText(bb.valuesLabel ?? "") || "Value", values: rows.map((x) => x.value) }], ...(colors && { colors }) } });
+        return out({ type: "chart", variant, content: { ...(title && { title }), labels: rows.map((x) => x.label), series: [{ id: id(), name: plainText(bb.valuesLabel ?? "") || "Value", values: rows.map((x) => x.value) }], ...(colors && { colors }), ...(b.settings?.lineCurve === "natural" && { curve: "smooth" }) } });
       }
       case "html": {
         const html = String((first as { srcdoc?: string } | undefined)?.srcdoc ?? "");

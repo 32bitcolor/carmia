@@ -226,6 +226,18 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
           .catch(fail);
       },
       saveTemplate: (blockId: string) => saveBlocksAsTemplate(lesson.blocks.filter((b) => b.id === blockId)),
+      // A link that opens the course at this block (Rise's "Copy link to block"): paste it into a text link.
+      copyLink: (blockId: string) => {
+        const link = `#/lesson/${lesson.id}/${blockId}`;
+        navigator.clipboard
+          .writeText(link)
+          .then(() => {
+            setToast(`Link copied (${link}). Select text in any block, add a link and paste it to jump here.`);
+            clearTimeout(toastTimer.current);
+            toastTimer.current = setTimeout(() => setToast(null), 5000);
+          })
+          .catch(() => fail(new Error(`Copy this link: ${link}`)));
+      },
     };
   }, [doc, lesson, safe, step, fail]); // eslint-disable-line react-hooks/exhaustive-deps
 
