@@ -18,6 +18,7 @@ import { applyKitToCourse, canEditKit, createKit, defaultKit, fontFromGoogle, ge
 import { createCourse } from "../courses";
 import { prisma } from "../db";
 import { AccessError, accessibleCourses, requireCourse } from "../access";
+import { audit } from "../audit";
 import { readLiveCourse, withLiveDoc } from "../live-docs";
 import { renderLesson } from "../renderer";
 import { contactSheet, importStock, searchStock } from "../stock";
@@ -345,14 +346,16 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "delete_course",
-    { title: "Delete course", description: "Permanently delete a course. Only its owner or an Owner can delete. Confirm with the user first.", inputSchema: { course_id: z.string(), confirm_title: z.string().describe("The course's exact title, as a safety check") }, annotations: { destructiveHint: true } },
+    { title: "Delete course", description: "Move a course to Deleted (the owner can restore it from the Courses page for 30 days; after that it's gone). Only its owner or an organisation owner can delete. Confirm with the user first.", inputSchema: { course_id: z.string(), confirm_title: z.string().describe("The course's exact title, as a safety check") }, annotations: { destructiveHint: true } },
     async ({ course_id, confirm_title }: { course_id: string; confirm_title: string }) => {
       await assertCourse(course_id, "manage");
       const row = await prisma.course.findUnique({ where: { id: course_id } });
       if (!row) return fail("No such course.");
       if (row.title !== confirm_title) return fail(`confirm_title doesn't match. The course is titled "${row.title}".`);
-      await prisma.course.delete({ where: { id: course_id } });
-      return ok({ deleted: course_id });
+      await prisma.course.update({ where: { id: course_id }, data: { deletedAt: new Date(), deletedById: user.id } });
+      await prisma.shortcut.deleteMany({ where: { courseId: course_id } });
+      await audit(user, "course.deleted", { type: "course", id: course_id, label: row.title }, { via: agent });
+      return ok({ deleted: course_id, restorable_days: 30 }, "Moved to Deleted. The owner can restore it from the Courses page (Deleted tab) for 30 days.");
     },
   );
 

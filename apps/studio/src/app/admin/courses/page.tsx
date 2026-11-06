@@ -11,7 +11,7 @@ export default async function CoursesAdmin({ searchParams }: { searchParams: Pro
   const { q = "", owner = "" } = await searchParams;
   const [courses, members] = await Promise.all([
     prisma.course.findMany({
-      where: { ...(q && { title: { contains: q, mode: "insensitive" } }), ...(owner && { ownerId: owner }) },
+      where: { deletedAt: null, ...(q && { title: { contains: q, mode: "insensitive" } }), ...(owner && { ownerId: owner }) },
       orderBy: { updatedAt: "desc" },
       select: { id: true, title: true, updatedAt: true, createdAt: true, owner: { select: { id: true, name: true, disabledAt: true } }, _count: { select: { reviewLinks: true, comments: true } } },
     }),

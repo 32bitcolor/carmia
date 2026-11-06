@@ -85,17 +85,6 @@ export async function createCourseAction(form: FormData) {
   redirect(`/courses/${id}`);
 }
 
-export async function deleteCourseAction(form: FormData) {
-  const user = await requireUser();
-  const id = String(form.get("id"));
-  const course = await prisma.course.findUnique({ where: { id } });
-  if (!course) return;
-  if (!atLeast(await courseAccess(user, id), "manage")) throw new Error("Only the course's owner (or an organisation owner) can delete it.");
-  await prisma.course.delete({ where: { id } });
-  await audit(user, "course.deleted", { type: "course", id, label: course.title });
-  redirect("/");
-}
-
 /* ------------------------------------------------------------------ members */
 
 const ROLES = ["OWNER", "EDITOR", "VIEWER"] as const;

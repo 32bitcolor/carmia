@@ -13,6 +13,9 @@ order: 3
 
 ![Block settings: layout, then content and style tabs.](/help/inspector.png "Block settings")
 
+
+In a narrower window the top bar's buttons shrink to icons (hover for their names). Below about 768 pixels wide, **Check**, **Comments**, **Collaborate**, **Share** and **Help** move into the **⋯ More** menu; on a phone, **Redo** does too.
+
 ## Sections
 
 Group lessons under headings in the course menu, as Rise's sections do. Open a lesson's **⋯** menu in the outline and choose **Start a section here**, then type the heading. That lesson and the ones after it belong to the section until the next one starts. Double-click a heading to rename it, or use **Remove section heading** in the same menu. Sections don't change lesson numbers, progress or tracking; learners see the headings in the menu and on the cover.

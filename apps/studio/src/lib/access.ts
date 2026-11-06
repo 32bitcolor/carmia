@@ -17,8 +17,9 @@ export const loadFolders = cache(async (): Promise<Map<string, FolderNode>> => {
 
 /** A person's level on one course ("none" if it doesn't exist or they can't see it). */
 export async function courseAccess(user: Pick<SessionUser, "id" | "role">, courseId: string): Promise<Level> {
-  const c = await prisma.course.findUnique({ where: { id: courseId }, select: { ownerId: true, visibility: true, folderId: true, shares: { where: { userId: user.id }, select: { level: true } } } });
-  if (!c) return "none";
+  const c = await prisma.course.findUnique({ where: { id: courseId }, select: { ownerId: true, visibility: true, folderId: true, deletedAt: true, shares: { where: { userId: user.id }, select: { level: true } } } });
+  // A deleted course (in the Deleted tab) can't be opened by anyone until it's restored.
+  if (!c || c.deletedAt) return "none";
   return courseLevel(user, { ...c, share: c.shares[0]?.level }, await loadFolders());
 }
 
@@ -42,7 +43,7 @@ export async function requireCourse(user: Pick<SessionUser, "id" | "role">, cour
 /** Every course id a person can see, with their level on it. */
 export async function accessibleCourses(user: Pick<SessionUser, "id" | "role">): Promise<Map<string, Level>> {
   const [rows, folders] = await Promise.all([
-    prisma.course.findMany({ select: { id: true, ownerId: true, visibility: true, folderId: true, shares: { where: { userId: user.id }, select: { level: true } } } }),
+    prisma.course.findMany({ where: { deletedAt: null }, select: { id: true, ownerId: true, visibility: true, folderId: true, shares: { where: { userId: user.id }, select: { level: true } } } }),
     loadFolders(),
   ]);
   const out = new Map<string, Level>();
@@ -61,6 +62,13 @@ export async function accessibleCourses(user: Pick<SessionUser, "id" | "role">):
 export async function listedCourseIds(user: Pick<SessionUser, "id" | "role">): Promise<string[]> {
   const as = { id: user.id, role: user.role === "OWNER" ? ("EDITOR" as const) : user.role };
   return [...(await accessibleCourses(as)).keys()];
+}
+
+/** A person's level on a deleted course (to restore or delete it for good): what it would be if it weren't deleted. */
+export async function deletedCourseAccess(user: Pick<SessionUser, "id" | "role">, courseId: string): Promise<Level> {
+  const c = await prisma.course.findUnique({ where: { id: courseId }, select: { ownerId: true, visibility: true, folderId: true, deletedAt: true, shares: { where: { userId: user.id }, select: { level: true } } } });
+  if (!c?.deletedAt) return "none";
+  return courseLevel(user, { ...c, share: c.shares[0]?.level }, await loadFolders());
 }
 
 /** A person's level on a folder. */

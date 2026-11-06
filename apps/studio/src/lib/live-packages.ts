@@ -92,9 +92,9 @@ export async function playerFiles() {
 
 /** What a launch receives: the published course (media as absolute URLs on this server), its themes and the player. */
 export async function liveLaunch(token: string): Promise<{ status: number; body: object }> {
-  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha(token) } });
+  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha(token) }, include: { course: { select: { deletedAt: true } } } });
   if (!row) return { status: 404, body: { error: "This course link doesn't exist. Ask your training team for help." } };
-  if (row.revokedAt) return { status: 410, body: { error: "This course has been withdrawn. Ask your training team for help." } };
+  if (row.revokedAt || row.course.deletedAt) return { status: 410, body: { error: "This course has been withdrawn. Ask your training team for help." } };
   const snapshot = row.snapshot as unknown as Course;
   const map = new Map([...mediaUrls(snapshot)].map((u) => [u, PUBLIC_URL + u]));
   const course = rewrite(snapshot, map);

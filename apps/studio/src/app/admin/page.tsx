@@ -14,7 +14,7 @@ export default async function AdminOverview() {
     prisma.user.count(),
     prisma.user.count({ where: { disabledAt: { not: null } } }),
     prisma.user.count({ where: { role: "OWNER", disabledAt: null } }),
-    prisma.course.count(),
+    prisma.course.count({ where: { deletedAt: null } }),
     prisma.asset.aggregate({ _sum: { bytes: true }, _count: true }),
     prisma.reviewLink.count({ where: { revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] } }),
     prisma.apiToken.count({ where: { kind: { not: "REFRESH" }, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] } }),

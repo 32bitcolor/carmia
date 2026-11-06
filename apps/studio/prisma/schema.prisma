@@ -153,12 +153,16 @@ model Course {
   folder      Folder?  @relation(fields: [folderId], references: [id], onDelete: SetNull)
   shares      CourseShare[]
   shortcuts   Shortcut[]
+  /// In the Deleted tab (restorable); removed for good 30 days later.
+  deletedAt   DateTime?
+  deletedById String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   @@index([updatedAt])
   @@index([sourceId])
   @@index([folderId])
+  @@index([deletedAt])
 }
 
 /// An uploaded file (images for now). Stored on disk under ASSET_DIR/<key>.
