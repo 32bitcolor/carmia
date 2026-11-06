@@ -39,6 +39,11 @@ services:
       INTERNAL_SECRET: ${INTERNAL_SECRET:?set in .env}
       COLLAB_INTERNAL_URL: ws://collab:3200
       RENDERER_URL: http://renderer:3300
+      # Optional AI voices for block narration (any OpenAI-compatible /audio/speech endpoint).
+      TTS_BASE_URL: ${TTS_BASE_URL:-}
+      TTS_API_KEY: ${TTS_API_KEY:-}
+      TTS_MODEL: ${TTS_MODEL:-}
+      TTS_VOICES: ${TTS_VOICES:-}
     volumes: ["assets:/data/assets"]
     depends_on: { migrate: { condition: service_completed_successfully } }
 

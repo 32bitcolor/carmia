@@ -43,6 +43,8 @@ export function extractRiseData(source: string): RiseData {
 
 interface RiseMedia {
   image?: { key?: string; crushedKey?: string; useCrushedKey?: boolean; src?: string; originalUrl?: string; dimensions?: { originalWidth?: number; originalHeight?: number } };
+  /** Narration (Rise's block audio): uploaded, recorded or AI-generated. */
+  audio?: { key?: string; src?: string; originalUrl?: string; transcript?: string; sourceType?: string; aiAudioSettings?: { voiceName?: string; voice?: string } };
 }
 interface RiseItem {
   id: string;
@@ -67,7 +69,7 @@ interface RiseBlock {
   family?: string;
   variant?: string;
   items?: RiseItem[];
-  settings?: { backgroundType?: string; backgroundColor?: string; paddingTop?: number; paddingBottom?: number; entranceAnimation?: boolean; imagePosition?: string };
+  settings?: { backgroundType?: string; backgroundColor?: string; paddingTop?: number; paddingBottom?: number; entranceAnimation?: boolean; imagePosition?: string; audioPosition?: string };
 }
 interface RiseLesson {
   id: string;
@@ -90,6 +92,7 @@ export interface RiseData {
 export interface ImportReport {
   converted: number;
   skipped: { kind: string; count: number; reason: string }[];
+  notes?: string[];
 }
 
 /** Rise's course theme (the Theme panel), as exported. */
@@ -133,6 +136,7 @@ interface RiseFont {
 export interface ImportReport {
   converted: number;
   skipped: { kind: string; count: number; reason: string }[];
+  notes?: string[];
 }
 
 /** Rise wraps rich text in <div data-editor-id> and inline font-size spans; keep the semantic HTML. */
@@ -329,6 +333,40 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
       return pairs.length >= 2 ? { kind: "matching", question: text, pairs, feedback } : null;
     }
     return null;
+  };
+
+  /** A Rise item's audio → CourseForge narration (Rise transcripts are plain text). */
+  const narrationOf = (audio: NonNullable<RiseMedia["audio"]>, position?: string) => {
+    const file = audio.key ?? audio.src ?? audio.originalUrl;
+    if (!file) return undefined;
+    const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const transcript = (audio.transcript ?? "").trim();
+    const source = audio.sourceType === "record-audio" ? "record" : audio.sourceType === "ai-audio" ? "ai" : "upload";
+    const voice = audio.aiAudioSettings?.voiceName ?? audio.aiAudioSettings?.voice;
+    return {
+      src: /^https?:/.test(file) ? file : base + file,
+      position: (position === "top" ? "top" : "bottom") as "top" | "bottom",
+      source: source as "upload" | "record" | "ai",
+      ...(transcript && { transcript: transcript.split(/\n\s*\n/).map((p) => `<p>${esc(p.trim()).replace(/\n/g, "<br>")}</p>`).join("") }),
+      ...(source === "ai" && voice && { voice }),
+    };
+  };
+  /** Rise blocks can carry narration on any item: on CourseForge's matching items where they take it, else on the block. */
+  const ITEM_NARRATION: Record<string, string> = { accordion: "items", tabs: "items", process: "items", "labeled-graphic": "markers" };
+  const withNarration = (b: RiseBlock, blocks: BlockInput[]): BlockInput[] => {
+    const audios = (b.items ?? []).map((i) => (i.media?.audio ? narrationOf(i.media.audio, b.settings?.audioPosition) : undefined));
+    const count = audios.filter(Boolean).length;
+    const out = blocks[0] as (BlockInput & { content?: Record<string, unknown>; narration?: unknown }) | undefined;
+    if (!count || !out) return blocks;
+    const key = ITEM_NARRATION[out.type];
+    const list = key ? (out.content?.[key] as Record<string, unknown>[] | undefined) : undefined;
+    if (list && list.length === audios.length) {
+      list.forEach((item, i) => audios[i] && (item.narration = audios[i]));
+      return blocks;
+    }
+    out.narration = audios.find(Boolean);
+    if (count > 1) r.note(`A Rise ${b.type}${b.variant ? ` (${b.variant})` : ""} block had narration on ${count} items; CourseForge kept the first as the block's narration.`);
+    return blocks;
   };
 
   const convertBlock = (b: RiseBlock): BlockInput[] => {
@@ -603,7 +641,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
       r.skip(`lesson: ${l.type}`, "Lesson type not supported yet");
       continue;
     }
-    const blocks = (l.items ?? []).flatMap(convertBlock);
+    const blocks = (l.items ?? []).flatMap((b) => withNarration(b, convertBlock(b)));
     r.converted += blocks.length;
     lessons.push({ id: id(), title: plainText(l.title) || "Untitled lesson", ...take(), ...(l.description && plainText(l.description) && { description: rich(l.description).body }), blocks });
   }
@@ -703,5 +741,5 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     lessons: lessons.length ? lessons : [{ id: "empty", title: "Untitled lesson", blocks: [] }],
   } as CourseInput;
   const rep = r.done("rise");
-  return { course, report: { converted: rep.converted, skipped: rep.skipped } };
+  return { course, report: { converted: rep.converted, skipped: rep.skipped, notes: rep.notes } };
 }

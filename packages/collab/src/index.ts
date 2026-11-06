@@ -173,7 +173,7 @@ export function addBlock(doc: Y.Doc, lessonId: string, block: Omit<BlockInput, "
 }
 
 /** Patch a block's variant, style or content. Rejected (and rolled back) if the result is invalid. */
-export function updateBlock(doc: Y.Doc, blockId: string, patch: { variant?: string; style?: Record<string, unknown>; content?: Record<string, unknown> }): void {
+export function updateBlock(doc: Y.Doc, blockId: string, patch: { variant?: string; style?: Record<string, unknown>; content?: Record<string, unknown>; narration?: Record<string, unknown> | null }): void {
   mutateBlock(doc, blockId, (block) => merge(block, patch));
 }
 

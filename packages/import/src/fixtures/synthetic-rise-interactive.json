@@ -296,9 +296,23 @@
             "items": [
               {
                 "id": "x",
-                "paragraph": "<p>Band statement</p>"
+                "paragraph": "<p>Band statement</p>",
+                "media": {
+                  "audio": {
+                    "key": "narr-st.mp3",
+                    "src": "narr-st.mp3",
+                    "transcript": "Hello there.\n\nSecond paragraph & more.",
+                    "sourceType": "ai-audio",
+                    "aiAudioSettings": {
+                      "voiceName": "Ava"
+                    }
+                  }
+                }
               }
-            ]
+            ],
+            "settings": {
+              "audioPosition": "top"
+            }
           },
           {
             "id": "qa",
@@ -395,6 +409,9 @@
                   "image": {
                     "key": "1_full.png",
                     "src": "1_full.png"
+                  },
+                  "audio": {
+                    "key": "narr-g0.mp3"
                   }
                 }
               },
@@ -404,6 +421,9 @@
                   "image": {
                     "key": "2_full.png",
                     "src": "2_full.png"
+                  },
+                  "audio": {
+                    "key": "narr-g1.mp3"
                   }
                 },
                 "caption": "Two"
@@ -441,6 +461,31 @@
                     "size": 0,
                     "type": "attachment",
                     "originalUrl": ""
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "id": "ac",
+            "type": "interactive",
+            "family": "interactive",
+            "variant": "accordion",
+            "settings": {},
+            "items": [
+              {
+                "id": "a1",
+                "title": "First",
+                "description": "<p>One</p>"
+              },
+              {
+                "id": "a2",
+                "title": "Second",
+                "description": "<p>Two</p>",
+                "media": {
+                  "audio": {
+                    "key": "narr-a2.mp3",
+                    "sourceType": "record-audio"
                   }
                 }
               }

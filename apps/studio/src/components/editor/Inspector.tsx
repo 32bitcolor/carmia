@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { z } from "zod";
 import { BLOCK_ICONS } from "./BlockPicker";
 import { ColorField, MediaField, SchemaForm, type FormOps, type JsonSchema } from "./SchemaForm";
+import { NarrationField } from "./NarrationField";
 
 const SURFACES: { id: Surface; label: string }[] = [
   { id: "page", label: "Page" },
@@ -47,7 +48,7 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
 );
 
 /** Right-hand panel for the selected block: layout variant, content and style. */
-export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onOpenScenario, onOpenCanvas }: { block: Block; theme: ThemeTokens; ops: FormOps; onClose: () => void; lessons: { id: string; title: string }[]; banks?: { id: string; title: string }[]; onOpenScenario?: () => void; onOpenCanvas?: () => void }) {
+export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onOpenScenario, onOpenCanvas, courseId }: { block: Block; theme: ThemeTokens; ops: FormOps; onClose: () => void; courseId?: string; lessons: { id: string; title: string }[]; banks?: { id: string; title: string }[]; onOpenScenario?: () => void; onOpenCanvas?: () => void }) {
   const meta = BLOCK_CATALOG[block.type];
   const Icon = BLOCK_ICONS[block.type];
   const [tab, setTab] = useState<"content" | "style">("content");
@@ -143,7 +144,15 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onO
               }
             />
           </div>
-        ) : (
+        ) : null}
+        {tab === "content" && courseId && (
+          <div className="border-t border-line">
+            <Section title="Narration">
+              <NarrationField courseId={courseId} narration={block.narration} content={block.content} ops={ops} />
+            </Section>
+          </div>
+        )}
+        {tab === "content" ? null : (
           <>
             <Section title="Background">
               <div className="grid grid-cols-3 gap-1.5">

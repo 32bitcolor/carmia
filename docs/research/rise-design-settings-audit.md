@@ -1,6 +1,6 @@
 # Rise design settings audit (2026-11-06)
 
-Status: course theme settings done 2026-11-06. Remaining: block padding exact values, heading padding, block audio narration, copy link to block, image zoom on click, chart line curve, labeled graphic media width.
+Status: course theme settings done 2026-11-06. Block audio narration done 2026-11-06. Remaining: block padding exact values, heading padding, copy link to block, image zoom on click, chart line curve, labeled graphic media width.
 
 Every design setting in Rise 360 (Theme panel, block Style, block Format, block Edit), checked in the
 Rise UI and against real exports, and what CourseForge has. "Export key" is the field in Rise's
@@ -39,7 +39,7 @@ Rise UI and against real exports, and what CourseForge has. "Export key" is the 
 | Format: content width | S, M, L | `settings.width` | narrow, text, wide, full ✓ |
 | Format: padding | S, M, L, or custom 0–200 px top/bottom (linked or not) | `settings.paddingTop/Bottom` (10 px units), `paddingLinked` | none, S, M, L, XL. **Missing:** exact custom values |
 | Format: heading padding | 3 steps | | **Missing** |
-| Audio narration on any block | Record, upload, or AI voice; top or bottom | `settings.audioPosition`, item audio | **Missing** |
+| Audio narration on any block | Record, upload, or AI voice; top or bottom | `settings.audioPosition`, item audio | ✓ block narration (upload, record, AI voice via any OpenAI-compatible TTS), top/bottom, transcript; per-item on accordion, tabs, process/timeline, labeled graphic |
 | Copy link to block | Deep link | | **Missing** |
 | Image: zoom on click | On/off | `settings.zoomOnClick` | Gallery lightbox only. **Missing** for image |
 | Chart: line curve | Linear, … | `settings.lineCurve` | **Missing** |

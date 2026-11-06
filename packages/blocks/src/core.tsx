@@ -3,7 +3,7 @@ import type { Answer } from "./questions.ts";
 import { BLOCK_CATALOG } from "@courseforge/schema/catalog";
 import { makeT, textDirection, type Labels, type T } from "@courseforge/schema/labels";
 import { Reveal, type EntranceName, type StaggerName } from "@courseforge/motion";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ElementType, type ReactNode } from "react";
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ElementType, type ReactNode } from "react";
 
 /* ------------------------------------------------------------------- labels */
 
@@ -425,6 +425,19 @@ const ENTRANCE_DEFAULT: Partial<Record<Block["type"], EntranceName>> = {
   hero: "none",
 };
 
+// Block narration loads only for blocks that have it.
+const NarrationPlayer = lazy(() => import("./narration.tsx"));
+
+/** Narration for one item (an accordion panel, a step, a marker), loaded on demand. */
+export function NarrationSlot({ narration, label }: { narration?: { src: string; position?: "top" | "bottom"; transcript?: string }; label: string }) {
+  if (!narration?.src) return null;
+  return (
+    <Suspense fallback={<div className="cf-narration cf-narration--loading" aria-hidden />}>
+      <NarrationPlayer narration={{ position: "bottom", ...narration }} label={label} />
+    </Suspense>
+  );
+}
+
 /**
  * Every block renders inside a Frame: the full-width band (surface + padding)
  * and the centred column. The entrance animation is applied here so block
@@ -460,6 +473,12 @@ export function Frame({
   const pad = (v: BlockStyle["paddingTop"]) => (v === "none" ? "0px" : `var(--cf-pad-${band && v === "M" ? "L" : v})`);
   const style = { "--cf-pt": pad(s.paddingTop), "--cf-pb": pad(s.paddingBottom), ...(s.backgroundImage && s.overlayOpacity !== undefined && { "--cf-overlay": s.overlayOpacity }) } as CSSProperties;
   const comments = useContext(CommentContext);
+  const narration = block.narration?.src ? block.narration : undefined;
+  const narrationEl = narration && (
+    <Suspense fallback={<div className="cf-narration cf-narration--loading" aria-hidden />}>
+      <NarrationPlayer narration={narration} label={meta.label} />
+    </Suspense>
+  );
   return (
     <section
       className={`cf-block cf-${block.type} ${className ?? ""}`}
@@ -487,7 +506,9 @@ export function Frame({
         staggerDefault={meta.hasItems ? "sequence" : "none"}
         count={itemCount}
       >
+        {narration?.position === "top" && narrationEl}
         {children}
+        {narration && narration.position !== "top" && narrationEl}
       </Reveal>
       </BlockIdCtx.Provider>
     </section>

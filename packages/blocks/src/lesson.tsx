@@ -3,12 +3,13 @@ import { motion, useMotionTokens } from "@courseforge/motion";
 import { ArrowDown, Lock } from "lucide-react";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { FootnoteContext, LessonIdContext, numberFootnotes, Rich, usePrint, useRuntime, useT, type BlockProps, type FootnoteNumbers } from "./core.tsx";
-import { AccordionBlock, FlashcardsBlock, ProcessBlock, TabsBlock } from "./interactive-blocks.tsx";
+import { AccordionBlock, ProcessBlock, TabsBlock } from "./interactive-blocks.tsx";
 import { ImageBlock, StatsBlock } from "./media-blocks.tsx";
 import { DividerBlock, ListBlock, NoteBlock, QuoteBlock, StatementBlock, TextBlock } from "./text-blocks.tsx";
 
 // Heavier, less common blocks load as separate chunks (the player's initial JS budget is 150 KB).
 // Packaged exports inline every chunk, so they still work offline.
+const FlashcardsBlock = lazy(() => import("./flashcards.tsx").then((m) => ({ default: m.FlashcardsBlock })));
 const KnowledgeCheckBlock = lazy(() => import("./assessment-blocks.tsx").then((m) => ({ default: m.KnowledgeCheckBlock })));
 const more = () => import("./more-blocks.tsx");
 const GalleryBlock = lazy(() => more().then((m) => ({ default: m.GalleryBlock })));

@@ -80,6 +80,7 @@ Settings live in `/opt/courseforge/.env`. Run `docker compose up -d` in that fol
 | `CF_HTTP_PORT`, `CF_HTTPS_PORT` | The ports CourseForge listens on (80 and 443). |
 | `CF_VERSION` | The release to run (`latest` or a version). |
 | `SETUP_TOKEN` | Protects the first-run setup page. |
+| `TTS_BASE_URL`, `TTS_API_KEY`, `TTS_MODEL`, `TTS_VOICES` | Optional. AI voices for [block narration](/help/narration): the address of any OpenAI-compatible text-to-speech API (such as `https://api.openai.com/v1`, or a self-hosted Kokoro, Piper or LocalAI server), its key if it needs one, the model (default `tts-1`) and the voices to offer, comma-separated. Leave `TTS_BASE_URL` empty to turn AI voices off. |
 | `POSTGRES_PASSWORD`, `SESSION_SECRET`, `COLLAB_SECRET`, `INTERNAL_SECRET` | Generated secrets. Don't change them on a running installation: changing `SESSION_SECRET` signs everyone out and breaks existing review links and live packages. |
 
 Organisation-wide policies (such as AI assistant access and review-link rules) are set in the studio under **Admin → Settings**.

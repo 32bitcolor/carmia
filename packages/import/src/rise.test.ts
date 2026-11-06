@@ -136,6 +136,7 @@ function riseZip(kind: "scorm12" | "scorm2004" | "xapi" | "cmi5" | "web", data: 
     // Font files (TS-Italic.woff is left out on purpose: a missing font is dropped quietly).
     [`${dir}lib/fonts/DS-Bold.woff`]: new Uint8Array([7]),
     [`${dir}lib/fonts/TS-Regular.woff`]: new Uint8Array([8]),
+    ...Object.fromEntries(["narr-st", "narr-g0", "narr-g1", "narr-a2"].map((n) => [`${dir}assets/${n}.mp3`, new Uint8Array([9])])),
   };
   if (kind !== "web") files["scormdriver/indexAPI.html"] = strToU8("<html><body>driver</body></html>");
   if (kind === "scorm12" || kind === "scorm2004") files["imsmanifest.xml"] = strToU8(`<manifest><metadata><schemaversion>${kind === "scorm12" ? "1.2" : "2004 4th Edition"}</schemaversion></metadata></manifest>`);
@@ -230,11 +231,33 @@ describe("Rise theme settings (Theme panel) carry over", async () => {
   });
 });
 
+describe("Rise block audio (narration)", async () => {
+  const r = await importFile("rise-scorm12.zip", riseZip("scorm12", riseInteractive));
+  const c = Course.parse({ ...r.course, id: "x" });
+  const l2 = c.lessons[1]!.blocks;
+  it("a single-item block's audio is the block's narration, with its transcript, position and voice", () => {
+    const st = l2.find((b) => b.type === "statement")!;
+    expect(st.narration).toMatchObject({ position: "top", source: "ai", voice: "Ava", transcript: "<p>Hello there.</p><p>Second paragraph &amp; more.</p>" });
+    expect(st.narration!.src).toMatch(/^media:rise-narr-st\.mp3$/);
+  });
+  it("multi-item blocks keep narration on the item it belongs to", () => {
+    const ac = l2.find((b) => b.type === "accordion") as Extract<(typeof l2)[number], { type: "accordion" }>;
+    expect(ac.content.items[0]!.narration).toBeUndefined();
+    expect(ac.content.items[1]!.narration).toMatchObject({ source: "record", position: "bottom" });
+  });
+  it("blocks without item narration keep the first clip and say so", () => {
+    const g = l2.find((b) => b.type === "gallery")!;
+    expect(g.narration?.src).toMatch(/narr-g0/);
+    expect(r.report.notes.join(" ")).toMatch(/narration on 2 items/);
+    expect([...r.media.values()].filter((m) => m.type === "audio/mpeg")).toHaveLength(3); // st, the first gallery clip, a2
+  });
+});
+
 describe("Rise layout variants (names as Rise stores them)", async () => {
   const r = await importFile("rise.zip", riseZip("xapi", riseInteractive));
   const b = Course.parse(r.course).lessons[1]!.blocks as { type: string; variant: string; content: Record<string, any> }[];
   it("statements, quotes, images, galleries and flashcard stacks", () => {
-    expect(b.map((x) => `${x.type}:${x.variant}`)).toEqual(["statement:band", "quote:on-image", "image:centered", "image:banner", "image:text-on-image", "gallery:carousel", "flashcards:stack"]);
+    expect(b.map((x) => `${x.type}:${x.variant}`)).toEqual(["statement:band", "quote:on-image", "image:centered", "image:banner", "image:text-on-image", "gallery:carousel", "flashcards:stack", "accordion:default"]);
     expect(b[1]!.content).toMatchObject({ name: "Jo Park", avatar: { src: "media:rise-lobby.jpg" }, image: { src: "media:rise-1_full.png" } });
     expect(b[4]!.content).toMatchObject({ heading: "Over" });
     expect(b[5]!.content.items).toHaveLength(2);
