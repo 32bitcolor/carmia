@@ -1,4 +1,4 @@
-import { AppHeader } from "@/components/AppHeader";
+import { AppShell } from "@/components/AppShell";
 import { CopyButton, TokenForm } from "@/components/TokenForm";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -23,8 +23,7 @@ export default async function ConnectionsPage() {
   const seen = new Set<string>();
   const rows = tokens.filter((t) => (t.clientId ? (seen.has(t.clientId) ? false : (seen.add(t.clientId), true)) : true));
   return (
-    <div className="min-h-screen">
-      <AppHeader user={user} active="connections" />
+    <AppShell user={user} active="connections">
       <main className="mx-auto max-w-6xl space-y-6 px-6 py-10">
         <div>
           <h1 className="text-[28px] font-bold tracking-tight">AI connections</h1>
@@ -86,6 +85,6 @@ export default async function ConnectionsPage() {
           </table>
         </div>
       </main>
-    </div>
+    </AppShell>
   );
 }

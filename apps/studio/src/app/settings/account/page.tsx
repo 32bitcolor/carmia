@@ -1,6 +1,6 @@
 import { Download, Monitor } from "lucide-react";
 import Link from "next/link";
-import { AppHeader } from "@/components/AppHeader";
+import { AppShell } from "@/components/AppShell";
 import { PreferencesForm, ProfileForm } from "@/components/account/AccountForms";
 import { ago } from "@/components/admin/AdminShell";
 import { PasswordForm } from "@/components/PasswordForm";
@@ -36,8 +36,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     orgSettings(),
   ]);
   return (
-    <div className="min-h-screen">
-      <AppHeader user={user} active="account" />
+    <AppShell user={user} active="account">
       <main className="mx-auto max-w-6xl space-y-6 px-6 py-10">
         <div>
           <h1 className="text-[28px] font-bold tracking-tight">Your account</h1>
@@ -124,6 +123,6 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           </section>
         )}
       </main>
-    </div>
+    </AppShell>
   );
 }

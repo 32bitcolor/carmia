@@ -10,7 +10,7 @@ export default async function SettingsAdmin() {
   const s = await orgSettings();
   return (
     <AdminShell user={user} active="settings" title="Settings" intro="Organisation-wide settings and policies. Changes apply to everyone and are recorded in the audit log.">
-      <SettingsForm section="organization" title="Organisation" intro="Shown in the app header and on the sign-in page.">
+      <SettingsForm section="organization" title="Organisation" intro="Shown in the sidebar and on the sign-in page.">
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label className="label" htmlFor="o-name">

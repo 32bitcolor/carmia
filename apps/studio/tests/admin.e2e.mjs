@@ -67,7 +67,7 @@ await axe(member, "account: profile");
 await member.fill("#p-name", NAME);
 await member.click("button:has-text('Save profile')");
 await member.getByText("Profile saved").waitFor();
-check((await member.locator("header").textContent()).includes(NAME), "profile: the new name shows in the header");
+check((await member.locator("aside").first().textContent()).includes(NAME), "profile: the new name shows in the sidebar");
 await member.goto(base + "/settings/account?tab=preferences");
 await axe(member, "account: preferences");
 await member.getByLabel("Open block settings when I select a block").uncheck();
@@ -128,12 +128,12 @@ check(await seen(member, "Too many attempts"), "lockout: after 3 failures even t
 await owner.fill("#f-lockoutAttempts", "10");
 await owner.locator("form", { has: owner.locator("#f-lockoutAttempts") }).getByRole("button", { name: "Save" }).click();
 
-// Organisation name shows in the header.
+// Organisation name shows in the sidebar.
 await owner.fill("#o-name", "Planet Express Academy");
 await owner.locator("form", { has: owner.locator("#o-name") }).getByRole("button", { name: "Save" }).click();
 await owner.locator("form", { has: owner.locator("#o-name") }).getByText("Saved").waitFor();
 await owner.goto(base + "/");
-check((await owner.locator("header").textContent()).includes("Planet Express Academy"), "organisation name appears in the header");
+check((await owner.locator("aside").first().textContent()).includes("Planet Express Academy"), "organisation name appears in the sidebar");
 await owner.goto(base + "/admin/settings");
 await owner.fill("#o-name", "CourseForge");
 await owner.locator("form", { has: owner.locator("#o-name") }).getByRole("button", { name: "Save" }).click();

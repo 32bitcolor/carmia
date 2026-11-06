@@ -103,7 +103,7 @@ function useCourseDoc(courseId: string, collabUrl: string, user: { id: string; n
 
 const isTextTarget = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 
-export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = DEFAULT_PREFERENCES }: { courseId: string; collabUrl: string; user: { id: string; name: string; role: string }; kits?: KitOption[]; prefs?: Preferences }) {
+export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = DEFAULT_PREFERENCES, startWithComments = false }: { courseId: string; collabUrl: string; user: { id: string; name: string; role: string }; kits?: KitOption[]; prefs?: Preferences; startWithComments?: boolean }) {
   const { doc, course, status, synced, peers, provider, undo, stack } = useCourseDoc(courseId, collabUrl, user);
   const [lessonId, setLessonId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -113,7 +113,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   const [scenarioMap, setScenarioMap] = useState(false);
   const [canvasEditor, setCanvasEditor] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
-  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(startWithComments);
   const [checkOpen, setCheckOpen] = useState(false);
   const [comments, setComments] = useState<ThreadComment[]>([]);
   const [commentTarget, setCommentTarget] = useState<string | null>(null);

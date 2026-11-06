@@ -13,7 +13,7 @@ Whatever colours you choose, CourseForge solves text and button colours on every
 
 ## Brand kits
 
-A brand kit is your organisation's theme plus its voice: colours, fonts, logo, shape, motion, and guidance for writers and AI assistants (voice and tone, do's and don'ts, imagery). Find them under **Brand kits** in the header.
+A brand kit is your organisation's theme plus its voice: colours, fonts, logo, shape, motion, and guidance for writers and AI assistants (voice and tone, do's and don'ts, imagery). Find them under **Brand kits** in the sidebar.
 
 ![A brand kit with a live preview in the real player.](/help/brand-kits.png "A brand kit")
 

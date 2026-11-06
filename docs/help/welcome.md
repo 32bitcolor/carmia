@@ -17,6 +17,17 @@ CourseForge is where your team builds online courses: lessons made of blocks (te
 - **Review links** let people without an account view a course and leave comments.
 - **Exports** turn a course into a website, a PDF, or a SCORM, xAPI or cmi5 package.
 
+## Getting around
+
+The sidebar on the left takes you everywhere:
+
+- **Courses**: every course in your organisation. Search by title, description or lesson title, filter by owner or status (draft, in review, live in an LMS, translations), sort, and switch between a grid and a list. The address keeps your search and filters, so you can bookmark or share a filtered view.
+- **Review**: courses shared for review, with their open comments, newest feedback first. Open one to go straight to its comments.
+- **Brand kits**, **AI connections**, and **Admin** (owners only).
+- At the bottom: **Help**, your name (your account settings) and **Sign out**.
+
+Collapse the sidebar to icons with the button at its top; CourseForge remembers your choice. On a phone or small window, the **☰** button opens it. The course editor uses the whole window: its back arrow returns you to your courses.
+
 ## Roles
 
 | Role | Can |

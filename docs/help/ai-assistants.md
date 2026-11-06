@@ -9,7 +9,7 @@ CourseForge speaks the **Model Context Protocol (MCP)**, so AI assistants can cr
 
 ## Connect Claude or ChatGPT
 
-Open **AI connections** in the header and copy the MCP URL.
+Open **AI connections** in the sidebar and copy the MCP URL.
 
 - **Claude**: Settings → Connectors → Add custom connector → paste the URL.
 - **ChatGPT**: Settings → Apps & Connectors → Advanced → Developer mode → Create → paste the URL.

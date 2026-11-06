@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { AppHeader } from "@/components/AppHeader";
+import { AppShell } from "@/components/AppShell";
 import { KitEditor } from "@/components/brand/KitEditor";
 import { requireUser } from "@/lib/auth";
 import { canEditKit, getKit } from "@/lib/brand-kits";
@@ -14,9 +14,8 @@ export default async function KitPage({ params, searchParams }: { params: Promis
   const row = await getKit((await params).id);
   if (!row) notFound();
   return (
-    <div className="h-screen overflow-hidden">
-      <AppHeader user={user} active="brand" />
+    <AppShell user={user} active="brand">
       <KitEditor id={row.id} initial={row.kit} version={row.version} isDefault={row.isDefault} canEdit={canEditKit(user, row.kit)} isOwner={user.role === "OWNER"} imported={(await searchParams).imported === "1"} />
-    </div>
+    </AppShell>
   );
 }
