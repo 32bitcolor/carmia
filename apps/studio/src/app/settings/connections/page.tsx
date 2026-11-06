@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/AppShell";
+import { TerminalSetup } from "@/components/TerminalSetup";
 import { CopyButton, TokenForm } from "@/components/TokenForm";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -44,6 +45,8 @@ export default async function ConnectionsPage() {
             <li>ChatGPT: Settings → Apps &amp; Connectors → Advanced → Developer mode → Create → paste the URL (OAuth).</li>
           </ul>
         </div>
+
+        <TerminalSetup mcpUrl={mcpUrl} />
 
         <TokenForm mcpUrl={mcpUrl} />
 

@@ -1,6 +1,6 @@
 ---
 title: Build courses with AI assistants
-summary: Connect Claude, ChatGPT or Claude Code; what they can do; prompts that work; and staying in control.
+summary: Connect Claude, ChatGPT, Claude Code or Codex; what they can do; prompts that work; and staying in control.
 section: AI assistants
 order: 30
 ---
@@ -18,9 +18,35 @@ You'll be asked to sign in to CourseForge and approve access. The assistant then
 
 ![AI connections: the MCP URL, personal tokens and your connected apps.](/help/connections.png "AI connections")
 
-## Connect Claude Code and other tools
+## Connect Claude Code or Codex (terminal)
 
-Create a **personal token** on the same page (it's shown once) and add CourseForge as an MCP server with the URL and an `Authorization: Bearer` header. The page shows the exact command.
+**AI connections** has a **Connect from the terminal** section with these commands, ready to copy with your server's address. In the commands below, `https://your-courseforge/mcp` stands for that address.
+
+**Claude Code**
+
+1. Add CourseForge for all your projects:
+   `claude mcp add --transport http --scope user courseforge https://your-courseforge/mcp`
+2. Start `claude`, type `/mcp`, choose **courseforge** and **Authenticate** (or run `claude mcp login courseforge`). Sign in to CourseForge in the browser and approve access.
+3. `claude mcp list` shows it connected.
+
+**Codex**
+
+1. `codex mcp add courseforge --url https://your-courseforge/mcp`
+2. `codex mcp login courseforge`, then sign in and approve in the browser (`--no-browser` prints a link to open elsewhere).
+3. `codex mcp list` shows it.
+
+**With a personal token instead** (machines without a browser, scripts): create a token under **Personal token** (it's shown once). The page then shows the exact Claude Code command and the Codex setup with your token filled in:
+
+- Claude Code: add `--header "Authorization: Bearer YOUR_TOKEN"` to the `claude mcp add` command.
+- Codex: put the token in an environment variable (`export COURSEFORGE_TOKEN=...`) and add this to `~/.codex/config.toml`:
+
+  ```toml
+  [mcp_servers.courseforge]
+  url = "https://your-courseforge/mcp"
+  bearer_token_env_var = "COURSEFORGE_TOKEN"
+  ```
+
+Other MCP clients connect the same way: the URL with browser sign-in (OAuth), or with an `Authorization: Bearer` header.
 
 ## What assistants can do
 
