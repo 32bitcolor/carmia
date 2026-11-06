@@ -1,5 +1,12 @@
 import type { MotionTokens } from "@courseforge/design";
-import { MotionConfig, animate, motion, useInView, useReducedMotion, type Transition, type Variants } from "motion/react";
+import { LazyMotion, MotionConfig, animate, m, useInView, useReducedMotion, type Transition, type Variants } from "motion/react";
+
+/**
+ * Components are the lightweight `m` and the animation engine (including layout
+ * animation) loads right after the first render, inside MotionProvider: it stays
+ * out of the player's initial JS. Every block renders inside a MotionProvider.
+ */
+const loadFeatures = () => import("./features.ts").then((r) => r.default);
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ElementType, type ReactNode } from "react";
 
 export type EntranceName =
@@ -34,9 +41,11 @@ export function MotionProvider({ tokens, learnerReduce = false, still = false, c
   const value = useMemo(() => ({ tokens, reduced, still, queue }), [tokens, reduced, still, queue]);
   return (
     <Ctx.Provider value={value}>
-      <MotionConfig reducedMotion={reduced ? "always" : "never"} transition={{ ease: tokens.ease, duration: tokens.durationBase }}>
-        {children}
-      </MotionConfig>
+      <LazyMotion features={loadFeatures}>
+        <MotionConfig reducedMotion={reduced ? "always" : "never"} transition={{ ease: tokens.ease, duration: tokens.durationBase }}>
+          {children}
+        </MotionConfig>
+      </LazyMotion>
     </Ctx.Provider>
   );
 }
@@ -150,7 +159,7 @@ export function Reveal({ as = "div", entrance = "auto", stagger = "auto", stagge
       transition: { ...(visible.transition ?? {}), delay, delayChildren: delay + (reduced ? 0 : tokens.durationBase * 0.35), staggerChildren: count ? Math.min(each, 0.6 / count) : each },
     },
   };
-  const M = useMemo(() => motion.create(as as "div"), [as]);
+  const M = useMemo(() => m.create(as as "div"), [as]);
   return (
     <M ref={ref} className={className} initial={still ? false : "hidden"} animate={go ? "visible" : "hidden"} variants={variants} {...rest}>
       {children}
@@ -160,7 +169,7 @@ export function Reveal({ as = "div", entrance = "auto", stagger = "auto", stagge
 
 export function RevealItem({ as = "div", className, children, ...rest }: { as?: ElementType; className?: string; children: ReactNode; [key: string]: unknown }) {
   const { tokens, reduced } = useMotionTokens();
-  const M = useMemo(() => motion.create(as as "div"), [as]);
+  const M = useMemo(() => m.create(as as "div"), [as]);
   return (
     <M className={className} variants={childVariants(tokens, reduced)} {...rest}>
       {children}
@@ -191,4 +200,4 @@ export function useCountUp(value: number, decimals = 0) {
   return { ref, text: display.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) };
 }
 
-export { motion, AnimatePresence, LayoutGroup } from "motion/react";
+export { m as motion, AnimatePresence, LayoutGroup } from "motion/react";

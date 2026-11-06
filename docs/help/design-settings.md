@@ -9,6 +9,10 @@ Select **Design** (the paintbrush in the editor's top bar, or **More → Design*
 
 Colours, fonts and corner shapes come from the starter theme or brand kit in the top bar. See [Themes and brand kits](/help/themes-and-brand-kits).
 
+## Format
+
+**Format** switches between a **Course** (lessons, a cover page and a menu) and a [Microlearning](/help/microlearning) (one page). **Pacing** shows the whole lesson at once (**Scroll**) or **One block at a time**, with Continue after each block.
+
 ## Cover page
 
 - **Show a cover page**: turn it off and the course opens straight on the first lesson (or where the learner left off).
