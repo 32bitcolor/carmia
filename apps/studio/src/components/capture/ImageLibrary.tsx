@@ -5,7 +5,7 @@ import { AnimatePresence } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { createCaptureAction, deleteCaptureAction, imageUsageAction, updateCaptureAction } from "@/app/capture-actions";
+import { createCaptureAction, deleteCaptureAction, imageUsageAction, startRefreshAction, updateCaptureAction } from "@/app/capture-actions";
 import type { CaptureStep, Highlight, RecipeInput } from "@/lib/capture-types";
 import { Modal } from "../library/Modal";
 
@@ -57,11 +57,17 @@ export function ImageLibrary({ canCapture, isOwner, q, source, profiles, recipes
           <h1 className="text-[28px] font-bold tracking-tight">Images</h1>
           <p className="mt-1 max-w-2xl text-sm text-ink-2">Every picture in your courses, and screenshots of your apps that you can refresh when the apps change.</p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/images/runs" className="btn-ghost h-9 px-3 text-[13.5px]">
+            <History size={15} aria-hidden /> Refresh runs
+          </Link>
+          {isOwner && recipes.length > 0 && <RefreshAllButton />}
         {canCapture && (
           <button type="button" className="btn-primary h-9 px-3.5 text-[13.5px]" onClick={() => setEditing("new")} disabled={!profiles.length} title={profiles.length ? undefined : "An organisation owner adds apps to capture in Admin → Screen capture"}>
             <Camera size={16} aria-hidden /> New screenshot
           </button>
         )}
+        </div>
       </div>
       {canCapture && !profiles.length && (
         <p className="card p-4 text-[13.5px] text-ink-2">
@@ -143,6 +149,36 @@ export function ImageLibrary({ canCapture, isOwner, q, source, profiles, recipes
         {editing && <CaptureDialog recipe={editing === "new" ? undefined : editing} profiles={profiles} onClose={() => setEditing(null)} onSaved={() => router.refresh()} />}
         {details && <ImageDetails {...details} canCapture={canCapture} onClose={() => setDetails(null)} onDeleted={() => (setDetails(null), router.refresh())} />}
       </AnimatePresence>
+    </>
+  );
+}
+
+/** Owners: capture every screenshot again; changed ones update the courses that use them, for review. */
+function RefreshAllButton() {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  return (
+    <>
+      <button
+        type="button"
+        className="btn-ghost h-9 border border-line bg-white px-3 text-[13.5px]"
+        disabled={busy}
+        title="Capture every screenshot again. Changed ones become new versions, and the courses that use them are updated for review."
+        onClick={async () => {
+          setBusy(true);
+          const r = await startRefreshAction();
+          if (!r.ok) return (setBusy(false), setError(r.error));
+          router.push(`/images/runs/${r.data!.runId}`);
+        }}
+      >
+        {busy ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />} Refresh screenshots
+      </button>
+      {error && (
+        <p role="alert" className="w-full text-[12.5px] text-red-700">
+          {error}
+        </p>
+      )}
     </>
   );
 }

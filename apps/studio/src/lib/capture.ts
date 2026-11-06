@@ -86,7 +86,7 @@ type Recipe = Awaited<ReturnType<typeof prisma.captureRecipe.findUniqueOrThrow>>
 type Profile = Awaited<ReturnType<typeof prisma.captureProfile.findUniqueOrThrow>>;
 
 /** Drive the renderer: sign in (reusing the saved session), follow the recipe, return a PNG. */
-async function shoot(profile: Profile, recipe: ReturnType<typeof cleanRecipe>) {
+export async function shoot(profile: Profile, recipe: ReturnType<typeof cleanRecipe>) {
   const r = await fetch(`${RENDERER_URL}/capture`, {
     method: "POST",
     headers: { "content-type": "application/json", "x-internal-secret": process.env.INTERNAL_SECRET ?? "" },
@@ -112,7 +112,7 @@ async function shoot(profile: Profile, recipe: ReturnType<typeof cleanRecipe>) {
 }
 
 /** Store a capture as a lossless WebP image asset (UI text stays crisp). */
-async function storeImage(png: Buffer, name: string, userId: string) {
+export async function storeImage(png: Buffer, name: string, userId: string) {
   const { data, info } = await sharp(png).webp({ lossless: true, effort: 4 }).toBuffer({ resolveWithObject: true });
   const key = `${randomBytes(12).toString("hex")}.webp`;
   await saveAsset(key, data);
@@ -126,7 +126,7 @@ export async function captureRecipe(recipeId: string, userId: string, runId?: st
   const shot = await shoot(recipe.profile, cleanRecipe(recipe as unknown as RecipeInput));
   const img = await storeImage(shot.png, recipe.name, userId);
   const version = (recipe.versions[0]?.version ?? 0) + 1;
-  await prisma.captureVersion.create({ data: { recipeId, version, assetKey: img.key, runId } });
+  await prisma.captureVersion.create({ data: { recipeId, version, assetKey: img.key, runId, ignoreRects: shot.ignore } });
   return { ...img, version, ignore: shot.ignore, pageUrl: shot.url, pageTitle: shot.title };
 }
 
