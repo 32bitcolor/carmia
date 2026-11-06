@@ -57,4 +57,21 @@ test("narrow windows: lessons drawer, settings sheet, nothing wider than the win
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   await page.locator("header").getByRole("button", { name: "More", exact: true }).click();
   await expect(page.getByRole("menuitem", { name: "Undo" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // Phones: the selected block's toolbar sits above its content instead of covering it.
+  const second = page.locator(".ed-block").nth(1);
+  await second.scrollIntoViewIfNeeded();
+  await second.click({ position: { x: 30, y: 60 } });
+  const toolbar = second.getByRole("toolbar");
+  await expect(toolbar).toBeVisible();
+  const [bar, first] = await Promise.all([toolbar.boundingBox(), second.locator("h2, h3, p").first().boundingBox()]);
+  expect(bar!.y + bar!.height).toBeLessThanOrEqual(first!.y);
+  expect(bar!.x + bar!.width).toBeLessThanOrEqual(390);
+  // Other blocks show no toolbar (there's no hover on a phone).
+  await expect(page.locator(".ed-block").nth(2).getByRole("toolbar")).toBeHidden();
+
+  // Wide windows keep the floating toolbar over the block.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(toolbar).toHaveCSS("position", "absolute");
 });
