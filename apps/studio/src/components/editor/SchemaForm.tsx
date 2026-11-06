@@ -76,7 +76,18 @@ const CODE_FIELDS = new Set(["code", "html", "css", "js", "latex"]);
 
 const isRich = (s: JsonSchema) => s.type === "string" && s.description?.startsWith("Restricted HTML");
 const isMedia = (s: JsonSchema) => s.type === "object" && !!s.properties?.src && !!s.properties?.focal;
-const humanize = (k: string) => k.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
+/** Field names whose label reads better spelled out (the UI uses British spelling). */
+const LABELS: Record<string, string> = { colors: "Colours", color: "Colour", more: "More quotes", sequence: "Items in order", endChoices: "End choices" };
+const humanize = (k: string) => LABELS[k] ?? k.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
+/** The noun on a list's "Add …" button, from the list's field name. */
+const IRREGULAR: Record<string, string> = { series: "series", more: "quote", sequence: "item", colors: "colour", when: "condition", cells: "cell" };
+export function singular(name: string): string {
+  if (IRREGULAR[name]) return IRREGULAR[name]!;
+  const words = humanize(name).toLowerCase();
+  if (/ies$/.test(words)) return words.replace(/ies$/, "y");
+  if (/(ss|us)$/.test(words)) return words;
+  return words.replace(/s$/, "");
+}
 const hint = (s: JsonSchema) => (s.description && !s.description.startsWith("Restricted HTML") && !s.description.startsWith("Plain text") && !s.description.startsWith("Stable unique") && s.description !== "An image reference" ? s.description : undefined);
 
 function Field({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
@@ -96,7 +107,7 @@ function summary(v: unknown): string {
   if (typeof v === "string") return v.replace(/<[^>]+>/g, "").trim() || "Empty";
   if (v && typeof v === "object") {
     const o = v as Record<string, unknown>;
-    for (const k of ["title", "label", "term", "text", "front"]) if (o[k] !== undefined) return summary(o[k]);
+    for (const k of ["title", "label", "name", "term", "text", "prompt", "question", "front"]) if (o[k] !== undefined) return summary(o[k]);
   }
   return "Item";
 }
@@ -357,7 +368,7 @@ function ArrayField({ name, schema, value, path, ops }: { name: string; schema: 
         ))}
       </ol>
       <button type="button" disabled={atMax} className="btn-ghost h-8 w-full justify-start px-2 text-[13px] text-ink-3" onClick={() => (ops.array(path, { insert: freshItem(value.at(-1), itemSchema) }), setOpen(value.length))}>
-        <Plus size={14} /> Add {schema.addLabel ?? humanize(name).replace(/s$/, "").toLowerCase()}
+        <Plus size={14} /> Add {schema.addLabel ?? singular(name)}
       </button>
     </Field>
   );
