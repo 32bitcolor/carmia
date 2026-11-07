@@ -53,7 +53,7 @@ createServer((req, res) => {
     return send(303, "", "text/plain", { location: "/login" });
   }
   if (url.pathname === "/console") {
-    if (s?.stage !== "in") return send(303, "", "text/plain", { location: "/login" });
+    if (s?.stage !== "in") return send(303, "", "text/plain", { location: "/login/strict" });
     // Hash routes, rendered by script; detail pages use ids like a real console.
     const ids = ["5f1a2b3c4d5e6f7a8b9c0d1e", "5f1a2b3c4d5e6f7a8b9c0d2f", "5f1a2b3c4d5e6f7a8b9c0d3a"];
     // ?clutter=1: the temporary messaging screenshots shouldn't show (trial banner, product guide,
@@ -70,7 +70,7 @@ createServer((req, res) => {
 <div class="status-strip" style="background:#fde;padding:8px 24px">1 macOS devices are not enrolled in MDM - <a href="#/devices">View Devices</a></div>
 <script>setTimeout(()=>{const t=document.createElement('div');t.className='snackbar';t.style='position:fixed;top:70px;right:20px;width:260px;background:#06c;color:#fff;padding:10px;z-index:70';t.textContent='Your free trial ends soon';document.body.appendChild(t)},900)</script>`
       : "";
-    return send(200, page(`${clutter}<header>Demo Console</header><button id="add-user" onclick="document.getElementById('add-dlg').hidden=false" style="position:absolute;right:24px;top:8px">Add user</button><div role="dialog" id="add-dlg" hidden style="position:fixed;left:40%;top:40%;background:#fff;border:1px solid #888;padding:20px;z-index:40"><h2>Add a user</h2><button aria-label="Close">×</button></div><nav>${Object.entries(CONSOLE_PAGES).map(([r, t]) => `<a href="#/${r}">${t}</a>`).join("")}<a href="/logout">Sign out</a><a href="https://example.org/docs">Help (external)</a></nav><main id="root"></main>`,
+    return send(200, page(`${clutter}<header>Demo Console</header><button id="add-user" onclick="document.getElementById('add-dlg').hidden=false" style="position:absolute;right:24px;top:8px">Add user</button><div role="dialog" id="add-dlg" hidden style="position:fixed;left:40%;top:40%;background:#fff;border:1px solid #888;padding:20px;z-index:40"><h2>Add a user</h2><button aria-label="Close">×</button></div><form id="org" style="position:absolute;right:24px;top:60px"><label>Contact Email <input type="email" name="contactEmail" value="hubert@planetexpress.test" oninput="fetch('/api/visit?r=dirty')"></label></form><nav>${Object.entries(CONSOLE_PAGES).map(([r, t]) => `<a href="#/${r}">${t}</a>`).join("")}<a href="/logout">Sign out</a><a href="https://example.org/docs">Help (external)</a></nav><main id="root"></main>`,
       `<script>const P=${JSON.stringify(CONSOLE_PAGES)},ids=${JSON.stringify(ids)};const go=()=>{const r=location.hash.replace(/^#[/]?/,'');fetch('/api/visit?r='+encodeURIComponent(r));const m=/^users[/]([0-9a-z]+)$/.exec(r);
 document.title=(m?'User':P[r]??'Not found')+' | Demo Console';
 document.getElementById('root').innerHTML=m?'<h1>User '+m[1].slice(-4)+'</h1><a href="#/users">Back to users</a>':r==='users'?'<h1>Users</h1><ul>'+ids.map(i=>'<li><a href="#/users/'+i+'">User '+i.slice(-4)+'</a></li>').join('')+'</ul>':r==='settings'?'<h1>Settings</h1><a href="#/settings/security">Security</a> <a href="#/settings/delete-organization">Delete organization</a>':'<h1>'+(P[r]??'Not found')+'</h1>'};addEventListener('hashchange',go);go()</script>`));
@@ -79,7 +79,8 @@ document.getElementById('root').innerHTML=m?'<h1>User '+m[1].slice(-4)+'</h1><a 
   // nothing; Continue enables only after typing; the code goes in six one-digit boxes.
   if (url.pathname === "/login/strict" && req.method === "GET") {
     const stage = s?.stage ?? "email";
-    if (stage === "in") return send(303, "", "text/plain", { location: "/console#/" });
+    // Back to the page that was asked for (browsers keep its #/route through redirects).
+    if (stage === "in") return send(303, "", "text/plain", { location: "/console" });
     const field =
       stage === "otp"
         ? `<div id="digits">${[0, 1, 2, 3, 4, 5].map((i) => `<input maxlength="1" inputmode="numeric" aria-label="Digit ${i + 1}" style="width:36px;display:inline-block;margin:4px">`).join("")}</div>`
