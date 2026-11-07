@@ -7,6 +7,7 @@ import type * as Y from "yjs";
 import { ASSET_DIR } from "./assets";
 import type { SessionUser } from "./auth";
 import { cleanRecipe, shoot, storeImage, type RecipeInput } from "./capture";
+import { pageName } from "./capture-types";
 import { prisma } from "./db";
 import { findImageUsage } from "./image-usage";
 import { withLiveDoc } from "./live-docs";
@@ -105,16 +106,6 @@ const failRun = (runId: string) => async (e: unknown) => {
 
 export type CrawlOptions = { maxPages?: number; maxDepth?: number; exclude?: string[]; urls?: (string | { url: string; name?: string })[]; width?: number; height?: number; scale?: number };
 
-/** A screenshot name from an address: its last meaningful route segment ("devices" → "Devices"; an id → "Users (example)"). */
-function nameFromUrl(u: URL): string {
-  const segs = (u.hash.replace(/^#!?\/?/, "").split("?")[0] || u.pathname).split("/").filter(Boolean);
-  const isId = (s: string) => /^(?:[0-9a-f]{16,}|[0-9a-f-]{36}|\d+)$/i.test(s);
-  const last = segs.at(-1);
-  const word = (s: string) => s.replace(/[-_]+/g, " ").replace(/^./, (c) => c.toUpperCase());
-  if (!last) return "Home";
-  if (isId(last)) return segs.length > 1 ? `${word(segs.at(-2)!)} (example)` : "Page";
-  return word(last);
-}
 export type CrawlSummary = { found: number; added: number; alreadyCaptured: number; unsafeSkipped: number; truncated: boolean; phase: "finding" | "capturing" | "done" };
 
 /**
@@ -147,7 +138,7 @@ async function crawlInBackground(runId: string, user: SessionUser, profileId: st
       const k = pageKey(x.toString());
       if (seen.has(k)) return [];
       seen.add(k);
-      return [{ url: x.toString(), name: name?.trim().slice(0, 120) || nameFromUrl(x), captured: have.has(k) }];
+      return [{ url: x.toString(), name: name?.trim().slice(0, 120) || pageName(x.toString()), captured: have.has(k) }];
     });
   } else {
     const found = await discoverPages(profileId, { maxPages: opts.maxPages, maxDepth: opts.maxDepth, exclude: opts.exclude });
