@@ -99,10 +99,20 @@ async function nextScreen(page, before) {
 }
 const screenState = (page) => page.evaluate(() => ({ url: location.href, fields: [...document.querySelectorAll("input:not([type=hidden])")].filter((i) => i.getClientRects().length).map((i) => i.type + i.name).join() }));
 
+/** A sign-in screen right now: a password or code field, or an email/username field on a sign-in address. */
+async function onSignInScreen(page) {
+  if ((await page.locator(PASS).count()) || (await page.locator(OTP).count()) || (await page.locator(DIGITS).count()) >= 4) return true;
+  return (await page.locator(USER).count()) > 0 && isLoginUrl(new URL(page.url()));
+}
+
 /** Automatic sign-in: fill whichever of username, password and one-time code the page asks for, a few rounds. Returns what it did, for error messages. */
 async function autoLogin(page, creds) {
   const did = [];
   for (let round = 0; round < 6; round++) {
+    // Past the first step, only carry on while this is clearly still a sign-in screen. Once the app
+    // itself shows (often straight on the page that was asked for), its own email fields, such as
+    // a settings form's contact email, must never be filled.
+    if (round > 0 && !(await onSignInScreen(page))) return did;
     const before = await screenState(page).catch(() => ({ url: page.url(), fields: "" }));
     const pass = page.locator(PASS).first();
     const user = page.locator(USER).first();
