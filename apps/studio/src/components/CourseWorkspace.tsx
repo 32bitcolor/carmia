@@ -302,6 +302,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
       select: pick,
       add: step(safe(() => pick(addLesson(doc, { title: "Untitled lesson" }, course.lessons.indexOf(lesson) + 1)))),
       addQuiz: step(safe(() => pick(addLesson(doc, { title: "Quiz", type: "quiz" }, course.lessons.indexOf(lesson) + 1)))),
+      addSection: step(safe(() => pick(addLesson(doc, { title: "Untitled lesson", section: "New section" }, course.lessons.indexOf(lesson) + 1)))),
       openBanks: () => (setView("banks"), setSelectedId(null)),
       openGlossary: () => (setView("glossary"), setSelectedId(null)),
       saveTemplate: (id: string) => {

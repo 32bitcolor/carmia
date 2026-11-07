@@ -18,7 +18,7 @@ In a narrower window the top bar's buttons shrink to icons (hover for their name
 
 ## Sections
 
-Group lessons under headings in the course menu, as Rise's sections do. Open a lesson's **⋯** menu in the outline and choose **Start a section here**, then type the heading. That lesson and the ones after it belong to the section until the next one starts. Double-click a heading to rename it, or use **Remove section heading** in the same menu. Sections don't change lesson numbers, progress or tracking; learners see the headings in the menu and on the cover.
+Group lessons under headings in the course menu, as Rise's sections do. Select **Add section** below the lesson list: a new section (with a first lesson in it) appears after the current lesson, ready for you to type its heading. To group lessons you already have, open the first one's **⋯** menu and choose **Start a section here**. A lesson and the ones after it belong to its section until the next section starts; drag lessons to move them between sections. Click a heading to rename it; the **×** beside it removes the heading (its lessons stay). Sections don't change lesson numbers, progress or tracking; learners see the headings in the menu and on the cover. Rise courses keep their sections when imported.
 
 ## Working with blocks
 

@@ -9,6 +9,8 @@ export interface OutlineActions {
   select: (id: string) => void;
   add: () => void;
   addQuiz: () => void;
+  /** A new section (with a first lesson in it) after the current lesson. */
+  addSection: () => void;
   openBanks: () => void;
   openGlossary: () => void;
   rename: (id: string, title: string) => void;
@@ -75,7 +77,7 @@ function LessonMenu({ onRename, onSection, onRemoveSection, hasSection, onDuplic
   );
 }
 
-function LessonRow({ lesson, index, active, total, actions, readOnly, onDragEnd }: { lesson: Lesson; index: number; active: boolean; total: number; actions: OutlineActions; readOnly: boolean; onDragEnd: () => void }) {
+function LessonRow({ lesson, index, active, total, actions, readOnly, onDragEnd, editSection = false, onSectionEdited }: { lesson: Lesson; index: number; active: boolean; total: number; actions: OutlineActions; readOnly: boolean; onDragEnd: () => void; editSection?: boolean; onSectionEdited?: () => void }) {
   const controls = useDragControls();
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -96,6 +98,14 @@ function LessonRow({ lesson, index, active, total, actions, readOnly, onDragEnd 
   useEffect(() => {
     if (!editing) setDraft(lesson.title);
   }, [lesson.title, editing]);
+  // A section just added from "+ Section": name it straight away.
+  useEffect(() => {
+    if (!editSection) return;
+    setSectionDraft(lesson.section ?? "");
+    setSectionEditing(true);
+    onSectionEdited?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editSection]);
 
   return (
     <Reorder.Item value={lesson.id} as="li" dragListener={false} dragControls={controls} onDragEnd={onDragEnd} className="group relative list-none" layout="position" transition={{ type: "spring", stiffness: 500, damping: 40 }}>
@@ -104,6 +114,7 @@ function LessonRow({ lesson, index, active, total, actions, readOnly, onDragEnd 
           autoFocus
           aria-label="Section title"
           placeholder="Section title"
+          onFocus={(e) => e.currentTarget.select()}
           className="mb-1 mt-3 w-full rounded-md border border-accent bg-white px-2 py-1 text-[11px] font-semibold uppercase tracking-wide outline-none ring-2 ring-accent/15"
           value={sectionDraft}
           onChange={(e) => setSectionDraft(e.target.value)}
@@ -114,12 +125,30 @@ function LessonRow({ lesson, index, active, total, actions, readOnly, onDragEnd 
           }}
         />
       ) : (
-        lesson.section && (
-          <p className={`px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-3 ${index === 0 ? "pt-0.5" : "pt-3"}`} onDoubleClick={() => !readOnly && (setSectionDraft(lesson.section ?? ""), setSectionEditing(true))}>
+        lesson.section &&
+        (readOnly ? (
+          <h3 className={`px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-3 ${index === 0 ? "pt-0.5" : "pt-3"}`}>
             <span className="sr-only">Section: </span>
             {lesson.section}
-          </p>
-        )
+          </h3>
+        ) : (
+          <div className={`group/section flex items-center gap-1 ${index === 0 ? "pt-0.5" : "pt-3"}`}>
+            <h3 className="min-w-0 flex-1">
+              <button
+                type="button"
+                title="Rename section"
+                className="block min-h-6 w-full truncate rounded px-2 py-1 text-left text-[11px] font-semibold uppercase tracking-wide text-ink-3 hover:bg-black/[0.04] hover:text-ink"
+                onClick={() => (setSectionDraft(lesson.section ?? ""), setSectionEditing(true))}
+              >
+                <span className="sr-only">Section: </span>
+                {lesson.section}
+              </button>
+            </h3>
+            <button type="button" aria-label={`Remove section ${lesson.section} (its lessons stay)`} title="Remove section (its lessons stay)" className="grid size-6 shrink-0 place-items-center rounded text-ink-3 opacity-0 transition hover:bg-black/5 hover:text-ink focus:opacity-100 group-hover/section:opacity-100" onClick={() => actions.setSection(lesson.id, null)}>
+              <X size={13} />
+            </button>
+          </div>
+        ))
       )}
       <div className={`flex items-start gap-1 rounded-lg pr-1 transition ${active ? "bg-accent/10" : "hover:bg-black/[0.04]"}`}>
         {!readOnly && (
@@ -202,6 +231,13 @@ export function LessonOutline({ lessons, activeId, actions, readOnly, bankCount 
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const byId = new Map(lessons.map((l) => [l.id, l]));
   const visible = order.filter((id) => byId.has(id));
+  // "+ Section" adds a lesson that starts a section; name it as soon as it's the active lesson.
+  const [pendingSection, setPendingSection] = useState(false);
+  const [editSectionId, setEditSectionId] = useState<string | null>(null);
+  useEffect(() => {
+    if (pendingSection && byId.get(activeId)?.section) (setEditSectionId(activeId), setPendingSection(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingSection, activeId, key]);
 
   return (
     <nav aria-label="Lessons" className="min-h-0 overflow-y-auto border-r border-line bg-white p-3">
@@ -243,6 +279,8 @@ export function LessonOutline({ lessons, activeId, actions, readOnly, bankCount 
             active={id === activeId}
             actions={actions}
             readOnly={readOnly}
+            editSection={editSectionId === id}
+            onSectionEdited={() => setEditSectionId(null)}
             onDragEnd={() => {
               dragging.current = false;
               const to = order.indexOf(id);
@@ -252,12 +290,15 @@ export function LessonOutline({ lessons, activeId, actions, readOnly, bankCount 
         ))}
       </Reorder.Group>
       {!readOnly && (
-        <div className="mt-2 grid grid-cols-2 gap-1">
-          <button className="btn-ghost justify-start px-2 text-ink-3" onClick={actions.add}>
-            <Plus size={15} /> Lesson
+        <div className="mt-2 space-y-0.5">
+          <button className="btn-ghost h-8 w-full justify-start px-2 text-[13px] text-ink-3" onClick={actions.add} title="Add a lesson after the current one">
+            <Plus size={15} /> Add lesson
           </button>
-          <button className="btn-ghost justify-start px-2 text-ink-3" onClick={actions.addQuiz}>
-            <ListChecks size={15} /> Quiz
+          <button className="btn-ghost h-8 w-full justify-start px-2 text-[13px] text-ink-3" onClick={actions.addQuiz} title="Add a quiz after the current lesson">
+            <ListChecks size={15} /> Add quiz
+          </button>
+          <button className="btn-ghost h-8 w-full justify-start px-2 text-[13px] text-ink-3" onClick={() => (setPendingSection(true), actions.addSection())} title="Add a section heading (it groups the lessons below it) after the current lesson">
+            <Heading size={15} /> Add section
           </button>
         </div>
       )}
