@@ -6,8 +6,9 @@ import { requireOwner, requireUser } from "@/lib/auth";
 import { captureRecipe, cleanHosts, cleanRecipe, open, seal, type Credentials, type RecipeInput } from "@/lib/capture";
 import { prisma } from "@/lib/db";
 
-type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
-const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof Error ? e.message : "Something went wrong." });
+type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string; screenshot?: string };
+/** An error for the browser; capture errors carry a screenshot of where sign-in stopped (fields blacked out). */
+const fail = (e: unknown): { ok: false; error: string; screenshot?: string } => ({ ok: false, error: e instanceof Error ? e.message : "Something went wrong.", ...(e instanceof Error && "screenshot" in e && typeof e.screenshot === "string" && { screenshot: e.screenshot }) });
 
 /* ------------------------------------------------------- profiles (owners) */
 

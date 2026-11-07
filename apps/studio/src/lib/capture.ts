@@ -85,6 +85,23 @@ export function cleanHosts(input: string | string[]): string[] {
 type Recipe = Awaited<ReturnType<typeof prisma.captureRecipe.findUniqueOrThrow>>;
 type Profile = Awaited<ReturnType<typeof prisma.captureProfile.findUniqueOrThrow>>;
 
+/** A capture that failed, with a screenshot of where sign-in stopped (fields blacked out) when there is one. */
+export class CaptureError extends Error {
+  constructor(
+    message: string,
+    public screenshot?: string,
+  ) {
+    super(message);
+  }
+}
+async function rendererError(r: Response, prefix: string): Promise<CaptureError> {
+  if (r.headers.get("content-type")?.includes("json")) {
+    const d = (await r.json().catch(() => ({}))) as { error?: string; screenshot?: string };
+    return new CaptureError(`${prefix}: ${d.error ?? "unknown error"}`, d.screenshot ? `data:image/jpeg;base64,${d.screenshot}` : undefined);
+  }
+  return new CaptureError(`${prefix}: ${(await r.text()).slice(0, 700)}`);
+}
+
 /** What the renderer needs to sign in to a profile's app (secrets opened here, sent over the internal network). */
 const profilePayload = (profile: Profile) => ({
   startUrl: profile.startUrl,
@@ -104,7 +121,7 @@ export async function shoot(profile: Profile, recipe: ReturnType<typeof cleanRec
     signal: AbortSignal.timeout(150_000),
   }).catch(() => null);
   if (!r) throw new Error("The capture service isn't reachable right now.");
-  if (!r.ok) throw new Error(`Capture failed: ${(await r.text()).slice(0, 400)}`);
+  if (!r.ok) throw await rendererError(r, "Capture failed");
   const d = (await r.json()) as { image: string; session: unknown; url: string; title: string; ignore: { x: number; y: number; width: number; height: number }[] };
   // Keep the signed-in session for next time.
   await prisma.captureProfile.update({ where: { id: profile.id }, data: { session: seal(d.session), sessionAt: new Date() } });
@@ -194,7 +211,7 @@ export async function discoverPages(profileId: string, opts: { maxPages?: number
     signal: AbortSignal.timeout((opts.budgetMs ?? 10 * 60_000) + 90_000),
   }).catch(() => null);
   if (!r) throw new Error("The capture service isn't reachable right now.");
-  if (!r.ok) throw new Error(`Finding pages failed: ${(await r.text()).slice(0, 400)}`);
+  if (!r.ok) throw await rendererError(r, "Finding pages failed");
   const d = (await r.json()) as { pages: { url: string; title: string; heading: string; depth: number }[]; truncated: boolean; skipped: number; session: unknown };
   await prisma.captureProfile.update({ where: { id: profile.id }, data: { session: seal(d.session), sessionAt: new Date() } });
   const have = new Set(profile.recipes.map((x) => pageKey(x.url, profile.startUrl)));

@@ -61,6 +61,23 @@ createServer((req, res) => {
 document.title=(m?'User':P[r]??'Not found')+' | Demo Console';
 document.getElementById('root').innerHTML=m?'<h1>User '+m[1].slice(-4)+'</h1><a href="#/users">Back to users</a>':r==='users'?'<h1>Users</h1><ul>'+ids.map(i=>'<li><a href="#/users/'+i+'">User '+i.slice(-4)+'</a></li>').join('')+'</ul>':r==='settings'?'<h1>Settings</h1><a href="#/settings/security">Security</a> <a href="#/settings/delete-organization">Delete organization</a>':'<h1>'+(P[r]??'Not found')+'</h1>'};addEventListener('hashchange',go);go()</script>`));
   }
+  // A stricter, single-page-app style sign-in (like many SaaS consoles): no <form>, so Enter does
+  // nothing; Continue enables only after typing; the code goes in six one-digit boxes.
+  if (url.pathname === "/login/strict" && req.method === "GET") {
+    const stage = s?.stage ?? "email";
+    if (stage === "in") return send(303, "", "text/plain", { location: "/console#/" });
+    const field =
+      stage === "otp"
+        ? `<div id="digits">${[0, 1, 2, 3, 4, 5].map((i) => `<input maxlength="1" inputmode="numeric" aria-label="Digit ${i + 1}" style="width:36px;display:inline-block;margin:4px">`).join("")}</div>`
+        : stage === "password"
+          ? `<label>Password<input type="password" id="v"></label>`
+          : `<label>Email<input type="email" name="email" id="v" placeholder="Administrator Email Address"></label>`;
+    const name = stage === "otp" ? "otp" : stage === "password" ? "password" : "email";
+    return send(200, page(`<div class="card"><h2>Admin sign in</h2>${field}<button class="btn" id="go" disabled>Continue</button></div>`,
+      `<script>const go=document.getElementById('go');const val=()=>${stage === "otp" ? "[...document.querySelectorAll('#digits input')].map(i=>i.value).join('')" : "document.getElementById('v').value"};
+document.addEventListener('input',e=>{if(e.target.maxLength===1&&e.target.value&&e.target.nextElementSibling)e.target.nextElementSibling.focus();go.disabled=val().length<${stage === "otp" ? 6 : 1}});
+go.onclick=()=>fetch('/login',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:'${name}='+encodeURIComponent(val()),redirect:'manual'}).then(()=>setTimeout(()=>location.reload(),300));</script>`));
+  }
   if (url.pathname === "/login" && req.method === "GET") {
     const stage = s?.stage ?? "email";
     if (stage === "password") return send(200, page(`<form class="card" method="post" action="/login"><h2>Password</h2><label>Password<input type="password" name="password" autofocus></label><button class="btn">Continue</button></form>`));

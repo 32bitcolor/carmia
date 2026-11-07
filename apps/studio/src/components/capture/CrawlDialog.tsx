@@ -25,6 +25,7 @@ export function CrawlDialog({ profiles, onClose }: { profiles: { id: string; nam
   const [scale, setScale] = useState(2);
   const [busy, setBusy] = useState<"find" | "start" | null>(null);
   const [error, setError] = useState("");
+  const [shot, setShot] = useState<string | undefined>();
   const [found, setFound] = useState<{ pages: FoundPage[]; truncated: boolean; skipped: number } | null>(null);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [w, h] = size.split("x").map(Number);
@@ -33,9 +34,10 @@ export function CrawlDialog({ profiles, onClose }: { profiles: { id: string; nam
   const find = async () => {
     setBusy("find");
     setError("");
+    setShot(undefined);
     const r = await discoverPagesAction(form());
     setBusy(null);
-    if (!r.ok) return setError(r.error);
+    if (!r.ok) return (setError(r.error), setShot(r.screenshot));
     setFound(r.data!);
     setChosen(new Set(r.data!.pages.filter((p) => !p.captured).map((p) => p.url)));
   };
@@ -183,6 +185,13 @@ export function CrawlDialog({ profiles, onClose }: { profiles: { id: string; nam
           <p role="alert" className="text-[13px] text-red-700">
             {error}
           </p>
+        )}
+        {shot && (
+          <figure>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={shot} alt="Where sign-in stopped (fields blacked out)" className="w-full rounded-md border border-line" />
+            <figcaption className="mt-1 text-[12px] text-ink-3">Where sign-in stopped. Every field is blacked out.</figcaption>
+          </figure>
         )}
       </div>
     </Modal>
