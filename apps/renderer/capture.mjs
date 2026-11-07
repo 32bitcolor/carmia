@@ -168,15 +168,14 @@ async function annotate(page, highlights, redactions) {
  * recipe:  { url, steps[], width, height, scale, crop?, highlights[{target,label?,numbered?,color?}], redactions[], ignore[] }
  * → { image (PNG), session, url, title, ignore: [{x,y,width,height}] in image pixels }
  */
-export async function capture(getBrowser, { profile, recipe }) {
+/**
+ * A browser context for a profile: navigation limited to its allowed hosts, every request to a
+ * public address, the saved session loaded, then the target opened and signed in if the app asks.
+ */
+async function openApp(getBrowser, profile, target, { width = 1440, height = 900, scale = 1 } = {}) {
   const allowed = (profile.allowedHosts ?? []).filter(Boolean);
-  const start = new URL(profile.startUrl);
-  if (!allowed.length) allowed.push(start.hostname);
-  const target = new URL(recipe.url || profile.startUrl, profile.startUrl);
+  if (!allowed.length) allowed.push(new URL(profile.startUrl).hostname);
   if (!hostMatches(target.hostname, allowed)) throw new Error(`${target.hostname} isn't one of this profile's allowed domains.`);
-  const width = Math.min(Math.max(Number(recipe.width) || 1440, 320), 3840);
-  const height = Math.min(Math.max(Number(recipe.height) || 900, 240), 2400);
-  const scale = Math.min(Math.max(Number(recipe.scale) || 2, 1), 3);
   const ctx = await (await getBrowser()).newContext({ viewport: { width, height }, deviceScaleFactor: scale, reducedMotion: "reduce", ...(profile.session && { storageState: profile.session }) });
   try {
     await ctx.route("**/*", async (route) => {
@@ -204,11 +203,25 @@ export async function capture(getBrowser, { profile, recipe }) {
       if (profile.loginMode === "steps") for (const s of profile.loginSteps ?? []) await runStep(page, s, target, creds);
       else await autoLogin(page, creds);
       if (await needsLogin(page, target)) throw new Error("Sign-in didn't work: the app is still asking for a password or code. Check the profile's sign-in details.");
-      if (new URL(page.url()).pathname !== target.pathname) {
+      if (page.url() !== target.toString()) {
         await page.goto(target.toString(), { waitUntil: "domcontentloaded", timeout: 30_000 });
         await settle(page);
       }
     }
+    return { ctx, page, creds, allowed };
+  } catch (e) {
+    await ctx.close();
+    throw e;
+  }
+}
+
+export async function capture(getBrowser, { profile, recipe }) {
+  const target = new URL(recipe.url || profile.startUrl, profile.startUrl);
+  const width = Math.min(Math.max(Number(recipe.width) || 1440, 320), 3840);
+  const height = Math.min(Math.max(Number(recipe.height) || 900, 240), 2400);
+  const scale = Math.min(Math.max(Number(recipe.scale) || 2, 1), 3);
+  const { ctx, page, creds } = await openApp(getBrowser, profile, target, { width, height, scale });
+  try {
     for (const [i, s] of (recipe.steps ?? []).entries()) {
       try {
         await runStep(page, s, target, creds);
@@ -244,6 +257,93 @@ export async function capture(getBrowser, { profile, recipe }) {
     }
     const image = await page.screenshot({ type: "png", ...(clip && { clip }) });
     return { image, session: await ctx.storageState(), url: page.url(), title: await page.title(), ignore };
+  } finally {
+    await ctx.close();
+  }
+}
+
+/* ------------------------------------------------------------ page discovery */
+
+// Links a crawl never opens: signing out, and anything that sounds like it changes data.
+const UNSAFE = /log-?out|sign-?out|logoff|delete|remove|destroy|deactivate|disable|revoke|reset|terminate|unenroll|wipe|lock-?device|erase|purge|cancel-?subscription/i;
+const FILE = /\.(pdf|csv|zip|xlsx?|docx?|pptx?|dmg|exe|msi|pkg|tar|gz|json|xml|png|jpe?g|gif|svg|webp|mp4)(?:[?#]|$)/i;
+// Path segments that are ids: one example page per pattern is enough (users/<id>, devices/<id>…).
+const ID = /^(?:[0-9a-f]{16,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d+|(?=[A-Za-z_-]*\d)[A-Za-z0-9_-]{20,})$/i;
+
+/** A page's route: the path, or the hash route of a single-page app (#/users). Query strings are dropped. */
+function route(u) {
+  const hash = /^#!?\//.test(u.hash) ? u.hash.replace(/^#!?/, "").split("?")[0] : "";
+  const h = hash.replace(/\/$/, "");
+  return `${u.host}${u.pathname.replace(/\/$/, "") || "/"}${h ? `#${h}` : ""}`;
+}
+const pattern = (r) =>
+  r
+    .split(/(?=[/#])/)
+    .map((seg) => (ID.test(seg.replace(/^[/#]+/, "")) ? seg.replace(/[^/#].*$/, ":id") : seg))
+    .join("");
+
+/**
+ * Find the pages of an app by following its links, breadth first, from the start address: only
+ * links (never buttons), only on the profile's allowed domains, never sign-out or data-changing
+ * links, one example of each id-style page. Stops at maxPages, maxDepth or the time budget.
+ */
+export async function discover(getBrowser, { profile, maxPages = 150, maxDepth = 3, budgetMs = 10 * 60_000, exclude = [] }) {
+  const started = Date.now();
+  const start = new URL(profile.startUrl);
+  const { ctx, page, allowed } = await openApp(getBrowser, profile, start);
+  const skip = [UNSAFE, ...exclude.filter(Boolean).map((x) => new RegExp(String(x).replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*"), "i"))];
+  try {
+    const seen = new Set();
+    const pages = [];
+    const queue = [{ url: page.url(), depth: 0 }];
+    let truncated = false;
+    let skipped = 0;
+    while (queue.length) {
+      if (pages.length >= Math.min(maxPages, 1000) || Date.now() - started > budgetMs) {
+        truncated = true;
+        break;
+      }
+      const { url, depth } = queue.shift();
+      const key = pattern(route(new URL(url)));
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (depth > 0) {
+        try {
+          await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 });
+          await settle(page);
+        } catch {
+          continue;
+        }
+        // Sent to a sign-in page (or somewhere else entirely): not a page of the app.
+        if ((await needsLogin(page, new URL(url))) || !hostMatches(new URL(page.url()).hostname, allowed)) continue;
+      }
+      const info = await page.evaluate(() => {
+        const text = (el) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+        const h1 = [...document.querySelectorAll("h1, [role=heading][aria-level='1']")].find((e) => e.getClientRects().length);
+        const links = [...document.querySelectorAll("a[href], [role=link][href], area[href]")]
+          .filter((a) => !a.hasAttribute("download") && a.getAttribute("target") !== "_blank")
+          .map((a) => ({ href: a.href, text: text(a).slice(0, 80) }));
+        return { title: document.title, heading: text(h1).slice(0, 120), links };
+      });
+      pages.push({ url: page.url(), route: key, title: info.title, heading: info.heading, depth });
+      if (depth >= maxDepth) continue;
+      for (const l of info.links) {
+        let u;
+        try {
+          u = new URL(l.href);
+        } catch {
+          continue;
+        }
+        if ((u.protocol !== "https:" && u.protocol !== "http:") || !hostMatches(u.hostname, allowed) || FILE.test(u.pathname)) continue;
+        if (skip.some((re) => re.test(u.pathname + u.hash) || re.test(l.text))) {
+          skipped++;
+          continue;
+        }
+        const k = pattern(route(u));
+        if (!seen.has(k) && !queue.some((q) => pattern(route(new URL(q.url))) === k)) queue.push({ url: u.toString(), depth: depth + 1 });
+      }
+    }
+    return { pages, truncated, skipped, session: await ctx.storageState() };
   } finally {
     await ctx.close();
   }

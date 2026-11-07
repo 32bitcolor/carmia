@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Copy, ExternalLink, History, Loader2, Pencil, Plus, RefreshCw, Search, Trash2, X } from "lucide-react";
+import { Camera, Copy, ExternalLink, History, Loader2, Pencil, Plus, RefreshCw, ScanSearch, Search, Trash2, X } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { createCaptureAction, deleteCaptureAction, imageUsageAction, startRefreshAction, updateCaptureAction } from "@/app/capture-actions";
 import type { CaptureStep, Highlight, RecipeInput } from "@/lib/capture-types";
 import { Modal } from "../library/Modal";
+import { CrawlDialog } from "./CrawlDialog";
 
 export interface RecipeView extends Required<Omit<RecipeInput, "crop">> {
   id: string;
@@ -32,6 +33,7 @@ export function ImageLibrary({ canCapture, isOwner, q, source, profiles, recipes
   const path = usePathname();
   const [query, setQuery] = useState(q);
   const [editing, setEditing] = useState<RecipeView | "new" | null>(null);
+  const [crawling, setCrawling] = useState(false);
   const [details, setDetails] = useState<{ src: string; name: string; recipe?: RecipeView } | null>(null);
   useEffect(() => {
     const t = setTimeout(() => {
@@ -62,6 +64,11 @@ export function ImageLibrary({ canCapture, isOwner, q, source, profiles, recipes
             <History size={15} aria-hidden /> Refresh runs
           </Link>
           {isOwner && recipes.length > 0 && <RefreshAllButton />}
+          {isOwner && profiles.length > 0 && (
+            <button type="button" className="btn-ghost h-9 border border-line bg-white px-3 text-[13.5px]" onClick={() => setCrawling(true)}>
+              <ScanSearch size={15} aria-hidden /> Capture every page
+            </button>
+          )}
         {canCapture && (
           <button type="button" className="btn-primary h-9 px-3.5 text-[13.5px]" onClick={() => setEditing("new")} disabled={!profiles.length} title={profiles.length ? undefined : "An organisation owner adds apps to capture in Admin → Screen capture"}>
             <Camera size={16} aria-hidden /> New screenshot
@@ -147,6 +154,7 @@ export function ImageLibrary({ canCapture, isOwner, q, source, profiles, recipes
 
       <AnimatePresence>
         {editing && <CaptureDialog recipe={editing === "new" ? undefined : editing} profiles={profiles} onClose={() => setEditing(null)} onSaved={() => router.refresh()} />}
+        {crawling && <CrawlDialog profiles={profiles} onClose={() => setCrawling(false)} />}
         {details && <ImageDetails {...details} canCapture={canCapture} onClose={() => setDetails(null)} onDeleted={() => (setDetails(null), router.refresh())} />}
       </AnimatePresence>
     </>

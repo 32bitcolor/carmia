@@ -4,6 +4,8 @@
 // ignore regions). Usage: node test/mock-portal.mjs [port]  (default 4600)
 //   Sign in as admin@example.test / demo-password, TOTP secret JBSWY3DPEHPK3PXP.
 //   GET /__version?set=2 switches the UI version (a different button label), to test refreshes.
+//   /console is a hash-routed app (#/users, #/users/<id>, #/groups, …) for page discovery, with a
+//   sign-out link and a "danger" link the crawler must not follow (GET /__visits lists what was opened).
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
 import { totp } from "../capture.mjs";
@@ -12,6 +14,15 @@ const PORT = Number(process.argv[2] ?? 4600);
 const SECRET = "JBSWY3DPEHPK3PXP";
 const sessions = new Map(); // id → { stage: "password" | "otp" | "in" }
 let version = 1;
+const visits = [];
+const CONSOLE_PAGES = {
+  "": "Home",
+  "users": "Users",
+  "devices": "Devices",
+  "groups": "User Groups",
+  "settings": "Settings",
+  "settings/security": "Security settings",
+};
 
 const page = (body, script = "") => `<!doctype html><html><head><meta charset="utf-8"><title>Demo Admin Portal</title>
 <style>body{margin:0;font:15px system-ui,sans-serif;color:#1d2433;background:#f4f6fa}header{background:#0a2540;color:#fff;padding:14px 24px;font-weight:700}
@@ -35,6 +46,21 @@ createServer((req, res) => {
     version = Number(url.searchParams.get("set") ?? 1);
     return send(200, `version ${version}`, "text/plain");
   }
+  if (url.pathname === "/__visits") return send(200, JSON.stringify(visits), "application/json");
+  if (url.pathname === "/logout") {
+    visits.push("logout");
+    if (sid) sessions.delete(sid);
+    return send(303, "", "text/plain", { location: "/login" });
+  }
+  if (url.pathname === "/console") {
+    if (s?.stage !== "in") return send(303, "", "text/plain", { location: "/login" });
+    // Hash routes, rendered by script; detail pages use ids like a real console.
+    const ids = ["5f1a2b3c4d5e6f7a8b9c0d1e", "5f1a2b3c4d5e6f7a8b9c0d2f", "5f1a2b3c4d5e6f7a8b9c0d3a"];
+    return send(200, page(`<header>Demo Console</header><nav>${Object.entries(CONSOLE_PAGES).map(([r, t]) => `<a href="#/${r}">${t}</a>`).join("")}<a href="/logout">Sign out</a><a href="https://example.org/docs">Help (external)</a></nav><main id="root"></main>`,
+      `<script>const P=${JSON.stringify(CONSOLE_PAGES)},ids=${JSON.stringify(ids)};const go=()=>{const r=location.hash.replace(/^#[/]?/,'');fetch('/api/visit?r='+encodeURIComponent(r));const m=/^users[/]([0-9a-z]+)$/.exec(r);
+document.title=(m?'User':P[r]??'Not found')+' | Demo Console';
+document.getElementById('root').innerHTML=m?'<h1>User '+m[1].slice(-4)+'</h1><a href="#/users">Back to users</a>':r==='users'?'<h1>Users</h1><ul>'+ids.map(i=>'<li><a href="#/users/'+i+'">User '+i.slice(-4)+'</a></li>').join('')+'</ul>':r==='settings'?'<h1>Settings</h1><a href="#/settings/security">Security</a> <a href="#/settings/delete-organization">Delete organization</a>':'<h1>'+(P[r]??'Not found')+'</h1>'};addEventListener('hashchange',go);go()</script>`));
+  }
   if (url.pathname === "/login" && req.method === "GET") {
     const stage = s?.stage ?? "email";
     if (stage === "password") return send(200, page(`<form class="card" method="post" action="/login"><h2>Password</h2><label>Password<input type="password" name="password" autofocus></label><button class="btn">Continue</button></form>`));
@@ -54,6 +80,7 @@ createServer((req, res) => {
   }
   if (url.pathname.startsWith("/api/")) {
     if (s?.stage !== "in") return send(401, "{}", "application/json");
+    if (url.pathname === "/api/visit") return (visits.push(url.searchParams.get("r") ?? ""), send(204, ""));
     return send(200, JSON.stringify({ devices: [{ name: "MBP-Leela", os: "macOS 15", user: "leela" }, { name: "WIN-Fry", os: "Windows 11", user: "fry" }], now: new Date().toISOString() }), "application/json");
   }
   if (url.pathname.startsWith("/app")) {

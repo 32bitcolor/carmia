@@ -269,3 +269,47 @@ export async function markNotificationsReadAction(ids?: string[]): Promise<Resul
     return fail(e);
   }
 }
+
+/* ------------------------------------------------- every page (owners) */
+
+export interface CrawlForm {
+  profileId: string;
+  maxPages?: number;
+  maxDepth?: number;
+  exclude?: string[];
+  width?: number;
+  height?: number;
+  scale?: number;
+  /** Capture just these (from Find pages, with their names); otherwise the crawl finds them itself. */
+  urls?: { url: string; name?: string }[];
+}
+
+/** Find an app's pages to choose from (follows links for up to two minutes). */
+export async function discoverPagesAction(f: CrawlForm): Promise<Result<{ pages: import("@/lib/capture").FoundPage[]; truncated: boolean; skipped: number }>> {
+  try {
+    const user = await requireOwner();
+    const { discoverPages } = await import("@/lib/capture");
+    const r = await discoverPages(f.profileId, { maxPages: f.maxPages, maxDepth: f.maxDepth, exclude: f.exclude, budgetMs: 120_000 });
+    await audit(user, "capture.pages-found", { type: "capture-profile", id: f.profileId, label: `${r.pages.length} pages` });
+    return { ok: true, data: r };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Capture every page of an app (or the chosen pages) as screenshots, in the background. */
+export async function startCrawlAction(f: CrawlForm): Promise<Result<{ runId: string }>> {
+  try {
+    const user = await requireOwner();
+    const running = await prisma.captureRun.findFirst({ where: { status: "running", startedAt: { gt: new Date(Date.now() - 60 * 60_000) } } });
+    if (running) return { ok: false, error: "A screenshot run is already going. Wait for it to finish (see Refresh runs), then try again." };
+    const { startCrawl } = await import("@/lib/capture-refresh");
+    const runId = await startCrawl(user, f.profileId, f);
+    const p = await prisma.captureProfile.findUnique({ where: { id: f.profileId }, select: { name: true } });
+    await audit(user, "capture.crawl-started", { type: "capture-profile", id: f.profileId, label: p?.name ?? f.profileId }, { pages: f.urls?.length ?? "all", maxPages: f.maxPages ?? 150 });
+    revalidatePath("/images");
+    return { ok: true, data: { runId } };
+  } catch (e) {
+    return fail(e);
+  }
+}
