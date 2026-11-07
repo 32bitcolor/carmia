@@ -90,6 +90,10 @@ export const ImageBlock = block(
     body: RichText.optional(),
     imageSide: z.enum(["left", "right"]).default("left").describe("Image position for 'image-text'"),
     zoom: z.boolean().default(true).describe("Learners can click the image to see it full screen (centered, full, banner and image-text)"),
+    shape: z
+      .enum(["original", "16:9", "4:3", "1:1", "21:9"])
+      .default("original")
+      .describe("Centered, full and image-text: 'original' shows the whole image at its own proportions (like Rise; best for screenshots and diagrams); the others crop it to that shape around the focal point"),
   }),
   "An image, optionally with text beside or over it",
 );
