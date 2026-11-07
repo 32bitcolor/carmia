@@ -254,6 +254,11 @@ const CLEAN_IN_FRAME =
 ({ auto, hide, words, dialogs, WIDGETS, NOTICE, DEFAULT_WORDS, ANNOUNCE: ANNOUNCE_SRC }) => {
         const ANNOUNCE = new RegExp(ANNOUNCE_SRC, "i");
         const out = [];
+        // The document and every open shadow root in it (web components keep their markup there).
+        const roots = [document];
+        for (let i = 0; i < roots.length; i++) for (const el of roots[i].querySelectorAll("*")) if (el.shadowRoot) roots.push(el.shadowRoot);
+        const qsa = (sel) => roots.flatMap((r) => [...r.querySelectorAll(sel)]);
+        const up = (el) => el.parentElement || (el.getRootNode() instanceof ShadowRoot ? el.getRootNode().host : null);
         const vw = innerWidth, vh = innerHeight;
         const noticeRe = new RegExp(NOTICE, "i");
         const norm = (t) => (t || "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -286,16 +291,16 @@ const CLEAN_IN_FRAME =
 
         for (const sel of hide) {
           try {
-            for (const el of document.querySelectorAll(sel)) hideEl(el, "Hidden by rule:");
+            for (const el of qsa(sel)) hideEl(el, "Hidden by rule:");
           } catch {}
         }
         if (auto) {
           for (const sel of WIDGETS) {
             try {
-              for (const el of document.querySelectorAll(sel)) if (visible(el)) hideEl(el, "Messaging widget");
+              for (const el of qsa(sel)) if (visible(el)) hideEl(el, "Messaging widget");
             } catch {}
           }
-          for (const el of document.querySelectorAll("body *")) {
+          for (const el of qsa("*")) {
             if (!floating(el) || !visible(el)) continue;
             const r = el.getBoundingClientRect();
             const role = el.getAttribute("role");
@@ -304,7 +309,7 @@ const CLEAN_IN_FRAME =
             if (noticeish && r.width < vw * 0.6 && r.height < vh * 0.45 && !isChrome(el)) hideEl(el, "Notification");
           }
           // Full-width alert strips pinned to the very top (account alerts, announcements).
-          for (const el of document.querySelectorAll("body *")) {
+          for (const el of qsa("*")) {
             if (!visible(el) || gone.has(el)) continue;
             const r = el.getBoundingClientRect();
             if (r.top > 2 || r.height > 90 || r.height < 16 || r.width < vw * 0.9) continue;
@@ -326,8 +331,11 @@ const CLEAN_IN_FRAME =
             for (const c of el.children) if (!c.matches("script, style, noscript, template") && norm(c.textContent).includes(w)) (descend(c, w), (deeper = true));
             if (!deeper) hits.add(el);
           };
-          const all = norm(document.body.textContent);
-          for (const w of wordList) if (all.includes(w)) descend(document.body, w);
+          for (const root of roots) {
+            const top = root === document ? document.body : root;
+            const all = norm(top.textContent);
+            for (const w of wordList) if (all.includes(w)) for (const c of top.children) if (!c.matches("script, style, noscript, template") && norm(c.textContent).includes(w)) descend(c, w);
+          }
           for (const hit of hits) {
             if (hit.closest("script, style, noscript, template, [data-cf-hidden]") || !visible(hit)) continue;
             let el = hit;
@@ -338,7 +346,7 @@ const CLEAN_IN_FRAME =
               const r = el.getBoundingClientRect();
               const bannerLike = r.width >= vw * 0.5 && r.height <= 160;
               if (floating(el) || pos(el) === "absolute" || bannerLike || noticeRe.test(cls(el)) || /dialog|alert|status/.test(el.getAttribute("role") || "")) pick = el;
-              el = el.parentElement;
+              el = up(el);
             }
             // A small badge (about 2% of a laptop window; in pixels, since an iframe's own window can be tiny).
             if (!pick && area(hit) < 26_000 && !isChrome(hit) && !hit.matches("h1, h2, h3")) pick = hit.closest("[class*=badge i], [class*=tag i], [class*=chip i], [class*=pill i]") ?? hit;
@@ -348,29 +356,29 @@ const CLEAN_IN_FRAME =
         // Dismissible in-page notices: announcements, tips and onboarding panels with a close (×),
         // "Got it" or "collapse" control and announcement wording. Hidden whole (never clicked).
         if (auto) {
-          const closers = [...document.querySelectorAll("button, [role=button], a")].filter((b) => {
+          const closers = [...qsa("button, [role=button], a")].filter((b) => {
             if (!visible(b) || gone.has(b)) return false;
             const t = norm(b.getAttribute("aria-label") || b.textContent);
             const iconOnly = !norm(b.textContent) && !!b.querySelector("svg, img, i, span");
             return /^(close|dismiss|got it|collapse|hide|×|✕|x|close banner|close notification|dismiss banner)$/.test(t) || /close|dismiss/i.test(b.getAttribute("aria-label") || "") || (iconOnly && /close|dismiss|x-?mark|cross/i.test(cls(b) + " " + (b.querySelector("svg")?.getAttribute("class") || "") + " " + (b.querySelector("svg title")?.textContent || "") + " " + (b.getAttribute("data-testid") || "")));
           });
           for (const b of closers) {
-            let el = b.parentElement;
+            let el = up(b);
             let pick = null;
             while (el && el !== document.body) {
               if (!visible(el) || area(el) > vw * vh * 0.4 || isChrome(el) || el.querySelector("table, [role=grid], h1")) break;
               if (ANNOUNCE.test(norm(el.innerText)) && norm(el.innerText).length > 15) pick = el;
-              el = el.parentElement;
+              el = up(el);
             }
             if (pick && !floating(pick)) hideEl(pick, "Announcement");
           }
         }
         if (dialogs) {
           // Pop-ups open on arrival (real dialogs, or fixed overlay panels), and the dimming behind them.
-          for (const el of document.querySelectorAll("[role=dialog], [role=alertdialog], [aria-modal=true], dialog[open]")) {
+          for (const el of qsa("[role=dialog], [role=alertdialog], [aria-modal=true], dialog[open]")) {
             if (visible(el)) hideEl(el, "Pop-up");
           }
-          for (const el of document.querySelectorAll("body *")) {
+          for (const el of qsa("*")) {
             if (pos(el) !== "fixed" || !visible(el) || gone.has(el)) continue;
             const r = el.getBoundingClientRect();
             const bg = getComputedStyle(el).backgroundColor;
@@ -378,6 +386,8 @@ const CLEAN_IN_FRAME =
             if (r.width >= vw * 0.95 && r.height >= vh * 0.95 && dim) hideEl(el, "Backdrop");
           }
         }
+        // Hidden inside shadow roots too (a document style sheet doesn't reach them).
+        for (const g of gone) if (g.getRootNode() instanceof ShadowRoot) g.style.setProperty("display", "none", "important");
         if (!document.getElementById("cf-clean")) {
           const st = document.createElement("style");
           st.id = "cf-clean";
@@ -395,7 +405,7 @@ const CLEAN_IN_FRAME =
           return null;
         };
         const leftovers = [];
-        for (const el of document.querySelectorAll("body *")) {
+        for (const el of qsa("*")) {
           if (leftovers.length >= 8 || !visible(el) || isChrome(el) || el.closest("[role=dialog], [role=alertdialog], dialog")) continue;
           const r = el.getBoundingClientRect();
           const topStrip = r.top <= 2 && r.width >= vw * 0.9 && r.height >= 16 && r.height <= 90;
@@ -596,7 +606,11 @@ async function exploreNav(page, startUrl, { skip, allowed, deadline, report }) {
       }
       return out;
     }, CLICKABLE).catch(() => []);
-  const record = (url, label, section) => {
+  // Menu items often carry tags ("Workflows NEW", "Agents PREVIEW", "Beta"): not part of the page's name.
+  const tidy = (label) => label?.replace(/(\s+(?:[A-Z]{2,10}|new|beta|preview|alpha|eap|soon|pro))+$/g, "").trim() || label;
+  const record = (url, rawLabel, rawSection) => {
+    const label = tidy(rawLabel);
+    const section = tidy(rawSection);
     let u;
     try {
       u = new URL(url);
