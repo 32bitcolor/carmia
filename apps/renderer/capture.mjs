@@ -219,8 +219,10 @@ const WIDGETS = [
 const NOTICE_CLASS = /toast|snack|notif|banner|announce|promo|trial|upsell|nudge|alert|popover|tooltip|guide|tour|coachmark|callout|marketing/i;
 const DEFAULT_WORDS = [
   "free trial", "your trial", "trial ends", "trial expires", "trial has ended", "trial period", "days left in your trial", "days remaining in your trial",
-  "stop the trial", "thank you for trying", "fair use period", "past the fair use", "upgrade now", "upgrade your plan", "start your trial",
+  "stop the trial", "thank you for trying", "fair use period", "past the fair use", "upgrade now", "upgrade your plan", "start your trial", "days past.",
 ];
+// Words that mark a dismissible in-page notice as an announcement, tip or promotion (not page content).
+const ANNOUNCE = /\b(learn more|learn how|got it|enable|new:|new!|what's new|you can now|now available|now integrates|introducing|enhancement|try (it|our|adding)|prepare for|deprecat|retire|retirement|recommended|streamline|save time|tip:|did you know|upgrade|trial|beta)\b/i;
 
 /**
  * Remove temporary messaging so screenshots show the app as people normally see it, by hiding
@@ -235,7 +237,8 @@ const DEFAULT_WORDS = [
 async function cleanPage(page, { auto = true, hide = [], words = [], dialogs = false } = {}) {
   const res = await page
     .evaluate(
-      ({ auto, hide, words, dialogs, WIDGETS, NOTICE, DEFAULT_WORDS }) => {
+      ({ auto, hide, words, dialogs, WIDGETS, NOTICE, DEFAULT_WORDS, ANNOUNCE: ANNOUNCE_SRC }) => {
+        const ANNOUNCE = new RegExp(ANNOUNCE_SRC, "i");
         const out = [];
         const vw = innerWidth, vh = innerHeight;
         const noticeRe = new RegExp(NOTICE, "i");
@@ -306,23 +309,45 @@ async function cleanPage(page, { auto = true, hide = [], words = [], dialogs = f
           const hits = new Set();
           const descend = (el, w) => {
             let deeper = false;
-            for (const c of el.children) if (norm(c.textContent).includes(w)) (descend(c, w), (deeper = true));
+            for (const c of el.children) if (!c.matches("script, style, noscript, template") && norm(c.textContent).includes(w)) (descend(c, w), (deeper = true));
             if (!deeper) hits.add(el);
           };
           const all = norm(document.body.textContent);
           for (const w of wordList) if (all.includes(w)) descend(document.body, w);
           for (const hit of hits) {
+            if (hit.closest("script, style, noscript, template, [data-cf-hidden]") || !visible(hit)) continue;
             let el = hit;
             let pick = null;
             while (el && el !== document.body) {
               if (!visible(el)) break;
-              if (area(el) > vw * vh * 0.4 || isChrome(el)) break;
+              if (area(el) > vw * vh * 0.4 || isChrome(el) || el.matches("h1, h2") || el.querySelector("h1, h2, table, [role=grid]")) break;
               const r = el.getBoundingClientRect();
               const bannerLike = r.width >= vw * 0.5 && r.height <= 160;
               if (floating(el) || pos(el) === "absolute" || bannerLike || noticeRe.test(cls(el)) || /dialog|alert|status/.test(el.getAttribute("role") || "")) pick = el;
               el = el.parentElement;
             }
+            if (!pick && area(hit) < vw * vh * 0.02 && !isChrome(hit) && !hit.matches("h1, h2, h3")) pick = hit.closest("[class*=badge i], [class*=tag i], [class*=chip i], [class*=pill i]") ?? hit;
             if (pick) hideEl(pick, "Promotional message");
+          }
+        }
+        // Dismissible in-page notices: announcements, tips and onboarding panels with a close (×),
+        // "Got it" or "collapse" control and announcement wording. Hidden whole (never clicked).
+        if (auto) {
+          const closers = [...document.querySelectorAll("button, [role=button], a")].filter((b) => {
+            if (!visible(b) || gone.has(b)) return false;
+            const t = norm(b.getAttribute("aria-label") || b.textContent);
+            const iconOnly = !norm(b.textContent) && !!b.querySelector("svg, img, i, span");
+            return /^(close|dismiss|got it|collapse|hide|×|✕|x|close banner|close notification|dismiss banner)$/.test(t) || /close|dismiss/i.test(b.getAttribute("aria-label") || "") || (iconOnly && /close|dismiss|x-?mark|cross/i.test(cls(b) + " " + (b.querySelector("svg")?.getAttribute("class") || "") + " " + (b.querySelector("svg title")?.textContent || "") + " " + (b.getAttribute("data-testid") || "")));
+          });
+          for (const b of closers) {
+            let el = b.parentElement;
+            let pick = null;
+            while (el && el !== document.body) {
+              if (!visible(el) || area(el) > vw * vh * 0.4 || isChrome(el) || el.querySelector("table, [role=grid], h1")) break;
+              if (ANNOUNCE.test(norm(el.innerText)) && norm(el.innerText).length > 15) pick = el;
+              el = el.parentElement;
+            }
+            if (pick && !floating(pick)) hideEl(pick, "Announcement");
           }
         }
         if (dialogs) {
@@ -367,7 +392,7 @@ async function cleanPage(page, { auto = true, hide = [], words = [], dialogs = f
         }
         return { removed: out, leftovers: leftovers.map(({ selector, text }) => ({ selector, text })) };
       },
-      { auto, hide, words, dialogs, WIDGETS: auto ? WIDGETS : [], NOTICE: NOTICE_CLASS.source, DEFAULT_WORDS },
+      { auto, hide, words, dialogs, WIDGETS: auto ? WIDGETS : [], NOTICE: NOTICE_CLASS.source, DEFAULT_WORDS, ANNOUNCE: ANNOUNCE.source },
     )
     .catch(() => ({ removed: [], leftovers: [] }));
   if (res.removed.length) await page.waitForTimeout(300);
