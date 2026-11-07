@@ -219,7 +219,7 @@ const WIDGETS = [
 const NOTICE_CLASS = /toast|snack|notif|banner|announce|promo|trial|upsell|nudge|alert|popover|tooltip|guide|tour|coachmark|callout|marketing/i;
 const DEFAULT_WORDS = [
   "free trial", "your trial", "trial ends", "trial expires", "trial has ended", "trial period", "days left in your trial", "days remaining in your trial",
-  "stop the trial", "thank you for trying", "fair use period", "past the fair use", "upgrade now", "upgrade your plan", "start your trial", "days past.",
+  "stop the trial", "thank you for trying", "fair use period", "past the fair use", "upgrade now", "upgrade your plan", "start your trial", "days past",
 ];
 // Words that mark a dismissible in-page notice as an announcement, tip or promotion (not page content).
 const ANNOUNCE = /\b(learn more|learn how|got it|enable|new:|new!|what's new|you can now|now available|now integrates|introducing|enhancement|try (it|our|adding)|prepare for|deprecat|retire|retirement|recommended|streamline|save time|tip:|did you know|upgrade|trial|beta)\b/i;
