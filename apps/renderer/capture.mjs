@@ -647,3 +647,99 @@ export async function discover(getBrowser, { profile, maxPages = 150, maxDepth =
     if (jobId) setTimeout(() => discoveryProgress.delete(jobId), 60_000);
   }
 }
+
+/* ------------------------------------------------------------- inspection */
+
+/**
+ * What a page is made of where it matters, for building selectors and debugging cleanup: the
+ * element chain under given points (descending into iframes and open shadow roots; a closed
+ * shadow root shows as its host), where given text appears (main page, frames, open shadow
+ * roots), and the page's frames. Read-only: runs the recipe's steps like a capture, no screenshot.
+ */
+export async function inspect(getBrowser, { profile, recipe, points = [], texts = [] }) {
+  const target = new URL(recipe.url || profile.startUrl, profile.startUrl);
+  const { ctx, page, creds } = await openApp(getBrowser, profile, target, { width: Number(recipe.width) || 1440, height: Number(recipe.height) || 900, scale: 1 });
+  try {
+    // Cleaned like a capture, so it shows what a screenshot would.
+    const clean = { auto: profile.cleanup !== false, hide: [...(profile.hideSelectors ?? []), ...(recipe.hide ?? [])], words: profile.hideWords ?? [] };
+    const removed = (await cleanPage(page, { ...clean, dialogs: clean.auto })).removed;
+    for (const s of recipe.steps ?? []) await runStep(page, s, target, creds);
+    await settle(page);
+    await page.waitForTimeout(800);
+    removed.push(...(await cleanPage(page, clean)).removed);
+    const describe = (el) => {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      const cls = (typeof el.className === "string" ? el.className : el.getAttribute?.("class") || "").trim().slice(0, 120);
+      return {
+        tag: el.tagName?.toLowerCase(),
+        id: el.id || undefined,
+        class: cls || undefined,
+        role: el.getAttribute?.("role") || undefined,
+        text: (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 80) || undefined,
+        box: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)],
+        shadow: el.shadowRoot ? "open" : customElements.get(el.localName) || el.localName?.includes("-") ? "custom element (maybe closed)" : undefined,
+      };
+    };
+    const probe = async (frame, x, y, depth = 0) => {
+      const chain = await frame
+        .evaluate(
+          ({ x, y, src }) => {
+            const describe = eval(src);
+            const out = [];
+            let root = document;
+            let el = root.elementFromPoint(x, y);
+            // Into open shadow roots.
+            while (el && el.shadowRoot) {
+              const inner = el.shadowRoot.elementFromPoint(x, y);
+              if (!inner || inner === el) break;
+              out.push({ ...describe(el), note: "shadow host" });
+              el = inner;
+            }
+            const path = [];
+            for (let n = el; n && n !== document.documentElement; n = n.parentElement || n.getRootNode()?.host) path.push(describe(n));
+            return { at: describe(el), ancestors: path.slice(1, 9), shadowHosts: out, isFrame: el?.tagName === "IFRAME" };
+          },
+          { x, y, src: `(${describe.toString()})` },
+        )
+        .catch((e) => ({ error: String(e.message).slice(0, 200) }));
+      if (chain.isFrame && depth < 3) {
+        const handle = await frame.evaluateHandle(({ x, y }) => document.elementFromPoint(x, y), { x, y });
+        const child = await handle.asElement()?.contentFrame();
+        const box = await handle.asElement()?.boundingBox();
+        if (child && box) return { ...chain, frame: { url: child.url(), inner: await probe(child, x - box.x, y - box.y, depth + 1) } };
+      }
+      return chain;
+    };
+    const found = [];
+    for (const frame of page.frames()) {
+      const hits = await frame
+        .evaluate(
+          ({ texts, src }) => {
+            const describe = eval(src);
+            const out = [];
+            const roots = [document];
+            for (let i = 0; i < roots.length; i++) for (const el of roots[i].querySelectorAll("*")) if (el.shadowRoot) roots.push(el.shadowRoot);
+            for (const t of texts) {
+              const want = t.toLowerCase();
+              for (const [ri, root] of roots.entries()) {
+                for (const el of root.querySelectorAll("*")) {
+                  const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(" ").toLowerCase();
+                  if (own.includes(want)) out.push({ text: t, inShadowRoot: ri > 0, element: describe(el), parent: describe(el.parentElement) });
+                }
+              }
+            }
+            return { hits: out.slice(0, 20), openShadowRoots: roots.length - 1 };
+          },
+          { texts, src: `(${describe.toString()})` },
+        )
+        .catch((e) => ({ error: String(e.message).slice(0, 200) }));
+      found.push({ frame: frame === page.mainFrame() ? "main" : frame.url(), ...hits });
+    }
+    const atPoints = [];
+    for (const p of points.slice(0, 10)) atPoints.push({ x: p.x, y: p.y, ...(await probe(page.mainFrame(), p.x, p.y)) });
+    return { url: page.url(), frames: page.frames().map((f) => f.url()), removedFirst: removed, texts: found, points: atPoints };
+  } finally {
+    await ctx.close();
+  }
+}
