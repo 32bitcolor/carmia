@@ -87,7 +87,7 @@ export function ImageBlock({ block }: BlockProps<BlockOf<"image">>) {
     return (
       <Frame block={block} width="wide">
         <div className="cf-imgtext" data-side={imageSide}>
-          <figure className="cf-imgtext__media">
+          <figure className="cf-imgtext__media" data-shape={block.content.shape}>
             <Zoomable block={block}>
               <Img media={image} />
             </Zoomable>
@@ -107,7 +107,7 @@ export function ImageBlock({ block }: BlockProps<BlockOf<"image">>) {
   return (
     <Frame block={block} width={full ? "full" : "text"} bleed={full}>
       <figure className="cf-figure">
-        <div className="cf-figure__frame">
+        <div className="cf-figure__frame" data-shape={v === "banner" ? undefined : block.content.shape}>
           <Zoomable block={block}>
             <Img media={image} />
           </Zoomable>

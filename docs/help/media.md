@@ -12,6 +12,7 @@ In an image field you can **Upload** (or drop or paste a file), pick from **Free
 - Uploads (JPEG, PNG, WebP, GIF, AVIF) are converted to WebP and sized for the web automatically.
 - **Free images** searches openly licensed photos (CC0, public domain, CC BY and CC BY-SA). The picture is copied into CourseForge and its credit filled in for you; keep the credit where the licence asks for it.
 - Click the preview to set the **focal point**: the part that stays in view when the image is cropped on small screens.
+- Image blocks show the **whole picture at its own proportions**, like Rise, which suits screenshots and diagrams. To make photos line up in a uniform frame, set the block's **Shape** to 16:9, 4:3, 1:1 or 21:9; the picture is then cropped around its focal point. Banners and backgrounds are always cropped.
 - **Alt text** describes the image for people who can't see it. Say what matters in context ("A manager listening, arms uncrossed"), not "image of". Tick **Decorative** only when the image adds nothing to the meaning.
 
 ## Video
