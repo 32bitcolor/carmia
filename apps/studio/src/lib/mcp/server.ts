@@ -1049,25 +1049,100 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "list_images",
     {
       title: "Search the image library",
-      description: "Images in CourseForge's library: screenshots (with their recipe id, app and version) and uploaded or imported pictures. Use an image's src with add_image or in a block's image field.",
-      inputSchema: { query: z.string().optional().describe("Words in the image's name"), kind: z.enum(["all", "screenshots", "uploads"]).default("all"), limit: z.number().int().min(1).max(100).default(30) },
+      description:
+        "Images in CourseForge's library: screenshots (recipe id, app, version, when last checked) and uploaded or imported pictures, with their folder, labels, alt text, when they were added, whether they're stale (not updated or checked within the organisation's limit) and how many courses use them. Use an image's src with add_image or in a block's image field. Filter by words, type, folder, labels, freshness, usage and age.",
+      inputSchema: {
+        query: z.string().optional().describe("Words in the name, alt text, labels, page address or app"),
+        kind: z.enum(["all", "screenshots", "uploads"]).default("all"),
+        folder_id: z.string().optional().describe("A folder id from list_image_folders, or \"unfiled\" or \"archived\""),
+        labels: z.array(z.string()).max(5).optional().describe("Only images with all of these labels"),
+        stale: z.boolean().optional().describe("true: only stale images; false: only fresh ones"),
+        used: z.boolean().optional().describe("true: only images used in courses; false: only unused ones"),
+        added_within_days: z.number().int().min(1).max(3650).optional(),
+        sort: z.enum(["added", "added-asc", "updated", "stalest", "name", "size"]).default("added"),
+        limit: z.number().int().min(1).max(200).default(30),
+      },
       annotations: { readOnlyHint: true },
     },
-    async ({ query, kind, limit }: { query?: string; kind: "all" | "screenshots" | "uploads"; limit: number }) => {
-      const q = query?.trim();
-      const shots =
-        kind === "uploads"
-          ? []
-          : await prisma.captureRecipe.findMany({ where: q ? { name: { contains: q, mode: "insensitive" } } : undefined, orderBy: { updatedAt: "desc" }, take: limit, include: { profile: { select: { name: true } }, versions: { orderBy: { version: "desc" }, take: 1 } } });
-      const captured = new Set((await prisma.captureVersion.findMany({ select: { assetKey: true } })).map((v) => v.assetKey));
-      const others =
-        kind === "screenshots"
-          ? []
-          : (await prisma.asset.findMany({ where: { mime: { startsWith: "image/" }, ...(q && { name: { contains: q, mode: "insensitive" } }) }, orderBy: { createdAt: "desc" }, take: limit * 2, select: { key: true, name: true, width: true, height: true } })).filter((a) => !captured.has(a.key)).slice(0, limit);
-      return ok({
-        screenshots: shots.map((r) => ({ recipe_id: r.id, name: r.name, app: r.profile.name, src: r.versions[0] ? `/assets/${r.versions[0].assetKey}` : null, version: r.versions[0]?.version ?? 0, alt: r.alt })),
-        images: others.map((a) => ({ src: `/assets/${a.key}`, name: a.name, width: a.width, height: a.height })),
-      });
+    async (a: { query?: string; kind: "all" | "screenshots" | "uploads"; folder_id?: string; labels?: string[]; stale?: boolean; used?: boolean; added_within_days?: number; sort: "added" | "added-asc" | "updated" | "stalest" | "name" | "size"; limit: number }) => {
+      const { loadLibrary } = await import("../image-library");
+      const { parseFilters } = await import("../image-library-types");
+      const f = parseFilters({ q: a.query, type: a.kind === "uploads" ? "images" : a.kind, folder: a.folder_id, label: a.labels, fresh: a.stale === undefined ? undefined : a.stale ? "stale" : "fresh", usage: a.used === undefined ? undefined : a.used ? "used" : "unused", sort: a.sort });
+      const lib = await loadLibrary({ ...f, limit: a.limit });
+      let items = lib.items;
+      if (a.added_within_days) items = items.filter((i) => Date.now() - Date.parse(i.addedAt) <= a.added_within_days! * 86_400_000);
+      const folders = new Map(lib.folders.map((x) => [x.id, x.name]));
+      return ok(
+        {
+          total: lib.total,
+          stale_after_days: lib.staleAfterDays,
+          images: items.map((i) => ({
+            id: i.id,
+            kind: i.kind,
+            name: i.name,
+            src: i.src,
+            width: i.width,
+            height: i.height,
+            alt: i.alt,
+            labels: i.labels,
+            folder: i.folderId ? { id: i.folderId, name: folders.get(i.folderId) } : null,
+            added: i.addedAt,
+            ...(i.kind === "screenshot" ? { recipe_id: i.recipeId, app: i.app?.name, version: i.versions, last_checked: i.checkedAt } : {}),
+            stale: i.stale,
+            used_in_courses: i.courses,
+            archived: i.archived,
+          })),
+        },
+        lib.total > items.length ? `Showing ${items.length} of ${lib.total}. Raise limit or narrow the filters for more.` : undefined,
+      );
+    },
+  );
+
+  tool(
+    "list_image_folders",
+    {
+      title: "List image library folders",
+      description: "The image library's folders (nested: parent_id), with how many images each holds, and the labels in use with their counts.",
+      inputSchema: {},
+      annotations: { readOnlyHint: true },
+    },
+    async () => {
+      const { loadLibrary } = await import("../image-library");
+      const { parseFilters } = await import("../image-library-types");
+      const lib = await loadLibrary({ ...parseFilters({}), limit: 1 });
+      return ok({ folders: lib.folders.map((x) => ({ id: x.id, name: x.name, parent_id: x.parentId, images: x.count })), labels: lib.labels, totals: lib.totals });
+    },
+  );
+
+  tool(
+    "organize_images",
+    {
+      title: "Organise images: folders, labels, alt text, archive",
+      description:
+        "Editors: file images into a folder (creating it by name if needed, optionally inside a parent), add or remove labels, set alt text or rename one image, or archive/restore. Image ids come from list_images (\"s:…\" screenshots, \"i:…\" uploads). Doesn't change any course.",
+      inputSchema: {
+        image_ids: z.array(z.string()).min(1).max(500),
+        folder_id: z.string().nullable().optional().describe("Move into this folder; null takes them out of folders"),
+        new_folder: z.object({ name: z.string().min(1).max(80), parent_id: z.string().optional() }).optional().describe("Create a folder (or use the existing one with this name there) and move them into it"),
+        add_labels: z.array(z.string()).max(10).optional(),
+        remove_labels: z.array(z.string()).max(10).optional(),
+        archived: z.boolean().optional(),
+        alt: z.string().max(500).optional().describe("Alt text (one image only)"),
+        name: z.string().max(180).optional().describe("New name (one image only)"),
+      },
+    },
+    async (a: { image_ids: string[]; folder_id?: string | null; new_folder?: { name: string; parent_id?: string }; add_labels?: string[]; remove_labels?: string[]; archived?: boolean; alt?: string; name?: string }) => {
+      if (user.role === "VIEWER") return fail("Viewers can't change the image library.");
+      const lib = await import("../image-library");
+      let folderId = a.folder_id;
+      if (a.new_folder) {
+        const existing = await prisma.imageFolder.findFirst({ where: { parentId: a.new_folder.parent_id ?? null, name: { equals: a.new_folder.name.trim(), mode: "insensitive" } } });
+        folderId = existing?.id ?? (await lib.createFolder(user, a.new_folder.name, a.new_folder.parent_id)).id;
+      }
+      if ((a.alt !== undefined || a.name !== undefined) && a.image_ids.length !== 1) return fail("alt and name apply to one image at a time.");
+      const count = await lib.organize(a.image_ids, { folderId, addLabels: a.add_labels, removeLabels: a.remove_labels, archived: a.archived });
+      if (a.alt !== undefined || a.name !== undefined) await lib.updateItem(a.image_ids[0]!, { alt: a.alt, name: a.name });
+      return ok({ updated: count, ...(folderId !== undefined && { folder_id: folderId }) });
     },
   );
 

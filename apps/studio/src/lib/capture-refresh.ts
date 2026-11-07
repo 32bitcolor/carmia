@@ -186,6 +186,7 @@ async function execute(runId: string, user: SessionUser, scope: { profileId?: st
       // Fresh profile row: the session may have been renewed by the previous capture.
       const profile = await prisma.captureProfile.findUniqueOrThrow({ where: { id: recipe.profileId } });
       const shot = await shoot(profile, cleanRecipe(recipe as unknown as RecipeInput));
+      await prisma.captureRecipe.update({ where: { id: recipe.id }, data: { checkedAt: new Date() } });
       const prev = recipe.versions[0];
       const diff = prev ? await compareImages(prev.assetKey, shot.png, [...((prev.ignoreRects as Rect[]) ?? []), ...shot.ignore]) : 1;
       r.diff = diff;

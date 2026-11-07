@@ -127,6 +127,7 @@ export async function captureRecipe(recipeId: string, userId: string, runId?: st
   const img = await storeImage(shot.png, recipe.name, userId);
   const version = (recipe.versions[0]?.version ?? 0) + 1;
   await prisma.captureVersion.create({ data: { recipeId, version, assetKey: img.key, runId, ignoreRects: shot.ignore } });
+  await prisma.captureRecipe.update({ where: { id: recipeId }, data: { checkedAt: new Date() } });
   return { ...img, version, ignore: shot.ignore, pageUrl: shot.url, pageTitle: shot.title };
 }
 

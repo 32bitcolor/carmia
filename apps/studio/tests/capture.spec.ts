@@ -67,13 +67,12 @@ test("capture profile → screenshot → recapture", async ({ page, request }) =
   expect(img.headers()["content-type"]).toContain("image/webp");
   await dlg.getByRole("button", { name: "Done" }).click();
 
-  // The library lists it; Recapture makes version 2.
-  const card = page.locator("li", { has: page.getByRole("heading", { name: `Devices ${stamp}` }) });
-  await expect(card).toContainText("v1");
-  await card.getByRole("button", { name: "Recapture" }).click();
-  await expect(card).toContainText("v2", { timeout: 60_000 });
-  await card.getByRole("button", { name: `Details: Devices ${stamp}` }).click();
+  // The library lists it; Recapture (in its details) makes version 2.
+  await page.getByRole("button", { name: `Details: Devices ${stamp}` }).click();
   const details = page.getByRole("dialog", { name: `Devices ${stamp}` });
+  await expect(details).toContainText("(version 1)");
+  await details.getByRole("button", { name: "Recapture" }).click();
+  await expect(details).toContainText("(version 2)", { timeout: 60_000 });
   await expect(details.getByRole("img", { name: "Version 1" })).toBeVisible();
   await expect(details.getByRole("img", { name: "Version 2" })).toBeVisible();
   await expect(details.getByText("Not used in any course you can open.")).toBeVisible();

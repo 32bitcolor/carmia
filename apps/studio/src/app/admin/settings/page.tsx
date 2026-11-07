@@ -65,6 +65,10 @@ export default async function SettingsAdmin() {
         <NumberSetting name="reviewLinkMaxDays" label="New links expire after at most" help="0 allows links that never expire." value={s.reviewLinkMaxDays} min={0} max={365} unit="days" />
       </SettingsForm>
 
+      <SettingsForm section="images" title="Image library" intro="How long before an image is flagged as stale in Images. Screenshots count from when they were last captured or checked by a refresh run; uploads from when they were uploaded.">
+        <NumberSetting name="staleAfterDays" label="Flag images as stale after" value={s.staleAfterDays} min={7} max={1095} unit="days" />
+      </SettingsForm>
+
       <SettingsForm section="notifications" title="Notifications" intro="Everything appears in each person's Notifications in the app. Email and Slack send the same notices; each member picks which emails they get in their account settings.">
         <ToggleSetting
           name="emailNotifications"
