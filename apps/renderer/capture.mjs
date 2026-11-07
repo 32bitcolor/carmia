@@ -77,7 +77,8 @@ const DIGITS = 'input[maxlength="1"]:visible';
 async function submitStep(page, field) {
   const form = field.locator("xpath=ancestor::form[1]");
   const scope = (await form.count()) ? form : page;
-  const button = scope.locator('button[type=submit]:visible, input[type=submit]:visible, button:visible:text-matches("^(continue|next|sign in|log in|login|verify|submit)$", "i")').first();
+  // Only buttons that say they sign in (never a generic submit, which on an app's form could be Save).
+  const button = scope.locator(':is(button, input[type=submit], [role=button]):visible:text-matches("^\\s*(continue|next|sign in|log in|login|verify|submit|sign on|authenticate)\\s*$", "i")').first();
   if (await button.count()) {
     await button.waitFor({ state: "visible", timeout: 2000 }).catch(() => {});
     for (let i = 0; i < 20 && (await button.isDisabled().catch(() => false)); i++) await page.waitForTimeout(150);
@@ -101,8 +102,11 @@ const screenState = (page) => page.evaluate(() => ({ url: location.href, fields:
 
 /** A sign-in screen right now: a password or code field, or an email/username field on a sign-in address. */
 async function onSignInScreen(page) {
+  const here = new URL(page.url());
+  const signInPage = isLoginUrl(here) || (await barePage(page));
+  if (!signInPage) return false;
   if ((await page.locator(PASS).count()) || (await page.locator(OTP).count()) || (await page.locator(DIGITS).count()) >= 4) return true;
-  return (await page.locator(USER).count()) > 0 && isLoginUrl(new URL(page.url()));
+  return (await page.locator(USER).count()) > 0 && isLoginUrl(here);
 }
 
 /** Automatic sign-in: fill whichever of username, password and one-time code the page asks for, a few rounds. Returns what it did, for error messages. */
@@ -112,7 +116,7 @@ async function autoLogin(page, creds) {
     // Past the first step, only carry on while this is clearly still a sign-in screen. Once the app
     // itself shows (often straight on the page that was asked for), its own email fields, such as
     // a settings form's contact email, must never be filled.
-    if (round > 0 && !(await onSignInScreen(page))) return did;
+    if (!(await onSignInScreen(page))) return did;
     const before = await screenState(page).catch(() => ({ url: page.url(), fields: "" }));
     const pass = page.locator(PASS).first();
     const user = page.locator(USER).first();
@@ -161,11 +165,21 @@ const isLoginUrl = (u) => LOGIN_URL.test(u.pathname + u.hash);
  * on a sign-in address, or after being sent away from the page asked for.
  */
 const needsLogin = async (page, target) => {
-  if ((await page.locator(PASS).count()) > 0 || (await page.locator(OTP).count()) > 0) return true;
-  if (!(await page.locator(USER).count())) return false;
   const here = new URL(page.url());
-  return here.pathname !== target.pathname || isLoginUrl(here);
+  // A password or code box alone doesn't make a sign-in screen: apps have them in settings
+  // (an identity provider's client secret, an SMTP password). Only on a sign-in address, or on a
+  // bare page (a handful of fields and none of the app's navigation).
+  const signInPage = isLoginUrl(here) || (await barePage(page));
+  if (((await page.locator(PASS).count()) > 0 || (await page.locator(OTP).count()) > 0) && signInPage) return true;
+  if (!(await page.locator(USER).count())) return false;
+  return isLoginUrl(here) || (here.pathname !== target.pathname && signInPage);
 };
+/** Few visible fields and no app navigation: what a sign-in screen looks like (and an app page doesn't). */
+async function barePage(page) {
+  const fields = await page.locator("input:visible:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button])").count().catch(() => 0);
+  const chrome = await page.locator("nav:visible, [role=navigation]:visible, aside:visible").count().catch(() => 0);
+  return fields <= 4 && chrome === 0;
+}
 
 const fillVars = (s, creds) =>
   String(s ?? "")
