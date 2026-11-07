@@ -26,7 +26,7 @@ test("create a microlearning, filter the library, convert it to a course and bac
   const outline = page.getByRole("navigation", { name: "Lessons" });
   await expect(outline.getByText("MICROLEARNING")).toBeVisible();
   await expect(outline.getByRole("button", { name: /^Page/ })).toHaveAttribute("aria-current", "page");
-  await expect(outline.getByRole("button", { name: "Lesson" })).toHaveCount(0);
+  await expect(outline.getByRole("button", { name: /^Add (lesson|quiz|section)$/ })).toHaveCount(0);
   await expect(page.getByLabel("Page title")).toHaveValue(title);
 
   // Design: pacing, then convert to a course (the lesson list comes back) and back again.
