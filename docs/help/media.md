@@ -1,19 +1,36 @@
 ---
 title: Images, video, audio and files
-summary: Uploading, free stock images, alt text and focal points, captions and transcripts, attachments.
+summary: Uploading, the image library (folders, labels, freshness), free stock images, alt text and focal points, captions and transcripts, attachments.
 section: Building courses
 order: 11
 ---
 
 ## Images
 
-In an image field you can **Upload** (or drop or paste a file), pick from **Free images**, or paste a URL.
+In an image field you can **Upload** (or drop or paste a file), pick from **Free images**, choose from your **Library** (below), or paste a URL.
 
 - Uploads (JPEG, PNG, WebP, GIF, AVIF) are converted to WebP and sized for the web automatically.
 - **Free images** searches openly licensed photos (CC0, public domain, CC BY and CC BY-SA). The picture is copied into CourseForge and its credit filled in for you; keep the credit where the licence asks for it.
 - Click the preview to set the **focal point**: the part that stays in view when the image is cropped on small screens.
 - Image blocks show the **whole picture at its own proportions**, like Rise, which suits screenshots and diagrams. To make photos line up in a uniform frame, set the block's **Shape** to 16:9, 4:3, 1:1 or 21:9; the picture is then cropped around its focal point. Banners and backgrounds are always cropped.
 - **Alt text** describes the image for people who can't see it. Say what matters in context ("A manager listening, arms uncrossed"), not "image of". Tick **Decorative** only when the image adds nothing to the meaning.
+
+
+## The image library
+
+**Images** in the sidebar holds every picture in CourseForge: uploads, images from imported courses, and [screenshots of your apps](/help/screen-capture). Everyone can browse it; editors and owners organise it.
+
+- **Folders** (left) can be nested. Select **New folder**, or **New subfolder** inside one; **Rename**, **Move** and **Delete** are above a folder's images. Deleting a folder never deletes images: they move up to its parent. Drag images onto a folder to file them.
+- **Upload** puts images straight into the folder you're viewing (you can also drop files onto the page).
+- **Labels** tag images across folders ("admin portal", "onboarding"). Select images and use **Label** to add or remove one; select a label on the left to filter by it.
+- **Search** looks in names, alt text, labels, screenshot pages and apps. Filter by type, app, when it was added, freshness and whether courses use it, and sort by newest, oldest, recently updated, stalest, name or size. Filters live in the address, so you can bookmark or share a view. Switch between **grid** and **list**.
+- **Stale** images haven't been updated in a while: screenshots count from when a capture or refresh last checked them, other images from when they were uploaded. The limit (90 days by default) is set by owners in **Admin → Settings → Image library**. **Not used in courses** lists images no course uses.
+- Select an image for its **details**: rename it, give it **alt text** (used when someone picks it from the library in a course), labels and a folder, see when it was added and by whom, when it was last checked, where it's used, and a screenshot's versions.
+- **Archive** hides images from the library without breaking courses that use them (find them under **Archived**, and **Restore** them). **Delete unused** removes only images no course uses.
+
+In a course, **Library** in an image field opens the library with the same search, folders and labels, and fills in the image's saved alt text.
+
+AI assistants can do the same: `list_images` (with folder, label, stale, used and age filters), `list_image_folders` and `organize_images` (folders, labels, alt text, archive).
 
 ## Video
 

@@ -71,7 +71,7 @@ test("find an app's pages, capture the chosen ones, then capture the rest", asyn
 
   // The library has them, with recipes to refresh later.
   await page.goto(`/images?q=${encodeURIComponent("Security settings")}`);
-  await expect(page.getByRole("heading", { name: "Security settings" }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Details: Security settings" }).first()).toBeVisible();
 
   // Find and capture all: only Devices is new now.
   await page.goto("/images");

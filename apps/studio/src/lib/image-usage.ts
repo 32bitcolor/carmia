@@ -40,3 +40,37 @@ export async function findImageUsage(srcs: string[], courseIds?: string[]): Prom
   }
   return out;
 }
+
+type CourseImages = { updatedAt: number; srcs: Set<string> };
+const g = globalThis as { __cfImageIndex?: Map<string, CourseImages> };
+
+/**
+ * Which courses use each /assets/ image: src → course ids. Cached per course and refreshed only
+ * for courses saved since the last look, so the image library can filter by "used" cheaply.
+ */
+export async function imageUsageIndex(): Promise<Map<string, Set<string>>> {
+  const cache = (g.__cfImageIndex ??= new Map());
+  const rows = await prisma.course.findMany({ where: { deletedAt: null }, select: { id: true, updatedAt: true } });
+  const live = new Set(rows.map((r) => r.id));
+  for (const id of cache.keys()) if (!live.has(id)) cache.delete(id);
+  const stale = rows.filter((r) => cache.get(r.id)?.updatedAt !== r.updatedAt.getTime());
+  for (let i = 0; i < stale.length; i += 50) {
+    const batch = await prisma.course.findMany({ where: { id: { in: stale.slice(i, i + 50).map((r) => r.id) } }, select: { id: true, updatedAt: true, yjsState: true } });
+    for (const r of batch) {
+      const doc = new Y.Doc();
+      Y.applyUpdate(doc, new Uint8Array(r.yjsState));
+      const srcs = new Set<string>();
+      const walk = (v: unknown) => {
+        if (typeof v === "string") {
+          if (v.startsWith("/assets/")) srcs.add(v);
+        } else if (Array.isArray(v)) v.forEach(walk);
+        else if (v && typeof v === "object") Object.values(v).forEach(walk);
+      };
+      walk(tryReadCourse(doc));
+      cache.set(r.id, { updatedAt: r.updatedAt.getTime(), srcs });
+    }
+  }
+  const index = new Map<string, Set<string>>();
+  for (const [courseId, c] of cache) for (const s of c.srcs) (index.get(s) ?? index.set(s, new Set()).get(s)!).add(courseId);
+  return index;
+}

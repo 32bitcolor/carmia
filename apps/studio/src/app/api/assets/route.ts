@@ -7,7 +7,7 @@ import { prisma } from "@/lib/db";
 
 /**
  * Upload a file as the raw request body (streamed to disk, never held in memory):
- *   POST /api/assets?name=<filename>   Content-Type: <mime>
+ *   POST /api/assets?name=<filename>[&folder=<image folder id>]   Content-Type: <mime>
  * Images (incl. SVG, rasterised) are normalised to WebP; videos, WebVTT captions and fonts are stored as-is.
  * Not behind proxy.ts (that would buffer the body), so auth is checked here.
  */
@@ -37,7 +37,10 @@ export async function POST(req: Request) {
       if (!img) return Response.json({ error: "That file couldn't be read as an image." }, { status: 422 });
       const key = `${id}.webp`;
       await saveAsset(key, img.data);
-      await prisma.asset.create({ data: { key, name, mime: "image/webp", width: img.width, height: img.height, bytes: img.data.length, uploaderId: user.id } });
+      // From the image library: straight into the folder being viewed.
+      const folder = new URL(req.url).searchParams.get("folder");
+      const folderId = folder ? ((await prisma.imageFolder.findUnique({ where: { id: folder }, select: { id: true } }))?.id ?? null) : null;
+      await prisma.asset.create({ data: { key, name, mime: "image/webp", width: img.width, height: img.height, bytes: img.data.length, uploaderId: user.id, folderId } });
       return Response.json({ src: `/assets/${key}`, width: img.width, height: img.height, alt: "" });
     }
     if (kind === "font") {

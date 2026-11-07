@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ChevronRight, ImageUp, Images, Loader2, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronRight, FolderOpen, ImageUp, Images, Loader2, Plus, Trash2 } from "lucide-react";
 import { AnimatePresence } from "motion/react";
+import { LibraryPicker } from "./LibraryPicker";
 import { StockPicker } from "./StockPicker";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { freshItem } from "@/lib/form-items";
@@ -117,6 +118,7 @@ export function MediaField({ value, path, ops, bare = false }: { value?: Record<
   const v = (value ?? {}) as { src?: string; alt?: string; decorative?: boolean; focal?: { x: number; y: number }; credit?: string };
   const focal = v.focal ?? { x: 0.5, y: 0.5 };
   const [stock, setStock] = useState(false);
+  const [library, setLibrary] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [over, setOver] = useState(false);
@@ -151,15 +153,28 @@ export function MediaField({ value, path, ops, bare = false }: { value?: Record<
       }}
     >
       <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" className="hidden" onChange={(e) => (upload(e.target.files?.[0]), (e.target.value = ""))} aria-label="Upload image file" />
-      <div className="grid grid-cols-2 gap-1.5">
+      <div className="grid grid-cols-3 gap-1.5">
         <button type="button" title="Upload, or drop / paste an image here" className="btn-ghost h-8 border border-dashed border-line px-2 text-[12.5px]" disabled={busy} onClick={() => fileInput.current?.click()}>
           {busy ? <Loader2 size={14} className="animate-spin" /> : <ImageUp size={14} />} {busy ? "Uploading…" : "Upload"}
         </button>
         <button type="button" title="Search royalty-free images" className="btn-ghost h-8 border border-dashed border-line px-2 text-[12.5px]" onClick={() => setStock(true)}>
           <Images size={14} /> Free images
         </button>
+        <button type="button" title="Choose from your image library: uploads, imports and screenshots" className="btn-ghost h-8 border border-dashed border-line px-2 text-[12.5px]" onClick={() => setLibrary(true)}>
+          <FolderOpen size={14} /> Library
+        </button>
       </div>
       <AnimatePresence>
+        {library && (
+          <LibraryPicker
+            onClose={() => setLibrary(false)}
+            onPick={(m) => {
+              setLibrary(false);
+              // The library's alt text when it has one, else what the block had.
+              ops.set(path, { ...v, src: m.src, width: m.width || undefined, height: m.height || undefined, alt: m.alt || v.alt || "", credit: undefined, decorative: bare || v.decorative, focal: { x: 0.5, y: 0.5 } });
+            }}
+          />
+        )}
         {stock && (
           <StockPicker
             initialQuery={v.alt ?? ""}
