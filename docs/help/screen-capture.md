@@ -58,7 +58,7 @@ To screenshot a whole app at once, select **Images → Capture every page**, cho
 - **Find pages first**: CourseForge signs in, follows the app's links and lists the pages it found. Untick any you don't want, then **Capture**.
 - **Find and capture all**: finds and captures in one go, in the background. Use this for big apps; finding pages can take a few minutes.
 
-Each page gets its own screenshot (named from the page's heading) with a recipe, so refresh runs keep it current like any other. Pages that already have a screenshot are skipped, so running it again only adds new pages. The run's report shows how many pages were found, captured, already captured or failed.
+Each page gets its own screenshot (named from the page's heading) with a recipe, so refresh runs keep it current like any other. Pages that already have a screenshot are captured again too: any that changed get a new version, and courses using them are updated for review (like **Refresh screenshots**). Untick **Also refresh pages that already have a screenshot** to only add new pages. The run's report shows how many pages were found, captured, already captured or failed.
 
 The crawl is careful with the app:
 

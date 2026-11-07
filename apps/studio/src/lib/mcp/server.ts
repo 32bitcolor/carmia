@@ -1193,7 +1193,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "Capture every page of an app",
       description:
-        "Organisation owners: take a screenshot of every page of a capture profile's app, in the background. Without urls it finds the pages itself (as discover_pages, up to max_pages, default 150); with urls it captures just those. Each page gets its own screenshot recipe in the image library (so refresh runs keep it current); pages that already have one are skipped. Returns a run id: follow it with get_refresh_report. Dialogs, tabs and other states behind clicks still need capture_screenshot with steps.",
+        "Organisation owners: take a screenshot of every page of a capture profile's app, in the background. Without urls it finds the pages itself (as discover_pages, up to max_pages, default 150); with urls it captures just those. Each page gets its own screenshot recipe in the image library (so refresh runs keep it current); pages that already have one are captured again (refresh_existing, default true) or skipped. Returns a run id: follow it with get_refresh_report. Dialogs, tabs and other states behind clicks still need capture_screenshot with steps.",
       inputSchema: {
         profile_id: z.string(),
         urls: z.array(z.union([z.string(), z.object({ url: z.string(), name: z.string().optional() })])).max(500).optional().describe("Just these pages: addresses, or { url, name } (names from discover_pages make better screenshot names)."),
@@ -1203,14 +1203,15 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
         width: z.number().int().min(320).max(3840).optional().describe("Window width, default 1440."),
         height: z.number().int().min(240).max(2400).optional().describe("Window height, default 900."),
         scale: z.union([z.literal(1), z.literal(2)]).optional().describe("Default 2 (sharp on high-resolution screens); 1 makes smaller files."),
+        refresh_existing: z.boolean().default(true).describe("Also capture again pages that already have a screenshot (changed ones get a new version and their courses are flagged for review). false: only new pages."),
       },
     },
-    async (a: { profile_id: string; urls?: (string | { url: string; name?: string })[]; max_pages?: number; max_depth?: number; exclude?: string[]; width?: number; height?: number; scale?: number }) => {
+    async (a: { profile_id: string; refresh_existing?: boolean; urls?: (string | { url: string; name?: string })[]; max_pages?: number; max_depth?: number; exclude?: string[]; width?: number; height?: number; scale?: number }) => {
       if (user.role !== "OWNER") return fail("Only organisation owners can capture every page of an app. Use capture_screenshot for one page.");
       const running = await prisma.captureRun.findFirst({ where: { status: "running", startedAt: { gt: new Date(Date.now() - 60 * 60_000) } } });
       if (running) return fail(`A screenshot run is already going (run ${running.id}). Follow it with get_refresh_report, then try again.`);
       const { startCrawl } = await import("../capture-refresh");
-      const runId = await startCrawl(user, a.profile_id, { urls: a.urls, maxPages: a.max_pages, maxDepth: a.max_depth, exclude: a.exclude, width: a.width, height: a.height, scale: a.scale });
+      const runId = await startCrawl(user, a.profile_id, { refreshExisting: a.refresh_existing !== false, urls: a.urls, maxPages: a.max_pages, maxDepth: a.max_depth, exclude: a.exclude, width: a.width, height: a.height, scale: a.scale });
       return ok({ run_id: runId, report: `${PUBLIC_URL}/images/runs/${runId}` }, "Started. Finding pages can take a few minutes, then each page takes a few seconds. Call get_refresh_report with the run id to follow it.");
     },
   );

@@ -104,9 +104,14 @@ const failRun = (runId: string) => async (e: unknown) => {
   await prisma.captureRun.update({ where: { id: runId }, data: { status: "failed", finishedAt: new Date(), results: [{ recipeId: "", name: "Run", profile: "", status: "failed", error: (e instanceof Error ? e.message : String(e)).slice(0, 700), ...(debug && { debug }) }] } }).catch(() => {});
 };
 
-export type CrawlOptions = { maxPages?: number; maxDepth?: number; exclude?: string[]; urls?: (string | { url: string; name?: string })[]; width?: number; height?: number; scale?: number };
+export type CrawlOptions = {
+  /** Also capture again the pages that already have a screenshot (new versions when they changed). Default true. */
+  refreshExisting?: boolean;
+  maxPages?: number;
+  maxDepth?: number;
+  exclude?: string[]; urls?: (string | { url: string; name?: string })[]; width?: number; height?: number; scale?: number };
 
-export type CrawlSummary = { found: number; added: number; alreadyCaptured: number; unsafeSkipped: number; truncated: boolean; phase: "finding" | "capturing" | "done" };
+export type CrawlSummary = { found: number; added: number; alreadyCaptured: number; refreshed?: number; unsafeSkipped: number; truncated: boolean; phase: "finding" | "capturing" | "done" };
 
 /**
  * Capture every page of an app (organisation owners): find its pages by following links (or use
@@ -122,7 +127,8 @@ export async function startCrawl(user: SessionUser, profileId: string, opts: Cra
 
 async function crawlInBackground(runId: string, user: SessionUser, profileId: string, opts: CrawlOptions, crawl: CrawlSummary) {
   const { discoverPages, pageKey } = await import("./capture");
-  const profile = await prisma.captureProfile.findUniqueOrThrow({ where: { id: profileId }, include: { recipes: { select: { url: true } } } });
+  const profile = await prisma.captureProfile.findUniqueOrThrow({ where: { id: profileId }, include: { recipes: { select: { id: true, url: true } } } });
+  const recipeFor = new Map(profile.recipes.map((r) => [pageKey(r.url, profile.startUrl), r.id]));
   let pages: { url: string; name: string; captured: boolean }[];
   if (opts.urls?.length) {
     const have = new Set(profile.recipes.map((r) => pageKey(r.url, profile.startUrl)));
@@ -150,12 +156,17 @@ async function crawlInBackground(runId: string, user: SessionUser, profileId: st
   crawl.alreadyCaptured = pages.filter((p) => p.captured).length;
   const fresh = pages.filter((p) => !p.captured);
   const ids: string[] = [];
+  // Pages that already have a screenshot are captured again too (unless asked not to): changed
+  // ones get a new version and the courses using them are updated for review, as in a refresh.
+  const existing = opts.refreshExisting === false ? [] : [...new Set(pages.filter((p) => p.captured).flatMap((p) => recipeFor.get(pageKey(p.url)) ?? []))];
+  crawl.refreshed = existing.length;
   for (const p of fresh) {
     const r = cleanRecipe({ name: p.name, url: p.url, width: opts.width, height: opts.height, scale: opts.scale, alt: `${profile.name}: the ${p.name} page` } as RecipeInput);
     ids.push((await prisma.captureRecipe.create({ data: { ...r, profileId, createdById: user.id } })).id);
   }
   crawl.added = ids.length;
   crawl.phase = "capturing";
+  ids.push(...existing);
   await prisma.captureRun.update({ where: { id: runId }, data: { scope: { profileId, crawl } } });
   if (!ids.length) {
     crawl.phase = "done";
