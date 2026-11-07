@@ -1088,6 +1088,58 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
   );
 
   tool(
+    "discover_pages",
+    {
+      title: "Find an app's pages",
+      description:
+        "Organisation owners: sign in to a capture profile's app and follow its links from the start page to list its pages (address, a suggested screenshot name, and whether it already has a screenshot). Follows links only, never buttons; stays on the profile's allowed domains; never opens sign-out or data-changing links (delete, remove, reset…); pages with ids (one user, one device…) appear once, as an example. Takes up to about two minutes; for big apps use capture_all_pages, which finds pages in the background. Use the result to choose pages for capture_all_pages (urls).",
+      inputSchema: {
+        profile_id: z.string(),
+        max_pages: z.number().int().min(1).max(500).optional().describe("Default 60."),
+        max_depth: z.number().int().min(0).max(6).optional().describe("Clicks from the start page. Default 3."),
+        exclude: z.array(z.string()).max(30).optional().describe("Skip addresses or link texts matching these (* matches anything), e.g. [\"*/reports/*\", \"#/billing\"]."),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ profile_id, max_pages, max_depth, exclude }: { profile_id: string; max_pages?: number; max_depth?: number; exclude?: string[] }) => {
+      if (user.role !== "OWNER") return fail("Only organisation owners can crawl an app.");
+      const { discoverPages } = await import("../capture");
+      const r = await discoverPages(profile_id, { maxPages: max_pages ?? 60, maxDepth: max_depth, exclude, budgetMs: 110_000 });
+      return ok(
+        { pages: r.pages.map((p) => ({ url: p.url, name: p.name, depth: p.depth, already_captured: p.captured })), stopped_early: r.truncated, links_not_followed: r.skipped },
+        r.truncated ? "Stopped at the page or time limit. capture_all_pages without urls finds every page in the background." : undefined,
+      );
+    },
+  );
+
+  tool(
+    "capture_all_pages",
+    {
+      title: "Capture every page of an app",
+      description:
+        "Organisation owners: take a screenshot of every page of a capture profile's app, in the background. Without urls it finds the pages itself (as discover_pages, up to max_pages, default 150); with urls it captures just those. Each page gets its own screenshot recipe in the image library (so refresh runs keep it current); pages that already have one are skipped. Returns a run id: follow it with get_refresh_report. Dialogs, tabs and other states behind clicks still need capture_screenshot with steps.",
+      inputSchema: {
+        profile_id: z.string(),
+        urls: z.array(z.union([z.string(), z.object({ url: z.string(), name: z.string().optional() })])).max(500).optional().describe("Just these pages: addresses, or { url, name } (names from discover_pages make better screenshot names)."),
+        max_pages: z.number().int().min(1).max(500).optional(),
+        max_depth: z.number().int().min(0).max(6).optional(),
+        exclude: z.array(z.string()).max(30).optional(),
+        width: z.number().int().min(320).max(3840).optional().describe("Window width, default 1440."),
+        height: z.number().int().min(240).max(2400).optional().describe("Window height, default 900."),
+        scale: z.union([z.literal(1), z.literal(2)]).optional().describe("Default 2 (sharp on high-resolution screens); 1 makes smaller files."),
+      },
+    },
+    async (a: { profile_id: string; urls?: (string | { url: string; name?: string })[]; max_pages?: number; max_depth?: number; exclude?: string[]; width?: number; height?: number; scale?: number }) => {
+      if (user.role !== "OWNER") return fail("Only organisation owners can capture every page of an app. Use capture_screenshot for one page.");
+      const running = await prisma.captureRun.findFirst({ where: { status: "running", startedAt: { gt: new Date(Date.now() - 60 * 60_000) } } });
+      if (running) return fail(`A screenshot run is already going (run ${running.id}). Follow it with get_refresh_report, then try again.`);
+      const { startCrawl } = await import("../capture-refresh");
+      const runId = await startCrawl(user, a.profile_id, { urls: a.urls, maxPages: a.max_pages, maxDepth: a.max_depth, exclude: a.exclude, width: a.width, height: a.height, scale: a.scale });
+      return ok({ run_id: runId, report: `${PUBLIC_URL}/images/runs/${runId}` }, "Started. Finding pages can take a few minutes, then each page takes a few seconds. Call get_refresh_report with the run id to follow it.");
+    },
+  );
+
+  tool(
     "get_refresh_report",
     {
       title: "Get a screenshot refresh report",
@@ -1101,6 +1153,8 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       const titles = new Map((await prisma.course.findMany({ where: { id: { in: run.updates.map((u) => u.courseId) } }, select: { id: true, title: true } })).map((c) => [c.id, c.title]));
       return ok({
         run_id: run.id,
+        kind: run.trigger === "crawl" ? "capture every page" : run.trigger,
+        ...(run.trigger === "crawl" && { pages: (run.scope as { crawl?: unknown }).crawl }),
         status: run.status,
         started: run.startedAt,
         finished: run.finishedAt,

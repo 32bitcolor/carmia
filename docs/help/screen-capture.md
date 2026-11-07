@@ -38,6 +38,26 @@ Open **Images** in the sidebar and select **New screenshot**:
 
 The screenshot is saved to the image library. Copy its address from its details to use in a block, or ask your AI assistant to place it.
 
+## Capture every page (organisation owners)
+
+To screenshot a whole app at once, select **Images → Capture every page**, choose the app, and either:
+
+- **Find pages first**: CourseForge signs in, follows the app's links and lists the pages it found. Untick any you don't want, then **Capture**.
+- **Find and capture all**: finds and captures in one go, in the background. Use this for big apps; finding pages can take a few minutes.
+
+Each page gets its own screenshot (named from the page's heading) with a recipe, so refresh runs keep it current like any other. Pages that already have a screenshot are skipped, so running it again only adds new pages. The run's report shows how many pages were found, captured, already captured or failed.
+
+The crawl is careful with the app:
+
+- It follows **links only**, never buttons, and stays on the app's allowed domains.
+- It never opens **sign-out** or data-changing links (anything like delete, remove, reset, deactivate or revoke).
+- Pages with **ids** (one user, one device…) are captured once, as an example.
+- **At most** limits the number of pages (default 150), and **Clicks deep** how far from the start page it goes (default 3). **Skip pages matching** leaves out sections, such as `*/reports/*`.
+
+A crawl captures pages as they first appear. Dialogs, tabs, drawers and other states behind a click still need a screenshot with steps (**New screenshot**).
+
+AI assistants can do the same: `discover_pages` lists an app's pages, and `capture_all_pages` captures every page (or the ones you choose). For example: *"Capture every page of the demo admin portal, except Reports."*
+
 ## Keep them current
 
 **Recapture** takes one screenshot again with the same recipe; **Edit** changes the recipe first. Each capture is a new version, and the details show every version and the courses that use the image. Courses keep the version they have until a refresh run updates them.

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { AutoRefresh } from "@/components/capture/AutoRefresh";
 import { requireUser } from "@/lib/auth";
-import type { RunResult } from "@/lib/capture-refresh";
+import type { CrawlSummary, RunResult } from "@/lib/capture-refresh";
 import { prisma } from "@/lib/db";
 
 export const metadata = { title: "Image refresh report" };
@@ -20,6 +20,22 @@ export default async function RunReport({ params }: { params: Promise<{ id: stri
   const titles = new Map((await prisma.course.findMany({ where: { id: { in: run.updates.map((u) => u.courseId) } }, select: { id: true, title: true } })).map((c) => [c.id, c.title]));
   const count = (s: RunResult["status"]) => results.filter((r) => r.status === s).length;
   const running = run.status === "running";
+  const crawl = run.trigger === "crawl" ? ((run.scope as { crawl?: CrawlSummary }).crawl ?? null) : null;
+  const stats: [string, number][] = crawl
+    ? [
+        ["Pages found", crawl.found],
+        ["Already captured", crawl.alreadyCaptured],
+        ["Captured", count("new")],
+        ["Failed", count("failed")],
+        ["Links not followed", crawl.unsafeSkipped],
+      ]
+    : [
+        ["Checked", results.length],
+        ["Changed", count("changed")],
+        ["Unchanged", count("unchanged")],
+        ["Failed", count("failed")],
+        ["Courses updated", new Set(run.updates.map((u) => u.courseId)).size],
+      ];
   return (
     <AppShell user={user} active="images">
       {running && <AutoRefresh every={2500} />}
@@ -28,23 +44,21 @@ export default async function RunReport({ params }: { params: Promise<{ id: stri
           <Link href="/images/runs" className="text-[13px] text-ink-3 hover:text-ink hover:underline">
             Image refresh runs
           </Link>
-          <h1 className="text-[28px] font-bold tracking-tight">Refresh report</h1>
+          <h1 className="text-[28px] font-bold tracking-tight">{crawl ? "Every page: capture report" : "Refresh report"}</h1>
           <p className="mt-1 text-sm text-ink-2" role="status">
             Started {run.startedAt.toLocaleString()} {run.trigger === "scheduled" ? "on schedule" : `by ${run.startedBy.name}`} ·{" "}
-            {running ? `running: ${results.length} screenshot${results.length === 1 ? "" : "s"} so far…` : run.status === "failed" ? "failed" : `finished ${run.finishedAt?.toLocaleString() ?? ""}`}
+            {running && crawl?.phase === "finding" ? "finding the app's pages (following its links)…" : running ? `running: ${results.length}${crawl ? ` of ${crawl.added}` : ""} screenshot${results.length === 1 ? "" : "s"} so far…` : run.status === "failed" ? "failed" : `finished ${run.finishedAt?.toLocaleString() ?? ""}`}
           </p>
         </div>
 
+        {crawl && (
+          <p className="text-[13px] text-ink-2">
+            The crawl followed links only (never buttons), stayed on the app&apos;s allowed domains, and didn&apos;t open sign-out or data-changing links (delete, remove, reset…). Pages with ids (one user, one device…) were captured once as an example.
+            {crawl.truncated && " It stopped at the page limit or time limit; run it again with a higher limit, or exclude sections, to find more."}
+          </p>
+        )}
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-          {(
-            [
-              ["Checked", results.length],
-              ["Changed", count("changed")],
-              ["Unchanged", count("unchanged")],
-              ["Failed", count("failed")],
-              ["Courses updated", new Set(run.updates.map((u) => u.courseId)).size],
-            ] as const
-          ).map(([k, v]) => (
+          {stats.map(([k, v]) => (
             <div key={k} className="card p-4">
               <dt className="text-[12px] font-semibold text-ink-3">{k}</dt>
               <dd className="mt-1 text-[24px] font-bold tabular-nums">{v}</dd>
@@ -76,10 +90,10 @@ export default async function RunReport({ params }: { params: Promise<{ id: stri
                       </figure>
                     )}
                     {r.to && (
-                      <figure>
+                      <figure className={r.from ? "" : "sm:col-span-1 max-w-xl"}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={r.to} alt={`${r.name}: after`} className="w-full rounded-md border border-line bg-canvas" loading="lazy" />
-                        <figcaption className="mt-1 text-[12px] text-ink-3">After</figcaption>
+                        <img src={r.to} alt={r.from ? `${r.name}: after` : `${r.name}: screenshot`} className="w-full rounded-md border border-line bg-canvas" loading="lazy" />
+                        <figcaption className="mt-1 text-[12px] text-ink-3">{r.from ? "After" : "Screenshot"}</figcaption>
                       </figure>
                     )}
                   </div>
@@ -89,7 +103,7 @@ export default async function RunReport({ params }: { params: Promise<{ id: stri
           </ul>
         </section>
 
-        <section aria-labelledby="courses" className="space-y-3">
+        {!crawl && <section aria-labelledby="courses" className="space-y-3">
           <h2 id="courses" className="text-[15px] font-semibold">Courses updated</h2>
           {run.updates.length === 0 ? (
             <p className="text-sm text-ink-2">{running ? "None yet." : "No courses used the changed images."}</p>
@@ -125,7 +139,7 @@ export default async function RunReport({ params }: { params: Promise<{ id: stri
               </table>
             </div>
           )}
-        </section>
+        </section>}
       </main>
     </AppShell>
   );

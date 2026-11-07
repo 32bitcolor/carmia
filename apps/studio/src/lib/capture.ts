@@ -85,22 +85,22 @@ export function cleanHosts(input: string | string[]): string[] {
 type Recipe = Awaited<ReturnType<typeof prisma.captureRecipe.findUniqueOrThrow>>;
 type Profile = Awaited<ReturnType<typeof prisma.captureProfile.findUniqueOrThrow>>;
 
+/** What the renderer needs to sign in to a profile's app (secrets opened here, sent over the internal network). */
+const profilePayload = (profile: Profile) => ({
+  startUrl: profile.startUrl,
+  allowedHosts: profile.allowedHosts,
+  loginMode: profile.loginMode,
+  loginSteps: profile.loginSteps ?? [],
+  credentials: open<Credentials>(profile.credentials) ?? {},
+  session: open(profile.session) ?? undefined,
+});
+
 /** Drive the renderer: sign in (reusing the saved session), follow the recipe, return a PNG. */
 export async function shoot(profile: Profile, recipe: ReturnType<typeof cleanRecipe>) {
   const r = await fetch(`${RENDERER_URL}/capture`, {
     method: "POST",
     headers: { "content-type": "application/json", "x-internal-secret": process.env.INTERNAL_SECRET ?? "" },
-    body: JSON.stringify({
-      profile: {
-        startUrl: profile.startUrl,
-        allowedHosts: profile.allowedHosts,
-        loginMode: profile.loginMode,
-        loginSteps: profile.loginSteps ?? [],
-        credentials: open<Credentials>(profile.credentials) ?? {},
-        session: open(profile.session) ?? undefined,
-      },
-      recipe,
-    }),
+    body: JSON.stringify({ profile: profilePayload(profile), recipe }),
     signal: AbortSignal.timeout(150_000),
   }).catch(() => null);
   if (!r) throw new Error("The capture service isn't reachable right now.");
@@ -131,3 +131,73 @@ export async function captureRecipe(recipeId: string, userId: string, runId?: st
 }
 
 export type { Recipe, Profile };
+
+/* --------------------------------------------------------------- discovery */
+
+/** A page's identity for de-duplication: host, path and single-page-app hash route; id-like segments as :id (same rules as the renderer). */
+export function pageKey(url: string, base?: string): string {
+  let u: URL;
+  try {
+    u = new URL(url, base);
+  } catch {
+    return url;
+  }
+  const hash = /^#!?\//.test(u.hash) ? u.hash.replace(/^#!?/, "").split("?")[0]!.replace(/\/$/, "") : "";
+  const route = `${u.host}${u.pathname.replace(/\/$/, "") || "/"}${hash ? `#${hash}` : ""}`;
+  const ID = /^(?:[0-9a-f]{16,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d+|(?=[A-Za-z_-]*\d)[A-Za-z0-9_-]{20,})$/i;
+  return route
+    .split(/(?=[/#])/)
+    .map((seg) => (ID.test(seg.replace(/^[/#]+/, "")) ? seg.replace(/[^/#].*$/, ":id") : seg))
+    .join("");
+}
+
+export interface FoundPage {
+  url: string;
+  /** A name for the screenshot: the page's heading, or its title without the app's common suffix. */
+  name: string;
+  title: string;
+  depth: number;
+  /** Already has a screenshot in this profile. */
+  captured: boolean;
+}
+
+/** Name pages from their headings, or from titles with the part every page shares (" | Admin Portal") removed. */
+function namePages(pages: { url: string; title: string; heading: string }[]): string[] {
+  const titles = pages.map((p) => p.title.trim());
+  let suffix = "";
+  const m = /\s[|·–—-]\s[^|·–—-]+$/.exec(titles[0] ?? "");
+  if (m && titles.filter((t) => t.endsWith(m[0])).length >= Math.max(2, titles.length * 0.6)) suffix = m[0];
+  const used = new Map<string, number>();
+  return pages.map((p, i) => {
+    let base = (p.heading || (suffix && titles[i]!.endsWith(suffix) ? titles[i]!.slice(0, -suffix.length) : titles[i]) || new URL(p.url).pathname).trim().slice(0, 100);
+    if (!base) base = "Page";
+    const n = (used.get(base) ?? 0) + 1;
+    used.set(base, n);
+    return n > 1 ? `${base} (${n})` : base;
+  });
+}
+
+/** Follow an app's links to list its pages (never buttons, never sign-out or data-changing links). Keeps the renewed session. */
+export async function discoverPages(profileId: string, opts: { maxPages?: number; maxDepth?: number; budgetMs?: number; exclude?: string[] } = {}) {
+  const profile = await prisma.captureProfile.findUniqueOrThrow({ where: { id: profileId }, include: { recipes: { select: { url: true } } } });
+  const r = await fetch(`${RENDERER_URL}/discover`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-internal-secret": process.env.INTERNAL_SECRET ?? "" },
+    body: JSON.stringify({
+      profile: profilePayload(profile),
+      maxPages: Math.min(Math.max(opts.maxPages ?? 150, 1), 500),
+      maxDepth: Math.min(Math.max(opts.maxDepth ?? 3, 0), 6),
+      budgetMs: opts.budgetMs ?? 10 * 60_000,
+      exclude: (opts.exclude ?? []).slice(0, 30).map((x) => String(x).slice(0, 200)),
+    }),
+    signal: AbortSignal.timeout((opts.budgetMs ?? 10 * 60_000) + 90_000),
+  }).catch(() => null);
+  if (!r) throw new Error("The capture service isn't reachable right now.");
+  if (!r.ok) throw new Error(`Finding pages failed: ${(await r.text()).slice(0, 400)}`);
+  const d = (await r.json()) as { pages: { url: string; title: string; heading: string; depth: number }[]; truncated: boolean; skipped: number; session: unknown };
+  await prisma.captureProfile.update({ where: { id: profile.id }, data: { session: seal(d.session), sessionAt: new Date() } });
+  const have = new Set(profile.recipes.map((x) => pageKey(x.url, profile.startUrl)));
+  const names = namePages(d.pages);
+  const pages: FoundPage[] = d.pages.map((p, i) => ({ url: p.url, name: names[i]!, title: p.title, depth: p.depth, captured: have.has(pageKey(p.url)) }));
+  return { pages, truncated: d.truncated, skipped: d.skipped };
+}

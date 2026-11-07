@@ -90,13 +90,88 @@ export function replaceImageInDoc(doc: Y.Doc, from: Set<string>, to: { src: stri
 /** Start a refresh run (organisation owners). It runs in the background; the run's results fill in as it goes. */
 export async function startRefresh(user: SessionUser, scope: { profileId?: string; recipeIds?: string[] } = {}, threshold = 0.00002, trigger: "manual" | "scheduled" = "manual") {
   const run = await prisma.captureRun.create({ data: { startedById: user.id, threshold, scope, trigger } });
-  void execute(run.id, user, scope, threshold).catch(async (e) => {
-    await prisma.captureRun.update({ where: { id: run.id }, data: { status: "failed", finishedAt: new Date(), results: [{ recipeId: "", name: "Run", profile: "", status: "failed", error: e instanceof Error ? e.message : String(e) }] } }).catch(() => {});
-  });
+  void execute(run.id, user, scope, threshold).catch(failRun(run.id));
   return run.id;
 }
 
-async function execute(runId: string, user: SessionUser, scope: { profileId?: string; recipeIds?: string[] }, threshold: number) {
+const failRun = (runId: string) => async (e: unknown) => {
+  await prisma.captureRun.update({ where: { id: runId }, data: { status: "failed", finishedAt: new Date(), results: [{ recipeId: "", name: "Run", profile: "", status: "failed", error: (e instanceof Error ? e.message : String(e)).slice(0, 400) }] } }).catch(() => {});
+};
+
+export type CrawlOptions = { maxPages?: number; maxDepth?: number; exclude?: string[]; urls?: (string | { url: string; name?: string })[]; width?: number; height?: number; scale?: number };
+
+/** A screenshot name from an address: its last meaningful route segment ("devices" → "Devices"; an id → "Users (example)"). */
+function nameFromUrl(u: URL): string {
+  const segs = (u.hash.replace(/^#!?\/?/, "").split("?")[0] || u.pathname).split("/").filter(Boolean);
+  const isId = (s: string) => /^(?:[0-9a-f]{16,}|[0-9a-f-]{36}|\d+)$/i.test(s);
+  const last = segs.at(-1);
+  const word = (s: string) => s.replace(/[-_]+/g, " ").replace(/^./, (c) => c.toUpperCase());
+  if (!last) return "Home";
+  if (isId(last)) return segs.length > 1 ? `${word(segs.at(-2)!)} (example)` : "Page";
+  return word(last);
+}
+export type CrawlSummary = { found: number; added: number; alreadyCaptured: number; unsafeSkipped: number; truncated: boolean; phase: "finding" | "capturing" | "done" };
+
+/**
+ * Capture every page of an app (organisation owners): find its pages by following links (or use
+ * the given addresses), add a screenshot recipe for each page that doesn't have one yet, and
+ * capture them all, in the background. The run's report lists each page as new or failed.
+ */
+export async function startCrawl(user: SessionUser, profileId: string, opts: CrawlOptions = {}) {
+  const crawl: CrawlSummary = { found: 0, added: 0, alreadyCaptured: 0, unsafeSkipped: 0, truncated: false, phase: "finding" };
+  const run = await prisma.captureRun.create({ data: { startedById: user.id, scope: { profileId, crawl }, trigger: "crawl" } });
+  void crawlInBackground(run.id, user, profileId, opts, crawl).catch(failRun(run.id));
+  return run.id;
+}
+
+async function crawlInBackground(runId: string, user: SessionUser, profileId: string, opts: CrawlOptions, crawl: CrawlSummary) {
+  const { discoverPages, pageKey } = await import("./capture");
+  const profile = await prisma.captureProfile.findUniqueOrThrow({ where: { id: profileId }, include: { recipes: { select: { url: true } } } });
+  let pages: { url: string; name: string; captured: boolean }[];
+  if (opts.urls?.length) {
+    const have = new Set(profile.recipes.map((r) => pageKey(r.url, profile.startUrl)));
+    const seen = new Set<string>();
+    pages = opts.urls.slice(0, 500).flatMap((entry) => {
+      const { url: u, name } = typeof entry === "string" ? { url: entry, name: undefined } : entry;
+      let x: URL;
+      try {
+        x = new URL(u, profile.startUrl);
+      } catch {
+        return [];
+      }
+      const k = pageKey(x.toString());
+      if (seen.has(k)) return [];
+      seen.add(k);
+      return [{ url: x.toString(), name: name?.trim().slice(0, 120) || nameFromUrl(x), captured: have.has(k) }];
+    });
+  } else {
+    const found = await discoverPages(profileId, { maxPages: opts.maxPages, maxDepth: opts.maxDepth, exclude: opts.exclude });
+    pages = found.pages;
+    crawl.unsafeSkipped = found.skipped;
+    crawl.truncated = found.truncated;
+  }
+  crawl.found = pages.length;
+  crawl.alreadyCaptured = pages.filter((p) => p.captured).length;
+  const fresh = pages.filter((p) => !p.captured);
+  const ids: string[] = [];
+  for (const p of fresh) {
+    const r = cleanRecipe({ name: p.name, url: p.url, width: opts.width, height: opts.height, scale: opts.scale, alt: `${profile.name}: the ${p.name} page` } as RecipeInput);
+    ids.push((await prisma.captureRecipe.create({ data: { ...r, profileId, createdById: user.id } })).id);
+  }
+  crawl.added = ids.length;
+  crawl.phase = "capturing";
+  await prisma.captureRun.update({ where: { id: runId }, data: { scope: { profileId, crawl } } });
+  if (!ids.length) {
+    crawl.phase = "done";
+    await prisma.captureRun.update({ where: { id: runId }, data: { status: "done", finishedAt: new Date(), scope: { profileId, crawl } } });
+    return;
+  }
+  await execute(runId, user, { recipeIds: ids }, 0.00002, { dropFailedNew: true });
+  crawl.phase = "done";
+  await prisma.captureRun.update({ where: { id: runId }, data: { scope: { profileId, crawl } } });
+}
+
+async function execute(runId: string, user: SessionUser, scope: { profileId?: string; recipeIds?: string[] }, threshold: number, opts: { dropFailedNew?: boolean } = {}) {
   const recipes = await prisma.captureRecipe.findMany({
     where: { ...(scope.profileId && { profileId: scope.profileId }), ...(scope.recipeIds?.length && { id: { in: scope.recipeIds } }) },
     include: { profile: true, versions: { orderBy: { version: "desc" } } },
@@ -128,6 +203,8 @@ async function execute(runId: string, user: SessionUser, scope: { profileId?: st
     } catch (e) {
       r.status = "failed";
       r.error = (e instanceof Error ? e.message : String(e)).slice(0, 400);
+      // A page found by a crawl that couldn't be captured isn't kept as an empty recipe.
+      if (opts.dropFailedNew && !recipe.versions.length) await prisma.captureRecipe.delete({ where: { id: recipe.id } }).catch(() => {});
     }
     await save();
   }

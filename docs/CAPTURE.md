@@ -57,6 +57,11 @@ working as the interface changes. The renderer service (headless Chromium) alrea
   each person picks kinds in Account → Notifications) and to a Slack incoming webhook (encrypted;
   owners pick kinds). Kinds: image-review, refresh-failed, review-comment.
 
+- Capture every page done 2026-11-06: renderer `POST /discover` follows links breadth first
+  (links only, allowed hosts, never sign-out or data-changing links, one example per id-style
+  route, page/depth/time limits); a crawl run (trigger "crawl") adds a recipe per new page and
+  captures them. Studio: Images → Capture every page. MCP: discover_pages, capture_all_pages.
+
 ## Phases
 
 1. Profiles, recipes, the capture engine (renderer `POST /capture`), the image library page,
