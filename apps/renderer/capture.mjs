@@ -70,25 +70,78 @@ async function settle(page) {
   await page.waitForLoadState("networkidle", { timeout: 8_000 }).catch(() => {});
 }
 
-/** Automatic sign-in: fill whichever of username, password and one-time code the page asks for, a few rounds. */
+// One-time codes split into a box per digit.
+const DIGITS = 'input[maxlength="1"]:visible';
+
+/** Submit a sign-in step: click the form's enabled submit button (single-page apps often enable it a moment after typing), else press Enter. */
+async function submitStep(page, field) {
+  const form = field.locator("xpath=ancestor::form[1]");
+  const scope = (await form.count()) ? form : page;
+  const button = scope.locator('button[type=submit]:visible, input[type=submit]:visible, button:visible:text-matches("^(continue|next|sign in|log in|login|verify|submit)$", "i")').first();
+  if (await button.count()) {
+    await button.waitFor({ state: "visible", timeout: 2000 }).catch(() => {});
+    for (let i = 0; i < 20 && (await button.isDisabled().catch(() => false)); i++) await page.waitForTimeout(150);
+    if (!(await button.isDisabled().catch(() => true))) return button.click({ timeout: 5000 }).catch(() => field.press("Enter"));
+  }
+  return field.press("Enter");
+}
+
+/** After submitting: wait for the next screen (new address, or a password, code or other field appearing). */
+async function nextScreen(page, before) {
+  await page
+    .waitForFunction(
+      (b) => location.href !== b.url || [...document.querySelectorAll("input:not([type=hidden])")].filter((i) => i.getClientRects().length).map((i) => i.type + i.name).join() !== b.fields,
+      before,
+      { timeout: 12_000, polling: 250 },
+    )
+    .catch(() => {});
+  await settle(page);
+}
+const screenState = (page) => page.evaluate(() => ({ url: location.href, fields: [...document.querySelectorAll("input:not([type=hidden])")].filter((i) => i.getClientRects().length).map((i) => i.type + i.name).join() }));
+
+/** Automatic sign-in: fill whichever of username, password and one-time code the page asks for, a few rounds. Returns what it did, for error messages. */
 async function autoLogin(page, creds) {
-  for (let round = 0; round < 5; round++) {
+  const did = [];
+  for (let round = 0; round < 6; round++) {
+    const before = await screenState(page).catch(() => ({ url: page.url(), fields: "" }));
     const pass = page.locator(PASS).first();
     const user = page.locator(USER).first();
     const otp = page.locator(OTP).first();
+    const digits = page.locator(DIGITS);
     if (await pass.count()) {
       if ((await user.count()) && creds.username && !(await user.inputValue().catch(() => ""))) await user.fill(creds.username);
-      await pass.fill(creds.password ?? "");
-      await pass.press("Enter");
-    } else if ((await otp.count()) && creds.totp) {
-      await otp.fill(totp(creds.totp));
-      await otp.press("Enter");
+      if (!creds.password) return (did.push("password asked, but the profile has none"), did);
+      await pass.fill(creds.password);
+      did.push("password");
+      await submitStep(page, pass);
+    } else if ((await otp.count()) || (await digits.count()) >= 4) {
+      if (!creds.totp) return (did.push("one-time code asked, but the profile has no authenticator secret"), did);
+      const code = totp(creds.totp);
+      if (await otp.count()) {
+        await otp.fill(code);
+        did.push("code");
+        await submitStep(page, otp);
+      } else {
+        await digits.first().click();
+        await page.keyboard.type(code, { delay: 40 });
+        did.push("code (digit boxes)");
+        await submitStep(page, digits.first());
+      }
     } else if ((await user.count()) && creds.username) {
       await user.fill(creds.username);
-      await user.press("Enter");
-    } else return;
-    await settle(page);
+      did.push("email");
+      await submitStep(page, user);
+    } else return did;
+    await nextScreen(page, before);
+    // The same screen again after submitting: the app didn't accept it (wrong value, or it wants something else).
+    if (did.length >= 2 && did.at(-1) === did.at(-2)) return (did.push(`the ${did.at(-1)} screen came back (was it accepted?)`), did);
   }
+  return did;
+}
+
+/** A screenshot of a sign-in that didn't work, with every field blacked out (never shows what was typed). */
+async function failureShot(page) {
+  return page.screenshot({ type: "jpeg", quality: 60, mask: [page.locator("input, textarea")], maskColor: "#111" }).catch(() => null);
 }
 /** Addresses of sign-in pages (/login, /login/admin, /signin, /sso, #/auth…). */
 const LOGIN_URL = /(?:^|[/#])(?:log-?in|sign-?in|sso|auth|authenticate|session\/new)(?:[/?#]|$)/i;
@@ -208,9 +261,15 @@ async function openApp(getBrowser, profile, target, { width = 1440, height = 900
     await settle(page);
     // Sign in if the app asks (a saved session usually skips this).
     if (profile.loginMode !== "none" && (await needsLogin(page, target))) {
+      let did = [];
       if (profile.loginMode === "steps") for (const s of profile.loginSteps ?? []) await runStep(page, s, target, creds);
-      else await autoLogin(page, creds);
-      if (await needsLogin(page, target)) throw new Error(`Sign-in didn't work: the app is still showing a sign-in screen (${new URL(page.url()).pathname}). Check the profile's sign-in details, or use custom sign-in steps.`);
+      else did = await autoLogin(page, creds);
+      if (await needsLogin(page, target)) {
+        const here = new URL(page.url());
+        const e = new Error(`Sign-in didn't work: the app is still showing a sign-in screen (${here.pathname}${here.hash}).${did.length ? ` Filled in: ${did.join(", then ")}.` : ""} Check the profile's sign-in details, or use custom sign-in steps. The screenshot shows where it stopped (fields blacked out).`);
+        e.screenshot = await failureShot(page);
+        throw e;
+      }
       // Asked for the sign-in page itself (a start address like /login/admin): stay where the app lands after signing in.
       if (!isLoginUrl(target) && page.url() !== target.toString()) {
         await page.goto(target.toString(), { waitUntil: "domcontentloaded", timeout: 30_000 });

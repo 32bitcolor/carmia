@@ -94,6 +94,14 @@ async function pdf({ course, format = "A4" }) {
   }
 }
 
+/** A capture or discovery error: plain text, or JSON with a (fields-masked) screenshot of where sign-in stopped. */
+function failed(res, e) {
+  const message = String(e?.message ?? e).slice(0, 700);
+  if (!e?.screenshot) return (res.statusCode = 422), res.end(message);
+  res.writeHead(422, { "content-type": "application/json" });
+  return res.end(JSON.stringify({ error: message, screenshot: e.screenshot.toString("base64") }));
+}
+
 createServer(async (req, res) => {
   if (req.method === "GET" && req.url === "/health") return res.end("ok");
   if (req.method !== "POST" || !["/render", "/scrape", "/pdf", "/capture", "/discover"].includes(req.url)) return (res.statusCode = 404), res.end();
@@ -119,8 +127,7 @@ createServer(async (req, res) => {
       res.writeHead(200, { "content-type": "application/json" });
       return res.end(JSON.stringify({ ...r, image: r.image.toString("base64") }));
     } catch (e) {
-      res.statusCode = 422;
-      return res.end(String(e?.message ?? e).slice(0, 400));
+      return failed(res, e);
     }
   }
   if (req.url === "/discover") {
@@ -129,8 +136,7 @@ createServer(async (req, res) => {
       res.writeHead(200, { "content-type": "application/json" });
       return res.end(JSON.stringify(r));
     } catch (e) {
-      res.statusCode = 422;
-      return res.end(String(e?.message ?? e).slice(0, 400));
+      return failed(res, e);
     }
   }
   if (req.url === "/scrape") {

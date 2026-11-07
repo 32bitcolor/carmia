@@ -80,6 +80,13 @@ export default async function RunReport({ params }: { params: Promise<{ id: stri
                   </span>
                 </div>
                 {r.error && <p className="mt-2 text-[13px] text-red-700">{r.error}</p>}
+                {r.debug && (
+                  <figure className="mt-3 max-w-2xl">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={r.debug} alt="Where sign-in stopped (fields blacked out)" className="w-full rounded-md border border-line" />
+                    <figcaption className="mt-1 text-[12px] text-ink-3">Where sign-in stopped. Every field is blacked out.</figcaption>
+                  </figure>
+                )}
                 {(r.from || r.to) && (
                   <div className="mt-3 grid gap-3 sm:grid-cols-2">
                     {r.from && (

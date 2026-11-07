@@ -28,6 +28,8 @@ export type RunResult = {
   from?: string;
   to?: string;
   error?: string;
+  /** Where sign-in stopped (data URL, fields blacked out). */
+  debug?: string;
   courses?: { courseId: string; title: string; places: number }[];
 };
 
@@ -95,7 +97,8 @@ export async function startRefresh(user: SessionUser, scope: { profileId?: strin
 }
 
 const failRun = (runId: string) => async (e: unknown) => {
-  await prisma.captureRun.update({ where: { id: runId }, data: { status: "failed", finishedAt: new Date(), results: [{ recipeId: "", name: "Run", profile: "", status: "failed", error: (e instanceof Error ? e.message : String(e)).slice(0, 400) }] } }).catch(() => {});
+  const debug = e instanceof Error && "screenshot" in e && typeof e.screenshot === "string" ? e.screenshot : undefined;
+  await prisma.captureRun.update({ where: { id: runId }, data: { status: "failed", finishedAt: new Date(), results: [{ recipeId: "", name: "Run", profile: "", status: "failed", error: (e instanceof Error ? e.message : String(e)).slice(0, 700), ...(debug && { debug }) }] } }).catch(() => {});
 };
 
 export type CrawlOptions = { maxPages?: number; maxDepth?: number; exclude?: string[]; urls?: (string | { url: string; name?: string })[]; width?: number; height?: number; scale?: number };
@@ -203,7 +206,8 @@ async function execute(runId: string, user: SessionUser, scope: { profileId?: st
       if (prev) r.courses = await updateCourses(runId, user, recipe, recipe.versions.map((v) => `/assets/${v.assetKey}`), img);
     } catch (e) {
       r.status = "failed";
-      r.error = (e instanceof Error ? e.message : String(e)).slice(0, 400);
+      r.error = (e instanceof Error ? e.message : String(e)).slice(0, 700);
+      if (e instanceof Error && "screenshot" in e && typeof e.screenshot === "string") r.debug = e.screenshot;
       // A page found by a crawl that couldn't be captured isn't kept as an empty recipe.
       if (opts.dropFailedNew && !recipe.versions.length) await prisma.captureRecipe.delete({ where: { id: recipe.id } }).catch(() => {});
     }

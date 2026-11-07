@@ -102,6 +102,7 @@ export function CaptureDialog({ recipe, profiles, onClose, onSaved }: { recipe?:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<string | null>(null);
+  const [shot, setShot] = useState<string | undefined>();
   const [w, h] = size.split("x").map(Number);
 
   const run = async () => {
@@ -110,7 +111,8 @@ export function CaptureDialog({ recipe, profiles, onClose, onSaved }: { recipe?:
     const input: RecipeInput = { name, url, steps, width: w, height: h, scale, crop: crop || null, highlights, redactions: lines(redactions), ignore: lines(ignore), alt };
     const r = recipe ? await updateCaptureAction(recipe.id, input) : await createCaptureAction(profileId, input);
     setBusy(false);
-    if (!r.ok) return setError(r.error);
+    if (!r.ok) return (setError(r.error), setShot("screenshot" in r ? r.screenshot : undefined));
+    setShot(undefined);
     setResult(r.data!.src);
     onSaved();
   };
@@ -252,6 +254,13 @@ export function CaptureDialog({ recipe, profiles, onClose, onSaved }: { recipe?:
           <p role="alert" className="text-[13px] text-red-700">
             {error}
           </p>
+        )}
+        {error && shot && (
+          <figure>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={shot} alt="Where sign-in stopped (fields blacked out)" className="w-full rounded-md border border-line" />
+            <figcaption className="mt-1 text-[12px] text-ink-3">Where sign-in stopped. Every field is blacked out.</figcaption>
+          </figure>
         )}
       </div>
     </Modal>
