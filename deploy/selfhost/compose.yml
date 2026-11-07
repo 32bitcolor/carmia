@@ -52,6 +52,9 @@ services:
       TTS_API_KEY: ${TTS_API_KEY:-}
       TTS_MODEL: ${TTS_MODEL:-}
       TTS_VOICES: ${TTS_VOICES:-}
+      # Optional email notifications (smtp://user:pass@host:587 or smtps://…:465) and the sender.
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
     volumes: ["assets:/data/assets"]
     depends_on: { migrate: { condition: service_completed_successfully } }
 

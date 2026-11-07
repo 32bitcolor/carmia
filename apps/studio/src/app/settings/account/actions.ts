@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { audit } from "@/lib/audit";
 import { requireUser, revokeSessions, verifyPassword } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { KIND_IDS } from "@/lib/notification-kinds";
 import { readPreferences } from "@/lib/preferences";
 
 export type ProfileState = { error?: string; ok?: boolean } | undefined;
@@ -43,7 +44,17 @@ export async function signOutOtherSessionsAction() {
 
 export async function savePreferencesAction(_: ProfileState, form: FormData): Promise<ProfileState> {
   const user = await requireUser();
-  const prefs = readPreferences({ reduceMotion: form.get("reduceMotion"), shortcutHints: form.get("shortcutHints") === "on", openSettingsOnSelect: form.get("openSettingsOnSelect") === "on" });
+  const row = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { preferences: true } });
+  const prefs = readPreferences({ ...readPreferences(row.preferences), reduceMotion: form.get("reduceMotion"), shortcutHints: form.get("shortcutHints") === "on", openSettingsOnSelect: form.get("openSettingsOnSelect") === "on" });
+  await prisma.user.update({ where: { id: user.id }, data: { preferences: prefs as object } });
+  return { ok: true };
+}
+
+/** Which notification kinds to email (every kind still shows in the app). */
+export async function saveNotificationPrefsAction(_: ProfileState, form: FormData): Promise<ProfileState> {
+  const user = await requireUser();
+  const row = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { preferences: true } });
+  const prefs = readPreferences({ ...readPreferences(row.preferences), emailOff: KIND_IDS.filter((k) => form.get(`email-${k}`) !== "on") });
   await prisma.user.update({ where: { id: user.id }, data: { preferences: prefs as object } });
   return { ok: true };
 }

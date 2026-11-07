@@ -208,6 +208,7 @@ export async function addComment(input: {
   });
   // A reply re-opens a resolved thread.
   if (input.parentId) await prisma.comment.update({ where: { id: input.parentId }, data: { status: "OPEN", resolvedAt: null } });
+  await notifyComment(input, body).catch((e) => console.error("[notify] comment:", e instanceof Error ? e.message : e));
   return row.id;
 }
 
@@ -216,4 +217,19 @@ export async function setCommentStatus(user: SessionUser, commentId: string, sta
   const c = await prisma.comment.findUniqueOrThrow({ where: { id: commentId } });
   await requireCourse(user, c.courseId, "edit");
   await prisma.comment.update({ where: { id: c.parentId ?? c.id }, data: { status, resolvedAt: status === "RESOLVED" ? new Date() : null } });
+}
+
+/** Tell the course's owner, and members earlier in the conversation, about a new comment (not the person who wrote it). */
+async function notifyComment(input: { courseId: string; parentId?: string; author: { name: string; userId?: string } }, body: string) {
+  const course = await prisma.course.findUnique({ where: { id: input.courseId }, select: { title: true, ownerId: true } });
+  if (!course) return;
+  const thread = input.parentId ? await prisma.comment.findMany({ where: { OR: [{ id: input.parentId }, { parentId: input.parentId }], userId: { not: null } }, select: { userId: true } }) : [];
+  const to = [course.ownerId, ...thread.map((c) => c.userId!)].filter((id) => id !== input.author.userId);
+  const { notify } = await import("./notify");
+  await notify(to, {
+    kind: "review-comment",
+    title: `${input.author.name} ${input.parentId ? "replied" : "commented"} on “${course.title}”`,
+    body: body.length > 280 ? `${body.slice(0, 277)}…` : body,
+    href: `/courses/${input.courseId}?comments=1`,
+  });
 }

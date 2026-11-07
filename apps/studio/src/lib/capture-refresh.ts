@@ -88,8 +88,8 @@ export function replaceImageInDoc(doc: Y.Doc, from: Set<string>, to: { src: stri
 }
 
 /** Start a refresh run (organisation owners). It runs in the background; the run's results fill in as it goes. */
-export async function startRefresh(user: SessionUser, scope: { profileId?: string; recipeIds?: string[] } = {}, threshold = 0.00002) {
-  const run = await prisma.captureRun.create({ data: { startedById: user.id, threshold, scope } });
+export async function startRefresh(user: SessionUser, scope: { profileId?: string; recipeIds?: string[] } = {}, threshold = 0.00002, trigger: "manual" | "scheduled" = "manual") {
+  const run = await prisma.captureRun.create({ data: { startedById: user.id, threshold, scope, trigger } });
   void execute(run.id, user, scope, threshold).catch(async (e) => {
     await prisma.captureRun.update({ where: { id: run.id }, data: { status: "failed", finishedAt: new Date(), results: [{ recipeId: "", name: "Run", profile: "", status: "failed", error: e instanceof Error ? e.message : String(e) }] } }).catch(() => {});
   });
@@ -134,6 +134,17 @@ async function execute(runId: string, user: SessionUser, scope: { profileId?: st
   await prisma.captureRun.update({ where: { id: runId }, data: { status: "done", finishedAt: new Date(), results } });
   const { notifyImageReviews } = await import("./image-review");
   await notifyImageReviews(runId).catch(() => {});
+  const failed = results.filter((r) => r.status === "failed");
+  if (failed.length) {
+    const { notify, ownerIds } = await import("./notify");
+    const names = failed.slice(0, 3).map((r) => r.name).join(", ") + (failed.length > 3 ? ` and ${failed.length - 3} more` : "");
+    await notify([user.id, ...(await ownerIds())], {
+      kind: "refresh-failed",
+      title: `${failed.length} of ${results.length} screenshot${results.length === 1 ? "" : "s"} couldn't be refreshed`,
+      body: `${names}. ${failed[0]!.error ?? ""}`.slice(0, 600),
+      href: `/images/runs/${runId}`,
+    }).catch(() => {});
+  }
 }
 
 /** Point every course using an older version of the recipe at the new image; record each as a pending update. */

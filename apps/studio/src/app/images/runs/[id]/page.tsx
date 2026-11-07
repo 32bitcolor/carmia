@@ -30,7 +30,7 @@ export default async function RunReport({ params }: { params: Promise<{ id: stri
           </Link>
           <h1 className="text-[28px] font-bold tracking-tight">Refresh report</h1>
           <p className="mt-1 text-sm text-ink-2" role="status">
-            Started {run.startedAt.toLocaleString()} by {run.startedBy.name} ·{" "}
+            Started {run.startedAt.toLocaleString()} {run.trigger === "scheduled" ? "on schedule" : `by ${run.startedBy.name}`} ·{" "}
             {running ? `running: ${results.length} screenshot${results.length === 1 ? "" : "s"} so far…` : run.status === "failed" ? "failed" : `finished ${run.finishedAt?.toLocaleString() ?? ""}`}
           </p>
         </div>

@@ -22,6 +22,10 @@ export interface ProfileForm {
   username?: string;
   password?: string;
   totp?: string;
+  /** Scheduled refresh runs. */
+  schedule?: "off" | "daily" | "weekly";
+  scheduleHour?: number;
+  scheduleDay?: number;
 }
 
 /** Create or update a capture profile. Credentials are write-only: blank keeps the saved value. */
@@ -57,10 +61,15 @@ export async function saveProfileAction(f: ProfileForm): Promise<Result<{ id: st
       loginMode: ["auto", "steps", "none"].includes(f.loginMode) ? f.loginMode : "auto",
       loginSteps: loginSteps ?? undefined,
       credentials: seal(credentials),
+      schedule: f.schedule === "daily" || f.schedule === "weekly" ? f.schedule : "off",
+      scheduleHour: Math.min(23, Math.max(0, Math.round(Number(f.scheduleHour ?? 6)) || 0)),
+      scheduleDay: Math.min(6, Math.max(0, Math.round(Number(f.scheduleDay ?? 1)) || 0)),
     };
+    // A new or changed schedule starts counting from now (it doesn't run straight away for a time already passed today).
+    const scheduleChanged = !existing || existing.schedule !== data.schedule || existing.scheduleHour !== data.scheduleHour || existing.scheduleDay !== data.scheduleDay;
     const p = existing
-      ? await prisma.captureProfile.update({ where: { id: existing.id }, data: { ...data, ...(existing.startUrl !== data.startUrl && { session: null, sessionAt: null }) } })
-      : await prisma.captureProfile.create({ data: { ...data, createdById: user.id } });
+      ? await prisma.captureProfile.update({ where: { id: existing.id }, data: { ...data, ...(scheduleChanged && { lastScheduledAt: new Date() }), ...(existing.startUrl !== data.startUrl && { session: null, sessionAt: null }) } })
+      : await prisma.captureProfile.create({ data: { ...data, lastScheduledAt: new Date(), createdById: user.id } });
     await audit(user, "capture.profile-saved", { type: "capture-profile", id: p.id, label: p.name });
     revalidatePath("/admin/capture");
     return { ok: true, data: { id: p.id } };

@@ -4,6 +4,7 @@ import type { SessionUser } from "./auth";
 import { audit } from "./audit";
 import { replaceImageInDoc } from "./capture-refresh";
 import { withLiveDoc } from "./live-docs";
+import { notify, ownerIds } from "./notify";
 
 /**
  * Review and sign-off of image updates (docs/CAPTURE.md, phase 3). A refresh run updates the
@@ -21,26 +22,16 @@ export async function assertNoPendingImages(courseId: string) {
   if (await prisma.courseImageUpdate.count({ where: { courseId, status: "pending" } })) throw new Error(PUBLISH_BLOCKED);
 }
 
-/** In-app notifications, one per person (email and Slack can later send the same events). */
-export async function notify(userIds: Iterable<string>, n: { kind: string; title: string; body?: string; href?: string }) {
-  const ids = [...new Set(userIds)];
-  if (!ids.length) return;
-  await prisma.notification.createMany({ data: ids.map((userId) => ({ userId, kind: n.kind, title: n.title.slice(0, 200), body: (n.body ?? "").slice(0, 1000), href: n.href })) });
-}
-
 /** After a refresh run: tell each updated course's owner (and the organisation owners) what's waiting for review. */
 export async function notifyImageReviews(runId: string) {
   const updates = await prisma.courseImageUpdate.findMany({ where: { runId } });
   if (!updates.length) return;
   const byCourse = new Map<string, number>();
   for (const u of updates) byCourse.set(u.courseId, (byCourse.get(u.courseId) ?? 0) + 1);
-  const [courses, owners] = await Promise.all([
-    prisma.course.findMany({ where: { id: { in: [...byCourse.keys()] } }, select: { id: true, title: true, ownerId: true } }),
-    prisma.user.findMany({ where: { role: "OWNER", disabledAt: null }, select: { id: true } }),
-  ]);
+  const [courses, owners] = await Promise.all([prisma.course.findMany({ where: { id: { in: [...byCourse.keys()] } }, select: { id: true, title: true, ownerId: true } }), ownerIds()]);
   for (const c of courses) {
     const n = byCourse.get(c.id)!;
-    await notify([c.ownerId, ...owners.map((o) => o.id)], {
+    await notify([c.ownerId, ...owners], {
       kind: "image-review",
       title: `${n} image${n === 1 ? "" : "s"} updated in “${c.title}”`,
       body: "A screenshot refresh found changes in the app. Review the updated images and sign off before publishing the course to your LMS.",

@@ -52,11 +52,17 @@ The screenshot is saved to the image library. Copy its address from its details 
 
 The run's **report** (also under **Images → Refresh runs**) shows each screenshot (changed, with how much and before and after; unchanged; or failed, with why) and the courses updated, with their review status. Runs continue in the background, and the report updates as they go.
 
+### Scheduled runs
+
+To keep screenshots current without anyone remembering to refresh them, give the app a schedule in **Admin → Screen capture**: under **Scheduled refresh**, choose **Every day** or **Every week** (and the day) and the hour. Times are in the organisation's time zone, set in **Admin → Settings → Organisation**. The profile shows when the next run is.
+
+A scheduled run refreshes every screenshot of that app, exactly like **Refresh screenshots**, and its report says it was started **on schedule**. Changed screenshots update courses and ask their owners to review, as below. If some screenshots fail (for example, the demo account's password changed), organisation owners get a **Screenshot refresh problems** notification with the reason.
+
 AI assistants can start a run (`refresh_screenshots`, for one app or chosen screenshots) and read its report (`get_refresh_report`).
 
 ## Review and sign off
 
-When a run updates a course, its owner and the organisation owners get a **notification** (the bell in the sidebar). The course shows **image updates waiting for review**, and it can't be published until they're reviewed: LMS exports and live package updates are blocked, with a message saying why. The course's JSON stays available.
+When a run updates a course, its owner and the organisation owners get a **notification** (under **Notifications** in the sidebar, and by email or Slack if your organisation has [set them up](/help/admin-settings#notifications)). The course shows **image updates waiting for review**, and it can't be published until they're reviewed: LMS exports and live package updates are blocked, with a message saying why. The course's JSON stays available.
 
 1. Open the notification, or select **Review images** in the editor.
 2. For each update, compare **Before** and **After** (the course already shows the after image), then **Keep** it, or **Revert** it to put the earlier image back.
