@@ -98,6 +98,8 @@ export function CaptureDialog({ recipe, profiles, onClose, onSaved }: { recipe?:
   const [highlights, setHighlights] = useState<Highlight[]>(recipe?.highlights ?? []);
   const [redactions, setRedactions] = useState((recipe?.redactions ?? []).join("\n"));
   const [ignore, setIgnore] = useState((recipe?.ignore ?? []).join("\n"));
+  const [hide, setHide] = useState((recipe?.hide ?? []).join("\n"));
+  const [cleaned, setCleaned] = useState<string[]>([]);
   const [alt, setAlt] = useState(recipe?.alt ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -108,11 +110,12 @@ export function CaptureDialog({ recipe, profiles, onClose, onSaved }: { recipe?:
   const run = async () => {
     setBusy(true);
     setError("");
-    const input: RecipeInput = { name, url, steps, width: w, height: h, scale, crop: crop || null, highlights, redactions: lines(redactions), ignore: lines(ignore), alt };
+    const input: RecipeInput = { name, url, steps, width: w, height: h, scale, crop: crop || null, highlights, redactions: lines(redactions), ignore: lines(ignore), hide: lines(hide), alt };
     const r = recipe ? await updateCaptureAction(recipe.id, input) : await createCaptureAction(profileId, input);
     setBusy(false);
     if (!r.ok) return (setError(r.error), setShot("screenshot" in r ? r.screenshot : undefined));
     setShot(undefined);
+    setCleaned(r.data!.cleaned ?? []);
     setResult(r.data!.src);
     onSaved();
   };
@@ -140,6 +143,16 @@ export function CaptureDialog({ recipe, profiles, onClose, onSaved }: { recipe?:
             <p className="text-[13px] font-semibold text-emerald-900">Captured and saved to the image library.</p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={result} alt={alt} className="max-h-72 w-full rounded-md border border-emerald-200 bg-white object-contain" />
+            {cleaned.length > 0 && (
+              <details className="text-[12.5px] text-emerald-900">
+                <summary className="cursor-pointer">Removed {cleaned.length} temporary message{cleaned.length === 1 ? "" : "s"} first</summary>
+                <ul className="mt-1 list-disc pl-5">
+                  {cleaned.map((c) => (
+                    <li key={c}>{c}</li>
+                  ))}
+                </ul>
+              </details>
+            )}
           </div>
         )}
         <div className="grid gap-3 md:grid-cols-2">
@@ -233,7 +246,11 @@ export function CaptureDialog({ recipe, profiles, onClose, onSaved }: { recipe?:
           </button>
         </fieldset>
 
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-3">
+          <div>
+            <label className={lbl} htmlFor="cap-hide">Hide (one selector per line)</label>
+            <textarea id="cap-hide" className="field h-auto min-h-16 py-1.5 font-mono text-[12.5px]" value={hide} onChange={(e) => setHide(e.target.value)} placeholder=".promo-card" />
+          </div>
           <div>
             <label className={lbl} htmlFor="cap-redact">Blur (one selector per line)</label>
             <textarea id="cap-redact" className="field h-auto min-h-16 py-1.5 font-mono text-[12.5px]" value={redactions} onChange={(e) => setRedactions(e.target.value)} placeholder=".user-email" />

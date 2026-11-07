@@ -449,6 +449,12 @@ model CaptureProfile {
   /// Encrypted Playwright storage state, so captures reuse the signed-in session.
   session      Bytes?
   sessionAt    DateTime?
+  /// Before each screenshot: hide in-app messaging, toasts, cookie notices, trial/upgrade banners and pop-ups.
+  cleanup         Boolean   @default(true)
+  /// CSS selectors always hidden in this app's screenshots.
+  hideSelectors   String[]  @default([])
+  /// Also hide banners and pop-ups mentioning these words or phrases.
+  hideWords       String[]  @default([])
   /// Scheduled refresh runs: off | daily | weekly, at scheduleHour (0–23) in the organisation's time zone; weekly on scheduleDay (0 = Sunday).
   schedule        String    @default("off")
   scheduleHour    Int       @default(6)
@@ -476,6 +482,8 @@ model CaptureRecipe {
   highlights  Json             @default("[]")
   redactions  Json             @default("[]")
   ignore      Json             @default("[]")
+  /// CSS selectors hidden in this screenshot only (on top of the profile's cleanup).
+  hide        Json             @default("[]")
   alt         String           @default("")
   /// Image library organisation.
   folderId    String?

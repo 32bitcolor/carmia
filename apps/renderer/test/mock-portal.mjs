@@ -56,7 +56,18 @@ createServer((req, res) => {
     if (s?.stage !== "in") return send(303, "", "text/plain", { location: "/login" });
     // Hash routes, rendered by script; detail pages use ids like a real console.
     const ids = ["5f1a2b3c4d5e6f7a8b9c0d1e", "5f1a2b3c4d5e6f7a8b9c0d2f", "5f1a2b3c4d5e6f7a8b9c0d3a"];
-    return send(200, page(`<header>Demo Console</header><nav>${Object.entries(CONSOLE_PAGES).map(([r, t]) => `<a href="#/${r}">${t}</a>`).join("")}<a href="/logout">Sign out</a><a href="https://example.org/docs">Help (external)</a></nav><main id="root"></main>`,
+    // ?clutter=1: the temporary messaging screenshots shouldn't show (trial banner, product guide,
+    // welcome dialog, toasts, cookie notice), plus an "Add user" dialog that is real content.
+    const clutter = url.searchParams.get("clutter")
+      ? `<div id="trial" style="background:#ffb020;padding:10px 24px;font-weight:600">You have 12 days left in your free trial. <a href="#/billing">Upgrade now</a></div>
+<div id="pendo-base"><div class="_pendo-guide" style="position:fixed;right:24px;top:120px;width:300px;background:#fff;border:2px solid #7b2;padding:16px;z-index:50">New! Try our reports. <button>Next</button></div></div>
+<div role="dialog" aria-modal="true" id="welcome" style="position:fixed;left:50%;top:30%;transform:translateX(-50%);background:#fff;padding:24px;border:1px solid #ccc;z-index:60"><h2>Welcome to your trial workspace</h2><button aria-label="Close" onclick="this.parentElement.remove();document.getElementById('dim').remove()">×</button></div>
+<div id="dim" style="position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:55"></div>
+<div class="toast" role="status" style="position:fixed;bottom:20px;right:20px;width:280px;background:#222;color:#fff;padding:12px;z-index:70">Saved your preferences</div>
+<div id="onetrust-banner-sdk" style="position:fixed;bottom:0;left:0;right:0;background:#eee;padding:16px">We use cookies. <button>Accept</button></div>
+<script>setTimeout(()=>{const t=document.createElement('div');t.className='snackbar';t.style='position:fixed;top:70px;right:20px;width:260px;background:#06c;color:#fff;padding:10px;z-index:70';t.textContent='Your free trial ends soon';document.body.appendChild(t)},900)</script>`
+      : "";
+    return send(200, page(`${clutter}<header>Demo Console</header><button id="add-user" onclick="document.getElementById('add-dlg').hidden=false" style="position:absolute;right:24px;top:8px">Add user</button><div role="dialog" id="add-dlg" hidden style="position:fixed;left:40%;top:40%;background:#fff;border:1px solid #888;padding:20px;z-index:40"><h2>Add a user</h2><button aria-label="Close">×</button></div><nav>${Object.entries(CONSOLE_PAGES).map(([r, t]) => `<a href="#/${r}">${t}</a>`).join("")}<a href="/logout">Sign out</a><a href="https://example.org/docs">Help (external)</a></nav><main id="root"></main>`,
       `<script>const P=${JSON.stringify(CONSOLE_PAGES)},ids=${JSON.stringify(ids)};const go=()=>{const r=location.hash.replace(/^#[/]?/,'');fetch('/api/visit?r='+encodeURIComponent(r));const m=/^users[/]([0-9a-z]+)$/.exec(r);
 document.title=(m?'User':P[r]??'Not found')+' | Demo Console';
 document.getElementById('root').innerHTML=m?'<h1>User '+m[1].slice(-4)+'</h1><a href="#/users">Back to users</a>':r==='users'?'<h1>Users</h1><ul>'+ids.map(i=>'<li><a href="#/users/'+i+'">User '+i.slice(-4)+'</a></li>').join('')+'</ul>':r==='settings'?'<h1>Settings</h1><a href="#/settings/security">Security</a> <a href="#/settings/delete-organization">Delete organization</a>':'<h1>'+(P[r]??'Not found')+'</h1>'};addEventListener('hashchange',go);go()</script>`));

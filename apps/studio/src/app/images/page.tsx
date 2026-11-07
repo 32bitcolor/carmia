@@ -34,6 +34,7 @@ export default async function ImagesPage({ searchParams }: { searchParams: Promi
       highlights: r.highlights as never,
       redactions: r.redactions as never,
       ignore: r.ignore as never,
+      hide: r.hide as never,
       alt: r.alt,
       versions: r.versions.map((v) => ({ version: v.version, src: `/assets/${v.assetKey}`, diff: v.diff, at: v.createdAt.toISOString(), width: sizes.get(v.assetKey)?.width ?? 0, height: sizes.get(v.assetKey)?.height ?? 0 })),
     };

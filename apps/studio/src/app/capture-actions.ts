@@ -27,6 +27,10 @@ export interface ProfileForm {
   schedule?: "off" | "daily" | "weekly";
   scheduleHour?: number;
   scheduleDay?: number;
+  /** Cleanup before each screenshot. */
+  cleanup?: boolean;
+  hideSelectors?: string;
+  hideWords?: string;
 }
 
 /** Create or update a capture profile. Credentials are write-only: blank keeps the saved value. */
@@ -65,6 +69,9 @@ export async function saveProfileAction(f: ProfileForm): Promise<Result<{ id: st
       schedule: f.schedule === "daily" || f.schedule === "weekly" ? f.schedule : "off",
       scheduleHour: Math.min(23, Math.max(0, Math.round(Number(f.scheduleHour ?? 6)) || 0)),
       scheduleDay: Math.min(6, Math.max(0, Math.round(Number(f.scheduleDay ?? 1)) || 0)),
+      cleanup: f.cleanup !== false,
+      hideSelectors: (f.hideSelectors ?? "").split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 30).map((x) => x.slice(0, 300)),
+      hideWords: (f.hideWords ?? "").split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 30).map((x) => x.slice(0, 100)),
     };
     // A new or changed schedule starts counting from now (it doesn't run straight away for a time already passed today).
     const scheduleChanged = !existing || existing.schedule !== data.schedule || existing.scheduleHour !== data.scheduleHour || existing.scheduleDay !== data.scheduleDay;
@@ -112,7 +119,7 @@ async function requireEditor() {
 }
 
 /** Save a recipe and take its first screenshot (a new image in the library). */
-export async function createCaptureAction(profileId: string, input: RecipeInput): Promise<Result<{ recipeId: string; src: string; width: number; height: number; version: number }>> {
+export async function createCaptureAction(profileId: string, input: RecipeInput): Promise<Result<{ recipeId: string; src: string; width: number; height: number; version: number; cleaned: string[] }>> {
   try {
     const user = await requireEditor();
     const r = cleanRecipe(input);
@@ -121,7 +128,7 @@ export async function createCaptureAction(profileId: string, input: RecipeInput)
       const shot = await captureRecipe(recipe.id, user.id);
       await audit(user, "capture.taken", { type: "capture", id: recipe.id, label: recipe.name });
       revalidatePath("/images");
-      return { ok: true, data: { recipeId: recipe.id, src: shot.src, width: shot.width, height: shot.height, version: shot.version } };
+      return { ok: true, data: { recipeId: recipe.id, src: shot.src, width: shot.width, height: shot.height, version: shot.version, cleaned: shot.cleaned } };
     } catch (e) {
       // Keep the recipe only if it worked.
       await prisma.captureRecipe.delete({ where: { id: recipe.id } }).catch(() => {});
@@ -133,14 +140,14 @@ export async function createCaptureAction(profileId: string, input: RecipeInput)
 }
 
 /** Change a recipe and capture it again (a new version). */
-export async function updateCaptureAction(recipeId: string, input: RecipeInput): Promise<Result<{ src: string; version: number }>> {
+export async function updateCaptureAction(recipeId: string, input: RecipeInput): Promise<Result<{ src: string; version: number; cleaned: string[] }>> {
   try {
     const user = await requireEditor();
     await prisma.captureRecipe.update({ where: { id: recipeId }, data: cleanRecipe(input) });
     const shot = await captureRecipe(recipeId, user.id);
     await audit(user, "capture.taken", { type: "capture", id: recipeId, label: input.name });
     revalidatePath("/images");
-    return { ok: true, data: { src: shot.src, version: shot.version } };
+    return { ok: true, data: { src: shot.src, version: shot.version, cleaned: shot.cleaned } };
   } catch (e) {
     return fail(e);
   }

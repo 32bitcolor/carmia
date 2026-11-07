@@ -12,5 +12,7 @@ export interface RecipeInput {
   highlights?: Highlight[];
   redactions?: string[];
   ignore?: string[];
+  /** CSS selectors hidden in this screenshot (temporary messaging the profile's cleanup misses). */
+  hide?: string[];
   alt?: string;
 }

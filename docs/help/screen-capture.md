@@ -24,6 +24,17 @@ Sign-in details are encrypted and never shown again, to people or to AI assistan
 
 Use a **demo environment**, not production: captures sign in and click through the app.
 
+## Pop-ups, banners and other temporary messaging
+
+Apps show things that don't belong in training images: a free-trial banner, a "what's new" guide, a cookie notice, a toast that just popped up. With **Remove temporary messaging** on (each app's profile in **Admin → Screen capture**; on by default), CourseForge clears them before every screenshot:
+
+- Pop-ups that appear when a page opens are closed (with their close button) or hidden. Dialogs that a screenshot's **steps** open on purpose stay.
+- In-app guides and chat (Pendo, Appcues, Intercom, WalkMe and similar), cookie notices and small floating toasts are hidden.
+- Banners and pop-ups mentioning a free trial or upgrading are hidden, along with any words you add under **Also hide banners and pop-ups mentioning** (such as "scheduled maintenance").
+- Anything else: list its CSS selector under **Always hide these elements** (every screenshot of the app), or under **Hide** in one screenshot's settings.
+
+Hidden things take their space with them, so the page looks as it normally does. Each new screenshot lists what was removed (and so does a refresh run's report), so you can check nothing important went. To clean up screenshots taken before, refresh them: the cleaner pages count as changes, so courses using them are updated for review.
+
 ## Take a screenshot
 
 Open **Images** in the sidebar and select **New screenshot**:

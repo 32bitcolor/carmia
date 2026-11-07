@@ -967,6 +967,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     highlights: z.array(z.object({ target: z.string(), label: z.string().optional(), numbered: z.boolean().optional(), color: z.string().optional() })).max(20).optional().describe("Boxes drawn around elements; numbered ones get 1, 2, 3… callouts"),
     redactions: z.array(z.string()).max(30).optional().describe("Selectors of elements to blur (names, emails, keys)"),
     ignore: z.array(z.string()).max(30).optional().describe("Selectors of dynamic areas (dates, counters) to skip when checking for changes"),
+    hide: z.array(z.string()).max(30).optional().describe("Selectors of temporary messaging to hide in this screenshot that the app's automatic cleanup misses (banners, promos)"),
     alt: z.string().optional().describe("Alt text for the image"),
   };
   /** A smaller JPEG of a library image, for the assistant to look at. */
@@ -999,7 +1000,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "Capture a screenshot of an app",
       description:
-        "Sign in to an app (a capture profile) in a headless browser, follow the steps, and save a screenshot to the image library. Returns the image (so you can check it) and its src for add_image or update_block. The recipe is saved, so the screenshot can be refreshed later when the app changes. Tips: wait for something on the page before capturing ({action:'wait', target:'text=Devices'}); highlight what the learner should click, numbered for a sequence; blur personal data.",
+        "Sign in to an app (a capture profile) in a headless browser, follow the steps, and save a screenshot to the image library. Returns the image (so you can check it) and its src for add_image or update_block. The recipe is saved, so the screenshot can be refreshed later when the app changes. Tips: wait for something on the page before capturing ({action:'wait', target:'text=Devices'}); highlight what the learner should click, numbered for a sequence; blur personal data. Temporary messaging (pop-ups on arrival, in-app guides, toasts, cookie notices, trial/upgrade banners) is removed automatically when the app's profile has cleanup on; the result lists what was removed. Look at the image: if a banner or pop-up remains, recapture with its selector in hide.",
       inputSchema: { profile_id: z.string(), ...RECIPE },
     },
     async ({ profile_id, ...recipe }: { profile_id: string } & import("../capture-types").RecipeInput) => {
@@ -1012,7 +1013,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
         return {
           content: [
             { type: "image", data: await previewOf(shot.src), mimeType: "image/jpeg" },
-            { type: "text", text: JSON.stringify({ recipe_id: r.id, src: shot.src, width: shot.width, height: shot.height, version: shot.version, page: shot.pageTitle, alt: r.alt }) },
+            { type: "text", text: JSON.stringify({ recipe_id: r.id, src: shot.src, width: shot.width, height: shot.height, version: shot.version, page: shot.pageTitle, alt: r.alt, removed_first: shot.cleaned }) },
           ],
         };
       } catch (e) {
@@ -1038,7 +1039,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       try {
         const shot = await captureRecipe(recipe_id, user.id);
         await audit(user, "capture.taken", { type: "capture", id: recipe_id, label: cur.name });
-        return { content: [{ type: "image", data: await previewOf(shot.src), mimeType: "image/jpeg" }, { type: "text", text: JSON.stringify({ recipe_id, src: shot.src, version: shot.version }) }] };
+        return { content: [{ type: "image", data: await previewOf(shot.src), mimeType: "image/jpeg" }, { type: "text", text: JSON.stringify({ recipe_id, src: shot.src, version: shot.version, removed_first: shot.cleaned }) }] };
       } catch (e) {
         return fail(e instanceof Error ? e.message : "The capture failed.");
       }

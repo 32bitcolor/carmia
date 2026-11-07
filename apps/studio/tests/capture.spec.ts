@@ -191,3 +191,41 @@ test("refresh run: a changed screenshot gets a new version and the course using 
     await mcp.close();
   }
 });
+
+test("temporary messaging is removed before capturing (and listed)", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const up = await request.get(`${PORTAL}/login`).then((r) => r.ok()).catch(() => false);
+  test.skip(!up, "The stand-in portal isn't running (node apps/renderer/test/mock-portal.mjs)");
+  const stamp = Date.now().toString(36);
+  await signIn(page);
+  await page.goto("/admin/capture");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Add a capture profile" }).click();
+  const form = page.getByRole("form", { name: "New capture profile" });
+  await form.getByLabel("Name", { exact: true }).fill(`Cluttered ${stamp}`);
+  await form.getByLabel("Start address", { exact: true }).fill(`${PORTAL}/login`);
+  await form.getByLabel("Allowed domains", { exact: true }).fill("localhost");
+  await form.getByLabel("Username or email", { exact: true }).fill("admin@example.test");
+  await form.getByLabel("Password", { exact: true }).fill("demo-password");
+  await form.getByLabel("Authenticator secret (optional)").fill("JBSWY3DPEHPK3PXP");
+  await expect(form.getByLabel("Remove temporary messaging")).toBeChecked();
+  await form.getByLabel("Also hide banners and pop-ups mentioning").fill("Add user");
+  await form.getByRole("button", { name: "Add profile" }).click();
+  const saved = page.getByRole("form", { name: `Cluttered ${stamp}` });
+  await expect(saved.getByLabel("Also hide banners and pop-ups mentioning")).toHaveValue("Add user");
+
+  await page.goto("/images");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "New screenshot" }).click();
+  const dlg = page.getByRole("dialog", { name: "New screenshot" });
+  await dlg.getByLabel("Name", { exact: true }).fill(`Users ${stamp}`);
+  await dlg.getByLabel("App").selectOption({ label: `Cluttered ${stamp}` });
+  await dlg.getByLabel("Page (path or full address)").fill("/console?clutter=1#/users");
+  await dlg.getByLabel("Hide (one selector per line)").fill("nav a[href^='https']");
+  await dlg.getByRole("button", { name: "Capture" }).click();
+  await expect(dlg.getByText("Captured and saved to the image library.")).toBeVisible({ timeout: 60_000 });
+  const removed = dlg.getByText(/^Removed \d+ temporary messages first$/);
+  await removed.click();
+  const list = dlg.locator("details ul");
+  for (const t of ["free trial", "New! Try our reports", "We use cookies", "Saved your preferences", "Welcome to your trial workspace", "Hidden by rule"]) await expect(list).toContainText(t);
+});
