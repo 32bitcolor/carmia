@@ -28,12 +28,14 @@ Use a **demo environment**, not production: captures sign in and click through t
 
 Apps show things that don't belong in training images: a free-trial banner, a "what's new" guide, a cookie notice, a toast that just popped up. With **Remove temporary messaging** on (each app's profile in **Admin → Screen capture**; on by default), CourseForge clears them before every screenshot:
 
-- Pop-ups that appear when a page opens are closed (with their close button) or hidden. Dialogs that a screenshot's **steps** open on purpose stay.
+- Everything is **hidden, never clicked**, so cleanup can't change anything in the app (no "Got it" or "unsaved changes" side effects).
+- Pop-ups that appear when a page opens are hidden, with the dimming behind them. Dialogs that a screenshot's **steps** open on purpose stay.
 - In-app guides and chat (Pendo, Appcues, Intercom, WalkMe and similar), cookie notices and small floating toasts are hidden.
-- Banners and pop-ups mentioning a free trial or upgrading are hidden, along with any words you add under **Also hide banners and pop-ups mentioning** (such as "scheduled maintenance").
+- Banners, cards and pop-ups mentioning a free trial, a fair-use period or upgrading are hidden (even when the words are split across links), along with any words you add under **Also hide banners and pop-ups mentioning** (such as "scheduled maintenance").
+- Full-width alert strips pinned to the top of the page (account alerts, announcements) are hidden.
 - Anything else: list its CSS selector under **Always hide these elements** (every screenshot of the app), or under **Hide** in one screenshot's settings.
 
-Hidden things take their space with them, so the page looks as it normally does. Each new screenshot lists what was removed (and so does a refresh run's report), so you can check nothing important went. To clean up screenshots taken before, refresh them: the cleaner pages count as changes, so courses using them are updated for review.
+Hidden things take their space with them, so the page looks as it normally does. Each new screenshot lists what was removed (and so does a refresh run's report), so you can check nothing important went. Anything still floating over the page is listed under **Still on the page** with a **Hide** button: it adds that element to the screenshot's Hide list, and **Capture** again updates the same screenshot. To clean up screenshots taken before, refresh them: the cleaner pages count as changes, so courses using them are updated for review.
 
 ## Take a screenshot
 

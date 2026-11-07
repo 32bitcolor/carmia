@@ -227,5 +227,20 @@ test("temporary messaging is removed before capturing (and listed)", async ({ pa
   const removed = dlg.getByText(/^Removed \d+ temporary messages first$/);
   await removed.click();
   const list = dlg.locator("details ul");
-  for (const t of ["free trial", "New! Try our reports", "We use cookies", "Saved your preferences", "Welcome to your trial workspace", "Hidden by rule"]) await expect(list).toContainText(t);
+  for (const t of ["free trial", "New! Try our reports", "We use cookies", "Saved your preferences", "Welcome to your trial workspace", "Thank you for trying", "macOS devices are not enrolled", "Hidden by rule"]) await expect(list).toContainText(t);
+
+  // Something no rule knows stays, listed with a selector: Hide it and capture again.
+  const still = dlg.getByText(/^Still on the page/).locator("..");
+  await expect(still).toContainText("Need help? Chat with us");
+  await still.getByRole("button", { name: "Hide" }).click();
+  await expect(dlg.getByLabel("Hide (one selector per line)")).toHaveValue(/div\.help-launcher/);
+  await dlg.getByRole("button", { name: "Capture" }).click();
+  await expect(dlg.getByText(/^Removed \d+ temporary messages first$/)).toBeVisible({ timeout: 60_000 });
+  await expect(dlg.getByText(/^Still on the page/)).toHaveCount(0);
+  // Capturing again updated the same screenshot (version 2), not a copy.
+  await dlg.getByRole("button", { name: "Done" }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: `Details: Users ${stamp}` })).toHaveCount(1);
+  await page.getByRole("button", { name: `Details: Users ${stamp}` }).click();
+  await expect(page.getByRole("dialog", { name: `Users ${stamp}` })).toContainText("(version 2)");
 });

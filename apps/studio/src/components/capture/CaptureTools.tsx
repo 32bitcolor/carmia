@@ -100,6 +100,9 @@ export function CaptureDialog({ recipe, profiles, onClose, onSaved }: { recipe?:
   const [ignore, setIgnore] = useState((recipe?.ignore ?? []).join("\n"));
   const [hide, setHide] = useState((recipe?.hide ?? []).join("\n"));
   const [cleaned, setCleaned] = useState<string[]>([]);
+  const [leftovers, setLeftovers] = useState<{ selector: string; text: string }[]>([]);
+  // After the first capture of a new screenshot, capturing again updates it (not a second copy).
+  const [createdId, setCreatedId] = useState<string | null>(null);
   const [alt, setAlt] = useState(recipe?.alt ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -111,11 +114,14 @@ export function CaptureDialog({ recipe, profiles, onClose, onSaved }: { recipe?:
     setBusy(true);
     setError("");
     const input: RecipeInput = { name, url, steps, width: w, height: h, scale, crop: crop || null, highlights, redactions: lines(redactions), ignore: lines(ignore), hide: lines(hide), alt };
-    const r = recipe ? await updateCaptureAction(recipe.id, input) : await createCaptureAction(profileId, input);
+    const existing = recipe?.id ?? createdId;
+    const r = existing ? await updateCaptureAction(existing, input) : await createCaptureAction(profileId, input);
     setBusy(false);
     if (!r.ok) return (setError(r.error), setShot("screenshot" in r ? r.screenshot : undefined));
     setShot(undefined);
+    if (!existing && r.data && "recipeId" in r.data) setCreatedId(String(r.data.recipeId));
     setCleaned(r.data!.cleaned ?? []);
+    setLeftovers(r.data!.leftovers ?? []);
     setResult(r.data!.src);
     onSaved();
   };
@@ -152,6 +158,26 @@ export function CaptureDialog({ recipe, profiles, onClose, onSaved }: { recipe?:
                   ))}
                 </ul>
               </details>
+            )}
+            {leftovers.length > 0 && (
+              <div className="space-y-1.5 rounded-md border border-amber-200 bg-amber-50 p-2.5 text-[12.5px] text-amber-950">
+                <p className="font-semibold">Still on the page: hide any that shouldn&apos;t be in the screenshot, then capture again.</p>
+                <ul className="space-y-1">
+                  {leftovers.map((l) => {
+                    const added = lines(hide).includes(l.selector);
+                    return (
+                      <li key={l.selector} className="flex items-center gap-2">
+                        <span className="min-w-0 flex-1 truncate">
+                          {l.text} <code className="font-mono text-[11.5px] text-amber-800">{l.selector}</code>
+                        </span>
+                        <button type="button" className="btn-ghost h-7 shrink-0 border border-amber-300 bg-white px-2 text-[12px]" disabled={added} onClick={() => setHide((h) => [...lines(h), l.selector].join("\n"))}>
+                          {added ? "Will hide" : "Hide"}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             )}
           </div>
         )}

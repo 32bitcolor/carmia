@@ -206,129 +206,162 @@ const WIDGETS = [
   "#onetrust-consent-sdk", "#onetrust-banner-sdk", "#CybotCookiebotDialog", ".cc-window", "#truste-consent-track", "#usercentrics-root", ".osano-cm-window",
   "[id*=cookie-banner i]", "[class*=cookie-banner i]", "[class*=cookie-consent i]",
 ];
-const NOTICE_CLASS = /toast|snack|notif|banner|announce|promo|trial|upsell|nudge|alert-bar|popover|tooltip|guide|tour|coachmark/i;
-const DISMISS = /^(close|dismiss|×|✕|x|no,? thanks|not now|maybe later|later|got it|skip|ok|okay|hide|remind me later)$/i;
-const DEFAULT_WORDS = ["free trial", "trial ends", "trial expires", "days left in your trial", "days remaining in your trial", "upgrade now", "upgrade your plan", "start your trial"];
+const NOTICE_CLASS = /toast|snack|notif|banner|announce|promo|trial|upsell|nudge|alert|popover|tooltip|guide|tour|coachmark|callout|marketing/i;
+const DEFAULT_WORDS = [
+  "free trial", "your trial", "trial ends", "trial expires", "trial has ended", "trial period", "days left in your trial", "days remaining in your trial",
+  "stop the trial", "thank you for trying", "fair use period", "past the fair use", "upgrade now", "upgrade your plan", "start your trial",
+];
 
 /**
- * Remove temporary messaging so screenshots show the app as people normally see it: messaging
- * widgets and cookie notices; small floating toasts; banners and pop-ups that mention trial or
- * upgrade wording (or the profile's own words); the profile's and recipe's "always hide"
- * selectors. With `dialogs`, open pop-up dialogs are dismissed too (before a recipe's steps, so
- * a dialog the steps open on purpose stays). Hidden things stay hidden (a style sheet). Returns
- * a short description of each thing removed.
+ * Remove temporary messaging so screenshots show the app as people normally see it, by hiding
+ * (never clicking: clicks can change the app or open "unsaved changes" prompts): messaging
+ * widgets and cookie notices; small floating toasts; full-width alert strips pinned to the top;
+ * banners, cards and pop-ups whose text mentions trial or upgrade wording (or the profile's own
+ * words), even when the words are split across links; the profile's and recipe's selectors.
+ * With `dialogs`, pop-up dialogs open on arrival and their backdrops are hidden too (before a
+ * recipe's steps, so a dialog the steps open on purpose stays). Returns what was removed and
+ * what still floats over the page (with a selector to hide it).
  */
 async function cleanPage(page, { auto = true, hide = [], words = [], dialogs = false } = {}) {
-  const removed = await page
+  const res = await page
     .evaluate(
-      ({ auto, hide, words, dialogs, WIDGETS, NOTICE, DISMISS, DEFAULT_WORDS }) => {
+      ({ auto, hide, words, dialogs, WIDGETS, NOTICE, DEFAULT_WORDS }) => {
         const out = [];
         const vw = innerWidth, vh = innerHeight;
         const noticeRe = new RegExp(NOTICE, "i");
-        const dismissRe = new RegExp(DISMISS, "i");
-        const wordList = [...(auto ? DEFAULT_WORDS : []), ...words].map((w) => w.trim().toLowerCase()).filter(Boolean);
+        const norm = (t) => (t || "").replace(/\s+/g, " ").trim().toLowerCase();
+        const wordList = [...(auto ? DEFAULT_WORDS : []), ...words].map(norm).filter(Boolean);
+        const cls = (el) => (typeof el.className === "string" ? el.className : el.getAttribute("class") || "");
         const label = (el) => {
-          const t = (el.getAttribute("aria-label") || el.textContent || "").replace(/\s+/g, " ").trim();
-          return t ? `“${t.slice(0, 50)}${t.length > 50 ? "…" : ""}”` : el.id ? `#${el.id}` : el.tagName.toLowerCase();
+          const t = (el.getAttribute("aria-label") || el.innerText || el.textContent || "").replace(/\s+/g, " ").trim();
+          return t ? `“${t.slice(0, 60)}${t.length > 60 ? "…" : ""}”` : el.id ? `#${el.id}` : el.tagName.toLowerCase();
         };
         const visible = (el) => {
           const r = el.getBoundingClientRect();
           const cs = getComputedStyle(el);
           return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none" && Number(cs.opacity) > 0.05;
         };
+        const pos = (el) => getComputedStyle(el).position;
+        const floating = (el) => pos(el) === "fixed" || pos(el) === "sticky";
+        const area = (el) => {
+          const r = el.getBoundingClientRect();
+          return Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
+        };
+        const isChrome = (el) => el.matches("main, [role=main], nav, [role=navigation], aside, header, [role=banner], form") || !!el.querySelector("main, [role=main], nav, [role=navigation], form, input:not([type=hidden]), select, textarea");
         const gone = new Set();
         const hideEl = (el, why) => {
-          if (gone.has(el) || el === document.body || el === document.documentElement) return;
+          if (!el || gone.has(el) || el === document.body || el === document.documentElement) return;
           for (const g of gone) if (g.contains(el)) return;
           gone.add(el);
           el.setAttribute("data-cf-hidden", "");
           out.push(`${why} ${label(el)}`);
         };
-        const floating = (el) => ["fixed", "sticky"].includes(getComputedStyle(el).position);
-        const area = (el) => {
-          const r = el.getBoundingClientRect();
-          return (Math.min(r.right, vw) - Math.max(r.left, 0)) * (Math.min(r.bottom, vh) - Math.max(r.top, 0));
-        };
-        const closeButton = (root) =>
-          [...root.querySelectorAll("button, [role=button], a")].find((b) => visible(b) && (dismissRe.test((b.getAttribute("aria-label") || b.textContent || "").trim()) || /close|dismiss/i.test(b.className?.toString?.() ?? "")));
 
-        // The profile's and the recipe's own rules.
         for (const sel of hide) {
           try {
             for (const el of document.querySelectorAll(sel)) hideEl(el, "Hidden by rule:");
           } catch {}
         }
         if (auto) {
-          // Messaging widgets and cookie notices.
           for (const sel of WIDGETS) {
             try {
               for (const el of document.querySelectorAll(sel)) if (visible(el)) hideEl(el, "Messaging widget");
             } catch {}
           }
-          // Small floating notices (toasts, snackbars, nudges): fixed or sticky, not big, notice-like.
           for (const el of document.querySelectorAll("body *")) {
             if (!floating(el) || !visible(el)) continue;
             const r = el.getBoundingClientRect();
-            const small = r.width < vw * 0.6 && r.height < vh * 0.45;
             const role = el.getAttribute("role");
-            if (small && (role === "alert" || role === "status" || role === "alertdialog" || noticeRe.test(el.className?.toString?.() ?? "") || noticeRe.test(el.id))) hideEl(el, "Notification");
+            const noticeish = role === "alert" || role === "status" || role === "alertdialog" || noticeRe.test(cls(el)) || noticeRe.test(el.id);
+            // Small floating notices (toasts, snackbars, nudges).
+            if (noticeish && r.width < vw * 0.6 && r.height < vh * 0.45 && !isChrome(el)) hideEl(el, "Notification");
+          }
+          // Full-width alert strips pinned to the very top (account alerts, announcements).
+          for (const el of document.querySelectorAll("body *")) {
+            if (!visible(el) || gone.has(el)) continue;
+            const r = el.getBoundingClientRect();
+            if (r.top > 2 || r.height > 90 || r.height < 16 || r.width < vw * 0.9) continue;
+            const role = el.getAttribute("role");
+            if (isChrome(el)) continue;
+            // An alert-like strip, or a thin strip that reads as a sentence (not a header with a logo and menus).
+            const words = norm(el.innerText).split(" ").filter(Boolean).length;
+            const sentence = r.height <= 60 && words >= 5 && !el.querySelector("img, svg, [role=menubar], [role=search]");
+            if (role === "alert" || role === "status" || noticeRe.test(cls(el)) || noticeRe.test(el.id) || sentence) hideEl(el, "Top banner");
           }
         }
-        // Banners and pop-ups mentioning trial or upgrade wording (or the profile's words): hide the
-        // whole banner or card, but never something as big as the page's content.
+        // Text-based: find the smallest elements whose whole text contains a phrase (even across
+        // links), then hide the largest banner, card or floating panel around it that isn't page
+        // content (never more than 40% of the window, never navigation, forms or main content).
         if (wordList.length) {
-          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-            const text = n.textContent.toLowerCase();
-            if (!wordList.some((w) => text.includes(w))) continue;
-            let el = n.parentElement;
+          const hits = new Set();
+          const descend = (el, w) => {
+            let deeper = false;
+            for (const c of el.children) if (norm(c.textContent).includes(w)) (descend(c, w), (deeper = true));
+            if (!deeper) hits.add(el);
+          };
+          const all = norm(document.body.textContent);
+          for (const w of wordList) if (all.includes(w)) descend(document.body, w);
+          for (const hit of hits) {
+            let el = hit;
             let pick = null;
             while (el && el !== document.body) {
               if (!visible(el)) break;
+              if (area(el) > vw * vh * 0.4 || isChrome(el)) break;
               const r = el.getBoundingClientRect();
-              const tooBig = area(el) > vw * vh * 0.4 || el.matches("main, [role=main], nav, aside");
-              if (tooBig) break;
               const bannerLike = r.width >= vw * 0.5 && r.height <= 160;
-              if (floating(el) || bannerLike || getComputedStyle(el).position === "absolute" || noticeRe.test(el.className?.toString?.() ?? "")) pick = el;
+              if (floating(el) || pos(el) === "absolute" || bannerLike || noticeRe.test(cls(el)) || /dialog|alert|status/.test(el.getAttribute("role") || "")) pick = el;
               el = el.parentElement;
             }
             if (pick) hideEl(pick, "Promotional message");
           }
         }
-        // Pop-up dialogs open on arrival: try their close button, otherwise hide them and their backdrop.
         if (dialogs) {
-          for (const el of document.querySelectorAll("[role=dialog], [role=alertdialog], [aria-modal=true], dialog[open], [class*=modal i]")) {
-            if (!visible(el) || gone.has(el)) continue;
-            const btn = closeButton(el);
-            if (btn) {
-              btn.click();
-              out.push(`Closed pop-up ${label(el.querySelector("h1, h2, h3, [class*=title i]") ?? el)}`);
-            } else hideEl(el, "Pop-up");
+          // Pop-ups open on arrival (real dialogs, or fixed overlay panels), and the dimming behind them.
+          for (const el of document.querySelectorAll("[role=dialog], [role=alertdialog], [aria-modal=true], dialog[open]")) {
+            if (visible(el)) hideEl(el, "Pop-up");
           }
-          // Full-screen dimming layers left behind.
           for (const el of document.querySelectorAll("body *")) {
-            if (getComputedStyle(el).position !== "fixed" || !visible(el)) continue;
+            if (pos(el) !== "fixed" || !visible(el) || gone.has(el)) continue;
             const r = el.getBoundingClientRect();
             const bg = getComputedStyle(el).backgroundColor;
-            const dim = /rgba\(.*,\s*0?\.\d+\)/.test(bg) && !(el.textContent || "").trim();
+            const dim = /rgba\(.*,\s*0?\.\d+\)/.test(bg) && !norm(el.textContent);
             if (r.width >= vw * 0.95 && r.height >= vh * 0.95 && dim) hideEl(el, "Backdrop");
           }
         }
-        // Hidden things stay hidden, and a scroll lock set by a pop-up is lifted.
         if (!document.getElementById("cf-clean")) {
           const st = document.createElement("style");
           st.id = "cf-clean";
-          st.textContent = `[data-cf-hidden]{display:none!important}${WIDGETS.join(",")}{display:none!important}`;
+          st.textContent = `[data-cf-hidden]{display:none!important}${WIDGETS.length ? `${WIDGETS.join(",")}{display:none!important}` : ""}`;
           document.head.appendChild(st);
         }
         if (out.length) for (const el of [document.documentElement, document.body]) if (getComputedStyle(el).overflow === "hidden") el.style.setProperty("overflow", "auto", "important");
-        return out;
+
+        // What still floats over the page, with a selector to hide it (for anything the rules miss).
+        const selectorFor = (el) => {
+          if (el.id && !/\d{3,}/.test(el.id)) return `#${CSS.escape(el.id)}`;
+          for (const a of ["data-testid", "data-test", "data-qa", "data-cy"]) if (el.getAttribute(a)) return `[${a}="${el.getAttribute(a)}"]`;
+          const stable = cls(el).split(/\s+/).filter((c) => c && !/\d{2,}|^css-|^sc-|^jsx-|__\w{5,}$/.test(c));
+          if (stable.length) return `${el.tagName.toLowerCase()}.${stable.slice(0, 2).map((c) => CSS.escape(c)).join(".")}`;
+          return null;
+        };
+        const leftovers = [];
+        for (const el of document.querySelectorAll("body *")) {
+          if (leftovers.length >= 8 || !visible(el) || isChrome(el) || el.closest("[role=dialog], [role=alertdialog], dialog")) continue;
+          const r = el.getBoundingClientRect();
+          const topStrip = r.top <= 2 && r.width >= vw * 0.9 && r.height >= 16 && r.height <= 90;
+          if (!floating(el) && !topStrip) continue;
+          if ([...gone].some((g) => g.contains(el)) || leftovers.some((l) => l.el.contains(el) || el.contains(l.el))) continue;
+          if (r.width * r.height < 4000 || area(el) > vw * vh * 0.5 || !norm(el.textContent)) continue;
+          const sel = selectorFor(el);
+          if (sel) leftovers.push({ el, selector: sel, text: label(el) });
+        }
+        return { removed: out, leftovers: leftovers.map(({ selector, text }) => ({ selector, text })) };
       },
-      { auto, hide, words, dialogs, WIDGETS: auto ? WIDGETS : [], NOTICE: NOTICE_CLASS.source, DISMISS: DISMISS.source, DEFAULT_WORDS },
+      { auto, hide, words, dialogs, WIDGETS: auto ? WIDGETS : [], NOTICE: NOTICE_CLASS.source, DEFAULT_WORDS },
     )
-    .catch(() => []);
-  if (removed.length) await page.waitForTimeout(300);
-  return removed;
+    .catch(() => ({ removed: [], leftovers: [] }));
+  if (res.removed.length) await page.waitForTimeout(300);
+  return res;
 }
 
 /** Highlight boxes (with optional numbered/labelled callouts) and blurred redactions, drawn into the page. */
@@ -431,7 +464,8 @@ export async function capture(getBrowser, { profile, recipe }) {
   try {
     const clean = { auto: profile.cleanup !== false, hide: [...(profile.hideSelectors ?? []), ...(recipe.hide ?? [])], words: profile.hideWords ?? [] };
     // Pop-ups that greet the page are dismissed before the steps (a dialog the steps open stays).
-    const cleaned = await cleanPage(page, { ...clean, dialogs: clean.auto });
+    const first = await cleanPage(page, { ...clean, dialogs: clean.auto });
+    const cleaned = first.removed;
     for (const [i, s] of (recipe.steps ?? []).entries()) {
       try {
         await runStep(page, s, target, creds);
@@ -444,7 +478,8 @@ export async function capture(getBrowser, { profile, recipe }) {
     await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 8_000 }).catch(() => {});
     // Notices that turned up while the steps ran (toasts, late banners and guides), without touching dialogs.
     if (clean.auto || clean.hide.length || clean.words.length) await page.waitForTimeout(1200);
-    cleaned.push(...(await cleanPage(page, clean)));
+    const last = await cleanPage(page, clean);
+    cleaned.push(...last.removed);
     await annotate(page, recipe.highlights ?? [], recipe.redactions ?? []);
     await page.waitForTimeout(250);
 
@@ -469,7 +504,7 @@ export async function capture(getBrowser, { profile, recipe }) {
       }
     }
     const image = await page.screenshot({ type: "png", ...(clip && { clip }) });
-    return { image, session: await ctx.storageState(), url: page.url(), title: await page.title(), ignore, cleaned: [...new Set(cleaned)].slice(0, 30) };
+    return { image, session: await ctx.storageState(), url: page.url(), title: await page.title(), ignore, cleaned: [...new Set(cleaned)].slice(0, 30), leftovers: last.leftovers };
   } finally {
     await ctx.close();
   }

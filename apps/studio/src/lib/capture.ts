@@ -40,7 +40,7 @@ export function open<T>(sealed: Uint8Array | null | undefined): T | null {
 
 /* ------------------------------------------------------------------ types */
 
-import type { CaptureStep, Highlight, RecipeInput } from "./capture-types";
+import { pageName, type CaptureStep, type Highlight, type RecipeInput } from "./capture-types";
 export type { CaptureStep, Highlight, RecipeInput };
 export interface Credentials {
   username?: string;
@@ -126,10 +126,10 @@ export async function shoot(profile: Profile, recipe: ReturnType<typeof cleanRec
   }).catch(() => null);
   if (!r) throw new Error("The capture service isn't reachable right now.");
   if (!r.ok) throw await rendererError(r, "Capture failed");
-  const d = (await r.json()) as { image: string; session: unknown; url: string; title: string; ignore: { x: number; y: number; width: number; height: number }[]; cleaned?: string[] };
+  const d = (await r.json()) as { image: string; session: unknown; url: string; title: string; ignore: { x: number; y: number; width: number; height: number }[]; cleaned?: string[]; leftovers?: { selector: string; text: string }[] };
   // Keep the signed-in session for next time.
   await prisma.captureProfile.update({ where: { id: profile.id }, data: { session: seal(d.session), sessionAt: new Date() } });
-  return { png: Buffer.from(d.image, "base64"), ignore: d.ignore, url: d.url, title: d.title, cleaned: d.cleaned ?? [] };
+  return { png: Buffer.from(d.image, "base64"), ignore: d.ignore, url: d.url, title: d.title, cleaned: d.cleaned ?? [], leftovers: d.leftovers ?? [] };
 }
 
 /** Store a capture as a lossless WebP image asset (UI text stays crisp). */
@@ -149,7 +149,7 @@ export async function captureRecipe(recipeId: string, userId: string, runId?: st
   const version = (recipe.versions[0]?.version ?? 0) + 1;
   await prisma.captureVersion.create({ data: { recipeId, version, assetKey: img.key, runId, ignoreRects: shot.ignore } });
   await prisma.captureRecipe.update({ where: { id: recipeId }, data: { checkedAt: new Date() } });
-  return { ...img, version, ignore: shot.ignore, pageUrl: shot.url, pageTitle: shot.title, cleaned: shot.cleaned };
+  return { ...img, version, ignore: shot.ignore, pageUrl: shot.url, pageTitle: shot.title, cleaned: shot.cleaned, leftovers: shot.leftovers };
 }
 
 export type { Recipe, Profile };
@@ -189,9 +189,14 @@ function namePages(pages: { url: string; title: string; heading: string }[]): st
   let suffix = "";
   const m = /\s[|·–—-]\s[^|·–—-]+$/.exec(titles[0] ?? "");
   if (m && titles.filter((t) => t.endsWith(m[0])).length >= Math.max(2, titles.length * 0.6)) suffix = m[0];
+  // A title most pages share (the app's name) says nothing about the page: name it from its address.
+  const counts = new Map<string, number>();
+  for (const t of titles) counts.set(t, (counts.get(t) ?? 0) + 1);
+  const shared = (t: string) => pages.length > 2 && (counts.get(t) ?? 0) >= pages.length * 0.5;
   const used = new Map<string, number>();
   return pages.map((p, i) => {
-    let base = (p.heading || (suffix && titles[i]!.endsWith(suffix) ? titles[i]!.slice(0, -suffix.length) : titles[i]) || new URL(p.url).pathname).trim().slice(0, 100);
+    const title = suffix && titles[i]!.endsWith(suffix) ? titles[i]!.slice(0, -suffix.length) : titles[i]!;
+    let base = (p.heading || (title && !shared(titles[i]!) ? title : "") || pageName(p.url)).trim().slice(0, 100);
     if (!base) base = "Page";
     const n = (used.get(base) ?? 0) + 1;
     used.set(base, n);
