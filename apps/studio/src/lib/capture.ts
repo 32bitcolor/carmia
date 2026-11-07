@@ -205,7 +205,13 @@ function namePages(pages: { url: string; title: string; heading: string }[]): st
 }
 
 /** Follow an app's links to list its pages (never buttons, never sign-out or data-changing links). Keeps the renewed session. */
-export async function discoverPages(profileId: string, opts: { maxPages?: number; maxDepth?: number; budgetMs?: number; exclude?: string[] } = {}) {
+/** A running discovery's progress (from the renderer): { phase, found, queued, checking } or null. */
+export async function discoveryProgress(jobId: string): Promise<{ phase: string; found: number; queued?: number; checking?: string } | null> {
+  const r = await fetch(`${RENDERER_URL}/progress?id=${encodeURIComponent(jobId)}`, { headers: { "x-internal-secret": process.env.INTERNAL_SECRET ?? "" }, signal: AbortSignal.timeout(5000) }).catch(() => null);
+  return r?.ok ? ((await r.json().catch(() => null)) as never) : null;
+}
+
+export async function discoverPages(profileId: string, opts: { maxPages?: number; maxDepth?: number; budgetMs?: number; exclude?: string[]; jobId?: string } = {}) {
   const profile = await prisma.captureProfile.findUniqueOrThrow({ where: { id: profileId }, include: { recipes: { select: { url: true } } } });
   const r = await fetch(`${RENDERER_URL}/discover`, {
     method: "POST",
@@ -216,6 +222,7 @@ export async function discoverPages(profileId: string, opts: { maxPages?: number
       maxDepth: Math.min(Math.max(opts.maxDepth ?? 3, 0), 6),
       budgetMs: opts.budgetMs ?? 10 * 60_000,
       exclude: (opts.exclude ?? []).slice(0, 30).map((x) => String(x).slice(0, 200)),
+      jobId: opts.jobId,
     }),
     signal: AbortSignal.timeout((opts.budgetMs ?? 10 * 60_000) + 90_000),
   }).catch(() => null);

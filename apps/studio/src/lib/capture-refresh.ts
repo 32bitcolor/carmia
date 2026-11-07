@@ -104,6 +104,23 @@ const failRun = (runId: string) => async (e: unknown) => {
   await prisma.captureRun.update({ where: { id: runId }, data: { status: "failed", finishedAt: new Date(), results: [{ recipeId: "", name: "Run", profile: "", status: "failed", error: (e instanceof Error ? e.message : String(e)).slice(0, 700), ...(debug && { debug }) }] } }).catch(() => {});
 };
 
+/** A run's live progress (CaptureRun.progress), for the progress screen. */
+export type RunProgress = {
+  phase?: "signing-in" | "finding" | "capturing" | "done";
+  /** Finding pages: how many so far, and the page being checked. */
+  found?: number;
+  checking?: string;
+  /** Capturing: how many screenshots in all, how many done, which one now, and since when (for the time left). */
+  total?: number;
+  done?: number;
+  current?: string | null;
+  capturingSince?: string;
+};
+async function setProgress(runId: string, patch: RunProgress) {
+  const run = await prisma.captureRun.findUnique({ where: { id: runId }, select: { progress: true } });
+  await prisma.captureRun.update({ where: { id: runId }, data: { progress: { ...((run?.progress as RunProgress) ?? {}), ...patch } } }).catch(() => {});
+}
+
 export type CrawlOptions = {
   /** Also capture again the pages that already have a screenshot (new versions when they changed). Default true. */
   refreshExisting?: boolean;
@@ -120,7 +137,7 @@ export type CrawlSummary = { found: number; added: number; alreadyCaptured: numb
  */
 export async function startCrawl(user: SessionUser, profileId: string, opts: CrawlOptions = {}) {
   const crawl: CrawlSummary = { found: 0, added: 0, alreadyCaptured: 0, unsafeSkipped: 0, truncated: false, phase: "finding" };
-  const run = await prisma.captureRun.create({ data: { startedById: user.id, scope: { profileId, crawl }, trigger: "crawl" } });
+  const run = await prisma.captureRun.create({ data: { startedById: user.id, scope: { profileId, crawl }, trigger: "crawl", progress: { phase: opts.urls?.length ? "capturing" : "signing-in" } } });
   void crawlInBackground(run.id, user, profileId, opts, crawl).catch(failRun(run.id));
   return run.id;
 }
@@ -147,7 +164,13 @@ async function crawlInBackground(runId: string, user: SessionUser, profileId: st
       return [{ url: x.toString(), name: name?.trim().slice(0, 120) || pageName(x.toString()), captured: have.has(k) }];
     });
   } else {
-    const found = await discoverPages(profileId, { maxPages: opts.maxPages, maxDepth: opts.maxDepth, exclude: opts.exclude });
+    // While the renderer follows links, show how many pages it has found so far.
+    const { discoveryProgress } = await import("./capture");
+    const poll = setInterval(() => {
+      void discoveryProgress(runId).then((p) => p && setProgress(runId, { phase: p.phase === "signing-in" ? "signing-in" : "finding", found: p.found, checking: p.checking }));
+    }, 1500);
+    const found = await discoverPages(profileId, { maxPages: opts.maxPages, maxDepth: opts.maxDepth, exclude: opts.exclude, jobId: runId }).finally(() => clearInterval(poll));
+    await setProgress(runId, { phase: "finding", found: found.pages.length, checking: undefined });
     pages = found.pages;
     crawl.unsafeSkipped = found.skipped;
     crawl.truncated = found.truncated;
@@ -171,6 +194,7 @@ async function crawlInBackground(runId: string, user: SessionUser, profileId: st
   if (!ids.length) {
     crawl.phase = "done";
     await prisma.captureRun.update({ where: { id: runId }, data: { status: "done", finishedAt: new Date(), scope: { profileId, crawl } } });
+    await setProgress(runId, { phase: "done", total: 0, done: 0 });
     return;
   }
   await execute(runId, user, { recipeIds: ids }, 0.00002, { dropFailedNew: true });
@@ -186,7 +210,9 @@ async function execute(runId: string, user: SessionUser, scope: { profileId?: st
   });
   const results: RunResult[] = [];
   const save = () => prisma.captureRun.update({ where: { id: runId }, data: { results } });
-  for (const recipe of recipes) {
+  await setProgress(runId, { phase: "capturing", total: recipes.length, done: 0, capturingSince: new Date().toISOString() });
+  for (const [i, recipe] of recipes.entries()) {
+    await setProgress(runId, { current: recipe.name, done: i });
     const r: RunResult = { recipeId: recipe.id, name: recipe.name, profile: recipe.profile.name, status: "unchanged" };
     results.push(r);
     try {
@@ -219,6 +245,7 @@ async function execute(runId: string, user: SessionUser, scope: { profileId?: st
     await save();
   }
   await prisma.captureRun.update({ where: { id: runId }, data: { status: "done", finishedAt: new Date(), results } });
+  await setProgress(runId, { phase: "done", done: recipes.length, current: null });
   const { notifyImageReviews } = await import("./image-review");
   await notifyImageReviews(runId).catch(() => {});
   const failed = results.filter((r) => r.status === "failed");

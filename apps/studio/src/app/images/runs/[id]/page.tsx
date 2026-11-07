@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { AutoRefresh } from "@/components/capture/AutoRefresh";
 import { requireUser } from "@/lib/auth";
-import type { CrawlSummary, RunResult } from "@/lib/capture-refresh";
+import type { CrawlSummary, RunProgress, RunResult } from "@/lib/capture-refresh";
+import { RunProgressPanel } from "@/components/capture/RunProgressPanel";
 import { prisma } from "@/lib/db";
 
 export const metadata = { title: "Image refresh report" };
@@ -49,11 +50,12 @@ export default async function RunReport({ params }: { params: Promise<{ id: stri
             Image refresh runs
           </Link>
           <h1 className="text-[28px] font-bold tracking-tight">{crawl ? "Every page: capture report" : "Refresh report"}</h1>
-          <p className="mt-1 text-sm text-ink-2" role="status">
-            Started {run.startedAt.toLocaleString()} {run.trigger === "scheduled" ? "on schedule" : `by ${run.startedBy.name}`} ·{" "}
-            {running && crawl?.phase === "finding" ? "finding the app's pages (following its links)…" : running ? `running: ${results.length}${crawl ? ` of ${crawl.added}` : ""} screenshot${results.length === 1 ? "" : "s"} so far…` : run.status === "failed" ? "failed" : `finished ${run.finishedAt?.toLocaleString() ?? ""}`}
+          <p className="mt-1 text-sm text-ink-2">
+            Started {run.startedAt.toLocaleString()} {run.trigger === "scheduled" ? "on schedule" : `by ${run.startedBy.name}`}
           </p>
         </div>
+
+        <RunProgressPanel progress={run.progress as RunProgress} status={run.status} crawl={!!crawl} startedAt={run.startedAt} finishedAt={run.finishedAt} />
 
         {crawl && (
           <p className="text-[13px] text-ink-2">

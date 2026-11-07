@@ -545,7 +545,12 @@ const pattern = (r) =>
  * links (never buttons), only on the profile's allowed domains, never sign-out or data-changing
  * links, one example of each id-style page. Stops at maxPages, maxDepth or the time budget.
  */
-export async function discover(getBrowser, { profile, maxPages = 150, maxDepth = 3, budgetMs = 10 * 60_000, exclude = [] }) {
+/** Progress of discovery jobs, for GET /progress?id= (the studio polls it to show a live count). */
+export const discoveryProgress = new Map();
+
+export async function discover(getBrowser, { profile, maxPages = 150, maxDepth = 3, budgetMs = 10 * 60_000, exclude = [], jobId }) {
+  const report = (p) => jobId && discoveryProgress.set(jobId, { ...p, at: Date.now() });
+  report({ phase: "signing-in", found: 0 });
   const started = Date.now();
   const start = new URL(profile.startUrl);
   const { ctx, page, allowed } = await openApp(getBrowser, profile, start);
@@ -562,6 +567,7 @@ export async function discover(getBrowser, { profile, maxPages = 150, maxDepth =
         break;
       }
       const { url, depth } = queue.shift();
+      report({ phase: "finding", found: pages.length, queued: queue.length, checking: url });
       const key = pattern(route(new URL(url)));
       if (seen.has(key)) continue;
       seen.add(key);
@@ -604,5 +610,6 @@ export async function discover(getBrowser, { profile, maxPages = 150, maxDepth =
     return { pages, truncated, skipped, session: await ctx.storageState() };
   } finally {
     await ctx.close();
+    if (jobId) setTimeout(() => discoveryProgress.delete(jobId), 60_000);
   }
 }

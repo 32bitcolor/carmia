@@ -3,12 +3,13 @@
 //   POST /render  { course, lessonId, device: desktop|tablet|mobile, section }  → image/jpeg
 //   POST /pdf     { course, format: A4|Letter }  → application/pdf (the whole course, print mode)
 //   POST /scrape  { url }  → SiteFacts JSON (brand import; see scrape.mjs)
-//   POST /discover { profile, maxPages, maxDepth, budgetMs, exclude } → { pages: [{ url, route, title, heading, depth }], truncated, skipped, session }
+//   GET /progress?id=<jobId> → a discovery's progress { phase, found, queued, checking }
+//   POST /discover { profile, maxPages, maxDepth, budgetMs, exclude, jobId } → { pages: [{ url, route, title, heading, depth }], truncated, skipped, session }
 //   POST /capture { profile, recipe } → { image (base64 PNG), session, url, title, ignore } (see capture.mjs)
 import { createServer } from "node:http";
 import { chromium } from "playwright-core";
 import { scrape } from "./scrape.mjs";
-import { capture, discover } from "./capture.mjs";
+import { capture, discover, discoveryProgress } from "./capture.mjs";
 
 const PORT = Number(process.env.PORT ?? 3300);
 const PLAYER_URL = process.env.PLAYER_URL ?? "http://localhost:3100/demo/index.html";
@@ -104,6 +105,12 @@ function failed(res, e) {
 
 createServer(async (req, res) => {
   if (req.method === "GET" && req.url === "/health") return res.end("ok");
+  if (req.method === "GET" && req.url?.startsWith("/progress?")) {
+    if (!SECRET || req.headers["x-internal-secret"] !== SECRET) return (res.statusCode = 403), res.end("forbidden");
+    const id = new URL(req.url, "http://x").searchParams.get("id") ?? "";
+    res.writeHead(200, { "content-type": "application/json" });
+    return res.end(JSON.stringify(discoveryProgress.get(id) ?? null));
+  }
   if (req.method !== "POST" || !["/render", "/scrape", "/pdf", "/capture", "/discover"].includes(req.url)) return (res.statusCode = 404), res.end();
   if (!SECRET || req.headers["x-internal-secret"] !== SECRET) return (res.statusCode = 403), res.end("forbidden");
   let body = "";

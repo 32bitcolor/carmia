@@ -60,7 +60,7 @@ test("find an app's pages, capture the chosen ones, then capture the rest", asyn
   await dlg.getByRole("button", { name: "Capture 6 pages" }).click();
   await page.waitForURL(/\/images\/runs\//);
   await expect(page.getByRole("heading", { name: "Every page: capture report" })).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("finished", { timeout: 120_000 });
+  await expect(page.getByRole("status").filter({ hasText: /^Finished/ })).toBeVisible({ timeout: 120_000 });
   const stat = (k: string) => page.locator("dl > div", { has: page.getByText(k, { exact: true }) }).locator("dd");
   await expect(stat("New")).toHaveText("6");
   await expect(stat("Failed")).toHaveText("0");
@@ -83,7 +83,7 @@ test("find an app's pages, capture the chosen ones, then capture the rest", asyn
     if (!refresh) await dlg.getByLabel(/Also refresh pages that already have a screenshot/).uncheck();
     await dlg.getByRole("button", { name: "Find and capture all" }).click();
     await page.waitForURL(/\/images\/runs\//);
-    await expect(page.getByRole("status")).toContainText("finished", { timeout: 120_000 });
+    await expect(page.getByRole("status").filter({ hasText: /^Finished/ })).toBeVisible({ timeout: 120_000 });
   };
   await runAll(true);
   await expect(stat("Pages found")).toHaveText("7");

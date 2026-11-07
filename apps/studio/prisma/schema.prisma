@@ -529,6 +529,8 @@ model CaptureRun {
   threshold   Float               @default(0.00002)
   /// Which recipes: { profileId? , recipeIds? } (empty: all).
   scope       Json                @default("{}")
+  /// Live progress: { phase: finding|capturing|done, found, checking, total, done, current, capturingSince }.
+  progress    Json                @default("{}")
   /// Per recipe: { recipeId, name, profile, status: changed|unchanged|failed, diff, from, to, error }.
   results     Json                @default("[]")
   startedAt   DateTime            @default(now())

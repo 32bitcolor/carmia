@@ -49,6 +49,8 @@ export interface LibraryProps {
   profiles: { id: string; name: string; startUrl: string }[];
   canEdit: boolean;
   isOwner: boolean;
+  /** A screenshot run in progress (refresh, schedule or capture every page). */
+  activeRun?: { id: string; text: string; pct: number | null } | null;
 }
 
 const DRAG = "application/x-courseforge-images";
@@ -304,6 +306,20 @@ export function Library(p: LibraryProps) {
           )}
         </div>
       </div>
+
+      {p.activeRun && (
+        <Link href={`/images/runs/${p.activeRun.id}`} className="card flex flex-wrap items-center gap-x-4 gap-y-2 border-accent/40 px-4 py-3 hover:border-accent">
+          <Loader2 size={16} className="animate-spin text-accent" aria-hidden />
+          <span className="text-[13.5px] font-semibold">Screenshot run in progress</span>
+          <span className="text-[13px] text-ink-2">{p.activeRun.text}</span>
+          {p.activeRun.pct !== null && (
+            <span className="h-1.5 w-40 overflow-hidden rounded-full bg-canvas ring-1 ring-line" aria-hidden>
+              <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.max(p.activeRun.pct, 3)}%` }} />
+            </span>
+          )}
+          <span className="ml-auto text-[13px] font-semibold text-accent">View progress →</span>
+        </Link>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
         <nav aria-label="Image folders" className="space-y-4 lg:sticky lg:top-6 lg:self-start">
