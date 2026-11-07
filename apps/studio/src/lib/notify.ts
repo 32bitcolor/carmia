@@ -1,0 +1,104 @@
+import "server-only";
+import nodemailer, { type Transporter } from "nodemailer";
+import { open } from "./capture";
+import { prisma } from "./db";
+import { publicUrl } from "./net";
+import { readPreferences } from "./preferences";
+import { NOTIFICATION_KINDS, type NotificationKind } from "./notification-kinds";
+
+/**
+ * Notifications: every event is stored in the app (sidebar Notifications), emailed to each person
+ * who hasn't turned that kind off (when the server has SMTP_URL and MAIL_FROM), and posted once to
+ * the organisation's Slack channel when an owner has chosen that kind for Slack.
+ */
+
+export { NOTIFICATION_KINDS, type NotificationKind };
+
+const PUBLIC_URL = (process.env.PUBLIC_URL ?? "http://localhost:3100").replace(/\/$/, "");
+export type Notice = { kind: NotificationKind; title: string; body?: string; href?: string };
+
+/** SMTP_URL (smtp://user:pass@host:587, smtps://… for TLS) and MAIL_FROM come from the server environment. */
+export function emailConfigured(): { ok: boolean; from?: string } {
+  return { ok: !!(process.env.SMTP_URL && process.env.MAIL_FROM), from: process.env.MAIL_FROM };
+}
+
+const g = globalThis as { __cfMail?: Transporter };
+function mailer(): Transporter {
+  return (g.__cfMail ??= nodemailer.createTransport(process.env.SMTP_URL!));
+}
+
+const absolute = (href?: string) => (href ? (/^https?:/.test(href) ? href : `${PUBLIC_URL}${href}`) : PUBLIC_URL);
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
+export async function sendEmail(to: string, n: Omit<Notice, "kind">, orgName: string) {
+  const link = absolute(n.href);
+  await mailer().sendMail({
+    from: process.env.MAIL_FROM,
+    to,
+    subject: n.title,
+    text: `${n.body ? `${n.body}\n\n` : ""}Open it: ${link}\n\n— ${orgName} (CourseForge). Choose which emails you get in Account settings → Notifications.`,
+    html: `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.5;color:#1c1d22;max-width:560px">
+<p style="font-size:17px;font-weight:600;margin:0 0 8px">${esc(n.title)}</p>
+${n.body ? `<p style="margin:0 0 16px">${esc(n.body)}</p>` : ""}
+<p style="margin:0 0 24px"><a href="${esc(link)}" style="display:inline-block;background:#1f4fd8;color:#fff;text-decoration:none;padding:9px 16px;border-radius:8px;font-weight:600">Open in CourseForge</a></p>
+<p style="font-size:12.5px;color:#5c5f6a;margin:0">${esc(orgName)} · Choose which emails you get in Account settings → Notifications.</p></div>`,
+  });
+}
+
+/** Check a Slack incoming-webhook address (https, public; private only with ALLOW_PRIVATE_WEBHOOKS=1 for testing). */
+export async function vetWebhook(url: string): Promise<URL> {
+  if (process.env.ALLOW_PRIVATE_WEBHOOKS === "1") {
+    const u = new URL(url);
+    if (u.protocol !== "https:" && u.protocol !== "http:") throw new Error("Use an https address.");
+    return u;
+  }
+  const u = await publicUrl(url);
+  if (u.protocol !== "https:") throw new Error("Use the https address Slack gives you.");
+  return u;
+}
+
+export async function postSlack(webhook: string, n: Omit<Notice, "kind">) {
+  const url = await vetWebhook(webhook);
+  const link = absolute(n.href);
+  const res = await fetch(url, {
+    method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(10_000),
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      text: `${n.title}${n.body ? `\n${n.body}` : ""}\n${link}`,
+      blocks: [
+        { type: "section", text: { type: "mrkdwn", text: `*${n.title.replace(/[*_~<>]/g, "")}*${n.body ? `\n${n.body.replace(/[<>]/g, "")}` : ""}` } },
+        { type: "actions", elements: [{ type: "button", text: { type: "plain_text", text: "Open in CourseForge" }, url: link }] },
+      ],
+    }),
+  });
+  if (!res.ok) throw new Error(`Slack answered ${res.status}${res.status === 404 || res.status === 403 ? ": the webhook may have been removed" : ""}.`);
+}
+
+/** Store a notification for each person, then email them and post to Slack in the background. */
+export async function notify(userIds: Iterable<string>, n: Notice) {
+  const ids = [...new Set(userIds)];
+  if (!ids.length) return;
+  const title = n.title.slice(0, 200);
+  const body = (n.body ?? "").slice(0, 1000);
+  await prisma.notification.createMany({ data: ids.map((userId) => ({ userId, kind: n.kind, title, body, href: n.href })) });
+  void deliver(ids, { ...n, title, body }).catch((e) => console.error("[notify] delivery failed:", e instanceof Error ? e.message : e));
+}
+
+async function deliver(ids: string[], n: Notice) {
+  const org = await prisma.orgSettings.findUnique({ where: { id: "org" } });
+  const jobs: Promise<unknown>[] = [];
+  if (org?.emailNotifications !== false && emailConfigured().ok) {
+    const people = await prisma.user.findMany({ where: { id: { in: ids }, disabledAt: null }, select: { email: true, preferences: true } });
+    for (const p of people) if (!readPreferences(p.preferences).emailOff.includes(n.kind)) jobs.push(sendEmail(p.email, n, org?.name ?? "CourseForge").catch((e) => console.error(`[notify] email to ${p.email} failed:`, e instanceof Error ? e.message : e)));
+  }
+  const hook = org?.slackEvents.includes(n.kind) ? open<string>(org.slackWebhook) : null;
+  if (hook) jobs.push(postSlack(hook, n).catch((e) => console.error("[notify] Slack failed:", e instanceof Error ? e.message : e)));
+  await Promise.all(jobs);
+}
+
+/** Active organisation owners (they hear about organisation-wide events). */
+export async function ownerIds() {
+  return (await prisma.user.findMany({ where: { role: "OWNER", disabledAt: null }, select: { id: true } })).map((u) => u.id);
+}

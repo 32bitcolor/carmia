@@ -4,7 +4,11 @@ import { revalidatePath } from "next/cache";
 import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { updateOrgSettings } from "@/lib/org";
+import { open, seal } from "@/lib/capture";
+import { KIND_IDS } from "@/lib/notification-kinds";
+import { emailConfigured, postSlack, sendEmail, vetWebhook } from "@/lib/notify";
+import { orgSettings, updateOrgSettings } from "@/lib/org";
+import { isTimeZone } from "@/lib/schedule";
 
 async function owner() {
   const u = await requireUser();
@@ -47,7 +51,9 @@ export async function saveSettingsAction(_: SettingsState, form: FormData): Prom
   if (section === "organization") {
     const name = String(form.get("name") ?? "").trim().slice(0, 80);
     if (!name) return { error: "Give the organisation a name." };
-    patch = { name, logoSrc: String(form.get("logoSrc") ?? "").trim() || null };
+    const timezone = String(form.get("timezone") ?? "UTC").trim() || "UTC";
+    if (!isTimeZone(timezone)) return { error: "Choose a time zone from the list, like America/Chicago." };
+    patch = { name, logoSrc: String(form.get("logoSrc") ?? "").trim() || null, timezone };
   } else if (section === "security") {
     patch = {
       minPasswordLength: int(form, "minPasswordLength", 8, 64, 10),
@@ -61,9 +67,43 @@ export async function saveSettingsAction(_: SettingsState, form: FormData): Prom
     patch = { defaultVisibility: form.get("newCoursesPrivate") === "on" ? "PRIVATE" : "ORG" };
   } else if (section === "ai") {
     patch = { aiEnabled: form.get("aiEnabled") === "on", aiViewerAccess: form.get("aiViewerAccess") === "on" };
+  } else if (section === "notifications") {
+    const hook = String(form.get("slackWebhook") ?? "").trim();
+    patch = { emailNotifications: form.get("emailNotifications") === "on", slackEvents: KIND_IDS.filter((k) => form.get(`slack-${k}`) === "on") };
+    if (hook === "-") patch.slackWebhook = null;
+    else if (hook) {
+      try {
+        await vetWebhook(hook);
+      } catch (e) {
+        return { error: `Slack webhook: ${e instanceof Error ? e.message : "not a valid address"}` };
+      }
+      patch.slackWebhook = seal(hook);
+    }
   } else return { error: "Unknown section." };
   await updateOrgSettings(patch);
-  await audit(me, "settings.changed", { type: "settings", label: section }, patch as Record<string, unknown>);
+  // Never put the webhook (a secret) in the audit log.
+  const { slackWebhook, ...logged } = patch as Record<string, unknown>;
+  await audit(me, "settings.changed", { type: "settings", label: section }, { ...logged, ...(slackWebhook !== undefined && { slackWebhook: slackWebhook ? "changed" : "removed" }) });
   revalidatePath("/admin", "layout");
   return { ok: true };
+}
+
+/** Send a test notification to the owner's own email, or to the Slack channel. */
+export async function testNotificationAction(channel: "email" | "slack"): Promise<{ ok: boolean; message: string }> {
+  const me = await owner();
+  const org = await orgSettings();
+  const n = { title: "CourseForge test notification", body: `${me.name} sent this from Admin → Settings → Notifications. Notifications are working.`, href: "/notifications" };
+  try {
+    if (channel === "email") {
+      if (!emailConfigured().ok) return { ok: false, message: "Email isn't set up: add SMTP_URL and MAIL_FROM to the server's environment." };
+      await sendEmail(me.email, n, org.name);
+      return { ok: true, message: `Sent to ${me.email}.` };
+    }
+    const hook = open<string>(org.slackWebhook);
+    if (!hook) return { ok: false, message: "Save a Slack webhook address first." };
+    await postSlack(hook, n);
+    return { ok: true, message: "Posted to Slack." };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "That didn't work." };
+  }
 }

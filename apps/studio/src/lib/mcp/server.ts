@@ -988,8 +988,9 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       annotations: { readOnlyHint: true },
     },
     async () => {
-      const profiles = await prisma.captureProfile.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, startUrl: true, allowedHosts: true, _count: { select: { recipes: true } } } });
-      return ok(profiles.map((p) => ({ id: p.id, name: p.name, start_url: p.startUrl, allowed_domains: p.allowedHosts, screenshots: p._count.recipes })), profiles.length ? undefined : "No apps are set up for screenshots. An organisation owner adds them in Admin → Screen capture.");
+      const profiles = await prisma.captureProfile.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, startUrl: true, allowedHosts: true, schedule: true, scheduleHour: true, scheduleDay: true, _count: { select: { recipes: true } } } });
+      const { describeSchedule } = await import("@/lib/schedule");
+      return ok(profiles.map((p) => ({ id: p.id, name: p.name, start_url: p.startUrl, allowed_domains: p.allowedHosts, screenshots: p._count.recipes, refresh_schedule: describeSchedule(p) })), profiles.length ? undefined : "No apps are set up for screenshots. An organisation owner adds them in Admin → Screen capture.");
     },
   );
 

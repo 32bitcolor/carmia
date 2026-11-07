@@ -1,6 +1,9 @@
 import { AdminShell } from "@/components/admin/AdminShell";
 import { NumberSetting, SettingsForm, ToggleSetting } from "@/components/admin/SettingsForm";
+import { NotificationTest } from "@/components/admin/NotificationTest";
 import { requireOwner } from "@/lib/auth";
+import { KIND_IDS, NOTIFICATION_KINDS } from "@/lib/notification-kinds";
+import { emailConfigured } from "@/lib/notify";
 import { orgSettings } from "@/lib/org";
 
 export const metadata = { title: "Settings · Admin" };
@@ -8,6 +11,8 @@ export const metadata = { title: "Settings · Admin" };
 export default async function SettingsAdmin() {
   const user = await requireOwner();
   const s = await orgSettings();
+  const mail = emailConfigured();
+  const zones = Intl.supportedValuesOf("timeZone");
   return (
     <AdminShell user={user} active="settings" title="Settings" intro="Organisation-wide settings and policies. Changes apply to everyone and are recorded in the audit log.">
       <SettingsForm section="organization" title="Organisation" intro="Shown in the sidebar and on the sign-in page.">
@@ -23,6 +28,17 @@ export default async function SettingsAdmin() {
               Logo URL <span className="font-normal text-ink-3">(optional; square works best)</span>
             </label>
             <input className="field" id="o-logo" name="logoSrc" defaultValue={s.logoSrc ?? ""} placeholder="/assets/… or https://…" />
+          </div>
+          <div>
+            <label className="label" htmlFor="o-tz">
+              Time zone <span className="font-normal text-ink-3">(for schedules)</span>
+            </label>
+            <input className="field" id="o-tz" name="timezone" defaultValue={s.timezone} list="o-tz-list" placeholder="America/Chicago" required />
+            <datalist id="o-tz-list">
+              {["UTC", ...zones].map((z) => (
+                <option key={z} value={z} />
+              ))}
+            </datalist>
           </div>
         </div>
       </SettingsForm>
@@ -47,6 +63,34 @@ export default async function SettingsAdmin() {
         <ToggleSetting name="reviewLinksEnabled" label="Allow review links" help="Turning this off stops new links; existing links stop working too." value={s.reviewLinksEnabled} />
         <ToggleSetting name="reviewLinkRequirePassword" label="Require a password on new review links" value={s.reviewLinkRequirePassword} />
         <NumberSetting name="reviewLinkMaxDays" label="New links expire after at most" help="0 allows links that never expire." value={s.reviewLinkMaxDays} min={0} max={365} unit="days" />
+      </SettingsForm>
+
+      <SettingsForm section="notifications" title="Notifications" intro="Everything appears in each person's Notifications in the app. Email and Slack send the same notices; each member picks which emails they get in their account settings.">
+        <ToggleSetting
+          name="emailNotifications"
+          label="Send email notifications"
+          help={mail.ok ? `Sent from ${mail.from}.` : "Email isn't set up on this server yet: add SMTP_URL (like smtps://user:password@smtp.example.com) and MAIL_FROM to the server's .env, then restart."}
+          value={s.emailNotifications}
+        />
+        {mail.ok && <NotificationTest channel="email" label="Email me a test" />}
+        <div className="space-y-3 rounded-lg border border-line p-4">
+          <div>
+            <label className="label" htmlFor="n-slack">
+              Slack incoming webhook
+            </label>
+            <input className="field" id="n-slack" name="slackWebhook" type="password" autoComplete="off" placeholder={s.slackWebhook ? "Saved (leave blank to keep, type - to remove)" : "https://hooks.slack.com/services/…"} aria-describedby="n-slack-hint" />
+            <p id="n-slack-hint" className="mt-1 text-[12px] text-ink-3">
+              In Slack, add the Incoming Webhooks app to the channel and paste its address here. Stored encrypted and never shown again.
+            </p>
+          </div>
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">Post to Slack</legend>
+            {KIND_IDS.map((k) => (
+              <ToggleSetting key={k} name={`slack-${k}`} label={NOTIFICATION_KINDS[k].label} help={NOTIFICATION_KINDS[k].help} value={s.slackEvents.includes(k)} />
+            ))}
+          </fieldset>
+          {s.slackWebhook && <NotificationTest channel="slack" label="Post a test to Slack" />}
+        </div>
       </SettingsForm>
 
       <SettingsForm section="ai" title="AI assistants" intro="Claude, ChatGPT and other MCP clients connect through AI connections. Viewers' AI access is read-only either way.">

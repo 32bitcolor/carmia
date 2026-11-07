@@ -223,7 +223,12 @@ export async function shareCourseAction(courseId: string, userId: string, level:
       await audit(user, "course.unshared", { type: "course", id: courseId, label: course.title }, { with: person.name });
     } else {
       if (!isLevel(level)) throw new Error("Choose edit or view access.");
+      const before = await prisma.courseShare.findUnique({ where: { courseId_userId: { courseId, userId } }, select: { level: true } });
       await prisma.courseShare.upsert({ where: { courseId_userId: { courseId, userId } }, create: { courseId, userId, level, sharedById: user.id }, update: { level } });
+      if (before?.level !== level && userId !== user.id) {
+        const { notify } = await import("@/lib/notify");
+        await notify([userId], { kind: "course-shared", title: `${user.name} shared “${course.title}” with you`, body: level === "EDIT" ? "You can edit it." : "You can view it.", href: `/courses/${courseId}` });
+      }
       await audit(user, "course.shared", { type: "course", id: courseId, label: course.title }, { with: person.name, level });
     }
     revalidatePath("/");

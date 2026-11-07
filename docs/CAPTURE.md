@@ -50,6 +50,13 @@ working as the interface changes. The renderer service (headless Chromium) alrea
   package create/publish blocked while updates are pending (409 with the reason). MCP
   list_image_reviews (read only: sign-off is a person's decision). Email and Slack: backlog.
 
+- Scheduled runs done 2026-11-06: per profile, daily or weekly at an hour in the organisation's
+  time zone (Admin → Settings), started by a background scheduler (src/instrumentation.ts →
+  lib/scheduler.ts, one conditional update claims each run). Runs record their trigger.
+- Notifications delivered 2026-11-06 (lib/notify.ts): in the app, by email (SMTP_URL, MAIL_FROM;
+  each person picks kinds in Account → Notifications) and to a Slack incoming webhook (encrypted;
+  owners pick kinds). Kinds: image-review, refresh-failed, review-comment.
+
 ## Phases
 
 1. Profiles, recipes, the capture engine (renderer `POST /capture`), the image library page,

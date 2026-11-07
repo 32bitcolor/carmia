@@ -26,6 +26,10 @@ Change your **name** (shown to co-editors, on comments and in the audit log) and
 - **Open block settings when I select a block**: turn off if you prefer a wider canvas; open settings from the block toolbar instead.
 - **Show keyboard shortcut hints** under the lesson.
 
+## Notifications
+
+Everything that concerns you appears under **Notifications** in the sidebar. Here you choose which kinds are also emailed to you: images to review after a screenshot refresh, screenshot refresh problems, review comments on your courses, and courses shared with you. Email works once an organisation owner has [turned it on](/help/admin-settings#notifications).
+
 ## Your data
 
 **Download my data** gives you a JSON file with your profile, sessions, AI tokens (names and dates, never the secrets), the courses you own, your uploads and comments, and your activity. Course content itself is exported from each course (**Export → Course file**).

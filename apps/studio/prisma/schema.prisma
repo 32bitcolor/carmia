@@ -396,6 +396,14 @@ model OrgSettings {
   /// AI assistants (MCP)
   aiEnabled                 Boolean  @default(true)
   aiViewerAccess            Boolean  @default(true)
+  /// IANA time zone for schedules (screenshot refresh runs), e.g. "America/Chicago".
+  timezone                  String   @default("UTC")
+  /// Notifications: email (needs SMTP_URL and MAIL_FROM in the server environment) and Slack.
+  emailNotifications        Boolean  @default(true)
+  /// Encrypted Slack incoming-webhook URL (write-only in the studio).
+  slackWebhook              Bytes?
+  /// Which notification kinds go to Slack (empty: none).
+  slackEvents               String[] @default([])
   updatedAt                 DateTime @updatedAt
 }
 
@@ -414,6 +422,11 @@ model CaptureProfile {
   /// Encrypted Playwright storage state, so captures reuse the signed-in session.
   session      Bytes?
   sessionAt    DateTime?
+  /// Scheduled refresh runs: off | daily | weekly, at scheduleHour (0–23) in the organisation's time zone; weekly on scheduleDay (0 = Sunday).
+  schedule        String    @default("off")
+  scheduleHour    Int       @default(6)
+  scheduleDay     Int       @default(1)
+  lastScheduledAt DateTime?
   createdById  String
   createdBy    User            @relation(fields: [createdById], references: [id])
   createdAt    DateTime        @default(now())
@@ -468,6 +481,8 @@ model CaptureRun {
   startedBy   User                @relation(fields: [startedById], references: [id])
   /// running | done | failed
   status      String              @default("running")
+  /// manual | scheduled
+  trigger     String              @default("manual")
   /// Share of pixels that must differ for a new version (0–1).
   threshold   Float               @default(0.00002)
   /// Which recipes: { profileId? , recipeIds? } (empty: all).

@@ -13,7 +13,7 @@ order: 51
 
 ### Organisation
 
-The **name** and **logo** shown at the top of the sidebar and on the sign-in page.
+The **name** and **logo** shown at the top of the sidebar and on the sign-in page, and the **time zone** used for schedules (such as [scheduled screenshot refreshes](/help/screen-capture#scheduled-runs)).
 
 ### Sign-in and sessions
 
@@ -29,6 +29,20 @@ The **name** and **logo** shown at the top of the sidebar and on the sign-in pag
 - **Allow review links**: turning this off also stops existing links from opening.
 - **Require a password** on new links.
 - **Maximum expiry** for new links (0 allows links that never expire).
+
+### Notifications
+
+Every notification appears in each person's **Notifications** in the sidebar. They can also go out by email and to Slack:
+
+| Kind | Who gets it |
+|---|---|
+| Images to review | The course's owner and organisation owners, after a screenshot refresh updates a course. |
+| Screenshot refresh problems | Organisation owners and whoever started the run, when screenshots couldn't be captured. |
+| Review comments | The course's owner, and members earlier in the conversation, when someone comments or replies. |
+| Courses shared with you | The person a course is shared with (or whose access changes). |
+
+- **Send email notifications**: emails each person, unless they've turned that kind off in [their account](/help/your-account#notifications). Email needs the server's `SMTP_URL` and `MAIL_FROM` (see [Self-hosting](/help/self-hosting)); **Email me a test** checks it.
+- **Slack incoming webhook**: in Slack, add the **Incoming Webhooks** app to a channel and paste the address it gives you. It's stored encrypted and never shown again; type `-` to remove it. Choose which kinds to **Post to Slack** (one message per event, to the whole channel), then **Post a test to Slack**.
 
 ### AI assistants
 

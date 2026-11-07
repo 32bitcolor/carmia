@@ -2,7 +2,8 @@
 
 import { Check } from "lucide-react";
 import { useActionState, useState } from "react";
-import { savePreferencesAction, updateProfileAction, type ProfileState } from "@/app/settings/account/actions";
+import { saveNotificationPrefsAction, savePreferencesAction, updateProfileAction, type ProfileState } from "@/app/settings/account/actions";
+import { KIND_IDS, NOTIFICATION_KINDS } from "@/lib/notification-kinds";
 import type { Preferences } from "@/lib/preferences";
 
 function Status({ state, ok }: { state: ProfileState; ok: string }) {
@@ -84,6 +85,39 @@ export function PreferencesForm({ prefs }: { prefs: Preferences }) {
           {pending ? "Saving…" : "Save preferences"}
         </button>
         <Status state={state} ok="Saved. Applies next time you open a course." />
+      </div>
+    </form>
+  );
+}
+
+export function NotificationPrefsForm({ emailOff, email, emailOn }: { emailOff: string[]; email: string; emailOn: boolean }) {
+  const [state, action, pending] = useActionState<ProfileState, FormData>(saveNotificationPrefsAction, undefined);
+  return (
+    <form action={action} className="card max-w-xl space-y-4 p-5">
+      <div>
+        <h2 className="text-[15px] font-semibold">Email notifications</h2>
+        <p className="mt-1 text-sm text-ink-2">
+          Everything appears in Notifications in the sidebar. Choose what is also emailed to {email}.
+        </p>
+      </div>
+      {!emailOn && <p className="rounded-lg border border-line bg-canvas px-3 py-2 text-[13px] text-ink-2">Email isn&apos;t turned on for this organisation yet, so these apply once an owner sets it up.</p>}
+      <fieldset className="space-y-3">
+        <legend className="sr-only">Email me about</legend>
+        {KIND_IDS.map((k) => (
+          <label key={k} className="flex items-start gap-3 text-sm">
+            <input type="checkbox" name={`email-${k}`} defaultChecked={!emailOff.includes(k)} className="mt-1" />
+            <span>
+              <span className="font-medium">{NOTIFICATION_KINDS[k].label}</span>
+              <span className="block text-[12.5px] text-ink-2">{NOTIFICATION_KINDS[k].help}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <div className="flex items-center gap-3">
+        <button className="btn-primary" disabled={pending}>
+          {pending ? "Saving…" : "Save"}
+        </button>
+        <Status state={state} ok="Saved" />
       </div>
     </form>
   );

@@ -45,7 +45,7 @@ export default async function RunsPage() {
                           {r.startedAt.toLocaleString()}
                         </Link>
                       </td>
-                      <td className="px-4 py-3 text-ink-2">{r.startedBy.name}</td>
+                      <td className="px-4 py-3 text-ink-2">{r.trigger === "scheduled" ? "Schedule" : r.startedBy.name}</td>
                       <td className="px-4 py-3 text-ink-2">{res.length}</td>
                       <td className="px-4 py-3 text-ink-2">{res.filter((x) => x.status === "changed").length}</td>
                       <td className="px-4 py-3 text-ink-2">{r._count.updates}</td>

@@ -1,0 +1,10 @@
+/** The kinds of notification, for settings screens. Safe to import anywhere. */
+export const NOTIFICATION_KINDS = {
+  "image-review": { label: "Images to review", help: "A screenshot refresh updated images in a course you own." },
+  "refresh-failed": { label: "Screenshot refresh problems", help: "Some screenshots couldn't be captured (for example, the sign-in stopped working)." },
+  "review-comment": { label: "Review comments", help: "Someone commented on, or replied in, a course you own." },
+  "course-shared": { label: "Courses shared with you", help: "Someone gave you edit or view access to a course." },
+} as const;
+
+export type NotificationKind = keyof typeof NOTIFICATION_KINDS;
+export const KIND_IDS = Object.keys(NOTIFICATION_KINDS) as NotificationKind[];

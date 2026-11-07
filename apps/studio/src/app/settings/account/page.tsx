@@ -1,11 +1,12 @@
 import { Download, Monitor } from "lucide-react";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
-import { PreferencesForm, ProfileForm } from "@/components/account/AccountForms";
+import { NotificationPrefsForm, PreferencesForm, ProfileForm } from "@/components/account/AccountForms";
 import { ago } from "@/components/admin/AdminShell";
 import { PasswordForm } from "@/components/PasswordForm";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { emailConfigured } from "@/lib/notify";
 import { orgSettings } from "@/lib/org";
 import { readPreferences } from "@/lib/preferences";
 import { revokeSessionAction, signOutOtherSessionsAction } from "./actions";
@@ -16,6 +17,7 @@ const TABS = [
   ["profile", "Profile"],
   ["security", "Password and sign-in"],
   ["preferences", "Preferences"],
+  ["notifications", "Notifications"],
   ["data", "Your data"],
 ] as const;
 
@@ -109,6 +111,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         )}
 
         {tab === "preferences" && <PreferencesForm prefs={readPreferences(row.preferences)} />}
+        {tab === "notifications" && <NotificationPrefsForm emailOff={readPreferences(row.preferences).emailOff} email={user.email} emailOn={emailConfigured().ok && org.emailNotifications} />}
 
         {tab === "data" && (
           <section className="card max-w-xl space-y-3 p-5">
