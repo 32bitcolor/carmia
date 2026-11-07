@@ -282,6 +282,8 @@ export async function markNotificationsReadAction(ids?: string[]): Promise<Resul
 
 export interface CrawlForm {
   profileId: string;
+  /** Also capture again pages that already have a screenshot. */
+  refreshExisting?: boolean;
   maxPages?: number;
   maxDepth?: number;
   exclude?: string[];

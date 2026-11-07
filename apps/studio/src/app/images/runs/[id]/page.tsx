@@ -24,10 +24,14 @@ export default async function RunReport({ params }: { params: Promise<{ id: stri
   const stats: [string, number][] = crawl
     ? [
         ["Pages found", crawl.found],
-        ["Already captured", crawl.alreadyCaptured],
-        ["Captured", count("new")],
+        ["New", count("new")],
+        ...(crawl.refreshed
+          ? ([
+              ["Updated", count("changed")],
+              ["Unchanged", count("unchanged")],
+            ] as [string, number][])
+          : ([["Already captured", crawl.alreadyCaptured]] as [string, number][])),
         ["Failed", count("failed")],
-        ["Links not followed", crawl.unsafeSkipped],
       ]
     : [
         ["Checked", results.length],
@@ -57,7 +61,7 @@ export default async function RunReport({ params }: { params: Promise<{ id: stri
             {crawl.truncated && " It stopped at the page limit or time limit; run it again with a higher limit, or exclude sections, to find more."}
           </p>
         )}
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <dl className={`grid grid-cols-2 gap-3 ${stats.length > 5 ? "sm:grid-cols-6" : "sm:grid-cols-5"}`}>
           {stats.map(([k, v]) => (
             <div key={k} className="card p-4">
               <dt className="text-[12px] font-semibold text-ink-3">{k}</dt>

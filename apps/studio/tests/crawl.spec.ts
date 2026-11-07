@@ -62,7 +62,7 @@ test("find an app's pages, capture the chosen ones, then capture the rest", asyn
   await expect(page.getByRole("heading", { name: "Every page: capture report" })).toBeVisible();
   await expect(page.getByRole("status")).toContainText("finished", { timeout: 120_000 });
   const stat = (k: string) => page.locator("dl > div", { has: page.getByText(k, { exact: true }) }).locator("dd");
-  await expect(stat("Captured")).toHaveText("6");
+  await expect(stat("New")).toHaveText("6");
   await expect(stat("Failed")).toHaveText("0");
   const shot = page.getByRole("img", { name: "User Groups: screenshot" });
   await shot.scrollIntoViewIfNeeded();
@@ -73,19 +73,29 @@ test("find an app's pages, capture the chosen ones, then capture the rest", asyn
   await page.goto(`/images?q=${encodeURIComponent("Security settings")}`);
   await expect(page.getByRole("button", { name: "Details: Security settings" }).first()).toBeVisible();
 
-  // Find and capture all: only Devices is new now.
-  await page.goto("/images");
-  await page.waitForLoadState("networkidle");
-  await page.getByRole("button", { name: "Capture every page" }).click();
-  await dlg.getByLabel("App").selectOption({ label: app });
-  await dlg.getByLabel("Sharpness").selectOption("1");
-  await dlg.getByRole("button", { name: "Find and capture all" }).click();
-  await page.waitForURL(/\/images\/runs\//);
-  await expect(page.getByRole("status")).toContainText("finished", { timeout: 120_000 });
+  // Find and capture all: Devices is new, and the six with screenshots are captured again.
+  const runAll = async (refresh: boolean) => {
+    await page.goto("/images");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "Capture every page" }).click();
+    await dlg.getByLabel("App").selectOption({ label: app });
+    await dlg.getByLabel("Sharpness").selectOption("1");
+    if (!refresh) await dlg.getByLabel(/Also refresh pages that already have a screenshot/).uncheck();
+    await dlg.getByRole("button", { name: "Find and capture all" }).click();
+    await page.waitForURL(/\/images\/runs\//);
+    await expect(page.getByRole("status")).toContainText("finished", { timeout: 120_000 });
+  };
+  await runAll(true);
   await expect(stat("Pages found")).toHaveText("7");
-  await expect(stat("Already captured")).toHaveText("6");
-  await expect(stat("Captured")).toHaveText("1");
+  await expect(stat("New")).toHaveText("1");
+  expect(Number(await stat("Updated").textContent()) + Number(await stat("Unchanged").textContent())).toBe(6);
+  await expect(stat("Failed")).toHaveText("0");
   await expect(page.getByRole("heading", { name: /^Devices/ })).toBeVisible();
+
+  // With refreshing off, nothing is new and nothing is captured again.
+  await runAll(false);
+  await expect(stat("Already captured")).toHaveText("7");
+  await expect(stat("New")).toHaveText("0");
 
   // The crawl never opened the sign-out link or the delete page.
   const visits = (await (await request.get(`${PORTAL}/__visits`)).json()) as string[];

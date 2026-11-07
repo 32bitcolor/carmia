@@ -23,13 +23,14 @@ export function CrawlDialog({ profiles, onClose }: { profiles: { id: string; nam
   const [exclude, setExclude] = useState("");
   const [size, setSize] = useState("1440x900");
   const [scale, setScale] = useState(2);
+  const [refresh, setRefresh] = useState(true);
   const [busy, setBusy] = useState<"find" | "start" | null>(null);
   const [error, setError] = useState("");
   const [shot, setShot] = useState<string | undefined>();
   const [found, setFound] = useState<{ pages: FoundPage[]; truncated: boolean; skipped: number } | null>(null);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [w, h] = size.split("x").map(Number);
-  const form = (): CrawlForm => ({ profileId, maxPages, maxDepth, exclude: lines(exclude), width: w, height: h, scale });
+  const form = (): CrawlForm => ({ profileId, maxPages, maxDepth, exclude: lines(exclude), width: w, height: h, scale, refreshExisting: refresh });
 
   const find = async () => {
     setBusy("find");
@@ -39,7 +40,7 @@ export function CrawlDialog({ profiles, onClose }: { profiles: { id: string; nam
     setBusy(null);
     if (!r.ok) return (setError(r.error), setShot(r.screenshot));
     setFound(r.data!);
-    setChosen(new Set(r.data!.pages.filter((p) => !p.captured).map((p) => p.url)));
+    setChosen(new Set(r.data!.pages.filter((p) => refresh || !p.captured).map((p) => p.url)));
   };
   const start = async () => {
     setBusy("start");
@@ -56,6 +57,7 @@ export function CrawlDialog({ profiles, onClose }: { profiles: { id: string; nam
       return n;
     });
   const fresh = found?.pages.filter((p) => !p.captured) ?? [];
+  const selectable = found?.pages.filter((p) => refresh || !p.captured) ?? [];
 
   return (
     <Modal
@@ -81,7 +83,7 @@ export function CrawlDialog({ profiles, onClose }: { profiles: { id: string; nam
     >
       <div className="space-y-4">
         <p className="text-[13px] leading-snug text-ink-2">
-          CourseForge signs in, follows the app&apos;s links from its start page and takes a screenshot of each page it finds, each with its own recipe so it can be refreshed later. It follows links only (never buttons), stays on the app&apos;s allowed domains, and doesn&apos;t open sign-out or data-changing links. Pages with ids (one user, one device…) are captured once, as an example. Pages that already have a screenshot are skipped.
+          CourseForge signs in, follows the app&apos;s links from its start page and takes a screenshot of each page it finds, each with its own recipe so it can be refreshed later. It follows links only (never buttons), stays on the app&apos;s allowed domains, and doesn&apos;t open sign-out or data-changing links. Pages with ids (one user, one device…) are captured once, as an example. Pages that already have a screenshot are refreshed (or skipped, if you untick that below).
         </p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
@@ -132,6 +134,21 @@ export function CrawlDialog({ profiles, onClose }: { profiles: { id: string; nam
               <option value={2}>2x (sharp on high-resolution screens)</option>
             </select>
           </div>
+          <label className="flex items-start gap-2.5 text-[13px] sm:col-span-2">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={refresh}
+              onChange={(e) => {
+                setRefresh(e.target.checked);
+                if (found) setChosen(new Set(found.pages.filter((p) => e.target.checked || !p.captured).map((p) => p.url)));
+              }}
+            />
+            <span>
+              <span className="font-medium">Also refresh pages that already have a screenshot</span>
+              <span className="block text-[12px] text-ink-3">They&apos;re captured again; any that changed get a new version, and courses using them are updated for review. Off: only pages without a screenshot are captured.</span>
+            </span>
+          </label>
           <div className="sm:col-span-2">
             <label className={label} htmlFor="crawl-exclude">
               Skip pages matching (one per line, optional)
@@ -151,7 +168,7 @@ export function CrawlDialog({ profiles, onClose }: { profiles: { id: string; nam
                 {found.pages.length > fresh.length && ` (${found.pages.length - fresh.length} already captured)`}
               </h3>
               <div className="flex gap-1">
-                <button type="button" className="btn-ghost h-7 px-2 text-[12.5px]" onClick={() => setChosen(new Set(fresh.map((p) => p.url)))}>
+                <button type="button" className="btn-ghost h-7 px-2 text-[12.5px]" onClick={() => setChosen(new Set(selectable.map((p) => p.url)))}>
                   Select all
                 </button>
                 <button type="button" className="btn-ghost h-7 px-2 text-[12.5px]" onClick={() => setChosen(new Set())}>
@@ -168,11 +185,11 @@ export function CrawlDialog({ profiles, onClose }: { profiles: { id: string; nam
             <ul className="max-h-72 divide-y divide-line overflow-y-auto rounded-lg border border-line" aria-label="Pages found">
               {found.pages.map((p) => (
                 <li key={p.url}>
-                  <label className={`flex items-start gap-3 px-3 py-2 text-[13px] ${p.captured ? "text-ink-3" : ""}`}>
-                    {p.captured ? <Check size={15} className="mt-0.5 shrink-0" aria-hidden /> : <input type="checkbox" className="mt-0.5" checked={chosen.has(p.url)} onChange={() => toggle(p.url)} />}
+                  <label className={`flex items-start gap-3 px-3 py-2 text-[13px] ${p.captured && !refresh ? "text-ink-3" : ""}`}>
+                    {p.captured && !refresh ? <Check size={15} className="mt-0.5 shrink-0" aria-hidden /> : <input type="checkbox" className="mt-0.5" checked={chosen.has(p.url)} onChange={() => toggle(p.url)} />}
                     <span className="min-w-0">
                       <span className="font-medium">{p.name}</span>
-                      {p.captured && <span className="sr-only"> (already captured)</span>}
+                      {p.captured && <span className="ml-1.5 text-[11.5px] font-normal text-ink-3">{refresh ? "has a screenshot: refresh it" : "already captured"}</span>}
                       <span className="block truncate font-mono text-[11.5px] text-ink-3">{p.url}</span>
                     </span>
                   </label>
