@@ -80,6 +80,7 @@ export default async function RunReport({ params }: { params: Promise<{ id: stri
                   </span>
                 </div>
                 {r.error && <p className="mt-2 text-[13px] text-red-700">{r.error}</p>}
+                {r.cleaned?.length ? <p className="mt-1 text-[12px] text-ink-3">Removed first: {r.cleaned.join("; ")}</p> : null}
                 {r.debug && (
                   <figure className="mt-3 max-w-2xl">
                     {/* eslint-disable-next-line @next/next/no-img-element */}

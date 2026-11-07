@@ -21,6 +21,9 @@ export interface ProfileView {
   scheduleDay: number;
   /** "Mon 9 Nov, 06:00" in the organisation's time zone, when scheduled. */
   nextRun: string | null;
+  cleanup: boolean;
+  hideSelectors: string;
+  hideWords: string;
 }
 
 const field = "field h-9 text-[13.5px]";
@@ -33,6 +36,7 @@ export function ProfileEditor({ profile, timezone }: { profile?: ProfileView; ti
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [mode, setMode] = useState<ProfileForm["loginMode"]>(profile?.loginMode ?? "auto");
+  const [cleanup, setCleanup] = useState(profile?.cleanup ?? true);
   const [schedule, setSchedule] = useState<NonNullable<ProfileForm["schedule"]>>(profile?.schedule ?? "off");
   const id = profile?.id ?? "new";
 
@@ -56,6 +60,9 @@ export function ProfileEditor({ profile, timezone }: { profile?: ProfileView; ti
       username: String(form.get("username") ?? ""),
       password: String(form.get("password") ?? ""),
       totp: String(form.get("totp") ?? ""),
+      cleanup,
+      hideSelectors: String(form.get("hideSelectors") ?? ""),
+      hideWords: String(form.get("hideWords") ?? ""),
       schedule,
       scheduleHour: Number(form.get("scheduleHour") ?? 6),
       scheduleDay: Number(form.get("scheduleDay") ?? 1),
@@ -140,6 +147,31 @@ export function ProfileEditor({ profile, timezone }: { profile?: ProfileView; ti
           </div>
         )}
         <p className="text-[12px] text-ink-3">Stored encrypted, never shown again and never given to AI assistants. To remove a saved value, type a single hyphen ( - ). Signing in again is only needed when the saved session expires.</p>
+      </fieldset>
+
+      <fieldset className="space-y-3 rounded-lg border border-line p-4">
+        <legend className="px-1 text-[13px] font-semibold">Clean up before capturing</legend>
+        <label className="flex items-start gap-2.5 text-[13px]">
+          <input type="checkbox" className="mt-0.5 accent-[var(--color-accent)]" checked={cleanup} onChange={(e) => setCleanup(e.target.checked)} />
+          <span>
+            <span className="font-medium">Remove temporary messaging</span>
+            <span className="block text-[12px] text-ink-3">
+              Before each screenshot: close pop-ups that appear on arrival, and hide in-app guides and chat (Pendo, Appcues, Intercom, WalkMe…), toasts, cookie notices, and banners or pop-ups about a free trial or upgrading. Dialogs a screenshot&apos;s steps open on purpose stay. Each screenshot lists what was removed.
+            </span>
+          </span>
+        </label>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div>
+            <label className={label} htmlFor={`cp-${id}-hidewords`}>Also hide banners and pop-ups mentioning</label>
+            <textarea className="field h-auto min-h-20 py-2 text-[12.5px]" id={`cp-${id}-hidewords`} name="hideWords" defaultValue={profile?.hideWords} placeholder={"scheduled maintenance\nnew feature"} aria-describedby={`cp-${id}-hidewords-hint`} />
+            <p id={`cp-${id}-hidewords-hint`} className="mt-1 text-[12px] text-ink-3">One word or phrase per line. Trial and upgrade wording is covered already.</p>
+          </div>
+          <div>
+            <label className={label} htmlFor={`cp-${id}-hidesel`}>Always hide these elements</label>
+            <textarea className="field h-auto min-h-20 py-2 font-mono text-[12px]" id={`cp-${id}-hidesel`} name="hideSelectors" defaultValue={profile?.hideSelectors} placeholder={".trial-banner\n#announcement"} aria-describedby={`cp-${id}-hidesel-hint`} />
+            <p id={`cp-${id}-hidesel-hint`} className="mt-1 text-[12px] text-ink-3">CSS selectors, one per line, for anything the automatic cleanup misses.</p>
+          </div>
+        </div>
       </fieldset>
 
       <fieldset className="space-y-3 rounded-lg border border-line p-4">

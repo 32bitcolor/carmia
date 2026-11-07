@@ -192,6 +192,145 @@ async function runStep(page, step, base, creds) {
   }
 }
 
+/* ------------------------------------------------------------- page cleanup */
+
+// In-app messaging, product tours, chat launchers, survey and cookie tools: never part of a screenshot.
+const WIDGETS = [
+  "#pendo-base", "[id^=pendo-guide]", "._pendo-guide", "._pendo-badge", "[id^=pendo-resource-center]",
+  ".appcues", "appcues-container", "[class*=appcues]",
+  "#intercom-container", "#intercom-frame", ".intercom-lightweight-app", "iframe[name^=intercom]",
+  "[id^=walkme-]", "[class*=walkme-]", "[class^=wfx_], [class*=' wfx_']",
+  "#hubspot-messages-iframe-container", "#drift-widget-container", "#drift-frame-controller", "iframe#launcher", "iframe#webWidget",
+  "#beamerSelector", ".beamer_defaultBeamerSelector", "#userpilotContainer", "[id^=userpilot]", "[id^=chmln]", "[class*=chmln]",
+  "#apt-widget", "[id^=apt-]", "._hj_feedback_container", ".QSIWebResponsive", "#qualtrics_container",
+  "#onetrust-consent-sdk", "#onetrust-banner-sdk", "#CybotCookiebotDialog", ".cc-window", "#truste-consent-track", "#usercentrics-root", ".osano-cm-window",
+  "[id*=cookie-banner i]", "[class*=cookie-banner i]", "[class*=cookie-consent i]",
+];
+const NOTICE_CLASS = /toast|snack|notif|banner|announce|promo|trial|upsell|nudge|alert-bar|popover|tooltip|guide|tour|coachmark/i;
+const DISMISS = /^(close|dismiss|×|✕|x|no,? thanks|not now|maybe later|later|got it|skip|ok|okay|hide|remind me later)$/i;
+const DEFAULT_WORDS = ["free trial", "trial ends", "trial expires", "days left in your trial", "days remaining in your trial", "upgrade now", "upgrade your plan", "start your trial"];
+
+/**
+ * Remove temporary messaging so screenshots show the app as people normally see it: messaging
+ * widgets and cookie notices; small floating toasts; banners and pop-ups that mention trial or
+ * upgrade wording (or the profile's own words); the profile's and recipe's "always hide"
+ * selectors. With `dialogs`, open pop-up dialogs are dismissed too (before a recipe's steps, so
+ * a dialog the steps open on purpose stays). Hidden things stay hidden (a style sheet). Returns
+ * a short description of each thing removed.
+ */
+async function cleanPage(page, { auto = true, hide = [], words = [], dialogs = false } = {}) {
+  const removed = await page
+    .evaluate(
+      ({ auto, hide, words, dialogs, WIDGETS, NOTICE, DISMISS, DEFAULT_WORDS }) => {
+        const out = [];
+        const vw = innerWidth, vh = innerHeight;
+        const noticeRe = new RegExp(NOTICE, "i");
+        const dismissRe = new RegExp(DISMISS, "i");
+        const wordList = [...(auto ? DEFAULT_WORDS : []), ...words].map((w) => w.trim().toLowerCase()).filter(Boolean);
+        const label = (el) => {
+          const t = (el.getAttribute("aria-label") || el.textContent || "").replace(/\s+/g, " ").trim();
+          return t ? `“${t.slice(0, 50)}${t.length > 50 ? "…" : ""}”` : el.id ? `#${el.id}` : el.tagName.toLowerCase();
+        };
+        const visible = (el) => {
+          const r = el.getBoundingClientRect();
+          const cs = getComputedStyle(el);
+          return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none" && Number(cs.opacity) > 0.05;
+        };
+        const gone = new Set();
+        const hideEl = (el, why) => {
+          if (gone.has(el) || el === document.body || el === document.documentElement) return;
+          for (const g of gone) if (g.contains(el)) return;
+          gone.add(el);
+          el.setAttribute("data-cf-hidden", "");
+          out.push(`${why} ${label(el)}`);
+        };
+        const floating = (el) => ["fixed", "sticky"].includes(getComputedStyle(el).position);
+        const area = (el) => {
+          const r = el.getBoundingClientRect();
+          return (Math.min(r.right, vw) - Math.max(r.left, 0)) * (Math.min(r.bottom, vh) - Math.max(r.top, 0));
+        };
+        const closeButton = (root) =>
+          [...root.querySelectorAll("button, [role=button], a")].find((b) => visible(b) && (dismissRe.test((b.getAttribute("aria-label") || b.textContent || "").trim()) || /close|dismiss/i.test(b.className?.toString?.() ?? "")));
+
+        // The profile's and the recipe's own rules.
+        for (const sel of hide) {
+          try {
+            for (const el of document.querySelectorAll(sel)) hideEl(el, "Hidden by rule:");
+          } catch {}
+        }
+        if (auto) {
+          // Messaging widgets and cookie notices.
+          for (const sel of WIDGETS) {
+            try {
+              for (const el of document.querySelectorAll(sel)) if (visible(el)) hideEl(el, "Messaging widget");
+            } catch {}
+          }
+          // Small floating notices (toasts, snackbars, nudges): fixed or sticky, not big, notice-like.
+          for (const el of document.querySelectorAll("body *")) {
+            if (!floating(el) || !visible(el)) continue;
+            const r = el.getBoundingClientRect();
+            const small = r.width < vw * 0.6 && r.height < vh * 0.45;
+            const role = el.getAttribute("role");
+            if (small && (role === "alert" || role === "status" || role === "alertdialog" || noticeRe.test(el.className?.toString?.() ?? "") || noticeRe.test(el.id))) hideEl(el, "Notification");
+          }
+        }
+        // Banners and pop-ups mentioning trial or upgrade wording (or the profile's words): hide the
+        // whole banner or card, but never something as big as the page's content.
+        if (wordList.length) {
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            const text = n.textContent.toLowerCase();
+            if (!wordList.some((w) => text.includes(w))) continue;
+            let el = n.parentElement;
+            let pick = null;
+            while (el && el !== document.body) {
+              if (!visible(el)) break;
+              const r = el.getBoundingClientRect();
+              const tooBig = area(el) > vw * vh * 0.4 || el.matches("main, [role=main], nav, aside");
+              if (tooBig) break;
+              const bannerLike = r.width >= vw * 0.5 && r.height <= 160;
+              if (floating(el) || bannerLike || getComputedStyle(el).position === "absolute" || noticeRe.test(el.className?.toString?.() ?? "")) pick = el;
+              el = el.parentElement;
+            }
+            if (pick) hideEl(pick, "Promotional message");
+          }
+        }
+        // Pop-up dialogs open on arrival: try their close button, otherwise hide them and their backdrop.
+        if (dialogs) {
+          for (const el of document.querySelectorAll("[role=dialog], [role=alertdialog], [aria-modal=true], dialog[open], [class*=modal i]")) {
+            if (!visible(el) || gone.has(el)) continue;
+            const btn = closeButton(el);
+            if (btn) {
+              btn.click();
+              out.push(`Closed pop-up ${label(el.querySelector("h1, h2, h3, [class*=title i]") ?? el)}`);
+            } else hideEl(el, "Pop-up");
+          }
+          // Full-screen dimming layers left behind.
+          for (const el of document.querySelectorAll("body *")) {
+            if (getComputedStyle(el).position !== "fixed" || !visible(el)) continue;
+            const r = el.getBoundingClientRect();
+            const bg = getComputedStyle(el).backgroundColor;
+            const dim = /rgba\(.*,\s*0?\.\d+\)/.test(bg) && !(el.textContent || "").trim();
+            if (r.width >= vw * 0.95 && r.height >= vh * 0.95 && dim) hideEl(el, "Backdrop");
+          }
+        }
+        // Hidden things stay hidden, and a scroll lock set by a pop-up is lifted.
+        if (!document.getElementById("cf-clean")) {
+          const st = document.createElement("style");
+          st.id = "cf-clean";
+          st.textContent = `[data-cf-hidden]{display:none!important}${WIDGETS.join(",")}{display:none!important}`;
+          document.head.appendChild(st);
+        }
+        if (out.length) for (const el of [document.documentElement, document.body]) if (getComputedStyle(el).overflow === "hidden") el.style.setProperty("overflow", "auto", "important");
+        return out;
+      },
+      { auto, hide, words, dialogs, WIDGETS: auto ? WIDGETS : [], NOTICE: NOTICE_CLASS.source, DISMISS: DISMISS.source, DEFAULT_WORDS },
+    )
+    .catch(() => []);
+  if (removed.length) await page.waitForTimeout(300);
+  return removed;
+}
+
 /** Highlight boxes (with optional numbered/labelled callouts) and blurred redactions, drawn into the page. */
 async function annotate(page, highlights, redactions) {
   for (const sel of redactions) {
@@ -290,6 +429,9 @@ export async function capture(getBrowser, { profile, recipe }) {
   const scale = Math.min(Math.max(Number(recipe.scale) || 2, 1), 3);
   const { ctx, page, creds } = await openApp(getBrowser, profile, target, { width, height, scale });
   try {
+    const clean = { auto: profile.cleanup !== false, hide: [...(profile.hideSelectors ?? []), ...(recipe.hide ?? [])], words: profile.hideWords ?? [] };
+    // Pop-ups that greet the page are dismissed before the steps (a dialog the steps open stays).
+    const cleaned = await cleanPage(page, { ...clean, dialogs: clean.auto });
     for (const [i, s] of (recipe.steps ?? []).entries()) {
       try {
         await runStep(page, s, target, creds);
@@ -300,6 +442,9 @@ export async function capture(getBrowser, { profile, recipe }) {
     await settle(page);
     await page.evaluate(() => document.fonts?.ready).catch(() => {});
     await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 8_000 }).catch(() => {});
+    // Notices that turned up while the steps ran (toasts, late banners and guides), without touching dialogs.
+    if (clean.auto || clean.hide.length || clean.words.length) await page.waitForTimeout(1200);
+    cleaned.push(...(await cleanPage(page, clean)));
     await annotate(page, recipe.highlights ?? [], recipe.redactions ?? []);
     await page.waitForTimeout(250);
 
@@ -324,7 +469,7 @@ export async function capture(getBrowser, { profile, recipe }) {
       }
     }
     const image = await page.screenshot({ type: "png", ...(clip && { clip }) });
-    return { image, session: await ctx.storageState(), url: page.url(), title: await page.title(), ignore };
+    return { image, session: await ctx.storageState(), url: page.url(), title: await page.title(), ignore, cleaned: [...new Set(cleaned)].slice(0, 30) };
   } finally {
     await ctx.close();
   }

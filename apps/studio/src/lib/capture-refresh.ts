@@ -28,6 +28,8 @@ export type RunResult = {
   from?: string;
   to?: string;
   error?: string;
+  /** Temporary messaging removed before the capture (banners, pop-ups, toasts…). */
+  cleaned?: string[];
   /** Where sign-in stopped (data URL, fields blacked out). */
   debug?: string;
   courses?: { courseId: string; title: string; places: number }[];
@@ -189,6 +191,7 @@ async function execute(runId: string, user: SessionUser, scope: { profileId?: st
       // Fresh profile row: the session may have been renewed by the previous capture.
       const profile = await prisma.captureProfile.findUniqueOrThrow({ where: { id: recipe.profileId } });
       const shot = await shoot(profile, cleanRecipe(recipe as unknown as RecipeInput));
+      if (shot.cleaned.length) r.cleaned = shot.cleaned;
       await prisma.captureRecipe.update({ where: { id: recipe.id }, data: { checkedAt: new Date() } });
       const prev = recipe.versions[0];
       const diff = prev ? await compareImages(prev.assetKey, shot.png, [...((prev.ignoreRects as Rect[]) ?? []), ...shot.ignore]) : 1;

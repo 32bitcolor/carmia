@@ -70,6 +70,7 @@ export function cleanRecipe(r: RecipeInput) {
       .map((h) => ({ target: h.target.slice(0, 500), ...(h.label && { label: String(h.label).slice(0, 40) }), ...(h.numbered && { numbered: true }), ...(/^#[0-9a-f]{6}$/i.test(h.color ?? "") && { color: h.color }) })),
     redactions: list(r.redactions).filter((x): x is string => typeof x === "string").slice(0, 30).map((x) => x.slice(0, 500)),
     ignore: list(r.ignore).filter((x): x is string => typeof x === "string").slice(0, 30).map((x) => x.slice(0, 500)),
+    hide: list(r.hide).filter((x): x is string => typeof x === "string").slice(0, 30).map((x) => x.slice(0, 500)),
     alt: (str(r.alt, 500) ?? "").trim(),
   };
 }
@@ -110,6 +111,9 @@ const profilePayload = (profile: Profile) => ({
   loginSteps: profile.loginSteps ?? [],
   credentials: open<Credentials>(profile.credentials) ?? {},
   session: open(profile.session) ?? undefined,
+  cleanup: profile.cleanup,
+  hideSelectors: profile.hideSelectors,
+  hideWords: profile.hideWords,
 });
 
 /** Drive the renderer: sign in (reusing the saved session), follow the recipe, return a PNG. */
@@ -122,10 +126,10 @@ export async function shoot(profile: Profile, recipe: ReturnType<typeof cleanRec
   }).catch(() => null);
   if (!r) throw new Error("The capture service isn't reachable right now.");
   if (!r.ok) throw await rendererError(r, "Capture failed");
-  const d = (await r.json()) as { image: string; session: unknown; url: string; title: string; ignore: { x: number; y: number; width: number; height: number }[] };
+  const d = (await r.json()) as { image: string; session: unknown; url: string; title: string; ignore: { x: number; y: number; width: number; height: number }[]; cleaned?: string[] };
   // Keep the signed-in session for next time.
   await prisma.captureProfile.update({ where: { id: profile.id }, data: { session: seal(d.session), sessionAt: new Date() } });
-  return { png: Buffer.from(d.image, "base64"), ignore: d.ignore, url: d.url, title: d.title };
+  return { png: Buffer.from(d.image, "base64"), ignore: d.ignore, url: d.url, title: d.title, cleaned: d.cleaned ?? [] };
 }
 
 /** Store a capture as a lossless WebP image asset (UI text stays crisp). */
@@ -145,7 +149,7 @@ export async function captureRecipe(recipeId: string, userId: string, runId?: st
   const version = (recipe.versions[0]?.version ?? 0) + 1;
   await prisma.captureVersion.create({ data: { recipeId, version, assetKey: img.key, runId, ignoreRects: shot.ignore } });
   await prisma.captureRecipe.update({ where: { id: recipeId }, data: { checkedAt: new Date() } });
-  return { ...img, version, ignore: shot.ignore, pageUrl: shot.url, pageTitle: shot.title };
+  return { ...img, version, ignore: shot.ignore, pageUrl: shot.url, pageTitle: shot.title, cleaned: shot.cleaned };
 }
 
 export type { Recipe, Profile };
