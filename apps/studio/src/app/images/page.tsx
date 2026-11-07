@@ -1,5 +1,6 @@
 import { AppShell } from "@/components/AppShell";
 import type { RecipeView } from "@/components/capture/CaptureTools";
+import { AutoRefresh } from "@/components/capture/AutoRefresh";
 import { Library } from "@/components/images/Library";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -12,7 +13,26 @@ export const metadata = { title: "Images" };
 export default async function ImagesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireUser();
   const filters = parseFilters(await searchParams);
-  const [lib, profiles] = await Promise.all([loadLibrary(filters), prisma.captureProfile.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, startUrl: true } })]);
+  const [lib, profiles, running] = await Promise.all([
+    loadLibrary(filters),
+    prisma.captureProfile.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, startUrl: true } }),
+    prisma.captureRun.findFirst({ where: { status: "running", startedAt: { gt: new Date(Date.now() - 3 * 3600_000) } }, orderBy: { startedAt: "desc" }, select: { id: true, trigger: true, progress: true } }),
+  ]);
+  const p = (running?.progress ?? {}) as { phase?: string; found?: number; total?: number; done?: number };
+  const activeRun = running
+    ? {
+        id: running.id,
+        text:
+          p.phase === "capturing" && p.total
+            ? `Taking screenshots: ${Math.min((p.done ?? 0) + 1, p.total)} of ${p.total}`
+            : p.phase === "finding"
+              ? `Finding pages: ${p.found ?? 0} so far`
+              : running.trigger === "crawl"
+                ? "Signing in to find pages"
+                : "Starting",
+        pct: p.phase === "capturing" && p.total ? Math.round(((p.done ?? 0) / p.total) * 100) : null,
+      }
+    : null;
 
   // Screenshot recipes for the items shown (to recapture, edit and see versions).
   const recipeIds = lib.items.flatMap((i) => (i.recipeId ? [i.recipeId] : []));
@@ -42,7 +62,8 @@ export default async function ImagesPage({ searchParams }: { searchParams: Promi
   return (
     <AppShell user={user} active="images">
       <main className="mx-auto max-w-7xl space-y-6 px-6 py-8 lg:py-10">
-        <Library {...lib} filters={filters} recipes={recipes} profiles={profiles} canEdit={user.role !== "VIEWER"} isOwner={user.role === "OWNER"} />
+        {activeRun && <AutoRefresh every={4000} />}
+        <Library {...lib} activeRun={activeRun} filters={filters} recipes={recipes} profiles={profiles} canEdit={user.role !== "VIEWER"} isOwner={user.role === "OWNER"} />
       </main>
     </AppShell>
   );
