@@ -123,6 +123,7 @@ test("refresh run: a changed screenshot gets a new version and the course using 
   const v1 = shot.json.src as string;
   const course = (await call("create_course", { title: `Refresh ${stamp}`, lessons: [{ title: "Add a device", blocks: [{ type: "image", variant: "centered", content: { image: { src: v1, alt: "The Add device button" } } }] }] })).json as { id: string };
   const courseId = course.id;
+  const courseB = ((await call("create_course", { title: `Refresh B ${stamp}`, lessons: [{ title: "Also uses it", blocks: [{ type: "image", variant: "centered", content: { image: { src: v1, alt: "The Add device button" } } }] }] })).json as { id: string }).id;
 
   // The app changes (the button's label), and a refresh run for this app finds it.
   await request.get(`${PORTAL}/__version?set=2`);
@@ -137,7 +138,9 @@ test("refresh run: a changed screenshot gets a new version and the course using 
     expect(report!.status).toBe("done");
     const changed = report!.screenshots.find((s) => s.status === "changed")!;
     expect(changed.diff).toBeGreaterThan(0.00002);
-    expect(report!.course_updates).toEqual([expect.objectContaining({ course_id: courseId, review: "pending", from: v1, to: changed.to })]);
+    expect(report!.course_updates).toEqual(
+      expect.arrayContaining([expect.objectContaining({ course_id: courseId, review: "pending", from: v1, to: changed.to }), expect.objectContaining({ course_id: courseB, review: "pending" })]),
+    );
 
     // The course now uses the new version.
     await expect.poll(async () => (await (await page.request.get(`/api/courses/${courseId}/export?format=json`)).json()).lessons[0].blocks[0].content.image.src).toBe(changed.to);
@@ -151,6 +154,39 @@ test("refresh run: a changed screenshot gets a new version and the course using 
     await expect(page.getByRole("img", { name: `Devices button ${stamp}: before` })).toBeVisible();
     const axe = await new AxeBuilder({ page }).include("main").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
     expect(axe.violations.map((v) => v.id)).toEqual([]);
+
+    // Phase 3. The owners are notified, and publishing waits for review.
+    await page.goto("/notifications");
+    await expect(page.getByRole("link", { name: `1 image updated in “Refresh ${stamp}”` })).toBeVisible();
+    const blocked = await page.request.get(`/api/courses/${courseId}/export?format=scorm12`);
+    expect(blocked.status()).toBe(409);
+    expect((await blocked.json()).error).toMatch(/waiting for review/);
+    expect((await call("list_image_reviews", { course_id: courseId })).json[0].updates[0]).toMatchObject({ before: v1, after: changed.to });
+
+    // Course A: open from the notification, revert the update; the old image is back.
+    await page.getByRole("link", { name: `1 image updated in “Refresh ${stamp}”` }).click();
+    await page.waitForURL(/images=review/);
+    const panel = page.getByRole("complementary", { name: "Image updates" });
+    await expect(panel.getByRole("img", { name: `Devices button ${stamp}: before` })).toBeVisible();
+    await expect(panel.getByRole("img", { name: `Devices button ${stamp}: after` })).toBeVisible();
+    const axe2 = await new AxeBuilder({ page }).include('aside[aria-label="Image updates"]').withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+    expect(axe2.violations.map((v) => v.id)).toEqual([]);
+    await panel.getByRole("button", { name: "Revert" }).click();
+    await expect(panel.getByText("Reverted")).toBeVisible();
+    await expect.poll(async () => (await (await page.request.get(`/api/courses/${courseId}/export?format=json`)).json()).lessons[0].blocks[0].content.image.src).toBe(v1);
+    expect((await page.request.get(`/api/courses/${courseId}/export?format=scorm12`)).status()).toBe(200);
+
+    // Course B: the editor's banner, then sign off (keeps the new image); publishing works again.
+    await page.goto(`/courses/${courseB}`);
+    await page.waitForSelector(".ed-block");
+    await page.getByRole("button", { name: "Review images" }).click();
+    await page.getByRole("button", { name: /^Sign off/ }).click();
+    await expect(page.getByRole("complementary", { name: "Image updates" }).getByRole("status")).toHaveText("Signed off. The course can be published again.");
+    expect((await (await page.request.get(`/api/courses/${courseB}/export?format=json`)).json()).lessons[0].blocks[0].content.image.src).toBe(changed.to);
+    expect((await page.request.get(`/api/courses/${courseB}/export?format=scorm12`)).status()).toBe(200);
+    const final = (await call("get_refresh_report", { run_id: run.run_id })).json as { course_updates: { course_id: string; review: string }[] };
+    expect(final.course_updates.find((u) => u.course_id === courseId)!.review).toBe("reverted");
+    expect(final.course_updates.find((u) => u.course_id === courseB)!.review).toBe("kept");
   } finally {
     await request.get(`${PORTAL}/__version?set=1`);
     await mcp.close();

@@ -54,6 +54,17 @@ The run's **report** (also under **Images → Refresh runs**) shows each screens
 
 AI assistants can start a run (`refresh_screenshots`, for one app or chosen screenshots) and read its report (`get_refresh_report`).
 
+## Review and sign off
+
+When a run updates a course, its owner and the organisation owners get a **notification** (the bell in the sidebar). The course shows **image updates waiting for review**, and it can't be published until they're reviewed: LMS exports and live package updates are blocked, with a message saying why. The course's JSON stays available.
+
+1. Open the notification, or select **Review images** in the editor.
+2. For each update, compare **Before** and **After** (the course already shows the after image), then **Keep** it, or **Revert** it to put the earlier image back.
+3. Select **Sign off** when you're done. Anything still waiting is kept, the course can be published again, and the sign-off is recorded in **Admin → Audit log**.
+4. Publish as usual: export for your LMS, or update the live package.
+
+Only the course's owner or an organisation owner can review and sign off. AI assistants can list what's waiting (`list_image_reviews`), but signing off is always a person's decision.
+
 ## With AI assistants
 
 Assistants can list the apps (`list_capture_profiles`), take screenshots (`capture_screenshot`), see them, capture them again (`recapture_screenshot`), and find images (`list_images`). For example: *"Capture the Devices page of the demo admin portal, highlight Add device, and put it in lesson 2 of the onboarding course."*

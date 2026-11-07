@@ -15,12 +15,13 @@ export const NAV_COOKIE = "cf_nav";
  * full-width layout and doesn't use this.
  */
 export async function AppShell({ user, active, children }: { user: SessionUser; active?: NavSection; children: ReactNode }) {
-  const [org, jar, openComments, starred, folders] = await Promise.all([
+  const [org, jar, openComments, starred, folders, unread] = await Promise.all([
     orgSettings(),
     cookies(),
     listedCourseIds(user).then((ids) => prisma.comment.count({ where: { status: "OPEN", parentId: null, courseId: { in: ids } } })).catch(() => 0),
     prisma.shortcut.findMany({ where: { userId: user.id }, orderBy: { createdAt: "asc" }, take: 30, include: { course: { select: { id: true, title: true } }, folder: { select: { id: true, name: true, kind: true } } } }).catch(() => []),
     loadFolders(),
+    prisma.notification.count({ where: { userId: user.id, readAt: null } }).catch(() => 0),
   ]);
   // Only shortcuts to things this person can still open.
   const shortcuts: { href: string; label: string; kind: "course" | "folder" | "team" }[] = [];
@@ -37,7 +38,7 @@ export async function AppShell({ user, active, children }: { user: SessionUser; 
         collapsed={collapsed}
         user={{ name: user.name, email: user.email, role: user.role }}
         org={{ name: org.name || "CourseForge", logoSrc: org.logoSrc ?? null }}
-        badges={{ review: openComments }}
+        badges={{ review: openComments, notifications: unread }}
         shortcuts={shortcuts}
       />
       <div className="min-w-0">{children}</div>

@@ -45,6 +45,7 @@ model User {
   sharedByMe   CourseShare[]  @relation("SharedBy")
   shortcuts    Shortcut[]
   captureRuns  CaptureRun[]
+  notifications Notification[]
   imageReviews CourseImageUpdate[] @relation("ImageReviewer")
   captureProfiles CaptureProfile[]
   captureRecipes  CaptureRecipe[]
@@ -498,4 +499,20 @@ model CourseImageUpdate {
   createdAt    DateTime   @default(now())
 
   @@index([courseId, status])
+}
+
+/// An in-app notification (the bell). Email and Slack can later send the same events.
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// e.g. "image-review"
+  kind      String
+  title     String
+  body      String    @default("")
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
 }
