@@ -119,7 +119,7 @@ async function requireEditor() {
 }
 
 /** Save a recipe and take its first screenshot (a new image in the library). */
-export async function createCaptureAction(profileId: string, input: RecipeInput): Promise<Result<{ recipeId: string; src: string; width: number; height: number; version: number; cleaned: string[] }>> {
+export async function createCaptureAction(profileId: string, input: RecipeInput): Promise<Result<{ recipeId: string; src: string; width: number; height: number; version: number; cleaned: string[]; leftovers: { selector: string; text: string }[] }>> {
   try {
     const user = await requireEditor();
     const r = cleanRecipe(input);
@@ -128,7 +128,7 @@ export async function createCaptureAction(profileId: string, input: RecipeInput)
       const shot = await captureRecipe(recipe.id, user.id);
       await audit(user, "capture.taken", { type: "capture", id: recipe.id, label: recipe.name });
       revalidatePath("/images");
-      return { ok: true, data: { recipeId: recipe.id, src: shot.src, width: shot.width, height: shot.height, version: shot.version, cleaned: shot.cleaned } };
+      return { ok: true, data: { recipeId: recipe.id, src: shot.src, width: shot.width, height: shot.height, version: shot.version, cleaned: shot.cleaned, leftovers: shot.leftovers } };
     } catch (e) {
       // Keep the recipe only if it worked.
       await prisma.captureRecipe.delete({ where: { id: recipe.id } }).catch(() => {});
@@ -140,14 +140,14 @@ export async function createCaptureAction(profileId: string, input: RecipeInput)
 }
 
 /** Change a recipe and capture it again (a new version). */
-export async function updateCaptureAction(recipeId: string, input: RecipeInput): Promise<Result<{ src: string; version: number; cleaned: string[] }>> {
+export async function updateCaptureAction(recipeId: string, input: RecipeInput): Promise<Result<{ src: string; version: number; cleaned: string[]; leftovers: { selector: string; text: string }[] }>> {
   try {
     const user = await requireEditor();
     await prisma.captureRecipe.update({ where: { id: recipeId }, data: cleanRecipe(input) });
     const shot = await captureRecipe(recipeId, user.id);
     await audit(user, "capture.taken", { type: "capture", id: recipeId, label: input.name });
     revalidatePath("/images");
-    return { ok: true, data: { src: shot.src, version: shot.version, cleaned: shot.cleaned } };
+    return { ok: true, data: { src: shot.src, version: shot.version, cleaned: shot.cleaned, leftovers: shot.leftovers } };
   } catch (e) {
     return fail(e);
   }
