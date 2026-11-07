@@ -1217,6 +1217,31 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
   );
 
   tool(
+    "inspect_page",
+    {
+      title: "Inspect a page of an app (find selectors)",
+      description:
+        "Open a page of a capture profile's app like capture_screenshot does (sign-in, cleanup, steps) and report what it's made of, without taking a screenshot: the element chain under given points (x, y in the window, default 1440×900; it goes into iframes and open shadow roots, and a closed shadow root shows as its host), where given texts appear (main page, each frame, open shadow roots), and the page's frames. Use it to find selectors for steps, hide, crop and highlights, or to see why something isn't removed.",
+      inputSchema: {
+        profile_id: z.string(),
+        url: z.string().describe("Page to open (a path on the app or a full address)"),
+        steps: RECIPE.steps,
+        points: z.array(z.object({ x: z.number(), y: z.number() })).max(10).optional(),
+        texts: z.array(z.string()).max(10).optional(),
+        width: z.number().int().min(320).max(3840).optional(),
+        height: z.number().int().min(240).max(2400).optional(),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    async (a: { profile_id: string; url: string; steps?: import("../capture-types").CaptureStep[]; points?: { x: number; y: number }[]; texts?: string[]; width?: number; height?: number }) => {
+      if (user.role === "VIEWER") return fail("Your role is Viewer: you can't inspect apps.");
+      const { cleanRecipe, inspectPage } = await import("../capture");
+      const r = await inspectPage(a.profile_id, cleanRecipe({ name: "inspect", url: a.url, steps: a.steps, width: a.width, height: a.height }), { points: a.points, texts: a.texts });
+      return ok(r);
+    },
+  );
+
+  tool(
     "get_refresh_report",
     {
       title: "Get a screenshot refresh report",

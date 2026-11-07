@@ -235,3 +235,18 @@ export async function discoverPages(profileId: string, opts: { maxPages?: number
   const pages: FoundPage[] = d.pages.map((p, i) => ({ url: p.url, name: names[i]!, title: p.title, depth: p.depth, captured: have.has(pageKey(p.url)) }));
   return { pages, truncated: d.truncated, skipped: d.skipped };
 }
+
+/** Inspect a page of a profile's app (after the recipe's steps): the elements under points, where texts appear, its frames. */
+export async function inspectPage(profileId: string, recipe: ReturnType<typeof cleanRecipe>, opts: { points?: { x: number; y: number }[]; texts?: string[] }) {
+  const profile = await prisma.captureProfile.findUniqueOrThrow({ where: { id: profileId } });
+  const r = await fetch(`${RENDERER_URL}/inspect`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-internal-secret": process.env.INTERNAL_SECRET ?? "" },
+    body: JSON.stringify({ profile: profilePayload(profile), recipe, points: (opts.points ?? []).slice(0, 10), texts: (opts.texts ?? []).slice(0, 10).map((t) => String(t).slice(0, 100)) }),
+    signal: AbortSignal.timeout(150_000),
+  }).catch(() => null);
+  if (!r) throw new Error("The capture service isn't reachable right now.");
+  if (!r.ok) throw await rendererError(r, "Inspecting failed");
+  const d = (await r.json()) as Record<string, unknown> & { session?: unknown };
+  return d;
+}
