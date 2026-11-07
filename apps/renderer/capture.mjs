@@ -90,11 +90,19 @@ async function autoLogin(page, creds) {
     await settle(page);
   }
 }
-/** A sign-in screen: a password or code field, or (after being sent away from the page asked for) an email/username field. */
-const needsLogin = async (page, target) =>
-  (await page.locator(PASS).count()) > 0 ||
-  (await page.locator(OTP).count()) > 0 ||
-  (new URL(page.url()).pathname !== target.pathname && (await page.locator(USER).count()) > 0);
+/** Addresses of sign-in pages (/login, /login/admin, /signin, /sso, #/auth…). */
+const LOGIN_URL = /(?:^|[/#])(?:log-?in|sign-?in|sso|auth|authenticate|session\/new)(?:[/?#]|$)/i;
+const isLoginUrl = (u) => LOGIN_URL.test(u.pathname + u.hash);
+/**
+ * A sign-in screen: a password or code field; or an email/username field (email-first sign-in)
+ * on a sign-in address, or after being sent away from the page asked for.
+ */
+const needsLogin = async (page, target) => {
+  if ((await page.locator(PASS).count()) > 0 || (await page.locator(OTP).count()) > 0) return true;
+  if (!(await page.locator(USER).count())) return false;
+  const here = new URL(page.url());
+  return here.pathname !== target.pathname || isLoginUrl(here);
+};
 
 const fillVars = (s, creds) =>
   String(s ?? "")
@@ -202,8 +210,9 @@ async function openApp(getBrowser, profile, target, { width = 1440, height = 900
     if (profile.loginMode !== "none" && (await needsLogin(page, target))) {
       if (profile.loginMode === "steps") for (const s of profile.loginSteps ?? []) await runStep(page, s, target, creds);
       else await autoLogin(page, creds);
-      if (await needsLogin(page, target)) throw new Error("Sign-in didn't work: the app is still asking for a password or code. Check the profile's sign-in details.");
-      if (page.url() !== target.toString()) {
+      if (await needsLogin(page, target)) throw new Error(`Sign-in didn't work: the app is still showing a sign-in screen (${new URL(page.url()).pathname}). Check the profile's sign-in details, or use custom sign-in steps.`);
+      // Asked for the sign-in page itself (a start address like /login/admin): stay where the app lands after signing in.
+      if (!isLoginUrl(target) && page.url() !== target.toString()) {
         await page.goto(target.toString(), { waitUntil: "domcontentloaded", timeout: 30_000 });
         await settle(page);
       }
@@ -334,7 +343,7 @@ export async function discover(getBrowser, { profile, maxPages = 150, maxDepth =
         } catch {
           continue;
         }
-        if ((u.protocol !== "https:" && u.protocol !== "http:") || !hostMatches(u.hostname, allowed) || FILE.test(u.pathname)) continue;
+        if ((u.protocol !== "https:" && u.protocol !== "http:") || !hostMatches(u.hostname, allowed) || FILE.test(u.pathname) || isLoginUrl(u)) continue;
         if (skip.some((re) => re.test(u.pathname + u.hash) || re.test(l.text))) {
           skipped++;
           continue;
