@@ -557,10 +557,128 @@ export async function capture(getBrowser, { profile, recipe }) {
 /* ------------------------------------------------------------ page discovery */
 
 // Links a crawl never opens: signing out, and anything that sounds like it changes data.
-const UNSAFE = /log-?out|sign-?out|logoff|delete|remove|destroy|deactivate|disable|revoke|reset|terminate|unenroll|wipe|lock-?device|erase|purge|cancel-?subscription/i;
+const UNSAFE = /log[\s_-]?out|sign[\s_-]?out|log[\s_-]?off|sign[\s_-]?off|switch (account|organi[sz]ation|tenant)|delete|remove|destroy|deactivate|disable|revoke|reset|terminate|unenroll|wipe|lock[\s_-]?device|erase|purge|cancel[\s_-]?subscription|restart|reboot|shut ?down|run now|execute|approve|deny|suspend|unlock/i;
 const FILE = /\.(pdf|csv|zip|xlsx?|docx?|pptx?|dmg|exe|msi|pkg|tar|gz|json|xml|png|jpe?g|gif|svg|webp|mp4)(?:[?#]|$)/i;
 // Path segments that are ids: one example page per pattern is enough (users/<id>, devices/<id>…).
 const ID = /^(?:[0-9a-f]{16,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d+|(?=[A-Za-z_-]*\d)[A-Za-z0-9_-]{20,})$/i;
+
+// Where an app keeps its navigation, and what can be clicked in it.
+const NAV = "nav, [role=navigation], aside, [class*=sidebar i], [class*=sidenav i], [class*=side-nav i], [class*=leftnav i], [class*=left-nav i]";
+const CLICKABLE = "a, button, [role=button], [role=menuitem], [role=treeitem], [role=link], [role=tab], li[tabindex], [tabindex='0']";
+
+/**
+ * Open the app's navigation and find the pages behind it, including menus that only exist once
+ * opened (pop-out sections whose items navigate by script, with no links to follow). From the
+ * start page, each navigation item is clicked; if the address changes, that's a page; if a menu
+ * or sub-list appears, each of its items is clicked in turn. Only navigation is clicked (never
+ * page content), never sign-out or data-changing items, and the start page is reloaded between
+ * clicks. Returns { url, label, section }.
+ */
+async function exploreNav(page, startUrl, { skip, allowed, deadline, report }) {
+  const found = [];
+  const seenUrls = new Set();
+  const safe = (label) => label && label.length <= 60 && !skip.some((re) => re.test(label));
+  // A real reload each time (going to the same address with a different #/route wouldn't reset an open menu).
+  const home = async () => {
+    await page.goto("about:blank").catch(() => {});
+    await page.goto(startUrl, { waitUntil: "domcontentloaded", timeout: 30_000 }).catch(() => {});
+    await settle(page);
+  };
+  // Labels of every visible clickable element (to see what a click revealed).
+  const visibleLabels = () =>
+    page.evaluate((CLICKABLE) => {
+      const out = [];
+      for (const el of document.querySelectorAll(CLICKABLE)) {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height || getComputedStyle(el).visibility === "hidden") continue;
+        const t = (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim();
+        if (t) out.push({ t, href: el instanceof HTMLAnchorElement ? el.href : "", inNav: !!el.closest("nav, [role=navigation], aside, [role=menu], [role=menubar], [role=tree]") });
+      }
+      return out;
+    }, CLICKABLE).catch(() => []);
+  const record = (url, label, section) => {
+    let u;
+    try {
+      u = new URL(url);
+    } catch {
+      return;
+    }
+    if (!hostMatches(u.hostname, allowed) || isLoginUrl(u)) return;
+    const k = pattern(route(u));
+    if (seenUrls.has(k)) return;
+    seenUrls.add(k);
+    found.push({ url: u.toString(), label, section });
+  };
+  const clickText = async (label, scopeSel) => {
+    const scope = scopeSel ? page.locator(scopeSel).filter({ visible: true }) : page;
+    const target = scope.getByText(label, { exact: true }).filter({ visible: true }).last();
+    if (!(await target.count())) return false;
+    await target.click({ timeout: 5000 }).catch(() => null);
+    await page.waitForTimeout(700);
+    return true;
+  };
+
+  await home();
+  // The navigation's own items, in order (from the largest navigation area on the page).
+  const top = await page
+    .evaluate(
+      ({ NAV, CLICKABLE }) => {
+        const navs = [...document.querySelectorAll(NAV)].filter((n) => {
+          const r = n.getBoundingClientRect();
+          return r.width > 0 && r.height > 0;
+        });
+        const items = [];
+        for (const n of navs)
+          for (const el of n.querySelectorAll(CLICKABLE)) {
+            const r = el.getBoundingClientRect();
+            if (!r.width || !r.height) continue;
+            const t = (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim();
+            if (t && !items.includes(t)) items.push(t);
+          }
+        return items.slice(0, 40);
+      },
+      { NAV, CLICKABLE },
+    )
+    .catch(() => []);
+
+  for (const label of top) {
+    if (Date.now() > deadline) break;
+    if (!safe(label)) continue;
+    report?.(`menu: ${label}`);
+    await home();
+    // Never carry on signed out (a click that ends the session would make everything after it a sign-in page).
+    if (await needsLogin(page, new URL(startUrl))) break;
+    const before = new Set((await visibleLabels()).map((x) => x.t));
+    const url0 = page.url();
+    if (!(await clickText(label, NAV))) continue;
+    await settle(page);
+    if (page.url() !== url0) {
+      record(page.url(), label);
+      continue;
+    }
+    // A menu or sub-list opened: its new items (links are recorded directly; others are clicked).
+    const appeared = (await visibleLabels()).filter((x) => !before.has(x.t) && x.t !== label);
+    const subs = [...new Map(appeared.map((x) => [x.t, x])).values()].slice(0, 30);
+    for (const sub of subs) {
+      if (Date.now() > deadline) break;
+      if (!safe(sub.t)) continue;
+      if (sub.href) {
+        record(sub.href, sub.t, label);
+        continue;
+      }
+      report?.(`menu: ${label} › ${sub.t}`);
+      await home();
+      if (await needsLogin(page, new URL(startUrl))) break;
+      if (!(await clickText(label, NAV))) continue;
+      const url1 = page.url();
+      if (!(await clickText(sub.t))) continue;
+      await settle(page);
+      if (page.url() !== url1) record(page.url(), sub.t, label);
+    }
+  }
+  await home();
+  return found;
+}
 
 /** A page's route: the path, or the hash route of a single-page app (#/users). Query strings are dropped. */
 function route(u) {
@@ -593,6 +711,13 @@ export async function discover(getBrowser, { profile, maxPages = 150, maxDepth =
     const seen = new Set();
     const pages = [];
     const queue = [{ url: page.url(), depth: 0 }];
+    // Pages behind the navigation's menus (often not links at all): queued like links from the start page.
+    const navPages = await exploreNav(page, page.url(), { skip, allowed, deadline: started + budgetMs * 0.5, report: (checking) => report({ phase: "finding", found: 0, checking }) }).catch(() => []);
+    const labels = new Map();
+    for (const n of navPages) {
+      queue.push({ url: n.url, depth: 1 });
+      labels.set(pattern(route(new URL(n.url))), n);
+    }
     let truncated = false;
     let skipped = 0;
     while (queue.length) {
@@ -623,7 +748,8 @@ export async function discover(getBrowser, { profile, maxPages = 150, maxDepth =
           .map((a) => ({ href: a.href, text: text(a).slice(0, 80) }));
         return { title: document.title, heading: text(h1).slice(0, 120), links };
       });
-      pages.push({ url: page.url(), route: key, title: info.title, heading: info.heading, depth });
+      const nav = labels.get(key);
+      pages.push({ url: page.url(), route: key, title: info.title, heading: info.heading, depth, ...(nav && { label: nav.label, section: nav.section }) });
       if (depth >= maxDepth) continue;
       for (const l of info.links) {
         let u;

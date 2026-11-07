@@ -62,8 +62,9 @@ Each page gets its own screenshot (named from the page's heading) with a recipe,
 
 The crawl is careful with the app:
 
-- It follows **links only**, never buttons, and stays on the app's allowed domains.
-- It never opens **sign-out** or data-changing links (anything like delete, remove, reset, deactivate or revoke).
+- It follows **links**, and opens the app's **navigation menus** (sidebar sections that pop out or expand, even when their items aren't links) by clicking items in the navigation only, never in page content. Pages found through a menu are named after their menu item and labelled with the section ("Device Management").
+- It stays on the app's allowed domains.
+- It never opens **sign-out** or data-changing links or menu items (anything like sign out, delete, remove, reset, deactivate, revoke, restart or run now), and stops if it ever finds itself signed out.
 - Pages with **ids** (one user, one device…) are captured once, as an example.
 - **At most** limits the number of pages (default 150), and **Clicks deep** how far from the start page it goes (default 3). **Skip pages matching** leaves out sections, such as `*/reports/*`.
 
