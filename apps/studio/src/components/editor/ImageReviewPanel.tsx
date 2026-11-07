@@ -1,0 +1,95 @@
+"use client";
+
+import { Check, Loader2, RotateCcw, ShieldCheck, X } from "lucide-react";
+import { useState } from "react";
+import { keepImageAction, revertImageAction, signOffImagesAction, type ImageUpdateView } from "@/app/capture-actions";
+
+const STATUS: Record<string, string> = { kept: "Kept", reverted: "Reverted" };
+
+/**
+ * Image updates from screenshot refresh runs: before and after for each, keep or revert, then
+ * sign off so the course can be published to an LMS again. Course owners and organisation
+ * owners review; others see the list.
+ */
+export function ImageReviewPanel({ courseId, updates, canReview, onChanged, onClose }: { courseId: string; updates: ImageUpdateView[]; canReview: boolean; onChanged: () => void; onClose: () => void }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState("");
+  const pending = updates.filter((u) => u.status === "pending");
+  const act = async (key: string, fn: () => Promise<{ ok: boolean; error?: string }>, msg?: string) => {
+    setBusy(key);
+    setError("");
+    const r = await fn();
+    setBusy(null);
+    if (!r.ok) return setError(r.error ?? "Something went wrong.");
+    if (msg) setDone(msg);
+    onChanged();
+  };
+  return (
+    <aside aria-label="Image updates" className="flex min-h-0 flex-col border-l border-line bg-white">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-3">
+        <h2 className="text-[14px] font-semibold">Image updates</h2>
+        <button type="button" className="btn-ghost h-8 px-2" aria-label="Close image updates" onClick={onClose}>
+          <X size={16} />
+        </button>
+      </div>
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
+        <p className="text-[13px] leading-snug text-ink-2">
+          {pending.length
+            ? `A screenshot refresh found ${pending.length === 1 ? "a change" : `${pending.length} changes`} in the app and updated this course. Check each one, then sign off to publish the course to your LMS again.`
+            : "Nothing waiting for review. The course can be published."}
+        </p>
+        <ul className="space-y-4">
+          {updates.map((u) => (
+            <li key={u.id} className={`space-y-2 rounded-lg border p-3 ${u.status === "pending" ? "border-amber-300 bg-amber-50/50" : "border-line"}`}>
+              <div className="flex items-baseline justify-between gap-2">
+                <h3 className="text-[13.5px] font-semibold">{u.recipeName}</h3>
+                {u.status !== "pending" && <span className="text-[12px] font-semibold text-ink-3">{STATUS[u.status]}</span>}
+              </div>
+              <p className="text-[12px] text-ink-3">In {[...new Set(u.places.map((p) => p.lessonTitle ?? "course settings"))].join(", ")}</p>
+              <div className="grid grid-cols-2 gap-2">
+                <figure>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={u.fromSrc} alt={`${u.recipeName}: before`} className="w-full rounded-md border border-line bg-canvas" />
+                  <figcaption className="mt-0.5 text-[11.5px] text-ink-3">Before</figcaption>
+                </figure>
+                <figure>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={u.toSrc} alt={`${u.recipeName}: after`} className="w-full rounded-md border border-line bg-canvas" />
+                  <figcaption className="mt-0.5 text-[11.5px] text-ink-3">After (in the course now)</figcaption>
+                </figure>
+              </div>
+              {u.status === "pending" && canReview && (
+                <div className="flex gap-1.5">
+                  <button type="button" className="btn-ghost h-8 flex-1 border border-line bg-white px-2 text-[12.5px]" disabled={!!busy} onClick={() => act(`keep-${u.id}`, () => keepImageAction(u.id))}>
+                    {busy === `keep-${u.id}` ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />} Keep
+                  </button>
+                  <button type="button" className="btn-ghost h-8 flex-1 border border-line bg-white px-2 text-[12.5px]" disabled={!!busy} onClick={() => act(`revert-${u.id}`, () => revertImageAction(u.id))}>
+                    {busy === `revert-${u.id}` ? <Loader2 size={13} className="animate-spin" /> : <RotateCcw size={13} />} Revert
+                  </button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+        {!canReview && pending.length > 0 && <p className="text-[12.5px] text-ink-3">The course&apos;s owner or an organisation owner reviews and signs off.</p>}
+        {error && (
+          <p role="alert" className="text-[12.5px] text-red-700">
+            {error}
+          </p>
+        )}
+        <p role="status" className="text-[12.5px] text-emerald-800">
+          {done}
+        </p>
+      </div>
+      {canReview && pending.length > 0 && (
+        <div className="shrink-0 border-t border-line p-4">
+          <button type="button" className="btn-primary h-9 w-full text-[13.5px]" disabled={!!busy} onClick={() => act("signoff", () => signOffImagesAction(courseId), "Signed off. The course can be published again.")}>
+            {busy === "signoff" ? <Loader2 size={15} className="animate-spin" /> : <ShieldCheck size={15} />} Sign off{pending.length > 1 ? ` (keep the other ${pending.length})` : ""}
+          </button>
+          <p className="mt-1.5 text-[11.5px] text-ink-3">Signing off keeps every image still waiting, and is recorded in the audit log.</p>
+        </div>
+      )}
+    </aside>
+  );
+}

@@ -3,6 +3,7 @@ import { courseAccess } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { currentUser } from "@/lib/auth";
 import { readLiveCourse } from "@/lib/live-docs";
+import { prisma } from "@/lib/db";
 import { renderPdf } from "@/lib/renderer";
 import { buildWebExport } from "@/lib/export";
 import { buildLmsPackage, LMS_STANDARDS, type LmsStandard } from "@/lib/lms-export";
@@ -30,6 +31,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const slug = course.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "course";
   const format = new URL(req.url).searchParams.get("format");
   const who = await currentUser();
+  // Publishing waits for image updates to be reviewed (screen capture refresh runs).
+  if (course && format && format !== "json") {
+    const { PUBLISH_BLOCKED } = await import("@/lib/image-review");
+    if (await prisma.courseImageUpdate.count({ where: { courseId: id, status: "pending" } })) return Response.json({ error: PUBLISH_BLOCKED }, { status: 409 });
+  }
   if (course && format && format !== "json") await audit(who ? { id: who.id, name: who.name } : { id: "", name: "Signed link (AI assistant)" }, "course.exported", { type: "course", id, label: course.title }, { format });
   if (format && format in LMS_STANDARDS) {
     try {

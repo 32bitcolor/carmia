@@ -49,6 +49,7 @@ export async function createLivePackage(user: SessionUser, courseId: string, sta
   assertEditor(user);
   if (!(standard in LMS_STANDARDS)) throw new Error("Choose SCORM 1.2, SCORM 2004, xAPI or cmi5.");
   await requireCourse(user, courseId, "edit");
+  await (await import("./image-review")).assertNoPendingImages(courseId);
   const course = await readLiveCourse(courseId, user);
   if (!course) throw new Error("That course doesn't exist.");
   const token = randomBytes(18).toString("base64url");
@@ -65,6 +66,7 @@ export async function publishLivePackage(user: SessionUser, id: string) {
   const row = await prisma.livePackage.findUniqueOrThrow({ where: { id } });
   await requireCourse(user, row.courseId, "edit");
   if (row.revokedAt) throw new Error("This live package is turned off.");
+  await (await import("./image-review")).assertNoPendingImages(row.courseId);
   const course = await readLiveCourse(row.courseId, user);
   if (!course) throw new Error("That course doesn't exist.");
   const updated = await prisma.livePackage.update({ where: { id }, data: { snapshot: course as object, version: { increment: 1 }, publishedAt: new Date() } });

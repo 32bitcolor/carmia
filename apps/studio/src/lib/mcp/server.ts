@@ -1110,6 +1110,29 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     },
   );
 
+  tool(
+    "list_image_reviews",
+    {
+      title: "List image updates waiting for review",
+      description:
+        "Courses whose images were updated by a screenshot refresh run and are waiting for review, with each update (image, before and after src, where in the course). A course with pending updates can't be exported to an LMS or published as a live package until its owner (or an organisation owner) reviews and signs off in the editor. Sign-off is deliberately a person's decision: assistants can't do it.",
+      inputSchema: { course_id: z.string().optional().describe("Only this course") },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ course_id }: { course_id?: string }) => {
+      const ids = [...(await accessibleCourses(user)).keys()];
+      const rows = await prisma.courseImageUpdate.findMany({ where: { status: "pending", courseId: course_id ? course_id : { in: ids } }, orderBy: { createdAt: "asc" } });
+      const visible = rows.filter((r) => ids.includes(r.courseId));
+      const titles = new Map((await prisma.course.findMany({ where: { id: { in: [...new Set(visible.map((r) => r.courseId))] } }, select: { id: true, title: true } })).map((c) => [c.id, c.title]));
+      const byCourse = new Map<string, typeof visible>();
+      for (const r of visible) byCourse.set(r.courseId, [...(byCourse.get(r.courseId) ?? []), r]);
+      return ok(
+        [...byCourse].map(([id, us]) => ({ course_id: id, course: titles.get(id), review_in_editor: `${editorUrl(id)}?images=review`, updates: us.map((u) => ({ image: u.recipeName, before: u.fromSrc, after: u.toSrc, places: (u.places as { lessonTitle?: string }[]).map((p) => p.lessonTitle ?? "course settings") })) })),
+        byCourse.size ? undefined : "No image updates are waiting for review.",
+      );
+    },
+  );
+
   /* ----------------------------------------------------------------- ship */
 
   tool(

@@ -44,6 +44,11 @@ working as the interface changes. The renderer service (headless Chromium) alrea
 - Phase 2 done 2026-11-06: refresh runs (pixel comparison outside ignore regions; unchanged pages
   compare as identical, so the default threshold is 0.002%), new versions, live course updates
   recorded as CourseImageUpdate (pending), run reports (studio and MCP).
+- Phase 3 done 2026-11-06: in-app notifications (sidebar Notifications, one per updated course
+  to its owner and the organisation owners), the editor's Image updates panel (before/after, keep,
+  revert, sign off; course owner or organisation owner), sign-off audited, LMS exports and live
+  package create/publish blocked while updates are pending (409 with the reason). MCP
+  list_image_reviews (read only: sign-off is a person's decision). Email and Slack: backlog.
 
 ## Phases
 

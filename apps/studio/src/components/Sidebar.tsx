@@ -1,20 +1,20 @@
 "use client";
 
-import { BookOpen, Bot, CircleHelp, Folder, FolderLock, LogOut, Menu, MessageSquareText, Palette, PanelLeftClose, PanelLeftOpen, Shield, Star, X, type LucideIcon, Images } from "lucide-react";
+import { BookOpen, Bot, CircleHelp, Folder, FolderLock, LogOut, Menu, MessageSquareText, Palette, PanelLeftClose, PanelLeftOpen, Shield, Star, X, type LucideIcon, Images, Bell } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { logoutAction } from "@/app/actions";
 import { Logo } from "./AuthCard";
 
-export type NavSection = "courses" | "review" | "images" | "brand" | "admin" | "account" | "connections" | "help";
+export type NavSection = "courses" | "review" | "notifications" | "images" | "brand" | "admin" | "account" | "connections" | "help";
 
 interface Props {
   active?: NavSection;
   collapsed: boolean;
   user: { name: string; email: string; role: string };
   org: { name: string; logoSrc: string | null };
-  badges: { review: number };
+  badges: { review: number; notifications?: number };
   shortcuts: { href: string; label: string; kind: "course" | "folder" | "team" }[];
 }
 
@@ -73,6 +73,7 @@ export function Sidebar({ active, collapsed: initial, user, org, badges, shortcu
   const items: { id: NavSection; href: string; label: string; icon: LucideIcon; badge?: number; show?: boolean }[] = [
     { id: "courses", href: "/", label: "Courses", icon: BookOpen },
     { id: "review", href: "/review", label: "Review", icon: MessageSquareText, badge: badges.review },
+    { id: "notifications", href: "/notifications", label: "Notifications", icon: Bell, badge: badges.notifications },
     { id: "images", href: "/images", label: "Images", icon: Images },
     { id: "brand", href: "/brand", label: "Brand kits", icon: Palette },
     { id: "connections", href: "/settings/connections", label: "AI connections", icon: Bot },
@@ -111,7 +112,7 @@ export function Sidebar({ active, collapsed: initial, user, org, badges, shortcu
                   ) : (
                     <span className="rounded-full bg-accent px-1.5 text-[11px] font-semibold leading-[18px] text-accent-ink">{i.badge > 99 ? "99+" : i.badge}</span>
                   ))}
-                {!!i.badge && <span className="sr-only">{`, ${i.badge} open comment${i.badge === 1 ? "" : "s"}`}</span>}
+                {!!i.badge && <span className="sr-only">{i.id === "notifications" ? `, ${i.badge} unread` : `, ${i.badge} open comment${i.badge === 1 ? "" : "s"}`}</span>}
               </Link>
             );
           })}

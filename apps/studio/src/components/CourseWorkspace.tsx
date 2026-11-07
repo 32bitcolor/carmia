@@ -20,6 +20,8 @@ import { LessonOutline, type OutlineActions } from "./editor/LessonOutline";
 import { PreviewOverlay } from "./editor/PreviewOverlay";
 import { ThemePicker, type KitOption } from "./editor/ThemePicker";
 import { DesignPanel } from "./editor/DesignPanel";
+import { ImageReviewPanel } from "./editor/ImageReviewPanel";
+import { imageReviewsAction, type ImageUpdateView } from "@/app/capture-actions";
 import { BanksEditor, QuizEditor } from "./editor/QuizEditor";
 import { GlossaryEditor } from "./editor/GlossaryEditor";
 import { ScenarioMap } from "./editor/ScenarioMap";
@@ -130,6 +132,18 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   const [canvasEditor, setCanvasEditor] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(startWithComments);
+  // Image updates from screenshot refresh runs, waiting for review (or recently reviewed).
+  const [imageReview, setImageReview] = useState<{ canReview: boolean; updates: ImageUpdateView[] } | null>(null);
+  const [imagesOpen, setImagesOpen] = useState(false);
+  const loadImageReview = useCallback(() => {
+    void imageReviewsAction(courseId).then((r) => r.ok && setImageReview(r.data!));
+  }, [courseId]);
+  useEffect(() => {
+    loadImageReview();
+    // From a notification: open the review straight away.
+    if (new URLSearchParams(location.search).get("images") === "review") setImagesOpen(true);
+  }, [loadImageReview]);
+  const pendingImages = imageReview?.updates.filter((u) => u.status === "pending").length ?? 0;
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [checkOpen, setCheckOpen] = useState(false);
   const [comments, setComments] = useState<ThreadComment[]>([]);
@@ -416,9 +430,10 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
 
   const lessonIndex = course.lessons.indexOf(lesson);
   const peerOn = new Map(peers.filter((p) => p.blockId).map((p) => [p.blockId!, p]));
-  const showDesign = designOpen && !commentsOpen && !checkOpen && !readOnly;
-  const showInspector = !showDesign && !commentsOpen && !checkOpen && inspector && !!selected && !!ops && !readOnly;
-  const sidePanel = showInspector || commentsOpen || checkOpen || showDesign;
+  const showImages = imagesOpen && !!imageReview && !commentsOpen && !checkOpen;
+  const showDesign = !showImages && designOpen && !commentsOpen && !checkOpen && !readOnly;
+  const showInspector = !showImages && !showDesign && !commentsOpen && !checkOpen && inspector && !!selected && !!ops && !readOnly;
+  const sidePanel = showInspector || commentsOpen || checkOpen || showDesign || showImages;
 
   return (
     <MotionConfig reducedMotion={prefs.reduceMotion === "always" ? "always" : "user"}>
@@ -524,7 +539,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
           <div
             className="fixed inset-x-0 bottom-0 top-14 z-30 bg-black/30"
             aria-hidden
-            onClick={() => (setOutlineOpen(false), setInspector(false), setDesignOpen(false), setCommentsOpen(false), setCheckOpen(false))}
+            onClick={() => (setOutlineOpen(false), setInspector(false), setDesignOpen(false), setCommentsOpen(false), setCheckOpen(false), setImagesOpen(false))}
           />
         )}
         {/* ------------------------------------------------------------ outline */}
@@ -539,6 +554,19 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
           onPointerDown={(e) => e.target === e.currentTarget && setSelectedId(null)}
         >
           <style>{css}</style>
+          {pendingImages > 0 && !showImages && (
+            <div role="status" className="mx-auto mb-4 flex max-w-[1100px] flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-[13.5px] text-amber-950">
+              <span className="flex-1">
+                <strong>
+                  {pendingImages} image update{pendingImages === 1 ? "" : "s"}
+                </strong>{" "}
+                from a screenshot refresh {pendingImages === 1 ? "is" : "are"} waiting for review. The course can&apos;t be published until {imageReview?.canReview ? "you sign off" : "its owner signs off"}.
+              </span>
+              <button type="button" className="btn-ghost h-8 border border-amber-300 bg-white px-3 text-[13px]" onClick={() => (setImagesOpen(true), setDesignOpen(false), setCommentsOpen(false), setCheckOpen(false))}>
+                Review images
+              </button>
+            </div>
+          )}
           {view === "glossary" ? (
             <GlossaryEditor course={course} ops={courseOps} readOnly={readOnly} />
           ) : view === "banks" ? (
@@ -621,6 +649,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
         {/* Side panels: a column on wide windows, a sheet over the canvas on narrow ones. */}
         {sidePanel && (
           <div className={wide ? "grid min-h-0" : "fixed bottom-0 right-0 top-14 z-40 grid w-[min(380px,100vw)] shadow-2xl"}>
+        {showImages && <ImageReviewPanel courseId={courseId} updates={imageReview!.updates} canReview={imageReview!.canReview} onChanged={loadImageReview} onClose={() => setImagesOpen(false)} />}
         {checkOpen && !commentsOpen && (
           <CheckPanel
             course={course}

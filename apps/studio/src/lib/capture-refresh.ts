@@ -132,6 +132,8 @@ async function execute(runId: string, user: SessionUser, scope: { profileId?: st
     await save();
   }
   await prisma.captureRun.update({ where: { id: runId }, data: { status: "done", finishedAt: new Date(), results } });
+  const { notifyImageReviews } = await import("./image-review");
+  await notifyImageReviews(runId).catch(() => {});
 }
 
 /** Point every course using an older version of the recipe at the new image; record each as a pending update. */
