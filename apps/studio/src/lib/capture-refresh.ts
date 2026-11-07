@@ -146,7 +146,7 @@ async function crawlInBackground(runId: string, user: SessionUser, profileId: st
   const { discoverPages, pageKey } = await import("./capture");
   const profile = await prisma.captureProfile.findUniqueOrThrow({ where: { id: profileId }, include: { recipes: { select: { id: true, url: true } } } });
   const recipeFor = new Map(profile.recipes.map((r) => [pageKey(r.url, profile.startUrl), r.id]));
-  let pages: { url: string; name: string; captured: boolean }[];
+  let pages: { url: string; name: string; captured: boolean; section?: string }[];
   if (opts.urls?.length) {
     const have = new Set(profile.recipes.map((r) => pageKey(r.url, profile.startUrl)));
     const seen = new Set<string>();
@@ -184,8 +184,9 @@ async function crawlInBackground(runId: string, user: SessionUser, profileId: st
   const existing = opts.refreshExisting === false ? [] : [...new Set(pages.filter((p) => p.captured).flatMap((p) => recipeFor.get(pageKey(p.url)) ?? []))];
   crawl.refreshed = existing.length;
   for (const p of fresh) {
-    const r = cleanRecipe({ name: p.name, url: p.url, width: opts.width, height: opts.height, scale: opts.scale, alt: `${profile.name}: the ${p.name} page` } as RecipeInput);
-    ids.push((await prisma.captureRecipe.create({ data: { ...r, profileId, createdById: user.id } })).id);
+    const r = cleanRecipe({ name: p.name, url: p.url, width: opts.width, height: opts.height, scale: opts.scale, alt: `${profile.name}: the ${p.name} page${p.section ? ` (${p.section})` : ""}` } as RecipeInput);
+    // Labelled with the navigation section it was found under, so the library groups them.
+    ids.push((await prisma.captureRecipe.create({ data: { ...r, profileId, createdById: user.id, ...(p.section && { labels: [p.section.slice(0, 40)] }) } })).id);
   }
   crawl.added = ids.length;
   crawl.phase = "capturing";

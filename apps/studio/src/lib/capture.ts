@@ -175,6 +175,8 @@ export function pageKey(url: string, base?: string): string {
 
 export interface FoundPage {
   url: string;
+  /** The navigation section it was found under ("Device Management"), when found through a menu. */
+  section?: string;
   /** A name for the screenshot: the page's heading, or its title without the app's common suffix. */
   name: string;
   title: string;
@@ -184,7 +186,7 @@ export interface FoundPage {
 }
 
 /** Name pages from their headings, or from titles with the part every page shares (" | Admin Portal") removed. */
-function namePages(pages: { url: string; title: string; heading: string }[]): string[] {
+function namePages(pages: { url: string; title: string; heading: string; label?: string }[]): string[] {
   const titles = pages.map((p) => p.title.trim());
   let suffix = "";
   const m = /\s[|·–—-]\s[^|·–—-]+$/.exec(titles[0] ?? "");
@@ -196,7 +198,7 @@ function namePages(pages: { url: string; title: string; heading: string }[]): st
   const used = new Map<string, number>();
   return pages.map((p, i) => {
     const title = suffix && titles[i]!.endsWith(suffix) ? titles[i]!.slice(0, -suffix.length) : titles[i]!;
-    let base = (p.heading || (title && !shared(titles[i]!) ? title : "") || pageName(p.url)).trim().slice(0, 100);
+    let base = (p.label || p.heading || (title && !shared(titles[i]!) ? title : "") || pageName(p.url)).trim().slice(0, 100);
     if (!base) base = "Page";
     const n = (used.get(base) ?? 0) + 1;
     used.set(base, n);
@@ -228,11 +230,11 @@ export async function discoverPages(profileId: string, opts: { maxPages?: number
   }).catch(() => null);
   if (!r) throw new Error("The capture service isn't reachable right now.");
   if (!r.ok) throw await rendererError(r, "Finding pages failed");
-  const d = (await r.json()) as { pages: { url: string; title: string; heading: string; depth: number }[]; truncated: boolean; skipped: number; session: unknown };
+  const d = (await r.json()) as { pages: { url: string; title: string; heading: string; depth: number; label?: string; section?: string }[]; truncated: boolean; skipped: number; session: unknown };
   await prisma.captureProfile.update({ where: { id: profile.id }, data: { session: seal(d.session), sessionAt: new Date() } });
   const have = new Set(profile.recipes.map((x) => pageKey(x.url, profile.startUrl)));
   const names = namePages(d.pages);
-  const pages: FoundPage[] = d.pages.map((p, i) => ({ url: p.url, name: names[i]!, title: p.title, depth: p.depth, captured: have.has(pageKey(p.url)) }));
+  const pages: FoundPage[] = d.pages.map((p, i) => ({ url: p.url, name: names[i]!, title: p.title, depth: p.depth, captured: have.has(pageKey(p.url)), ...(p.section && { section: p.section }) }));
   return { pages, truncated: d.truncated, skipped: d.skipped };
 }
 
