@@ -235,9 +235,23 @@ const ANNOUNCE = /\b(learn more|learn how|got it|enable|new:|new!|what's new|you
  * what still floats over the page (with a selector to hide it).
  */
 async function cleanPage(page, { auto = true, hide = [], words = [], dialogs = false } = {}) {
-  const res = await page
-    .evaluate(
-      ({ auto, hide, words, dialogs, WIDGETS, NOTICE, DEFAULT_WORDS, ANNOUNCE: ANNOUNCE_SRC }) => {
+  const args = { auto, hide, words, dialogs, WIDGETS: auto ? WIDGETS : [], NOTICE: NOTICE_CLASS.source, DEFAULT_WORDS, ANNOUNCE: ANNOUNCE.source };
+  // Every frame: apps often render parts of a page (headers, micro-frontends) in iframes.
+  const res = { removed: [], leftovers: [] };
+  for (const frame of page.frames()) {
+    if (frame.isDetached()) continue;
+    const r = await frame.evaluate(CLEAN_IN_FRAME, args).catch(() => null);
+    if (!r) continue;
+    res.removed.push(...r.removed);
+    if (frame === page.mainFrame()) res.leftovers.push(...r.leftovers);
+  }
+  if (res.removed.length) await page.waitForTimeout(300);
+  return res;
+}
+
+/** The cleanup itself, run inside one frame (see cleanPage). */
+const CLEAN_IN_FRAME =
+({ auto, hide, words, dialogs, WIDGETS, NOTICE, DEFAULT_WORDS, ANNOUNCE: ANNOUNCE_SRC }) => {
         const ANNOUNCE = new RegExp(ANNOUNCE_SRC, "i");
         const out = [];
         const vw = innerWidth, vh = innerHeight;
@@ -326,7 +340,8 @@ async function cleanPage(page, { auto = true, hide = [], words = [], dialogs = f
               if (floating(el) || pos(el) === "absolute" || bannerLike || noticeRe.test(cls(el)) || /dialog|alert|status/.test(el.getAttribute("role") || "")) pick = el;
               el = el.parentElement;
             }
-            if (!pick && area(hit) < vw * vh * 0.02 && !isChrome(hit) && !hit.matches("h1, h2, h3")) pick = hit.closest("[class*=badge i], [class*=tag i], [class*=chip i], [class*=pill i]") ?? hit;
+            // A small badge (about 2% of a laptop window; in pixels, since an iframe's own window can be tiny).
+            if (!pick && area(hit) < 26_000 && !isChrome(hit) && !hit.matches("h1, h2, h3")) pick = hit.closest("[class*=badge i], [class*=tag i], [class*=chip i], [class*=pill i]") ?? hit;
             if (pick) hideEl(pick, "Promotional message");
           }
         }
@@ -391,13 +406,7 @@ async function cleanPage(page, { auto = true, hide = [], words = [], dialogs = f
           if (sel) leftovers.push({ el, selector: sel, text: label(el) });
         }
         return { removed: out, leftovers: leftovers.map(({ selector, text }) => ({ selector, text })) };
-      },
-      { auto, hide, words, dialogs, WIDGETS: auto ? WIDGETS : [], NOTICE: NOTICE_CLASS.source, DEFAULT_WORDS, ANNOUNCE: ANNOUNCE.source },
-    )
-    .catch(() => ({ removed: [], leftovers: [] }));
-  if (res.removed.length) await page.waitForTimeout(300);
-  return res;
-}
+      };
 
 /** Highlight boxes (with optional numbered/labelled callouts) and blurred redactions, drawn into the page. */
 async function annotate(page, highlights, redactions) {
