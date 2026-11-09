@@ -14,7 +14,11 @@ const g = globalThis as { __cfScheduler?: NodeJS.Timeout };
 
 export function startScheduler() {
   if (g.__cfScheduler || process.env.SCHEDULER === "off") return;
-  g.__cfScheduler = setInterval(() => void tick().catch((e) => console.error("[scheduler]", e instanceof Error ? e.message : e)), TICK_MS);
+  g.__cfScheduler = setInterval(() => {
+    void tick().catch((e) => console.error("[scheduler]", e instanceof Error ? e.message : e));
+    // Sign in with Tavoro: suspend members Tavoro no longer lists (it paces itself).
+    void import("./tavoro").then((t) => t.syncTavoro()).catch((e) => console.error("[tavoro]", e instanceof Error ? e.message : e));
+  }, TICK_MS);
   g.__cfScheduler.unref?.();
 }
 

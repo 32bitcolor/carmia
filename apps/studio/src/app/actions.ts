@@ -49,6 +49,9 @@ export async function loginAction(_: FormState, form: FormData): Promise<FormSta
     return { error: "Email or password is incorrect." };
   }
   if (user.disabledAt) return { error: "This account is suspended. Ask an owner of this CourseForge to reactivate it." };
+  // Tavoro-only sign-in: passwords still work for owners, as the way back in.
+  const org = await orgSettings();
+  if (org.tavoroOnly && org.tavoroUrl && user.role !== "OWNER") return { error: "This CourseForge signs in with Tavoro. Use “Sign in with Tavoro” instead." };
   fails.delete(email);
   await startSession(user.id);
   await audit(user, "auth.sign-in", { type: "user", id: user.id, label: email });

@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Bot, CircleHelp, Folder, FolderLock, LogOut, Menu, MessageSquareText, Palette, PanelLeftClose, PanelLeftOpen, Shield, Star, X, type LucideIcon, Images, Bell } from "lucide-react";
+import { ArrowUpRight, BookOpen, Bot, LayoutGrid, CircleHelp, Folder, FolderLock, LogOut, Menu, MessageSquareText, Palette, PanelLeftClose, PanelLeftOpen, Shield, Star, X, type LucideIcon, Images, Bell } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -13,7 +13,7 @@ interface Props {
   active?: NavSection;
   collapsed: boolean;
   user: { name: string; email: string; role: string };
-  org: { name: string; logoSrc: string | null };
+  org: { name: string; logoSrc: string | null; tavoroUrl?: string | null };
   badges: { review: number; notifications?: number };
   shortcuts: { href: string; label: string; kind: "course" | "folder" | "team" }[];
 }
@@ -143,6 +143,18 @@ export function Sidebar({ active, collapsed: initial, user, org, badges, shortcu
       </nav>
 
       <div className={`shrink-0 space-y-0.5 border-t border-line py-2 ${narrow ? "px-2" : "px-3"}`}>
+        {org.tavoroUrl && (
+          // Sign in with Tavoro (docs/TAVORO.md): back to the rest of the team's work.
+          <a
+            href={`${org.tavoroUrl}/dashboard`}
+            title={narrow ? "Open Tavoro" : undefined}
+            className={`flex h-9 items-center gap-2.5 rounded-lg text-[14px] font-medium text-ink-2 transition hover:bg-black/[0.04] hover:text-ink ${narrow ? "justify-center" : "px-2.5"}`}
+          >
+            <LayoutGrid size={17} aria-hidden className="shrink-0" />
+            <span className={narrow ? "sr-only" : "flex-1"}>Tavoro</span>
+            {!narrow && <ArrowUpRight size={14} aria-hidden className="shrink-0 opacity-60" />}
+          </a>
+        )}
         <Link
           href="/help"
           aria-current={active === "help" ? "page" : undefined}
