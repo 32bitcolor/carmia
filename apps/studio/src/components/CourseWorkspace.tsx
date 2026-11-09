@@ -19,6 +19,7 @@ import { LessonCanvas, type CanvasActions } from "./editor/LessonCanvas";
 import { LessonOutline, type OutlineActions } from "./editor/LessonOutline";
 import { PreviewOverlay } from "./editor/PreviewOverlay";
 import { ThemePicker, type KitOption } from "./editor/ThemePicker";
+import { TavoroLinks } from "./editor/TavoroLinks";
 import { DesignPanel } from "./editor/DesignPanel";
 import { ImageReviewPanel } from "./editor/ImageReviewPanel";
 import { imageReviewsAction, type ImageUpdateView } from "@/app/capture-actions";
@@ -479,6 +480,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
           {/* Narrow windows keep the dot; the word stays for screen readers. */}
           <span className="max-lg:sr-only">{status === "connected" ? "Saved" : status === "connecting" ? "Connecting" : "Offline"}</span>
         </span>
+        <TavoroLinks courseId={courseId} />
         <ThemePicker doc={doc} theme={course.theme} kits={kits} readOnly={readOnly} onError={fail} />
         {!readOnly && (
           <button className="btn-ghost h-8 shrink-0 px-2 max-md:hidden" aria-pressed={designOpen} aria-label="Design" title="Design: cover page, navigation, lesson headers" onClick={() => (setDesignOpen((o) => !o), setCheckOpen(false), setCommentsOpen(false))}>

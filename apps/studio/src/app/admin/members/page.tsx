@@ -1,4 +1,5 @@
 import { AddMemberForm } from "@/components/AddMemberForm";
+import { orgSettings } from "@/lib/org";
 import { AdminShell, ago } from "@/components/admin/AdminShell";
 import { MembersTable } from "@/components/admin/MembersTable";
 import { requireOwner } from "@/lib/auth";
@@ -13,6 +14,8 @@ export default async function MembersAdmin() {
     orderBy: [{ disabledAt: "asc" }, { createdAt: "asc" }],
     include: { _count: { select: { courses: true, sessions: { where: { revokedAt: null, expiresAt: { gt: now } } } } } },
   });
+  const org = await orgSettings();
+  const followsTavoro = !!(org.tavoroUrl && org.tavoroRoles);
   return (
     <AdminShell user={user} active="members" title="Members" intro="Everyone who can sign in. Owners administer CourseForge; editors build courses; viewers can look and comment.">
       <AddMemberForm />
@@ -29,9 +32,17 @@ export default async function MembersAdmin() {
           sessions: m._count.sessions,
           lastActive: ago(m.lastActiveAt),
           added: m.createdAt.toISOString(),
+          tavoro: !!m.tavoroSub,
+          roleLocked: followsTavoro && !!m.tavoroSub,
         }))}
       />
-      <p className="text-[12.5px] text-ink-2">Single sign-on (SAML / OIDC) is planned.</p>
+      <p className="text-[12.5px] text-ink-2">
+        {org.tavoroUrl
+          ? followsTavoro
+            ? "Members marked Tavoro sign in with Tavoro, and their roles follow it: Tavoro workspace admins are owners here. Change those roles in Tavoro."
+            : "Members marked Tavoro sign in with Tavoro."
+          : "Connect Tavoro in Settings → Sign in with Tavoro for single sign-on through it."}
+      </p>
     </AdminShell>
   );
 }

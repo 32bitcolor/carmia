@@ -13,8 +13,20 @@ Here:
   account linking (`accountFor`), member sync (`syncTavoro`, run by `lib/scheduler.ts`).
 - `apps/studio/src/app/auth/tavoro/{start,callback}`: the browser side; pending state in the
   encrypted `cf_tavoro` cookie.
+- Roles: `OrgSettings.tavoroRoles` (default on) maps Tavoro ADMIN → OWNER, others →
+  `tavoroNewRole`, at sign-in (`accountFor`) and every sync (`followTavoro`); Members locks those
+  roles. Never demotes or suspends the last active owner.
 - Admin → Settings → Sign in with Tavoro (`saveSettingsAction` section `tavoro`); login page button
   and Tavoro-only mode; sidebar **Tavoro** link.
 - Env: `TAVORO_SYNC_MS` (default 300000). `PUBLIC_URL` must be the address Tavoro was given.
 - Test: `apps/studio/tests/tavoro.e2e.mjs` (43 checks; Tavoro on :3100, studio on :3300).
 - User help: `docs/help/sign-in-with-tavoro.md`.
+
+## Course links (suite step 2)
+
+- `apps/studio/src/lib/suite-api.ts` + `app/api/suite/courses/route.ts`: the API Tavoro calls to
+  search, summarise and create courses (client secret; people named by Tavoro `sub`, access per
+  their CourseForge account).
+- `app/api/courses/[id]/tavoro` + `components/editor/TavoroLinks.tsx`: the editor header's link to
+  the Tavoro card(s), from Tavoro's `/api/suite/course-links`.
+- Test: `apps/studio/tests/tavoro-courses.e2e.mjs` (25 checks; needs the collab server too).

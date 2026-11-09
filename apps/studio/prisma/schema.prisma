@@ -442,8 +442,11 @@ model OrgSettings {
   tavoroWorkspace           String?
   /// Only Tavoro sign-in (owners can still use a password, as a way back in).
   tavoroOnly                Boolean  @default(false)
-  /// Create an account the first time a Tavoro member signs in, with this role.
+  /// Create an account the first time a Tavoro member signs in.
   tavoroCreateUsers         Boolean  @default(true)
+  /// Roles follow Tavoro: workspace admins are owners here, everyone else gets tavoroNewRole
+  /// (set at each sign-in and member sync). Off: tavoroNewRole is only the starting role.
+  tavoroRoles               Boolean  @default(true)
   tavoroNewRole             Role     @default(EDITOR)
   tavoroSyncedAt            DateTime?
   tavoroSyncError           String?
