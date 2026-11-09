@@ -8,20 +8,59 @@ import { loginAction } from "../actions";
 
 export const metadata = { title: "Sign in" };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; password?: string; tavoro_error?: string }> }) {
   await connection(); // reads the database: render per request
-  const { next } = await searchParams;
+  const { next, password, tavoro_error } = await searchParams;
   const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
   if (await currentUser()) redirect(safeNext);
   if ((await prisma.user.count()) === 0) redirect("/setup");
   const org = await orgSettings();
   const named = org.name && org.name !== "CourseForge";
+  const tavoro = !!(org.tavoroUrl && org.tavoroClientId);
+  const start = `/auth/tavoro/start?next=${encodeURIComponent(safeNext)}`;
+  // Tavoro-only: go straight there (signed in to Tavoro already means no typing at all).
+  // ?password=1 is the owners' way back in; an error shows here instead of looping.
+  const passwordForm = !tavoro || !org.tavoroOnly || password === "1";
+  if (tavoro && org.tavoroOnly && !passwordForm && !tavoro_error) redirect(start);
   return (
-    <AuthCard title={named ? `Sign in to ${org.name}` : "Sign in"} subtitle={safeNext.startsWith("/oauth/") ? "Sign in to connect an app to CourseForge." : "Welcome back."} action={loginAction} submit="Sign in">
+    <AuthCard
+      title={named ? `Sign in to ${org.name}` : "Sign in"}
+      subtitle={safeNext.startsWith("/oauth/") ? "Sign in to connect an app to CourseForge." : "Welcome back."}
+      action={loginAction}
+      submit="Sign in"
+      hideForm={!passwordForm}
+      before={
+        tavoro && (
+          <div className="mt-7 space-y-4">
+            {tavoro_error && (
+              <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+                {tavoro_error.slice(0, 300)}
+              </p>
+            )}
+            <a href={start} className="btn-primary w-full justify-center">
+              Sign in with Tavoro
+            </a>
+            {passwordForm ? (
+              <p className="flex items-center gap-3 text-[12px] text-ink-3" aria-hidden>
+                <span className="h-px flex-1 bg-line" />
+                {org.tavoroOnly ? "Owners: sign in with a password" : "or use a password"}
+                <span className="h-px flex-1 bg-line" />
+              </p>
+            ) : (
+              <p className="text-center text-[12px] text-ink-3">
+                <a className="underline" href={`/login?password=1&next=${encodeURIComponent(safeNext)}`}>
+                  Owner? Sign in with a password
+                </a>
+              </p>
+            )}
+          </div>
+        )
+      }
+    >
       <input type="hidden" name="next" value={safeNext} />
       <div>
         <label className="label" htmlFor="email">Email</label>
-        <input className="field" id="email" name="email" type="email" autoComplete="email" required autoFocus />
+        <input className="field" id="email" name="email" type="email" autoComplete="email" required autoFocus={!tavoro} />
       </div>
       <div>
         <label className="label" htmlFor="password">Password</label>

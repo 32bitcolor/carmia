@@ -3,7 +3,7 @@
 import { useActionState, type ReactNode } from "react";
 import type { FormState } from "@/app/actions";
 
-export function AuthCard({ title, subtitle, action, submit, children }: { title: string; subtitle: string; action: (s: FormState, f: FormData) => Promise<FormState>; submit: string; children: ReactNode }) {
+export function AuthCard({ title, subtitle, action, submit, children, before, hideForm }: { title: string; subtitle: string; action: (s: FormState, f: FormData) => Promise<FormState>; submit: string; children: ReactNode; before?: ReactNode; hideForm?: boolean }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   return (
     <main className="grid min-h-screen place-items-center px-4">
@@ -14,7 +14,8 @@ export function AuthCard({ title, subtitle, action, submit, children }: { title:
         </div>
         <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
         <p className="mt-1.5 text-sm text-ink-3">{subtitle}</p>
-        <form action={formAction} className="mt-7 space-y-4">
+        {before}
+        {!hideForm && <form action={formAction} className="mt-7 space-y-4">
           {children}
           {state?.error && (
             <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -24,7 +25,7 @@ export function AuthCard({ title, subtitle, action, submit, children }: { title:
           <button className="btn-primary w-full" disabled={pending}>
             {pending ? "Please wait…" : submit}
           </button>
-        </form>
+        </form>}
       </div>
     </main>
   );

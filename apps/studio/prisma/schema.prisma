@@ -27,6 +27,10 @@ model User {
   disabledAt   DateTime?
   /// Set when an owner resets the password: the member must choose a new one at next sign-in.
   mustChangePassword Boolean @default(false)
+  /// Sign in with Tavoro (docs/TAVORO.md): the Tavoro user id this account is linked to.
+  tavoroSub    String?   @unique
+  /// Suspended because Tavoro no longer lists them as an active member (lifted automatically when it does again).
+  tavoroSuspended Boolean @default(false)
   lastActiveAt DateTime?
   /// Personal interface preferences (see lib/preferences.ts).
   preferences  Json      @default("{}")
@@ -431,6 +435,18 @@ model OrgSettings {
   slackEvents               String[] @default([])
   /// Image library: images not updated (screenshots: not checked) for this many days are flagged as stale.
   staleAfterDays            Int      @default(90)
+  /// Sign in with Tavoro (docs/TAVORO.md): Tavoro's address, this app's client id, and its sealed secret.
+  tavoroUrl                 String?
+  tavoroClientId            String?
+  tavoroSecret              Bytes?
+  tavoroWorkspace           String?
+  /// Only Tavoro sign-in (owners can still use a password, as a way back in).
+  tavoroOnly                Boolean  @default(false)
+  /// Create an account the first time a Tavoro member signs in, with this role.
+  tavoroCreateUsers         Boolean  @default(true)
+  tavoroNewRole             Role     @default(EDITOR)
+  tavoroSyncedAt            DateTime?
+  tavoroSyncError           String?
   updatedAt                 DateTime @updatedAt
 }
 
