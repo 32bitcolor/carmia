@@ -127,6 +127,8 @@ export async function changeRoleAction(form: FormData) {
   const target = await prisma.user.findUnique({ where: { id } });
   if (!target || target.role === role) return;
   if (target.role === "OWNER" && (await otherOwners(id)) === 0) return; // keep at least one active owner
+  // Roles that follow Tavoro are changed there (docs/TAVORO.md).
+  if (target.tavoroSub && (await orgSettings()).tavoroRoles && (await orgSettings()).tavoroUrl) return;
   await prisma.user.update({ where: { id }, data: { role } });
   await audit(me, "member.role-changed", { type: "user", id, label: target.email }, { from: target.role, to: role });
   revalidatePath("/admin/members");

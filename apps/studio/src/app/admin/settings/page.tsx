@@ -86,9 +86,15 @@ export default async function SettingsAdmin() {
         </div>
         <ToggleSetting name="tavoroOnly" label="Only sign in with Tavoro" help="Members can't use a password. Owners still can, at /login?password=1, in case Tavoro is unavailable." value={s.tavoroOnly} />
         <ToggleSetting name="tavoroCreateUsers" label="Create accounts for new Tavoro members" help="Off: only people who already have a CourseForge account with the same email can sign in with Tavoro." value={s.tavoroCreateUsers} />
+        <ToggleSetting
+          name="tavoroRoles"
+          label="Roles follow Tavoro"
+          help="Tavoro workspace admins are owners here, and everyone else gets the role below; updated at each sign-in and every few minutes. Their roles can't be changed in Members while this is on. CourseForge always keeps at least one active owner. Off: the role below is only where new accounts start."
+          value={s.tavoroRoles}
+        />
         <div className="grid gap-1 sm:grid-cols-[1fr_160px] sm:items-center">
           <label htmlFor="t-role" className="text-sm font-medium">
-            Role for new accounts
+            Role for Tavoro members who aren&apos;t admins
           </label>
           <select className="field" id="t-role" name="tavoroNewRole" defaultValue={s.tavoroNewRole}>
             <option value="EDITOR">Editor</option>

@@ -135,13 +135,13 @@ export async function accountFor(id: TavoroIdentity, org: OrgSettings) {
   if (!user) {
     if (!org.tavoroCreateUsers) throw new SignInRefused(`There’s no CourseForge account for ${id.email}. Ask an owner to add you.`);
     // A random password nobody knows: this account signs in with Tavoro (an owner can reset it).
-    user = await prisma.user.create({ data: { email: id.email, name: id.name.slice(0, 120) || id.email, role: org.tavoroNewRole as Role, tavoroSub: id.sub, passwordHash: await hashPassword(randomBytes(32).toString("base64url")) } });
+    const role = org.tavoroRoles ? roleFor(id.role, org) : (org.tavoroNewRole as Role);
+    user = await prisma.user.create({ data: { email: id.email, name: id.name.slice(0, 120) || id.email, role, tavoroSub: id.sub, passwordHash: await hashPassword(randomBytes(32).toString("base64url")) } });
     await audit({ id: user.id, name: user.name }, "member.added", { type: "user", id: user.id, label: user.email }, { via: "tavoro", role: user.role });
   }
   if (user.tavoroSuspended) user = await prisma.user.update({ where: { id: user.id }, data: { tavoroSuspended: false, disabledAt: null } });
   if (user.disabledAt) throw new SignInRefused("This CourseForge account is suspended. Ask an owner to reactivate it.");
-  if (user.name !== id.name && id.name) user = await prisma.user.update({ where: { id: user.id }, data: { name: id.name.slice(0, 120) } });
-  return user;
+  return followTavoro(user, { name: id.name, role: id.role }, org);
 }
 
 /* --------------------------------------------------------------------- sync */
@@ -167,21 +167,46 @@ export async function syncTavoro(force = false): Promise<{ suspended: string[]; 
   const restored: string[] = [];
   for (const u of linked) {
     const m = active.get(u.tavoroSub!);
-    // Owners are never suspended from here: they're the way back in if Tavoro is wrong.
-    if (!m && !u.disabledAt && u.role !== "OWNER") {
+    if (!m && !u.disabledAt) {
+      // Never the last active owner: someone must always be able to get back in.
+      if (u.role === "OWNER" && (await otherActiveOwners(u.id)) === 0) continue;
       await prisma.user.update({ where: { id: u.id }, data: { disabledAt: new Date(), tavoroSuspended: true } });
       await revokeSessions(u.id);
       await audit(null, "member.suspended", { type: "user", id: u.id, label: u.email }, { via: "tavoro" });
       suspended.push(u.email);
-    } else if (m && u.tavoroSuspended) {
+      continue;
+    }
+    if (!m) continue;
+    if (u.tavoroSuspended) {
       await prisma.user.update({ where: { id: u.id }, data: { disabledAt: null, tavoroSuspended: false } });
       await audit(null, "member.reactivated", { type: "user", id: u.id, label: u.email }, { via: "tavoro" });
       restored.push(u.email);
-    } else if (m && m.name && m.name !== u.name) {
-      await prisma.user.update({ where: { id: u.id }, data: { name: m.name.slice(0, 120) } });
     }
+    await followTavoro(u, m, org);
   }
   await updateOrgSettings({ tavoroSyncedAt: new Date(), tavoroSyncError: null, tavoroWorkspace: list.workspace.name });
   if (suspended.length || restored.length) console.log(`[tavoro] sync: suspended ${suspended.length}, restored ${restored.length}`);
   return { suspended, restored };
+}
+
+const otherActiveOwners = (id: string) => prisma.user.count({ where: { role: "OWNER", disabledAt: null, id: { not: id } } });
+
+/** The CourseForge role for a Tavoro workspace role: admins own CourseForge; everyone else gets the configured role. */
+export function roleFor(tavoroRole: string, org: Pick<OrgSettings, "tavoroNewRole">): Role {
+  return tavoroRole === "ADMIN" ? "OWNER" : (org.tavoroNewRole as Role);
+}
+
+/** Bring a linked account's name and (when roles follow Tavoro) role in line with Tavoro. */
+async function followTavoro<U extends { id: string; email: string; name: string; role: Role }>(u: U, m: { name: string; role: string }, org: OrgSettings): Promise<U> {
+  const data: { name?: string; role?: Role } = {};
+  if (m.name && m.name !== u.name) data.name = m.name.slice(0, 120);
+  if (org.tavoroRoles) {
+    const want = roleFor(m.role, org);
+    // Demoting the last active owner would lock everyone out: keep them until there's another.
+    if (want !== u.role && !(u.role === "OWNER" && (await otherActiveOwners(u.id)) === 0)) data.role = want;
+  }
+  if (!Object.keys(data).length) return u;
+  await prisma.user.update({ where: { id: u.id }, data });
+  if (data.role) await audit(null, "member.role-changed", { type: "user", id: u.id, label: u.email }, { from: u.role, to: data.role, via: "tavoro" });
+  return { ...u, ...data };
 }

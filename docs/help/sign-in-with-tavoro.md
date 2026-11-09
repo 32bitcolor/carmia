@@ -15,14 +15,24 @@ order: 52
 
 The sign-in page now has **Sign in with Tavoro**, and the sidebar has a **Tavoro** link back.
 
+## Courses on Tavoro cards
+
+In Tavoro, a card can be linked to a course here: from the card's **Course** section, people link a course they can edit, or start a new one named after the card. The card shows the course's state (Draft, In review when it has an active review link, Live in LMS when it has an active live package), its lessons, open review comments and any problems the Check panel finds.
+
+When a course is linked, the editor's header shows **Tavoro** and the card's key (like `SAE-3`); click it to open the card. Someone has to sign in here with Tavoro once before Tavoro can list their courses.
+
 ## Who can sign in
 
 Members of the connected Tavoro workspace. The first time someone signs in:
 
 - if a CourseForge account has the same email, it's linked to their Tavoro account;
-- otherwise a new account is made with the **Role for new accounts** (Editor or Viewer), unless **Create accounts for new Tavoro members** is off.
+- otherwise a new account is made, unless **Create accounts for new Tavoro members** is off.
 
-Roles here stay CourseForge's: change them in **Admin → Members**. Names follow Tavoro.
+## Roles follow Tavoro
+
+With **Roles follow Tavoro** on (the default), Tavoro workspace admins are **owners** here, and everyone else gets the **Role for Tavoro members who aren't admins** (Editor or Viewer). Roles are updated each time someone signs in and every few minutes, so promoting someone in Tavoro promotes them here too. Their roles are locked in **Admin → Members** (marked **Tavoro**); change them in Tavoro. CourseForge always keeps at least one active owner, so it never demotes or suspends the last one.
+
+With it off, that role is only where new accounts start, and you manage roles here. Names always follow Tavoro.
 
 ## Only sign in with Tavoro
 

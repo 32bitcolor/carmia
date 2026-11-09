@@ -42,7 +42,7 @@ const syncTv = `${tag}u`;
 await tq(`insert into "User"(id,email,name,"passwordHash","updatedAt") values($1,$2,'Sync Person','x',now())`, [syncTv, `${tag}@tavoro.local`]);
 await tq(`insert into "Membership"(id,"userId","workspaceId",role) values($1,$2,$3,'MEMBER')`, [`${tag}m`, syncTv, WS]);
 // CourseForge accounts linked to it, and to someone Tavoro has never heard of.
-await cq(`insert into "User"(id,email,name,"passwordHash","tavoroSub") values($1,$2,'Sync Person','x',$3)`, [`${tag}c1`, `${tag}@tavoro.local`, syncTv]);
+await cq(`insert into "User"(id,email,name,"passwordHash","tavoroSub",role) values($1,$2,'Sync Person','x',$3,'VIEWER')`, [`${tag}c1`, `${tag}@tavoro.local`, syncTv]);
 await cq(`insert into "User"(id,email,name,"passwordHash","tavoroSub") values($1,$2,'Ghost','x',$3)`, [`${tag}c2`, `${tag}ghost@x.local`, `${tag}nobody`]);
 
 const browser = await chromium.launch();
@@ -109,7 +109,10 @@ try {
   await page.waitForURL((u) => u.origin === CF && u.pathname === "/brand", { timeout: 20000 });
   ok("lands on next page in CourseForge", true);
   const made = (await cq(`select * from "User" where email=$1`, [TV_EMAIL]))[0];
-  ok("account created and linked", made && made.tavoroSub === tvUser && made.role === "EDITOR");
+  ok("account created and linked", made && made.tavoroSub === tvUser);
+  ok("roles follow Tavoro: a Tavoro admin is an owner here", made.role === "OWNER", made.role);
+  await owner.goto(`${CF}/admin/members`);
+  ok("Members: a linked member's role is locked", await owner.getByLabel(`Role for ${made.name}`).isDisabled());
   ok("sign-in audited", (await cq(`select count(*)::int n from "AuditEvent" where action='auth.sign-in' and "actorId"=$1 and detail->>'via'='tavoro'`, [made.id]))[0].n === 1);
   ok("CourseForge sidebar links back to Tavoro", (await page.getByRole("link", { name: "Tavoro" }).first().getAttribute("href")) === `${TV}/dashboard`);
   ok("pending cookie cleared", !(await ctx.cookies(CF)).some((c) => c.name === "cf_tavoro"));
@@ -126,6 +129,9 @@ try {
   ok("Tavoro sidebar link signs in again", (await cq(`select count(*)::int n from "User" where email=$1`, [TV_EMAIL]))[0].n === 1);
 
   // 4. Tavoro-only: /login goes straight to Tavoro; editors can't use a password.
+  //    (Roles stop following Tavoro here, so this account can be an editor.)
+  await cq(`update "OrgSettings" set "tavoroRoles"=false where id='org'`);
+  await cq(`update "User" set role='EDITOR' where id=$1`, [made.id]);
   await cq(`update "User" set "passwordHash"=$2 where id=$1`, [made.id, (await cq(`select "passwordHash" from "User" where email=$1`, [CF_EMAIL]))[0].passwordHash]);
   await owner.goto(`${CF}/admin/settings`);
   const sec2 = owner.locator("form", { has: owner.getByRole("heading", { name: "Sign in with Tavoro" }) });
@@ -155,12 +161,19 @@ try {
   await owner.goto(`${CF}/admin/settings`);
   const sec3 = owner.locator("form", { has: owner.getByRole("heading", { name: "Sign in with Tavoro" }) });
   await sec3.getByLabel("Only sign in with Tavoro").uncheck();
+  await sec3.getByLabel("Roles follow Tavoro").check();
   await sec3.getByRole("button", { name: "Save" }).click();
   await sec3.getByRole("status").waitFor({ timeout: 8000 });
 
   // 5. Member sync: unknown and suspended Tavoro members are suspended here; restored after.
   ok("sync suspends someone Tavoro doesn't list", await until(async () => (await cq(`select "disabledAt" from "User" where id=$1`, [`${tag}c2`]))[0].disabledAt));
   ok("…and keeps an active member", (await cq(`select "disabledAt" from "User" where id=$1`, [`${tag}c1`]))[0].disabledAt === null);
+  ok("sync: a Tavoro member's role follows (viewer → editor)", await until(async () => (await cq(`select role from "User" where id=$1`, [`${tag}c1`]))[0].role === "EDITOR"));
+  await tq(`update "Membership" set role='ADMIN' where id=$1`, [`${tag}m`]);
+  ok("sync: made a Tavoro admin → owner here", await until(async () => (await cq(`select role from "User" where id=$1`, [`${tag}c1`]))[0].role === "OWNER"));
+  await tq(`update "Membership" set role='MEMBER' where id=$1`, [`${tag}m`]);
+  ok("sync: back to member → editor here", await until(async () => (await cq(`select role from "User" where id=$1`, [`${tag}c1`]))[0].role === "EDITOR"));
+  ok("role changes are audited as from Tavoro", (await cq(`select count(*)::int n from "AuditEvent" where action='member.role-changed' and "targetId"=$1 and detail->>'via'='tavoro'`, [`${tag}c1`]))[0].n >= 3);
   await tq(`update "Membership" set "suspendedAt"=now() where id=$1`, [`${tag}m`]);
   ok("suspended in Tavoro → suspended here", await until(async () => (await cq(`select "tavoroSuspended" s from "User" where id=$1`, [`${tag}c1`]))[0].s));
   await tq(`update "Membership" set "suspendedAt"=null where id=$1`, [`${tag}m`]);
@@ -216,9 +229,9 @@ try {
   await page.reload();
   ok("Tavoro sidebar link gone", (await page.getByRole("link", { name: "CourseForge" }).count()) === 0);
 } finally {
-  await cq(`update "OrgSettings" set "tavoroUrl"=null,"tavoroClientId"=null,"tavoroSecret"=null,"tavoroWorkspace"=null,"tavoroOnly"=false,"tavoroSyncedAt"=null,"tavoroSyncError"=null where id='org'`);
+  await cq(`update "OrgSettings" set "tavoroUrl"=null,"tavoroClientId"=null,"tavoroSecret"=null,"tavoroWorkspace"=null,"tavoroOnly"=false,"tavoroSyncedAt"=null,"tavoroSyncError"=null,"tavoroRoles"=true where id='org'`);
   await cq(`delete from "Session" where "userId" in (select id from "User" where email=$1 or id like $2)`, [TV_EMAIL, `${tag}%`]);
-  await cq(`delete from "AuditEvent" where "actorId" in (select id from "User" where email=$1 or id like $2)`, [TV_EMAIL, `${tag}%`]);
+  await cq(`delete from "AuditEvent" where "actorId" in (select id from "User" where email=$1 or id like $2) or "targetId" like $2`, [TV_EMAIL, `${tag}%`]);
   await cq(`delete from "User" where email=$1 or id like $2`, [TV_EMAIL, `${tag}%`]);
   await tq(`delete from "ConnectedApp" where url=$1`, [CF]);
   await tq(`delete from "Membership" where id=$1`, [`${tag}m`]);

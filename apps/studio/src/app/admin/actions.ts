@@ -85,7 +85,7 @@ export async function saveSettingsAction(_: SettingsState, form: FormData): Prom
   } else if (section === "tavoro") {
     const raw = String(form.get("tavoroKey") ?? "").trim();
     const role = form.get("tavoroNewRole") === "VIEWER" ? "VIEWER" : "EDITOR";
-    patch = { tavoroOnly: form.get("tavoroOnly") === "on", tavoroCreateUsers: form.get("tavoroCreateUsers") === "on", tavoroNewRole: role };
+    patch = { tavoroOnly: form.get("tavoroOnly") === "on", tavoroCreateUsers: form.get("tavoroCreateUsers") === "on", tavoroRoles: form.get("tavoroRoles") === "on", tavoroNewRole: role };
     if (raw === "-") Object.assign(patch, { tavoroUrl: null, tavoroClientId: null, tavoroSecret: null, tavoroWorkspace: null, tavoroOnly: false, tavoroSyncedAt: null, tavoroSyncError: null });
     else if (raw) {
       const k = parseConnectionKey(raw);
@@ -104,7 +104,8 @@ export async function saveSettingsAction(_: SettingsState, form: FormData): Prom
   // Never put the webhook (a secret) in the audit log.
   const { slackWebhook, tavoroSecret, ...logged } = patch as Record<string, unknown>;
   await audit(me, "settings.changed", { type: "settings", label: section }, { ...logged, ...(slackWebhook !== undefined && { slackWebhook: slackWebhook ? "changed" : "removed" }), ...(tavoroSecret !== undefined && { tavoroSecret: tavoroSecret ? "changed" : "removed" }) });
-  if (section === "tavoro" && patch.tavoroUrl) void syncTavoro(true).catch(() => {});
+  // Apply a new connection or role policy straight away rather than at the next sync.
+  if (section === "tavoro" && (patch.tavoroUrl || (await orgSettings()).tavoroUrl)) await syncTavoro(true).catch(() => {});
   revalidatePath("/admin", "layout");
   return { ok: true };
 }
