@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Id, Media, PlainText, RichText } from "./primitives.ts";
+import { HexColor, Id, Media, PlainText, RichText } from "./primitives.ts";
 
 export const QuestionKind = z
   .enum(["single", "multiple", "fill-in", "matching", "ordering", "hotspot", "numeric", "likert", "reflection"])
@@ -22,6 +22,25 @@ export const questionFields = {
   kind: QuestionKind.default("single"),
   question: RichText,
   image: Media.optional().describe("Optional image shown with the question"),
+  video: z
+    .object({
+      source: z.enum(["file", "embed"]).default("embed").describe("'file' for an uploaded video, 'embed' for YouTube or Vimeo"),
+      src: z.string().default("").describe("Uploaded video path, or a YouTube/Vimeo URL"),
+      title: PlainText.default("").describe("Describes the video for screen readers"),
+      captions: z.array(z.object({ id: Id, src: z.string().default(""), label: PlainText.default("English"), lang: z.string().default("en") })).default([]).describe("WebVTT caption files (uploaded videos)"),
+      transcript: RichText.optional(),
+    })
+    .optional()
+    .meta({ title: "Video", collapsed: true })
+    .describe("Optional video shown with the question (like Rise's question media: an upload or a web embed)"),
+  narration: z
+    .object({
+      src: z.string().default("").describe("Audio file (MP3, M4A, OGG, WAV, WebM)"),
+      transcript: RichText.optional().describe("What the audio says. Strongly recommended: learners who can't hear it read it instead (WCAG 1.2.1)"),
+    })
+    .optional()
+    .meta({ title: "Audio", collapsed: true })
+    .describe("Audio for the question, like Rise's question audio (the player skips it until there's a file)"),
   choices: z
     .array(z.object({ id: Id, text: RichText, correct: z.boolean().default(false), feedback: RichText.optional() }))
     .max(8)
@@ -86,7 +105,12 @@ export const questionFields = {
     .default(false)
     .meta(only("single", "multiple", "fill-in", "matching", "ordering", "hotspot", "numeric"))
     .describe("Ask learners how sure they are before they submit (reported to the LMS; quiz reviews flag sure-but-wrong answers)"),
-  feedback: z.object({ correct: RichText.optional(), incorrect: RichText.optional() }).default({}),
+  feedbackMode: z
+    .enum(["correctness", "any", "choice"])
+    .default("correctness")
+    .meta({ title: "Feedback", enumLabels: { correctness: "Correct / incorrect", any: "Any response", choice: "By choice" } })
+    .describe("Correct / incorrect: one message for each outcome (and any choice's own feedback). Any response: one message whatever the answer (feedback.any). By choice: the feedback written on each answer the learner picked (single / multiple choice)."),
+  feedback: z.object({ correct: RichText.optional(), incorrect: RichText.optional(), any: RichText.optional() }).default({}),
 };
 
 type QuestionLike = { kind: QuestionKind; choices: unknown[]; answers: unknown[]; pairs: unknown[]; sequence: unknown[]; regions: unknown[]; image?: unknown; numeric: { min: number; max: number } };
@@ -122,12 +146,25 @@ export type QuestionBank = z.infer<typeof QuestionBank>;
 export const QuizSettings = z
   .object({
     passingScore: z.number().int().min(0).max(100).default(80).describe("Percent needed to pass"),
-    attempts: z.number().int().min(0).max(20).default(0).describe("Attempts allowed (0 = unlimited)"),
+    attempts: z.number().int().min(0).max(20).default(0).meta({ title: "Attempts (including the first)" }).describe("Attempts allowed, counting the first (0 = unlimited). Rise's 'Quiz retries: N' is N + 1 attempts; 'None' is 1"),
+    countInLessons: z.boolean().default(true).meta({ title: "Include in lesson count" }).describe("Include in lesson count: the quiz is numbered with the lessons (\"Lesson 3 of 5\") and counts towards progress"),
+    continueStyle: z.enum(["next-lesson", "button"]).default("next-lesson").meta({ title: "Continue button style", enumLabels: { "next-lesson": "Standard next lesson", button: "Continue button" } }).describe("After the quiz: the standard next-lesson bar, or a Continue button"),
+    timerDisplay: z.enum(["remaining", "elapsed", "elapsed-total", "hidden"]).default("remaining").meta({ title: "Timer display", enumLabels: { remaining: "Remaining", elapsed: "Elapsed", "elapsed-total": "Elapsed / total", hidden: "Hide timer" } }).describe("With a time limit: show time remaining, time elapsed, elapsed / total, or hide the timer (learners can also hide it)"),
+    answerReveal: z
+      .enum(["all", "selected", "none"])
+      .default("all")
+      .meta({ title: "Reveal answers", enumLabels: { all: "Reveal all answers", selected: "Show selected", none: "Hide all answers" } })
+      .describe("After each question is submitted (when feedback is shown per question): reveal all answers (mark the right ones), show only whether the learner's own choices were right, or hide answers"),
+    colors: z
+      .object({ correct: HexColor.optional().meta({ title: "Correct answer colour" }), incorrect: HexColor.optional().meta({ title: "Incorrect answer colour" }) })
+      .default({})
+      .meta({ title: "Answer colours" })
+      .describe("Colours for correct and incorrect answer marks (contrast-checked; the theme's are used when empty)"),
     shuffleQuestions: z.boolean().default(false),
     shuffleAnswers: z.boolean().default(true),
-    timeLimit: z.number().int().min(0).max(240).default(0).describe("Minutes (0 = no limit)"),
-    feedback: z.enum(["each", "end"]).default("each").describe("Show feedback after each question, or only on the results screen"),
-    reveal: z.enum(["always", "after-pass", "never"]).default("always").describe("When the review shows correct answers"),
+    timeLimit: z.number().int().min(0).max(240).default(0).meta({ title: "Timer (minutes)" }).describe("Minutes (0 = no limit)"),
+    feedback: z.enum(["each", "end"]).default("each").meta({ title: "Show feedback", enumLabels: { each: "After each question", end: "Only on the results" } }).describe("Show feedback after each question, or only on the results screen"),
+    reveal: z.enum(["always", "after-pass", "never"]).default("always").meta({ title: "Answer review after the quiz", enumLabels: { always: "Always", "after-pass": "After passing", never: "Never" } }).describe("When the review shows correct answers"),
     retryMissedOnly: z.boolean().default(true).describe("A retry asks only the questions answered wrongly"),
     requirePass: z.boolean().default(false).describe("Learners must pass before moving on"),
     skipLessons: z.array(z.string()).max(50).default([]).describe("Lesson ids completed automatically when a learner passes this quiz. Put the quiz before those lessons"),

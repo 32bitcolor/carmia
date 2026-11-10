@@ -36,6 +36,22 @@ export interface JsonSchema {
   widget?: string;
   /** Lists: the noun on the "Add …" button (default: the field name, singular). */
   addLabel?: string;
+  /** The field's label (default: from its name). */
+  title?: string;
+  /** Labels for an enum's options (default: from the values). */
+  enumLabels?: Record<string, string>;
+  /** An optional object shown as an "Add …" button until it has a value. */
+  collapsed?: boolean;
+}
+
+function CollapsedObject({ label, help, onAdd }: { label: string; help?: string; onAdd: () => void }) {
+  return (
+    <div>
+      <button type="button" className="btn-ghost h-8 border border-dashed border-line px-2.5 text-[12.5px]" onClick={onAdd} title={help}>
+        + Add {label.toLowerCase()}
+      </button>
+    </div>
+  );
 }
 
 export type Path = (string | number)[];
@@ -403,6 +419,9 @@ function ArrayField({ name, schema, value, path, ops }: { name: string; schema: 
 function Node({ schema, value, path, ops, name, required }: { schema: JsonSchema; value: unknown; path: Path; ops: FormOps; name?: string; required?: boolean }) {
   const { blockType, scenario: sc, canvas: cv } = useContext(FormCtx);
   if (isMedia(schema)) return name ? <Field label={humanize(name)} help={hint(schema)}><MediaField value={value as Record<string, unknown>} path={path} ops={ops} /></Field> : <MediaField value={value as Record<string, unknown>} path={path} ops={ops} />;
+  // Optional extras (a question's video or audio) start as an "Add …" button, so forms stay short.
+  if (schema.type === "object" && schema.properties && schema.collapsed && name && value === undefined)
+    return <CollapsedObject label={schema.title ?? humanize(name)} help={hint(schema)} onAdd={() => ops.set(path, {})} />;
   if (schema.type === "object" && schema.properties) {
     const obj = (value ?? {}) as Record<string, unknown>;
     const visible = (s: JsonSchema) =>
@@ -418,8 +437,13 @@ function Node({ schema, value, path, ops, name, required }: { schema: JsonSchema
       );
     return name ? (
       <fieldset className="space-y-3 rounded-lg border border-dashed border-line p-2.5">
-        <legend className="px-1 text-[12px] font-semibold text-ink-2">{humanize(name)}</legend>
+        <legend className="px-1 text-[12px] font-semibold text-ink-2">{schema.title ?? humanize(name)}</legend>
         {body}
+        {schema.collapsed && (
+          <button type="button" className="text-[12px] font-medium text-ink-3 underline-offset-2 hover:text-ink hover:underline" onClick={() => ops.set(path, undefined)}>
+            Remove {(schema.title ?? humanize(name)).toLowerCase()}
+          </button>
+        )}
       </fieldset>
     ) : (
       <>{body}</>
@@ -427,7 +451,7 @@ function Node({ schema, value, path, ops, name, required }: { schema: JsonSchema
   }
   if (schema.type === "array" && name === "skipLessons") return <LessonChecklist value={(value as string[]) ?? []} path={path} ops={ops} help={hint(schema)} />;
   if (schema.type === "array") return <ArrayField name={name ?? "items"} schema={schema} value={(value as unknown[]) ?? []} path={path} ops={ops} />;
-  const label = humanize(name ?? "");
+  const label = schema.title ?? humanize(name ?? "");
   if (isRich(schema))
     return (
       <Field label={label} help={hint(schema)}>
@@ -442,7 +466,7 @@ function Node({ schema, value, path, ops, name, required }: { schema: JsonSchema
           {schema.default === undefined && !required && <option value="">Not set</option>}
           {schema.enum.map((o) => (
             <option key={o} value={o}>
-              {humanize(o)}
+              {schema.enumLabels?.[o] ?? humanize(o)}
             </option>
           ))}
         </select>
@@ -499,6 +523,12 @@ function Node({ schema, value, path, ops, name, required }: { schema: JsonSchema
         </Field>
       );
   }
+  if (name === "src" && schema.type === "string" && path.includes("narration"))
+    return (
+      <Field label="Audio file" help={hint(schema)}>
+        <FileUrlField value={value as string} path={path} ops={ops} label="Audio file" accept=".mp3,.m4a,.aac,.ogg,.oga,.wav,.weba,audio/*" placeholder="Upload an MP3, M4A, OGG or WAV" />
+      </Field>
+    );
   if (name === "src" && schema.type === "string") {
     const captions = path.includes("captions");
     return (

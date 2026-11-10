@@ -2,7 +2,7 @@ import { isScoredKind, type Question } from "@courseforge/schema";
 
 /** The question fields grading needs (knowledge-check content and quiz questions both fit). */
 export type QuestionData = Pick<Question, "kind" | "question" | "choices" | "answers" | "caseSensitive" | "pairs" | "sequence" | "feedback"> &
-  Partial<Pick<Question, "regions" | "numeric" | "scale" | "sampleAnswer" | "minWords" | "confidence">> & { id?: string; image?: Question["image"] };
+  Partial<Pick<Question, "regions" | "numeric" | "scale" | "sampleAnswer" | "minWords" | "confidence" | "feedbackMode" | "video" | "narration">> & { id?: string; image?: Question["image"] };
 
 /**
  * A learner's answer:
@@ -163,4 +163,23 @@ export function choiceList(q: QuestionData): { id: string; text: string }[] | un
     return itemIds(q).map((id, i) => ({ id, text: i === 0 ? `${id} (${s.low})` : i === s.points - 1 ? `${id} (${s.high})` : id }));
   }
   return undefined;
+}
+
+/**
+ * The feedback to show once a question is submitted, as rich-text snippets, following
+ * the question's feedback mode (Rise's Any response / Correct-Incorrect / By choice).
+ * Correct-incorrect also shows the feedback of the choices the learner picked.
+ */
+export function feedbackFor(q: QuestionData, a: Answer | undefined, result: boolean | undefined): string[] {
+  const picked = (q.kind === "single" || q.kind === "multiple") && Array.isArray(a) ? q.choices.filter((c) => a.includes(c.id) && c.feedback).map((c) => c.feedback!) : [];
+  const mode = q.feedbackMode ?? "correctness";
+  const out: (string | undefined)[] =
+    mode === "any"
+      ? [q.feedback.any ?? q.feedback.correct]
+      : mode === "choice"
+        ? picked.length
+          ? picked
+          : [result ? q.feedback.correct : q.feedback.incorrect]
+        : [!isScored(q) ? q.feedback.correct : result ? q.feedback.correct : q.feedback.incorrect, ...picked];
+  return out.filter((x): x is string => !!x && x.replace(/<[^>]+>/g, "").trim().length > 0);
 }

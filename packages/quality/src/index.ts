@@ -34,9 +34,20 @@ function questionIssues(q: QuestionLike, what: string, add: (severity: Severity,
     if (n.answer < n.min || n.answer > n.max) add("error", "numeric-range", `${what}: the answer ${n.answer} is outside the allowed range ${n.min}–${n.max}.`);
     if (n.input === "slider" && (n.max - n.min) / n.step > 1000) add("warning", "numeric-step", `${what}: the slider has over 1,000 steps, which is hard to use by keyboard. Use a bigger step or a number field.`);
   }
+  // Question media (Rise's question video and audio) must be accessible like any other media.
+  const v = (q as { video?: { source?: string; src?: string; title?: string; captions?: { src?: string }[]; transcript?: string } }).video;
+  if (v?.src) {
+    if (!v.title?.trim()) add("warning", "question-video-title", `${what}: give its video a title (screen readers announce it).`);
+    if (v.source === "file" && !(v.captions ?? []).some((c) => c.src) && !v.transcript) add("error", "question-video-captions", `${what}: its uploaded video needs captions or a transcript.`);
+  }
+  const au = (q as { narration?: { src?: string; transcript?: string } }).narration;
+  if (au?.src && !au.transcript?.replace(/<[^>]+>/g, "").trim()) add("warning", "question-audio-transcript", `${what}: add a transcript for its audio, for learners who can't hear it.`);
   // Likert and reflection have no right answer, so there's nothing to give feedback on.
   if (q.kind === "likert" || q.kind === "reflection") return;
-  if (!q.feedback.correct && !q.feedback.incorrect && q.choices.every((c) => !c.feedback)) add("suggestion", "kc-feedback", `Add feedback to ${what.toLowerCase()} so learners understand why an answer is right or wrong.`);
+  const mode = (q as { feedbackMode?: string }).feedbackMode ?? "correctness";
+  const any = (q.feedback as { any?: string }).any;
+  if (mode === "any" ? !any : mode === "choice" ? q.choices.every((c) => !c.feedback) : !q.feedback.correct && !q.feedback.incorrect && q.choices.every((c) => !c.feedback))
+    add("suggestion", "kc-feedback", mode === "choice" ? `${what} shows feedback by choice, but no answer has any. Add feedback to its answers.` : mode === "any" ? `${what} shows one message for any response, but it's empty. Write it.` : `Add feedback to ${what.toLowerCase()} so learners understand why an answer is right or wrong.`);
 }
 
 export type Severity = "error" | "warning" | "suggestion";

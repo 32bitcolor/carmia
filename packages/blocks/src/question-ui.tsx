@@ -2,9 +2,9 @@ import "@courseforge/schema/labels/questions";
 import { AnimatePresence, motion, useMotionTokens } from "@courseforge/motion";
 import { ArrowDown, ArrowUp, Check, GripVertical, X } from "lucide-react";
 import { Reorder, useDragControls } from "motion/react";
-import { useId, useMemo, useState, type CSSProperties } from "react";
+import { Suspense, lazy, useId, useMemo, useState, type CSSProperties } from "react";
 import type { LabelKey, T } from "@courseforge/schema/labels";
-import { Rich, useT } from "./core.tsx";
+import { NarrationSlot, Rich, useT } from "./core.tsx";
 import { numericOf, scaleOf, shuffled, wordCount, type Answer, type QuestionData } from "./questions.ts";
 
 export interface QuestionInputProps {
@@ -15,13 +15,35 @@ export interface QuestionInputProps {
   submitted: boolean;
   /** Show which answers were right (after submitting). */
   reveal: boolean;
+  /** With reveal: mark only the learner's own picks right or wrong, never the unpicked right answers (Rise's "Show selected"). */
+  selectedOnly?: boolean;
   /** Seed for shuffling answers (stable across renders). */
   seed: string;
   shuffleChoices?: boolean;
 }
 
+const QuestionVideo = lazy(() => import("./more-blocks.tsx").then((m) => ({ default: m.QuestionVideo })));
+
+/** A question's media beyond its image: a video and audio narration (Rise's question media and audio). */
+export function QuestionMedia({ q }: { q: QuestionData }) {
+  const t = useT();
+  return (
+    <>
+      {q.video && (q.video.src ?? "") !== "" && (
+        <Suspense fallback={<div className="cf-video__frame" aria-hidden />}>
+          <QuestionVideo video={{ source: q.video.source ?? "embed", src: q.video.src ?? "", title: q.video.title ?? "", captions: q.video.captions ?? [], transcript: q.video.transcript }} />
+        </Suspense>
+      )}
+      {q.narration?.src && <NarrationSlot narration={q.narration} label={t("questionAudio")} />}
+    </>
+  );
+}
+
 /** The answering UI for every question kind. Stateless: the caller owns the answer and grading. */
-export function QuestionInput(p: QuestionInputProps) {
+export function QuestionInput(p0: QuestionInputProps) {
+  // "Show selected" reveals the learner's own picks only: kinds whose reveal shows the right answer itself
+  // (fill-in, matching, ordering, numeric) don't reveal it.
+  const p = p0.selectedOnly && !["single", "multiple", "hotspot"].includes(p0.q.kind) ? { ...p0, reveal: false } : p0;
   switch (p.q.kind) {
     case "fill-in":
       return <FillIn {...p} />;
@@ -84,7 +106,7 @@ export function ConfidencePicker({ value, onChange, disabled }: { value: Confide
   );
 }
 
-function Choices({ q, answer, onAnswer, submitted, reveal, seed, shuffleChoices }: QuestionInputProps) {
+function Choices({ q, answer, onAnswer, submitted, reveal, selectedOnly, seed, shuffleChoices }: QuestionInputProps) {
   const { reduced } = useMotionTokens();
   const t = useT();
   const uid = useId();
@@ -105,7 +127,7 @@ function Choices({ q, answer, onAnswer, submitted, reveal, seed, shuffleChoices 
       {choices.map((c) => {
         const isSel = selected.has(c.id);
         // Without reveal, a submitted answer stays neutral: the verdict is shown, not the key.
-        const state = !submitted ? (isSel ? "selected" : "idle") : !reveal ? (isSel ? "selected" : "idle") : c.correct ? "correct" : isSel ? "incorrect" : "idle";
+        const state = !submitted ? (isSel ? "selected" : "idle") : !reveal ? (isSel ? "selected" : "idle") : selectedOnly ? (isSel ? (c.correct ? "correct" : "incorrect") : "idle") : c.correct ? "correct" : isSel ? "incorrect" : "idle";
         return (
           <label key={c.id} className="cf-choice" data-state={state}>
             <input type={multiple ? "checkbox" : "radio"} name={`${uid}-q`} checked={isSel} onChange={() => pick(c.id)} className="cf-sr" />
@@ -252,7 +274,7 @@ function OrderItem({ id, index, count, label, submitted, correct, reveal, correc
   );
 }
 
-function Hotspot({ q, answer, onAnswer, submitted, reveal }: QuestionInputProps) {
+function Hotspot({ q, answer, onAnswer, submitted, reveal, selectedOnly }: QuestionInputProps) {
   const uid = useId();
   const t = useT();
   const multiple = multiHotspot(q);
@@ -274,7 +296,7 @@ function Hotspot({ q, answer, onAnswer, submitted, reveal }: QuestionInputProps)
         <img className="cf-hsq__img" src={q.image.src} alt={q.image.alt} draggable={false} />
         {regions.map((r) => {
           const isSel = selected.has(r.id);
-          const state = !submitted || !reveal ? (isSel ? "selected" : "idle") : r.correct ? "correct" : isSel ? "incorrect" : "idle";
+          const state = !submitted || !reveal ? (isSel ? "selected" : "idle") : selectedOnly ? (isSel ? (r.correct ? "correct" : "incorrect") : "idle") : r.correct ? "correct" : isSel ? "incorrect" : "idle";
           return (
             <label key={r.id} className="cf-hsq__region" data-state={state} style={{ left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%` }}>
               <input type={multiple ? "checkbox" : "radio"} name={`${uid}-h`} className="cf-sr" checked={isSel} onChange={() => pick(r.id)} />

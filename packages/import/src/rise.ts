@@ -343,9 +343,15 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
   /** A Rise question (knowledge check or quiz item). Rise's question-level `correct` / `corrects` are authoritative. */
   const question = (q: RiseItem): Record<string, unknown> | null => {
     const answers = (q.answers ?? []) as (NonNullable<RiseItem["answers"]>[number] & { matchTitle?: string; feedback?: string })[];
+    // Rise's feedback types: "CHOICE" (each answer's own feedback), correct / incorrect
+    // (feedbackCorrect, feedbackIncorrect), or one message for any response (feedback).
+    const ftype = String((q as { feedbackType?: string }).feedbackType ?? "").toUpperCase();
+    const hasCI = !!(q.feedbackCorrect || q.feedbackIncorrect);
+    const feedbackMode = ftype === "CHOICE" ? "choice" : hasCI || ftype.includes("CORRECT") ? "correctness" : q.feedback && plainText(q.feedback) ? "any" : "correctness";
     const feedback = {
       ...((q.feedbackCorrect || q.feedback) && { correct: rich(q.feedbackCorrect || q.feedback).body }),
       ...((q.feedbackIncorrect || q.feedback) && { incorrect: rich(q.feedbackIncorrect || q.feedback).body }),
+      ...(feedbackMode === "any" && q.feedback && { any: rich(q.feedback).body }),
     };
     const text = rich(q.title).body || "<p>Question</p>";
     const t = q.type ?? "";
@@ -354,15 +360,15 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
       const corrects = new Set<string>(multi ? ((q.corrects as string[] | undefined) ?? answers.filter((a) => a.correct).map((a) => a.id)) : [String(q.correct ?? answers.find((a) => a.correct)?.id ?? "")]);
       const choices = answers.map((a) => ({ id: id(), text: rich(a.title).body || "<p></p>", correct: corrects.has(a.id), ...(a.feedback && plainText(a.feedback) && { feedback: rich(a.feedback).body }) }));
       if (choices.length < 2 || !choices.some((c) => c.correct)) return null;
-      return { kind: multi ? "multiple" : "single", question: text, choices, feedback };
+      return { kind: multi ? "multiple" : "single", question: text, choices, feedback, feedbackMode };
     }
     if (t === "FILL_IN_THE_BLANK") {
       const accepted = answers.map((a) => plainText(a.title)).filter(Boolean);
-      return accepted.length ? { kind: "fill-in", question: text, answers: accepted, feedback } : null;
+      return accepted.length ? { kind: "fill-in", question: text, answers: accepted, feedback, feedbackMode } : null;
     }
     if (t === "MATCHING") {
       const pairs = answers.filter((a) => plainText(a.title) && plainText(a.matchTitle ?? "")).map((a) => ({ id: id(), prompt: plainText(a.title), match: plainText(a.matchTitle ?? "") }));
-      return pairs.length >= 2 ? { kind: "matching", question: text, pairs, feedback } : null;
+      return pairs.length >= 2 ? { kind: "matching", question: text, pairs, feedback, feedbackMode } : null;
     }
     return null;
   };
@@ -644,7 +650,19 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
       continue;
     }
     if (l.type === "quiz") {
-      const s = ((l as RiseLesson & { settings?: Record<string, unknown> }).settings ?? {}) as { passingScore?: number; shuffleAnswerChoices?: boolean; randomizeQuestionOrder?: boolean; retryCount?: number; passToContinue?: boolean; revealAnswers?: string };
+      const s = ((l as RiseLesson & { settings?: Record<string, unknown> }).settings ?? {}) as {
+        passingScore?: number;
+        shuffleAnswerChoices?: boolean;
+        randomizeQuestionOrder?: boolean;
+        retryCount?: number;
+        passToContinue?: boolean;
+        revealAnswers?: string;
+        asLesson?: boolean;
+        continueType?: string;
+        correctAnswerColor?: string;
+        incorrectAnswerColor?: string;
+      };
+      const hex = (c: unknown) => (typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c) ? c.toLowerCase() : undefined);
       const qs = (l.items ?? []).map((q) => {
         const c = question(q as unknown as RiseItem);
         if (!c) r.skip(`quiz question: ${(q as unknown as RiseItem).type ?? "?"}`, "Question type not converted yet");
@@ -665,6 +683,11 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
           attempts: s.retryCount === undefined || s.retryCount < 0 ? 0 : Math.min(20, s.retryCount + 1),
           requirePass: !!s.passToContinue,
           reveal: s.revealAnswers === "none" ? "never" : "always",
+          answerReveal: s.revealAnswers === "selected" ? "selected" : s.revealAnswers === "none" ? "none" : "all",
+          countInLessons: s.asLesson !== false,
+          // Rise's default is the standard next-lesson bar; "continue" is its Continue-button style.
+          continueStyle: s.continueType === "continue" ? "button" : "next-lesson",
+          colors: { ...(hex(s.correctAnswerColor) && { correct: hex(s.correctAnswerColor) }), ...(hex(s.incorrectAnswerColor) && { incorrect: hex(s.incorrectAnswerColor) }) },
           questions: qs,
         },
       } as unknown as CourseInput["lessons"][number]);

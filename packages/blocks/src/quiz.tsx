@@ -5,8 +5,8 @@ import { animate, useAnimate } from "motion/react";
 import { ArrowRight, CircleCheck, CircleX, Clock, ListChecks, MessageSquareText, RotateCcw, Trophy } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Rich, useLocale, useRuntime, useT } from "./core.tsx";
-import { ConfidencePicker, promptHint, QuestionInput, type Confidence } from "./question-ui.tsx";
-import { choiceList, numericRange, correctAnswer, describeAnswer, itemIds, gradeQuestion, initialAnswer, isAnswered, isScored, questionText, shuffled, type Answer } from "./questions.ts";
+import { ConfidencePicker, promptHint, QuestionInput, QuestionMedia, type Confidence } from "./question-ui.tsx";
+import { choiceList, numericRange, correctAnswer, describeAnswer, feedbackFor, itemIds, gradeQuestion, initialAnswer, isAnswered, isScored, questionText, shuffled, type Answer } from "./questions.ts";
 
 /** One finished attempt (what the player stores and reports to the LMS). */
 export interface QuizAttempt {
@@ -66,6 +66,31 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
   const [graded, setGraded] = useState<Record<string, boolean>>({});
   const [confidence, setConfidence] = useState<Record<string, Confidence>>({});
   const [deadline, setDeadline] = useState<number | null>(null);
+  // Rise's quiz answer colours, solved for contrast against the question card (text needs 4.5:1).
+  const root = useRef<HTMLElement>(null);
+  const [answerColors, setAnswerColors] = useState<Record<string, string> | null>(null);
+  const wantCorrect = quiz.colors?.correct;
+  const wantIncorrect = quiz.colors?.incorrect;
+  useEffect(() => {
+    if (!wantCorrect && !wantIncorrect) return void setAnswerColors(null);
+    let live = true;
+    void import("@courseforge/design").then(({ solve }) => {
+      const card = root.current?.querySelector(".cf-quiz__card") ?? root.current;
+      if (!live || !card) return;
+      const css = getComputedStyle(card);
+      const bg = css.getPropertyValue("--cf-bg").trim() || "#ffffff";
+      // Both are always set (the theme's own colour for the one not chosen), so the CSS needs no fallback.
+      setAnswerColors({
+        "--cf-quiz-correct": wantCorrect ? solve(wantCorrect, bg, 4.5).hex : css.getPropertyValue("--cf-success").trim(),
+        "--cf-quiz-incorrect": wantIncorrect ? solve(wantIncorrect, bg, 4.5).hex : css.getPropertyValue("--cf-danger").trim(),
+      });
+    });
+    return () => {
+      live = false;
+    };
+  }, [wantCorrect, wantIncorrect, stage.at]);
+  // Learners can hide the timer (Rise's "Hide" on the time chip); it stays hidden for the attempt.
+  const [timerHidden, setTimerHidden] = useState(false);
   const shownAt = useRef(Date.now());
   const heading = useRef<HTMLHeadingElement>(null);
   const attemptNo = attempts.length + 1;
@@ -159,7 +184,7 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
   };
 
   return (
-    <section className="cf-quiz" aria-label={t("quiz")} data-surface="page">
+    <section ref={root} className="cf-quiz" aria-label={t("quiz")} data-surface="page" data-answer-colors={answerColors ? "" : undefined} style={answerColors ?? undefined}>
       <div className="cf-quiz__inner">
         <AnimatePresence mode="wait" initial={false}>
           {stage.at === "intro" && (
@@ -207,7 +232,9 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
               showFeedback={quiz.feedback === "each"}
               shuffleChoices={quiz.shuffleAnswers}
               seed={`${seed}:${ask[stage.index]!.id}`}
-              remaining={deadline ? Math.max(0, deadline - now) : null}
+              timer={deadline ? { remaining: Math.max(0, deadline - now), total: quiz.timeLimit * 60_000, display: quiz.timerDisplay ?? "remaining", hidden: timerHidden } : null}
+              onToggleTimer={() => setTimerHidden((h) => !h)}
+              answerReveal={quiz.answerReveal ?? "all"}
               heading={focusRef}
               motionProps={slide}
               onSubmit={() => {
@@ -233,7 +260,8 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
               canRetry={attemptsLeft > 0 && !(last.passed && quiz.attempts > 0)}
               retryLabel={quiz.retryMissedOnly && !last.passed ? t("retryMissed", { n: last.total - last.correct }) : t("retakeQuiz")}
               attemptsLeft={attemptsLeft}
-              canContinue={!quiz.requirePass || passedEver}
+              // "Standard next lesson": the lesson footer continues; "Continue button": this does.
+              canContinue={quiz.continueStyle === "button" && (!quiz.requirePass || passedEver)}
               canReview={set.length > 0 && quiz.reveal !== "never"}
               onRetry={start}
               onReview={() => ((interacted.current = true), setStage({ at: "review" }))}
@@ -311,7 +339,9 @@ function QuestionStep(p: {
   showFeedback: boolean;
   shuffleChoices: boolean;
   seed: string;
-  remaining: number | null;
+  timer: { remaining: number; total: number; display: "remaining" | "elapsed" | "elapsed-total" | "hidden"; hidden: boolean } | null;
+  onToggleTimer: () => void;
+  answerReveal: "all" | "selected" | "none";
   heading: (el: HTMLHeadingElement | null) => void;
   motionProps: object;
   onSubmit: () => void;
@@ -328,16 +358,33 @@ function QuestionStep(p: {
   }, [submitted]); // eslint-disable-line react-hooks/exhaustive-deps
   const scored = isScored(q);
   const askConfidence = scored && !!q.confidence;
-  const feedback = !scored ? q.feedback.correct : result ? q.feedback.correct : q.feedback.incorrect;
+  const feedback = submitted ? feedbackFor(q, p.answer, result) : [];
+  const timer = p.timer && p.timer.display !== "hidden" ? p.timer : null;
+  const elapsed = timer ? timer.total - timer.remaining : 0;
+  const timeText = !timer ? "" : timer.display === "elapsed" ? mmss(elapsed) : timer.display === "elapsed-total" ? `${mmss(elapsed)} / ${mmss(timer.total)}` : mmss(timer.remaining);
+  const timeLabel = !timer ? "" : timer.display === "elapsed" ? t("timeElapsed", { time: mmss(elapsed) }) : timer.display === "elapsed-total" ? t("timeElapsedOf", { time: mmss(elapsed), total: mmss(timer.total) }) : t("timeLeft", { time: mmss(timer.remaining) });
   return (
     <motion.div {...p.motionProps}>
       <div className="cf-quiz__top">
         <p className="cf-quiz__progress-label">
           {t("questionOf", { n: p.index + 1, total: p.count })}
         </p>
-        {p.remaining !== null && (
-          <p className="cf-quiz__timer" data-low={p.remaining < 60_000 || undefined} aria-label={t("timeLeft", { time: mmss(p.remaining) })}>
-            <Clock size="1em" aria-hidden /> {mmss(p.remaining)}
+        {timer && (
+          <p className="cf-quiz__timer" data-low={timer.remaining < 60_000 || undefined} data-hidden={timer.hidden || undefined}>
+            {timer.hidden ? (
+              <button type="button" className="cf-quiz__timer-toggle" onClick={p.onToggleTimer}>
+                <Clock size="1em" aria-hidden /> {t("showTimer")}
+              </button>
+            ) : (
+              <>
+                <span aria-label={timeLabel}>
+                  <Clock size="1em" aria-hidden /> {timeText}
+                </span>
+                <button type="button" className="cf-quiz__timer-toggle" onClick={p.onToggleTimer}>
+                  {t("hideTimer")}
+                </button>
+              </>
+            )}
           </p>
         )}
       </div>
@@ -350,7 +397,8 @@ function QuestionStep(p: {
           <Rich html={q.question} as="span" />
         </h2>
         {q.image && q.kind !== "hotspot" && <img className="cf-kc__image" src={q.image.src} alt={q.image.alt} />}
-        <QuestionInput q={q} answer={p.answer} onAnswer={p.onAnswer} submitted={submitted} reveal={submitted && p.showFeedback} seed={p.seed} shuffleChoices={p.shuffleChoices} />
+        <QuestionMedia q={q} />
+        <QuestionInput q={q} answer={p.answer} onAnswer={p.onAnswer} submitted={submitted} reveal={submitted && p.showFeedback && p.answerReveal !== "none"} selectedOnly={p.answerReveal === "selected"} seed={p.seed} shuffleChoices={p.shuffleChoices} />
         {askConfidence && <ConfidencePicker value={p.confidence} onChange={p.onConfidence} disabled={submitted} />}
         <AnimatePresence initial={false}>
           {submitted && p.showFeedback && (
@@ -361,7 +409,9 @@ function QuestionStep(p: {
                 </span>
                 <div>
                   <p className="cf-kc__verdict">{!scored ? t("responseSaved") : result ? t("correct") : t("incorrect")}</p>
-                  {feedback && <Rich html={feedback} className="cf-prose" />}
+                  {feedback.map((f, i) => (
+                    <Rich key={i} html={f} className="cf-prose cf-kc__choice-fb" />
+                  ))}
                 </div>
               </div>
             </motion.div>

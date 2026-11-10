@@ -5,6 +5,7 @@ import type { PreparedThemes } from "@courseforge/design";
 import { MotionProvider } from "@courseforge/motion";
 import type { Course } from "@courseforge/schema";
 import { useEffect, useState, type ComponentProps, Fragment } from "react";
+import { lessonNumber } from "./counting.ts";
 
 type PrintModule = typeof import("@courseforge/blocks/print");
 
@@ -53,7 +54,7 @@ export function PrintCourse({ course, themes }: { course: Course; themes: Prepar
                   <Fragment key={l.id}>
                     {l.section && <li className="cf-print__toc-section">{l.section}</li>}
                     <li>
-                      <span>{l.type === "quiz" ? t("quiz") : t("lessonNumber", { n: i + 1 })}</span> {l.title}
+                      <span>{l.type === "quiz" ? t("quiz") : t("lessonNumber", { n: lessonNumber(course, l.id)?.n ?? i + 1 })}</span> {l.title}
                     </li>
                   </Fragment>
                 ))}
@@ -65,7 +66,10 @@ export function PrintCourse({ course, themes }: { course: Course; themes: Prepar
                 <header className="cf-lesson-header" data-surface="page">
                   <div className="cf-lesson-header__inner">
                     <p className="cf-lesson-header__eyebrow">
-                      {l.type === "quiz" ? `${t("quiz")} · ${t("of", { n: i + 1, total: course.lessons.length })}` : t("lessonOf", { n: i + 1, total: course.lessons.length })}
+                      {(() => {
+                        const num = lessonNumber(course, l.id);
+                        return l.type === "quiz" ? (num ? `${t("quiz")} · ${t("of", num)}` : t("quiz")) : num ? t("lessonOf", num) : "";
+                      })()}
                     </p>
                     <h2 className="cf-lesson-header__title">{l.title}</h2>
                     {l.description && <div className="cf-lesson-header__lead" dangerouslySetInnerHTML={{ __html: l.description }} />}
