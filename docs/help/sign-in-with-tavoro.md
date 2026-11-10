@@ -21,6 +21,10 @@ In Tavoro, a card can be linked to a course here: from the card's **Course** sec
 
 When a course is linked, the editor's header shows **Tavoro** and the card's key (like `SAE-3`); click it to open the card. Someone has to sign in here with Tavoro once before Tavoro can list their courses.
 
+## Courses from Tavoro storyboards
+
+**Create course** on a Tavoro storyboard makes a first draft here, owned by whoever clicked it: one lesson per screen, built from the screen's on-screen text, with the project's objectives on the cover. Everything written for the team (narration, visual, interaction and developer notes, and the project's assessment items) arrives as **build notes**: open comments from "Storyboard" on each lesson. Work through them in the comments panel and resolve each one as you build it.
+
 ## Who can sign in
 
 Members of the connected Tavoro workspace. The first time someone signs in:

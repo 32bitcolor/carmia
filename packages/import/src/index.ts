@@ -16,6 +16,7 @@ import { mimeOf, Report, type ImportFormat, type ImportMedia, type ImportResult 
 
 export { htmlToCourse } from "./html.ts";
 export { markdownToCourse } from "./markdown.ts";
+export { storyboardToCourse, type StoryboardInput, type StoryboardScreen, type BuildNote } from "./storyboard.ts";
 export { docxToCourse } from "./docx.ts";
 export { pptxToCourse } from "./pptx.ts";
 export { pdfToCourse } from "./pdf.ts";
