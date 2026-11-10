@@ -1,6 +1,6 @@
 ---
 title: Questions and quizzes
-summary: Knowledge checks, nine question types, quiz lessons, question banks, confidence ratings and pre-tests.
+summary: Knowledge checks, nine question types, quiz lessons, question banks (including a shared library), confidence ratings and pre-tests.
 section: Building courses
 order: 12
 ---
@@ -54,6 +54,16 @@ Switch a question's type with the buttons at the top of the question; its text i
 ## Question banks
 
 **Question banks** (in the lesson list) are pools of questions. A quiz can **draw** a number of random questions from a bank on every attempt, and a knowledge check can show one random question from a bank. Banks make retakes different each time.
+
+### The shared question library
+
+Banks you want to reuse live in the **Question banks** library (in the sidebar), shared with your whole team. In a course, open **Question banks** and choose **Add from library**: the course gets its own copy, so it plays, exports and reports to your LMS without depending on the library.
+
+- **You decide when a course updates.** When someone improves a library bank, courses using it show **Update available**. Nothing changes under a live course until its author clicks **Update this course's copy**.
+- **Edit in one place.** A bank that came from the library is read-only in the course. Use **Edit in library**, or **Unlink** to turn it into a course-only bank you can edit freely.
+- **Share what you've written.** On a course-only bank, **Save to library** shares it and links the course's bank to the new library bank.
+- Question ids stay the same everywhere, so a learner's missed-question retries and your LMS reports line up across courses that share a bank.
+- Anyone who can edit courses can edit a library bank. Only its creator (or an owner) can delete it, and courses that already use a deleted bank keep their copies.
 
 ## Confidence ratings
 

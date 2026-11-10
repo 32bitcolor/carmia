@@ -154,3 +154,34 @@ describe("block ids", () => {
     expect(new Set(readCourse(doc).lessons[0]!.blocks.map((b) => b.id)).size).toBe(2);
   });
 });
+
+import { addBank, setBankField } from "./index.ts";
+
+describe("library-linked question banks", () => {
+  const q = { id: "q1", kind: "single", question: "<p>Q</p>", choices: [{ id: "a", text: "<p>Yes</p>", correct: true }, { id: "b", text: "<p>No</p>", correct: false }] };
+  it("keeps the library link and version, and can unlink", () => {
+    const doc = load();
+    const id = addBank(doc, { title: "Triage", questions: [q], libraryId: "lib1", libraryVersion: 3 });
+    let bank = readCourse(doc).banks.find((b) => b.id === id)!;
+    expect(bank.libraryId).toBe("lib1");
+    expect(bank.libraryVersion).toBe(3);
+    // Updating from the library replaces the questions and moves the version on.
+    setBankField(doc, id, ["questions"], [q, { ...q, id: "q2" }]);
+    setBankField(doc, id, ["libraryVersion"], 4);
+    bank = readCourse(doc).banks.find((b) => b.id === id)!;
+    expect(bank.questions).toHaveLength(2);
+    expect(bank.libraryVersion).toBe(4);
+    // Unlinking removes both fields and leaves the questions.
+    setBankField(doc, id, ["libraryId"], undefined);
+    setBankField(doc, id, ["libraryVersion"], undefined);
+    bank = readCourse(doc).banks.find((b) => b.id === id)!;
+    expect(bank.libraryId).toBeUndefined();
+    expect(bank.libraryVersion).toBeUndefined();
+    expect(bank.questions).toHaveLength(2);
+  });
+  it("rejects a version that isn't a positive integer", () => {
+    const doc = load();
+    const id = addBank(doc, { title: "Triage", questions: [q], libraryId: "lib1", libraryVersion: 1 });
+    expect(() => setBankField(doc, id, ["libraryVersion"], 0)).toThrow();
+  });
+});

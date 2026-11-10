@@ -205,9 +205,32 @@ export function QuizEditor({ lesson, lessons, banks, ops, readOnly, onPreview, o
   );
 }
 
+/** What the course's banks page can do with the organisation's question library. */
+export interface BankLibrary {
+  /** null until loaded. */
+  banks: { id: string; title: string; description: string; version: number; questions: number }[] | null;
+  add: (libraryId: string) => Promise<void>;
+  save: (bankId: string) => Promise<void>;
+  update: (bankId: string, libraryId: string) => Promise<void>;
+  unlink: (bankId: string) => void;
+}
+
 /** Course-level question banks. */
-export function BanksEditor({ banks, readOnly, onAdd, onDelete, bankOps }: { banks: QuestionBank[]; readOnly: boolean; onAdd: () => void; onDelete: (id: string) => void; bankOps: (bankId: string) => FormOps }) {
+export function BanksEditor({ banks, readOnly, onAdd, onDelete, bankOps, library }: { banks: QuestionBank[]; readOnly: boolean; onAdd: () => void; onDelete: (id: string) => void; bankOps: (bankId: string) => FormOps; library: BankLibrary }) {
   const list = banks.map((b) => ({ id: b.id, title: b.title }));
+  const [picker, setPicker] = useState(false);
+  const [filter, setFilter] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const run = async (key: string, fn: () => Promise<void>) => {
+    setBusy(key);
+    try {
+      await fn();
+    } finally {
+      setBusy(null);
+    }
+  };
+  const linked = new Set(banks.map((b) => b.libraryId).filter(Boolean));
+  const shown = (library.banks ?? []).filter((l) => `${l.title} ${l.description}`.toLowerCase().includes(filter.trim().toLowerCase()));
   return (
     <section aria-label="Question banks" className="mx-auto max-w-[920px] space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -216,23 +239,110 @@ export function BanksEditor({ banks, readOnly, onAdd, onDelete, bankOps }: { ban
           <p className="mt-0.5 max-w-xl text-[13px] text-ink-3">Pools of questions. Quizzes draw a random set from them on each attempt, and a knowledge check can show one at random.</p>
         </div>
         {!readOnly && (
-          <button className="btn-primary h-9" onClick={onAdd}>
-            <Plus size={15} /> New bank
-          </button>
+          <div className="flex items-center gap-2">
+            <button className="btn-ghost h-9 border border-line" aria-expanded={picker} onClick={() => setPicker((o) => !o)}>
+              <Library size={15} /> Add from library
+            </button>
+            <button className="btn-primary h-9" onClick={onAdd}>
+              <Plus size={15} /> New bank
+            </button>
+          </div>
         )}
       </div>
+
+      {picker && !readOnly && (
+        <div role="region" aria-label="Question library" className="space-y-3 rounded-xl border border-line bg-canvas p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[13px] text-ink-2">
+              Shared with your whole team. You get a copy that stays in step with the library: <strong className="font-semibold">you choose when to update it</strong>.
+            </p>
+            <a href="/banks" target="_blank" rel="noreferrer" className="text-[13px] font-semibold text-brand-ink underline-offset-2 hover:underline">
+              Manage the library
+            </a>
+          </div>
+          {library.banks === null ? (
+            <p className="text-sm text-ink-3">Loading the library…</p>
+          ) : library.banks.length === 0 ? (
+            <p className="text-sm text-ink-3">The library is empty. Use “Save to library” on one of this course’s banks to start it.</p>
+          ) : (
+            <>
+              {library.banks.length > 6 && <input aria-label="Search the library" className="field h-9 w-full" placeholder="Search the library" value={filter} onChange={(e) => setFilter(e.target.value)} />}
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {shown.map((l) => (
+                  <li key={l.id} className="flex items-start justify-between gap-3 rounded-lg border border-line bg-white p-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-[14px] font-semibold">{l.title}</p>
+                      <p className="text-[12.5px] text-ink-3">
+                        {l.questions} question{l.questions === 1 ? "" : "s"} · version {l.version}
+                      </p>
+                      {l.description && <p className="mt-1 line-clamp-2 text-[12.5px] text-ink-2">{l.description}</p>}
+                    </div>
+                    <button className="btn-ghost h-8 shrink-0 border border-line px-2.5 text-[12.5px]" disabled={linked.has(l.id) || busy === `add:${l.id}`} onClick={() => run(`add:${l.id}`, () => library.add(l.id))}>
+                      {linked.has(l.id) ? "Added" : "Add"}
+                    </button>
+                  </li>
+                ))}
+                {shown.length === 0 && <li className="text-sm text-ink-3">Nothing matches.</li>}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
+
       {banks.length === 0 && <p className="rounded-xl border border-dashed border-line bg-white px-4 py-10 text-center text-sm text-ink-3">No question banks yet.</p>}
       {banks.map((b) => {
         const ops = bankOps(b.id);
+        const lib = b.libraryId ? library.banks?.find((l) => l.id === b.libraryId) : undefined;
+        const behind = lib && b.libraryVersion !== undefined && lib.version > b.libraryVersion;
+        const gone = !!b.libraryId && library.banks !== null && !lib;
+        const locked = readOnly || !!b.libraryId;
         return (
           <div key={b.id} className="space-y-3 rounded-xl border border-line bg-white p-4">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Library size={16} className="text-ink-3" />
-              <input aria-label="Bank title" className="h-9 min-w-0 flex-1 rounded-md px-2 text-[15px] font-semibold outline-none hover:bg-black/[0.03] focus:bg-black/[0.03]" value={b.title} readOnly={readOnly} onChange={(e) => ops.set(["title"], e.target.value)} />
-              <span className="text-[12.5px] text-ink-3">{b.questions.length} questions</span>
-              {!readOnly && <IconBtn label={`Delete ${b.title}`} icon={Trash2} onClick={() => confirm(`Delete the bank "${b.title}" and its questions?`) && onDelete(b.id)} />}
+              <input aria-label="Bank title" className="h-9 min-w-0 flex-1 rounded-md px-2 text-[15px] font-semibold outline-none hover:bg-black/[0.03] focus:bg-black/[0.03]" value={b.title} readOnly={locked} onChange={(e) => ops.set(["title"], e.target.value)} />
+              <span className="text-[12.5px] text-ink-3">{b.questions.length} question{b.questions.length === 1 ? "" : "s"}</span>
+              {!readOnly && <IconBtn label={`Delete ${b.title}`} icon={Trash2} onClick={() => confirm(`Delete the bank "${b.title}" and its questions from this course?`) && onDelete(b.id)} />}
             </div>
-            <QuestionList questions={b.questions} basePath={["questions"]} ops={ops} readOnly={readOnly} banks={list} emptyHint="This bank is empty. Add questions below." />
+            {b.libraryId ? (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg bg-canvas px-3 py-2 text-[13px]">
+                <span className="font-semibold text-ink-2">From the library</span>
+                <span className="text-ink-3">version {b.libraryVersion ?? "?"}</span>
+                {behind && (
+                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11.5px] font-semibold text-amber-900">
+                    Update available: version {lib!.version}
+                  </span>
+                )}
+                {gone && <span className="rounded-full bg-black/10 px-2 py-0.5 text-[11.5px] font-semibold text-ink-2">No longer in the library</span>}
+                <span className="ml-auto flex flex-wrap items-center gap-1.5">
+                  {behind && !readOnly && (
+                    <button className="btn-primary h-8 px-3 text-[12.5px]" disabled={busy === `up:${b.id}`} onClick={() => run(`up:${b.id}`, () => library.update(b.id, b.libraryId!))}>
+                      Update this course’s copy
+                    </button>
+                  )}
+                  {!gone && (
+                    <a href={`/banks/${b.libraryId}`} target="_blank" rel="noreferrer" className="btn-ghost h-8 border border-line px-2.5 text-[12.5px]">
+                      {readOnly ? "View" : "Edit"} in library
+                    </a>
+                  )}
+                  {!readOnly && (
+                    <button className="btn-ghost h-8 border border-line px-2.5 text-[12.5px]" title="Keep these questions in this course only, and edit them here" onClick={() => confirm(`Unlink "${b.title}" from the library? You can then edit its questions here, but it won't get library updates.`) && library.unlink(b.id)}>
+                      Unlink
+                    </button>
+                  )}
+                </span>
+              </div>
+            ) : (
+              !readOnly && (
+                <div className="flex items-center justify-between gap-2 rounded-lg bg-canvas px-3 py-2 text-[13px]">
+                  <span className="text-ink-3">Only in this course.</span>
+                  <button className="btn-ghost h-8 border border-line px-2.5 text-[12.5px]" disabled={b.questions.length === 0 || busy === `save:${b.id}`} title={b.questions.length === 0 ? "Add a question first" : "Share this bank with your team"} onClick={() => run(`save:${b.id}`, () => library.save(b.id))}>
+                    Save to library
+                  </button>
+                </div>
+              )
+            )}
+            <QuestionList questions={b.questions} basePath={["questions"]} ops={ops} readOnly={locked} banks={list} emptyHint="This bank is empty. Add questions below." />
           </div>
         );
       })}

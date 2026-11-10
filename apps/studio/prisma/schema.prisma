@@ -42,6 +42,7 @@ model User {
   reviewLinks  ReviewLink[]
   comments     Comment[]
   templates    BlockTemplate[]
+  libraryBanks LibraryBank[]
   livePackages LivePackage[]
   folders      Folder[]
   folderShares FolderMember[]
@@ -366,6 +367,24 @@ model BlockTemplate {
   description String   @default("")
   /// Block[] (validated with the course schema on save and on insert).
   blocks      Json
+  createdById String
+  createdBy   User     @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([updatedAt])
+}
+
+/// A question bank shared across the organisation. A course adds a linked copy (so players, exports and
+/// LMS packages never depend on the library) and can update it when `version` moves on.
+model LibraryBank {
+  id          String   @id @default(cuid())
+  title       String
+  description String   @default("")
+  /// Question[] (validated with the question schema on save).
+  questions   Json
+  /// Bumped on every change to the questions or title, so courses can tell their copy is behind.
+  version     Int      @default(1)
   createdById String
   createdBy   User     @relation(fields: [createdById], references: [id], onDelete: Cascade)
   createdAt   DateTime @default(now())
