@@ -1,6 +1,6 @@
 ---
 title: Sign in with Tavoro
-summary: Connect CourseForge to Tavoro so your team signs in with one account, and people removed in Tavoro lose access here.
+summary: Connect CourseForge to Tavoro so your team signs in with one account, people removed in Tavoro lose access here, and reviews show up as Tavoro cards.
 section: Administration
 order: 52
 ---
@@ -45,6 +45,15 @@ With **Only sign in with Tavoro** on, the sign-in page goes straight to Tavoro, 
 ## Suspensions follow Tavoro
 
 Every five minutes CourseForge reads Tavoro's member list. Anyone suspended or removed there is suspended here and signed out; reactivate them in Tavoro and they're reactivated here. Owners are never suspended this way. **Last member sync** under the setting shows when this last worked, and any problem (for example, if the app was disconnected in Tavoro).
+
+## Reviews appear in Tavoro
+
+When you [share a course for review](/help/preview-and-review), CourseForge tells Tavoro: a card is made for that review link, on the board of the Tavoro card your course is linked to, and **each reviewer's comment is a subtask** on it. Resolving a comment in CourseForge ticks its subtask, and re-opening it (or a reviewer replying) un-ticks it. The Share dialog shows the card's key once it exists.
+
+- You get **one card per review link**, not a card per comment. The person who made the link is assigned to it and watches it.
+- If the course isn't linked to a Tavoro card yet, no card is made. The review is held, and when you link a card in Tavoro it comes across within a few minutes.
+- Ticking a subtask in Tavoro doesn't resolve the comment in CourseForge, and deleting the card in Tavoro stops it being made again.
+- The review link's address is never sent to Tavoro.
 
 ## Disconnect
 

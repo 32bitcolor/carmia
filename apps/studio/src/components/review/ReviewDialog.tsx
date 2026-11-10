@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { createReviewLinkAction, refreshReviewLinkAction, reviewLinksAction, revokeReviewLinkAction } from "@/app/courses/review-actions";
 
-type Link = { id: string; title: string; url: string; hasPassword: boolean; expiresAt: Date | null; revoked: boolean; updatedAt: Date; comments: number };
+type Link = { id: string; title: string; url: string; hasPassword: boolean; expiresAt: Date | null; revoked: boolean; updatedAt: Date; comments: number; tavoro: { state: "card"; key: string | null; title: string; url: string } | { state: "waiting" } | null };
 
 /** Share a snapshot of the course with reviewers (no account needed), and manage existing links. */
 export function ReviewDialog({ courseId, courseTitle, onClose }: { courseId: string; courseTitle: string; onClose: () => void }) {
@@ -114,6 +114,16 @@ export function ReviewDialog({ courseId, courseTitle, onClose }: { courseId: str
                           {l.hasPassword && " · password"}
                           {l.revoked ? " · turned off" : l.expiresAt ? ` · expires ${new Date(l.expiresAt).toLocaleDateString()}` : ""}
                         </p>
+                        {l.tavoro?.state === "card" && (
+                          <p className="mt-0.5 text-[12px] text-ink-3">
+                            Tavoro card:{" "}
+                            <a href={l.tavoro.url} target="_blank" rel="noopener" className="font-semibold text-ink-2 underline underline-offset-2">
+                              {l.tavoro.key ?? l.tavoro.title}
+                            </a>
+                            . Each comment is a subtask there.
+                          </p>
+                        )}
+                        {l.tavoro?.state === "waiting" && <p className="mt-0.5 text-[12px] text-ink-3">No Tavoro card yet: link this course to a card in Tavoro and one is made for this review.</p>}
                       </div>
                       {!l.revoked && (
                         <div className="flex shrink-0 items-center gap-1">

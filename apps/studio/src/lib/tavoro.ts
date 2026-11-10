@@ -76,6 +76,14 @@ export async function fetchMembers(c: { url: string; clientId: string; secret: s
   return j;
 }
 
+/** A server-to-server POST to Tavoro's suite API with this app's credentials. */
+export async function postToTavoro<T>(c: { url: string; clientId: string; secret: string }, path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${c.url}${path}`, { method: "POST", headers: { authorization: basic(c), "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(15_000), cache: "no-store" });
+  if (res.status === 401) throw new Error("Tavoro didn’t accept this app’s key. It may have been disconnected there.");
+  if (!res.ok) throw new Error(`Tavoro answered ${res.status}.`);
+  return (await res.json()) as T;
+}
+
 /* ------------------------------------------------------------------ sign-in */
 
 export interface PendingSignIn {

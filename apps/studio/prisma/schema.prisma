@@ -299,8 +299,14 @@ model ReviewLink {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   comments     Comment[]
+  /// Tavoro (suite step 4): this link's card there. Pending means a change hasn't reached Tavoro yet; it is retried on the scheduler's tick.
+  tavoroSyncPending Boolean   @default(false)
+  tavoroSyncedAt    DateTime?
+  /// { key, title, url } of the card in Tavoro, once there is one.
+  tavoroCard        Json?
 
   @@index([courseId])
+  @@index([tavoroSyncPending])
 }
 
 /// A live LMS package: a small shim uploaded to the LMS once, which loads the published version of the course from this server at every launch.

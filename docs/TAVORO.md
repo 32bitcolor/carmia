@@ -38,3 +38,18 @@ Here:
 - `apps/studio/src/app/api/suite/storyboards/route.ts`: creates the course and the build-note
   comments (author "Storyboard", `context` = label).
 - Test: `apps/studio/tests/tavoro-storyboard.e2e.mjs` (31 checks).
+
+## Reviews → Tavoro (suite step 4)
+
+- A review link makes **one** Tavoro card (on the board of the card the course is linked to);
+  each reviewer's top-level comment is a **subtask**, ticked when the comment is resolved. Protocol
+  and rules: Tavoro `docs/SUITE.md`, "Step 4".
+- `apps/studio/src/lib/tavoro-reviews.ts`: `queueReviewSync` (called from `lib/reviews.ts` when a
+  link is created or revoked, a comment is added, or one is resolved or re-opened) sends the
+  review's whole state to Tavoro's `/api/suite/reviews`. `ReviewLink.tavoroSyncPending` marks one
+  that hasn't got through (Tavoro down, or the course has no linked card yet); the scheduler tick
+  retries up to 25 of them, for 30 days after the link was made. `tavoroCard` holds the card's key
+  and URL, shown in the Share dialog. One sync per link runs at a time.
+- Nothing is sent when Tavoro isn't connected. The review link's secret URL is never sent.
+- Test: `apps/studio/tests/tavoro-reviews.e2e.mjs` (29 checks; Tavoro on :3100, studio on :3300,
+  collab on :3200, scheduler tick of a few seconds).
