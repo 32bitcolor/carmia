@@ -30,3 +30,11 @@ Here:
 - `app/api/courses/[id]/tavoro` + `components/editor/TavoroLinks.tsx`: the editor header's link to
   the Tavoro card(s), from Tavoro's `/api/suite/course-links`.
 - Test: `apps/studio/tests/tavoro-courses.e2e.mjs` (25 checks; needs the collab server too).
+
+## Storyboard → course (suite step 3)
+
+- `packages/import/src/storyboard.ts` (`storyboardToCourse`): screens → lessons via the Markdown
+  importer; builder-only text → build notes. Unit test `storyboard.test.ts`.
+- `apps/studio/src/app/api/suite/storyboards/route.ts`: creates the course and the build-note
+  comments (author "Storyboard", `context` = label).
+- Test: `apps/studio/tests/tavoro-storyboard.e2e.mjs` (31 checks).
