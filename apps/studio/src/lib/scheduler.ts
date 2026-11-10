@@ -18,6 +18,8 @@ export function startScheduler() {
     void tick().catch((e) => console.error("[scheduler]", e instanceof Error ? e.message : e));
     // Sign in with Tavoro: suspend members Tavoro no longer lists (it paces itself).
     void import("./tavoro").then((t) => t.syncTavoro()).catch((e) => console.error("[tavoro]", e instanceof Error ? e.message : e));
+    // Reviews that haven't reached Tavoro yet (paced like the member sync).
+    void import("./tavoro-reviews").then((t) => t.retryReviewSyncs()).catch((e) => console.error("[tavoro]", e instanceof Error ? e.message : e));
   }, TICK_MS);
   g.__cfScheduler.unref?.();
 }
