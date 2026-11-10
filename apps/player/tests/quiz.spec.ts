@@ -20,7 +20,7 @@ async function axe(page: Page, label: string) {
     .poll(() =>
       page.evaluate(() =>
         // Nothing mid-fade: hidden (0, which axe skips) or fully shown (1).
-        [...document.querySelectorAll(".cf-block__inner, .cf-lesson-header__eyebrow")].every((el) => ["0", "1"].includes(getComputedStyle(el).opacity)),
+        [...document.querySelectorAll(".cf-block__inner, .cf-lesson-header__eyebrow, .cf-lesson-header h1, .cf-lesson-header p")].every((el) => ["0", "1"].includes(getComputedStyle(el).opacity)),
       ),
     )
     .toBe(true);
@@ -62,8 +62,8 @@ test("knowledge checks: fill-in, matching, ordering (keyboard) and bank draws", 
   await axe(page, "knowledge checks");
 });
 
-async function answerQuiz(page: Page, right: boolean, count = 4) {
-  for (let i = 0; i < count; i++) {
+async function answerQuiz(page: Page, right: boolean, count = 4, from = 0) {
+  for (let i = from; i < count; i++) {
     await expect(page.locator(".cf-quiz__progress-label")).toHaveText(`Question ${i + 1} of ${count}`);
     await expect(page.locator(".cf-quiz .cf-kc")).toHaveCount(1);
     const q = page.locator(".cf-quiz .cf-kc");
@@ -111,10 +111,53 @@ test("quiz: failing, then retrying only the missed questions", async ({ page }) 
   await expect(page.locator(".cf-quiz__progress-label")).toHaveText("Question 1 of 4");
   await answerQuiz(page, true);
   await expect(page.locator(".cf-score__value")).toContainText("100");
-  await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
+  // Rise's default "Standard next lesson": the lesson's own next-lesson card continues.
+  await expect(page.locator(".cf-lesson-footer")).toBeVisible();
+  await expect(page.locator(".cf-next")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue" })).toHaveCount(0);
   // Progress persists: reloading shows the results, not the intro.
   await page.reload();
   await expect(page.getByRole("heading", { name: /You passed/ })).toBeVisible();
+});
+
+test("quiz: Rise-style settings (continue button, show selected, by-choice and any-response feedback, timer display, not counted)", async ({ page }) => {
+  await open(page, "#/lesson/q1", (c) => {
+    const quiz = c.lessons[1].quiz;
+    Object.assign(quiz, { continueStyle: "button", answerReveal: "selected", timeLimit: 5, timerDisplay: "elapsed-total", countInLessons: false, colors: { correct: "#03900f", incorrect: "#ff080c" } });
+    const first = quiz.questions.find((q: { kind: string }) => q.kind === "single" || q.kind === "multiple");
+    first.feedbackMode = "choice";
+    first.choices.forEach((ch: { feedback?: string; text: string }) => (ch.feedback = `<p>About ${ch.text.replace(/<[^>]+>/g, "")}</p>`));
+  });
+  await expect(page.locator(".cf-lesson-header__eyebrow", { hasText: "Lesson 2" })).toHaveCount(0);
+  // The lesson after it is numbered as if the quiz weren't there.
+  await expect(page.locator(".cf-lesson-link__num").filter({ hasText: "Lesson 3" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Start quiz" }).click();
+  const timer = page.locator(".cf-quiz__timer");
+  await expect(timer).toContainText(/0:0\d \/ 5:00/);
+  await timer.getByRole("button", { name: "Hide" }).click();
+  await expect(timer.getByRole("button", { name: "Show timer" })).toBeVisible();
+  await expect(timer).not.toContainText("5:00");
+  await timer.getByRole("button", { name: "Show timer" }).click();
+  await expect(timer).toContainText("5:00");
+  // Answer the first choice question wrongly: "Show selected" marks only the learner's pick,
+  // never the right answer, and "By choice" shows that pick's own feedback.
+  const q = page.locator(".cf-quiz .cf-kc");
+  let i = 0;
+  while (!(await q.locator(".cf-choice").count())) {
+    await answerQuiz(page, false, i + 1, i);
+    i++;
+  }
+  const text = (await q.locator(".cf-kc__question").textContent()) ?? "";
+  const pick = /2 \+ 2/.test(text) ? "5" : /primary/.test(text) ? "Red" : "Green";
+  await q.locator(".cf-choice", { hasText: pick }).first().click();
+  if (/primary/.test(text)) await q.locator(".cf-choice", { hasText: "Green" }).click();
+  await q.getByRole("button", { name: "Submit" }).click();
+  await expect(q.locator('.cf-choice[data-state="correct"]').filter({ hasNot: page.locator("input:checked") })).toHaveCount(0);
+  await expect(q.locator('.cf-choice[data-state="incorrect"]').first()).toBeVisible();
+  await page.getByRole("button", { name: /Next question|See results/ }).click();
+  await answerQuiz(page, false, 4, i + 1);
+  await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
+  await expect(page.locator(".cf-lesson-footer")).toBeHidden();
 });
 
 // Real time on purpose: Playwright's fake clock stalls Motion's exit animations.

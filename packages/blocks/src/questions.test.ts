@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildQuizQuestions } from "./quiz.tsx";
-import { correctAnswer, describeAnswer, gradeQuestion, initialAnswer, isAnswered, isScored, itemIds, shuffled, type QuestionData } from "./questions.ts";
+import { correctAnswer, describeAnswer, feedbackFor, gradeQuestion, initialAnswer, isAnswered, isScored, itemIds, shuffled, type QuestionData } from "./questions.ts";
 
 const base = { question: "<p>Q</p>", choices: [], answers: [], caseSensitive: false, pairs: [], sequence: [], feedback: {} } satisfies Omit<QuestionData, "kind">;
 const q = (o: Partial<QuestionData>): QuestionData => ({ ...base, kind: "single", ...o }) as QuestionData;
@@ -97,5 +97,39 @@ describe("footnote numbering", () => {
     ] as never[];
     const n = numberFootnotes(blocks, [{ id: "x" }, { id: "y" }]);
     expect([...n.entries()]).toEqual([["x", { n: 1, blockId: "a" }], ["y", { n: 2, blockId: "a" }]]);
+  });
+});
+
+describe("feedbackFor (Rise's feedback types)", () => {
+  const base = {
+    kind: "single" as const,
+    question: "<p>Q</p>",
+    answers: [],
+    caseSensitive: false,
+    pairs: [],
+    sequence: [],
+    choices: [
+      { id: "a", text: "<p>A</p>", correct: true, feedback: "<p>A is right because…</p>" },
+      { id: "b", text: "<p>B</p>", correct: false, feedback: "<p>B is a trap.</p>" },
+      { id: "c", text: "<p>C</p>", correct: false },
+    ],
+    feedback: { correct: "<p>Well done.</p>", incorrect: "<p>Not quite.</p>", any: "<p>Here's why.</p>" },
+  };
+  it("correct / incorrect, plus the picked choice's own feedback", () => {
+    expect(feedbackFor(base, ["b"], false)).toEqual(["<p>Not quite.</p>", "<p>B is a trap.</p>"]);
+    expect(feedbackFor(base, ["a"], true)).toEqual(["<p>Well done.</p>", "<p>A is right because…</p>"]);
+  });
+  it("any response: one message whatever the answer", () => {
+    const q = { ...base, feedbackMode: "any" as const };
+    expect(feedbackFor(q, ["b"], false)).toEqual(["<p>Here's why.</p>"]);
+    expect(feedbackFor(q, ["a"], true)).toEqual(["<p>Here's why.</p>"]);
+  });
+  it("by choice: the picked answers' feedback, falling back to correct / incorrect", () => {
+    const q = { ...base, feedbackMode: "choice" as const };
+    expect(feedbackFor(q, ["b"], false)).toEqual(["<p>B is a trap.</p>"]);
+    expect(feedbackFor(q, ["c"], false)).toEqual(["<p>Not quite.</p>"]);
+  });
+  it("skips empty messages", () => {
+    expect(feedbackFor({ ...base, feedback: { correct: "<p></p>" } }, ["c"], false)).toEqual([]);
   });
 });

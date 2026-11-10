@@ -2231,3 +2231,16 @@ html[data-cf-stepped] :is(.cf-lesson-header, .cf-step, .cf-lesson-footer, .cf-co
 .cf-stepnav__list[data-kind="numbers"] .cf-stepnav__dot[aria-current]::before { display: none; }
 .cf-stepnav__dot:focus-visible, .cf-stepnav__arrow:focus-visible { outline: 2px solid var(--cf-focus); outline-offset: 2px; }
 @media (max-width: 640px) { .cf-stepnav { inset-inline-end: 6px; } }
+
+/* Quiz answer colours (Rise's "Correct / Incorrect answer color"), already contrast-solved by QuizView. */
+.cf-quiz[data-answer-colors] .cf-quiz__card {
+  --cf-success: var(--cf-quiz-correct);
+  --cf-danger: var(--cf-quiz-incorrect);
+}
+/* The timer chip's Hide / Show button. */
+.cf-quiz__timer { display: inline-flex; align-items: center; gap: 0.6em; }
+.cf-quiz__timer > span { display: inline-flex; align-items: center; gap: 0.35em; }
+.cf-quiz__timer-toggle { font: inherit; font-size: 0.85em; color: var(--cf-fg-muted); background: none; border: 0; border-left: 1px solid var(--cf-border); padding: 0 0 0 0.6em; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35em; }
+.cf-quiz__timer[data-hidden] .cf-quiz__timer-toggle { border-left: 0; padding-left: 0; }
+.cf-quiz__timer-toggle:hover { color: var(--cf-fg); text-decoration: underline; }
+.cf-kc__video { margin: 0.75em 0 1em; }

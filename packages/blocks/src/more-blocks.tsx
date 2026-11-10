@@ -273,6 +273,39 @@ export function embedUrl(src: string): string | null {
   return null;
 }
 
+/** A question's video (Rise's question media), loaded only for questions that have one. */
+export function QuestionVideo({ video }: { video: { source: "file" | "embed"; src: string; title: string; captions: { id: string; src: string; label: string; lang: string }[]; transcript?: string } }) {
+  const t = useT();
+  const { presentation } = useRuntime();
+  const embed = video.source === "embed" ? embedUrl(video.src) : null;
+  const label = video.title || t("video");
+  if (!(video.source === "file" ? video.src : embed)) return null;
+  return (
+    <figure className="cf-video__figure cf-kc__video">
+      <div className="cf-video__frame">
+        {video.source === "file" ? (
+          <video controls controlsList={presentation.videoSpeed ? undefined : "noplaybackrate"} preload="metadata" playsInline aria-label={label}>
+            <source src={video.src} />
+            {video.captions.filter((c) => c.src).map((c, i) => (
+              <track key={c.id} kind="captions" src={c.src} srcLang={c.lang} label={c.label} default={i === 0} />
+            ))}
+          </video>
+        ) : (
+          <iframe src={embed!} title={label} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+        )}
+      </div>
+      {video.transcript && (
+        <details className="cf-transcript">
+          <summary>
+            <FileText size="1em" aria-hidden /> {t("transcript")}
+          </summary>
+          <Rich html={video.transcript} className="cf-prose" />
+        </details>
+      )}
+    </figure>
+  );
+}
+
 export function VideoBlock({ block }: BlockProps<BlockOf<"video">>) {
   const t = useT();
   const { source, src, title, poster, captions, caption, transcript } = block.content;

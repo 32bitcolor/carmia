@@ -605,7 +605,12 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
                     ) : (
                       <>
                         <p className="cf-lesson-header__eyebrow">
-                          {lesson.type === "quiz" ? "Quiz · " : ""}Lesson {lessonIndex + 1} of {course.lessons.length}
+                          {(() => {
+                            // Rise's "Include in lesson count": a quiz can stay out of the numbering.
+                            const counted = course.lessons.filter((l) => !(l.type === "quiz" && l.quiz?.countInLessons === false));
+                            const n = counted.findIndex((l) => l.id === lesson.id);
+                            return `${lesson.type === "quiz" ? "Quiz" : ""}${lesson.type === "quiz" && n >= 0 ? " · " : ""}${n >= 0 ? `Lesson ${n + 1} of ${counted.length}` : ""}`;
+                          })()}
                         </p>
                         <input
                           aria-label="Lesson title"

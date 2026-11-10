@@ -5,7 +5,7 @@ import { ArrowRight, ArrowUpRight, CircleCheck, CircleX, FileText, Play, RotateC
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Frame, LessonIdContext, Rich, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
 import { promptHint, QuestionInput } from "./question-ui.tsx";
-import { choiceList, correctAnswer, describeAnswer, gradeQuestion, initialAnswer, isAnswered, isScored, itemIds, questionText, type Answer } from "./questions.ts";
+import { choiceList, correctAnswer, describeAnswer, feedbackFor, gradeQuestion, initialAnswer, isAnswered, isScored, itemIds, questionText, type Answer } from "./questions.ts";
 
 type IV = BlockOf<"interactive-video">;
 type VQ = IV["content"]["questions"][number];
@@ -227,7 +227,7 @@ function VideoQuestion({ q, onDone, onContinue, onRewatch }: { q: VQ; onDone: (o
   }, [attempt]);
   const scored = isScored(q);
   const blocked = q.requireCorrect && scored && result === false;
-  const feedback = !scored ? q.feedback.correct : result ? q.feedback.correct : q.feedback.incorrect;
+  const feedback = result !== null ? feedbackFor(q, answer, result) : [];
   return (
     <div className="cf-ivideo__panel cf-kc" data-surface="raised" role="dialog" aria-label={t("question")} data-result={result === null ? undefined : !scored ? "neutral" : result ? "correct" : "incorrect"}>
       <p className="cf-kc__eyebrow">{promptHint(q, t)}</p>
@@ -243,7 +243,9 @@ function VideoQuestion({ q, onDone, onContinue, onRewatch }: { q: VQ; onDone: (o
             </span>
             <div>
               <p className="cf-kc__verdict">{!scored ? t("thanksResponse") : result ? t("thatsRight") : q.requireCorrect ? t("notQuiteRewatch") : t("notQuite")}</p>
-              {feedback && <Rich html={feedback} className="cf-prose" />}
+              {feedback.map((f, i) => (
+                <Rich key={i} html={f} className="cf-prose cf-kc__choice-fb" />
+              ))}
             </div>
           </div>
         </div>

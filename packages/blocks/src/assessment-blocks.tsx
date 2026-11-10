@@ -5,8 +5,8 @@ import { useAnimate } from "motion/react";
 import { CircleCheck, CircleX, MessageSquareText, RotateCcw } from "lucide-react";
 import { useContext, useRef, useState } from "react";
 import { Frame, LessonIdContext, Rich, useRuntime, useT, type BlockProps } from "./core.tsx";
-import { ConfidencePicker, promptHint, QuestionInput, type Confidence } from "./question-ui.tsx";
-import { choiceList, numericRange, correctAnswer, describeAnswer, itemIds, gradeQuestion, initialAnswer, isAnswered, isScored, questionText, type Answer, type QuestionData } from "./questions.ts";
+import { ConfidencePicker, promptHint, QuestionInput, QuestionMedia, type Confidence } from "./question-ui.tsx";
+import { choiceList, numericRange, correctAnswer, describeAnswer, feedbackFor, itemIds, gradeQuestion, initialAnswer, isAnswered, isScored, questionText, type Answer, type QuestionData } from "./questions.ts";
 
 type KC = BlockOf<"knowledge-check">;
 
@@ -71,8 +71,7 @@ function Check({ q, id, blockId, allowRetry }: { q: QuestionData; id: string; bl
     setConfidence(undefined);
     started.current = Date.now();
   };
-  const perChoice = q.kind === "single" || q.kind === "multiple" ? q.choices.filter((c) => (answer as string[]).includes(c.id) && c.feedback) : [];
-  const feedback = result ? q.feedback.correct : q.feedback.incorrect;
+  const feedback = submitted ? feedbackFor(q, answer, !!result) : [];
   const verdict = !scored ? t("thanksResponse") : result ? t("thatsRight") : confidence === 3 ? t("notQuiteSure") : t("notQuite");
 
   return (
@@ -80,6 +79,7 @@ function Check({ q, id, blockId, allowRetry }: { q: QuestionData; id: string; bl
       <p className="cf-kc__eyebrow">{promptHint(q, t)}</p>
       <Rich html={q.question} className="cf-kc__question" field={["content", "question"]} />
       {q.image && q.kind !== "hotspot" && <img className="cf-kc__image" src={q.image.src} alt={q.image.alt} />}
+      <QuestionMedia q={q} />
       <QuestionInput q={q} answer={answer} onAnswer={setAnswer} submitted={submitted} reveal={submitted && (result || !allowRetry)} seed={seed} shuffleChoices={false} />
       {askConfidence && <ConfidencePicker value={confidence} onChange={setConfidence} disabled={submitted} />}
 
@@ -98,9 +98,8 @@ function Check({ q, id, blockId, allowRetry }: { q: QuestionData; id: string; bl
               </span>
               <div>
                 <p className="cf-kc__verdict">{verdict}</p>
-                {(scored ? feedback : q.feedback.correct) && <Rich html={(scored ? feedback : q.feedback.correct)!} className="cf-prose" />}
-                {perChoice.map((c) => (
-                  <Rich key={c.id} html={c.feedback!} className="cf-prose cf-kc__choice-fb" />
+                {feedback.map((f, i) => (
+                  <Rich key={i} html={f} className="cf-prose cf-kc__choice-fb" />
                 ))}
               </div>
             </div>

@@ -32,14 +32,24 @@ Switch a question's type with the buttons at the top of the question; its text i
 | Setting | What it does |
 |---|---|
 | Passing score | Percent needed to pass (only scored questions count). |
-| Attempts | How many tries (0 = unlimited). |
+| Attempts (including the first) | How many tries (0 = unlimited). Rise's "Quiz retries: 2" is 3 attempts; "None" is 1. |
+| Include in lesson count | On: the quiz is numbered with the lessons ("Lesson 3 of 5") and counts towards progress. Off: it sits outside the numbering. |
+| Continue button style | After the quiz, the standard next-lesson card, or a Continue button on the results. |
+| Timer (minutes) | A time limit; unanswered questions count as wrong when time runs out. |
+| Timer display | Remaining, Elapsed, Elapsed / total, or hidden. Learners can also hide the timer with its Hide button. |
+| Show feedback | After each question, or only on the results. |
+| Reveal answers | After each question: reveal all answers (mark the right ones), show selected (only whether the learner's own picks were right), or hide all answers. |
+| Answer colours | The colours for right and wrong answers. CourseForge adjusts them if needed so they stay readable. |
+| Answer review after the quiz | When the results' review shows the right answers: always, after passing, or never. |
 | Retry missed only | A retry asks only the questions answered wrongly; right answers carry over. |
-| Time limit | Minutes; unanswered questions count as wrong when time runs out. |
-| Feedback | After each question, or only at the end. |
-| Reveal | When the review shows the right answers: always, after passing, or never. |
 | Require pass | Learners can't move on until they pass. |
 | Shuffle | Shuffle questions and/or answers. |
 | Pre-test | Lessons that are marked complete when the learner passes (see below). |
+
+### Per question
+
+- **Feedback**: *Correct / incorrect* (a message for each outcome, plus any feedback written on the answer picked), *Any response* (one message whatever the answer), or *By choice* (the feedback written on each answer the learner picked).
+- **Video** and **Audio**: like Rise's question media. Add a YouTube or Vimeo link or upload a video (with captions or a transcript), and an audio file with a transcript. They show above the answers.
 
 ## Question banks
 

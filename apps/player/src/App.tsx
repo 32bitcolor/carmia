@@ -11,6 +11,7 @@ import type { Tracker } from "./lms/tracker.ts";
 import { flushSync } from "react-dom";
 // The review toolbar recomputes themes, so it (and the theme engine) loads only with ?review.
 // Quizzes load with the first quiz lesson.
+import { counts, lessonNumber, progressOf } from "./counting.ts";
 const QuizView = lazy(() => import("@courseforge/blocks/quiz").then((m) => ({ default: m.QuizView })));
 const ReviewToolbar = lazy(() => import("./ReviewToolbar.tsx").then((m) => ({ default: m.ReviewToolbar })));
 // Course search loads when a learner opens it.
@@ -223,7 +224,6 @@ function Player({ course, tracker, dark, onToggleDark, reduceMotion, onToggleRed
   // Only the sidebar can stay open beside the lesson; every other type is a menu you open.
   const docked = navType === "sidebar";
   const openSearch = course.navigation.search !== false ? () => (setDrawer(false), setSearching(true)) : undefined;
-  const lessonCount = course.lessons.length;
   return (
     <div className="cf-shell" data-nav={nav && docked && navOpen ? "open" : "closed"} data-navtype={navType}>
       {/* Skip link (by script: the player routes on the URL hash). */}
@@ -282,11 +282,11 @@ function Player({ course, tracker, dark, onToggleDark, reduceMotion, onToggleRed
               <Menu size="1.1em" aria-hidden />
               {/* The visible text starts the accessible name (WCAG 2.5.3). */}
               <span>
-                {glossary ? t("glossary") : t("lessonOf", { n: lessonIndex + 1, total: lessonCount })}
+                {glossary ? t("glossary") : lesson && lessonNumber(course, lesson.id) ? t("lessonOf", lessonNumber(course, lesson.id)!) : (lesson?.title ?? "")}
                 <span className="cf-sr">, {t("openMenu")}</span>
               </span>
               <span className="cf-compactnav__bar" aria-hidden>
-                <span style={{ transform: `scaleX(${done.length / lessonCount})` }} />
+                <span style={{ transform: `scaleX(${progressOf(course, done)})` }} />
               </span>
             </button>
           )}
@@ -377,7 +377,7 @@ function Cover({ course, done, locked, onOpen, onStart, learnerName, onExit, not
   const { tokens, reduced } = useMotionTokens();
   const c = course.cover;
   const started = done.length > 0;
-  const complete = done.length === course.lessons.length;
+  const complete = progressOf(course, done) === 1;
   const enter = (i: number) => ({
     initial: reduced ? { opacity: 0 } : { opacity: 0, y: tokens.distance },
     animate: { opacity: 1, y: 0 },
@@ -419,7 +419,7 @@ function Cover({ course, done, locked, onOpen, onStart, learnerName, onExit, not
             <motion.div className="cf-cover__desc" {...enter(2)} dangerouslySetInnerHTML={{ __html: course.description }} />
           )}
           <motion.div className="cf-cover__meta" {...enter(3)}>
-            {c.showLessonCount && <span>{t("lessonCount", { n: course.lessons.length })}</span>}
+            {c.showLessonCount && <span>{t("lessonCount", { n: course.lessons.filter(counts).length })}</span>}
             {c.estimatedMinutes && (
               <span>
                 <Clock size="1em" aria-hidden /> {t("minutes", { n: c.estimatedMinutes })}
@@ -427,7 +427,7 @@ function Cover({ course, done, locked, onOpen, onStart, learnerName, onExit, not
             )}
             {started && (
               <span>
-                <Check size="1em" aria-hidden /> {t("percentComplete", { n: Math.round((done.length / course.lessons.length) * 100) })}
+                <Check size="1em" aria-hidden /> {t("percentComplete", { n: Math.round(progressOf(course, done) * 100) })}
               </span>
             )}
           </motion.div>
@@ -549,7 +549,7 @@ interface SidebarProps {
 function Sidebar(p: SidebarProps) {
   const t = useT();
   const { course, activeId, done } = p;
-  const pct = done.length / course.lessons.length;
+  const pct = progressOf(course, done);
   const firstLocked = course.navigation.restricted ? course.lessons.findIndex((l) => !done.includes(l.id)) + 1 : Infinity;
   return (
     <>
@@ -608,7 +608,7 @@ function Sidebar(p: SidebarProps) {
                     {done.includes(l.id) ? <Check size="0.7em" strokeWidth={3.4} className="cf-ring__check" /> : null}
                   </span>
                   <span className="cf-lesson-link__text">
-                    {course.navigation.showLessonNumbers && <span className="cf-lesson-link__num">{l.type === "quiz" ? t("quiz") : t("lessonNumber", { n: i + 1 })}</span>}
+                    {course.navigation.showLessonNumbers && <span className="cf-lesson-link__num">{l.type === "quiz" ? t("quiz") : t("lessonNumber", { n: lessonNumber(course, l.id)?.n ?? i + 1 })}</span>}
                     <span className="cf-lesson-link__title">{l.title}</span>
                     {done.includes(l.id) && <span className="cf-sr">, {t("completed")}</span>}
                   </span>
@@ -684,7 +684,8 @@ function LessonHeader({ course, lesson, index, micro = false }: { course: Course
   // Microlearning: the page is the course, so its header shows the course's title.
   const title = micro ? course.title : lesson.title;
   const lead = micro ? (course.description ?? lesson.description) : lesson.description;
-  const eyebrow = micro ? course.cover.eyebrow : d.showLessonCount ? t("lessonOf", { n: index + 1, total: course.lessons.length }) : undefined;
+  const num = lessonNumber(course, lesson.id);
+  const eyebrow = micro ? course.cover.eyebrow : d.showLessonCount && num ? t("lessonOf", num) : undefined;
   if (!d.show && own.style === "plain") return <h1 className="cf-sr">{title}</h1>;
   return (
     <header
@@ -746,7 +747,8 @@ function LessonView({ course, lesson, index, onDone, done, onMarkDone, onNext, o
     io.observe(el);
     return () => io.disconnect();
   }, [onDone, revealed, isQuiz, manual]);
-  const quizOpen = isQuiz && (attempts.length === 0 || (lesson.quiz!.requirePass && !attempts.some((a) => a.passed)));
+  // Rise's quiz "Continue button style": the standard next-lesson footer after an attempt, or only the quiz's own Continue button.
+  const quizOpen = isQuiz && (attempts.length === 0 || (lesson.quiz!.requirePass && !attempts.some((a) => a.passed)) || lesson.quiz!.continueStyle === "button");
   const next = course.lessons[index + 1];
   const buttons = micro ? { ...course.navigation.lessonButtons, show: false } : course.navigation.lessonButtons;
   return (
