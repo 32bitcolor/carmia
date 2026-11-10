@@ -39,6 +39,7 @@ export const DESIGN_GUIDANCE = `# Designing a great CourseForge course
 ## Assessment
 - A quiz is a lesson with type "quiz" (scored). Put it at the end of a module, after the teaching lessons. 5–10 questions, a mix of kinds, aligned to the lesson outcomes; passingScore 80 is a sensible default.
 - For retakes that aren't a memory test, put questions in a question bank (create_question_bank) and draw from it: quiz.draws = [{ bankId, count }].
+- Check list_library_banks before writing questions: the organisation may already have a reviewed bank on the topic. use_library_bank adds it to the course as a linked copy (read-only there; update_library_bank changes the library version, use_library_bank again refreshes the course). Write a new bank into the library (create_library_bank) when it will be reused across courses.
 - Write every question so the answer depends on understanding, not on spotting the longest option.
 - button: jump to a lesson, open a resource, or email someone. divider: change of topic.
 - table: compare options or structured facts (caption required; sortable for long tables). chart: a trend or comparison at a glance (bar/column/line/donut/pie); always label the source.

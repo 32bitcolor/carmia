@@ -139,7 +139,13 @@ export type Question = z.infer<typeof Question>;
 export type QuestionInput = z.input<typeof Question>;
 
 export const QuestionBank = z
-  .object({ id: Id, title: PlainText, questions: z.array(Question).default([]) })
+  .object({
+    id: Id,
+    title: PlainText,
+    questions: z.array(Question).default([]),
+    libraryId: z.string().max(64).optional().describe("Set when this bank is a linked copy of one in the organisation's question library. Its questions are edited in the library, and a course can update its copy from there"),
+    libraryVersion: z.number().int().min(1).optional().describe("The library version this copy was last updated to"),
+  })
   .describe("A pool of questions that quizzes and knowledge checks can draw from at random");
 export type QuestionBank = z.infer<typeof QuestionBank>;
 

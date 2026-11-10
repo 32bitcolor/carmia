@@ -149,6 +149,32 @@ test("brand kit pages have no violations", async ({ page }) => {
   await scan(page, "font picker", undefined, "iframe");
 });
 
+test("question library pages have no violations", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/login");
+  await page.fill("#email", "owner@courseforge.local");
+  await page.fill("#password", "dev-password-123");
+  await page.click("button:has-text('Sign in')");
+  await page.waitForURL("/");
+  // A library bank, its editor and the list.
+  await page.goto("/banks");
+  await page.waitForLoadState("networkidle");
+  await page.fill('input[name="title"]', "Axe bank");
+  await page.click("button:has-text('New bank')");
+  await page.waitForURL(/\/banks\/.+/);
+  await page.getByRole("button", { name: "Single choice" }).last().click();
+  await page.waitForLoadState("networkidle");
+  await scan(page, "library bank editor");
+  await page.getByRole("button", { name: "Save", exact: true }).waitFor();
+  await page.goto("/banks");
+  await scan(page, "library list");
+  // Clean up.
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("link", { name: /Axe bank/ }).click();
+  await page.getByRole("button", { name: "Delete from library" }).click();
+  await page.waitForURL("/banks");
+});
+
 test("LMS export dialog has no violations", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/login");

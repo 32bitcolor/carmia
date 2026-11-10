@@ -327,9 +327,9 @@ function banks(doc: Y.Doc): Y.Array<Y.Map<unknown>> {
   if (!(r.get("banks") instanceof Y.Array)) doc.transact(() => r.set("banks", new Y.Array()));
   return r.get("banks") as Y.Array<Y.Map<unknown>>;
 }
-export function addBank(doc: Y.Doc, bank: { title: string; id?: string; questions?: unknown[] }): string {
+export function addBank(doc: Y.Doc, bank: { title: string; id?: string; questions?: unknown[]; libraryId?: string; libraryVersion?: number }): string {
   const id = bank.id ?? newId();
-  const value = QuestionBank.parse({ id, title: bank.title, questions: bank.questions ?? [] });
+  const value = QuestionBank.parse({ id, title: bank.title, questions: bank.questions ?? [], libraryId: bank.libraryId, libraryVersion: bank.libraryVersion });
   doc.transact(() => banks(doc).push([toY(value) as Y.Map<unknown>]));
   return id;
 }

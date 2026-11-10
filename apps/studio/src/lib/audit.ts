@@ -14,6 +14,7 @@ export type AuditAction =
   | "live-package.created" | "live-package.published" | "live-package.revoked"
   | "token.created" | "token.revoked"
   | "template.saved" | "template.deleted"
+  | "library-bank.created" | "library-bank.updated" | "library-bank.deleted"
   | "brand-kit.saved" | "brand-kit.deleted"
   | "capture.profile-saved" | "capture.profile-deleted" | "capture.taken" | "capture.pages-found" | "capture.crawl-started" | "images.deleted" | "images.folder-deleted" | "course.images-signed-off"
   | "settings.changed" | "account.updated";
@@ -66,6 +67,9 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "token.revoked": "Revoked an AI token",
   "template.saved": "Saved a template",
   "template.deleted": "Deleted a template",
+  "library-bank.created": "Added a question bank to the library",
+  "library-bank.updated": "Updated a library question bank",
+  "library-bank.deleted": "Deleted a library question bank",
   "brand-kit.saved": "Saved a brand kit",
   "brand-kit.deleted": "Deleted a brand kit",
   "settings.changed": "Changed organisation settings",

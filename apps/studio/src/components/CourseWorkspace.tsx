@@ -23,7 +23,8 @@ import { TavoroLinks } from "./editor/TavoroLinks";
 import { DesignPanel } from "./editor/DesignPanel";
 import { ImageReviewPanel } from "./editor/ImageReviewPanel";
 import { imageReviewsAction, type ImageUpdateView } from "@/app/capture-actions";
-import { BanksEditor, QuizEditor } from "./editor/QuizEditor";
+import { BanksEditor, QuizEditor, type BankLibrary } from "./editor/QuizEditor";
+import { getLibraryBankAction, listLibraryBanksAction, saveBankToLibraryAction } from "@/app/banks/actions";
 import { GlossaryEditor } from "./editor/GlossaryEditor";
 import { ScenarioMap } from "./editor/ScenarioMap";
 import { CanvasEditor } from "./editor/CanvasEditor";
@@ -388,6 +389,66 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
     [doc, safe, step],
   );
 
+  // The organisation's question library (loaded when the banks page opens).
+  const [libraryBanks, setLibraryBanks] = useState<BankLibrary["banks"]>(null);
+  useEffect(() => {
+    if (view !== "banks") return;
+    let live = true;
+    listLibraryBanksAction().then((r) => live && r.ok && setLibraryBanks(r.banks));
+    return () => {
+      live = false;
+    };
+  }, [view]);
+  const notify = useCallback((text: string) => {
+    setToast(text);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 3500);
+  }, []);
+  const library: BankLibrary = useMemo(
+    () => ({
+      banks: libraryBanks,
+      add: async (libraryId) => {
+        const r = await getLibraryBankAction(libraryId);
+        if (!r.ok) return fail(new Error(r.error));
+        step(safe(() => void addBank(doc, { title: r.title, questions: r.questions, libraryId, libraryVersion: r.version })))();
+      },
+      update: async (bankId, libraryId) => {
+        const r = await getLibraryBankAction(libraryId);
+        if (!r.ok) return fail(new Error(r.error));
+        step(
+          safe(() => {
+            setBankField(doc, bankId, ["title"], r.title);
+            setBankField(doc, bankId, ["questions"], r.questions);
+            setBankField(doc, bankId, ["libraryVersion"], r.version);
+          }),
+        )();
+        notify(`Updated to version ${r.version}.`);
+      },
+      save: async (bankId) => {
+        const b = course?.banks.find((x) => x.id === bankId);
+        if (!b) return;
+        const r = await saveBankToLibraryAction({ title: b.title, questions: b.questions });
+        if (!r.ok) return fail(new Error(r.error));
+        step(
+          safe(() => {
+            setBankField(doc, bankId, ["libraryId"], r.id);
+            setBankField(doc, bankId, ["libraryVersion"], r.version);
+          }),
+        )();
+        setLibraryBanks(null);
+        listLibraryBanksAction().then((x) => x.ok && setLibraryBanks(x.banks));
+        notify("Saved to the library. This bank is now linked to it.");
+      },
+      unlink: step(
+        safe((bankId: string) => {
+          setBankField(doc, bankId, ["libraryId"], undefined);
+          setBankField(doc, bankId, ["libraryVersion"], undefined);
+        }),
+      ),
+    }),
+    [libraryBanks, course, doc, safe, step, fail, notify],
+  );
+
   // Keyboard: undo/redo everywhere; block shortcuts when not typing.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -579,6 +640,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
               onAdd={step(safe(() => void addBank(doc, { title: `Question bank ${course.banks.length + 1}` })))}
               onDelete={step(safe((id: string) => deleteBank(doc, id)))}
               bankOps={bankOps}
+              library={library}
             />
           ) : (
           <>

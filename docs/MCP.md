@@ -31,7 +31,7 @@ Try: *"Use CourseForge to build a 3-lesson course on giving feedback for new man
 | Blocks | `add_blocks` (batch, validated before insert), `update_block`, `move_block`, `duplicate_block`, `delete_block`, `find_replace` |
 | Media | `search_images` (Openverse → Wikimedia Commons, commercial-safe licences), `add_image`, `upload_image_from_url` |
 | Quality | `validate_course` (accessibility, broken links, empty content, design heuristics), `render_preview` (screenshot in the real player: desktop/tablet/mobile, in sections) |
-| Quizzes | `get_question_schema` (5 kinds + quiz settings), `update_quiz`, `create_question_bank`, `update_question_bank`; quiz lessons via `create_course` / `add_lesson` (`type: "quiz"`) |
+| Quizzes | `get_question_schema` (5 kinds + quiz settings), `update_quiz`, `create_question_bank`, `update_question_bank`; the shared question library: `list_library_banks`, `create_library_bank`, `update_library_bank`, `use_library_bank` (adds a linked copy to a course, or updates it), `save_bank_to_library`; quiz lessons via `create_course` / `add_lesson` (`type: "quiz"`) |
 | Review | `create_review_link` (snapshot, optional password/expiry), `list_review_comments` (pinned to blocks), `resolve_comment` (optionally replying) |
 | Ship | `export_course` (1-hour signed link: SCORM 1.2, SCORM 2004, xAPI, cmi5, PDF, self-contained website or `.json`); tracking via `update_course` `tracking` |
 
