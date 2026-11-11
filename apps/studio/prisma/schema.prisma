@@ -331,8 +331,32 @@ model LivePackage {
   createdById String
   createdBy   User      @relation(fields: [createdById], references: [id])
   createdAt   DateTime  @default(now())
+  sessions    LiveSession[]
 
   @@index([courseId])
+}
+
+/// One learner launch of a live package, as the player reports it (suite step 5). Anonymous: a random id the player makes at launch, no name, email or LMS id.
+model LiveSession {
+  id            String      @id @default(cuid())
+  livePackageId String
+  livePackage   LivePackage @relation(fields: [livePackageId], references: [id], onDelete: Cascade)
+  /// Random per launch, made in the learner's browser.
+  session       String
+  /// completed | passed | failed | incomplete
+  status        String      @default("incomplete")
+  /// 0..1, the share of lessons done.
+  progress      Float       @default(0)
+  /// Best score of the deciding quiz, 0..100.
+  score         Int?
+  /// The package version this launch ran.
+  version       Int         @default(1)
+  startedAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  finishedAt    DateTime?
+
+  @@unique([livePackageId, session])
+  @@index([livePackageId, status])
 }
 
 enum CommentStatus {

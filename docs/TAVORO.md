@@ -53,3 +53,20 @@ Here:
 - Nothing is sent when Tavoro isn't connected. The review link's secret URL is never sent.
 - Test: `apps/studio/tests/tavoro-reviews.e2e.mjs` (29 checks; Tavoro on :3100, studio on :3300,
   collab on :3200, scheduler tick of a few seconds).
+
+## Live packages and learner results (suite step 5)
+
+- A course's summary (`/api/suite/courses`, `suite-api.ts`) now has `live`: how many live packages
+  it has, their standards, the latest version, launches and last launch, and `results` rolled up
+  from the players' anonymous reports (sessions, completed, passed, failed, average score and
+  progress). Tavoro refreshes it with the rest of the summary, so there is nothing new to push.
+- The player (`apps/player/src/lms/load.ts`, `withProgressReports`) wraps the LMS adapter of a
+  live package: on every save and at the end it POSTs `{session, status, progress, score}` to the
+  package's `events` URL (`/api/live/<token>/events`, `recordLiveEvent` in `live-packages.ts`).
+  `session` is 16 random bytes made in the browser, so no learner is identified. The body is
+  `text/plain` so it needs no CORS preflight and `keepalive` lets it survive the page closing.
+  Packages made before this have no `events` URL in their shim, so they report launches only.
+- `LiveSession` is one row per launch, unique on (package, session). A result only moves forward
+  (a late "incomplete" can't undo "passed"), numbers are clamped, and a package accepts at most
+  600 new launches a minute. The token is public inside an LMS, so treat the numbers as advisory.
+- Test: `apps/studio/tests/live.e2e.mjs` (the "step 5" block).
