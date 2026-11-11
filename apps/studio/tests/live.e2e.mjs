@@ -129,11 +129,11 @@ await s.c.close();
   await post({ session: "e2e-session-0001", status: "incomplete", progress: 0.2 }); // late and out of order
   await post({ session: "e2e-session-0002", status: "failed", progress: 1, score: 40 });
   const after = (await call("list_live_packages", { course_id: course.id }))[0].results;
-  check(after.launches_reported === 3 && after.passed === 1 && after.failed === 1 && after.average_score === 65, `results roll up and a late message doesn't un-pass a launch (${JSON.stringify(after)})`);
+  check(after.launches_reported === 3 && after.finished === 2 && after.passed === 1 && after.failed === 1 && after.average_score === 65, `results roll up and a late message doesn't un-pass a launch (${JSON.stringify(after)})`);
   check((await post("not json")).status === 400 && (await post({ session: "x", status: "passed", progress: 1 })).status === 400 && (await post({ session: "e2e-session-0003", status: "bogus", progress: 1 })).status === 400, "events rejects bad bodies");
   check((await post({ session: "e2e-session-0004", status: "completed", progress: 7, score: 900 })).status === 204, "events clamps out-of-range numbers instead of failing");
   const clamped = (await call("list_live_packages", { course_id: course.id }))[0].results;
-  check(clamped.launches_reported === 4 && clamped.finished === 2, "the clamped report counted as finished");
+  check(clamped.launches_reported === 4 && clamped.finished === 3, "the clamped report counted as finished");
   check((await post({ session: "e2e-session-0005", status: "passed", progress: 1 }, ev.replace(/\/live\/[\w-]+\//, "/live/aaaaaaaaaaaaaaaaaaaa/"))).status === 404, "events for an unknown token is 404");
   check((await fetch(ev, { method: "OPTIONS" })).status === 204, "events answers CORS preflight");
 }

@@ -202,7 +202,7 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
                         </p>
                         {p.stats && (
                           <p className="text-xs text-ink-3">
-                            {p.stats.completed + p.stats.passed} of {p.stats.sessions} finished
+                            {p.stats.completed + p.stats.passed + p.stats.failed} of {p.stats.sessions} finished
                             {p.stats.passed + p.stats.failed > 0 ? ` · ${p.stats.passed} passed` : ""}
                             {p.stats.avgScore !== null ? ` · average score ${p.stats.avgScore}%` : ""}
                             <span className="sr-only">, from learners&rsquo; browsers, without names</span>
