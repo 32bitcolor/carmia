@@ -30,7 +30,7 @@ AI assistants can do the same with `create_live_package`, `list_live_packages` a
 
 ## See how learners are doing
 
-Under each package the dialog shows how many launches finished, how many passed and the average score, for example "12 of 15 finished · 9 passed · average score 81%". The course player reports this itself as learners work, and it is **anonymous**: a random number made in the learner's browser for that launch, whether they finished or passed, how far they got and their best quiz score. It never includes a name, an email or an LMS id.
+Under each package the dialog shows how many launches finished (passed or failed counts as finished), how many passed and the average score, for example "12 of 15 finished · 9 passed · average score 81%". The course player reports this itself as learners work, and it is **anonymous**: a random number made in the learner's browser for that launch, whether they finished or passed, how far they got and their best quiz score. It never includes a name, an email or an LMS id.
 
 - **Your LMS is still the record.** Use these numbers to see how a course is doing; use your LMS for who completed what. A launch that is closed before its first save, or a learner whose network blocks the report, won't appear.
 - **Browse and review modes don't count** (cmi5 lets a learner look without being tracked).
