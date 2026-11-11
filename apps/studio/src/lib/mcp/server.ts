@@ -1453,11 +1453,11 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "list_live_packages",
-    { title: "List live packages", description: "The course's live LMS packages: standard, published version and date, launches, and whether each is turned off.", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
+    { title: "List live packages", description: "The course's live LMS packages: standard, published version and date, launches, whether each is turned off, and anonymous results the players reported (finished, passed, failed, average score).", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
     async ({ course_id }: { course_id: string }) => {
       await assertCourse(course_id);
       const { listLivePackages } = await import("../live-packages");
-      return ok((await listLivePackages(course_id)).map((p) => ({ id: p.id, title: p.title, standard: p.standard, version: p.version, published_at: p.publishedAt, launches: p.launches, turned_off: p.revoked })));
+      return ok((await listLivePackages(course_id)).map((p) => ({ id: p.id, title: p.title, standard: p.standard, version: p.version, published_at: p.publishedAt, launches: p.launches, turned_off: p.revoked, results: p.stats ? { launches_reported: p.stats.sessions, finished: p.stats.completed + p.stats.passed, passed: p.stats.passed, failed: p.stats.failed, average_score: p.stats.avgScore } : null })));
     },
   );
 

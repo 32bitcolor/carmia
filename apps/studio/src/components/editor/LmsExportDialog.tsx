@@ -14,7 +14,7 @@ const STANDARDS = [
 ] as const;
 
 const STANDARD_LABEL: Record<string, string> = Object.fromEntries(STANDARDS.map((s) => [s.id, s.label]));
-type LivePkg = { id: string; title: string; standard: string; version: number; publishedAt: Date; revoked: boolean; launches: number; lastLaunchAt: Date | null };
+type LivePkg = { id: string; title: string; standard: string; version: number; publishedAt: Date; revoked: boolean; launches: number; lastLaunchAt: Date | null; stats: { sessions: number; completed: number; passed: number; failed: number; avgScore: number | null; avgProgress: number | null } | null };
 
 const REPORTS: { id: Tracking["report"]; label: string }[] = [
   { id: "completed-incomplete", label: "Complete / Incomplete" },
@@ -200,6 +200,14 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
                           {STANDARD_LABEL[p.standard] ?? p.standard} · version {p.version}, published {new Date(p.publishedAt).toLocaleString()} · {p.launches} launch{p.launches === 1 ? "" : "es"}
                           {p.revoked ? " · turned off" : ""}
                         </p>
+                        {p.stats && (
+                          <p className="text-xs text-ink-3">
+                            {p.stats.completed + p.stats.passed} of {p.stats.sessions} finished
+                            {p.stats.passed + p.stats.failed > 0 ? ` · ${p.stats.passed} passed` : ""}
+                            {p.stats.avgScore !== null ? ` · average score ${p.stats.avgScore}%` : ""}
+                            <span className="sr-only">, from learners&rsquo; browsers, without names</span>
+                          </p>
+                        )}
                       </div>
                       {!p.revoked && !readOnly && (
                         <>

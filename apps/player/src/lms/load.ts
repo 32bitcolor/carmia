@@ -1,11 +1,51 @@
 import type { Course } from "@courseforge/schema";
 import { localAdapter, Tracker, type LmsAdapter } from "./tracker.ts";
+import type { ProgressState, Summary } from "./state.ts";
+
+/**
+ * Live packages also tell the course server how far each launch got, with no learner identity:
+ * a random id made here, a status, the share of lessons done and the best score. Best effort:
+ * it never delays or breaks the LMS reporting, and it stays quiet in browse/review mode.
+ */
+function withProgressReports(adapter: LmsAdapter, url: string, recording: () => boolean): LmsAdapter {
+  // getRandomValues works on plain-http LMS pages too (randomUUID needs a secure context).
+  const session = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+  let last = "";
+  const send = (s: Summary) => {
+    if (!recording()) return;
+    const body = JSON.stringify({ session, status: s.status, progress: s.progress, ...(s.score !== undefined ? { score: s.score } : {}) });
+    if (body === last) return;
+    last = body;
+    // text/plain keeps it a "simple" cross-origin request: no preflight, and it survives page close.
+    void fetch(url, { method: "POST", body, headers: { "content-type": "text/plain" }, keepalive: true, credentials: "omit", mode: "cors" }).catch(() => undefined);
+  };
+  return {
+    get standard() {
+      return adapter.standard;
+    },
+    init: (c) => adapter.init(c),
+    save(state: ProgressState, summary: Summary) {
+      adapter.save(state, summary);
+      send(summary);
+    },
+    lessonCompleted: adapter.lessonCompleted?.bind(adapter),
+    answer: adapter.answer?.bind(adapter),
+    quiz: adapter.quiz?.bind(adapter),
+    terminate(state: ProgressState, summary: Summary) {
+      adapter.terminate(state, summary);
+      send(summary);
+    },
+    exitTarget: adapter.exitTarget?.bind(adapter),
+  };
+}
 
 /** Set by the studio's LMS packager: `<script id="cf-lms" type="application/json">`. */
 export interface LmsConfig {
   standard: "scorm12" | "scorm2004" | "xapi" | "cmi5";
   /** The course's activity IRI (xAPI / cmi5). */
   activityId: string;
+  /** Live packages: where to report anonymous progress (docs/SUITE.md, step 5). */
+  events?: string;
 }
 
 export function lmsConfig(): LmsConfig | null {
@@ -24,9 +64,12 @@ export async function startTracker(course: Course): Promise<Tracker> {
   if (cfg?.standard === "scorm12" || cfg?.standard === "scorm2004") adapter = (await import("./scorm.ts")).scormAdapter(cfg.standard === "scorm12" ? "1.2" : "2004", course);
   else if (cfg?.standard === "xapi") adapter = (await import("./xapi.ts")).xapiAdapter(course, cfg);
   else if (cfg?.standard === "cmi5") adapter = (await import("./cmi5.ts")).cmi5Adapter(course);
+  let counts = true;
+  if (cfg?.events && /^https?:\/\//.test(cfg.events)) adapter = withProgressReports(adapter, cfg.events, () => counts);
   const launch = await adapter.init(course).catch((e: unknown) => {
     console.error("CourseForge: LMS launch failed", e);
     return { state: null, mode: "normal" as const };
   });
+  counts = launch.mode === "normal" && !("ended" in launch && launch.ended);
   return new Tracker(course, adapter, launch);
 }

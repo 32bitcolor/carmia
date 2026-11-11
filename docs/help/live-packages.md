@@ -28,6 +28,17 @@ Edit the course as usual. Nothing changes for learners until you choose **Publis
 
 AI assistants can do the same with `create_live_package`, `list_live_packages` and `publish_live_package`.
 
+## See how learners are doing
+
+Under each package the dialog shows how many launches finished, how many passed and the average score, for example "12 of 15 finished · 9 passed · average score 81%". The course player reports this itself as learners work, and it is **anonymous**: a random number made in the learner's browser for that launch, whether they finished or passed, how far they got and their best quiz score. It never includes a name, an email or an LMS id.
+
+- **Your LMS is still the record.** Use these numbers to see how a course is doing; use your LMS for who completed what. A launch that is closed before its first save, or a learner whose network blocks the report, won't appear.
+- **Browse and review modes don't count** (cmi5 lets a learner look without being tracked).
+- **Packages you uploaded before this feature** report launches only. Download the package again and upload it to your LMS to get results.
+- If Tavoro is connected, the same numbers appear on the course's card, on the content item and in Tavoro's **Reports → Learning**.
+
+AI assistants see them in `list_live_packages` (`results`).
+
 ## Turn one off
 
 **Turn off** stops a package for good: learners who launch it see that the course has been withdrawn. This can't be undone; create a new live package if you need one again.

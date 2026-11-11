@@ -54,6 +54,8 @@ check(!shim.includes("First version") && !shim.includes('id="cf-course"') && /\/
 check(new TextDecoder().decode(files["imsmanifest.xml"]).includes('<file href="index.html"/>'), "imsmanifest.xml lists index.html");
 const liveUrl = shim.match(/"(http[^"]+\/api\/live\/[\w-]+\/course)"/)[1];
 
+await fetch(liveUrl.replace(/\/course$/, "/events"), { method: "POST", body: "{}" }); // compile the dev route now, so the player's last message isn't racing a cold start
+
 const DM = { "cmi.core.lesson_status": "not attempted", "cmi.core.entry": "ab-initio", "cmi.core.student_name": "Lovelace, Ada", "cmi.core.lesson_mode": "normal", "cmi.interactions._count": "0" };
 /** A strict SCORM 1.2 LMS at http://lms.test serving the package; the course itself comes from the studio. */
 async function launch(stored, { offline = false } = {}) {
@@ -109,7 +111,32 @@ let r = await finish(s);
 check(r.violations.length === 0, `strict SCORM runtime: no violations${r.violations.length ? `: ${r.violations.slice(0, 3).join("; ")}` : ""}`);
 check(r.dm["cmi.core.lesson_status"] === "incomplete" && r.dm["cmi.core.exit"] === "suspend", `session 1 reported incomplete, suspended (${r.dm["cmi.core.lesson_status"]})`);
 check(s.errors.length === 0, `no page errors${s.errors.length ? `: ${s.errors[0]}` : ""}`);
+await new Promise((r) => setTimeout(r, 500));
 await s.c.close();
+
+// Suite step 5: the player reported this launch, anonymously, to the course server.
+{
+  let res = null;
+  for (let i = 0; i < 20 && !res; i++) {
+    res = (await call("list_live_packages", { course_id: course.id }))[0]?.results;
+    if (!res) await new Promise((r) => setTimeout(r, 250));
+  }
+  check(res?.launches_reported === 1 && res.finished === 0 && res.passed === 0, `the player reported session 1 as in progress (${JSON.stringify(res)})`);
+  const ev = liveUrl.replace(/\/course$/, "/events");
+  const post = (body, url = ev) => fetch(url, { method: "POST", headers: { "content-type": "text/plain" }, body: typeof body === "string" ? body : JSON.stringify(body) });
+  const ok = await post({ session: "e2e-session-0001", status: "passed", progress: 1, score: 90 });
+  check(ok.status === 204 && ok.headers.get("access-control-allow-origin") === "*", `events accepts a report with CORS (${ok.status})`);
+  await post({ session: "e2e-session-0001", status: "incomplete", progress: 0.2 }); // late and out of order
+  await post({ session: "e2e-session-0002", status: "failed", progress: 1, score: 40 });
+  const after = (await call("list_live_packages", { course_id: course.id }))[0].results;
+  check(after.launches_reported === 3 && after.passed === 1 && after.failed === 1 && after.average_score === 65, `results roll up and a late message doesn't un-pass a launch (${JSON.stringify(after)})`);
+  check((await post("not json")).status === 400 && (await post({ session: "x", status: "passed", progress: 1 })).status === 400 && (await post({ session: "e2e-session-0003", status: "bogus", progress: 1 })).status === 400, "events rejects bad bodies");
+  check((await post({ session: "e2e-session-0004", status: "completed", progress: 7, score: 900 })).status === 204, "events clamps out-of-range numbers instead of failing");
+  const clamped = (await call("list_live_packages", { course_id: course.id }))[0].results;
+  check(clamped.launches_reported === 4 && clamped.finished === 2, "the clamped report counted as finished");
+  check((await post({ session: "e2e-session-0005", status: "passed", progress: 1 }, ev.replace(/\/live\/[\w-]+\//, "/live/aaaaaaaaaaaaaaaaaaaa/"))).status === 404, "events for an unknown token is 404");
+  check((await fetch(ev, { method: "OPTIONS" })).status === 204, "events answers CORS preflight");
+}
 
 // The course changes: a new lesson goes in front of One, and One's heading is rewritten. Publish.
 await call("add_lesson", { course_id: course.id, position: 0, lesson: { title: "Zero", blocks: [text("Welcome", "New first lesson.")] } });

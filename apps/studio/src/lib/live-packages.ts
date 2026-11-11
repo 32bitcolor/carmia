@@ -25,6 +25,7 @@ import { decrypt, encrypt } from "./reviews";
 const PUBLIC_URL = (process.env.PUBLIC_URL ?? "http://localhost:3100").replace(/\/$/, "");
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 export const liveCourseUrl = (token: string) => `${PUBLIC_URL}/api/live/${token}/course`;
+export const liveEventsUrl = (token: string) => `${PUBLIC_URL}/api/live/${token}/events`;
 const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "course";
 
 function assertEditor(user: SessionUser) {
@@ -33,6 +34,7 @@ function assertEditor(user: SessionUser) {
 
 export async function listLivePackages(courseId: string) {
   const rows = await prisma.livePackage.findMany({ where: { courseId }, orderBy: { createdAt: "desc" } });
+  const stats = await liveStats(rows.map((r) => r.id));
   return rows.map((r) => ({
     id: r.id,
     title: r.title,
@@ -42,6 +44,7 @@ export async function listLivePackages(courseId: string) {
     revoked: !!r.revokedAt,
     launches: r.launches,
     lastLaunchAt: r.lastLaunchAt,
+    stats: stats.get(r.id) ?? null,
   }));
 }
 
@@ -104,11 +107,74 @@ export async function liveLaunch(token: string): Promise<{ status: number; body:
   return { status: 200, body: { version: row.version, course, themes: prepareThemes(course.theme, courseBackgrounds(course)), player: await playerFiles() } };
 }
 
+export type LiveStats = {
+  /** Launches that sent progress (a launch that closed before the first save isn't here). */
+  sessions: number;
+  completed: number;
+  passed: number;
+  failed: number;
+  /** Average best score among launches that have one, 0..100. */
+  avgScore: number | null;
+  /** Average share of lessons done, 0..1. */
+  avgProgress: number | null;
+};
+
+const STATUSES = ["completed", "passed", "failed", "incomplete"] as const;
+
+/**
+ * Progress from a live package's player. The token is public inside the LMS, so this is
+ * anonymous, clamped and advisory: it never names a learner and nothing here grades anyone.
+ */
+export async function recordLiveEvent(token: string, body: unknown): Promise<{ status: number }> {
+  const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const session = typeof b.session === "string" && /^[\w-]{8,64}$/.test(b.session) ? b.session : null;
+  const status = STATUSES.find((s) => s === b.status);
+  const progress = typeof b.progress === "number" && Number.isFinite(b.progress) ? Math.min(1, Math.max(0, b.progress)) : null;
+  const score = typeof b.score === "number" && Number.isFinite(b.score) ? Math.round(Math.min(100, Math.max(0, b.score))) : null;
+  if (!session || !status || progress === null) return { status: 400 };
+  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha(token) }, select: { id: true, version: true, revokedAt: true } });
+  if (!row || row.revokedAt) return { status: 404 };
+  const version = typeof b.version === "number" && Number.isInteger(b.version) && b.version > 0 && b.version <= row.version ? b.version : row.version;
+  const finished = status !== "incomplete";
+  const prev = await prisma.liveSession.findUnique({ where: { livePackageId_session: { livePackageId: row.id, session } } });
+  if (!prev && (await prisma.liveSession.count({ where: { livePackageId: row.id, startedAt: { gt: new Date(Date.now() - 60_000) } } })) >= 600) return { status: 429 };
+  await prisma.liveSession.upsert({
+    where: { livePackageId_session: { livePackageId: row.id, session } },
+    create: { livePackageId: row.id, session, status, progress, score, version, finishedAt: finished ? new Date() : null },
+    // A launch's result only moves forward: a late, out-of-order message can't un-complete it.
+    update: prev && prev.status !== "incomplete" && status === "incomplete" ? {} : { status, progress: Math.max(prev?.progress ?? 0, progress), score: score ?? prev?.score ?? null, version, finishedAt: finished ? (prev?.finishedAt ?? new Date()) : null },
+  });
+  return { status: 204 };
+}
+
+/** Totals per live package (ids that never reported are absent). */
+export async function liveStats(packageIds: string[]): Promise<Map<string, LiveStats>> {
+  const out = new Map<string, LiveStats>();
+  if (!packageIds.length) return out;
+  const rows = await prisma.liveSession.groupBy({ by: ["livePackageId", "status"], where: { livePackageId: { in: packageIds } }, _count: { _all: true }, _sum: { progress: true } });
+  const scores = await prisma.liveSession.groupBy({ by: ["livePackageId"], where: { livePackageId: { in: packageIds }, score: { not: null } }, _avg: { score: true } });
+  for (const r of rows) {
+    const s = out.get(r.livePackageId) ?? { sessions: 0, completed: 0, passed: 0, failed: 0, avgScore: null, avgProgress: null };
+    s.sessions += r._count._all;
+    if (r.status === "completed") s.completed += r._count._all;
+    if (r.status === "passed") s.passed += r._count._all;
+    if (r.status === "failed") s.failed += r._count._all;
+    s.avgProgress = (s.avgProgress ?? 0) + (r._sum.progress ?? 0);
+    out.set(r.livePackageId, s);
+  }
+  for (const s of out.values()) s.avgProgress = s.sessions ? s.avgProgress! / s.sessions : null;
+  for (const r of scores) {
+    const s = out.get(r.livePackageId);
+    if (s && r._avg.score !== null) s.avgScore = Math.round(r._avg.score);
+  }
+  return out;
+}
+
 const esc = (s: string) => s.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** The package's whole front end: fetch the course, then the player; a plain message if the server can't be reached. */
 export function shimHtml(course: Course, standard: LmsStandard, token: string) {
-  const config = JSON.stringify({ standard, activityId: activityIri(course), live: true }).replace(/</g, "\\u003c");
+  const config = JSON.stringify({ standard, activityId: activityIri(course), live: true, events: liveEventsUrl(token) }).replace(/</g, "\\u003c");
   const src = JSON.stringify(liveCourseUrl(token));
   const host = JSON.stringify(new URL(PUBLIC_URL).host);
   return `<!doctype html>
