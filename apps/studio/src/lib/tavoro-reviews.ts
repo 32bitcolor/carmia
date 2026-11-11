@@ -57,7 +57,7 @@ async function syncOnce(linkId: string, c: NonNullable<ReturnType<typeof tavoroC
   if (!link) return "deleted" as const;
   const course = link.snapshot as unknown as Course;
   const comments = await prisma.comment.findMany({ where: { reviewLinkId: linkId, parentId: null }, orderBy: { createdAt: "asc" }, take: 500 });
-  const replies = comments.length ? await prisma.comment.findMany({ where: { reviewLinkId: linkId, parentId: { in: comments.map((m) => m.id) } }, orderBy: { createdAt: "asc" }, take: 2000 }) : [];
+  const replies = comments.length ? await prisma.comment.findMany({ where: { parentId: { in: comments.map((m) => m.id) } }, orderBy: { createdAt: "asc" }, take: 2000 }) : [];
   const lessonName = (id: string | null) => {
     const i = course.lessons?.findIndex((l) => l.id === id) ?? -1;
     return i >= 0 ? `Lesson ${i + 1}: ${course.lessons[i]!.title}` : null;
