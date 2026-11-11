@@ -70,3 +70,15 @@ Here:
   (a late "incomplete" can't undo "passed"), numbers are clamped, and a package accepts at most
   600 new launches a minute. The token is public inside an LMS, so treat the numbers as advisory.
 - Test: `apps/studio/tests/live.e2e.mjs` (the "step 5" block).
+
+## Reviews, both ways (suite step 4 follow-ups)
+
+- `POST /api/suite/review-comments {comment, resolved}` (`setCommentFromTavoro`): Tavoro ticked or
+  unticked a comment's subtask, so the comment is resolved or re-opened here, and the review is sent
+  back (it finds Tavoro already in step). Top-level comments only.
+- Each comment in the review payload now has `createdAt`, `resolvedAt` and `replies`
+  (`{id, author, text, createdAt}`), which Tavoro shows as comments on the subtask and uses for its
+  turnaround report.
+- `backfillReviewSyncs` (scheduler tick): review links that were never sent and are still in use (not
+  turned off, not expired) are marked pending once Tavoro is connected. The retry window is 30 days
+  from creation, or for as long as the link is in use.
