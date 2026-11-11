@@ -221,8 +221,13 @@ export async function addComment(input: {
     },
   });
   // A reply re-opens a resolved thread.
-  if (input.parentId) await prisma.comment.update({ where: { id: input.parentId }, data: { status: "OPEN", resolvedAt: null } });
-  queueReviewSync(input.linkId);
+  let linkId = input.linkId;
+  if (input.parentId) {
+    const top = await prisma.comment.update({ where: { id: input.parentId }, data: { status: "OPEN", resolvedAt: null }, select: { reviewLinkId: true } });
+    // A team member's reply made in the editor belongs to the reviewer's thread, so Tavoro hears about it too.
+    linkId ??= top.reviewLinkId ?? undefined;
+  }
+  queueReviewSync(linkId);
   await notifyComment(input, body).catch((e) => console.error("[notify] comment:", e instanceof Error ? e.message : e));
   return row.id;
 }
