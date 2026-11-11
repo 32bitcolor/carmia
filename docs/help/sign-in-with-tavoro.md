@@ -48,11 +48,13 @@ Every five minutes CourseForge reads Tavoro's member list. Anyone suspended or r
 
 ## Reviews appear in Tavoro
 
-When you [share a course for review](/help/preview-and-review), CourseForge tells Tavoro: a card is made for that review link, on the board of the Tavoro card your course is linked to, and **each reviewer's comment is a subtask** on it. Resolving a comment in CourseForge ticks its subtask, and re-opening it (or a reviewer replying) un-ticks it. The Share dialog shows the card's key once it exists.
+When you [share a course for review](/help/preview-and-review), CourseForge tells Tavoro: a card is made for that review link, on the board of the Tavoro card your course is linked to, and **each reviewer's comment is a subtask** on it. Resolving a comment in CourseForge ticks its subtask, and re-opening it (or a reviewer replying) un-ticks it. It works the other way too: ticking the subtask in Tavoro resolves the comment here. The Share dialog shows the card's key once it exists.
 
 - You get **one card per review link**, not a card per comment. The person who made the link is assigned to it and watches it.
 - If the course isn't linked to a Tavoro card yet, no card is made. The review is held, and when you link a card in Tavoro it comes across within a few minutes.
-- Ticking a subtask in Tavoro doesn't resolve the comment in CourseForge, and deleting the card in Tavoro stops it being made again.
+- A reviewer's **replies** show in Tavoro as comments on that comment's subtask, with the reviewer's name.
+- Review links you made before connecting Tavoro are sent too, as long as they haven't expired or been turned off, with the comments already on them.
+- Deleting the card in Tavoro stops it being made again.
 - The review link's address is never sent to Tavoro.
 
 ## Disconnect

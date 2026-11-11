@@ -57,6 +57,7 @@ async function syncOnce(linkId: string, c: NonNullable<ReturnType<typeof tavoroC
   if (!link) return "deleted" as const;
   const course = link.snapshot as unknown as Course;
   const comments = await prisma.comment.findMany({ where: { reviewLinkId: linkId, parentId: null }, orderBy: { createdAt: "asc" }, take: 500 });
+  const replies = comments.length ? await prisma.comment.findMany({ where: { reviewLinkId: linkId, parentId: { in: comments.map((m) => m.id) } }, orderBy: { createdAt: "asc" }, take: 2000 }) : [];
   const lessonName = (id: string | null) => {
     const i = course.lessons?.findIndex((l) => l.id === id) ?? -1;
     return i >= 0 ? `Lesson ${i + 1}: ${course.lessons[i]!.title}` : null;
@@ -77,6 +78,9 @@ async function syncOnce(linkId: string, c: NonNullable<ReturnType<typeof tavoroC
         where: [lessonName(m.lessonId), oneLine(m.context)].filter(Boolean).join(" · ") || undefined,
         url: courseUrl,
         resolved: m.status === "RESOLVED",
+        createdAt: m.createdAt.toISOString(),
+        resolvedAt: m.resolvedAt?.toISOString() ?? null,
+        replies: replies.filter((x) => x.parentId === m.id).map((x) => ({ id: x.id, author: oneLine(x.authorName) || "A reviewer", text: x.body, createdAt: x.createdAt.toISOString() })),
       })),
     },
   };
@@ -113,11 +117,47 @@ export function queueReviewSync(linkId: string | null | undefined): void {
 
 const RETRY_WINDOW_MS = 30 * 86_400_000;
 
+/**
+ * Review links made before Tavoro was connected were never sent. Once it is, mark the ones still in
+ * use (not turned off, not expired) as pending so the retry below carries them across. Links that
+ * are over aren't sent: they'd only drop finished work into boards.
+ */
+export async function backfillReviewSyncs(): Promise<number> {
+  if (!tavoroConfig(await orgSettings())) return 0;
+  const now = new Date();
+  const r = await prisma.reviewLink.updateMany({
+    where: { tavoroSyncedAt: null, tavoroSyncPending: false, revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+    data: { tavoroSyncPending: true },
+  });
+  return r.count;
+}
+
 /** Retry reviews that haven't reached Tavoro (it was down, or the course had no card yet). */
 export async function retryReviewSyncs(): Promise<number> {
   if (!tavoroConfig(await orgSettings())) return 0;
-  const pending = await prisma.reviewLink.findMany({ where: { tavoroSyncPending: true, createdAt: { gt: new Date(Date.now() - RETRY_WINDOW_MS) } }, orderBy: { updatedAt: "desc" }, take: 25, select: { id: true } });
+  const now = new Date();
+  const pending = await prisma.reviewLink.findMany({
+    // Recent links, and any link still in use however old (a backfilled one).
+    where: { tavoroSyncPending: true, OR: [{ createdAt: { gt: new Date(now.getTime() - RETRY_WINDOW_MS) } }, { revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] }] },
+    orderBy: { updatedAt: "desc" },
+    take: 25,
+    select: { id: true },
+  });
   let n = 0;
   for (const p of pending) if ((await syncReviewToTavoro(p.id)) === "synced") n++;
   return n;
+}
+
+/**
+ * Someone ticked (or unticked) a comment's subtask in Tavoro: resolve or re-open the comment here.
+ * Server to server; Tavoro names no person, so this isn't done "as" anyone. The review is then
+ * sent back to Tavoro like any change, which finds it already in step.
+ */
+export async function setCommentFromTavoro(commentId: string, resolved: boolean): Promise<"ok" | "not_found"> {
+  const c = await prisma.comment.findUnique({ where: { id: commentId }, select: { id: true, parentId: true, reviewLinkId: true, status: true } });
+  if (!c || c.parentId || !c.reviewLinkId) return "not_found";
+  const status = resolved ? "RESOLVED" : "OPEN";
+  if (c.status !== status) await prisma.comment.update({ where: { id: c.id }, data: { status, resolvedAt: resolved ? new Date() : null } });
+  queueReviewSync(c.reviewLinkId);
+  return "ok";
 }

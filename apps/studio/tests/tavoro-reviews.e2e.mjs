@@ -135,7 +135,7 @@ try {
 
   // A person's own tick in Tavoro isn't undone by later syncs, and nothing is duplicated.
   await tq(`update "Card" set done=false where id=$1`, [(await subtasks(card.id))[0].id]);
-  await say("One more thing: the logo is blurry.");
+  const c3 = await say("One more thing: the logo is blurry.");
   const three = await until(async () => ((await subtasks(card.id)).length === 3 ? await subtasks(card.id) : null));
   ok("a new comment adds exactly one subtask", !!three);
   ok("…an un-ticked subtask in Tavoro stays as the person left it", three?.[0].done === false);
@@ -149,6 +149,41 @@ try {
   ok("a reply re-opens the thread and its subtask", !!(await until(async () => (await subtasks(card.id))[1].done === false)));
   ok("…replies don't add subtasks", (await subtasks(card.id)).length === 3);
 
+  // Step 4 follow-ups: replies are mirrored as comments on the comment's subtask.
+  const sub2 = (await subtasks(card.id))[1];
+  const comments2 = () => tq(`select body,"importedAuthor",automation from "Comment" where "cardId"=$1 order by "createdAt"`, [sub2.id]);
+  const first = await until(async () => ((await comments2()).length === 1 ? await comments2() : null));
+  ok("a reviewer's reply becomes a comment on the comment's subtask", !!first && String(first[0].body).includes("third paragraph"));
+  ok("…credited to the reviewer as a CourseForge reviewer", first?.[0].importedAuthor === "Maria Lopez|courseforge" && first?.[0].automation === false);
+  await say("And the heading too.", { parentId: c2.id });
+  const both = await until(async () => ((await comments2()).length === 2 ? await comments2() : null));
+  ok("a second reply adds one more comment, and the first isn't repeated", !!both && String(both[1].body).includes("heading"));
+
+  // Ticking a subtask in Tavoro resolves the comment in CourseForge.
+  const status = async (id) => (await cq(`select status from "Comment" where id=$1`, [id]))[0].status;
+  await page.goto(`${TV}/boards/${BOARD}?card=${card.id}`);
+  const tick = page.getByLabel(/^Done: Maria Lopez: One more thing/);
+  await tick.waitFor({ timeout: 15000 });
+  await tick.check();
+  ok("ticking a comment's subtask in Tavoro resolves the comment in CourseForge", !!(await until(async () => (await status(c3.id)) === "RESOLVED")));
+  ok("…and the tick stays (the echo from CourseForge changes nothing)", await (async () => { await page.waitForTimeout(2500); return (await subtasks(card.id))[2].done === true; })());
+  await tick.uncheck();
+  ok("unticking it re-opens the comment", !!(await until(async () => (await status(c3.id)) === "OPEN")));
+  // While a tick hasn't reached CourseForge, a sync from there can't undo it.
+  await tq(`update "SuiteItem" set state = state || '{"pending": true, "resolved": true}'::jsonb where kind='review-comment' and "externalId"=$1`, [c3.id]);
+  await tq(`update "Card" set done=true where id=$1`, [(await subtasks(card.id))[2].id]);
+  await say("Syncing again while the tick is on its way.", { parentId: c1.id });
+  await page.waitForTimeout(3500);
+  ok("a pending tick isn't undone by a sync from CourseForge", (await subtasks(card.id))[2].done === true);
+  await tq(`update "SuiteItem" set state = state || '{"pending": false, "resolved": false}'::jsonb where kind='review-comment' and "externalId"=$1`, [c3.id]);
+  await tq(`update "Card" set done=false where id=$1`, [(await subtasks(card.id))[2].id]);
+
+  // Reports → Reviews: turnaround for CourseForge comments.
+  await page.goto(`${TV}/reports?tab=reviews`);
+  ok("Reports → Reviews lists course reviews from CourseForge", await seen(page.getByRole("heading", { name: "Course reviews (CourseForge)" }), 15000));
+  ok("…with the reviewer by name", await seen(page.getByRole("cell", { name: "Maria Lopez", exact: true }), 5000));
+  ok("…and the review card", await seen(page.getByRole("link", { name: new RegExp(T1) }), 5000));
+
   // A course with no card in Tavoro: nothing is made yet, then it is when a card gets linked.
   const T2 = `${tag} Passwords review`;
   const token2 = await makeLink(course2, T2);
@@ -160,6 +195,33 @@ try {
   ok("…linking a card later still creates it (retry)", !!late);
   ok("…in that card's board", !!late && late.columnId === `${tag}c1`);
   await rev.request.post(`${CF}/api/review/${token2}/session`, { data: { name: "Sam Park" } });
+
+  // Reviews made before Tavoro was connected are sent once it is (only those still in use).
+  const CARD3 = `${tag}k3`;
+  await tq(`insert into "Card"(id,"columnId",title,position,"keySeq","statusId","updatedAt") values($1,$2,'Build: Backfill','a2',3,$3,now())`, [CARD3, `${tag}c2`, todo.id]);
+  await tq(`update "Board" set "cardKeySeq"=3 where id=$1`, [BOARD]);
+  const course3 = await mk(`${tag} Backfill`);
+  await link(CARD3, course3, `${tag} Backfill`);
+  const org = (await cq(`select "tavoroUrl","tavoroClientId","tavoroSecret","tavoroWorkspace" from "OrgSettings" where id='org'`))[0];
+  await cq(`update "OrgSettings" set "tavoroUrl"=null where id='org'`); // Tavoro "not connected"
+  const T3 = `${tag} Backfill review`;
+  const token3 = await makeLink(course3, T3);
+  await rev.request.post(`${CF}/api/review/${token3}/session`, { data: { name: "Lee Chen" } });
+  await rev.request.post(`${CF}/api/review/${token3}/comments`, { data: { body: "Made before the connection.", lessonId: (await cq(`select snapshot from "ReviewLink" where "courseId"=$1`, [course3]))[0].snapshot.lessons[0].id } });
+  await page.waitForTimeout(2500);
+  ok("a review made while Tavoro isn't connected is not sent", (await reviewCards(T3)).length === 0);
+  await cq(`update "OrgSettings" set "tavoroUrl"=$1 where id='org'`, [org.tavoroUrl]);
+  const filled = await until(async () => (await reviewCards(T3))[0], 25000);
+  ok("…it is sent once Tavoro is connected (backfill)", !!filled);
+  ok("…with the comment made before the connection", !!filled && (await subtasks(filled.id)).some((x) => x.title.startsWith("Lee Chen: Made before")));
+  // An expired or turned-off review is not backfilled.
+  const T4 = `${tag} Old review`;
+  await cq(`update "OrgSettings" set "tavoroUrl"=null where id='org'`);
+  await makeLink(course3, T4);
+  await cq(`update "ReviewLink" set "revokedAt"=now() where title=$1`, [T4]);
+  await cq(`update "OrgSettings" set "tavoroUrl"=$1 where id='org'`, [org.tavoroUrl]);
+  await page.waitForTimeout(6000);
+  ok("…but a review that was already turned off is not", (await reviewCards(T4)).length === 0);
 
   // Deleting the card in Tavoro on purpose isn't undone.
   await tq(`delete from "Card" where id=$1`, [card.id]);
