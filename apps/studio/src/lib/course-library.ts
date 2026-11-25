@@ -75,6 +75,40 @@ const plain = (html = "") => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " 
 /** Words to match, folded for case and accents. */
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
+interface DocSummary {
+  description: string;
+  lessons: number;
+  micro: boolean;
+  cover?: string;
+  color: string;
+  lessonTitles: string[];
+}
+
+/**
+ * Decoded course facts, keyed by course id and the row's updatedAt, so listing
+ * the library decodes a Yjs document only when a course has changed. On globalThis
+ * because Next route handlers get separate module instances.
+ */
+const g = globalThis as unknown as { __cfLibSummaries?: Map<string, { at: number; s: DocSummary }> };
+const summaries = (g.__cfLibSummaries ??= new Map());
+const SUMMARY_MAX = 5000;
+
+function summarise(state: Uint8Array): DocSummary {
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, state);
+  const c = tryReadCourse(doc);
+  doc.destroy();
+  const preset = PRESETS[c?.theme.preset ?? "meridian"] ?? PRESETS.meridian!;
+  return {
+    description: plain(c?.description),
+    lessons: c?.lessons.length ?? 0,
+    micro: c?.format === "microlearning",
+    cover: c?.cover.image?.src,
+    color: c?.theme.brand.primary ?? preset.primary,
+    lessonTitles: c?.lessons.map((l) => l.title) ?? [],
+  };
+}
+
 /**
  * The library as one person sees it: one view (all, my courses, team folders,
  * shared with me, shortcuts), optionally inside a folder, searched, filtered
@@ -90,6 +124,7 @@ export async function listLibrary(user: Pick<SessionUser, "id" | "role">, query:
   const [rows, folders, folderRows, shortcuts] = await Promise.all([
     prisma.course.findMany({
       where: { deletedAt: view === "deleted" ? { not: null } : null },
+      omit: { yjsState: true },
       include: {
         owner: { select: { id: true, name: true } },
         shares: { where: { userId: user.id }, select: { level: true } },
@@ -123,23 +158,30 @@ export async function listLibrary(user: Pick<SessionUser, "id" | "role">, query:
     .split(/\s+/)
     .filter(Boolean);
   const courses: (LibraryCourse & { text: string })[] = [];
-  for (const r of rows) {
+  const visible = rows.filter((r) => {
     const facts = { ownerId: r.ownerId, visibility: r.visibility, folderId: r.folderId, share: r.shares[0]?.level };
-    // Deleted courses are listed (for restoring) only to the people who could delete them.
-    if (view === "deleted" ? courseLevel(listAs, facts, folders) !== "manage" : courseLevel(listAs, facts, folders) === "none") continue;
-    const doc = new Y.Doc();
-    Y.applyUpdate(doc, new Uint8Array(r.yjsState));
-    const c = tryReadCourse(doc);
-    const preset = PRESETS[c?.theme.preset ?? "meridian"] ?? PRESETS.meridian!;
-    const description = plain(c?.description);
+    return view === "deleted" ? courseLevel(listAs, facts, folders) === "manage" : courseLevel(listAs, facts, folders) !== "none";
+  });
+  // Only courses changed since they were last decoded need their document loaded.
+  const stale = visible.filter((r) => summaries.get(r.id)?.at !== r.updatedAt.getTime()).map((r) => r.id);
+  for (let i = 0; i < stale.length; i += 50) {
+    const states = await prisma.course.findMany({ where: { id: { in: stale.slice(i, i + 50) } }, select: { id: true, updatedAt: true, yjsState: true } });
+    for (const st of states) summaries.set(st.id, { at: st.updatedAt.getTime(), s: summarise(new Uint8Array(st.yjsState)) });
+  }
+  if (summaries.size > SUMMARY_MAX) for (const k of [...summaries.keys()].slice(0, summaries.size - SUMMARY_MAX)) summaries.delete(k);
+  for (const r of visible) {
+    const facts = { ownerId: r.ownerId, visibility: r.visibility, folderId: r.folderId, share: r.shares[0]?.level };
+    // Deleted courses are listed (for restoring) only to the people who could delete them (filtered above).
+    const sum = summaries.get(r.id)?.s ?? { description: "", lessons: 0, micro: false, color: PRESETS.meridian!.primary, lessonTitles: [] };
+    const description = sum.description;
     courses.push({
       id: r.id,
       title: r.title,
       description,
-      lessons: c?.lessons.length ?? 0,
-      micro: c?.format === "microlearning",
-      cover: c?.cover.image?.src,
-      color: c?.theme.brand.primary ?? preset.primary,
+      lessons: sum.lessons,
+      micro: sum.micro,
+      cover: sum.cover,
+      color: sum.color,
       owner: r.owner,
       locale: r.locale,
       translation: !!r.sourceId,
@@ -153,7 +195,7 @@ export async function listLibrary(user: Pick<SessionUser, "id" | "role">, query:
       deletedAt: r.deletedAt,
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,
-      text: fold([r.title, description, ...(c?.lessons.map((l) => l.title) ?? [])].join(" ")),
+      text: fold([r.title, description, ...sum.lessonTitles].join(" ")),
     });
   }
 
