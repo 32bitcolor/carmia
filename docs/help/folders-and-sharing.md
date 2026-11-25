@@ -67,6 +67,8 @@ Select the **star** on a course or folder to add it to your shortcuts. Your firs
 
 AI assistants follow the same rules as you: they only see courses you can open, can only change courses you can edit, and can't delete courses you don't own.
 
+Assistants can also organise your library for you: list, create, rename and delete folders, move courses between folders, share courses and team folders with colleagues, change a course's visibility, duplicate courses, and restore deleted ones. Ask them to "put my onboarding courses in a team folder and share it with the training team". Everything they do is recorded in the audit log like your own actions, and they can't do anything you couldn't do yourself. They never delete a course for good; that stays on the Deleted tab.
+
 ## For organisation owners
 
 **Admin → Settings → Sharing** sets whether new courses start private (the default) or visible to everyone. Courses created before sharing existed stay visible to everyone until their owners change them.
