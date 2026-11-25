@@ -23,6 +23,7 @@ const TableBlock = lazy(() => data().then((m) => ({ default: m.TableBlock })));
 const ChartBlock = lazy(() => data().then((m) => ({ default: m.ChartBlock })));
 const AudioBlock = lazy(() => media().then((m) => ({ default: m.AudioBlock })));
 const EmbedBlock = lazy(() => media().then((m) => ({ default: m.EmbedBlock })));
+const StorylineBlock = lazy(() => media().then((m) => ({ default: m.StorylineBlock })));
 const AttachmentBlock = lazy(() => media().then((m) => ({ default: m.AttachmentBlock })));
 const CodeSnippetBlock = lazy(() => media().then((m) => ({ default: m.CodeSnippetBlock })));
 const LabeledGraphicBlock = lazy(() => activity().then((m) => ({ default: m.LabeledGraphicBlock })));
@@ -65,6 +66,7 @@ export const BLOCK_COMPONENTS: { [T in Exclude<BlockType, "continue">]: Componen
   audio: AudioBlock,
   embed: EmbedBlock,
   attachment: AttachmentBlock,
+  storyline: StorylineBlock,
   "code-snippet": CodeSnippetBlock,
   "labeled-graphic": LabeledGraphicBlock,
   sorting: SortingBlock,

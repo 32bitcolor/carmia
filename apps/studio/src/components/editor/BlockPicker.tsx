@@ -2,7 +2,7 @@
 
 import { BLOCK_CATALOG, type BlockCategory, type BlockType } from "@courseforge/schema";
 import {
-  ChartColumn, ChartPie, Clapperboard, Shapes, GalleryHorizontalEnd, ScrollText, LayoutGrid, SplitSquareHorizontal, ChevronsDown, CircleHelp, Code, Columns3, FileDown, Globe, Image, Images, Layers, MapPin, MessagesSquare, MousePointerClick, Music, Sigma, SquareCode, Table, Video, List, ListCollapse, Megaphone, Minus, PanelsTopLeft, Quote, Search, StickyNote, Trash2, Type, Workflow,
+  ChartColumn, ChartPie, Clapperboard, Shapes, GalleryHorizontalEnd, ScrollText, LayoutGrid, SplitSquareHorizontal, ChevronsDown, CircleHelp, Code, Columns3, FileDown, Globe, Presentation, Image, Images, Layers, MapPin, MessagesSquare, MousePointerClick, Music, Sigma, SquareCode, Table, Video, List, ListCollapse, Megaphone, Minus, PanelsTopLeft, Quote, Search, StickyNote, Trash2, Type, Workflow,
   type LucideIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
@@ -29,6 +29,7 @@ export const BLOCK_ICONS: Record<BlockType, LucideIcon> = {
   table: Table,
   audio: Music,
   embed: Globe,
+  storyline: Presentation,
   attachment: FileDown,
   "code-snippet": Code,
   "labeled-graphic": MapPin,

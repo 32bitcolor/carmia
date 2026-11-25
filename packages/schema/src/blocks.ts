@@ -296,6 +296,25 @@ export const EmbedBlock = block(
   "Any web page embedded in a sandboxed frame",
 );
 
+/** Where uploaded Storyline output lives: /storyline/<24 hex id>/<entry file>. */
+export const STORYLINE_SRC = /^\/storyline\/[0-9a-f]{24}\/[^\s"'<>]+$/;
+
+export const StorylineBlock = block(
+  "storyline",
+  ["default", "wide"],
+  z.object({
+    package: z
+      .object({ src: z.string().default(""), name: z.string().max(200).default(""), size: z.number().int().nonnegative().optional() })
+      .default({ src: "", name: "" })
+      .describe("Published Storyline output (a .zip of the web publish). Upload it in the editor; src looks like /storyline/<id>/story.html"),
+    title: PlainText.default("").describe("What the Storyline content is (for screen readers)"),
+    aspect: z.enum(["16:9", "4:3", "1:1", "fixed"]).default("16:9"),
+    height: z.number().int().min(120).max(2000).default(600).describe("Height in pixels when aspect is 'fixed'"),
+    caption: PlainText.optional(),
+  }),
+  "An Articulate Storyline interaction (uploaded web publish) running inside the lesson",
+);
+
 export const AttachmentBlock = block(
   "attachment",
   ["default"],
@@ -759,6 +778,7 @@ export const Block = z.discriminatedUnion("type", [
   AudioBlock,
   EmbedBlock,
   AttachmentBlock,
+  StorylineBlock,
   CodeSnippetBlock,
   LabeledGraphicBlock,
   SortingBlock,

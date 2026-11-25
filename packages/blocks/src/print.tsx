@@ -242,6 +242,7 @@ function MediaNote({ block, kind, title, transcript, href, online }: { block: Bl
 const Audio = ({ block }: BlockProps<BlockOf<"audio">>) => <MediaNote block={block} kind="audio" title={block.content.title} transcript={block.content.transcript} />;
 const Video = ({ block }: BlockProps<BlockOf<"video">>) => <MediaNote block={block} kind="video" title={block.content.title || block.content.caption || ""} transcript={block.content.transcript} href={block.content.source === "embed" ? block.content.src : undefined} />;
 const Embed = ({ block }: BlockProps<BlockOf<"embed">>) => <MediaNote block={block} kind="embeddedContent" title={block.content.title} href={block.content.url} />;
+const Storyline = ({ block }: BlockProps<BlockOf<"storyline">>) => <MediaNote block={block} kind="interactiveActivity" title={block.content.title || block.content.package.name} online />;
 const CodeBlock = ({ block }: BlockProps<BlockOf<"code-block">>) => <MediaNote block={block} kind="interactiveActivity" title={block.content.title} online />;
 
 const BeforeAfter = ({ block }: BlockProps<BlockOf<"before-after">>) => {
@@ -322,6 +323,7 @@ export const PRINT_COMPONENTS: Partial<Record<BlockType, ComponentType<BlockProp
   audio: Audio,
   video: Video,
   embed: Embed,
+  storyline: Storyline,
   "code-block": CodeBlock,
   "before-after": BeforeAfter,
   "interactive-video": InteractiveVideo,

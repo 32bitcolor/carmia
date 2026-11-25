@@ -9,3 +9,11 @@ export async function uploadFile(file: File): Promise<{ src: string; width?: num
 export async function uploadImage(file: File): Promise<{ src: string; width: number; height: number; alt: string }> {
   return (await uploadFile(file)) as { src: string; width: number; height: number; alt: string };
 }
+
+/** A Storyline web publish (.zip): unpacked on the server and served from /storyline/<id>/. */
+export async function uploadStoryline(file: File): Promise<{ src: string; name: string; size: number; files: number }> {
+  const r = await fetch(`/api/storyline?name=${encodeURIComponent(file.name)}`, { method: "POST", body: file, headers: { "content-type": "application/zip" } });
+  const json = await r.json().catch(() => ({ error: r.status === 413 ? "That file is too large." : "Upload failed." }));
+  if (!r.ok) throw new Error(json.error ?? "Upload failed.");
+  return json;
+}

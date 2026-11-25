@@ -249,6 +249,16 @@ export const BLOCK_CATALOG: Record<BlockType, BlockMeta> = {
     hasItems: false,
     variants: { default: "In the reading column", wide: "Wider frame" },
   },
+  storyline: {
+    type: "storyline",
+    label: "Storyline",
+    category: "interactive",
+    useWhen: "An interaction already built in Articulate Storyline: upload its web publish (zip) and it runs inside the lesson.",
+    defaultWidth: "wide",
+    defaultSurface: "page",
+    hasItems: false,
+    variants: { default: "In the reading column", wide: "Wider frame" },
+  },
   attachment: {
     type: "attachment",
     label: "Attachment",

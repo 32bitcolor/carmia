@@ -5,15 +5,18 @@ import { zipSync, type Zippable } from "fflate";
 import { readdir, readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { ASSET_DIR } from "./assets";
+import { packageFiles } from "./storyline";
 
 // Runtime paths (turbopackIgnore keeps the bundler from tracing the whole repo).
 export const PLAYER_DIR = process.env.PLAYER_EXPORT_DIR ?? join(/* turbopackIgnore: true */ process.cwd(), "..", "player", "dist-export");
 const PUBLIC_DIR = join(/* turbopackIgnore: true */ process.cwd(), "public");
 const STORED = /\.(woff2?|webp|jpe?g|png|gif|avif|mp4|webm|zip)$/i; // already compressed
 
-/** Every local media URL in the course (uploaded assets and bundled samples). */
+const STORYLINE = /^\/storyline\/([0-9a-f]{24})\/(.+)$/;
+
+/** Every local media URL in the course (uploaded assets, bundled samples, and the entry page of each Storyline package). */
 export function mediaUrls(value: unknown, out = new Set<string>()): Set<string> {
-  if (typeof value === "string" && /^\/(assets|golden)\/[\w.-]+$/.test(value)) out.add(value);
+  if (typeof value === "string" && (/^\/(assets|golden)\/[\w.-]+$/.test(value) || STORYLINE.test(value))) out.add(value);
   else if (Array.isArray(value)) value.forEach((v) => mediaUrls(v, out));
   else if (value && typeof value === "object") Object.values(value).forEach((v) => mediaUrls(v, out));
   return out;
@@ -39,8 +42,18 @@ async function readMedia(url: string): Promise<Uint8Array | null> {
  * is injected into <head> (the LMS packager adds its launch config there).
  */
 export async function webFiles(course: Course, extraHead = ""): Promise<{ files: Zippable; missing: string[] }> {
-  const urls = [...mediaUrls(course)];
+  const all = [...mediaUrls(course)];
+  const urls = all.filter((u) => !STORYLINE.test(u));
   const map = new Map(urls.map((u) => [u, `media/${basename(u)}`]));
+  // A Storyline package is a whole folder: bundle it under media/storyline/<id>/ and point the block at its entry page.
+  const packages = new Map<string, string>();
+  for (const u of all) {
+    const m = STORYLINE.exec(u);
+    if (m) {
+      map.set(u, `media/storyline/${m[1]}/${m[2]}`);
+      packages.set(m[1]!, u);
+    }
+  }
   const exported = rewrite(course, map);
   const payload = JSON.stringify({ course: exported, themes: prepareThemes(exported.theme, courseBackgrounds(exported)) }).replace(/</g, "\\u003c");
 
@@ -58,6 +71,11 @@ export async function webFiles(course: Course, extraHead = ""): Promise<{ files:
     files[`assets/${f}`] = [new Uint8Array(await readFile(join(/* turbopackIgnore: true */ PLAYER_DIR, "assets", f))), { level: STORED.test(f) ? 0 : 6 }];
   }
   const missing: string[] = [];
+  for (const [id, u] of packages) {
+    const pkg = await packageFiles(id);
+    if (!Object.keys(pkg).length) missing.push(u);
+    for (const [name, data] of Object.entries(pkg)) files[`media/storyline/${id}/${name}`] = [data, { level: STORED.test(name) ? 0 : 6 }];
+  }
   for (const u of urls) {
     const data = await readMedia(u);
     if (data) files[map.get(u)!] = [new Uint8Array(data), { level: STORED.test(u) ? 0 : 6 }];

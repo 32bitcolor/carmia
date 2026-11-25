@@ -44,7 +44,7 @@ export const DESIGN_GUIDANCE = `# Designing a great CourseForge course
 - button: jump to a lesson, open a resource, or email someone. divider: change of topic.
 - table: compare options or structured facts (caption required; sortable for long tables). chart: a trend or comparison at a glance (bar/column/line/donut/pie); always label the source.
 - labeled-graphic: explain parts of an image with 2–8 markers. sorting: classify items into 2–5 categories. scenario: practise a conversation with branching choices; every path must reach an ending.
-- audio (with transcript), embed (forms, maps, decks; give it a title), attachment (job aids), code-snippet (commands, config), math (LaTeX), code-block (custom HTML/JS activities; sandboxed, postMessage({type:"complete"}) to signal completion).
+- audio (with transcript), embed (forms, maps, decks; give it a title), attachment (job aids), code-snippet (commands, config), math (LaTeX), code-block (custom HTML/JS activities; sandboxed, postMessage({type:"complete"}) to signal completion), storyline (an existing Articulate Storyline web publish: a person uploads the .zip in the editor's block settings, so add the block with a title and tell them to upload; you can't supply the file).
 - Vary block types; never stack more than three text blocks in a row.
 
 ## Writing

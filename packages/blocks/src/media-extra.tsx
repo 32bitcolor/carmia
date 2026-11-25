@@ -144,6 +144,48 @@ export function EmbedBlock({ block }: BlockProps<BlockOf<"embed">>) {
   );
 }
 
+/* -------------------------------------------------------------- storyline */
+
+/**
+ * Uploaded Storyline output, run in a frame with no same-origin access: it is
+ * someone else's JavaScript, so it can't touch the studio's cookies or APIs.
+ * (The files are also served with a sandbox CSP.) The editor shows a card
+ * instead of running it.
+ */
+export function StorylineBlock({ block }: BlockProps<BlockOf<"storyline">>) {
+  const t = useT();
+  const { package: pkg, title, aspect, height, caption } = block.content;
+  const editing = useEditing();
+  const label = title || t("interactiveActivity");
+  const style = aspect === "fixed" ? { height } : { aspectRatio: aspect.replace(":", " / ") };
+  const ready = !!pkg.src;
+  // Opened straight from disk (a web export on someone's computer) there is no origin worth protecting, and
+  // browsers refuse to load file:// subresources into an opaque-origin frame. Over http(s) it stays isolated.
+  const fromDisk = typeof location !== "undefined" && location.protocol === "file:";
+  return (
+    <Frame block={block} width={block.variant === "wide" ? "wide" : undefined}>
+      <figure className="cf-embed__figure cf-storyline">
+        <div className="cf-embed__frame" style={style}>
+          {ready && !editing ? (
+            <iframe src={pkg.src} title={label} loading="lazy" referrerPolicy="no-referrer" allow="fullscreen; autoplay" allowFullScreen sandbox={`allow-scripts allow-forms allow-popups allow-downloads allow-presentation${fromDisk ? " allow-same-origin" : ""}`} />
+          ) : (
+            <div className="cf-embed__placeholder">
+              <Presentation size="1.6em" aria-hidden />
+              <span>{ready ? `${label} · ${pkg.name}` : editing ? "Upload the Storyline web publish (.zip) in the block settings" : t("contentUnavailable")}</span>
+            </div>
+          )}
+        </div>
+        {ready && !editing && (
+          <a className="cf-embed__open" href={pkg.src} target="_blank" rel="noopener noreferrer">
+            {t("openInNewTab")}
+          </a>
+        )}
+        {(caption || editing) && <Txt as="figcaption" className="cf-figure__caption" value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />}
+      </figure>
+    </Frame>
+  );
+}
+
 /* ------------------------------------------------------------- attachment */
 
 const sizeText = (b?: number) => (b === undefined ? "" : b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`);
