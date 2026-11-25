@@ -1,6 +1,6 @@
 import {
   AccordionBlock, ContinueBlock, DividerBlock, FlashcardsBlock, ImageBlock, KnowledgeCheckBlock, ListBlock, NoteBlock, ProcessBlock,
-  QuoteBlock, StatementBlock, StatsBlock, TabsBlock, TextBlock, GalleryBlock, ButtonBlock, VideoBlock, TableBlock, AudioBlock, EmbedBlock, AttachmentBlock,
+  QuoteBlock, StatementBlock, StatsBlock, TabsBlock, TextBlock, GalleryBlock, ButtonBlock, VideoBlock, TableBlock, AudioBlock, EmbedBlock, AttachmentBlock, StorylineBlock,
   CodeSnippetBlock, LabeledGraphicBlock, SortingBlock, ScenarioBlock, ChartBlock, CodeBlockBlock, MathBlock, BeforeAfterBlock, CardsBlock, HeroBlock, ScrollytellingBlock, InteractiveVideoBlock, CanvasBlock, type BlockInput, type BlockType,
 } from "./blocks.ts";
 import type { QuestionInput, QuestionKind } from "./questions.ts";
@@ -28,6 +28,7 @@ export const BLOCK_SCHEMAS = {
   audio: AudioBlock,
   embed: EmbedBlock,
   attachment: AttachmentBlock,
+  storyline: StorylineBlock,
   "code-snippet": CodeSnippetBlock,
   "labeled-graphic": LabeledGraphicBlock,
   sorting: SortingBlock,
@@ -174,6 +175,8 @@ export function starterBlock(type: BlockType): Omit<BlockInput, "id"> {
       return { type, variant: "default", content: { src: "", title: "", caption: "Upload an audio file in the block settings." } };
     case "embed":
       return { type, variant: "default", content: { url: "", title: "", aspect: "16:9", height: 480, caption: "Paste the address of the page to embed in the block settings." } };
+    case "storyline":
+      return { type, variant: "default", content: { package: { src: "", name: "" }, title: "", aspect: "16:9", height: 600, caption: "Upload the Storyline web publish (.zip) in the block settings." } };
     case "attachment":
       return { type, variant: "default", content: { file: { src: "", name: "" }, title: "Download the job aid", description: "<p>Keep this one-page summary handy.</p>" } };
     case "code-snippet":

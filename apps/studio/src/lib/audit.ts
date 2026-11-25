@@ -14,12 +14,14 @@ export type AuditAction =
   | "live-package.created" | "live-package.published" | "live-package.revoked"
   | "token.created" | "token.revoked"
   | "template.saved" | "template.deleted"
+  | "storyline.uploaded"
   | "library-bank.created" | "library-bank.updated" | "library-bank.deleted"
   | "brand-kit.saved" | "brand-kit.deleted"
   | "capture.profile-saved" | "capture.profile-deleted" | "capture.taken" | "capture.pages-found" | "capture.crawl-started" | "images.deleted" | "images.folder-deleted" | "course.images-signed-off"
   | "settings.changed" | "account.updated";
 
 export const AUDIT_LABELS: Record<AuditAction, string> = {
+  "storyline.uploaded": "Uploaded Storyline content",
   "capture.profile-saved": "Saved a capture profile",
   "capture.profile-deleted": "Deleted a capture profile",
   "capture.taken": "Captured a screenshot",

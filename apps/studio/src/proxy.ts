@@ -16,4 +16,4 @@ export function proxy(req: NextRequest) {
   return NextResponse.next({ request: { headers: h } });
 }
 
-export const config = { matcher: ["/((?!_next/|favicon|icon|fonts/|golden/|assets/|api/assets|api/brand/import|api/import|mcp|oauth|\\.well-known|demo/).*)"] };
+export const config = { matcher: ["/((?!_next/|favicon|icon|fonts/|golden/|assets/|storyline/|api/assets|api/storyline|api/brand/import|api/import|mcp|oauth|\\.well-known|demo/).*)"] };

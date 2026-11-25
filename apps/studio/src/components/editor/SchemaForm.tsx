@@ -6,7 +6,7 @@ import { LibraryPicker } from "./LibraryPicker";
 import { StockPicker } from "./StockPicker";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { freshItem } from "@/lib/form-items";
-import { uploadFile, uploadImage } from "@/lib/upload";
+import { uploadFile, uploadImage, uploadStoryline } from "@/lib/upload";
 import { RegionsField } from "./RegionsField";
 import { RichField } from "./RichField";
 
@@ -335,6 +335,41 @@ function DocumentField({ value, path, ops }: { value?: Record<string, unknown>; 
   );
 }
 
+function StorylineField({ value, path, ops }: { value?: Record<string, unknown>; path: Path; ops: FormOps }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const ref = useRef<HTMLInputElement>(null);
+  const name = (value?.name as string) || "";
+  return (
+    <Field label="Storyline package" help="Publish from Storyline for Web (or LMS), zip the output folder and upload it here (up to 95 MB). It runs inside the lesson, sandboxed.">
+      <div className="flex items-center gap-1.5">
+        <span className="min-w-0 flex-1 truncate rounded-md border border-line bg-white px-2.5 py-1.5 text-[13px] text-ink-2">{name || "No package yet"}</span>
+        <input ref={ref} type="file" className="hidden" aria-label="Upload Storyline zip" accept=".zip,application/zip"
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (!f) return;
+            setBusy(true);
+            setError(null);
+            try {
+              const r = await uploadStoryline(f);
+              ops.set(path, { src: r.src, name: r.name, size: r.size });
+            } catch (err) {
+              setError(err instanceof Error ? err.message : "Upload failed.");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+        <button type="button" className="btn-ghost h-8 shrink-0 border border-line px-2 text-[12.5px]" disabled={busy} onClick={() => ref.current?.click()}>
+          {busy ? <Loader2 size={14} className="animate-spin" /> : <ImageUp size={14} />} {busy ? "Uploading…" : name ? "Replace" : "Upload"}
+        </button>
+      </div>
+      {error && <p role="alert" className="text-[12px] text-red-600">{error}</p>}
+    </Field>
+  );
+}
+
 /** Pick lessons (e.g. the lessons a passed pre-test completes). */
 function LessonChecklist({ value, path, ops, help }: { value: string[]; path: Path; ops: FormOps; help?: string }) {
   const { lessons } = useContext(FormCtx);
@@ -419,6 +454,7 @@ function ArrayField({ name, schema, value, path, ops }: { name: string; schema: 
 function Node({ schema, value, path, ops, name, required }: { schema: JsonSchema; value: unknown; path: Path; ops: FormOps; name?: string; required?: boolean }) {
   const { blockType, scenario: sc, canvas: cv } = useContext(FormCtx);
   if (isMedia(schema)) return name ? <Field label={humanize(name)} help={hint(schema)}><MediaField value={value as Record<string, unknown>} path={path} ops={ops} /></Field> : <MediaField value={value as Record<string, unknown>} path={path} ops={ops} />;
+  if (name === "package" && schema.type === "object" && blockType === "storyline") return <StorylineField value={value as Record<string, unknown> | undefined} path={path} ops={ops} />;
   // Optional extras (a question's video or audio) start as an "Add …" button, so forms stay short.
   if (schema.type === "object" && schema.properties && schema.collapsed && name && value === undefined)
     return <CollapsedObject label={schema.title ?? humanize(name)} help={hint(schema)} onAdd={() => ops.set(path, {})} />;

@@ -3,7 +3,7 @@
  * design heuristics. Pure and deterministic, so AI agents (via MCP) and the
  * studio get the same answers.
  */
-import { analyzeCanvas, analyzeScenario, type Block, type Course, type Media, type Question } from "@courseforge/schema";
+import { analyzeCanvas, analyzeScenario, STORYLINE_SRC, type Block, type Course, type Media, type Question } from "@courseforge/schema";
 
 type QuestionLike = Pick<Question, "kind" | "question" | "choices" | "answers" | "pairs" | "sequence" | "feedback"> & Partial<Pick<Question, "regions" | "image" | "numeric" | "scale">>;
 
@@ -255,6 +255,10 @@ export function validateCourse(course: Course): Report {
         case "embed":
           if (!/^https:\/\//i.test(b.content.url)) add("error", "embed-url", "Embed needs an https:// address.", bat);
           if (!b.content.title.trim()) add("error", "embed-title", "Give the embedded content a title (frames need one for screen readers).", bat);
+          break;
+        case "storyline":
+          if (!STORYLINE_SRC.test(b.content.package.src)) add("error", "storyline-package", "Storyline block has no uploaded package. Upload the Storyline web publish (.zip) in the editor's block settings.", bat);
+          if (!b.content.title.trim()) add("error", "storyline-title", "Give the Storyline content a title (frames need one for screen readers).", bat);
           break;
         case "attachment":
           if (!b.content.file.src) add("error", "attachment-file", "Attachment block has no file.", bat);
