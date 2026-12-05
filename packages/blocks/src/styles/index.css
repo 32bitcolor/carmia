@@ -761,6 +761,11 @@
   font-weight: 600;
   color: var(--cf-accent);
 }
+@media (max-width: 560px) {
+  .cf-card { aspect-ratio: auto; display: grid; }
+  .cf-card__inner { display: grid; height: auto; }
+  .cf-card__face { position: relative; inset: auto; grid-area: 1 / 1; min-height: 11rem; }
+}
 .cf-stack { display: grid; gap: 18px; justify-items: center; }
 .cf-stack__deck { position: relative; width: min(100%, 420px); }
 .cf-stack__deck::before,
@@ -1051,11 +1056,11 @@
   border: 1.5px solid var(--cf-border);
   background: var(--cf-bg);
   box-shadow: var(--cf-shadow-1);
-  touch-action: none;
 }
 .cf-order__item[data-state="correct"] { border-color: var(--cf-success); background: var(--cf-success-bg); box-shadow: none; }
 .cf-order__item[data-state="incorrect"] { border-color: var(--cf-danger); background: var(--cf-danger-bg); box-shadow: none; }
-.cf-order__grip { display: grid; place-items: center; color: var(--cf-fg-muted); cursor: grab; padding: 0.3em 0.1em; }
+/* Only the grip starts a drag, so only the grip blocks touch scrolling (phones can scroll past the list). */
+.cf-order__grip { display: grid; place-items: center; color: var(--cf-fg-muted); cursor: grab; padding: 0.3em 0.1em; touch-action: none; }
 .cf-order__grip:active { cursor: grabbing; }
 .cf-order__num {
   display: grid;
@@ -1072,6 +1077,11 @@
 .cf-order__hint { font-weight: 400; color: var(--cf-fg-muted); font-size: var(--cf-step-small); }
 .cf-order__btns { display: flex; gap: 2px; }
 .cf-order__btns .cf-iconbtn:disabled { opacity: 0.3; }
+/* Phones: the up/down buttons stack, so the item text keeps the width. */
+@media (max-width: 560px) {
+  .cf-order__item { gap: 0.55em; padding-inline: 0.5em; }
+  .cf-order__btns { flex-direction: column; }
+}
 
 /* ---------------------------------------------------------- reduced motion */
 
@@ -1490,9 +1500,9 @@ a.cf-btn[aria-disabled] { opacity: 0.45; pointer-events: none; }
 .cf-scenario__inner { position: relative; z-index: 2; padding: clamp(20px, 3.6vw, 44px); display: flex; flex-direction: column; justify-content: flex-end; gap: 1em; }
 .cf-scenario__title { font-weight: 700; font-size: var(--cf-step-label); letter-spacing: 0.04em; color: var(--cf-fg-muted); }
 .cf-scenario__stage[data-has-bg] .cf-scenario__title { color: #fff; text-shadow: 0 1px 4px rgb(0 0 0 / 0.5); }
-.cf-scenario__speaker { display: grid; grid-template-columns: auto 1fr; gap: 0.9em; align-items: end; }
-.cf-scenario__avatar { width: 4.2em; height: 4.2em; border-radius: 50%; object-fit: cover; border: 3px solid #fff; box-shadow: var(--cf-shadow-2); background: var(--cf-fill); }
-.cf-scenario__avatar--initial { display: grid; place-items: center; color: var(--cf-fill-fg); font-weight: 800; font-size: 1.4em; }
+.cf-scenario__speaker { --cf-avatar: 4.2em; display: grid; grid-template-columns: auto 1fr; gap: 0.9em; align-items: end; }
+.cf-scenario__avatar { width: var(--cf-avatar); height: var(--cf-avatar); border-radius: 50%; object-fit: cover; border: 3px solid #fff; box-shadow: var(--cf-shadow-2); background: var(--cf-fill); }
+.cf-scenario__avatar--initial { display: grid; place-items: center; color: var(--cf-fill-fg); font-weight: 800; font-size: 1.4em; width: calc(var(--cf-avatar) / 1.4); height: calc(var(--cf-avatar) / 1.4); }
 .cf-scenario__bubble { position: relative; padding: 1em 1.2em; border-radius: var(--cf-radius-lg); border-end-start-radius: 4px; background: var(--cf-bg); color: var(--cf-fg); box-shadow: var(--cf-shadow-2); }
 .cf-scenario__bubble:focus { outline: none; }
 .cf-scenario__name { font-weight: 750; color: var(--cf-fg-heading); font-size: var(--cf-step-small); margin-bottom: 0.2em; }
@@ -1524,7 +1534,13 @@ a.cf-btn[aria-disabled] { opacity: 0.45; pointer-events: none; }
 [data-ending="bad"] .cf-scenario__outcome { background: var(--cf-danger-bg); color: var(--cf-fg-heading); box-shadow: inset 0 0 0 1.5px var(--cf-danger); }
 .cf-scenario__end .cf-btn--ghost { background: var(--cf-bg); }
 .cf-scenario__edit { font-size: var(--cf-step-label); color: var(--cf-fg-muted); }
-@media (max-width: 560px) { .cf-scenario__choices, .cf-scenario__end { padding-inline-start: 0; } }
+@media (max-width: 560px) {
+  .cf-scenario__choices, .cf-scenario__end { padding-inline-start: 0; }
+  /* The avatar sits above the bubble so the line of dialogue gets the full width. */
+  .cf-scenario__speaker { --cf-avatar: 2.6em; grid-template-columns: 1fr; gap: 0.5em; }
+  .cf-scenario__bubble { border-end-start-radius: var(--cf-radius-lg); border-start-start-radius: 4px; }
+  .cf-scenario__inner { padding: 16px; }
+}
 
 /* Code block */
 .cf-codeblock iframe { display: block; width: 100%; border: 1px solid var(--cf-border); border-radius: var(--cf-radius-md); background: #fff; }
@@ -1868,13 +1884,15 @@ a.cf-btn[aria-disabled] { opacity: 0.45; pointer-events: none; }
 .cf-termpop__term { font-weight: 700; color: var(--cf-fg-heading); margin-bottom: 0.25em; }
 .cf-termpop__def p { margin: 0; }
 .cf-fnref { font-size: 0.72em; line-height: 0; vertical-align: super; margin-inline-start: 0.08em; }
-.cf-fnref a { font-weight: 700; text-decoration: none; padding: 0 0.15em; }
+.cf-fnref a { position: relative; font-weight: 700; text-decoration: none; padding: 0 0.15em; }
+/* An invisible 24px hit area (WCAG 2.5.8) around the tiny superscript number and the back link. */
+.cf-fnref a::after, .cf-footnotes__back::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: 24px; height: 24px; translate: -50% -50%; }
 .cf-fnref a:focus-visible { outline: 2px solid var(--cf-focus); outline-offset: 1px; border-radius: 2px; }
 .cf-footnotes { max-width: var(--cf-w-text); margin: 0 auto; padding: var(--cf-pad-M) var(--cf-gutter); font-size: var(--cf-step-small); color: var(--cf-fg); }
 .cf-footnotes__title { font-weight: 700; color: var(--cf-fg-heading); padding-top: 1em; border-top: 1px solid var(--cf-border); margin-bottom: 0.6em; }
 .cf-footnotes ol { margin: 0; padding-inline-start: 1.4em; display: grid; gap: 0.5em; }
 .cf-footnotes li p { display: inline; margin: 0; }
-.cf-footnotes__back { margin-inline-start: 0.4em; text-decoration: underline; text-underline-offset: 0.2em; }
+.cf-footnotes__back { position: relative; margin-inline-start: 0.4em; text-decoration: underline; text-underline-offset: 0.2em; }
 .cf-footnotes li:target { background: var(--cf-hover); border-radius: var(--cf-radius-sm); }
 /* Narrow screens lay a stat out in a row (value | label); an icon takes its own row above. */
 @media (max-width: 560px) { .cf-stat__icon { grid-column: 1 / -1; margin-bottom: 0; } }
