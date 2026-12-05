@@ -813,7 +813,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     animateBlocks: t.animateBlockEntrance ?? true,
     lessons: lessons.length ? lessons : [{ id: "empty", title: "Untitled lesson", blocks: [] }],
   } as CourseInput;
-  const KINDS: Record<string, string> = { guide: "Quick Reference", presentation: "Training Deck", video: "Interactive Video", scenario: "Scenario" };
+  const KINDS: Record<string, string> = { guide: "Guide", quickReference: "Quick Reference", presentation: "Training Deck", video: "Interactive Video", scenario: "Scenario" };
   if (c.type && KINDS[c.type]) r.note(`This was a Rise ${KINDS[c.type]}; it was imported as a course with the same content.`);
   const rep = r.done("rise");
   return { course, report: { converted: rep.converted, skipped: rep.skipped, notes: rep.notes } };
