@@ -15,5 +15,3 @@ dist-tour/
 /*.png
 /apps/studio/*.png
 /apps/studio/*.pdf
-# Research-agent copy of docs/research/storyline-research.md
-/reports/
