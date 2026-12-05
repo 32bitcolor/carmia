@@ -25,6 +25,8 @@ describe("validateCourse", () => {
             { id: "k", type: "knowledge-check", content: { question: "<p>Q</p>", choices: [{ id: "1", text: "<p>a</p>" }, { id: "2", text: "<p>b</p>" }] } },
             { id: "b", type: "button", content: { items: [{ id: "1", label: "Go", action: { kind: "lesson", lessonId: "nope" } }] } },
             { id: "v", type: "video", content: { source: "embed", src: "https://evil.example/v" } },
+            { id: "g", type: "continue", content: { requireCorrect: true } },
+            { id: "t", type: "text", content: { body: "<p>After</p>" } },
             { id: "c", type: "continue", content: {} },
           ],
         },
@@ -32,7 +34,7 @@ describe("validateCourse", () => {
       ],
     });
     const codes = validateCourse(c).issues.map((i) => i.code);
-    for (const code of ["alt-missing", "kc-no-answer", "button-lesson", "video-embed", "video-title", "continue-last", "lesson-empty"]) expect(codes).toContain(code);
+    for (const code of ["alt-missing", "kc-no-answer", "button-lesson", "video-embed", "video-title", "continue-last", "continue-correct", "lesson-empty"]) expect(codes).toContain(code);
     expect(validateCourse(c).ok).toBe(false);
   });
 });

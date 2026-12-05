@@ -79,6 +79,12 @@ const PRESENTATION: Presentation = { entrance: true, videoSpeed: true };
 const RuntimeCtx = createContext<LessonRuntime>({ courseId: "preview", completed: new Set(), markComplete: () => {}, lessonIds: [], banks: [], track: () => {}, glossary: [], footnotes: [], presentation: PRESENTATION });
 export const useRuntime = () => useContext(RuntimeCtx);
 
+/**
+ * Knowledge checks (block ids) that a Continue gate below needs answered correctly.
+ * Such a check only counts as complete when it's right, and always lets the learner try again.
+ */
+export const MustPassContext = createContext<ReadonlySet<string>>(new Set());
+
 export function RuntimeProvider({
   courseId,
   goToLesson,

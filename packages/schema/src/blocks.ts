@@ -114,6 +114,10 @@ export const ContinueBlock = block(
       .boolean()
       .default(false)
       .describe("Learner must complete the interactive block directly above before continuing"),
+    requireCorrect: z
+      .boolean()
+      .default(false)
+      .describe("Learner must answer the knowledge check directly above correctly before continuing (they can try again until they do). Also turns on Require completion"),
   }),
   "Hides everything below it until the learner clicks continue",
 );

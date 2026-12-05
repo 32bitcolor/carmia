@@ -2,7 +2,7 @@ import type { Block, BlockOf, BlockType } from "@courseforge/schema";
 import { motion, useMotionTokens } from "@courseforge/motion";
 import { ArrowDown, Lock } from "lucide-react";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
-import { FootnoteContext, LessonIdContext, numberFootnotes, Rich, useEditing, usePrint, useRuntime, useT, type BlockProps, type FootnoteNumbers } from "./core.tsx";
+import { FootnoteContext, LessonIdContext, MustPassContext, numberFootnotes, Rich, useEditing, usePrint, useRuntime, useT, type BlockProps, type FootnoteNumbers } from "./core.tsx";
 import { AccordionBlock, ProcessBlock, TabsBlock } from "./interactive-blocks.tsx";
 import { ImageBlock, StatsBlock } from "./media-blocks.tsx";
 import { DividerBlock, ListBlock, NoteBlock, QuoteBlock, StatementBlock, TextBlock } from "./text-blocks.tsx";
@@ -114,11 +114,14 @@ function segment(blocks: Block[]): Segment[] {
   return out.filter((s, i) => s.blocks.length > 0 || i === 0 || s.gate);
 }
 
+/** A gate that needs the knowledge check directly above it answered correctly. */
+const needsCorrect = (gate: BlockOf<"continue">, previous?: Block) => !!gate.content.requireCorrect && previous?.type === "knowledge-check";
+
 /**
  * The Continue button. The player's gate and the editor's canvas both draw it
  * with this (one renderer); in the editor it's inert (`onContinue` absent).
  */
-export function ContinueButton({ gate, locked = false, onContinue }: { gate: BlockOf<"continue">; locked?: boolean; onContinue?: () => void }) {
+export function ContinueButton({ gate, locked = false, correct = false, onContinue }: { gate: BlockOf<"continue">; locked?: boolean; correct?: boolean; onContinue?: () => void }) {
   const t = useT();
   return (
     <>
@@ -129,7 +132,7 @@ export function ContinueButton({ gate, locked = false, onContinue }: { gate: Blo
       </button>
       {locked && (
         <p id={`hint-${gate.id}`} className="cf-continue__hint">
-          {t("continueGate")}
+          {t(correct ? "continueGateCorrect" : "continueGate")}
         </p>
       )}
     </>
@@ -139,7 +142,9 @@ export function ContinueButton({ gate, locked = false, onContinue }: { gate: Blo
 function ContinueGate({ gate, previous, onContinue }: { gate: BlockOf<"continue">; previous?: Block; onContinue: () => void }) {
   const { completed } = useRuntime();
   const { tokens, reduced } = useMotionTokens();
-  const needs = !!(gate.content.requireCompletion && previous && COMPLETABLE.has(previous.type) && !completed.has(previous.id));
+  // Must answer correctly: the check only marks itself complete when it's right (see MustPassContext).
+  const correct = needsCorrect(gate, previous);
+  const needs = !!((gate.content.requireCompletion || correct) && previous && COMPLETABLE.has(previous.type) && !completed.has(previous.id));
   return (
     <motion.div
       className="cf-continue"
@@ -149,7 +154,7 @@ function ContinueGate({ gate, previous, onContinue }: { gate: BlockOf<"continue"
       exit={{ opacity: 0, scaleX: 0.2 }}
       transition={{ duration: tokens.durationBase, ease: tokens.ease }}
     >
-      <ContinueButton gate={gate} locked={needs} onContinue={onContinue} />
+      <ContinueButton gate={gate} locked={needs} correct={correct} onContinue={onContinue} />
     </motion.div>
   );
 }
@@ -181,6 +186,7 @@ export function LessonBlocks({ blocks, lessonId, onFullyRevealed, stepped: stepp
   const fully = unlocked >= segments.length - 1;
   const { footnotes } = useRuntime();
   const numbers = useMemo(() => numberFootnotes(blocks, footnotes), [blocks, footnotes]);
+  const mustPass = useMemo(() => new Set(segment(blocks).flatMap((s) => (s.gate && needsCorrect(s.gate, s.blocks.at(-1)) ? [s.blocks.at(-1)!.id] : []))), [blocks]);
 
   useEffect(() => {
     if (!print) setUnlocked(0);
@@ -199,6 +205,7 @@ export function LessonBlocks({ blocks, lessonId, onFullyRevealed, stepped: stepp
 
   return (
     <LessonIdContext.Provider value={lessonId}>
+      <MustPassContext.Provider value={mustPass}>
       <FootnoteContext.Provider value={numbers}>
       {/* Footnote links jump within the page by script: the player routes on the URL hash. */}
       <div style={{ display: "contents" }} onClickCapture={jumpToNote}>
@@ -232,6 +239,7 @@ export function LessonBlocks({ blocks, lessonId, onFullyRevealed, stepped: stepp
       )}
       </div>
       </FootnoteContext.Provider>
+      </MustPassContext.Provider>
     </LessonIdContext.Provider>
   );
 }
