@@ -54,6 +54,7 @@ export const CORE_LABELS = {
   begin: "Begin",
   displaySettings: "Display settings",
   continueGate: "Complete the activity above to continue.",
+  continueGateCorrect: "Answer the question above correctly to continue.",
   notes: "Notes",
   backToText: "Back to the text",
   footnote: "Footnote {n}",

@@ -94,7 +94,7 @@ const CODE_FIELDS = new Set(["code", "html", "css", "js", "latex"]);
 const isRich = (s: JsonSchema) => s.type === "string" && s.description?.startsWith("Restricted HTML");
 const isMedia = (s: JsonSchema) => s.type === "object" && !!s.properties?.src && !!s.properties?.focal;
 /** Field names whose label reads better spelled out (the UI uses British spelling). */
-const LABELS: Record<string, string> = { colors: "Colours", color: "Colour", more: "More quotes", sequence: "Items in order", endChoices: "End choices" };
+const LABELS: Record<string, string> = { colors: "Colours", color: "Colour", more: "More quotes", sequence: "Items in order", endChoices: "End choices", requireCompletion: "Require completion", requireCorrect: "Require a correct answer" };
 const humanize = (k: string) => LABELS[k] ?? k.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
 /** The noun on a list's "Add …" button, from the list's field name. */
 const IRREGULAR: Record<string, string> = { series: "series", more: "quote", sequence: "item", colors: "colour", when: "condition", cells: "cell" };

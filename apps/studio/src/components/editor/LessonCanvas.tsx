@@ -122,7 +122,8 @@ function EditableBlock({
         <div className="cf-continue ed-continue" data-surface="page">
           <ContinueButton gate={block} />
           <p className="ed-continue__note">
-            Learners see the blocks below after selecting this{block.content.requireCompletion ? ", once they've completed the block above" : ""}.
+            Learners see the blocks below after selecting this
+            {block.content.requireCorrect ? ", once they've answered the knowledge check above correctly" : block.content.requireCompletion ? ", once they've completed the block above" : ""}.
           </p>
         </div>
       ) : (

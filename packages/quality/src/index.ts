@@ -144,6 +144,10 @@ export function validateCourse(course: Course): Report {
     } else if (lesson.blocks.length === 0) add("error", "lesson-empty", `Lesson "${lesson.title}" has no blocks.`, at);
     if (lesson.blocks.length > 18) add("warning", "lesson-long", `Lesson "${lesson.title}" has ${lesson.blocks.length} blocks; consider splitting it (8–15 is typical).`, at);
     if (lesson.blocks.at(-1)?.type === "continue") add("warning", "continue-last", `Lesson "${lesson.title}" ends with a Continue block, which gates nothing.`, { ...at, blockId: lesson.blocks.at(-1)!.id });
+    lesson.blocks.forEach((b, i) => {
+      if (b.type === "continue" && b.content.requireCorrect && lesson.blocks[i - 1]?.type !== "knowledge-check")
+        add("warning", "continue-correct", `A Continue block in "${lesson.title}" requires a correct answer, but the block directly above it isn't a knowledge check, so that setting does nothing.`, { ...at, blockId: b.id });
+    });
 
     let textRun = 0;
     let statements = 0;

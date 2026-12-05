@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useMotionTokens } from "@courseforge/motion";
 import { useAnimate } from "motion/react";
 import { CircleCheck, CircleX, MessageSquareText, RotateCcw } from "lucide-react";
 import { useContext, useRef, useState } from "react";
-import { Frame, LessonIdContext, Rich, useRuntime, useT, type BlockProps } from "./core.tsx";
+import { Frame, LessonIdContext, MustPassContext, Rich, useRuntime, useT, type BlockProps } from "./core.tsx";
 import { ConfidencePicker, promptHint, QuestionInput, QuestionMedia, type Confidence } from "./question-ui.tsx";
 import { choiceList, numericRange, correctAnswer, describeAnswer, feedbackFor, itemIds, gradeQuestion, initialAnswer, isAnswered, isScored, questionText, type Answer, type QuestionData } from "./questions.ts";
 
@@ -34,11 +34,15 @@ export function KnowledgeCheckBlock({ block }: BlockProps<KC>) {
   );
 }
 
-function Check({ q, id, blockId, allowRetry }: { q: QuestionData; id: string; blockId: string; allowRetry: boolean }) {
+function Check({ q, id, blockId, allowRetry: authorRetry }: { q: QuestionData; id: string; blockId: string; allowRetry: boolean }) {
   const { tokens, reduced } = useMotionTokens();
   const { markComplete, track } = useRuntime();
   const t = useT();
   const lessonId = useContext(LessonIdContext);
+  // A Continue gate below needs this answered correctly: a wrong answer doesn't complete it, and
+  // the learner can always try again (otherwise they'd be stuck), without being shown the answer.
+  const mustPass = useContext(MustPassContext).has(blockId);
+  const allowRetry = authorRetry || mustPass;
   const [attempt, setAttempt] = useState(0);
   const seed = `${id}:${attempt}`;
   const [answer, setAnswer] = useState<Answer>(() => initialAnswer(q, seed));
@@ -54,7 +58,7 @@ function Check({ q, id, blockId, allowRetry }: { q: QuestionData; id: string; bl
     const ok = gradeQuestion(q, answer);
     setResult(ok);
     if (!ok && !reduced && scope.current) animate(scope.current, { x: [0, -6, 6, -5, 5, 0] }, { duration: 0.42 });
-    markComplete(blockId);
+    if (ok || !mustPass || !isScored(q)) markComplete(blockId);
     track({
       type: "answer", source: "knowledge-check", questionId: id, lessonId, kind: q.kind, answer, correct: ok,
       text: questionText(q), description: describeAnswer(q, answer), correctDescription: describeAnswer(q, correctAnswer(q)),

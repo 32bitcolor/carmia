@@ -7,7 +7,7 @@ order: 12
 
 ## Knowledge checks and quizzes
 
-- A **Knowledge check** block is ungraded practice inside a lesson: learners answer, get feedback and can try again.
+- A **Knowledge check** block is ungraded practice inside a lesson: learners answer, get feedback and can try again. To stop learners moving on until they get it right, put a **Continue** block directly below it and turn on *require a correct answer*.
 - A **Quiz** lesson is scored: one question at a time, then a results screen with a score, a review and (optionally) a retry. Its result can decide whether the course is passed in your LMS.
 
 Both use the same questions, so you can move questions between them and draw them from **question banks**.
