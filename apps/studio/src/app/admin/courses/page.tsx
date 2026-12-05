@@ -46,7 +46,7 @@ export default async function CoursesAdmin({ searchParams }: { searchParams: Pro
           </Link>
         )}
       </form>
-      <div className="card overflow-hidden">
+      <div className="card overflow-x-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">Courses</caption>
           <thead className="border-b border-line bg-canvas text-left text-[12px] font-semibold text-ink-2">

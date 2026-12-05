@@ -178,7 +178,7 @@ const BUTTON_SURFACES = [
  * navigation, lesson headers, fonts and block animation. Starter theme and
  * brand kit stay in the top bar's theme menu.
  */
-export function DesignPanel({ course, theme, set, onClose, onPreview }: { course: Course; theme: ThemeTokens; set: (patch: Record<string, unknown>) => void; onClose: () => void; onPreview: () => void }) {
+export function DesignPanel({ course, theme, set, onClose, onPreview, themePicker }: { course: Course; theme: ThemeTokens; set: (patch: Record<string, unknown>) => void; onClose: () => void; onPreview: () => void; themePicker?: ReactNode }) {
   const at = (path: Path, value: unknown) => set(patchAt(path, value));
   const ops: FormOps = { set: (path, value) => at(path, value), array: () => {} };
   const c = course.cover;
@@ -202,6 +202,13 @@ export function DesignPanel({ course, theme, set, onClose, onPreview }: { course
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
+        {/* Phones have no room for the theme menu in the top bar; it lives here instead. */}
+        {themePicker && (
+          <div className="border-b border-line px-4 py-3 sm:hidden">
+            <p className="mb-1.5 text-[12.5px] font-semibold text-ink-2">Theme</p>
+            {themePicker}
+          </div>
+        )}
         <Section title="Format">
           <Seg
             label="Format"

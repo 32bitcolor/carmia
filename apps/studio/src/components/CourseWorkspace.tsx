@@ -542,7 +542,9 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
           <span className="max-lg:sr-only">{status === "connected" ? "Saved" : status === "connecting" ? "Connecting" : "Offline"}</span>
         </span>
         <TavoroLinks courseId={courseId} />
-        <ThemePicker doc={doc} theme={course.theme} kits={kits} readOnly={readOnly} onError={fail} />
+        <div className="shrink-0 max-sm:hidden">
+          <ThemePicker doc={doc} theme={course.theme} kits={kits} readOnly={readOnly} onError={fail} />
+        </div>
         {!readOnly && (
           <button className="btn-ghost h-8 shrink-0 px-2 max-md:hidden" aria-pressed={designOpen} aria-label="Design" title="Design: cover page, navigation, lesson headers" onClick={() => (setDesignOpen((o) => !o), setCheckOpen(false), setCommentsOpen(false))}>
             <Paintbrush size={16} />
@@ -581,7 +583,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
                   { label: "Redo", icon: <Redo2 size={15} />, onSelect: () => undo?.redo(), disabled: !stack.redo, className: "sm:hidden" },
                 ]
               : []),
-            ...(!readOnly ? [{ label: "Design", icon: <Paintbrush size={15} />, onSelect: () => (setDesignOpen((o) => !o), setCheckOpen(false), setCommentsOpen(false)) }] : []),
+            ...(!readOnly ? [{ label: "Theme and design", icon: <Paintbrush size={15} />, onSelect: () => (setDesignOpen((o) => !o), setCheckOpen(false), setCommentsOpen(false)) }] : []),
             { label: checkOpen ? "Hide check" : "Check", icon: <ListChecks size={15} />, onSelect: () => (setCheckOpen((o) => !o), setCommentsOpen(false)) },
             { label: openComments > 0 ? `Comments (${openComments} open)` : "Comments", icon: <MessagesSquare size={15} />, onSelect: () => (setCommentsOpen((o) => !o), setCheckOpen(false)) },
             { label: "Collaborate", icon: <Users size={15} />, onSelect: () => setPeopleOpen(true) },
@@ -749,7 +751,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
             }}
           />
         )}
-        {showDesign && <DesignPanel course={course} theme={theme} set={(patch) => step(safe(setCourseFields))(doc, patch)} onClose={() => setDesignOpen(false)} onPreview={() => setPreview(true)} />}
+        {showDesign && <DesignPanel course={course} theme={theme} set={(patch) => step(safe(setCourseFields))(doc, patch)} onClose={() => setDesignOpen(false)} onPreview={() => setPreview(true)} themePicker={<ThemePicker doc={doc} theme={course.theme} kits={kits} readOnly={readOnly} onError={fail} />} />}
         {showInspector && <Inspector key={selected.id} courseId={courseId} stepped={course.navigation.blocks === "step"} block={selected} theme={theme} ops={ops} onClose={() => setInspector(false)} lessons={course.lessons.map((l) => ({ id: l.id, title: l.title }))} banks={course.banks.map((b) => ({ id: b.id, title: b.title }))} onOpenScenario={() => setScenarioMap(true)} onOpenCanvas={() => setCanvasEditor(true)} />}
           </div>
         )}

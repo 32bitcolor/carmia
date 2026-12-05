@@ -66,9 +66,9 @@ export function MembersTable({ members, meId }: { members: MemberRow[]; meId: st
           <tr>
             <th scope="col" className="px-4 py-2.5">Member</th>
             <th scope="col" className="px-4 py-2.5">Role</th>
-            <th scope="col" className="px-4 py-2.5">Status</th>
-            <th scope="col" className="px-4 py-2.5">Last active</th>
-            <th scope="col" className="px-4 py-2.5 text-right">Courses</th>
+            <th scope="col" className="hidden px-4 py-2.5 md:table-cell">Status</th>
+            <th scope="col" className="hidden px-4 py-2.5 md:table-cell">Last active</th>
+            <th scope="col" className="hidden px-4 py-2.5 text-right md:table-cell">Courses</th>
             <th scope="col" className="px-4 py-2.5">
               <span className="sr-only">Actions</span>
             </th>
@@ -91,6 +91,12 @@ export function MembersTable({ members, meId }: { members: MemberRow[]; meId: st
   );
 }
 
+function StatusBadge({ m }: { m: MemberRow }) {
+  if (m.suspended) return <span className="rounded-full bg-red-50 px-2 py-0.5 text-[12px] font-semibold text-red-800">Suspended</span>;
+  if (m.mustChangePassword) return <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[12px] font-semibold text-amber-900">Password change pending</span>;
+  return <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[12px] font-semibold text-emerald-800">Active</span>;
+}
+
 function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; others: MemberRow[]; open: "edit" | "reset" | "remove" | null; setOpen: (p: "edit" | "reset" | "remove" | null) => void }) {
   const [menu, setMenu] = useState(false);
   const item = "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] hover:bg-black/[0.04]";
@@ -103,7 +109,10 @@ function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; othe
             {me && <span className="ml-2 rounded bg-black/[0.05] px-1.5 py-0.5 text-[11px] font-semibold text-ink-2">You</span>}
             {m.tavoro && <span className="ml-2 rounded bg-black/[0.05] px-1.5 py-0.5 text-[11px] font-semibold text-ink-2" title="Signs in with Tavoro">Tavoro</span>}
           </p>
-          <p className="text-[12.5px] text-ink-2">{m.email}</p>
+          <p className="break-all text-[12.5px] text-ink-2">{m.email}</p>
+          <p className="mt-1 md:hidden">
+            <StatusBadge m={m} />
+          </p>
         </td>
         <td className="px-4 py-3">
           <form action={changeRoleAction} className="flex items-center gap-1.5">
@@ -117,20 +126,14 @@ function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; othe
             </select>
           </form>
         </td>
-        <td className="px-4 py-3">
-          {m.suspended ? (
-            <span className="rounded-full bg-red-50 px-2 py-0.5 text-[12px] font-semibold text-red-800">Suspended</span>
-          ) : m.mustChangePassword ? (
-            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[12px] font-semibold text-amber-900">Password change pending</span>
-          ) : (
-            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[12px] font-semibold text-emerald-800">Active</span>
-          )}
+        <td className="hidden px-4 py-3 md:table-cell">
+          <StatusBadge m={m} />
         </td>
-        <td className="px-4 py-3 text-ink-2">
+        <td className="hidden px-4 py-3 text-ink-2 md:table-cell">
           {m.lastActive}
           {m.sessions > 0 && <span className="block text-[11.5px] text-ink-3">{m.sessions} signed-in browser{m.sessions === 1 ? "" : "s"}</span>}
         </td>
-        <td className="px-4 py-3 text-right tabular-nums text-ink-2">{m.courses}</td>
+        <td className="hidden px-4 py-3 text-right tabular-nums text-ink-2 md:table-cell">{m.courses}</td>
         <td className="relative px-4 py-3 text-right">
           <button type="button" className="btn-ghost h-8 px-2" aria-label={`Actions for ${m.name}`} aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
             <MoreHorizontal size={16} />

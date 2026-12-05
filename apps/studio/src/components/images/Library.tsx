@@ -6,9 +6,11 @@ import {
   ArchiveRestore,
   Camera,
   Check,
+  ChevronDown,
   ChevronRight,
   Folder,
   FolderInput,
+  FolderOpen,
   FolderPlus,
   Images,
   Inbox,
@@ -54,7 +56,7 @@ export interface LibraryProps {
 }
 
 const DRAG = "application/x-courseforge-images";
-const sel = "field h-9 w-auto! max-w-full pr-8 text-[13px]";
+const sel = "field h-9 w-auto! max-w-full pr-8 text-[13px] max-sm:min-w-0 max-sm:flex-[1_1_40%]";
 const menuItem = "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] text-ink-2 transition hover:bg-black/[0.04] hover:text-ink disabled:opacity-50";
 
 /** A button that opens a small panel (Escape or a click outside closes it). */
@@ -134,6 +136,8 @@ export function Library(p: LibraryProps) {
   const [query, setQuery] = useState(f.q);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [details, setDetails] = useState<LibraryItem | null>(null);
+  // Below 1024px the folder list folds away behind a toggle so the pictures come first.
+  const [foldersOpen, setFoldersOpen] = useState(false);
   const [editing, setEditing] = useState<RecipeView | "new" | null>(null);
   const [crawling, setCrawling] = useState(false);
   const [dialog, setDialog] = useState<null | { kind: "new-folder" | "rename" | "move-folder" | "delete-folder" }>(null);
@@ -322,7 +326,19 @@ export function Library(p: LibraryProps) {
       )}
 
       <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
-        <nav aria-label="Image folders" className="space-y-4 lg:sticky lg:top-6 lg:self-start">
+        <div className="lg:sticky lg:top-6 lg:self-start">
+        <button type="button" className="btn-ghost h-9 w-full justify-between border border-line px-3 text-[13.5px] lg:hidden" aria-expanded={foldersOpen} aria-controls="image-folders" onClick={() => setFoldersOpen((o) => !o)}>
+          <span className="flex items-center gap-2">
+            <FolderOpen size={15} aria-hidden /> Folders and labels
+          </span>
+          <ChevronDown size={15} aria-hidden className={`transition-transform ${foldersOpen ? "rotate-180" : ""}`} />
+        </button>
+        <nav
+          id="image-folders"
+          aria-label="Image folders"
+          className={`space-y-4 max-lg:mt-2 max-lg:rounded-xl max-lg:border max-lg:border-line max-lg:bg-white max-lg:p-2 ${foldersOpen ? "" : "max-lg:hidden"}`}
+          onClick={(e) => (e.target as HTMLElement).closest("li button") && setFoldersOpen(false)}
+        >
           <ul className="space-y-0.5">
             {navLink("all", "All images", <Images size={14} aria-hidden />, p.totals.all, { folder: null })}
             {navLink("unfiled", "Not in a folder", <Inbox size={14} aria-hidden />, p.totals.unfiled, { folder: "unfiled" }, null)}
@@ -357,6 +373,7 @@ export function Library(p: LibraryProps) {
           )}
           <ul>{navLink("archived", "Archived", <Archive size={14} aria-hidden />, p.totals.archived, { folder: "archived" })}</ul>
         </nav>
+        </div>
 
         <div
           className="min-w-0 space-y-4"

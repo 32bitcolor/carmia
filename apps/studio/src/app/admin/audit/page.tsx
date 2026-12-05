@@ -88,7 +88,7 @@ export default async function AuditAdmin({ searchParams }: { searchParams: Promi
         </div>
         <button className="btn-ghost h-10 border border-line px-3">Filter</button>
       </form>
-      <div className="card overflow-hidden">
+      <div className="card overflow-x-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">Audit events</caption>
           <thead className="border-b border-line bg-canvas text-left text-[12px] font-semibold text-ink-2">

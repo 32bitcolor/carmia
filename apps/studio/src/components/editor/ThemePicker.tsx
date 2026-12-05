@@ -52,12 +52,12 @@ export function ThemePicker({ doc, theme, kits, readOnly, onError }: { doc: Y.Do
           <RefreshCw size={14} /> Sync brand
         </button>
       )}
-      <span className="relative flex items-center">
+      <span className="relative flex items-center max-sm:flex-1">
         {locked && <Lock size={12} className="pointer-events-none absolute left-2.5 text-ink-3" aria-hidden />}
         <select
           aria-label="Theme"
           title={locked ? `Locked by the ${theme.kit!.name} brand kit` : undefined}
-          className={`field h-8 w-44 py-0 max-lg:w-32 max-sm:w-[5.5rem] max-sm:pr-6 ${locked ? "pl-7" : ""}`}
+          className={`field h-8 w-44 py-0 max-lg:w-32 max-sm:w-full ${locked ? "pl-7" : ""}`}
           value={theme.kit ? `kit:${theme.kit.id}` : theme.preset}
           disabled={readOnly || locked || busy}
           onChange={(e) => onChange(e.target.value)}
