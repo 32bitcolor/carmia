@@ -292,7 +292,7 @@ describe("Rise microlearning", async () => {
     guide.course.type = "guide";
     const g = await importFile("rise-guide.zip", riseZip("scorm12", guide));
     expect(Course.parse({ ...g.course, id: "x" }).format).toBe("course");
-    expect(g.report.notes.join(" ")).toMatch(/Quick Reference/);
+    expect(g.report.notes.join(" ")).toMatch(/Rise Guide/);
   });
 });
 
