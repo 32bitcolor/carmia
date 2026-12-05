@@ -10,3 +10,10 @@ playwright-report/
 apps/player/public/_local/
 dist-export/
 dist-tour/
+
+# Stray screenshots and PDFs that e2e/help-screen runs drop in working dirs
+/*.png
+/apps/studio/*.png
+/apps/studio/*.pdf
+# Research-agent copy of docs/research/storyline-research.md
+/reports/

@@ -1,0 +1,985 @@
+{
+ "format": "storyforge/1",
+ "id": "engine-tour",
+ "title": "StoryForge engine tour",
+ "startScene": "main",
+ "scenes": [
+  {
+   "id": "main",
+   "name": "Tour",
+   "slides": [
+    {
+     "id": "welcome",
+     "title": "Welcome",
+     "background": "theme:dark2",
+     "base": {
+      "id": "welcome-base",
+      "name": "Welcome",
+      "duration": 3000,
+      "objects": [
+       {
+        "id": "band",
+        "name": "band",
+        "kind": "shape",
+        "x": 0,
+        "y": 760,
+        "w": 1920,
+        "h": 320,
+        "fill": "theme:accent1",
+        "timing": {
+         "start": 0,
+         "duration": null
+        }
+       },
+       {
+        "id": "title",
+        "name": "title",
+        "kind": "text",
+        "x": 160,
+        "y": 280,
+        "w": 1600,
+        "h": 160,
+        "text": "<h1>Meet StoryForge</h1>",
+        "fontSize": 96,
+        "textColor": "theme:light1"
+       },
+       {
+        "id": "sub",
+        "name": "sub",
+        "kind": "text",
+        "x": 160,
+        "y": 460,
+        "w": 1500,
+        "h": 120,
+        "text": "<p>Layers, states, variables and triggers, played by the open-source engine.</p>",
+        "fontSize": 40,
+        "textColor": "theme:light2",
+        "timing": {
+         "start": 600,
+         "duration": null
+        }
+       },
+       {
+        "id": "start",
+        "name": "start",
+        "kind": "button",
+        "x": 160,
+        "y": 840,
+        "w": 420,
+        "h": 120,
+        "text": "Start",
+        "fill": "theme:light1",
+        "textColor": "theme:dark2",
+        "fontSize": 30,
+        "align": "center",
+        "valign": "middle",
+        "autofit": "fixed",
+        "states": [
+         {
+          "name": "Hover",
+          "fill": "#dfe7f5"
+         },
+         {
+          "name": "Down",
+          "fill": "#c7d3ea"
+         }
+        ],
+        "timing": {
+         "start": 1200,
+         "duration": null
+        }
+       }
+      ],
+      "triggers": [
+       {
+        "id": "t1",
+        "action": {
+         "do": "jumpToSlide",
+         "slide": "previous"
+        },
+        "when": {
+         "on": "click",
+         "object": "player:prev"
+        }
+       },
+       {
+        "id": "t2",
+        "action": {
+         "do": "jumpToSlide",
+         "slide": "next"
+        },
+        "when": {
+         "on": "click",
+         "object": "player:next"
+        }
+       },
+       {
+        "id": "t3",
+        "action": {
+         "do": "jumpToSlide",
+         "slide": "next"
+        },
+        "when": {
+         "on": "click",
+         "object": "start"
+        }
+       }
+      ]
+     },
+     "props": {
+      "nav": {
+       "prev": false,
+       "next": true
+      }
+     }
+    },
+    {
+     "id": "explore",
+     "title": "Explore the toolkit",
+     "background": "theme:light2",
+     "base": {
+      "id": "explore-base",
+      "name": "Explore",
+      "objects": [
+       {
+        "id": "h2",
+        "name": "h2",
+        "kind": "text",
+        "x": 160,
+        "y": 100,
+        "w": 1600,
+        "h": 110,
+        "text": "<h2>Click each idea to explore it</h2>",
+        "fontSize": 60,
+        "textColor": "theme:dark2"
+       },
+       {
+        "id": "bA",
+        "name": "bA",
+        "kind": "button",
+        "x": 160,
+        "y": 300,
+        "w": 640,
+        "h": 120,
+        "text": "Layers",
+        "fill": "theme:accent1",
+        "textColor": "theme:light1",
+        "fontSize": 30,
+        "align": "center",
+        "valign": "middle",
+        "autofit": "fixed",
+        "states": [
+         {
+          "name": "Hover",
+          "fill": "#1f56b8"
+         },
+         {
+          "name": "Down",
+          "fill": "#173f88"
+         },
+         {
+          "name": "Visited",
+          "fill": "#2e9d6b"
+         },
+         {
+          "name": "Disabled",
+          "fill": "#9aa3b2",
+          "opacity": 70
+         }
+        ]
+       },
+       {
+        "id": "bB",
+        "name": "bB",
+        "kind": "button",
+        "x": 160,
+        "y": 460,
+        "w": 640,
+        "h": 120,
+        "text": "States",
+        "fill": "theme:accent1",
+        "textColor": "theme:light1",
+        "fontSize": 30,
+        "align": "center",
+        "valign": "middle",
+        "autofit": "fixed",
+        "states": [
+         {
+          "name": "Hover",
+          "fill": "#1f56b8"
+         },
+         {
+          "name": "Down",
+          "fill": "#173f88"
+         },
+         {
+          "name": "Visited",
+          "fill": "#2e9d6b"
+         },
+         {
+          "name": "Disabled",
+          "fill": "#9aa3b2",
+          "opacity": 70
+         }
+        ]
+       },
+       {
+        "id": "bC",
+        "name": "bC",
+        "kind": "button",
+        "x": 160,
+        "y": 620,
+        "w": 640,
+        "h": 120,
+        "text": "Variables",
+        "fill": "theme:accent1",
+        "textColor": "theme:light1",
+        "fontSize": 30,
+        "align": "center",
+        "valign": "middle",
+        "autofit": "fixed",
+        "states": [
+         {
+          "name": "Hover",
+          "fill": "#1f56b8"
+         },
+         {
+          "name": "Down",
+          "fill": "#173f88"
+         },
+         {
+          "name": "Visited",
+          "fill": "#2e9d6b"
+         },
+         {
+          "name": "Disabled",
+          "fill": "#9aa3b2",
+          "opacity": 70
+         }
+        ]
+       },
+       {
+        "id": "count",
+        "name": "count",
+        "kind": "text",
+        "x": 160,
+        "y": 800,
+        "w": 700,
+        "h": 70,
+        "text": "<p><strong>%explored% of 3</strong> explored</p>",
+        "fontSize": 34,
+        "textColor": "theme:dark1"
+       },
+       {
+        "id": "done",
+        "name": "done",
+        "kind": "button",
+        "x": 160,
+        "y": 900,
+        "w": 400,
+        "h": 110,
+        "text": "Continue",
+        "fill": "theme:accent1",
+        "textColor": "theme:light1",
+        "fontSize": 30,
+        "align": "center",
+        "valign": "middle",
+        "autofit": "fixed",
+        "states": [
+         {
+          "name": "Hover",
+          "fill": "#1f56b8"
+         },
+         {
+          "name": "Down",
+          "fill": "#173f88"
+         },
+         {
+          "name": "Visited",
+          "fill": "#2e9d6b"
+         },
+         {
+          "name": "Disabled",
+          "fill": "#9aa3b2",
+          "opacity": 70
+         }
+        ],
+        "initialState": "Disabled"
+       },
+       {
+        "id": "help",
+        "name": "help",
+        "kind": "button",
+        "x": 1720,
+        "y": 90,
+        "w": 100,
+        "h": 100,
+        "text": "?",
+        "fill": "theme:accent1",
+        "textColor": "theme:light1",
+        "fontSize": 44,
+        "align": "center",
+        "valign": "middle",
+        "autofit": "fixed",
+        "states": [
+         {
+          "name": "Hover",
+          "fill": "#1f56b8"
+         }
+        ],
+        "shape": "ellipse",
+        "alt": "Help"
+       }
+      ],
+      "triggers": [
+       {
+        "id": "t4",
+        "action": {
+         "do": "jumpToSlide",
+         "slide": "previous"
+        },
+        "when": {
+         "on": "click",
+         "object": "player:prev"
+        }
+       },
+       {
+        "id": "t5",
+        "action": {
+         "do": "jumpToSlide",
+         "slide": "next"
+        },
+        "when": {
+         "on": "click",
+         "object": "player:next"
+        }
+       },
+       {
+        "id": "t6",
+        "action": {
+         "do": "showLayer",
+         "layer": "tipA"
+        },
+        "when": {
+         "on": "click",
+         "object": "bA"
+        }
+       },
+       {
+        "id": "t7",
+        "action": {
+         "do": "showLayer",
+         "layer": "tipB"
+        },
+        "when": {
+         "on": "click",
+         "object": "bB"
+        }
+       },
+       {
+        "id": "t8",
+        "action": {
+         "do": "showLayer",
+         "layer": "tipC"
+        },
+        "when": {
+         "on": "click",
+         "object": "bC"
+        }
+       },
+       {
+        "id": "t9",
+        "action": {
+         "do": "adjustVariable",
+         "variable": "seenA",
+         "op": "set",
+         "value": {
+          "value": true
+         }
+        },
+        "when": {
+         "on": "click",
+         "object": "bA"
+        }
+       },
+       {
+        "id": "t10",
+        "action": {
+         "do": "adjustVariable",
+         "variable": "seenB",
+         "op": "set",
+         "value": {
+          "value": true
+         }
+        },
+        "when": {
+         "on": "click",
+         "object": "bB"
+        }
+       },
+       {
+        "id": "t11",
+        "action": {
+         "do": "adjustVariable",
+         "variable": "seenC",
+         "op": "set",
+         "value": {
+          "value": true
+         }
+        },
+        "when": {
+         "on": "click",
+         "object": "bC"
+        }
+       },
+       {
+        "id": "t12",
+        "action": {
+         "do": "adjustVariable",
+         "variable": "explored",
+         "op": "add",
+         "value": {
+          "value": 1
+         }
+        },
+        "when": {
+         "on": "variableChanges",
+         "variable": "seenA"
+        }
+       },
+       {
+        "id": "t13",
+        "action": {
+         "do": "adjustVariable",
+         "variable": "explored",
+         "op": "add",
+         "value": {
+          "value": 1
+         }
+        },
+        "when": {
+         "on": "variableChanges",
+         "variable": "seenB"
+        }
+       },
+       {
+        "id": "t14",
+        "action": {
+         "do": "adjustVariable",
+         "variable": "explored",
+         "op": "add",
+         "value": {
+          "value": 1
+         }
+        },
+        "when": {
+         "on": "variableChanges",
+         "variable": "seenC"
+        }
+       },
+       {
+        "id": "t15",
+        "action": {
+         "do": "changeState",
+         "object": "done",
+         "state": "Normal"
+        },
+        "when": {
+         "on": "variableChanges",
+         "variable": "explored"
+        },
+        "conditions": [
+         {
+          "kind": "variable",
+          "variable": "explored",
+          "op": "gte",
+          "value": {
+           "value": 3
+          }
+         }
+        ]
+       },
+       {
+        "id": "t16",
+        "action": {
+         "do": "jumpToSlide",
+         "slide": "next"
+        },
+        "when": {
+         "on": "click",
+         "object": "done"
+        }
+       },
+       {
+        "id": "t17",
+        "action": {
+         "do": "showLayer",
+         "layer": "helpLayer"
+        },
+        "when": {
+         "on": "click",
+         "object": "help"
+        }
+       }
+      ]
+     },
+     "layers": [
+      {
+       "id": "tipA",
+       "name": "Tip A",
+       "objects": [
+        {
+         "id": "cardA",
+         "name": "cardA",
+         "kind": "shape",
+         "x": 960,
+         "y": 300,
+         "w": 800,
+         "h": 560,
+         "fill": "theme:light1",
+         "stroke": "theme:accent1",
+         "strokeWidth": 4,
+         "radius": 16
+        },
+        {
+         "id": "tiptA",
+         "name": "tiptA",
+         "kind": "text",
+         "x": 1010,
+         "y": 340,
+         "w": 700,
+         "h": 80,
+         "text": "<h2>Layers</h2>",
+         "fontSize": 44,
+         "textColor": "theme:dark2"
+        },
+        {
+         "id": "tipbA",
+         "name": "tipbA",
+         "kind": "text",
+         "x": 1010,
+         "y": 440,
+         "w": 700,
+         "h": 380,
+         "text": "<p>Each idea opens a layer on top of the base layer. Showing one hides the others, just like Storyline's \u201cHide other slide layers\u201d.</p>",
+         "fontSize": 30,
+         "textColor": "theme:dark1"
+        }
+       ]
+      },
+      {
+       "id": "tipB",
+       "name": "Tip B",
+       "objects": [
+        {
+         "id": "cardB",
+         "name": "cardB",
+         "kind": "shape",
+         "x": 960,
+         "y": 300,
+         "w": 800,
+         "h": 560,
+         "fill": "theme:light1",
+         "stroke": "theme:accent1",
+         "strokeWidth": 4,
+         "radius": 16
+        },
+        {
+         "id": "tiptB",
+         "name": "tiptB",
+         "kind": "text",
+         "x": 1010,
+         "y": 340,
+         "w": 700,
+         "h": 80,
+         "text": "<h2>States</h2>",
+         "fontSize": 44,
+         "textColor": "theme:dark2"
+        },
+        {
+         "id": "tipbB",
+         "name": "tipbB",
+         "kind": "text",
+         "x": 1010,
+         "y": 440,
+         "w": 700,
+         "h": 380,
+         "text": "<p>The buttons have Hover, Down and Visited states. Visited ones turn green, and Continue starts Disabled.</p>",
+         "fontSize": 30,
+         "textColor": "theme:dark1"
+        }
+       ]
+      },
+      {
+       "id": "tipC",
+       "name": "Tip C",
+       "objects": [
+        {
+         "id": "cardC",
+         "name": "cardC",
+         "kind": "shape",
+         "x": 960,
+         "y": 300,
+         "w": 800,
+         "h": 560,
+         "fill": "theme:light1",
+         "stroke": "theme:accent1",
+         "strokeWidth": 4,
+         "radius": 16
+        },
+        {
+         "id": "tiptC",
+         "name": "tiptC",
+         "kind": "text",
+         "x": 1010,
+         "y": 340,
+         "w": 700,
+         "h": 80,
+         "text": "<h2>Variables</h2>",
+         "fontSize": 44,
+         "textColor": "theme:dark2"
+        },
+        {
+         "id": "tipbC",
+         "name": "tipbC",
+         "kind": "text",
+         "x": 1010,
+         "y": 440,
+         "w": 700,
+         "h": 380,
+         "text": "<p>Each first visit sets a True/False variable. A \u201cvariable changes\u201d trigger counts them, and Continue unlocks at 3.</p>",
+         "fontSize": 30,
+         "textColor": "theme:dark1"
+        }
+       ]
+      },
+      {
+       "id": "helpLayer",
+       "name": "Help",
+       "props": {
+        "behavior": "dialog",
+        "ariaLabelledBy": "helpTitle",
+        "hideOtherLayers": true
+       },
+       "objects": [
+        {
+         "id": "helpCard",
+         "name": "helpCard",
+         "kind": "shape",
+         "x": 460,
+         "y": 240,
+         "w": 1000,
+         "h": 600,
+         "fill": "theme:light1",
+         "radius": 20
+        },
+        {
+         "id": "helpTitle",
+         "name": "helpTitle",
+         "kind": "text",
+         "x": 520,
+         "y": 290,
+         "w": 880,
+         "h": 80,
+         "text": "<h2>How this slide works</h2>",
+         "fontSize": 48,
+         "textColor": "theme:dark2"
+        },
+        {
+         "id": "helpBody",
+         "name": "helpBody",
+         "kind": "text",
+         "x": 520,
+         "y": 390,
+         "w": 880,
+         "h": 300,
+         "text": "<p>This layer is a Dialog: it dims the slide, traps focus and blocks clicks underneath. Close it to keep exploring.</p>",
+         "fontSize": 32,
+         "textColor": "theme:dark1"
+        },
+        {
+         "id": "helpClose",
+         "name": "helpClose",
+         "kind": "button",
+         "x": 520,
+         "y": 720,
+         "w": 300,
+         "h": 90,
+         "text": "Close",
+         "fill": "theme:accent1",
+         "textColor": "theme:light1",
+         "fontSize": 30,
+         "align": "center",
+         "valign": "middle",
+         "autofit": "fixed",
+         "states": [
+          {
+           "name": "Hover",
+           "fill": "#1f56b8"
+          },
+          {
+           "name": "Down",
+           "fill": "#173f88"
+          },
+          {
+           "name": "Visited",
+           "fill": "#2e9d6b"
+          },
+          {
+           "name": "Disabled",
+           "fill": "#9aa3b2",
+           "opacity": 70
+          }
+         ]
+        }
+       ],
+       "triggers": [
+        {
+         "id": "t18",
+         "action": {
+          "do": "hideLayer",
+          "layer": "this"
+         },
+         "when": {
+          "on": "click",
+          "object": "helpClose"
+         }
+        }
+       ]
+      }
+     ],
+     "props": {
+      "nav": {
+       "prev": true,
+       "next": false
+      }
+     }
+    },
+    {
+     "id": "finish",
+     "title": "Well done",
+     "background": "theme:dark2",
+     "base": {
+      "id": "finish-base",
+      "name": "Finish",
+      "objects": [
+       {
+        "id": "fh",
+        "name": "fh",
+        "kind": "text",
+        "x": 160,
+        "y": 240,
+        "w": 1600,
+        "h": 140,
+        "text": "<h1>Well done!</h1>",
+        "fontSize": 96,
+        "textColor": "theme:light1"
+       },
+       {
+        "id": "fb",
+        "name": "fb",
+        "kind": "text",
+        "x": 160,
+        "y": 420,
+        "w": 1600,
+        "h": 200,
+        "text": "<p>You explored %explored% of 3 ideas on slide %Project.SlideNumber% of %Project.TotalSlides%.</p>",
+        "fontSize": 40,
+        "textColor": "theme:light2"
+       },
+       {
+        "id": "ref",
+        "name": "ref",
+        "kind": "button",
+        "x": 160,
+        "y": 700,
+        "w": 520,
+        "h": 120,
+        "text": "Open reference",
+        "fill": "theme:accent1",
+        "textColor": "theme:light1",
+        "fontSize": 30,
+        "align": "center",
+        "valign": "middle",
+        "autofit": "fixed",
+        "states": [
+         {
+          "name": "Hover",
+          "fill": "#1f56b8"
+         },
+         {
+          "name": "Down",
+          "fill": "#173f88"
+         },
+         {
+          "name": "Visited",
+          "fill": "#2e9d6b"
+         },
+         {
+          "name": "Disabled",
+          "fill": "#9aa3b2",
+          "opacity": 70
+         }
+        ]
+       },
+       {
+        "id": "fin",
+        "name": "fin",
+        "kind": "button",
+        "x": 720,
+        "y": 700,
+        "w": 420,
+        "h": 120,
+        "text": "Finish",
+        "fill": "theme:accent3",
+        "textColor": "theme:light1",
+        "fontSize": 30,
+        "align": "center",
+        "valign": "middle",
+        "autofit": "fixed",
+        "states": [
+         {
+          "name": "Hover",
+          "fill": "#1f56b8"
+         },
+         {
+          "name": "Down",
+          "fill": "#173f88"
+         },
+         {
+          "name": "Visited",
+          "fill": "#2e9d6b"
+         },
+         {
+          "name": "Disabled",
+          "fill": "#9aa3b2",
+          "opacity": 70
+         }
+        ]
+       }
+      ],
+      "triggers": [
+       {
+        "id": "t19",
+        "action": {
+         "do": "jumpToSlide",
+         "slide": "previous"
+        },
+        "when": {
+         "on": "click",
+         "object": "player:prev"
+        }
+       },
+       {
+        "id": "t20",
+        "action": {
+         "do": "jumpToSlide",
+         "slide": "next"
+        },
+        "when": {
+         "on": "click",
+         "object": "player:next"
+        }
+       },
+       {
+        "id": "t21",
+        "action": {
+         "do": "lightboxSlide",
+         "slide": "reference"
+        },
+        "when": {
+         "on": "click",
+         "object": "ref"
+        }
+       },
+       {
+        "id": "t22",
+        "action": {
+         "do": "completeCourse",
+         "status": "completed"
+        },
+        "when": {
+         "on": "click",
+         "object": "fin"
+        }
+       }
+      ]
+     },
+     "props": {
+      "nav": {
+       "prev": true,
+       "next": false
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "extras",
+   "name": "Extras",
+   "slides": [
+    {
+     "id": "reference",
+     "title": "Reference",
+     "background": "theme:light1",
+     "base": {
+      "id": "reference-base",
+      "name": "Reference",
+      "objects": [
+       {
+        "id": "rh",
+        "name": "rh",
+        "kind": "text",
+        "x": 120,
+        "y": 120,
+        "w": 1680,
+        "h": 120,
+        "text": "<h2>Reference</h2>",
+        "fontSize": 64,
+        "textColor": "theme:dark2"
+       },
+       {
+        "id": "rb",
+        "name": "rb",
+        "kind": "text",
+        "x": 120,
+        "y": 280,
+        "w": 1680,
+        "h": 600,
+        "text": "<ul><li>Base layer and layers</li><li>Built-in states: Hover, Down, Visited, Disabled</li><li>True/False and number variables</li><li>Lightbox slides</li></ul>",
+        "fontSize": 40,
+        "textColor": "theme:dark1"
+       }
+      ],
+      "triggers": []
+     },
+     "props": {
+      "nav": {
+       "prev": false,
+       "next": false
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "variables": [
+  {
+   "name": "seenA",
+   "type": "boolean"
+  },
+  {
+   "name": "seenB",
+   "type": "boolean"
+  },
+  {
+   "name": "seenC",
+   "type": "boolean"
+  },
+  {
+   "name": "explored",
+   "type": "number"
+  }
+ ],
+ "activityId": "https://example.org/storyforge/engine-tour"
+}
