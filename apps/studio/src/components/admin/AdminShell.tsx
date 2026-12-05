@@ -19,11 +19,11 @@ export type AdminSection = (typeof NAV)[number]["id"];
 export function AdminShell({ user, active, title, intro, children, actions }: { user: SessionUser; active: AdminSection; title: string; intro?: ReactNode; children: ReactNode; actions?: ReactNode }) {
   return (
     <AppShell user={user} active="admin">
-      <div className="mx-auto grid max-w-6xl grid-cols-[200px_1fr] gap-8 px-6 py-8">
-        <nav aria-label="Administration" className="space-y-0.5 text-sm">
-          <p className="px-2.5 pb-2 text-[11px] font-semibold tracking-wide text-ink-3">ADMINISTRATION</p>
+      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-5 px-4 py-6 sm:px-6 md:grid-cols-[200px_minmax(0,1fr)] md:gap-8 md:py-8">
+        <nav aria-label="Administration" className="-mx-4 flex gap-1 overflow-x-auto px-4 text-sm md:mx-0 md:block md:space-y-0.5 md:overflow-visible md:px-0">
+          <p className="hidden px-2.5 pb-2 text-[11px] font-semibold tracking-wide text-ink-3 md:block">ADMINISTRATION</p>
           {NAV.map((n) => (
-            <Link key={n.id} href={n.href} aria-current={active === n.id ? "page" : undefined} className={`btn-ghost h-9 w-full justify-start px-2.5 ${active === n.id ? "bg-black/[0.05] text-ink" : "text-ink-2"}`}>
+            <Link key={n.id} href={n.href} aria-current={active === n.id ? "page" : undefined} className={`btn-ghost h-9 shrink-0 justify-start whitespace-nowrap px-2.5 md:w-full ${active === n.id ? "bg-black/[0.05] text-ink" : "text-ink-2"}`}>
               <n.icon size={15} /> {n.label}
             </Link>
           ))}
