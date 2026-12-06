@@ -68,6 +68,14 @@ check(c.format === "microlearning" && c.navigation.progressStyle === "check" && 
 check(c.tracking.hideCover === true && c.tracking.lmsOnly === true, "update_course sets hideCover and lmsOnly");
 await call("update_course", { course_id: courseId, format: "course" });
 
+// Narration on new blocks (add_blocks / create_course used to drop it).
+const nb = await call("add_blocks", { course_id: courseId, lesson_id: l2.id, blocks: [{ type: "text", content: { body: "<p>Narrated.</p>" }, narration: { src: "/golden/sbi-intro.mp4", position: "bottom", transcript: "<p>Words.</p>" } }] });
+c = await full();
+const nblock = c.lessons[1].blocks.find((x) => x.id === nb.block_ids[0]);
+check(nblock?.narration?.src === "/golden/sbi-intro.mp4" && nblock.narration.position === "bottom", "add_blocks keeps a block's narration");
+await call("delete_block", { course_id: courseId, block_id: nb.block_ids[0] });
+c = await full();
+
 // duplicate_lesson
 const dup = await call("duplicate_lesson", { course_id: courseId, lesson_id: l2.id });
 c = await full();

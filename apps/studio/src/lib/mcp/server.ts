@@ -59,8 +59,14 @@ const editorUrl = (id: string) => `${PUBLIC_URL}/courses/${id}`;
 
 /** A block from an agent: any object with type/variant/style/content; validated against the real schema. */
 const BlockArg = z
-  .object({ type: z.enum(BLOCK_TYPES), variant: z.string().optional(), style: z.record(z.string(), z.unknown()).optional(), content: z.record(z.string(), z.unknown()).default({}) })
-  .describe("A block: { type, variant?, style?, content }. See list_block_types / get_block_schema for each type's content.");
+  .object({
+    type: z.enum(BLOCK_TYPES),
+    variant: z.string().optional(),
+    style: z.record(z.string(), z.unknown()).optional(),
+    content: z.record(z.string(), z.unknown()).default({}),
+    narration: z.record(z.string(), z.unknown()).optional().describe("Audio narration: { src (an uploaded audio file), position: top|bottom, transcript (rich text) }"),
+  })
+  .describe("A block: { type, variant?, style?, content, narration? }. See list_block_types / get_block_schema for each type's content.");
 const LessonArg = z.object({
   title: z.string().min(1),
   section: z.string().max(120).optional().describe("Start a section here: a heading shown above this lesson in the course menu (group lessons like Rise's sections, e.g. 'Module 2: Windows')"),
