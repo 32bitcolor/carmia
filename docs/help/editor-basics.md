@@ -30,9 +30,33 @@ Click a block to select it. Its toolbar lets you drag it (grip), open its settin
 
 Drop an image file onto an image block to replace its picture.
 
+## Manage blocks
+
+To work on several blocks at once, choose **Manage blocks** above the lesson. Every block becomes a checkbox: click blocks to tick them, or Shift-click to tick a run of them. Then:
+
+- **Duplicate**: copies of the ticked blocks go after the last one (and become the selection).
+- **Move to…** or **Copy to…** another lesson: the blocks go to the end of it, in order.
+- **Style**: give them all the same background surface and top and bottom spacing.
+- **Save as template**: reuse them in this or any other course.
+- **Delete**.
+
+Each action is a single undo step. <kbd>Ctrl</kbd>+<kbd>A</kbd> ticks every block, <kbd>Delete</kbd> deletes the ticked ones, and <kbd>Esc</kbd> or **Done** leaves the mode.
+
+## Lists you can paste
+
+Fields that hold a list (answer choices, list items, sorting items, survey choices and so on) have **Paste list**: paste lines of text and each line becomes an item. Colour fields have an **eyedropper** (in Chrome and Edge) to pick a colour from anywhere on screen.
+
+## Find and replace
+
+<kbd>Ctrl</kbd>+<kbd>H</kbd> (or **Replace** in the header) finds text across the whole course: its title, lesson titles and every block's content. Options: **Match case** and **Whole words**. The dialog lists each place the text appears; replace in one place, or **Replace all** as one undo step. Links, ids and file paths are never touched. Quiz lessons and question banks aren't searched: edit those in the quiz editor.
+
+## Version history (snapshots)
+
+**History** in the header lists the course's snapshots. **Save snapshot** keeps the course as it is now under a name you choose. CourseForge also saves one automatically before every restore. **Restore** puts the course back to a snapshot for everyone editing it (the current state is saved first, so a restore can be undone by restoring that). Each course keeps its 50 most recent snapshots.
+
 ## Formatting text
 
-Select text to get the formatting toolbar: bold, italic, underline, highlight, link, **Glossary term**, **Footnote** and lists. See [Glossary and footnotes](/help/glossary-footnotes).
+Select text to get the formatting toolbar: bold, italic, underline, highlight, link, **Glossary term**, **Link to lesson**, **Footnote** and lists. See [Glossary and footnotes](/help/glossary-footnotes).
 
 ## Undo and saving
 
@@ -53,6 +77,7 @@ Several people can edit a course at once. Their avatars appear in the header, an
 | <kbd>Delete</kbd> | Delete the selected block |
 | <kbd>Ctrl</kbd> + <kbd>Z</kbd> | Undo |
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> or <kbd>Ctrl</kbd> + <kbd>Y</kbd> | Redo |
+| <kbd>Ctrl</kbd> + <kbd>H</kbd> | Find and replace |
 | <kbd>Esc</kbd> | Deselect |
 
 On a Mac, use <kbd>⌘</kbd> for <kbd>Ctrl</kbd>. Block shortcuts don't fire while you're typing in a text field. You can hide the hints under the lesson in [your preferences](/help/your-account).

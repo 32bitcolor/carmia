@@ -17,9 +17,12 @@ Built-in templates:
 - **Compare and reflect**: a before/after comparison, then a reflection question.
 - **Wrap-up**: the takeaway, a checklist to act on, and where to go next.
 
+**Canvas layouts** are ready-made [custom canvases](/help/canvas), listed under their own heading: *Do and don't*, *Prompt and reveal*, *Three steps*, *Testimonial*, *Hub and spokes*, *Big number*, *Myth or fact* and *Video with notes*.
+
 ## Saving your own
 
 - One block: **Save as template** on its toolbar.
+- Several blocks: **Manage blocks**, tick them, then **Save as template**. This is also how to copy blocks into another course: save them as a template, then insert it there.
 - A whole lesson's blocks: **⋯ → Save blocks as template** in the lesson list.
 
 Templates are shared with everyone in your organisation. Links that only make sense in one course are removed when you save: jumps to a lesson, question bank draws, glossary terms and footnotes.
