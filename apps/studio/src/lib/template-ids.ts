@@ -2,7 +2,7 @@ import type { BlockInput } from "@courseforge/schema";
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 
-/** Fresh ids for every block and nested item, with references (scene `next`, `start`, `categoryId`) remapped to match. */
+/** Fresh ids for every block and nested item, with references (scene `next`, `start`, `categoryId`; canvas trigger `element`, `target`, `variableId`) remapped to match. */
 export function instantiate(blocks: unknown[]): BlockInput[] {
   const map = new Map<string, string>();
   const collect = (v: unknown) => {
@@ -14,7 +14,7 @@ export function instantiate(blocks: unknown[]): BlockInput[] {
       }
   };
   collect(blocks);
-  const REFS = new Set(["id", "next", "start", "categoryId"]);
+  const REFS = new Set(["id", "next", "start", "categoryId", "element", "target", "variableId"]);
   const remap = (v: unknown, key?: string): unknown => {
     if (Array.isArray(v)) return v.map((x) => remap(x));
     if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, remap(x, k)]));

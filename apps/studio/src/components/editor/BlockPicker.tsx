@@ -132,6 +132,9 @@ export function BlockPicker({ onPick, onPickTemplate, onClose }: { onPick: (type
           {templates !== null && shownTemplates.length === 0 && <p className="px-3 py-6 text-center text-sm text-ink-3">{q ? `No templates match “${q}”.` : "No templates yet."}</p>}
           {shownTemplates.map((t, i) => (
             <div key={t.id} className="group relative">
+            {t.builtIn && t.name.startsWith("Canvas · ") && !shownTemplates[i - 1]?.name.startsWith("Canvas · ") && (
+              <p role="presentation" className="px-2.5 pb-1 pt-2.5 text-[11px] font-semibold tracking-wide text-ink-3">CANVAS LAYOUTS</p>
+            )}
             <button
               id={`tp-${t.id}`}
               type="button"

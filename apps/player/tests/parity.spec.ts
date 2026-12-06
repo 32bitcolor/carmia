@@ -59,7 +59,7 @@ const fixture = {
               { id: "g", kind: "shape", frame: { x: 0, y: 0, w: 100, h: 100 }, gradient: { from: "#0e7490", to: "#7c3aed", angle: 120 } },
               { id: "st", kind: "shape", shape: "star", surface: "raised", outline: true, frame: { x: 4, y: 6, w: 22, h: 38 } },
               { id: "sp", kind: "shape", shape: "speech", surface: "raised", valign: "center", align: "center", text: "<p>Hello there</p>", frame: { x: 30, y: 6, w: 30, h: 30 } },
-              { id: "ln", kind: "line", line: { direction: "horizontal", dash: "dashed", weight: 4, color: "text", start: "dot", end: "arrow" }, frame: { x: 4, y: 50, w: 56, h: 8 } },
+              { id: "ln", kind: "line", label: "Leads to", line: { direction: "horizontal", dash: "dashed", weight: 4, color: "text", start: "dot", end: "arrow" }, frame: { x: 4, y: 50, w: 56, h: 8 } },
               { id: "vd", kind: "video", video: "/golden/sbi-intro.mp4", captionsSrc: "/golden/sbi-intro.vtt", label: "Intro video", frame: { x: 62, y: 6, w: 34, h: 40 } },
             ],
           },
