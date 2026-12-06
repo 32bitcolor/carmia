@@ -1,7 +1,7 @@
 import { BLOCK_SCHEMAS, Block, starterBlock, type BlockType } from "@courseforge/schema";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { freshItem, type ItemSchema } from "./form-items";
+import { freshItem, itemsFromLines, pasteKey, type ItemSchema } from "./form-items";
 
 /** Every array field (path + item schema) in a JSON Schema. */
 function arrays(s: ItemSchema, path: (string | number)[] = []): { path: (string | number)[]; item: ItemSchema }[] {
@@ -36,6 +36,28 @@ describe("adding list items in the inspector", () => {
           if (!r.success && start.length === 0 && r.error.issues.every((i) => i.code === "too_small" && i.path.join(".") === `content.${path.join(".")}`)) continue;
           expect(r.success ? "ok" : r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")).toBe("ok");
         }
+      });
+    }
+  }
+});
+
+// "Paste list": one item per line must also make a valid block, for every list with a text field.
+describe("pasting a list", () => {
+  it("strips bullets and numbers, skips blank lines, escapes HTML", () => {
+    const item: ItemSchema = { type: "object", properties: { id: { type: "string" }, text: { type: "string", description: "Restricted HTML: …" } }, required: ["id", "text"] };
+    expect(itemsFromLines("- One\n2. Two & <b>three</b>\n\n• Four", undefined, item).map((i) => (i as { text: string }).text)).toEqual(["<p>One</p>", "<p>Two &amp; &lt;b&gt;three&lt;/b&gt;</p>", "<p>Four</p>"]);
+  });
+  for (const type of Object.keys(BLOCK_SCHEMAS) as BlockType[]) {
+    const schema = z.toJSONSchema(BLOCK_SCHEMAS[type].shape.content, { io: "input", unrepresentable: "any" }) as ItemSchema;
+    for (const { path, item } of arrays(schema)) {
+      if (!pasteKey(item)) continue;
+      it(`${type}: content.${path.join(".")}`, () => {
+        const base = Block.parse({ ...starterBlock(type), id: "b" });
+        const existing = (get(base.content, path) as unknown[] | undefined) ?? [];
+        const content = structuredClone(base.content) as Record<string, unknown>;
+        set(content, path, [...existing, ...itemsFromLines("Alpha\nBeta", existing.at(-1), item)]);
+        const r = Block.safeParse({ ...base, content });
+        expect(r.success ? "ok" : r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")).toBe("ok");
       });
     }
   }

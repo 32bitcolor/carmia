@@ -59,7 +59,7 @@ log("3c theme change seen live: dark");
 
 // 4. Outline, find/replace, validate.
 const outline = await call("get_course", { course_id: courseId }); log("4 outline lessons:", outline.data.lessons.length, "blocks in L1:", outline.data.lessons[0].blocks.length);
-const fr = await call("find_replace", { course_id: courseId, find: "habit", replace: "routine" }); log("4b find_replace fields:", fr.data.fields_changed);
+const fr = await call("find_replace", { course_id: courseId, find: "habit", replace: "routine" }); log("4b find_replace replacements:", fr.data.replacements);
 const v = await call("validate_course", { course_id: courseId }); log("4c validate ok:", v.data.ok, "counts:", JSON.stringify(v.data.counts), "first:", v.data.issues[0]?.code);
 
 // 5. Images.

@@ -1,11 +1,11 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ChevronRight, FolderOpen, ImageUp, Images, Loader2, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronRight, ClipboardPaste, FolderOpen, ImageUp, Images, Loader2, Pipette, Plus, Trash2 } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { LibraryPicker } from "./LibraryPicker";
 import { StockPicker } from "./StockPicker";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { freshItem } from "@/lib/form-items";
+import { freshItem, itemsFromLines, pasteKey } from "@/lib/form-items";
 import { uploadFile, uploadImage, uploadStoryline } from "@/lib/upload";
 import { RegionsField } from "./RegionsField";
 import { RichField } from "./RichField";
@@ -91,7 +91,7 @@ function RefSelect({ label, value, path, ops, options, empty, help }: { label: s
 }
 const CODE_FIELDS = new Set(["code", "html", "css", "js", "latex"]);
 
-const isRich = (s: JsonSchema) => s.type === "string" && s.description?.startsWith("Restricted HTML");
+const isRich = (s: JsonSchema) => s.type === "string" && ((s as { "x-cf-rich"?: boolean })["x-cf-rich"] === true || !!s.description?.startsWith("Restricted HTML"));
 const isMedia = (s: JsonSchema) => s.type === "object" && !!s.properties?.src && !!s.properties?.focal;
 /** Field names whose label reads better spelled out (the UI uses British spelling). */
 const LABELS: Record<string, string> = { colors: "Colours", color: "Colour", more: "More quotes", sequence: "Items in order", endChoices: "End choices", requireCompletion: "Require completion", requireCorrect: "Require a correct answer" };
@@ -412,6 +412,8 @@ function BankSelect({ value, path, ops }: { value?: string; path: Path; ops: For
 
 function ArrayField({ name, schema, value, path, ops }: { name: string; schema: JsonSchema; value: unknown[]; path: Path; ops: FormOps }) {
   const [open, setOpen] = useState<number | null>(null);
+  const [pasting, setPasting] = useState(false);
+  const [pasted, setPasted] = useState("");
   const { summarize } = useContext(FormCtx);
   const itemSchema = schema.items ?? {};
   const atMax = schema.maxItems !== undefined && value.length >= schema.maxItems;
@@ -444,9 +446,42 @@ function ArrayField({ name, schema, value, path, ops }: { name: string; schema: 
           </li>
         ))}
       </ol>
-      <button type="button" disabled={atMax} className="btn-ghost h-8 w-full justify-start px-2 text-[13px] text-ink-3" onClick={() => (ops.array(path, { insert: freshItem(value.at(-1), itemSchema) }), setOpen(value.length))}>
-        <Plus size={14} /> Add {schema.addLabel ?? singular(name)}
-      </button>
+      <div className="flex items-center gap-1">
+        <button type="button" disabled={atMax} className="btn-ghost h-8 flex-1 justify-start px-2 text-[13px] text-ink-3" onClick={() => (ops.array(path, { insert: freshItem(value.at(-1), itemSchema) }), setOpen(value.length))}>
+          <Plus size={14} /> Add {schema.addLabel ?? singular(name)}
+        </button>
+        {pasteKey(itemSchema) && !atMax && (
+          <button type="button" className="btn-ghost h-8 px-2 text-[12.5px] text-ink-3" aria-expanded={pasting} onClick={() => setPasting((p) => !p)}>
+            <ClipboardPaste size={13} /> Paste list
+          </button>
+        )}
+      </div>
+      {pasting && (
+        <div className="space-y-1.5 rounded-lg border border-line p-2">
+          <textarea
+            className={`${input} h-28 py-1.5`}
+            aria-label={`Paste ${humanize(name).toLowerCase()}, one per line`}
+            placeholder="One per line"
+            value={pasted}
+            autoFocus
+            onChange={(e) => setPasted(e.target.value)}
+          />
+          <button
+            type="button"
+            className="btn-primary h-8 px-3 text-[13px]"
+            disabled={!pasted.trim()}
+            onClick={() => {
+              const room = schema.maxItems === undefined ? Infinity : schema.maxItems - value.length;
+              const items = itemsFromLines(pasted, value.at(-1), itemSchema).slice(0, room);
+              for (const it of items) ops.array(path, { insert: it });
+              setPasted("");
+              setPasting(false);
+            }}
+          >
+            Add {itemsFromLines(pasted, undefined, itemSchema).length || ""} items
+          </button>
+        </div>
+      )}
     </Field>
   );
 }
@@ -594,12 +629,33 @@ export function ColorField({ label, help, value, path, ops, placeholder = "Theme
   const inList = typeof path[path.length - 1] === "number";
   const [draft, setDraft] = useState(value ?? "");
   useEffect(() => setDraft(value ?? ""), [value]);
+  // The EyeDropper API (Chromium): checked after mount so server and client markup match.
+  const [canPick, setCanPick] = useState(false);
+  useEffect(() => setCanPick("EyeDropper" in window), []);
   return (
     <Field label={label} help={help}>
       <div className="flex items-center gap-2">
         <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-md border border-line" style={{ background: value ?? "repeating-conic-gradient(#e5e7eb 0 25%, #fff 0 50%) 0 0 / 10px 10px" }}>
           <input type="color" aria-label={`${label} picker`} className="absolute inset-0 cursor-pointer opacity-0" value={value ?? "#888888"} onChange={(e) => ops.set(path, e.target.value)} />
         </span>
+        {canPick && (
+          <button
+            type="button"
+            className="grid size-8 shrink-0 place-items-center rounded-md border border-line text-ink-3 hover:bg-black/5"
+            aria-label={`Pick ${label.toLowerCase()} from the screen`}
+            title="Eyedropper"
+            onClick={async () => {
+              try {
+                const r = await new (globalThis as unknown as { EyeDropper: new () => { open: () => Promise<{ sRGBHex: string }> } }).EyeDropper().open();
+                if (/^#[0-9a-f]{6}$/i.test(r.sRGBHex)) ops.set(path, r.sRGBHex.toLowerCase());
+              } catch {
+                /* cancelled */
+              }
+            }}
+          >
+            <Pipette size={14} />
+          </button>
+        )}
         <input
           aria-label={label}
           className={input}
