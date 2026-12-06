@@ -36,6 +36,29 @@ for (const next of ["/\\evil.example", "//evil.example", "/\t/evil.example"]) {
   check(new URL(page.url()).origin === new URL(base).origin && new URL(page.url()).pathname === "/", `sign-in with next=${JSON.stringify(next)} stays on CourseForge (${page.url()})`);
 }
 
+// One network trying many accounts is stopped (per-IP cap), without touching anyone else's sign-in.
+{
+  const sprayer = await (await b.newContext({ extraHTTPHeaders: { "x-forwarded-for": `198.51.100.${Math.floor(Math.random() * 200) + 20}` } })).newPage();
+  let last = "";
+  for (let i = 0; i < 31; i++) {
+    await sprayer.goto(`${base}/login`);
+    await sprayer.fill("#email", `spray${i}-${Date.now()}@example.com`);
+    await sprayer.fill("#password", "Winter2026!");
+    await sprayer.click("button:has-text('Sign in')");
+    await sprayer.getByRole("alert").filter({ hasText: /\S/ }).first().waitFor();
+    last = (await sprayer.getByRole("alert").filter({ hasText: /\S/ }).first().textContent()) ?? "";
+  }
+  check(/from your network/.test(last), `the 31st failed sign-in from one IP is refused (${last.trim().slice(0, 70)})`);
+  await sprayer.goto(`${base}/login`);
+  await sprayer.fill("#email", "owner@courseforge.local");
+  await sprayer.fill("#password", "dev-password-123");
+  await sprayer.click("button:has-text('Sign in')");
+  await sprayer.getByRole("alert").filter({ hasText: /\S/ }).first().waitFor();
+  check(/from your network/.test((await sprayer.getByRole("alert").filter({ hasText: /\S/ }).first().textContent()) ?? ""), "…even with a correct password, until the window passes");
+  check(new URL(page.url()).pathname !== "/login", "other networks still sign in");
+  await sprayer.context().close();
+}
+
 /* ------------------------------------------------------------------ MCP */
 await page.goto(base + "/settings/connections");
 await page.fill("#t-name", "Security e2e");

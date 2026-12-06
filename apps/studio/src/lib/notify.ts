@@ -2,7 +2,7 @@ import "server-only";
 import nodemailer, { type Transporter } from "nodemailer";
 import { open } from "./capture";
 import { prisma } from "./db";
-import { publicUrl } from "./net";
+import { publicUrl, safePostJson } from "./net";
 import { readPreferences } from "./preferences";
 import { NOTIFICATION_KINDS, type NotificationKind } from "./notification-kinds";
 
@@ -60,20 +60,19 @@ export async function vetWebhook(url: string): Promise<URL> {
 export async function postSlack(webhook: string, n: Omit<Notice, "kind">) {
   const url = await vetWebhook(webhook);
   const link = absolute(n.href);
-  const res = await fetch(url, {
-    method: "POST",
-    redirect: "error",
-    signal: AbortSignal.timeout(10_000),
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      text: `${n.title}${n.body ? `\n${n.body}` : ""}\n${link}`,
-      blocks: [
-        { type: "section", text: { type: "mrkdwn", text: `*${n.title.replace(/[*_~<>]/g, "")}*${n.body ? `\n${n.body.replace(/[<>]/g, "")}` : ""}` } },
-        { type: "actions", elements: [{ type: "button", text: { type: "plain_text", text: "Open in CourseForge" }, url: link }] },
-      ],
-    }),
-  });
-  if (!res.ok) throw new Error(`Slack answered ${res.status}${res.status === 404 || res.status === 403 ? ": the webhook may have been removed" : ""}.`);
+  const payload = {
+    text: `${n.title}${n.body ? `\n${n.body}` : ""}\n${link}`,
+    blocks: [
+      { type: "section", text: { type: "mrkdwn", text: `*${n.title.replace(/[*_~<>]/g, "")}*${n.body ? `\n${n.body.replace(/[<>]/g, "")}` : ""}` } },
+      { type: "actions", elements: [{ type: "button", text: { type: "plain_text", text: "Open in CourseForge" }, url: link }] },
+    ],
+  };
+  // Pinned to the vetted public address (no DNS rebinding); private addresses only in test mode.
+  const status =
+    process.env.ALLOW_PRIVATE_WEBHOOKS === "1"
+      ? (await fetch(url, { method: "POST", redirect: "error", signal: AbortSignal.timeout(10_000), headers: { "content-type": "application/json" }, body: JSON.stringify(payload) })).status
+      : (await safePostJson(url.href, payload)).status;
+  if (status < 200 || status >= 300) throw new Error(`Slack answered ${status}${status === 404 || status === 403 ? ": the webhook may have been removed" : ""}.`);
 }
 
 /** Store a notification for each person, then email them and post to Slack in the background. */

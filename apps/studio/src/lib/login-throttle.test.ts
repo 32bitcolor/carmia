@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { IP_LIMIT, LoginThrottle, WINDOW_MS } from "./login-throttle";
+
+describe("LoginThrottle", () => {
+  it("locks one email after the organisation's limit, and a success clears it", () => {
+    const t = new LoginThrottle();
+    for (let i = 0; i < 5; i++) t.fail("a@x.com", "1.1.1.1", 1000);
+    expect(t.blocked("a@x.com", "2.2.2.2", 5, 1000)).toBe("email");
+    expect(t.blocked("b@x.com", "1.1.1.1", 5, 1000)).toBeNull();
+    t.succeed("a@x.com");
+    expect(t.blocked("a@x.com", "2.2.2.2", 5, 1000)).toBeNull();
+  });
+  it("stops one IP spraying many accounts, even with the email lockout off", () => {
+    const t = new LoginThrottle();
+    for (let i = 0; i < IP_LIMIT; i++) t.fail(`user${i}@x.com`, "9.9.9.9", 1000);
+    expect(t.blocked("someone@x.com", "9.9.9.9", 0, 1000)).toBe("ip");
+    expect(t.blocked("someone@x.com", "8.8.8.8", 0, 1000)).toBeNull();
+  });
+  it("forgets failures after the window", () => {
+    const t = new LoginThrottle();
+    for (let i = 0; i < IP_LIMIT; i++) t.fail(`u${i}@x.com`, "9.9.9.9", 1000);
+    expect(t.blocked("u0@x.com", "9.9.9.9", 3, 1000 + WINDOW_MS + 1)).toBeNull();
+  });
+  it("stays bounded under a flood of made-up emails", () => {
+    const t = new LoginThrottle();
+    for (let i = 0; i < 50_000; i++) t.fail(`flood${i}@x.com`, `10.${i >> 16}.${(i >> 8) & 255}.${i & 255}`, 1000);
+    expect(t.size.emails).toBeLessThanOrEqual(20_000);
+    expect(t.size.ips).toBeLessThanOrEqual(20_000);
+  });
+});

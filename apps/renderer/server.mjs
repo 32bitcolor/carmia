@@ -22,7 +22,7 @@ const DEVICES = {
 };
 
 let browser;
-const getBrowser = async () => (browser?.isConnected() ? browser : (browser = await chromium.launch({ args: ["--disable-dev-shm-usage"] })));
+const getBrowser = async () => (browser?.isConnected() ? browser : (browser = await chromium.launch({ args: ["--disable-dev-shm-usage", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"] })));
 
 async function render({ course, lessonId, device = "desktop", section = 1 }) {
   const d = DEVICES[device] ?? DEVICES.desktop;
