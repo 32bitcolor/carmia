@@ -29,6 +29,8 @@ export function FindReplaceDialog({ doc, course, readOnly, onShow, onClose }: { 
   const run = (only?: Set<string>) => {
     const n = replaceInCourse(doc, find, replace, { matchCase, wholeWord }, only);
     setNote(n ? `Replaced ${n} match${n === 1 ? "" : "es"}. Undo with Ctrl+Z.` : "Nothing to replace.");
+    // "Replace all" disables itself once nothing matches: keep focus in the dialog.
+    input.current?.focus();
   };
   const scope = (h: FindHit) => new Set([h.lessonId === null ? "course" : h.blockId === null ? `lesson:${h.lessonId}` : h.blockId]);
   const field = "h-9 w-full rounded-lg border border-line px-3 text-[14px] outline-none focus-visible:ring-2 focus-visible:ring-accent";
