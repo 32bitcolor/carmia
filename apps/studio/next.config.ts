@@ -15,7 +15,8 @@ const config: NextConfig = {
     const always = [
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-      ...(String(process.env.PUBLIC_URL ?? "").startsWith("https:") ? [{ key: "Strict-Transport-Security", value: "max-age=31536000" }] : []),
+      // Always sent: headers are fixed at build time, and browsers ignore HSTS on plain-http (local) responses.
+      { key: "Strict-Transport-Security", value: "max-age=31536000" },
     ];
     return [
       // Pages can't be framed by other sites (clickjacking: the OAuth consent, admin and sharing screens).
