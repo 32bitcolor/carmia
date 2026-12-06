@@ -176,11 +176,26 @@ const row = dialog.locator("li", { hasText: "SCORM 1.2" }).first();
 await row.getByText(/version 2/).waitFor();
 check(/[2-9] launches/.test(await row.textContent()), `the dialog lists the package: ${(await row.locator("p").nth(1).textContent()).trim()}`);
 const axe = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(TAGS).analyze();
-check(axe.violations.length === 0, `axe: live package dialog${axe.violations.length ? ` (${axe.violations.map((v) => v.id).join(", ")})` : ""}`);
+check(axe.violations.length === 0, `axe: live package dialog${axe.violations.length ? ` (${axe.violations.map((v) => v.id + ": " + v.nodes.map((n) => n.html.slice(0, 90)).join(" | ")).join(", ")})` : ""}`);
 await call("find_replace", { course_id: course.id, find: "Second version", replace: "Third version" });
 await row.getByRole("button", { name: "Publish update" }).click();
 await dialog.getByRole("status").filter({ hasText: "version 3" }).waitFor();
 check(((await (await fetch(liveUrl)).json()).course.lessons[1].blocks[0].content.heading) === "Third version", "Publish update in the dialog publishes version 3");
+
+// "Tell learners about updates": a learner whose progress was saved on version 2 is told about version 3.
+await row.getByLabel("Tell learners about updates").click();
+await dialog.getByRole("status").filter({ hasText: "next launch" }).waitFor();
+await row.locator("input[type=checkbox]:checked").first().waitFor();
+check(((await (await fetch(liveUrl)).json()).live?.notify) === true, "the launch carries the notify option");
+const stored3 = Object.fromEntries(Object.entries(r.dm).filter(([k]) => !/exit|session_time/.test(k)));
+stored3["cmi.core.entry"] = "resume";
+s = await launch(stored3);
+await s.f.getByText("This course has been updated since your last visit.").waitFor({ timeout: 15000 }).catch(() => check(false, "update notice shown"));
+check(true, "a returning learner sees the update notice");
+// (frame-title and html-has-lang would flag this test's stand-in LMS page, not the course.)
+const axeU = await new AxeBuilder({ page: s.p }).withTags(TAGS).disableRules(["frame-title", "html-has-lang"]).analyze();
+check(axeU.violations.length === 0, `axe: update notice${axeU.violations.length ? ` (${axeU.violations.map((v) => v.id).join(", ")})` : ""}`);
+await s.c.close();
 
 // Create a cmi5 one from the dialog: it downloads straight away.
 await dialog.getByText("cmi5", { exact: true }).click();

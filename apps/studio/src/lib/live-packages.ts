@@ -44,6 +44,8 @@ export async function listLivePackages(courseId: string) {
     revoked: !!r.revokedAt,
     launches: r.launches,
     lastLaunchAt: r.lastLaunchAt,
+    notifyUpdates: r.notifyUpdates,
+    resetOnUpdate: r.resetOnUpdate,
     stats: stats.get(r.id) ?? null,
   }));
 }
@@ -84,6 +86,13 @@ export async function revokeLivePackage(user: SessionUser, id: string) {
   await audit(user, "live-package.revoked", { type: "live-package", id, label: row.title });
 }
 
+/** A live package's update options (take effect at each learner's next launch; no new upload needed). */
+export async function setLivePackageOptions(user: SessionUser, id: string, opts: { notifyUpdates?: boolean; resetOnUpdate?: boolean }) {
+  assertEditor(user);
+  await requireCourse(user, (await prisma.livePackage.findUniqueOrThrow({ where: { id }, select: { courseId: true } })).courseId, "edit");
+  await prisma.livePackage.update({ where: { id }, data: { ...(typeof opts.notifyUpdates === "boolean" && { notifyUpdates: opts.notifyUpdates }), ...(typeof opts.resetOnUpdate === "boolean" && { resetOnUpdate: opts.resetOnUpdate }) } });
+}
+
 /** The player's current files (their names are content hashes, so they change with every player build). */
 export async function playerFiles() {
   const html = await readFile(join(/* turbopackIgnore: true */ PLAYER_DIR, "index.html"), "utf8").catch(() => {
@@ -104,7 +113,7 @@ export async function liveLaunch(token: string): Promise<{ status: number; body:
   const map = new Map([...mediaUrls(snapshot)].map((u) => [u, PUBLIC_URL + u]));
   const course = rewrite(snapshot, map);
   await prisma.livePackage.update({ where: { id: row.id }, data: { launches: { increment: 1 }, lastLaunchAt: new Date() } });
-  return { status: 200, body: { version: row.version, course, themes: prepareThemes(course.theme, courseBackgrounds(course)), player: await playerFiles() } };
+  return { status: 200, body: { version: row.version, live: { version: row.version, notify: row.notifyUpdates, reset: row.resetOnUpdate }, course, themes: prepareThemes(course.theme, courseBackgrounds(course)), player: await playerFiles() } };
 }
 
 export type LiveStats = {
@@ -263,7 +272,7 @@ export function shimHtml(course: Course, standard: LmsStandard, token: string) {
             var data = document.createElement("script");
             data.id = "cf-course";
             data.type = "application/json";
-            data.textContent = JSON.stringify({ course: j.course, themes: j.themes }).replace(/</g, "\\\\u003c");
+            data.textContent = JSON.stringify({ course: j.course, themes: j.themes, live: j.live }).replace(/</g, "\\\\u003c");
             document.head.appendChild(data);
             var css = document.createElement("link");
             css.rel = "stylesheet";

@@ -5,6 +5,12 @@ import { emptyState, summarize, type ProgressState, type Summary } from "./state
 
 export type AnswerEvent = Extract<TrackEvent, { type: "answer" }>;
 export type QuizEvent = Extract<TrackEvent, { type: "quiz" }>;
+/** Live packages: the published version and the package's update options (from the studio at launch). */
+export interface LiveInfo {
+  version: number;
+  notify: boolean;
+  reset: boolean;
+}
 import type { SurveyEvent } from "./survey.ts";
 
 /** What a launch gives the player: saved progress and how to behave. */
@@ -48,13 +54,19 @@ export class Tracker {
   private ended = false;
   readonly launch: LaunchInfo;
 
+  /** Live packages: set when the course was republished since this learner's last visit. */
+  readonly update: "notify" | "reset" | null = null;
+
   constructor(
     readonly course: Course,
     readonly adapter: LmsAdapter,
     launch: LaunchInfo,
+    live?: LiveInfo,
   ) {
     this.launch = launch;
-    this.state = course.tracking.resetOnRelaunch || !launch.state ? emptyState() : launch.state;
+    const r = startState(course, launch.state, live);
+    this.state = r.state;
+    this.update = r.update;
     // Pages can be killed at any time; save what we have when they're hidden or closed.
     addEventListener("pagehide", () => this.end());
     document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && this.flush());
@@ -134,6 +146,20 @@ export class Tracker {
       setTimeout(() => (document.body.dataset.exited = "true"), 300);
     }
   }
+}
+
+/**
+ * The progress a launch starts from. Live packages: progress saved against an earlier published version
+ * is kept (lessons are followed by key) unless the package resets progress after updates; either way the
+ * learner can be told the course changed.
+ */
+export function startState(course: Course, saved: ProgressState | null | undefined, live?: LiveInfo): { state: ProgressState; update: "notify" | "reset" | null } {
+  const updated = !!live && saved?.version !== undefined && saved.version < live.version;
+  // "Reset progress after updates": the LMS keeps any completion it already recorded.
+  const reset = updated && live!.reset;
+  let state = course.tracking.resetOnRelaunch || !saved || reset ? emptyState() : saved;
+  if (live) state = { ...state, version: live.version };
+  return { state, update: updated && (live!.notify || reset) ? (reset ? "reset" : "notify") : null };
 }
 
 /** Outside an LMS: progress lives in this browser. */

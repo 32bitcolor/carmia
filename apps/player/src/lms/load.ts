@@ -1,5 +1,5 @@
 import type { Course } from "@courseforge/schema";
-import { localAdapter, Tracker, type LmsAdapter } from "./tracker.ts";
+import { localAdapter, Tracker, type LiveInfo, type LmsAdapter } from "./tracker.ts";
 import type { ProgressState, Summary } from "./state.ts";
 
 /**
@@ -80,7 +80,7 @@ export async function blockedOutsideLms(course: Course): Promise<boolean> {
 }
 
 /** Pick the adapter for this launch (LMS code loads only in packaged courses) and start the session. */
-export async function startTracker(course: Course): Promise<Tracker> {
+export async function startTracker(course: Course, live?: LiveInfo): Promise<Tracker> {
   const cfg = lmsConfig();
   let adapter: LmsAdapter = localAdapter(course.id);
   if (cfg?.standard === "scorm12" || cfg?.standard === "scorm2004") adapter = (await import("./scorm.ts")).scormAdapter(cfg.standard === "scorm12" ? "1.2" : "2004", course);
@@ -93,5 +93,5 @@ export async function startTracker(course: Course): Promise<Tracker> {
     return { state: null, mode: "normal" as const };
   });
   counts = launch.mode === "normal" && !("ended" in launch && launch.ended);
-  return new Tracker(course, adapter, launch);
+  return new Tracker(course, adapter, launch, live);
 }
