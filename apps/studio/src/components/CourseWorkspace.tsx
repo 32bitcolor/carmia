@@ -5,17 +5,19 @@ import { textDirection } from "@courseforge/schema/labels";
 import {
   Y, addBlock, addLesson, deleteBlock, deleteLesson, duplicateBlock, duplicateLesson, editBlockArray, moveBlock, moveLesson, setBlockField, setCourseFields,
   tryReadCourse, updateLesson, setLessonField, editLessonArray, addBank, deleteBank, setBankField, editBankArray, setCourseField, editCourseArray,
+  copyBlocks, deleteBlocks, duplicateBlocks, moveBlocks, styleBlocks,
 } from "@courseforge/collab";
 import { courseBackgrounds, resolveTheme, themeToCss } from "@courseforge/design";
 import { MotionProvider } from "@courseforge/motion";
 import { BLOCK_CATALOG, starterBlock, withKind, type Block, type BlockInput, type BlockType, type Course } from "@courseforge/schema";
 import { HocuspocusProvider } from "@hocuspocus/provider";
-import { ArrowLeft, CircleHelp, Download, Eye, ListChecks, Lock, MessagesSquare, MoreHorizontal, Paintbrush, History, PanelLeft, Redo2, Replace, Share2, Undo2, Users } from "lucide-react";
+import { ArrowLeft, CircleHelp, Download, Eye, ListChecks, SquareCheckBig, Lock, MessagesSquare, MoreHorizontal, Paintbrush, History, PanelLeft, Redo2, Replace, Share2, Undo2, Users } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Inspector } from "./editor/Inspector";
-import { LessonCanvas, type CanvasActions } from "./editor/LessonCanvas";
+import { LessonCanvas, type CanvasActions, type ManageState } from "./editor/LessonCanvas";
+import { ManageBlocksBar, type ManageBlockActions } from "./editor/ManageBlocksBar";
 import { LessonOutline, type OutlineActions } from "./editor/LessonOutline";
 import { PreviewOverlay } from "./editor/PreviewOverlay";
 import { ThemePicker, type KitOption } from "./editor/ThemePicker";
@@ -129,6 +131,9 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   const { doc, course, status, synced, peers, provider, undo, stack } = useCourseDoc(courseId, collabUrl, user);
   const [lessonId, setLessonId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Manage blocks (Rise): null when off, else the ticked block ids.
+  const [managed, setManaged] = useState<Set<string> | null>(null);
+  const manageAnchor = useRef<string | null>(null);
   const [view, setView] = useState<"lesson" | "banks" | "glossary">("lesson");
   const [lms, setLms] = useState(false);
   const [translate, setTranslate] = useState(false);
@@ -408,6 +413,57 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(null), 3500);
   }, []);
+
+  // Manage blocks: leave the mode when the lesson changes; drop ids that no longer exist.
+  useEffect(() => setManaged(null), [lesson?.id]);
+  const manageState: ManageState | undefined = useMemo(() => {
+    if (!managed || !lesson) return undefined;
+    return {
+      selected: managed,
+      toggle: (id, range) => {
+        const ids = lesson.blocks.map((b) => b.id);
+        const next = new Set(managed);
+        if (range && manageAnchor.current && ids.includes(manageAnchor.current)) {
+          const [a, b] = [ids.indexOf(manageAnchor.current), ids.indexOf(id)].sort((x, y) => x - y);
+          for (const x of ids.slice(a!, b! + 1)) next.add(x);
+        } else if (next.has(id)) next.delete(id);
+        else next.add(id);
+        manageAnchor.current = id;
+        setManaged(next);
+      },
+    };
+  }, [managed, lesson]);
+  const manageActions: ManageBlockActions | null = useMemo(() => {
+    if (!managed || !lesson) return null;
+    const ids = [...managed];
+    const n = `${ids.length} block${ids.length === 1 ? "" : "s"}`;
+    const title = (id: string) => course?.lessons.find((l) => l.id === id)?.title || "the lesson";
+    return {
+      duplicate: step(safe(() => {
+        setManaged(new Set(duplicateBlocks(doc, ids)));
+        notify(`Duplicated ${n}. The copies are selected.`);
+      })),
+      remove: step(safe(() => {
+        deleteBlocks(doc, ids);
+        setManaged(new Set());
+        notify(`Deleted ${n}. Ctrl+Z brings them back.`);
+      })),
+      moveTo: step(safe((to: string) => {
+        moveBlocks(doc, ids, to);
+        setManaged(new Set());
+        notify(`Moved ${n} to the end of “${title(to)}”.`);
+      })),
+      copyTo: step(safe((to: string) => {
+        copyBlocks(doc, ids, to);
+        notify(`Copied ${n} to the end of “${title(to)}”.`);
+      })),
+      style: step(safe((style: Record<string, unknown>) => {
+        styleBlocks(doc, ids, style);
+        notify(`Styled ${n}.`);
+      })),
+      saveTemplate: () => saveBlocksAsTemplate(lesson.blocks.filter((b) => managed.has(b.id))),
+    };
+  }, [managed, lesson, course, doc, step, safe, notify]); // eslint-disable-line react-hooks/exhaustive-deps
   const library: BankLibrary = useMemo(
     () => ({
       banks: libraryBanks,
@@ -467,6 +523,13 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
       // Ctrl/Cmd+H (Ctrl/Cmd+Shift+F too): course-wide find and replace.
       if (mod && (e.key.toLowerCase() === "h" || (e.shiftKey && e.key.toLowerCase() === "f"))) return (e.preventDefault(), setFindOpen(true));
       if (preview || scenarioMap || canvasEditor || readOnly || isTextTarget(e.target) || !actions || !lesson) return;
+      if (managed) {
+        if (e.key === "Escape") (e.preventDefault(), setManaged(null));
+        else if (mod && e.key.toLowerCase() === "a") (e.preventDefault(), setManaged(new Set(lesson.blocks.map((b) => b.id))));
+        else if ((e.key === "Delete" || e.key === "Backspace") && managed.size) (e.preventDefault(), manageActions?.remove());
+        else if (mod && e.key.toLowerCase() === "d" && managed.size) (e.preventDefault(), manageActions?.duplicate());
+        return;
+      }
       const i = lesson.blocks.findIndex((b) => b.id === selectedId);
       if (e.key === "/") {
         e.preventDefault();
@@ -482,7 +545,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [undo, actions, lesson, selectedId, readOnly, preview, scenarioMap, canvasEditor]);
+  }, [undo, actions, lesson, selectedId, readOnly, preview, scenarioMap, canvasEditor, managed, manageActions]);
 
   // Keep the selected block in view when it changes via keyboard.
   useEffect(() => {
@@ -661,6 +724,23 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
           ) : (
           <>
           <style>{[...peerOn].map(([id, p]) => `[data-block-id="${id}"]{--ed-peer:${p.color}}[data-block-id="${id}"]::after{content:"${p.name.replace(/["\\]/g, "")}";display:block}`).join("")}</style>
+          {!readOnly && lesson.type !== "quiz" && lesson.blocks.length > 0 && (managed && manageActions ? (
+            <ManageBlocksBar
+              count={managed.size}
+              total={lesson.blocks.length}
+              lessons={course.lessons.filter((l) => l.id !== lesson.id && l.type !== "quiz").map((l) => ({ id: l.id, title: l.title }))}
+              onSelectAll={() => setManaged(new Set(lesson.blocks.map((b) => b.id)))}
+              onSelectNone={() => setManaged(new Set())}
+              onDone={() => setManaged(null)}
+              actions={manageActions}
+            />
+          ) : (
+            <div className="mx-auto mb-2 flex max-w-[1180px] justify-end">
+              <button type="button" className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-semibold text-ink-2 hover:bg-black/[0.05]" onClick={() => (setManaged(new Set()), setSelectedId(null), setInspector(false))}>
+                <SquareCheckBig size={14} /> Manage blocks
+              </button>
+            </div>
+          ))}
           <div className="cf-theme ed-canvas mx-auto max-w-[1180px] rounded-xl shadow-[0_1px_3px_rgb(0_0_0/0.06),0_20px_50px_-20px_rgb(0_0_0/0.18)]" data-mode={theme.mode} data-surface="page" data-readonly={readOnly || undefined} lang={course.locale} dir={textDirection(course.locale)}>
             <LabelsProvider labels={course.labels} locale={course.locale}>
             <MotionProvider tokens={theme.motion}>
@@ -714,6 +794,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
                       onOpenSettings={() => setInspector(true)}
                       pickerAt={pickerAt}
                       setPickerAt={setPickerAt}
+                      manage={manageState}
                     />
                   </EditingProvider>
                 )}
