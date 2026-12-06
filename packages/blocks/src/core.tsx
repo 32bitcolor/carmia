@@ -49,7 +49,14 @@ export type TrackEvent =
       /** Numeric questions: the range of correct answers (answer ± tolerance). */
       numericRange?: [number, number];
     }
-  | { type: "quiz"; lessonId: string; score: number; passed: boolean; attempt: number; correct: number; total: number };
+  | { type: "quiz"; lessonId: string; score: number; passed: boolean; attempt: number; correct: number; total: number }
+  | {
+      type: "survey";
+      blockId: string;
+      lessonId?: string;
+      /** Answered questions only: scale/sentiment points (1–n), a choice id, choice ids, or text. */
+      responses: { questionId: string; kind: "scale" | "sentiment" | "choice" | "multi" | "short" | "long"; prompt: string; value: number | string | string[]; choices?: { id: string; text: string }[] }[];
+    };
 
 interface LessonRuntime {
   courseId: string;

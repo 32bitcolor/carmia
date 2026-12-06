@@ -332,8 +332,26 @@ model LivePackage {
   createdBy   User      @relation(fields: [createdById], references: [id])
   createdAt   DateTime  @default(now())
   sessions    LiveSession[]
+  surveyResponses SurveyResponse[]
 
   @@index([courseId])
+}
+
+/// One learner's submitted survey block (Rise's Survey), from a live package. Anonymous: the launch's random session id only.
+model SurveyResponse {
+  id            String      @id @default(cuid())
+  livePackageId String
+  livePackage   LivePackage @relation(fields: [livePackageId], references: [id], onDelete: Cascade)
+  session       String
+  blockId       String
+  lessonId      String?
+  /// [{ questionId, value }] where value is a number (scale/sentiment), choice id, choice ids, or text.
+  answers       Json
+  version       Int         @default(1)
+  createdAt     DateTime    @default(now())
+
+  @@unique([livePackageId, session, blockId])
+  @@index([livePackageId, blockId])
 }
 
 /// One learner launch of a live package, as the player reports it (suite step 5). Anonymous: a random id the player makes at launch, no name, email or LMS id.

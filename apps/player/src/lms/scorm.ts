@@ -1,5 +1,6 @@
 import type { Course } from "@courseforge/schema";
 import { formatResponse, interactionId, interactionType, isoDuration, isUnscored, numericPattern, time12, timespan12, timestamp2004, type Flavor } from "./interactions.ts";
+import { scormSurveyInteraction } from "./survey.ts";
 import { decodeState, encodeState } from "./state.ts";
 import type { LmsAdapter } from "./tracker.ts";
 import type { Summary } from "./state.ts";
@@ -172,6 +173,26 @@ export function scormAdapter(flavor: Flavor, course: Course): LmsAdapter {
         rt.set(`${p}.learner_response`, formatResponse(e, e.answer, flavor));
         rt.set(`${p}.result`, result);
         rt.set(`${p}.latency`, isoDuration(e.latencyMs));
+      }
+      rt.commit();
+    },
+    survey(e) {
+      if (!live || !rt) return;
+      for (const r of e.responses) {
+        const it = scormSurveyInteraction(r, e.blockId, is12);
+        const p = `cmi.interactions.${next++}`;
+        rt.set(`${p}.id`, it.id);
+        rt.set(`${p}.type`, it.type);
+        rt.set(`${p}.weighting`, "0");
+        if (is12) {
+          rt.set(`${p}.time`, time12());
+          rt.set(`${p}.student_response`, it.response);
+        } else {
+          rt.set(`${p}.timestamp`, it.time);
+          rt.set(`${p}.description`, it.description);
+          rt.set(`${p}.learner_response`, it.response);
+        }
+        rt.set(`${p}.result`, "neutral");
       }
       rt.commit();
     },

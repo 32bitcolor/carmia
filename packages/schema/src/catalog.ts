@@ -79,6 +79,16 @@ export const BLOCK_CATALOG: Record<BlockType, BlockMeta> = {
       carousel: "Several quotes, one at a time",
     },
   },
+  survey: {
+    type: "survey",
+    label: "Survey",
+    category: "interactive",
+    useWhen: "Ask learners for opinions or feedback with no right answer: ratings, sentiment, choices or comments. Responses are anonymous.",
+    defaultWidth: "text",
+    defaultSurface: "raised",
+    hasItems: true,
+    variants: { default: "Questions in a card with a Submit button" },
+  },
   list: {
     type: "list",
     label: "List",

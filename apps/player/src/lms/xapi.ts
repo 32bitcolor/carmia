@@ -1,5 +1,6 @@
 import type { Course } from "@courseforge/schema";
 import { interactionType, isoDuration, isUnscored } from "./interactions.ts";
+import { xapiSurveyStatement } from "./survey.ts";
 import { decodeState, encodeState, type ProgressState, type Summary } from "./state.ts";
 import type { AnswerEvent, LmsAdapter } from "./tracker.ts";
 
@@ -272,6 +273,9 @@ export function xapiAdapter(course: Course, cfg: { activityId: string }): LmsAda
     },
     answer(e) {
       lrs?.send({ verb: verb("answered"), object: interactionActivity(e, activityId), result: answerResult(e), context: context() });
+    },
+    survey(e) {
+      for (const r of e.responses) lrs?.send({ verb: verb("answered"), ...xapiSurveyStatement(r, activityId), context: context() });
     },
     quiz(e) {
       const lesson = course.lessons.find((l) => l.id === e.lessonId);

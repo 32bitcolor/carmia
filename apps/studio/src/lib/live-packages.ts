@@ -147,6 +147,43 @@ export async function recordLiveEvent(token: string, body: unknown): Promise<{ s
   return { status: 204 };
 }
 
+/**
+ * A submitted survey block from a live package (public, anonymous: the token is the only credential).
+ * One response per launch and block; a resubmission replaces it. Values are capped to the block's limits.
+ */
+export async function recordSurveyResponse(token: string, body: unknown): Promise<{ status: number }> {
+  const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const session = typeof b.session === "string" && /^[\w-]{8,64}$/.test(b.session) ? b.session : null;
+  const blockId = typeof b.blockId === "string" && /^[\w-]{1,64}$/.test(b.blockId) ? b.blockId : null;
+  const lessonId = typeof b.lessonId === "string" && /^[\w-]{1,64}$/.test(b.lessonId) ? b.lessonId : null;
+  if (!session || !blockId || !Array.isArray(b.responses) || b.responses.length > 30) return { status: 400 };
+  const answers: { questionId: string; value: number | string | string[] }[] = [];
+  for (const r of b.responses as unknown[]) {
+    const x = (r && typeof r === "object" ? r : {}) as Record<string, unknown>;
+    if (typeof x.questionId !== "string" || !/^[\w-]{1,64}$/.test(x.questionId)) return { status: 400 };
+    const v = x.value;
+    const value =
+      typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 10
+        ? v
+        : typeof v === "string"
+          ? v.slice(0, 5000)
+          : Array.isArray(v) && v.length <= 20 && v.every((c) => typeof c === "string" && c.length <= 64)
+            ? (v as string[])
+            : null;
+    if (value === null) return { status: 400 };
+    answers.push({ questionId: x.questionId, value });
+  }
+  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha(token) }, select: { id: true, version: true, revokedAt: true } });
+  if (!row || row.revokedAt) return { status: 404 };
+  if ((await prisma.surveyResponse.count({ where: { livePackageId: row.id, createdAt: { gt: new Date(Date.now() - 60_000) } } })) >= 600) return { status: 429 };
+  await prisma.surveyResponse.upsert({
+    where: { livePackageId_session_blockId: { livePackageId: row.id, session, blockId } },
+    create: { livePackageId: row.id, session, blockId, lessonId, answers, version: row.version },
+    update: { answers, lessonId, version: row.version },
+  });
+  return { status: 204 };
+}
+
 /** Totals per live package (ids that never reported are absent). */
 export async function liveStats(packageIds: string[]): Promise<Map<string, LiveStats>> {
   const out = new Map<string, LiveStats>();
