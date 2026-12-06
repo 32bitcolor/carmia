@@ -44,6 +44,8 @@ The video block plays either an uploaded file (MP4 or WebM, up to 95 MB) or a Yo
 
 Upload MP3, M4A, OGG or WAV. Always add a transcript.
 
+AI assistants can bring in audio, video, captions and downloadable files from a public link with `upload_media_from_url`, and pictures with `upload_image_from_url`.
+
 ## Files to download
 
 The **Attachment** block offers a file (PDF, Word, Excel, PowerPoint, CSV, text or ZIP, up to 60 MB). Files are always downloaded, never opened inside the course.
@@ -64,7 +66,7 @@ Things to know:
 
 - **It runs sandboxed.** Storyline content is someone else's JavaScript, so it can't read your cookies or reach CourseForge. Content that stores its own progress in the browser may not remember it between visits.
 - **Completion.** Learners finish the block by reaching the end of the lesson as usual, or when the Storyline content reports that it's complete.
-- **Track the course by a Storyline block** (like Rise's *Track using a Storyline block*). In **Export for an LMS**, set **Learners finish by** to *A Storyline block* and pick the block. The course is then complete when that content completes, and its pass or fail and score go to your LMS. For this:
+- **Track the course by a Storyline block** (like Rise's *Track using a Storyline block*). In **Export → LMS package…**, set **Learners finish by** to *A Storyline block* and pick the block. The course is then complete when that content completes, and its pass or fail and score go to your LMS. For this:
   - Publish from Storyline for **LMS** (SCORM 1.2 or 2004), with tracking set to a completion trigger or a results slide.
   - Upload that zip. A web publish never reports a result. If you uploaded an LMS publish before December 2026, upload it again so the block opens on `index_lms.html`.
   - CourseForge gives the content a SCORM connection of its own inside the sandbox and passes its result to the course. A pass or completion is kept even if the learner replays it and does worse. Storyline's own resume data isn't kept, so the content starts fresh on each visit.

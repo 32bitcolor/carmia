@@ -15,15 +15,18 @@ CourseForge is where your team builds online courses: lessons made of blocks (te
 - **Blocks** are the building pieces: a paragraph, a statement, a gallery, a knowledge check, a branching scenario. Each has a few **layouts** and its own settings.
 - A **theme** sets fonts, colours, shapes and motion. A **brand kit** is your organisation's theme, imported from your website or brand files, and can be locked so courses stay on brand.
 - **Review links** let people without an account view a course and leave comments.
-- **Exports** turn a course into a website, a PDF, or a SCORM, xAPI or cmi5 package.
+- **Exports** turn a course into a website, a PDF, or a SCORM, xAPI or cmi5 package. A **live package** is uploaded to your LMS once and updated from CourseForge.
 
 ## Getting around
 
 The sidebar on the left takes you everywhere:
 
-- **Courses**: the courses you can open, in tabs (All, My courses, Team folders, Shared with me, Shortcuts) and folders. New courses are private until you share them: see [Folders, sharing and shortcuts](/help/folders-and-sharing). Search by title, description or lesson title, filter by owner or status (draft, in review, live in an LMS, translations), sort, and switch between a grid and a list. The address keeps your search and filters, so you can bookmark or share a filtered view.
+- **Courses**: the courses you can open, in tabs (All, My courses, Team folders, Shared with me, Shortcuts, Deleted) and folders. New courses are private until you share them: see [Folders, sharing and shortcuts](/help/folders-and-sharing). Search by title, description or lesson title, filter by owner, status (draft, in review, live in an LMS, translations) or type (courses or [microlearning](/help/microlearning)), sort, and switch between a grid and a list. The address keeps your search and filters, so you can bookmark or share a filtered view.
 - **Review**: courses shared for review, with their open comments, newest feedback first. Open one to go straight to its comments.
-- **Brand kits**, **AI connections**, and **Admin** (owners only).
+- **Notifications**: comments on your courses, courses shared with you, and screenshot refreshes to review. See [Your account](/help/your-account#notifications).
+- **Images**: every picture in CourseForge, in folders, with labels and [screenshots of your apps](/help/screen-capture). See [The image library](/help/media#the-image-library).
+- **Question banks**: the shared [question library](/help/questions-and-quizzes#the-shared-question-library).
+- **Brand kits**, **AI connections**, and **Admin** (owners only). When your organisation [signs in with Tavoro](/help/sign-in-with-tavoro), a **Tavoro** link takes you there.
 - **Shortcuts**: courses and folders you've starred.
 - At the bottom: **Help**, your name (your account settings) and **Sign out**.
 

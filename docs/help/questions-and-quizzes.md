@@ -75,4 +75,4 @@ Put a quiz **before** the lessons it covers and tick those lessons under **Pre-t
 
 ## Ratings and reflections
 
-Rating (likert) and reflection questions have no right answer. They show "Thanks for your response" instead of right or wrong, are never retried, and don't count towards a score. A quiz made only of them is a survey. In LMS reports they appear as *neutral* interactions.
+Rating (likert) and reflection questions have no right answer. They show "Thanks for your response" instead of right or wrong, are never retried, and don't count towards a score. In LMS reports they appear as *neutral* interactions. For anonymous feedback on the course itself, use a [Survey block](/help/surveys) instead: its results are collected for you rather than sent to the LMS as quiz answers.
