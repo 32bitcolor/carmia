@@ -10,6 +10,7 @@ import { createCourse } from "@/lib/courses";
 import { prisma } from "@/lib/db";
 import { TEMPLATES, type TemplateId } from "@/lib/templates";
 import { orgSettings } from "@/lib/org";
+import { safeNext } from "@/lib/safe-next";
 
 export type FormState = { error?: string } | undefined;
 
@@ -31,9 +32,10 @@ export async function setupAction(_: FormState, form: FormData): Promise<FormSta
 }
 
 // Failed sign-ins per email (in memory: a restart clears it, which is fine for a lockout).
-const g = globalThis as typeof globalThis & { __cfFails?: Map<string, number[]> };
+const g = globalThis as typeof globalThis & { __cfFails?: Map<string, number[]>; __cfDummyHash?: string };
 const fails: Map<string, number[]> = (g.__cfFails ??= new Map());
 const LOCK_MS = 15 * 60_000;
+const dummyHash = async () => (g.__cfDummyHash ??= await hashPassword("not-a-real-password"));
 
 export async function loginAction(_: FormState, form: FormData): Promise<FormState> {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
@@ -42,7 +44,9 @@ export async function loginAction(_: FormState, form: FormData): Promise<FormSta
   const recent = (fails.get(email) ?? []).filter((t) => Date.now() - t < LOCK_MS);
   if (limit > 0 && recent.length >= limit) return { error: "Too many attempts. Wait 15 minutes, or ask an owner to reset your password." };
   const user = await prisma.user.findUnique({ where: { email } });
-  if (!user || !(await verifyPassword(password, user.passwordHash))) {
+  // Unknown emails still cost a password check, so response time doesn't reveal who has an account.
+  const valid = await verifyPassword(password, user?.passwordHash ?? (await dummyHash()));
+  if (!user || !valid) {
     recent.push(Date.now());
     fails.set(email, recent);
     await audit(user ? { id: user.id, name: user.name } : null, limit > 0 && recent.length >= limit ? "auth.locked" : "auth.sign-in-failed", { type: "user", id: user?.id, label: email });
@@ -57,8 +61,7 @@ export async function loginAction(_: FormState, form: FormData): Promise<FormSta
   await audit(user, "auth.sign-in", { type: "user", id: user.id, label: email });
   if (user.mustChangePassword) redirect("/settings/account?tab=security&required=1");
   // Only same-site relative paths (prevents open redirects).
-  const next = String(form.get("next") ?? "/");
-  redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/");
+  redirect(safeNext(String(form.get("next") ?? "/")));
 }
 
 export async function logoutAction() {

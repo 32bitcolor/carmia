@@ -24,4 +24,4 @@ export async function openPending(token: string | undefined): Promise<PendingSig
   }
 }
 
-export const safeNext = (n: string | null | undefined) => (n && n.startsWith("/") && !n.startsWith("//") && !n.startsWith("/\\") ? n : "/");
+export { safeNext } from "@/lib/safe-next";

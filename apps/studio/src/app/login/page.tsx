@@ -4,6 +4,7 @@ import { AuthCard } from "@/components/AuthCard";
 import { currentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { orgSettings } from "@/lib/org";
+import { safeNext } from "@/lib/safe-next";
 import { loginAction } from "../actions";
 
 export const metadata = { title: "Sign in" };
@@ -11,13 +12,13 @@ export const metadata = { title: "Sign in" };
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; password?: string; tavoro_error?: string }> }) {
   await connection(); // reads the database: render per request
   const { next, password, tavoro_error } = await searchParams;
-  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
-  if (await currentUser()) redirect(safeNext);
+  const back = safeNext(next);
+  if (await currentUser()) redirect(back);
   if ((await prisma.user.count()) === 0) redirect("/setup");
   const org = await orgSettings();
   const named = org.name && org.name !== "CourseForge";
   const tavoro = !!(org.tavoroUrl && org.tavoroClientId);
-  const start = `/auth/tavoro/start?next=${encodeURIComponent(safeNext)}`;
+  const start = `/auth/tavoro/start?next=${encodeURIComponent(back)}`;
   // Tavoro-only: go straight there (signed in to Tavoro already means no typing at all).
   // ?password=1 is the owners' way back in; an error shows here instead of looping.
   const passwordForm = !tavoro || !org.tavoroOnly || password === "1";
@@ -25,7 +26,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <AuthCard
       title={named ? `Sign in to ${org.name}` : "Sign in"}
-      subtitle={safeNext.startsWith("/oauth/") ? "Sign in to connect an app to CourseForge." : "Welcome back."}
+      subtitle={back.startsWith("/oauth/") ? "Sign in to connect an app to CourseForge." : "Welcome back."}
       action={loginAction}
       submit="Sign in"
       hideForm={!passwordForm}
@@ -48,7 +49,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               </p>
             ) : (
               <p className="text-center text-[12px] text-ink-3">
-                <a className="underline" href={`/login?password=1&next=${encodeURIComponent(safeNext)}`}>
+                <a className="underline" href={`/login?password=1&next=${encodeURIComponent(back)}`}>
                   Owner? Sign in with a password
                 </a>
               </p>
@@ -57,7 +58,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         )
       }
     >
-      <input type="hidden" name="next" value={safeNext} />
+      <input type="hidden" name="next" value={back} />
       <div>
         <label className="label" htmlFor="email">Email</label>
         <input className="field" id="email" name="email" type="email" autoComplete="email" required autoFocus={!tavoro} />

@@ -62,8 +62,9 @@ export async function webFiles(course: Course, extraHead = ""): Promise<{ files:
   });
   const title = course.title.replace(/[<>&"]/g, "");
   const html = indexHtml
-    .replace(/<title>.*?<\/title>/, `<title>${title}</title>`)
-    .replace("</head>", `  <script id="cf-course" type="application/json">${payload}</script>\n${extraHead}  </head>`);
+    // Function replacers: "$'" or "$&" in a course's text must not be read as replacement patterns.
+    .replace(/<title>.*?<\/title>/, () => `<title>${title}</title>`)
+    .replace("</head>", () => `  <script id="cf-course" type="application/json">${payload}</script>\n${extraHead}  </head>`);
 
   const enc = new TextEncoder();
   const files: Zippable = { "index.html": [enc.encode(html), { level: 6 }] };

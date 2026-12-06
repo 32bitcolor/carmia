@@ -10,3 +10,10 @@ minimumReleaseAgeExclude:
   - motion-dom@14.8.0
   - motion@14.8.0
   - jose@6.2.14
+  - nodemailer@10.6.4
+# Security fixes in transitive dependencies (pnpm audit, 2026-12-06).
+overrides:
+  cross-spawn: "^7.1.1"
+  hono: "^4.13.16"
+  "@hono/node-server": "^2.1.6"
+  effect: "^3.22.1"
