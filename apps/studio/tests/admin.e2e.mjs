@@ -94,7 +94,7 @@ check(/\/login/.test(second.url()), "“Sign out everywhere else” ends the oth
 await owner.goto(base + "/admin/members");
 await owner.getByRole("button", { name: `Actions for ${NAME}` }).click();
 await owner.getByRole("menuitem", { name: "Suspend" }).click();
-await owner.locator("tr", { hasText: email }).getByText("Suspended", { exact: true }).waitFor();
+await owner.locator("tr", { hasText: email }).getByText("Suspended", { exact: true }).filter({ visible: true }).first().waitFor();
 await member.goto(base + "/");
 check(/\/login/.test(member.url()), `suspending signs the member out at once (${member.url()})`);
 await signIn(member, email, "a-much-better-password-1");
