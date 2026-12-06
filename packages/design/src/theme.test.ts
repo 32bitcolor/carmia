@@ -81,3 +81,35 @@ describe("custom block backgrounds", () => {
     expect(themeToCss(resolveTheme({}, courseBackgrounds(course)))).toContain('.cf-theme [data-bg="#7a1f5c"]{--cf-bg:#7a1f5c;');
   });
 });
+
+describe("accent colours", () => {
+  const course = {
+    lessons: [
+      {
+        blocks: [
+          { type: "button", content: { color: "#FFE14D" } },
+          { type: "labeled-graphic", content: { markerColor: "#1d4ed8" } },
+          { type: "note", content: { color: "#0f766e" } },
+          { type: "divider", content: { color: "not-a-colour" } },
+        ],
+      },
+    ],
+  };
+  it("collects accents and note colours from block content", () => {
+    expect(courseBackgrounds(course).sort()).toEqual(["#0f766e", "accent:#1d4ed8", "accent:#ffe14d"]);
+  });
+  it("keeps the fill, solves its text, and keeps lines at 3:1 on every surface, in both modes", () => {
+    for (const mode of ["light", "dark"] as const) {
+      const t = resolveTheme({ mode }, courseBackgrounds(course));
+      for (const [hex, a] of Object.entries(t.accents)) {
+        expect(a.fill).toBe(hex);
+        expect(contrast(a.fillFg, a.fill)).toBeGreaterThanOrEqual(4.5);
+        for (const [surf, line] of Object.entries(a.line)) {
+          const bg = surf.startsWith("bg#") ? t.custom[surf.slice(2)]!.bg : t.surfaces[surf as keyof typeof t.surfaces].bg;
+          expect(contrast(line, bg), `${mode} ${hex} on ${surf}`).toBeGreaterThanOrEqual(3);
+        }
+      }
+      expect(themeToCss(t)).toContain('[data-accent="#ffe14d"]{--cf-acc-fill:#ffe14d;');
+    }
+  });
+});

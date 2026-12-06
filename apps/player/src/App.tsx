@@ -8,6 +8,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BookOpen, Check, CheckCircle
 import { useScroll, useSpring } from "motion/react";
 import { Suspense, lazy, type CSSProperties, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import type { Tracker } from "./lms/tracker.ts";
+import { lmsConfig } from "./lms/load.ts";
 import { flushSync } from "react-dom";
 // The review toolbar recomputes themes, so it (and the theme engine) loads only with ?review.
 // Quizzes load with the first quiz lesson.
@@ -147,7 +148,8 @@ function Player({ course, tracker, dark, onToggleDark, reduceMotion, onToggleRed
   const markDone = useCallback((id: string) => tracker.markDone(id), [tracker]);
   const resumeAt = course.lessons.find((l) => l.id === progress.location && !done.includes(l.id));
   const firstIncomplete = resumeAt ?? course.lessons.find((l) => !done.includes(l.id)) ?? course.lessons[0]!;
-  const coverOn = course.cover.enabled !== false;
+  // LMS packages can skip the cover (Rise's "Hide cover page" export option).
+  const coverOn = course.cover.enabled !== false && !(course.tracking.hideCover && lmsConfig());
   // Without a cover page, the course opens on the lesson to resume (or the first).
   const shown: Route = !coverOn && route.view === "cover" ? { view: "lesson", id: firstIncomplete.id } : route;
   const lessonIndex = shown.view === "lesson" ? course.lessons.findIndex((l) => l.id === shown.id) : -1;
@@ -603,10 +605,13 @@ function Sidebar(p: SidebarProps) {
                   onClick={() => p.onSelect(l.id)}
                 >
                   {active && <motion.span layoutId="cf-active-lesson" className="cf-lesson-link__bg" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
-                  <span className="cf-lesson-link__ring">
-                    <Ring value={done.includes(l.id) ? 1 : active ? 0.5 : 0} />
-                    {done.includes(l.id) ? <Check size="0.7em" strokeWidth={3.4} className="cf-ring__check" /> : null}
-                  </span>
+                  {course.navigation.progressStyle !== "none" && (
+                    <span className="cf-lesson-link__ring">
+                      {/* ring: fills as the lesson goes (Rise's Circular fill); check: just incomplete / complete. */}
+                      <Ring value={done.includes(l.id) ? 1 : active && course.navigation.progressStyle !== "check" ? 0.5 : 0} />
+                      {done.includes(l.id) ? <Check size="0.7em" strokeWidth={3.4} className="cf-ring__check" /> : null}
+                    </span>
+                  )}
                   <span className="cf-lesson-link__text">
                     {course.navigation.showLessonNumbers && <span className="cf-lesson-link__num">{l.type === "quiz" ? t("quiz") : t("lessonNumber", { n: lessonNumber(course, l.id)?.n ?? i + 1 })}</span>}
                     <span className="cf-lesson-link__title">{l.title}</span>

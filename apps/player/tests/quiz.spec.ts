@@ -20,7 +20,7 @@ async function axe(page: Page, label: string) {
     .poll(() =>
       page.evaluate(() =>
         // Nothing mid-fade: hidden (0, which axe skips) or fully shown (1).
-        [...document.querySelectorAll(".cf-block__inner, .cf-lesson-header__eyebrow, .cf-lesson-header h1, .cf-lesson-header p")].every((el) => ["0", "1"].includes(getComputedStyle(el).opacity)),
+        [...document.querySelectorAll(".cf-block__inner, .cf-lesson-header__eyebrow, .cf-lesson-header h1, .cf-lesson-header p, .cf-quiz__card, .cf-kc__feedback")].every((el) => ["0", "1"].includes(getComputedStyle(el).opacity)),
       ),
     )
     .toBe(true);

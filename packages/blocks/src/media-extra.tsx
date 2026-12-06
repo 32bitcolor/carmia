@@ -4,6 +4,7 @@ import { motion, useMotionTokens } from "@courseforge/motion";
 import { Check, Copy, Download, FileArchive, FileSpreadsheet, FileText, FileType, Gauge, Globe, Pause, Play, Presentation } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Frame, Rich, Txt, useEditing, useT, type BlockProps } from "./core.tsx";
+import { useNoSkip } from "./media-guard.ts";
 
 /* ------------------------------------------------------------------ audio */
 
@@ -26,6 +27,8 @@ export function AudioBlock({ block }: BlockProps<BlockOf<"audio">>) {
   const { src, title, caption, transcript } = block.content;
   const editing = useEditing();
   const audio = useRef<HTMLAudioElement>(null);
+  const furthest = useRef(0);
+  useNoSkip(audio, block.content.preventSkip && !editing);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
   const [dur, setDur] = useState(0);
@@ -52,7 +55,10 @@ export function AudioBlock({ block }: BlockProps<BlockOf<"audio">>) {
               onPlay={() => setPlaying(true)}
               onPause={() => setPlaying(false)}
               onEnded={() => setPlaying(false)}
-              onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+              onTimeUpdate={(e) => {
+                setTime(e.currentTarget.currentTime);
+                furthest.current = Math.max(furthest.current, e.currentTarget.currentTime);
+              }}
               onLoadedMetadata={(e) => setDur(e.currentTarget.duration)}
             />
             <div className="cf-audio__row">
@@ -75,7 +81,7 @@ export function AudioBlock({ block }: BlockProps<BlockOf<"audio">>) {
                   value={time}
                   aria-label={t("seek", { name: label })}
                   aria-valuetext={t("timeOf", { time: clock(time), total: clock(dur) })}
-                  onChange={(e) => audio.current && (audio.current.currentTime = Number(e.target.value))}
+                  onChange={(e) => audio.current && (audio.current.currentTime = block.content.preventSkip ? Math.min(Number(e.target.value), furthest.current) : Number(e.target.value))}
                 />
               </div>
               <span className="cf-audio__time">

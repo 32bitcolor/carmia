@@ -74,7 +74,7 @@ export function themeToCss(t: ThemeTokens, scope = ".cf-theme"): string {
     `--cf-pad-L:${fluid(44, 80)};`,
     `--cf-pad-XL:${fluid(72, 128)};`,
     `--cf-w-narrow:600px;--cf-w-text:720px;--cf-w-wide:1040px;`,
-    `--cf-radius-sm:${t.radius.sm}px;--cf-radius-md:${t.radius.md}px;--cf-radius-lg:${t.radius.lg}px;`,
+    `--cf-radius-sm:${t.radius.sm}px;--cf-radius-md:${t.radius.md}px;--cf-radius-lg:${t.radius.lg}px;--cf-radius-soft:16px;`,
     `--cf-shadow-1:${t.shadow[1]};--cf-shadow-2:${t.shadow[2]};--cf-shadow-3:${t.shadow[3]};`,
     `--cf-card-border:${t.cardStyle === "shadow" ? "0" : "1px"};`,
     `--cf-card-shadow:${t.cardStyle === "border" ? "none" : "var(--cf-shadow-1)"};`,
@@ -98,5 +98,15 @@ export function themeToCss(t: ThemeTokens, scope = ".cf-theme"): string {
   // Custom block colours come after the surfaces so they win on the block itself;
   // anything inside with its own data-surface still re-scopes.
   for (const [hex, tokens] of Object.entries(t.custom ?? {})) blocks.push(`${scope} [data-bg="${hex}"]{${surfaceVars(tokens)}}`);
+  // Accent colours: --cf-acc-fill / --cf-acc-fg for filled controls, --cf-acc-line for lines
+  // and icons drawn on the surface (solved per surface, so the nearest surface wins).
+  for (const [hex, a] of Object.entries(t.accents ?? {})) {
+    blocks.push(`${scope} [data-accent="${hex}"]{--cf-acc-fill:${a.fill};--cf-acc-fg:${a.fillFg};--cf-acc-line:${a.line.page ?? a.fill};}`);
+    for (const [surf, line] of Object.entries(a.line)) {
+      if (surf === "page") continue;
+      const sel = surf.startsWith("bg#") ? `[data-bg="${surf.slice(2)}"]` : `[data-surface="${surf}"]`;
+      blocks.push(`${scope} ${sel} [data-accent="${hex}"]{--cf-acc-line:${line};}`);
+    }
+  }
   return blocks.join("\n");
 }

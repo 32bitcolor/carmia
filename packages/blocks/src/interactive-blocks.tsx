@@ -176,6 +176,7 @@ export function TabsBlock({ block }: BlockProps<BlockOf<"tabs">>) {
 export function ProcessBlock({ block }: BlockProps<BlockOf<"process">>) {
   const { heading, items } = block.content;
   const timeline = block.variant === "timeline";
+  const editing = useEditing();
   return (
     <Frame block={block} itemCount={items.length}>
       <BlockHeading field={["content", "heading"]}>{heading}</BlockHeading>
@@ -186,6 +187,9 @@ export function ProcessBlock({ block }: BlockProps<BlockOf<"process">>) {
               {timeline ? null : i + 1}
             </span>
             <div className="cf-process__body">
+              {(s.date || (timeline && editing)) && (
+                <Txt as="p" className="cf-process__date" value={s.date} field={["content", "items", i, "date"]} placeholder="Date" />
+              )}
               <Txt as="h3" className="cf-process__title" value={s.title} field={["content", "items", i, "title"]} />
               {s.narration?.position === "top" && <NarrationSlot narration={s.narration} label={s.title} />}
               <Rich html={s.body} className="cf-prose" field={["content", "items", i, "body"]} />

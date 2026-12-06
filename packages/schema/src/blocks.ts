@@ -2,6 +2,19 @@ import { z } from "zod";
 import { BlockStyle, HexColor, IconName, Id, Media, Narration, PlainText, RichText } from "./primitives.ts";
 import { checkQuestion, questionFields } from "./questions.ts";
 
+/** Corner shape of a button (Rise's button corner radius): the theme's, square, slightly rounded, or a pill. */
+export const ButtonShape = z.enum(["theme", "square", "rounded", "pill"]).describe("Corner shape (default: the theme's)");
+
+export const ButtonAction = z
+  .object({
+    kind: z.enum(["url", "lesson", "email"]).default("url"),
+    url: z.string().optional().describe("Web address (for kind 'url')"),
+    lessonId: z.string().optional().describe("Lesson to jump to (for kind 'lesson')"),
+    email: z.string().optional().describe("Email address (for kind 'email')"),
+  })
+  .describe("What the button does");
+
+
 /**
  * Every block shares { id, type, variant, style, narration? } and has a typed `content`.
  * `variant` is the layout (Rise's "Statement A/B/C/D" etc.) and never changes
@@ -29,7 +42,7 @@ const ItemId = { id: Id };
 
 export const TextBlock = block(
   "text",
-  ["paragraph", "heading-paragraph", "heading", "columns"],
+  ["paragraph", "heading-paragraph", "heading", "columns", "subheading-paragraph", "subheading"],
   z.object({
     heading: PlainText.optional(),
     body: RichText.default(""),
@@ -48,7 +61,13 @@ export const StatementBlock = block(
 export const NoteBlock = block(
   "note",
   ["info", "tip", "warning", "success"],
-  z.object({ title: PlainText.optional(), body: RichText }),
+  z.object({
+    title: PlainText.optional(),
+    body: RichText,
+    icon: IconName.optional().describe("Replace the variant's icon with one from the built-in set"),
+    hideIcon: z.boolean().default(false).describe("Show no icon"),
+    color: HexColor.optional().describe("Note colour instead of the variant's (contrast is solved automatically)"),
+  }),
   "A callout box for supplementary information, tips or warnings",
 );
 
@@ -90,6 +109,7 @@ export const ImageBlock = block(
     body: RichText.optional(),
     imageSide: z.enum(["left", "right"]).default("left").describe("Image position for 'image-text'"),
     zoom: z.boolean().default(true).describe("Learners can click the image to see it full screen (centered, full, banner and image-text)"),
+    link: ButtonAction.optional().describe("Clicking the image opens a web page, goes to a lesson or starts an email (instead of zooming)"),
     shape: z
       .enum(["original", "16:9", "4:3", "1:1", "21:9"])
       .default("original")
@@ -101,7 +121,11 @@ export const ImageBlock = block(
 export const DividerBlock = block(
   "divider",
   ["line", "numbered", "spacer", "ornament"],
-  z.object({ number: z.number().int().optional(), label: PlainText.optional() }),
+  z.object({
+    number: z.number().int().optional(),
+    label: PlainText.optional(),
+    color: HexColor.optional().describe("Colour of the line or number marker (default: the theme's). Made readable against the block's background automatically"),
+  }),
   "A visual separator between sections",
 );
 
@@ -110,6 +134,9 @@ export const ContinueBlock = block(
   ["button"],
   z.object({
     label: PlainText.default("Continue"),
+    color: HexColor.optional().describe("Button colour (default: the theme's). The label colour is chosen for contrast"),
+    shape: ButtonShape.optional(),
+    fullWidth: z.boolean().default(false).describe("Stretch the button across the column, like Rise's continue bar"),
     requireCompletion: z
       .boolean()
       .default(false)
@@ -140,6 +167,17 @@ export const TabsBlock = block(
   "Content split across switchable tabs",
 );
 
+/** One side of a flashcard: Rise's Text, Centered image or Full card image. */
+const FlashSide = z.object({
+  display: z
+    .enum(["text", "image", "full"])
+    .default("text")
+    .describe("text: text (with an optional image above it); image: a centred image with optional text; full: the image fills the card (text becomes its caption for screen readers)"),
+  text: RichText.default(""),
+  image: Media.optional(),
+  narration: Narration.optional().describe("Audio for this side"),
+});
+
 export const FlashcardsBlock = block(
   "flashcards",
   ["grid", "stack"],
@@ -149,8 +187,8 @@ export const FlashcardsBlock = block(
       .array(
         z.object({
           ...ItemId,
-          front: z.object({ text: RichText.default(""), image: Media.optional() }),
-          back: z.object({ text: RichText }),
+          front: FlashSide.prefault({}),
+          back: FlashSide.prefault({}),
         }),
       )
       .min(1),
@@ -163,7 +201,18 @@ export const ProcessBlock = block(
   ["steps", "timeline"],
   z.object({
     heading: PlainText.optional(),
-    items: z.array(z.object({ ...ItemId, title: PlainText, body: RichText, media: Media.optional(), ...ItemNarration })).min(2),
+    items: z
+      .array(
+        z.object({
+          ...ItemId,
+          date: PlainText.max(80).optional().describe("Timeline variant: the date or period shown above the title (e.g. 1998, Q3 2026, Week 2)"),
+          title: PlainText,
+          body: RichText,
+          media: Media.optional(),
+          ...ItemNarration,
+        }),
+      )
+      .min(2),
   }),
   "An ordered sequence: numbered steps or a vertical timeline",
 );
@@ -203,14 +252,6 @@ export const GalleryBlock = block(
   "Several images as a carousel or a grid, with an optional full-screen lightbox",
 );
 
-export const ButtonAction = z
-  .object({
-    kind: z.enum(["url", "lesson", "email"]).default("url"),
-    url: z.string().optional().describe("Web address (for kind 'url')"),
-    lessonId: z.string().optional().describe("Lesson to jump to (for kind 'lesson')"),
-    email: z.string().optional().describe("Email address (for kind 'email')"),
-  })
-  .describe("What the button does");
 
 export const ButtonBlock = block(
   "button",
@@ -218,7 +259,10 @@ export const ButtonBlock = block(
   z.object({
     heading: PlainText.optional(),
     body: RichText.optional(),
-    align: z.enum(["start", "center"]).default("start"),
+    align: z.enum(["start", "center", "end"]).default("start"),
+    color: HexColor.optional().describe("Button colour (default: the theme's). The label colour is chosen for contrast"),
+    shape: ButtonShape.optional(),
+    fullWidth: z.boolean().default(false).describe("Buttons stretch to fill their space"),
     items: z
       .array(z.object({ ...ItemId, label: PlainText, action: ButtonAction.default({ kind: "url" }), emphasis: z.enum(["primary", "secondary"]).default("primary") }))
       .min(1)
@@ -242,6 +286,7 @@ export const VideoBlock = block(
       .describe("WebVTT caption files (uploaded videos)"),
     caption: PlainText.optional(),
     transcript: RichText.optional().describe("Full transcript, shown in an expandable section"),
+    preventSkip: z.boolean().default(false).describe("Uploaded videos: learners can't skip ahead past the furthest point they've watched (Rise's 'disable forward seeking')"),
   }),
   "A video: an uploaded file with captions, or a privacy-enhanced YouTube/Vimeo embed",
 );
@@ -283,6 +328,7 @@ export const AudioBlock = block(
     title: PlainText.default(""),
     caption: PlainText.optional(),
     transcript: RichText.optional().describe("Full transcript (strongly recommended)"),
+    preventSkip: z.boolean().default(false).describe("Learners can't skip ahead past the furthest point they've listened to"),
   }),
   "An audio clip with an accessible player and transcript",
 );
@@ -347,16 +393,31 @@ export const CodeSnippetBlock = block(
   "Code with syntax highlighting and a copy button",
 );
 
+export const MARKER_ICONS = ["number", "dot", "plus", "info", "question", "check", "close", "heart", "pin", "star", "search", "arrow"] as const;
+export const MarkerIcon = z.enum(MARKER_ICONS);
+
 export const LabeledGraphicBlock = block(
   "labeled-graphic",
   ["numbered", "dots"],
   z.object({
     image: Media,
     markers: z
-      .array(z.object({ ...ItemId, x: z.number().min(0).max(1), y: z.number().min(0).max(1), title: PlainText, body: RichText.default(""), ...ItemNarration }))
+      .array(
+        z.object({
+          ...ItemId,
+          x: z.number().min(0).max(1),
+          y: z.number().min(0).max(1),
+          title: PlainText,
+          body: RichText.default(""),
+          icon: MarkerIcon.optional().describe("What the marker shows (default: its number, or a dot for the 'dots' variant)"),
+          media: Media.optional().describe("An image shown in the marker's popover"),
+          ...ItemNarration,
+        }),
+      )
       .max(20)
       .default([])
       .describe("Hotspots on the image (x, y from 0 to 1)"),
+    markerColor: HexColor.optional().describe("Marker colour (default: the theme's). The icon colour is chosen for contrast"),
   }),
   "An image with numbered hotspots that open labels",
 );
@@ -592,6 +653,7 @@ export const InteractiveVideoBlock = block(
       .describe("WebVTT caption files"),
     transcript: RichText.optional().describe("Full transcript, shown in an expandable section"),
     chapters: z.array(z.object({ ...ItemId, time: VideoTime, title: PlainText })).max(30).default([]).describe("Named points learners can jump to"),
+    preventSkip: z.boolean().default(false).describe("Learners can't skip ahead past the furthest point they've watched (chapters then only jump back)"),
     questions: z
       .array(
         z

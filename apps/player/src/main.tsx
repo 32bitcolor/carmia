@@ -11,7 +11,8 @@ import type { Course } from "@courseforge/schema";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
-import { startTracker } from "./lms/load.ts";
+import { CORE_LABELS } from "@courseforge/schema/labels";
+import { blockedOutsideLms, startTracker } from "./lms/load.ts";
 
 const params = new URLSearchParams(location.search);
 
@@ -41,6 +42,15 @@ if (params.has("embed")) void import("./embed.tsx").then((m) => m.embed());
 else
   load().then(async ({ course, themes }) => {
     document.title = course.title;
+    if (await blockedOutsideLms(course)) {
+      const root = document.getElementById("root")!;
+      const msg = document.createElement("p");
+      msg.className = "cf-lmsonly";
+      msg.setAttribute("role", "alert");
+      msg.textContent = course.labels.lmsOnly ?? CORE_LABELS.lmsOnly;
+      root.replaceChildren(msg);
+      return;
+    }
     const t = await startTracker(course);
     createRoot(document.getElementById("root")!).render(
       <StrictMode>

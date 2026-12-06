@@ -38,6 +38,11 @@ export interface ThemeTokens {
   surfaces: Record<Surface, SurfaceTokens>;
   /** Surfaces for custom block background colours (by lower-case #rrggbb). */
   custom: Record<string, SurfaceTokens>;
+  /**
+   * Author accent colours (button, divider, marker colours), by lower-case #rrggbb: the fill
+   * as chosen, its text colour, and a line/icon colour per surface that keeps 3:1 there.
+   */
+  accents: Record<string, { fill: string; fillFg: string; line: Record<string, string> }>;
   /** `ui`: buttons, menus and labels (absent: the body font). */
   fonts: { heading: FontSpec; body: FontSpec; ui?: FontSpec; mono: string; faces: FontFace[] };
   shape: Shape;
@@ -61,9 +66,24 @@ const isLight = (hex: string) => contrast(hex, "#000000") > contrast(hex, "#ffff
 
 const SEMANTIC_HUES = { success: 150, danger: 25, warning: 70, info: 245 } as const;
 
-/** The custom background colours a course uses (block style `background`), for resolveTheme. */
-export function courseBackgrounds(course: { lessons?: { blocks?: { style?: { background?: string } }[] }[]; lessonHeader?: { surface?: string; color?: string } }): string[] {
+const HEX6 = /^#[0-9a-f]{6}$/i;
+/** Prefix marking an accent colour (not a background) in the list courseBackgrounds returns. */
+export const ACCENT_PREFIX = "accent:";
+
+/**
+ * The custom colours a course uses, for resolveTheme: block backgrounds (block style `background`,
+ * a note's colour) as plain #rrggbb, and accent colours (button, continue, divider and marker
+ * colours) as "accent:#rrggbb".
+ */
+export function courseBackgrounds(course: { lessons?: { blocks?: { style?: { background?: string }; content?: unknown; type?: string }[] }[]; lessonHeader?: { surface?: string; color?: string } }): string[] {
   const seen = new Set<string>();
+  for (const l of course.lessons ?? [])
+    for (const b of l.blocks ?? []) {
+      const c = (b.content ?? {}) as { color?: unknown; markerColor?: unknown };
+      const color = typeof c.color === "string" && HEX6.test(c.color) ? c.color.toLowerCase() : undefined;
+      if (color) seen.add(b.type === "note" ? color : ACCENT_PREFIX + color);
+      if (typeof c.markerColor === "string" && HEX6.test(c.markerColor)) seen.add(ACCENT_PREFIX + c.markerColor.toLowerCase());
+    }
   // Lesson headers: "black" and a custom colour are solved like any custom background.
   const h = course.lessonHeader;
   if (h?.surface === "black") seen.add("#000000");
@@ -172,12 +192,27 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}, backgrounds:
   // Custom colours get the same treatment as the built-in surfaces: dark ones get light
   // text and a light accent, light ones the brand colour where it passes.
   const custom: Record<string, SurfaceTokens> = {};
+  const accentHexes: string[] = [];
   for (const raw of backgrounds) {
+    if (raw.startsWith(ACCENT_PREFIX)) {
+      accentHexes.push(raw.slice(ACCENT_PREFIX.length).toLowerCase());
+      continue;
+    }
     const bg = raw.toLowerCase();
     if (!/^#[0-9a-f]{6}$/.test(bg) || custom[bg]) continue;
     const dark = contrast(bg, "#ffffff") > contrast(bg, "#000000");
     const fill = !dark && contrast(onColor(brandHex, primary.h), brandHex) >= 4.5 && contrast(brandHex, bg) >= 3 ? brandHex : undefined;
     custom[bg] = build(`bg${bg}`, bg, { dark, accentSeed: dark ? toOklch(P[300]) : primary, fill });
+  }
+
+  // Accent colours keep the author's fill (text on it is solved); lines and icons drawn in the
+  // colour straight on a surface are nudged to 3:1 against that surface (WCAG 1.4.11).
+  const accents: ThemeTokens["accents"] = {};
+  for (const hex of accentHexes) {
+    if (!HEX6.test(hex) || accents[hex]) continue;
+    const line: Record<string, string> = {};
+    for (const [name, t] of [...Object.entries(surfaces), ...Object.entries(custom).map(([k, v]) => [`bg${k}`, v] as const)]) line[name] = solve(hex, t.bg, 3).hex;
+    accents[hex] = { fill: hex, fillFg: onColor(hex, toOklch(hex).h ?? 0), line };
   }
 
   const shape = brand.shape ?? preset.shape;
@@ -206,6 +241,7 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}, backgrounds:
     palettes,
     surfaces,
     custom,
+    accents,
     fonts: { heading, body, ...(brand.uiFont && { ui: { family: brand.uiFont, fallback: brand.uiFallback ? FALLBACKS[brand.uiFallback] : body.fallback } }), mono: 'ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, monospace', faces: settings.fonts ?? [] },
     shape,
     radius: RADIUS[shape],

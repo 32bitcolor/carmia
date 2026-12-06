@@ -57,6 +57,21 @@ export function lmsConfig(): LmsConfig | null {
   }
 }
 
+/**
+ * Rise's "Only load in LMS": true when the course is an LMS package that requires an LMS
+ * (tracking.lmsOnly) but was opened without one (no SCORM API, no xAPI/cmi5 launch parameters).
+ */
+export async function blockedOutsideLms(course: Course): Promise<boolean> {
+  const cfg = lmsConfig();
+  if (!cfg || !course.tracking.lmsOnly) return false;
+  if (cfg.standard === "scorm12" || cfg.standard === "scorm2004") {
+    const { findApi } = await import("./scorm.ts");
+    return !findApi(cfg.standard === "scorm12" ? "API" : "API_1484_11");
+  }
+  const p = new URLSearchParams(location.search);
+  return !p.get("endpoint") || (cfg.standard === "cmi5" && !p.get("fetch"));
+}
+
 /** Pick the adapter for this launch (LMS code loads only in packaged courses) and start the session. */
 export async function startTracker(course: Course): Promise<Tracker> {
   const cfg = lmsConfig();

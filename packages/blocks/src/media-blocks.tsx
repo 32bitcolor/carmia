@@ -2,7 +2,7 @@ import type { BlockOf, Media } from "@courseforge/schema";
 import { RevealItem, motion, useCountUp, useMotionTokens } from "@courseforge/motion";
 import { useScroll, useTransform } from "motion/react";
 import { lazy, Suspense, useRef, useState, type ReactNode } from "react";
-import { BlockHeading, Frame, Rich, Txt, useEditing, useT, type BlockProps } from "./core.tsx";
+import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
 
 // Icons load with the first block that shows one, so they stay out of the initial bundle.
 const LazyIcon = lazy(() => import("./icons.tsx").then((m) => ({ default: m.Icon })));
@@ -46,8 +46,29 @@ function Zoomable({ block, children }: { block: BlockOf<"image">; children: Reac
   const t = useT();
   const editing = useEditing();
   const [open, setOpen] = useState(false);
-  const { image, caption, zoom } = block.content;
-  if (zoom === false || editing || image.decorative || !image.src) return <>{children}</>;
+  const { image, caption, zoom, link } = block.content;
+  const { goToLesson } = useRuntime();
+  if (editing || !image.src) return <>{children}</>;
+  // A linked image (Rise's image hyperlinks): the picture is the link, named by its alt text.
+  if (link) {
+    const name = image.alt || caption || t("openLink");
+    if (link.kind === "lesson")
+      return link.lessonId && goToLesson ? (
+        <button type="button" className="cf-zoom cf-imglink" aria-label={name} onClick={() => goToLesson(link.lessonId!)}>
+          {children}
+        </button>
+      ) : (
+        <>{children}</>
+      );
+    const href = link.kind === "email" ? (link.email ? `mailto:${link.email}` : undefined) : link.url && /^https?:\/\//i.test(link.url) ? link.url : undefined;
+    if (!href) return <>{children}</>;
+    return (
+      <a className="cf-zoom cf-imglink" href={href} aria-label={link.kind === "url" ? t("linkNewTab", { name }) : name} target={link.kind === "url" ? "_blank" : undefined} rel={link.kind === "url" ? "noopener noreferrer" : undefined}>
+        {children}
+      </a>
+    );
+  }
+  if (zoom === false || image.decorative) return <>{children}</>;
   return (
     <>
       <button type="button" className="cf-zoom" aria-haspopup="dialog" aria-label={t("viewFullSize", { name: image.alt })} onClick={() => setOpen(true)}>

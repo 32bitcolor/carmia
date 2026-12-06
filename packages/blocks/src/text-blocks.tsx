@@ -1,7 +1,7 @@
 import type { BlockOf } from "@courseforge/schema";
 import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@courseforge/motion";
 import { Check, ChevronLeft, ChevronRight, CircleCheck, Info, Lightbulb, TriangleAlert } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
 
 export function TextBlock({ block }: BlockProps<BlockOf<"text">>) {
@@ -21,14 +21,15 @@ export function TextBlock({ block }: BlockProps<BlockOf<"text">>) {
       </Frame>
     );
   }
+  const sub = v === "subheading" || v === "subheading-paragraph";
   return (
     <Frame block={block}>
       {v !== "paragraph" && (
-        <BlockHeading field={["content", "heading"]} placeholder="Heading">
+        <BlockHeading field={["content", "heading"]} placeholder={sub ? "Subheading" : "Heading"} level={sub ? 3 : 2}>
           {heading}
         </BlockHeading>
       )}
-      {v !== "heading" && (body || editing) && <Rich html={body} className="cf-prose" field={["content", "body"]} placeholder="Write something…" />}
+      {v !== "heading" && v !== "subheading" && (body || editing) && <Rich html={body} className="cf-prose" field={["content", "body"]} placeholder="Write something…" />}
     </Frame>
   );
 }
@@ -51,16 +52,27 @@ export function StatementBlock({ block }: BlockProps<BlockOf<"statement">>) {
   );
 }
 
+const LazyIcon = lazy(() => import("./icons.tsx").then((m) => ({ default: m.Icon })));
+
 const NOTE_ICON = { info: Info, tip: Lightbulb, warning: TriangleAlert, success: CircleCheck } as const;
 
 export function NoteBlock({ block }: BlockProps<BlockOf<"note">>) {
   const Icon = NOTE_ICON[block.variant];
+  const { icon, hideIcon, color } = block.content;
   return (
     <Frame block={block}>
-      <aside className="cf-note__box" role="note">
-        <span className="cf-note__icon" aria-hidden>
-          <Icon size="1.25em" strokeWidth={1.9} />
-        </span>
+      <aside className="cf-note__box" role="note" data-bg={color?.toLowerCase()} data-noicon={hideIcon || undefined}>
+        {!hideIcon && (
+          <span className="cf-note__icon" aria-hidden>
+            {icon ? (
+              <Suspense fallback={<Icon size="1.25em" strokeWidth={1.9} />}>
+                <LazyIcon name={icon} className="cf-note__glyph" />
+              </Suspense>
+            ) : (
+              <Icon size="1.25em" strokeWidth={1.9} />
+            )}
+          </span>
+        )}
         <div>
           <Txt as="p" className="cf-note__title" value={block.content.title} field={["content", "title"]} placeholder="Title (optional)" />
           <Rich html={block.content.body} className="cf-prose" field={["content", "body"]} />
@@ -251,8 +263,10 @@ export function ListBlock({ block }: BlockProps<BlockOf<"list">>) {
 
 export function DividerBlock({ block }: BlockProps<BlockOf<"divider">>) {
   const v = block.variant;
+  const accent = block.content.color?.toLowerCase();
   return (
     <Frame block={block}>
+      <div className="cf-divider__wrap" data-accent={accent}>
       {v === "numbered" ? (
         <div className="cf-divider__numbered" role="separator">
           <span>{block.content.number ?? 1}</span>
@@ -269,6 +283,7 @@ export function DividerBlock({ block }: BlockProps<BlockOf<"divider">>) {
       ) : (
         <div className="cf-divider__spacer" aria-hidden />
       )}
+      </div>
     </Frame>
   );
 }

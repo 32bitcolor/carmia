@@ -34,6 +34,8 @@ export const BLOCK_CATALOG: Record<BlockType, BlockMeta> = {
       "heading-paragraph": "Heading followed by body text",
       heading: "A section heading on its own",
       columns: "Two to four side-by-side columns",
+      "subheading-paragraph": "Smaller subheading followed by body text",
+      subheading: "A smaller subheading on its own",
     },
   },
   statement: {
@@ -167,7 +169,7 @@ export const BLOCK_CATALOG: Record<BlockType, BlockMeta> = {
     defaultWidth: "text",
     defaultSurface: "page",
     hasItems: true,
-    variants: { steps: "Numbered steps", timeline: "Vertical timeline" },
+    variants: { steps: "Numbered steps", timeline: "Vertical timeline with a date on each event" },
   },
   stats: {
     type: "stats",

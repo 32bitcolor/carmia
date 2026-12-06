@@ -2,7 +2,7 @@ import type { BlockOf } from "@courseforge/schema";
 import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@courseforge/motion";
 import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 import { useState } from "react";
-import { BlockHeading, Frame, Rich, useRuntime, useT, type BlockProps } from "./core.tsx";
+import { BlockHeading, Frame, NarrationSlot, Rich, useRuntime, useT, type BlockProps } from "./core.tsx";
 import { Img } from "./media-blocks.tsx";
 
 // Flashcards load on demand (kept out of the player's initial JS).
@@ -46,16 +46,35 @@ function Flashcard({ card, flipped, onFlip, index, total }: { card: Card; flippe
 
 function Face({ card, back }: { card: Card; back: boolean }) {
   const t = useT();
-  if (back) return <Rich html={card.back.text} as="span" className="cf-card__text" />;
+  const side = back ? card.back : card.front;
+  const display = side.image ? side.display : "text";
+  const hint = !back && (
+    <span className="cf-card__hint" aria-hidden>
+      <RotateCcw size="0.9em" /> {t("flip")}
+    </span>
+  );
+  // Rise's "Full card image": the picture fills the face; any text is its caption for screen readers.
+  if (display === "full" && side.image)
+    return (
+      <>
+        <Img media={side.image} className="cf-card__fullimg" />
+        {side.text && <Rich html={side.text} as="span" className="cf-sr" />}
+        {hint}
+      </>
+    );
   return (
     <>
-      {card.front.image && <Img media={card.front.image} className="cf-card__img" />}
-      {card.front.text && <Rich html={card.front.text} as="span" className="cf-card__text cf-card__prompt" />}
-      <span className="cf-card__hint" aria-hidden>
-        <RotateCcw size="0.9em" /> {t("flip")}
-      </span>
+      {side.image && <Img media={side.image} className={display === "image" ? "cf-card__centerimg" : "cf-card__img"} />}
+      {side.text && <Rich html={side.text} as="span" className={`cf-card__text ${back ? "" : "cf-card__prompt"}`} />}
+      {hint}
     </>
   );
+}
+
+/** Audio for the side that's showing, under the card (a player can't sit inside the card's button). */
+function SideAudio({ card, flipped }: { card: Card; flipped: boolean }) {
+  const side = flipped ? card.back : card.front;
+  return side.narration?.src ? <NarrationSlot key={`${card.id}-${flipped}`} narration={side.narration} label={side.text.replace(/<[^>]+>/g, "").slice(0, 60)} /> : null;
 }
 
 export function FlashcardsBlock({ block }: BlockProps<BlockOf<"flashcards">>) {
@@ -94,6 +113,7 @@ export function FlashcardsBlock({ block }: BlockProps<BlockOf<"flashcards">>) {
               </motion.div>
             </AnimatePresence>
           </div>
+          <SideAudio card={card} flipped={flipped.has(card.id)} />
           <div className="cf-stack__nav">
             <button className="cf-iconbtn" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={index === 0} aria-label={t("previousCard")}>
               <ChevronLeft size="1.2em" />
@@ -117,6 +137,7 @@ export function FlashcardsBlock({ block }: BlockProps<BlockOf<"flashcards">>) {
         {items.map((c, i) => (
           <RevealItem key={c.id} role="listitem">
             <Flashcard card={c} flipped={flipped.has(c.id)} onFlip={() => flip(c.id)} index={i} total={items.length} />
+            <SideAudio card={c} flipped={flipped.has(c.id)} />
           </RevealItem>
         ))}
       </div>
