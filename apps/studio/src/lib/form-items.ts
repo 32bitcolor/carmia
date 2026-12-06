@@ -20,7 +20,7 @@ import { starterQuestion } from "@courseforge/schema";
 const newId = () => Math.random().toString(36).slice(2, 10);
 const PLACEHOLDER_IMAGE = { src: "/golden/valley.jpg", alt: "", focal: { x: 0.5, y: 0.5 } };
 const isMedia = (s: ItemSchema) => s.type === "object" && !!s.properties?.src && !!s.properties?.focal;
-const isRich = (s: ItemSchema) => s.description?.startsWith("Restricted HTML") ?? false;
+const isRich = (s: ItemSchema) => (s as { "x-cf-rich"?: boolean })["x-cf-rich"] === true || (s.description?.startsWith("Restricted HTML") ?? false);
 
 /** A minimal valid value for a schema node (used when there's no item to copy). */
 export function fromSchema(s: ItemSchema, key?: string): unknown {
@@ -69,4 +69,29 @@ export function freshItem(template: unknown, schema: ItemSchema): unknown {
     return v;
   };
   return walk(template);
+}
+
+const TEXT_KEYS = ["text", "title", "label", "term", "name", "prompt", "body"];
+
+/** The field a pasted line fills in a list item (Rise's bulk paste), or null if the list has no text field. */
+export function pasteKey(schema: ItemSchema): string | null {
+  const p = schema.properties ?? {};
+  return TEXT_KEYS.find((k) => p[k] && (p[k]!.type === "string" || p[k]!.type === undefined) && !p[k]!.enum) ?? null;
+}
+
+const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** One new list item per non-empty line (leading bullets and numbers removed). */
+export function itemsFromLines(text: string, template: unknown, schema: ItemSchema): unknown[] {
+  const key = pasteKey(schema);
+  if (!key) return [];
+  const rich = isRich(schema.properties![key]!);
+  return text
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^\s*(?:[-*•▪◦]|\d+[.)]|[a-z][.)])\s+/i, "").trim())
+    .filter(Boolean)
+    .map((line) => {
+      const item = freshItem(template, schema) as Record<string, unknown>;
+      return { ...item, [key]: rich ? `<p>${escapeHtml(line)}</p>` : line.slice(0, 300) };
+    });
 }

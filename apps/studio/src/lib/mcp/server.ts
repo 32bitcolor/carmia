@@ -1,6 +1,6 @@
 import "server-only";
 import {
-  addBank, addBlock, addLesson, deleteBank, deleteBlock, findBlock, editBankArray, editLessonArray, setBankField, setLessonField, deleteLesson, duplicateBlock, moveBlock, moveLesson, readCourse, setBlockField, setCourseFields, updateBlock, updateLesson,
+  replaceInCourse, addBank, addBlock, addLesson, deleteBank, deleteBlock, findBlock, editBankArray, editLessonArray, setBankField, setLessonField, deleteLesson, duplicateBlock, moveBlock, moveLesson, readCourse, setBlockField, setCourseFields, updateBlock, updateLesson,
 } from "@courseforge/collab";
 import { PRESETS } from "@courseforge/design";
 import { validateCourse } from "@courseforge/quality";
@@ -1026,36 +1026,10 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "find_replace",
-    { title: "Find and replace", description: "Replace text across the whole course: titles, headings, body text, items and captions (never ids, links or file paths). Returns how many fields changed.", inputSchema: { course_id: z.string(), find: z.string().min(1), replace: z.string(), match_case: z.boolean().default(false) } },
-    async ({ course_id, find, replace, match_case }: { course_id: string; find: string; replace: string; match_case: boolean }) => {
-      const re = new RegExp(find.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), match_case ? "g" : "gi");
-      const SKIP = new Set(["id", "src", "url", "lessonId", "email", "kind", "variant", "lang", "type", "credit"]);
-      let changed = 0;
-      const swap = (v: unknown, key?: string): unknown => {
-        if (typeof v === "string" && !SKIP.has(key ?? "")) {
-          // Replace only in text, not inside HTML tags.
-          const out = v.replace(/(<[^>]*>)|([^<]+)/g, (m, tag, text) => (tag ? tag : text.replace(re, replace)));
-          if (out !== v) changed++;
-          return out;
-        }
-        if (Array.isArray(v)) return v.map((x) => swap(x));
-        if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, SKIP.has(k) ? x : swap(x, k)]));
-        return v;
-      };
-      await live(course_id, (doc) => {
-        const c = readCourse(doc);
-        const title = swap(c.title, "title") as string;
-        if (title !== c.title) setCourseFields(doc, { title });
-        for (const l of c.lessons) {
-          const lt = swap(l.title, "title") as string;
-          if (lt !== l.title) updateLesson(doc, l.id, { title: lt });
-          for (const b of l.blocks) {
-            const content = swap(b.content) as Record<string, unknown>;
-            if (JSON.stringify(content) !== JSON.stringify(b.content)) updateBlock(doc, b.id, { content });
-          }
-        }
-      }, true);
-      return ok({ fields_changed: changed });
+    { title: "Find and replace", description: "Replace text across the whole course: titles, headings, body text, items and captions (never ids, links or file paths). Returns how many replacements were made.", inputSchema: { course_id: z.string(), find: z.string().min(1), replace: z.string(), match_case: z.boolean().default(false), whole_word: z.boolean().default(false) } },
+    async ({ course_id, find, replace, match_case, whole_word }: { course_id: string; find: string; replace: string; match_case: boolean; whole_word: boolean }) => {
+      const changed = await live(course_id, (doc) => replaceInCourse(doc, find, replace, { matchCase: match_case, wholeWord: whole_word }), true);
+      return ok({ replacements: changed });
     },
   );
 

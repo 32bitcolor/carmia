@@ -15,6 +15,8 @@ export const PLAIN_TEXT_MARK = (_: string) => true;
 export const RichText = z
   .string()
   .refine(RICH_TEXT_MARK)
+  // "x-cf-rich" survives a field's own .describe(), so the editor still knows it's rich text.
+  .meta({ "x-cf-rich": true })
   .describe("Restricted HTML: p, br, strong, em, u, s, a[href], code, mark, sub, sup, ul, ol, li. Link a glossary term with <a href=\"#term:ID\">word</a> and a footnote with <a href=\"#fn:ID\">*</a> (ids from the course glossary / footnotes). Link to a lesson with <a href=\"#lesson:LESSON_ID\">text</a> (or #lesson:LESSON_ID/BLOCK_ID for one block)");
 
 export const PlainText = z.string().refine(PLAIN_TEXT_MARK).describe("Plain text, no markup");
