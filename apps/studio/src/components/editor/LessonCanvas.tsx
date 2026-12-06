@@ -2,7 +2,7 @@
 
 import { BlockRenderer, ContinueButton } from "@courseforge/blocks";
 import { BLOCK_CATALOG, type Block, type BlockType } from "@courseforge/schema";
-import { ArrowDown, ArrowUp, BookmarkPlus, Copy, GripVertical, Link2, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, BookmarkPlus, Check, Copy, GripVertical, Link2, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
 import { AnimatePresence, Reorder, useDragControls } from "motion/react";
 import { useEffect, useState } from "react";
 import { BLOCK_ICONS, BlockPicker } from "./BlockPicker";
@@ -48,11 +48,17 @@ function Inserter({ index, open, setOpen, onPick, onPickTemplate, always }: { in
   );
 }
 
+/** Manage-blocks mode: which blocks are ticked, and how to tick one (Shift ticks a range). */
+export interface ManageState {
+  selected: ReadonlySet<string>;
+  toggle: (id: string, range: boolean) => void;
+}
+
 function EditableBlock({
-  block, index, count, selected, onSelect, actions, onOpenSettings, onDragStart, onDragEnd, pickerAt, setPickerAt,
+  block, index, count, selected, onSelect, actions, onOpenSettings, onDragStart, onDragEnd, pickerAt, setPickerAt, manage,
 }: {
   block: Block; index: number; count: number; selected: boolean; onSelect: () => void; actions: CanvasActions; onOpenSettings: () => void;
-  onDragStart: () => void; onDragEnd: () => void; pickerAt: number | null; setPickerAt: (i: number | null) => void;
+  onDragStart: () => void; onDragEnd: () => void; pickerAt: number | null; setPickerAt: (i: number | null) => void; manage?: ManageState;
 }) {
   const controls = useDragControls();
   const [fileOver, setFileOver] = useState(false);
@@ -73,6 +79,7 @@ function EditableBlock({
       data-selected={selected || undefined}
       data-block-id={block.id}
       data-file-over={fileOver || undefined}
+      data-managing={manage ? true : undefined}
       onDragOver={(e: React.DragEvent) => {
         if (acceptsImage && e.dataTransfer.types.includes("Files")) (e.preventDefault(), setFileOver(true));
       }}
@@ -82,13 +89,32 @@ function EditableBlock({
         setFileOver(false);
         if (acceptsImage && f) (e.preventDefault(), onSelect(), actions.dropImage(block.id, f));
       }}
-      onPointerDownCapture={onSelect}
-      onFocusCapture={onSelect}
+      onPointerDownCapture={manage ? undefined : onSelect}
+      onFocusCapture={manage ? undefined : onSelect}
       layout="position"
       transition={{ type: "spring", stiffness: 500, damping: 40 }}
     >
-      <Inserter index={index} open={pickerAt === index} setOpen={setPickerAt} onPick={(t) => actions.insert(t, index)} onPickTemplate={(id) => actions.insertTemplate(id, index)} />
-      <div className="ed-toolbar" role="toolbar" aria-label={`${meta.label} block`}>
+      {manage && (
+        // The whole block is one big checkbox while managing (its content can't be edited meanwhile).
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={manage.selected.has(block.id)}
+          aria-label={`${meta.label} block ${index + 1}`}
+          className="ed-manage-hit"
+          data-checked={manage.selected.has(block.id) || undefined}
+          onClick={(e) => manage.toggle(block.id, e.shiftKey)}
+        >
+          <span className="ed-manage-box" aria-hidden>
+            {manage.selected.has(block.id) && <Check size={14} strokeWidth={3} />}
+          </span>
+          <span className="ed-manage-label" aria-hidden>
+            <Icon size={13} /> {meta.label}
+          </span>
+        </button>
+      )}
+      {!manage && <Inserter index={index} open={pickerAt === index} setOpen={setPickerAt} onPick={(t) => actions.insert(t, index)} onPickTemplate={(id) => actions.insertTemplate(id, index)} />}
+      {!manage && <div className="ed-toolbar" role="toolbar" aria-label={`${meta.label} block`}>
         <button type="button" className="ed-tool ed-grip" aria-label="Drag to reorder" onPointerDown={(e) => controls.start(e)}>
           <GripVertical size={15} />
         </button>
@@ -116,7 +142,7 @@ function EditableBlock({
         <button type="button" className="ed-tool ed-tool--danger" aria-label="Delete" onClick={() => actions.remove(block.id)}>
           <Trash2 size={14} />
         </button>
-      </div>
+      </div>}
       {block.type === "continue" ? (
         // The same button learners see, inert here; the note says what it does.
         <div className="cf-continue ed-continue" data-surface="page">
@@ -138,10 +164,10 @@ function EditableBlock({
  * toolbar, drag-to-reorder (by the grip) and inserters between blocks.
  */
 export function LessonCanvas({
-  blocks, selectedId, onSelect, actions, onOpenSettings, pickerAt, setPickerAt,
+  blocks, selectedId, onSelect, actions, onOpenSettings, pickerAt, setPickerAt, manage,
 }: {
   blocks: Block[]; selectedId: string | null; onSelect: (id: string) => void; actions: CanvasActions; onOpenSettings: () => void;
-  pickerAt: number | null; setPickerAt: (i: number | null) => void;
+  pickerAt: number | null; setPickerAt: (i: number | null) => void; manage?: ManageState;
 }) {
   // Local order while dragging; committed to the document on drop.
   const ids = blocks.map((b) => b.id);
@@ -163,7 +189,8 @@ export function LessonCanvas({
             block={byId.get(id)!}
             index={i}
             count={visible.length}
-            selected={selectedId === id}
+            selected={!manage && selectedId === id}
+            manage={manage}
             onSelect={() => onSelect(id)}
             onDragStart={() => setDragging(id)}
             actions={actions}
@@ -178,7 +205,7 @@ export function LessonCanvas({
           />
         ))}
       </Reorder.Group>
-      <Inserter always index={blocks.length} open={pickerAt === blocks.length} setOpen={setPickerAt} onPick={(t) => actions.insert(t, blocks.length)} onPickTemplate={(id) => actions.insertTemplate(id, blocks.length)} />
+      {!manage && <Inserter always index={blocks.length} open={pickerAt === blocks.length} setOpen={setPickerAt} onPick={(t) => actions.insert(t, blocks.length)} onPickTemplate={(id) => actions.insertTemplate(id, blocks.length)} />}
     </>
   );
 }

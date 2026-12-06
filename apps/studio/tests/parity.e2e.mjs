@@ -99,6 +99,31 @@ if (cvEls !== 5) fail(`canvas template elements: ${cvEls}`);
 log("4 canvas template inserted; elements:", cvEls);
 await p.screenshot({ path: `${S}/parity-canvas-template.png` });
 
+// 5. Manage blocks: tick two (Shift for a range), duplicate, style, delete, Escape.
+const blockCount = () => p.locator(".ed-blocks > .ed-block").count();
+const n0 = await blockCount();
+await p.getByRole("button", { name: "Manage blocks" }).click();
+const bar = p.getByRole("toolbar", { name: "Manage blocks" });
+await bar.waitFor();
+const boxes = p.getByRole("checkbox", { name: /block \d+$/ });
+await boxes.nth(0).click();
+await boxes.nth(1).click({ modifiers: ["Shift"] });
+await bar.getByText(`2 of ${n0} selected`).waitFor({ timeout: 5000 }).catch(() => fail("range select"));
+const ax5 = await new AxeBuilder({ page: p }).include('[aria-label="Manage blocks"]').withTags(TAGS).analyze();
+if (ax5.violations.length) fail("axe manage bar: " + ax5.violations.map((v) => v.id + " " + v.nodes.map((n) => n.html.slice(0, 100)).join(" | ")).join(", "));
+await bar.getByRole("button", { name: "Duplicate" }).click();
+await p.waitForFunction((n) => document.querySelectorAll(".ed-blocks > .ed-block").length === n + 2, n0, { timeout: 5000 }).catch(() => fail("bulk duplicate"));
+await bar.getByRole("button", { name: "Style" }).click();
+await p.getByLabel("Background").selectOption("subtle");
+await p.getByRole("button", { name: /Apply to 2 blocks/ }).click();
+await p.waitForFunction(() => [...document.querySelectorAll(".ed-blocks > .ed-block")].filter((b) => b.querySelector('[data-surface="subtle"]')).length >= 2, null, { timeout: 5000 }).catch(() => fail("bulk style"));
+await p.screenshot({ path: `${S}/parity-manage.png` });
+await bar.getByRole("button", { name: "Delete" }).click();
+await p.waitForFunction((n) => document.querySelectorAll(".ed-blocks > .ed-block").length === n, n0, { timeout: 5000 }).catch(() => fail("bulk delete"));
+await p.keyboard.press("Escape");
+await bar.waitFor({ state: "detached", timeout: 3000 }).catch(() => fail("Escape leaves manage mode"));
+log("5 manage blocks: duplicate, style, delete OK; blocks", n0, "→", await blockCount());
+
 await p.goto(`${base}/courses/${courseId}/surveys`);
 await p.getByRole("heading", { name: "Survey results" }).waitFor();
 const ax2 = await new AxeBuilder({ page: p }).withTags(TAGS).analyze();

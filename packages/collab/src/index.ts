@@ -381,3 +381,4 @@ function assertValid(doc: Y.Doc, before: Record<string, Json | unknown>) {
 
 export { Y };
 export * from "./find-replace.ts";
+export * from "./manage-blocks.ts";
