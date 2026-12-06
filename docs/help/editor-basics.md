@@ -14,7 +14,7 @@ order: 3
 ![Block settings: layout, then content and style tabs.](/help/inspector.png "Block settings")
 
 
-In a narrower window the top bar's buttons shrink to icons (hover for their names). Below about 768 pixels wide, **Check**, **Comments**, **Collaborate**, **Share** and **Help** move into the **⋯ More** menu; on a phone, **Redo** does too.
+In a narrower window the top bar's buttons shrink to icons (hover for their names). Below about 768 pixels wide, **Theme and design**, **Check**, **Comments**, **Find and replace**, **Snapshots**, **Collaborate**, **Share for review** and **Help** move into the **⋯ More** menu; on a phone, **Undo** and **Redo** do too.
 
 ## Sections
 
@@ -40,7 +40,7 @@ To work on several blocks at once, choose **Manage blocks** above the lesson. Ev
 - **Save as template**: reuse them in this or any other course.
 - **Delete**.
 
-Each action is a single undo step. <kbd>Ctrl</kbd>+<kbd>A</kbd> ticks every block, <kbd>Delete</kbd> deletes the ticked ones, and <kbd>Esc</kbd> or **Done** leaves the mode.
+Each action is a single undo step. <kbd>Ctrl</kbd>+<kbd>A</kbd> ticks every block, <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicates the ticked ones, <kbd>Delete</kbd> deletes them, and <kbd>Esc</kbd> or **Done** leaves the mode.
 
 ## Lists you can paste
 
@@ -48,11 +48,11 @@ Fields that hold a list (answer choices, list items, sorting items, survey choic
 
 ## Find and replace
 
-<kbd>Ctrl</kbd>+<kbd>H</kbd> (or **Replace** in the header) finds text across the whole course: its title, lesson titles and every block's content. Options: **Match case** and **Whole words**. The dialog lists each place the text appears; replace in one place, or **Replace all** as one undo step. Links, ids and file paths are never touched. Quiz lessons and question banks aren't searched: edit those in the quiz editor.
+<kbd>Ctrl</kbd>+<kbd>H</kbd> (or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>, or the **Find and replace** button in the header) finds text across the whole course: its title, lesson titles and every block's content. Options: **Match case** and **Whole words**. The dialog lists each place the text appears; replace in one place, or **Replace all** as one undo step. Links, ids and file paths are never touched. Quiz lessons and question banks aren't searched: edit those in the quiz editor.
 
 ## Version history (snapshots)
 
-**History** in the header lists the course's snapshots. **Save snapshot** keeps the course as it is now under a name you choose. CourseForge also saves one automatically before every restore. **Restore** puts the course back to a snapshot for everyone editing it (the current state is saved first, so a restore can be undone by restoring that). Each course keeps its 50 most recent snapshots.
+**Snapshots** (the clock button in the header) lists the course's saved versions. **Save snapshot** keeps the course as it is now under a name you choose. CourseForge also saves one automatically before every restore. **Restore** puts the course back to a snapshot for everyone editing it (the current state is saved first, so a restore can be undone by restoring that). Each course keeps its 50 most recent snapshots.
 
 ## Formatting text
 
@@ -60,7 +60,7 @@ Select text to get the formatting toolbar: bold, italic, underline, highlight, l
 
 ## Undo and saving
 
-Everything saves automatically and live; the header shows **Saved**. Undo and redo cover every kind of change, including changes made by others in the same session.
+Everything saves automatically and live; the header shows **Saved**. Undo and redo cover every kind of change you make, but only yours: undo never reverts a co-editor's or an AI assistant's work. To go back further, restore a [snapshot](#version-history-snapshots).
 
 ## Editing together
 
@@ -77,7 +77,7 @@ Several people can edit a course at once. Their avatars appear in the header, an
 | <kbd>Delete</kbd> | Delete the selected block |
 | <kbd>Ctrl</kbd> + <kbd>Z</kbd> | Undo |
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> or <kbd>Ctrl</kbd> + <kbd>Y</kbd> | Redo |
-| <kbd>Ctrl</kbd> + <kbd>H</kbd> | Find and replace |
+| <kbd>Ctrl</kbd> + <kbd>H</kbd> or <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd> | Find and replace |
 | <kbd>Esc</kbd> | Deselect |
 
 On a Mac, use <kbd>⌘</kbd> for <kbd>Ctrl</kbd>. Block shortcuts don't fire while you're typing in a text field. You can hide the hints under the lesson in [your preferences](/help/your-account).

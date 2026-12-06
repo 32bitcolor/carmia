@@ -50,15 +50,19 @@ Other MCP clients connect the same way: the URL with browser sign-in (OAuth), or
 
 ## What assistants can do
 
-- Create and outline courses; add, edit, move and delete lessons and blocks.
-- Write questions, quizzes and question banks; build scenarios with a cast and variables.
-- Search free images and add them with credits; upload images from a URL.
-- Apply, import and create brand kits (respecting locks).
-- Insert and save block templates; set the glossary and footnotes.
-- **Check** the course and fix what it finds; take screenshots of lessons to judge the design.
-- Import Word, PowerPoint, PDF, Markdown and Rise files as new courses, and translate courses.
+- **Build**: create courses and microlearning, outline them, and add, edit, move, duplicate and delete lessons and blocks, including several blocks at once. Start lessons from templates; insert, save and delete block templates; build scenarios with a cast and variables, and custom canvases.
+- **Questions**: write knowledge checks, quizzes and question banks, and use or contribute to the shared question library.
+- **Media**: search free images and add them with credits; bring in pictures, audio, video, captions and downloadable files from a link; add AI narration where your server has a voice; take and refresh [screenshots of your apps](/help/screen-capture) and organise the image library.
+- **Design**: apply, import and create brand kits (respecting locks); set the theme, cover, navigation, format and LMS tracking; set the glossary and footnotes.
+- **Check**: run the course check and fix what it finds; render lessons as pictures to judge the design.
+- **Versions**: save snapshots before a big change and restore them.
+- **Import and translate**: import Word, PowerPoint, PDF, Markdown, HTML and Rise files as new courses; translate courses.
+- **Library**: list, create, rename and delete folders, move courses, share courses and team folders, change who can see a course, duplicate courses and restore deleted ones.
+- **Review**: create and turn off review links, read comments, leave their own comments for the team, reply, and resolve threads.
+- **Publish**: export to any format; create live LMS packages, publish updates and set their update options; read anonymous live-package and survey results.
 - **Show you the course, playable, right in the chat** (see below).
-- Create review links, read and resolve comments, and export to any format.
+
+The full list, with every input, is the [MCP tool reference](/help/mcp-reference).
 
 ## Prompts that work
 

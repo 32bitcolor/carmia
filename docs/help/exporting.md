@@ -19,6 +19,10 @@ A printable handout of the whole course, with a cover and contents, page numbers
 
 The course document itself. Use it for backups, version control, moving a course between CourseForge servers, and AI tools. It's the format AI assistants read and write.
 
-## LMS package
+## LMS package…
 
-SCORM 1.2, SCORM 2004, xAPI or cmi5. See [Export to your LMS](/help/lms-packages).
+SCORM 1.2, SCORM 2004, xAPI or cmi5, with tracking settings. Choose a **Full package** (everything inside; re-upload to update) or a **Live package** (upload once, then publish updates from CourseForge). See [Export to your LMS](/help/lms-packages) and [Live packages](/help/live-packages).
+
+## Language and translations…
+
+The course's language, XLIFF files for translators, and translated copies. See [Translation](/help/translation).

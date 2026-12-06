@@ -11,7 +11,7 @@ A new course is **private**: only you can see it until you share it, put it in a
 
 ## The library
 
-The **Courses** page has five tabs:
+The **Courses** page has six tabs:
 
 | Tab | Shows |
 |---|---|

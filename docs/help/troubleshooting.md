@@ -23,7 +23,13 @@ order: 61
 
 **Someone else's changes appear while I type.** That's live co-editing. Undo only undoes your own steps in your session.
 
-**An image looks cropped on mobile.** Set its focal point: click the image preview in the block settings.
+**A Storyline block doesn't complete the course.** Tracking by a Storyline block needs a Storyline **LMS** publish (SCORM 1.2 or 2004) with a completion trigger; a web publish never reports. Upload the LMS publish again if it was uploaded before December 2026. See [Storyline content](/help/media#storyline-content).
+
+**An image is cropped.** Image blocks show the whole picture when their **Shape** is *Original* (the default). With a fixed shape (16:9, 4:3, 1:1, 21:9), or in a banner or background, set the focal point to choose what stays in view: click the image preview in the block settings.
+
+**I deleted a course by mistake.** Its owner can restore it from the **Deleted** tab on the Courses page for 30 days.
+
+**I want an earlier version back.** Open **Snapshots** in the editor header and restore one. The current version is saved first, so you can change your mind. See [Version history](/help/editor-basics#version-history-snapshots).
 
 ## Sharing
 
