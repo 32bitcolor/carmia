@@ -13,6 +13,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { CORE_LABELS } from "@courseforge/schema/labels";
 import { blockedOutsideLms, startTracker } from "./lms/load.ts";
+import type { LiveInfo } from "./lms/tracker.ts";
 
 const params = new URLSearchParams(location.search);
 
@@ -22,10 +23,11 @@ const params = new URLSearchParams(location.search);
  * (load another course) and `?theme=` (try another preset) pull in the schema
  * and theme engine, as lazy chunks.
  */
-async function load(): Promise<{ course: Course; themes: PreparedThemes }> {
+async function load(): Promise<{ course: Course; themes: PreparedThemes; live?: LiveInfo }> {
   // Exported courses embed the (already validated) course and its themes in index.html.
   const embedded = document.getElementById("cf-course");
-  if (embedded?.textContent) return JSON.parse(embedded.textContent) as { course: Course; themes: PreparedThemes };
+  // Live packages add { live: { version, notify, reset } }.
+  if (embedded?.textContent) return JSON.parse(embedded.textContent) as { course: Course; themes: PreparedThemes; live?: LiveInfo };
   const src = params.get("src");
   const preset = params.get("theme");
   // The bundled sample course is data, not code: loaded on demand so it doesn't count against the JS budget.
@@ -40,7 +42,7 @@ async function load(): Promise<{ course: Course; themes: PreparedThemes }> {
 // Embed mode (studio preview, PDF renderer) loads its own module; learners never download it.
 if (params.has("embed")) void import("./embed.tsx").then((m) => m.embed());
 else
-  load().then(async ({ course, themes }) => {
+  load().then(async ({ course, themes, live }) => {
     document.title = course.title;
     if (await blockedOutsideLms(course)) {
       const root = document.getElementById("root")!;
@@ -51,7 +53,7 @@ else
       root.replaceChildren(msg);
       return;
     }
-    const t = await startTracker(course);
+    const t = await startTracker(course, live);
     createRoot(document.getElementById("root")!).render(
       <StrictMode>
         <App course={course} themes={themes} tracker={t} />

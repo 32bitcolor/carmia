@@ -3,7 +3,7 @@
 import { requireCourse } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
 import type { LmsStandard } from "@/lib/lms-export";
-import { createLivePackage, listLivePackages, publishLivePackage, revokeLivePackage } from "@/lib/live-packages";
+import { createLivePackage, listLivePackages, publishLivePackage, revokeLivePackage, setLivePackageOptions } from "@/lib/live-packages";
 
 type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
 const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof Error ? e.message : "Something went wrong." });
@@ -40,6 +40,16 @@ export async function revokeLivePackageAction(id: string): Promise<Result> {
   const user = await requireUser();
   try {
     await revokeLivePackage(user, id);
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function setLivePackageOptionsAction(id: string, opts: { notifyUpdates?: boolean; resetOnUpdate?: boolean }): Promise<Result> {
+  const user = await requireUser();
+  try {
+    await setLivePackageOptions(user, id, opts);
     return { ok: true };
   } catch (e) {
     return fail(e);

@@ -87,6 +87,7 @@ export function App({ course, themes, tracker }: { course: Course; themes: Prepa
       <RuntimeProvider courseId={course.id} goToLesson={goToLesson} lessonIds={lessonIds} banks={course.banks} glossary={course.glossary} footnotes={course.footnotes} track={tracker.track} presentation={presentation}>
         <style>{theme.css}</style>
         <div className="cf-theme cf-app" data-mode={theme.mode} data-surface="page">
+          {tracker.update && <UpdateBanner reset={tracker.update === "reset"} />}
           <Player
             course={course}
             tracker={tracker}
@@ -465,6 +466,21 @@ function Cover({ course, done, locked, onOpen, onStart, learnerName, onExit, not
           </motion.ol>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Live packages: the course was republished since the learner's last visit (Rise's "Notify learners of updates"). */
+function UpdateBanner({ reset }: { reset: boolean }) {
+  const t = useT();
+  const [open, setOpen] = useState(true);
+  if (!open) return null;
+  return (
+    <div className="cf-update" data-surface="raised" role="status">
+      <p>{t(reset ? "courseUpdatedReset" : "courseUpdated")}</p>
+      <button type="button" className="cf-update__close" aria-label={t("dismiss")} onClick={() => setOpen(false)}>
+        <X size="1em" aria-hidden />
+      </button>
     </div>
   );
 }

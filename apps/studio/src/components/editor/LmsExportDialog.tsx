@@ -4,7 +4,7 @@ import type { Course, Tracking } from "@courseforge/schema";
 import { Download, Radio, Upload, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
-import { createLivePackageAction, livePackagesAction, publishLivePackageAction, revokeLivePackageAction } from "@/app/courses/live-actions";
+import { createLivePackageAction, livePackagesAction, publishLivePackageAction, revokeLivePackageAction, setLivePackageOptionsAction } from "@/app/courses/live-actions";
 
 const STANDARDS = [
   { id: "scorm12", label: "SCORM 1.2", hint: "Works in nearly every LMS. The safest choice when unsure." },
@@ -14,7 +14,7 @@ const STANDARDS = [
 ] as const;
 
 const STANDARD_LABEL: Record<string, string> = Object.fromEntries(STANDARDS.map((s) => [s.id, s.label]));
-type LivePkg = { id: string; title: string; standard: string; version: number; publishedAt: Date; revoked: boolean; launches: number; lastLaunchAt: Date | null; stats: { sessions: number; completed: number; passed: number; failed: number; avgScore: number | null; avgProgress: number | null } | null };
+type LivePkg = { id: string; title: string; standard: string; version: number; publishedAt: Date; revoked: boolean; launches: number; lastLaunchAt: Date | null; notifyUpdates: boolean; resetOnUpdate: boolean; stats: { sessions: number; completed: number; passed: number; failed: number; avgScore: number | null; avgProgress: number | null } | null };
 
 const REPORTS: { id: Tracking["report"]; label: string }[] = [
   { id: "completed-incomplete", label: "Complete / Incomplete" },
@@ -222,6 +222,18 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
                             {p.stats.avgScore !== null ? ` · average score ${p.stats.avgScore}%` : ""}
                             <span className="sr-only">, from learners&rsquo; browsers, without names</span>
                           </p>
+                        )}
+                        {!p.revoked && (
+                          <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-2.5 text-[12.5px] text-ink-2">
+                            <label className="flex items-center gap-1.5">
+                              <input type="checkbox" checked={p.notifyUpdates} disabled={readOnly || busy === p.id} onChange={(e) => run(p.id, () => setLivePackageOptionsAction(p.id, { notifyUpdates: e.target.checked }), "Saved. Learners see it at their next launch.")} />
+                              Tell learners about updates
+                            </label>
+                            <label className="flex items-center gap-1.5">
+                              <input type="checkbox" checked={p.resetOnUpdate} disabled={readOnly || busy === p.id} onChange={(e) => run(p.id, () => setLivePackageOptionsAction(p.id, { resetOnUpdate: e.target.checked }), "Saved. Learners see it at their next launch.")} />
+                              Reset progress after updates
+                            </label>
+                          </div>
                         )}
                       </div>
                       {!p.revoked && !readOnly && (

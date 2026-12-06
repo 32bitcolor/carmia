@@ -9,6 +9,8 @@ export interface ProgressState {
   quizzes: Record<string, QuizAttempt[]>;
   /** The lesson the learner was last on (resume point). */
   location?: string;
+  /** Live packages: the published version this progress was saved against. */
+  version?: number;
 }
 
 export const emptyState = (): ProgressState => ({ done: [], quizzes: {} });
@@ -71,6 +73,8 @@ interface Packed {
   l?: number;
   /** Lesson keys (4 characters each, in course order) when the state was saved, so indices map onto a course that has changed since (live packages). */
   k?: string;
+  /** Live packages: the published version. */
+  pv?: number;
 }
 
 /** A short, stable key for a lesson id (FNV-1a, base 36). */
@@ -100,6 +104,7 @@ export function encodeState(course: Course, s: ProgressState, limit = Infinity):
         ]),
     ),
     ...(s.location && idx.has(s.location) && { l: idx.get(s.location) }),
+    ...(s.version !== undefined && { pv: s.version }),
   });
   let out = JSON.stringify(pack(true));
   if (out.length > limit) out = JSON.stringify(pack(false));
@@ -127,7 +132,7 @@ export function decodeState(course: Course, raw: string | null | undefined): Pro
         at: 0,
       }));
     }
-    return { done: (p.d ?? []).map(at).filter((x): x is string => !!x), quizzes, location: p.l !== undefined ? at(p.l) : undefined };
+    return { done: (p.d ?? []).map(at).filter((x): x is string => !!x), quizzes, location: p.l !== undefined ? at(p.l) : undefined, ...(typeof p.pv === "number" && { version: p.pv }) };
   } catch {
     return null;
   }
