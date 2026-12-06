@@ -7,6 +7,10 @@ order: 14
 
 A **Custom canvas** block is for the interactions no ready-made block covers: a diagram learners explore by clicking, a scene with things to find, an infographic that builds itself, or a small game with a score. If a ready-made block does the job (tabs, a labeled graphic, a scenario), use that instead: it's quicker to build and already tested with keyboards and screen readers.
 
+## Canvas layouts
+
+To start from a design rather than a blank canvas, open **Add block → Templates** and pick one under **Canvas layouts**: *Do and don't*, *Prompt and reveal*, *Three steps*, *Testimonial*, *Hub and spokes*, *Big number*, *Myth or fact* or *Video with notes*. Each is an ordinary canvas: change the words and pictures, move things, and keep or rewrite its triggers.
+
 ## The canvas editor
 
 Select a canvas block and choose **Open canvas editor** in its settings.
@@ -22,7 +26,10 @@ Select a canvas block and choose **Open canvas editor** in its settings.
 
 ## Elements
 
-- **Text**, **Shape** (a box, pill or circle that can hold text) and **Button** have text, a size and alignment.
+- **Text**, **Shape** and **Button** have text, a size and alignment. A shape is a box, pill or circle, or one of 14 drawn outlines: triangle, diamond, chevron, octagon, hexagon, star, burst, cloud, bookmark, plus, parallelogram, speech bubble, shield and arrow. Drawn outlines take the element's surface as their fill and its **Outline** as an accent border.
+- A shape with no text can have a **Gradient**: two colours and an angle. Use it as a backdrop, and put text on shapes with a surface above it (a gradient's contrast with text can't be guaranteed, so a shape with text uses its surface instead).
+- **Line** draws a line or arrow across its box: horizontal, vertical or diagonal; solid, dashed or dotted; a weight; a theme colour (text, accent or muted, so it always stands out); and an end style at each end (none, arrow, dot, bar or diamond). Lines are decorative unless you give one a **Label**.
+- **Audio** and **Video** put a player on the canvas: upload the file, and for video a WebVTT **Captions** file (**Check** warns when a video has none).
 - Colours come from your theme's **surfaces** (Raised, Brand, Inverse and so on), never free colours, so text on them always meets contrast rules. Text with no surface placed over a picture can't be checked: give it a surface.
 - Give every **image** alt text (or mark it decorative), and give **icons** that mean something, and any clickable element without text, a **Label**.
 
@@ -49,7 +56,7 @@ Under **Entrance**, choose how an element appears (fade, rise, slide, scale, blu
 ## Completion and small screens
 
 - The block counts as complete when a trigger says **complete**. With no such trigger it's complete once every clickable element has been clicked, or, with nothing to click, as soon as it's seen. A **Continue** block can wait for it.
-- On phones, **Stack** (the default) lists the elements top to bottom at normal text sizes. **Scale** shrinks the whole canvas instead: use it only for diagrams that make no sense stacked.
+- On phones, **Stack** (the default) lists the elements top to bottom at normal text sizes. Decorative lines are left out and drawn outlines become plain boxes, because their positions no longer mean anything. **Scale** shrinks the whole canvas instead: use it only for diagrams that make no sense stacked.
 - In print and PDF, every element is listed in reading order, including the ones learners reveal.
 
 ## Tips

@@ -28,6 +28,8 @@ These are saved with the course, so every export uses them.
 - **Report to the LMS as**: the status pair: Complete / Incomplete, Passed / Incomplete, Passed / Failed or Complete / Failed. Use a *Passed* option when a quiz decides the result.
 - **Show an "Exit course" button**: learners can close the course from inside it.
 - **Start fresh on every launch (don't resume)**: ignore where the learner left off.
+- **Hide the cover page (open on the first lesson)**: the LMS already shows the course's title, so learners go straight in.
+- **Only load in an LMS**: someone who opens the package's files directly (outside an LMS) sees a message instead of the course, so the course can't be passed around without tracking.
 
 ## What gets reported
 

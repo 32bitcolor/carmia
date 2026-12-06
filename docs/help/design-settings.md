@@ -37,6 +37,7 @@ Every lesson in the cover's list is a link. With the start button off, learners 
   - **Full screen**: the menu covers the page.
   - **None**: no menu; learners use the lesson buttons.
 - **Restrict navigation**: lessons unlock in order.
+- **Lesson progress in the menu**: **Fills up** (a ring that fills as the learner works through the lesson), **Done / not done** (a tick once it's finished) or **None**.
 - **Search**: learners search the whole course (lessons they can't open yet are left out) and jump straight to the block they need.
 - **Learners mark lessons complete**: instead of completing when the learner reaches the end, a lesson completes when the learner selects **Mark lesson complete**. Quizzes still complete when taken.
 - **Video playback speed**: lets learners change the speed of uploaded videos.

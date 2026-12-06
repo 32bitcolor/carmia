@@ -374,6 +374,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
       course && !readOnly
         ? {
             glossary: course.glossary.map((g) => ({ id: g.id, term: g.term })),
+            lessons: course.lessons.map((l) => ({ id: l.id, title: l.title })),
             addTerm: (term, definition) => {
               const id = Math.random().toString(36).slice(2, 10);
               let ok = false;

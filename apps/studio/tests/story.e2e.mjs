@@ -78,6 +78,14 @@ await page.waitForTimeout(1200);
 full = await call("get_course", { course_id: course.id, detail: "full" });
 const fn = full.footnotes.find((f) => f.text.includes("A second source."));
 check(!!fn && full.lessons[1].blocks[0].content.body.includes(`href="#fn:${fn.id}"`), "toolbar \"Footnote\" creates a footnote and cites it");
+// Link to a lesson from the formatting toolbar (Rise lesson links).
+await hi.click();
+await page.keyboard.press("ControlOrMeta+a");
+await page.getByRole("button", { name: "Link to lesson" }).click();
+await page.getByRole("button", { name: /^1\. / }).click();
+await page.waitForTimeout(1200);
+full = await call("get_course", { course_id: course.id, detail: "full" });
+check(full.lessons[1].blocks[0].content.body.includes(`href="#lesson:${full.lessons[0].id}"`), `toolbar "Link to lesson" links the selection (${full.lessons[1].blocks[0].content.body.slice(0, 120)})`);
 await page.getByRole("button", { name: /Glossary and notes/ }).click();
 await page.getByRole("region", { name: "Glossary and footnotes" }).waitFor();
 check((await page.getByText("SBI").count()) > 0, "glossary view lists the course's terms");

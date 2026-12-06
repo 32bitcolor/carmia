@@ -5,7 +5,7 @@ import { Placeholder } from "@tiptap/extensions";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
-import { ArrowLeft, BookA, Bold, Highlighter, Italic, Link as LinkIcon, List, ListOrdered, Underline } from "lucide-react";
+import { ArrowLeft, BookA, Bold, Highlighter, Italic, Link as LinkIcon, List, ListOrdered, SquareArrowRight, Underline } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useRichRefs, type RichRefs } from "./rich-refs";
 
@@ -20,7 +20,7 @@ export function RichField({ html, onChange, className, placeholder, compact, lab
   // Set once the author has been in this field: until then, updates are only the editor normalising its input.
   const touched = useRef(false);
   const refs = useRichRefs();
-  const [panel, setPanel] = useState<null | "term" | "note">(null);
+  const [panel, setPanel] = useState<null | "term" | "note" | "lesson">(null);
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -34,7 +34,7 @@ export function RichField({ html, onChange, className, placeholder, compact, lab
         trailingNode: false,
         // #term:ID and #fn:ID are glossary and footnote references. Links are stored bare: the player
         // adds target and rel to web links when it renders them.
-        link: { openOnClick: false, autolink: true, HTMLAttributes: { target: null, rel: null }, isAllowedUri: (url, ctx) => /^#(term|fn):[\w-]+$/.test(url) || ctx.defaultValidate(url) },
+        link: { openOnClick: false, autolink: true, HTMLAttributes: { target: null, rel: null }, isAllowedUri: (url, ctx) => /^#(term|fn|lesson):[\w-]+$/.test(url) || ctx.defaultValidate(url) },
       }),
       Highlight,
       Placeholder.configure({ placeholder: placeholder ?? "Write something…" }),
@@ -103,6 +103,15 @@ export function RichField({ html, onChange, className, placeholder, compact, lab
             >
               <BookA size={15} />
             </button>
+            <button
+              type="button"
+              aria-label="Link to lesson"
+              title="Link to lesson"
+              className={btn(isRef(editor, "lesson"))}
+              onClick={() => (isRef(editor, "lesson") ? editor.chain().focus().unsetLink().run() : setPanel("lesson"))}
+            >
+              <SquareArrowRight size={15} />
+            </button>
             <button type="button" aria-label="Footnote" title="Footnote" className={`${btn(false)} text-[13px] font-bold`} onClick={() => setPanel("note")}>
               <sup>1</sup>
             </button>
@@ -115,7 +124,8 @@ export function RichField({ html, onChange, className, placeholder, compact, lab
         <button type="button" aria-label="Numbered list" title="Numbered list" className={btn(editor.isActive("orderedList"))} onClick={() => editor.chain().focus().toggleOrderedList().run()}>
           <ListOrdered size={15} />
         </button>
-        {panel && refs && <RefPanel kind={panel} editor={editor} refs={refs} onDone={() => setPanel(null)} />}
+        {panel === "lesson" && refs && <LessonLinkPanel editor={editor} lessons={refs.lessons} onDone={() => setPanel(null)} />}
+        {panel && panel !== "lesson" && refs && <RefPanel kind={panel} editor={editor} refs={refs} onDone={() => setPanel(null)} />}
       </BubbleMenu>
       <EditorContent editor={editor} className={className} />
     </>
@@ -123,7 +133,7 @@ export function RichField({ html, onChange, className, placeholder, compact, lab
 }
 
 type Ed = NonNullable<ReturnType<typeof useEditor>>;
-const isRef = (editor: Ed, kind: "term" | "fn") => editor.isActive("link") && String(editor.getAttributes("link").href ?? "").startsWith(`#${kind}:`);
+const isRef = (editor: Ed, kind: "term" | "fn" | "lesson") => editor.isActive("link") && String(editor.getAttributes("link").href ?? "").startsWith(`#${kind}:`);
 
 /** Link the selection to a glossary term (existing or new), or add a footnote after it. */
 function RefPanel({ kind, editor, refs, onDone }: { kind: "term" | "note"; editor: Ed; refs: RichRefs; onDone: () => void }) {
@@ -199,6 +209,33 @@ function RefPanel({ kind, editor, refs, onDone }: { kind: "term" | "note"; edito
           </button>
         </form>
       )}
+    </div>
+  );
+}
+
+/** Link the selection to a lesson (Rise's lesson links): learners jump to it. */
+function LessonLinkPanel({ editor, lessons, onDone }: { editor: Ed; lessons: { id: string; title: string }[]; onDone: () => void }) {
+  const { from, to } = editor.state.selection;
+  return (
+    <div className="absolute left-0 top-full z-10 mt-1.5 w-[300px] space-y-2 rounded-xl border border-line bg-white p-3 text-[13px] shadow-[0_10px_28px_-6px_rgb(16_18_24/0.25)]" onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onDone())}>
+      <button type="button" className="flex items-center gap-1 text-[12px] text-ink-3 hover:text-ink" onClick={onDone}>
+        <ArrowLeft size={12} /> Back
+      </button>
+      <p className="text-[12px] font-semibold text-ink-2">Link to lesson</p>
+      <ul className="max-h-[220px] space-y-0.5 overflow-y-auto">
+        {lessons.map((l, i) => (
+          <li key={l.id}>
+            <button
+              type="button"
+              autoFocus={i === 0}
+              className="w-full rounded-md px-2 py-1 text-left hover:bg-accent/10 focus-visible:bg-accent/10"
+              onClick={() => (editor.chain().focus().setTextSelection({ from, to }).setLink({ href: `#lesson:${l.id}` }).run(), onDone())}
+            >
+              {i + 1}. {l.title || "Untitled lesson"}
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

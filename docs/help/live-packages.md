@@ -26,6 +26,11 @@ Edit the course as usual. Nothing changes for learners until you choose **Publis
 - **Tracking settings are published too** (how learners finish, the pass mark, the status pair). Changing them on a course that learners have already started can change their result at the next launch; do it before you roll the course out.
 - **cmi5 and the pass mark.** A cmi5 LMS reads the pass mark from the package when you upload it. If you change the quiz's pass mark later, export a new package.
 
+Two options on each package decide what returning learners see after an update. They take effect at the next launch, with no new upload:
+
+- **Tell learners about updates**: a learner who started an earlier version sees "This course has been updated since your last visit." They can dismiss it.
+- **Reset progress after updates**: a learner who started an earlier version starts again from the beginning, and is told why. Use it when an update changes the course so much that old progress no longer makes sense; otherwise progress carries over.
+
 AI assistants can do the same with `create_live_package`, `list_live_packages` and `publish_live_package`.
 
 ## See how learners are doing
