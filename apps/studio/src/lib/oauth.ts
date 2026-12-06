@@ -44,7 +44,7 @@ export function validRedirect(u: string): boolean {
   try {
     const url = new URL(u);
     if (url.hash) return false;
-    return url.protocol === "https:" || (url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) || /^[a-z][a-z0-9+.-]*:$/.test(url.protocol) && !["http:", "javascript:", "data:", "file:"].includes(url.protocol);
+    return url.protocol === "https:" || (url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) || /^[a-z][a-z0-9+.-]*:$/.test(url.protocol) && !["http:", "javascript:", "vbscript:", "data:", "file:", "blob:", "about:", "filesystem:", "ws:", "wss:"].includes(url.protocol);
   } catch {
     return false;
   }

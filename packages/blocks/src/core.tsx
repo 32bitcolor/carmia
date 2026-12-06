@@ -361,7 +361,9 @@ export interface TextRefs {
  * numbered footnote references; references to missing entries become plain text.
  */
 export function sanitize(html: string, refs?: TextRefs): string {
-  if (typeof DOMParser === "undefined") return html.replace(/<[^>]*>/g, "");
+  // No DOM (server render): plain text only. Escape what's left, since stripping tags alone can leave a
+  // fragment like `<img src=x onerror=…` that the browser would complete into a tag.
+  if (typeof DOMParser === "undefined") return html.replace(/<[^>]*>/g, "").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
   const walk = (node: Element) => {
     for (const child of Array.from(node.children)) {

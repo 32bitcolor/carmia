@@ -1,5 +1,5 @@
 import "@courseforge/schema/labels/print";
-import { LabelsProvider, LessonBlocks, PrintContext, RuntimeProvider } from "@courseforge/blocks";
+import { LabelsProvider, LessonBlocks, PrintContext, RuntimeProvider, sanitize } from "@courseforge/blocks";
 import { makeT } from "@courseforge/schema/labels";
 import type { PreparedThemes } from "@courseforge/design";
 import { MotionProvider } from "@courseforge/motion";
@@ -47,7 +47,7 @@ export function PrintCourse({ course, themes }: { course: Course; themes: Prepar
               {c.logo && <img className="cf-print__logo" src={c.logo.src} alt={c.logo.alt} />}
               {c.eyebrow && <p className="cf-cover__eyebrow">{c.eyebrow}</p>}
               <h1 className="cf-print__title">{course.title}</h1>
-              {course.description && <div className="cf-cover__desc" dangerouslySetInnerHTML={{ __html: course.description }} />}
+              {course.description && <div className="cf-cover__desc" dangerouslySetInnerHTML={{ __html: sanitize(course.description) }} />}
               {c.image && <img className="cf-print__hero" src={c.image.src} alt={c.image.alt} />}
               <ol className="cf-print__toc">
                 {course.lessons.map((l, i) => (
@@ -72,7 +72,7 @@ export function PrintCourse({ course, themes }: { course: Course; themes: Prepar
                       })()}
                     </p>
                     <h2 className="cf-lesson-header__title">{l.title}</h2>
-                    {l.description && <div className="cf-lesson-header__lead" dangerouslySetInnerHTML={{ __html: l.description }} />}
+                    {l.description && <div className="cf-lesson-header__lead" dangerouslySetInnerHTML={{ __html: sanitize(l.description) }} />}
                   </div>
                 </header>
                 <LessonBlocks blocks={l.blocks} lessonId={l.id} />

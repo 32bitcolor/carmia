@@ -1,4 +1,4 @@
-import { LabelsProvider, LessonBlocks, Rich, RuntimeProvider, useT } from "@courseforge/blocks";
+import { LabelsProvider, LessonBlocks, Rich, RuntimeProvider, sanitize, useT } from "@courseforge/blocks";
 import { textDirection } from "@courseforge/schema/labels";
 import type { QuizAttempt } from "@courseforge/blocks/quiz";
 import type { PreparedTheme, PreparedThemes } from "@courseforge/design";
@@ -419,7 +419,7 @@ function Cover({ course, done, locked, onOpen, onStart, learnerName, onExit, not
           </motion.h1>
           {c.showAuthor && course.author && <Author author={course.author} />}
           {course.description && (
-            <motion.div className="cf-cover__desc" {...enter(2)} dangerouslySetInnerHTML={{ __html: course.description }} />
+            <motion.div className="cf-cover__desc" {...enter(2)} dangerouslySetInnerHTML={{ __html: sanitize(course.description) }} />
           )}
           <motion.div className="cf-cover__meta" {...enter(3)}>
             {c.showLessonCount && <span>{t("lessonCount", { n: course.lessons.filter(counts).length })}</span>}
@@ -732,7 +732,7 @@ function LessonHeader({ course, lesson, index, micro = false }: { course: Course
         <motion.h1 className="cf-lesson-header__title" {...anim(1)}>
           {title}
         </motion.h1>
-        {lead && <motion.div className="cf-lesson-header__lead" {...anim(2)} dangerouslySetInnerHTML={{ __html: lead }} />}
+        {lead && <motion.div className="cf-lesson-header__lead" {...anim(2)} dangerouslySetInnerHTML={{ __html: sanitize(lead) }} />}
         {(d.showAuthor || (micro && course.cover.showAuthor)) && course.author && (
           <motion.div {...anim(3)}>
             <Author author={course.author} />

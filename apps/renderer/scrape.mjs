@@ -6,18 +6,10 @@
 // (redirects, subresources) is checked so nothing reaches a private address.
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { isPrivate } from "./private-ip.mjs";
 
 const MAX_CSS = 3_000_000;
 
-function isPrivate(ip) {
-  if (isIP(ip) === 4) {
-    const [a, b] = ip.split(".").map(Number);
-    return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 198 && (b === 18 || b === 19)) || a >= 224;
-  }
-  const v6 = ip.toLowerCase();
-  if (v6.startsWith("::ffff:")) return isPrivate(v6.slice(7));
-  return v6 === "::" || v6 === "::1" || /^f[cd]/.test(v6) || /^fe[89ab]/.test(v6) || v6.startsWith("ff");
-}
 
 const hostOk = new Map();
 async function allowed(url) {

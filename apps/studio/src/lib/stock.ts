@@ -1,4 +1,5 @@
 import "server-only";
+import { safeFetch } from "./net";
 import { randomBytes } from "node:crypto";
 import { processImage, saveAsset } from "./assets";
 import { prisma } from "./db";
@@ -185,21 +186,13 @@ const breaker: { openverseDownUntil: number } = ((globalThis as typeof globalThi
 
 /* ----------------------------------------------------------------- import */
 
-/** Only fetch https URLs on public hostnames (no IP literals / localhost). */
-function safeRemote(u: string): URL {
-  const url = new URL(u);
-  if (url.protocol !== "https:" || /^(localhost|\d+\.\d+\.\d+\.\d+|\[.*\])$/i.test(url.hostname) || !url.hostname.includes(".")) throw new Error("Unsupported image location.");
-  return url;
-}
-
+/** The first of these URLs that returns an image. */
 async function download(urls: string[]): Promise<Buffer> {
   for (const u of urls) {
-    const res = await get(safeRemote(u), 20_000).catch(() => null);
-    if (res?.ok && res.headers.get("content-type")?.startsWith("image/")) {
-      const buf = Buffer.from(await res.arrayBuffer());
-      if (buf.length > 30 * 1024 * 1024) throw new Error("That image is too large.");
-      return buf;
-    }
+    // The URLs come from the stock provider's answer (or the client): fetched like any untrusted URL.
+    if (!/^https:/i.test(u)) continue;
+    const r = await safeFetch(u, { maxBytes: 30 * 1024 * 1024, timeoutMs: 20_000 }).catch(() => null);
+    if (r?.type.startsWith("image/")) return r.body;
   }
   throw new Error("Couldn't download that image. Try another.");
 }

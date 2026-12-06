@@ -52,6 +52,10 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
         <p className="mt-1.5 text-sm text-ink-2">
           Signed in as {user.name} ({user.email}). It will act as you, with your <strong>{user.role.toLowerCase()}</strong> role.
         </p>
+        {/* The name is whatever the app registered with; where it sends you back to is what identifies it. */}
+        <p className="mt-2 text-sm text-ink-2">
+          Approving sends you back to <strong className="break-all text-ink">{returnTo(q.redirect_uri)}</strong>. Only continue if you started this from that app.
+        </p>
         <ul className="mt-5 space-y-2 text-sm">
           {["See your courses", ...(user.role === "VIEWER" ? [] : ["Create and edit courses, lessons and blocks", "Add images and export courses"])].map((t) => (
             <li key={t} className="flex items-start gap-2">
@@ -75,4 +79,14 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
       </div>
     </main>
   );
+}
+
+/** Where approval returns to, as a person would recognise it: the host for web addresses, the scheme for desktop apps. */
+function returnTo(uri: string): string {
+  try {
+    const u = new URL(uri);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.host : `${u.protocol}//${u.host}${u.pathname}`.replace(/\/+$/, "");
+  } catch {
+    return uri;
+  }
 }
