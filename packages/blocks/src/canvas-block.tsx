@@ -7,6 +7,7 @@ import { useMotionTokens } from "@courseforge/motion";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from "react";
 import { Frame, LessonIdContext, Rich, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
 import { Icon } from "./icons.tsx";
+import { LineArt, SHAPE_PATHS, ShapeArt } from "./canvas-shapes.tsx";
 
 type CB = BlockOf<"canvas">;
 type Look = NonNullable<CanvasElement["states"]["hover"]>;
@@ -49,6 +50,11 @@ function CanvasEl({
   } as CSSProperties;
   const body = { opacity: look.opacity, transform: look.scale !== 1 || look.rotate ? `scale(${look.scale}) rotate(${look.rotate}deg)` : undefined } as CSSProperties;
   const hasText = !!plain(text);
+  // Outlines other than rect / pill / circle are drawn (SVG) inside a transparent box.
+  const drawn = (e.kind === "shape" || e.kind === "button") && !!SHAPE_PATHS[e.shape];
+  // Gradients fill shapes without text (text needs a solved theme surface).
+  const gradient = e.kind === "shape" && e.gradient && !hasText && !drawn ? `linear-gradient(${e.gradient.angle}deg, ${e.gradient.from}, ${e.gradient.to})` : undefined;
+  if (gradient) body.background = gradient;
   const inner = (
     <>
       {e.kind === "image" && image && <img className="cf-cv__img" src={image.src} alt={image.decorative ? "" : image.alt} data-fit={e.fit} style={{ objectPosition: `${image.focal.x * 100}% ${image.focal.y * 100}%` }} draggable={false} />}
@@ -57,6 +63,17 @@ function CanvasEl({
           <Icon name={e.icon ?? "sparkles"} />
         </span>
       )}
+      {drawn && <ShapeArt e={e} filled={!!look.surface && look.surface !== "none"} outline={!!look.outline} gradient={e.kind === "shape" && !!e.gradient && !hasText} />}
+      {e.kind === "line" && <LineArt e={e} label={e.label} />}
+      {e.kind === "audio" && (e.audio ? <audio className="cf-cv__media" controls preload="metadata" src={e.audio} aria-label={e.label || "Audio"} /> : edit ? <span className="cf-cv__placeholder">Audio: add a file</span> : null)}
+      {e.kind === "video" &&
+        (e.video ? (
+          <video className="cf-cv__media" controls preload="metadata" playsInline src={e.video} aria-label={e.label || "Video"}>
+            {e.captionsSrc && <track kind="captions" src={e.captionsSrc} default />}
+          </video>
+        ) : edit ? (
+          <span className="cf-cv__placeholder">Video: add a file</span>
+        ) : null)}
       {(e.kind === "text" || e.kind === "shape" || e.kind === "button") && hasText && <Rich as="span" html={text} className="cf-cv__text cf-prose" />}
     </>
   );
@@ -66,6 +83,7 @@ function CanvasEl({
     "data-outline": look.outline || undefined,
     "data-shadow": look.shadow || undefined,
     "data-shape": e.shape,
+    "data-drawn": drawn || undefined,
     "data-size": e.textSize,
     "data-align": e.align,
     "data-valign": e.valign,

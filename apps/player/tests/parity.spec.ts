@@ -45,6 +45,27 @@ const fixture = {
         },
       ],
     },
+    {
+      id: "l3",
+      title: "Canvas",
+      blocks: [
+        {
+          id: "cv",
+          type: "canvas",
+          content: {
+            title: "Shapes and media",
+            small: "stack",
+            elements: [
+              { id: "g", kind: "shape", frame: { x: 0, y: 0, w: 100, h: 100 }, gradient: { from: "#0e7490", to: "#7c3aed", angle: 120 } },
+              { id: "st", kind: "shape", shape: "star", surface: "raised", outline: true, frame: { x: 4, y: 6, w: 22, h: 38 } },
+              { id: "sp", kind: "shape", shape: "speech", surface: "raised", valign: "center", align: "center", text: "<p>Hello there</p>", frame: { x: 30, y: 6, w: 30, h: 30 } },
+              { id: "ln", kind: "line", line: { direction: "horizontal", dash: "dashed", weight: 4, color: "text", start: "dot", end: "arrow" }, frame: { x: 4, y: 50, w: 56, h: 8 } },
+              { id: "vd", kind: "video", video: "/golden/sbi-intro.mp4", captionsSrc: "/golden/sbi-intro.vtt", label: "Intro video", frame: { x: 62, y: 6, w: 34, h: 40 } },
+            ],
+          },
+        },
+      ],
+    },
   ],
 };
 
@@ -62,7 +83,8 @@ async function axe(page: Page) {
         page.evaluate(
           () =>
             [...document.querySelectorAll(".cf-lesson-header__eyebrow, .cf-lesson-header__title")].every((el) => getComputedStyle(el).opacity === "1") &&
-            [...document.querySelectorAll("#root *")].every((el) => ["0", "1"].includes(getComputedStyle(el).opacity)),
+            // (unrendered elements such as <track> report "")
+            [...document.querySelectorAll("#root *")].every((el) => ["0", "1", ""].includes(getComputedStyle(el).opacity)),
         ),
       { timeout: 10_000 },
     )
@@ -121,4 +143,30 @@ test("survey: required check, keyboard answers, thanks, and stays submitted", as
   await page.reload();
   await page.locator(".cf-lesson-header__title").waitFor();
   await expect(page.getByRole("status")).toContainText("Thanks, noted.");
+});
+
+for (const dark of [false, true]) {
+  test(`canvas: drawn shapes, gradient, line and video (${dark ? "dark" : "light"})`, async ({ page }) => {
+    await open(page, "l3", dark);
+    const cv = page.locator(".cf-cv");
+    await expect(cv.locator('[data-el="st"] .cf-cv__art path')).toBeAttached();
+    await expect(cv.locator('[data-el="sp"]')).toContainText("Hello there");
+    expect(await cv.locator('[data-el="g"] .cf-cv__body').evaluate((e) => getComputedStyle(e).backgroundImage)).toContain("linear-gradient");
+    await expect(cv.locator('[data-el="ln"] line')).toHaveAttribute("stroke-dasharray", /\d/);
+    await expect(cv.locator('[data-el="vd"] video track')).toHaveAttribute("kind", "captions");
+    await expect(page.getByLabel("Intro video")).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+    if (process.env.SHOOT) await cv.screenshot({ path: `${process.env.SHOOT}/canvas-${dark ? "dark" : "light"}.png` });
+  });
+}
+
+test("canvas on a phone stacks lines and media in reading order", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "l3");
+  const box = await page.locator('.cf-cv [data-el="ln"]').boundingBox();
+  expect(box!.width).toBeGreaterThan(300);
+  expect(box!.height).toBeLessThan(40);
+  await expect(page.getByLabel("Intro video")).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  if (process.env.SHOOT) await page.locator(".cf-cv").screenshot({ path: `${process.env.SHOOT}/canvas-phone.png` });
 });

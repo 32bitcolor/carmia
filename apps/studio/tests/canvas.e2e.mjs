@@ -118,6 +118,27 @@ await page.keyboard.press("Delete");
 await page.waitForTimeout(300);
 check((await full()).lessons[0].blocks[0].content.elements.length === 5, "Delete removes it");
 
+// Lines, video and drawn shapes (Rise custom-block parity).
+await dlg.getByRole("button", { name: "Line", exact: true }).click();
+await page.waitForTimeout(300);
+let els = (await full()).lessons[0].blocks[0].content.elements;
+check(els.at(-1).kind === "line" && els.at(-1).line.end === "arrow", "Line adds an arrow");
+await dlg.locator(".cf-cv__line line").first().waitFor({ state: "attached" });
+check(await dlg.getByText("Dash", { exact: true }).count() > 0, "line options show for a line");
+await dlg.locator("[data-canvas-box]").last().focus();
+await page.keyboard.press("Delete");
+await dlg.getByRole("button", { name: "Video", exact: true }).click();
+await page.waitForTimeout(300);
+await dlg.getByText("Video: add a file").waitFor();
+await dlg.getByRole("button", { name: /problem/ }).click();
+check(await dlg.getByText(/has no file/).count() > 0, "an empty video is flagged");
+await dlg.getByRole("button", { name: /problem/ }).click();
+await dlg.locator("[data-canvas-box]").last().focus();
+await page.keyboard.press("Delete");
+await page.waitForTimeout(300);
+els = (await full()).lessons[0].blocks[0].content.elements;
+check(els.length === 5, "the new elements delete cleanly");
+
 // Layers: "starts hidden" toggle; layer order.
 await dlg.getByRole("button", { name: "Tick: starts hidden" }).click();
 await page.waitForTimeout(300);

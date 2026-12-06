@@ -594,6 +594,15 @@ function Node({ schema, value, path, ops, name, required }: { schema: JsonSchema
         </Field>
       );
   }
+  // Canvas audio / video elements.
+  if ((name === "audio" || name === "video" || name === "captionsSrc") && schema.type === "string" && path.includes("elements")) {
+    const kind = name === "audio" ? { label: "Audio file", accept: ".mp3,.m4a,.aac,.ogg,.oga,.wav,.weba,audio/*", placeholder: "Upload an MP3, M4A, OGG or WAV" } : name === "video" ? { label: "Video file", accept: "video/mp4,video/webm", placeholder: "Upload an MP4 or WebM" } : { label: "Captions", accept: ".vtt,text/vtt", placeholder: "Upload a WebVTT file" };
+    return (
+      <Field label={kind.label} help={hint(schema)}>
+        <FileUrlField value={value as string} path={path} ops={ops} label={kind.label} accept={kind.accept} placeholder={kind.placeholder} />
+      </Field>
+    );
+  }
   if (name === "src" && schema.type === "string" && path.includes("narration"))
     return (
       <Field label="Audio file" help={hint(schema)}>
