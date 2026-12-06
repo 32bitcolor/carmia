@@ -2,6 +2,7 @@ import "@courseforge/schema/labels/questions";
 import type { BlockOf } from "@courseforge/schema";
 import { AnimatePresence, motion, useMotionTokens } from "@courseforge/motion";
 import { ArrowRight, ArrowUpRight, CircleCheck, CircleX, FileText, Play, RotateCcw, X } from "lucide-react";
+import { useNoSkip } from "./media-guard.ts";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Frame, LessonIdContext, Rich, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
 import { promptHint, QuestionInput } from "./question-ui.tsx";
@@ -26,6 +27,7 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
   const { markComplete, track, goToLesson, presentation } = useRuntime();
   const lessonId = useContext(LessonIdContext);
   const video = useRef<HTMLVideoElement>(null);
+  useNoSkip(video, block.content.preventSkip && !editing && !!src);
   const [time, setTime] = useState(0);
   const [answered, setAnswered] = useState<Record<string, boolean>>({});
   const [asking, setAsking] = useState<VQ | null>(null);

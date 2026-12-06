@@ -390,6 +390,13 @@ export function sanitize(html: string, refs?: TextRefs): string {
           else child.replaceWith(...Array.from(child.childNodes));
           continue;
         }
+        // Lesson links (Rise's hyperlinks to lessons): #lesson:ID, or #lesson:ID/BLOCKID for one block.
+        const lesson = /^#lesson:([\w-]+)(?:\/([\w-]+))?$/.exec(href);
+        if (lesson) {
+          child.setAttribute("href", `#/lesson/${lesson[1]}${lesson[2] ? `/${lesson[2]}` : ""}`);
+          child.className = "cf-lessonlink";
+          continue;
+        }
         if (!/^(https?:|mailto:|#)/i.test(href)) child.removeAttribute("href");
         else if (/^https?:/i.test(href)) {
           child.setAttribute("target", "_blank");
@@ -498,6 +505,7 @@ export function Frame({
       data-variant={block.variant}
       data-surface={surf}
       data-bg={bg}
+      data-corners={s.corners && s.corners !== "theme" ? s.corners : undefined}
       data-width={w}
       data-bleed={bleed || undefined}
       id={`block-${block.id}`}

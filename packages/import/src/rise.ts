@@ -59,8 +59,9 @@ interface RiseItem {
   feedback?: string;
   feedbackCorrect?: string;
   feedbackIncorrect?: string;
-  front?: { description?: string; media?: RiseMedia };
-  back?: { description?: string };
+  front?: { description?: string; media?: RiseMedia; type?: string };
+  back?: { description?: string; media?: RiseMedia; type?: string };
+  date?: string;
   [k: string]: unknown;
 }
 interface RiseBlock {
@@ -225,6 +226,22 @@ interface RiseScene {
     nextSlide?: { scene?: string; slide?: string } | null;
     responses?: { id: string; description?: string; feedback?: string | null; action?: string; goTo?: string; nextSlide?: { slide?: string } | null }[];
   }[];
+}
+
+/** One flashcard side: Rise's Text, Centered image or Full card image (its side `type`), with its media. */
+function flashSide<M>(side: { description?: string; media?: RiseMedia; type?: unknown } | undefined, media: (m?: RiseMedia) => M | undefined, body: (html?: string) => string) {
+  const image = media(side?.media);
+  const text = side?.description ? body(side.description) : "";
+  const kind = typeof side?.type === "string" ? side.type.toLowerCase() : "";
+  const display = !image ? "text" : kind.includes("full") ? "full" : kind.includes("image") || kind.includes("center") || !text ? "image" : "text";
+  return { display, text, ...(image && { image }) } as { display: "text" | "image" | "full"; text: string; image?: M };
+}
+
+/** Rise marker icon names → CourseForge marker icons (unknown ones keep the default). */
+function markerIcon(raw: unknown) {
+  const k = typeof raw === "string" ? raw.toLowerCase() : "";
+  const map: Record<string, string> = { plus: "plus", add: "plus", info: "info", information: "info", question: "question", help: "question", check: "check", checkmark: "check", close: "close", x: "close", times: "close", heart: "heart", pin: "pin", location: "pin", star: "star", search: "search", magnify: "search", arrow: "arrow", dot: "dot", circle: "dot", number: "number" };
+  return map[k] as "plus" | "info" | "question" | "check" | "close" | "heart" | "pin" | "star" | "search" | "arrow" | "dot" | "number" | undefined;
 }
 
 /** Rise writes many block headings as a short, bold-only first paragraph: make it the heading. */
@@ -440,13 +457,15 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
         if (v.includes("column")) return out({ type: "text", variant: "columns", content: { columns: items.slice(0, 4).map((i) => rich(i.paragraph).body) } });
         if (v === "heading" || v === "subheading") {
           const heading = plainText(first?.heading ?? first?.paragraph ?? "");
-          return heading ? out({ type: "text", variant: "heading", content: { heading } }) : [];
+          return heading ? out({ type: "text", variant: v === "subheading" ? "subheading" : "heading", content: { heading } }) : [];
         }
         const heading = first?.heading ? plainText(first.heading) : undefined;
         const body = rich(first?.paragraph, !heading);
         const h = heading || body.heading;
         if (!h && !body.body) return [];
-        return out({ type: "text", variant: h && body.body ? "heading-paragraph" : h ? "heading" : "paragraph", content: { ...(h && { heading: h }), body: body.body } });
+        // Rise's "Paragraph with subheading" keeps its smaller heading.
+        const sub = v.includes("subheading");
+        return out({ type: "text", variant: h && body.body ? (sub ? "subheading-paragraph" : "heading-paragraph") : h ? (sub ? "subheading" : "heading") : "paragraph", content: { ...(h && { heading: h }), body: body.body } });
       }
       case "statement": {
         if (v.includes("note")) return out({ type: "note", variant: "info", content: { body: rich(first?.paragraph).body } });
@@ -581,18 +600,27 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
           const img = media((b as RiseBlock & { media?: RiseMedia }).media);
           if (!img) break;
           const clamp = (n: number) => Math.min(1, Math.max(0, n));
-          const markers = items.map((i) => ({ id: id(), x: clamp(Number((i as { x?: string }).x ?? 50) / 100), y: clamp(Number((i as { y?: string }).y ?? 50) / 100), title: plainText(i.title ?? "") || "Detail", body: rich(i.description).body }));
+          const markers = items.map((i) => {
+            const m = media(i.media);
+            const icon = markerIcon((i as { icon?: unknown }).icon);
+            return { id: id(), x: clamp(Number((i as { x?: string }).x ?? 50) / 100), y: clamp(Number((i as { y?: string }).y ?? 50) / 100), title: plainText(i.title ?? "") || "Detail", body: rich(i.description).body, ...(m && { media: m }), ...(icon && { icon }) };
+          });
           return out({ type: "labeled-graphic", variant: "numbered", content: { image: img, markers } });
         }
         const panels = items.map((i) => {
           const m = media(i.media);
-          return { id: id(), title: plainText(i.title ?? "") || "Untitled", body: rich(i.description).body || "<p></p>", ...(m && { media: m }) };
+          const date = typeof i.date === "string" ? plainText(i.date).slice(0, 80) : "";
+          return { id: id(), title: plainText(i.title ?? "") || "Untitled", body: rich(i.description).body || "<p></p>", ...(m && { media: m }), ...(date && { date }) };
         });
         if (v === "accordion") return out({ type: "accordion", content: { items: panels } });
         if (v === "tabs" && panels.length >= 2) return out({ type: "tabs", content: { items: panels } });
         if ((v === "process" || v === "timeline") && panels.length >= 2) return out({ type: "process", variant: v === "timeline" ? "timeline" : "steps", content: { items: panels } });
         if (v.includes("flashcard") || fam === "flashcard")
-          return out({ type: "flashcards", variant: v.includes("stack") ? "stack" : "grid", content: { items: items.map((i) => ({ id: id(), front: { text: rich(i.front?.description).body, ...(media(i.front?.media) && { image: media(i.front?.media) }) }, back: { text: rich(i.back?.description).body || "<p></p>" } })) } });
+          return out({
+            type: "flashcards",
+            variant: v.includes("stack") ? "stack" : "grid",
+            content: { items: items.map((i) => ({ id: id(), front: flashSide(i.front, media, (h) => rich(h).body), back: flashSide(i.back, media, (h) => rich(h).body) })) },
+          });
         break;
       }
       case "chart": {

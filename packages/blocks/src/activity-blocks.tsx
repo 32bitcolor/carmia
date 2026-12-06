@@ -2,13 +2,26 @@ import "@courseforge/schema/labels/blocks";
 import type { LabelKey } from "@courseforge/schema/labels";
 import type { BlockOf } from "@courseforge/schema";
 import { AnimatePresence, motion, useMotionTokens } from "@courseforge/motion";
-import { ArrowRight, Check, CircleCheck, CircleX, MessageCircle, RotateCcw, X } from "lucide-react";
+import { ArrowRight, Check, CircleCheck, CircleQuestionMark, CircleX, Heart, Info, MapPin, MessageCircle, Plus, RotateCcw, Search, Star, X } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Frame, Rich, Txt, useBlockSetter, useEditing, useRuntime, useT, type BlockProps, NarrationSlot } from "./core.tsx";
 import { shuffled } from "./questions.ts";
+import { Img } from "./media-blocks.tsx";
 import { applyEffects, initialValues, interpolate, isDecision, isEnding, routeFrom, startScene, type Values } from "@courseforge/schema/scenario";
 
 /* -------------------------------------------------------- labeled graphic */
+
+type MarkerIconName = NonNullable<BlockOf<"labeled-graphic">["content"]["markers"][number]["icon"]>;
+const MARKER_GLYPHS: Partial<Record<MarkerIconName, typeof Plus>> = { plus: Plus, info: Info, question: CircleQuestionMark, check: Check, close: X, heart: Heart, pin: MapPin, star: Star, search: Search, arrow: ArrowRight };
+
+/** What a marker shows: its icon (Rise's marker styles), its number, or a dot that becomes a tick once viewed. */
+function MarkerGlyph({ icon, n, numbered, visited }: { icon?: MarkerIconName; n: number; numbered: boolean; visited: boolean }) {
+  if (icon === "number" || (!icon && numbered)) return <>{n}</>;
+  if (icon === "dot") return <span className="cf-hotspot__dot" aria-hidden />;
+  const G = icon && MARKER_GLYPHS[icon];
+  if (G) return <G size="0.85em" strokeWidth={2.6} aria-hidden />;
+  return visited ? <Check size="0.75em" strokeWidth={3.2} /> : null;
+}
 
 export function LabeledGraphicBlock({ block }: BlockProps<BlockOf<"labeled-graphic">>) {
   const { image, markers } = block.content;
@@ -64,7 +77,7 @@ export function LabeledGraphicBlock({ block }: BlockProps<BlockOf<"labeled-graph
 
   return (
     <Frame block={block} itemCount={markers.length}>
-      <div className="cf-hotspots" data-variant={block.variant}>
+      <div className="cf-hotspots" data-variant={block.variant} data-accent={block.content.markerColor?.toLowerCase()}>
         <div className="cf-hotspots__stage" ref={stage}>
           <img src={image.src} alt={image.alt} className="cf-hotspots__img" />
           {markers.map((m, i) => (
@@ -87,7 +100,7 @@ export function LabeledGraphicBlock({ block }: BlockProps<BlockOf<"labeled-graph
               onClick={() => toggle(m.id)}
               onPointerDown={setField ? (e) => drag(e, i) : undefined}
             >
-              {block.variant === "numbered" ? i + 1 : visited.has(m.id) ? <Check size="0.75em" strokeWidth={3.2} /> : null}
+              <MarkerGlyph icon={m.icon} n={i + 1} numbered={block.variant === "numbered"} visited={visited.has(m.id)} />
             </motion.button>
           ))}
           <AnimatePresence>
@@ -112,6 +125,7 @@ export function LabeledGraphicBlock({ block }: BlockProps<BlockOf<"labeled-graph
                 <Txt as="p" className="cf-hotspot__title" value={active.title} field={["content", "markers", markers.indexOf(active), "title"]} placeholder="Label" />
                 {active.narration?.position === "top" && <NarrationSlot key={active.id} narration={active.narration} label={active.title} />}
                 <Rich html={active.body} className="cf-prose" field={["content", "markers", markers.indexOf(active), "body"]} placeholder="Describe this point" />
+                {active.media && <Img media={active.media} className="cf-hotspot__media" />}
                 {active.narration?.position !== "top" && <NarrationSlot key={active.id} narration={active.narration} label={active.title} />}
               </motion.div>
             )}

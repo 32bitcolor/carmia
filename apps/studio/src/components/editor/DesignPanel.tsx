@@ -314,6 +314,14 @@ export function DesignPanel({ course, theme, set, onClose, onPreview, themePicke
           />
           <Toggle label="Restrict navigation" help="Lessons unlock in order." on={n.restricted} onChange={(v) => at(["navigation", "restricted"], v)} />
           <Toggle label="Search" help="Learners can search the course." on={n.search} onChange={(v) => at(["navigation", "search"], v)} />
+          {n.type !== "none" && (
+            <Seg
+              label="Lesson progress in the menu"
+              value={n.progressStyle}
+              onChange={(v) => at(["navigation", "progressStyle"], v)}
+              options={[{ id: "ring", label: "Fills up" }, { id: "check", label: "Done / not done" }, { id: "none", label: "None" }]}
+            />
+          )}
           <Toggle label="Learners mark lessons complete" help="A lesson completes when the learner says so, not when they reach the end." on={n.learnerMarkComplete} onChange={(v) => at(["navigation", "learnerMarkComplete"], v)} />
           <Toggle label="Video playback speed" help="Learners can speed up or slow down uploaded videos." on={n.videoSpeed} onChange={(v) => at(["navigation", "videoSpeed"], v)} />
           <Toggle label="Lesson numbers in the menu" on={n.showLessonNumbers} onChange={(v) => at(["navigation", "showLessonNumbers"], v)} />

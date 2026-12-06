@@ -85,7 +85,7 @@ describe("Rise 2024+ exports (scormcontent/runtime-data.js)", async () => {
     expect(parsed.lessons.map((l) => l.section)).toEqual(["Part one", undefined]);
   });
   it("maps the blocks", () => {
-    expect(b.map((x) => `${x.type}:${x.variant}`)).toEqual(["image:image-text", "text:heading", "note:info", "table:default", "embed:default", "video:default", "embed:default", "button:single", "labeled-graphic:numbered", "divider:spacer", "gallery:grid-2", "list:bulleted"]);
+    expect(b.map((x) => `${x.type}:${x.variant}`)).toEqual(["image:image-text", "text:subheading", "note:info", "table:default", "embed:default", "video:default", "embed:default", "button:single", "labeled-graphic:numbered", "divider:spacer", "gallery:grid-2", "list:bulleted"]);
   });
   it("turns large-type first lines into headings and cleans rich text", () => {
     expect(b[0]!.content).toMatchObject({ heading: "Big title", body: "<p>Intro body.</p>", imageSide: "right", image: { src: "media:rise-Hero_Shot.png", width: 760 } });
@@ -305,5 +305,37 @@ describe("Rise layout variants (names as Rise stores them)", async () => {
     expect(b[4]!.content).toMatchObject({ heading: "Over" });
     expect(b[5]!.content.items).toHaveLength(2);
     expect(b[5]!.content.items[1].caption).toBe("Two");
+  });
+});
+
+describe("Rise parity details (Dec 2026)", () => {
+  it("keeps timeline dates, flashcard back media and side types, and marker media/icons", async () => {
+    const img = { image: { key: "rise/x/a.png", originalUrl: "a.png" } };
+    const course = {
+      id: "c",
+      title: "T",
+      lessons: [
+        {
+          id: "l1",
+          title: "L",
+          type: "blocks",
+          items: [
+            { id: "t", type: "interactive", family: "interactive", variant: "timeline", items: [{ id: "a", date: "1998", title: "One", description: "<p>x</p>" }, { id: "b", date: "2026", title: "Two", description: "<p>y</p>" }] },
+            { id: "f", type: "interactive", family: "flashcard", variant: "grid", items: [{ id: "a", front: { type: "fullImage", description: "<p>Q</p>", media: img }, back: { description: "<p>A</p>", media: img } }] },
+            { id: "g", type: "interactive", family: "interactive-fullscreen", variant: "labeledgraphic", media: img, items: [{ id: "m", x: "10", y: "20", title: "M", description: "<p>d</p>", icon: "info", media: img }] },
+          ],
+        },
+      ],
+    };
+    const r = convertRise({ course } as unknown as RiseData);
+    const blocks = Course.parse(r.course).lessons[0]!.blocks as unknown as { type: string; content: Record<string, unknown> }[];
+    const tl = blocks.find((x) => x.type === "process")!.content.items as { date?: string }[];
+    expect(tl.map((i) => i.date)).toEqual(["1998", "2026"]);
+    const card = (blocks.find((x) => x.type === "flashcards")!.content.items as { front: { display: string }; back: { display: string; image?: unknown } }[])[0]!;
+    expect(card.front.display).toBe("full");
+    expect(card.back.image).toBeTruthy();
+    const marker = (blocks.find((x) => x.type === "labeled-graphic")!.content.markers as { icon?: string; media?: unknown }[])[0]!;
+    expect(marker.icon).toBe("info");
+    expect(marker.media).toBeTruthy();
   });
 });

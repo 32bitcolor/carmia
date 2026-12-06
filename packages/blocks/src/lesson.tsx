@@ -125,7 +125,12 @@ export function ContinueButton({ gate, locked = false, correct = false, onContin
   const t = useT();
   return (
     <>
-      <button className="cf-btn cf-btn--continue" onClick={onContinue} disabled={locked} tabIndex={onContinue ? undefined : -1} aria-describedby={locked ? `hint-${gate.id}` : undefined}>
+      <button
+        className="cf-btn cf-btn--continue"
+        data-accent={gate.content.color?.toLowerCase()}
+        data-shape={gate.content.shape && gate.content.shape !== "theme" ? gate.content.shape : undefined}
+        data-full={gate.content.fullWidth || undefined}
+        onClick={onContinue} disabled={locked} tabIndex={onContinue ? undefined : -1} aria-describedby={locked ? `hint-${gate.id}` : undefined}>
         {locked ? <Lock size="1em" aria-hidden /> : null}
         {gate.content.label}
         {!locked && <ArrowDown size="1em" aria-hidden className="cf-btn__arrow" />}

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
 import { Img } from "./media-blocks.tsx";
+import { useNoSkip, useResumePosition } from "./media-guard.ts";
 
 /* ---------------------------------------------------------------- gallery */
 
@@ -195,12 +196,12 @@ export function GalleryBlock({ block }: BlockProps<BlockOf<"gallery">>) {
 
 export function ButtonBlock({ block }: BlockProps<BlockOf<"button">>) {
   const t = useT();
-  const { heading, body, items, align } = block.content;
+  const { heading, body, items, align, color, shape, fullWidth } = block.content;
   const { goToLesson } = useRuntime();
   const editing = useEditing();
   const stack = block.variant === "stack";
   const buttons = (
-    <div className="cf-buttons" data-align={align}>
+    <div className="cf-buttons" data-align={align} data-accent={color?.toLowerCase()} data-shape={shape && shape !== "theme" ? shape : undefined} data-full={fullWidth || undefined}>
       {items.map((b, i) => {
         const cls = `cf-btn ${b.emphasis === "secondary" ? "cf-btn--ghost" : ""} cf-btn--cta`;
         const label = <Txt value={b.label} field={["content", "items", i, "label"]} />;
@@ -308,17 +309,21 @@ export function QuestionVideo({ video }: { video: { source: "file" | "embed"; sr
 
 export function VideoBlock({ block }: BlockProps<BlockOf<"video">>) {
   const t = useT();
-  const { source, src, title, poster, captions, caption, transcript } = block.content;
+  const { source, src, title, poster, captions, caption, transcript, preventSkip } = block.content;
   const editing = useEditing();
   const embed = source === "embed" ? embedUrl(src) : null;
   const label = title || caption || t("video");
   const { presentation } = useRuntime();
+  const videoEl = useRef<HTMLVideoElement>(null);
+  const file = source === "file" && !!src;
+  useNoSkip(videoEl, preventSkip && !editing && file);
+  useResumePosition(videoEl, block.id, !editing && file);
   return (
     <Frame block={block} width={block.variant === "wide" ? "wide" : undefined}>
       <figure className="cf-video__figure">
         <div className="cf-video__frame">
           {source === "file" && src ? (
-            <video controls controlsList={presentation.videoSpeed ? undefined : "noplaybackrate"} preload="metadata" playsInline poster={poster?.src} aria-label={label}>
+            <video ref={videoEl} controls controlsList={presentation.videoSpeed ? undefined : "noplaybackrate"} preload="metadata" playsInline poster={poster?.src} aria-label={label}>
               <source src={src} />
               {captions.filter((c) => c.src).map((c, i) => (
                 <track key={c.id} kind="captions" src={c.src} srcLang={c.lang} label={c.label} default={i === 0} />

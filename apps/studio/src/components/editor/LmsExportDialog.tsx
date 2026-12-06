@@ -179,6 +179,14 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
               <input type="checkbox" className="mt-0.5" checked={t.resetOnRelaunch} onChange={(e) => onTracking({ resetOnRelaunch: e.target.checked })} />
               <span>Start fresh on every launch (don’t resume)</span>
             </label>
+            <label className="flex items-start gap-2 text-[13px] text-ink-2">
+              <input type="checkbox" className="mt-0.5" checked={t.hideCover} onChange={(e) => onTracking({ hideCover: e.target.checked })} />
+              <span>Hide the cover page (open on the first lesson)</span>
+            </label>
+            <label className="flex items-start gap-2 text-[13px] text-ink-2">
+              <input type="checkbox" className="mt-0.5" checked={t.lmsOnly} onChange={(e) => onTracking({ lmsOnly: e.target.checked })} />
+              <span>Only load in an LMS (opening the files directly shows a message)</span>
+            </label>
           </fieldset>
 
           {live && (

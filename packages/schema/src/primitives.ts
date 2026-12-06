@@ -15,7 +15,7 @@ export const PLAIN_TEXT_MARK = (_: string) => true;
 export const RichText = z
   .string()
   .refine(RICH_TEXT_MARK)
-  .describe("Restricted HTML: p, br, strong, em, u, s, a[href], code, mark, sub, sup, ul, ol, li. Link a glossary term with <a href=\"#term:ID\">word</a> and a footnote with <a href=\"#fn:ID\">*</a> (ids from the course glossary / footnotes)");
+  .describe("Restricted HTML: p, br, strong, em, u, s, a[href], code, mark, sub, sup, ul, ol, li. Link a glossary term with <a href=\"#term:ID\">word</a> and a footnote with <a href=\"#fn:ID\">*</a> (ids from the course glossary / footnotes). Link to a lesson with <a href=\"#lesson:LESSON_ID\">text</a> (or #lesson:LESSON_ID/BLOCK_ID for one block)");
 
 export const PlainText = z.string().refine(PLAIN_TEXT_MARK).describe("Plain text, no markup");
 
@@ -80,6 +80,7 @@ export const BlockStyle = z
     paddingTop: Padding.default("M"),
     paddingBottom: Padding.default("M"),
     headingSpacing: z.enum(["S", "M", "L"]).optional().describe("Space between the block's heading and its content (default S)"),
+    corners: z.enum(["theme", "square", "rounded"]).optional().describe("Corners of the block's images, videos and frames (Rise's rounded corners): the theme's, square, or rounded"),
     joinNext: z.boolean().optional().describe("With step pacing: show this block on the same screen as the next one (Rise's Connect)"),
     entrance: Entrance.default("auto"),
     stagger: Stagger.default("auto"),

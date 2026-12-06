@@ -67,6 +67,8 @@ export const Tracking = z
       .describe("Status pair sent to the LMS"),
     resetOnRelaunch: z.boolean().default(false).describe("Start fresh on every launch instead of resuming"),
     exitButton: z.boolean().default(true).describe("Show an 'Exit course' button when running in an LMS"),
+    hideCover: z.boolean().default(false).describe("LMS packages skip the cover page and open on the first lesson (Rise's 'Hide cover page')"),
+    lmsOnly: z.boolean().default(false).describe("LMS packages refuse to run outside an LMS (Rise's 'Only load in LMS'): opening the files directly shows a message instead of the course"),
   })
   .describe("How progress and results are reported to an LMS");
 export type Tracking = z.infer<typeof Tracking>;
@@ -145,6 +147,10 @@ export const Course = z
         stepIndicator: z.enum(["dots", "numbers", "none"]).default("dots").describe("With step pacing: the progress indicator at the side"),
         search: z.boolean().default(true).describe("Learners can search the course's text"),
         learnerMarkComplete: z.boolean().default(false).describe("Learners can mark a lesson complete themselves"),
+        progressStyle: z
+          .enum(["ring", "check", "none"])
+          .default("ring")
+          .describe("Lesson progress in the menu: ring (fills as the lesson is completed, Rise's Circular fill), check (incomplete / complete only), or none"),
         videoSpeed: z.boolean().default(true).describe("Learners can change the playback speed of uploaded videos"),
         lessonButtons: z
           .object({
