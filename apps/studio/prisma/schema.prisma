@@ -43,6 +43,7 @@ model User {
   comments     Comment[]
   templates    BlockTemplate[]
   libraryBanks LibraryBank[]
+  snapshots    CourseSnapshot[]
   livePackages LivePackage[]
   folders      Folder[]
   folderShares FolderMember[]
@@ -144,6 +145,7 @@ model Course {
   reviewLinks ReviewLink[]
   comments    Comment[]
   livePackages LivePackage[]
+  snapshots   CourseSnapshot[]
   /// Denormalised from the document for listing; the Yjs document is the source of truth.
   title       String
   /// Yjs document state (Y.encodeStateAsUpdate). Written by the collab server.
@@ -660,4 +662,23 @@ model Notification {
   createdAt DateTime  @default(now())
 
   @@index([userId, readAt])
+}
+
+/// A saved version of a course (Rise's snapshots): named by a person, or automatic before a restore.
+model CourseSnapshot {
+  id          String   @id @default(cuid())
+  courseId    String
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  name        String
+  /// true = made automatically (before a restore)
+  auto        Boolean  @default(false)
+  /// The whole course document (Course JSON).
+  content     Json
+  lessons     Int      @default(0)
+  blocks      Int      @default(0)
+  createdById String?
+  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+
+  @@index([courseId, createdAt])
 }

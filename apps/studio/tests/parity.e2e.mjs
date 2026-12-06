@@ -9,6 +9,8 @@ const b = await chromium.launch(); const errs = [];
 const p = await (await b.newContext({ viewport: { width: 1600, height: 1000 } })).newPage();
 p.on("pageerror", (e) => errs.push(String(e))); p.on("console", (m) => m.type() === "error" && !/favicon|Download the React DevTools/.test(m.text()) && errs.push(m.text()));
 const log = (...a) => console.log(...a);
+// next dev's own overlay (dev-only "insight" popups) can cover the page: keep it out of the way.
+await p.addInitScript(() => new MutationObserver(() => document.querySelectorAll("nextjs-portal").forEach((e) => e.remove())).observe(document, { childList: true, subtree: true }));
 const fail = (m) => { console.error("FAIL:", m); process.exitCode = 1; };
 await p.goto(base + "/login"); await p.fill("#email", "owner@courseforge.local"); await p.fill("#password", "dev-password-123"); await p.click("button:has-text('Sign in')");
 await p.waitForURL(base + "/"); await p.waitForLoadState("networkidle");
@@ -48,6 +50,34 @@ if (!texts.some((t) => t.includes("Plan the meeting"))) fail("replacement not in
 await p.keyboard.press("Control+z"); await p.waitForTimeout(300);
 const undone = await p.locator('[data-cf-block="list"] li').allTextContents();
 log("2 after undo:", undone.filter((t) => /talk|meeting/.test(t)).join(" | "));
+
+// 2b. Snapshots: save one, change the course, restore it (an automatic snapshot of the current version is kept).
+await p.getByRole("button", { name: "Snapshots" }).click();
+const sd = p.getByRole("dialog", { name: "Snapshots" });
+await sd.getByLabel("Name this version").fill("Before replace");
+await sd.getByRole("button", { name: "Save snapshot" }).click();
+await sd.getByText("Snapshot saved.").waitFor({ timeout: 10000 }).catch(() => fail("snapshot save"));
+await p.waitForTimeout(600);
+const ax3 = await new AxeBuilder({ page: p }).include('[role="dialog"]').withTags(TAGS).analyze();
+if (ax3.violations.length) fail("axe snapshots: " + ax3.violations.map((v) => v.id).join(", "));
+await p.keyboard.press("Escape");
+await p.waitForTimeout(500);
+if (await p.locator("[role=dialog]").count()) fail("Escape didn't close Snapshots");
+await p.keyboard.press("Control+h");
+await dlg.getByLabel("Find").fill("Plan the talk");
+await dlg.getByLabel("Replace with").fill("Changed later");
+await dlg.getByRole("button", { name: "Replace all" }).click();
+await p.keyboard.press("Escape");
+await p.locator('[data-cf-block="list"] li', { hasText: "Changed later" }).waitFor();
+await p.getByRole("button", { name: "Snapshots" }).click();
+await sd.getByRole("button", { name: "Restore Before replace" }).click();
+await sd.getByRole("button", { name: "Restore", exact: true }).click();
+await sd.getByText("Restored “Before replace”.").waitFor({ timeout: 15000 }).catch(() => fail("snapshot restore"));
+await p.screenshot({ path: `${S}/parity-snapshots.png` });
+const autos = await sd.getByText("automatic").count();
+await p.keyboard.press("Escape");
+await p.locator('[data-cf-block="list"] li', { hasText: "Plan the talk" }).waitFor({ timeout: 10000 }).catch(() => fail("restore not in canvas"));
+log("2b snapshot restored; automatic snapshots:", autos);
 
 // 3. Insert a survey; the inspector shows its questions; the results page is reachable.
 await p.click(".ed-inserter--always button"); await p.keyboard.type("survey"); await p.keyboard.press("Enter");

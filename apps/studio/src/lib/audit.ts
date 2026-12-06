@@ -7,6 +7,7 @@ export type AuditAction =
   | "auth.sign-in" | "auth.sign-in-failed" | "auth.locked" | "auth.sign-out" | "auth.password-changed" | "auth.sessions-revoked"
   | "member.added" | "member.role-changed" | "member.suspended" | "member.reactivated" | "member.password-reset" | "member.removed" | "member.updated"
   | "course.created" | "course.deleted" | "course.transferred" | "course.exported" | "course.translated" | "course.imported"
+  | "course.snapshot" | "course.snapshot-restored"
   | "course.duplicated" | "course.restored" | "course.purged"
   | "course.shared" | "course.unshared" | "course.visibility" | "course.moved"
   | "folder.created" | "folder.renamed" | "folder.deleted" | "folder.shared"
@@ -64,6 +65,8 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "review-link.revoked": "Turned off a review link",
   "live-package.created": "Created a live package",
   "live-package.published": "Published a live package update",
+  "course.snapshot": "Saved a course snapshot",
+  "course.snapshot-restored": "Restored a course snapshot",
   "live-package.revoked": "Turned off a live package",
   "token.created": "Created an AI token",
   "token.revoked": "Revoked an AI token",
