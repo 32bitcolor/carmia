@@ -81,7 +81,7 @@ ec128d8 (W3) and 6bffa74 (the *Link to lesson* toolbar button for W4, plus help 
 | L1 | Hide the cover page in LMS packages | cover follows the course | 🔨 `tracking.hideCover` |
 | L2 | Connected package: **notify learners** of updates (banner), **reset progress after updates** | live packages | 🔨 both options per live package |
 | L3 | Only load in LMS (refuse to run outside an LMS) | none | 🔨 `tracking.lmsOnly` |
-| L4 | Track completion by a Storyline block | lessons or quiz | 📝 spec (needs Storyline's completion API bridged from the iframe) |
+| L4 | Track completion by a Storyline block | lessons, quiz or Storyline block | ✅ built 2026-12-06 (in-frame SCORM bridge + postMessage; `tracking.completeBy: "storyline"`) |
 | L5 | Quick Share: guestbook, view tracking, per-learner completion, expected audience, Analytics dashboard with AI insights | public links, live-package stats | 📝 spec ("Share link + Analytics", a sizeable feature) |
 | L6 | Reach 360, Thinkific, AICC | none | 📝 / ➖ (third-party accounts) |
 

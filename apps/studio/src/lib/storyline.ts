@@ -4,6 +4,7 @@ import { createReadStream } from "node:fs";
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, posix } from "node:path";
 import { ASSET_DIR } from "./assets";
+import { injectBridge, isHtml } from "./storyline-bridge";
 
 /**
  * Articulate Storyline web publishes. A publish is a folder of HTML, JavaScript
@@ -28,7 +29,9 @@ export function safePath(raw: string): string | null {
   return parts.join("/");
 }
 
-const CANDIDATES = ["story.html", "index_lms.html", "index.html", "story_html5.html", "presentation.html", "index_lms_html5.html"];
+// An LMS publish's index_lms.html loads Storyline's SCORM driver, which reports through the bridge (storyline-bridge.ts):
+// it comes first so the block can decide the course result. Web publishes only have story.html.
+const CANDIDATES = ["index_lms.html", "story.html", "index.html", "story_html5.html", "presentation.html", "index_lms_html5.html"];
 
 /** The page that starts the content: from imsmanifest.xml / tincan.xml when present, otherwise the usual names. */
 export function findEntry(files: string[], text: (name: string) => string | undefined): string | null {
@@ -44,7 +47,6 @@ export function findEntry(files: string[], text: (name: string) => string | unde
     const href = launch && safePath(decodeURI(launch.split("?")[0]!));
     return href && has.has(href) ? href : null;
   })();
-  // Storyline's own player page is the right frame for a lesson; prefer it over the LMS wrapper.
   const named = CANDIDATES.find((c) => has.has(c));
   return named ?? fromManifest ?? files.find((f) => /\.html?$/i.test(f) && !f.includes("/")) ?? null;
 }
@@ -124,7 +126,11 @@ export async function packageFiles(id: string): Promise<Record<string, Uint8Arra
   const walk = async (dir: string, prefix: string) => {
     for (const e of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
       if (e.isDirectory()) await walk(join(dir, e.name), posix.join(prefix, e.name));
-      else if (e.isFile()) out[posix.join(prefix, e.name)] = new Uint8Array(await readFile(join(dir, e.name)));
+      else if (e.isFile()) {
+        const data = new Uint8Array(await readFile(join(dir, e.name)));
+        // Exports carry the bridge too, so a Storyline block can decide the result inside an LMS.
+        out[posix.join(prefix, e.name)] = isHtml(e.name) ? new TextEncoder().encode(injectBridge(new TextDecoder().decode(data))) : data;
+      }
     }
   };
   await walk(join(STORYLINE_DIR, id), "");

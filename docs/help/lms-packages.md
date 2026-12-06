@@ -24,7 +24,7 @@ All four have been verified in SCORM Cloud.
 
 These are saved with the course, so every export uses them.
 
-- **Learners finish by**: *Viewing lessons* (choose how many under **Lessons to view**) or *a quiz result* (choose which quiz).
+- **Learners finish by**: *Viewing lessons* (choose how many under **Lessons to view**), *a quiz result* (choose which quiz), or *a Storyline block* (choose which one). With a Storyline block, the content's own completion, pass or fail and score are reported. See [Storyline content](/help/media#storyline-content) for how to publish it.
 - **Report to the LMS as**: the status pair: Complete / Incomplete, Passed / Incomplete, Passed / Failed or Complete / Failed. Use a *Passed* option when a quiz decides the result.
 - **Show an "Exit course" button**: learners can close the course from inside it.
 - **Start fresh on every launch (don't resume)**: ignore where the learner left off.

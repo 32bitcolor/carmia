@@ -204,4 +204,14 @@ describe("microlearning", () => {
     expect(validateCourse(make(2)).issues.some((i) => i.code === "micro-lessons")).toBe(true);
     expect(validateCourse(make(1)).issues.some((i) => i.code === "micro-lessons")).toBe(false);
   });
+
+  it("checks a Storyline block decides the result when tracking says so", () => {
+    const sl = { id: "s1", type: "storyline", content: { title: "Sim", package: { src: "/storyline/0123456789abcdef01234567/index_lms.html", name: "sim.zip" } } };
+    const codes = (tracking: object, blocks: object[]) => validateCourse(Course.parse({ id: "x", title: "T", tracking, lessons: [{ id: "a", title: "A", blocks }] })).issues.map((i) => i.code);
+    expect(codes({ completeBy: "storyline" }, [])).toContain("tracking-storyline-missing");
+    expect(codes({ completeBy: "storyline", storylineBlockId: "old" }, [sl])).toContain("tracking-storyline-gone");
+    const ok = codes({ completeBy: "storyline", storylineBlockId: "s1" }, [sl]);
+    expect(ok).not.toContain("tracking-storyline-missing");
+    expect(ok).not.toContain("tracking-storyline-gone");
+  });
 });

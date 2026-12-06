@@ -58,9 +58,16 @@ export type ThemeSettings = z.infer<typeof ThemeSettings>;
 
 export const Tracking = z
   .object({
-    completeBy: z.enum(["lessons", "quiz"]).default("lessons").describe("What counts as finishing the course: viewing lessons, or a quiz result"),
+    completeBy: z
+      .enum(["lessons", "quiz", "storyline"])
+      .default("lessons")
+      .describe("What counts as finishing the course: viewing lessons, a quiz result, or the result an embedded Storyline block reports (Rise's 'Track using a Storyline block')"),
     lessonThreshold: z.number().int().min(1).max(100).default(100).describe("Percent of lessons to complete (when completeBy is 'lessons')"),
     quizLessonId: z.string().optional().describe("The quiz that decides the result (default: the last quiz lesson)"),
+    storylineBlockId: z
+      .string()
+      .optional()
+      .describe("With completeBy 'storyline': the Storyline block whose completion, pass/fail and score decide the result (default: the first Storyline block). Its upload must be published for LMS (SCORM) with a completion trigger"),
     report: z
       .enum(["completed-incomplete", "passed-incomplete", "passed-failed", "completed-failed"])
       .default("completed-incomplete")

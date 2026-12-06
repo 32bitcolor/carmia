@@ -117,6 +117,12 @@ export function validateCourse(course: Course): Report {
   if (course.cover.image && !course.cover.image.decorative && !course.cover.image.alt.trim()) add("error", "alt-missing", "The cover image has no alt text.");
   if (course.format === "microlearning" && course.lessons.length > 1)
     add("warning", "micro-lessons", `This microlearning has ${course.lessons.length} lessons, but only the first one shows. Move what you need into it, or switch the format to Course in Design.`);
+  if (course.tracking.completeBy === "storyline") {
+    const sls = course.lessons.flatMap((l) => l.blocks.filter((b) => b.type === "storyline").map((b) => ({ lessonId: l.id, blockId: b.id })));
+    if (!sls.length) add("error", "tracking-storyline-missing", "LMS tracking is set to finish by a Storyline block, but the course has none. Add one, or choose another way to finish in Export for an LMS.");
+    else if (course.tracking.storylineBlockId && !sls.some((x) => x.blockId === course.tracking.storylineBlockId))
+      add("warning", "tracking-storyline-gone", "The Storyline block chosen to decide the course result was deleted: the first Storyline block decides it now. Check Export for an LMS.", sls[0]);
+  }
   if (!course.description || !plain(course.description)) add("suggestion", "course-description", "Add a course description; it appears on the cover and helps learners decide to start.");
 
   const titles = new Map<string, number>();

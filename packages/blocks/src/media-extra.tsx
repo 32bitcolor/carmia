@@ -2,8 +2,8 @@ import "@courseforge/schema/labels/blocks";
 import type { BlockOf } from "@courseforge/schema";
 import { motion, useMotionTokens } from "@courseforge/motion";
 import { Check, Copy, Download, FileArchive, FileSpreadsheet, FileText, FileType, Gauge, Globe, Pause, Play, Presentation } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Frame, Rich, Txt, useEditing, useT, type BlockProps } from "./core.tsx";
+import { useContext, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Frame, LessonIdContext, Rich, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
 import { useNoSkip } from "./media-guard.ts";
 
 /* ------------------------------------------------------------------ audio */
@@ -158,10 +158,49 @@ export function EmbedBlock({ block }: BlockProps<BlockOf<"embed">>) {
  * (The files are also served with a sandbox CSP.) The editor shows a card
  * instead of running it.
  */
+/** What the Storyline bridge (injected into the package's pages by the studio) posts when the content reports a result. */
+export const STORYLINE_MESSAGE = "cf-storyline-result";
+
+/** A bridge message, checked field by field (it comes from someone else's JavaScript). */
+export function readStorylineMessage(data: unknown): { completed: boolean; success: "passed" | "failed" | "unknown"; score?: number } | null {
+  if (!data || typeof data !== "object") return null;
+  const d = data as Record<string, unknown>;
+  if (d.type !== STORYLINE_MESSAGE || typeof d.completed !== "boolean") return null;
+  const success = d.success === "passed" || d.success === "failed" ? d.success : "unknown";
+  const score = typeof d.score === "number" && Number.isFinite(d.score) ? Math.min(100, Math.max(0, d.score)) : undefined;
+  return { completed: d.completed, success, ...(score !== undefined && { score }) };
+}
+
+/** Is `source` this frame's window, or a frame nested inside it (older publishes are framesets)? */
+function fromFrame(source: MessageEventSource | null, frame: Window | null | undefined) {
+  let w = source as Window | null;
+  for (let i = 0; w && frame && i < 6; i++) {
+    if (w === frame) return true;
+    if (w === w.parent) return false;
+    w = w.parent;
+  }
+  return false;
+}
+
 export function StorylineBlock({ block }: BlockProps<BlockOf<"storyline">>) {
   const t = useT();
   const { package: pkg, title, aspect, height, caption } = block.content;
   const editing = useEditing();
+  const { track, markComplete } = useRuntime();
+  const lessonId = useContext(LessonIdContext);
+  const frame = useRef<HTMLIFrameElement>(null);
+  // The content's own SCORM result (completion, pass/fail, score), relayed by the bridge.
+  useEffect(() => {
+    if (editing || !pkg.src) return;
+    const onMessage = (e: MessageEvent) => {
+      const r = fromFrame(e.source, frame.current?.contentWindow) ? readStorylineMessage(e.data) : null;
+      if (!r) return;
+      track({ type: "storyline", blockId: block.id, lessonId, ...r });
+      if (r.completed || r.success === "passed") markComplete(block.id);
+    };
+    addEventListener("message", onMessage);
+    return () => removeEventListener("message", onMessage);
+  }, [editing, pkg.src, block.id, lessonId, track, markComplete]);
   const label = title || t("interactiveActivity");
   const style = aspect === "fixed" ? { height } : { aspectRatio: aspect.replace(":", " / ") };
   const ready = !!pkg.src;
@@ -173,7 +212,7 @@ export function StorylineBlock({ block }: BlockProps<BlockOf<"storyline">>) {
       <figure className="cf-embed__figure cf-storyline">
         <div className="cf-embed__frame" style={style}>
           {ready && !editing ? (
-            <iframe src={pkg.src} title={label} loading="lazy" referrerPolicy="no-referrer" allow="fullscreen; autoplay" allowFullScreen sandbox={`allow-scripts allow-forms allow-popups allow-downloads allow-presentation${fromDisk ? " allow-same-origin" : ""}`} />
+            <iframe ref={frame} src={pkg.src} title={label} loading="lazy" referrerPolicy="no-referrer" allow="fullscreen; autoplay" allowFullScreen sandbox={`allow-scripts allow-forms allow-popups allow-downloads allow-presentation${fromDisk ? " allow-same-origin" : ""}`} />
           ) : (
             <div className="cf-embed__placeholder">
               <Presentation size="1.6em" aria-hidden />

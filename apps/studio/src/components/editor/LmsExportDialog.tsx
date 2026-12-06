@@ -55,6 +55,8 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
   const t = course.tracking;
   const quizzes = course.lessons.filter((l) => l.type === "quiz");
   const byQuiz = t.completeBy === "quiz" && quizzes.length > 0;
+  const storylines = course.lessons.flatMap((l) => l.blocks.filter((b) => b.type === "storyline").map((b) => ({ id: b.id, lesson: l.title, name: (b.content as { title?: string; package?: { name?: string } }).title || (b.content as { package?: { name?: string } }).package?.name || "Storyline block" })));
+  const byStoryline = t.completeBy === "storyline" && storylines.length > 0;
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -123,10 +125,13 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
                 <label className={label} htmlFor="t-by">
                   Learners finish by
                 </label>
-                <select id="t-by" className="field h-9" value={byQuiz ? "quiz" : "lessons"} onChange={(e) => onTracking({ completeBy: e.target.value as Tracking["completeBy"] })}>
+                <select id="t-by" className="field h-9" value={byQuiz ? "quiz" : byStoryline ? "storyline" : "lessons"} onChange={(e) => onTracking({ completeBy: e.target.value as Tracking["completeBy"] })}>
                   <option value="lessons">Viewing lessons</option>
                   <option value="quiz" disabled={!quizzes.length}>
                     Passing a quiz{quizzes.length ? "" : " (add a quiz first)"}
+                  </option>
+                  <option value="storyline" disabled={!storylines.length}>
+                    A Storyline block{storylines.length ? "" : " (add one first)"}
                   </option>
                 </select>
               </div>
@@ -139,6 +144,19 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
                     {quizzes.map((q) => (
                       <option key={q.id} value={q.id}>
                         {q.title} (pass at {q.quiz?.passingScore ?? 80}%)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : byStoryline ? (
+                <div>
+                  <label className={label} htmlFor="t-storyline">
+                    Storyline block
+                  </label>
+                  <select id="t-storyline" className="field h-9" value={storylines.some((s) => s.id === t.storylineBlockId) ? t.storylineBlockId : storylines[0]!.id} onChange={(e) => onTracking({ storylineBlockId: e.target.value })}>
+                    {storylines.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} ({s.lesson})
                       </option>
                     ))}
                   </select>
@@ -169,7 +187,12 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
                   </option>
                 ))}
               </select>
-              {t.report.endsWith("failed") && !byQuiz && !quizzes.length && <p className="mt-1 text-xs text-ink-3">“Failed” needs a quiz; without one the course reports incomplete until finished.</p>}
+              {byStoryline && (
+                <p className="mt-1 text-xs text-ink-2">
+                  The block's own result decides: publish it from Storyline for LMS (SCORM 1.2 or 2004) with a trigger that completes the course, then upload that zip. Its score and pass or fail go to the LMS.
+                </p>
+              )}
+              {t.report.endsWith("failed") && !byQuiz && !byStoryline && !quizzes.length && <p className="mt-1 text-xs text-ink-3">“Failed” needs a quiz; without one the course reports incomplete until finished.</p>}
             </div>
             <label className="flex items-start gap-2 text-[13px] text-ink-2">
               <input type="checkbox" className="mt-0.5" checked={t.exitButton} onChange={(e) => onTracking({ exitButton: e.target.checked })} />

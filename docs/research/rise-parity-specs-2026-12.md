@@ -71,7 +71,15 @@ tutor is allowed in packages that run offline).
 - Analytics: question counts and an export of anonymised questions on the results page (like surveys).
 - **Size:** 2 days after the provider decision.
 
-## L4: Track completion by a Storyline block
+## L4: Track completion by a Storyline block (✅ built 2026-12-06)
+
+**As built:** the Storyline frame stays sandboxed (opaque origin), so instead of a shim on the parent, the studio
+injects a bridge script (`apps/studio/src/lib/storyline-bridge.ts`) into every page of the package, when served
+and when exported. It defines `API` and `API_1484_11` in Storyline's own window and posts completion, pass/fail
+and score to the player; the block accepts messages only from its own frame. `tracking.completeBy = "storyline"`
+plus `storylineBlockId`. Tests: `tests/storyline-tracking.e2e.mjs` (strict SCORM 1.2 and 2004 LMS).
+
+Original spec:
 
 **Rise:** "Track using a Storyline block": the course completes when an embedded Storyline output completes.
 
