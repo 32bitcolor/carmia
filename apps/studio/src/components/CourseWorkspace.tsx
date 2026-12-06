@@ -313,6 +313,23 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
       select: pick,
       add: step(safe(() => pick(addLesson(doc, { title: "Untitled lesson" }, course.lessons.indexOf(lesson) + 1)))),
       addQuiz: step(safe(() => pick(addLesson(doc, { title: "Quiz", type: "quiz" }, course.lessons.indexOf(lesson) + 1)))),
+      addFromTemplate: (templateId: string) => {
+        fetch(`/api/templates/${encodeURIComponent(templateId)}`)
+          .then(async (r) => {
+            const d = await r.json();
+            if (!r.ok) throw new Error(d.error ?? "Couldn't load the template.");
+            // The new lesson and all its blocks land as one undo step.
+            step(safe(() => {
+              let id = "";
+              doc.transact(() => {
+                id = addLesson(doc, { title: String(d.name || "Untitled lesson").slice(0, 200) }, course.lessons.indexOf(lesson) + 1);
+                for (const b of d.blocks as BlockInput[]) addBlock(doc, id, b);
+              });
+              pick(id);
+            }))();
+          })
+          .catch(fail);
+      },
       addSection: step(safe(() => pick(addLesson(doc, { title: "Untitled lesson", section: "New section" }, course.lessons.indexOf(lesson) + 1)))),
       openBanks: () => (setView("banks"), setSelectedId(null)),
       openGlossary: () => (setView("glossary"), setSelectedId(null)),

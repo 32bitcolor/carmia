@@ -5,6 +5,7 @@ import type { SessionUser } from "./auth";
 import { audit } from "./audit";
 import { prisma } from "./db";
 import { CANVAS_TEMPLATES } from "./canvas-templates";
+import { LESSON_TEMPLATES } from "./lesson-templates";
 import { instantiate } from "./template-ids";
 export { instantiate };
 
@@ -19,6 +20,8 @@ export interface TemplateView {
   name: string;
   description: string;
   builtIn: boolean;
+  /** Built-in groups: whole lessons, and canvas layouts. */
+  group?: "lesson" | "canvas";
   blockTypes: string[];
   createdBy?: string;
   updatedAt?: string;
@@ -28,7 +31,7 @@ export interface TemplateView {
 let seq = 0;
 const b = (type: Parameters<typeof starterBlock>[0], patch: Partial<BlockInput> = {}): BlockInput => ({ id: `t${++seq}`, ...starterBlock(type), ...patch }) as BlockInput;
 
-const BUILT_IN: { id: string; name: string; description: string; blocks: () => BlockInput[] }[] = [
+const BUILT_IN: { id: string; name: string; description: string; group?: "lesson" | "canvas"; blocks: () => BlockInput[] }[] = [
   {
     id: "builtin:opener",
     name: "Lesson opener",
@@ -67,7 +70,8 @@ const BUILT_IN: { id: string; name: string; description: string; blocks: () => B
       b("button"),
     ],
   },
-  ...CANVAS_TEMPLATES,
+  ...LESSON_TEMPLATES,
+  ...CANVAS_TEMPLATES.map((t) => ({ ...t, group: "canvas" as const })),
 ];
 
 const Blocks = z.array(Block).min(1).max(40);
@@ -77,16 +81,21 @@ export async function listTemplates(): Promise<TemplateView[]> {
   const rows = await prisma.blockTemplate.findMany({ orderBy: { updatedAt: "desc" }, include: { createdBy: { select: { name: true } } } });
   return [
     ...rows.map((r) => ({ id: r.id, name: r.name, description: r.description, builtIn: false, blockTypes: summary(r.blocks as { type: string }[]), createdBy: r.createdBy.name, updatedAt: r.updatedAt.toISOString() })),
-    ...BUILT_IN.map((t) => ({ id: t.id, name: t.name, description: t.description, builtIn: true, blockTypes: summary(t.blocks()) })),
+    ...BUILT_IN.map((t) => ({ id: t.id, name: t.name, description: t.description, builtIn: true, ...(t.group && { group: t.group }), blockTypes: summary(t.blocks()) })),
   ];
 }
 
 /** A template's blocks, ready to insert (fresh ids). */
 export async function templateBlocks(id: string): Promise<BlockInput[] | null> {
+  return (await templateWithBlocks(id))?.blocks ?? null;
+}
+
+/** A template's name and blocks (fresh ids): for making a whole lesson from it. */
+export async function templateWithBlocks(id: string): Promise<{ name: string; blocks: BlockInput[] } | null> {
   const builtIn = BUILT_IN.find((t) => t.id === id);
-  if (builtIn) return instantiate(builtIn.blocks());
+  if (builtIn) return { name: builtIn.name, blocks: instantiate(builtIn.blocks()) };
   const row = await prisma.blockTemplate.findUnique({ where: { id } });
-  return row ? instantiate(row.blocks as unknown[]) : null;
+  return row ? { name: row.name, blocks: instantiate(row.blocks as unknown[]) } : null;
 }
 
 export async function saveTemplate(user: SessionUser, input: { name: string; description?: string; blocks: unknown[] }) {

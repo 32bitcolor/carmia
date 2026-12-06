@@ -67,7 +67,7 @@ ec128d8 (W3) and 6bffa74 (the *Link to lesson* toolbar button for W4, plus help 
 | W4 | **Lesson links** in text and images | buttons only | 🔨 `#lesson:<id>` links in rich text + image `link` |
 | W5 | **Bulk paste** answer choices / sorting items (one per line) | one at a time | 🔨 "Paste list" in list-type form fields |
 | W6 | Eyedropper + unified colour picker | native colour input | 🔨 EyeDropper API button where supported |
-| W7 | Lesson templates (From template), Course summary (AI), Generate lesson / quiz (AI), Magic import | importers (Word/PPT/PDF/Rise), block templates | ➖ AI is MCP-first by design; 📝 "insert lesson from template" spec |
+| W7 | Lesson templates (From template), Course summary (AI), Generate lesson / quiz (AI), Magic import | importers (Word/PPT/PDF/Rise), block templates | ➖ AI is MCP-first by design; ✅ "Add lesson from template" built 2026-12-06 (3 built-in lesson templates, any saved template, MCP `add_lesson` `template_id`) |
 
 ### Player and learner UX
 | # | Rise | CourseForge before | Plan |

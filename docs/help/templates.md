@@ -19,6 +19,18 @@ Built-in templates:
 
 **Canvas layouts** are ready-made [custom canvases](/help/canvas), listed under their own heading: *Do and don't*, *Prompt and reveal*, *Three steps*, *Testimonial*, *Hub and spokes*, *Big number*, *Myth or fact* and *Video with notes*.
 
+## A whole lesson from a template
+
+**Add lesson from template** in the lesson list opens the same templates. Choose one and a new lesson is added after the current one, named after the template and holding its blocks (rename it as usual). One undo removes it again. Any template works, including ones your team saved, so a saved lesson's blocks become a reusable lesson.
+
+Built-in **lesson templates**:
+
+- **Introduction**: a hero, what learners will be able to do, why it matters, and a Continue.
+- **Practice**: a short set-up, a branching scenario, then a knowledge check.
+- **Summary**: the key takeaway, a checklist to act on, and where to go next.
+
+AI assistants do the same with `add_lesson` and a `template_id` (see `list_templates`).
+
 ## Saving your own
 
 - One block: **Save as template** on its toolbar.

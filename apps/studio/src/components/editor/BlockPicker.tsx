@@ -55,15 +55,22 @@ interface TemplateItem {
   name: string;
   description: string;
   builtIn: boolean;
+  group?: "lesson" | "canvas";
   blockTypes: BlockType[];
   createdBy?: string;
 }
 
 /** Searchable, keyboard-driven block menu (↑ ↓ Enter, Esc to close), with a Templates tab. */
-export function BlockPicker({ onPick, onPickTemplate, onClose }: { onPick: (type: BlockType) => void; onPickTemplate?: (id: string) => void; onClose: () => void }) {
+export function BlockPicker({
+  onPick, onPickTemplate, onClose, templatesOnly, label = "Insert block",
+}: {
+  onPick: (type: BlockType) => void; onPickTemplate?: (id: string) => void; onClose: () => void;
+  /** Only the Templates list (e.g. "Add lesson from template"). */
+  templatesOnly?: boolean; label?: string;
+}) {
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
-  const [tab, setTab] = useState<"blocks" | "templates">("blocks");
+  const [tab, setTab] = useState<"blocks" | "templates">(templatesOnly ? "templates" : "blocks");
   const [templates, setTemplates] = useState<TemplateItem[] | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -100,7 +107,7 @@ export function BlockPicker({ onPick, onPickTemplate, onClose }: { onPick: (type
     <motion.div
       ref={ref}
       role="dialog"
-      aria-label="Insert block"
+      aria-label={label}
       initial={{ opacity: 0, y: -6, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ type: "spring", stiffness: 500, damping: 34 }}
@@ -117,7 +124,7 @@ export function BlockPicker({ onPick, onPickTemplate, onClose }: { onPick: (type
         <Search size={15} className="text-ink-3" />
         <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={tab === "blocks" ? "Search blocks…" : "Search templates…"} aria-label={tab === "blocks" ? "Search blocks" : "Search templates"} className="h-11 flex-1 bg-transparent text-sm outline-none" />
       </div>
-      {onPickTemplate && (
+      {onPickTemplate && !templatesOnly && (
         <div role="tablist" aria-label="Insert" className="flex gap-1 border-b border-line px-2 py-1.5">
           {(["blocks", "templates"] as const).map((t) => (
             <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => (setTab(t), setActive(0))} className={`h-7 rounded-md px-2.5 text-[12.5px] font-semibold ${tab === t ? "bg-accent/10 text-accent" : "text-ink-3 hover:text-ink-2"}`}>
@@ -132,8 +139,8 @@ export function BlockPicker({ onPick, onPickTemplate, onClose }: { onPick: (type
           {templates !== null && shownTemplates.length === 0 && <p className="px-3 py-6 text-center text-sm text-ink-3">{q ? `No templates match “${q}”.` : "No templates yet."}</p>}
           {shownTemplates.map((t, i) => (
             <div key={t.id} className="group relative">
-            {t.builtIn && t.name.startsWith("Canvas · ") && !shownTemplates[i - 1]?.name.startsWith("Canvas · ") && (
-              <p role="presentation" className="px-2.5 pb-1 pt-2.5 text-[11px] font-semibold tracking-wide text-ink-3">CANVAS LAYOUTS</p>
+            {t.group && t.group !== shownTemplates[i - 1]?.group && (
+              <p role="presentation" className="px-2.5 pb-1 pt-2.5 text-[11px] font-semibold tracking-wide text-ink-3">{t.group === "lesson" ? "LESSON TEMPLATES" : "CANVAS LAYOUTS"}</p>
             )}
             <button
               id={`tp-${t.id}`}
