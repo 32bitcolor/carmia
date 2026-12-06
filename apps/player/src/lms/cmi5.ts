@@ -3,6 +3,7 @@ import { isoDuration } from "./interactions.ts";
 import { decodeState, encodeState, type ProgressState, type Summary } from "./state.ts";
 import type { LmsAdapter } from "./tracker.ts";
 import { answerResult, interactionActivity, lessonActivity, Lrs, verb, type StoredState } from "./xapi.ts";
+import { xapiSurveyStatement } from "./survey.ts";
 
 const CAT_CMI5 = { id: "https://w3id.org/xapi/cmi5/context/categories/cmi5", objectType: "Activity" };
 const CAT_MOVEON = { id: "https://w3id.org/xapi/cmi5/context/categories/moveon", objectType: "Activity" };
@@ -137,6 +138,10 @@ export function cmi5Adapter(course: Course): LmsAdapter {
     // "cmi5 allowed" statements: the template context and registration, but not the cmi5 category.
     lessonCompleted(id, title) {
       if (!terminated) lrs?.send({ verb: verb("experienced"), object: lessonActivity(activityId, id, title), context: { ...ctx(false), contextActivities: { ...ctx(false).contextActivities, parent: [au()] } } });
+    },
+    survey(e) {
+      if (terminated) return;
+      for (const r of e.responses) lrs?.send({ verb: verb("answered"), ...xapiSurveyStatement(r, activityId), context: { ...ctx(false), contextActivities: { ...ctx(false).contextActivities, parent: [au()] } } });
     },
     answer(e) {
       if (!terminated) lrs?.send({ verb: verb("answered"), object: interactionActivity(e, activityId), result: answerResult(e), context: { ...ctx(false), contextActivities: { ...ctx(false).contextActivities, parent: [au()] } } });

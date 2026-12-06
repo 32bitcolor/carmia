@@ -5,6 +5,7 @@ import { emptyState, summarize, type ProgressState, type Summary } from "./state
 
 export type AnswerEvent = Extract<TrackEvent, { type: "answer" }>;
 export type QuizEvent = Extract<TrackEvent, { type: "quiz" }>;
+import type { SurveyEvent } from "./survey.ts";
 
 /** What a launch gives the player: saved progress and how to behave. */
 export interface LaunchInfo {
@@ -27,6 +28,8 @@ export interface LmsAdapter {
   lessonCompleted?(lessonId: string, title: string): void;
   answer?(e: AnswerEvent): void;
   quiz?(e: QuizEvent, summary: Summary): void;
+  /** Survey answers (no right answer). */
+  survey?(e: SurveyEvent): void;
   /** End the session (page closing or the Exit button). Must be safe to call twice. */
   terminate(state: ProgressState, summary: Summary): void;
   /** After terminate on the Exit button: where to go (cmi5 returnURL) or close. */
@@ -109,6 +112,7 @@ export class Tracker {
   track = (e: TrackEvent) => {
     if (!this.recording) return;
     if (e.type === "answer") this.adapter.answer?.(e);
+    else if (e.type === "survey") this.adapter.survey?.(e);
     else this.adapter.quiz?.(e, this.summary());
   };
 

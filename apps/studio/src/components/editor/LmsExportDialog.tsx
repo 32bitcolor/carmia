@@ -191,9 +191,16 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
 
           {live && (
             <section aria-labelledby="live-list" className="space-y-2">
-              <h3 id="live-list" className={label}>
-                Live packages for this course
-              </h3>
+              <div className="flex items-baseline justify-between gap-2">
+                <h3 id="live-list" className={label}>
+                  Live packages for this course
+                </h3>
+                {course.lessons.some((l) => l.blocks.some((b) => b.type === "survey")) && (
+                  <a className="text-[12.5px] font-semibold text-accent hover:underline" href={`/courses/${course.id}/surveys`} target="_blank" rel="noopener">
+                    Survey results
+                  </a>
+                )}
+              </div>
               {pkgs === null ? (
                 <p className="text-xs text-ink-3">Loading…</p>
               ) : pkgs.length === 0 ? (

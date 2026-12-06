@@ -822,6 +822,34 @@ export const CanvasBlock = block(
   "A free-form canvas: place text, images, shapes, icons and buttons anywhere, layer them, and make them interactive with states, triggers and variables, plus a timeline of entrances",
 );
 
+export const SURVEY_KINDS = ["scale", "sentiment", "choice", "multi", "short", "long"] as const;
+export const SurveyQuestion = z
+  .object({
+    ...ItemId,
+    kind: z.enum(SURVEY_KINDS).default("scale").describe("scale: 2–10 points with end labels; sentiment: five faces; choice: pick one; multi: pick any; short: up to 300 characters; long: up to 5000"),
+    prompt: RichText,
+    required: z.boolean().default(false),
+    points: z.number().int().min(2).max(10).default(5).describe("Scale questions: number of points"),
+    lowLabel: PlainText.max(60).optional().describe("Scale questions: label for the lowest point"),
+    highLabel: PlainText.max(60).optional().describe("Scale questions: label for the highest point"),
+    choices: z.array(z.object({ ...ItemId, text: PlainText.max(300) })).max(20).default([]).describe("Choice and multi questions"),
+  })
+  .meta({ addLabel: "question" });
+export type SurveyQuestion = z.infer<typeof SurveyQuestion>;
+
+export const SurveyBlock = block(
+  "survey",
+  ["default"],
+  z.object({
+    title: PlainText.optional(),
+    intro: RichText.optional(),
+    questions: z.array(SurveyQuestion).min(1).max(30),
+    submitLabel: PlainText.max(40).optional(),
+    thanks: RichText.default("<p>Thanks for your feedback.</p>").describe("Shown after the learner submits"),
+  }),
+  "An anonymous survey (Rise's Survey block): rating scales, sentiment faces, choices and free text, with optional required questions. Responses have no right answer; they're collected for the author (live packages and the studio) and reported to the LMS as neutral interactions",
+);
+
 export const Block = z.discriminatedUnion("type", [
   TextBlock,
   StatementBlock,
@@ -858,6 +886,7 @@ export const Block = z.discriminatedUnion("type", [
   ScrollytellingBlock,
   InteractiveVideoBlock,
   CanvasBlock,
+  SurveyBlock,
 ]);
 export type Block = z.infer<typeof Block>;
 export type BlockInput = z.input<typeof Block>;

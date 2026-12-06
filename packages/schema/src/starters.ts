@@ -1,12 +1,13 @@
 import {
   AccordionBlock, ContinueBlock, DividerBlock, FlashcardsBlock, ImageBlock, KnowledgeCheckBlock, ListBlock, NoteBlock, ProcessBlock,
   QuoteBlock, StatementBlock, StatsBlock, TabsBlock, TextBlock, GalleryBlock, ButtonBlock, VideoBlock, TableBlock, AudioBlock, EmbedBlock, AttachmentBlock, StorylineBlock,
-  CodeSnippetBlock, LabeledGraphicBlock, SortingBlock, ScenarioBlock, ChartBlock, CodeBlockBlock, MathBlock, BeforeAfterBlock, CardsBlock, HeroBlock, ScrollytellingBlock, InteractiveVideoBlock, CanvasBlock, type BlockInput, type BlockType,
+  CodeSnippetBlock, LabeledGraphicBlock, SortingBlock, ScenarioBlock, ChartBlock, CodeBlockBlock, MathBlock, BeforeAfterBlock, CardsBlock, HeroBlock, ScrollytellingBlock, InteractiveVideoBlock, CanvasBlock, SurveyBlock, type BlockInput, type BlockType,
 } from "./blocks.ts";
 import type { QuestionInput, QuestionKind } from "./questions.ts";
 
 /** Per-type Zod schemas (used by the editor's generated inspector and by MCP tool docs). */
 export const BLOCK_SCHEMAS = {
+  survey: SurveyBlock,
   text: TextBlock,
   statement: StatementBlock,
   note: NoteBlock,
@@ -116,6 +117,18 @@ export function starterBlock(type: BlockType): Omit<BlockInput, "id"> {
       return { type, variant: "tip", content: { title: "Tip", body: "<p>Add a helpful aside or practical tip.</p>" } };
     case "quote":
       return { type, variant: "classic", content: { text: "<p>A memorable quote from an expert or learner.</p>", name: "Name Surname", role: "Role" } };
+    case "survey":
+      return {
+        type,
+        variant: "default",
+        content: {
+          title: "Quick feedback",
+          questions: [
+            { id: uid(), kind: "scale", prompt: "<p>How useful was this lesson?</p>", points: 5, lowLabel: "Not useful", highLabel: "Very useful", required: true },
+            { id: uid(), kind: "long", prompt: "<p>What would make it better?</p>" },
+          ],
+        },
+      };
     case "list":
       return { type, variant: "bulleted", content: { items: [1, 2, 3].map((n) => ({ id: uid(), text: `<p>Point ${n}</p>` })) } };
     case "image":

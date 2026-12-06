@@ -31,6 +31,13 @@ function withProgressReports(adapter: LmsAdapter, url: string, recording: () => 
     lessonCompleted: adapter.lessonCompleted?.bind(adapter),
     answer: adapter.answer?.bind(adapter),
     quiz: adapter.quiz?.bind(adapter),
+    survey(e) {
+      adapter.survey?.(e);
+      if (!recording()) return;
+      // Anonymous survey answers for the course's authors (shown in the studio's Survey results).
+      const body = JSON.stringify({ session, blockId: e.blockId, ...(e.lessonId && { lessonId: e.lessonId }), responses: e.responses.map((r) => ({ questionId: r.questionId, value: r.value })) });
+      void fetch(url.replace(/\/events$/, "/survey"), { method: "POST", body, headers: { "content-type": "text/plain" }, credentials: "omit", mode: "cors" }).catch(() => undefined);
+    },
     terminate(state: ProgressState, summary: Summary) {
       adapter.terminate(state, summary);
       send(summary);

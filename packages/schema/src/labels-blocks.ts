@@ -59,6 +59,18 @@ export const BLOCK_LABELS = {
   copied: "Copied",
   codeLabel: "{name} code, {n, plural, one {# line} other {# lines}}",
   printImage: "Image:",
+  survey: "Survey",
+  surveySubmit: "Submit",
+  surveyRequired: "Required",
+  surveyMissing: "{n, plural, one {# required question needs} other {# required questions need}} an answer.",
+  surveyAnonymous: "Your answers are anonymous.",
+  surveyChars: "{n} of {max} characters",
+  sentiment1: "Very negative",
+  sentiment2: "Negative",
+  sentiment3: "Neutral",
+  sentiment4: "Positive",
+  sentiment5: "Very positive",
+  surveySelectAny: "Select all that apply",
 } as const;
 
 registerLabels(BLOCK_LABELS);

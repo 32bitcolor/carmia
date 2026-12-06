@@ -38,13 +38,15 @@ const HeroBlock = lazy(() => story().then((m) => ({ default: m.HeroBlock })));
 const ScrollytellingBlock = lazy(() => story().then((m) => ({ default: m.ScrollytellingBlock })));
 const InteractiveVideoBlock = lazy(() => import("./video-extra.tsx").then((m) => ({ default: m.InteractiveVideoBlock })));
 const CanvasBlock = lazy(() => import("./canvas-block.tsx").then((m) => ({ default: m.CanvasBlock })));
-const LAZY = new Set<BlockType>(["canvas", "scrollytelling", "interactive-video", "before-after", "cards", "hero", "gallery", "button", "video", "knowledge-check", "table", "chart", "audio", "embed", "attachment", "code-snippet", "labeled-graphic", "sorting", "scenario", "code-block", "math"]);
+const SurveyBlock = lazy(() => import("./survey.tsx").then((m) => ({ default: m.SurveyBlock })));
+const LAZY = new Set<BlockType>(["survey", "canvas", "scrollytelling", "interactive-video", "before-after", "cards", "hero", "gallery", "button", "video", "knowledge-check", "table", "chart", "audio", "embed", "attachment", "code-snippet", "labeled-graphic", "sorting", "scenario", "code-block", "math"]);
 
 /**
  * The ONE renderer. Editor canvas, preview, web share and SCORM/xAPI exports
  * all render blocks through this map — there is no second implementation.
  */
 export const BLOCK_COMPONENTS: { [T in Exclude<BlockType, "continue">]: ComponentType<BlockProps<BlockOf<T>>> } = {
+  survey: SurveyBlock,
   text: TextBlock,
   statement: StatementBlock,
   note: NoteBlock,
