@@ -5,7 +5,7 @@ import {
 import { PRESETS } from "@courseforge/design";
 import { validateCourse } from "@courseforge/quality";
 import { BrandKit, brandSampleCourse, contrastReport, lockViolations, type BrandKitInput } from "@courseforge/brand";
-import { listTemplates, saveTemplate, templateBlocks } from "../block-templates";
+import { listTemplates, saveTemplate, templateBlocks, templateWithBlocks } from "../block-templates";
 import { createLibraryBank, getLibraryBank, listLibraryBanks, updateLibraryBank } from "../library-banks";
 import { BLOCK_CATALOG, BLOCK_SCHEMAS, Block, Course, analyzeCanvas, type BlockType, type CourseInput } from "@courseforge/schema";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -790,9 +790,20 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "add_lesson",
-    { title: "Add lesson", description: "Add a lesson (optionally with blocks) at a position (0-based; default: end).", inputSchema: { course_id: z.string(), lesson: LessonArg, position: z.number().int().min(0).optional() } },
-    async ({ course_id, lesson, position }: { course_id: string; lesson: LessonArgs; position?: number }) => {
+    {
+      title: "Add lesson",
+      description:
+        "Add a lesson (optionally with blocks) at a position (0-based; default: end). template_id (from list_templates, e.g. builtin:lesson-intro, builtin:lesson-practice, builtin:lesson-summary, or any saved template) fills the lesson with that template's blocks, after any blocks you pass; then edit them with update_block.",
+      inputSchema: { course_id: z.string(), lesson: LessonArg, position: z.number().int().min(0).optional(), template_id: z.string().optional() },
+    },
+    async ({ course_id, lesson, position, template_id }: { course_id: string; lesson: LessonArgs; position?: number; template_id?: string }) => {
       await assertCourse(course_id, "edit");
+      if (template_id) {
+        const t = await templateWithBlocks(template_id);
+        if (!t) throw new Error(`No template ${template_id}. Use list_templates.`);
+        if (lesson.type === "quiz") throw new Error("A template fills a lesson, not a quiz.");
+        lesson.blocks = [...lesson.blocks, ...(t.blocks as never[])];
+      }
       // Validate every block first so a bad one doesn't leave a half-built lesson.
       lesson.blocks = lesson.blocks.map(prepBlock);
       lesson.blocks.forEach((b, i) => {
@@ -857,7 +868,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "list_templates",
-    { title: "List block templates", description: "Reusable runs of blocks: built-in ones (ids start with builtin:) and ones your team saved. Insert one with insert_template.", annotations: { readOnlyHint: true } },
+    { title: "List block templates", description: "Reusable runs of blocks: built-in ones (ids start with builtin:; group 'lesson' = whole-lesson templates, 'canvas' = canvas layouts) and ones your team saved. Insert one into a lesson with insert_template, or start a new lesson from one with add_lesson's template_id.", annotations: { readOnlyHint: true } },
     async () => ok({ templates: await listTemplates() }),
   );
 

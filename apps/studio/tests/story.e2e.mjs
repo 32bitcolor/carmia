@@ -34,6 +34,12 @@ await call("insert_template", { course_id: course.id, lesson_id: lessonId, templ
 full = await call("get_course", { course_id: course.id, detail: "full" });
 const ids = full.lessons[0].blocks.map((x) => x.id);
 check(new Set(ids).size === 4, "inserting the same template twice gives distinct block ids");
+// A whole lesson from a template (Rise's "Add lesson → From template").
+const fromTpl = await call("add_lesson", { course_id: course.id, lesson: { title: "Wrap up" }, template_id: "builtin:lesson-summary" });
+full = await call("get_course", { course_id: course.id, detail: "full" });
+const tplLesson = full.lessons.find((l) => l.id === fromTpl.lesson_id);
+check(tplLesson?.blocks.map((x) => x.type).join() === "statement,list,button", `add_lesson template_id fills the lesson (${tplLesson?.blocks.map((x) => x.type).join()})`);
+await call("delete_lesson", { course_id: course.id, lesson_id: fromTpl.lesson_id });
 
 // Glossary and footnotes over MCP, linked from text.
 await call("update_course", { course_id: course.id, glossary: [{ id: "sbi", term: "SBI", definition: "<p>Situation, behaviour, impact.</p>" }], footnotes: [{ id: "src", text: "<p>CCL, 2019.</p>" }] });

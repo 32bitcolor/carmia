@@ -1,14 +1,17 @@
 "use client";
 
 import type { Lesson } from "@courseforge/schema";
-import { BookA, BookmarkPlus, Copy, FileText, GripVertical, Heading, Library, ListChecks, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
+import { BookA, BookmarkPlus, Copy, FileText, GripVertical, Heading, LayoutTemplate, Library, ListChecks, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
 import { AnimatePresence, Reorder, motion, useDragControls } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { BlockPicker } from "./BlockPicker";
 
 export interface OutlineActions {
   select: (id: string) => void;
   add: () => void;
   addQuiz: () => void;
+  /** A new lesson after the current one, made from a template (named after it). */
+  addFromTemplate: (templateId: string) => void;
   /** A new section (with a first lesson in it) after the current lesson. */
   addSection: () => void;
   openBanks: () => void;
@@ -233,6 +236,7 @@ export function LessonOutline({ lessons, activeId, actions, readOnly, bankCount 
   const visible = order.filter((id) => byId.has(id));
   // "+ Section" adds a lesson that starts a section; name it as soon as it's the active lesson.
   const [pendingSection, setPendingSection] = useState(false);
+  const [fromTemplate, setFromTemplate] = useState(false);
   const [editSectionId, setEditSectionId] = useState<string | null>(null);
   useEffect(() => {
     if (pendingSection && byId.get(activeId)?.section) (setEditSectionId(activeId), setPendingSection(false));
@@ -294,6 +298,22 @@ export function LessonOutline({ lessons, activeId, actions, readOnly, bankCount 
           <button className="btn-ghost h-8 w-full justify-start px-2 text-[13px] text-ink-3" onClick={actions.add} title="Add a lesson after the current one">
             <Plus size={15} /> Add lesson
           </button>
+          <div className="relative">
+            <button className="btn-ghost h-8 w-full justify-start px-2 text-[13px] text-ink-3" aria-expanded={fromTemplate} onClick={() => setFromTemplate((o) => !o)} title="Add a lesson made from a template after the current one">
+              <LayoutTemplate size={15} /> Add lesson from template
+            </button>
+            {fromTemplate && (
+              <div className="absolute left-0 top-9 z-40">
+                <BlockPicker
+                  templatesOnly
+                  label="Add lesson from template"
+                  onPick={() => {}}
+                  onClose={() => setFromTemplate(false)}
+                  onPickTemplate={(id) => (setFromTemplate(false), actions.addFromTemplate(id))}
+                />
+              </div>
+            )}
+          </div>
           <button className="btn-ghost h-8 w-full justify-start px-2 text-[13px] text-ink-3" onClick={actions.addQuiz} title="Add a quiz after the current lesson">
             <ListChecks size={15} /> Add quiz
           </button>

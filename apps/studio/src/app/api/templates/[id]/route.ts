@@ -1,11 +1,11 @@
 import { currentUser } from "@/lib/auth";
-import { deleteTemplate, templateBlocks } from "@/lib/block-templates";
+import { deleteTemplate, templateWithBlocks } from "@/lib/block-templates";
 
-/** The template's blocks with fresh ids, ready to insert. */
+/** The template's name and blocks with fresh ids, ready to insert. */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!(await currentUser())) return Response.json({ error: "Sign in first." }, { status: 401 });
-  const blocks = await templateBlocks((await params).id);
-  return blocks ? Response.json({ blocks }) : Response.json({ error: "Not found" }, { status: 404 });
+  const t = await templateWithBlocks((await params).id);
+  return t ? Response.json(t) : Response.json({ error: "Not found" }, { status: 404 });
 }
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {

@@ -39,7 +39,7 @@ Stack mode now also drops decorative lines and turns drawn outlines into plain b
 - **Size:** 2–3 days. It's the largest editor change on this list, and needs the canvas e2e extended for
   each breakpoint.
 
-## W7: Insert a lesson from a template
+## W7: Insert a lesson from a template (✅ built 2026-12-06)
 
 **Rise:** "Add lesson → From template" offers prebuilt lessons.
 

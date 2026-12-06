@@ -124,6 +124,25 @@ await p.keyboard.press("Escape");
 await bar.waitFor({ state: "detached", timeout: 3000 }).catch(() => fail("Escape leaves manage mode"));
 log("5 manage blocks: duplicate, style, delete OK; blocks", n0, "→", await blockCount());
 
+// 6. Add lesson from template: a new lesson named after the template, holding its blocks.
+const lessonsBefore = await p.locator('nav[aria-label="Lessons"] li').count().catch(() => 0);
+await p.getByRole("button", { name: "Add lesson from template" }).click();
+const lp = p.getByRole("dialog", { name: "Add lesson from template" });
+await lp.getByText("LESSON TEMPLATES").waitFor({ timeout: 10000 }).catch(() => fail("lesson templates heading"));
+await p.waitForFunction(() => getComputedStyle(document.querySelector('[role="dialog"][aria-label="Add lesson from template"]')).opacity === "1", null, { timeout: 5000 });
+const ax6 = await new AxeBuilder({ page: p }).include('[role="dialog"][aria-label="Add lesson from template"]').withTags(TAGS).analyze();
+if (ax6.violations.length) fail("axe lesson template picker: " + ax6.violations.map((v) => v.id + " " + v.nodes.map((n) => n.html.slice(0, 90) + " " + (n.any[0]?.message ?? "").slice(0, 110)).join(" | ")).join(", "));
+await lp.getByRole("textbox", { name: "Search templates" }).fill("summary");
+await lp.getByRole("option", { name: /^Summary/ }).click();
+await p.locator("input[aria-label='Lesson title']").and(p.locator("[value='Summary']")).waitFor({ timeout: 10000 }).catch(() => fail("lesson from template opened"));
+const tplBlocks = await p.locator(".ed-blocks > .ed-block").count();
+if (tplBlocks !== 3) fail(`lesson from template blocks: ${tplBlocks}`);
+await p.waitForTimeout(1500);
+await p.screenshot({ path: `${S}/parity-lesson-template.png` });
+await p.keyboard.press("ControlOrMeta+z");
+await p.waitForFunction(() => !document.querySelector("input[aria-label='Lesson title'][value='Summary']"), null, { timeout: 5000 }).catch(() => fail("one undo removes the templated lesson"));
+log("6 lesson from template: 3 blocks; undone in one step; lessons before", lessonsBefore);
+
 await p.goto(`${base}/courses/${courseId}/surveys`);
 await p.getByRole("heading", { name: "Survey results" }).waitFor();
 const ax2 = await new AxeBuilder({ page: p }).withTags(TAGS).analyze();
