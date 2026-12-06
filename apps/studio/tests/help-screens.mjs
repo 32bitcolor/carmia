@@ -1,16 +1,26 @@
 // Screenshots for the help centre (docs/help → /help/*.png in apps/studio/public/help).
-// Builds what it photographs (a sample course, a quiz, a scenario, a glossary), then
-// deletes it. Needs studio :3100 + collab :3200 + renderer. Usage: node tests/help-screens.mjs
+// Builds what it photographs (a sample course, a quiz, a scenario, a glossary, a canvas,
+// narration, a translation, live packages, an import), then deletes it. Every image the
+// help articles use comes from here. Needs studio :3100 + collab :3200 + renderer.
+// Usage: node tests/help-screens.mjs
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
+import { makePptx } from "../../../packages/import/src/fixtures/build.ts";
 
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const out = new URL("../public/help/", import.meta.url).pathname;
 mkdirSync(out, { recursive: true });
 const b = await chromium.launch();
-const page = await (await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+// Hide Next.js's development badge ("1 Insight") from the screenshots.
+await ctx.addInitScript(() => {
+  const hide = () => document.head && !document.getElementById("hide-next-dev") && document.head.insertAdjacentHTML("beforeend", '<style id="hide-next-dev">nextjs-portal{display:none!important}</style>');
+  document.addEventListener("DOMContentLoaded", hide);
+  hide();
+});
+const page = await ctx.newPage();
 const shot = async (name, opts = {}) => {
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${out}${name}.png`, ...opts });
@@ -43,9 +53,9 @@ const call = async (name, args = {}) => {
 };
 
 // Remove what an interrupted earlier run left behind (only this script's own titles).
-const TITLES = ["The Art of Giving Feedback", "Information security basics", "Welcome to the team"];
+const TITLES = ["The Art of Giving Feedback", "Information security basics", "Welcome to the team", "Handling customer calls"];
 const listed = await call("list_courses");
-for (const c of (listed.courses ?? listed)) if (TITLES.includes(c.title)) await call("delete_course", { course_id: c.id, confirm_title: c.title });
+for (const c of (listed.courses ?? listed)) if (TITLES.includes(c.title) || /^The Art of Giving Feedback \(/.test(c.title)) await call("delete_course", { course_id: c.id, confirm_title: c.title });
 
 // The sample course, via the real "new course" form.
 await page.goto(base + "/");
@@ -95,6 +105,23 @@ await call("add_lesson", { course_id: courseId, lesson: { title: "Check your kno
   { kind: "hotspot", question: "<p>Click the lake.</p>", image: img, regions: [{ label: "The lake", x: 0.1, y: 0.6, w: 0.8, h: 0.3, correct: true }, { label: "The peaks", x: 0.3, y: 0.1, w: 0.4, h: 0.3 }] },
   { kind: "likert", question: "<p>I feel ready to give feedback.</p>", scale: { points: 5, low: "Not at all", high: "Completely" } },
 ] } } });
+
+// A narrated block and a canvas layout (built-in template) in the first lesson.
+const wav = (seconds = 2, rate = 8000) => {
+  const n = seconds * rate, b = Buffer.alloc(44 + n);
+  b.write("RIFF", 0); b.writeUInt32LE(36 + n, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write("data", 36); b.writeUInt32LE(n, 40); b.fill(128, 44);
+  return b;
+};
+const audio = await (await page.request.post(`${base}/api/assets?name=why-feedback.wav`, { data: wav(), headers: { "content-type": "audio/wav" } })).json();
+const narrated = await call("add_blocks", {
+  course_id: courseId,
+  lesson_id: lesson1,
+  position: 0,
+  blocks: [{ type: "text", variant: "heading-paragraph", narration: { src: audio.src, position: "top", transcript: "<p>Feedback works when it describes what happened and why it mattered, not who someone is. In this lesson you'll practise a simple structure for it.</p>" }, content: { heading: "Why feedback matters", body: "<p>Feedback works when it describes what happened and why it mattered, not who someone is.</p>" } }],
+});
+const narratedId = (narrated.block_ids ?? narrated.blocks?.map((x) => x.id) ?? [])[0];
+const canvasLesson = (await call("add_lesson", { course_id: courseId, lesson: { title: "How the process works", blocks: [] }, template_id: "builtin:canvas-steps" })).lesson_id;
 
 // Two more courses so the courses page looks like a real workspace (newest first, so they lead the page).
 const extra = [];
@@ -173,6 +200,30 @@ await shot("scenario-map");
 await page.keyboard.press("Escape");
 await page.waitForTimeout(300);
 
+// Canvas editor (a built-in layout with shapes and arrows).
+if (canvasLesson) {
+  await page.getByRole("navigation", { name: "Lessons" }).getByText("How the process works").click();
+  await page.locator(".cf-cv__stage").first().click();
+  await page.getByRole("button", { name: "Open canvas editor" }).click();
+  await page.getByRole("dialog", { name: "Canvas editor" }).waitFor();
+  await page.waitForTimeout(800);
+  await shot("canvas-editor");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(400);
+}
+
+// Narration on a block, with the transcript open.
+await page.goto(`${base}/courses/${courseId}`);
+await page.getByRole("navigation", { name: "Lessons" }).getByText(full.lessons[0].title, { exact: true }).first().click();
+await page.waitForTimeout(600);
+const narr = page.locator(".ed-block", { has: page.locator(".cf-narration") }).first();
+await narr.waitFor({ timeout: 15000 });
+await narr.click({ position: { x: 20, y: 120 } });
+await narr.locator(".cf-narration__btn[aria-expanded]").click();
+await narr.locator(".cf-narration__transcript:not([hidden])").waitFor({ timeout: 5000 });
+await page.mouse.move(0, 0);
+await shotOf("narration", narr.locator(".cf-section, section").first().or(narr).first(), 12);
+
 // Glossary and notes.
 await page.getByRole("button", { name: /Glossary and notes/ }).click();
 await shotOf("glossary", page.getByRole("region", { name: "Glossary and footnotes" }));
@@ -187,6 +238,62 @@ await page.getByRole("button", { name: /Export/ }).click();
 await page.getByRole("menuitem", { name: /LMS package/ }).click();
 await page.waitForTimeout(400);
 await shotOf("lms-dialog", page.getByRole("dialog").first());
+await page.keyboard.press("Escape");
+
+// Live packages: two of them, one with update notices on.
+const lp1 = await call("create_live_package", { course_id: courseId, standard: "scorm12", title: "Feedback basics (LearnUpon)" });
+await call("create_live_package", { course_id: courseId, standard: "cmi5", title: "Feedback basics (Moodle)" });
+await call("set_live_package_options", { course_id: courseId, package_id: lp1.id, notify_updates: true });
+await page.goto(`${base}/courses/${courseId}`);
+await page.getByRole("button", { name: /Export/ }).click();
+await page.getByRole("menuitem", { name: /LMS package/ }).click();
+const lmsDlg = page.getByRole("dialog").first();
+await lmsDlg.locator("label", { hasText: "Live package" }).click();
+await page.waitForTimeout(800);
+await lmsDlg.getByText("Live packages for this course").scrollIntoViewIfNeeded();
+await lmsDlg.evaluate((d) => d.scrollTo(0, d.scrollHeight));
+await page.waitForTimeout(400);
+await shotOf("live-packages", lmsDlg);
+await page.keyboard.press("Escape");
+
+// Language and translations, with a French translation.
+const units = await call("get_translation_units", { course_id: courseId, target_language: "fr", include_labels: false });
+const FR = { "The Art of Giving Feedback": "L'art de donner du feedback", "Why feedback matters": "Pourquoi le feedback compte" };
+const texts = Object.fromEntries(units.units.slice(0, 40).map((u) => [u.id, FR[u.text] ?? u.text]));
+const tr = await call("apply_translation", { course_id: courseId, target_language: "fr", texts });
+const translationId = tr.courseId ?? tr.course_id;
+await page.goto(`${base}/courses/${courseId}`);
+await page.getByRole("button", { name: /Export/ }).click();
+await page.getByRole("menuitem", { name: /Language and translations/ }).click();
+await page.waitForTimeout(800);
+await shotOf("translations", page.getByRole("dialog").first());
+await page.keyboard.press("Escape");
+
+// Import: a PowerPoint deck with a hidden slide.
+await page.goto(base + "/");
+await page.waitForLoadState("networkidle");
+await page.getByRole("button", { name: "Import", exact: true }).click();
+const imp = page.getByRole("dialog", { name: "Import a course" });
+await imp.waitFor();
+await imp.locator("#import-file").setInputFiles({
+  name: "customer-calls.pptx",
+  mimeType: "application/octet-stream",
+  buffer: Buffer.from(
+    makePptx([
+      { layout: "title", title: "Handling customer calls", subtitle: "Listen first, then help" },
+      { title: "Opening the call", bullets: ["Greet the customer by name", "Listen before you answer"] },
+      { title: "Finding their account", image: { alt: "The account search screen" } },
+      { title: "Closing the call", bullets: ["Summarise what happens next", "Thank them"] },
+      { title: "Draft notes", text: "Not ready", hidden: true },
+    ]),
+  ),
+});
+await imp.getByRole("button", { name: "Import", exact: true }).click();
+await imp.getByRole("status").or(imp.getByRole("alert")).first().waitFor({ timeout: 60_000 });
+await page.waitForTimeout(400);
+await shotOf("import-dialog", imp);
+const importedId = (await imp.getByRole("link", { name: "Open the course" }).getAttribute("href").catch(() => null))?.split("/").pop();
+await page.keyboard.press("Escape");
 
 // Brand kits, AI connections, account, admin.
 await page.goto(base + "/brand");
@@ -207,8 +314,10 @@ await shot("admin-settings");
 await page.goto(base + "/admin/audit");
 await shot("admin-audit");
 
+if (translationId) await call("delete_course", { course_id: translationId, confirm_title: (await call("get_course", { course_id: translationId })).title });
+if (importedId) await call("delete_course", { course_id: importedId, confirm_title: "Handling customer calls" });
 await call("delete_course", { course_id: courseId, confirm_title: "The Art of Giving Feedback" });
 for (const [id, title] of extra) await call("delete_course", { course_id: id, confirm_title: title });
 await mcp.close();
 await b.close();
-void lesson1;
+void narratedId;
