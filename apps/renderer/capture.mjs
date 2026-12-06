@@ -7,6 +7,7 @@
 import { createHmac } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { guardedContextOptions } from "./guard-proxy.mjs";
 import { isPrivate } from "./private-ip.mjs";
 
 const ALLOW_PRIVATE = process.env.CAPTURE_ALLOW_PRIVATE === "1";
@@ -469,7 +470,8 @@ async function openApp(getBrowser, profile, target, { width = 1440, height = 900
   const allowed = (profile.allowedHosts ?? []).filter(Boolean);
   if (!allowed.length) allowed.push(new URL(profile.startUrl).hostname);
   if (!hostMatches(target.hostname, allowed)) throw new Error(`${target.hostname} isn't one of this profile's allowed domains.`);
-  const ctx = await (await getBrowser()).newContext({ viewport: { width, height }, deviceScaleFactor: scale, reducedMotion: "reduce", ...(profile.session && { storageState: profile.session }) });
+  // Through the guard proxy (pinned, public-only DNS) unless private addresses are deliberately allowed.
+  const ctx = await (await getBrowser()).newContext({ ...(!ALLOW_PRIVATE && (await guardedContextOptions())), viewport: { width, height }, deviceScaleFactor: scale, reducedMotion: "reduce", ...(profile.session && { storageState: profile.session }) });
   try {
     await ctx.route("**/*", async (route) => {
       const req = route.request();

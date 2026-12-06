@@ -3,7 +3,8 @@
 import { atLeast, courseAccess, folderAccess } from "@/lib/access";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { audit } from "@/lib/audit";
+import { audit, clientIp } from "@/lib/audit";
+import { LoginThrottle } from "@/lib/login-throttle";
 import { currentUser, endSession, hashPassword, requireUser, revokeSessions, startSession, verifyPassword } from "@/lib/auth";
 import { defaultKit, kitStart } from "@/lib/brand-kits";
 import { createCourse } from "@/lib/courses";
@@ -31,32 +32,32 @@ export async function setupAction(_: FormState, form: FormData): Promise<FormSta
   redirect("/");
 }
 
-// Failed sign-ins per email (in memory: a restart clears it, which is fine for a lockout).
-const g = globalThis as typeof globalThis & { __cfFails?: Map<string, number[]>; __cfDummyHash?: string };
-const fails: Map<string, number[]> = (g.__cfFails ??= new Map());
-const LOCK_MS = 15 * 60_000;
+// Failed sign-ins, per email and per client IP (see LoginThrottle). On globalThis: one instance per server.
+const g = globalThis as typeof globalThis & { __cfThrottle?: LoginThrottle; __cfDummyHash?: string };
+const throttle: LoginThrottle = (g.__cfThrottle ??= new LoginThrottle());
 const dummyHash = async () => (g.__cfDummyHash ??= await hashPassword("not-a-real-password"));
 
 export async function loginAction(_: FormState, form: FormData): Promise<FormState> {
-  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  const email = String(form.get("email") ?? "").trim().toLowerCase().slice(0, 320);
   const password = String(form.get("password") ?? "");
   const limit = (await orgSettings()).lockoutAttempts;
-  const recent = (fails.get(email) ?? []).filter((t) => Date.now() - t < LOCK_MS);
-  if (limit > 0 && recent.length >= limit) return { error: "Too many attempts. Wait 15 minutes, or ask an owner to reset your password." };
+  const ip = await clientIp();
+  const wait = throttle.blocked(email, ip, limit);
+  if (wait === "ip") return { error: "Too many failed sign-ins from your network. Wait 15 minutes and try again." };
+  if (wait === "email") return { error: "Too many attempts. Wait 15 minutes, or ask an owner to reset your password." };
   const user = await prisma.user.findUnique({ where: { email } });
   // Unknown emails still cost a password check, so response time doesn't reveal who has an account.
   const valid = await verifyPassword(password, user?.passwordHash ?? (await dummyHash()));
   if (!user || !valid) {
-    recent.push(Date.now());
-    fails.set(email, recent);
-    await audit(user ? { id: user.id, name: user.name } : null, limit > 0 && recent.length >= limit ? "auth.locked" : "auth.sign-in-failed", { type: "user", id: user?.id, label: email });
+    const n = throttle.fail(email, ip);
+    await audit(user ? { id: user.id, name: user.name } : null, limit > 0 && n >= limit ? "auth.locked" : "auth.sign-in-failed", { type: "user", id: user?.id, label: email });
     return { error: "Email or password is incorrect." };
   }
   if (user.disabledAt) return { error: "This account is suspended. Ask an owner of this CourseForge to reactivate it." };
   // Tavoro-only sign-in: passwords still work for owners, as the way back in.
   const org = await orgSettings();
   if (org.tavoroOnly && org.tavoroUrl && user.role !== "OWNER") return { error: "This CourseForge signs in with Tavoro. Use “Sign in with Tavoro” instead." };
-  fails.delete(email);
+  throttle.succeed(email);
   await startSession(user.id);
   await audit(user, "auth.sign-in", { type: "user", id: user.id, label: email });
   if (user.mustChangePassword) redirect("/settings/account?tab=security&required=1");

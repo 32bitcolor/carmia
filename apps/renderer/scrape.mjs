@@ -6,6 +6,7 @@
 // (redirects, subresources) is checked so nothing reaches a private address.
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { guardedContextOptions } from "./guard-proxy.mjs";
 import { isPrivate } from "./private-ip.mjs";
 
 const MAX_CSS = 3_000_000;
@@ -244,6 +245,7 @@ function extract() {
 export async function scrape(getBrowser, { url }) {
   if (!(await allowed(url))) throw new Error("That address isn't public.");
   const ctx = await (await getBrowser()).newContext({
+    ...(await guardedContextOptions()),
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 2,
     userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 CourseForgeBot/0.3",

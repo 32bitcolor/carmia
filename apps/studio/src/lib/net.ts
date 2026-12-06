@@ -68,13 +68,23 @@ const guardedLookup: LookupFunction = (hostname, options, callback) => {
   );
 };
 
-/** One GET to an already-vetted URL, connecting only to public addresses. */
-function guardedGet(url: URL, headers: Record<string, string>, signal: AbortSignal): Promise<IncomingMessage> {
+/** One request to an already-vetted URL, connecting only to public addresses. */
+function guardedRequest(url: URL, headers: Record<string, string>, signal: AbortSignal, method = "GET", body?: string): Promise<IncomingMessage> {
   return new Promise((resolve, reject) => {
-    const req = (url.protocol === "https:" ? httpsRequest : httpRequest)(url, { method: "GET", headers, lookup: guardedLookup, signal }, resolve);
+    const req = (url.protocol === "https:" ? httpsRequest : httpRequest)(url, { method, headers, lookup: guardedLookup, signal }, resolve);
     req.on("error", reject);
-    req.end();
+    req.end(body);
   });
+}
+
+/** POST JSON to an untrusted URL (a webhook): public addresses only, pinned, no redirects followed. */
+export async function safePostJson(input: string, payload: unknown, opts: { timeoutMs?: number } = {}): Promise<{ status: number; body: string }> {
+  const url = await publicUrl(input);
+  const body = JSON.stringify(payload);
+  const res = await guardedRequest(url, { "content-type": "application/json", "content-length": String(Buffer.byteLength(body)), "user-agent": "CourseForge" }, AbortSignal.timeout(opts.timeoutMs ?? 10_000), "POST", body);
+  let text = "";
+  for await (const chunk of res as AsyncIterable<Buffer>) if (text.length < 10_000) text += chunk.toString("utf8");
+  return { status: res.statusCode ?? 0, body: text };
 }
 
 /** fetch() for untrusted URLs: every redirect hop is re-vetted, connections are pinned to vetted addresses, and the body is size-capped. */
@@ -84,7 +94,7 @@ export async function safeFetch(input: string, opts: { maxBytes?: number; timeou
   const signal = AbortSignal.timeout(opts.timeoutMs ?? 20_000);
   const headers = { "user-agent": "Mozilla/5.0 (compatible; CourseForgeBot/0.3; +https://github.com/32bitcolor/courseforge)", "accept-encoding": "identity", ...(opts.accept && { accept: opts.accept }) };
   for (let hop = 0; hop < 5; hop++) {
-    const res = await guardedGet(url, headers, signal);
+    const res = await guardedRequest(url, headers, signal);
     const status = res.statusCode ?? 0;
     const header = (name: string) => [res.headers[name]].flat()[0] ?? "";
     if (status >= 300 && status < 400 && header("location")) {
