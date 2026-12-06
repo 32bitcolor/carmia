@@ -732,6 +732,9 @@ export const CanvasLook = z
 
 export const CANVAS_STATES = ["normal", "hover", "selected", "visited"] as const;
 const CanvasVarRef = z.string().describe("A variable id from the canvas's variables");
+/** Shape outlines (Rise's custom-block shapes). rect, pill and circle are rounded boxes; the rest are drawn. */
+export const CANVAS_SHAPES = ["rect", "pill", "circle", "triangle", "diamond", "chevron", "octagon", "hexagon", "star", "burst", "cloud", "bookmark", "plus", "parallelogram", "speech", "shield", "arrow"] as const;
+export const LINE_ENDS = ["none", "arrow", "dot", "bar", "diamond"] as const;
 const textKinds = { showWhen: { kind: ["text", "shape", "button"] } };
 const CanvasElRef = z.string().describe("An element id on this canvas");
 export const CanvasCondition = z.object({ variableId: CanvasVarRef, op: z.enum(["gte", "gt", "lte", "lt", "eq", "neq"]).default("eq").describe("gte ≥, gt >, lte ≤, lt <, eq =, neq ≠"), value: z.number() });
@@ -770,7 +773,9 @@ export const CanvasBlock = block(
         z.object({
           ...ItemId,
           name: PlainText.optional().describe("Layer name in the editor (not shown to learners)"),
-          kind: z.enum(["text", "image", "shape", "button", "icon"]).describe("text: rich text; image; shape: a box, pill or circle (may hold text); button: a real button with a label; icon: a named icon"),
+          kind: z
+            .enum(["text", "image", "shape", "button", "icon", "line", "audio", "video"])
+            .describe("text: rich text; image; shape: a box or one of the shape outlines (may hold text); button: a real button with a label; icon: a named icon; line: a line or arrow; audio / video: a player"),
           frame: CanvasFrame,
           text: RichText.default("").meta(textKinds),
           textSize: z.enum(["s", "m", "l", "xl", "display"]).default("m").meta(textKinds),
@@ -779,7 +784,26 @@ export const CanvasBlock = block(
           image: Media.optional().describe("The picture").meta({ showWhen: { kind: ["image"] } }),
           fit: z.enum(["cover", "contain"]).default("cover").describe("Fill the box (cropping) or fit inside it").meta({ showWhen: { kind: ["image"] } }),
           icon: IconName.optional().describe("Which icon").meta({ showWhen: { kind: ["icon"] } }),
-          shape: z.enum(["rect", "pill", "circle"]).default("rect").describe("Corner style for shapes, buttons and images"),
+          shape: z.enum(CANVAS_SHAPES).default("rect").describe("rect, pill and circle work for every element; the others (triangle, star, speech bubble…) are outlines for shapes"),
+          gradient: z
+            .object({ from: HexColor, to: HexColor, angle: z.number().int().min(0).max(360).default(135) })
+            .optional()
+            .describe("A two-colour fill for shapes without text (text needs a theme surface so its contrast is solved)")
+            .meta({ showWhen: { kind: ["shape"] } }),
+          line: z
+            .object({
+              direction: z.enum(["horizontal", "vertical", "down", "up"]).default("horizontal").describe("down: top-left to bottom-right; up: bottom-left to top-right"),
+              dash: z.enum(["solid", "dashed", "dotted"]).default("solid"),
+              weight: z.number().min(1).max(12).default(3).describe("Thickness in pixels at full width"),
+              color: z.enum(["text", "accent", "muted"]).default("text").describe("Theme colours, so the line always stands out (3:1)"),
+              start: z.enum(LINE_ENDS).default("none"),
+              end: z.enum(LINE_ENDS).default("arrow"),
+            })
+            .default({ direction: "horizontal", dash: "solid", weight: 3, color: "text", start: "none", end: "arrow" })
+            .meta({ showWhen: { kind: ["line"] } }),
+          audio: z.string().default("").describe("Audio file (MP3, M4A, OGG, WAV)").meta({ showWhen: { kind: ["audio"] } }),
+          video: z.string().default("").describe("Video file (MP4, WebM)").meta({ showWhen: { kind: ["video"] } }),
+          captionsSrc: z.string().default("").describe("WebVTT captions for the video").meta({ showWhen: { kind: ["video"] } }),
           surface: CanvasSurface.default("none").describe("Background from the theme. Text colour follows it, so contrast is always solved"),
           outline: z.boolean().default(false),
           shadow: z.boolean().default(false),

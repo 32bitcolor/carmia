@@ -2079,6 +2079,9 @@ a.cf-btn[aria-disabled] { opacity: 0.45; pointer-events: none; }
   .cf-cv[data-small="stack"] .cf-cv__body[data-size="display"] { font-size: var(--cf-step-h2); }
   .cf-cv[data-small="stack"] .cf-cv__el:is([data-kind="image"]) .cf-cv__body { aspect-ratio: var(--cf-cv-ar); height: auto; }
   .cf-cv[data-small="stack"] .cf-cv__el[data-kind="icon"] .cf-cv__icon { font-size: 40px; padding-block: 4px; }
+  .cf-cv[data-small="stack"] .cf-cv__el[data-kind="line"] { height: 32px !important; }
+  .cf-cv[data-small="stack"] .cf-cv__line { inset-inline: 8px; width: calc(100% - 16px); }
+  .cf-cv[data-small="stack"] .cf-cv__el[data-kind="video"] .cf-cv__body { aspect-ratio: var(--cf-cv-ar); height: auto; }
   .cf-cv[data-small="stack"] .cf-cv__el[data-kind="button"] .cf-cv__body { min-height: 48px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2335,3 +2338,13 @@ html[data-cf-stepped] :is(.cf-lesson-header, .cf-step, .cf-lesson-footer, .cf-co
 .cf-survey__submit { margin-top: 1.4em; }
 .cf-survey__thanks { display: flex; gap: 0.6em; align-items: flex-start; outline: none; }
 .cf-survey__thanks > svg { flex: none; color: var(--cf-success); margin-top: 0.15em; }
+
+/* Canvas: drawn shape outlines, lines and media (Rise custom-block shapes, lines, audio and video). */
+.cf-cv__body[data-drawn] { background: transparent !important; box-shadow: none !important; border-radius: 0; }
+.cf-cv__body[data-drawn] > .cf-cv__text { position: relative; }
+.cf-cv__art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.cf-cv__body[data-drawn][data-shadow] .cf-cv__art { filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.18)); }
+.cf-cv__line { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cf-cv__media { width: 100%; height: 100%; border-radius: inherit; background: #0b0d12; /* the video letterbox, as .cf-video__frame */ }
+audio.cf-cv__media { height: auto; margin: auto 0; background: transparent; }
+.cf-cv__placeholder { display: grid; place-items: center; width: 100%; height: 100%; border: 1px dashed var(--cf-border); border-radius: inherit; color: var(--cf-fg-muted); font-size: 0.8em; }

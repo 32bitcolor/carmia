@@ -6,7 +6,7 @@ import type { ThemeTokens } from "@courseforge/design";
 import { MotionProvider } from "@courseforge/motion";
 import { BLOCK_SCHEMAS, analyzeCanvas, elementName, initialCanvasState, type BlockOf, type CanvasElement, type CanvasTrigger } from "@courseforge/schema";
 import {
-  AlertTriangle, ArrowDown, ArrowUp, ChevronsDown, ChevronsUp, Copy, Eye, EyeOff, Grid3x3, Image as ImageIcon, MousePointerClick, Pause, Play, RotateCcw, Shapes, Sparkles, Square, Trash2, Type, X,
+  AlertTriangle, ArrowDown, AudioLines, Film, MoveRight, ArrowUp, ChevronsDown, ChevronsUp, Copy, Eye, EyeOff, Grid3x3, Image as ImageIcon, MousePointerClick, Pause, Play, RotateCcw, Shapes, Sparkles, Square, Trash2, Type, X,
   type LucideIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
@@ -19,8 +19,8 @@ type Kind = CanvasElement["kind"];
 type Handle = "move" | "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 
 const uid = () => Math.random().toString(36).slice(2, 9);
-const KIND_ICON: Record<Kind, LucideIcon> = { text: Type, image: ImageIcon, shape: Square, button: MousePointerClick, icon: Sparkles };
-const KIND_LABEL: Record<Kind, string> = { text: "Text", image: "Image", shape: "Shape", button: "Button", icon: "Icon" };
+const KIND_ICON: Record<Kind, LucideIcon> = { text: Type, image: ImageIcon, shape: Square, button: MousePointerClick, icon: Sparkles, line: MoveRight, audio: AudioLines, video: Film };
+const KIND_LABEL: Record<Kind, string> = { text: "Text", image: "Image", shape: "Shape", button: "Button", icon: "Icon", line: "Line", audio: "Audio", video: "Video" };
 const STATE_LABEL = { hover: "Hover / focus", selected: "Selected", visited: "Visited" } as const;
 const ON_LABEL: Record<CanvasTrigger["on"], string> = { click: "Click", hover: "Hover", "enter-view": "On view", time: "At", variable: "When" };
 const round = (n: number, step: number) => Math.round(n / step) * step;
@@ -32,6 +32,8 @@ function newElement(kind: Kind, n: number): CanvasElement {
   const base = {
     id: uid(), kind, text: "", textSize: "m", align: "start", valign: "start", fit: "cover", shape: "rect", surface: "none", outline: false, shadow: false, opacity: 1, hidden: false, states: {},
     entrance: { effect: "none", delay: 0, duration: 0.6 },
+    line: { direction: "horizontal", dash: "solid", weight: 3, color: "text", start: "none", end: "arrow" },
+    audio: "", video: "", captionsSrc: "",
   } as const;
   switch (kind) {
     case "text":
@@ -44,6 +46,12 @@ function newElement(kind: Kind, n: number): CanvasElement {
       return { ...base, frame: { x: at, y: at, w: 20, h: 11 }, text: "Button", surface: "brand", shape: "pill", align: "center", valign: "center", states: { hover: { scale: 1.04 } } };
     case "icon":
       return { ...base, frame: { x: at, y: at, w: 8, h: 14 }, icon: "star" };
+    case "line":
+      return { ...base, frame: { x: at, y: at + 10, w: 30, h: 6 } };
+    case "audio":
+      return { ...base, frame: { x: at, y: at, w: 40, h: 12 }, label: "Audio" };
+    case "video":
+      return { ...base, frame: { x: at, y: at, w: 48, h: 48 }, label: "Video" };
   }
 }
 

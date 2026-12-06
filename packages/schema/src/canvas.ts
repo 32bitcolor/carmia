@@ -187,6 +187,10 @@ export function analyzeCanvas(c: CanvasContent): CanvasProblem[] {
     if (e.kind === "image" && e.image && !e.image.decorative && !e.image.alt.trim()) out.push({ severity: "error", code: "canvas-alt", message: `Image ${n} needs alt text (or mark it decorative).`, element: id });
     if (interactive.has(id) && !accessibleName(e)) out.push({ severity: "error", code: "canvas-name", message: `Clickable element ${n} needs a label for screen readers.`, element: id });
     if (e.kind === "button" && !c.triggers.some((t) => t.element === id)) out.push({ severity: "warning", code: "canvas-button-inert", message: `Button ${n} doesn't do anything yet: add a click trigger.`, element: id });
+    if (e.kind === "audio" && !e.audio) out.push({ severity: "error", code: "canvas-media-missing", message: `Audio ${n} has no file.`, element: id });
+    if (e.kind === "video" && !e.video) out.push({ severity: "error", code: "canvas-media-missing", message: `Video ${n} has no file.`, element: id });
+    if (e.kind === "video" && e.video && !e.captionsSrc) out.push({ severity: "warning", code: "canvas-captions", message: `Video ${n} has no captions.`, element: id });
+    if (e.kind === "shape" && e.gradient && plain(e.text)) out.push({ severity: "warning", code: "canvas-gradient-text", message: `${n} has text, so its gradient is replaced by its surface (text contrast must be solvable).`, element: id });
     if (e.frame.x + e.frame.w > 100.5 || e.frame.y + e.frame.h > 100.5) out.push({ severity: "warning", code: "canvas-outside", message: `${n} sticks out of the canvas and will be cut off.`, element: id });
     // Text with no background over a picture: its contrast depends on the picture, so it can't be guaranteed.
     if (e.kind === "text" && e.surface === "none" && plain(e.text) && c.elements.slice(0, i).some((u) => u.kind === "image" && overlap(u.frame, e.frame)))
