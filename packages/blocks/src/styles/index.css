@@ -2081,6 +2081,12 @@ a.cf-btn[aria-disabled] { opacity: 0.45; pointer-events: none; }
   .cf-cv[data-small="stack"] .cf-cv__el[data-kind="icon"] .cf-cv__icon { font-size: 40px; padding-block: 4px; }
   .cf-cv[data-small="stack"] .cf-cv__el[data-kind="line"] { height: 32px !important; }
   .cf-cv[data-small="stack"] .cf-cv__line { inset-inline: 8px; width: calc(100% - 16px); }
+  /* Stacked, positions mean nothing: decorative connector lines go, drawn outlines and circles become plain boxes. */
+  .cf-cv[data-small="stack"] .cf-cv__el[data-kind="line"]:not(:has(svg[role="img"])) { display: none; }
+  .cf-cv[data-small="stack"] .cf-cv__body[data-drawn] .cf-cv__art { display: none; }
+  .cf-cv[data-small="stack"] .cf-cv__body[data-drawn][data-surface] { background: var(--cf-bg) !important; border-radius: var(--cf-radius-md); }
+  .cf-cv[data-small="stack"] .cf-cv__body[data-drawn][data-outline] { box-shadow: inset 0 0 0 2px var(--cf-accent) !important; }
+  .cf-cv[data-small="stack"] .cf-cv__body[data-shape="circle"] { border-radius: var(--cf-radius-md); }
   .cf-cv[data-small="stack"] .cf-cv__el[data-kind="video"] .cf-cv__body { aspect-ratio: var(--cf-cv-ar); height: auto; }
   .cf-cv[data-small="stack"] .cf-cv__el[data-kind="button"] .cf-cv__body { min-height: 48px; }
 }

@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { SessionUser } from "./auth";
 import { audit } from "./audit";
 import { prisma } from "./db";
+import { CANVAS_TEMPLATES } from "./canvas-templates";
 import { instantiate } from "./template-ids";
 export { instantiate };
 
@@ -66,6 +67,7 @@ const BUILT_IN: { id: string; name: string; description: string; blocks: () => B
       b("button"),
     ],
   },
+  ...CANVAS_TEMPLATES,
 ];
 
 const Blocks = z.array(Block).min(1).max(40);

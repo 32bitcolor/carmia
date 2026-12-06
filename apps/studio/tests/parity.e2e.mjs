@@ -84,6 +84,21 @@ await p.click(".ed-inserter--always button"); await p.keyboard.type("survey"); a
 await p.waitForSelector('[data-cf-block="survey"] .cf-survey__card');
 log("3 survey questions in canvas:", await p.locator('[data-cf-block="survey"] .cf-survey__q').count());
 await p.screenshot({ path: `${S}/parity-survey-editor.png` });
+
+// 4. Canvas layouts in the Templates tab: insert "Myth or fact"; its buttons keep working after fresh ids.
+await p.click(".ed-inserter--always button");
+await p.getByRole("tab", { name: "Templates" }).click();
+await p.getByRole("textbox", { name: "Search templates" }).fill("canvas");
+await p.getByText("CANVAS LAYOUTS").waitFor({ timeout: 10000 }).catch(() => fail("canvas layouts heading"));
+log("4 canvas layouts listed:", await p.getByRole("option", { name: /^Canvas · / }).count());
+await p.screenshot({ path: `${S}/parity-picker.png` });
+await p.getByRole("option", { name: /Canvas · Myth or fact/ }).click({ timeout: 8000 });
+await p.waitForSelector('[data-cf-block="canvas"] .cf-cv__el[data-kind="button"]', { timeout: 10000 }).catch(() => fail("canvas template inserted"));
+const cvEls = await p.locator('[data-cf-block="canvas"] .cf-cv__el').count();
+if (cvEls !== 5) fail(`canvas template elements: ${cvEls}`);
+log("4 canvas template inserted; elements:", cvEls);
+await p.screenshot({ path: `${S}/parity-canvas-template.png` });
+
 await p.goto(`${base}/courses/${courseId}/surveys`);
 await p.getByRole("heading", { name: "Survey results" }).waitFor();
 const ax2 = await new AxeBuilder({ page: p }).withTags(TAGS).analyze();
