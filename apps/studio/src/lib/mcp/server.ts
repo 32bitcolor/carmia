@@ -1,17 +1,18 @@
 import "server-only";
 import {
   replaceInCourse, addBank, addBlock, addLesson, deleteBank, deleteBlock, findBlock, editBankArray, editLessonArray, setBankField, setLessonField, deleteLesson, duplicateBlock, moveBlock, moveLesson, readCourse, setBlockField, setCourseFields, updateBlock, updateLesson,
+  copyBlocks, deleteBlocks, duplicateBlocks, duplicateLesson, moveBlocks, styleBlocks,
 } from "@courseforge/collab";
 import { PRESETS } from "@courseforge/design";
 import { validateCourse } from "@courseforge/quality";
 import { BrandKit, brandSampleCourse, contrastReport, lockViolations, type BrandKitInput } from "@courseforge/brand";
-import { listTemplates, saveTemplate, templateBlocks, templateWithBlocks } from "../block-templates";
+import { deleteTemplate, listTemplates, saveTemplate, templateBlocks, templateWithBlocks } from "../block-templates";
 import { createLibraryBank, getLibraryBank, listLibraryBanks, updateLibraryBank } from "../library-banks";
 import { BLOCK_CATALOG, BLOCK_SCHEMAS, Block, Course, analyzeCanvas, type BlockType, type CourseInput } from "@courseforge/schema";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { SignJWT } from "jose";
 import { z } from "zod";
-import { importUrlImage } from "../asset-import";
+import { importUrlImage, importUrlMedia } from "../asset-import";
 import { importCourse } from "../course-import";
 import { safeFetch } from "../net";
 import { importBrand } from "../brand-import";
@@ -303,11 +304,12 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "Update course details",
       description:
-        "Change the course title, description, author ({ name, avatar? }), cover ({ enabled, layout: split|two-thirds|full-bleed|minimal|card, imageSide: left|right, align: start|center, overlay?: { tone: dark|light, opacity 0-1 }, image, logo, eyebrow, showLessonCount, showStartButton, showAuthor, estimatedMinutes }), navigation ({ type: sidebar|compact|topbar|overlay|none, restricted, showLessonNumbers, search, learnerMarkComplete, videoSpeed, lessonButtons: { show, style: card|bar, surface: raised|subtle|inverse|brand-tint|brand } }), lessonHeader ({ show, surface: page|subtle|brand-tint|brand|inverse|black|custom|image, color (custom), image, overlay: { tone, opacity }, size: S|M|L, showLessonCount, showAuthor }), animateBlocks (block entrance animations on/off), LMS tracking ({ completeBy: lessons|quiz, lessonThreshold, quizLessonId, report: completed-incomplete|passed-incomplete|passed-failed|completed-failed, resetOnRelaunch, exitButton }), glossary, footnotes, locale or labels. locale is the course's BCP 47 language (en, fr-CA, ar…): it sets the player's language, number formats and text direction (right to left for Arabic, Hebrew, Persian, Urdu). labels overrides the player's own text by key (see get_translation_units for every key and its English default), e.g. { startCourse: \"Let's go\" }. glossary and footnotes replace the whole list: glossary [{ id, term, definition }] (link a term from any rich text with <a href=\"#term:ID\">word</a>: learners get a definition popover and a glossary page); footnotes [{ id, text }] (cite with <a href=\"#fn:ID\">*</a>: numbered per lesson, listed at the lesson's end). Choose short readable ids, e.g. \"sbi\".",
+        "Change the course title, description, author ({ name, avatar? }), cover ({ enabled, layout: split|two-thirds|full-bleed|minimal|card, imageSide: left|right, align: start|center, overlay?: { tone: dark|light, opacity 0-1 }, image, logo, eyebrow, showLessonCount, showStartButton, showAuthor, estimatedMinutes }), format (course | microlearning: one focused page, the first lesson's blocks under the course title, no cover or menu), navigation ({ type: sidebar|compact|topbar|overlay|none, restricted, showLessonNumbers, search, learnerMarkComplete, videoSpeed, progressStyle: ring|check|none (lesson progress in the menu), blocks: scroll|step (step = one block per screen, Rise's Stepped; style.joinNext shares a screen), stepIndicator: dots|numbers|none, lessonButtons: { show, style: card|bar, surface: raised|subtle|inverse|brand-tint|brand } }), lessonHeader ({ show, surface: page|subtle|brand-tint|brand|inverse|black|custom|image, color (custom), image, overlay: { tone, opacity }, size: S|M|L, showLessonCount, showAuthor }), animateBlocks (block entrance animations on/off), LMS tracking ({ completeBy: lessons|quiz, lessonThreshold, quizLessonId, report: completed-incomplete|passed-incomplete|passed-failed|completed-failed, resetOnRelaunch, exitButton, hideCover (LMS packages open on the first lesson), lmsOnly (the package refuses to run outside an LMS) }), glossary, footnotes, locale or labels. locale is the course's BCP 47 language (en, fr-CA, ar…): it sets the player's language, number formats and text direction (right to left for Arabic, Hebrew, Persian, Urdu). labels overrides the player's own text by key (see get_translation_units for every key and its English default), e.g. { startCourse: \"Let's go\" }. glossary and footnotes replace the whole list: glossary [{ id, term, definition }] (link a term from any rich text with <a href=\"#term:ID\">word</a>: learners get a definition popover and a glossary page); footnotes [{ id, text }] (cite with <a href=\"#fn:ID\">*</a>: numbered per lesson, listed at the lesson's end). Choose short readable ids, e.g. \"sbi\".",
       inputSchema: {
         course_id: z.string(),
         title: z.string().optional(),
         description: z.string().optional(),
+        format: z.enum(["course", "microlearning"]).optional(),
         cover: z.record(z.string(), z.unknown()).optional(),
         navigation: z.record(z.string(), z.unknown()).optional(),
         lessonHeader: z.record(z.string(), z.unknown()).optional(),
@@ -320,14 +322,14 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
         labels: z.record(z.string(), z.string()).optional(),
       },
     },
-    async ({ course_id, ...patch }: { course_id: string; title?: string; description?: string; cover?: Record<string, unknown>; navigation?: Record<string, unknown>; lessonHeader?: Record<string, unknown>; animateBlocks?: boolean; author?: Record<string, unknown>; tracking?: Record<string, unknown>; glossary?: unknown[]; footnotes?: unknown[]; locale?: string; labels?: Record<string, string> }) => {
+    async ({ course_id, ...patch }: { course_id: string; title?: string; description?: string; format?: "course" | "microlearning"; cover?: Record<string, unknown>; navigation?: Record<string, unknown>; lessonHeader?: Record<string, unknown>; animateBlocks?: boolean; author?: Record<string, unknown>; tracking?: Record<string, unknown>; glossary?: unknown[]; footnotes?: unknown[]; locale?: string; labels?: Record<string, string> }) => {
       await assertCourse(course_id);
       if (patch.locale) {
         const { setCourseLocale } = await import("../translations");
         patch.locale = await setCourseLocale(user, course_id, patch.locale);
       }
       await live(course_id, (doc) => setCourseFields(doc, defined(patch) as never), true);
-      return ok({ updated: Object.keys(patch) });
+      return ok({ updated: Object.keys(defined(patch)) });
     },
   );
 
@@ -846,6 +848,12 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     },
   );
 
+  tool(
+    "duplicate_lesson",
+    { title: "Duplicate lesson", description: "Copy a lesson and all its blocks (fresh ids), placed right after it, titled \"… (copy)\".", inputSchema: { course_id: z.string(), lesson_id: z.string() } },
+    async ({ course_id, lesson_id }: { course_id: string; lesson_id: string }) => ok({ lesson_id: await live(course_id, (doc) => duplicateLesson(doc, lesson_id), true) }),
+  );
+
   /* --------------------------------------------------------------- blocks */
 
   tool(
@@ -903,6 +911,62 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       const missing = block_ids.filter((id) => !all.some((b) => b.id === id));
       if (missing.length) throw new Error(`No block ${missing.join(", ")} in this course.`);
       return ok(await saveTemplate(user, { name, description, blocks }));
+    },
+  );
+
+  tool(
+    "delete_template",
+    { title: "Delete template", description: "Delete a saved template for everyone in the organisation. Built-in templates can't be deleted; only the person who saved it (or an owner) can. Confirm with the user first.", inputSchema: { template_id: z.string() }, annotations: { destructiveHint: true } },
+    async ({ template_id }: { template_id: string }) => {
+      await deleteTemplate(user, template_id);
+      return ok({ deleted: template_id });
+    },
+  );
+
+  /* ------------------------------------------------------------ snapshots */
+
+  tool(
+    "list_snapshots",
+    { title: "List snapshots", description: "The course's version history (newest first): named snapshots and automatic ones saved before each restore. The course keeps its 50 most recent.", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
+    async ({ course_id }: { course_id: string }) => {
+      const { listSnapshots } = await import("../snapshots");
+      return ok((await listSnapshots(user, course_id)).map((x) => ({ id: x.id, name: x.name, automatic: x.auto, lessons: x.lessons, blocks: x.blocks, created_at: x.createdAt, created_by: x.createdBy })));
+    },
+  );
+
+  tool(
+    "save_snapshot",
+    { title: "Save snapshot", description: "Save the course as it is now under a name, to come back to later (good before a big rewrite).", inputSchema: { course_id: z.string(), name: z.string().min(1).max(120) } },
+    async ({ course_id, name }: { course_id: string; name: string }) => {
+      const { createSnapshot } = await import("../snapshots");
+      return ok({ snapshot_id: await createSnapshot(user, course_id, name) });
+    },
+  );
+
+  tool(
+    "restore_snapshot",
+    {
+      title: "Restore snapshot",
+      description: "Put the course back to a snapshot, for everyone editing it. The current version is saved first as an automatic snapshot, so a restore can itself be undone by restoring that. Confirm with the user first.",
+      inputSchema: { course_id: z.string(), snapshot_id: z.string() },
+      annotations: { destructiveHint: true },
+    },
+    async ({ course_id, snapshot_id }: { course_id: string; snapshot_id: string }) => {
+      const { listSnapshots, restoreSnapshot } = await import("../snapshots");
+      if (!(await listSnapshots(user, course_id)).some((x) => x.id === snapshot_id)) throw new Error("That snapshot doesn't belong to this course. Use list_snapshots.");
+      await restoreSnapshot(user, snapshot_id);
+      return ok({ restored: snapshot_id }, "Restored. The previous version was saved as an automatic snapshot.");
+    },
+  );
+
+  tool(
+    "delete_snapshot",
+    { title: "Delete snapshot", description: "Delete one snapshot from the course's version history. Confirm with the user first.", inputSchema: { course_id: z.string(), snapshot_id: z.string() }, annotations: { destructiveHint: true } },
+    async ({ course_id, snapshot_id }: { course_id: string; snapshot_id: string }) => {
+      const { deleteSnapshot, listSnapshots } = await import("../snapshots");
+      if (!(await listSnapshots(user, course_id)).some((x) => x.id === snapshot_id)) throw new Error("That snapshot doesn't belong to this course. Use list_snapshots.");
+      await deleteSnapshot(user, snapshot_id);
+      return ok({ deleted: snapshot_id });
     },
   );
 
@@ -1036,6 +1100,42 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
   );
 
   tool(
+    "manage_blocks",
+    {
+      title: "Manage several blocks",
+      description:
+        "Act on several blocks at once, always in course order (the editor's Manage blocks): duplicate (copies go after the last one), delete, move (to the end of lesson_id), copy (to the end of lesson_id, fresh ids) or style (the same style fields on each, e.g. { surface: \"subtle\", paddingTop: \"L\" }; background: null clears a custom colour). One undo step in the editor.",
+      inputSchema: {
+        course_id: z.string(),
+        action: z.enum(["duplicate", "delete", "move", "copy", "style"]),
+        block_ids: z.array(z.string()).min(1).max(100),
+        lesson_id: z.string().optional().describe("For move and copy: the lesson the blocks go to"),
+        style: z.record(z.string(), z.unknown()).optional().describe("For style: BlockStyle fields (surface, background, width, paddingTop, paddingBottom, corners, entrance…)"),
+      },
+      annotations: { destructiveHint: true },
+    },
+    async ({ course_id, action, block_ids, lesson_id, style }: { course_id: string; action: "duplicate" | "delete" | "move" | "copy" | "style"; block_ids: string[]; lesson_id?: string; style?: Record<string, unknown> }) => {
+      if ((action === "move" || action === "copy") && !lesson_id) throw new Error(`${action} needs lesson_id.`);
+      if (action === "style" && !style) throw new Error("style needs style fields.");
+      const r = await live(
+        course_id,
+        (doc) => {
+          const known = new Set(readCourse(doc).lessons.flatMap((l) => l.blocks.map((b) => b.id)));
+          const missing = block_ids.filter((id) => !known.has(id));
+          if (missing.length) throw new Error(`No block ${missing.join(", ")} in this course. Use get_course(detail="outline").`);
+          if (action === "duplicate") return { block_ids: duplicateBlocks(doc, block_ids) };
+          if (action === "copy") return { block_ids: copyBlocks(doc, block_ids, lesson_id!) };
+          if (action === "delete") return { deleted: deleteBlocks(doc, block_ids) };
+          if (action === "move") return { moved: moveBlocks(doc, block_ids, lesson_id!) };
+          return { styled: styleBlocks(doc, block_ids, style!) };
+        },
+        true,
+      );
+      return ok(r);
+    },
+  );
+
+  tool(
     "find_replace",
     { title: "Find and replace", description: "Replace text across the whole course: titles, headings, body text, items and captions (never ids, links or file paths). Returns how many replacements were made.", inputSchema: { course_id: z.string(), find: z.string().min(1), replace: z.string(), match_case: z.boolean().default(false), whole_word: z.boolean().default(false) } },
     async ({ course_id, find, replace, match_case, whole_word }: { course_id: string; find: string; replace: string; match_case: boolean; whole_word: boolean }) => {
@@ -1088,6 +1188,20 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       return ok({ ...(await importUrlImage(url, user.id)), alt });
     },
   );
+  tool(
+    "upload_media_from_url",
+    {
+      title: "Upload media from URL",
+      description:
+        "Download an audio file (MP3, M4A, OGG, WAV; for audio blocks, narration and canvas audio), a video (MP4, WebM; video blocks, interactive video, canvas video), WebVTT captions (.vtt) or a document learners download (PDF, Office, CSV, ZIP… for the attachment block) from a public https URL into this CourseForge. Returns the src path to put in the block. Only use files you have the right to use.",
+      inputSchema: { url: z.string().url() },
+    },
+    async ({ url }: { url: string }) => {
+      if (user.role === "VIEWER") return fail("Viewers can't upload.");
+      return ok(await importUrlMedia(url, user.id));
+    },
+  );
+
 
   /* -------------------------------------------------------------- quality */
 
@@ -1545,11 +1659,11 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "list_live_packages",
-    { title: "List live packages", description: "The course's live LMS packages: standard, published version and date, launches, whether each is turned off, and anonymous results the players reported (finished includes passed and failed; average score).", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
+    { title: "List live packages", description: "The course's live LMS packages: standard, published version and date, launches, whether each is turned off, its update options (notify_updates, reset_on_update), and anonymous results the players reported (finished includes passed and failed; average score).", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
     async ({ course_id }: { course_id: string }) => {
       await assertCourse(course_id);
       const { listLivePackages } = await import("../live-packages");
-      return ok((await listLivePackages(course_id)).map((p) => ({ id: p.id, title: p.title, standard: p.standard, version: p.version, published_at: p.publishedAt, launches: p.launches, turned_off: p.revoked, results: p.stats ? { launches_reported: p.stats.sessions, finished: p.stats.completed + p.stats.passed + p.stats.failed, passed: p.stats.passed, failed: p.stats.failed, average_score: p.stats.avgScore } : null })));
+      return ok((await listLivePackages(course_id)).map((p) => ({ id: p.id, title: p.title, standard: p.standard, version: p.version, published_at: p.publishedAt, launches: p.launches, turned_off: p.revoked, notify_updates: p.notifyUpdates, reset_on_update: p.resetOnUpdate, results: p.stats ? { launches_reported: p.stats.sessions, finished: p.stats.completed + p.stats.passed + p.stats.failed, passed: p.stats.passed, failed: p.stats.failed, average_score: p.stats.avgScore } : null })));
     },
   );
 
@@ -1562,6 +1676,57 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       if (!(await listLivePackages(course_id)).some((p) => p.id === package_id)) throw new Error("That live package doesn't belong to this course.");
       const r = await publishLivePackage(user, package_id);
       return ok({ version: r.version }, `Published version ${r.version}.`);
+    },
+  );
+
+  tool(
+    "set_live_package_options",
+    {
+      title: "Set live package update options",
+      description:
+        "What returning learners get after you publish an update (from their next launch; no re-upload): notify_updates shows \"This course has been updated since your last visit\"; reset_on_update starts them again from the beginning (use only when an update makes old progress meaningless).",
+      inputSchema: { course_id: z.string(), package_id: z.string(), notify_updates: z.boolean().optional(), reset_on_update: z.boolean().optional() },
+    },
+    async ({ course_id, package_id, notify_updates, reset_on_update }: { course_id: string; package_id: string; notify_updates?: boolean; reset_on_update?: boolean }) => {
+      await assertCourse(course_id, "edit");
+      const { listLivePackages, setLivePackageOptions } = await import("../live-packages");
+      if (!(await listLivePackages(course_id)).some((p) => p.id === package_id)) throw new Error("That live package doesn't belong to this course.");
+      await setLivePackageOptions(user, package_id, { notifyUpdates: notify_updates, resetOnUpdate: reset_on_update });
+      const p = (await listLivePackages(course_id)).find((x) => x.id === package_id)!;
+      return ok({ package_id, notify_updates: p.notifyUpdates, reset_on_update: p.resetOnUpdate });
+    },
+  );
+
+  tool(
+    "turn_off_live_package",
+    {
+      title: "Turn off live package",
+      description: "Withdraw a live package for good: learners who launch it are told the course has been withdrawn. This can't be undone (create a new package if needed). Confirm with the user first.",
+      inputSchema: { course_id: z.string(), package_id: z.string() },
+      annotations: { destructiveHint: true },
+    },
+    async ({ course_id, package_id }: { course_id: string; package_id: string }) => {
+      await assertCourse(course_id, "edit");
+      const { listLivePackages, revokeLivePackage } = await import("../live-packages");
+      if (!(await listLivePackages(course_id)).some((p) => p.id === package_id)) throw new Error("That live package doesn't belong to this course.");
+      await revokeLivePackage(user, package_id);
+      return ok({ package_id, turned_off: true });
+    },
+  );
+
+  tool(
+    "get_survey_results",
+    {
+      title: "Get survey results",
+      description: "Anonymous responses to the course's Survey blocks, collected through live packages: per question, a tally (scale points, faces or options), the average for scale and sentiment, and written answers.",
+      inputSchema: { course_id: z.string() },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ course_id }: { course_id: string }) => {
+      await assertCourse(course_id);
+      const { surveyResults } = await import("../surveys");
+      const r = await surveyResults(course_id);
+      return ok(r, r.length ? undefined : "No survey responses yet. Responses arrive through live packages (create_live_package) once learners submit a Survey block.");
     },
   );
 
@@ -1586,6 +1751,51 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       const { listComments } = await import("../reviews");
       const list = await listComments({ courseId: course_id, ...(status !== "ALL" && { status }) });
       return ok(list.map((c) => ({ id: c.id, status: c.status, block_id: c.blockId, lesson_id: c.lessonId, on: c.context, author: c.authorName, from_team: c.fromStudio, body: c.body, replies: c.replies.map((r) => ({ author: r.authorName, body: r.body })), via: c.link })));
+    },
+  );
+
+  tool(
+    "list_review_links",
+    { title: "List review links", description: "The course's review links: title, URL, password or not, expiry, whether turned off, and how many comments each has.", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
+    async ({ course_id }: { course_id: string }) => {
+      await assertCourse(course_id);
+      const { listReviewLinks } = await import("../reviews");
+      return ok((await listReviewLinks(course_id)).map((l) => ({ id: l.id, title: l.title, url: l.revoked ? null : l.url, has_password: l.hasPassword, expires_at: l.expiresAt, turned_off: l.revoked, updated_at: l.updatedAt, comments: l.comments })));
+    },
+  );
+
+  tool(
+    "revoke_review_link",
+    { title: "Turn off review link", description: "Stop a review link working (its comments stay). Confirm with the user first.", inputSchema: { course_id: z.string(), link_id: z.string() }, annotations: { destructiveHint: true } },
+    async ({ course_id, link_id }: { course_id: string; link_id: string }) => {
+      await assertCourse(course_id, "edit");
+      const { listReviewLinks, revokeReviewLink } = await import("../reviews");
+      if (!(await listReviewLinks(course_id)).some((l) => l.id === link_id)) throw new Error("That review link doesn't belong to this course. Use list_review_links.");
+      await revokeReviewLink(user, link_id);
+      return ok({ link_id, turned_off: true });
+    },
+  );
+
+  tool(
+    "add_comment",
+    {
+      title: "Add comment",
+      description: "Leave a team comment on the course, pinned to a block (or a lesson), or reply to a thread. Use it to flag issues for the team to look at rather than changing content yourself. It appears in the editor's Comments panel, marked as from an AI assistant.",
+      inputSchema: { course_id: z.string(), body: z.string().min(1).max(4000).describe("Plain text"), block_id: z.string().optional(), lesson_id: z.string().optional(), reply_to: z.string().optional().describe("A comment id from list_review_comments, to reply in its thread") },
+    },
+    async ({ course_id, body, block_id, lesson_id, reply_to }: { course_id: string; body: string; block_id?: string; lesson_id?: string; reply_to?: string }) => {
+      if (user.role === "VIEWER" && !reply_to) throw new Error("Viewers can reply to comments but not start them.");
+      await assertCourse(course_id, "view");
+      const course = await live(course_id, (doc) => readCourse(doc));
+      let lessonId = lesson_id;
+      if (block_id) {
+        const l = course.lessons.find((x) => x.blocks.some((b) => b.id === block_id));
+        if (!l) throw new Error(`No block ${block_id} in this course.`);
+        lessonId = l.id;
+      } else if (lesson_id && !course.lessons.some((l) => l.id === lesson_id)) throw new Error(`No lesson ${lesson_id} in this course.`);
+      const { addComment } = await import("../reviews");
+      const c = await addComment({ courseId: course_id, lessonId, blockId: block_id, parentId: reply_to, body, author: { name: `${agent} (AI) for ${user.name}`, userId: user.id }, snapshot: block_id ? course : undefined });
+      return ok({ comment_id: c });
     },
   );
 
