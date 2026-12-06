@@ -6,6 +6,14 @@ Inputs: the live Rise survey and release notes in `rise-catalog-2026-12.md`, the
 Legend: ✅ CourseForge has it (often more) · 🔨 gap, built in this pass · 📝 gap, specced instead (needs an
 owner decision, an outside account, or paid AI credits) · ➖ deliberately different.
 
+## Status after the pass (2026-12-06)
+
+Every 🔨 row below is **built, tested and committed**: B1–B9, C1–C5, W1–W6, P1, L1–L3. The commits are 800fc26 (block options, P1, L1, L3, W4, B8),
+20c19b6 (B1 survey), b5af95b (W2, W5, W6), a1b2c95 (W1 snapshots), 519bca3 (L2), a4fb632 (C1–C4), ae46a2f (C5),
+ec128d8 (W3) and 6bffa74 (the *Link to lesson* toolbar button for W4, plus help docs). The 📝 rows are specified in
+`rise-parity-specs-2026-12.md`. The Rise importer for survey blocks is waiting for a real export to use as a fixture (see the specs).
+
+
 ## Where CourseForge already matches or beats Rise
 
 - **Blocks.** Every Rise block family exists (text, statement, note, quote, list, image, gallery, multimedia,
