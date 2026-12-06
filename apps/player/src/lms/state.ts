@@ -1,5 +1,5 @@
 import type { QuizAttempt } from "@courseforge/blocks/quiz";
-import type { Course } from "@courseforge/schema";
+import type { BlockOf, Course } from "@courseforge/schema";
 
 /** Everything the player remembers about one learner's progress through one course. */
 export interface ProgressState {
@@ -11,6 +11,17 @@ export interface ProgressState {
   location?: string;
   /** Live packages: the published version this progress was saved against. */
   version?: number;
+  /** The deciding Storyline block's best result so far (tracking.completeBy "storyline"). */
+  storyline?: StorylineResult;
+}
+
+export interface StorylineResult {
+  blockId: string;
+  completed: boolean;
+  /** true passed, false failed, undefined: the content didn't say. */
+  passed?: boolean;
+  /** 0–100 */
+  score?: number;
 }
 
 export const emptyState = (): ProgressState => ({ done: [], quizzes: {} });
@@ -35,17 +46,41 @@ export function resultQuiz(course: Course) {
   return (id ? course.lessons.find((l) => l.id === id && l.type === "quiz") : undefined) ?? [...course.lessons].reverse().find((l) => l.type === "quiz" && l.quiz);
 }
 
+/** The Storyline block that decides the result: the configured one, else the first in the course. */
+export function resultStoryline(course: Course): BlockOf<"storyline"> | undefined {
+  const all = course.lessons.flatMap((l) => l.blocks).filter((b): b is BlockOf<"storyline"> => b.type === "storyline");
+  return all.find((b) => b.id === course.tracking.storylineBlockId) ?? all[0];
+}
+
+/** A Storyline report folded into the best result so far: completion and a pass are never taken back; the best score wins. */
+export function mergeStoryline(prev: StorylineResult | undefined, next: StorylineResult): StorylineResult {
+  if (!prev || prev.blockId !== next.blockId) return next;
+  const passed = prev.passed || next.passed ? true : next.passed ?? prev.passed;
+  const scores = [prev.score, next.score].filter((x): x is number => typeof x === "number");
+  return { blockId: next.blockId, completed: prev.completed || next.completed, ...(passed !== undefined && { passed }), ...(scores.length && { score: Math.max(...scores) }) };
+}
+
 /**
  * The status rules (Rise-compatible status pairs):
  *   completed/incomplete · passed/incomplete · passed/failed · completed/failed
- * "Complete" means the lesson threshold is met (completeBy lessons) or the
- * deciding quiz is passed (completeBy quiz). "Failed" appears only in the
- * *-failed pairs, after a failed attempt at the deciding quiz.
+ * "Complete" means the lesson threshold is met (completeBy lessons), the
+ * deciding quiz is passed (completeBy quiz), or the deciding Storyline block
+ * reported completion without failing (completeBy storyline). "Failed" appears
+ * only in the *-failed pairs, after a failed attempt or a failed Storyline result.
  */
 export function summarize(course: Course, s: ProgressState, masteryOverride?: number): Summary {
   const t = course.tracking;
   const ids = new Set(course.lessons.map((l) => l.id));
   const progress = course.lessons.length ? s.done.filter((id) => ids.has(id)).length / course.lessons.length : 0;
+  const sl = t.completeBy === "storyline" ? resultStoryline(course) : undefined;
+  if (sl) {
+    const r = s.storyline?.blockId === sl.id ? s.storyline : undefined;
+    const complete = !!r && (r.completed || r.passed === true) && r.passed !== false;
+    const failed = !complete && t.report.endsWith("failed") && r?.passed === false;
+    const status = complete ? (t.report.startsWith("passed") ? "passed" : "completed") : failed ? "failed" : "incomplete";
+    const success = status === "passed" || r?.passed === true ? "passed" : failed ? "failed" : "unknown";
+    return { progress, completion: complete || failed ? "completed" : "incomplete", success, status, ...(r?.score !== undefined && { score: r.score }) };
+  }
   const quiz = resultQuiz(course);
   const passingScore = quiz?.quiz ? (masteryOverride !== undefined ? Math.round(masteryOverride * 100) : quiz.quiz.passingScore) : undefined;
   const attempts = quiz ? s.quizzes[quiz.id] ?? [] : [];
@@ -75,6 +110,8 @@ interface Packed {
   k?: string;
   /** Live packages: the published version. */
   pv?: number;
+  /** The deciding Storyline block's result: [block key, completed 0/1, passed 1 / failed 0 / unknown -1, score or -1]. */
+  sl?: [string, number, number, number];
 }
 
 /** A short, stable key for a lesson id (FNV-1a, base 36). */
@@ -105,6 +142,7 @@ export function encodeState(course: Course, s: ProgressState, limit = Infinity):
     ),
     ...(s.location && idx.has(s.location) && { l: idx.get(s.location) }),
     ...(s.version !== undefined && { pv: s.version }),
+    ...(s.storyline && { sl: [lessonKey(s.storyline.blockId), s.storyline.completed ? 1 : 0, s.storyline.passed === undefined ? -1 : s.storyline.passed ? 1 : 0, s.storyline.score ?? -1] as Packed["sl"] }),
   });
   let out = JSON.stringify(pack(true));
   if (out.length > limit) out = JSON.stringify(pack(false));
@@ -132,7 +170,11 @@ export function decodeState(course: Course, raw: string | null | undefined): Pro
         at: 0,
       }));
     }
-    return { done: (p.d ?? []).map(at).filter((x): x is string => !!x), quizzes, location: p.l !== undefined ? at(p.l) : undefined, ...(typeof p.pv === "number" && { version: p.pv }) };
+    const slBlock = Array.isArray(p.sl) ? course.lessons.flatMap((l) => l.blocks).find((b) => b.type === "storyline" && lessonKey(b.id) === p.sl![0]) : undefined;
+    const storyline: StorylineResult | undefined = slBlock
+      ? { blockId: slBlock.id, completed: p.sl![1] === 1, ...(p.sl![2] !== -1 && { passed: p.sl![2] === 1 }), ...(p.sl![3] >= 0 && { score: p.sl![3] }) }
+      : undefined;
+    return { done: (p.d ?? []).map(at).filter((x): x is string => !!x), quizzes, location: p.l !== undefined ? at(p.l) : undefined, ...(typeof p.pv === "number" && { version: p.pv }), ...(storyline && { storyline }) };
   } catch {
     return null;
   }

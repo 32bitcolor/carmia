@@ -56,14 +56,18 @@ The **Embed** block shows any `https://` page (a form, a map, a slide deck) in a
 
 The **Storyline** block runs an interaction you built in Articulate Storyline inside the lesson, so you don't have to rebuild it.
 
-1. In Storyline, publish for **Web** (or **LMS**) and zip the output folder.
-2. Add a Storyline block, open its settings and choose **Upload**. The zip can be up to 95 MB. CourseForge unpacks it and finds the page that starts it (`story.html`, or the page named in `imsmanifest.xml`).
+1. In Storyline, publish for **Web** or **LMS** and zip the output folder. Publish for **LMS** (SCORM 1.2 or 2004) if the block should decide the course result (see below).
+2. Add a Storyline block, open its settings and choose **Upload**. The zip can be up to 95 MB. CourseForge unpacks it and finds the page that starts it (`index_lms.html` for an LMS publish, `story.html` for a web publish, or the page named in `imsmanifest.xml`).
 3. Give it a title so screen readers can announce it.
 
 Things to know:
 
 - **It runs sandboxed.** Storyline content is someone else's JavaScript, so it can't read your cookies or reach CourseForge. Content that stores its own progress in the browser may not remember it between visits.
-- **Completion.** Learners finish the block by reaching the end of the lesson as usual. Storyline's own scores and completion aren't reported to your LMS.
+- **Completion.** Learners finish the block by reaching the end of the lesson as usual, or when the Storyline content reports that it's complete.
+- **Track the course by a Storyline block** (like Rise's *Track using a Storyline block*). In **Export for an LMS**, set **Learners finish by** to *A Storyline block* and pick the block. The course is then complete when that content completes, and its pass or fail and score go to your LMS. For this:
+  - Publish from Storyline for **LMS** (SCORM 1.2 or 2004), with tracking set to a completion trigger or a results slide.
+  - Upload that zip. A web publish never reports a result. If you uploaded an LMS publish before December 2026, upload it again so the block opens on `index_lms.html`.
+  - CourseForge gives the content a SCORM connection of its own inside the sandbox and passes its result to the course. A pass or completion is kept even if the learner replays it and does worse. Storyline's own resume data isn't kept, so the content starts fresh on each visit.
 - **Exports.** Web, SCORM, xAPI and cmi5 packages include the Storyline files and open from the same folder. Hosted on a plain web server, content that loads its own files with `fetch` or XHR may need that server to allow cross-origin requests.
 - **Printing and PDF.** The PDF shows a note that the activity is online.
 - **AI assistants** can add the block, but you upload the zip yourself in the editor.

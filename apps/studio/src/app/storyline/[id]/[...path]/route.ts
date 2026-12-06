@@ -1,5 +1,7 @@
 import { Readable } from "node:stream";
+import { readFile } from "node:fs/promises";
 import { openFile, resolveFile, typeOf } from "@/lib/storyline";
+import { injectBridge, isHtml } from "@/lib/storyline-bridge";
 
 /**
  * Serve an unpacked Storyline publish. Public by URL (the id is 96 random bits, like an asset key).
@@ -30,6 +32,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     // SVG and HTML are documents: never let them take over the studio origin.
     "referrer-policy": "no-referrer",
   };
+  // Pages get the Storyline bridge (its SCORM calls reach the player as messages). No byte ranges for these.
+  if (isHtml(path[path.length - 1]!)) {
+    const body = new TextEncoder().encode(injectBridge(await readFile(found.file, "utf8")));
+    return new Response(body, { headers: { ...base, "cache-control": "public, max-age=300", "content-length": String(body.length) } });
+  }
   const range = req.headers.get("range")?.match(/^bytes=(\d*)-(\d*)$/);
   if (range && (range[1] || range[2])) {
     let start = range[1] ? Number(range[1]) : found.size - Number(range[2]);

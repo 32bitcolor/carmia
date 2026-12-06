@@ -50,6 +50,8 @@ export type TrackEvent =
       numericRange?: [number, number];
     }
   | { type: "quiz"; lessonId: string; score: number; passed: boolean; attempt: number; correct: number; total: number }
+  /** A Storyline block's own result, relayed from its SCORM calls (see the Storyline bridge). */
+  | { type: "storyline"; blockId: string; lessonId?: string; completed: boolean; success: "passed" | "failed" | "unknown"; score?: number }
   | {
       type: "survey";
       blockId: string;

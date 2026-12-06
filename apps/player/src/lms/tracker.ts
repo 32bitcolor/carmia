@@ -1,7 +1,7 @@
 import type { QuizAttempt } from "@courseforge/blocks/quiz";
 import type { TrackEvent } from "@courseforge/blocks";
 import type { Course } from "@courseforge/schema";
-import { emptyState, summarize, type ProgressState, type Summary } from "./state.ts";
+import { emptyState, mergeStoryline, resultStoryline, summarize, type ProgressState, type Summary } from "./state.ts";
 
 export type AnswerEvent = Extract<TrackEvent, { type: "answer" }>;
 export type QuizEvent = Extract<TrackEvent, { type: "quiz" }>;
@@ -125,8 +125,21 @@ export class Tracker {
     if (!this.recording) return;
     if (e.type === "answer") this.adapter.answer?.(e);
     else if (e.type === "survey") this.adapter.survey?.(e);
+    else if (e.type === "storyline") this.storyline(e);
     else this.adapter.quiz?.(e, this.summary());
   };
+
+  /** A Storyline block reported its result. Only the deciding block counts, and only when it decides the course. */
+  private storyline(e: Extract<TrackEvent, { type: "storyline" }>) {
+    if (this.course.tracking.completeBy !== "storyline" || resultStoryline(this.course)?.id !== e.blockId) return;
+    const next = mergeStoryline(this.state.storyline, {
+      blockId: e.blockId,
+      completed: e.completed,
+      ...(e.success !== "unknown" && { passed: e.success === "passed" }),
+      ...(typeof e.score === "number" && { score: Math.round(Math.min(100, Math.max(0, e.score))) }),
+    });
+    if (JSON.stringify(next) !== JSON.stringify(this.state.storyline)) this.set({ ...this.state, storyline: next }, true);
+  }
 
   end() {
     if (this.ended) return;
