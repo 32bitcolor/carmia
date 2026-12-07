@@ -118,12 +118,18 @@ function summarise(state: Uint8Array): DocSummary {
 export async function listLibrary(user: Pick<SessionUser, "id" | "role">, query: LibraryQuery = {}): Promise<Library> {
   const now = new Date();
   const view = query.view ?? "all";
-  // Courses deleted more than TRASH_DAYS ago are removed for good.
-  await prisma.course.deleteMany({ where: { deletedAt: { lt: new Date(now.getTime() - TRASH_DAYS * 86_400_000) } } });
+  // Courses deleted more than TRASH_DAYS ago are removed for good: checked at most every 10 minutes
+  // (it was a DELETE on every library page view), and never shown meanwhile (filtered below).
+  const purge = globalThis as typeof globalThis & { __cfTrashPurgedAt?: number };
+  const cutoff = new Date(now.getTime() - TRASH_DAYS * 86_400_000);
+  if (now.getTime() - (purge.__cfTrashPurgedAt ?? 0) > 10 * 60_000) {
+    purge.__cfTrashPurgedAt = now.getTime();
+    await prisma.course.deleteMany({ where: { deletedAt: { lt: cutoff } } });
+  }
   const listAs = { id: user.id, role: user.role === "OWNER" ? ("EDITOR" as const) : user.role };
   const [rows, folders, folderRows, shortcuts] = await Promise.all([
     prisma.course.findMany({
-      where: { deletedAt: view === "deleted" ? { not: null } : null },
+      where: { deletedAt: view === "deleted" ? { not: null, gte: cutoff } : null },
       omit: { yjsState: true },
       include: {
         owner: { select: { id: true, name: true } },

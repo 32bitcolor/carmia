@@ -1,9 +1,29 @@
 "use client";
 
 import type { Lesson } from "@courseforge/schema";
+
+/** What the lesson list shows of a lesson. A summary (not the lesson) so editing a block's content leaves it unchanged. */
+export interface OutlineLesson {
+  id: string;
+  title: string;
+  section?: string;
+  type: Lesson["type"];
+  blocks: number;
+  questions: number;
+  random: boolean;
+}
+export const outlineOf = (l: Lesson): OutlineLesson => ({
+  id: l.id,
+  title: l.title,
+  ...(l.section !== undefined && { section: l.section }),
+  type: l.type,
+  blocks: l.blocks.length,
+  questions: l.quiz?.questions.length ?? 0,
+  random: !!l.quiz?.draws.length,
+});
 import { BookA, BookmarkPlus, Copy, FileText, GripVertical, Heading, LayoutTemplate, Library, ListChecks, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
 import { AnimatePresence, Reorder, motion, useDragControls } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { BlockPicker } from "./BlockPicker";
 
 export interface OutlineActions {
@@ -80,7 +100,8 @@ function LessonMenu({ onRename, onSection, onRemoveSection, hasSection, onDuplic
   );
 }
 
-function LessonRow({ lesson, index, active, total, actions, readOnly, onDragEnd, editSection = false, onSectionEdited }: { lesson: Lesson; index: number; active: boolean; total: number; actions: OutlineActions; readOnly: boolean; onDragEnd: () => void; editSection?: boolean; onSectionEdited?: () => void }) {
+/** One lesson in the list. Memoised: while typing, only the row of the lesson being edited re-renders (its callbacks are stable and take the lesson id). */
+const LessonRow = memo(function LessonRow({ lesson, index, active, total, actions, readOnly, onDragEnd, editSection = false, onSectionEdited }: { lesson: OutlineLesson; index: number; active: boolean; total: number; actions: OutlineActions; readOnly: boolean; onDragEnd: (id: string) => void; editSection?: boolean; onSectionEdited?: () => void }) {
   const controls = useDragControls();
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -111,7 +132,7 @@ function LessonRow({ lesson, index, active, total, actions, readOnly, onDragEnd,
   }, [editSection]);
 
   return (
-    <Reorder.Item value={lesson.id} as="li" dragListener={false} dragControls={controls} onDragEnd={onDragEnd} className="group relative list-none" layout="position" transition={{ type: "spring", stiffness: 500, damping: 40 }}>
+    <Reorder.Item value={lesson.id} as="li" dragListener={false} dragControls={controls} onDragEnd={() => onDragEnd(lesson.id)} className="group relative list-none" layout="position" transition={{ type: "spring", stiffness: 500, damping: 40 }}>
       {sectionEditing ? (
         <input
           autoFocus
@@ -186,12 +207,12 @@ function LessonRow({ lesson, index, active, total, actions, readOnly, onDragEnd,
               <span className="block text-xs font-normal text-ink-3">
                 {lesson.type === "quiz" ? (
                   <span className="inline-flex items-center gap-1">
-                    <ListChecks size={11} /> Quiz · {lesson.quiz?.questions.length ?? 0} question{lesson.quiz?.questions.length === 1 ? "" : "s"}
-                    {lesson.quiz?.draws.length ? " + random" : ""}
+                    <ListChecks size={11} /> Quiz · {lesson.questions} question{lesson.questions === 1 ? "" : "s"}
+                    {lesson.random ? " + random" : ""}
                   </span>
                 ) : (
                   <>
-                    {lesson.blocks.length} block{lesson.blocks.length === 1 ? "" : "s"}
+                    {lesson.blocks} block{lesson.blocks === 1 ? "" : "s"}
                   </>
                 )}
               </span>
@@ -221,10 +242,10 @@ function LessonRow({ lesson, index, active, total, actions, readOnly, onDragEnd,
       </AnimatePresence>
     </Reorder.Item>
   );
-}
+});
 
-/** Lesson list: select, drag to reorder, double-click or menu to rename, duplicate, delete. */
-export function LessonOutline({ lessons, activeId, actions, readOnly, bankCount = 0, banksActive = false, glossaryCount = 0, glossaryActive = false, micro = false }: { lessons: Lesson[]; activeId: string; actions: OutlineActions; readOnly: boolean; bankCount?: number; banksActive?: boolean; glossaryCount?: number; glossaryActive?: boolean; micro?: boolean }) {
+/** Lesson list: select, drag to reorder, double-click or menu to rename, duplicate, delete. Memoised (see OutlineLesson). */
+export const LessonOutline = memo(function LessonOutline({ lessons, activeId, actions, readOnly, bankCount = 0, banksActive = false, glossaryCount = 0, glossaryActive = false, micro = false }: { lessons: OutlineLesson[]; activeId: string; actions: OutlineActions; readOnly: boolean; bankCount?: number; banksActive?: boolean; glossaryCount?: number; glossaryActive?: boolean; micro?: boolean }) {
   const ids = lessons.map((l) => l.id);
   const [order, setOrder] = useState(ids);
   const dragging = useRef(false);
@@ -238,6 +259,18 @@ export function LessonOutline({ lessons, activeId, actions, readOnly, bankCount 
   const [pendingSection, setPendingSection] = useState(false);
   const [fromTemplate, setFromTemplate] = useState(false);
   const [editSectionId, setEditSectionId] = useState<string | null>(null);
+  const sectionEdited = useCallback(() => setEditSectionId(null), []);
+  // Stable for the memoised rows; reads the order as it is when the drag ends.
+  const latest = useRef({ order, ids });
+  latest.current = { order, ids };
+  const dragEnd = useCallback(
+    (id: string) => {
+      dragging.current = false;
+      const to = latest.current.order.indexOf(id);
+      if (to !== latest.current.ids.indexOf(id)) actions.move(id, to);
+    },
+    [actions],
+  );
   useEffect(() => {
     if (pendingSection && byId.get(activeId)?.section) (setEditSectionId(activeId), setPendingSection(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -256,7 +289,7 @@ export function LessonOutline({ lessons, activeId, actions, readOnly, bankCount 
           >
             <FileText size={15} /> Page
             <span className="ml-auto text-xs tabular-nums text-ink-3">
-              {lessons[0]?.blocks.length ?? 0} block{lessons[0]?.blocks.length === 1 ? "" : "s"}
+              {lessons[0]?.blocks ?? 0} block{lessons[0]?.blocks === 1 ? "" : "s"}
             </span>
           </button>
           {lessons.length > 1 && <p className="mt-2 px-2 text-[12px] leading-snug text-amber-700">Only the first of {lessons.length} lessons shows. Convert to a course in Design to use them all.</p>}
@@ -284,12 +317,8 @@ export function LessonOutline({ lessons, activeId, actions, readOnly, bankCount 
             actions={actions}
             readOnly={readOnly}
             editSection={editSectionId === id}
-            onSectionEdited={() => setEditSectionId(null)}
-            onDragEnd={() => {
-              dragging.current = false;
-              const to = order.indexOf(id);
-              if (to !== ids.indexOf(id)) actions.move(id, to);
-            }}
+            onSectionEdited={sectionEdited}
+            onDragEnd={dragEnd}
           />
         ))}
       </Reorder.Group>
@@ -336,4 +365,4 @@ export function LessonOutline({ lessons, activeId, actions, readOnly, bankCount 
       </div>
     </nav>
   );
-}
+});

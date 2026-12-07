@@ -4,7 +4,7 @@ import { replaceTheme, type Y } from "@courseforge/collab";
 import { PRESETS } from "@courseforge/design";
 import type { ThemeSettings } from "@courseforge/schema";
 import { Loader2, Lock, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { useState, memo } from "react";
 
 export interface KitOption {
   id: string;
@@ -17,7 +17,8 @@ export interface KitOption {
  * snapshots it into the course (live for everyone); a locked kit can't be
  * swapped out here, only synced to its newest version.
  */
-export function ThemePicker({ doc, theme, kits, readOnly, onError }: { doc: Y.Doc; theme: ThemeSettings; kits: KitOption[]; readOnly: boolean; onError: (e: unknown) => void }) {
+/** Memoised: its props (the theme included, via structural sharing) don't change while typing. */
+export const ThemePicker = memo(function ThemePicker({ doc, theme, kits, readOnly, onError }: { doc: Y.Doc; theme: ThemeSettings; kits: KitOption[]; readOnly: boolean; onError: (e: unknown) => void }) {
   const [busy, setBusy] = useState(false);
   const locked = (theme.kit?.locks.length ?? 0) > 0;
   const latest = kits.find((k) => k.id === theme.kit?.id);
@@ -84,4 +85,4 @@ export function ThemePicker({ doc, theme, kits, readOnly, onError }: { doc: Y.Do
       </span>
     </div>
   );
-}
+});

@@ -2,11 +2,11 @@
 
 import Highlight from "@tiptap/extension-highlight";
 import { Placeholder } from "@tiptap/extensions";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
 import { ArrowLeft, BookA, Bold, Highlighter, Italic, Link as LinkIcon, List, ListOrdered, SquareArrowRight, Underline } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { useRichRefs, type RichRefs } from "./rich-refs";
 
 /**
@@ -62,28 +62,58 @@ export function RichField({ html, onChange, className, placeholder, compact, lab
   }, [html, editor]);
 
   if (!editor) return <div className={className} />;
-  const btn = (active: boolean) =>
-    `grid size-8 place-items-center rounded-md transition focus-visible:outline-2 focus-visible:outline-accent ${active ? "bg-accent/12 text-accent" : "text-ink-2 hover:bg-black/[0.05] hover:text-ink"}`;
   return (
     <>
       <BubbleMenu editor={editor} appendTo={() => document.body} options={{ placement: "top", offset: 10, flip: true, shift: { padding: 8 }, strategy: "fixed" }} className="relative z-50 flex items-center gap-0.5 rounded-xl border border-line bg-white p-1 text-ink-2 shadow-[0_1px_2px_rgb(16_18_24/0.06),0_10px_28px_-6px_rgb(16_18_24/0.22)]">
-        <button type="button" aria-label="Bold" title="Bold" className={btn(editor.isActive("bold"))} onClick={() => editor.chain().focus().toggleBold().run()}>
+        <FormatToolbar editor={editor} refs={refs} panel={panel} setPanel={setPanel} />
+      </BubbleMenu>
+      <EditorContent editor={editor} className={className} />
+    </>
+  );
+}
+
+type Ed = NonNullable<ReturnType<typeof useEditor>>;
+const btn = (active: boolean) =>
+  `grid size-8 place-items-center rounded-md transition focus-visible:outline-2 focus-visible:outline-accent ${active ? "bg-accent/12 text-accent" : "text-ink-2 hover:bg-black/[0.05] hover:text-ink"}`;
+
+/**
+ * The selection toolbar's buttons. Memoised, and the active states come from useEditorState: typing
+ * doesn't rebuild the toolbar (hidden while typing anyway), only a change in what's active does.
+ */
+const FormatToolbar = memo(function FormatToolbar({ editor, refs, panel, setPanel }: { editor: Ed; refs: RichRefs | null; panel: null | "term" | "note" | "lesson"; setPanel: (p: null | "term" | "note" | "lesson") => void }) {
+  const on = useEditorState({
+    editor,
+    selector: ({ editor: e }) => ({
+      bold: e.isActive("bold"),
+      italic: e.isActive("italic"),
+      underline: e.isActive("underline"),
+      highlight: e.isActive("highlight"),
+      link: e.isActive("link"),
+      term: isRef(e, "term"),
+      lesson: isRef(e, "lesson"),
+      bulletList: e.isActive("bulletList"),
+      orderedList: e.isActive("orderedList"),
+    }),
+  });
+  return (
+    <>
+        <button type="button" aria-label="Bold" title="Bold" className={btn(on.bold)} onClick={() => editor.chain().focus().toggleBold().run()}>
           <Bold size={15} strokeWidth={2.4} />
         </button>
-        <button type="button" aria-label="Italic" title="Italic" className={btn(editor.isActive("italic"))} onClick={() => editor.chain().focus().toggleItalic().run()}>
+        <button type="button" aria-label="Italic" title="Italic" className={btn(on.italic)} onClick={() => editor.chain().focus().toggleItalic().run()}>
           <Italic size={15} strokeWidth={2.2} />
         </button>
-        <button type="button" aria-label="Underline" title="Underline" className={btn(editor.isActive("underline"))} onClick={() => editor.chain().focus().toggleUnderline().run()}>
+        <button type="button" aria-label="Underline" title="Underline" className={btn(on.underline)} onClick={() => editor.chain().focus().toggleUnderline().run()}>
           <Underline size={15} strokeWidth={2.2} />
         </button>
-        <button type="button" aria-label="Highlight" title="Highlight" className={btn(editor.isActive("highlight"))} onClick={() => editor.chain().focus().toggleHighlight().run()}>
+        <button type="button" aria-label="Highlight" title="Highlight" className={btn(on.highlight)} onClick={() => editor.chain().focus().toggleHighlight().run()}>
           <Highlighter size={15} />
         </button>
         <button
           type="button"
           aria-label="Link"
           title="Link"
-          className={btn(editor.isActive("link"))}
+          className={btn(on.link)}
           onClick={() => {
             if (editor.isActive("link")) return editor.chain().focus().unsetLink().run();
             const url = window.prompt("Link URL");
@@ -98,7 +128,7 @@ export function RichField({ html, onChange, className, placeholder, compact, lab
               type="button"
               aria-label="Glossary term"
               title="Glossary term"
-              className={btn(isRef(editor, "term"))}
+              className={btn(on.term)}
               onClick={() => (isRef(editor, "term") ? editor.chain().focus().unsetLink().run() : setPanel("term"))}
             >
               <BookA size={15} />
@@ -107,7 +137,7 @@ export function RichField({ html, onChange, className, placeholder, compact, lab
               type="button"
               aria-label="Link to lesson"
               title="Link to lesson"
-              className={btn(isRef(editor, "lesson"))}
+              className={btn(on.lesson)}
               onClick={() => (isRef(editor, "lesson") ? editor.chain().focus().unsetLink().run() : setPanel("lesson"))}
             >
               <SquareArrowRight size={15} />
@@ -118,21 +148,18 @@ export function RichField({ html, onChange, className, placeholder, compact, lab
           </>
         )}
         <span className="mx-0.5 h-5 w-px bg-line" />
-        <button type="button" aria-label="Bulleted list" title="Bulleted list" className={btn(editor.isActive("bulletList"))} onClick={() => editor.chain().focus().toggleBulletList().run()}>
+        <button type="button" aria-label="Bulleted list" title="Bulleted list" className={btn(on.bulletList)} onClick={() => editor.chain().focus().toggleBulletList().run()}>
           <List size={15} />
         </button>
-        <button type="button" aria-label="Numbered list" title="Numbered list" className={btn(editor.isActive("orderedList"))} onClick={() => editor.chain().focus().toggleOrderedList().run()}>
+        <button type="button" aria-label="Numbered list" title="Numbered list" className={btn(on.orderedList)} onClick={() => editor.chain().focus().toggleOrderedList().run()}>
           <ListOrdered size={15} />
         </button>
         {panel === "lesson" && refs && <LessonLinkPanel editor={editor} lessons={refs.lessons} onDone={() => setPanel(null)} />}
         {panel && panel !== "lesson" && refs && <RefPanel kind={panel} editor={editor} refs={refs} onDone={() => setPanel(null)} />}
-      </BubbleMenu>
-      <EditorContent editor={editor} className={className} />
     </>
   );
-}
+});
 
-type Ed = NonNullable<ReturnType<typeof useEditor>>;
 const isRef = (editor: Ed, kind: "term" | "fn" | "lesson") => editor.isActive("link") && String(editor.getAttributes("link").href ?? "").startsWith(`#${kind}:`);
 
 /** Link the selection to a glossary term (existing or new), or add a footnote after it. */

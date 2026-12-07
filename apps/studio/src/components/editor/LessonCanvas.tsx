@@ -4,7 +4,7 @@ import { BlockRenderer, ContinueButton } from "@courseforge/blocks";
 import { BLOCK_CATALOG, type Block, type BlockType } from "@courseforge/schema";
 import { ArrowDown, ArrowUp, BookmarkPlus, Check, Copy, GripVertical, Link2, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
 import { AnimatePresence, Reorder, useDragControls } from "motion/react";
-import { useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { BLOCK_ICONS, BlockPicker } from "./BlockPicker";
 
 export interface CanvasActions {
@@ -54,12 +54,17 @@ export interface ManageState {
   toggle: (id: string, range: boolean) => void;
 }
 
-function EditableBlock({
-  block, index, count, selected, onSelect, actions, onOpenSettings, onDragStart, onDragEnd, pickerAt, setPickerAt, manage,
+/**
+ * One block on the canvas. Memoised with stable, id-taking callbacks: typing in a block re-renders that
+ * block only (unchanged blocks keep the same object, see structural sharing in CourseWorkspace).
+ */
+const EditableBlock = memo(function EditableBlock({
+  block, index, count, selected, onSelect, actions, onOpenSettings, onDragStart, onDragEnd, pickerOpen, setPickerAt, manage,
 }: {
-  block: Block; index: number; count: number; selected: boolean; onSelect: () => void; actions: CanvasActions; onOpenSettings: () => void;
-  onDragStart: () => void; onDragEnd: () => void; pickerAt: number | null; setPickerAt: (i: number | null) => void; manage?: ManageState;
+  block: Block; index: number; count: number; selected: boolean; onSelect: (id: string) => void; actions: CanvasActions; onOpenSettings: () => void;
+  onDragStart: (id: string) => void; onDragEnd: (id: string) => void; pickerOpen: boolean; setPickerAt: (i: number | null) => void; manage?: ManageState;
 }) {
+  const select = () => onSelect(block.id);
   const controls = useDragControls();
   const [fileOver, setFileOver] = useState(false);
   const meta = BLOCK_CATALOG[block.type];
@@ -73,8 +78,8 @@ function EditableBlock({
       as="div"
       // Clicking a block moves focus to it, so only the selected block shows its toolbar.
       tabIndex={-1}
-      onDragStart={onDragStart}
-      onDragEnd={onDragEnd}
+      onDragStart={() => onDragStart(block.id)}
+      onDragEnd={() => onDragEnd(block.id)}
       className="ed-block"
       data-selected={selected || undefined}
       data-block-id={block.id}
@@ -87,10 +92,10 @@ function EditableBlock({
       onDrop={(e: React.DragEvent) => {
         const f = [...e.dataTransfer.files].find((x) => x.type.startsWith("image/"));
         setFileOver(false);
-        if (acceptsImage && f) (e.preventDefault(), onSelect(), actions.dropImage(block.id, f));
+        if (acceptsImage && f) (e.preventDefault(), select(), actions.dropImage(block.id, f));
       }}
-      onPointerDownCapture={manage ? undefined : onSelect}
-      onFocusCapture={manage ? undefined : onSelect}
+      onPointerDownCapture={manage ? undefined : select}
+      onFocusCapture={manage ? undefined : select}
       layout="position"
       transition={{ type: "spring", stiffness: 500, damping: 40 }}
     >
@@ -113,7 +118,7 @@ function EditableBlock({
           </span>
         </button>
       )}
-      {!manage && <Inserter index={index} open={pickerAt === index} setOpen={setPickerAt} onPick={(t) => actions.insert(t, index)} onPickTemplate={(id) => actions.insertTemplate(id, index)} />}
+      {!manage && <Inserter index={index} open={pickerOpen} setOpen={setPickerAt} onPick={(t) => actions.insert(t, index)} onPickTemplate={(id) => actions.insertTemplate(id, index)} />}
       {!manage && <div className="ed-toolbar" role="toolbar" aria-label={`${meta.label} block`}>
         <button type="button" className="ed-tool ed-grip" aria-label="Drag to reorder" onPointerDown={(e) => controls.start(e)}>
           <GripVertical size={15} />
@@ -157,7 +162,7 @@ function EditableBlock({
       )}
     </Reorder.Item>
   );
-}
+});
 
 /**
  * The editable lesson: the real renderer, wrapped with selection, a floating
@@ -178,6 +183,17 @@ export function LessonCanvas({
     if (!dragging) setOrder(ids);
   }, [key, dragging]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Stable for the memoised blocks; reads the order as it is when the drag ends.
+  const latest = useRef({ order, ids });
+  latest.current = { order, ids };
+  const dragEnd = useCallback(
+    (id: string) => {
+      const to = latest.current.order.indexOf(id);
+      setDragging(null);
+      if (to !== latest.current.ids.indexOf(id)) actions.move(id, to);
+    },
+    [actions],
+  );
   const byId = new Map(blocks.map((b) => [b.id, b]));
   const visible = order.filter((id) => byId.has(id));
   return (
@@ -191,17 +207,13 @@ export function LessonCanvas({
             count={visible.length}
             selected={!manage && selectedId === id}
             manage={manage}
-            onSelect={() => onSelect(id)}
-            onDragStart={() => setDragging(id)}
+            onSelect={onSelect}
+            onDragStart={setDragging}
             actions={actions}
             onOpenSettings={onOpenSettings}
-            pickerAt={pickerAt}
+            pickerOpen={pickerAt === i}
             setPickerAt={setPickerAt}
-            onDragEnd={() => {
-              const to = order.indexOf(id);
-              setDragging(null);
-              if (to !== ids.indexOf(id)) actions.move(id, to);
-            }}
+            onDragEnd={dragEnd}
           />
         ))}
       </Reorder.Group>
