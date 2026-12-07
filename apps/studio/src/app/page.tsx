@@ -12,7 +12,10 @@ import { TEMPLATES } from "@/lib/templates";
 
 export const metadata = { title: "Courses" };
 
-type Search = { tab?: string; folder?: string; q?: string; owner?: string; status?: string; type?: string; sort?: string; view?: string };
+type Search = { tab?: string; folder?: string; q?: string; owner?: string; status?: string; type?: string; sort?: string; view?: string; n?: string };
+
+/** Courses rendered per page: the rest come with "Show more" (a library of hundreds was a multi-megabyte page). */
+const PAGE = 48;
 
 const STATUSES = ["draft", "review", "live", "translation"] as const;
 const SORTS = ["updated", "created", "title", "title-desc"] as const;
@@ -105,6 +108,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     prisma.user.findMany({ where: { courses: { some: {} }, NOT: { id: user.id } }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
   ]);
   const { all, courses, folders, folder, path } = lib;
+  const shown = Math.min(courses.length, Math.max(PAGE, Math.ceil((Number(sp.n) || PAGE) / PAGE) * PAGE));
+  const page = courses.slice(0, shown);
   const layout = sp.view === "list" ? "list" : "grid";
   const filtered = !!(query.q || query.owner || query.status || query.type);
   // The tab a folder belongs to, for the breadcrumb and highlighted tab.
@@ -236,7 +241,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 </tr>
               </thead>
               <tbody>
-                {courses.map((c) => {
+                {page.map((c) => {
                   const left = Math.max(0, Math.ceil((+c.deletedAt! + TRASH_DAYS * 86_400_000 - Date.now()) / 86_400_000));
                   return (
                     <tr key={c.id} className="border-b border-line last:border-0">
@@ -290,13 +295,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 </tr>
               </thead>
               <tbody>
-                {courses.map((c) => (
+                {page.map((c) => (
                   <tr key={c.id} className="border-b border-line last:border-0 hover:bg-black/[0.02]">
                     <td className="px-4 py-2.5">
                       <Link href={`/courses/${c.id}`} className="flex items-center gap-3 font-semibold text-ink hover:underline">
                         <span className="relative h-9 w-14 shrink-0 overflow-hidden rounded-md" style={{ background: `linear-gradient(135deg, ${c.color}, color-mix(in oklab, ${c.color} 55%, #000))` }} aria-hidden>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          {c.cover && <img src={c.cover} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+                          {c.cover && <img src={c.cover} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />}
                         </span>
                         <span className="min-w-0 truncate">{c.title}</span>
                       </Link>
@@ -324,7 +329,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </div>
         ) : (
           <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {courses.map((c) => (
+            {page.map((c) => (
               <li key={c.id} className="relative">
                 <Link href={`/courses/${c.id}`} className="card group block overflow-hidden transition hover:-translate-y-0.5 hover:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.18)]">
                   <div className="relative aspect-[16/9] overflow-hidden" style={{ background: `linear-gradient(135deg, ${c.color}, color-mix(in oklab, ${c.color} 55%, #000))` }}>
@@ -354,6 +359,20 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               </li>
             ))}
           </ul>
+        )}
+        {shown < courses.length && (
+          <div className="mt-8 flex flex-col items-center gap-2">
+            <Link
+              scroll={false}
+              href={keep({ tab: tab === "all" ? undefined : tab, folder: folder?.id, q: query.q, owner: query.owner, status: query.status, type: query.type, sort: query.sort, n: String(shown + PAGE) })}
+              className="btn-ghost h-10 border border-line px-4 text-sm"
+            >
+              Show more
+            </Link>
+            <p className="text-[13px] text-ink-3">
+              Showing {shown} of {courses.length}
+            </p>
+          </div>
         )}
       </main>
     </AppShell>

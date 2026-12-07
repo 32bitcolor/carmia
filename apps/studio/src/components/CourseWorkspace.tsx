@@ -15,10 +15,11 @@ import { ArrowLeft, CircleHelp, Download, Eye, ListChecks, SquareCheckBig, Lock,
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { share } from "@/lib/structural-share";
 import { Inspector } from "./editor/Inspector";
 import { LessonCanvas, type CanvasActions, type ManageState } from "./editor/LessonCanvas";
 import { ManageBlocksBar, type ManageBlockActions } from "./editor/ManageBlocksBar";
-import { LessonOutline, type OutlineActions } from "./editor/LessonOutline";
+import { LessonOutline, outlineOf, type OutlineActions } from "./editor/LessonOutline";
 import { PreviewOverlay } from "./editor/PreviewOverlay";
 import { ThemePicker, type KitOption } from "./editor/ThemePicker";
 import { TavoroLinks } from "./editor/TavoroLinks";
@@ -92,7 +93,12 @@ function useCourseDoc(courseId: string, collabUrl: string, user: { id: string; n
     };
     p.awareness?.on("change", onAwareness);
     const root = doc.getMap("course");
-    const onChange = () => setCourse(tryReadCourse(doc));
+    // Unchanged lessons, blocks and theme stay the same objects (structural sharing), so a keystroke
+    // re-renders only what it changed, not every lesson row and panel.
+    const onChange = () => setCourse((prev) => {
+      const next = tryReadCourse(doc);
+      return next && prev ? share(prev, next) : next;
+    });
     root.observeDeep(onChange);
     // Only local changes are tracked, so undo never reverts a co-editor's work.
     const um = new Y.UndoManager(root, { captureTimeout: 600 });
@@ -198,11 +204,23 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   const readOnly = user.role === "VIEWER";
   const lesson = course?.lessons.find((l) => l.id === lessonId) ?? course?.lessons[0];
   const selected = lesson?.blocks.find((b) => b.id === selectedId) ?? null;
+  // The latest course and lesson for actions to read when they run. Actions built once (not per change)
+  // stay the same objects while typing, so memoised lists and blocks don't re-render on every keystroke.
+  const liveCourse = useRef(course);
+  const liveLesson = useRef(lesson);
+  liveCourse.current = course;
+  liveLesson.current = lesson;
+  const hasOutline = !!course && !!lesson;
+  const lessonKey = lesson?.id;
+  // The lesson list's summaries, shared with the previous render: unchanged while typing in a block.
+  const outlinePrev = useRef<ReturnType<typeof outlineOf>[]>([]);
+  const outlineLessons = (outlinePrev.current = share(outlinePrev.current, course ? course.lessons.map(outlineOf) : []));
 
   const backgrounds = course ? courseBackgrounds(course).sort().join(",") : "";
   const theme = useMemo(() => (course ? resolveTheme(course.theme, backgrounds ? backgrounds.split(",") : []) : null), [course?.theme, backgrounds]); // eslint-disable-line react-hooks/exhaustive-deps
   const css = useMemo(() => (theme ? themeToCss(theme) : ""), [theme]);
 
+  const openSettings = useCallback(() => setInspector(true), []);
   const fail = useCallback((e: unknown) => {
     setToast(e instanceof Error ? e.message.replace(/^Invalid block update: /, "Can't do that: ") : String(e));
     clearTimeout(toastTimer.current);
@@ -234,24 +252,25 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   }, [undo]);
 
   const actions: CanvasActions | null = useMemo(() => {
-    if (!lesson) return null;
+    if (!lessonKey) return null;
+    const L = () => liveLesson.current!;
     return {
       insert: step(safe((type: BlockType, index: number) => {
-        const id = addBlock(doc, lesson.id, starterBlock(type), index);
+        const id = addBlock(doc, L().id, starterBlock(type), index);
         setSelectedId(id);
       })),
-      move: step(safe((id: string, to: number) => moveBlock(doc, id, lesson.id, to))),
+      move: step(safe((id: string, to: number) => moveBlock(doc, id, L().id, to))),
       duplicate: step(safe((id: string) => setSelectedId(duplicateBlock(doc, id)))),
       remove: step(safe((id: string) => {
-        const i = lesson.blocks.findIndex((b) => b.id === id);
+        const i = L().blocks.findIndex((b) => b.id === id);
         deleteBlock(doc, id);
-        setSelectedId(lesson.blocks[i + 1]?.id ?? lesson.blocks[i - 1]?.id ?? null);
+        setSelectedId(L().blocks[i + 1]?.id ?? L().blocks[i - 1]?.id ?? null);
       })),
       dropImage: (id: string, file: File) => {
         setToast("Uploading image…");
         uploadImage(file)
           .then((media) => {
-            const b = lesson.blocks.find((x) => x.id === id);
+            const b = L().blocks.find((x) => x.id === id);
             const current = b?.type === "image" ? b.content.image : undefined;
             step(safe(setBlockField))(doc, id, ["content", "image"], { ...current, ...media, alt: current?.alt ?? "", focal: { x: 0.5, y: 0.5 } });
             setToast(null);
@@ -267,7 +286,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
             step(safe(() => {
               let first: string | null = null;
               doc.transact(() => (d.blocks as BlockInput[]).forEach((b, i) => {
-                const id = addBlock(doc, lesson.id, b, index + i);
+                const id = addBlock(doc, L().id, b, index + i);
                 first ??= id;
               }));
               setSelectedId(first);
@@ -275,10 +294,10 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
           })
           .catch(fail);
       },
-      saveTemplate: (blockId: string) => saveBlocksAsTemplate(lesson.blocks.filter((b) => b.id === blockId)),
+      saveTemplate: (blockId: string) => saveBlocksAsTemplate(L().blocks.filter((b) => b.id === blockId)),
       // A link that opens the course at this block (Rise's "Copy link to block"): paste it into a text link.
       copyLink: (blockId: string) => {
-        const link = `#/lesson/${lesson.id}/${blockId}`;
+        const link = `#/lesson/${L().id}/${blockId}`;
         navigator.clipboard
           .writeText(link)
           .then(() => {
@@ -289,7 +308,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
           .catch(() => fail(new Error(`Copy this link: ${link}`)));
       },
     };
-  }, [doc, lesson, safe, step, fail]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [doc, lessonKey, safe, step, fail]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Save blocks as an organisation-wide template (asks for a name). */
   function saveBlocksAsTemplate(blocks: Block[]) {
@@ -307,12 +326,15 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   }
 
   const outline: OutlineActions | null = useMemo(() => {
-    if (!course || !lesson) return null;
+    if (!hasOutline) return null;
+    // The latest course and lesson, read when an action runs (not captured), so these actions stay the
+    // same objects while typing and the lesson list doesn't re-render on every keystroke.
+    const cur = () => ({ course: liveCourse.current!, lesson: liveLesson.current! });
     const pick = (id: string) => (setLessonId(id), setSelectedId(null), setView("lesson"));
     return {
       select: pick,
-      add: step(safe(() => pick(addLesson(doc, { title: "Untitled lesson" }, course.lessons.indexOf(lesson) + 1)))),
-      addQuiz: step(safe(() => pick(addLesson(doc, { title: "Quiz", type: "quiz" }, course.lessons.indexOf(lesson) + 1)))),
+      add: step(safe(() => pick(addLesson(doc, { title: "Untitled lesson" }, (({ course, lesson }) => course.lessons.indexOf(lesson) + 1)(cur()))))),
+      addQuiz: step(safe(() => pick(addLesson(doc, { title: "Quiz", type: "quiz" }, (({ course, lesson }) => course.lessons.indexOf(lesson) + 1)(cur()))))),
       addFromTemplate: (templateId: string) => {
         fetch(`/api/templates/${encodeURIComponent(templateId)}`)
           .then(async (r) => {
@@ -322,7 +344,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
             step(safe(() => {
               let id = "";
               doc.transact(() => {
-                id = addLesson(doc, { title: String(d.name || "Untitled lesson").slice(0, 200) }, course.lessons.indexOf(lesson) + 1);
+                id = addLesson(doc, { title: String(d.name || "Untitled lesson").slice(0, 200) }, (({ course, lesson }) => course.lessons.indexOf(lesson) + 1)(cur()));
                 for (const b of d.blocks as BlockInput[]) addBlock(doc, id, b);
               });
               pick(id);
@@ -330,11 +352,11 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
           })
           .catch(fail);
       },
-      addSection: step(safe(() => pick(addLesson(doc, { title: "Untitled lesson", section: "New section" }, course.lessons.indexOf(lesson) + 1)))),
+      addSection: step(safe(() => pick(addLesson(doc, { title: "Untitled lesson", section: "New section" }, (({ course, lesson }) => course.lessons.indexOf(lesson) + 1)(cur()))))),
       openBanks: () => (setView("banks"), setSelectedId(null)),
       openGlossary: () => (setView("glossary"), setSelectedId(null)),
       saveTemplate: (id: string) => {
-        const l = course.lessons.find((x) => x.id === id);
+        const l = cur().course.lessons.find((x) => x.id === id);
         if (l && l.blocks.length) saveBlocksAsTemplate(l.blocks);
         else fail(new Error("That lesson has no blocks to save."));
       },
@@ -343,12 +365,13 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
       duplicate: step(safe((id: string) => pick(duplicateLesson(doc, id)))),
       move: step(safe((id: string, to: number) => moveLesson(doc, id, to))),
       remove: step(safe((id: string) => {
+        const { course, lesson } = cur();
         const i = course.lessons.findIndex((l) => l.id === id);
         deleteLesson(doc, id);
         if (id === lesson.id) pick(course.lessons[i + 1]?.id ?? course.lessons[i - 1]!.id);
       })),
     };
-  }, [doc, course, lesson, safe, step]);
+  }, [doc, hasOutline, safe, step, fail]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ops: FormOps | null = useMemo(
     () =>
@@ -386,12 +409,13 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
     }),
     [doc, safe, step],
   );
+  const glossary = course?.glossary;
   const richRefs: RichRefs | null = useMemo(
     () =>
-      course && !readOnly
+      glossary && !readOnly
         ? {
-            glossary: course.glossary.map((g) => ({ id: g.id, term: g.term })),
-            lessons: course.lessons.map((l) => ({ id: l.id, title: l.title })),
+            glossary: glossary.map((g) => ({ id: g.id, term: g.term })),
+            lessons: outlineLessons.map((l) => ({ id: l.id, title: l.title })),
             addTerm: (term, definition) => {
               const id = Math.random().toString(36).slice(2, 10);
               let ok = false;
@@ -406,7 +430,8 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
             },
           }
         : null,
-    [course, doc, safe, step, readOnly],
+    // Not `course`: this is context for every rich-text field, and it must not change on every keystroke.
+    [glossary, outlineLessons, doc, safe, step, readOnly],
   );
   const bankOps = useCallback(
     (bankId: string): FormOps => ({
@@ -705,7 +730,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
         )}
         {/* ------------------------------------------------------------ outline */}
         <div className={wide ? "grid min-h-0" : outlineOpen ? "fixed bottom-0 left-0 top-14 z-40 grid w-[min(300px,85vw)] shadow-2xl" : "hidden"}>
-        <LessonOutline micro={course.format === "microlearning"} lessons={course.lessons} activeId={view === "lesson" ? lesson.id : ""} actions={outline!} readOnly={readOnly} bankCount={course.banks.length} banksActive={view === "banks"} glossaryCount={course.glossary.length + course.footnotes.length} glossaryActive={view === "glossary"} />
+        <LessonOutline micro={course.format === "microlearning"} lessons={outlineLessons} activeId={view === "lesson" ? lesson.id : ""} actions={outline!} readOnly={readOnly} bankCount={course.banks.length} banksActive={view === "banks"} glossaryCount={course.glossary.length + course.footnotes.length} glossaryActive={view === "glossary"} />
         </div>
 
         {/* ------------------------------------------------------------- canvas */}
@@ -809,7 +834,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
                       selectedId={selectedId}
                       onSelect={setSelectedId}
                       actions={actions}
-                      onOpenSettings={() => setInspector(true)}
+                      onOpenSettings={openSettings}
                       pickerAt={pickerAt}
                       setPickerAt={setPickerAt}
                       manage={manageState}

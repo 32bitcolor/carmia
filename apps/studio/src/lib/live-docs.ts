@@ -105,7 +105,8 @@ export async function withLiveDoc<T>(courseId: string, person: SessionUser, agen
 export async function readLiveCourse(courseId: string, user?: SessionUser) {
   const { prisma } = await import("./db");
   const { readCourse } = await import("@courseforge/collab");
-  const row = await prisma.course.findUnique({ where: { id: courseId }, include: { owner: true } });
+  // Not the stored Yjs state (the largest column): it is only needed if the collab server can't be reached.
+  const row = await prisma.course.findUnique({ where: { id: courseId }, select: { owner: { select: { id: true, email: true, name: true, role: true } } } });
   if (!row) return null;
   const reader = user ?? { id: row.owner.id, email: row.owner.email, name: row.owner.name, role: row.owner.role };
   try {
@@ -113,8 +114,10 @@ export async function readLiveCourse(courseId: string, user?: SessionUser) {
   } catch (e) {
     // Only a connection problem falls back to the stored copy; a refusal stays a refusal.
     if (e instanceof AccessError) throw e;
+    const stored = await prisma.course.findUnique({ where: { id: courseId }, select: { yjsState: true } });
+    if (!stored) return null;
     const doc = new Y.Doc();
-    Y.applyUpdate(doc, new Uint8Array(row.yjsState));
+    Y.applyUpdate(doc, new Uint8Array(stored.yjsState));
     return readCourse(doc);
   }
 }
