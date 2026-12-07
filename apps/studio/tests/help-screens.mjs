@@ -52,6 +52,29 @@ const call = async (name, args = {}) => {
   try { return JSON.parse(text.slice(text.search(/[[{]/))); } catch { return text; }
 };
 
+// A fictional, neutral brand for every screenshot (never a real organisation's kit, whatever the
+// database holds). Created once, then reused.
+const KIT = "Fernwood Learning";
+const kits = await call("list_brand_kits");
+let kitId = (kits.kits ?? kits).find?.((k) => k.name === KIT)?.id;
+if (!kitId) {
+  const made = await call("create_brand_kit", {
+    name: KIT,
+    description: "Fernwood's learning team: calm, practical training for a growing company.",
+    colors: { primary: "#1f4e5f", accent: "#c8643b", neutral: "#2b2f36" },
+    heading_font: "Fraunces",
+    body_font: "Inter",
+    shape: "soft",
+    motion: "calm",
+    voice: "Warm, plain and practical. Speak to the learner as a capable colleague.",
+    do: ["Lead with why it matters", "Use short sentences and real examples"],
+    dont: ["Jargon without a glossary entry", "Exclamation marks"],
+    imagery: "Natural light, real workplaces, people mid-task rather than posing.",
+  });
+  kitId = made.id ?? made.kit?.id;
+}
+const brand = (course_id) => call("apply_brand_kit", { course_id, kit_id: kitId });
+
 // Remove what an interrupted earlier run left behind (only this script's own titles).
 const TITLES = ["The Art of Giving Feedback", "Information security basics", "Welcome to the team", "Handling customer calls"];
 const listed = await call("list_courses");
@@ -66,6 +89,7 @@ await page.locator("label:has(input[name=template][value=sample])").click();
 await page.click("button:has-text('Create course')");
 await page.waitForURL(/\/courses\//);
 const courseId = page.url().split("/courses/")[1];
+await brand(courseId);
 const img = { src: "/golden/valley.jpg", alt: "Mountains above a lake at dusk" };
 await call("update_course", {
   course_id: courseId,
@@ -296,13 +320,9 @@ const importedId = (await imp.getByRole("link", { name: "Open the course" }).get
 await page.keyboard.press("Escape");
 
 // Brand kits, AI connections, account, admin.
-await page.goto(base + "/brand");
-const kit = page.locator('a[href^="/brand/"]').first();
-if (await kit.count()) {
-  await kit.click();
-  await page.waitForTimeout(2500);
-  await shot("brand-kits");
-}
+await page.goto(`${base}/brand/${kitId}`);
+await page.waitForTimeout(2500);
+await shot("brand-kits");
 await page.goto(base + "/settings/connections");
 await shot("connections");
 await page.goto(base + "/settings/account?tab=security");
