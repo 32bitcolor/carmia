@@ -1,7 +1,7 @@
 "use client";
 
 import type { Course } from "@courseforge/schema";
-import { MessagesSquare, X } from "lucide-react";
+import { Download, MessagesSquare, X } from "lucide-react";
 import { useState } from "react";
 import { commentStatusAction, teamCommentAction } from "@/app/courses/review-actions";
 import { Thread, type ThreadComment } from "./Thread";
@@ -49,6 +49,9 @@ export function CommentsPanel({ courseId, course, comments, reload, target, onTa
               </button>
             ))}
           </div>
+          <a className="btn-ghost h-8 px-2" href={`/api/courses/${courseId}/comments?format=csv`} download aria-label="Export comments (CSV)" title="Export comments (CSV)">
+            <Download size={15} />
+          </a>
           <button className="btn-ghost h-8 px-2" aria-label="Close comments" onClick={onClose}>
             <X size={16} />
           </button>

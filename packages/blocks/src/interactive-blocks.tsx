@@ -3,7 +3,7 @@ import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@coursefor
 import { Plus } from "lucide-react";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, type BlockProps, NarrationSlot } from "./core.tsx";
-import { Img } from "./media-blocks.tsx";
+import { ZoomImg } from "./media-blocks.tsx";
 
 /* --------------------------------------------------------------- accordion */
 
@@ -65,7 +65,7 @@ export function AccordionBlock({ block }: BlockProps<BlockOf<"accordion">>) {
                     exit={{ height: 0, opacity: 0, transition: reduced ? { duration: 0 } : { height: { ...spring, damping: spring.damping + 8 }, opacity: { duration: 0.12 } } }}
                   >
                     <div className="cf-acc__content">
-                      {it.media && <Img media={it.media} className="cf-acc__media" />}
+                      {it.media && <ZoomImg media={it.media} className="cf-acc__media" zoom={block.content.zoom} id={it.id} />}
                       {it.narration?.position === "top" && <NarrationSlot narration={it.narration} label={it.title} />}
                       <Rich html={it.body} className="cf-prose" field={["content", "items", idx, "body"]} />
                       {it.narration?.position !== "top" && <NarrationSlot narration={it.narration} label={it.title} />}
@@ -158,7 +158,7 @@ export function TabsBlock({ block }: BlockProps<BlockOf<"tabs">>) {
               exit="exit"
             >
               <div className={item.media ? "cf-tabs__grid" : undefined}>
-                {item.media && <Img media={item.media} className="cf-tabs__media" />}
+                {item.media && <ZoomImg media={item.media} className="cf-tabs__media" zoom={block.content.zoom} id={item.id} />}
                 {item.narration?.position === "top" && <NarrationSlot key={item.id} narration={item.narration} label={item.title} />}
                 <Rich html={item.body} className="cf-prose" field={["content", "items", active, "body"]} />
                 {item.narration?.position !== "top" && <NarrationSlot key={item.id} narration={item.narration} label={item.title} />}
@@ -194,7 +194,7 @@ export function ProcessBlock({ block }: BlockProps<BlockOf<"process">>) {
               {s.narration?.position === "top" && <NarrationSlot narration={s.narration} label={s.title} />}
               <Rich html={s.body} className="cf-prose" field={["content", "items", i, "body"]} />
               {s.narration?.position !== "top" && <NarrationSlot narration={s.narration} label={s.title} />}
-              {s.media && <Img media={s.media} className="cf-process__media" />}
+              {s.media && <ZoomImg media={s.media} className="cf-process__media" zoom={block.content.zoom} id={s.id} />}
             </div>
           </RevealItem>
         ))}

@@ -11,7 +11,7 @@ export type AuditAction =
   | "course.duplicated" | "course.restored" | "course.purged"
   | "course.shared" | "course.unshared" | "course.visibility" | "course.moved"
   | "folder.created" | "folder.renamed" | "folder.deleted" | "folder.shared"
-  | "review-link.created" | "review-link.revoked"
+  | "review-link.created" | "review-link.revoked" | "review-link.comments-off" | "review-link.comments-on"
   | "live-package.created" | "live-package.published" | "live-package.revoked"
   | "token.created" | "token.revoked"
   | "template.saved" | "template.deleted"
@@ -63,6 +63,8 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "folder.shared": "Changed a team folder's members",
   "review-link.created": "Created a review link",
   "review-link.revoked": "Turned off a review link",
+  "review-link.comments-off": "Turned comments off on a review link",
+  "review-link.comments-on": "Turned comments on for a review link",
   "live-package.created": "Created a live package",
   "live-package.published": "Published a live package update",
   "course.snapshot": "Saved a course snapshot",

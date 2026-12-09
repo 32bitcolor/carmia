@@ -129,7 +129,7 @@ export function EmbedBlock({ block }: BlockProps<BlockOf<"embed">>) {
   return (
     <Frame block={block} width={block.variant === "wide" ? "wide" : undefined}>
       <figure className="cf-embed__figure">
-        <div className="cf-embed__frame" style={style}>
+        <div className="cf-embed__frame" style={style} data-border={block.content.border === false ? "none" : undefined}>
           {safe && !editing ? (
             <iframe src={safe} title={label} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allow="fullscreen; clipboard-write" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation" />
           ) : (

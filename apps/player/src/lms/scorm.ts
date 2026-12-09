@@ -126,7 +126,7 @@ export function scormAdapter(flavor: Flavor, course: Course): LmsAdapter {
     },
     save(state, s) {
       if (!live || !rt) return;
-      rt.set(K.suspend, encodeState(course, state, is12 ? 4096 : 64000));
+      rt.set(K.suspend, encodeState(course, state, is12 ? 4096 : (course.tracking?.scormEdition ?? "4th") === "4th" ? 64000 : 4000));
       if (state.location) rt.set(K.location, state.location.slice(0, is12 ? 255 : 1000));
       if (!browse) {
         if (is12) rt.set("cmi.core.lesson_status", s.status);

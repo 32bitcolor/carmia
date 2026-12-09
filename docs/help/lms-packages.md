@@ -14,7 +14,7 @@ order: 22
 | Standard | Choose it when |
 |---|---|
 | **SCORM 1.2** | You're not sure. Nearly every LMS supports it. One status, one score. |
-| **SCORM 2004** (4th edition) | Your LMS supports it and you want completion and pass/fail reported separately, plus progress. |
+| **SCORM 2004** | Your LMS supports it and you want completion and pass/fail reported separately, plus progress. Packages are 4th edition; pick **3rd** or **2nd edition** under **SCORM 2004 edition** for an older LMS that rejects 4th (resume data then stays under 4,000 characters, as those editions require). |
 | **cmi5** | Your LMS supports it. The modern standard: xAPI statements with clear LMS rules. |
 | **xAPI (Tin Can)** | You have a Learning Record Store and want detailed records outside an LMS. |
 

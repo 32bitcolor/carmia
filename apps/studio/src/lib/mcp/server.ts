@@ -310,7 +310,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "Update course details",
       description:
-        "Change the course title, description, author ({ name, avatar? }), cover ({ enabled, layout: split|two-thirds|full-bleed|minimal|card, imageSide: left|right, align: start|center, overlay?: { tone: dark|light, opacity 0-1 }, image, logo, eyebrow, showLessonCount, showStartButton, showAuthor, estimatedMinutes }), format (course | microlearning: one focused page, the first lesson's blocks under the course title, no cover or menu), navigation ({ type: sidebar|compact|topbar|overlay|none, restricted, showLessonNumbers, search, learnerMarkComplete, videoSpeed, progressStyle: ring|check|none (lesson progress in the menu), blocks: scroll|step (step = one block per screen, Rise's Stepped; style.joinNext shares a screen), stepIndicator: dots|numbers|none, lessonButtons: { show, style: card|bar, surface: raised|subtle|inverse|brand-tint|brand } }), lessonHeader ({ show, surface: page|subtle|brand-tint|brand|inverse|black|custom|image, color (custom), image, overlay: { tone, opacity }, size: S|M|L, showLessonCount, showAuthor }), animateBlocks (block entrance animations on/off), LMS tracking ({ completeBy: lessons|quiz|storyline (the result a Storyline block reports; its upload must be an LMS publish), lessonThreshold, quizLessonId, storylineBlockId, report: completed-incomplete|passed-incomplete|passed-failed|completed-failed, resetOnRelaunch, exitButton, hideCover (LMS packages open on the first lesson), lmsOnly (the package refuses to run outside an LMS) }), glossary, footnotes, locale or labels. locale is the course's BCP 47 language (en, fr-CA, ar…): it sets the player's language, number formats and text direction (right to left for Arabic, Hebrew, Persian, Urdu). labels overrides the player's own text by key (see get_translation_units for every key and its English default), e.g. { startCourse: \"Let's go\" }. glossary and footnotes replace the whole list: glossary [{ id, term, definition }] (link a term from any rich text with <a href=\"#term:ID\">word</a>: learners get a definition popover and a glossary page); footnotes [{ id, text }] (cite with <a href=\"#fn:ID\">*</a>: numbered per lesson, listed at the lesson's end). Choose short readable ids, e.g. \"sbi\".",
+        "Change the course title, description, author ({ name, avatar? }), cover ({ enabled, layout: split|two-thirds|full-bleed|minimal|card, imageSide: left|right, align: start|center, overlay?: { tone: dark|light, opacity 0-1 }, image, logo, eyebrow, showLessonCount, showStartButton, showAuthor, estimatedMinutes }), format (course | microlearning: one focused page, the first lesson's blocks under the course title, no cover or menu), navigation ({ type: sidebar|compact|topbar|overlay|none, restricted, showLessonNumbers, search, learnerMarkComplete, videoSpeed, progressStyle: ring|check|none (lesson progress in the menu), blocks: scroll|step (step = one block per screen, Rise's Stepped; style.joinNext shares a screen), stepIndicator: dots|numbers|none, lessonButtons: { show, style: card|bar, surface: raised|subtle|inverse|brand-tint|brand } }), lessonHeader ({ show, surface: page|subtle|brand-tint|brand|inverse|black|custom|image, color (custom), image, overlay: { tone, opacity }, size: S|M|L, showLessonCount, showAuthor }), animateBlocks (block entrance animations on/off), LMS tracking ({ completeBy: lessons|quiz|storyline (the result a Storyline block reports; its upload must be an LMS publish), lessonThreshold, quizLessonId, storylineBlockId, report: completed-incomplete|passed-incomplete|passed-failed|completed-failed, resetOnRelaunch, exitButton, hideCover (LMS packages open on the first lesson), lmsOnly (the package refuses to run outside an LMS), scormEdition: 4th|3rd|2nd (the edition SCORM 2004 packages declare; 3rd/2nd for older LMSs) }), glossary, footnotes, locale or labels. locale is the course's BCP 47 language (en, fr-CA, ar…): it sets the player's language, number formats and text direction (right to left for Arabic, Hebrew, Persian, Urdu). labels overrides the player's own text by key (see get_translation_units for every key and its English default), e.g. { startCourse: \"Let's go\" }. glossary and footnotes replace the whole list: glossary [{ id, term, definition }] (link a term from any rich text with <a href=\"#term:ID\">word</a>: learners get a definition popover and a glossary page); footnotes [{ id, text }] (cite with <a href=\"#fn:ID\">*</a>: numbered per lesson, listed at the lesson's end). Choose short readable ids, e.g. \"sbi\".",
       inputSchema: {
         course_id: z.string(),
         title: z.string().optional(),
@@ -1581,7 +1581,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "export_course",
     {
       title: "Export course",
-      description: "Get a download link (valid 1 hour): an LMS package (scorm12, scorm2004, xapi, cmi5), a self-contained website (web, opens offline), a printable PDF (pdf) or the course file (json). LMS packages report progress, quiz scores and question-level answers as set by the course's tracking settings (update_course tracking).",
+      description: "Get a download link (valid 1 hour): an LMS package (scorm12, scorm2004 in the edition set by tracking.scormEdition, xapi, cmi5), a self-contained website (web, opens offline), a printable PDF (pdf) or the course file (json). LMS packages report progress, quiz scores and question-level answers as set by the course's tracking settings (update_course tracking).",
       inputSchema: { course_id: z.string(), format: z.enum(["web", "json", "scorm12", "scorm2004", "xapi", "cmi5", "pdf"]).default("web") },
       annotations: { readOnlyHint: true },
     },
@@ -1751,10 +1751,11 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "list_review_comments",
-    { title: "List review comments", description: "Comment threads on a course (from review links and the team), with the block each is pinned to. Use them to revise the course, then resolve_comment.", inputSchema: { course_id: z.string(), status: z.enum(["OPEN", "RESOLVED", "ALL"]).default("OPEN") }, annotations: { readOnlyHint: true } },
-    async ({ course_id, status }: { course_id: string; status: "OPEN" | "RESOLVED" | "ALL" }) => {
+    { title: "List review comments", description: "Comment threads on a course (from review links and the team), with the block each is pinned to. Use them to revise the course, then resolve_comment. format 'csv' returns every comment and reply as CSV text instead (Rise's Export comments), e.g. to hand to someone as a spreadsheet.", inputSchema: { course_id: z.string(), status: z.enum(["OPEN", "RESOLVED", "ALL"]).default("OPEN"), format: z.enum(["json", "csv"]).default("json") }, annotations: { readOnlyHint: true } },
+    async ({ course_id, status, format }: { course_id: string; status: "OPEN" | "RESOLVED" | "ALL"; format?: "json" | "csv" }) => {
       await assertCourse(course_id);
-      const { listComments } = await import("../reviews");
+      const { listComments, commentsCsv } = await import("../reviews");
+      if (format === "csv") return { content: [{ type: "text" as const, text: await commentsCsv(course_id, await live(course_id, (doc) => readCourse(doc)), status === "ALL" ? undefined : status) }] };
       const list = await listComments({ courseId: course_id, ...(status !== "ALL" && { status }) });
       return ok(list.map((c) => ({ id: c.id, status: c.status, block_id: c.blockId, lesson_id: c.lessonId, on: c.context, author: c.authorName, from_team: c.fromStudio, body: c.body, replies: c.replies.map((r) => ({ author: r.authorName, body: r.body })), via: c.link })));
     },
@@ -1762,11 +1763,23 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "list_review_links",
-    { title: "List review links", description: "The course's review links: title, URL, password or not, expiry, whether turned off, and how many comments each has.", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
+    { title: "List review links", description: "The course's review links: title, URL, password or not, expiry, whether turned off, whether reviewers can comment, and how many comments each has.", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
     async ({ course_id }: { course_id: string }) => {
       await assertCourse(course_id);
       const { listReviewLinks } = await import("../reviews");
-      return ok((await listReviewLinks(course_id)).map((l) => ({ id: l.id, title: l.title, url: l.revoked ? null : l.url, has_password: l.hasPassword, expires_at: l.expiresAt, turned_off: l.revoked, updated_at: l.updatedAt, comments: l.comments })));
+      return ok((await listReviewLinks(course_id)).map((l) => ({ id: l.id, title: l.title, url: l.revoked ? null : l.url, has_password: l.hasPassword, expires_at: l.expiresAt, turned_off: l.revoked, comments_off: l.commentsOff, updated_at: l.updatedAt, comments: l.comments })));
+    },
+  );
+
+  tool(
+    "set_review_comments",
+    { title: "Turn review comments on or off", description: "Let reviewers on a review link add comments, or stop them (Rise's Disable comments). With comments off they can still open the link and read the existing conversation.", inputSchema: { course_id: z.string(), link_id: z.string(), on: z.boolean() } },
+    async ({ course_id, link_id, on }: { course_id: string; link_id: string; on: boolean }) => {
+      await assertCourse(course_id, "edit");
+      const { listReviewLinks, setReviewComments } = await import("../reviews");
+      if (!(await listReviewLinks(course_id)).some((l) => l.id === link_id)) throw new Error("That review link doesn't belong to this course. Use list_review_links.");
+      await setReviewComments(user, link_id, on);
+      return ok({ link_id, comments_off: !on });
     },
   );
 

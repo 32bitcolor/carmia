@@ -3,9 +3,9 @@
 import { Check, Copy, ExternalLink, Link2, Loader2, RefreshCw, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
-import { createReviewLinkAction, refreshReviewLinkAction, reviewLinksAction, revokeReviewLinkAction } from "@/app/courses/review-actions";
+import { createReviewLinkAction, refreshReviewLinkAction, reviewCommentsAction, reviewLinksAction, revokeReviewLinkAction } from "@/app/courses/review-actions";
 
-type Link = { id: string; title: string; url: string; hasPassword: boolean; expiresAt: Date | null; revoked: boolean; updatedAt: Date; comments: number; tavoro: { state: "card"; key: string | null; title: string; url: string } | { state: "waiting" } | null };
+type Link = { id: string; title: string; url: string; hasPassword: boolean; expiresAt: Date | null; revoked: boolean; commentsOff: boolean; updatedAt: Date; comments: number; tavoro: { state: "card"; key: string | null; title: string; url: string } | { state: "waiting" } | null };
 
 /** Share a snapshot of the course with reviewers (no account needed), and manage existing links. */
 export function ReviewDialog({ courseId, courseTitle, onClose }: { courseId: string; courseTitle: string; onClose: () => void }) {
@@ -112,6 +112,7 @@ export function ReviewDialog({ courseId, courseTitle, onClose }: { courseId: str
                         <p className="text-[12px] text-ink-3">
                           {l.comments} comment{l.comments === 1 ? "" : "s"} · snapshot from {new Date(l.updatedAt).toLocaleString()}
                           {l.hasPassword && " · password"}
+                          {l.commentsOff && " · comments off"}
                           {l.revoked ? " · turned off" : l.expiresAt ? ` · expires ${new Date(l.expiresAt).toLocaleDateString()}` : ""}
                         </p>
                         {l.tavoro?.state === "card" && (
@@ -140,6 +141,9 @@ export function ReviewDialog({ courseId, courseTitle, onClose }: { courseId: str
                       <div className="mt-2 flex gap-1">
                         <button className="btn-ghost h-7 px-2 text-[12px]" disabled={busy === l.id} onClick={() => run(l.id, () => refreshReviewLinkAction(l.id))}>
                           <RefreshCw size={13} /> Update to latest changes
+                        </button>
+                        <button className="btn-ghost h-7 px-2 text-[12px]" disabled={busy === l.id} onClick={() => run(l.id, () => reviewCommentsAction(l.id, l.commentsOff))}>
+                          {l.commentsOff ? "Turn comments on" : "Turn comments off"}
                         </button>
                         <button className="btn-ghost h-7 px-2 text-[12px] text-red-700" onClick={() => confirm("Turn off this link? Reviewers won't be able to open it.") && run(l.id, () => revokeReviewLinkAction(l.id))}>
                           Turn off

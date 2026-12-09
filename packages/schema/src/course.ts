@@ -75,6 +75,10 @@ export const Tracking = z
     resetOnRelaunch: z.boolean().default(false).describe("Start fresh on every launch instead of resuming"),
     exitButton: z.boolean().default(true).describe("Show an 'Exit course' button when running in an LMS"),
     hideCover: z.boolean().default(false).describe("LMS packages skip the cover page and open on the first lesson (Rise's 'Hide cover page')"),
+    scormEdition: z
+      .enum(["4th", "3rd", "2nd"])
+      .default("4th")
+      .describe("SCORM 2004 packages: the edition the manifest declares. 4th is the default; some older LMSs need 3rd or 2nd (those keep resume data under 4,000 characters)"),
     lmsOnly: z.boolean().default(false).describe("LMS packages refuse to run outside an LMS (Rise's 'Only load in LMS'): opening the files directly shows a message instead of the course"),
   })
   .describe("How progress and results are reported to an LMS");

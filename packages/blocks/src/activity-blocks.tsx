@@ -6,7 +6,7 @@ import { ArrowRight, Check, CircleCheck, CircleQuestionMark, CircleX, Heart, Inf
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Frame, Rich, Txt, useBlockSetter, useEditing, useRuntime, useT, type BlockProps, NarrationSlot } from "./core.tsx";
 import { shuffled } from "./questions.ts";
-import { Img } from "./media-blocks.tsx";
+import { ZoomImg } from "./media-blocks.tsx";
 import { applyEffects, initialValues, interpolate, isDecision, isEnding, routeFrom, startScene, type Values } from "@courseforge/schema/scenario";
 
 /* -------------------------------------------------------- labeled graphic */
@@ -125,7 +125,7 @@ export function LabeledGraphicBlock({ block }: BlockProps<BlockOf<"labeled-graph
                 <Txt as="p" className="cf-hotspot__title" value={active.title} field={["content", "markers", markers.indexOf(active), "title"]} placeholder="Label" />
                 {active.narration?.position === "top" && <NarrationSlot key={active.id} narration={active.narration} label={active.title} />}
                 <Rich html={active.body} className="cf-prose" field={["content", "markers", markers.indexOf(active), "body"]} placeholder="Describe this point" />
-                {active.media && <Img media={active.media} className="cf-hotspot__media" />}
+                {active.media && <ZoomImg media={active.media} className="cf-hotspot__media" zoom={block.content.zoom} id={active.id} />}
                 {active.narration?.position !== "top" && <NarrationSlot key={active.id} narration={active.narration} label={active.title} />}
               </motion.div>
             )}
