@@ -497,8 +497,10 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
         const caption = first?.caption ? plainText(first.caption) : "";
         if (v.includes("overlay") || v.includes("text on")) return out({ type: "image", variant: "text-on-image", content: { image: img, ...(text.heading && { heading: text.heading }), ...(text.body && { body: text.body }) } });
         if (v.includes("aside") || v.includes("text")) {
-          const side = (b.settings as { imagePosition?: string } | undefined)?.imagePosition === "right" ? "right" : "left";
-          return out({ type: "image", variant: "image-text", content: { image: img, imageSide: side, zoom: b.settings?.zoomOnClick !== false, ...(text.heading && { heading: text.heading }), ...(text.body && { body: text.body }), ...(caption && { caption }) } });
+          const st = b.settings as { imagePosition?: string; imageSize?: string } | undefined;
+          const side = st?.imagePosition === "right" ? "right" : "left";
+          const size = st?.imageSize === "small" || st?.imageSize === "large" ? st.imageSize : "medium";
+          return out({ type: "image", variant: "image-text", content: { image: img, imageSide: side, imageSize: size, zoom: b.settings?.zoomOnClick !== false, ...(text.heading && { heading: text.heading }), ...(text.body && { body: text.body }), ...(caption && { caption }) } });
         }
         // Rise's "Image centered" is variant "hero"; "Banner" is a short full-width strip.
         const variant = v.includes("banner") ? "banner" : v.includes("full") ? "full" : "centered";
@@ -526,7 +528,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
           const title = plainText(first?.title ?? "") || m.embed?.title || known || (provider ? provider.replace(/,? Inc\.?$/, "") : "") || host;
           if (VIDEO_HOST.test(url)) return out({ type: "video", variant: "default", content: { source: "embed", src: url, title } });
           const form = /docs\.google\.com\/forms|forms\.office\.com|typeform\.com/i.test(url);
-          return out({ type: "embed", variant: "default", content: { url, title: /wistia/i.test(host) ? `Video (${title})` : title, ...(form ? { aspect: "fixed", height: 900 } : { aspect: "16:9" }) } });
+          return out({ type: "embed", variant: "default", content: { url, title: /wistia/i.test(host) ? `Video (${title})` : title, ...(form ? { aspect: "fixed", height: 900 } : { aspect: "16:9" }), ...((b.settings as { showBorder?: boolean } | undefined)?.showBorder === false && { border: false }) } });
         }
         if (v === "code" || typeof (first as { code?: unknown } | undefined)?.code === "string") {
           const code = decode(String((first as { code?: string }).code ?? "")).slice(0, 50_000);
@@ -605,16 +607,17 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
             const icon = markerIcon((i as { icon?: unknown }).icon);
             return { id: id(), x: clamp(Number((i as { x?: string }).x ?? 50) / 100), y: clamp(Number((i as { y?: string }).y ?? 50) / 100), title: plainText(i.title ?? "") || "Detail", body: rich(i.description).body, ...(m && { media: m }), ...(icon && { icon }) };
           });
-          return out({ type: "labeled-graphic", variant: "numbered", content: { image: img, markers } });
+          return out({ type: "labeled-graphic", variant: "numbered", content: { image: img, markers, zoom: b.settings?.zoomOnClick !== false } });
         }
         const panels = items.map((i) => {
           const m = media(i.media);
           const date = typeof i.date === "string" ? plainText(i.date).slice(0, 80) : "";
           return { id: id(), title: plainText(i.title ?? "") || "Untitled", body: rich(i.description).body || "<p></p>", ...(m && { media: m }), ...(date && { date }) };
         });
-        if (v === "accordion") return out({ type: "accordion", content: { items: panels } });
-        if (v === "tabs" && panels.length >= 2) return out({ type: "tabs", content: { items: panels } });
-        if ((v === "process" || v === "timeline") && panels.length >= 2) return out({ type: "process", variant: v === "timeline" ? "timeline" : "steps", content: { items: panels } });
+        const zoom = b.settings?.zoomOnClick !== false;
+        if (v === "accordion") return out({ type: "accordion", content: { items: panels, zoom } });
+        if (v === "tabs" && panels.length >= 2) return out({ type: "tabs", content: { items: panels, zoom } });
+        if ((v === "process" || v === "timeline") && panels.length >= 2) return out({ type: "process", variant: v === "timeline" ? "timeline" : "steps", content: { items: panels, zoom } });
         if (v.includes("flashcard") || fam === "flashcard")
           return out({
             type: "flashcards",

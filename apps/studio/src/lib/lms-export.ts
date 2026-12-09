@@ -4,7 +4,7 @@ import { zipSync, type Zippable } from "fflate";
 import { webFiles } from "./export";
 
 export type LmsStandard = "scorm12" | "scorm2004" | "xapi" | "cmi5";
-export const LMS_STANDARDS: Record<LmsStandard, string> = { scorm12: "SCORM 1.2", scorm2004: "SCORM 2004 (4th edition)", xapi: "xAPI (Tin Can)", cmi5: "cmi5" };
+export const LMS_STANDARDS: Record<LmsStandard, string> = { scorm12: "SCORM 1.2", scorm2004: "SCORM 2004", xapi: "xAPI (Tin Can)", cmi5: "cmi5" };
 
 const PUBLIC_URL = (process.env.PUBLIC_URL ?? "http://localhost:3100").replace(/\/$/, "");
 const xml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
@@ -55,6 +55,9 @@ ${fileList(files)}
 `;
 }
 
+/** What each SCORM 2004 edition's manifest declares (same namespaces; the runtime API is API_1484_11 in all three). */
+const SCORM_2004_SCHEMAVERSION = { "2nd": "CAM 1.3", "3rd": "2004 3rd Edition", "4th": "2004 4th Edition" } as const;
+
 function scorm2004Manifest(course: Course, files: Zippable) {
   const t = xml(course.title);
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -68,7 +71,7 @@ function scorm2004Manifest(course: Course, files: Zippable) {
   xsi:schemaLocation="http://www.imsglobal.org/xsd/imscp_v1p1 imscp_v1p1.xsd http://www.adlnet.org/xsd/adlcp_v1p3 adlcp_v1p3.xsd http://www.adlnet.org/xsd/adlseq_v1p3 adlseq_v1p3.xsd http://www.adlnet.org/xsd/adlnav_v1p3 adlnav_v1p3.xsd http://www.imsglobal.org/xsd/imsss imsss_v1p0.xsd">
   <metadata>
     <schema>ADL SCORM</schema>
-    <schemaversion>2004 4th Edition</schemaversion>
+    <schemaversion>${SCORM_2004_SCHEMAVERSION[course.tracking.scormEdition ?? "4th"]}</schemaversion>
   </metadata>
   <organizations default="org">
     <organization identifier="org">

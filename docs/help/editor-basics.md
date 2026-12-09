@@ -92,6 +92,6 @@ Select **Copy link to block** (the chain icon on a block's toolbar) to copy a li
 
 ## Images and charts
 
-- Images open full screen when learners click them. Turn off **Zoom** in an image's settings to keep it still.
+- Images open full screen when learners click them, including the pictures in tabs, accordions, process steps and labeled-graphic markers. Turn off **Zoom** in the block's settings to keep them still.
 - Line charts can be drawn **smooth** instead of straight (**Curve** in the chart's settings).
 

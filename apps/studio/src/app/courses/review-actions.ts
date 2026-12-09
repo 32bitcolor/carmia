@@ -3,7 +3,7 @@
 import { requireCourse } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
 import { readLiveCourse } from "@/lib/live-docs";
-import { addComment, createReviewLink, listReviewLinks, refreshReviewLink, revokeReviewLink, setCommentStatus } from "@/lib/reviews";
+import { addComment, createReviewLink, listReviewLinks, refreshReviewLink, revokeReviewLink, setCommentStatus, setReviewComments } from "@/lib/reviews";
 
 type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
 const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof Error ? e.message : "Something went wrong." });
@@ -22,6 +22,16 @@ export async function createReviewLinkAction(courseId: string, opts: { title?: s
   const user = await requireUser();
   try {
     return { ok: true, data: await createReviewLink(user, courseId, opts) };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function reviewCommentsAction(linkId: string, on: boolean): Promise<Result> {
+  const user = await requireUser();
+  try {
+    await setReviewComments(user, linkId, on);
+    return { ok: true };
   } catch (e) {
     return fail(e);
   }

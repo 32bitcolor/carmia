@@ -339,3 +339,32 @@ describe("Rise parity details (Dec 2026)", () => {
     expect(marker.media).toBeTruthy();
   });
 });
+
+describe("Rise parity review (2026-12-09)", () => {
+  it("keeps image size, embed border and zoom on click for panels and markers", () => {
+    const img = { image: { key: "rise/x/a.png", originalUrl: "a.png" } };
+    const course = {
+      id: "c",
+      title: "T",
+      lessons: [
+        {
+          id: "l1",
+          title: "L",
+          type: "blocks",
+          items: [
+            { id: "i", type: "image", family: "image", variant: "text aside", settings: { imageSize: "small", imagePosition: "right" }, items: [{ id: "a", media: img, paragraph: "<p>Text</p>" }] },
+            { id: "e", type: "multimedia", family: "multimedia", variant: "embed", settings: { showBorder: false }, items: [{ id: "a", media: { embed: { src: "https://example.com/page" } } }] },
+            { id: "t", type: "interactive", family: "interactive", variant: "tabs", settings: { zoomOnClick: false }, items: [{ id: "a", title: "A", description: "<p>a</p>", media: img }, { id: "b", title: "B", description: "<p>b</p>" }] },
+            { id: "g", type: "interactive", family: "interactive-fullscreen", variant: "labeledgraphic", settings: { zoomOnClick: true }, media: img, items: [{ id: "m", x: "10", y: "20", title: "M", description: "<p>d</p>", media: img }] },
+          ],
+        },
+      ],
+    };
+    const r = convertRise({ course } as unknown as RiseData);
+    const blocks = Course.parse(r.course).lessons[0]!.blocks as unknown as { type: string; content: Record<string, unknown> }[];
+    expect(blocks.find((x) => x.type === "image")!.content).toMatchObject({ imageSize: "small", imageSide: "right" });
+    expect(blocks.find((x) => x.type === "embed")!.content.border).toBe(false);
+    expect(blocks.find((x) => x.type === "tabs")!.content.zoom).toBe(false);
+    expect(blocks.find((x) => x.type === "labeled-graphic")!.content.zoom).toBe(true);
+  });
+});

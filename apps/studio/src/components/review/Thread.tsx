@@ -39,7 +39,7 @@ function Line({ c }: { c: ThreadComment }) {
 }
 
 /** One comment thread: the comment, replies, a reply box, and (for the team) resolve/reopen. */
-export function Thread({ c, onReply, onStatus, onShow, active }: { c: ThreadComment; onReply: (body: string) => Promise<void>; onStatus?: (s: "OPEN" | "RESOLVED") => void; onShow?: () => void; active?: boolean }) {
+export function Thread({ c, onReply, onStatus, onShow, active }: { c: ThreadComment; onReply?: (body: string) => Promise<void>; onStatus?: (s: "OPEN" | "RESOLVED") => void; onShow?: () => void; active?: boolean }) {
   const [reply, setReply] = useState("");
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -58,7 +58,7 @@ export function Thread({ c, onReply, onStatus, onShow, active }: { c: ThreadComm
         </div>
       ))}
       <div className="mt-2 flex flex-wrap items-center gap-1">
-        {!open && (
+        {!open && onReply && (
           <button type="button" className="btn-ghost h-7 px-2 text-[12px]" onClick={() => setOpen(true)}>
             <CornerDownRight size={13} /> Reply
           </button>
@@ -70,7 +70,7 @@ export function Thread({ c, onReply, onStatus, onShow, active }: { c: ThreadComm
         )}
         {resolved && <span className="text-[11.5px] font-semibold text-emerald-800">Resolved</span>}
       </div>
-      {open && (
+      {open && onReply && (
         <form
           className="mt-2 space-y-1.5"
           onSubmit={async (e) => {

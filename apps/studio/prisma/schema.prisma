@@ -296,6 +296,8 @@ model ReviewLink {
   passwordHash String?
   expiresAt    DateTime?
   revokedAt    DateTime?
+  /// Reviewers can still open the link and read comments, but can't add any (Rise's "Disable comments").
+  commentsOff  Boolean   @default(false)
   createdById  String
   createdBy    User      @relation(fields: [createdById], references: [id])
   createdAt    DateTime  @default(now())

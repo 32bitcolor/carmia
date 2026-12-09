@@ -108,6 +108,7 @@ export const ImageBlock = block(
     heading: PlainText.optional().describe("Used by hero, image-text and text-on-image"),
     body: RichText.optional(),
     imageSide: z.enum(["left", "right"]).default("left").describe("Image position for 'image-text'"),
+    imageSize: z.enum(["small", "medium", "large"]).default("medium").describe("Image-text: how much of the width the image takes (small about a third, medium about half, large about two thirds)"),
     zoom: z.boolean().default(true).describe("Learners can click the image to see it full screen (centered, full, banner and image-text)"),
     link: ButtonAction.optional().describe("Clicking the image opens a web page, goes to a lesson or starts an email (instead of zooming)"),
     shape: z
@@ -156,14 +157,14 @@ const Panel = z.object({ ...ItemId, title: PlainText, body: RichText, media: Med
 export const AccordionBlock = block(
   "accordion",
   ["default", "cards"],
-  z.object({ heading: PlainText.optional(), items: z.array(Panel).min(1), allowMultiple: z.boolean().default(false) }),
+  z.object({ heading: PlainText.optional(), items: z.array(Panel).min(1), allowMultiple: z.boolean().default(false), zoom: z.boolean().default(true).describe("Learners can click an item's image to see it full screen (Rise's zoom on click)") }),
   "Expandable sections that let learners open one topic at a time",
 );
 
 export const TabsBlock = block(
   "tabs",
   ["underline", "pills"],
-  z.object({ heading: PlainText.optional(), items: z.array(Panel).min(2) }),
+  z.object({ heading: PlainText.optional(), items: z.array(Panel).min(2), zoom: z.boolean().default(true).describe("Learners can click an item's image to see it full screen (Rise's zoom on click)") }),
   "Content split across switchable tabs",
 );
 
@@ -213,6 +214,7 @@ export const ProcessBlock = block(
         }),
       )
       .min(2),
+    zoom: z.boolean().default(true).describe("Learners can click an item's image to see it full screen (Rise's zoom on click)"),
   }),
   "An ordered sequence: numbered steps or a vertical timeline",
 );
@@ -341,6 +343,7 @@ export const EmbedBlock = block(
     title: PlainText.default("").describe("What the embedded content is (for screen readers)"),
     aspect: z.enum(["16:9", "4:3", "1:1", "9:16", "fixed"]).default("16:9"),
     height: z.number().int().min(120).max(2000).default(480).describe("Height in pixels when aspect is 'fixed'"),
+    border: z.boolean().default(true).describe("A thin border around the frame (Rise's 'Show border'). Turn off for content that has its own edge"),
     caption: PlainText.optional(),
   }),
   "Any web page embedded in a sandboxed frame",
@@ -418,6 +421,7 @@ export const LabeledGraphicBlock = block(
       .default([])
       .describe("Hotspots on the image (x, y from 0 to 1)"),
     markerColor: HexColor.optional().describe("Marker colour (default: the theme's). The icon colour is chosen for contrast"),
+    zoom: z.boolean().default(true).describe("Learners can click a marker's image to see it full screen (Rise's zoom on click)"),
   }),
   "An image with numbered hotspots that open labels",
 );

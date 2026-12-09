@@ -75,6 +75,28 @@ await rev.reload();
 await rev.locator("article", { hasText: "Added a source line" }).getByText("Resolved").waitFor();
 check(true, "reviewer sees the team's reply and the resolved state");
 
+// Export comments (Rise's "Export comments"): CSV over MCP and from the editor.
+const csv = await call("list_review_comments", { course_id: course.id, status: "ALL", format: "csv" });
+check(typeof csv === "string" && csv.includes('"Thread","Type","Status"') && csv.includes("Rita Reviewer") && csv.includes('"Reply"') && csv.includes("Added a source line"), "list_review_comments format csv: comment and reply rows");
+const csvRes = await team.request.get(`${base}/api/courses/${course.id}/comments?format=csv`);
+check(csvRes.headers()["content-type"]?.startsWith("text/csv") && /attachment; filename="review-e2e-comments\.csv"/.test(csvRes.headers()["content-disposition"] ?? "") && (await csvRes.text()).includes("Can we cite a source"), "editor CSV download");
+const anonCsv = await (await browser.newContext()).request.get(`${base}/api/courses/${course.id}/comments?format=csv`, { maxRedirects: 0 });
+check([307, 401].includes(anonCsv.status()) && !(await anonCsv.text()).includes("Can we cite"), `CSV export needs a sign-in (${anonCsv.status()})`);
+
+// Comments off (Rise's "Disable comments"): reviewers can read, not post.
+await call("set_review_comments", { course_id: course.id, link_id: link.id, on: false });
+check((await call("list_review_links", { course_id: course.id })).find((l) => l.id === link.id)?.comments_off === true, "set_review_comments off; list_review_links reports it");
+await rev.reload();
+await rev.getByText("Comments are turned off for this review.").waitFor();
+check((await rev.locator("article", { hasText: "Can we cite a source" }).getByRole("button", { name: "Reply" }).count()) === 0, "with comments off the reviewer sees the thread but no Reply button");
+const blocked = await rev.request.post(`${link.url.replace("/review/", "/api/review/")}/comments`, { data: { body: "sneaky" } });
+check(blocked.status() === 400 && /turned off/.test((await blocked.json()).error), `posting with comments off is refused (${blocked.status()})`);
+await axe(rev, "review room (comments off)", 'iframe[title="Course"]');
+await call("set_review_comments", { course_id: course.id, link_id: link.id, on: true });
+await rev.reload();
+await rev.getByText("Hover a block in the course").waitFor();
+check(true, "comments back on");
+
 // Wrong password is refused.
 const p2 = await (await browser.newContext()).newPage();
 await p2.goto(locked.url);
@@ -92,6 +114,7 @@ await team.getByRole("button", { name: /Comments/ }).click();
 await team.getByRole("radio", { name: "Resolved" }).click();
 await team.locator('aside[aria-label="Comments"] article', { hasText: "Can we cite a source" }).waitFor();
 check(true, "editor comments panel lists the resolved thread");
+check(await team.getByRole("link", { name: "Export comments (CSV)" }).isVisible(), "editor comments panel has an Export comments link");
 await axe(team, "editor comments panel", ".ed-canvas");
 
 // PDF export.

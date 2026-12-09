@@ -23,5 +23,5 @@ export default async function ReviewPage({ params }: { params: Promise<{ token: 
   const reviewer = await currentReviewer(r.link.id);
   const course = r.link.snapshot as unknown as Course;
   if (!reviewer) return <ReviewGate token={token} title={r.link.title} courseTitle={course.title} needsPassword={!!r.link.passwordHash} />;
-  return <ReviewRoom token={token} title={r.link.title} course={course} reviewer={reviewer.name} />;
+  return <ReviewRoom token={token} title={r.link.title} course={course} reviewer={reviewer.name} commentsOff={r.link.commentsOff} />;
 }

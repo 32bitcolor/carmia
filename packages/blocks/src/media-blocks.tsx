@@ -42,6 +42,30 @@ function Parallax({ media, strength = 0.12 }: { media: Media; strength?: number 
 const Lightbox = lazy(() => import("./more-blocks.tsx").then((m) => ({ default: m.Lightbox })));
 
 /** Click (or Enter) to see the picture full screen: Rise's "zoom on click" (content.zoom). */
+/**
+ * An item's picture (tab, accordion panel, process step, marker) that opens full screen when clicked,
+ * like Rise's "zoom on click". Plain image while editing, when off, or when decorative.
+ */
+export function ZoomImg({ media, className, zoom = true, id }: { media: Media; className?: string; zoom?: boolean; id: string }) {
+  const t = useT();
+  const editing = useEditing();
+  const [open, setOpen] = useState(false);
+  const img = <Img media={media} className={className} />;
+  if (!zoom || editing || !media.src || media.decorative) return img;
+  return (
+    <>
+      <button type="button" className="cf-zoom" aria-haspopup="dialog" aria-label={t("viewFullSize", { name: media.alt })} onClick={() => setOpen(true)}>
+        {img}
+      </button>
+      {open && (
+        <Suspense fallback={null}>
+          <Lightbox items={[{ id, image: media }]} index={0} onIndex={() => {}} onClose={() => setOpen(false)} />
+        </Suspense>
+      )}
+    </>
+  );
+}
+
 function Zoomable({ block, children }: { block: BlockOf<"image">; children: ReactNode }) {
   const t = useT();
   const editing = useEditing();
@@ -107,7 +131,7 @@ export function ImageBlock({ block }: BlockProps<BlockOf<"image">>) {
   if (v === "image-text") {
     return (
       <Frame block={block} width="wide">
-        <div className="cf-imgtext" data-side={imageSide}>
+        <div className="cf-imgtext" data-side={imageSide} data-size={block.content.imageSize}>
           <figure className="cf-imgtext__media" data-shape={block.content.shape}>
             <Zoomable block={block}>
               <Img media={image} />

@@ -164,6 +164,16 @@ const exit = (f) => f.locator(".cf-sidebar").getByRole("button", { name: "Exit c
 
 /* ------------------------------------------------------------------ SCORM */
 
+// SCORM 2004 editions (Rise offers 2nd, 3rd and 4th): the manifest declares the one chosen.
+if (!only || only === "scorm2004") {
+  for (const [edition, version] of [["3rd", "2004 3rd Edition"], ["2nd", "CAM 1.3"]]) {
+    await call("update_course", { course_id: course.id, tracking: { scormEdition: edition } });
+    const m = new TextDecoder().decode((await getPackage("scorm2004"))["imsmanifest.xml"]);
+    check(m.includes(`<schemaversion>${version}</schemaversion>`), `SCORM 2004 ${edition} edition: manifest declares ${version}`);
+  }
+  await call("update_course", { course_id: course.id, tracking: { scormEdition: "4th" } });
+}
+
 for (const [format, flavor] of [["scorm12", "1.2"], ["scorm2004", "2004"]]) {
   if (only && only !== format) continue;
   console.log(`\n${format}`);

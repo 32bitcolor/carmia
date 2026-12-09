@@ -67,7 +67,7 @@ export function ReviewGate({ token, title, courseTitle, needsPassword }: { token
 }
 
 /** The course in the real player, with comment pins, beside the conversation. */
-export function ReviewRoom({ token, title, course, reviewer }: { token: string; title: string; course: Course; reviewer: string }) {
+export function ReviewRoom({ token, title, course, reviewer, commentsOff = false }: { token: string; title: string; course: Course; reviewer: string; commentsOff?: boolean }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const [listening, setListening] = useState(false);
@@ -105,7 +105,7 @@ export function ReviewRoom({ token, title, course, reviewer }: { token: string; 
       if (e.origin !== location.origin) return;
       if (e.data?.type === "cf:ready") setReady(true);
       if (e.data?.type === "cf:route") setLessonId(e.data.lessonId);
-      if (e.data?.type === "cf:comment") {
+      if (e.data?.type === "cf:comment" && !commentsOff) {
         setTarget({ blockId: e.data.blockId, lessonId: e.data.lessonId });
         setTimeout(() => box.current?.focus(), 50);
       }
@@ -113,7 +113,7 @@ export function ReviewRoom({ token, title, course, reviewer }: { token: string; 
     window.addEventListener("message", on);
     setListening(true);
     return () => window.removeEventListener("message", on);
-  }, []);
+  }, [commentsOff]);
   // Feed the player the course, then keep its pins in sync with the comments.
   useEffect(() => {
     if (ready) frame.current?.contentWindow?.postMessage({ type: "cf:course", course }, location.origin);
@@ -161,7 +161,9 @@ export function ReviewRoom({ token, title, course, reviewer }: { token: string; 
         <div className="min-h-0 p-3">{listening && <iframe ref={frame} src="/demo/index.html?embed=1&comments=1" title="Course" className="h-full w-full rounded-xl bg-white shadow-sm ring-1 ring-black/5" />}</div>
         <aside className="flex min-h-0 flex-col border-l border-line bg-white" aria-label="Comments">
           <div className="border-b border-line p-3">
-            {target ? (
+            {commentsOff ? (
+              <p className="text-[13px] text-ink-2">Comments are turned off for this review. You can still read the course and the conversation.</p>
+            ) : target ? (
               <form
                 className="space-y-2"
                 onSubmit={async (e) => {
@@ -217,7 +219,7 @@ export function ReviewRoom({ token, title, course, reviewer }: { token: string; 
           <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
             {shown.length === 0 && <p className="py-8 text-center text-[13px] text-ink-3">No comments here yet.</p>}
             {shown.map((c) => (
-              <Thread key={c.id} c={c} active={c.blockId === target?.blockId} onShow={c.blockId ? () => show(c) : undefined} onReply={(b) => post(b, c.id)} />
+              <Thread key={c.id} c={c} active={c.blockId === target?.blockId} onShow={c.blockId ? () => show(c) : undefined} onReply={commentsOff ? undefined : (b) => post(b, c.id)} />
             ))}
           </div>
         </aside>

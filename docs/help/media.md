@@ -52,7 +52,7 @@ The **Attachment** block offers a file (PDF, Word, Excel, PowerPoint, CSV, text 
 
 ## Embeds
 
-The **Embed** block shows any `https://` page (a form, a map, a slide deck) in a sandboxed frame. Give it a title for screen readers. Some sites refuse to be embedded; if the frame stays blank, use a **Button** that opens the page instead.
+The **Embed** block shows any `https://` page (a form, a map, a slide deck) in a sandboxed frame. Give it a title for screen readers. Some sites refuse to be embedded; if the frame stays blank, use a **Button** that opens the page instead. Turn off **Border** for content that draws its own edge.
 
 ## Storyline content
 

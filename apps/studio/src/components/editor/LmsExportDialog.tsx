@@ -8,7 +8,7 @@ import { createLivePackageAction, livePackagesAction, publishLivePackageAction, 
 
 const STANDARDS = [
   { id: "scorm12", label: "SCORM 1.2", hint: "Works in nearly every LMS. The safest choice when unsure." },
-  { id: "scorm2004", label: "SCORM 2004", hint: "4th edition. Separate completion and pass/fail, progress." },
+  { id: "scorm2004", label: "SCORM 2004", hint: "Separate completion and pass/fail, progress. 4th edition unless you choose another." },
   { id: "cmi5", label: "cmi5", hint: "Modern xAPI-based standard with LMS rules. Recommended when supported." },
   { id: "xapi", label: "xAPI (Tin Can)", hint: "Detailed learning records to an LRS." },
 ] as const;
@@ -116,6 +116,19 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
                 </label>
               ))}
             </div>
+            {standard === "scorm2004" && (
+              <div className="mt-3">
+                <label className={label} htmlFor="t-edition">
+                  SCORM 2004 edition
+                </label>
+                <select id="t-edition" className="field h-9 sm:w-1/2" disabled={readOnly} value={t.scormEdition ?? "4th"} onChange={(e) => onTracking({ scormEdition: e.target.value as Tracking["scormEdition"] })}>
+                  <option value="4th">4th edition (recommended)</option>
+                  <option value="3rd">3rd edition</option>
+                  <option value="2nd">2nd edition</option>
+                </select>
+                {(t.scormEdition ?? "4th") !== "4th" && <p className="mt-1 text-xs text-ink-2">For older LMSs that reject 4th edition. Resume data is kept under 4,000 characters, as these editions require.</p>}
+              </div>
+            )}
           </fieldset>
 
           <fieldset disabled={readOnly} className="space-y-4">

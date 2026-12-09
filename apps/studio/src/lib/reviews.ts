@@ -54,6 +54,7 @@ export async function listReviewLinks(courseId: string) {
     hasPassword: !!r.passwordHash,
     expiresAt: r.expiresAt,
     revoked: !!r.revokedAt,
+    commentsOff: r.commentsOff,
     updatedAt: r.updatedAt,
     comments: r._count.comments,
   }));
@@ -101,6 +102,14 @@ export async function revokeReviewLink(user: SessionUser, linkId: string) {
   const link = await prisma.reviewLink.update({ where: { id: linkId }, data: { revokedAt: new Date() } });
   await audit(user, "review-link.revoked", { type: "review-link", id: linkId, label: link.title });
   queueReviewSync(linkId);
+}
+
+/** Let reviewers comment on a link, or stop them (they can still open it and read the comments). */
+export async function setReviewComments(user: SessionUser, linkId: string, on: boolean) {
+  if (user.role === "VIEWER") throw new Error("Viewers can't change review links.");
+  await requireCourse(user, (await prisma.reviewLink.findUniqueOrThrow({ where: { id: linkId }, select: { courseId: true } })).courseId, "edit");
+  const link = await prisma.reviewLink.update({ where: { id: linkId }, data: { commentsOff: !on } });
+  await audit(user, on ? "review-link.comments-on" : "review-link.comments-off", { type: "review-link", id: linkId, label: link.title });
 }
 
 /** A live link by its URL token, or why it can't be used. */
@@ -201,7 +210,10 @@ export async function addComment(input: {
 }) {
   const body = input.body.trim().slice(0, 4000);
   if (!body) throw new Error("Write a comment first.");
-  if (!input.author.userId) rateLimit(`${input.linkId}:${input.author.name}`);
+  if (!input.author.userId) {
+    if (input.linkId && (await prisma.reviewLink.findUnique({ where: { id: input.linkId }, select: { commentsOff: true } }))?.commentsOff) throw new Error("Comments are turned off for this review.");
+    rateLimit(`${input.linkId}:${input.author.name}`);
+  }
   if (input.parentId) {
     const parent = await prisma.comment.findUnique({ where: { id: input.parentId } });
     if (!parent || parent.courseId !== input.courseId || (input.linkId && parent.reviewLinkId !== input.linkId)) throw new Error("That conversation isn't available.");
@@ -253,4 +265,27 @@ async function notifyComment(input: { courseId: string; parentId?: string; autho
     body: body.length > 280 ? `${body.slice(0, 277)}…` : body,
     href: `/courses/${input.courseId}?comments=1`,
   });
+}
+
+/* -------------------------------------------------------------------- export */
+
+const csvCell = (v: unknown) => {
+  const t = String(v ?? "");
+  // Neutralise spreadsheet formulas, then quote.
+  const safe = /^[=+\-@\t\r]/.test(t) ? `'${t}` : t;
+  return `"${safe.replace(/"/g, '""')}"`;
+};
+
+/** Every comment and reply on a course as CSV (Rise's "Export comments"), one row each, threads kept together. */
+export async function commentsCsv(courseId: string, course: Course, status?: "OPEN" | "RESOLVED") {
+  const threads = await listComments({ courseId, ...(status && { status }) });
+  const lesson = (id?: string | null) => course.lessons.find((l) => l.id === id)?.title ?? "";
+  const rows = [["Thread", "Type", "Status", "Lesson", "Block", "Author", "From", "Review link", "Date", "Comment"]];
+  threads.forEach((t, i) => {
+    type Entry = { authorName: string; fromStudio: boolean; createdAt: string; body: string };
+    const row = (type: string, e: Entry) => [String(i + 1), type, t.status, lesson(t.lessonId), t.context ?? "", e.authorName, e.fromStudio ? "Team" : "Reviewer", t.link ?? "", e.createdAt, e.body];
+    rows.push(row("Comment", t));
+    for (const r of t.replies) rows.push(row("Reply", r));
+  });
+  return "\uFEFF" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
