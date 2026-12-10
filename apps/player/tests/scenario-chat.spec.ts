@@ -30,6 +30,8 @@ async function open(page: Page, fixture: unknown, { dark = false, width = 1440 }
 }
 async function axe(page: Page, label: string) {
   await expect.poll(() => page.evaluate(() => [...document.querySelectorAll(".cf-scenario__stage *")].every((el) => ["0", "1"].includes(getComputedStyle(el).opacity)))).toBe(true);
+  // The lesson header fades in too; under load axe can catch it half-transparent and report false contrast failures.
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll(".cf-lesson-header__eyebrow, .cf-lesson-header__title")].every((el) => getComputedStyle(el).opacity === "1"))).toBe(true);
   const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   expect.soft(r.violations.map((v) => `${label}: ${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 }

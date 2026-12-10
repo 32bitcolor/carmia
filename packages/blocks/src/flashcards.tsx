@@ -17,8 +17,18 @@ function useScrollHints(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const root = ref.current;
     if (!root) return;
+    // Only the side that's showing scrolls (a scroller on the hidden face can show through it), and only when its
+    // text really is longer than the card: a pixel or two of glyph overhang isn't overflow.
     const mark = (el: HTMLElement) => {
-      if (el.scrollHeight - el.clientHeight - el.scrollTop > 2) el.dataset.more = "";
+      const face = el.closest(".cf-card__face");
+      const showing = !face?.matches(root.dataset.flipped !== undefined ? ".cf-card__front" : ".cf-card__back") || root.querySelectorAll(".cf-card__face").length === 1;
+      const scroll = showing && el.scrollHeight - el.clientHeight > 4;
+      if (scroll) el.dataset.scroll = "";
+      else {
+        delete el.dataset.scroll;
+        el.scrollTop = 0;
+      }
+      if (scroll && el.scrollHeight - el.clientHeight - el.scrollTop > 2) el.dataset.more = "";
       else delete el.dataset.more;
     };
     const onScroll = (e: Event) => mark(e.currentTarget as HTMLElement);
@@ -35,14 +45,17 @@ function useScrollHints(ref: RefObject<HTMLElement | null>) {
       }
       texts = texts.filter((el) => el.isConnected);
     };
-    const mo = new MutationObserver(scan);
-    mo.observe(root, { childList: true, subtree: true });
+    const mo = new MutationObserver(() => {
+      scan();
+      texts.forEach(mark);
+    });
+    mo.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-flipped"] });
     scan();
     // Chromium doesn't route wheel scrolling into a scroller on a 3D-flipped face, so scroll the showing text
     // ourselves until it reaches its end; after that the page scrolls as usual.
     const onWheel = (e: WheelEvent) => {
       const text = shownText(root, root.dataset.flipped !== undefined);
-      if (!text || text.scrollHeight <= text.clientHeight) return;
+      if (!text || text.dataset.scroll === undefined) return;
       const room = e.deltaY > 0 ? text.scrollHeight - text.clientHeight - text.scrollTop : text.scrollTop;
       if (room < 1) return;
       e.preventDefault();
@@ -73,7 +86,7 @@ function Flashcard({ card, flipped, onFlip, index, total }: { card: Card; flippe
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
     const step = SCROLL_KEYS[e.key];
     const text = step && shownText(e.currentTarget, flipped);
-    if (!text || text.scrollHeight <= text.clientHeight) return;
+    if (!text || text.dataset.scroll === undefined) return;
     e.preventDefault();
     text.scrollBy({ top: step * 40, behavior: reduced ? "auto" : "smooth" });
   };
