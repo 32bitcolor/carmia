@@ -23,7 +23,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   const snapshot = s.link.snapshot as unknown as Course;
   if (b.blockId && !snapshot.lessons.some((l) => l.blocks.some((x) => x.id === b.blockId))) return Response.json({ error: "That block isn't in this review." }, { status: 400 });
   try {
-    const id = await addComment({ courseId: s.link.courseId, linkId: s.link.id, lessonId: b.lessonId, blockId: b.blockId, parentId: b.parentId, body: b.body ?? "", author: { name: s.reviewer.name, email: s.reviewer.email }, snapshot });
+    const id = await addComment({ courseId: s.link.courseId, linkId: s.link.id, lessonId: b.lessonId, blockId: b.blockId, parentId: b.parentId, body: b.body ?? "", author: { name: s.reviewer.name, email: s.reviewer.email }, snapshot, version: s.link.version });
     return Response.json({ id });
   } catch (e) {
     return Response.json({ error: e instanceof Error ? e.message : "Couldn't post the comment." }, { status: 400 });

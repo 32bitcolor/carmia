@@ -23,7 +23,8 @@ export function emailConfigured(): { ok: boolean; from?: string } {
 }
 
 const g = globalThis as { __cfMail?: Transporter };
-function mailer(): Transporter {
+/** The SMTP transport (only when emailConfigured()). Shared with review invites. */
+export function mailer(): Transporter {
   return (g.__cfMail ??= nodemailer.createTransport(process.env.SMTP_URL!));
 }
 

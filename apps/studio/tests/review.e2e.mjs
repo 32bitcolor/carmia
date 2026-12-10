@@ -75,6 +75,32 @@ await rev.reload();
 await rev.locator("article", { hasText: "Added a source line" }).getByText("Resolved").waitFor();
 check(true, "reviewer sees the team's reply and the resolved state");
 
+// Versions (Review 360): publishing changes adds version 2; version 1 stays readable; comments record theirs.
+check(comments[0].version === 1, `the first comment records version 1 (got ${comments[0].version})`);
+await call("update_block", { course_id: course.id, block_id: (await call("get_course", { course_id: course.id, detail: "outline" })).lessons[0].blocks[0].id, content: { body: "<p>Phishing costs millions every year (FBI IC3, 2025).</p>" } }).catch(() => {});
+const v2 = await call("update_review_link", { course_id: course.id, link_id: link.id });
+check(v2.version === 2, `update_review_link publishes version 2 (got ${v2.version})`);
+check((await call("list_review_links", { course_id: course.id })).find((l) => l.id === link.id)?.version === 2, "list_review_links reports version 2");
+await rev.reload();
+const picker = rev.getByLabel("Version");
+check((await picker.locator("option").allInnerTexts()).length === 2 && /Current version \(2\)/.test(await picker.locator("option:checked").innerText()), "reviewer has a Version menu on the current version (2)");
+const block2 = player.locator("[data-cf-block='statement']").first();
+await player.getByRole("button", { name: /Start course|Resume course/ }).click().catch(() => {});
+await block2.hover();
+await block2.getByRole("button", { name: "Comment on this block" }).click();
+await rev.fill("#r-draft", "Make this bolder?");
+await rev.click("button:has-text('Post comment')");
+await rev.locator("article", { hasText: "Make this bolder?" }).getByText("· version 2").waitFor();
+check(true, "a comment on the current version shows version 2");
+await picker.selectOption("1");
+await rev.waitForURL(/\?v=1$/);
+await rev.getByText("You’re viewing version 1").waitFor();
+check((await rev.locator("article", { hasText: "Make this bolder?" }).getByRole("button", { name: "Reply" }).count()) === 0, "version 1 is read only: no Reply");
+await axe(rev, "review room (earlier version)", 'iframe[title="Course"]');
+await rev.getByRole("button", { name: "Go to the current version" }).click();
+await rev.waitForURL((u) => !u.search);
+check(true, "back to the current version");
+
 // Export comments (Rise's "Export comments"): CSV over MCP and from the editor.
 const csv = await call("list_review_comments", { course_id: course.id, status: "ALL", format: "csv" });
 check(typeof csv === "string" && csv.includes('"Thread","Type","Status"') && csv.includes("Rita Reviewer") && csv.includes('"Reply"') && csv.includes("Added a source line"), "list_review_comments format csv: comment and reply rows");

@@ -20,20 +20,21 @@ and newer Rise content types (Training Deck, Guide, AI Tutor).
 
 | Area | Parity | Notes |
 |---|---|---|
-| Blocks and block settings | ~97% | Every Rise block and variant exists. 4 small per-block settings are missing (below) |
+| Blocks and block settings | ~99% | Every Rise block and variant exists. F1–F3 (Tier 1) and the scenario start card and chat style (Tier 2) are done; F6 (`attachedToNextBlock` in scroll mode) still needs checking |
 | Quizzes and knowledge checks | 100%+ | All Rise quiz keys map (passingScore, retryCount, revealAnswers, passToContinue, continueType, answer colours, shuffle/randomise, skip lessons if passed, timer + display, allowAnswerChanges). CF has 9 question kinds vs 4 |
-| Theme, cover, navigation, lesson headers | ~99% | All 40 Rise `theme` keys map. The overlay-menu background image is the only partial |
+| Theme, cover, navigation, lesson headers | 100% | All 40 Rise `theme` keys map, plus several authors, a per-lesson author and the overlay-menu image (Tier 2) |
 | Authoring workflow | ~95% | Snapshots, find/replace, manage blocks, templates, paste list, eyedropper and lesson links are all done |
 | Custom block / canvas | ~80% | Shapes, lines, gradients, media and interactivity are done. Missing: responsive containers, per-device tweaks (C6), and the template count (8 vs ~60) |
-| LMS publishing | ~92% | Missing: SCORM 2004 **2nd/3rd** edition (CF exports 4th only) and AICC |
-| Review and collaboration | ~65% | No review **versions**, no email **review requests** with a due date, no comment export, no comment on/off |
+| LMS publishing | ~97% | SCORM 2004 2nd/3rd/4th editions are done (Tier 1). Missing: AICC |
+| Review and collaboration | ~90% | Versions, email review requests with due dates and reminders, comment export and comments off are all done (Tiers 1–2). Still missing: reviewing uploaded files (video, PDF) |
 | Sharing and analytics | ~35% | No Quick Share with view tracking or a guestbook, and no cross-course Analytics dashboard (L5) |
 | Course types | ~50% | Course + Microlearning only. **Training Deck** (responsive slide deck, presented live, PDF) and Guide are missing |
 | Learner AI | 0% | AI Tutor (P2) still waits on a provider decision |
-| Authoring AI | ➖ | MCP-first by design. Rise's per-course **Source content** (reference docs for the AI) has no CF equivalent yet |
+| Authoring AI | ➖ | MCP-first by design. Per-course **Source content** is done (Tier 2): agents read it with `get_source_content` |
 
-Weighted for how the JCU team actually works (authoring, then review, then LMS), overall parity is roughly
-**88–90%**.
+Weighted for how the JCU team actually works (authoring, then review, then LMS), overall parity was roughly
+**88–90%** at review time; with Tiers 1 and 2 built it is roughly **93–94%**. What's left is Tier 3: sharing and
+analytics, Training Deck, the per-device canvas, and the AI Tutor.
 
 ## New findings (not in the 2026-12-06 analysis)
 
@@ -87,7 +88,7 @@ baselines, MCP round-trip, and the Rise importer keeps the field.
 
 ### Tier 1: quick parity fixes (≈1.5 days total)
 
-**Built 2026-12-09 (uncommitted at time of writing):** `tracking.scormEdition` (4th/3rd/2nd; manifest
+**Built 2026-12-09, on prod at `2591e2c`:** `tracking.scormEdition` (4th/3rd/2nd; manifest
 `schemaversion` + 4,000-char suspend cap for 2nd/3rd; LMS dialog picker; MCP `update_course`); `imageSize` on
 image-text, `border` on embed (default on, Rise import maps `showBorder: false`), `zoom` on accordion, tabs,
 process and labeled graphic (shared `ZoomImg` + lightbox); comment CSV export (editor download, `GET
@@ -104,6 +105,30 @@ extended `review.e2e.mjs` and `lms.e2e.mjs`.
    read. MCP: `list_review_comments` gains `format: "csv"`. ½ day.
 
 ### Tier 2: reviewer workflow and authoring polish (≈4 days)
+
+**Built 2026-12-09 (uncommitted at time of writing), all five items:**
+- **Review versions**: `ReviewVersion` table (migration `20261209140000_review_versions`, backfills version 1),
+  *Publish latest changes as version N*, a version picker in the reviewer room (`?v=N`, older versions read
+  only), each comment keeps its version (Thread, CSV). MCP `update_review_link`.
+- **Review requests**: `ReviewRequest` (migration `20261209160000_review_requests`): per-person invite links
+  emailed with a message and due date (or copyable when the server has no SMTP), the invite fills in the
+  reviewer's email, statuses Invited / Reviewing / Done / Overdue with comment counts, *I'm done reviewing*
+  (notifies the requester and owner), a reminder email the day before the due date and a one-time overdue
+  notice (scheduler), withdraw. New notification kind `review-progress`. MCP `request_review`,
+  `list_review_requests`. Tests: `review-requests.e2e.mjs` (needs `tests/mock-notify.mjs`).
+- **F4/F5**: `course.authors[]` + `lesson.authorId` ("main" or an author id), joined with `Intl.ListFormat`
+  and stacked photos; `navigation.overlayImage` + `overlayWash` (dark/light, 75–100%) on the full-screen menu.
+  Design panel + per-lesson picker; importer maps `authors[]`, `selectedAuthorId`, `navigationOverlayImage*`.
+  Tests: `authors-menu.spec.ts` (player), `authors-menu.e2e.mjs`, MCP parity.
+- **B10**: `scenario.intro` (start card) and the `chat` variant (portrait + transcript, the learner's replies
+  on the right). The feedback bubble now takes focus too (it didn't before, in either style). The importer reads
+  `startCard` and a chat style setting, **but these Rise field names are guesses: check them against a real
+  export.** Tests: `scenario-chat.spec.ts`.
+- **Source content**: `SourceFile` (migration `20261209180000_source_content`), private storage
+  (`SOURCE_DIR`, new `sources` volume, never under `/assets`), text from Word/PowerPoint/PDF/Rise/Excel/CSV/
+  text/HTML/captions, an editor dialog (add, read, download, remove), MCP `list_source_content`,
+  `get_source_content` (paged), `add_source_content`. Tests: `source-content.e2e.mjs`.
+
 4. **Review versions**: *Update to latest* stores a new version instead of replacing the snapshot.
    Reviewers pick a version, and comments keep the version they were made on. 1 day.
 5. **Review requests**: invite reviewers by email (message + due date), a reminder on the due date, a "review

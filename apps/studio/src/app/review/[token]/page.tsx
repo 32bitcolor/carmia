@@ -2,11 +2,12 @@ import type { Course } from "@courseforge/schema";
 import { connection } from "next/server";
 import { Logo } from "@/components/AuthCard";
 import { ReviewGate, ReviewRoom } from "@/components/review/ReviewRoom";
-import { currentReviewer, linkByToken } from "@/lib/reviews";
+import { prisma } from "@/lib/db";
+import { currentReviewer, linkByToken, listReviewVersions, reviewVersionSnapshot } from "@/lib/reviews";
 
 export const metadata = { title: "Course review", robots: { index: false } };
 
-export default async function ReviewPage({ params }: { params: Promise<{ token: string }> }) {
+export default async function ReviewPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ v?: string; invite?: string }> }) {
   await connection();
   const { token } = await params;
   const r = await linkByToken(token);
@@ -21,7 +22,39 @@ export default async function ReviewPage({ params }: { params: Promise<{ token: 
       </main>
     );
   const reviewer = await currentReviewer(r.link.id);
-  const course = r.link.snapshot as unknown as Course;
-  if (!reviewer) return <ReviewGate token={token} title={r.link.title} courseTitle={course.title} needsPassword={!!r.link.passwordHash} />;
-  return <ReviewRoom token={token} title={r.link.title} course={course} reviewer={reviewer.name} commentsOff={r.link.commentsOff} />;
+  const current = r.link.snapshot as unknown as Course;
+  const sp = await searchParams;
+  // An emailed invite (?invite=…) names the person; a session without it starts again so it's linked.
+  const { requestByInvite } = await import("@/lib/review-requests");
+  const invited = await requestByInvite(r.link.id, sp.invite);
+  if (!reviewer || (invited && reviewer.invite !== invited.id))
+    return (
+      <ReviewGate
+        token={token}
+        title={r.link.title}
+        courseTitle={current.title}
+        needsPassword={!!r.link.passwordHash}
+        invite={invited ? { token: sp.invite!, email: invited.email, message: invited.message, dueAt: invited.dueAt?.toISOString() ?? null } : undefined}
+      />
+    );
+  const request = reviewer.invite ? await prisma.reviewRequest.findUnique({ where: { id: reviewer.invite }, select: { reviewLinkId: true, doneAt: true, dueAt: true } }) : null;
+  const mine = request?.reviewLinkId === r.link.id ? request : null;
+  // ?v=N opens an earlier version (read only); anything else is the current one.
+  const asked = Number(sp.v);
+  const older = Number.isInteger(asked) && asked > 0 && asked < r.link.version ? await reviewVersionSnapshot(r.link.id, asked) : null;
+  const versions = (await listReviewVersions(r.link.id)).map((v) => ({ number: v.number, createdAt: v.createdAt.toISOString() }));
+  return (
+    <ReviewRoom
+      key={older ? asked : r.link.version}
+      token={token}
+      title={r.link.title}
+      course={older ?? current}
+      reviewer={reviewer.name}
+      commentsOff={r.link.commentsOff}
+      version={older ? asked : r.link.version}
+      currentVersion={r.link.version}
+      versions={versions}
+      invited={mine ? { done: !!mine.doneAt, dueAt: mine.dueAt?.toISOString() ?? null } : undefined}
+    />
+  );
 }

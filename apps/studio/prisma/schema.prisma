@@ -165,6 +165,7 @@ model Course {
   folder      Folder?  @relation(fields: [folderId], references: [id], onDelete: SetNull)
   shares      CourseShare[]
   shortcuts   Shortcut[]
+  sources     SourceFile[]
   /// In the Deleted tab (restorable); removed for good 30 days later.
   deletedAt   DateTime?
   deletedById String?
@@ -291,13 +292,17 @@ model ReviewLink {
   tokenHash    String    @unique
   /// The token, AES-256-GCM encrypted with the server secret, so studio users can copy the link again.
   tokenEnc     String
-  /// The course document reviewers see (refreshed with "Update to latest").
+  /// The course document reviewers see (the current version; earlier ones are in ReviewVersion).
   snapshot     Json
   passwordHash String?
   expiresAt    DateTime?
   revokedAt    DateTime?
   /// Reviewers can still open the link and read comments, but can't add any (Rise's "Disable comments").
   commentsOff  Boolean   @default(false)
+  /// The current version's number (Review 360's versions): "Publish latest changes" adds one.
+  version      Int       @default(1)
+  versions     ReviewVersion[]
+  requests     ReviewRequest[]
   createdById  String
   createdBy    User      @relation(fields: [createdById], references: [id])
   createdAt    DateTime  @default(now())
@@ -391,12 +396,49 @@ enum CommentStatus {
 }
 
 /// A comment pinned to a block (or a lesson), from a reviewer or a studio user. Replies set parentId.
+/// A person asked to review a link (Review 360's "Request review"): emailed an invite with a message and due date.
+model ReviewRequest {
+  id                String     @id @default(cuid())
+  reviewLinkId      String
+  reviewLink        ReviewLink @relation(fields: [reviewLinkId], references: [id], onDelete: Cascade)
+  email             String
+  message           String?
+  dueAt             DateTime?
+  /// SHA-256 of the invite token in the reviewer's link (?invite=…); the token, sealed, so the team can copy it again.
+  tokenHash         String     @unique
+  tokenEnc          String
+  createdById       String
+  createdAt         DateTime   @default(now())
+  emailedAt         DateTime?
+  openedAt          DateTime?
+  doneAt            DateTime?
+  remindedAt        DateTime?
+  overdueNotifiedAt DateTime?
+
+  @@index([reviewLinkId])
+}
+
+/// One published version of a review link (the snapshot reviewers saw). The newest is also on ReviewLink.snapshot.
+model ReviewVersion {
+  id           String     @id @default(cuid())
+  reviewLinkId String
+  reviewLink   ReviewLink @relation(fields: [reviewLinkId], references: [id], onDelete: Cascade)
+  number       Int
+  snapshot     Json
+  createdById  String?
+  createdAt    DateTime   @default(now())
+
+  @@unique([reviewLinkId, number])
+}
+
 model Comment {
   id           String        @id @default(cuid())
   courseId     String
   course       Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
   reviewLinkId String?
   reviewLink   ReviewLink?   @relation(fields: [reviewLinkId], references: [id], onDelete: SetNull)
+  /// The review version the comment was made on (null for team comments and comments from before versions).
+  reviewVersion Int?
   lessonId     String?
   blockId      String?
   /// What the block said when the comment was made (helps after edits).
@@ -687,4 +729,23 @@ model CourseSnapshot {
   createdAt   DateTime @default(now())
 
   @@index([courseId, createdAt])
+}
+
+/// Course source content (Rise's Source content): reference files the team and AI agents build the course
+/// from. The file is kept privately (data/sources, never under /assets); its text is extracted on upload.
+model SourceFile {
+  id          String   @id @default(cuid())
+  courseId    String
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  name        String
+  size        Int
+  /// The stored original (data/sources/<key>); null for text added directly (MCP add_source_content).
+  key         String?
+  text        String   @db.Text
+  /// Why there's no text, or what was left out (e.g. "Audio: no text to extract").
+  note        String?
+  createdById String
+  createdAt   DateTime @default(now())
+
+  @@index([courseId])
 }

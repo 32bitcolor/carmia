@@ -3,6 +3,7 @@ export const NOTIFICATION_KINDS = {
   "image-review": { label: "Images to review", help: "A screenshot refresh updated images in a course you own." },
   "refresh-failed": { label: "Screenshot refresh problems", help: "Some screenshots couldn't be captured (for example, the sign-in stopped working)." },
   "review-comment": { label: "Review comments", help: "Someone commented on, or replied in, a course you own." },
+  "review-progress": { label: "Review progress", help: "A reviewer you asked finished reviewing, or a review's due date passed with people still to finish." },
   "course-shared": { label: "Courses shared with you", help: "Someone gave you edit or view access to a course." },
 } as const;
 

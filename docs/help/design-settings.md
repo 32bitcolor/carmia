@@ -34,7 +34,7 @@ Every lesson in the cover's list is a link. With the start button off, learners 
   - **Sidebar**: the lesson list beside the lesson, which learners can collapse.
   - **Compact**: a small button in the corner shows "Lesson 2 of 6" and progress, and opens the list.
   - **Top bar**: a bar with a menu button.
-  - **Full screen**: the menu covers the page.
+  - **Full screen**: the menu covers the page. Add a **Menu background picture** to show behind it, under a **Dark** or **Light** wash. The **Wash strength** stays at 75% or more so the menu stays readable.
   - **None**: no menu; learners use the lesson buttons.
 - **Restrict navigation**: lessons unlock in order.
 - **Lesson progress in the menu**: **Fills up** (a ring that fills as the learner works through the lesson), **Done / not done** (a tick once it's finished) or **None**.
@@ -49,6 +49,12 @@ Every lesson in the cover's list is a link. With the start button off, learners 
 - **Height**: Small, Medium or Large.
 - The **"Lesson 2 of 6"** label and the **author**.
 - Turn headers off and lessons start with their first block. The title is still there for screen readers.
+
+## Authors
+
+Under **Author**, give the main author's name and photo. **Add an author** for anyone else who wrote the course: everyone is shown together ("Dana Ruiz, Kai Brennan and Lee Okafor") wherever the author is turned on, on the cover and in lesson headers.
+
+To credit one person for a lesson, pick them under the lesson's title in the editor (**Lesson author**). That lesson's header then names just them. **All course authors** goes back to everyone.
 
 ## Fonts
 

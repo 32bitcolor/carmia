@@ -23,6 +23,8 @@ export const BLOCK_LABELS = {
   viewed: "(viewed)",
   yourProgress: "Your progress",
   youSaid: "You said: “{text}”",
+  conversation: "Conversation so far",
+  you: "You",
   greatOutcome: "Great outcome",
   badOutcome: "That didn't go well",
   theEnd: "The end",

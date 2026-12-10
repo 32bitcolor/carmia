@@ -146,6 +146,18 @@ await call("delete_template", { template_id: saved.id });
 check(!(await call("list_templates")).templates.some((t) => t.id === saved.id), "delete_template");
 check(await fails("delete_template", { template_id: "builtin:opener" }, /can't be deleted/), "delete_template keeps built-ins");
 
+// Several authors, a lesson's own author, and the full-screen menu's picture.
+await call("update_course", { course_id: courseId, author: { name: "Dana Ruiz" }, authors: [{ id: "kai", name: "Kai Brennan" }], navigation: { type: "overlay", overlayImage: { src: "https://example.com/menu.jpg", alt: "", decorative: true }, overlayWash: { tone: "light", opacity: 0.9 } } });
+const firstLesson = (await full()).lessons[0].id;
+await call("update_lesson", { course_id: courseId, lesson_id: firstLesson, author_id: "kai" });
+let au = await full();
+check(au.authors?.[0]?.name === "Kai Brennan" && au.lessons[0].authorId === "kai" && au.navigation.overlayWash.tone === "light" && /menu\.jpg/.test(au.navigation.overlayImage?.src), "update_course authors + menu picture; update_lesson author_id");
+check(await fails("update_lesson", { course_id: courseId, lesson_id: firstLesson, author_id: "nobody" }, /No author "nobody"/), "update_lesson checks the author");
+check(await fails("update_course", { course_id: courseId, navigation: { overlayWash: { opacity: 0.3 } } }, /./), "the menu wash can't go below 75%");
+await call("update_lesson", { course_id: courseId, lesson_id: firstLesson, author_id: "" });
+au = await full();
+check(!au.lessons[0].authorId, "author_id \"\" goes back to every author");
+
 // Clean up.
 await call("delete_course", { course_id: courseId, confirm_title: "MCP parity e2e" });
 await client.close();

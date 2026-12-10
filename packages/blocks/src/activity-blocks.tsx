@@ -307,6 +307,11 @@ export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [steps, setSteps] = useState(0);
   const [said, setSaid] = useState("");
+  // Rise's start card: shown first, until the learner starts (the editor goes straight to the scenes).
+  const [started, setStarted] = useState(!c.intro || editing);
+  // The conversation so far (shown by the chat style): what each speaker said, and the learner's replies.
+  const [log, setLog] = useState<{ key: number; who: "them" | "you"; name?: string; html: string }[]>([]);
+  const chat = block.variant === "chat";
   const heading = useRef<HTMLDivElement>(null);
   const scene = scenes.find((s) => s.id === sceneId) ?? first;
   const choice = scene.choices.find((x) => x.id === chosen);
@@ -322,9 +327,12 @@ export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
   const focusBubble = useCallback(
     (el: HTMLDivElement | null) => {
       heading.current = el;
-      if (el && steps) el.focus({ preventScroll: true });
+      if (el && steps) {
+        el.focus({ preventScroll: true });
+        if (chat) el.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+      }
     },
-    [steps],
+    [steps, chat, reduced],
   );
 
   /** Move to a scene; decision scenes without text route straight through (guarding against loops). */
@@ -340,19 +348,23 @@ export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
     setSteps((n) => n + 1);
     setSceneId(id);
   };
+  const record = (...lines: { who: "them" | "you"; name?: string; html: string }[]) => setLog((l) => [...l, ...lines.map((x, i) => ({ ...x, key: l.length + i }))]);
   const pick = (id: string) => {
     const ch = scene.choices.find((x) => x.id === id)!;
+    record({ who: "them", name: speaker?.name, html: text(scene.text) }, { who: "you", html: `<p>${ch.text.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</p>` });
     const next = applyEffects(values, ch.effects);
     // Tell screen-reader users what changed in the visible counters.
     setSaid(variables.filter((v) => v.show && next[v.id] !== values[v.id]).map((v) => `${v.name} is now ${next[v.id]}`).join(". "));
     setValues(next);
-    if (ch.feedback) setChosen(id);
+    // The feedback bubble takes focus too, so keyboard and screen-reader users land on it.
+    if (ch.feedback) (setChosen(id), setSteps((n) => n + 1));
     else go(ch.next, next);
   };
   const restart = () => {
     const v = initialValues(c);
     setValues(v);
     setSaid("");
+    setLog([]);
     go(first.id, v);
   };
 
@@ -371,7 +383,27 @@ export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
             <motion.img key={bg.src} src={bg.src} alt="" className="cf-scenario__bg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: tokens.durationBase * 1.5 }} />
           </AnimatePresence>
         )}
-        <div className="cf-scenario__inner">
+        {!started && c.intro ? (
+          <div className="cf-scenario__inner" data-intro="">
+            <div className="cf-scenario__intro" data-surface="raised">
+              {c.intro.image && <img className="cf-scenario__intro-img" src={c.intro.image.src} alt={c.intro.image.decorative ? "" : c.intro.image.alt} />}
+              <div className="cf-scenario__intro-text">
+                {(c.intro.heading || title) && <h3 className="cf-scenario__intro-title">{c.intro.heading || title}</h3>}
+                {c.intro.body && <Rich html={c.intro.body} className="cf-prose" />}
+                <button
+                  className="cf-btn"
+                  onClick={() => {
+                    setStarted(true);
+                    setSteps((n) => n + 1); // the first line of dialogue takes focus
+                  }}
+                >
+                  {c.intro.startLabel || t("begin")} <ArrowRight size="1em" aria-hidden />
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+        <div className="cf-scenario__inner" data-chat={chat ? "" : undefined}>
           <div className="cf-scenario__top">
             {(title || editing) && <Txt as="p" className="cf-scenario__title" value={title} field={["content", "title"]} placeholder="Scenario title" />}
             {shown.length > 0 && (
@@ -392,6 +424,26 @@ export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
           <p className="cf-sr" aria-live="polite">
             {said}
           </p>
+          <div className={chat ? "cf-scenario__chat" : "cf-scenario__flow"}>
+          {chat && (
+            // The character's photo beside the conversation (decorative: the bubbles name the speaker).
+            <div className="cf-scenario__portrait" aria-hidden>
+              {speaker?.image ? <img src={speaker.image.src} alt="" /> : speaker ? <span className="cf-scenario__portrait-initial">{speaker.name.slice(0, 1)}</span> : null}
+            </div>
+          )}
+          <div className="cf-scenario__thread">
+          {chat && log.length > 0 && (
+            <ol className="cf-scenario__log" aria-label={t("conversation")}>
+              {log.map((l) => (
+                <li key={l.key} className="cf-scenario__line" data-who={l.who}>
+                  <div className="cf-scenario__said" data-surface={l.who === "you" ? "brand-tint" : "raised"}>
+                    <p className="cf-scenario__name">{l.who === "you" ? t("you") : l.name}</p>
+                    <Rich html={l.html} className="cf-prose" />
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={scene.id + (choice?.id ?? "")}
@@ -422,13 +474,13 @@ export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
               {choice ? (
                 <div className="cf-scenario__choices">
                   <p className="cf-scenario__you">{t("youSaid", { text: choice.text })}</p>
-                  <button className="cf-btn" onClick={() => go(choice.next, values)}>
+                  <button className="cf-btn" onClick={() => (record({ who: "them", name: speaker?.name, html: text(choice.feedback!) }), go(choice.next, values))}>
                     {t("continue")} <ArrowRight size="1em" aria-hidden />
                   </button>
                 </div>
               ) : decision ? (
                 <div className="cf-scenario__choices">
-                  <button className="cf-btn" onClick={() => go(routeFrom(scene, values), values)} disabled={editing}>
+                  <button className="cf-btn" onClick={() => (record({ who: "them", name: speaker?.name, html: text(scene.text) }), go(routeFrom(scene, values), values))} disabled={editing}>
                     {t("continue")} <ArrowRight size="1em" aria-hidden />
                   </button>
                 </div>
@@ -457,8 +509,11 @@ export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
               )}
             </motion.div>
           </AnimatePresence>
-          {editing && <p className="cf-scenario__edit">Scene {index + 1} of {scenes.length}. Open the scenario map from the block settings to edit the branches.</p>}
+          </div>
+          </div>
+          {editing && <p className="cf-scenario__edit">Scene {index + 1} of {scenes.length}. Open the scenario map from the block settings to edit the branches.{c.intro && " The start card shows learners first."}</p>}
         </div>
+        )}
       </div>
     </Frame>
   );

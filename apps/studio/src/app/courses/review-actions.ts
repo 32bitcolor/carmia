@@ -3,6 +3,8 @@
 import { requireCourse } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
 import { readLiveCourse } from "@/lib/live-docs";
+import { cancelReviewRequest, listReviewRequests, requestReview } from "@/lib/review-requests";
+import { prisma } from "@/lib/db";
 import { addComment, createReviewLink, listReviewLinks, refreshReviewLink, revokeReviewLink, setCommentStatus, setReviewComments } from "@/lib/reviews";
 
 type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
@@ -75,6 +77,36 @@ export async function commentStatusAction(commentId: string, status: "OPEN" | "R
   const user = await requireUser();
   try {
     await setCommentStatus(user, commentId, status);
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function requestReviewAction(linkId: string, input: { emails: string; message?: string; due?: string }): Promise<Result<Awaited<ReturnType<typeof requestReview>>>> {
+  const user = await requireUser();
+  try {
+    return { ok: true, data: await requestReview(user, linkId, input) };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function reviewRequestsAction(linkId: string): Promise<Result<Awaited<ReturnType<typeof listReviewRequests>>>> {
+  const user = await requireUser();
+  try {
+    const link = await prisma.reviewLink.findUniqueOrThrow({ where: { id: linkId }, select: { courseId: true } });
+    await requireCourse(user, link.courseId, "edit"); // invite links are secrets
+    return { ok: true, data: await listReviewRequests(linkId) };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function cancelReviewRequestAction(requestId: string): Promise<Result> {
+  const user = await requireUser();
+  try {
+    await cancelReviewRequest(user, requestId);
     return { ok: true };
   } catch (e) {
     return fail(e);

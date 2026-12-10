@@ -11,7 +11,7 @@ import { courseBackgrounds, resolveTheme, themeToCss } from "@courseforge/design
 import { MotionProvider } from "@courseforge/motion";
 import { BLOCK_CATALOG, starterBlock, withKind, type Block, type BlockInput, type BlockType, type Course } from "@courseforge/schema";
 import { HocuspocusProvider } from "@hocuspocus/provider";
-import { ArrowLeft, CircleHelp, Download, Eye, ListChecks, SquareCheckBig, Lock, MessagesSquare, MoreHorizontal, Paintbrush, History, PanelLeft, Redo2, Replace, Share2, Undo2, Users } from "lucide-react";
+import { ArrowLeft, CircleHelp, Download, Eye, ListChecks, SquareCheckBig, Lock, MessagesSquare, MoreHorizontal, Paintbrush, History, FileStack, PanelLeft, Redo2, Replace, Share2, Undo2, Users } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -38,6 +38,7 @@ import { LmsExportDialog } from "./editor/LmsExportDialog";
 import { TranslationsDialog } from "./editor/TranslationsDialog";
 import { FindReplaceDialog } from "./editor/FindReplaceDialog";
 import { SnapshotsDialog } from "./editor/SnapshotsDialog";
+import { SourceContentDialog } from "./editor/SourceContentDialog";
 import { ShareCourseDialog } from "./library/ShareCourseDialog";
 import { CommentsPanel } from "./review/CommentsPanel";
 import { ReviewDialog } from "./review/ReviewDialog";
@@ -133,7 +134,7 @@ function useWide() {
   );
 }
 
-export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = DEFAULT_PREFERENCES, startWithComments = false, access = "edit" }: { courseId: string; collabUrl: string; user: { id: string; name: string; role: string }; kits?: KitOption[]; prefs?: Preferences; startWithComments?: boolean; access?: "view" | "edit" | "manage" }) {
+export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = DEFAULT_PREFERENCES, startWithComments = false, startWithShare = false, access = "edit" }: { courseId: string; collabUrl: string; user: { id: string; name: string; role: string }; kits?: KitOption[]; prefs?: Preferences; startWithComments?: boolean; startWithShare?: boolean; access?: "view" | "edit" | "manage" }) {
   const { doc, course, status, synced, peers, provider, undo, stack } = useCourseDoc(courseId, collabUrl, user);
   const [lessonId, setLessonId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -145,9 +146,10 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   const [translate, setTranslate] = useState(false);
   const [findOpen, setFindOpen] = useState(false);
   const [snapsOpen, setSnapsOpen] = useState(false);
+  const [sourcesOpen, setSourcesOpen] = useState(false);
   const [scenarioMap, setScenarioMap] = useState(false);
   const [canvasEditor, setCanvasEditor] = useState(false);
-  const [reviewOpen, setReviewOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(startWithShare && access !== "view");
   const [commentsOpen, setCommentsOpen] = useState(startWithComments);
   // Image updates from screenshot refresh runs, waiting for review (or recently reviewed).
   const [imageReview, setImageReview] = useState<{ canReview: boolean; updates: ImageUpdateView[] } | null>(null);
@@ -665,7 +667,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
         <button className="btn-primary h-8 shrink-0 max-xl:px-2.5" onClick={() => setPreview(true)} aria-label="Preview" title="Preview">
           <Eye size={15} /> <span className="max-xl:hidden">Preview</span>
         </button>
-        {/* Secondary actions: icons below 1280px, a More menu below 768px. */}
+        {/* Secondary actions: icons below 1280px (Check and Collaborate below 1536px), a More menu below 768px. */}
         <div className="flex shrink-0 items-center max-md:hidden">
           <button className="btn-ghost px-2" aria-label="Find and replace" title="Find and replace (Ctrl+H)" onClick={() => setFindOpen(true)}>
             <Replace size={15} />
@@ -673,18 +675,27 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
           <button className="btn-ghost px-2" aria-label="Snapshots" title="Snapshots (saved versions)" onClick={() => setSnapsOpen(true)}>
             <History size={15} />
           </button>
-          <button className="btn-ghost max-xl:px-2" aria-pressed={checkOpen} aria-label="Check" title="Check" onClick={() => (setCheckOpen((o) => !o), setCommentsOpen(false))}>
-            <ListChecks size={15} /> <span className="max-xl:hidden">Check</span>
+          <button className="btn-ghost px-2" aria-label="Source content" title="Source content (reference files)" onClick={() => setSourcesOpen(true)}>
+            <FileStack size={15} />
+          </button>
+          <button className="btn-ghost max-2xl:px-2" aria-pressed={checkOpen} aria-label="Check" title="Check" onClick={() => (setCheckOpen((o) => !o), setCommentsOpen(false))}>
+            <ListChecks size={15} /> <span className="max-2xl:hidden">Check</span>
           </button>
           <a href="/help" target="_blank" rel="noopener" className="btn-ghost px-2" aria-label="Help (opens in a new tab)" title="Help">
             <CircleHelp size={16} />
           </a>
-          <button className="btn-ghost relative max-xl:px-2" aria-pressed={commentsOpen} aria-label={openComments > 0 ? `Comments, ${openComments} open` : "Comments"} title="Comments" onClick={() => (setCommentsOpen((o) => !o), setCheckOpen(false))}>
-            <MessagesSquare size={15} /> <span className="max-xl:hidden">Comments</span>
-            {openComments > 0 && <span className="rounded-full bg-amber-300 px-1.5 text-[11px] font-bold text-amber-950">{openComments}</span>}
+          <button className="btn-ghost relative max-xl:px-2" aria-pressed={commentsOpen} title="Comments" onClick={() => (setCommentsOpen((o) => !o), setCheckOpen(false))}>
+            {/* The name comes from the visible text (WCAG 2.5.3): "Comments 2 open". */}
+            <MessagesSquare size={15} aria-hidden /> <span className="max-xl:sr-only">Comments</span>
+            {openComments > 0 && (
+              <span className="rounded-full bg-amber-300 px-1.5 text-[11px] font-bold text-amber-950">
+                {openComments}
+                <span className="sr-only"> open</span>
+              </span>
+            )}
           </button>
-          <button className="btn-ghost max-xl:px-2" onClick={() => setPeopleOpen(true)} aria-label="Collaborate" title="Collaborate: people who can open and edit this course">
-            <Users size={15} /> <span className="max-xl:hidden">Collaborate</span>
+          <button className="btn-ghost max-2xl:px-2" onClick={() => setPeopleOpen(true)} aria-label="Collaborate" title="Collaborate: people who can open and edit this course">
+            <Users size={15} /> <span className="max-2xl:hidden">Collaborate</span>
           </button>
           {!readOnly && (
             <button className="btn-ghost max-xl:px-2" onClick={() => setReviewOpen(true)} aria-label="Share" title="Share for review">
@@ -706,6 +717,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
             { label: openComments > 0 ? `Comments (${openComments} open)` : "Comments", icon: <MessagesSquare size={15} />, onSelect: () => (setCommentsOpen((o) => !o), setCheckOpen(false)) },
             { label: "Find and replace", icon: <Replace size={15} />, onSelect: () => setFindOpen(true) },
             { label: "Snapshots", icon: <History size={15} />, onSelect: () => setSnapsOpen(true) },
+            { label: "Source content", icon: <FileStack size={15} />, onSelect: () => setSourcesOpen(true) },
             { label: "Collaborate", icon: <Users size={15} />, onSelect: () => setPeopleOpen(true) },
             ...(!readOnly ? [{ label: "Share for review", icon: <Share2 size={15} />, onSelect: () => setReviewOpen(true) }] : []),
             { label: "Help", icon: <CircleHelp size={15} />, href: "/help" },
@@ -820,6 +832,25 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
                           readOnly={readOnly}
                           onChange={(e) => safe(updateLesson)(doc, lesson.id, { title: e.target.value })}
                         />
+                        {course.authors.length > 0 && !readOnly && (
+                          // Rise's per-lesson author: this lesson's header names one person instead of everyone.
+                          <label className="mt-2 inline-flex items-center gap-2 font-sans text-[12.5px] text-ink-3">
+                            Lesson author
+                            <select
+                              className="h-7 rounded-md border border-line bg-white px-1.5 text-[12.5px] text-ink"
+                              value={lesson.authorId ?? ""}
+                              onChange={(e) => safe(updateLesson)(doc, lesson.id, { authorId: e.target.value || null })}
+                            >
+                              <option value="">All course authors</option>
+                              {course.author && <option value="main">{course.author.name}</option>}
+                              {course.authors.map((a) => (
+                                <option key={a.id} value={a.id}>
+                                  {a.name}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        )}
                       </>
                     )}
                   </div>
@@ -900,6 +931,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
       <AnimatePresence>{peopleOpen && <ShareCourseDialog courseId={courseId} onClose={() => setPeopleOpen(false)} />}</AnimatePresence>
       <AnimatePresence>{reviewOpen && <ReviewDialog courseId={courseId} courseTitle={course.title} onClose={() => (setReviewOpen(false), void loadComments())} />}</AnimatePresence>
       <AnimatePresence>{snapsOpen && <SnapshotsDialog courseId={courseId} readOnly={readOnly} onClose={() => setSnapsOpen(false)} />}</AnimatePresence>
+      <AnimatePresence>{sourcesOpen && <SourceContentDialog courseId={courseId} readOnly={readOnly} onClose={() => setSourcesOpen(false)} />}</AnimatePresence>
       <AnimatePresence>
         {findOpen && (
           <FindReplaceDialog

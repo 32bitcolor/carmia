@@ -52,7 +52,7 @@ Run the install command again. It keeps your settings and data, downloads the ne
 
 ## Backups
 
-Back up two things, ideally every night:
+Back up the database and the two upload volumes, ideally every night:
 
 ```bash
 cd /opt/courseforge
@@ -60,11 +60,13 @@ cd /opt/courseforge
 docker compose exec -T db pg_dump -U courseforge courseforge | gzip > courseforge-db-$(date +%F).sql.gz
 # Uploads: images, videos, documents, fonts
 docker run --rm -v courseforge_assets:/data -v "$PWD":/backup alpine tar czf /backup/courseforge-assets-$(date +%F).tgz -C /data .
+# Source content: the reference files attached to courses (kept apart from the public uploads)
+docker run --rm -v courseforge_sources:/data -v "$PWD":/backup alpine tar czf /backup/courseforge-sources-$(date +%F).tgz -C /data .
 ```
 
 Keep a copy of `/opt/courseforge/.env` too: it holds the secrets that sessions, review links and live packages depend on.
 
-To restore on a fresh install: install, stop the studio (`docker compose stop studio collab`), load the database (`gunzip -c courseforge-db-….sql.gz | docker compose exec -T db psql -U courseforge courseforge`), unpack the uploads into the `courseforge_assets` volume, put back your `.env` values, and run `docker compose up -d`.
+To restore on a fresh install: install, stop the studio (`docker compose stop studio collab`), load the database (`gunzip -c courseforge-db-….sql.gz | docker compose exec -T db psql -U courseforge courseforge`), unpack the uploads into the `courseforge_assets` and `courseforge_sources` volumes, put back your `.env` values, and run `docker compose up -d`.
 
 Individual courses can also be exported as course files (**Export → Course file**).
 

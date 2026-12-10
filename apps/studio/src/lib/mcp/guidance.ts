@@ -3,7 +3,7 @@ export const SERVER_INSTRUCTIONS = `CourseForge builds interactive, responsive e
 Workflow:
 1. get_design_guidance once, then list_block_types (and get_block_schema for any type you're unsure of).
 2. Branding: list_brand_kits. If the organisation has a kit (or the person names a brand), pass brand_kit_id to create_course, or apply_brand_kit later; then get_brand_kit and follow its voice, do/don't and imagery guidance as you write. No kit yet? import_brand_kit from the brand's website or its brand guidelines / design-skill files.
-   create_course with complete lessons and blocks in one call when you can. IDs are generated for you. Starting from an existing document (Word, PowerPoint, PDF, Markdown) or a Rise 360 export? import_course converts it, then refine.
+   create_course with complete lessons and blocks in one call when you can. IDs are generated for you. Starting from an existing document (Word, PowerPoint, PDF, Markdown) or a Rise 360 export? import_course converts it, then refine. Working on an existing course? list_source_content: if the team attached reference files (policies, decks, transcripts), read them with get_source_content and build from them.
 3. Refine with add_blocks / update_block / move_block. get_course(detail="outline") shows block ids.
 4. validate_course and fix every error. render_preview to check how it looks yourself.
 5. preview_course to show the person the playable course in the conversation (where the app supports it), and share the editor_url so they can open and polish it. They may be watching the editor live.

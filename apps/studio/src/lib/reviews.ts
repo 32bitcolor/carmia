@@ -55,6 +55,7 @@ export async function listReviewLinks(courseId: string) {
     expiresAt: r.expiresAt,
     revoked: !!r.revokedAt,
     commentsOff: r.commentsOff,
+    version: r.version,
     updatedAt: r.updatedAt,
     comments: r._count.comments,
   }));
@@ -77,6 +78,7 @@ export async function createReviewLink(user: SessionUser, courseId: string, opts
       tokenHash: sha(token),
       tokenEnc: encrypt(token),
       snapshot: course as object,
+      versions: { create: { number: 1, snapshot: course as object, createdById: user.id } },
       passwordHash: opts.password ? await hashPassword(opts.password) : null,
       expiresAt: opts.expiresDays ? new Date(Date.now() + opts.expiresDays * 86_400_000) : null,
       createdById: user.id,
@@ -87,13 +89,33 @@ export async function createReviewLink(user: SessionUser, courseId: string, opts
   return { id: row.id, url: reviewUrl(token) };
 }
 
-/** Reviewers see a snapshot; this publishes the course as it is now to the same link. */
+/**
+ * Reviewers see a snapshot; this publishes the course as it is now to the same link as a new version
+ * (Review 360's versions). Earlier versions stay, and reviewers can switch back to read them.
+ */
 export async function refreshReviewLink(user: SessionUser, linkId: string) {
   if (user.role === "VIEWER") throw new Error("Viewers can't update review links.");
   const link = await prisma.reviewLink.findUniqueOrThrow({ where: { id: linkId } });
   await requireCourse(user, link.courseId, "edit");
   const course = await readLiveCourse(link.courseId, user);
-  await prisma.reviewLink.update({ where: { id: linkId }, data: { snapshot: course as object } });
+  if (!course) throw new Error("That course doesn't exist.");
+  const number = link.version + 1;
+  await prisma.$transaction([
+    prisma.reviewVersion.create({ data: { reviewLinkId: linkId, number, snapshot: course as object, createdById: user.id } }),
+    prisma.reviewLink.update({ where: { id: linkId }, data: { snapshot: course as object, version: number } }),
+  ]);
+  return { version: number };
+}
+
+/** A link's published versions, newest first (who published each is not shown to reviewers). */
+export async function listReviewVersions(linkId: string) {
+  return prisma.reviewVersion.findMany({ where: { reviewLinkId: linkId }, orderBy: { number: "desc" }, select: { number: true, createdAt: true } });
+}
+
+/** The course as a given version of the link showed it, or null. */
+export async function reviewVersionSnapshot(linkId: string, number: number) {
+  const v = await prisma.reviewVersion.findUnique({ where: { reviewLinkId_number: { reviewLinkId: linkId, number } }, select: { snapshot: true } });
+  return (v?.snapshot as unknown as Course | undefined) ?? null;
 }
 
 export async function revokeReviewLink(user: SessionUser, linkId: string) {
@@ -129,17 +151,23 @@ export interface Reviewer {
   name: string;
   email?: string;
   link: string;
+  /** The review request they came from (an emailed invite), if any. */
+  invite?: string;
 }
 const COOKIE = "cf_review";
 
-export async function startReview(token: string, input: { name: string; email?: string; password?: string }) {
+export async function startReview(token: string, input: { name: string; email?: string; password?: string; invite?: string }) {
   const r = await linkByToken(token);
   if ("error" in r) throw new Error(r.error);
   if (r.link.passwordHash && !(await verifyPassword(input.password ?? "", r.link.passwordHash))) throw new Error("That password isn't right.");
   const name = input.name.trim().slice(0, 80);
   if (!name) throw new Error("Enter your name so the team knows who commented.");
-  const email = input.email?.trim().slice(0, 200) || undefined;
-  const jwt = await new SignJWT({ name, email, link: r.link.id }).setProtectedHeader({ alg: "HS256" }).setAudience("review").setIssuedAt().setExpirationTime("30d").sign(new TextEncoder().encode(secret()));
+  // An emailed invite identifies the person: their comments count towards it, and they can say they're done.
+  const { requestByInvite, markOpened } = await import("./review-requests");
+  const request = await requestByInvite(r.link.id, input.invite);
+  const email = request?.email ?? (input.email?.trim().slice(0, 200) || undefined);
+  if (request) await markOpened(request.id);
+  const jwt = await new SignJWT({ name, email, link: r.link.id, ...(request && { invite: request.id }) }).setProtectedHeader({ alg: "HS256" }).setAudience("review").setIssuedAt().setExpirationTime("30d").sign(new TextEncoder().encode(secret()));
   (await cookies()).set(COOKIE, jwt, { httpOnly: true, sameSite: "lax", secure: PUBLIC_URL.startsWith("https"), path: "/", maxAge: 30 * 86_400 });
 }
 
@@ -148,7 +176,7 @@ export async function currentReviewer(linkId: string): Promise<Reviewer | null> 
   if (!jwt) return null;
   try {
     const { payload } = await jwtVerify(jwt, new TextEncoder().encode(secret()), { audience: "review" });
-    return payload.link === linkId ? { name: String(payload.name), email: payload.email ? String(payload.email) : undefined, link: linkId } : null;
+    return payload.link === linkId ? { name: String(payload.name), email: payload.email ? String(payload.email) : undefined, link: linkId, ...(typeof payload.invite === "string" && { invite: payload.invite }) } : null;
   } catch {
     return null;
   }
@@ -171,6 +199,7 @@ export async function listComments(where: { courseId: string; linkId?: string; s
     fromStudio: !!c.userId,
     body: c.body,
     createdAt: c.createdAt.toISOString(),
+    version: c.reviewVersion,
   });
   return rows.map((c) => ({ ...shape(c), lessonId: c.lessonId, blockId: c.blockId, context: c.context, status: c.status, link: c.reviewLink?.title, replies: c.replies.map(shape) }));
 }
@@ -207,6 +236,8 @@ export async function addComment(input: {
   body: string;
   author: { name: string; email?: string; userId?: string };
   snapshot?: Course;
+  /** The review version the reviewer was looking at. */
+  version?: number;
 }) {
   const body = input.body.trim().slice(0, 4000);
   if (!body) throw new Error("Write a comment first.");
@@ -225,6 +256,7 @@ export async function addComment(input: {
       lessonId: input.lessonId,
       blockId: input.blockId,
       parentId: input.parentId,
+      reviewVersion: input.version,
       context: input.snapshot ? blockContext(input.snapshot, input.blockId) : undefined,
       body,
       authorName: input.author.name.slice(0, 80),
@@ -280,10 +312,10 @@ const csvCell = (v: unknown) => {
 export async function commentsCsv(courseId: string, course: Course, status?: "OPEN" | "RESOLVED") {
   const threads = await listComments({ courseId, ...(status && { status }) });
   const lesson = (id?: string | null) => course.lessons.find((l) => l.id === id)?.title ?? "";
-  const rows = [["Thread", "Type", "Status", "Lesson", "Block", "Author", "From", "Review link", "Date", "Comment"]];
+  const rows = [["Thread", "Type", "Status", "Lesson", "Block", "Author", "From", "Review link", "Version", "Date", "Comment"]];
   threads.forEach((t, i) => {
-    type Entry = { authorName: string; fromStudio: boolean; createdAt: string; body: string };
-    const row = (type: string, e: Entry) => [String(i + 1), type, t.status, lesson(t.lessonId), t.context ?? "", e.authorName, e.fromStudio ? "Team" : "Reviewer", t.link ?? "", e.createdAt, e.body];
+    type Entry = { authorName: string; fromStudio: boolean; createdAt: string; body: string; version: number | null };
+    const row = (type: string, e: Entry) => [String(i + 1), type, t.status, lesson(t.lessonId), t.context ?? "", e.authorName, e.fromStudio ? "Team" : "Reviewer", t.link ?? "", e.version ? String(e.version) : "", e.createdAt, e.body];
     rows.push(row("Comment", t));
     for (const r of t.replies) rows.push(row("Reply", r));
   });

@@ -1542,12 +1542,40 @@ a.cf-btn[aria-disabled] { opacity: 0.45; pointer-events: none; }
 [data-ending="bad"] .cf-scenario__outcome { background: var(--cf-danger-bg); color: var(--cf-fg-heading); box-shadow: inset 0 0 0 1.5px var(--cf-danger); }
 .cf-scenario__end .cf-btn--ghost { background: var(--cf-bg); }
 .cf-scenario__edit { font-size: var(--cf-step-label); color: var(--cf-fg-muted); }
+.cf-scenario__flow, .cf-scenario__thread { display: flex; flex-direction: column; gap: 1em; }
+/* Start card (Rise's scenario start card): centred on the stage, on a raised surface. */
+.cf-scenario__inner[data-intro] { justify-content: center; align-items: center; }
+.cf-scenario__intro { width: min(100%, 34em); border-radius: var(--cf-radius-lg); overflow: hidden; background: var(--cf-bg); color: var(--cf-fg); box-shadow: var(--cf-shadow-3); }
+.cf-scenario__intro-img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.cf-scenario__intro-text { display: flex; flex-direction: column; align-items: flex-start; gap: 0.7em; padding: clamp(18px, 3vw, 32px); }
+.cf-scenario__intro-title { font-family: var(--cf-font-heading); font-size: var(--cf-step-h3); font-weight: 750; line-height: 1.15; color: var(--cf-fg-heading); }
+/* Chat style: the character's photo in a column beside the conversation so far. */
+.cf-scenario__chat { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr); gap: clamp(16px, 3vw, 36px); align-items: start; }
+.cf-scenario__portrait { position: sticky; top: 1em; aspect-ratio: 3 / 4; border-radius: var(--cf-radius-lg); overflow: hidden; background: var(--cf-fill); box-shadow: var(--cf-shadow-2); display: grid; place-items: center; }
+.cf-scenario__portrait img { width: 100%; height: 100%; object-fit: cover; }
+.cf-scenario__portrait-initial { color: var(--cf-fill-fg); font-weight: 800; font-size: 3em; }
+.cf-scenario__chat .cf-scenario__avatar { display: none; }
+.cf-scenario__chat .cf-scenario__speaker { grid-template-columns: 1fr; }
+.cf-scenario__chat :is(.cf-scenario__choices, .cf-scenario__end) { padding-inline-start: 0; }
+.cf-scenario__chat .cf-scenario__you { display: none; }
+.cf-scenario__chat .cf-scenario__scene { display: flex; flex-direction: column; gap: 0.8em; }
+.cf-scenario__chat .cf-scenario__speaker { max-width: 85%; }
+.cf-scenario__log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6em; }
+.cf-scenario__line { display: flex; }
+.cf-scenario__line[data-who="you"] { justify-content: flex-end; }
+.cf-scenario__said { max-width: 85%; padding: 0.75em 1em; border-radius: var(--cf-radius-lg); background: var(--cf-bg); color: var(--cf-fg); box-shadow: var(--cf-shadow-1); }
+.cf-scenario__line[data-who="them"] .cf-scenario__said { border-end-start-radius: 4px; }
+.cf-scenario__line[data-who="you"] .cf-scenario__said { border-end-end-radius: 4px; }
+.cf-scenario__chat .cf-scenario__choices { justify-items: end; }
+.cf-scenario__chat .cf-scenario__choices .cf-btn { justify-self: end; }
 @media (max-width: 560px) {
   .cf-scenario__choices, .cf-scenario__end { padding-inline-start: 0; }
   /* The avatar sits above the bubble so the line of dialogue gets the full width. */
   .cf-scenario__speaker { --cf-avatar: 2.6em; grid-template-columns: 1fr; gap: 0.5em; }
   .cf-scenario__bubble { border-end-start-radius: var(--cf-radius-lg); border-start-start-radius: 4px; }
   .cf-scenario__inner { padding: 16px; }
+  .cf-scenario__chat { grid-template-columns: 1fr; }
+  .cf-scenario__portrait { position: static; width: 6em; aspect-ratio: 1; border-radius: 50%; }
 }
 
 /* Code block */

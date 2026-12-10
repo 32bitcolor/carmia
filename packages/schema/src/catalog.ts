@@ -319,7 +319,7 @@ export const BLOCK_CATALOG: Record<BlockType, BlockMeta> = {
     defaultWidth: "wide",
     defaultSurface: "page",
     hasItems: false,
-    variants: { default: "Character, dialogue and choices" },
+    variants: { default: "Character, dialogue and choices", chat: "Character photo beside the conversation as chat bubbles" },
   },
   chart: {
     type: "chart",

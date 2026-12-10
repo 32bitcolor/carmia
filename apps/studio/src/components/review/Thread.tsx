@@ -14,6 +14,8 @@ export interface ThreadComment {
   context?: string | null;
   status?: "OPEN" | "RESOLVED";
   link?: string | null;
+  /** The review version it was made on. */
+  version?: number | null;
   replies?: ThreadComment[];
 }
 
@@ -32,6 +34,7 @@ function Line({ c }: { c: ThreadComment }) {
         <span className="font-semibold text-ink">{c.authorName}</span>
         {c.fromStudio && <span className="rounded bg-accent/10 px-1 text-[10.5px] font-semibold text-[#2a3fb8]">Team</span>}
         <span className="text-ink-3">{ago(c.createdAt)}</span>
+        {c.version ? <span className="text-[11px] text-ink-3">· version {c.version}</span> : null}
       </p>
       <p className="mt-0.5 whitespace-pre-wrap text-[13.5px] leading-relaxed text-ink-2">{c.body}</p>
     </div>

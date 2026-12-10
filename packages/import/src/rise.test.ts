@@ -368,3 +368,43 @@ describe("Rise parity review (2026-12-09)", () => {
     expect(blocks.find((x) => x.type === "labeled-graphic")!.content.zoom).toBe(true);
   });
 });
+
+describe("Rise authors and the overlay menu picture", () => {
+  const data = structuredClone(fixture) as RiseData & { course: Record<string, unknown> };
+  Object.assign(data.course, {
+    authors: [
+      { id: "a1", authorName: "Dana Ruiz", avatar: "assets/dana.jpg" },
+      { id: "a2", authorName: "Kai Brennan" },
+    ],
+    navigationOverlayImage: { media: { image: { key: "assets/menu.jpg" } } },
+  });
+  data.course.theme = { ...(data.course.theme as object), navigationType: "OVERLAY", navigationOverlayImageAlpha: 60, navigationOverlayImageColor: "LIGHT" };
+  (data.course.lessons as { type: string; selectedAuthorId?: string }[]).find((l) => l.type === "blocks")!.selectedAuthorId = "a2";
+  const parsed = Course.parse(convertRise(data).course);
+
+  it("keeps every author and each lesson's author", () => {
+    expect(parsed.author?.name).toBe("Dana Ruiz");
+    expect(parsed.authors.map((a) => a.name)).toEqual(["Kai Brennan"]);
+    expect(parsed.lessons[0]!.authorId).toBe(parsed.authors[0]!.id);
+  });
+  it("maps the menu picture, with the wash kept readable", () => {
+    expect(parsed.navigation.type).toBe("overlay");
+    expect(parsed.navigation.overlayImage?.src).toMatch(/menu\.jpg$/);
+    expect(parsed.navigation.overlayWash).toEqual({ tone: "light", opacity: 0.75 });
+  });
+});
+
+describe("Rise scenario start card and chat style", () => {
+  const data = structuredClone(riseInteractive) as unknown as RiseData;
+  const sc = (data.course as unknown as { lessons: { items?: Record<string, unknown>[] }[] }).lessons[0]!.items!.find((x) => x.variant === "scenario")!;
+  sc.startCard = { title: "Meet Priya", description: "<p>She has a question about her laptop.</p>", buttonText: "Let's go", media: { image: { key: "assets/priya.jpg" } } };
+  sc.settings = { ...(sc.settings as object), layout: "CHAT" };
+  const parsed = Course.parse(convertRise(data).course);
+  const block = parsed.lessons[0]!.blocks.find((x) => x.type === "scenario") as { variant: string; content: { intro?: Record<string, any> } };
+
+  it("maps the start card and the chat style", () => {
+    expect(block.variant).toBe("chat");
+    expect(block.content.intro).toMatchObject({ heading: "Meet Priya", body: "<p>She has a question about her laptop.</p>", startLabel: "Let's go" });
+    expect(block.content.intro!.image.src).toMatch(/priya\.jpg$/);
+  });
+});
