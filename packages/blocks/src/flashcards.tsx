@@ -1,7 +1,7 @@
 import type { BlockOf } from "@courseforge/schema";
 import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@courseforge/motion";
 import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
 import { BlockHeading, Frame, NarrationSlot, Rich, useRuntime, useT, type BlockProps } from "./core.tsx";
 import { Img } from "./media-blocks.tsx";
 
@@ -12,26 +12,93 @@ import { Img } from "./media-blocks.tsx";
 
 type Card = BlockOf<"flashcards">["content"]["items"][number];
 
+/** Text longer than the card scrolls inside it; mark the ones with more below so CSS can fade their bottom edge. */
+function useScrollHints(ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const mark = (el: HTMLElement) => {
+      if (el.scrollHeight - el.clientHeight - el.scrollTop > 2) el.dataset.more = "";
+      else delete el.dataset.more;
+    };
+    const onScroll = (e: Event) => mark(e.currentTarget as HTMLElement);
+    const ro = new ResizeObserver((entries) => entries.forEach((en) => mark(en.target as HTMLElement)));
+    let texts: HTMLElement[] = [];
+    // Faces can be swapped in after a flip (reduced motion), so watch for new text and re-check.
+    const scan = () => {
+      for (const el of root.querySelectorAll<HTMLElement>(".cf-card__text")) {
+        if (texts.includes(el)) continue;
+        texts.push(el);
+        el.addEventListener("scroll", onScroll, { passive: true });
+        ro.observe(el);
+        mark(el);
+      }
+      texts = texts.filter((el) => el.isConnected);
+    };
+    const mo = new MutationObserver(scan);
+    mo.observe(root, { childList: true, subtree: true });
+    scan();
+    // Chromium doesn't route wheel scrolling into a scroller on a 3D-flipped face, so scroll the showing text
+    // ourselves until it reaches its end; after that the page scrolls as usual.
+    const onWheel = (e: WheelEvent) => {
+      const text = shownText(root, root.dataset.flipped !== undefined);
+      if (!text || text.scrollHeight <= text.clientHeight) return;
+      const room = e.deltaY > 0 ? text.scrollHeight - text.clientHeight - text.scrollTop : text.scrollTop;
+      if (room < 1) return;
+      e.preventDefault();
+      text.scrollTop += e.deltaMode === 1 ? e.deltaY * 20 : e.deltaY;
+    };
+    root.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      root.removeEventListener("wheel", onWheel);
+      mo.disconnect();
+      ro.disconnect();
+      for (const el of texts) el.removeEventListener("scroll", onScroll);
+    };
+  }, [ref]);
+}
+
+/** The text of the side that's showing (the reduced-motion card renders only that side). */
+const shownText = (card: HTMLElement, flipped: boolean) => card.querySelector<HTMLElement>(`${flipped ? ".cf-card__back" : ".cf-card__front"} .cf-card__text`) ?? card.querySelector<HTMLElement>(".cf-card__text");
+
+const SCROLL_KEYS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1, PageDown: 4, PageUp: -4 };
+
 function Flashcard({ card, flipped, onFlip, index, total }: { card: Card; flipped: boolean; onFlip: () => void; index: number; total: number }) {
   const t = useT();
   const { tokens, reduced } = useMotionTokens();
   const spring = { type: "spring" as const, stiffness: tokens.spring.stiffness * 0.8, damping: tokens.spring.damping };
+  const ref = useRef<HTMLButtonElement>(null);
+  useScrollHints(ref);
+  // Keyboard users can't reach a scroll area inside a button, so the arrow and page keys scroll long text.
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const step = SCROLL_KEYS[e.key];
+    const text = step && shownText(e.currentTarget, flipped);
+    if (!text || text.scrollHeight <= text.clientHeight) return;
+    e.preventDefault();
+    text.scrollBy({ top: step * 40, behavior: reduced ? "auto" : "smooth" });
+  };
+  // Dragging the text's scrollbar shouldn't flip the card.
+  const onClick = (e: MouseEvent<HTMLButtonElement>) => {
+    const target = e.target as HTMLElement;
+    if (target.classList.contains("cf-card__text") && e.nativeEvent.offsetX > target.clientWidth) return;
+    onFlip();
+  };
   return (
     <button
+      ref={ref}
       className="cf-card"
       data-flipped={flipped || undefined}
-      onClick={onFlip}
+      onClick={onClick}
+      onKeyDown={onKeyDown}
       aria-pressed={flipped}
     >
       <span className="cf-sr">{`${t("cardOf", { n: index + 1, total })}, ${flipped ? t("cardAnswer") : t("cardPrompt")}: `}</span>
       {reduced ? (
-        <span className="cf-card__inner" data-still>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.span key={flipped ? "b" : "f"} className={`cf-card__face ${flipped ? "cf-card__back" : "cf-card__front"}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
-              <Face card={card} back={flipped} />
-            </motion.span>
-          </AnimatePresence>
-        </span>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span key={flipped ? "b" : "f"} className={`cf-card__face ${flipped ? "cf-card__back" : "cf-card__front"}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
+            <Face card={card} back={flipped} />
+          </motion.span>
+        </AnimatePresence>
       ) : (
         <motion.span className="cf-card__inner" animate={{ rotateY: flipped ? 180 : 0 }} transition={spring}>
           <span className="cf-card__face cf-card__front" data-surface="raised" aria-hidden={flipped || undefined}>
