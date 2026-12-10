@@ -25,11 +25,13 @@ function Flashcard({ card, flipped, onFlip, index, total }: { card: Card; flippe
     >
       <span className="cf-sr">{`${t("cardOf", { n: index + 1, total })}, ${flipped ? t("cardAnswer") : t("cardPrompt")}: `}</span>
       {reduced ? (
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.span key={flipped ? "b" : "f"} className={`cf-card__face ${flipped ? "cf-card__back" : "cf-card__front"}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
-            <Face card={card} back={flipped} />
-          </motion.span>
-        </AnimatePresence>
+        <span className="cf-card__inner" data-still>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span key={flipped ? "b" : "f"} className={`cf-card__face ${flipped ? "cf-card__back" : "cf-card__front"}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
+              <Face card={card} back={flipped} />
+            </motion.span>
+          </AnimatePresence>
+        </span>
       ) : (
         <motion.span className="cf-card__inner" animate={{ rotateY: flipped ? 180 : 0 }} transition={spring}>
           <span className="cf-card__face cf-card__front" data-surface="raised" aria-hidden={flipped || undefined}>
