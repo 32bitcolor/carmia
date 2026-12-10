@@ -35,7 +35,7 @@ order: 61
 
 **A reviewer can't open the link.** It may have expired or been turned off, or your organisation turned review links off. Create a new one with **Share**.
 
-**Reviewers don't see my latest edits.** Review links are snapshots. Use **Update to latest changes**.
+**Reviewers don't see my latest edits.** Review links show a published version. Use **Publish latest changes** in **Share** to give them a new version.
 
 ## LMS
 

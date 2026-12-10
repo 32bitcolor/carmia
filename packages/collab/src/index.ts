@@ -100,7 +100,7 @@ function merge(map: Y.Map<unknown>, patch: Record<string, unknown>) {
   }
 }
 
-export function setCourseFields(doc: Y.Doc, patch: Partial<Pick<CourseInput, "title" | "description" | "format" | "cover" | "theme" | "navigation" | "lessonHeader" | "animateBlocks" | "author" | "tracking" | "glossary" | "footnotes" | "locale" | "labels">>): void {
+export function setCourseFields(doc: Y.Doc, patch: Partial<Pick<CourseInput, "title" | "description" | "format" | "cover" | "theme" | "navigation" | "lessonHeader" | "animateBlocks" | "author" | "authors" | "tracking" | "glossary" | "footnotes" | "locale" | "labels">>): void {
   const before = root(doc).toJSON();
   doc.transact(() => merge(root(doc), patch as Record<string, unknown>));
   assertValid(doc, before);
@@ -127,7 +127,7 @@ export function addLesson(doc: Y.Doc, lesson: { title: string; id?: string; desc
   return id;
 }
 
-export function updateLesson(doc: Y.Doc, lessonId: string, patch: { title?: string; description?: string; header?: Lesson["header"]; section?: string | null }): void {
+export function updateLesson(doc: Y.Doc, lessonId: string, patch: { title?: string; description?: string; header?: Lesson["header"]; section?: string | null; authorId?: string | null }): void {
   const before = root(doc).toJSON();
   doc.transact(() => merge(findLesson(doc, lessonId), patch));
   assertValid(doc, before);

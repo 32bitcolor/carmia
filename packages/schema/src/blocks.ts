@@ -445,9 +445,18 @@ const VarRef = z.string().describe("A variable id from the scenario's variables"
 
 export const ScenarioBlock = block(
   "scenario",
-  ["default"],
+  ["default", "chat"],
   z.object({
     title: PlainText.optional(),
+    intro: z
+      .object({
+        heading: PlainText.optional(),
+        body: RichText.optional(),
+        image: Media.optional(),
+        startLabel: PlainText.optional().describe("The start button's text (default: Begin)"),
+      })
+      .optional()
+      .describe("A start card shown before the first scene (Rise's scenario start card): a heading, a line or two, an image and a start button"),
     start: z.string().optional().describe("First scene id (default: the first scene)"),
     variables: z
       .array(
@@ -524,7 +533,7 @@ export const ScenarioBlock = block(
       .min(1)
       .max(60),
   }),
-  "A branching conversation or situation: choices lead to different scenes, can change variables, and decision scenes route on them",
+  "A branching conversation or situation: choices lead to different scenes, can change variables, and decision scenes route on them. The 'chat' variant shows the character's photo beside the conversation so far, as chat bubbles (the learner's replies on the right)",
 );
 
 /** A #rrggbb colour (charts). */

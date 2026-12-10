@@ -1,11 +1,12 @@
 "use client";
 
-import { Check, Copy, ExternalLink, Link2, Loader2, RefreshCw, X } from "lucide-react";
+import { Check, Copy, ExternalLink, Link2, Loader2, RefreshCw, Send, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
+import { RequestReview } from "./RequestReview";
 import { createReviewLinkAction, refreshReviewLinkAction, reviewCommentsAction, reviewLinksAction, revokeReviewLinkAction } from "@/app/courses/review-actions";
 
-type Link = { id: string; title: string; url: string; hasPassword: boolean; expiresAt: Date | null; revoked: boolean; commentsOff: boolean; updatedAt: Date; comments: number; tavoro: { state: "card"; key: string | null; title: string; url: string } | { state: "waiting" } | null };
+type Link = { id: string; title: string; url: string; hasPassword: boolean; expiresAt: Date | null; revoked: boolean; commentsOff: boolean; version: number; updatedAt: Date; comments: number; tavoro: { state: "card"; key: string | null; title: string; url: string } | { state: "waiting" } | null };
 
 /** Share a snapshot of the course with reviewers (no account needed), and manage existing links. */
 export function ReviewDialog({ courseId, courseTitle, onClose }: { courseId: string; courseTitle: string; onClose: () => void }) {
@@ -13,6 +14,7 @@ export function ReviewDialog({ courseId, courseTitle, onClose }: { courseId: str
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [asking, setAsking] = useState<string | null>(null);
   const load = useCallback(async () => {
     const r = await reviewLinksAction(courseId);
     if (r.ok) setLinks(r.data as Link[]);
@@ -110,7 +112,7 @@ export function ReviewDialog({ courseId, courseTitle, onClose }: { courseId: str
                       <div className="min-w-0">
                         <p className="truncate text-[13.5px] font-semibold">{l.title}</p>
                         <p className="text-[12px] text-ink-3">
-                          {l.comments} comment{l.comments === 1 ? "" : "s"} · snapshot from {new Date(l.updatedAt).toLocaleString()}
+                          {l.comments} comment{l.comments === 1 ? "" : "s"} · version {l.version}, published {new Date(l.updatedAt).toLocaleString()}
                           {l.hasPassword && " · password"}
                           {l.commentsOff && " · comments off"}
                           {l.revoked ? " · turned off" : l.expiresAt ? ` · expires ${new Date(l.expiresAt).toLocaleDateString()}` : ""}
@@ -138,9 +140,12 @@ export function ReviewDialog({ courseId, courseTitle, onClose }: { courseId: str
                       )}
                     </div>
                     {!l.revoked && (
-                      <div className="mt-2 flex gap-1">
+                      <div className="mt-2 flex flex-wrap gap-1">
                         <button className="btn-ghost h-7 px-2 text-[12px]" disabled={busy === l.id} onClick={() => run(l.id, () => refreshReviewLinkAction(l.id))}>
-                          <RefreshCw size={13} /> Update to latest changes
+                          <RefreshCw size={13} /> Publish latest changes as version {l.version + 1}
+                        </button>
+                        <button className="btn-ghost h-7 px-2 text-[12px]" aria-expanded={asking === l.id} onClick={() => setAsking(asking === l.id ? null : l.id)}>
+                          <Send size={13} /> Request review
                         </button>
                         <button className="btn-ghost h-7 px-2 text-[12px]" disabled={busy === l.id} onClick={() => run(l.id, () => reviewCommentsAction(l.id, l.commentsOff))}>
                           {l.commentsOff ? "Turn comments on" : "Turn comments off"}
@@ -150,6 +155,7 @@ export function ReviewDialog({ courseId, courseTitle, onClose }: { courseId: str
                         </button>
                       </div>
                     )}
+                    {asking === l.id && !l.revoked && <RequestReview linkId={l.id} onClose={() => setAsking(null)} />}
                   </li>
                 ))}
               </ul>

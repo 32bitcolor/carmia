@@ -94,6 +94,8 @@ interface RiseLesson {
   type: string;
   description?: string;
   items?: RiseBlock[];
+  /** Rise's per-lesson author (one of course.authors). */
+  selectedAuthorId?: string | null;
 }
 export interface RiseData {
   course: {
@@ -143,6 +145,9 @@ interface RiseTheme {
   coverImageColor?: string;
   hideCoverPage?: boolean;
   showLessonHeaderAuthor?: boolean;
+  /** The overlay menu's background picture: wash strength (0–100) and tone (DARK / LIGHT). */
+  navigationOverlayImageAlpha?: number;
+  navigationOverlayImageColor?: string;
   headingTypefaceId?: string;
   bodyTypefaceId?: string;
   uiTypefaceId?: string;
@@ -579,7 +584,21 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
         if (v === "scenario") {
           const sc = scenario(items as unknown as RiseScene[]);
           if (!sc) break;
-          return out({ type: "scenario", variant: "default", content: sc });
+          // The start card (title, text, image, button) and the chat style. Rise's field names for these
+          // haven't been seen in a real export yet, so the likely spellings are all accepted.
+          type Card = { title?: string; heading?: string; description?: string; buttonText?: string; startButtonText?: string; buttonLabel?: string; media?: RiseMedia; image?: RiseMedia };
+          const bx = b as RiseBlock & { startCard?: Card; settings?: Record<string, unknown> & { startCard?: Card } };
+          const card = bx.startCard ?? bx.settings?.startCard;
+          const cardImage = card && media(card.media ?? card.image);
+          const heading = card && plainText(card.title ?? card.heading ?? "");
+          const intro = card && {
+            ...(heading && { heading }),
+            ...(card.description && plainText(card.description) && { body: rich(card.description).body }),
+            ...(cardImage && { image: cardImage }),
+            ...(plainText(card.buttonText ?? card.startButtonText ?? card.buttonLabel ?? "") && { startLabel: plainText(card.buttonText ?? card.startButtonText ?? card.buttonLabel ?? "") }),
+          };
+          const styleName = [bx.settings?.layout, bx.settings?.style, bx.settings?.scenarioStyle, bx.settings?.displayStyle].filter((x) => typeof x === "string").join(" ").toLowerCase();
+          return out({ type: "scenario", variant: styleName.includes("chat") ? "chat" : "default", content: { ...sc, ...(intro && { intro }) } });
         }
         if (fam === "buttons" || v.includes("button")) {
           const btns = items.filter((i) => (i as { label?: string }).label).map((i) => {
@@ -706,6 +725,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
         title: plainText(l.title) || "Quiz",
         ...take(),
         ...(l.description && plainText(l.description) && { description: rich(l.description).body }),
+        ...(l.selectedAuthorId && { authorId: String(l.selectedAuthorId) }),
         blocks: [],
         quiz: {
           passingScore: Math.round(s.passingScore ?? 80),
@@ -730,7 +750,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     }
     const blocks = (l.items ?? []).flatMap((b) => withNarration(b, convertBlock(b)));
     r.converted += blocks.length;
-    lessons.push({ id: id(), title: plainText(l.title) || "Untitled lesson", ...take(), ...(l.description && plainText(l.description) && { description: rich(l.description).body }), blocks });
+    lessons.push({ id: id(), title: plainText(l.title) || "Untitled lesson", ...take(), ...(l.description && plainText(l.description) && { description: rich(l.description).body }), ...(l.selectedAuthorId && { authorId: String(l.selectedAuthorId) }), blocks });
   }
 
   const c = data.course as RiseData["course"] & {
@@ -738,7 +758,8 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     navigationMode?: string;
     coverImage?: RiseMedia & { media?: RiseMedia };
     lessonHeaderImage?: RiseMedia & { media?: RiseMedia };
-    authors?: { authorName?: string; avatar?: string }[];
+    authors?: { id?: string; authorName?: string; avatar?: string }[];
+    navigationOverlayImage?: RiseMedia & { media?: RiseMedia };
     /** null or "course" for a course; "microlearning" for Rise's one-page microlearning. */
     type?: string | null;
     headingTypefaceId?: string;
@@ -778,6 +799,13 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
       style: (t.buttonNavigationStyle ?? "FULL").toUpperCase() === "FULL" ? "bar" : "card",
       surface: SCHEME[(t.buttonScheme ?? "LIGHT").toUpperCase()] ?? "subtle",
     },
+    ...(() => {
+      // The overlay menu's background picture, under its wash (never below 75%, so the menu stays readable).
+      const img = media(c.navigationOverlayImage?.media ?? c.navigationOverlayImage);
+      if (!img) return {};
+      const alpha = typeof t.navigationOverlayImageAlpha === "number" ? (t.navigationOverlayImageAlpha > 1 ? t.navigationOverlayImageAlpha / 100 : t.navigationOverlayImageAlpha) : 0.88;
+      return { overlayImage: { ...img, decorative: true }, overlayWash: { tone: (t.navigationOverlayImageColor ?? "DARK").toUpperCase() === "LIGHT" ? "light" : "dark", opacity: Math.min(1, Math.max(0.75, alpha)) } };
+    })(),
   };
 
   // Lesson headers.
@@ -799,8 +827,24 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
   };
 
   // Author (name and photo) for the cover and lesson headers.
-  const a = c.authors?.[0];
-  const author = a?.authorName ? { name: a.authorName, ...(a.avatar && { avatar: { src: base + a.avatar, alt: "", decorative: true } }) } : undefined;
+  // Rise can list several authors: the first is the main author, the rest are more authors, and a lesson
+  // can name one of them (its id maps to "main" or the author's id here).
+  const people = (c.authors ?? []).filter((x) => x.authorName?.trim());
+  const person = (x: (typeof people)[number]) => ({ name: x.authorName!, ...(x.avatar && { avatar: { src: base + x.avatar, alt: "", decorative: true } }) });
+  const author = people[0] ? person(people[0]) : undefined;
+  const authorIds = new Map<string, string>();
+  const authors = people.slice(1, 13).map((x, i) => {
+    const aid = (x.id && /^[\w-]{1,64}$/.test(x.id) ? x.id : "") || `author-${i + 2}`;
+    if (x.id) authorIds.set(x.id, aid);
+    return { id: aid, ...person(x) };
+  });
+  if (people[0]?.id) authorIds.set(people[0].id, "main");
+  for (const l of lessons as { authorId?: string }[]) {
+    if (!l.authorId) continue;
+    const mapped = authorIds.get(l.authorId);
+    if (mapped) l.authorId = mapped;
+    else delete l.authorId;
+  }
 
   // Fonts: Rise exports its font files (lib/fonts/…) with a list saying which file is which.
   const fontList = (data as { fonts?: RiseFont[] }).fonts ?? [];
@@ -836,6 +880,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     title: plainText(c.title) || "Imported course",
     ...(c.description && plainText(c.description) && { description: rich(c.description).body }),
     ...(author && { author }),
+    ...(authors.length && { authors }),
     ...(c.type === "microlearning" && { format: "microlearning" }),
     cover: coverOut,
     theme: { preset: "meridian", brand, fonts: faces },

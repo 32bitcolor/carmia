@@ -35,8 +35,9 @@ ENV PLAYER_EXPORT_DIR=/app/player-export
 COPY --chown=node:node docs/help ./help
 ENV HELP_DIR=/app/help
 # Uploaded images live on a volume mounted here.
-RUN mkdir -p /data/assets && chown node:node /data/assets
-ENV ASSET_DIR=/data/assets
+# Source content (course reference files) lives apart from the public assets.
+RUN mkdir -p /data/assets /data/sources && chown node:node /data/assets /data/sources
+ENV ASSET_DIR=/data/assets SOURCE_DIR=/data/sources
 USER node
 ARG GIT_SHA=dev
 ENV GIT_SHA=${GIT_SHA}

@@ -185,7 +185,8 @@ function Scenario({ block }: BlockProps<BlockOf<"scenario">>) {
   const OPS = { gte: "≥", gt: ">", lte: "≤", lt: "<", eq: "=" } as const;
   return (
     <Frame block={block}>
-      {title && <H>{title}</H>}
+      {(title || block.content.intro?.heading) && <H>{(block.content.intro?.heading || title)!}</H>}
+      {block.content.intro?.body && <Rich html={block.content.intro.body} />}
       {variables.length > 0 && <p className="cf-print__note">{t("printTracks")} {variables.map((v) => t("printStartsAt", { name: v.name, n: v.initial })).join(", ")}</p>}
       <ol className="cf-print__scenes">
         {scenes.map((s) => {

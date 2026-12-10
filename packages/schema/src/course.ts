@@ -92,6 +92,10 @@ export const Lesson = z.object({
     .optional()
     .describe("Starts a section here: this title appears as a heading above this lesson in the course menu and on the cover (like Rise's sections). Later lessons belong to it until the next lesson with a section"),
   description: RichText.optional(),
+  authorId: z
+    .string()
+    .optional()
+    .describe("This lesson's author, shown in its header instead of the course's authors (Rise's per-lesson author): \"main\" for course.author, or the id of one of course.authors"),
   header: z
     .object({
       style: z.enum(["plain", "band", "image"]).default("plain").describe("'plain' uses the course's lesson header style (lessonHeader); 'band' and 'image' override it for this lesson"),
@@ -122,7 +126,12 @@ export const Course = z
       .object({ sourceId: z.string(), sourceLocale: z.string() })
       .optional()
       .describe("Set on a translated copy: the course it was translated from"),
-    author: z.object({ name: PlainText, avatar: Media.optional() }).optional(),
+    author: z.object({ name: PlainText, avatar: Media.optional() }).optional().describe("The main author"),
+    authors: z
+      .array(z.object({ id: Id, name: PlainText, avatar: Media.optional() }))
+      .max(12)
+      .default([])
+      .describe("More authors, shown with the main author wherever the author shows (cover, lesson headers). A lesson can name one of them with lesson.authorId"),
     cover: z
       .object({
         enabled: z.boolean().default(true).describe("Show a cover page before the first lesson"),
@@ -156,6 +165,11 @@ export const Course = z
         showLessonNumbers: z.boolean().default(true),
         blocks: z.enum(["scroll", "step"]).default("scroll").describe("scroll: one continuous page; step: one block per screen (Rise's Stepped), snapping as learners scroll or use the arrows. Blocks with style.joinNext share a screen with the next block"),
         stepIndicator: z.enum(["dots", "numbers", "none"]).default("dots").describe("With step pacing: the progress indicator at the side"),
+        overlayImage: Media.optional().describe("With the full-screen ('overlay') menu: a picture behind it, under a wash (Rise's navigation image)"),
+        overlayWash: z
+          .object({ tone: z.enum(["dark", "light"]).default("dark"), opacity: z.number().min(0.75).max(1).default(0.88) })
+          .prefault({})
+          .describe("The wash over the menu picture: dark (light text) or light (dark text), and how strongly it covers the picture (0.75–1, so the menu stays readable)"),
         search: z.boolean().default(true).describe("Learners can search the course's text"),
         learnerMarkComplete: z.boolean().default(false).describe("Learners can mark a lesson complete themselves"),
         progressStyle: z

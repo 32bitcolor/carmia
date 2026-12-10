@@ -417,7 +417,7 @@ function Cover({ course, done, locked, onOpen, onStart, learnerName, onExit, not
           <motion.h1 className="cf-cover__title" {...enter(1)}>
             {course.title}
           </motion.h1>
-          {c.showAuthor && course.author && <Author author={course.author} />}
+          {c.showAuthor && bylineOf(course).length > 0 && <Authors course={course} />}
           {course.description && (
             <motion.div className="cf-cover__desc" {...enter(2)} dangerouslySetInnerHTML={{ __html: sanitize(course.description) }} />
           )}
@@ -569,10 +569,24 @@ function Sidebar(p: SidebarProps) {
   const { course, activeId, done } = p;
   const pct = progressOf(course, done);
   const firstLocked = course.navigation.restricted ? course.lessons.findIndex((l) => !done.includes(l.id)) + 1 : Infinity;
+  const menuImage = course.navigation.type === "overlay" ? course.navigation.overlayImage : undefined;
   return (
     <>
       <div className="cf-scrim" data-open={p.open || undefined} onClick={p.onClose} aria-hidden />
-      <nav className="cf-sidebar" data-open={p.open || undefined} aria-label={t("courseMenu")} data-surface="subtle">
+      <nav
+        className="cf-sidebar"
+        data-open={p.open || undefined}
+        aria-label={t("courseMenu")}
+        // The full-screen menu can sit on a picture under a dark or light wash; the surface's own colours keep it readable.
+        data-surface={menuImage ? ((course.navigation.overlayWash.tone === "dark") !== p.dark ? "inverse" : "page") : "subtle"}
+        data-image={menuImage ? "" : undefined}
+        style={menuImage ? ({ "--cf-menu-wash": course.navigation.overlayWash.opacity } as CSSProperties) : undefined}
+      >
+        {menuImage && (
+          <div className="cf-sidebar__bg" aria-hidden>
+            <img src={menuImage.src} alt="" style={{ objectPosition: `${menuImage.focal.x * 100}% ${menuImage.focal.y * 100}%` }} />
+          </div>
+        )}
         <div className="cf-sidebar__head">
           {p.onCover ? (
             <button className="cf-sidebar__course" onClick={p.onCover}>
@@ -677,11 +691,30 @@ function ScrollProgress() {
   return <motion.div className="cf-scrollbar" style={{ scaleX }} aria-hidden />;
 }
 
-function Author({ author }: { author: NonNullable<Course["author"]> }) {
+type Person = { name: string; avatar?: { src: string } };
+
+/** Who wrote it: a lesson's own author when it names one, otherwise the main author and any more authors. */
+function bylineOf(course: Course, lesson?: Lesson): Person[] {
+  const own = lesson?.authorId === "main" ? course.author : lesson?.authorId ? course.authors.find((a) => a.id === lesson.authorId) : undefined;
+  if (own) return [own];
+  return [...(course.author ? [course.author] : []), ...course.authors].filter((a) => a.name.trim());
+}
+
+/** The author line: photos (or initials) and the names, joined the way the course's language joins a list. */
+function Authors({ course, lesson }: { course: Course; lesson?: Lesson }) {
+  const people = bylineOf(course, lesson);
+  let names: string;
+  try {
+    names = new Intl.ListFormat(course.locale, { type: "conjunction" }).format(people.map((p) => p.name));
+  } catch {
+    names = people.map((p) => p.name).join(", ");
+  }
   return (
-    <p className="cf-author">
-      {author.avatar ? <img src={author.avatar.src} alt="" /> : <span className="cf-author__initial" aria-hidden>{author.name.trim().charAt(0).toUpperCase()}</span>}
-      <span>{author.name}</span>
+    <p className="cf-author" data-count={people.length > 1 ? people.length : undefined}>
+      <span className="cf-author__faces" aria-hidden>
+        {people.slice(0, 4).map((p, i) => (p.avatar ? <img key={i} src={p.avatar.src} alt="" /> : <span key={i} className="cf-author__initial">{p.name.trim().charAt(0).toUpperCase()}</span>))}
+      </span>
+      <span>{names}</span>
     </p>
   );
 }
@@ -733,9 +766,9 @@ function LessonHeader({ course, lesson, index, micro = false }: { course: Course
           {title}
         </motion.h1>
         {lead && <motion.div className="cf-lesson-header__lead" {...anim(2)} dangerouslySetInnerHTML={{ __html: sanitize(lead) }} />}
-        {(d.showAuthor || (micro && course.cover.showAuthor)) && course.author && (
+        {(d.showAuthor || (micro && course.cover.showAuthor)) && bylineOf(course, micro ? undefined : lesson).length > 0 && (
           <motion.div {...anim(3)}>
-            <Author author={course.author} />
+            <Authors course={course} lesson={micro ? undefined : lesson} />
           </motion.div>
         )}
       </div>

@@ -41,6 +41,12 @@ Variables are numbers that choices change, such as Trust, Score or Time.
 
 A decision with no text moves on straight away, so learners never see it. Write `{{Trust}}` in any scene's text to show the current value.
 
+## Start card and chat style
+
+Under **Intro** in the block's settings, give the scenario a start card: a heading, a line or two of text, an image and the start button's wording. Learners see it first and choose the button to begin. The editor always shows the scenes, so you can keep working on them.
+
+Under **Layout**, **Chat** shows the character's photo in a column beside the conversation so far, as chat bubbles, with the learner's replies on the right. **Default** keeps one line of dialogue at a time over the scene's background.
+
 ## Tips
 
 - Three to five decision points is plenty. Every branch doubles the writing.

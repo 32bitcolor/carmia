@@ -9,6 +9,15 @@ import { ColorField, MediaField, type FormOps } from "./SchemaForm";
 type Path = (string | number)[];
 
 /** A nested patch from a path: ["cover", "layout"], "split" → { cover: { layout: "split" } }. */
+/** obj with the value at path set (undefined removes it), without touching obj. */
+const patchInto = (obj: unknown, path: Path, value: unknown): unknown => {
+  if (!path.length) return value;
+  const [k, ...rest] = path;
+  const base = (obj && typeof obj === "object" ? obj : {}) as Record<string | number, unknown>;
+  const next = { ...base, [k!]: patchInto(base[k!], rest, value) };
+  if (next[k!] === undefined) delete next[k!];
+  return next;
+};
 const patchAt = (path: Path, value: unknown): Record<string, unknown> => path.reduceRight<unknown>((acc, k) => ({ [k]: acc }), value) as Record<string, unknown>;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -181,6 +190,11 @@ const BUTTON_SURFACES = [
 export function DesignPanel({ course, theme, set, onClose, onPreview, themePicker }: { course: Course; theme: ThemeTokens; set: (patch: Record<string, unknown>) => void; onClose: () => void; onPreview: () => void; themePicker?: ReactNode }) {
   const at = (path: Path, value: unknown) => set(patchAt(path, value));
   const ops: FormOps = { set: (path, value) => at(path, value), array: () => {} };
+  // A field inside one of the extra authors: the list is stored whole, so rewrite it with that author changed.
+  const authorOps = (id: string): FormOps => ({
+    set: (path, value) => at(["authors"], course.authors.map((x) => (x.id === id ? (patchInto(x, path.slice(2), value) as typeof x) : x))),
+    array: () => {},
+  });
   const c = course.cover;
   const n = course.navigation;
   const h = course.lessonHeader;
@@ -312,6 +326,24 @@ export function DesignPanel({ course, theme, set, onClose, onPreview, themePicke
               { id: "none", label: "None", art: NAV_ART.none },
             ]}
           />
+          {n.type === "overlay" && (
+            <div className="space-y-1.5">
+              <p className="text-[12px] font-semibold text-ink-2">Menu background picture</p>
+              <MediaField bare value={n.overlayImage as Record<string, unknown> | undefined} path={["navigation", "overlayImage"]} ops={ops} />
+              {n.overlayImage && (
+                <>
+                  <Seg label="Wash" value={n.overlayWash.tone} onChange={(v) => at(["navigation", "overlayWash", "tone"], v)} options={[{ id: "dark", label: "Dark" }, { id: "light", label: "Light" }]} />
+                  <label className="block space-y-1">
+                    <span className="text-[12px] font-semibold text-ink-2">
+                      Wash strength <span className="font-normal tabular-nums text-ink-3">{Math.round(n.overlayWash.opacity * 100)}%</span>
+                    </span>
+                    <input type="range" min={75} max={100} step={5} className="w-full accent-[var(--color-accent)]" aria-label="Menu wash strength" value={Math.round(n.overlayWash.opacity * 100)} onChange={(e) => at(["navigation", "overlayWash", "opacity"], +e.target.value / 100)} />
+                    <span className="block text-[11.5px] text-ink-3">At least 75%, so the menu stays readable.</span>
+                  </label>
+                </>
+              )}
+            </div>
+          )}
           <Toggle label="Restrict navigation" help="Lessons unlock in order." on={n.restricted} onChange={(v) => at(["navigation", "restricted"], v)} />
           <Toggle label="Search" help="Learners can search the course." on={n.search} onChange={(v) => at(["navigation", "search"], v)} />
           {n.type !== "none" && (
@@ -407,6 +439,38 @@ export function DesignPanel({ course, theme, set, onClose, onPreview, themePicke
             <div className="space-y-1.5">
               <p className="text-[12px] font-semibold text-ink-2">Photo</p>
               <MediaField bare value={course.author.avatar as Record<string, unknown> | undefined} path={["author", "avatar"]} ops={ops} />
+            </div>
+          )}
+          {course.author && (
+            <div className="space-y-2">
+              <p className="text-[12px] font-semibold text-ink-2">More authors</p>
+              {course.authors.map((a, i) => (
+                <div key={a.id} className="space-y-1.5 rounded-md border border-line p-2">
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      aria-label={`Author ${i + 2} name`}
+                      className="h-8 min-w-0 flex-1 rounded-md border border-line bg-white px-2 text-[13px]"
+                      value={a.name}
+                      onChange={(e) => at(["authors"], course.authors.map((x) => (x.id === a.id ? { ...x, name: e.target.value } : x)))}
+                    />
+                    <button
+                      type="button"
+                      className="btn-ghost h-8 px-2 text-[12px] text-red-700"
+                      aria-label={`Remove ${a.name || `author ${i + 2}`}`}
+                      onClick={() => at(["authors"], course.authors.filter((x) => x.id !== a.id))}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                  <MediaField bare value={a.avatar as Record<string, unknown> | undefined} path={["authors", i, "avatar"]} ops={authorOps(a.id)} />
+                </div>
+              ))}
+              {course.authors.length < 12 && (
+                <button type="button" className="btn-ghost h-8 px-2 text-[12.5px]" onClick={() => at(["authors"], [...course.authors, { id: Math.random().toString(36).slice(2, 10), name: "New author" }])}>
+                  + Add an author
+                </button>
+              )}
+              {course.authors.length > 0 && <p className="text-[11.5px] leading-snug text-ink-3">Everyone shows wherever the author shows. To credit one person on a lesson, pick them under that lesson’s title.</p>}
             </div>
           )}
         </Section>

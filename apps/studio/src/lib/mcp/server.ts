@@ -310,7 +310,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "Update course details",
       description:
-        "Change the course title, description, author ({ name, avatar? }), cover ({ enabled, layout: split|two-thirds|full-bleed|minimal|card, imageSide: left|right, align: start|center, overlay?: { tone: dark|light, opacity 0-1 }, image, logo, eyebrow, showLessonCount, showStartButton, showAuthor, estimatedMinutes }), format (course | microlearning: one focused page, the first lesson's blocks under the course title, no cover or menu), navigation ({ type: sidebar|compact|topbar|overlay|none, restricted, showLessonNumbers, search, learnerMarkComplete, videoSpeed, progressStyle: ring|check|none (lesson progress in the menu), blocks: scroll|step (step = one block per screen, Rise's Stepped; style.joinNext shares a screen), stepIndicator: dots|numbers|none, lessonButtons: { show, style: card|bar, surface: raised|subtle|inverse|brand-tint|brand } }), lessonHeader ({ show, surface: page|subtle|brand-tint|brand|inverse|black|custom|image, color (custom), image, overlay: { tone, opacity }, size: S|M|L, showLessonCount, showAuthor }), animateBlocks (block entrance animations on/off), LMS tracking ({ completeBy: lessons|quiz|storyline (the result a Storyline block reports; its upload must be an LMS publish), lessonThreshold, quizLessonId, storylineBlockId, report: completed-incomplete|passed-incomplete|passed-failed|completed-failed, resetOnRelaunch, exitButton, hideCover (LMS packages open on the first lesson), lmsOnly (the package refuses to run outside an LMS), scormEdition: 4th|3rd|2nd (the edition SCORM 2004 packages declare; 3rd/2nd for older LMSs) }), glossary, footnotes, locale or labels. locale is the course's BCP 47 language (en, fr-CA, ar…): it sets the player's language, number formats and text direction (right to left for Arabic, Hebrew, Persian, Urdu). labels overrides the player's own text by key (see get_translation_units for every key and its English default), e.g. { startCourse: \"Let's go\" }. glossary and footnotes replace the whole list: glossary [{ id, term, definition }] (link a term from any rich text with <a href=\"#term:ID\">word</a>: learners get a definition popover and a glossary page); footnotes [{ id, text }] (cite with <a href=\"#fn:ID\">*</a>: numbered per lesson, listed at the lesson's end). Choose short readable ids, e.g. \"sbi\".",
+        "Change the course title, description, author ({ name, avatar? }: the main author), authors (more authors, the whole list: [{ id, name, avatar? }]; everyone shows wherever the author shows, and a lesson can name one with update_lesson author_id), cover ({ enabled, layout: split|two-thirds|full-bleed|minimal|card, imageSide: left|right, align: start|center, overlay?: { tone: dark|light, opacity 0-1 }, image, logo, eyebrow, showLessonCount, showStartButton, showAuthor, estimatedMinutes }), format (course | microlearning: one focused page, the first lesson's blocks under the course title, no cover or menu), navigation ({ type: sidebar|compact|topbar|overlay|none, restricted, showLessonNumbers, search, learnerMarkComplete, videoSpeed, progressStyle: ring|check|none (lesson progress in the menu), blocks: scroll|step (step = one block per screen, Rise's Stepped; style.joinNext shares a screen), stepIndicator: dots|numbers|none, overlayImage (with type overlay: a picture behind the full-screen menu, Media), overlayWash: { tone: dark|light, opacity 0.75-1 }, lessonButtons: { show, style: card|bar, surface: raised|subtle|inverse|brand-tint|brand } }), lessonHeader ({ show, surface: page|subtle|brand-tint|brand|inverse|black|custom|image, color (custom), image, overlay: { tone, opacity }, size: S|M|L, showLessonCount, showAuthor }), animateBlocks (block entrance animations on/off), LMS tracking ({ completeBy: lessons|quiz|storyline (the result a Storyline block reports; its upload must be an LMS publish), lessonThreshold, quizLessonId, storylineBlockId, report: completed-incomplete|passed-incomplete|passed-failed|completed-failed, resetOnRelaunch, exitButton, hideCover (LMS packages open on the first lesson), lmsOnly (the package refuses to run outside an LMS), scormEdition: 4th|3rd|2nd (the edition SCORM 2004 packages declare; 3rd/2nd for older LMSs) }), glossary, footnotes, locale or labels. locale is the course's BCP 47 language (en, fr-CA, ar…): it sets the player's language, number formats and text direction (right to left for Arabic, Hebrew, Persian, Urdu). labels overrides the player's own text by key (see get_translation_units for every key and its English default), e.g. { startCourse: \"Let's go\" }. glossary and footnotes replace the whole list: glossary [{ id, term, definition }] (link a term from any rich text with <a href=\"#term:ID\">word</a>: learners get a definition popover and a glossary page); footnotes [{ id, text }] (cite with <a href=\"#fn:ID\">*</a>: numbered per lesson, listed at the lesson's end). Choose short readable ids, e.g. \"sbi\".",
       inputSchema: {
         course_id: z.string(),
         title: z.string().optional(),
@@ -321,6 +321,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
         lessonHeader: z.record(z.string(), z.unknown()).optional(),
         animateBlocks: z.boolean().optional(),
         author: z.record(z.string(), z.unknown()).optional(),
+        authors: z.array(z.object({ id: z.string(), name: z.string(), avatar: z.record(z.string(), z.unknown()).optional() })).max(12).optional(),
         tracking: z.record(z.string(), z.unknown()).optional(),
         glossary: z.array(z.object({ id: z.string(), term: z.string(), definition: z.string() })).optional(),
         footnotes: z.array(z.object({ id: z.string(), text: z.string() })).optional(),
@@ -328,7 +329,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
         labels: z.record(z.string(), z.string()).optional(),
       },
     },
-    async ({ course_id, ...patch }: { course_id: string; title?: string; description?: string; format?: "course" | "microlearning"; cover?: Record<string, unknown>; navigation?: Record<string, unknown>; lessonHeader?: Record<string, unknown>; animateBlocks?: boolean; author?: Record<string, unknown>; tracking?: Record<string, unknown>; glossary?: unknown[]; footnotes?: unknown[]; locale?: string; labels?: Record<string, string> }) => {
+    async ({ course_id, ...patch }: { course_id: string; title?: string; description?: string; format?: "course" | "microlearning"; cover?: Record<string, unknown>; navigation?: Record<string, unknown>; lessonHeader?: Record<string, unknown>; animateBlocks?: boolean; author?: Record<string, unknown>; authors?: { id: string; name: string; avatar?: Record<string, unknown> }[]; tracking?: Record<string, unknown>; glossary?: unknown[]; footnotes?: unknown[]; locale?: string; labels?: Record<string, string> }) => {
       await assertCourse(course_id);
       if (patch.locale) {
         const { setCourseLocale } = await import("../translations");
@@ -829,9 +830,20 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "update_lesson",
-    { title: "Update lesson", description: "Rename a lesson, change its description or header ({ style: plain|band|image, image?: Media }), or start a section at it (section: a heading shown above it in the menu; \"\" removes it).", inputSchema: { course_id: z.string(), lesson_id: z.string(), title: z.string().optional(), section: z.string().max(120).optional(), description: z.string().optional(), header: z.record(z.string(), z.unknown()).optional() } },
-    async ({ course_id, lesson_id, section, ...patch }: { course_id: string; lesson_id: string; title?: string; section?: string; description?: string; header?: Record<string, unknown> }) => {
-      await live(course_id, (doc) => updateLesson(doc, lesson_id, { ...(defined(patch) as object), ...(section !== undefined && { section: section.trim() || null }) } as never), true);
+    { title: "Update lesson", description: "Rename a lesson, change its description or header ({ style: plain|band|image, image?: Media }), or start a section at it (section: a heading shown above it in the menu; \"\" removes it). author_id credits one person in this lesson's header instead of all the course's authors: \"main\" for course.author, an id from course.authors, or \"\" for everyone.", inputSchema: { course_id: z.string(), lesson_id: z.string(), title: z.string().optional(), section: z.string().max(120).optional(), description: z.string().optional(), header: z.record(z.string(), z.unknown()).optional(), author_id: z.string().optional() } },
+    async ({ course_id, lesson_id, section, author_id, ...patch }: { course_id: string; lesson_id: string; title?: string; section?: string; description?: string; header?: Record<string, unknown>; author_id?: string }) => {
+      await live(
+        course_id,
+        (doc) => {
+          if (author_id) {
+            const c = doc.getMap("course").toJSON() as { author?: unknown; authors?: { id: string }[] };
+            const ok = author_id === "main" ? !!c.author : (c.authors ?? []).some((a) => a.id === author_id);
+            if (!ok) throw new Error(`No author "${author_id}" in this course: use "main" or an id from course.authors (update_course authors adds people).`);
+          }
+          updateLesson(doc, lesson_id, { ...(defined(patch) as object), ...(section !== undefined && { section: section.trim() || null }), ...(author_id !== undefined && { authorId: author_id || null }) } as never);
+        },
+        true,
+      );
       return ok({ updated: lesson_id });
     },
   );
@@ -1745,7 +1757,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       await assertCourse(course_id, "edit");
       const { createReviewLink } = await import("../reviews");
       const r = await createReviewLink(user, course_id, { title, password, expiresDays: expires_days });
-      return ok({ url: r.url, id: r.id }, "Send this link to reviewers. If you change the course, the link keeps showing this snapshot until it's updated in the editor (Share → Update to latest changes).");
+      return ok({ url: r.url, id: r.id, version: 1 }, "Send this link to reviewers. If you change the course, the link keeps showing this version until you publish the changes to it (update_review_link, or Share → Publish latest changes in the editor).");
     },
   );
 
@@ -1757,17 +1769,102 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       const { listComments, commentsCsv } = await import("../reviews");
       if (format === "csv") return { content: [{ type: "text" as const, text: await commentsCsv(course_id, await live(course_id, (doc) => readCourse(doc)), status === "ALL" ? undefined : status) }] };
       const list = await listComments({ courseId: course_id, ...(status !== "ALL" && { status }) });
-      return ok(list.map((c) => ({ id: c.id, status: c.status, block_id: c.blockId, lesson_id: c.lessonId, on: c.context, author: c.authorName, from_team: c.fromStudio, body: c.body, replies: c.replies.map((r) => ({ author: r.authorName, body: r.body })), via: c.link })));
+      return ok(list.map((c) => ({ id: c.id, status: c.status, block_id: c.blockId, lesson_id: c.lessonId, on: c.context, author: c.authorName, from_team: c.fromStudio, version: c.version, body: c.body, replies: c.replies.map((r) => ({ author: r.authorName, body: r.body })), via: c.link })));
     },
   );
 
   tool(
     "list_review_links",
-    { title: "List review links", description: "The course's review links: title, URL, password or not, expiry, whether turned off, whether reviewers can comment, and how many comments each has.", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
+    { title: "List review links", description: "The course's review links: title, URL, the version reviewers see, password or not, expiry, whether turned off, whether reviewers can comment, and how many comments each has.", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
     async ({ course_id }: { course_id: string }) => {
       await assertCourse(course_id);
       const { listReviewLinks } = await import("../reviews");
-      return ok((await listReviewLinks(course_id)).map((l) => ({ id: l.id, title: l.title, url: l.revoked ? null : l.url, has_password: l.hasPassword, expires_at: l.expiresAt, turned_off: l.revoked, comments_off: l.commentsOff, updated_at: l.updatedAt, comments: l.comments })));
+      return ok((await listReviewLinks(course_id)).map((l) => ({ id: l.id, title: l.title, url: l.revoked ? null : l.url, has_password: l.hasPassword, expires_at: l.expiresAt, turned_off: l.revoked, comments_off: l.commentsOff, version: l.version, updated_at: l.updatedAt, comments: l.comments })));
+    },
+  );
+
+  tool(
+    "update_review_link",
+    { title: "Publish changes to a review link", description: "Publish the course as it is now to a review link as a new version (Review 360's versions). Reviewers see the new version straight away; earlier versions stay readable, and each comment records the version it was made on. Use it after revising the course from review comments.", inputSchema: { course_id: z.string(), link_id: z.string() } },
+    async ({ course_id, link_id }: { course_id: string; link_id: string }) => {
+      await assertCourse(course_id, "edit");
+      const { listReviewLinks, refreshReviewLink } = await import("../reviews");
+      if (!(await listReviewLinks(course_id)).some((l) => l.id === link_id && !l.revoked)) throw new Error("That review link doesn't belong to this course, or it's turned off. Use list_review_links.");
+      const r = await refreshReviewLink(user, link_id);
+      return ok({ link_id, version: r.version });
+    },
+  );
+
+  tool(
+    "list_source_content",
+    {
+      title: "List source content",
+      description: "The course's source content (Rise's Source content): reference files the team attached for building the course from — policies, slide decks, transcripts, spreadsheets. Each has its name, size, how many characters of text were extracted, a note if some couldn't be read, and a short preview. Read one with get_source_content. Check this before writing a course that already has sources.",
+      inputSchema: { course_id: z.string() },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ course_id }: { course_id: string }) => {
+      const { listSources } = await import("../source-content");
+      const rows = await listSources(user, course_id);
+      return ok(rows.map((r) => ({ id: r.id, name: r.name, size: r.size, chars: r.chars, ...(r.note && { note: r.note }), has_file: r.file, added_at: r.createdAt, preview: r.preview })));
+    },
+  );
+
+  tool(
+    "get_source_content",
+    {
+      title: "Get source content",
+      description: "Read the text of one source file. Long documents come a slice at a time: pass next_offset back as offset to continue (null means you have it all). Build the course from this material and keep its facts; it's reference for you, not something to paste in verbatim.",
+      inputSchema: { course_id: z.string(), source_id: z.string(), offset: z.number().int().min(0).optional(), max_chars: z.number().int().min(1000).max(100_000).optional().describe("Default 30000") },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ course_id, source_id, offset, max_chars }: { course_id: string; source_id: string; offset?: number; max_chars?: number }) => {
+      const { readSource } = await import("../source-content");
+      return ok(await readSource(user, course_id, source_id, { offset, maxChars: max_chars }));
+    },
+  );
+
+  tool(
+    "add_source_content",
+    {
+      title: "Add source content",
+      description: "Attach text to the course as source content (for example the person's notes, a transcript, or a summary of a meeting they pasted), so it's kept with the course for the team and later sessions. Files are added in the editor (Source content).",
+      inputSchema: { course_id: z.string(), name: z.string().min(1).max(200), text: z.string().min(1).max(1_000_000) },
+    },
+    async ({ course_id, name, text }: { course_id: string; name: string; text: string }) => {
+      await assertCourse(course_id, "edit");
+      const { addSourceText } = await import("../source-content");
+      const r = await addSourceText(user, course_id, name, text);
+      return ok({ id: r.id, name: r.name, chars: r.chars });
+    },
+  );
+
+  tool(
+    "request_review",
+    {
+      title: "Request review",
+      description: "Ask people to review a review link (Review 360's Request review): each email address gets its own invite link, emailed with your message and due date when the server can send email. They're reminded the day before the due date; you hear when each finishes and if the date passes. Returns each person's invite link (share it yourself if emailed is false). Confirm the addresses with the user first.",
+      inputSchema: { course_id: z.string(), link_id: z.string(), emails: z.array(z.string()).min(1).max(50), message: z.string().max(2000).optional(), due_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("YYYY-MM-DD") },
+    },
+    async ({ course_id, link_id, emails, message, due_date }: { course_id: string; link_id: string; emails: string[]; message?: string; due_date?: string }) => {
+      await assertCourse(course_id, "edit");
+      const { listReviewLinks } = await import("../reviews");
+      if (!(await listReviewLinks(course_id)).some((l) => l.id === link_id && !l.revoked)) throw new Error("That review link doesn't belong to this course, or it's turned off. Use list_review_links.");
+      const { requestReview } = await import("../review-requests");
+      const r = await requestReview(user, link_id, { emails, message, due: due_date });
+      return ok({ email_configured: r.emailConfigured, invites: r.invites.map((i) => ({ email: i.email, url: i.url, emailed: i.emailed, ...(i.error && { error: i.error }) })) });
+    },
+  );
+
+  tool(
+    "list_review_requests",
+    { title: "List review requests", description: "The people asked to review a link: status (invited, opened = reviewing, done, overdue), due date, how many comments each has left, and their invite link.", inputSchema: { course_id: z.string(), link_id: z.string() }, annotations: { readOnlyHint: true } },
+    async ({ course_id, link_id }: { course_id: string; link_id: string }) => {
+      await assertCourse(course_id, "edit");
+      const { listReviewLinks } = await import("../reviews");
+      if (!(await listReviewLinks(course_id)).some((l) => l.id === link_id)) throw new Error("That review link doesn't belong to this course. Use list_review_links.");
+      const { listReviewRequests } = await import("../review-requests");
+      return ok((await listReviewRequests(link_id)).map((r) => ({ id: r.id, email: r.email, status: r.status, due_at: r.dueAt, emailed: !!r.emailedAt, opened_at: r.openedAt, done_at: r.doneAt, comments: r.comments, url: r.url })));
     },
   );
 
