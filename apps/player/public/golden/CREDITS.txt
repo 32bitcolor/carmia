@@ -9,3 +9,22 @@ portrait.jpg | picsum id 1027 | Roksolana Zasiadko | https://unsplash.com/photos
 valley.jpg | picsum id 916 | Larry Chen | https://unsplash.com/photos/Nte-4RiRfwU
 waterfall.jpg | picsum id 1035 | Jared Erondu | https://unsplash.com/photos/j4PaE7E2_Ws
 sbi-intro.mp4 / sbi-intro-poster.jpg / sbi-intro.vtt | generated with ffmpeg for CourseForge (no third-party content)
+round-table.jpg | rawpixel (CC0) | rawpixel | https://www.rawpixel.com/image/5970968/photo-image-technology-people-business
+laptops.jpg | rawpixel (CC0) | rawpixel | https://www.rawpixel.com/image/8812100/photo-image-laptop-people-business
+meeting-notes.jpg | rawpixel (CC0) | rawpixel | https://www.rawpixel.com/image/5904074/photo-image-public-domain-people-office
+note-taker.jpg | rawpixel (CC0) | rawpixel | https://www.rawpixel.com/image/5927609/photo-image-background-public-domain-hands
+sticky-wall.jpg | rawpixel (CC0) | rawpixel | https://www.rawpixel.com/image/5925751/photo-image-sticky-note-public-domain-post
+flipchart.jpg | rawpixel (CC0) | rawpixel | https://www.rawpixel.com/image/5920203/photo-image-paper-sticky-note-public-domain
+meeting-room.jpg | rawpixel (CC0) | rawpixel | https://www.rawpixel.com/image/5917305/image-public-domain-room-marketing
+notepad.jpg | rawpixel (CC0) | rawpixel | https://www.rawpixel.com/image/5906321/photo-image-paper-public-domain-pen
+whiteboard-graph.jpg | rawpixel (CC0) | rawpixel | https://www.rawpixel.com/image/5925997/photo-image-public-domain-person-woman
+whiteboard-plan.jpg | rawpixel (CC0) | rawpixel | https://www.rawpixel.com/image/5906613/photo-image-public-domain-person-free
+hands-together.jpg | rawpixel (CC0) | rawpixel | https://www.rawpixel.com/image/6031411/photo-image-desktop-wallpaper-public-domain-hand
+hallway-chat.jpg | rawpixel (CC0) | usdoe | https://www.rawpixel.com/image/8736416/science-bowl-2020
+cafe-meeting.jpg | rawpixel (CC0) | rawpixel | https://www.rawpixel.com/image/5916638/image-public-domain-person-notebook
+writing-group.jpg | rawpixel (CC0) | rawpixel | https://www.rawpixel.com/image/5919434/image-paper-public-domain-people
+plan-wall.jpg | rawpixel (CC0) | rawpixel | https://www.rawpixel.com/image/5912950/image-papers-public-domain-notes
+clock.jpg | picsum id 175 | petradr | https://unsplash.com/photos/8hgm6mKK04U
+cafe-silhouettes.jpg | picsum id 192 | Adam Przewoski | https://unsplash.com/photos/umchkHwkdyM
+long-table.jpg | picsum id 42 | Luke Chesser | https://unsplash.com/photos/KR2mdHJ5qMg
+invite-before.jpg / invite-after.jpg / meeting-planner.pdf / five-minute-close.mp4 / five-minute-close-poster.jpg / five-minute-close.vtt | made for CourseForge (no third-party content)
