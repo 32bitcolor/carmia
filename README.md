@@ -3,7 +3,7 @@
 **The open-source course authoring platform that AI agents can drive.** Build interactive, responsive e-learning courses with a block editor, or let Claude, ChatGPT or Codex build them for you. Courses look art-directed by default, they stay on brand, and you own everything.
 
 <p align="center">
-  <img src="docs/readme/player-cover.jpg" alt="The cover of the demo course 'Meetings that matter': a large serif title over a photo, a Start course button and the list of five lessons." width="100%">
+  <img src="docs/readme/player-cover.jpg" alt="The cover of the demo course 'Meetings that matter': a large serif title over a photo of a café table, a Start course button and the lessons grouped into sections." width="100%">
 </p>
 
 **Try it:** the demo course [*Meetings that matter*](https://courseforge.lanternbay.net/demo/tour/) · **Docs:** [the help centre](https://courseforge.lanternbay.net/help) (also built into every installation at `/help`) · **Install:** [one command](#install)
@@ -41,7 +41,7 @@ Block-based authoring tools like Articulate Rise are fast, but they're closed, e
 Every course plays in one fast, accessible player (under 150 KB). The same player powers the editor preview, review links, web exports and every LMS package, so what you build is exactly what learners get.
 
 <p align="center">
-  <img src="docs/readme/player-lesson.jpg" alt="A lesson in the player: the course outline with progress on the left, and on the right a paragraph, three statistic cards and a bar chart." width="100%">
+  <img src="docs/readme/player-lesson.jpg" alt="A lesson in the player: the course outline with progress on the left, and on the right three statistic cards about what a meeting costs and a column chart." width="100%">
 </p>
 
 - **Responsive.** Course and lesson layouts adapt from a wide desktop down to a phone. Learners can search the course, open a glossary, and switch to dark mode or reduced motion themselves.
@@ -50,9 +50,9 @@ Every course plays in one fast, accessible player (under 150 KB). The same playe
 
 <table>
   <tr>
-    <td width="64%"><img src="docs/readme/player-dark.jpg" alt="The player in dark mode, showing a note callout, a photo and a tabs block." width="100%"></td>
+    <td width="64%"><img src="docs/readme/player-dark.jpg" alt="The player in dark mode, showing icon cards and a tabs block with a photo." width="100%"></td>
     <td width="18%"><img src="docs/readme/player-phone-cover.jpg" alt="The course cover on a phone." width="100%"></td>
-    <td width="18%"><img src="docs/readme/player-phone-lesson.jpg" alt="A lesson on a phone, with icon cards stacked in one column." width="100%"></td>
+    <td width="18%"><img src="docs/readme/player-phone-lesson.jpg" alt="A lesson on a phone, opening with a photo and a large heading." width="100%"></td>
   </tr>
   <tr>
     <td align="center"><sub>Dark mode, chosen by the learner</sub></td>
@@ -91,8 +91,8 @@ A lesson is a vertical stack of blocks that you edit in place, on the real rende
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/readme/block-labeled-graphic.jpg" alt="A labeled graphic: a café photo with three numbered markers, one opened to show a tip." width="100%"></td>
-    <td width="50%"><img src="docs/readme/block-before-after.jpg" alt="A before/after slider comparing two photos." width="100%"></td>
+    <td width="50%"><img src="docs/readme/block-labeled-graphic.jpg" alt="A labeled graphic: a meeting room photo with five numbered markers, one opened to explain the clock." width="100%"></td>
+    <td width="50%"><img src="docs/readme/block-before-after.jpg" alt="A before/after slider comparing a vague meeting invitation with a well-planned one." width="100%"></td>
   </tr>
   <tr>
     <td align="center"><sub>Labeled graphic</sub></td>
