@@ -3,7 +3,7 @@ import { chromium } from "@playwright/test";
 // Usage: node apps/studio/tests/readme-shots.mjs docs/readme   (DEMO_URL overrides the demo's address)
 // The lesson ids below are the demo course's; update them if the demo is rebuilt.
 const out = process.argv[2] ?? "docs/readme"; const url = process.env.DEMO_URL ?? "https://courseforge.lanternbay.net/demo/tour/";
-const ids = { 1: "ovhb995j5uq", 2: "igkbuxjj5uq", 3: "ltcgot985uq", 4: "p11elhdn5uq", 5: "m3ri5t055uq" };
+const ids = { 1: "qtg3y6z9p51", 2: "d48fmud0p51", 3: "wd3j2mfwp51", 4: "x5x0vjffp51", 5: "f967tci0p52" };
 const b = await chromium.launch();
 const jpg = (name) => ({ path: `${out}/${name}.jpg`, type: "jpeg", quality: 82 });
 const hideBar = (p) => p.evaluate(() => { for (const e of document.querySelectorAll("body *")) { const s = getComputedStyle(e), r = e.getBoundingClientRect(); if ((s.position === "fixed" || s.position === "sticky") && r.height <= 6 && r.top <= 1) e.style.visibility = "hidden"; } });
@@ -17,15 +17,15 @@ const block = async (p, n, type, name, nth = 0, before) => {
 };
 let p = await page();
 await p.goto(url); await p.waitForTimeout(2000); await p.screenshot(jpg("player-cover"));
-await go(p, 1); await p.mouse.wheel(0, 900); await p.waitForTimeout(1200); await hideBar(p); await p.screenshot(jpg("player-lesson"));
+await go(p, 1); await p.locator("section.cf-block.cf-stats").evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY)); await p.waitForTimeout(1200); await hideBar(p); await p.screenshot(jpg("player-lesson"));
 await block(p, 3, "labeled-graphic", "block-labeled-graphic", 0, async (el) => { await el.getByRole("button").first().click(); await p.waitForTimeout(700); });
-await block(p, 1, "before-after", "block-before-after");
+await block(p, 2, "before-after", "block-before-after");
 await block(p, 2, "process", "block-process");
 await block(p, 1, "knowledge-check", "block-knowledge-check", 0, async (el) => { await el.locator("label.cf-choice").first().click(); await el.getByRole("button", { name: "Submit" }).click(); await p.waitForTimeout(900); });
 // Dark mode via the player's own toggle.
 const d = await page();
-await go(d, 3); await d.getByText("Dark mode").click(); await d.waitForTimeout(800);
-await d.locator("section.cf-block.cf-tabs").scrollIntoViewIfNeeded(); await d.mouse.wheel(0, -250); await d.waitForTimeout(1000); await hideBar(d);
+await go(d, 2); await d.getByText("Dark mode").click(); await d.waitForTimeout(800);
+await d.locator("section.cf-block.cf-tabs").scrollIntoViewIfNeeded(); await d.mouse.wheel(0, -120); await d.waitForTimeout(1000); await hideBar(d);
 await d.screenshot(jpg("player-dark"));
 // Phone.
 const m = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: "reduce" })).newPage();
