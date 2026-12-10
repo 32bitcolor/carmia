@@ -159,13 +159,14 @@ test("question library pages have no violations", async ({ page }) => {
   // A library bank, its editor and the list.
   await page.goto("/banks");
   await page.waitForLoadState("networkidle");
-  await page.fill('input[name="title"]', "Axe bank");
   await page.click("button:has-text('New bank')");
   await page.waitForURL(/\/banks\/.+/);
+  await page.getByRole("textbox", { name: "Bank title" }).fill("Axe bank");
   await page.getByRole("button", { name: "Single choice" }).last().click();
   await page.waitForLoadState("networkidle");
   await scan(page, "library bank editor");
-  await page.getByRole("button", { name: "Save", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.waitForLoadState("networkidle");
   await page.goto("/banks");
   await scan(page, "library list");
   // Clean up.

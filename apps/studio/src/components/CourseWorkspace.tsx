@@ -660,30 +660,18 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
           <ThemePicker doc={doc} theme={course.theme} kits={kits} readOnly={readOnly} onError={fail} />
         </div>
         {!readOnly && (
-          <button className="btn-ghost h-8 shrink-0 px-2 max-md:hidden" aria-pressed={designOpen} aria-label="Design" title="Design: cover page, navigation, lesson headers" onClick={() => (setDesignOpen((o) => !o), setCheckOpen(false), setCommentsOpen(false))}>
-            <Paintbrush size={16} />
+          <button className="btn-ghost h-8 shrink-0 max-md:hidden max-2xl:px-2" aria-pressed={designOpen} aria-label="Design" title="Design: cover page, navigation, lesson headers" onClick={() => (setDesignOpen((o) => !o), setCheckOpen(false), setCommentsOpen(false))}>
+            <Paintbrush size={16} /> <span className="max-2xl:hidden">Design</span>
           </button>
         )}
         <button className="btn-primary h-8 shrink-0 max-xl:px-2.5" onClick={() => setPreview(true)} aria-label="Preview" title="Preview">
           <Eye size={15} /> <span className="max-xl:hidden">Preview</span>
         </button>
-        {/* Secondary actions: icons below 1280px (Check and Collaborate below 1536px), a More menu below 768px. */}
+        {/* Main actions, labelled from 1280px (icons below). Occasional tools live in More; below 768px everything does. */}
         <div className="flex shrink-0 items-center max-md:hidden">
-          <button className="btn-ghost px-2" aria-label="Find and replace" title="Find and replace (Ctrl+H)" onClick={() => setFindOpen(true)}>
-            <Replace size={15} />
+          <button className="btn-ghost max-xl:px-2" aria-pressed={checkOpen} aria-label="Check" title="Check: accessibility and quality issues" onClick={() => (setCheckOpen((o) => !o), setCommentsOpen(false))}>
+            <ListChecks size={15} /> <span className="max-xl:hidden">Check</span>
           </button>
-          <button className="btn-ghost px-2" aria-label="Snapshots" title="Snapshots (saved versions)" onClick={() => setSnapsOpen(true)}>
-            <History size={15} />
-          </button>
-          <button className="btn-ghost px-2" aria-label="Source content" title="Source content (reference files)" onClick={() => setSourcesOpen(true)}>
-            <FileStack size={15} />
-          </button>
-          <button className="btn-ghost max-2xl:px-2" aria-pressed={checkOpen} aria-label="Check" title="Check" onClick={() => (setCheckOpen((o) => !o), setCommentsOpen(false))}>
-            <ListChecks size={15} /> <span className="max-2xl:hidden">Check</span>
-          </button>
-          <a href="/help" target="_blank" rel="noopener" className="btn-ghost px-2" aria-label="Help (opens in a new tab)" title="Help">
-            <CircleHelp size={16} />
-          </a>
           <button className="btn-ghost relative max-xl:px-2" aria-pressed={commentsOpen} title="Comments" onClick={() => (setCommentsOpen((o) => !o), setCheckOpen(false))}>
             {/* The name comes from the visible text (WCAG 2.5.3): "Comments 2 open". */}
             <MessagesSquare size={15} aria-hidden /> <span className="max-xl:sr-only">Comments</span>
@@ -694,8 +682,8 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
               </span>
             )}
           </button>
-          <button className="btn-ghost max-2xl:px-2" onClick={() => setPeopleOpen(true)} aria-label="Collaborate" title="Collaborate: people who can open and edit this course">
-            <Users size={15} /> <span className="max-2xl:hidden">Collaborate</span>
+          <button className="btn-ghost max-[1400px]:px-2" onClick={() => setPeopleOpen(true)} aria-label="Collaborate" title="Collaborate: people who can open and edit this course">
+            <Users size={15} /> <span className="max-[1400px]:hidden">Collaborate</span>
           </button>
           {!readOnly && (
             <button className="btn-ghost max-xl:px-2" onClick={() => setReviewOpen(true)} aria-label="Share" title="Share for review">
@@ -724,6 +712,15 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
           ]}
         />
         <ExportMenu courseId={courseId} onLms={() => setLms(true)} onTranslate={() => setTranslate(true)} />
+        <MoreMenu
+          className="max-md:hidden"
+          items={[
+            { label: "Find and replace", icon: <Replace size={15} />, onSelect: () => setFindOpen(true) },
+            { label: "Snapshots", icon: <History size={15} />, onSelect: () => setSnapsOpen(true) },
+            { label: "Source content", icon: <FileStack size={15} />, onSelect: () => setSourcesOpen(true) },
+            { label: "Help", icon: <CircleHelp size={15} />, href: "/help" },
+          ]}
+        />
         {readOnly && (
           <span className="flex shrink-0 items-center gap-1 text-xs text-ink-3" title="View only">
             <Lock size={12} /> <span className="max-lg:sr-only">View only</span>

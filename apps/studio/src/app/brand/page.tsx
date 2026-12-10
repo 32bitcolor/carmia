@@ -12,7 +12,7 @@ export default async function BrandPage() {
   const kits = await listKits();
   return (
     <AppShell user={user} active="brand">
-      <main className="mx-auto max-w-6xl space-y-6 px-6 py-10">
+      <main className="mx-auto max-w-6xl space-y-6 px-6 py-8 lg:py-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-[28px] font-bold tracking-tight">Brand kits</h1>

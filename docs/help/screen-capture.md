@@ -84,7 +84,7 @@ AI assistants can do the same: `discover_pages` lists an app's pages, and `captu
 2. A changed screenshot becomes a new version.
 3. Every course that uses an older version of it is updated to the new one, and the change is recorded for the course's owner to review.
 
-The run's **report** (also under **Images → Refresh runs**) shows each screenshot (changed, with how much and before and after; unchanged; or failed, with why) and the courses updated, with their review status. Runs continue in the background, and the report updates as they go.
+The run's **report** (also under **Images → Run history**) shows each screenshot (changed, with how much and before and after; unchanged; or failed, with why in plain words and the technical details underneath) and the courses updated, with their review status. Runs continue in the background, and the report updates as they go.
 
 ### Scheduled runs
 

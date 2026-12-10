@@ -25,7 +25,7 @@ export default async function ConnectionsPage() {
   const rows = tokens.filter((t) => (t.clientId ? (seen.has(t.clientId) ? false : (seen.add(t.clientId), true)) : true));
   return (
     <AppShell user={user} active="connections">
-      <main className="mx-auto max-w-6xl space-y-6 px-6 py-10">
+      <main className="mx-auto max-w-6xl space-y-6 px-6 py-8 lg:py-10">
         <div>
           <h1 className="text-[28px] font-bold tracking-tight">AI connections</h1>
           <p className="mt-1 max-w-2xl text-sm text-ink-2">

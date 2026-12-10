@@ -22,13 +22,25 @@ test("sidebar: every section, the current page marked, collapse remembered", asy
   await signIn(page);
   const nav = page.getByRole("navigation", { name: "Main" });
   await expect(nav.getByRole("link", { name: "Courses" })).toHaveAttribute("aria-current", "page");
-  for (const [name, url, heading] of [["Review", "/review", "Review"], ["Brand kits", "/brand", "Brand kits"], ["AI connections", "/settings/connections", null], ["Admin", "/admin", null]] as const) {
+  for (const [name, url, heading] of [["In review", "/review", "In review"], ["Brand kits", "/brand", "Brand kits"], ["AI connections", "/settings/connections", null], ["Admin", "/admin", null]] as const) {
     await nav.getByRole("link", { name }).click();
     await page.waitForURL(url);
     await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name })).toHaveAttribute("aria-current", "page");
     if (heading) await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
   }
   await scan(page, "admin with sidebar");
+  // The sidebar is grouped: the shared libraries sit under their own heading.
+  await expect(nav.getByRole("list", { name: "Library" }).getByRole("link")).toHaveText(["Images", "Question banks", "Brand kits"]);
+  // Account settings and sign-out live in the menu on the person's name.
+  const account = nav.locator('button[aria-haspopup="menu"]');
+  await account.click();
+  const menu = page.getByRole("menu", { name: "Account" });
+  await expect(menu.getByRole("menuitem")).toHaveText(["Account settings", "Notification settings", "Sign out"]);
+  await expect(menu.getByRole("menuitem", { name: "Account settings" })).toBeFocused();
+  await scan(page, "account menu");
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(account).toBeFocused();
   await page.goto("/review");
   await scan(page, "review");
 

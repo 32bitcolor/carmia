@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import type { CrawlSummary, RunProgress, RunResult } from "@/lib/capture-refresh";
 import { RunProgressPanel } from "@/components/capture/RunProgressPanel";
 import { prisma } from "@/lib/db";
+import { captureErrorDetails, captureErrorSummary } from "@/lib/friendly-error";
 
 export const metadata = { title: "Image refresh report" };
 
@@ -55,7 +56,7 @@ export default async function RunReport({ params }: { params: Promise<{ id: stri
           </p>
         </div>
 
-        <RunProgressPanel progress={run.progress as RunProgress} status={run.status} crawl={!!crawl} startedAt={run.startedAt} finishedAt={run.finishedAt} />
+        <RunProgressPanel progress={run.progress as RunProgress} status={run.status} crawl={!!crawl} startedAt={run.startedAt} finishedAt={run.finishedAt} failed={results.filter((r) => r.status === "failed").length} checked={results.length} />
 
         {crawl && (
           <p className="text-[13px] text-ink-2">
@@ -85,7 +86,15 @@ export default async function RunReport({ params }: { params: Promise<{ id: stri
                     {r.status === "changed" ? `Changed (${pct(r.diff)})` : r.status === "new" ? "First capture" : r.status === "failed" ? "Failed" : `Unchanged${r.diff !== undefined ? ` (${pct(r.diff)})` : ""}`}
                   </span>
                 </div>
-                {r.error && <p className="mt-2 text-[13px] text-red-700">{r.error}</p>}
+                {r.error && (
+                  <div className="mt-2 text-[13px]">
+                    <p className="text-red-700">{captureErrorSummary(r.error)}</p>
+                    <details className="mt-1 text-ink-3">
+                      <summary className="cursor-pointer select-none text-[12px] hover:text-ink">Technical details</summary>
+                      <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-md bg-canvas p-2 font-mono text-[11.5px] text-ink-2">{captureErrorDetails(r.error)}</pre>
+                    </details>
+                  </div>
+                )}
                 {r.cleaned?.length ? <p className="mt-1 text-[12px] text-ink-3">Removed first: {r.cleaned.join("; ")}</p> : null}
                 {r.debug && (
                   <figure className="mt-3 max-w-2xl">

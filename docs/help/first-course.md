@@ -59,4 +59,4 @@ Use the theme menu at the top of the editor to pick a starter theme or a brand k
 - **Share** creates a review link for colleagues and stakeholders. They comment on blocks without an account.
 - **Export** gives you a website, a PDF, the course file, or an LMS package. See [Export to your LMS](/help/lms-packages).
 
-Before a big rewrite, save a version with **Snapshots** in the header, so you can go back to it (see [The editor](/help/editor-basics#version-history-snapshots)).
+Before a big rewrite, save a version with **Snapshots** (in the header's **⋯ More** menu), so you can go back to it (see [The editor](/help/editor-basics#version-history-snapshots)).

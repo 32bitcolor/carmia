@@ -29,7 +29,7 @@ order: 61
 
 **I deleted a course by mistake.** Its owner can restore it from the **Deleted** tab on the Courses page for 30 days.
 
-**I want an earlier version back.** Open **Snapshots** in the editor header and restore one. The current version is saved first, so you can change your mind. See [Version history](/help/editor-basics#version-history-snapshots).
+**I want an earlier version back.** Open **Snapshots** from the editor's **⋯ More** menu and restore one. The current version is saved first, so you can change your mind. See [Version history](/help/editor-basics#version-history-snapshots).
 
 ## Sharing
 

@@ -61,7 +61,7 @@ export default async function ImagesPage({ searchParams }: { searchParams: Promi
 
   return (
     <AppShell user={user} active="images">
-      <main className="mx-auto max-w-7xl space-y-6 px-6 py-8 lg:py-10">
+      <main className="mx-auto max-w-6xl space-y-6 px-6 py-8 lg:py-10">
         {activeRun && <AutoRefresh every={4000} />}
         <Library {...lib} activeRun={activeRun} filters={filters} recipes={recipes} profiles={profiles} canEdit={user.role !== "VIEWER"} isOwner={user.role === "OWNER"} />
       </main>

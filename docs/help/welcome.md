@@ -19,16 +19,23 @@ CourseForge is where your team builds online courses: lessons made of blocks (te
 
 ## Getting around
 
-The sidebar on the left takes you everywhere:
+The sidebar on the left takes you everywhere. It's grouped by what you came to do.
+
+**Your work**
 
 - **Courses**: the courses you can open, in tabs (All, My courses, Team folders, Shared with me, Shortcuts, Deleted) and folders. New courses are private until you share them: see [Folders, sharing and shortcuts](/help/folders-and-sharing). Search by title, description or lesson title, filter by owner, status (draft, in review, live in an LMS, translations) or type (courses or [microlearning](/help/microlearning)), sort, and switch between a grid and a list. The address keeps your search and filters, so you can bookmark or share a filtered view.
-- **Review**: courses shared for review, with their open comments, newest feedback first. Open one to go straight to its comments.
+- **In review**: courses shared for review, with their open comments, newest feedback first. Open one to go straight to its comments.
 - **Notifications**: comments on your courses, courses shared with you, and screenshot refreshes to review. See [Your account](/help/your-account#notifications).
+
+**Library**: what the whole team shares.
+
 - **Images**: every picture in CourseForge, in folders, with labels and [screenshots of your apps](/help/screen-capture). See [The image library](/help/media#the-image-library).
 - **Question banks**: the shared [question library](/help/questions-and-quizzes#the-shared-question-library).
-- **Brand kits**, **AI connections**, and **Admin** (owners only). When your organisation [signs in with Tavoro](/help/sign-in-with-tavoro), a **Tavoro** link takes you there.
-- **Shortcuts**: courses and folders you've starred.
-- At the bottom: **Help**, your name (your account settings) and **Sign out**.
+- **Brand kits**: your organisation's [themes and brand kits](/help/themes-and-brand-kits).
+
+**Shortcuts**: courses and folders you've starred.
+
+**At the bottom**: **AI connections**, **Admin** (owners only), **Help**, and a **Tavoro** link when your organisation [signs in with Tavoro](/help/sign-in-with-tavoro). Select your name for **Account settings**, **Notification settings** and **Sign out**.
 
 Collapse the sidebar to icons with the button at its top; CourseForge remembers your choice. On a phone or small window, the **☰** button opens it. The course editor uses the whole window: its back arrow returns you to your courses.
 

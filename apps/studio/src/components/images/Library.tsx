@@ -18,6 +18,7 @@ import {
   List,
   Loader2,
   Pencil,
+  History,
   RefreshCw,
   ScanSearch,
   Search,
@@ -289,7 +290,7 @@ export function Library(p: LibraryProps) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/images/runs" className="btn-ghost h-9 px-3 text-[13.5px]">
-            <RefreshCw size={15} aria-hidden /> Refresh runs
+            <History size={15} aria-hidden /> Run history
           </Link>
           {p.isOwner && Object.keys(p.recipes).length > 0 && <RefreshAllButton />}
           {p.isOwner && p.profiles.length > 0 && (

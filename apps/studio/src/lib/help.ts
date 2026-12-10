@@ -121,7 +121,7 @@ function render(body: string) {
       heading({ tokens, depth }) {
         const text = this.parser.parseInline(tokens);
         const id = slugify(text);
-        if (depth === 2) toc.push({ id, text: text.replace(/<[^>]+>/g, "") });
+        if (depth === 2) toc.push({ id, text: decodeEntities(text.replace(/<[^>]+>/g, "")) });
         return `<h${depth} id="${id}"><a href="#${id}" class="help-anchor" aria-hidden="true" tabindex="-1">#</a>${text}</h${depth}>`;
       },
       // Code can scroll sideways, so keyboard users must be able to focus it (WCAG 2.1.1).
@@ -160,3 +160,11 @@ export const listHelp = cache((): HelpArticle[] => {
 });
 
 export const getHelp = (slug: string) => listHelp().find((a) => a.slug === slug);
+
+/** Heading text arrives as HTML; the table of contents renders it as text, so decode entities (&#39; → '). */
+function decodeEntities(s: string): string {
+  const named: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0" };
+  return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) =>
+    e[0] === "#" ? String.fromCodePoint(e[1]?.toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : (named[e.toLowerCase()] ?? m),
+  );
+}

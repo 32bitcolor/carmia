@@ -6,6 +6,20 @@ import { prisma } from "@/lib/db";
 
 export const metadata = { title: "Image refresh runs" };
 
+/** A run "finishes" even when every screenshot failed; say what actually happened. */
+function runStatus(status: string, res: RunResult[]) {
+  const failed = res.filter((x) => x.status === "failed").length;
+  const [label, tone] =
+    status === "running" || status === "queued"
+      ? ["Running", "bg-sky-100 text-sky-900"]
+      : status === "failed" || (res.length > 0 && failed === res.length)
+        ? ["Failed", "bg-red-100 text-red-800"]
+        : failed
+          ? [`${failed} failed`, "bg-amber-100 text-amber-900"]
+          : ["Done", "bg-emerald-100 text-emerald-900"];
+  return <span className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${tone}`}>{label}</span>;
+}
+
 export default async function RunsPage() {
   const user = await requireUser();
   const runs = await prisma.captureRun.findMany({ orderBy: { startedAt: "desc" }, take: 50, include: { startedBy: { select: { name: true } }, _count: { select: { updates: true } } } });
@@ -49,7 +63,7 @@ export default async function RunsPage() {
                       <td className="px-4 py-3 text-ink-2">{res.length}</td>
                       <td className="px-4 py-3 text-ink-2">{res.filter((x) => x.status === "changed").length}</td>
                       <td className="px-4 py-3 text-ink-2">{r._count.updates}</td>
-                      <td className="px-4 py-3 capitalize text-ink-2">{r.status}</td>
+                      <td className="px-4 py-3">{runStatus(r.status, res)}</td>
                     </tr>
                   );
                 })}
