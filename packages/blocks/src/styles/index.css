@@ -756,6 +756,13 @@
   line-height: 1.5;
   flex: 0 1 auto;
   min-height: 0;
+  overflow: hidden;
+  /* Room for quote marks and descenders, so text that fits never measures as overflowing. */
+  padding-block: 0.15em;
+  margin-block: -0.15em;
+}
+/* Set by the card only on the side that's showing, and only when its text is longer than the card. */
+.cf-card__text[data-scroll] {
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
