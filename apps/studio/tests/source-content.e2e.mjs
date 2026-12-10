@@ -46,7 +46,8 @@ const other = await call("create_course", { title: "Sources e2e other", lessons:
 
 // Upload in the editor.
 await page.goto(`${base}/courses/${course.id}`);
-await page.getByRole("button", { name: "Source content" }).click();
+await page.getByRole("button", { name: "More" }).last().click();
+await page.getByRole("menuitem", { name: "Source content" }).click();
 const dialog = page.getByRole("dialog", { name: "Source content" });
 await dialog.getByText("No source content yet.").waitFor();
 await dialog.locator('input[type="file"]').setInputFiles(Object.keys(files).map((n) => join(dir, n)));

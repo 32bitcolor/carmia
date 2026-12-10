@@ -14,7 +14,7 @@ export default async function BanksPage() {
   const banks = await listLibraryBanks();
   return (
     <AppShell user={user} active="banks">
-      <main className="mx-auto max-w-6xl space-y-6 px-6 py-10">
+      <main className="mx-auto max-w-6xl space-y-6 px-6 py-8 lg:py-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-[28px] font-bold tracking-tight">Question banks</h1>
@@ -23,8 +23,8 @@ export default async function BanksPage() {
             </p>
           </div>
           {user.role !== "VIEWER" && (
-            <form action={createBlankLibraryBankAction} className="flex items-center gap-2">
-              <input name="title" aria-label="New bank title" placeholder="Bank title" className="field h-9 w-56" />
+            // Creating opens the new bank, where it's named.
+            <form action={createBlankLibraryBankAction}>
               <button className="btn-primary h-9">
                 <Plus size={15} /> New bank
               </button>
@@ -34,6 +34,7 @@ export default async function BanksPage() {
 
         {banks.length === 0 ? (
           <div className="card grid place-items-center gap-2 px-6 py-16 text-center">
+            <Library size={28} className="text-ink-3" aria-hidden />
             <p className="text-[15px] font-semibold">No shared banks yet</p>
             <p className="max-w-md text-sm text-ink-2">Create one here, or open a course&rsquo;s Question banks and choose &ldquo;Save to library&rdquo; to share a bank you&rsquo;ve already written.</p>
           </div>

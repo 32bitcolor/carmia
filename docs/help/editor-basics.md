@@ -14,7 +14,7 @@ order: 3
 ![Block settings: layout, then content and style tabs.](/help/inspector.png "Block settings")
 
 
-In a narrower window the top bar's buttons shrink to icons (hover for their names). Below about 768 pixels wide, **Theme and design**, **Check**, **Comments**, **Find and replace**, **Snapshots**, **Collaborate**, **Share for review** and **Help** move into the **⋯ More** menu; on a phone, **Undo** and **Redo** do too.
+The top bar keeps the main actions in view: **Preview**, **Check**, **Comments**, **Collaborate**, **Share** and **Export**. Occasional tools (**Find and replace**, **Snapshots**, **Source content** and **Help**) are in the **⋯ More** menu at its right end. In a narrower window the buttons shrink to icons (hover for their names). Below about 768 pixels wide, everything except **Preview** and **Export** moves into **⋯ More**; on a phone, **Undo** and **Redo** do too.
 
 ## Sections
 
@@ -48,11 +48,11 @@ Fields that hold a list (answer choices, list items, sorting items, survey choic
 
 ## Find and replace
 
-<kbd>Ctrl</kbd>+<kbd>H</kbd> (or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>, or the **Find and replace** button in the header) finds text across the whole course: its title, lesson titles and every block's content. Options: **Match case** and **Whole words**. The dialog lists each place the text appears; replace in one place, or **Replace all** as one undo step. Links, ids and file paths are never touched. Quiz lessons and question banks aren't searched: edit those in the quiz editor.
+<kbd>Ctrl</kbd>+<kbd>H</kbd> (or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>, or **Find and replace** in the header's **⋯ More** menu) finds text across the whole course: its title, lesson titles and every block's content. Options: **Match case** and **Whole words**. The dialog lists each place the text appears; replace in one place, or **Replace all** as one undo step. Links, ids and file paths are never touched. Quiz lessons and question banks aren't searched: edit those in the quiz editor.
 
 ## Version history (snapshots)
 
-**Snapshots** (the clock button in the header) lists the course's saved versions. **Save snapshot** keeps the course as it is now under a name you choose. CourseForge also saves one automatically before every restore. **Restore** puts the course back to a snapshot for everyone editing it (the current state is saved first, so a restore can be undone by restoring that). Each course keeps its 50 most recent snapshots.
+**Snapshots** (in the header's **⋯ More** menu) lists the course's saved versions. **Save snapshot** keeps the course as it is now under a name you choose. CourseForge also saves one automatically before every restore. **Restore** puts the course back to a snapshot for everyone editing it (the current state is saved first, so a restore can be undone by restoring that). Each course keeps its 50 most recent snapshots.
 
 ## Formatting text
 

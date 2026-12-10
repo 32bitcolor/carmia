@@ -70,7 +70,7 @@ test("duplicate, delete, restore and delete forever from the course menu", async
   await expect(page.getByRole("row", { name: new RegExp(title) })).toHaveCount(0);
 });
 
-test("the editor's top bar fits at every width; narrow windows get a More menu", async ({ page }) => {
+test("the editor's top bar fits at every width; tools and narrow-window actions are in a More menu", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page);
   await page.waitForLoadState("networkidle");
@@ -102,8 +102,12 @@ test("the editor's top bar fits at every width; narrow windows get a More menu",
       for (const name of ["Check", "Comments", "Collaborate", "Share for review", "Help"]) await expect(menu.getByRole("menuitem", { name })).toBeVisible();
       await page.keyboard.press("Escape");
     } else {
-      await expect(more).toBeHidden();
+      // Main actions stay on the bar; occasional tools are in More at every width.
       for (const name of ["Check", "Comments", "Collaborate", "Share"]) await expect(page.locator("header").getByRole("button", { name, exact: true })).toBeVisible();
+      await more.click();
+      const menu = page.getByRole("menu", { name: "More" });
+      for (const name of ["Find and replace", "Snapshots", "Source content", "Help"]) await expect(menu.getByRole("menuitem", { name })).toBeVisible();
+      await page.keyboard.press("Escape");
     }
     await expect(page.locator("header").getByRole("button", { name: "Export" })).toBeVisible();
     await expect(page.locator("header").getByRole("button", { name: "Preview" })).toBeVisible();

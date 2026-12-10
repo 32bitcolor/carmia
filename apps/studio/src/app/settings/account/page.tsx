@@ -39,7 +39,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   ]);
   return (
     <AppShell user={user} active="account">
-      <main className="mx-auto max-w-6xl space-y-6 px-6 py-10">
+      <main className="mx-auto max-w-6xl space-y-6 px-6 py-8 lg:py-10">
         <div>
           <h1 className="text-[28px] font-bold tracking-tight">Your account</h1>
           <p className="mt-1 text-sm text-ink-2">

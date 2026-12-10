@@ -45,6 +45,8 @@ test("add, rename and remove lesson sections", async ({ page }) => {
   await title.fill("Introduction");
   await title.press("Enter");
   await expect.poll(async () => (await lessons())[0]!.section).toBe("Introduction");
+  // Scan once the lesson menu has finished its exit animation (it fades over the outline).
+  await expect(page.getByRole("menu")).toHaveCount(0);
   const axe = await new AxeBuilder({ page }).include('nav[aria-label="Lessons"]').withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);
 

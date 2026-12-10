@@ -1,13 +1,36 @@
 "use client";
 
-import { ArrowUpRight, BookOpen, Bot, Library, LayoutGrid, CircleHelp, Folder, FolderLock, LogOut, Menu, MessageSquareText, Palette, PanelLeftClose, PanelLeftOpen, Shield, Star, X, type LucideIcon, Images, Bell } from "lucide-react";
+import {
+  ArrowUpRight,
+  Bell,
+  BookOpen,
+  Bot,
+  ChevronsUpDown,
+  CircleHelp,
+  Folder,
+  FolderLock,
+  Images,
+  LayoutGrid,
+  Library,
+  LogOut,
+  Menu,
+  MessageSquareText,
+  Palette,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Settings,
+  Shield,
+  Star,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { logoutAction } from "@/app/actions";
 import { Logo } from "./AuthCard";
 
-export type NavSection = "courses" | "review" | "notifications" | "images" | "brand" | "banks" | "admin" | "account" | "connections" | "help";
+export type NavSection = "courses" | "review" | "notifications" | "images" | "brand" | "banks" | "admin" | "account" | "connections" | "help" | "tavoro";
 
 interface Props {
   active?: NavSection;
@@ -15,7 +38,11 @@ interface Props {
   user: { name: string; email: string; role: string };
   org: { name: string; logoSrc: string | null; tavoroUrl?: string | null };
   badges: { review: number; notifications?: number };
-  shortcuts: { href: string; label: string; kind: "course" | "folder" | "team" }[];
+  shortcuts: {
+    href: string;
+    label: string;
+    kind: "course" | "folder" | "team";
+  }[];
 }
 
 const initials = (name: string) =>
@@ -70,19 +97,119 @@ export function Sidebar({ active, collapsed: initial, user, org, badges, shortcu
     document.querySelector(".cf-shell")?.toggleAttribute("data-collapsed", next);
   };
 
-  const items: { id: NavSection; href: string; label: string; icon: LucideIcon; badge?: number; show?: boolean }[] = [
+  type Item = {
+    id: NavSection;
+    href: string;
+    label: string;
+    icon: LucideIcon;
+    badge?: number;
+    badgeLabel?: string;
+    external?: boolean;
+  };
+  // The navigation is grouped by what people come to do: their work, the
+  // libraries the whole team shares, then settings at the bottom.
+  const work: Item[] = [
     { id: "courses", href: "/", label: "Courses", icon: BookOpen },
-    { id: "review", href: "/review", label: "Review", icon: MessageSquareText, badge: badges.review },
-    { id: "notifications", href: "/notifications", label: "Notifications", icon: Bell, badge: badges.notifications },
+    {
+      id: "review",
+      href: "/review",
+      label: "In review",
+      icon: MessageSquareText,
+      badge: badges.review,
+      badgeLabel: `open comment${badges.review === 1 ? "" : "s"}`,
+    },
+    {
+      id: "notifications",
+      href: "/notifications",
+      label: "Notifications",
+      icon: Bell,
+      badge: badges.notifications,
+      badgeLabel: "unread",
+    },
+  ];
+  const library: Item[] = [
     { id: "images", href: "/images", label: "Images", icon: Images },
     { id: "banks", href: "/banks", label: "Question banks", icon: Library },
     { id: "brand", href: "/brand", label: "Brand kits", icon: Palette },
-    { id: "connections", href: "/settings/connections", label: "AI connections", icon: Bot },
-    { id: "admin", href: "/admin", label: "Admin", icon: Shield, show: user.role === "OWNER" },
+  ];
+  const settings: Item[] = [
+    {
+      id: "connections",
+      href: "/settings/connections",
+      label: "AI connections",
+      icon: Bot,
+    },
+    ...(user.role === "OWNER" ? [{ id: "admin" as const, href: "/admin", label: "Admin", icon: Shield }] : []),
+    { id: "help", href: "/help", label: "Help", icon: CircleHelp },
+    ...(org.tavoroUrl
+      ? [
+          {
+            id: "tavoro" as NavSection,
+            href: `${org.tavoroUrl}/dashboard`,
+            label: "Tavoro",
+            icon: LayoutGrid,
+            external: true,
+          },
+        ]
+      : []),
   ];
 
+  const row = (narrow: boolean, on = false) =>
+    `relative flex h-9 items-center gap-2.5 rounded-lg text-[14px] font-medium transition ${narrow ? "justify-center" : "px-2.5"} ${on ? "bg-black/[0.06] text-ink" : "text-ink-2 hover:bg-black/[0.04] hover:text-ink"}`;
+
+  const link = (i: Item, narrow: boolean) => {
+    const on = active === i.id;
+    const inner = (
+      <>
+        <i.icon size={17} aria-hidden className="shrink-0" />
+        <span className={narrow ? "sr-only" : "flex-1 truncate"}>{i.label}</span>
+        {i.external && !narrow && <ArrowUpRight size={14} aria-hidden className="shrink-0 opacity-60" />}
+        {!!i.badge &&
+          (narrow ? (
+            <span className="absolute right-1 top-1 size-2 rounded-full bg-accent" aria-hidden />
+          ) : (
+            <span className="rounded-full bg-accent px-1.5 text-[11px] font-semibold leading-[18px] text-accent-ink" aria-hidden>
+              {i.badge > 99 ? "99+" : i.badge}
+            </span>
+          ))}
+        {!!i.badge && <span className="sr-only">{`, ${i.badge} ${i.badgeLabel}`}</span>}
+      </>
+    );
+    return (
+      <li key={i.id}>
+        {i.external ? (
+          <a href={i.href} title={narrow ? `${i.label} (opens Tavoro)` : undefined} className={row(narrow)}>
+            {inner}
+          </a>
+        ) : (
+          <Link href={i.href} aria-current={on ? "page" : undefined} title={narrow ? i.label : undefined} className={row(narrow, on)}>
+            {inner}
+          </Link>
+        )}
+      </li>
+    );
+  };
+
+  /** A labelled group; when narrow, a thin divider stands in for the label. */
+  const group = (label: string | null, narrow: boolean, children: React.ReactNode, icon?: React.ReactNode) => (
+    <div className={label ? "pt-4" : ""}>
+      {label &&
+        (narrow ? (
+          <div className="mx-auto mb-2 h-px w-6 bg-line" aria-hidden />
+        ) : (
+          <p className="flex items-center gap-1.5 px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-3" aria-hidden>
+            {icon}
+            {label}
+          </p>
+        ))}
+      <ul aria-label={label ?? undefined} className="space-y-0.5">
+        {children}
+      </ul>
+    </div>
+  );
+
   /** One navigation, rendered in the sidebar (wide) and the drawer (small). `narrow`: icons only. */
-  const nav = (narrow: boolean) => (
+  const nav = (narrow: boolean, drawer = false) => (
     <div className="flex h-full flex-col">
       <div className={`flex h-14 shrink-0 items-center gap-2 ${narrow ? "justify-center px-2" : "pl-4 pr-11"}`}>
         <Link href="/" className="flex min-w-0 items-center gap-2.5" aria-label={narrow ? `${org.name}: courses` : undefined}>
@@ -92,42 +219,24 @@ export function Sidebar({ active, collapsed: initial, user, org, badges, shortcu
         </Link>
       </div>
 
-      <nav aria-label="Main" className={`flex-1 space-y-0.5 overflow-y-auto py-2 ${narrow ? "px-2" : "px-3"}`}>
-        {items
-          .filter((i) => i.show !== false)
-          .map((i) => {
-            const on = active === i.id;
-            return (
-              <Link
-                key={i.id}
-                href={i.href}
-                aria-current={on ? "page" : undefined}
-                title={narrow ? i.label : undefined}
-                className={`relative flex h-9 items-center gap-2.5 rounded-lg text-[14px] font-medium transition ${narrow ? "justify-center" : "px-2.5"} ${on ? "bg-black/[0.06] text-ink" : "text-ink-2 hover:bg-black/[0.04] hover:text-ink"}`}
-              >
-                <i.icon size={17} aria-hidden className="shrink-0" />
-                <span className={narrow ? "sr-only" : "flex-1 truncate"}>{i.label}</span>
-                {!!i.badge &&
-                  (narrow ? (
-                    <span className="absolute right-1 top-1 size-2 rounded-full bg-accent" aria-hidden />
-                  ) : (
-                    <span className="rounded-full bg-accent px-1.5 text-[11px] font-semibold leading-[18px] text-accent-ink">{i.badge > 99 ? "99+" : i.badge}</span>
-                  ))}
-                {!!i.badge && <span className="sr-only">{i.id === "notifications" ? `, ${i.badge} unread` : `, ${i.badge} open comment${i.badge === 1 ? "" : "s"}`}</span>}
-              </Link>
-            );
-          })}
-        {shortcuts.length > 0 && (
-          <div className="pt-4">
-            {narrow ? (
-              <div className="mx-auto mb-1 h-px w-6 bg-line" aria-hidden />
-            ) : (
-              <p className="flex items-center gap-1.5 px-2.5 pb-1 text-[11px] font-semibold tracking-wide text-ink-3">
-                <Star size={11} aria-hidden /> SHORTCUTS
-              </p>
-            )}
-            <ul aria-label="Shortcuts" className="space-y-0.5">
-              {shortcuts.map((s) => {
+      {/* One landmark for the whole navigation, settings and account included. */}
+      <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col">
+        <div className={`flex-1 overflow-y-auto py-2 ${narrow ? "px-2" : "px-3"}`}>
+          {group(
+            null,
+            narrow,
+            work.map((i) => link(i, narrow)),
+          )}
+          {group(
+            "Library",
+            narrow,
+            library.map((i) => link(i, narrow)),
+          )}
+          {shortcuts.length > 0 &&
+            group(
+              "Shortcuts",
+              narrow,
+              shortcuts.map((s) => {
                 const Icon = s.kind === "course" ? BookOpen : s.kind === "team" ? FolderLock : Folder;
                 return (
                   <li key={s.href}>
@@ -137,62 +246,25 @@ export function Sidebar({ active, collapsed: initial, user, org, badges, shortcu
                     </Link>
                   </li>
                 );
-              })}
-            </ul>
-          </div>
-        )}
-      </nav>
+              }),
+              <Star size={11} aria-hidden />,
+            )}
+        </div>
 
-      <div className={`shrink-0 space-y-0.5 border-t border-line py-2 ${narrow ? "px-2" : "px-3"}`}>
-        {org.tavoroUrl && (
-          // Sign in with Tavoro (docs/TAVORO.md): back to the rest of the team's work.
-          <a
-            href={`${org.tavoroUrl}/dashboard`}
-            title={narrow ? "Open Tavoro" : undefined}
-            className={`flex h-9 items-center gap-2.5 rounded-lg text-[14px] font-medium text-ink-2 transition hover:bg-black/[0.04] hover:text-ink ${narrow ? "justify-center" : "px-2.5"}`}
-          >
-            <LayoutGrid size={17} aria-hidden className="shrink-0" />
-            <span className={narrow ? "sr-only" : "flex-1"}>Tavoro</span>
-            {!narrow && <ArrowUpRight size={14} aria-hidden className="shrink-0 opacity-60" />}
-          </a>
-        )}
-        <Link
-          href="/help"
-          aria-current={active === "help" ? "page" : undefined}
-          title={narrow ? "Help" : undefined}
-          className={`flex h-9 items-center gap-2.5 rounded-lg text-[14px] font-medium transition ${narrow ? "justify-center" : "px-2.5"} ${active === "help" ? "bg-black/[0.06] text-ink" : "text-ink-2 hover:bg-black/[0.04] hover:text-ink"}`}
-        >
-          <CircleHelp size={17} aria-hidden className="shrink-0" />
-          <span className={narrow ? "sr-only" : ""}>Help</span>
-        </Link>
-        <Link
-          href="/settings/account"
-          aria-current={active === "account" ? "page" : undefined}
-          title={narrow ? `${user.name} (account settings)` : undefined}
-          className={`flex items-center gap-2.5 rounded-lg py-1.5 transition ${narrow ? "justify-center" : "px-2"} ${active === "account" ? "bg-black/[0.06]" : "hover:bg-black/[0.04]"}`}
-        >
-          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-[11.5px] font-bold text-accent-ink" aria-hidden>
-            {initials(user.name)}
-          </span>
-          <span className={narrow ? "sr-only" : "min-w-0 flex-1 leading-tight"}>
-            <span className="block truncate text-[13.5px] font-semibold text-ink">{user.name}</span>
-            <span className="block truncate text-[12px] text-ink-3">{user.email}</span>
-          </span>
-        </Link>
-        <form action={logoutAction}>
-          <button title={narrow ? "Sign out" : undefined} className={`flex h-9 w-full items-center gap-2.5 rounded-lg text-[14px] font-medium text-ink-2 transition hover:bg-black/[0.04] hover:text-ink ${narrow ? "justify-center" : "px-2.5"}`}>
-            <LogOut size={17} aria-hidden className="shrink-0" />
-            <span className={narrow ? "sr-only" : ""}>Sign out</span>
-          </button>
-        </form>
-      </div>
+        <div className={`shrink-0 border-t border-line py-2 ${narrow ? "px-2" : "px-3"}`}>
+          <ul aria-label="Settings and help" className="space-y-0.5">
+            {settings.map((i) => link(i, narrow))}
+          </ul>
+          <AccountMenu narrow={narrow} beside={!drawer} user={user} active={active === "account"} />
+        </div>
+      </nav>
     </div>
   );
 
   return (
     <>
       {/* Wide screens: the sidebar. */}
-      <aside className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-white transition-[width] duration-200 lg:flex ${collapsed ? "w-[68px]" : "w-[248px]"}`}>
+      <aside className={`sticky top-0 z-30 hidden h-screen shrink-0 flex-col border-r border-line bg-white transition-[width] duration-200 lg:flex ${collapsed ? "w-[68px]" : "w-[248px]"}`}>
         {nav(collapsed)}
         <button
           type="button"
@@ -221,7 +293,7 @@ export function Sidebar({ active, collapsed: initial, user, org, badges, shortcu
         <div className="fixed inset-0 z-40 lg:hidden">
           <button type="button" aria-label="Close menu" tabIndex={-1} className="absolute inset-0 bg-black/30" onClick={() => setOpen(false)} />
           <div ref={drawer} id="cf-drawer" role="dialog" aria-modal="true" aria-label="Menu" className="absolute inset-y-0 left-0 w-[280px] max-w-[85vw] bg-white shadow-xl">
-            {nav(false)}
+            {nav(false, true)}
             <button type="button" onClick={() => setOpen(false)} aria-label="Close menu" className="absolute right-2 top-3.5 grid size-8 place-items-center rounded-md text-ink-3 hover:bg-black/[0.05] hover:text-ink">
               <X size={17} />
             </button>
@@ -229,5 +301,75 @@ export function Sidebar({ active, collapsed: initial, user, org, badges, shortcu
         </div>
       )}
     </>
+  );
+}
+
+/** The person's avatar at the foot of the sidebar: opens their account settings and sign-out. */
+/** `beside`: the menu opens to the right of the sidebar (covering none of it); in the drawer it opens above. */
+function AccountMenu({ narrow, beside, user, active }: { narrow: boolean; beside: boolean; user: Props["user"]; active: boolean }) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    wrap.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") (e.stopPropagation(), setOpen(false), button.current?.focus());
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        const items = [...(wrap.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
+        const i = items.indexOf(document.activeElement as HTMLElement);
+        items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
+        e.preventDefault();
+      }
+    };
+    const onDown = (e: MouseEvent) => !wrap.current?.contains(e.target as Node) && setOpen(false);
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("mousedown", onDown);
+    return () => (window.removeEventListener("keydown", onKey, true), window.removeEventListener("mousedown", onDown));
+  }, [open]);
+  const role = user.role === "OWNER" ? "Owner" : user.role === "VIEWER" ? "Viewer" : "Editor";
+  const item = "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[14px] font-medium text-ink-2 outline-none transition hover:bg-black/[0.05] hover:text-ink focus-visible:bg-black/[0.05] focus-visible:text-ink";
+  return (
+    <div ref={wrap} className="relative mt-1">
+      <button
+        ref={button}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title={narrow ? `${user.name}: account and sign out` : undefined}
+        onClick={() => setOpen((o) => !o)}
+        className={`flex w-full items-center gap-2.5 rounded-lg py-1.5 text-left transition ${narrow ? "justify-center" : "px-2"} ${active || open ? "bg-black/[0.06]" : "hover:bg-black/[0.04]"}`}
+      >
+        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-[11.5px] font-bold text-accent-ink" aria-hidden>
+          {initials(user.name)}
+        </span>
+        <span className={narrow ? "sr-only" : "min-w-0 flex-1 leading-tight"}>
+          <span className="block truncate text-[13.5px] font-semibold text-ink">{user.name}</span>
+          <span className="block truncate text-[12px] text-ink-3">{user.email}</span>
+        </span>
+        {!narrow && <ChevronsUpDown size={14} aria-hidden className="shrink-0 text-ink-3" />}
+      </button>
+      {open && (
+        <div role="menu" aria-label="Account" className={`absolute z-50 w-60 rounded-xl border border-line bg-white p-1.5 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)] ${beside ? "bottom-0 left-full ml-3" : "inset-x-0 bottom-full mb-2 w-auto"}`}>
+          <div className="px-2.5 pb-2 pt-1.5">
+            <p className="truncate text-[13.5px] font-semibold text-ink">{user.name}</p>
+            <p className="truncate text-[12px] text-ink-3">{user.email}</p>
+            <p className="mt-1 text-[11.5px] font-semibold text-ink-3">{role}</p>
+          </div>
+          <div className="my-1 h-px bg-line" aria-hidden />
+          <Link role="menuitem" href="/settings/account" className={item} onClick={() => setOpen(false)}>
+            <Settings size={16} aria-hidden className="shrink-0" /> Account settings
+          </Link>
+          <Link role="menuitem" href="/settings/account?tab=notifications" className={item} onClick={() => setOpen(false)}>
+            <Bell size={16} aria-hidden className="shrink-0" /> Notification settings
+          </Link>
+          <form action={logoutAction}>
+            <button role="menuitem" className={item}>
+              <LogOut size={16} aria-hidden className="shrink-0" /> Sign out
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
   );
 }

@@ -9,7 +9,7 @@ Source content is the material a course is built from: a policy, a slide deck, a
 
 ## Add files
 
-In the editor, select **Source content** in the top bar (the stacked-pages icon; under **More** on narrow windows), then **Add files**. You can pick several at once, up to 95 MB each and 50 per course.
+In the editor, select **Source content** in the top bar's **⋯ More** menu, then **Add files**. You can pick several at once, up to 95 MB each and 50 per course.
 
 CourseForge reads the text of:
 

@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { relative } from "@/lib/course-library";
 import { prisma } from "@/lib/db";
 
-export const metadata = { title: "Review" };
+export const metadata = { title: "In review" };
 
 /**
  * Courses out for review: each with its open review links and unresolved
@@ -38,9 +38,9 @@ export default async function ReviewPage() {
 
   return (
     <AppShell user={user} active="review">
-      <main className="mx-auto max-w-4xl space-y-6 px-6 py-8 lg:py-10">
+      <main className="mx-auto max-w-6xl space-y-6 px-6 py-8 lg:py-10">
         <div>
-          <h1 className="text-[28px] font-bold tracking-tight">Review</h1>
+          <h1 className="text-[28px] font-bold tracking-tight">In review</h1>
           <p className="mt-1 max-w-2xl text-sm text-ink-2">
             {items.length === 0
               ? "Courses you share for review appear here, with the comments reviewers leave."

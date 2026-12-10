@@ -9,6 +9,7 @@ import type { SessionUser } from "./auth";
 import { cleanRecipe, shoot, storeImage, type RecipeInput } from "./capture";
 import { pageName } from "./capture-types";
 import { prisma } from "./db";
+import { captureErrorSummary } from "./friendly-error";
 import { findImageUsage } from "./image-usage";
 import { withLiveDoc } from "./live-docs";
 
@@ -256,7 +257,7 @@ async function execute(runId: string, user: SessionUser, scope: { profileId?: st
     await notify([user.id, ...(await ownerIds())], {
       kind: "refresh-failed",
       title: `${failed.length} of ${results.length} screenshot${results.length === 1 ? "" : "s"} couldn't be refreshed`,
-      body: `${names}. ${failed[0]!.error ?? ""}`.slice(0, 600),
+      body: `${names}. ${captureErrorSummary(failed[0]!.error)}`.slice(0, 600),
       href: `/images/runs/${runId}`,
     }).catch(() => {});
   }

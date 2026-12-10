@@ -18,6 +18,18 @@ const CATEGORIES = [
   ["settings.", "Settings"],
 ] as const;
 
+/** Audit details are stored as JSON; show them as short "Key: value" pairs. */
+function detailText(detail: unknown): string {
+  if (detail === null || typeof detail !== "object") return String(detail).slice(0, 160);
+  const label = (k: string) => k.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+  const value = (v: unknown) => (Array.isArray(v) ? v.join(", ") : typeof v === "object" && v ? JSON.stringify(v) : String(v));
+  return Object.entries(detail as Record<string, unknown>)
+    .filter(([, v]) => v !== null && v !== undefined && v !== "")
+    .map(([k, v]) => `${label(k)}: ${value(v)}`)
+    .join(" · ")
+    .slice(0, 160);
+}
+
 export default async function AuditAdmin({ searchParams }: { searchParams: Promise<AuditFilter & { page?: string }> }) {
   const user = await requireOwner();
   const { page = "1", ...f } = await searchParams;
@@ -113,7 +125,7 @@ export default async function AuditAdmin({ searchParams }: { searchParams: Promi
                   <span className={e.action.includes("failed") || e.action.includes("locked") ? "font-semibold text-red-700" : ""}>{AUDIT_LABELS[e.action as AuditAction] ?? e.action}</span>
                   {e.targetLabel && <span className="block text-[12.5px] text-ink-2">{e.targetLabel}</span>}
                 </td>
-                <td className="px-4 py-2.5 font-mono text-[11.5px] text-ink-3">{e.detail ? JSON.stringify(e.detail).slice(0, 160) : ""}</td>
+                <td className="px-4 py-2.5 text-[12px] text-ink-3">{e.detail ? detailText(e.detail) : ""}</td>
               </tr>
             ))}
             {events.length === 0 && (

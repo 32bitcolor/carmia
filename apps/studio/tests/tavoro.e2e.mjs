@@ -121,7 +121,9 @@ try {
 
   // Sign out of CourseForge; the Tavoro sidebar link signs straight back in.
   await page.goto(`${CF}/`);
-  await page.getByRole("button", { name: "Sign out" }).first().click();
+  // The account menu at the foot of the sidebar (its name includes the email).
+  await page.locator('aside button[aria-haspopup="menu"]').first().click();
+  await page.getByRole("menuitem", { name: "Sign out" }).first().click();
   await page.waitForURL((u) => u.pathname === "/login");
   await page.goto(`${TV}/dashboard`);
   await page.getByRole("link", { name: "CourseForge" }).click();

@@ -5,7 +5,7 @@ section: Your account
 order: 40
 ---
 
-Select your name at the bottom of the sidebar to get to **Your account**.
+Select your name at the bottom of the sidebar, then **Account settings**, to get to **Your account**. The same menu has **Sign out**.
 
 ![Your account: profile, password and sign-in, preferences, and your data.](/help/account.png "Your account")
 
