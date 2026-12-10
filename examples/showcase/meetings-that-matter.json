@@ -2,22 +2,29 @@
   "schemaVersion": 1,
   "id": "meetings-that-matter",
   "title": "Meetings that matter",
-  "description": "<p>Plan, run and close meetings people are glad they came to. A CourseForge showcase: every kind of block, in about twenty minutes.</p>",
+  "description": "<p>Follow Maya as she turns a wandering weekly meeting into twenty-five minutes that decide things, and learn to plan, run and close meetings people are glad they came to.</p>",
+  "format": "course",
   "locale": "en",
   "labels": {},
+  "authors": [],
   "cover": {
+    "enabled": true,
     "layout": "full-bleed",
+    "imageSide": "left",
+    "align": "start",
     "image": {
-      "src": "/golden/cover.jpg",
-      "alt": "A sunlit workspace",
+      "src": "/golden/long-table.jpg",
+      "alt": "A long wooden café table with two cups of coffee",
       "decorative": false,
       "focal": {
-        "x": 0.5,
-        "y": 0.5
+        "x": 0.7,
+        "y": 0.6
       }
     },
     "showLessonCount": true,
-    "estimatedMinutes": 20
+    "showStartButton": true,
+    "showAuthor": false,
+    "estimatedMinutes": 25
   },
   "theme": {
     "preset": "atelier",
@@ -27,19 +34,47 @@
   "navigation": {
     "type": "sidebar",
     "restricted": false,
-    "showLessonNumbers": true
+    "showLessonNumbers": true,
+    "blocks": "scroll",
+    "stepIndicator": "dots",
+    "overlayWash": {
+      "tone": "dark",
+      "opacity": 0.88
+    },
+    "search": true,
+    "learnerMarkComplete": false,
+    "progressStyle": "ring",
+    "videoSpeed": true,
+    "lessonButtons": {
+      "show": true,
+      "style": "card",
+      "surface": "raised"
+    }
+  },
+  "animateBlocks": true,
+  "lessonHeader": {
+    "show": true,
+    "surface": "page",
+    "overlay": {
+      "tone": "dark",
+      "opacity": 0.6
+    },
+    "size": "M",
+    "showLessonCount": true,
+    "showAuthor": false
   },
   "lessons": [
     {
-      "id": "ovhb995j5uq",
+      "id": "qtg3y6z9p51",
       "type": "lesson",
-      "title": "Why meetings go wrong",
+      "title": "The meeting that eats Tuesday",
+      "section": "The problem",
       "header": {
         "style": "plain"
       },
       "blocks": [
         {
-          "id": "22a1j6r45uq",
+          "id": "yn9vauo7p51",
           "type": "hero",
           "variant": "full-bleed",
           "style": {
@@ -50,24 +85,24 @@
             "stagger": "auto"
           },
           "content": {
-            "eyebrow": "Lesson 1",
-            "heading": "Most meetings could be better. Yours can be.",
-            "body": "<p>In twenty minutes you'll learn to plan, run and close meetings people are glad they came to.</p>",
+            "eyebrow": "Lesson 1 · The problem",
+            "heading": "Tuesday, 10:00. Nine people. Nothing decided.",
+            "body": "<p>Meet Maya. She's just become a team lead, and inherited a weekly meeting nobody likes. Over the next four lessons, you'll help her fix it.</p>",
             "image": {
-              "src": "/golden/valley.jpg",
-              "alt": "Mountains above a still lake at dusk",
+              "src": "/golden/clock.jpg",
+              "alt": "A black and white clock face, just after twelve",
               "decorative": false,
               "focal": {
-                "x": 0.5,
+                "x": 0.25,
                 "y": 0.5
               }
             },
-            "height": "tall",
+            "height": "screen",
             "align": "start"
           }
         },
         {
-          "id": "6pbg3t0n5uq",
+          "id": "fs05lzcqp51",
           "type": "text",
           "variant": "heading-paragraph",
           "style": {
@@ -78,12 +113,82 @@
             "stagger": "auto"
           },
           "content": {
-            "heading": "The cost nobody counts",
-            "body": "<p>A one-hour meeting with eight people isn't an hour: it's a working day. Managers spend more than half their week in meetings.<a href=\"#fn:hours\">*</a> Yet most meetings start without an <a href=\"#term:agenda\">agenda</a>, wander, and end without anyone owning what happens next.</p><p>The fix isn't fewer meetings. It's meetings with a <strong>purpose</strong>, the <strong>right people</strong> and a <strong>clear finish</strong>.</p>"
+            "heading": "Every team has a Tuesday",
+            "body": "<p>Maya's team meets every Tuesday at ten: nine people, sixty minutes, no <a href=\"#term:agenda\">agenda</a>. It's been that way for years, and nobody remembers why. Managers spend more than half their week in meetings like this one.<a href=\"#fn:hours\">*</a></p><p>Scroll through last Tuesday with her.</p>"
           }
         },
         {
-          "id": "tshcp96c5uq",
+          "id": "i1o4mipvp51",
+          "type": "scrollytelling",
+          "variant": "overlay",
+          "style": {
+            "surface": "page",
+            "paddingTop": "M",
+            "paddingBottom": "M",
+            "entrance": "auto",
+            "stagger": "auto"
+          },
+          "content": {
+            "heading": "Inside Maya's weekly sync",
+            "side": "right",
+            "steps": [
+              {
+                "id": "aerh7pbfp51",
+                "text": "<p><strong>10:00.</strong> Maya is in the room. So are three others. The rest drift in from the corridor, still finishing other conversations.</p>",
+                "image": {
+                  "src": "/golden/hallway-chat.jpg",
+                  "alt": "Three colleagues chatting in a corridor",
+                  "decorative": false,
+                  "focal": {
+                    "x": 0.5,
+                    "y": 0.5
+                  }
+                }
+              },
+              {
+                "id": "bt03bs5pp51",
+                "text": "<p><strong>10:09.</strong> Status updates begin, one person at a time. Laptops open; half the room is quietly answering email.</p>",
+                "image": {
+                  "src": "/golden/laptops.jpg",
+                  "alt": "Open laptops around a meeting table",
+                  "decorative": false,
+                  "focal": {
+                    "x": 0.5,
+                    "y": 0.5
+                  }
+                }
+              },
+              {
+                "id": "7ymw0ku2p51",
+                "text": "<p><strong>10:31.</strong> A side conversation starts at one end of the table. Priya, who knows the delivery numbers best, hasn't said a word.</p>",
+                "image": {
+                  "src": "/golden/round-table.jpg",
+                  "alt": "People talking across a small round table with water bottles",
+                  "decorative": false,
+                  "focal": {
+                    "x": 0.5,
+                    "y": 0.5
+                  }
+                }
+              },
+              {
+                "id": "d2a7bji1p51",
+                "text": "<p><strong>11:00.</strong> Time's up. The supplier decision, the one thing that needed everyone in the room, waits another week.</p>",
+                "image": {
+                  "src": "/golden/notepad.jpg",
+                  "alt": "A blank notepad and a pen left on a meeting table",
+                  "decorative": false,
+                  "focal": {
+                    "x": 0.5,
+                    "y": 0.5
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "ljdtii1mp51",
           "type": "stats",
           "variant": "cards",
           "style": {
@@ -94,36 +199,40 @@
             "stagger": "auto"
           },
           "content": {
+            "heading": "What that hour really costs",
             "items": [
               {
-                "id": "obui0la55uq",
-                "value": 23,
+                "id": "iaeojdwhp51",
+                "value": 9,
                 "decimals": 0,
                 "prefix": "",
-                "suffix": " hrs",
-                "label": "a week the average manager spends in meetings"
+                "suffix": " h",
+                "label": "of the team's time, every single week",
+                "icon": "clock"
               },
               {
-                "id": "rrbb1lol5uq",
-                "value": 71,
+                "id": "8vvm4khpp51",
+                "value": 0,
                 "decimals": 0,
                 "prefix": "",
-                "suffix": "%",
-                "label": "of meetings people describe as unproductive"
+                "suffix": "",
+                "label": "decisions made last Tuesday",
+                "icon": "flag"
               },
               {
-                "id": "j4wzwbe35uq",
-                "value": 8,
+                "id": "nj6sa2rkp51",
+                "value": 468,
                 "decimals": 0,
                 "prefix": "",
-                "suffix": "×",
-                "label": "the real cost of an hour with eight people in the room"
+                "suffix": " h",
+                "label": "a year: nearly three months of one person's work",
+                "icon": "calendar"
               }
             ]
           }
         },
         {
-          "id": "scnc2kca5uq",
+          "id": "pj63jdp4p51",
           "type": "chart",
           "variant": "column",
           "style": {
@@ -134,66 +243,44 @@
             "stagger": "auto"
           },
           "content": {
-            "title": "Where meeting time goes",
+            "title": "Where Maya's hour went",
             "labels": [
+              "Waiting",
               "Status updates",
               "Discussion",
-              "Decisions",
+              "Deciding",
               "Off topic"
             ],
             "series": [
               {
-                "id": "rh7h1o8j5uq",
-                "name": "Typical meeting (minutes)",
+                "id": "vdwj7bx3p51",
+                "name": "Last Tuesday (minutes)",
                 "values": [
-                  22,
-                  18,
                   6,
-                  14
+                  24,
+                  12,
+                  3,
+                  15
                 ]
               },
               {
-                "id": "rg6fnwwu5uq",
-                "name": "Well-run meeting (minutes)",
+                "id": "9p3i3a4rp51",
+                "name": "A well-run 25 minutes",
                 "values": [
-                  5,
-                  20,
-                  15,
+                  0,
+                  3,
+                  12,
+                  8,
                   2
                 ]
               }
             ],
-            "source": "Illustrative figures for a 60-minute meeting"
+            "curve": "linear",
+            "source": "Maya's tally of one meeting (a fictional example)"
           }
         },
         {
-          "id": "fh1jhlxx5uq",
-          "type": "image",
-          "variant": "image-text",
-          "style": {
-            "surface": "page",
-            "paddingTop": "M",
-            "paddingBottom": "M",
-            "entrance": "auto",
-            "stagger": "auto"
-          },
-          "content": {
-            "image": {
-              "src": "/golden/hero-perspective.jpg",
-              "alt": "A person looking out over a wide landscape",
-              "decorative": false,
-              "focal": {
-                "x": 0.5,
-                "y": 0.5
-              }
-            },
-            "heading": "Start with the view from the end",
-            "body": "<p>Before planning a meeting, picture the moment it finishes. What has been decided? Who is doing what next? Work backwards from there.</p>",
-            "imageSide": "left"
-          }
-        },
-        {
-          "id": "y1dtftof5uq",
+          "id": "p9nilay3p51",
           "type": "statement",
           "variant": "band",
           "style": {
@@ -208,45 +295,9 @@
           }
         },
         {
-          "id": "ng1xzoll5uq",
-          "type": "before-after",
-          "variant": "slider",
-          "style": {
-            "surface": "page",
-            "paddingTop": "M",
-            "paddingBottom": "M",
-            "entrance": "auto",
-            "stagger": "auto"
-          },
-          "content": {
-            "before": {
-              "src": "/golden/desk.jpg",
-              "alt": "A cluttered desk covered in loose papers",
-              "decorative": false,
-              "focal": {
-                "x": 0.5,
-                "y": 0.5
-              }
-            },
-            "after": {
-              "src": "/golden/laptop.jpg",
-              "alt": "A clean desk with a laptop and one notebook",
-              "decorative": false,
-              "focal": {
-                "x": 0.5,
-                "y": 0.5
-              }
-            },
-            "beforeLabel": "Before",
-            "afterLabel": "After",
-            "start": 0.5,
-            "caption": "Drag to compare a meeting without an agenda (before) and with one (after)"
-          }
-        },
-        {
-          "id": "gpda2yav5uq",
+          "id": "4m83wgn3p51",
           "type": "quote",
-          "variant": "large",
+          "variant": "carousel",
           "style": {
             "surface": "page",
             "paddingTop": "M",
@@ -255,14 +306,51 @@
             "stagger": "auto"
           },
           "content": {
-            "text": "<p>The most productive meeting I ever ran lasted eleven minutes. Everyone knew why they were there.</p>",
-            "name": "Priya Raman",
-            "role": "Operations lead",
-            "more": []
+            "text": "<p>I've stopped preparing. Nothing gets decided anyway.</p>",
+            "name": "Ana",
+            "role": "Product",
+            "more": [
+              {
+                "id": "tax88w7kp51",
+                "text": "<p>I answer email for most of it. My part takes two minutes.</p>",
+                "name": "Sam",
+                "role": "Finance"
+              },
+              {
+                "id": "duggza4zp51",
+                "text": "<p>I had the delivery numbers. Nobody asked.</p>",
+                "name": "Priya",
+                "role": "Logistics"
+              },
+              {
+                "id": "e2hij130p51",
+                "text": "<p>Honestly? It's the only time I see everyone.</p>",
+                "name": "Jordan",
+                "role": "Operations"
+              }
+            ]
           }
         },
         {
-          "id": "dspz67ge5uq",
+          "id": "qqmlatz9p51",
+          "type": "note",
+          "variant": "info",
+          "style": {
+            "surface": "page",
+            "paddingTop": "M",
+            "paddingBottom": "M",
+            "entrance": "auto",
+            "stagger": "auto"
+          },
+          "content": {
+            "title": "Jordan has a point",
+            "body": "<p>Meetings also build trust. Keep five minutes for people to catch up, but don't confuse catching up with getting work done. Fix one without losing the other.</p>",
+            "icon": "users",
+            "hideIcon": false
+          }
+        },
+        {
+          "id": "fsjsorjqp51",
           "type": "knowledge-check",
           "variant": "default",
           "style": {
@@ -274,21 +362,21 @@
           },
           "content": {
             "kind": "single",
-            "question": "<p>A weekly meeting exists only to share status updates. What's the best fix?</p>",
+            "question": "<p>Most of Maya's hour is status updates. What's the best first fix?</p>",
             "choices": [
               {
-                "id": "ptzif1d05uq",
-                "text": "<p>Replace it with a short written update, and meet only when there's something to decide</p>",
+                "id": "oto7shvlp51",
+                "text": "<p>Move status to a short written update, and meet only when there's something to decide</p>",
                 "correct": true
               },
               {
-                "id": "rq94hfu55uq",
-                "text": "<p>Keep it, but make it shorter</p>",
+                "id": "pv2pqz4lp51",
+                "text": "<p>Keep the updates, but ask everyone to talk faster</p>",
                 "correct": false
               },
               {
-                "id": "nllxak6x5uq",
-                "text": "<p>Invite fewer people</p>",
+                "id": "aj0uod9zp51",
+                "text": "<p>Cancel the meeting altogether</p>",
                 "correct": false
               }
             ],
@@ -313,9 +401,10 @@
             },
             "minWords": 0,
             "confidence": false,
+            "feedbackMode": "correctness",
             "feedback": {
               "correct": "<p>Right. Status travels well in writing; meetings are for discussion and decisions.</p>",
-              "incorrect": "<p>Shorter or smaller still spends people's time on something they could read in two minutes.</p>"
+              "incorrect": "<p>Status updates are the problem, not their speed, and cancelling loses the decisions the team still needs to make together.</p>"
             },
             "allowRetry": true
           }
@@ -323,17 +412,18 @@
       ]
     },
     {
-      "id": "igkbuxjj5uq",
+      "id": "d48fmud0p51",
       "type": "lesson",
-      "title": "Before the meeting",
+      "title": "Plan it in ten minutes",
+      "section": "The fix",
       "header": {
         "style": "plain"
       },
       "blocks": [
         {
-          "id": "2i7a86rl5uq",
-          "type": "text",
-          "variant": "heading-paragraph",
+          "id": "7z43mmhhp51",
+          "type": "hero",
+          "variant": "split",
           "style": {
             "surface": "page",
             "paddingTop": "M",
@@ -342,12 +432,24 @@
             "stagger": "auto"
           },
           "content": {
-            "heading": "Good meetings are planned meetings",
-            "body": "<p>Ten minutes of preparation saves an hour of wandering. Before you send an invitation, answer three questions.</p>"
+            "eyebrow": "Lesson 2 · Plan",
+            "heading": "Ten minutes of planning saves an hour of wandering",
+            "body": "<p>Before Maya sends another invitation, she answers three questions.</p>",
+            "image": {
+              "src": "/golden/whiteboard-plan.jpg",
+              "alt": "A person sketching a plan on a large whiteboard",
+              "decorative": false,
+              "focal": {
+                "x": 0.5,
+                "y": 0.5
+              }
+            },
+            "height": "tall",
+            "align": "start"
           }
         },
         {
-          "id": "6eyaiws05uq",
+          "id": "5mgpjjevp51",
           "type": "cards",
           "variant": "icon",
           "style": {
@@ -361,19 +463,19 @@
             "columns": 3,
             "items": [
               {
-                "id": "nzesoebh5uq",
+                "id": "6mwcuo02p51",
                 "title": "Why are we meeting?",
                 "body": "<p>Write the outcome as a sentence: “By the end, we'll have decided…”</p>",
                 "icon": "target"
               },
               {
-                "id": "w1wis8u35uq",
+                "id": "uaiwfdjtp51",
                 "title": "Who needs to be there?",
                 "body": "<p>Only people who decide, contribute or must hear it first-hand.</p>",
                 "icon": "users"
               },
               {
-                "id": "8vwet4tn5uq",
+                "id": "wg2uv7atp51",
                 "title": "What do they need first?",
                 "body": "<p>Send the reading ahead, so the meeting is for discussion.</p>",
                 "icon": "book"
@@ -382,9 +484,9 @@
           }
         },
         {
-          "id": "c9z6n8te5uq",
-          "type": "process",
-          "variant": "steps",
+          "id": "sjtde6b5p51",
+          "type": "tabs",
+          "variant": "pills",
           "style": {
             "surface": "page",
             "paddingTop": "M",
@@ -393,34 +495,72 @@
             "stagger": "auto"
           },
           "content": {
+            "heading": "Pick the right kind of meeting",
             "items": [
               {
-                "id": "dslaz01p5uq",
-                "title": "Set the outcome",
-                "body": "<p>One sentence: what will be different when the meeting ends?</p>"
+                "id": "blbd6spcp51",
+                "title": "Decision",
+                "body": "<p>Ends with a choice and an owner. Send the options ahead and invite the people who decide. <strong>Maya's supplier meeting is this kind.</strong></p>",
+                "media": {
+                  "src": "/golden/meeting-notes.jpg",
+                  "alt": "A small group meeting around a table with notebooks",
+                  "decorative": false,
+                  "focal": {
+                    "x": 0.5,
+                    "y": 0.5
+                  }
+                }
               },
               {
-                "id": "76lisy0c5uq",
-                "title": "Build the agenda",
-                "body": "<p>Topics as questions, each with an owner and a time box.</p>"
+                "id": "xc74b56bp51",
+                "title": "Problem-solving",
+                "body": "<p>Ends with a plan to test. Keep it small (five people or fewer) and work it out visually.</p>",
+                "media": {
+                  "src": "/golden/whiteboard-graph.jpg",
+                  "alt": "A person drawing a workflow on a whiteboard",
+                  "decorative": false,
+                  "focal": {
+                    "x": 0.5,
+                    "y": 0.5
+                  }
+                }
               },
               {
-                "id": "e8yvbvqi5uq",
-                "title": "Invite with purpose",
-                "body": "<p>Say why each person is invited. Make others optional.</p>"
+                "id": "27b70r4tp51",
+                "title": "One-to-one",
+                "body": "<p>Their agenda first, yours second. It's the meeting that most deserves protecting.</p>",
+                "media": {
+                  "src": "/golden/cafe-meeting.jpg",
+                  "alt": "Coffee and a notebook on a café table during a conversation",
+                  "decorative": false,
+                  "focal": {
+                    "x": 0.5,
+                    "y": 0.5
+                  }
+                }
               },
               {
-                "id": "tp0ljd2m5uq",
-                "title": "Share the pre-read",
-                "body": "<p>Send it at least a day ahead, and say how long it takes to read.</p>"
+                "id": "n05ynhi9p51",
+                "title": "Team update",
+                "body": "<p>Often better written. If you keep it, make it short and standing-room only.</p>",
+                "media": {
+                  "src": "/golden/hallway-chat.jpg",
+                  "alt": "Three colleagues talking on their feet",
+                  "decorative": false,
+                  "focal": {
+                    "x": 0.5,
+                    "y": 0.5
+                  }
+                }
               }
-            ]
+            ],
+            "zoom": true
           }
         },
         {
-          "id": "yrr5l0gu5uq",
-          "type": "code-snippet",
-          "variant": "default",
+          "id": "lvs41c8dp51",
+          "type": "before-after",
+          "variant": "slider",
           "style": {
             "surface": "page",
             "paddingTop": "M",
@@ -429,46 +569,32 @@
             "stagger": "auto"
           },
           "content": {
-            "code": "# Pricing review: decide the Q3 price change\n\n**Outcome:** a decision on the new price, and who tells customers\n\n1. Recap the data (Sam, 5 min)\n2. Options and trade-offs (Ana, 15 min)\n3. Decide (everyone, 10 min)\n4. Owners and next steps (5 min)\n\n**Pre-read:** pricing-options.pdf (6 minutes)",
-            "language": "markdown",
-            "filename": "agenda-template.md"
-          }
-        },
-        {
-          "id": "rp03d6qr5uq",
-          "type": "list",
-          "variant": "checklist",
-          "style": {
-            "surface": "page",
-            "paddingTop": "M",
-            "paddingBottom": "M",
-            "entrance": "auto",
-            "stagger": "auto"
-          },
-          "content": {
-            "heading": "Your prep checklist",
-            "items": [
-              {
-                "id": "lamzt7095uq",
-                "text": "The outcome is written as one sentence"
-              },
-              {
-                "id": "9qywzdkp5uq",
-                "text": "Every agenda item is a question with an owner and a time"
-              },
-              {
-                "id": "03r11tgm5uq",
-                "text": "Everyone invited knows why they're there"
-              },
-              {
-                "id": "v8adkt8y5uq",
-                "text": "The pre-read went out a day ahead"
+            "before": {
+              "src": "/golden/invite-before.jpg",
+              "alt": "The old invitation: 'Weekly sync', an hour long, nine guests, no description, agenda or pre-read",
+              "decorative": false,
+              "focal": {
+                "x": 0.5,
+                "y": 0.5
               }
-            ]
+            },
+            "after": {
+              "src": "/golden/invite-after.jpg",
+              "alt": "The new invitation: 'Supplier decision', 25 minutes, a one-sentence outcome, a three-item agenda with owners and times, five guests with roles, and a six-minute pre-read",
+              "decorative": false,
+              "focal": {
+                "x": 0.5,
+                "y": 0.5
+              }
+            },
+            "beforeLabel": "Old invitation",
+            "afterLabel": "New invitation",
+            "start": 0.55,
+            "caption": "Drag to compare Maya's old invitation with her new one"
           }
         },
         {
-          "id": "eq0rmxi55uq",
+          "id": "weerjbiip51",
           "type": "canvas",
           "variant": "default",
           "style": {
@@ -515,8 +641,8 @@
                 "align": "start",
                 "valign": "start",
                 "image": {
-                  "src": "/golden/notes.jpg",
-                  "alt": "An open notebook beside a laptop",
+                  "src": "/golden/plan-wall.jpg",
+                  "alt": "A person studying a wall of pinned plans and sketches",
                   "decorative": false,
                   "focal": {
                     "x": 0.5,
@@ -525,6 +651,17 @@
                 },
                 "fit": "cover",
                 "shape": "rect",
+                "line": {
+                  "direction": "horizontal",
+                  "dash": "solid",
+                  "weight": 3,
+                  "color": "text",
+                  "start": "none",
+                  "end": "arrow"
+                },
+                "audio": "",
+                "video": "",
+                "captionsSrc": "",
                 "surface": "none",
                 "outline": false,
                 "shadow": false,
@@ -553,6 +690,17 @@
                 "valign": "start",
                 "fit": "cover",
                 "shape": "rect",
+                "line": {
+                  "direction": "horizontal",
+                  "dash": "solid",
+                  "weight": 3,
+                  "color": "text",
+                  "start": "none",
+                  "end": "arrow"
+                },
+                "audio": "",
+                "video": "",
+                "captionsSrc": "",
                 "surface": "none",
                 "outline": false,
                 "shadow": false,
@@ -581,6 +729,17 @@
                 "valign": "center",
                 "fit": "cover",
                 "shape": "pill",
+                "line": {
+                  "direction": "horizontal",
+                  "dash": "solid",
+                  "weight": 3,
+                  "color": "text",
+                  "start": "none",
+                  "end": "arrow"
+                },
+                "audio": "",
+                "video": "",
+                "captionsSrc": "",
                 "surface": "brand",
                 "outline": false,
                 "shadow": false,
@@ -616,6 +775,17 @@
                 "valign": "center",
                 "fit": "cover",
                 "shape": "pill",
+                "line": {
+                  "direction": "horizontal",
+                  "dash": "solid",
+                  "weight": 3,
+                  "color": "text",
+                  "start": "none",
+                  "end": "arrow"
+                },
+                "audio": "",
+                "video": "",
+                "captionsSrc": "",
                 "surface": "brand",
                 "outline": false,
                 "shadow": false,
@@ -651,6 +821,17 @@
                 "valign": "center",
                 "fit": "cover",
                 "shape": "pill",
+                "line": {
+                  "direction": "horizontal",
+                  "dash": "solid",
+                  "weight": 3,
+                  "color": "text",
+                  "start": "none",
+                  "end": "arrow"
+                },
+                "audio": "",
+                "video": "",
+                "captionsSrc": "",
                 "surface": "brand",
                 "outline": false,
                 "shadow": false,
@@ -686,6 +867,17 @@
                 "valign": "center",
                 "fit": "cover",
                 "shape": "rect",
+                "line": {
+                  "direction": "horizontal",
+                  "dash": "solid",
+                  "weight": 3,
+                  "color": "text",
+                  "start": "none",
+                  "end": "arrow"
+                },
+                "audio": "",
+                "video": "",
+                "captionsSrc": "",
                 "surface": "raised",
                 "outline": false,
                 "shadow": true,
@@ -714,6 +906,17 @@
                 "valign": "center",
                 "fit": "cover",
                 "shape": "rect",
+                "line": {
+                  "direction": "horizontal",
+                  "dash": "solid",
+                  "weight": 3,
+                  "color": "text",
+                  "start": "none",
+                  "end": "arrow"
+                },
+                "audio": "",
+                "video": "",
+                "captionsSrc": "",
                 "surface": "raised",
                 "outline": false,
                 "shadow": true,
@@ -742,6 +945,17 @@
                 "valign": "center",
                 "fit": "cover",
                 "shape": "rect",
+                "line": {
+                  "direction": "horizontal",
+                  "dash": "solid",
+                  "weight": 3,
+                  "color": "text",
+                  "start": "none",
+                  "end": "arrow"
+                },
+                "audio": "",
+                "video": "",
+                "captionsSrc": "",
                 "surface": "raised",
                 "outline": false,
                 "shadow": true,
@@ -770,6 +984,17 @@
                 "valign": "center",
                 "fit": "cover",
                 "shape": "rect",
+                "line": {
+                  "direction": "horizontal",
+                  "dash": "solid",
+                  "weight": 3,
+                  "color": "text",
+                  "start": "none",
+                  "end": "arrow"
+                },
+                "audio": "",
+                "video": "",
+                "captionsSrc": "",
                 "surface": "brand-tint",
                 "outline": false,
                 "shadow": false,
@@ -893,9 +1118,114 @@
           }
         },
         {
-          "id": "95tukdzb5uq",
+          "id": "g4rcqeoop51",
+          "type": "process",
+          "variant": "steps",
+          "style": {
+            "surface": "page",
+            "paddingTop": "M",
+            "paddingBottom": "M",
+            "entrance": "auto",
+            "stagger": "auto"
+          },
+          "content": {
+            "heading": "How Maya built it",
+            "items": [
+              {
+                "id": "qvp9atn8p51",
+                "title": "Set the outcome",
+                "body": "<p>One sentence: what will be different when the meeting ends?</p>"
+              },
+              {
+                "id": "6ur1bb7op51",
+                "title": "Build the agenda",
+                "body": "<p>Topics as questions, each with an owner and a time box.</p>"
+              },
+              {
+                "id": "fvx9zw4qp51",
+                "title": "Invite with purpose",
+                "body": "<p>Say why each person is invited. Make others optional.</p>"
+              },
+              {
+                "id": "sgenq3z9p51",
+                "title": "Share the pre-read",
+                "body": "<p>Send it at least a day ahead, and say how long it takes to read.</p>"
+              }
+            ],
+            "zoom": true
+          }
+        },
+        {
+          "id": "wy79tpe0p51",
+          "type": "list",
+          "variant": "checklist",
+          "style": {
+            "surface": "page",
+            "paddingTop": "M",
+            "paddingBottom": "M",
+            "entrance": "auto",
+            "stagger": "auto"
+          },
+          "content": {
+            "heading": "Before you hit send",
+            "items": [
+              {
+                "id": "ww0h996sp51",
+                "text": "The outcome is one sentence"
+              },
+              {
+                "id": "386hndv0p51",
+                "text": "Every agenda item is a question with an owner and a time"
+              },
+              {
+                "id": "cpjxgikmp51",
+                "text": "Everyone invited knows why they're there"
+              },
+              {
+                "id": "871iyj28p51",
+                "text": "The pre-read goes out a day ahead"
+              }
+            ]
+          }
+        },
+        {
+          "id": "saalnxlgp51",
+          "type": "code-snippet",
+          "variant": "default",
+          "style": {
+            "surface": "page",
+            "paddingTop": "M",
+            "paddingBottom": "M",
+            "entrance": "auto",
+            "stagger": "auto"
+          },
+          "content": {
+            "code": "# Supplier decision: choose for Q3\n\n**Outcome:** a supplier, and an owner for the switch, by 10:25\n\n1. Recap the numbers (Sam, 5 min)\n2. Which risks matter most? (Ana, 10 min)\n3. Decide and assign owners (everyone, 10 min)\n\n**Pre-read:** supplier-options.pdf (6 minutes, sent Monday)",
+            "language": "markdown",
+            "filename": "supplier-decision-agenda.md"
+          }
+        },
+        {
+          "id": "8fqyxcftp51",
+          "type": "note",
+          "variant": "tip",
+          "style": {
+            "surface": "page",
+            "paddingTop": "M",
+            "paddingBottom": "M",
+            "entrance": "auto",
+            "stagger": "auto"
+          },
+          "content": {
+            "title": "Questions, not topics",
+            "body": "<p>Write agenda items as questions (“Which supplier do we choose?”), not topics (“Suppliers”). A question tells everyone what done looks like.</p>",
+            "hideIcon": false
+          }
+        },
+        {
+          "id": "0huma2cpp51",
           "type": "divider",
-          "variant": "numbered",
+          "variant": "ornament",
           "style": {
             "surface": "page",
             "paddingTop": "M",
@@ -906,7 +1236,7 @@
           "content": {}
         },
         {
-          "id": "ta3g7hxa5uq",
+          "id": "7f6m1a9kp51",
           "type": "math",
           "variant": "display",
           "style": {
@@ -922,7 +1252,7 @@
           }
         },
         {
-          "id": "2dhjnotb5uq",
+          "id": "w9ov7tk9p51",
           "type": "code-block",
           "variant": "default",
           "style": {
@@ -934,16 +1264,16 @@
           },
           "content": {
             "title": "Meeting cost calculator",
-            "html": "<label>People <input id=\"p\" type=\"number\" value=\"8\" min=\"1\"></label>\n<label>Minutes <input id=\"m\" type=\"number\" value=\"60\" min=\"5\" step=\"5\"></label>\n<label>Average hourly cost <input id=\"r\" type=\"number\" value=\"55\" min=\"1\"></label>\n<p class=\"out\">This meeting costs <strong id=\"c\"></strong></p>",
-            "css": "body { font-family: system-ui, sans-serif; margin: 0; padding: 20px; display: grid; gap: 12px; color: #1d2433; }\nlabel { display: flex; justify-content: space-between; align-items: center; gap: 12px; max-width: 380px; }\ninput { width: 7em; font: inherit; padding: 6px 8px; border: 1px solid #b8c0cc; border-radius: 8px; }\n.out { font-size: 1.25rem; margin: 8px 0 0; }",
-            "js": "const $ = (id) => document.getElementById(id);\nlet touched = false;\nfunction update() {\n  const cost = (+$('p').value || 0) * ((+$('m').value || 0) / 60) * (+$('r').value || 0);\n  $('c').textContent = cost.toLocaleString(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });\n}\nfor (const id of ['p', 'm', 'r']) $(id).addEventListener('input', () => { update(); if (!touched) { touched = true; window.parent.postMessage({ type: 'complete' }, '*'); } });\nupdate();",
-            "height": 300
+            "html": "<div class=\"calc\">\n  <label>People in the room <input id=\"p\" type=\"range\" min=\"2\" max=\"20\" value=\"9\"><output id=\"po\"></output></label>\n  <label>Minutes <input id=\"m\" type=\"range\" min=\"10\" max=\"120\" step=\"5\" value=\"60\"><output id=\"mo\"></output></label>\n  <label>Average cost per hour <input id=\"r\" type=\"range\" min=\"20\" max=\"150\" step=\"5\" value=\"55\"><output id=\"ro\"></output></label>\n  <div class=\"out\"><span>Each meeting</span><strong id=\"c\"></strong><span>Every week for a year</span><strong id=\"y\"></strong></div>\n</div>",
+            "css": "body { font-family: system-ui, sans-serif; margin: 0; padding: 22px; color: #22252d; }\n.calc { display: grid; gap: 16px; max-width: 560px; }\nlabel { display: grid; grid-template-columns: 1fr 160px 70px; align-items: center; gap: 12px; font-weight: 600; }\ninput { accent-color: #b3441f; }\noutput { text-align: right; font-variant-numeric: tabular-nums; }\n.out { margin-top: 6px; display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; background: #faf3ee; border-radius: 12px; padding: 16px 18px; }\n.out strong { font-size: 1.5rem; text-align: right; color: #8f3418; font-variant-numeric: tabular-nums; }\n.out span { align-self: center; }",
+            "js": "const $ = (id) => document.getElementById(id);\nconst money = (n) => n.toLocaleString(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });\nlet touched = false;\nfunction update() {\n  const p = +$('p').value, m = +$('m').value, r = +$('r').value;\n  $('po').textContent = p; $('mo').textContent = m + ' min'; $('ro').textContent = '$' + r;\n  const cost = p * (m / 60) * r;\n  $('c').textContent = money(cost); $('y').textContent = money(cost * 52);\n}\nfor (const id of ['p', 'm', 'r']) $(id).addEventListener('input', () => { update(); if (!touched) { touched = true; window.parent.postMessage({ type: 'complete' }, '*'); } });\nupdate();",
+            "height": 250
           }
         },
         {
-          "id": "gshxzc365uq",
+          "id": "uj2jt61kp51",
           "type": "accordion",
-          "variant": "default",
+          "variant": "cards",
           "style": {
             "surface": "page",
             "paddingTop": "M",
@@ -952,50 +1282,30 @@
             "stagger": "auto"
           },
           "content": {
-            "heading": "Four kinds of meeting",
+            "heading": "But what about…",
             "items": [
               {
-                "id": "a1h97aa15uq",
-                "title": "Decision meeting",
-                "body": "<p>Ends with a choice and an owner. Send the options ahead.</p>"
+                "id": "83ob1zzkp51",
+                "title": "…people who'll feel left out?",
+                "body": "<p>Say why they're optional, and promise the notes within the hour. Most people are relieved to get the time back.</p>"
               },
               {
-                "id": "wv9vgl255uq",
-                "title": "Problem-solving meeting",
-                "body": "<p>Ends with a plan to test. Keep it small: five people or fewer.</p>"
+                "id": "zklmcfyep51",
+                "title": "…a boss who wants a status meeting?",
+                "body": "<p>Offer a trial: two weeks of written updates, with a short meeting only for decisions. Let the results make the case.</p>"
               },
               {
-                "id": "iq7dvtwt5uq",
-                "title": "One-to-one",
-                "body": "<p>Their agenda first. It's the meeting that most deserves protecting.</p>"
-              },
-              {
-                "id": "wh9flhac5uq",
-                "title": "Team update",
-                "body": "<p>Often better written. If you keep it, make it short and standing-room only.</p>"
+                "id": "qg6c0if3p51",
+                "title": "…meetings someone else organises?",
+                "body": "<p>Ask the organiser one question before you accept: “What will we decide?” It's a gentle nudge that spreads.</p>"
               }
             ],
-            "allowMultiple": false
+            "allowMultiple": false,
+            "zoom": true
           }
         },
         {
-          "id": "bdnl8mdh5uq",
-          "type": "note",
-          "variant": "tip",
-          "style": {
-            "surface": "page",
-            "paddingTop": "M",
-            "paddingBottom": "M",
-            "entrance": "auto",
-            "stagger": "auto"
-          },
-          "content": {
-            "title": "Tip",
-            "body": "<p>Write agenda items as questions (“Which supplier do we choose?”), not topics (“Suppliers”). Questions tell people what done looks like.</p>"
-          }
-        },
-        {
-          "id": "wgukst3i5uq",
+          "id": "xn1r1m3qp51",
           "type": "knowledge-check",
           "variant": "default",
           "style": {
@@ -1007,25 +1317,25 @@
           },
           "content": {
             "kind": "multiple",
-            "question": "<p>Which of these belong on a good agenda? Select all that apply.</p>",
+            "question": "<p>Which of these belong on Maya's agenda? Select all that apply.</p>",
             "choices": [
               {
-                "id": "s25ms9kv5uq",
+                "id": "vhhoavg2p51",
                 "text": "<p>A time box for each item</p>",
                 "correct": true
               },
               {
-                "id": "t8jz8aay5uq",
+                "id": "oio4hr68p51",
                 "text": "<p>An owner for each item</p>",
                 "correct": true
               },
               {
-                "id": "blpq1vsp5uq",
+                "id": "ns1xr1xhp51",
                 "text": "<p>Items phrased as questions</p>",
                 "correct": true
               },
               {
-                "id": "ofhxm9po5uq",
+                "id": "khxzuf8ip51",
                 "text": "<p>Every topic anyone might raise</p>",
                 "correct": false
               }
@@ -1051,25 +1361,76 @@
             },
             "minWords": 0,
             "confidence": false,
+            "feedbackMode": "correctness",
             "feedback": {
               "correct": "<p>Yes: time boxes, owners and questions keep the meeting moving.</p>",
               "incorrect": "<p>An agenda that tries to cover everything decides nothing. Keep it to what matters today.</p>"
             },
             "allowRetry": true
           }
+        },
+        {
+          "id": "s9a9hnwip51",
+          "type": "attachment",
+          "variant": "default",
+          "style": {
+            "surface": "page",
+            "paddingTop": "M",
+            "paddingBottom": "M",
+            "entrance": "auto",
+            "stagger": "auto"
+          },
+          "content": {
+            "file": {
+              "src": "/golden/meeting-planner.pdf",
+              "name": "meeting-planner.pdf",
+              "size": 33561,
+              "type": "application/pdf"
+            },
+            "title": "Meeting planner",
+            "description": "<p>A one-page planner for your next meeting: outcome, agenda, people, pre-read and the close.</p>"
+          }
         }
       ]
     },
     {
-      "id": "ltcgot985uq",
+      "id": "wd3j2mfwp51",
       "type": "lesson",
-      "title": "Running the room",
+      "title": "Run the room",
       "header": {
         "style": "plain"
       },
       "blocks": [
         {
-          "id": "j8jiali95uq",
+          "id": "gtvt5nplp51",
+          "type": "hero",
+          "variant": "full-bleed",
+          "style": {
+            "surface": "page",
+            "paddingTop": "M",
+            "paddingBottom": "M",
+            "entrance": "auto",
+            "stagger": "auto"
+          },
+          "content": {
+            "eyebrow": "Lesson 3 · Run",
+            "heading": "The first five minutes decide the rest",
+            "body": "<p>A good plan only works if the room follows it. Here's how Maya keeps hers on track.</p>",
+            "image": {
+              "src": "/golden/cafe-silhouettes.jpg",
+              "alt": "Silhouettes of people at long tables in front of tall bright windows",
+              "decorative": false,
+              "focal": {
+                "x": 0.5,
+                "y": 0.7
+              }
+            },
+            "height": "tall",
+            "align": "start"
+          }
+        },
+        {
+          "id": "judxradop51",
           "type": "scrollytelling",
           "variant": "side",
           "style": {
@@ -1080,15 +1441,15 @@
             "stagger": "auto"
           },
           "content": {
-            "heading": "The first five minutes",
+            "heading": "Maya's first five minutes",
             "side": "right",
             "steps": [
               {
-                "id": "o1m7p22a5uq",
-                "text": "<p><strong>Start on time.</strong> Waiting for latecomers teaches everyone that start times don't matter.</p>",
+                "id": "9s4ejy3ip51",
+                "text": "<p><strong>Start on time.</strong> Waiting for latecomers teaches everyone that start times don't matter. Maya starts at 10:00 with whoever's there.</p>",
                 "image": {
-                  "src": "/golden/cafe.jpg",
-                  "alt": "Colleagues settling in around a café table",
+                  "src": "/golden/writing-group.jpg",
+                  "alt": "People already working through papers and pens at a table",
                   "decorative": false,
                   "focal": {
                     "x": 0.5,
@@ -1097,11 +1458,11 @@
                 }
               },
               {
-                "id": "vwonqafu5uq",
-                "text": "<p><strong>Say the outcome out loud.</strong> “By ten, we'll have chosen a supplier.” Now everyone's steering the same way.</p>",
+                "id": "or5l93t5p51",
+                "text": "<p><strong>Say the outcome out loud.</strong> “By 10:25, we'll have chosen a supplier.” Now everyone's steering the same way.</p>",
                 "image": {
-                  "src": "/golden/notes.jpg",
-                  "alt": "An open notebook with handwritten notes",
+                  "src": "/golden/flipchart.jpg",
+                  "alt": "A flip chart with sticky notes and markers",
                   "decorative": false,
                   "focal": {
                     "x": 0.5,
@@ -1110,11 +1471,11 @@
                 }
               },
               {
-                "id": "8p1a66gu5uq",
-                "text": "<p><strong>Agree the rules.</strong> Phones down, one conversation, and a <a href=\"#term:parking-lot\">parking lot</a> for anything off topic.</p>",
+                "id": "o7s2yca5p51",
+                "text": "<p><strong>Agree the rules.</strong> Laptops closed, one conversation, and a <a href=\"#term:parking-lot\">parking lot</a> for anything off topic.</p>",
                 "image": {
-                  "src": "/golden/laptop.jpg",
-                  "alt": "A laptop on a tidy desk",
+                  "src": "/golden/sticky-wall.jpg",
+                  "alt": "A wall covered in colourful handwritten sticky notes",
                   "decorative": false,
                   "focal": {
                     "x": 0.5,
@@ -1126,7 +1487,68 @@
           }
         },
         {
-          "id": "psd41nxh5uq",
+          "id": "ma3xsb5cp51",
+          "type": "labeled-graphic",
+          "variant": "numbered",
+          "style": {
+            "surface": "page",
+            "paddingTop": "M",
+            "paddingBottom": "M",
+            "entrance": "auto",
+            "stagger": "auto"
+          },
+          "content": {
+            "image": {
+              "src": "/golden/meeting-room.jpg",
+              "alt": "A small meeting room with a white table, dark chairs, a wall screen and a clock",
+              "decorative": false,
+              "focal": {
+                "x": 0.5,
+                "y": 0.5
+              }
+            },
+            "markers": [
+              {
+                "id": "e1squbp2p51",
+                "x": 0.592,
+                "y": 0.237,
+                "title": "A clock everyone can see",
+                "body": "<p>The timekeeper's best friend. Nobody needs to check a phone to know where you are.</p>"
+              },
+              {
+                "id": "8hyoywy1p51",
+                "x": 0.5,
+                "y": 0.45,
+                "title": "The agenda on screen",
+                "body": "<p>When it's visible, anyone can point to it: “We're still on item two.”</p>"
+              },
+              {
+                "id": "a5d1kn7ap51",
+                "x": 0.505,
+                "y": 0.318,
+                "title": "Remote people count too",
+                "body": "<p>Camera on the room, microphone in the middle. Ask remote people first, so they're not an afterthought.</p>"
+              },
+              {
+                "id": "t0621drep51",
+                "x": 0.508,
+                "y": 0.69,
+                "title": "One conversation",
+                "body": "<p>Devices down and one speaker at a time. Side conversations are a sign the meeting has lost someone.</p>"
+              },
+              {
+                "id": "0di81f8wp51",
+                "x": 0.12,
+                "y": 0.78,
+                "title": "Only the chairs you need",
+                "body": "<p>Five people, five chairs. A small room says “we're here to decide”.</p>"
+              }
+            ],
+            "zoom": true
+          }
+        },
+        {
+          "id": "68gu9pe4p51",
           "type": "tabs",
           "variant": "underline",
           "style": {
@@ -1140,71 +1562,26 @@
             "heading": "Three roles that keep meetings on track",
             "items": [
               {
-                "id": "odgujnv85uq",
+                "id": "vjgeoh4pp51",
                 "title": "Facilitator",
                 "body": "<p>Guides the conversation, keeps to the agenda and makes sure quieter voices are heard. Rarely the most senior person.</p>"
               },
               {
-                "id": "ompd0m6w5uq",
+                "id": "tyvzkr7sp51",
                 "title": "Timekeeper",
                 "body": "<p>Calls time on each item, kindly but firmly: “Two minutes left on this one.”</p>"
               },
               {
-                "id": "8h6r4q545uq",
+                "id": "9rt8profp51",
                 "title": "Note-taker",
                 "body": "<p>Records decisions, owners and dates, not a transcript. Shares them within the hour.</p>"
               }
-            ]
+            ],
+            "zoom": true
           }
         },
         {
-          "id": "j5tmbyi95uq",
-          "type": "labeled-graphic",
-          "variant": "numbered",
-          "style": {
-            "surface": "page",
-            "paddingTop": "M",
-            "paddingBottom": "M",
-            "entrance": "auto",
-            "stagger": "auto"
-          },
-          "content": {
-            "image": {
-              "src": "/golden/cafe.jpg",
-              "alt": "Colleagues meeting around a table in a café",
-              "decorative": false,
-              "focal": {
-                "x": 0.5,
-                "y": 0.5
-              }
-            },
-            "markers": [
-              {
-                "id": "aotd5qee5uq",
-                "x": 0.3,
-                "y": 0.45,
-                "title": "Everyone can see each other",
-                "body": "<p>Face-to-face seating invites conversation; rows invite presentations.</p>"
-              },
-              {
-                "id": "jh04tdw05uq",
-                "x": 0.62,
-                "y": 0.35,
-                "title": "The agenda is visible",
-                "body": "<p>Share it on screen or paper so anyone can point to where you are.</p>"
-              },
-              {
-                "id": "2xs3vxtk5uq",
-                "x": 0.75,
-                "y": 0.7,
-                "title": "Space for the parking lot",
-                "body": "<p>Somewhere to capture good ideas that don't belong in this meeting.</p>"
-              }
-            ]
-          }
-        },
-        {
-          "id": "3son85nh5uq",
+          "id": "ijlnsh0vp51",
           "type": "flashcards",
           "variant": "grid",
           "style": {
@@ -1215,50 +1592,81 @@
             "stagger": "auto"
           },
           "content": {
+            "heading": "Six techniques to try",
             "items": [
               {
-                "id": "zgiwm2yo5uq",
+                "id": "7ict1kydp51",
                 "front": {
+                  "display": "text",
                   "text": "<p><strong>Round-robin</strong></p>"
                 },
                 "back": {
-                  "text": "<p>Ask everyone in turn. The quickest way to hear from quiet people.</p>"
+                  "display": "text",
+                  "text": "<p>Ask everyone in turn. The quickest way to hear from the Priyas in the room.</p>"
                 }
               },
               {
-                "id": "a7tub0oi5uq",
+                "id": "j62z7nyep51",
                 "front": {
+                  "display": "text",
                   "text": "<p><strong>Silent start</strong></p>"
                 },
                 "back": {
+                  "display": "text",
                   "text": "<p>Two minutes of writing before talking gives better, more varied ideas.</p>"
                 }
               },
               {
-                "id": "rl5xfhuf5uq",
+                "id": "o3r44yn5p51",
                 "front": {
+                  "display": "text",
                   "text": "<p><strong>Fist to five</strong></p>"
                 },
                 "back": {
-                  "text": "<p>A quick show of hands from 0 (no) to 5 (fully in) tests agreement.</p>"
+                  "display": "text",
+                  "text": "<p>A show of hands from 0 (no) to 5 (fully in). Anything under three gets a question.</p>"
                 }
               },
               {
-                "id": "nm8toaed5uq",
+                "id": "ga98erx2p51",
                 "front": {
+                  "display": "text",
                   "text": "<p><strong>Parking lot</strong></p>"
                 },
                 "back": {
-                  "text": "<p>Capture off-topic points visibly, then decide where each one goes.</p>"
+                  "display": "text",
+                  "text": "<p>Capture off-topic points visibly, then decide where each one goes before you leave.</p>"
+                }
+              },
+              {
+                "id": "37tc10yip51",
+                "front": {
+                  "display": "text",
+                  "text": "<p><strong>Decision rule</strong></p>"
+                },
+                "back": {
+                  "display": "text",
+                  "text": "<p>Agree up front how you'll decide: everyone agrees, a majority, or one person decides after hearing everyone.</p>"
+                }
+              },
+              {
+                "id": "o3kch67zp51",
+                "front": {
+                  "display": "text",
+                  "text": "<p><strong>Last call</strong></p>"
+                },
+                "back": {
+                  "display": "text",
+                  "text": "<p>Before you close, ask: “Is there anything we haven't said that we should have?”</p>"
                 }
               }
             ]
           }
         },
         {
-          "id": "w5rvizfi5uq",
-          "type": "gallery",
-          "variant": "grid-3",
+          "id": "pgwbaehgp51",
+          "type": "quote",
+          "variant": "on-image",
           "style": {
             "surface": "page",
             "paddingTop": "M",
@@ -1267,52 +1675,23 @@
             "stagger": "auto"
           },
           "content": {
-            "items": [
-              {
-                "id": "511ojqpl5uq",
-                "image": {
-                  "src": "/golden/canoe.jpg",
-                  "alt": "Two people paddling a canoe on a misty lake",
-                  "decorative": false,
-                  "focal": {
-                    "x": 0.5,
-                    "y": 0.5
-                  }
-                },
-                "caption": "Paddle in the same direction"
-              },
-              {
-                "id": "02tzqpeg5uq",
-                "image": {
-                  "src": "/golden/waterfall.jpg",
-                  "alt": "A person standing before a waterfall with a rainbow",
-                  "decorative": false,
-                  "focal": {
-                    "x": 0.5,
-                    "y": 0.5
-                  }
-                },
-                "caption": "Make room for the big picture"
-              },
-              {
-                "id": "0v7zeked5uq",
-                "image": {
-                  "src": "/golden/portrait.jpg",
-                  "alt": "A person smiling in soft light",
-                  "decorative": false,
-                  "focal": {
-                    "x": 0.5,
-                    "y": 0.5
-                  }
-                },
-                "caption": "Notice who hasn't spoken"
+            "text": "<p>The first time I started without the latecomers, it felt rude. By the third week, everyone was early.</p>",
+            "name": "Maya",
+            "role": "Team lead",
+            "image": {
+              "src": "/golden/note-taker.jpg",
+              "alt": "Hands taking notes beside a laptop in a meeting",
+              "decorative": false,
+              "focal": {
+                "x": 0.5,
+                "y": 0.5
               }
-            ],
-            "lightbox": true
+            },
+            "more": []
           }
         },
         {
-          "id": "e8b13vy95uq",
+          "id": "r384xe4sp51",
           "type": "continue",
           "variant": "button",
           "style": {
@@ -1323,14 +1702,16 @@
             "stagger": "auto"
           },
           "content": {
-            "label": "Ready to practise?",
-            "requireCompletion": false
+            "label": "Ready to run the room yourself?",
+            "fullWidth": false,
+            "requireCompletion": false,
+            "requireCorrect": false
           }
         },
         {
-          "id": "b5kip5v35uq",
+          "id": "b7me3981p51",
           "type": "scenario",
-          "variant": "default",
+          "variant": "chat",
           "style": {
             "surface": "page",
             "paddingTop": "M",
@@ -1339,60 +1720,245 @@
             "stagger": "auto"
           },
           "content": {
-            "title": "The meeting that drifts",
-            "variables": [],
-            "characters": [],
+            "title": "Run the supplier decision",
+            "intro": {
+              "heading": "Your turn to run the room",
+              "body": "<p>It's Thursday. Maya is off sick, so you're running her supplier decision. The agenda is set; the people are in the room. Keep it on track and get to a decision everyone can stand behind.</p>",
+              "image": {
+                "src": "/golden/meeting-notes.jpg",
+                "alt": "Colleagues around a meeting table with notebooks open",
+                "decorative": false,
+                "focal": {
+                  "x": 0.5,
+                  "y": 0.5
+                }
+              },
+              "startLabel": "Start the meeting"
+            },
+            "variables": [
+              {
+                "id": "mins",
+                "name": "Minutes left",
+                "initial": 15,
+                "show": true
+              }
+            ],
+            "characters": [
+              {
+                "id": "jordan",
+                "name": "Jordan",
+                "role": "Operations",
+                "images": {}
+              },
+              {
+                "id": "ana",
+                "name": "Ana",
+                "role": "Product",
+                "images": {}
+              },
+              {
+                "id": "priya",
+                "name": "Priya",
+                "role": "Logistics",
+                "images": {}
+              }
+            ],
             "scenes": [
               {
                 "id": "s1",
+                "label": "The detour",
+                "characterId": "jordan",
                 "emotion": "neutral",
-                "character": {
-                  "name": "Jordan"
-                },
-                "text": "<p>Twenty minutes in, Jordan starts on the office move. It isn't on the agenda, and the decision about suppliers still hasn't been made.</p>",
+                "text": "<p>Ten minutes in, the supplier numbers are on screen. Jordan leans in: “Quick one before we decide. Has anyone heard what's happening with the office move?” Heads turn.</p>",
                 "choices": [
                   {
-                    "id": "74c950dz5uq",
-                    "text": "“Good point. Let's park it and come back to it at the end.”",
+                    "id": "xh0uqnjop51",
+                    "text": "“Good question. Let's park it, and I'll make sure it gets time on Monday.”",
+                    "feedback": "<p>“Fair enough. Monday works.”</p>",
                     "next": "s2",
-                    "effects": []
+                    "effects": [
+                      {
+                        "id": "qh5rz7rzp51",
+                        "variableId": "mins",
+                        "op": "add",
+                        "value": -1
+                      }
+                    ]
                   },
                   {
-                    "id": "ozhfljhs5uq",
-                    "text": "Let the conversation run: it seems important to people.",
+                    "id": "gn1yfozep51",
+                    "text": "Let it run. People seem interested.",
                     "next": "s3",
-                    "effects": []
+                    "effects": [
+                      {
+                        "id": "agxg2wcfp51",
+                        "variableId": "mins",
+                        "op": "add",
+                        "value": -9
+                      }
+                    ]
+                  },
+                  {
+                    "id": "546b92n1p51",
+                    "text": "“Not now, Jordan.”",
+                    "next": "s4",
+                    "effects": [
+                      {
+                        "id": "8jkbg5mep51",
+                        "variableId": "mins",
+                        "op": "add",
+                        "value": -1
+                      }
+                    ]
                   }
                 ],
                 "routes": []
               },
               {
                 "id": "s2",
-                "emotion": "neutral",
-                "character": {
-                  "name": "Jordan"
-                },
-                "text": "<p>“Fair enough.” The group gets back to suppliers and decides with five minutes to spare. The office move gets its own meeting.</p>",
-                "choices": [],
-                "routes": [],
-                "ending": "good"
+                "label": "False consensus",
+                "characterId": "ana",
+                "emotion": "happy",
+                "text": "<p>Back on track. Ana sums up: “I think we all agree on supplier A, right? It's cheaper and faster.” A couple of nods. Priya is frowning at her laptop.</p>",
+                "choices": [
+                  {
+                    "id": "umgcfr8ap51",
+                    "text": "“Before we decide: Priya, you've seen the delivery data. What does it say?”",
+                    "next": "s5",
+                    "effects": [
+                      {
+                        "id": "kpktax1qp51",
+                        "variableId": "mins",
+                        "op": "add",
+                        "value": -3
+                      }
+                    ]
+                  },
+                  {
+                    "id": "80k8aq8sp51",
+                    "text": "“Great. Supplier A it is.”",
+                    "next": "s6",
+                    "effects": [
+                      {
+                        "id": "byrgp4h5p51",
+                        "variableId": "mins",
+                        "op": "add",
+                        "value": -1
+                      }
+                    ]
+                  }
+                ],
+                "routes": []
               },
               {
                 "id": "s3",
-                "emotion": "neutral",
-                "character": {
-                  "name": "Jordan"
-                },
-                "text": "<p>The meeting overruns. Nobody decides on suppliers, and you'll need to find another hour for eight people next week.</p>",
+                "label": "Off the rails",
+                "characterId": "jordan",
+                "emotion": "happy",
+                "text": "<p>The office move takes over. Everyone has an opinion about desks. When you look up, there are {{Minutes left}} minutes left and no decision.</p>",
+                "choices": [
+                  {
+                    "id": "2uw5jmotp51",
+                    "text": "“Let's park the move. Five minutes on suppliers, then we decide.”",
+                    "next": "s2",
+                    "effects": [
+                      {
+                        "id": "iisr4q76p51",
+                        "variableId": "mins",
+                        "op": "add",
+                        "value": -1
+                      }
+                    ]
+                  },
+                  {
+                    "id": "378wjl9cp51",
+                    "text": "“We're out of time. Let's pick this up next week.”",
+                    "next": "bad",
+                    "effects": []
+                  }
+                ],
+                "routes": []
+              },
+              {
+                "id": "s4",
+                "label": "Shut down",
+                "characterId": "jordan",
+                "emotion": "upset",
+                "text": "<p>Jordan goes quiet and folds both arms. Maybe the point mattered; now nobody will find out.</p>",
+                "choices": [
+                  {
+                    "id": "gcakawjsp51",
+                    "text": "“Sorry, Jordan, that came out wrong. Let's put it on the parking lot so we don't lose it.”",
+                    "next": "s2",
+                    "effects": [
+                      {
+                        "id": "v3tlz65hp51",
+                        "variableId": "mins",
+                        "op": "add",
+                        "value": -1
+                      }
+                    ]
+                  },
+                  {
+                    "id": "m1konl33p51",
+                    "text": "Carry on with the agenda.",
+                    "next": "s2",
+                    "effects": []
+                  }
+                ],
+                "routes": []
+              },
+              {
+                "id": "s5",
+                "label": "The quiet expert",
+                "characterId": "priya",
+                "emotion": "concerned",
+                "text": "<p>Priya hesitates, then: “Supplier A missed its delivery dates four times last quarter. B costs a little more, but it's never been late.” The room goes quiet. Ana nods slowly: “That changes things.”</p>",
+                "choices": [
+                  {
+                    "id": "fj06z6pxp51",
+                    "text": "Read back the decision, then the owners and dates.",
+                    "next": "good",
+                    "effects": []
+                  }
+                ],
+                "routes": []
+              },
+              {
+                "id": "s6",
+                "label": "Neutral ending",
+                "characterId": "priya",
+                "emotion": "concerned",
+                "text": "<p>The meeting ends early. Two weeks later, supplier A misses its first delivery. Priya had the numbers all along. Nobody asked her.</p>",
+                "choices": [],
+                "routes": [],
+                "ending": "neutral"
+              },
+              {
+                "id": "bad",
+                "label": "Bad ending",
+                "characterId": "ana",
+                "emotion": "upset",
+                "text": "<p>Eight people, another hour next week, and the supplier contract runs out on Friday.</p>",
                 "choices": [],
                 "routes": [],
                 "ending": "bad"
+              },
+              {
+                "id": "good",
+                "label": "Good ending",
+                "characterId": "ana",
+                "emotion": "happy",
+                "text": "<p>Supplier B from July. Ana drafts the contract by Friday, Jordan tells customers on Monday, Priya plans the handover. You finish with {{Minutes left}} minutes to spare.</p>",
+                "choices": [],
+                "routes": [],
+                "ending": "good"
               }
             ]
           }
         },
         {
-          "id": "d9zjrztt5uq",
+          "id": "e90yfhdap51",
           "type": "sorting",
           "variant": "default",
           "style": {
@@ -1403,7 +1969,7 @@
             "stagger": "auto"
           },
           "content": {
-            "instructions": "<p>Sort each item: does it need a meeting, or would a written update do?</p>",
+            "instructions": "<p>Maya's inbox is full of meeting requests. Sort each one: does it need a meeting, or would a written update do?</p>",
             "categories": [
               {
                 "id": "meet",
@@ -1416,32 +1982,32 @@
             ],
             "items": [
               {
-                "id": "tbqgfqfg5uq",
+                "id": "exr0rha9p51",
                 "text": "Choosing between two suppliers",
                 "categoryId": "meet"
               },
               {
-                "id": "h77n4iox5uq",
+                "id": "fxhzth2zp51",
                 "text": "Last week's sales figures",
                 "categoryId": "write"
               },
               {
-                "id": "w41qlawi5uq",
+                "id": "gx7dzbg9p51",
                 "text": "Resolving a disagreement about scope",
                 "categoryId": "meet"
               },
               {
-                "id": "t3brmfow5uq",
+                "id": "ypnhu8sfp51",
                 "text": "The new holiday booking process",
                 "categoryId": "write"
               },
               {
-                "id": "dr7aqkxu5uq",
+                "id": "x1e7krbpp51",
                 "text": "Planning a launch with three teams",
                 "categoryId": "meet"
               },
               {
-                "id": "begx8wz35uq",
+                "id": "xv7ligm8p51",
                 "text": "A reminder about the deadline",
                 "categoryId": "write"
               }
@@ -1455,15 +2021,15 @@
       ]
     },
     {
-      "id": "p11elhdn5uq",
+      "id": "x5x0vjffp51",
       "type": "lesson",
-      "title": "Closing the loop",
+      "title": "Close the loop",
       "header": {
         "style": "plain"
       },
       "blocks": [
         {
-          "id": "bghrjveo5uq",
+          "id": "t7tsq9gpp51",
           "type": "hero",
           "variant": "split",
           "style": {
@@ -1474,12 +2040,12 @@
             "stagger": "auto"
           },
           "content": {
-            "eyebrow": "Lesson 4",
+            "eyebrow": "Lesson 4 · Close",
             "heading": "A meeting ends when the actions start",
             "body": "<p>The last five minutes decide whether anything happens next.</p>",
             "image": {
-              "src": "/golden/notes.jpg",
-              "alt": "Handwritten notes and a pen on a desk",
+              "src": "/golden/hands-together.jpg",
+              "alt": "A team stacking hands together",
               "decorative": false,
               "focal": {
                 "x": 0.5,
@@ -1491,92 +2057,7 @@
           }
         },
         {
-          "id": "mv4ntpmz5uq",
-          "type": "table",
-          "variant": "striped",
-          "style": {
-            "surface": "page",
-            "paddingTop": "M",
-            "paddingBottom": "M",
-            "entrance": "auto",
-            "stagger": "auto"
-          },
-          "content": {
-            "caption": "What to capture before people leave",
-            "header": true,
-            "sortable": false,
-            "rows": [
-              {
-                "id": "9c6bq3o95uq",
-                "cells": [
-                  "What",
-                  "Example"
-                ]
-              },
-              {
-                "id": "zpv1v9se5uq",
-                "cells": [
-                  "The decision",
-                  "We'll go with supplier B from July"
-                ]
-              },
-              {
-                "id": "p2v2jlxc5uq",
-                "cells": [
-                  "Who owns each action",
-                  "Ana drafts the contract"
-                ]
-              },
-              {
-                "id": "tellctti5uq",
-                "cells": [
-                  "By when",
-                  "Friday 12 July"
-                ]
-              },
-              {
-                "id": "ebfagcji5uq",
-                "cells": [
-                  "Who else needs to know",
-                  "Finance and the warehouse team"
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "id": "q5fpkqba5uq",
-          "type": "process",
-          "variant": "timeline",
-          "style": {
-            "surface": "page",
-            "paddingTop": "M",
-            "paddingBottom": "M",
-            "entrance": "auto",
-            "stagger": "auto"
-          },
-          "content": {
-            "items": [
-              {
-                "id": "8iionbiz5uq",
-                "title": "Last five minutes",
-                "body": "<p>Read back decisions and owners. Check everyone agrees.</p>"
-              },
-              {
-                "id": "c151skw85uq",
-                "title": "Within an hour",
-                "body": "<p>Send the notes: decisions, actions, owners, dates.</p>"
-              },
-              {
-                "id": "u0sp6odh5uq",
-                "title": "Next meeting",
-                "body": "<p>Start by checking last time's actions.</p>"
-              }
-            ]
-          }
-        },
-        {
-          "id": "jrk8w5kn5uq",
+          "id": "abyqxjemp52",
           "type": "interactive-video",
           "variant": "default",
           "style": {
@@ -1587,10 +2068,10 @@
             "stagger": "auto"
           },
           "content": {
-            "src": "/golden/sbi-intro.mp4",
-            "title": "Feedback on how the meeting went",
+            "src": "/golden/five-minute-close.mp4",
+            "title": "The five-minute close: three moves to end a meeting",
             "poster": {
-              "src": "/golden/sbi-intro-poster.jpg",
+              "src": "/golden/five-minute-close-poster.jpg",
               "alt": "",
               "decorative": true,
               "focal": {
@@ -1600,44 +2081,61 @@
             },
             "captions": [
               {
-                "id": "x8odes725uq",
-                "src": "/golden/sbi-intro.vtt",
+                "id": "yjbnt92dp51",
+                "src": "/golden/five-minute-close.vtt",
                 "label": "English",
                 "lang": "en"
               }
             ],
+            "transcript": "<p>The five-minute close: Maya's last five minutes, in three moves.</p><p>One. Read back the decisions: “We're switching to supplier B from 1 July.”</p><p>Two. One owner per action: names, not teams. Ana drafts the new contract, Jordan tells our customers, Priya plans the warehouse handover.</p><p>Three. A date for everything. Ask: “By when?”</p><p>Then send the notes within the hour: decisions, owners and dates.</p>",
             "chapters": [
               {
-                "id": "cdx1dpgz5uq",
+                "id": "rryslqwup52",
                 "time": 0,
-                "title": "Situation"
+                "title": "Intro"
               },
               {
-                "id": "00d6gg5h5uq",
-                "time": 2.5,
-                "title": "Behaviour"
+                "id": "m5ryoiejp52",
+                "time": 3.5,
+                "title": "Decisions"
               },
               {
-                "id": "8sxdjkv55uq",
-                "time": 4.5,
-                "title": "Impact"
+                "id": "f9iirb1op52",
+                "time": 10,
+                "title": "Owners"
+              },
+              {
+                "id": "yii88j8np52",
+                "time": 16.5,
+                "title": "Dates"
+              },
+              {
+                "id": "zr0s61n8p52",
+                "time": 23,
+                "title": "Notes"
               }
             ],
+            "preventSkip": false,
             "questions": [
               {
-                "id": "shbemqr75uq",
-                "time": 4.4,
+                "id": "8m7jauaep52",
+                "time": 22.4,
                 "kind": "single",
-                "question": "<p>Which part of the feedback describes what a camera could record?</p>",
+                "question": "<p>Which action is ready to leave the room?</p>",
                 "choices": [
                   {
-                    "id": "1n389v8g5uq",
-                    "text": "<p>The behaviour</p>",
+                    "id": "a8r7xilwp52",
+                    "text": "<p>Ana drafts the contract by Friday 12 July</p>",
                     "correct": true
                   },
                   {
-                    "id": "o22mw5yb5uq",
-                    "text": "<p>The impact</p>",
+                    "id": "cd4sp4v5p52",
+                    "text": "<p>Someone looks into the contract</p>",
+                    "correct": false
+                  },
+                  {
+                    "id": "0x6lwdnkp52",
+                    "text": "<p>Legal sorts out the contract soon</p>",
                     "correct": false
                   }
                 ],
@@ -1662,19 +2160,158 @@
                 },
                 "minWords": 0,
                 "confidence": false,
+                "feedbackMode": "correctness",
                 "feedback": {
-                  "correct": "<p>Yes: behaviour is observable, not an opinion.</p>",
-                  "incorrect": "<p>Impact is the effect. The camera test is for behaviour.</p>"
+                  "correct": "<p>Yes: one owner, one date. Anyone can check whether it happened.</p>",
+                  "incorrect": "<p>Look for one named owner and a date. Without both, actions quietly disappear.</p>"
                 },
                 "requireCorrect": false
               }
             ],
-            "hotspots": [],
-            "endChoices": []
+            "hotspots": [
+              {
+                "id": "ejtptb9fp52",
+                "start": 10.6,
+                "end": 15.8,
+                "x": 0.76,
+                "y": 0.6,
+                "label": "Why names, not teams?",
+                "body": "<p>“Marketing will tell customers” means nobody will. One named person per action makes it real.</p>"
+              }
+            ],
+            "endChoices": [
+              {
+                "id": "7qkboz7bp52",
+                "label": "Watch it again",
+                "action": {
+                  "kind": "seek",
+                  "time": 0
+                }
+              }
+            ]
           }
         },
         {
-          "id": "huj2ouq15uq",
+          "id": "o4ksmw2ip52",
+          "type": "table",
+          "variant": "striped",
+          "style": {
+            "surface": "page",
+            "paddingTop": "M",
+            "paddingBottom": "M",
+            "entrance": "auto",
+            "stagger": "auto"
+          },
+          "content": {
+            "caption": "What to capture before people leave",
+            "header": true,
+            "sortable": false,
+            "rows": [
+              {
+                "id": "0zhw3piup52",
+                "cells": [
+                  "What",
+                  "Maya's example"
+                ]
+              },
+              {
+                "id": "mchykvadp52",
+                "cells": [
+                  "The decision",
+                  "Supplier B from 1 July"
+                ]
+              },
+              {
+                "id": "2be4ek08p52",
+                "cells": [
+                  "Who owns each action",
+                  "Ana drafts the contract"
+                ]
+              },
+              {
+                "id": "6n53iiddp52",
+                "cells": [
+                  "By when",
+                  "Friday 12 July"
+                ]
+              },
+              {
+                "id": "saji6eofp52",
+                "cells": [
+                  "Who else needs to know",
+                  "Finance and the warehouse team"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "ff4f44dxp52",
+          "type": "process",
+          "variant": "timeline",
+          "style": {
+            "surface": "page",
+            "paddingTop": "M",
+            "paddingBottom": "M",
+            "entrance": "auto",
+            "stagger": "auto"
+          },
+          "content": {
+            "heading": "After the meeting",
+            "items": [
+              {
+                "id": "ypr6kgrpp52",
+                "date": "10:20",
+                "title": "The last five minutes",
+                "body": "<p>Read back decisions and owners. Check everyone agrees.</p>"
+              },
+              {
+                "id": "b62gwu0zp52",
+                "date": "By 11:20",
+                "title": "Notes go out",
+                "body": "<p>Decisions, actions, owners, dates. Nothing else.</p>"
+              },
+              {
+                "id": "488320g4p52",
+                "date": "Next Tuesday",
+                "title": "Start with last week's actions",
+                "body": "<p>Two minutes to check progress before anything new.</p>"
+              }
+            ],
+            "zoom": true
+          }
+        },
+        {
+          "id": "bgrg5bunp52",
+          "type": "image",
+          "variant": "image-text",
+          "style": {
+            "surface": "page",
+            "paddingTop": "M",
+            "paddingBottom": "M",
+            "entrance": "auto",
+            "stagger": "auto"
+          },
+          "content": {
+            "image": {
+              "src": "/golden/notepad.jpg",
+              "alt": "A notepad and pen on a meeting table",
+              "decorative": false,
+              "focal": {
+                "x": 0.5,
+                "y": 0.5
+              }
+            },
+            "heading": "Notes that fit on a phone screen",
+            "body": "<p><strong>Supplier decision, Tue 9 July</strong></p><p>Decided: supplier B from 1 July.<br>Ana: draft contract, Fri 12 Jul.<br>Jordan: email customers, Mon 15 Jul.<br>Priya: handover plan, Wed 17 Jul.<br>Parked: office move (Monday's team meeting).</p>",
+            "imageSide": "right",
+            "imageSize": "medium",
+            "zoom": true,
+            "shape": "original"
+          }
+        },
+        {
+          "id": "vahlc7txp52",
           "type": "knowledge-check",
           "variant": "default",
           "style": {
@@ -1693,19 +2330,19 @@
             "pairs": [],
             "sequence": [
               {
-                "id": "10wbii7q5uq",
+                "id": "1gaguuyyp52",
                 "text": "Read back the decisions"
               },
               {
-                "id": "h51rrbf05uq",
+                "id": "1c0ijoszp52",
                 "text": "Confirm owners and dates"
               },
               {
-                "id": "ty0jw7r45uq",
+                "id": "ar3qlviqp52",
                 "text": "Send the notes"
               },
               {
-                "id": "waw1ip7b5uq",
+                "id": "kmovob9ap52",
                 "text": "Check actions at the next meeting"
               }
             ],
@@ -1726,6 +2363,7 @@
             },
             "minWords": 0,
             "confidence": false,
+            "feedbackMode": "correctness",
             "feedback": {
               "correct": "<p>That's the loop: agree, own, share, follow up.</p>",
               "incorrect": "<p>Decisions come first, then owners; notes go out afterwards, and the next meeting checks progress.</p>"
@@ -1734,8 +2372,85 @@
           }
         },
         {
-          "id": "uw6qgmo65uq",
-          "type": "knowledge-check",
+          "id": "daccn5a2p52",
+          "type": "text",
+          "variant": "heading-paragraph",
+          "style": {
+            "surface": "page",
+            "paddingTop": "M",
+            "paddingBottom": "M",
+            "entrance": "auto",
+            "stagger": "auto"
+          },
+          "content": {
+            "heading": "Three months later",
+            "body": "<p>Maya's Tuesday meeting still happens. It just looks different.</p>"
+          }
+        },
+        {
+          "id": "vben4r1tp52",
+          "type": "stats",
+          "variant": "row",
+          "style": {
+            "surface": "page",
+            "paddingTop": "M",
+            "paddingBottom": "M",
+            "entrance": "auto",
+            "stagger": "auto"
+          },
+          "content": {
+            "items": [
+              {
+                "id": "sre6csojp52",
+                "value": 25,
+                "decimals": 0,
+                "prefix": "",
+                "suffix": " min",
+                "label": "instead of sixty",
+                "icon": "clock"
+              },
+              {
+                "id": "giqwdmzvp52",
+                "value": 5,
+                "decimals": 0,
+                "prefix": "",
+                "suffix": "",
+                "label": "people, each with a reason to be there",
+                "icon": "users"
+              },
+              {
+                "id": "akjixhdip52",
+                "value": 3,
+                "decimals": 0,
+                "prefix": "",
+                "suffix": "",
+                "label": "decisions a week, on average",
+                "icon": "check"
+              }
+            ]
+          }
+        },
+        {
+          "id": "xb5mx7u0p52",
+          "type": "quote",
+          "variant": "large",
+          "style": {
+            "surface": "page",
+            "paddingTop": "M",
+            "paddingBottom": "M",
+            "entrance": "auto",
+            "stagger": "auto"
+          },
+          "content": {
+            "text": "<p>Our Tuesday meeting used to eat the morning. Now it's twenty-five minutes, and people ask to come.</p>",
+            "name": "Maya",
+            "role": "Team lead",
+            "more": []
+          }
+        },
+        {
+          "id": "yn9w855hp52",
+          "type": "survey",
           "variant": "default",
           "style": {
             "surface": "page",
@@ -1745,38 +2460,50 @@
             "stagger": "auto"
           },
           "content": {
-            "kind": "likert",
-            "question": "<p>How confident are you about ending your next meeting with clear actions?</p>",
-            "choices": [],
-            "answers": [],
-            "caseSensitive": false,
-            "pairs": [],
-            "sequence": [],
-            "regions": [],
-            "numeric": {
-              "answer": 0,
-              "tolerance": 0,
-              "input": "field",
-              "min": 0,
-              "max": 100,
-              "step": 1,
-              "unit": ""
-            },
-            "scale": {
-              "points": 5,
-              "low": "Not at all",
-              "high": "Very confident"
-            },
-            "minWords": 0,
-            "confidence": false,
-            "feedback": {},
-            "allowRetry": true
+            "title": "Before you go",
+            "intro": "<p>Two quick questions about your own meetings.</p>",
+            "questions": [
+              {
+                "id": "ojb4fkltp52",
+                "kind": "sentiment",
+                "prompt": "<p>How do you feel about your own meetings right now?</p>",
+                "required": false,
+                "points": 5,
+                "choices": []
+              },
+              {
+                "id": "polr3yq7p52",
+                "kind": "choice",
+                "prompt": "<p>Which fix will you try first?</p>",
+                "required": false,
+                "points": 5,
+                "choices": [
+                  {
+                    "id": "i5f6fhx9p52",
+                    "text": "Writing the outcome as one sentence"
+                  },
+                  {
+                    "id": "5vy0xhv1p52",
+                    "text": "Inviting fewer people"
+                  },
+                  {
+                    "id": "i38ri9k1p52",
+                    "text": "A parking lot"
+                  },
+                  {
+                    "id": "8iwou4hgp52",
+                    "text": "Ending with owners and dates"
+                  }
+                ]
+              }
+            ],
+            "thanks": "<p>Thanks! Pick one meeting this week and try it.</p>"
           }
         },
         {
-          "id": "v663n9js5uq",
+          "id": "1793zjacp52",
           "type": "button",
-          "variant": "single",
+          "variant": "stack",
           "style": {
             "surface": "page",
             "paddingTop": "M",
@@ -1785,11 +2512,14 @@
             "stagger": "auto"
           },
           "content": {
+            "heading": "Built with CourseForge",
+            "body": "<p>Every block in this course came from the same open-source editor, and an AI assistant can build one like it with you.</p>",
             "align": "start",
+            "fullWidth": false,
             "items": [
               {
-                "id": "5zjwxzde5uq",
-                "label": "Get CourseForge",
+                "id": "6ir723wmp52",
+                "label": "See how this course was built",
                 "action": {
                   "kind": "url",
                   "url": "https://github.com/32bitcolor/courseforge"
@@ -1802,9 +2532,10 @@
       ]
     },
     {
-      "id": "m3ri5t055uq",
+      "id": "f967tci0p52",
       "type": "quiz",
       "title": "Check your understanding",
+      "section": "Prove it",
       "header": {
         "style": "plain"
       },
@@ -1812,6 +2543,11 @@
       "quiz": {
         "passingScore": 80,
         "attempts": 0,
+        "countInLessons": true,
+        "continueStyle": "next-lesson",
+        "timerDisplay": "remaining",
+        "answerReveal": "all",
+        "colors": {},
         "shuffleQuestions": false,
         "shuffleAnswers": true,
         "timeLimit": 0,
@@ -1822,22 +2558,22 @@
         "skipLessons": [],
         "questions": [
           {
-            "id": "ytjp5gq15uq",
+            "id": "92r9w267p52",
             "kind": "single",
             "question": "<p>What should every meeting invitation say first?</p>",
             "choices": [
               {
-                "id": "nhbbohcs5uq",
+                "id": "uj1vif95p52",
                 "text": "<p>The outcome the meeting is for</p>",
                 "correct": true
               },
               {
-                "id": "w9gmyjgc5uq",
+                "id": "uy9geod2p52",
                 "text": "<p>The list of attendees</p>",
                 "correct": false
               },
               {
-                "id": "7d8shcxw5uq",
+                "id": "7vbvez6dp52",
                 "text": "<p>The video-call link</p>",
                 "correct": false
               }
@@ -1863,6 +2599,7 @@
             },
             "minWords": 0,
             "confidence": false,
+            "feedbackMode": "correctness",
             "feedback": {
               "correct": "<p>Yes: the outcome tells people why to come and how to prepare.</p>",
               "incorrect": "<p>Start with the outcome: it tells people why to come and how to prepare.</p>"
@@ -1870,22 +2607,22 @@
             "points": 1
           },
           {
-            "id": "oz0a6kw65uq",
+            "id": "mkgugsesp52",
             "kind": "multiple",
             "question": "<p>Which are good reasons to invite someone? Select all that apply.</p>",
             "choices": [
               {
-                "id": "p61jtppa5uq",
+                "id": "r64dtviqp52",
                 "text": "<p>They'll make the decision</p>",
                 "correct": true
               },
               {
-                "id": "7urjr8u95uq",
+                "id": "tp5xsh02p52",
                 "text": "<p>They have information others need</p>",
                 "correct": true
               },
               {
-                "id": "2ir0jz125uq",
+                "id": "bzirmav9p52",
                 "text": "<p>They might be offended if left out</p>",
                 "correct": false
               }
@@ -1911,6 +2648,7 @@
             },
             "minWords": 0,
             "confidence": false,
+            "feedbackMode": "correctness",
             "feedback": {
               "correct": "<p>Right: invite people who decide or contribute.</p>",
               "incorrect": "<p>Invite people who decide or contribute. Others can read the notes.</p>"
@@ -1918,7 +2656,86 @@
             "points": 1
           },
           {
-            "id": "j2zqhd2x5uq",
+            "id": "g59jfspvp52",
+            "kind": "hotspot",
+            "question": "<p>Select the part of the room that helps the timekeeper most.</p>",
+            "image": {
+              "src": "/golden/meeting-room.jpg",
+              "alt": "A small meeting room with a table, chairs, a wall screen and a clock",
+              "decorative": false,
+              "focal": {
+                "x": 0.5,
+                "y": 0.5
+              }
+            },
+            "choices": [],
+            "answers": [],
+            "caseSensitive": false,
+            "pairs": [],
+            "sequence": [],
+            "regions": [
+              {
+                "id": "yazymyltp52",
+                "label": "The clock on the wall",
+                "x": 0.55,
+                "y": 0.17,
+                "w": 0.09,
+                "h": 0.13,
+                "correct": true
+              },
+              {
+                "id": "9opoz309p52",
+                "label": "The screen",
+                "x": 0.39,
+                "y": 0.33,
+                "w": 0.24,
+                "h": 0.21,
+                "correct": false
+              },
+              {
+                "id": "28q6yajjp52",
+                "label": "The device on the table",
+                "x": 0.44,
+                "y": 0.64,
+                "w": 0.14,
+                "h": 0.1,
+                "correct": false
+              },
+              {
+                "id": "8rwm9508p52",
+                "label": "The chairs",
+                "x": 0,
+                "y": 0.56,
+                "w": 0.25,
+                "h": 0.42,
+                "correct": false
+              }
+            ],
+            "numeric": {
+              "answer": 0,
+              "tolerance": 0,
+              "input": "field",
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "unit": ""
+            },
+            "scale": {
+              "points": 5,
+              "low": "Strongly disagree",
+              "high": "Strongly agree"
+            },
+            "minWords": 0,
+            "confidence": false,
+            "feedbackMode": "correctness",
+            "feedback": {
+              "correct": "<p>Yes: a clock everyone can see keeps time without phones.</p>",
+              "incorrect": "<p>Look for the clock: it lets everyone see the time without checking a phone.</p>"
+            },
+            "points": 1
+          },
+          {
+            "id": "wtok958up52",
             "kind": "fill-in",
             "question": "<p>Off-topic ideas go on a visible list called the ________ lot.</p>",
             "choices": [],
@@ -1945,6 +2762,7 @@
             },
             "minWords": 0,
             "confidence": false,
+            "feedbackMode": "correctness",
             "feedback": {
               "correct": "<p>Yes: the parking lot keeps good ideas without derailing the meeting.</p>",
               "incorrect": "<p>It's the parking lot: a visible list for ideas that belong elsewhere.</p>"
@@ -1952,7 +2770,56 @@
             "points": 1
           },
           {
-            "id": "zwgt51f25uq",
+            "id": "lkbzjelhp52",
+            "kind": "single",
+            "question": "<p>Ten minutes before the end, someone raises an important topic that isn't on the agenda. What do you do?</p>",
+            "choices": [
+              {
+                "id": "la32mkcmp52",
+                "text": "<p>Park it visibly and agree when it will be discussed</p>",
+                "correct": true
+              },
+              {
+                "id": "rgzf0aesp52",
+                "text": "<p>Discuss it now: it's important</p>",
+                "correct": false
+              },
+              {
+                "id": "xb4k1m6jp52",
+                "text": "<p>Tell them it's not on the agenda</p>",
+                "correct": false
+              }
+            ],
+            "answers": [],
+            "caseSensitive": false,
+            "pairs": [],
+            "sequence": [],
+            "regions": [],
+            "numeric": {
+              "answer": 0,
+              "tolerance": 0,
+              "input": "field",
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "unit": ""
+            },
+            "scale": {
+              "points": 5,
+              "low": "Strongly disagree",
+              "high": "Strongly agree"
+            },
+            "minWords": 0,
+            "confidence": false,
+            "feedbackMode": "correctness",
+            "feedback": {
+              "correct": "<p>Right: parked with a home, so it isn't lost and today's decision still happens.</p>",
+              "incorrect": "<p>Parking it keeps today's decision on track without dismissing the person or the point.</p>"
+            },
+            "points": 1
+          },
+          {
+            "id": "shgfz6uap52",
             "kind": "matching",
             "question": "<p>Match each role to its job.</p>",
             "choices": [],
@@ -1960,17 +2827,17 @@
             "caseSensitive": false,
             "pairs": [
               {
-                "id": "x5hwvmov5uq",
+                "id": "qb5euh57p52",
                 "prompt": "Facilitator",
                 "match": "Guides the conversation"
               },
               {
-                "id": "yjgc672k5uq",
+                "id": "jmerun4tp52",
                 "prompt": "Timekeeper",
                 "match": "Calls time on each item"
               },
               {
-                "id": "8y3f1ml65uq",
+                "id": "m8iurfa8p52",
                 "prompt": "Note-taker",
                 "match": "Records decisions and owners"
               }
@@ -1993,6 +2860,7 @@
             },
             "minWords": 0,
             "confidence": false,
+            "feedbackMode": "correctness",
             "feedback": {
               "correct": "<p>All matched.</p>",
               "incorrect": "<p>Facilitators guide, timekeepers call time, note-takers record decisions.</p>"
@@ -2000,9 +2868,9 @@
             "points": 1
           },
           {
-            "id": "cy47x81j5uq",
+            "id": "a9kix6eyp52",
             "kind": "numeric",
-            "question": "<p>Eight people meet for 90 minutes. How many person-hours is that?</p>",
+            "question": "<p>Nine people meet for 60 minutes every week. How many person-hours is that each week?</p>",
             "choices": [],
             "answers": [],
             "caseSensitive": false,
@@ -2010,7 +2878,7 @@
             "sequence": [],
             "regions": [],
             "numeric": {
-              "answer": 12,
+              "answer": 9,
               "tolerance": 0,
               "input": "field",
               "min": 0,
@@ -2025,9 +2893,10 @@
             },
             "minWords": 0,
             "confidence": false,
+            "feedbackMode": "correctness",
             "feedback": {
-              "correct": "<p>Right: 8 people × 1.5 hours = 12 person-hours.</p>",
-              "incorrect": "<p>8 people × 1.5 hours = 12 person-hours.</p>"
+              "correct": "<p>Right: 9 people × 1 hour = 9 person-hours, every week.</p>",
+              "incorrect": "<p>9 people × 1 hour = 9 person-hours, every week.</p>"
             },
             "points": 1
           }
@@ -2041,7 +2910,10 @@
     "lessonThreshold": 100,
     "report": "completed-incomplete",
     "resetOnRelaunch": false,
-    "exitButton": true
+    "exitButton": true,
+    "hideCover": false,
+    "scormEdition": "4th",
+    "lmsOnly": false
   },
   "banks": [],
   "glossary": [
@@ -2054,6 +2926,16 @@
       "id": "parking-lot",
       "term": "Parking lot",
       "definition": "<p>A visible list for good ideas that don't belong in the current meeting, reviewed at the end.</p>"
+    },
+    {
+      "id": "pre-read",
+      "term": "Pre-read",
+      "definition": "<p>Material sent ahead so the meeting can be spent discussing it, not presenting it. Say how long it takes to read.</p>"
+    },
+    {
+      "id": "facilitator",
+      "term": "Facilitator",
+      "definition": "<p>The person who guides the conversation and keeps it to the agenda. Not necessarily the most senior person in the room.</p>"
     }
   ],
   "footnotes": [
