@@ -12,6 +12,7 @@ export type AuditAction =
   | "course.shared" | "course.unshared" | "course.visibility" | "course.moved"
   | "folder.created" | "folder.renamed" | "folder.deleted" | "folder.shared"
   | "review-link.created" | "review-link.revoked" | "review-link.comments-off" | "review-link.comments-on" | "review-link.requested" | "source.added" | "source.removed"
+  | "tenant.requested" | "tenant.approved" | "tenant.rejected" | "tenant.retried" | "tenant.removed" | "tenant.ready"
   | "live-package.created" | "live-package.published" | "live-package.revoked"
   | "token.created" | "token.revoked"
   | "template.saved" | "template.deleted"
@@ -68,6 +69,12 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "review-link.requested": "Asked people to review",
   "source.added": "Added source content to a course",
   "source.removed": "Removed source content from a course",
+  "tenant.requested": "Someone asked for a CourseForge",
+  "tenant.approved": "Approved a CourseForge request",
+  "tenant.rejected": "Declined a CourseForge request",
+  "tenant.retried": "Retried setting up a CourseForge",
+  "tenant.removed": "Removed a hosted CourseForge",
+  "tenant.ready": "A hosted CourseForge is ready",
   "live-package.created": "Created a live package",
   "live-package.published": "Published a live package update",
   "course.snapshot": "Saved a course snapshot",

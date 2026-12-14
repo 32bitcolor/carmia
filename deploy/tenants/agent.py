@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""CourseForge tenant agent: runs on the server that hosts the main CourseForge install.
+
+It asks the main install which hosted CourseForges to start or remove (GET /api/internal/tenants), and for each:
+  provision: writes ~/tenants/<slug>/.env with fresh secrets, starts the stack (deploy/tenants/compose.yml) as
+             project cft-<slug>, waits for /api/health, adds a proxied DNS record and a tunnel route for
+             <slug>.<domain> → http://<LAN_IP>:<port>, then reports READY (the main install emails the owner).
+  remove:    keeps a final database dump in ~/backups/tenants, takes the stack and its volumes down,
+             removes the route and DNS record, then reports REMOVED.
+It also notices when the main install's images change (a deploy) and restarts every tenant on them, which
+runs each tenant's database migrations.
+
+Config: /etc/courseforge-tenants.env (chmod 600), read at start:
+  CF_MAIN_URL            the main install, e.g. http://127.0.0.1 (its edge on this host)
+  TENANT_AGENT_SECRET    shared with the main install's .env
+  LAN_IP                 this host's LAN address, which the tunnel connects to
+  CF_TOKEN               Cloudflare API token: Account › Cloudflare Tunnel: Edit, Zone › DNS: Edit for the domain
+  CF_ACCOUNT, CF_TUNNEL  the tunnel's account and id
+  CF_ZONE                the zone id of the tenant domain
+  MAIN_DIR               the main install's checkout (default ~/courseforge): its .env supplies SMTP_URL/MAIL_FROM
+Stdlib only. Run: python3 agent.py [--once]
+"""
+
+import hashlib
+import json
+import os
+import secrets
+import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+HOME = Path.home()
+CONF = Path(os.environ.get("TENANT_AGENT_CONF", "/etc/courseforge-tenants.env"))
+TENANTS = HOME / "tenants"
+BACKUPS = HOME / "backups" / "tenants"
+HERE = Path(__file__).resolve().parent
+POLL = 15
+
+
+def log(*a):
+    print(time.strftime("%Y-%m-%dT%H:%M:%S"), *a, flush=True)
+
+
+def read_env(path: Path) -> dict:
+    out = {}
+    if not path.exists():
+        return out
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        out[k.strip()] = v.strip().strip('"').strip("'")
+    return out
+
+
+cfg = {**read_env(CONF), **{k: v for k, v in os.environ.items() if k.startswith(("CF_", "TENANT_", "LAN_IP", "MAIN_DIR"))}}
+MAIN = cfg.get("CF_MAIN_URL", "http://127.0.0.1").rstrip("/")
+SECRET = cfg.get("TENANT_AGENT_SECRET", "")
+LAN_IP = cfg.get("LAN_IP", "")
+MAIN_DIR = Path(cfg.get("MAIN_DIR", str(HOME / "courseforge")))
+DRY = cfg.get("TENANT_AGENT_DRY_CF") == "1"  # tests: skip Cloudflare calls
+
+
+def http(method, url, body=None, headers=None, timeout=30):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(url, data=data, method=method, headers={"content-type": "application/json", **(headers or {})})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            raw = r.read()
+            return r.status, (json.loads(raw) if raw else {})
+    except urllib.error.HTTPError as e:
+        raw = e.read()
+        try:
+            return e.code, json.loads(raw)
+        except ValueError:
+            return e.code, {"error": raw.decode(errors="replace")[:300]}
+
+
+def main_api(method, path, body=None):
+    return http(method, f"{MAIN}{path}", body, {"authorization": f"Bearer {SECRET}"})
+
+
+def report(tid, status, error=None):
+    code, res = main_api("POST", f"/api/internal/tenants/{tid}", {"status": status, **({"error": error} if error else {})})
+    if code != 200:
+        log(f"report {tid} {status} -> {code} {res}")
+
+
+def sh(*args, cwd=None, check=True, capture=True, timeout=900):
+    r = subprocess.run(list(args), cwd=cwd, text=True, capture_output=capture, timeout=timeout)
+    if check and r.returncode != 0:
+        raise RuntimeError(f"{' '.join(args[:4])}… failed ({r.returncode}): {(r.stderr or r.stdout or '').strip()[-1500:]}")
+    return r
+
+
+def compose(slug, *args, **kw):
+    d = TENANTS / slug
+    return sh("docker", "compose", "-p", f"cft-{slug}", "-f", str(HERE / "compose.yml"), "--env-file", str(d / ".env"), *args, cwd=str(d), **kw)
+
+
+# ------------------------------------------------------------------ Cloudflare
+
+
+def cf(method, path, body=None):
+    code, res = http(method, f"https://api.cloudflare.com/client/v4{path}", body, {"authorization": f"Bearer {cfg.get('CF_TOKEN', '')}"})
+    if code >= 300 or not res.get("success", False):
+        raise RuntimeError(f"Cloudflare {method} {path.split('?')[0]}: {code} {res.get('errors') or res}")
+    return res.get("result")
+
+
+def tunnel_path():
+    return f"/accounts/{cfg['CF_ACCOUNT']}/cfd_tunnel/{cfg['CF_TUNNEL']}/configurations"
+
+
+def route(host, service=None):
+    """Add (service given) or remove (None) a tunnel ingress rule for host."""
+    if DRY:
+        return log(f"[dry] route {host} -> {service}")
+    conf = (cf("GET", tunnel_path()) or {}).get("config") or {}
+    ing = conf.get("ingress") or []
+    rules = [r for r in ing if r.get("hostname") and r.get("hostname") != host]
+    catch = [r for r in ing if not r.get("hostname")] or [{"service": "http_status:404"}]
+    if service:
+        rules.append({"hostname": host, "service": service})
+    conf["ingress"] = rules + catch
+    cf("PUT", tunnel_path(), {"config": conf})
+
+
+def dns(host, present):
+    if DRY:
+        return log(f"[dry] dns {host} present={present}")
+    zone = cfg["CF_ZONE"]
+    existing = cf("GET", f"/zones/{zone}/dns_records?name={host}") or []
+    target = f"{cfg['CF_TUNNEL']}.cfargotunnel.com"
+    if present:
+        if any(r.get("type") == "CNAME" and r.get("content") == target for r in existing):
+            return
+        if existing:
+            raise RuntimeError(f"{host} already has a DNS record that isn't ours; not touching it.")
+        cf("POST", f"/zones/{zone}/dns_records", {"type": "CNAME", "name": host, "content": target, "proxied": True, "comment": "CourseForge tenant (agent)"})
+    else:
+        for r in existing:
+            if r.get("type") == "CNAME" and r.get("content") == target:
+                cf("DELETE", f"/zones/{zone}/dns_records/{r['id']}")
+
+
+# ------------------------------------------------------------------ work
+
+
+def mail_env():
+    m = read_env(MAIN_DIR / ".env")
+    return {k: m[k] for k in ("SMTP_URL", "MAIL_FROM") if m.get(k)}
+
+
+def write_env(job):
+    d = TENANTS / job["slug"]
+    d.mkdir(parents=True, exist_ok=True)
+    env_file = d / ".env"
+    old = read_env(env_file)
+    tok = lambda: secrets.token_urlsafe(32)  # noqa: E731
+    host = job["host"]
+    env = {
+        "POSTGRES_PASSWORD": old.get("POSTGRES_PASSWORD") or secrets.token_hex(24),
+        "SESSION_SECRET": old.get("SESSION_SECRET") or tok(),
+        "COLLAB_SECRET": old.get("COLLAB_SECRET") or tok(),
+        "INTERNAL_SECRET": old.get("INTERNAL_SECRET") or tok(),
+        "SETUP_TOKEN": job["setup_token"],
+        "PUBLIC_URL": f"https://{host}",
+        "COLLAB_PUBLIC_URL": f"wss://{host}/collab",
+        "EDGE_PORT": str(job["port"]),
+        "EDGE_CONF": str(MAIN_DIR / "deploy" / "edge.nginx.conf"),
+        **mail_env(),
+    }
+    env_file.write_text("".join(f"{k}={v}\n" for k, v in env.items()))
+    env_file.chmod(0o600)
+
+
+def wait_healthy(port, timeout=240):
+    end = time.time() + timeout
+    while time.time() < end:
+        try:
+            code, res = http("GET", f"http://127.0.0.1:{port}/api/health", timeout=5)
+            if code == 200 and res.get("ok"):
+                return
+        except Exception:  # noqa: BLE001 (not up yet)
+            pass
+        time.sleep(3)
+    raise RuntimeError(f"The new install didn't answer on port {port} within {timeout} s.")
+
+
+def provision(job):
+    slug, host = job["slug"], job["host"]
+    log(f"provision {host} on :{job['port']}")
+    report(job["id"], "PROVISIONING")
+    write_env(job)
+    compose(slug, "up", "-d", "--remove-orphans")
+    wait_healthy(job["port"])
+    dns(host, True)
+    route(host, f"http://{LAN_IP}:{job['port']}")
+    report(job["id"], "READY")
+    log(f"ready {host}")
+
+
+def remove(job):
+    slug, host = job["slug"], job["host"]
+    log(f"remove {host}")
+    d = TENANTS / slug
+    route(host, None)
+    dns(host, False)
+    if (d / ".env").exists():
+        BACKUPS.mkdir(parents=True, exist_ok=True)
+        dump = BACKUPS / f"{slug}-{time.strftime('%Y%m%d-%H%M%S')}.dump"
+        # pg_dump writes binary to stdout: stream it straight to the file.
+        with open(dump, "wb") as f:
+            p = subprocess.run(["docker", "compose", "-p", f"cft-{slug}", "-f", str(HERE / "compose.yml"), "--env-file", str(d / ".env"), "exec", "-T", "db", "pg_dump", "-U", "courseforge", "-Fc", "courseforge"], cwd=str(d), stdout=f, stderr=subprocess.PIPE, timeout=900)
+        if p.returncode != 0:
+            dump.unlink(missing_ok=True)
+            log(f"warning: no final dump for {slug}: {p.stderr.decode(errors='replace')[-300:]}")
+        else:
+            log(f"final dump {dump}")
+        compose(slug, "down", "-v", "--remove-orphans")
+        (d / ".env").unlink()
+    try:
+        d.rmdir()
+    except OSError:
+        pass
+    report(job["id"], "REMOVED")
+
+
+def image_fingerprint():
+    if not shutil.which("docker"):
+        return ""
+    r = sh("docker", "image", "inspect", "-f", "{{.Id}}", "courseforge-studio:latest", "courseforge-migrate:latest", "courseforge-collab:latest", "courseforge-renderer:latest", "courseforge-player:latest", check=False)
+    return hashlib.sha256(r.stdout.encode()).hexdigest() if r.returncode == 0 else ""
+
+
+def upgrade_all():
+    for d in sorted(TENANTS.glob("*/.env")):
+        slug = d.parent.name
+        try:
+            compose(slug, "up", "-d", "--remove-orphans")
+            log(f"upgraded {slug}")
+        except Exception as e:  # noqa: BLE001
+            log(f"upgrade {slug} failed: {e}")
+
+
+def tick(state):
+    code, res = main_api("GET", "/api/internal/tenants")
+    if code != 200:
+        log(f"main install: {code} {res}")
+        return
+    for job in res.get("work", []):
+        try:
+            provision(job) if job["action"] == "provision" else remove(job)
+        except Exception as e:  # noqa: BLE001
+            log(f"{job['action']} {job['host']} failed: {e}")
+            report(job["id"], "FAILED", str(e))
+    fp = image_fingerprint()
+    if fp and state.get("fp") and fp != state["fp"]:
+        log("main install's images changed: upgrading tenants")
+        upgrade_all()
+    if fp:
+        state["fp"] = fp
+
+
+def main():
+    if len(SECRET) < 32:
+        sys.exit("TENANT_AGENT_SECRET (32+ chars) is required")
+    if not DRY and not all(cfg.get(k) for k in ("CF_TOKEN", "CF_ACCOUNT", "CF_TUNNEL", "CF_ZONE")):
+        sys.exit("CF_TOKEN, CF_ACCOUNT, CF_TUNNEL and CF_ZONE are required")
+    if not LAN_IP:
+        sys.exit("LAN_IP is required")
+    TENANTS.mkdir(exist_ok=True)
+    state = {"fp": image_fingerprint()}
+    log(f"agent up: {MAIN}, {len(list(TENANTS.glob('*/.env')))} tenant(s)")
+    while True:
+        try:
+            tick(state)
+        except Exception as e:  # noqa: BLE001
+            log(f"tick failed: {e}")
+        if "--once" in sys.argv:
+            return
+        time.sleep(POLL)
+
+
+if __name__ == "__main__":
+    main()
