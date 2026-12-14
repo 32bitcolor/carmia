@@ -16,7 +16,7 @@ export default async function SignupPage() {
   return (
     <AuthCard
       title="Get your own CourseForge"
-      subtitle="Your team gets its own CourseForge at its own address, with its own members, courses and settings. We review each request by hand and email you when it's ready: then sign in with the email and password you choose here."
+      subtitle="Get a CourseForge of your own, with your own address, team and courses. We approve each request by hand and email you when it's ready. Then sign in with the email and password you set here."
       action={signupAction}
       submit="Request my CourseForge"
       after={
