@@ -51,6 +51,13 @@ check(!!(await waitFor(async () => (await pub.locator("#slug-help").textContent(
 await pub.fill("#name", "Rowan Hale");
 await pub.fill("#email", `rowan-${stamp}@example.test`);
 await pub.fill("#note", "Onboarding courses for our volunteer rangers.");
+await pub.fill("#password", "ranger-trail-2026");
+await pub.fill("#confirm", "ranger-trail-2027");
+check(await pub.getByText("The passwords don't match.").isVisible(), "a mismatched confirmation is flagged as you type");
+await pub.click("button:has-text('Request my CourseForge')");
+check(pub.url().endsWith("/signup") && (await pub.locator("#confirm").evaluate((el) => !el.checkValidity())), "…and the form won't submit");
+await pub.fill("#confirm", "ranger-trail-2026");
+check(!(await pub.getByText("The passwords don't match.").isVisible()), "matching passwords clear the warning");
 await axe(pub, "sign-up page");
 await pub.screenshot({ path: `${out}/signup.png` });
 await pub.click("button:has-text('Request my CourseForge')");
@@ -61,6 +68,7 @@ check((await pub.locator('[aria-current="step"]').textContent())?.includes("Appr
 await axe(pub, "status page (pending)");
 const row = (await db.query(`SELECT * FROM "TenantRequest" WHERE slug=$1`, [slug])).rows[0];
 check(row?.status === "PENDING" && row.orgName === "Fernwood Learning", "the request is stored as PENDING");
+check(/^scrypt\$/.test(row?.passwordHash ?? "") && !row.passwordHash.includes("ranger-trail"), "only a hash of the password is stored");
 const ack = await waitFor(async () => (await mails()).find((m) => m.to.includes(`rowan-${stamp}@example.test`)));
 check(ack && decodeQp(ack.raw).includes(statusPath), "the requester is emailed a link to their status page");
 const ownerNote = await waitFor(async () => (await mails()).find((m) => decodeQp(m.raw).includes("asked for a CourseForge")));
@@ -74,6 +82,7 @@ check(!!(await waitFor(async () => (await pub.locator("#slug-help").textContent(
 await pub.fill("#slug", `bot-${stamp}`);
 await pub.fill("#name", "Bot");
 await pub.fill("#email", `bot-${stamp}@example.test`);
+await pub.fill("#password", "bot-password-123"); await pub.fill("#confirm", "bot-password-123");
 await pub.evaluate(() => { document.querySelector("#website").value = "http://spam.example"; });
 await pub.click("button:has-text('Request my CourseForge')");
 await pub.waitForURL(/\/signup\/status\//);
@@ -85,6 +94,7 @@ for (let i = 0; i < 4; i++) {
   await pub.fill("#slug", `spam-${stamp}-${i}`);
   await pub.fill("#name", "Spam");
   await pub.fill("#email", `spam-${stamp}@example.test`);
+  await pub.fill("#password", "spam-password-1"); await pub.fill("#confirm", "spam-password-1");
   await pub.click("button:has-text('Request my CourseForge')");
   await pub.waitForLoadState("networkidle");
 }
@@ -119,19 +129,29 @@ check((await pub.locator('[aria-current="step"]').textContent())?.includes("Read
 const work = (await (await agent("GET", "/api/internal/tenants")).json()).work;
 const job = work.find((w) => w.slug === slug);
 check(job?.action === "provision" && job.host === `${slug}.lanternbay.net` && job.port === approved.port && job.setup_token?.length > 20, "the agent gets a provision job with host, port and setup token");
+check(job?.owner?.email === `rowan-${stamp}@example.test` && job.owner.name === "Rowan Hale" && job.owner.password_hash === row.passwordHash, "…and the owner account to create (name, email, password hash)");
 check((await agent("POST", `/api/internal/tenants/${job.id}`, { status: "REMOVED" })).status === 409, "the agent can't skip ahead (APPROVED → REMOVED refused)");
 check((await agent("POST", `/api/internal/tenants/${job.id}`, { status: "PROVISIONING" })).ok, "agent: PROVISIONING");
 check((await agent("POST", `/api/internal/tenants/${job.id}`, { status: "READY" })).ok, "agent: READY");
 const ready = await waitFor(async () => (await mails()).find((m) => m.to.includes(`rowan-${stamp}@example.test`) && decodeQp(m.raw).includes("is ready")));
-const setupLink = `https://${slug}.lanternbay.net/setup?token=${encodeURIComponent(job.setup_token)}`;
-check(ready && decodeQp(ready.raw).includes(setupLink), "the ready email carries the one-time owner-setup link");
+const signIn = `https://${slug}.lanternbay.net/login`;
+check(ready && decodeQp(ready.raw).includes(signIn) && decodeQp(ready.raw).includes("the password you chose") && !decodeQp(ready.raw).includes("setup?token"), "the ready email says to sign in with their own password");
+check((await db.query(`SELECT "passwordHash" FROM "TenantRequest" WHERE slug=$1`, [slug])).rows[0].passwordHash === null, "the password hash is cleared once the install is ready");
 await pub.goto(base + statusPath);
 check(await pub.getByRole("heading", { name: "Your CourseForge is ready" }).isVisible(), "status page: ready");
-check((await pub.getByRole("link", { name: "Create your owner account" }).getAttribute("href")) === setupLink, "status page links to setup");
+check((await pub.getByRole("link", { name: `Sign in at ${slug}.lanternbay.net` }).getAttribute("href")) === signIn, "status page links to sign-in");
 await axe(pub, "status page (ready)");
 await pub.screenshot({ path: `${out}/status-ready.png` });
 await team.reload();
 check(await item.getByText("Live").isVisible(), "admin shows it live");
+
+/* ---- the new install's owner-creation route (here: an install that already has accounts) */
+const boot = (body, secret = process.env.INTERNAL_SECRET) => fetch(base + "/api/internal/bootstrap-owner", { method: "POST", headers: { "x-internal-secret": secret ?? "", "content-type": "application/json" }, body: JSON.stringify(body) });
+const hash = row.passwordHash;
+check((await boot({ name: "X", email: "x@example.test", password_hash: hash }, "wrong-wrong-wrong-wrong-wrong-wrong")).status === 404, "bootstrap-owner 404s without the install's secret");
+check((await boot({ name: "X", email: "x@example.test", password_hash: "plaintext" })).status === 400, "…refuses anything but a password hash");
+check((await boot({ name: "X", email: "x@example.test", password_hash: hash })).status === 409, "…refuses once the install has accounts");
+check((await (await boot({ name: "AJ", email: "owner@courseforge.local", password_hash: hash })).json()).existed === true, "…and treats a retry for the existing owner as done");
 
 /* ---- decline */
 const other = `ember-${stamp}`;

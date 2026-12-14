@@ -15,3 +15,4 @@ dist-tour/
 /*.png
 /apps/studio/*.png
 /apps/studio/*.pdf
+__pycache__/

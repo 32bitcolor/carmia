@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import type { SessionUser } from "./auth";
+import { hashPassword, type SessionUser } from "./auth";
 import { audit } from "./audit";
 import { prisma } from "./db";
 import { emailConfigured, mailer, notify, ownerIds } from "./notify";
@@ -76,7 +76,7 @@ ${button ? `<p style="margin:16px 0 8px"><a href="${esc(button.href)}" style="di
 
 /* ------------------------------------------------------------------ requests (public) */
 
-export type SignupInput = { orgName: string; name: string; email: string; slug: string; note?: string; website?: string };
+export type SignupInput = { orgName: string; name: string; email: string; slug: string; password: string; confirm: string; note?: string; website?: string };
 
 /** A new request from the public sign-up page. Returns the status-page token. */
 export async function requestTenant(input: SignupInput, ip: string): Promise<{ token: string }> {
@@ -91,6 +91,9 @@ export async function requestTenant(input: SignupInput, ip: string): Promise<{ t
   if (!orgName) throw new Error("Enter your organisation's name.");
   if (!name) throw new Error("Enter your name.");
   if (!EMAIL.test(email)) throw new Error("Enter a valid email address.");
+  if (input.password.length < 10) throw new Error("Use a password of at least 10 characters.");
+  if (input.password.length > 200) throw new Error("Use a password of at most 200 characters.");
+  if (input.password !== input.confirm) throw new Error("The passwords don't match.");
   const problem = await slugProblem(slug);
   if (problem) throw new Error(problem);
   // Rate limits: a few requests per address per hour, and per email per day.
@@ -103,7 +106,7 @@ export async function requestTenant(input: SignupInput, ip: string): Promise<{ t
   // A rejected or removed request frees its address: move the old row aside so the slug can be reused.
   const old = await prisma.tenantRequest.findUnique({ where: { slug }, select: { id: true } });
   if (old) await prisma.tenantRequest.update({ where: { id: old.id }, data: { slug: `${slug}~${old.id}` } });
-  const row = await prisma.tenantRequest.create({ data: { slug, orgName, name, email, note, statusHash: sha(token), ip } });
+  const row = await prisma.tenantRequest.create({ data: { slug, orgName, name, email, note, passwordHash: await hashPassword(input.password), statusHash: sha(token), ip } });
   await audit(null, "tenant.requested", { type: "tenant", id: row.id, label: tenantHost(slug) }, { email });
   await notify(await ownerIds(), {
     kind: "tenant-request",
@@ -120,8 +123,8 @@ export async function requestByToken(token: string) {
   if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return null;
   const r = await prisma.tenantRequest.findUnique({ where: { statusHash: sha(token) } });
   if (!r) return null;
-  const setup = r.status === "READY" && r.setupTokenEnc ? `${tenantUrl(r.slug)}/setup?token=${encodeURIComponent(decrypt(r.setupTokenEnc))}` : null;
-  return { orgName: r.orgName, name: r.name, host: tenantHost(r.slug.split("~")[0]!), status: r.status, reason: r.reason, createdAt: r.createdAt, readyAt: r.readyAt, setupUrl: setup, url: tenantUrl(r.slug.split("~")[0]!) };
+  const slug = r.slug.split("~")[0]!;
+  return { orgName: r.orgName, name: r.name, email: r.email, host: tenantHost(slug), status: r.status, reason: r.reason, createdAt: r.createdAt, readyAt: r.readyAt, signInUrl: `${tenantUrl(slug)}/login` };
 }
 
 /* ------------------------------------------------------------------ owners (admin page) */
@@ -172,7 +175,7 @@ export async function rejectTenant(user: SessionUser, id: string, reason?: strin
   const r = await byId(id);
   if (r.status !== "PENDING") throw new Error("Only a pending request can be declined.");
   const why = reason?.trim().slice(0, 500) || null;
-  await prisma.tenantRequest.update({ where: { id }, data: { status: "REJECTED", reason: why, decidedById: user.id, decidedAt: new Date() } });
+  await prisma.tenantRequest.update({ where: { id }, data: { status: "REJECTED", reason: why, passwordHash: null, decidedById: user.id, decidedAt: new Date() } });
   await audit(user, "tenant.rejected", { type: "tenant", id, label: tenantHost(r.slug) }, { reason: why });
   await mail(r.email, `About your CourseForge request`, [`Hi ${r.name}, we can't set up a CourseForge for ${r.orgName} right now.`, ...(why ? [why] : [])]);
 }
@@ -216,6 +219,8 @@ export async function agentWork() {
     org_name: r.orgName,
     email: r.email,
     ...(r.status === "APPROVED" && r.setupTokenEnc && { setup_token: decrypt(r.setupTokenEnc) }),
+    // The owner account the agent creates in the new install (POST /api/internal/bootstrap-owner there).
+    ...(r.status === "APPROVED" && r.passwordHash && { owner: { name: r.name, email: r.email, password_hash: r.passwordHash } }),
   }));
 }
 
@@ -230,15 +235,15 @@ export async function agentReport(id: string, status: string, error?: string) {
     data: {
       status: status as TenantStatus,
       error: status === "FAILED" ? `${r.status === "REMOVING" ? "remove: " : ""}${msg ?? "Unknown error"}` : null,
-      ...(status === "READY" && { readyAt: new Date() }),
+      // The owner account exists now: the password hash has done its job.
+      ...(status === "READY" && { readyAt: new Date(), passwordHash: null }),
       // A removed install gives back its port and setup token.
       ...(status === "REMOVED" && { port: null, setupTokenEnc: null }),
     },
   });
   if (status === "READY") {
     await audit(null, "tenant.ready", { type: "tenant", id, label: tenantHost(r.slug) });
-    const setup = `${tenantUrl(r.slug)}/setup?token=${encodeURIComponent(decrypt(r.setupTokenEnc!))}`;
-    await mail(r.email, `Your CourseForge is ready`, [`Hi ${r.name}, your CourseForge for ${r.orgName} is ready at ${tenantHost(r.slug)}.`, "Create your owner account to get started. The link works once: after that, sign in at your address."], { label: "Create your account", href: setup });
+    await mail(r.email, `Your CourseForge is ready`, [`Hi ${r.name}, your CourseForge for ${r.orgName} is ready at ${tenantHost(r.slug)}.`, `Sign in with ${r.email} and the password you chose when you signed up. You're its owner: invite your team from Admin → Members.`], { label: "Sign in", href: `${tenantUrl(r.slug)}/login` });
   }
   if (status === "FAILED")
     await notify(await ownerIds(), { kind: "tenant-request", title: `Setting up ${tenantHost(r.slug)} failed`, body: msg ?? undefined, href: "/admin/tenants" }).catch(() => {});

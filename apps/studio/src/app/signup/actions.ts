@@ -9,7 +9,7 @@ export async function signupAction(_: FormState, form: FormData): Promise<FormSt
   const get = (k: string) => String(form.get(k) ?? "");
   let token: string;
   try {
-    ({ token } = await requestTenant({ orgName: get("orgName"), name: get("name"), email: get("email"), slug: get("slug"), note: get("note"), website: get("website") }, await clientIp()));
+    ({ token } = await requestTenant({ orgName: get("orgName"), name: get("name"), email: get("email"), slug: get("slug"), password: get("password"), confirm: get("confirm"), note: get("note"), website: get("website") }, await clientIp()));
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Something went wrong. Try again." };
   }

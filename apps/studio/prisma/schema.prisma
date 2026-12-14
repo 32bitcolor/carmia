@@ -771,6 +771,9 @@ model TenantRequest {
   name          String
   email         String
   note          String?
+  /// The requester's chosen password (scrypt hash, as User.passwordHash): their owner account in the new
+  /// install is created with it. Cleared once the install is ready, or when the request is declined.
+  passwordHash  String?
   status        TenantStatus @default(PENDING)
   /// The requester's status page (/signup/status/<token>): only its hash is stored.
   statusHash    String       @unique

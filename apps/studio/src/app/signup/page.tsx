@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { AuthCard } from "@/components/AuthCard";
-import { OrgAndSlug } from "@/components/SlugField";
+import { OrgAndSlug, PasswordPair } from "@/components/SlugField";
 import { currentUser } from "@/lib/auth";
 import { signupEnabled, TENANT_DOMAIN } from "@/lib/tenants";
 import { signupAction } from "./actions";
@@ -16,7 +16,7 @@ export default async function SignupPage() {
   return (
     <AuthCard
       title="Get your own CourseForge"
-      subtitle="Your team gets its own CourseForge at its own address, with its own members, courses and settings. We review each request by hand and email you when it's ready."
+      subtitle="Your team gets its own CourseForge at its own address, with its own members, courses and settings. We review each request by hand and email you when it's ready: then sign in with the email and password you choose here."
       action={signupAction}
       submit="Request my CourseForge"
       after={
@@ -41,6 +41,7 @@ export default async function SignupPage() {
         </label>
         <input className="field" id="email" name="email" type="email" autoComplete="email" required maxLength={200} />
       </div>
+      <PasswordPair />
       <div>
         <label className="label" htmlFor="note">
           What will you use it for? <span className="font-normal text-ink-3">(optional)</span>
