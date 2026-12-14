@@ -8,4 +8,13 @@ SHA=$(git rev-parse "$REF^{commit}")   # a tag resolves to its commit
 echo "Promoting $(git log -1 --format='%h %s' "$SHA") to prod"
 git push origin "$SHA:refs/heads/prod"      # record what prod runs
 git push prod "$SHA:refs/heads/prod"        # deploy it
-curl -fsS https://courseforge.lanternbay.net/api/health && echo
+# The studio restarts after the build, so the edge answers 502 for a few seconds: wait (up to 2 minutes)
+# until it's healthy and running this commit, rather than reporting the first try.
+WANT="${SHA:0:7}"
+for _ in $(seq 1 40); do
+  HEALTH=$(curl -fsS --max-time 5 https://courseforge.lanternbay.net/api/health 2>/dev/null || true)
+  if [[ "$HEALTH" == *'"ok":true'* && "$HEALTH" == *"\"sha\":\"$WANT\""* ]]; then echo "$HEALTH"; exit 0; fi
+  sleep 3
+done
+echo "prod isn't healthy on $WANT after 2 minutes; last answer: ${HEALTH:-none}" >&2
+exit 1
