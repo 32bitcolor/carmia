@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { AuthCard } from "@/components/AuthCard";
@@ -5,6 +6,7 @@ import { currentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { orgSettings } from "@/lib/org";
 import { safeNext } from "@/lib/safe-next";
+import { signupEnabled } from "@/lib/tenants";
 import { loginAction } from "../actions";
 
 export const metadata = { title: "Sign in" };
@@ -30,6 +32,18 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       action={loginAction}
       submit="Sign in"
       hideForm={!passwordForm}
+      after={
+        // Hosted sign-up (TENANT_SIGNUP=1): not while connecting an app, where it would only distract.
+        signupEnabled() &&
+        !back.startsWith("/oauth/") && (
+          <p className="mt-6 text-center text-[13px] text-ink-3">
+            Want a CourseForge of your own?{" "}
+            <Link href="/signup" className="font-semibold text-ink underline underline-offset-2">
+              Sign up
+            </Link>
+          </p>
+        )
+      }
       before={
         tavoro && (
           <div className="mt-7 space-y-4">

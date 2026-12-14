@@ -38,6 +38,16 @@ const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
 const pub = await ctx.newPage();
 await pub.emulateMedia({ reducedMotion: "reduce" });
 
+/* ---- the login page links to sign-up (not while connecting an app) */
+await pub.goto(base + "/login");
+await pub.getByRole("link", { name: "Sign up" }).click();
+await pub.waitForURL(base + "/signup");
+check(true, "the login page links to sign-up");
+await pub.goto(base + "/login?next=" + encodeURIComponent("/oauth/authorize?client_id=x"));
+check((await pub.getByRole("link", { name: "Sign up" }).count()) === 0, "…but not while signing in to connect an app");
+await pub.goto(base + "/login");
+await axe(pub, "login page");
+
 /* ---- the public page */
 await pub.goto(base + "/signup");
 check(await pub.getByRole("heading", { name: "Get your own CourseForge" }).isVisible(), "/signup is public");
