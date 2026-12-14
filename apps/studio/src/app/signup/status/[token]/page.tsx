@@ -67,23 +67,15 @@ export default async function StatusPage({ params, searchParams }: { params: Pro
               {r.status === "PENDING"
                 ? "We review each request by hand, usually within a day. You'll get an email when it's approved."
                 : r.status === "READY"
-                  ? "Create the owner account for your CourseForge. Then invite your team from Admin → Members."
+                  ? `Sign in with ${r.email} and the password you chose. You're the owner: invite your team from Admin → Members.`
                   : r.status === "FAILED"
                     ? "Setting it up hit a problem. We've been told and will sort it out; there's nothing you need to do."
                     : "It's approved and being set up. This usually takes a few minutes: we'll email you when it's ready."}
             </p>
-            {r.setupUrl && (
-              <div className="mt-5 space-y-2">
-                <a href={r.setupUrl} className="btn-primary w-full justify-center">
-                  Create your owner account
-                </a>
-                <p className="text-center text-[12.5px] text-ink-3">
-                  Already done that?{" "}
-                  <a href={`${r.url}/login`} className="font-semibold text-ink underline underline-offset-2">
-                    Sign in at {r.host}
-                  </a>
-                </p>
-              </div>
+            {r.status === "READY" && (
+              <a href={r.signInUrl} className="btn-primary mt-5 w-full justify-center">
+                Sign in at {r.host}
+              </a>
             )}
           </>
         )}

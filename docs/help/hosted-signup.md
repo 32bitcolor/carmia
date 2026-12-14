@@ -7,13 +7,15 @@ order: 62
 
 With hosted sign-up on, anyone can visit **/signup** on your CourseForge and ask for one of their own. You approve each request by hand. Your server then starts a **separate install** for them at its own address, such as `fernwood.example.com`. Each install has its own database, uploads, members and settings, so nothing is shared between organisations.
 
-![The sign-up page: organisation, address, name, work email and an optional note.](/help/hosted-signup.png "Sign-up")
+![The sign-up page: organisation, address, name, work email, password and an optional note.](/help/hosted-signup.png "Sign-up")
 
 ## What the requester sees
 
-1. They fill in their organisation, the address they'd like, their name and work email. The address is suggested from the organisation name and checked as they type: reserved and taken addresses are flagged.
+1. They fill in their organisation, the address they'd like, their name, work email and a password (typed twice). The address is suggested from the organisation name and checked as they type: reserved and taken addresses are flagged.
 2. They're taken to a **status page** and emailed a link to it. The page shows *Request received → Approved → Ready to use*.
-3. When their install is ready, they're emailed a **one-time link to create the owner account**. The status page shows the same link. After that, they sign in at their own address and invite their team from **Admin → Members**.
+3. When their install is ready, they're emailed. They **sign in at their own address with the email and password they chose**: they're its owner. Then they invite their team from **Admin → Members**.
+
+Only a hash of the password is stored, the same way CourseForge stores every password. It is kept only until the install is ready, or until you decline the request.
 
 If you decline, they're emailed, along with your reason if you give one.
 
@@ -69,6 +71,7 @@ For each approved request, the agent:
 - writes the install's settings, with fresh secrets, to `~/tenants/<name>/.env`;
 - starts the install as Docker Compose project `cft-<name>` on its own port (from 8101 up);
 - waits for its health check;
+- creates the requester's owner account in it, from the password hash;
 - adds a DNS record and a tunnel route for the address;
 - reports back, which emails the requester.
 

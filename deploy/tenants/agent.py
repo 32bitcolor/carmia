@@ -159,7 +159,7 @@ def mail_env():
 
 def write_env(job):
     d = TENANTS / job["slug"]
-    d.mkdir(parents=True, exist_ok=True)
+    d.mkdir(parents=True, exist_ok=True, mode=0o700)
     env_file = d / ".env"
     old = read_env(env_file)
     tok = lambda: secrets.token_urlsafe(32)  # noqa: E731
@@ -193,6 +193,14 @@ def wait_healthy(port, timeout=240):
     raise RuntimeError(f"The new install didn't answer on port {port} within {timeout} s.")
 
 
+def create_owner(job):
+    """The requester's owner account, from the name, email and password hash they gave at sign-up."""
+    secret = read_env(TENANTS / job["slug"] / ".env")["INTERNAL_SECRET"]
+    code, res = http("POST", f"http://127.0.0.1:{job['port']}/api/internal/bootstrap-owner", job["owner"], {"x-internal-secret": secret})
+    if code != 200:
+        raise RuntimeError(f"Couldn't create the owner account: {code} {res.get('error') or res}")
+
+
 def provision(job):
     slug, host = job["slug"], job["host"]
     log(f"provision {host} on :{job['port']}")
@@ -200,6 +208,8 @@ def provision(job):
     write_env(job)
     compose(slug, "up", "-d", "--remove-orphans")
     wait_healthy(job["port"])
+    if job.get("owner"):
+        create_owner(job)
     dns(host, True)
     route(host, f"http://{LAN_IP}:{job['port']}")
     report(job["id"], "READY")
@@ -213,10 +223,10 @@ def remove(job):
     route(host, None)
     dns(host, False)
     if (d / ".env").exists():
-        BACKUPS.mkdir(parents=True, exist_ok=True)
+        BACKUPS.mkdir(parents=True, exist_ok=True, mode=0o700)
         dump = BACKUPS / f"{slug}-{time.strftime('%Y%m%d-%H%M%S')}.dump"
         # pg_dump writes binary to stdout: stream it straight to the file.
-        with open(dump, "wb") as f:
+        with open(os.open(dump, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as f:
             p = subprocess.run(["docker", "compose", "-p", f"cft-{slug}", "-f", str(HERE / "compose.yml"), "--env-file", str(d / ".env"), "exec", "-T", "db", "pg_dump", "-U", "courseforge", "-Fc", "courseforge"], cwd=str(d), stdout=f, stderr=subprocess.PIPE, timeout=900)
         if p.returncode != 0:
             dump.unlink(missing_ok=True)
@@ -275,7 +285,8 @@ def main():
         sys.exit("CF_TOKEN, CF_ACCOUNT, CF_TUNNEL and CF_ZONE are required")
     if not LAN_IP:
         sys.exit("LAN_IP is required")
-    TENANTS.mkdir(exist_ok=True)
+    os.umask(0o077)  # tenant settings and database dumps hold secrets and customer data
+    TENANTS.mkdir(exist_ok=True, mode=0o700)
     state = {"fp": image_fingerprint()}
     log(f"agent up: {MAIN}, {len(list(TENANTS.glob('*/.env')))} tenant(s)")
     while True:
