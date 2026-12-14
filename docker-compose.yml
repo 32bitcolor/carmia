@@ -47,6 +47,12 @@ services:
       # Optional email notifications (smtp://user:pass@host:587 or smtps://…:465) and the sender.
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      # Optional hosted sign-up (/signup): people ask for their own CourseForge, owners approve it, and
+      # deploy/tenants/agent.py on this server starts a separate install at <name>.TENANT_DOMAIN.
+      TENANT_SIGNUP: ${TENANT_SIGNUP:-}
+      TENANT_DOMAIN: ${TENANT_DOMAIN:-}
+      TENANT_MAX: ${TENANT_MAX:-}
+      TENANT_AGENT_SECRET: ${TENANT_AGENT_SECRET:-}
     volumes: ["assets:/data/assets", "sources:/data/sources"]
     depends_on: { migrate: { condition: service_completed_successfully } }
 

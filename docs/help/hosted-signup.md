@@ -1,0 +1,75 @@
+---
+title: Hosted sign-up
+summary: Let people ask for a CourseForge of their own. You approve each request, and your server starts a separate install for it.
+section: Self-hosting
+order: 62
+---
+
+With hosted sign-up on, anyone can visit **/signup** on your CourseForge and ask for one of their own. You approve each request by hand. Your server then starts a **separate install** for them at its own address, such as `fernwood.example.com`. Each install has its own database, uploads, members and settings, so nothing is shared between organisations.
+
+![The sign-up page: organisation, address, name, work email and an optional note.](/help/hosted-signup.png "Sign-up")
+
+## What the requester sees
+
+1. They fill in their organisation, the address they'd like, their name and work email. The address is suggested from the organisation name and checked as they type: reserved and taken addresses are flagged.
+2. They're taken to a **status page** and emailed a link to it. The page shows *Request received → Approved → Ready to use*.
+3. When their install is ready, they're emailed a **one-time link to create the owner account**. The status page shows the same link. After that, they sign in at their own address and invite their team from **Admin → Members**.
+
+If you decline, they're emailed, along with your reason if you give one.
+
+## Approving requests
+
+Owners are notified of each new request (in CourseForge, and by email if it's set up). Open **Admin → Hosted CourseForges**:
+
+![Admin → Hosted CourseForges: requests waiting for approval, with Approve and Decline.](/help/hosted-tenants-admin.png "Hosted CourseForges")
+
+- **Approve** starts the install. It usually takes a minute or two. The badge goes *Starting → Setting up → Live*.
+- **Decline…** asks for an optional reason, which is sent to them.
+- **Try again** appears if setting up failed. The error is shown on the request.
+- **Remove…** takes an install down for good: its courses, members and uploads are deleted. A final database backup is kept on the server in `~/backups/tenants`. Type the address to confirm.
+
+The page shows how many installs are in use against your limit. **Approve** is turned off when the server is full.
+
+## Protection against abuse
+
+- Every request waits for an owner. Nothing is created until you approve it.
+- A hidden form field catches most bots, which are dropped without notice.
+- Each network address can send 3 requests an hour, and each email address 3 a day.
+- Common names (`www`, `admin`, `api`, `mail`, `login` and so on) are reserved. Add your own with `TENANT_RESERVED=name1,name2`.
+
+## Setting it up
+
+Hosted sign-up needs Docker on the server and a Cloudflare Tunnel for the tenant domain. Each install runs the images your main install has already built, so deploying the main install upgrades every tenant within a minute. Their databases are migrated as they restart.
+
+**1. The main install's `.env`:**
+
+```
+TENANT_SIGNUP=1
+TENANT_DOMAIN=example.com      # installs live at <name>.example.com
+TENANT_MAX=5                   # each install needs roughly 600 MB of memory idle
+TENANT_AGENT_SECRET=<32+ random characters>
+```
+
+**2. The agent's settings** go in `/etc/courseforge-tenants.env` (owned by the deploy user, `chmod 600`):
+
+```
+CF_MAIN_URL=http://127.0.0.1           # the main install's edge on this server
+TENANT_AGENT_SECRET=<the same secret>
+LAN_IP=10.0.1.39                       # this server's address, as the tunnel reaches it
+CF_TOKEN=<Cloudflare API token: Cloudflare Tunnel Edit + DNS Edit on the zone>
+CF_ACCOUNT=<account id>
+CF_TUNNEL=<tunnel id>
+CF_ZONE=<zone id of TENANT_DOMAIN>
+```
+
+**3. Start the agent:** copy `deploy/tenants/courseforge-tenants.service` to `/etc/systemd/system/`, then run `systemctl enable --now courseforge-tenants`. Follow it with `journalctl -u courseforge-tenants -f`.
+
+For each approved request, the agent:
+
+- writes the install's settings, with fresh secrets, to `~/tenants/<name>/.env`;
+- starts the install as Docker Compose project `cft-<name>` on its own port (from 8101 up);
+- waits for its health check;
+- adds a DNS record and a tunnel route for the address;
+- reports back, which emails the requester.
+
+Removing an install undoes each of those steps.
