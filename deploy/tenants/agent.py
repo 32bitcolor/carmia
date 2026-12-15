@@ -20,6 +20,9 @@ Config: /etc/courseforge-tenants.env (chmod 600), read at start:
   CF_ZONE                the zone id of the tenant domain
   MAIN_DIR               the main install's checkout (default ~/courseforge): its .env supplies SMTP_URL/MAIL_FROM
   BACKUP_HOUR, BACKUP_KEEP, BACKUP_MIN_FREE_GB   nightly dumps: from 3 o'clock, keep 7, skip below 2 GB free
+  NAS_TARGET, NAS_PORT, NAS_KEY                  optional off-server copy: after the dumps, rsync all of ~/backups
+                         to NAS_TARGET (user@host) over SSH with NAS_KEY. On the far side, lock the key to one
+                         folder with rrsync: command="rrsync -wo -no-del <dir>",restrict ssh-ed25519 …
 Stdlib only. Run: python3 agent.py [--once] [--backup-now]
 """
 
@@ -70,6 +73,9 @@ DRY = cfg.get("TENANT_AGENT_DRY_CF") == "1"  # tests: skip Cloudflare calls
 BACKUP_HOUR = int(cfg.get("BACKUP_HOUR", "3"))
 BACKUP_KEEP = max(1, int(cfg.get("BACKUP_KEEP", "7")))
 BACKUP_MIN_FREE = float(cfg.get("BACKUP_MIN_FREE_GB", "2")) * 1024**3
+NAS_TARGET = cfg.get("NAS_TARGET", "")
+NAS_PORT = cfg.get("NAS_PORT", "22")
+NAS_KEY = os.path.expanduser(cfg.get("NAS_KEY", "~/.ssh/nas_backup"))
 
 
 def http(method, url, body=None, headers=None, timeout=30):
@@ -279,6 +285,19 @@ def upgrade_all():
             log(f"upgrade {slug} failed: {e}")
 
 
+def copy_to_nas():
+    """Copy all of ~/backups off the server. Adds and updates only: the far side keeps what's pruned here."""
+    ssh = f"ssh -i {NAS_KEY} -p {NAS_PORT} -o BatchMode=yes -o ConnectTimeout=20"
+    r = subprocess.run(
+        ["rsync", "-a", "--chmod=D700,F600", "--exclude=*.partial", "--stats", "-e", ssh, f"{HOME / 'backups'}/", f"{NAS_TARGET}:"],
+        capture_output=True, text=True, timeout=3600,
+    )
+    if r.returncode != 0:
+        return f"nas copy: FAILED {(r.stderr or r.stdout).strip()[-300:]}"
+    sent = next((l.split(":", 1)[1].strip() for l in r.stdout.splitlines() if l.startswith("Number of regular files transferred")), "?")
+    return f"nas copy: ok {sent} file(s) sent"
+
+
 def nightly(force=False):
     """Once a night: dump the main install and every tenant, keep the newest BACKUP_KEEP of each."""
     today = time.strftime("%Y-%m-%d")
@@ -305,6 +324,8 @@ def nightly(force=False):
             results.append(f"{name}: ok {dest.stat().st_size // 1024} KB")
         except Exception as e:  # noqa: BLE001
             results.append(f"{name}: FAILED {e}")
+    if NAS_TARGET:
+        results.append(copy_to_nas())
     for r in results:
         log(f"nightly backup {r}")
     # Tell the main install (it notifies owners when anything failed); a failure here is only logged.
