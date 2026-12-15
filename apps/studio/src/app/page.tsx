@@ -100,7 +100,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     q: sp.q?.slice(0, 200),
     owner: sp.owner,
     status: STATUSES.find((s) => s === sp.status),
-    type: sp.type === "course" || sp.type === "microlearning" ? sp.type : undefined,
+    type: sp.type === "course" || sp.type === "microlearning" || sp.type === "deck" ? sp.type : undefined,
     sort: SORTS.find((s) => s === sp.sort),
   };
   const [lib, members] = await Promise.all([
@@ -313,7 +313,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                         {!c.live && !c.inReview && !c.translation && <span>Draft</span>}
                       </span>
                     </td>
-                    <td className="px-4 py-2.5 text-ink-2">{c.micro ? "Microlearning" : c.lessons}</td>
+                    <td className="px-4 py-2.5 text-ink-2">{c.micro ? "Microlearning" : c.deck ? "Training Deck" : c.lessons}</td>
                     <td className="px-4 py-2.5 text-ink-2">{c.owner.id === user.id ? "You" : c.owner.name}</td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-ink-2">{relative(c.updatedAt)}</td>
                     <td className="px-2 py-1.5">
@@ -346,7 +346,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                     <p className="mt-1 flex items-center gap-1.5 text-[13px] text-ink-3">
                       <Visibility c={c} />
                       <span className="truncate">
-                        {c.micro ? "Microlearning" : `${c.lessons} lesson${c.lessons === 1 ? "" : "s"}`} · edited {relative(c.updatedAt)}
+                        {c.micro ? "Microlearning" : c.deck ? "Training Deck" : `${c.lessons} lesson${c.lessons === 1 ? "" : "s"}`} · edited {relative(c.updatedAt)}
                         {c.owner.id !== user.id && <> · {c.owner.name}</>}
                       </span>
                     </p>

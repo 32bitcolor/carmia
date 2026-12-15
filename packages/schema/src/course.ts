@@ -114,9 +114,11 @@ export const Course = z
     title: PlainText,
     description: RichText.optional(),
     format: z
-      .enum(["course", "microlearning"])
+      .enum(["course", "microlearning", "deck"])
       .default("course")
-      .describe("course: lessons with a cover page and a menu. microlearning: one focused page (Rise's Microlearning): the first lesson's blocks under the course title, with no cover, menu or lesson buttons, and a summary at the end"),
+      .describe(
+        "course: lessons with a cover page and a menu. microlearning: one focused page (Rise's Microlearning): the first lesson's blocks under the course title, with no cover, menu or lesson buttons, and a summary at the end. deck: a Training Deck (Rise's Training Deck), presented live or browsed: a title slide from the cover, then one slide per block (a block with style.joinNext shares a slide with the next), fitted to 16:9; lessons are the deck's sections and quiz lessons are one slide each; Continue blocks are ignored. Put the talk track in each block's notes (presenter view). Keep slides short: a heading and a few points, a statement, an image, stats, a process",
+      ),
     locale: z.string().default("en").describe("BCP 47 language tag (en, fr-CA, ar…): the player's language, number formats and text direction (right to left for Arabic, Hebrew, Persian, Urdu…)"),
     labels: z
       .record(z.string(), PlainText)

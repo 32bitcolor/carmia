@@ -6,7 +6,7 @@ import { IMPORT_MAX, importCourse } from "@/lib/course-import";
 
 /**
  * Import a file as a new course. The file is the raw request body:
- *   POST /api/import?name=<filename>[&notes=1]
+ *   POST /api/import?name=<filename>[&notes=1][&deck=1]
  * Markdown, HTML, Word (.docx), PowerPoint (.pptx), PDF, or a Rise 360 export (.zip).
  * Not behind proxy.ts (it would buffer the body), so auth is checked here.
  */
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   }
   try {
     const data = new Uint8Array(await readFile(upload.tmp));
-    const result = await importCourse(user, name, data, { notes: url.searchParams.get("notes") === "1" });
+    const result = await importCourse(user, name, data, { notes: url.searchParams.get("notes") === "1", deck: url.searchParams.get("deck") === "1" });
     return Response.json(result);
   } catch (e) {
     return Response.json({ error: e instanceof Error ? e.message : "The file couldn't be imported." }, { status: 422 });

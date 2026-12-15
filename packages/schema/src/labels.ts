@@ -100,10 +100,11 @@ export const CORE_LABELS = {
 } as const;
 
 import type { BLOCK_LABELS } from "./labels-blocks.ts";
+import type { DECK_LABELS } from "./labels-deck.ts";
 import type { PRINT_LABELS } from "./labels-print.ts";
 import type { QUESTION_LABELS } from "./labels-questions.ts";
 
-export type LabelKey = keyof typeof CORE_LABELS | keyof typeof QUESTION_LABELS | keyof typeof BLOCK_LABELS | keyof typeof PRINT_LABELS;
+export type LabelKey = keyof typeof CORE_LABELS | keyof typeof QUESTION_LABELS | keyof typeof BLOCK_LABELS | keyof typeof PRINT_LABELS | keyof typeof DECK_LABELS;
 export type Labels = Partial<Record<LabelKey, string>>;
 
 /** English defaults loaded so far (each labels-*.ts module adds its own when it loads). */

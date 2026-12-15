@@ -1,13 +1,32 @@
 import { parseXml, type XmlNode } from "@courseforge/schema";
 import { strFromU8, unzipSync } from "fflate";
 import { esc, htmlToCourse } from "./html.ts";
+import type { BlockInput, CourseInput } from "@courseforge/schema";
 import { mimeOf, Report, type ImportMedia, type ImportResult } from "./types.ts";
 
 export interface PptxOptions {
   fileName?: string;
   /** Add each slide's speaker notes as text after its content. */
   notes?: boolean;
+  /** Import as a Training Deck: one slide per slide, speaker notes kept as the slides' notes. */
+  deck?: boolean;
 }
+
+/** Speaker notes (converted to HTML) → plain text, paragraphs kept. */
+const notesText = (html: string) =>
+  html
+    .replace(/<\/(p|div|li|h\d)>\s*/gi, "\n\n")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+    .slice(0, 5000);
 
 type Rels = Map<string, { type: string; target: string }>;
 
@@ -225,7 +244,7 @@ export function pptxToCourse(data: Uint8Array, opts: PptxOptions = {}): ImportRe
   const hidden = slides.length - visible.length;
   if (hidden) r.skip("hidden slide", "Hidden slides were left out");
   const withNotes = visible.filter((s) => s.notes).length;
-  if (withNotes && !opts.notes) r.note(`${withNotes} slide${withNotes === 1 ? " has" : "s have"} speaker notes. Import again with "Include speaker notes" to bring them in.`);
+  if (withNotes && !opts.notes && !opts.deck) r.note(`${withNotes} slide${withNotes === 1 ? " has" : "s have"} speaker notes. Import again with "Include speaker notes" to bring them in.`);
 
   // Course structure.
   let html = "";
@@ -239,6 +258,7 @@ export function pptxToCourse(data: Uint8Array, opts: PptxOptions = {}): ImportRe
   const named = sections.filter((s) => s.ids.length);
   const useSections = named.length > 1;
   const headers = rest.some((s) => s.layout === "secHead");
+  if (opts.deck) return deckResult();
   if (useSections) {
     for (const sec of named) {
       const inSec = rest.filter((s) => sec.ids.includes(s.id));
@@ -251,9 +271,36 @@ export function pptxToCourse(data: Uint8Array, opts: PptxOptions = {}): ImportRe
   } else for (const s of rest) html += slideHtml(s, 2);
 
   const { course } = htmlToCourse(html, { fileName: opts.fileName, report: r });
+  return finish(course);
+
+  /** A Training Deck: each PowerPoint slide is one slide (its blocks share it); sections are lessons. */
+  function deckResult(): ImportResult {
+    const meta = htmlToCourse(html || "<h1></h1>", { fileName: opts.fileName, report: r }).course;
+    const blocksOf = (s: Slide) => {
+      const blocks = htmlToCourse(`<h1>x</h1><h2>x</h2><h3>${esc(s.title || `Slide ${s.n}`)}</h3>${s.html.replace(/ class="cf-subtitle"/g, "")}`, { report: r }).course.lessons.flatMap((l) => l.blocks ?? []) as (BlockInput & { notes?: string })[];
+      blocks.forEach((b, i) => i < blocks.length - 1 && (b.style = { ...(b.style ?? {}), joinNext: true }));
+      const notes = s.notes && notesText(s.notes);
+      if (notes && blocks[0]) blocks[0].notes = notes;
+      return blocks;
+    };
+    const lessons: { title: string; slides: Slide[] }[] = [];
+    if (useSections) for (const sec of named) lessons.push({ title: sec.name || "Section", slides: rest.filter((s) => sec.ids.includes(s.id) && s.layout !== "secHead") });
+    else if (headers) for (const s of rest) s.layout === "secHead" ? lessons.push({ title: s.title || `Section ${s.n}`, slides: [] }) : (lessons.at(-1) ?? (lessons.push({ title: "Introduction", slides: [] }), lessons[0]!)).slides.push(s);
+    else lessons.push({ title: "Slides", slides: rest });
+    const course = {
+      ...meta,
+      format: "deck",
+      lessons: lessons.filter((l) => l.slides.length).map((l, i) => ({ id: `deck-${i + 1}`, title: l.title, blocks: l.slides.flatMap(blocksOf) })),
+    } as CourseInput;
+    if (!course.lessons.length) course.lessons = [{ id: "deck-1", title: "Slides", blocks: [] }] as CourseInput["lessons"];
+    return finish(course);
+  }
+
+  function finish(course: CourseInput): ImportResult {
   // Keep only media still referenced.
   const used = JSON.stringify(course);
   for (const k of [...media.keys()]) if (!used.includes(`media:${k}`)) media.delete(k);
   if ([...media.values()].some((m) => /emf|wmf/.test(m.type))) r.note("Some pictures are Windows metafiles (EMF/WMF), which browsers can't show. Replace them with PNG or JPEG.");
   return { course, report: r.done("pptx"), media };
+  }
 }

@@ -87,7 +87,16 @@ export function themeToCss(t: ThemeTokens, scope = ".cf-theme"): string {
     palettes,
   ].join("");
 
-  const blocks: string[] = [...t.fonts.faces.map(fontFaceCss), `${scope}{${global}}`];
+  // A Training Deck slide is laid out at 1280px and scaled to the screen, so its type and spacing are the
+  // values at 1280px wide (each fluid token's maximum) whatever the window's width.
+  const px = (n: number) => `${+(n / 16).toFixed(4)}rem`;
+  const slide = [
+    `--cf-step-display:${px(72 * hs)};--cf-step-h1:${px(52 * hs)};--cf-step-h2:${px(38 * hs)};--cf-step-h3:${px(26 * hs)};`,
+    `--cf-step-lead:${px(23)};--cf-step-body:${px(19)};--cf-step-small:${px(15)};--cf-step-label:${px(14)};`,
+    `--cf-gutter:${px(48)};--cf-pad-S:${px(20)};--cf-pad-M:${px(38)};--cf-pad-L:${px(80)};--cf-pad-XL:${px(128)};`,
+  ].join("");
+
+  const blocks: string[] = [...t.fonts.faces.map(fontFaceCss), `${scope}{${global}}`, `${scope} .cf-slide[data-fit]{${slide}}`];
   for (const s of SURFACES) {
     const sel =
       s === "page"

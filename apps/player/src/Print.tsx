@@ -6,6 +6,7 @@ import { MotionProvider } from "@courseforge/motion";
 import type { Course } from "@courseforge/schema";
 import { useEffect, useState, type ComponentProps, Fragment } from "react";
 import { lessonNumber } from "./counting.ts";
+import { SlideBox, SlideContent, deckSlides } from "./Deck.tsx";
 
 type PrintModule = typeof import("@courseforge/blocks/print");
 
@@ -42,6 +43,17 @@ export function PrintCourse({ course, themes }: { course: Course; themes: Prepar
       <RuntimeProvider courseId={course.id} banks={course.banks} glossary={course.glossary} footnotes={course.footnotes}>
         <PrintContext.Provider value={mod.PRINT_COMPONENTS as ComponentProps<typeof PrintContext.Provider>["value"]}>
           <style>{theme.css}</style>
+          {course.format === "deck" ? (
+            // A Training Deck prints one slide per page, at the slide's own size (16:9).
+            <div className="cf-theme cf-print cf-deck-print" data-mode="light" data-surface="page">
+              <style>{"@page { size: 1280px 720px; margin: 0; } html, body { background: none; }"}</style>
+              {deckSlides(course).map((s, n) => (
+                <SlideBox key={s.key} fit number={n + 1}>
+                  <SlideContent course={course} slide={s} print={s.kind === "quiz" ? <mod.PrintQuiz lesson={s.lesson} /> : undefined} />
+                </SlideBox>
+              ))}
+            </div>
+          ) : (
           <div className="cf-theme cf-print" data-mode="light" data-surface="page">
             <section className="cf-print__cover">
               {c.logo && <img className="cf-print__logo" src={c.logo.src} alt={c.logo.alt} />}
@@ -80,6 +92,7 @@ export function PrintCourse({ course, themes }: { course: Course; themes: Prepar
               </article>
             ))}
           </div>
+          )}
         </PrintContext.Provider>
       </RuntimeProvider>
     </MotionProvider>

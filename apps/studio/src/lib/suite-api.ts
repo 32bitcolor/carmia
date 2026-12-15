@@ -52,6 +52,8 @@ export interface CourseSummary {
   cover: string | null;
   lessons: number;
   micro: boolean;
+  /** course, microlearning or deck (Training Deck). */
+  format: string;
   state: CourseState;
   openComments: number;
   checks: { errors: number; warnings: number };
@@ -132,6 +134,7 @@ export async function summarize(ids: string[]): Promise<CourseSummary[]> {
       cover: abs(c?.cover.image?.src),
       lessons: c?.lessons.length ?? 0,
       micro: c?.format === "microlearning",
+      format: c?.format ?? "course",
       state: r.livePackages.length ? "live" : r.reviewLinks.length ? "review" : "draft",
       openComments: r._count.comments,
       checks,

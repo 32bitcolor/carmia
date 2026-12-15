@@ -44,7 +44,9 @@ if (params.has("embed")) void import("./embed.tsx").then((m) => m.embed());
 else
   load().then(async ({ course, themes, live }) => {
     document.title = course.title;
-    if (await blockedOutsideLms(course)) {
+    // A Training Deck's presenter view (a second window): never a second LMS session or another learner.
+    const presenting = course.format === "deck" && location.hash.startsWith("#/presenter");
+    if (!presenting && (await blockedOutsideLms(course))) {
       const root = document.getElementById("root")!;
       const msg = document.createElement("p");
       msg.className = "cf-lmsonly";
@@ -53,7 +55,7 @@ else
       root.replaceChildren(msg);
       return;
     }
-    const t = await startTracker(course, live);
+    const t = presenting ? await import("./lms/tracker.ts").then(({ Tracker, localAdapter }) => new Tracker(course, localAdapter(`presenter:${course.id}`), { state: null, mode: "browse" })) : await startTracker(course, live);
     createRoot(document.getElementById("root")!).render(
       <StrictMode>
         <App course={course} themes={themes} tracker={t} />

@@ -66,7 +66,9 @@ async function render({ course, lessonId, device = "desktop", section = 1 }) {
 
 /** The whole course as a PDF (print mode of the real player). */
 async function pdf({ course, format = "A4" }) {
-  const ctx = await (await getBrowser()).newContext({ viewport: { width: 1000, height: 1400 }, reducedMotion: "reduce" });
+  // A Training Deck prints one 16:9 slide per page (the player sets @page to the slide's size).
+  const deck = course?.format === "deck";
+  const ctx = await (await getBrowser()).newContext({ viewport: deck ? { width: 1280, height: 720 } : { width: 1000, height: 1400 }, reducedMotion: "reduce" });
   try {
     const page = await ctx.newPage();
     await page.goto(`${PLAYER_URL}?embed=1&print=1`, { waitUntil: "domcontentloaded", timeout: 20_000 });
@@ -83,6 +85,7 @@ async function pdf({ course, format = "A4" }) {
     await page.waitForFunction(() => document.body.dataset.printReady === "true", null, { timeout: 30_000 });
     await page.waitForFunction(() => [...document.images].every((img) => img.complete), null, { timeout: 15_000 }).catch(() => {});
     const title = String(course.title ?? "").replace(/[<>&]/g, "");
+    if (deck) return await page.pdf({ width: "1280px", height: "720px", printBackground: true, margin: { top: "0", bottom: "0", left: "0", right: "0" }, preferCSSPageSize: true });
     return await page.pdf({
       format: format === "Letter" ? "Letter" : "A4",
       printBackground: true,

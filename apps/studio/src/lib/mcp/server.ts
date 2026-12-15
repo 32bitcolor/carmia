@@ -65,8 +65,9 @@ const BlockArg = z
     style: z.record(z.string(), z.unknown()).optional(),
     content: z.record(z.string(), z.unknown()).default({}),
     narration: z.record(z.string(), z.unknown()).optional().describe("Audio narration: { src (an uploaded audio file), position: top|bottom, transcript (rich text) }"),
+    notes: z.string().max(5000).optional().describe("Training Decks (format 'deck'): speaker notes for this slide, plain text (blank line between paragraphs). Shown in presenter view, never on the slide"),
   })
-  .describe("A block: { type, variant?, style?, content, narration? }. See list_block_types / get_block_schema for each type's content.");
+  .describe("A block: { type, variant?, style?, content, narration?, notes? }. See list_block_types / get_block_schema for each type's content.");
 const LessonArg = z.object({
   title: z.string().min(1),
   section: z.string().max(120).optional().describe("Start a section here: a heading shown above this lesson in the course menu (group lessons like Rise's sections, e.g. 'Module 2: Windows')"),
@@ -90,6 +91,7 @@ function outline(course: Course) {
   return {
     id: course.id,
     title: course.title,
+    ...(course.format !== "course" && { format: course.format }),
     theme: course.theme,
     editor_url: editorUrl(course.id),
     banks: course.banks.map((b) => ({ id: b.id, title: b.title, questions: b.questions.length, ...(b.libraryId && { library_bank_id: b.libraryId, library_version: b.libraryVersion }) })),
@@ -98,7 +100,7 @@ function outline(course: Course) {
       title: l.title,
       ...(l.section && { section: l.section }),
       ...(l.type === "quiz" && { type: "quiz", quiz: { passingScore: l.quiz?.passingScore, questions: l.quiz?.questions.map((q) => ({ id: q.id, kind: q.kind, summary: q.question.replace(/<[^>]+>/g, "").slice(0, 80) })), draws: l.quiz?.draws } }),
-      blocks: l.blocks.map((b) => ({ id: b.id, type: b.type, variant: b.variant, summary: summarise(b) })),
+      blocks: l.blocks.map((b) => ({ id: b.id, type: b.type, variant: b.variant, summary: summarise(b), ...(course.format === "deck" && b.style.joinNext && { same_slide_as_next: true }), ...(course.format === "deck" && b.notes && { notes: b.notes.length > 120 ? `${b.notes.slice(0, 117)}…` : b.notes }) })),
     })),
   };
 }
@@ -189,6 +191,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       inputSchema: {
         title: z.string().min(1),
         description: z.string().optional().describe("Restricted HTML shown on the cover"),
+        format: z.enum(["course", "microlearning", "deck"]).default("course").describe("course (lessons, cover, menu); microlearning (one focused page); deck (a Training Deck: one 16:9 slide per block, lessons are sections, put the talk track in each block's notes)"),
         brand_kit_id: z.string().optional().describe("Brand the course with this kit (see list_brand_kits). Without theme or brand_kit_id, the organisation's default kit is used if there is one"),
         theme: ThemeArg.optional(),
         cover: z.record(z.string(), z.unknown()).optional().describe("{ layout: split|full-bleed|minimal|card, image?: Media, eyebrow?, estimatedMinutes? }"),
@@ -196,7 +199,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
         banks: z.array(z.object({ id: z.string().optional().describe("Your own id, to reference in quiz draws"), title: z.string(), questions: z.array(z.record(z.string(), z.unknown())).default([]) })).optional().describe("Question banks that quizzes can draw from (give each an id to reference it in quiz draws)"),
       },
     },
-    async (a: { title: string; description?: string; brand_kit_id?: string; theme?: CourseInput["theme"]; cover?: Record<string, unknown>; lessons: LessonArgs[]; banks?: Record<string, unknown>[] }) => {
+    async (a: { title: string; description?: string; format: "course" | "microlearning" | "deck"; brand_kit_id?: string; theme?: CourseInput["theme"]; cover?: Record<string, unknown>; lessons: LessonArgs[]; banks?: Record<string, unknown>[] }) => {
       if (user.role === "VIEWER") return fail("Your role is Viewer: you can't create courses.");
       const kit = a.brand_kit_id ? await getKit(a.brand_kit_id) : a.theme ? null : await defaultKit();
       if (a.brand_kit_id && !kit) return fail(`No brand kit with id ${a.brand_kit_id}. Use list_brand_kits.`);
@@ -204,6 +207,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       const input = {
         title: a.title,
         description: a.description,
+        ...(a.format !== "course" && { format: a.format }),
         theme: start?.theme ?? a.theme ?? { preset: "meridian" },
         cover: start?.logo ? { ...a.cover, logo: start.logo } : a.cover,
         lessons: a.lessons.map((l) => ({ id: uid(), type: l.type, title: l.title, ...(l.section && { section: l.section }), description: l.description, blocks: l.blocks.map((b) => ({ ...prepBlock(b), id: uid() })), ...(l.type === "quiz" && { quiz: withIds(l.quiz ?? {}) }) })),
@@ -276,9 +280,10 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
         file_base64: z.string().optional().describe("The file's bytes, base64-encoded (up to about 20 MB)"),
         file_url: z.string().optional().describe("A public https URL to download the file from"),
         include_speaker_notes: z.boolean().default(false).describe("PowerPoint: add each slide's speaker notes as text"),
+        as_deck: z.boolean().default(false).describe("PowerPoint: import as a Training Deck (format 'deck'): each slide becomes one slide and its speaker notes become the slide's notes (shown in presenter view)"),
       },
     },
-    async (a: { file_name: string; text?: string; file_base64?: string; file_url?: string; include_speaker_notes: boolean }) => {
+    async (a: { file_name: string; text?: string; file_base64?: string; file_url?: string; include_speaker_notes: boolean; as_deck: boolean }) => {
       if (user.role === "VIEWER") return fail("Your role is Viewer: you can't create courses.");
       const given = [a.text, a.file_base64, a.file_url].filter((x) => x !== undefined && x !== "").length;
       if (given !== 1) return fail("Give exactly one of text, file_base64 or file_url.");
@@ -291,7 +296,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
         return fail(`Couldn't read the file: ${e instanceof Error ? e.message : String(e)}`);
       }
       try {
-        const r = await importCourse(user, a.file_name, data, { notes: a.include_speaker_notes });
+        const r = await importCourse(user, a.file_name, data, { notes: a.include_speaker_notes, deck: a.as_deck });
         const course = await live(r.courseId, (doc) => readCourse(doc));
         const skipped = r.report.skipped.map((x) => `- ${x.kind}${x.count > 1 ? ` (${x.count})` : ""}: ${x.reason}`).join("\n");
         const notes = r.report.notes.map((n) => `- ${n}`).join("\n");
@@ -310,12 +315,12 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "Update course details",
       description:
-        "Change the course title, description, author ({ name, avatar? }: the main author), authors (more authors, the whole list: [{ id, name, avatar? }]; everyone shows wherever the author shows, and a lesson can name one with update_lesson author_id), cover ({ enabled, layout: split|two-thirds|full-bleed|minimal|card, imageSide: left|right, align: start|center, overlay?: { tone: dark|light, opacity 0-1 }, image, logo, eyebrow, showLessonCount, showStartButton, showAuthor, estimatedMinutes }), format (course | microlearning: one focused page, the first lesson's blocks under the course title, no cover or menu), navigation ({ type: sidebar|compact|topbar|overlay|none, restricted, showLessonNumbers, search, learnerMarkComplete, videoSpeed, progressStyle: ring|check|none (lesson progress in the menu), blocks: scroll|step (step = one block per screen, Rise's Stepped; style.joinNext shares a screen), stepIndicator: dots|numbers|none, overlayImage (with type overlay: a picture behind the full-screen menu, Media), overlayWash: { tone: dark|light, opacity 0.75-1 }, lessonButtons: { show, style: card|bar, surface: raised|subtle|inverse|brand-tint|brand } }), lessonHeader ({ show, surface: page|subtle|brand-tint|brand|inverse|black|custom|image, color (custom), image, overlay: { tone, opacity }, size: S|M|L, showLessonCount, showAuthor }), animateBlocks (block entrance animations on/off), LMS tracking ({ completeBy: lessons|quiz|storyline (the result a Storyline block reports; its upload must be an LMS publish), lessonThreshold, quizLessonId, storylineBlockId, report: completed-incomplete|passed-incomplete|passed-failed|completed-failed, resetOnRelaunch, exitButton, hideCover (LMS packages open on the first lesson), lmsOnly (the package refuses to run outside an LMS), scormEdition: 4th|3rd|2nd (the edition SCORM 2004 packages declare; 3rd/2nd for older LMSs) }), glossary, footnotes, locale or labels. locale is the course's BCP 47 language (en, fr-CA, ar…): it sets the player's language, number formats and text direction (right to left for Arabic, Hebrew, Persian, Urdu). labels overrides the player's own text by key (see get_translation_units for every key and its English default), e.g. { startCourse: \"Let's go\" }. glossary and footnotes replace the whole list: glossary [{ id, term, definition }] (link a term from any rich text with <a href=\"#term:ID\">word</a>: learners get a definition popover and a glossary page); footnotes [{ id, text }] (cite with <a href=\"#fn:ID\">*</a>: numbered per lesson, listed at the lesson's end). Choose short readable ids, e.g. \"sbi\".",
+        "Change the course title, description, author ({ name, avatar? }: the main author), authors (more authors, the whole list: [{ id, name, avatar? }]; everyone shows wherever the author shows, and a lesson can name one with update_lesson author_id), cover ({ enabled, layout: split|two-thirds|full-bleed|minimal|card, imageSide: left|right, align: start|center, overlay?: { tone: dark|light, opacity 0-1 }, image, logo, eyebrow, showLessonCount, showStartButton, showAuthor, estimatedMinutes }), format (course | microlearning: one focused page, the first lesson's blocks under the course title, no cover or menu | deck: a Training Deck, presented live or browsed: a title slide from the cover, then one 16:9 slide per block, style.joinNext puts a block on the same slide as the next, lessons are sections, each block's notes are the speaker notes), navigation ({ type: sidebar|compact|topbar|overlay|none, restricted, showLessonNumbers, search, learnerMarkComplete, videoSpeed, progressStyle: ring|check|none (lesson progress in the menu), blocks: scroll|step (step = one block per screen, Rise's Stepped; style.joinNext shares a screen), stepIndicator: dots|numbers|none, overlayImage (with type overlay: a picture behind the full-screen menu, Media), overlayWash: { tone: dark|light, opacity 0.75-1 }, lessonButtons: { show, style: card|bar, surface: raised|subtle|inverse|brand-tint|brand } }), lessonHeader ({ show, surface: page|subtle|brand-tint|brand|inverse|black|custom|image, color (custom), image, overlay: { tone, opacity }, size: S|M|L, showLessonCount, showAuthor }), animateBlocks (block entrance animations on/off), LMS tracking ({ completeBy: lessons|quiz|storyline (the result a Storyline block reports; its upload must be an LMS publish), lessonThreshold, quizLessonId, storylineBlockId, report: completed-incomplete|passed-incomplete|passed-failed|completed-failed, resetOnRelaunch, exitButton, hideCover (LMS packages open on the first lesson), lmsOnly (the package refuses to run outside an LMS), scormEdition: 4th|3rd|2nd (the edition SCORM 2004 packages declare; 3rd/2nd for older LMSs) }), glossary, footnotes, locale or labels. locale is the course's BCP 47 language (en, fr-CA, ar…): it sets the player's language, number formats and text direction (right to left for Arabic, Hebrew, Persian, Urdu). labels overrides the player's own text by key (see get_translation_units for every key and its English default), e.g. { startCourse: \"Let's go\" }. glossary and footnotes replace the whole list: glossary [{ id, term, definition }] (link a term from any rich text with <a href=\"#term:ID\">word</a>: learners get a definition popover and a glossary page); footnotes [{ id, text }] (cite with <a href=\"#fn:ID\">*</a>: numbered per lesson, listed at the lesson's end). Choose short readable ids, e.g. \"sbi\".",
       inputSchema: {
         course_id: z.string(),
         title: z.string().optional(),
         description: z.string().optional(),
-        format: z.enum(["course", "microlearning"]).optional(),
+        format: z.enum(["course", "microlearning", "deck"]).optional(),
         cover: z.record(z.string(), z.unknown()).optional(),
         navigation: z.record(z.string(), z.unknown()).optional(),
         lessonHeader: z.record(z.string(), z.unknown()).optional(),
@@ -329,7 +334,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
         labels: z.record(z.string(), z.string()).optional(),
       },
     },
-    async ({ course_id, ...patch }: { course_id: string; title?: string; description?: string; format?: "course" | "microlearning"; cover?: Record<string, unknown>; navigation?: Record<string, unknown>; lessonHeader?: Record<string, unknown>; animateBlocks?: boolean; author?: Record<string, unknown>; authors?: { id: string; name: string; avatar?: Record<string, unknown> }[]; tracking?: Record<string, unknown>; glossary?: unknown[]; footnotes?: unknown[]; locale?: string; labels?: Record<string, string> }) => {
+    async ({ course_id, ...patch }: { course_id: string; title?: string; description?: string; format?: "course" | "microlearning" | "deck"; cover?: Record<string, unknown>; navigation?: Record<string, unknown>; lessonHeader?: Record<string, unknown>; animateBlocks?: boolean; author?: Record<string, unknown>; authors?: { id: string; name: string; avatar?: Record<string, unknown> }[]; tracking?: Record<string, unknown>; glossary?: unknown[]; footnotes?: unknown[]; locale?: string; labels?: Record<string, string> }) => {
       await assertCourse(course_id);
       if (patch.locale) {
         const { setCourseLocale } = await import("../translations");
@@ -993,10 +998,10 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "Update block",
       description:
-        "Change a block's variant, style, content or narration. Objects are merged; arrays (e.g. items) are replaced whole, so send the complete list. narration is the block's audio: { src, transcript (rich text, strongly recommended), position: top|bottom } (null removes it; narrate_block creates one with an AI voice). To change a block's type, add a new block and delete the old one.",
-      inputSchema: { course_id: z.string(), block_id: z.string(), variant: z.string().optional(), style: z.record(z.string(), z.unknown()).optional(), content: z.record(z.string(), z.unknown()).optional(), narration: z.union([z.record(z.string(), z.unknown()), z.null()]).optional() },
+        "Change a block's variant, style, content, narration or notes (a Training Deck's speaker notes, plain text; null removes them). Objects are merged; arrays (e.g. items) are replaced whole, so send the complete list. narration is the block's audio: { src, transcript (rich text, strongly recommended), position: top|bottom } (null removes it; narrate_block creates one with an AI voice). To change a block's type, add a new block and delete the old one.",
+      inputSchema: { course_id: z.string(), block_id: z.string(), variant: z.string().optional(), style: z.record(z.string(), z.unknown()).optional(), content: z.record(z.string(), z.unknown()).optional(), narration: z.union([z.record(z.string(), z.unknown()), z.null()]).optional(), notes: z.union([z.string().max(5000), z.null()]).optional() },
     },
-    async ({ course_id, block_id, ...patch }: { course_id: string; block_id: string; variant?: string; style?: Record<string, unknown>; content?: Record<string, unknown>; narration?: Record<string, unknown> | null }) => {
+    async ({ course_id, block_id, ...patch }: { course_id: string; block_id: string; variant?: string; style?: Record<string, unknown>; content?: Record<string, unknown>; narration?: Record<string, unknown> | null; notes?: string | null }) => {
       // Only send keys that were provided: an undefined value would mean "remove" to the merge.
       const clean = Object.fromEntries(Object.entries({ ...patch, content: patch.content && withIds(patch.content) }).filter(([, v]) => v !== undefined));
       await live(course_id, (doc) => updateBlock(doc, block_id, clean), true);

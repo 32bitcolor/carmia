@@ -1,0 +1,25 @@
+{
+  "id": "deck-fixture",
+  "title": "Running a five-minute stand-up",
+  "description": "<p>A short deck for team leads: why, how, and what to avoid.</p>",
+  "format": "deck",
+  "cover": { "eyebrow": "Team leads programme", "image": { "src": "/golden/meeting-room.jpg", "alt": "A small team meeting around a table" } },
+  "lessons": [
+    { "id": "why", "title": "Why stand-ups", "blocks": [
+      { "id": "s-why", "type": "statement", "variant": "bold", "content": { "text": "<p>Five minutes a day keeps the whole team pointed the same way.</p>" }, "notes": "Open with a question: who has sat through a 40-minute stand-up?\n\nLet two people answer, then make the point." },
+      { "id": "s-stats", "type": "stats", "variant": "cards", "content": { "heading": "What changed for teams that tried it", "items": [ { "id": "a", "value": 32, "suffix": "%", "label": "fewer blocked tasks" }, { "id": "b", "value": 4, "label": "hours of meetings saved a week" }, { "id": "c", "value": 9, "suffix": "/10", "label": "would keep doing it" } ] }, "notes": "These are from our pilot with three teams in the spring." }
+    ] },
+    { "id": "how", "title": "How to run one", "blocks": [] },
+    { "id": "how2", "title": "The three questions", "blocks": [
+      { "id": "s-head", "type": "text", "variant": "heading", "content": { "heading": "Three questions, one minute each", "body": "" }, "style": { "joinNext": true } },
+      { "id": "s-list", "type": "list", "variant": "numbered", "content": { "items": [ { "id": "1", "text": "<p>What did you finish yesterday?</p>" }, { "id": "2", "text": "<p>What will you do today?</p>" }, { "id": "3", "text": "<p>What's in your way?</p>" } ] }, "notes": "Stress the third question. It's the only one the team can act on." },
+      { "id": "s-gate", "type": "continue", "variant": "button", "content": { "label": "Continue" } },
+      { "id": "s-proc", "type": "process", "variant": "steps", "content": { "heading": "Before the meeting", "items": [ { "id": "p1", "title": "Pick a time", "body": "<p>Same time every day, ideally first thing.</p>" }, { "id": "p2", "title": "Stand up", "body": "<p>Literally. It keeps it short.</p>" }, { "id": "p3", "title": "Park long topics", "body": "<p>Write them down and follow up after.</p>" } ] } },
+      { "id": "s-img", "type": "image", "variant": "image-text", "content": { "image": { "src": "/golden/sticky-wall.jpg", "alt": "A wall of sticky notes" }, "heading": "Make the work visible", "body": "<p>A board everyone can see does half the talking for you.</p>" } },
+      { "id": "s-long", "type": "text", "variant": "heading-paragraph", "content": { "heading": "When it goes wrong", "body": "<p>Stand-ups drift when people report to the manager instead of to each other. Turn your back, or let someone else run it.</p><p>They also drift when problems get solved in the meeting. Note the problem, name who will talk after, and move on.</p><p>If people stop coming, ask why. Usually the time is wrong, or the meeting has stopped being useful because it repeats what's on the board.</p><p>Try walking the board instead of going person by person: start from the right (nearly done) and work left.</p><p>And keep it to five minutes. If you can't, you have too many people: split the team.</p>" } }
+    ] },
+    { "id": "quiz", "type": "quiz", "title": "Check yourself", "quiz": { "passingScore": 50, "attempts": 2, "questions": [
+      { "id": "q1", "kind": "single", "question": "<p>Which question can the team act on?</p>", "choices": [ { "id": "a", "text": "<p>What's in your way?</p>", "correct": true }, { "id": "b", "text": "<p>What did you finish?</p>" } ] }
+    ] } }
+  ]
+}

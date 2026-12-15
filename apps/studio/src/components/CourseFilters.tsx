@@ -80,6 +80,7 @@ export function CourseFilters({ members }: { members: { id: string; name: string
         <option value="">All content</option>
         <option value="course">Courses</option>
         <option value="microlearning">Microlearning</option>
+        <option value="deck">Training Decks</option>
       </select>
       <select aria-label="Sort by" className={select} value={params.get("sort") ?? "updated"} onChange={(e) => set({ sort: e.target.value === "updated" ? null : e.target.value })}>
         <option value="updated">Recently updated</option>

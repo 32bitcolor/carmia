@@ -75,6 +75,8 @@ export async function embed() {
     const app = <App course={parsed.data} themes={prepareThemes(parsed.data.theme, courseBackgrounds(parsed.data))} tracker={tracker(parsed.data)} />;
     root.render(<StrictMode>{params.has("comments") ? <ReviewPins course={parsed.data}>{app}</ReviewPins> : app}</StrictMode>);
   });
-  window.parent.postMessage({ type: "cf:ready" }, location.origin);
+  // The studio preview is a frame; a Training Deck's presenter window (opened from it) asks its opener instead.
+  const host = window.parent !== window ? window.parent : window.opener;
+  host?.postMessage({ type: "cf:ready" }, location.origin);
 }
 

@@ -215,3 +215,22 @@ describe("microlearning", () => {
     expect(ok).not.toContain("tracking-storyline-gone");
   });
 });
+
+describe("Training Deck checks", () => {
+  const long = Array.from({ length: 160 }, (_, i) => `word${i}`).join(" ");
+  const deck = (blocks: unknown[]) => Course.parse({ id: "d", title: "Deck", format: "deck", lessons: [{ id: "l1", title: "One", blocks }] });
+  it("flags a slide with too much text, counting joined blocks together", () => {
+    const short = { id: "a", type: "text", variant: "paragraph", content: { body: "<p>Short.</p>" } };
+    expect(validateCourse(deck([short])).issues.some((i) => i.code === "deck-slide-long")).toBe(false);
+    const { issues } = validateCourse(deck([short, { id: "b", type: "text", variant: "paragraph", content: { body: `<p>${long}</p>` } }]));
+    const hit = issues.find((i) => i.code === "deck-slide-long");
+    expect(hit?.blockId).toBe("b");
+    expect(hit?.message).toMatch(/^Slide 3 has about 160 words/);
+    const { issues: joined } = validateCourse(deck([{ ...short, style: { joinNext: true }, content: { body: `<p>${long.slice(0, 500)}</p>` } }, { id: "c", type: "text", variant: "paragraph", content: { body: `<p>${long.slice(0, 500)}</p>` } }]));
+    expect(joined.find((i) => i.code === "deck-slide-long")?.blockId).toBe("a");
+  });
+  it("suggests removing Continue blocks", () => {
+    const { issues } = validateCourse(deck([{ id: "a", type: "text", variant: "paragraph", content: { body: "<p>Hi.</p>" } }, { id: "g", type: "continue", variant: "button", content: { label: "Continue" } }]));
+    expect(issues.find((i) => i.code === "deck-continue")?.blockId).toBe("g");
+  });
+});

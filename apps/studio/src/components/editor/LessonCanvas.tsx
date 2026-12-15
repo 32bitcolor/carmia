@@ -59,10 +59,12 @@ export interface ManageState {
  * block only (unchanged blocks keep the same object, see structural sharing in CourseWorkspace).
  */
 const EditableBlock = memo(function EditableBlock({
-  block, index, count, selected, onSelect, actions, onOpenSettings, onDragStart, onDragEnd, pickerOpen, setPickerAt, manage,
+  block, index, count, selected, onSelect, actions, onOpenSettings, onDragStart, onDragEnd, pickerOpen, setPickerAt, manage, slide,
 }: {
   block: Block; index: number; count: number; selected: boolean; onSelect: (id: string) => void; actions: CanvasActions; onOpenSettings: () => void;
   onDragStart: (id: string) => void; onDragEnd: (id: string) => void; pickerOpen: boolean; setPickerAt: (i: number | null) => void; manage?: ManageState;
+  /** Training Decks: the slide this block starts (0: not shown in a deck), or undefined when it continues one. */
+  slide?: number;
 }) {
   const select = () => onSelect(block.id);
   const controls = useDragControls();
@@ -99,6 +101,12 @@ const EditableBlock = memo(function EditableBlock({
       layout="position"
       transition={{ type: "spring", stiffness: 500, damping: 40 }}
     >
+      {slide !== undefined && (
+        <p className="ed-slide-label" data-off={slide === 0 || undefined}>
+          {slide === 0 ? "Not shown in a Training Deck" : `Slide ${slide}`}
+          {slide > 0 && block.notes && <span> · notes</span>}
+        </p>
+      )}
       {manage && (
         // The whole block is one big checkbox while managing (its content can't be edited meanwhile).
         <button
@@ -169,10 +177,12 @@ const EditableBlock = memo(function EditableBlock({
  * toolbar, drag-to-reorder (by the grip) and inserters between blocks.
  */
 export function LessonCanvas({
-  blocks, selectedId, onSelect, actions, onOpenSettings, pickerAt, setPickerAt, manage,
+  blocks, selectedId, onSelect, actions, onOpenSettings, pickerAt, setPickerAt, manage, firstSlide,
 }: {
   blocks: Block[]; selectedId: string | null; onSelect: (id: string) => void; actions: CanvasActions; onOpenSettings: () => void;
   pickerAt: number | null; setPickerAt: (i: number | null) => void; manage?: ManageState;
+  /** Training Decks: the number of this lesson's first slide (blocks are labelled with the slide they start). */
+  firstSlide?: number;
 }) {
   // Local order while dragging; committed to the document on drop.
   const ids = blocks.map((b) => b.id);
@@ -196,6 +206,21 @@ export function LessonCanvas({
   );
   const byId = new Map(blocks.map((b) => [b.id, b]));
   const visible = order.filter((id) => byId.has(id));
+  // Which blocks start a slide (a block joined to the next shares its slide; Continue blocks don't show).
+  const slides = new Map<string, number>();
+  if (firstSlide !== undefined) {
+    let n = firstSlide;
+    let open = false;
+    for (const id of visible) {
+      const b = byId.get(id)!;
+      if (b.type === "continue") {
+        slides.set(id, 0);
+        continue;
+      }
+      if (!open) slides.set(id, n++);
+      open = !!b.style?.joinNext;
+    }
+  }
   return (
     <>
       <Reorder.Group axis="y" values={visible} onReorder={setOrder} as="div" className="ed-blocks">
@@ -214,6 +239,7 @@ export function LessonCanvas({
             pickerOpen={pickerAt === i}
             setPickerAt={setPickerAt}
             onDragEnd={dragEnd}
+            slide={slides.get(id)}
           />
         ))}
       </Reorder.Group>

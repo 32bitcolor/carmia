@@ -296,6 +296,21 @@ describe("Rise microlearning", async () => {
   });
 });
 
+describe("Rise Training Deck", async () => {
+  const data = structuredClone(riseInteractive) as { course: Record<string, unknown> & { lessons: { items?: Record<string, unknown>[] }[] } };
+  data.course.type = "presentation";
+  const first = data.course.lessons.find((l) => l.items?.length)!.items![0]!;
+  first.speakerNotes = "<p>Open with a story.</p><p>Then ask a question &amp; wait.</p>";
+  const r = await importFile("rise-deck.zip", riseZip("scorm12", data));
+  it("imports as a deck, keeping the speaker notes as plain text", () => {
+    const c = Course.parse({ ...r.course, id: "x" });
+    expect(c.format).toBe("deck");
+    const notes = c.lessons.flatMap((l) => l.blocks).map((b) => b.notes).filter(Boolean);
+    expect(notes).toEqual(["Open with a story.\n\nThen ask a question & wait."]);
+    expect(r.report.notes.join(" ")).not.toMatch(/Training Deck/);
+  });
+});
+
 describe("Rise layout variants (names as Rise stores them)", async () => {
   const r = await importFile("rise.zip", riseZip("xapi", riseInteractive));
   const b = Course.parse(r.course).lessons[1]!.blocks as { type: string; variant: string; content: Record<string, any> }[];
