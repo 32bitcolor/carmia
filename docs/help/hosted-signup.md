@@ -76,3 +76,23 @@ For each approved request, the agent:
 - reports back, which emails the requester.
 
 Removing an install undoes each of those steps.
+
+## Nightly backups
+
+Once a night (from 3 o'clock server time) the agent backs up the **database** of the main install and of every hosted install to `~/backups/nightly/<name>/`, keeping the newest 7 of each. The files are readable only by the deploy user. `~/backups/nightly/STATUS` shows the last night's results. If any database wasn't backed up, owners of the main install are notified, and the night shows in **Admin → Audit log** either way.
+
+- Change the hour, how many to keep, or the free-space floor with `BACKUP_HOUR`, `BACKUP_KEEP` and `BACKUP_MIN_FREE_GB` in `/etc/courseforge-tenants.env`. Below the floor (2 GB by default), a backup is skipped (and reported) instead of filling the disk.
+- To back up right away: `python3 ~/courseforge/deploy/tenants/agent.py --backup-now`.
+- These are databases only: uploads (images, videos, source files) aren't included. They also sit on the same server, so copy `~/backups` somewhere else as well. A server that dies takes them with it.
+
+To restore one install's database from a dump:
+
+```bash
+cd ~/tenants/<name>
+docker compose -p cft-<name> -f ~/courseforge/deploy/tenants/compose.yml --env-file .env stop studio collab
+docker compose -p cft-<name> -f ~/courseforge/deploy/tenants/compose.yml --env-file .env exec -T db \
+  pg_restore -U courseforge -d courseforge --clean --if-exists < ~/backups/nightly/tenant-<name>/tenant-<name>-<date>.dump
+docker compose -p cft-<name> -f ~/courseforge/deploy/tenants/compose.yml --env-file .env up -d
+```
+
+For the main install, run the same `pg_restore` with `docker compose exec -T db …` in `~/courseforge`.

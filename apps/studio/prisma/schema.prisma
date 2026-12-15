@@ -35,6 +35,7 @@ model User {
   /// Personal interface preferences (see lib/preferences.ts).
   preferences  Json      @default("{}")
   sessions     Session[]
+  passwordResets PasswordReset[]
   courses      Course[]
   assets       Asset[]
   apiTokens    ApiToken[]
@@ -792,4 +793,18 @@ model TenantRequest {
 
   @@index([status])
   @@index([email])
+}
+
+/// "Forgot password?": a one-time, one-hour link emailed to the member. Only its hash is stored.
+model PasswordReset {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  ip        String    @default("")
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
 }

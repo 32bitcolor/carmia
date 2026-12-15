@@ -207,6 +207,18 @@ await team.reload();
 check(await team.getByText("3 of 3").isVisible(), "the page shows installs in use against the limit");
 check(await team.locator("li", { hasText: `cap-${stamp}-3.lanternbay.net` }).getByRole("button", { name: "Approve" }).isDisabled(), "Approve is off at the limit");
 
+/* ---- the agent's nightly backup report */
+check((await agent("POST", "/api/internal/backups", { results: ["main: ok 1 KB"] }, "wrong-secret-wrong-secret-wrong-secret-1234")).status === 404, "the backup report needs the agent secret");
+check((await agent("POST", "/api/internal/backups", { results: [] })).status === 400, "…and some results");
+await fetch(`${MOCK}/__reset`, { method: "POST" });
+check((await agent("POST", "/api/internal/backups", { results: ["main: ok 380 KB"] })).ok, "a clean night is accepted");
+await new Promise((r) => setTimeout(r, 1500));
+check(!(await mails()).some((m) => decodeQp(m.raw).includes("backup")), "…and nobody is emailed about it");
+check((await agent("POST", "/api/internal/backups", { results: ["main: ok 380 KB", `tenant-${stamp}: FAILED db is down`] })).ok, "a night with a failure is accepted");
+const bMail = await waitFor(async () => (await mails()).find((m) => decodeQp(m.raw).includes("1 of 2 databases not backed up")));
+check(!!bMail && decodeQp(bMail.raw).includes(`tenant-${stamp}: FAILED db is down`), "owners are told which backup failed");
+check((await db.query(`SELECT count(*)::int n FROM "AuditEvent" WHERE action='backup.failed' AND detail::text LIKE $1`, [`%tenant-${stamp}%`])).rows[0].n === 1, "…and it's in the audit log");
+
 await db.query(`DELETE FROM "TenantRequest" WHERE email LIKE '%@example.test'`);
 await browser.close();
 await db.end();

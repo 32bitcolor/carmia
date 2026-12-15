@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // Cheap gate: no session cookie → sign in. Real verification happens in the
 // pages and actions (currentUser/requireUser), never only here.
-const PUBLIC = ["/login", "/setup", "/auth/tavoro/", "/api/suite/", "/api/health", "/review/", "/api/review/", "/api/live/", "/help", "/signup", "/api/internal/"];
+const PUBLIC = ["/login", "/setup", "/auth/tavoro/", "/api/suite/", "/api/health", "/review/", "/api/review/", "/api/live/", "/help", "/signup", "/api/internal/", "/forgot", "/reset/"];
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
