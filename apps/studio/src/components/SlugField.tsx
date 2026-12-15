@@ -60,7 +60,7 @@ export function OrgAndSlug({ domain }: { domain: string }) {
 }
 
 /** Password and confirmation: the requester's owner account in their new CourseForge. */
-export function PasswordPair() {
+export function PasswordPair({ min = 10, hint = "At least 10 characters. You'll sign in to your CourseForge with it." }: { min?: number; hint?: string } = {}) {
   const [pw, setPw] = useState("");
   const [again, setAgain] = useState("");
   const mismatch = again.length > 0 && again !== pw;
@@ -70,9 +70,9 @@ export function PasswordPair() {
         <label className="label" htmlFor="password">
           Password
         </label>
-        <input className="field" id="password" name="password" type="password" autoComplete="new-password" required minLength={10} maxLength={200} value={pw} onChange={(e) => setPw(e.target.value)} aria-describedby="password-help" />
+        <input className="field" id="password" name="password" type="password" autoComplete="new-password" required minLength={min} maxLength={200} value={pw} onChange={(e) => setPw(e.target.value)} aria-describedby="password-help" />
         <p id="password-help" className="mt-1 text-[12px] text-ink-3">
-          At least 10 characters. You'll sign in to your CourseForge with it.
+          {hint}
         </p>
       </div>
       <div>
@@ -86,7 +86,7 @@ export function PasswordPair() {
           type="password"
           autoComplete="new-password"
           required
-          minLength={10}
+          minLength={min}
           maxLength={200}
           value={again}
           onChange={(e) => {

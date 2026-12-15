@@ -8,7 +8,8 @@ It asks the main install which hosted CourseForges to start or remove (GET /api/
   remove:    keeps a final database dump in ~/backups/tenants, takes the stack and its volumes down,
              removes the route and DNS record, then reports REMOVED.
 It also notices when the main install's images change (a deploy) and restarts every tenant on them, which
-runs each tenant's database migrations.
+runs each tenant's database migrations, and once a night (after BACKUP_HOUR, server time) dumps the main
+install's database and every tenant's to ~/backups/nightly/<name>/, keeping the newest BACKUP_KEEP (7) of each.
 
 Config: /etc/courseforge-tenants.env (chmod 600), read at start:
   CF_MAIN_URL            the main install, e.g. http://127.0.0.1 (its edge on this host)
@@ -18,7 +19,8 @@ Config: /etc/courseforge-tenants.env (chmod 600), read at start:
   CF_ACCOUNT, CF_TUNNEL  the tunnel's account and id
   CF_ZONE                the zone id of the tenant domain
   MAIN_DIR               the main install's checkout (default ~/courseforge): its .env supplies SMTP_URL/MAIL_FROM
-Stdlib only. Run: python3 agent.py [--once]
+  BACKUP_HOUR, BACKUP_KEEP, BACKUP_MIN_FREE_GB   nightly dumps: from 3 o'clock, keep 7, skip below 2 GB free
+Stdlib only. Run: python3 agent.py [--once] [--backup-now]
 """
 
 import hashlib
@@ -37,6 +39,7 @@ HOME = Path.home()
 CONF = Path(os.environ.get("TENANT_AGENT_CONF", "/etc/courseforge-tenants.env"))
 TENANTS = HOME / "tenants"
 BACKUPS = HOME / "backups" / "tenants"
+NIGHTLY = HOME / "backups" / "nightly"
 HERE = Path(__file__).resolve().parent
 POLL = 15
 
@@ -64,6 +67,9 @@ SECRET = cfg.get("TENANT_AGENT_SECRET", "")
 LAN_IP = cfg.get("LAN_IP", "")
 MAIN_DIR = Path(cfg.get("MAIN_DIR", str(HOME / "courseforge")))
 DRY = cfg.get("TENANT_AGENT_DRY_CF") == "1"  # tests: skip Cloudflare calls
+BACKUP_HOUR = int(cfg.get("BACKUP_HOUR", "3"))
+BACKUP_KEEP = max(1, int(cfg.get("BACKUP_KEEP", "7")))
+BACKUP_MIN_FREE = float(cfg.get("BACKUP_MIN_FREE_GB", "2")) * 1024**3
 
 
 def http(method, url, body=None, headers=None, timeout=30):
@@ -152,6 +158,24 @@ def dns(host, present):
 # ------------------------------------------------------------------ work
 
 
+def tenant_compose_cmd(slug):
+    d = TENANTS / slug
+    return ["docker", "compose", "-p", f"cft-{slug}", "-f", str(HERE / "compose.yml"), "--env-file", str(d / ".env")], d
+
+
+def dump_db(compose_cmd, cwd, dest: Path):
+    """pg_dump (custom format) streamed straight to a private file; removes a partial file on failure."""
+    dest.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    tmp = dest.with_suffix(".partial")
+    with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as f:
+        p = subprocess.run([*compose_cmd, "exec", "-T", "db", "pg_dump", "-U", "courseforge", "-Fc", "courseforge"], cwd=str(cwd), stdout=f, stderr=subprocess.PIPE, timeout=1800)
+    if p.returncode != 0 or tmp.stat().st_size == 0:
+        tmp.unlink(missing_ok=True)
+        raise RuntimeError(p.stderr.decode(errors="replace").strip()[-300:] or "empty dump")
+    tmp.rename(dest)
+    return dest
+
+
 def mail_env():
     m = read_env(MAIN_DIR / ".env")
     return {k: m[k] for k in ("SMTP_URL", "MAIL_FROM") if m.get(k)}
@@ -224,15 +248,11 @@ def remove(job):
     dns(host, False)
     if (d / ".env").exists():
         BACKUPS.mkdir(parents=True, exist_ok=True, mode=0o700)
-        dump = BACKUPS / f"{slug}-{time.strftime('%Y%m%d-%H%M%S')}.dump"
-        # pg_dump writes binary to stdout: stream it straight to the file.
-        with open(os.open(dump, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as f:
-            p = subprocess.run(["docker", "compose", "-p", f"cft-{slug}", "-f", str(HERE / "compose.yml"), "--env-file", str(d / ".env"), "exec", "-T", "db", "pg_dump", "-U", "courseforge", "-Fc", "courseforge"], cwd=str(d), stdout=f, stderr=subprocess.PIPE, timeout=900)
-        if p.returncode != 0:
-            dump.unlink(missing_ok=True)
-            log(f"warning: no final dump for {slug}: {p.stderr.decode(errors='replace')[-300:]}")
-        else:
+        try:
+            dump = dump_db(*tenant_compose_cmd(slug), BACKUPS / f"{slug}-{time.strftime('%Y%m%d-%H%M%S')}.dump")
             log(f"final dump {dump}")
+        except Exception as e:  # noqa: BLE001
+            log(f"warning: no final dump for {slug}: {e}")
         compose(slug, "down", "-v", "--remove-orphans")
         (d / ".env").unlink()
     try:
@@ -257,6 +277,45 @@ def upgrade_all():
             log(f"upgraded {slug}")
         except Exception as e:  # noqa: BLE001
             log(f"upgrade {slug} failed: {e}")
+
+
+def nightly(force=False):
+    """Once a night: dump the main install and every tenant, keep the newest BACKUP_KEEP of each."""
+    today = time.strftime("%Y-%m-%d")
+    stamp = NIGHTLY / ".last"
+    if not force and (time.localtime().tm_hour < BACKUP_HOUR or (stamp.exists() and stamp.read_text().strip() == today)):
+        return
+    NIGHTLY.mkdir(parents=True, exist_ok=True, mode=0o700)
+    targets = [("main", ["docker", "compose"], MAIN_DIR)] + [(f"tenant-{e.parent.name}", *tenant_compose_cmd(e.parent.name)) for e in sorted(TENANTS.glob("*/.env"))]
+    results = []
+    for name, cmd, cwd in targets:
+        d = NIGHTLY / name
+        if shutil.disk_usage(HOME).free < BACKUP_MIN_FREE:
+            # Make room from this target's own oldest dumps first; never below one.
+            old = sorted(d.glob(f"{name}-*.dump"))
+            for f in old[: max(0, len(old) - 1)][:1]:
+                f.unlink()
+            if shutil.disk_usage(HOME).free < BACKUP_MIN_FREE:
+                results.append(f"{name}: SKIPPED, under {BACKUP_MIN_FREE / 1024**3:.0f} GB free")
+                continue
+        try:
+            dest = dump_db(cmd, cwd, d / f"{name}-{time.strftime('%Y%m%d-%H%M')}.dump")
+            for f in sorted(d.glob(f"{name}-*.dump"))[:-BACKUP_KEEP]:
+                f.unlink()
+            results.append(f"{name}: ok {dest.stat().st_size // 1024} KB")
+        except Exception as e:  # noqa: BLE001
+            results.append(f"{name}: FAILED {e}")
+    for r in results:
+        log(f"nightly backup {r}")
+    # Tell the main install (it notifies owners when anything failed); a failure here is only logged.
+    try:
+        code, res = main_api("POST", "/api/internal/backups", {"results": results})
+        if code != 200:
+            log(f"backup report: {code} {res}")
+    except Exception as e:  # noqa: BLE001
+        log(f"backup report failed: {e}")
+    (NIGHTLY / "STATUS").write_text(f"{time.strftime('%Y-%m-%dT%H:%M:%S')}\n" + "\n".join(results) + "\n")
+    stamp.write_text(today)
 
 
 def tick(state):
@@ -289,11 +348,17 @@ def main():
     TENANTS.mkdir(exist_ok=True, mode=0o700)
     state = {"fp": image_fingerprint()}
     log(f"agent up: {MAIN}, {len(list(TENANTS.glob('*/.env')))} tenant(s)")
+    if "--backup-now" in sys.argv:
+        return nightly(force=True)
     while True:
         try:
             tick(state)
         except Exception as e:  # noqa: BLE001
             log(f"tick failed: {e}")
+        try:
+            nightly()
+        except Exception as e:  # noqa: BLE001
+            log(f"nightly backup failed: {e}")
         if "--once" in sys.argv:
             return
         time.sleep(POLL)

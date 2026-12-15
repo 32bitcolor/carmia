@@ -4,7 +4,7 @@ import { prisma } from "./db";
 
 /** Things owners can see in the audit log. */
 export type AuditAction =
-  | "auth.sign-in" | "auth.sign-in-failed" | "auth.locked" | "auth.sign-out" | "auth.password-changed" | "auth.sessions-revoked"
+  | "auth.sign-in" | "auth.sign-in-failed" | "auth.locked" | "auth.sign-out" | "auth.password-changed" | "auth.password-reset-requested" | "auth.password-reset" | "auth.sessions-revoked"
   | "member.added" | "member.role-changed" | "member.suspended" | "member.reactivated" | "member.password-reset" | "member.removed" | "member.updated"
   | "course.created" | "course.deleted" | "course.transferred" | "course.exported" | "course.translated" | "course.imported"
   | "course.snapshot" | "course.snapshot-restored"
@@ -13,6 +13,7 @@ export type AuditAction =
   | "folder.created" | "folder.renamed" | "folder.deleted" | "folder.shared"
   | "review-link.created" | "review-link.revoked" | "review-link.comments-off" | "review-link.comments-on" | "review-link.requested" | "source.added" | "source.removed"
   | "tenant.requested" | "tenant.approved" | "tenant.rejected" | "tenant.retried" | "tenant.removed" | "tenant.ready"
+  | "backup.completed" | "backup.failed"
   | "live-package.created" | "live-package.published" | "live-package.revoked"
   | "token.created" | "token.revoked"
   | "template.saved" | "template.deleted"
@@ -37,6 +38,8 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "auth.locked": "Sign-in locked (too many attempts)",
   "auth.sign-out": "Signed out",
   "auth.password-changed": "Changed password",
+  "auth.password-reset-requested": "Asked for a password reset link",
+  "auth.password-reset": "Reset password from an emailed link",
   "auth.sessions-revoked": "Signed out of other sessions",
   "member.added": "Added a member",
   "member.role-changed": "Changed a role",
@@ -75,6 +78,8 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "tenant.retried": "Retried setting up a CourseForge",
   "tenant.removed": "Removed a hosted CourseForge",
   "tenant.ready": "A hosted CourseForge is ready",
+  "backup.completed": "Nightly backup completed",
+  "backup.failed": "Nightly backup had problems",
   "live-package.created": "Created a live package",
   "live-package.published": "Published a live package update",
   "course.snapshot": "Saved a course snapshot",
