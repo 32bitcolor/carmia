@@ -16,7 +16,7 @@ export const ButtonAction = z
 
 
 /**
- * Every block shares { id, type, variant, style, narration? } and has a typed `content`.
+ * Every block shares { id, type, variant, style, narration?, notes? } and has a typed `content`.
  * `variant` is the layout (Rise's "Statement A/B/C/D" etc.) and never changes
  * the content shape, so switching variant is always lossless.
  */
@@ -33,6 +33,9 @@ function block<T extends string, const V extends readonly [string, ...string[]],
       variant: z.enum(variants).default(variants[0]),
       style: BlockStyle.default(BlockStyle.parse({})),
       narration: Narration.optional().describe("Audio narration (any block, like Rise's block audio)"),
+      notes: PlainText.max(5000)
+        .optional()
+        .describe("Speaker notes for a Training Deck (format 'deck'): shown in presenter view, never on the slide. Put the talk track here, not on the slide"),
       content,
     })
     .describe(description);

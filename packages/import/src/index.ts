@@ -26,6 +26,8 @@ export * from "./types.ts";
 export interface ImportFileOptions {
   /** PowerPoint: include speaker notes. */
   notes?: boolean;
+  /** PowerPoint: import as a Training Deck (one slide per slide, speaker notes as notes). */
+  deck?: boolean;
 }
 
 /** File extensions the importer accepts (for file pickers). */
@@ -200,7 +202,7 @@ export async function importFile(name: string, data: Uint8Array, opts: ImportFil
       result = await docxToCourse(data, { fileName });
       break;
     case "pptx":
-      result = pptxToCourse(data, { fileName, notes: opts.notes });
+      result = pptxToCourse(data, { fileName, notes: opts.notes, deck: opts.deck });
       break;
     case "pdf":
       result = await pdfToCourse(data, { fileName });

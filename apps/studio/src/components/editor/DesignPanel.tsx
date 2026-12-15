@@ -200,6 +200,7 @@ export function DesignPanel({ course, theme, set, onClose, onPreview, themePicke
   const h = course.lessonHeader;
   const fontsLocked = course.theme.kit?.locks.includes("typography");
   const micro = course.format === "microlearning";
+  const deck = course.format === "deck";
   const swatch = (id: string) => (id === "black" ? { bg: "#000", fg: "#fff" } : id === "custom" ? { bg: h.color ?? "#e5e7eb", fg: "#111" } : id === "image" ? null : { bg: theme.surfaces[id as keyof ThemeTokens["surfaces"]].bg, fg: theme.surfaces[id as keyof ThemeTokens["surfaces"]].fgHeading });
 
   return (
@@ -228,19 +229,25 @@ export function DesignPanel({ course, theme, set, onClose, onPreview, themePicke
             label="Format"
             value={course.format}
             onChange={(v) => at(["format"], v)}
-            options={[{ id: "course", label: "Course" }, { id: "microlearning", label: "Microlearning" }]}
+            options={[{ id: "course", label: "Course" }, { id: "microlearning", label: "Microlearning" }, { id: "deck", label: "Training Deck" }]}
           />
           <p className="text-[12px] leading-snug text-ink-3">
-            {micro ? "One focused page: the blocks under the course title, with no cover, menu or lesson buttons, and a summary at the end." : "Lessons, with a cover page and a course menu."}
-            {!micro && course.lessons.length > 1 && " Microlearning shows only the first lesson."}
+            {micro
+              ? "One focused page: the blocks under the course title, with no cover, menu or lesson buttons, and a summary at the end."
+              : deck
+                ? "Slides to present live or share: a title slide, then one block per slide at 16:9 (turn on Same screen as the next block in a block's Style to put blocks on one slide). Lessons are sections. Add speaker notes in each block's Notes."
+                : "Lessons, with a cover page and a course menu."}
+            {!micro && !deck && course.lessons.length > 1 && " Microlearning shows only the first lesson."}
           </p>
+          {!deck && (
           <Seg
             label="Pacing"
             value={n.blocks}
             onChange={(v) => at(["navigation", "blocks"], v)}
             options={[{ id: "scroll", label: "Continuous" }, { id: "step", label: "Stepped" }]}
           />
-          {n.blocks === "step" && (
+          )}
+          {!deck && n.blocks === "step" && (
             <>
               <p className="text-[12px] leading-snug text-ink-3">One block per screen. Learners move with the arrows, the indicator or by scrolling. To keep blocks together, turn on Same screen as the next block in a block's Style.</p>
               <Seg label="Indicator" value={n.stepIndicator} onChange={(v) => at(["navigation", "stepIndicator"], v)} options={[{ id: "dots", label: "Dots" }, { id: "numbers", label: "Numbers" }, { id: "none", label: "None" }]} />
@@ -248,7 +255,25 @@ export function DesignPanel({ course, theme, set, onClose, onPreview, themePicke
           )}
         </Section>
 
-        {micro ? (
+        {deck ? (
+          <Section title="Title slide">
+            <Toggle label="Show a title slide" help="The course title, description, image and logo, before the first slide." on={c.enabled} onChange={(v) => at(["cover", "enabled"], v)} />
+            {c.enabled && (
+              <>
+                <div className="space-y-1.5">
+                  <p className="text-[12px] font-semibold text-ink-2">Image</p>
+                  <MediaField value={c.image as Record<string, unknown> | undefined} path={["cover", "image"]} ops={ops} />
+                </div>
+                <div className="space-y-1.5">
+                  <p className="text-[12px] font-semibold text-ink-2">Logo</p>
+                  <MediaField value={c.logo as Record<string, unknown> | undefined} path={["cover", "logo"]} ops={ops} />
+                </div>
+                <Toggle label="Author" help={course.author ? undefined : "Add the author's name below."} on={c.showAuthor} onChange={(v) => at(["cover", "showAuthor"], v)} />
+              </>
+            )}
+            <Toggle label="Video playback speed" on={n.videoSpeed} onChange={(v) => at(["navigation", "videoSpeed"], v)} />
+          </Section>
+        ) : micro ? (
           <Section title="Learners">
             <Toggle label="Learners mark it complete" help="It completes when the learner says so, not when they reach the end." on={n.learnerMarkComplete} onChange={(v) => at(["navigation", "learnerMarkComplete"], v)} />
             <Toggle label="Video playback speed" on={n.videoSpeed} onChange={(v) => at(["navigation", "videoSpeed"], v)} />

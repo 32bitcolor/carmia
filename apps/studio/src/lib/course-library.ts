@@ -19,8 +19,8 @@ export interface LibraryQuery {
   q?: string;
   owner?: string; // "me" | a user id | undefined (anyone)
   status?: CourseStatus | "translation";
-  /** "course" or "microlearning" (Rise's content type filter). */
-  type?: "course" | "microlearning";
+  /** "course", "microlearning" or "deck" (Rise's content type filter). */
+  type?: "course" | "microlearning" | "deck";
   sort?: LibrarySort;
 }
 
@@ -31,6 +31,8 @@ export interface LibraryCourse {
   lessons: number;
   /** A one-page microlearning rather than a course with lessons. */
   micro: boolean;
+  /** A Training Deck (slides). */
+  deck: boolean;
   cover?: string;
   color: string;
   owner: { id: string; name: string };
@@ -79,6 +81,7 @@ interface DocSummary {
   description: string;
   lessons: number;
   micro: boolean;
+  deck: boolean;
   cover?: string;
   color: string;
   lessonTitles: string[];
@@ -103,6 +106,7 @@ function summarise(state: Uint8Array): DocSummary {
     description: plain(c?.description),
     lessons: c?.lessons.length ?? 0,
     micro: c?.format === "microlearning",
+    deck: c?.format === "deck",
     cover: c?.cover.image?.src,
     color: c?.theme.brand.primary ?? preset.primary,
     lessonTitles: c?.lessons.map((l) => l.title) ?? [],
@@ -186,6 +190,7 @@ export async function listLibrary(user: Pick<SessionUser, "id" | "role">, query:
       description,
       lessons: sum.lessons,
       micro: sum.micro,
+      deck: sum.deck,
       cover: sum.cover,
       color: sum.color,
       owner: r.owner,
@@ -240,7 +245,7 @@ export async function listLibrary(user: Pick<SessionUser, "id" | "role">, query:
     (c) =>
       words.every((w) => c.text.includes(w)) &&
       (!owner || c.owner.id === owner) &&
-      (!query.type || (query.type === "microlearning") === c.micro) &&
+      (!query.type || (query.type === "microlearning" ? c.micro : query.type === "deck" ? c.deck : !c.micro && !c.deck)) &&
       (!query.status ||
         (query.status === "review" && c.inReview) ||
         (query.status === "live" && c.live) ||

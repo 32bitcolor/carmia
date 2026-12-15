@@ -117,6 +117,7 @@ export function validateCourse(course: Course): Report {
   if (course.cover.image && !course.cover.image.decorative && !course.cover.image.alt.trim()) add("error", "alt-missing", "The cover image has no alt text.");
   if (course.format === "microlearning" && course.lessons.length > 1)
     add("warning", "micro-lessons", `This microlearning has ${course.lessons.length} lessons, but only the first one shows. Move what you need into it, or switch the format to Course in Design.`);
+  if (course.format === "deck") deckIssues(course, add);
   if (course.tracking.completeBy === "storyline") {
     const sls = course.lessons.flatMap((l) => l.blocks.filter((b) => b.type === "storyline").map((b) => ({ lessonId: l.id, blockId: b.id })));
     if (!sls.length) add("error", "tracking-storyline-missing", "LMS tracking is set to finish by a Storyline block, but the course has none. Add one, or choose another way to finish in Export for an LMS.");
@@ -353,4 +354,39 @@ export function validateCourse(course: Course): Report {
     issues,
     stats: { lessons: course.lessons.length, blocks, words: totalWords, minutes: Math.max(1, Math.round(totalWords / 200 + blocks * 0.25)), knowledgeChecks: kcs, interactive },
   };
+}
+
+/**
+ * Training Decks: slides are for presenting, so a slide carrying a page of text is too small to read on a
+ * screen (the player shrinks it, then it scrolls). Continue blocks do nothing in a deck.
+ */
+/** Words a learner reads in a block's content (text values, not ids, paths or settings). */
+const NOT_TEXT = new Set(["id", "src", "poster", "href", "url", "icon", "color", "shape", "variant", "kind", "type", "source", "position", "side", "imageSide", "imageSize", "bankId", "target"]);
+function wordsIn(v: unknown, key = ""): number {
+  if (typeof v === "string") return NOT_TEXT.has(key) || /^(\/|https?:|#)/.test(v) ? 0 : plain(v).split(/\s+/).filter(Boolean).length;
+  if (Array.isArray(v)) return v.reduce((n: number, x) => n + wordsIn(x, key), 0);
+  if (v && typeof v === "object") return Object.entries(v).reduce((n, [k, x]) => n + wordsIn(x, k), 0);
+  return 0;
+}
+
+function deckIssues(course: Course, add: (severity: Severity, code: string, message: string, at?: Partial<Issue>) => void) {
+  let n = course.cover.enabled !== false ? 1 : 0;
+  for (const l of course.lessons) {
+    if (l.type === "quiz") {
+      n++;
+      continue;
+    }
+    let slide: Block[] = [];
+    const blocks = l.blocks.filter((b) => b.type !== "continue");
+    if (!blocks.length) n++;
+    for (const b of blocks) {
+      slide.push(b);
+      if (b.style?.joinNext && b !== blocks.at(-1)) continue;
+      n++;
+      const words = slide.reduce((w, x) => w + wordsIn(x.content), 0);
+      if (words > 140) add("warning", "deck-slide-long", `Slide ${n} has about ${words} words: too much to read on a shared screen. Split it, or move the detail into the speaker notes.`, { lessonId: l.id, blockId: slide[0]!.id });
+      slide = [];
+    }
+    for (const b of l.blocks) if (b.type === "continue") add("suggestion", "deck-continue", "Continue buttons don't show in a Training Deck (every block is its own slide). Delete it, or switch the format to Course.", { lessonId: l.id, blockId: b.id });
+  }
 }

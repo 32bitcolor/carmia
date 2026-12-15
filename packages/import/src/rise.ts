@@ -67,6 +67,9 @@ interface RiseItem {
 interface RiseBlock {
   id: string;
   type: string;
+  /** Training Deck (presentation) slides' speaker notes. The field name isn't confirmed from a real export, so both spellings are read. */
+  notes?: string;
+  speakerNotes?: string;
   family?: string;
   variant?: string;
   items?: RiseItem[];
@@ -414,6 +417,12 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
   /** Rise blocks can carry narration on any item: on CourseForge's matching items where they take it, else on the block. */
   const ITEM_NARRATION: Record<string, string> = { accordion: "items", tabs: "items", process: "items", "labeled-graphic": "markers" };
   const withNarration = (b: RiseBlock, blocks: BlockInput[]): BlockInput[] => {
+    // A Training Deck slide's speaker notes (plain text, paragraphs kept).
+    const rawNotes = [b.speakerNotes, b.notes].find((x) => typeof x === "string" && x.replace(/<[^>]*>/g, "").trim());
+    if (rawNotes && blocks[0]) {
+      const text = rawNotes.replace(/<\/(p|div|li)>\s*/gi, "\n\n").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\n{3,}/g, "\n\n").trim();
+      (blocks[0] as BlockInput & { notes?: string }).notes = text.slice(0, 5000);
+    }
     const audios = (b.items ?? []).map((i) => (i.media?.audio ? narrationOf(i.media.audio, b.settings?.audioPosition) : undefined));
     const count = audios.filter(Boolean).length;
     const out = blocks[0] as (BlockInput & { content?: Record<string, unknown>; narration?: unknown }) | undefined;
@@ -882,6 +891,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     ...(author && { author }),
     ...(authors.length && { authors }),
     ...(c.type === "microlearning" && { format: "microlearning" }),
+    ...(c.type === "presentation" && { format: "deck" }),
     cover: coverOut,
     theme: { preset: "meridian", brand, fonts: faces },
     navigation,
@@ -889,7 +899,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     animateBlocks: t.animateBlockEntrance ?? true,
     lessons: lessons.length ? lessons : [{ id: "empty", title: "Untitled lesson", blocks: [] }],
   } as CourseInput;
-  const KINDS: Record<string, string> = { guide: "Guide", quickReference: "Quick Reference", presentation: "Training Deck", video: "Interactive Video", scenario: "Scenario" };
+  const KINDS: Record<string, string> = { guide: "Guide", quickReference: "Quick Reference", video: "Interactive Video", scenario: "Scenario" };
   if (c.type && KINDS[c.type]) r.note(`This was a Rise ${KINDS[c.type]}; it was imported as a course with the same content.`);
   const rep = r.done("rise");
   return { course, report: { converted: rep.converted, skipped: rep.skipped, notes: rep.notes } };

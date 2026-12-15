@@ -13,6 +13,7 @@
     "./labels/questions": "./src/labels-questions.ts",
     "./labels/blocks": "./src/labels-blocks.ts",
     "./labels/print": "./src/labels-print.ts",
+    "./labels/deck": "./src/labels-deck.ts",
     "./labels/all": "./src/labels-all.ts",
     "./xliff": "./src/xliff.ts"
   },

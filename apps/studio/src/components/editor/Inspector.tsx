@@ -3,7 +3,7 @@
 import type { ThemeTokens } from "@courseforge/design";
 import { BLOCK_CATALOG, BLOCK_SCHEMAS, type Block, type Surface } from "@courseforge/schema";
 import { GitFork, Shapes, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { BLOCK_ICONS } from "./BlockPicker";
 import { ColorField, MediaField, SchemaForm, type FormOps, type JsonSchema } from "./SchemaForm";
@@ -74,7 +74,32 @@ function PaddingControl({ side, value, onChange }: { side: "Top" | "Bottom"; val
 }
 
 /** Right-hand panel for the selected block: layout variant, content and style. */
-export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onOpenScenario, onOpenCanvas, courseId, stepped = false }: { block: Block; theme: ThemeTokens; ops: FormOps; onClose: () => void; courseId?: string; stepped?: boolean; lessons: { id: string; title: string }[]; banks?: { id: string; title: string }[]; onOpenScenario?: () => void; onOpenCanvas?: () => void }) {
+/** A Training Deck's speaker notes: shown in presenter view, never on the slide. */
+function SpeakerNotes({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  return (
+    <label className="block space-y-1.5">
+      <span className="sr-only">Speaker notes</span>
+      <textarea
+        className="field min-h-28 resize-y py-2 text-[13px] leading-snug"
+        value={draft}
+        maxLength={5000}
+        placeholder="What to say while this slide is up."
+        aria-describedby="notes-help"
+        onChange={(e) => {
+          setDraft(e.target.value);
+          onChange(e.target.value);
+        }}
+      />
+      <span id="notes-help" className="block text-[12px] text-ink-3">
+        Shown in presenter view, not on the slide. Leave a blank line between paragraphs.
+      </span>
+    </label>
+  );
+}
+
+export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onOpenScenario, onOpenCanvas, courseId, stepped = false, deck = false }: { block: Block; theme: ThemeTokens; ops: FormOps; onClose: () => void; courseId?: string; stepped?: boolean; deck?: boolean; lessons: { id: string; title: string }[]; banks?: { id: string; title: string }[]; onOpenScenario?: () => void; onOpenCanvas?: () => void }) {
   const meta = BLOCK_CATALOG[block.type];
   const Icon = BLOCK_ICONS[block.type];
   const [tab, setTab] = useState<"content" | "style">("content");
@@ -171,6 +196,13 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onO
             />
           </div>
         ) : null}
+        {tab === "content" && deck && (
+          <div className="border-t border-line">
+            <Section title="Speaker notes">
+              <SpeakerNotes value={block.notes ?? ""} onChange={(v) => ops.set(["notes"], v.trim() ? v : undefined)} />
+            </Section>
+          </div>
+        )}
         {tab === "content" && courseId && (
           <div className="border-t border-line">
             <Section title="Narration">
@@ -224,7 +256,7 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onO
             <Section title="Spacing">
               {stepped && (
                 <label className="flex cursor-pointer items-center justify-between gap-3 text-[13px] text-ink">
-                  Same screen as the next block
+                  {deck ? "Same slide as the next block" : "Same screen as the next block"}
                   <input type="checkbox" className="size-4 accent-[var(--color-accent)]" checked={!!s.joinNext} onChange={(e) => ops.set(["style", "joinNext"], e.target.checked || undefined)} />
                 </label>
               )}

@@ -179,6 +179,11 @@ function steps(blocks: Block[]): Block[][] {
   return out;
 }
 
+/** A Training Deck's slides in one lesson: like step pacing (joinNext shares a slide), with Continue blocks dropped. */
+export function slideGroups(blocks: Block[]): Block[][] {
+  return steps(blocks.filter((b) => b.type !== "continue"));
+}
+
 // The step navigator (indicator, arrows, restart) loads only for stepped lessons.
 const StepNav = lazy(() => import("./stepper.tsx"));
 

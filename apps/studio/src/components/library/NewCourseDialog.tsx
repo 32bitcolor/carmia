@@ -1,6 +1,6 @@
 "use client";
 
-import { FilePlus2, Loader2, Plus, Sparkles, Zap } from "lucide-react";
+import { FilePlus2, Loader2, Plus, Presentation, Sparkles, Zap } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
@@ -13,7 +13,7 @@ export interface StartOption {
   description: string;
 }
 
-const ICON: Record<string, typeof FilePlus2> = { blank: FilePlus2, microlearning: Zap, sample: Sparkles };
+const ICON: Record<string, typeof FilePlus2> = { blank: FilePlus2, microlearning: Zap, deck: Presentation, sample: Sparkles };
 
 /** The "New course" button on the Courses page: a dialog with the title and what to start from. */
 export function NewCourseButton({ templates, folder }: { templates: StartOption[]; folder?: { id: string; name: string } }) {

@@ -17,6 +17,8 @@ const QuizView = lazy(() => import("@courseforge/blocks/quiz").then((m) => ({ de
 const ReviewToolbar = lazy(() => import("./ReviewToolbar.tsx").then((m) => ({ default: m.ReviewToolbar })));
 // Course search loads when a learner opens it.
 const SearchDialog = lazy(() => import("./Search.tsx").then((m) => ({ default: m.SearchDialog })));
+// Training Decks load their own player.
+const DeckPlayer = lazy(() => import("./Deck.tsx").then((m) => ({ default: m.DeckPlayer })));
 
 /* ------------------------------------------------------------- state hooks */
 
@@ -181,6 +183,18 @@ function Player({ course, tracker, dark, onToggleDark, reduceMotion, onToggleRed
   const glossary = shown.view === "glossary";
   const firstLocked = course.navigation.restricted ? course.lessons.findIndex((l) => !done.includes(l.id)) + 1 : Infinity;
   const isLocked = (id: string) => course.lessons.findIndex((l) => l.id === id) >= firstLocked;
+  if (course.format === "deck") {
+    return (
+      <Suspense fallback={null}>
+        <DeckPlayer
+          course={course}
+          tracker={tracker}
+          notice={tracker.launch.ended ? t("sessionEnded") : !tracker.recording ? t("reviewMode") : undefined}
+          prefs={<MicroPrefs dark={dark} onToggleDark={onToggleDark} reduceMotion={reduceMotion} onToggleReduce={onToggleReduce} onExit={exitable ? () => tracker.exit() : undefined} />}
+        />
+      </Suspense>
+    );
+  }
   if (course.format === "microlearning") {
     const only = course.lessons[0]!;
     return (

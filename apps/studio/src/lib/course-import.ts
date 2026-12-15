@@ -40,7 +40,7 @@ function eachMedia(v: unknown, fn: (m: { src: string; width?: number; height?: n
  * pictures, apply the organisation's default brand kit (documents only; Rise
  * courses keep their colours), and create the course.
  */
-export async function importCourse(user: SessionUser, name: string, data: Uint8Array, opts: { notes?: boolean } = {}): Promise<CourseImport> {
+export async function importCourse(user: SessionUser, name: string, data: Uint8Array, opts: { notes?: boolean; deck?: boolean } = {}): Promise<CourseImport> {
   if (user.role === "VIEWER") throw new Error("Viewers can't create courses.");
   if (data.byteLength > IMPORT_MAX) throw new Error("That file is larger than 100 MB.");
   const { course, report, media } = await importFile(name, data, opts);

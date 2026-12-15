@@ -145,7 +145,7 @@ extended `review.e2e.mjs` and `lms.e2e.mjs`.
    and quiz results. ~1 week.
 10. **C6 responsive canvas** (specced) + **canvas template gallery** from 8 to ~30 layouts in Rise's categories
     (Comparisons, Conversations, Prompts, Testimonials, Diagrams…). 3–4 days.
-11. **Training Deck format** (`format: "deck"`): slide-template blocks shown one per screen at 16:9, presenter
+11. **Training Deck format** ✅ built 2026-12-15 (player `Deck.tsx`: 16:9 slides, presenter window with notes/next/timer, slide list, swipe, PDF one slide per page; studio template, Design format, speaker notes, slide labels, Present; MCP format + notes; Rise `presentation` + PowerPoint "as a deck" import; help `training-decks.md`; tests `apps/player/tests/deck.spec.ts`, `apps/studio/tests/deck.e2e.mjs`). Not built: Rise's "Presented in live sessions" analytics. Was: slide-template blocks shown one per screen at 16:9, presenter
     view (notes, next slide, timer) in a second window, PDF export of slides, the same tracking off. Builds on
     step pacing (`navigation.blocks: "step"`). The importer maps Rise `presentation`. ~1 week.
 

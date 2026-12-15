@@ -35,6 +35,7 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 function Dialog({ onClose }: { onClose: () => void }) {
   const [file, setFile] = useState<File | null>(null);
   const [notes, setNotes] = useState(false);
+  const [deck, setDeck] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [drag, setDrag] = useState(false);
@@ -58,7 +59,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch(`/api/import?name=${encodeURIComponent(file.name)}${isPptx && notes ? "&notes=1" : ""}`, { method: "POST", headers: { "content-type": "application/octet-stream" }, body: file });
+      const res = await fetch(`/api/import?name=${encodeURIComponent(file.name)}${isPptx && deck ? "&deck=1" : isPptx && notes ? "&notes=1" : ""}`, { method: "POST", headers: { "content-type": "application/octet-stream" }, body: file });
       const d = await res.json();
       if (!res.ok) throw new Error(d.error ?? "Import failed.");
       setResult(d);
@@ -165,9 +166,17 @@ function Dialog({ onClose }: { onClose: () => void }) {
             </button>
             <input ref={input} id="import-file" aria-label="File to import" type="file" hidden accept={ACCEPT} onChange={(e) => choose(e.target.files?.[0])} />
             {isPptx && (
-              <label className="flex items-center gap-2 text-[13px]">
-                <input type="checkbox" checked={notes} onChange={(e) => setNotes(e.target.checked)} disabled={busy} /> Include speaker notes as text
-              </label>
+              <div className="space-y-1.5">
+                <label className="flex items-center gap-2 text-[13px]">
+                  <input type="checkbox" checked={deck} onChange={(e) => setDeck(e.target.checked)} disabled={busy} /> Import as a Training Deck
+                </label>
+                <p className="pl-6 text-[12px] text-ink-3">{deck ? "One slide per slide, with the speaker notes kept for presenter view." : "Otherwise it becomes a course: each slide a heading with its content."}</p>
+                {!deck && (
+                  <label className="flex items-center gap-2 text-[13px]">
+                    <input type="checkbox" checked={notes} onChange={(e) => setNotes(e.target.checked)} disabled={busy} /> Include speaker notes as text
+                  </label>
+                )}
+              </div>
             )}
             {error && (
               <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">

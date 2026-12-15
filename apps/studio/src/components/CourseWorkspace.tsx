@@ -11,7 +11,7 @@ import { courseBackgrounds, resolveTheme, themeToCss } from "@courseforge/design
 import { MotionProvider } from "@courseforge/motion";
 import { BLOCK_CATALOG, starterBlock, withKind, type Block, type BlockInput, type BlockType, type Course } from "@courseforge/schema";
 import { HocuspocusProvider } from "@hocuspocus/provider";
-import { ArrowLeft, CircleHelp, Download, Eye, ListChecks, SquareCheckBig, Lock, MessagesSquare, MoreHorizontal, Paintbrush, History, FileStack, PanelLeft, Redo2, Replace, Share2, Undo2, Users } from "lucide-react";
+import { ArrowLeft, CircleHelp, Download, Eye, Presentation, ListChecks, SquareCheckBig, Lock, MessagesSquare, MoreHorizontal, Paintbrush, History, FileStack, PanelLeft, Redo2, Replace, Share2, Undo2, Users } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -608,6 +608,13 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   }
 
   const lessonIndex = course.lessons.indexOf(lesson);
+  // Training Decks: the number of this lesson's first slide (title slide, then one per block or joined group).
+  const slidesIn = (l: (typeof course.lessons)[number]) => {
+    if (l.type === "quiz") return 1;
+    const shown = l.blocks.filter((b) => b.type !== "continue");
+    return Math.max(1, shown.filter((b, i) => i === shown.length - 1 || !b.style?.joinNext).length);
+  };
+  const deckFirstSlide = course.format === "deck" && lesson.type !== "quiz" ? (course.cover.enabled !== false ? 1 : 0) + course.lessons.slice(0, lessonIndex).reduce((n, l) => n + slidesIn(l), 0) + 1 : undefined;
   const peerOn = new Map(peers.filter((p) => p.blockId).map((p) => [p.blockId!, p]));
   const showImages = imagesOpen && !!imageReview && !commentsOpen && !checkOpen;
   const showDesign = !showImages && designOpen && !commentsOpen && !checkOpen && !readOnly;
@@ -665,6 +672,13 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
           <button className="btn-ghost h-8 shrink-0 max-md:hidden max-2xl:px-2" aria-pressed={designOpen} aria-label="Design" title="Design: cover page, navigation, lesson headers" onClick={() => (setDesignOpen((o) => !o), setCheckOpen(false), setCommentsOpen(false))}>
             <Paintbrush size={16} /> <span className="max-2xl:hidden">Design</span>
           </button>
+        )}
+        {course.format === "deck" && (
+          // Present: the deck in its own tab, ready for full screen and the presenter view.
+          <a className="btn-ghost h-8 shrink-0 max-md:hidden max-xl:px-2" href={`/demo/index.html?src=/api/courses/${courseId}/export#/slide/1`} target="_blank" rel="noopener" title="Present the deck in a new tab (full screen and presenter view are in its toolbar)">
+            <Presentation size={15} /> <span className="max-xl:hidden">Present</span>
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
         )}
         <button className="btn-primary h-8 shrink-0 max-xl:px-2.5" onClick={() => setPreview(true)} aria-label="Preview" title="Preview">
           <Eye size={15} /> <span className="max-xl:hidden">Preview</span>
@@ -868,6 +882,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
                       pickerAt={pickerAt}
                       setPickerAt={setPickerAt}
                       manage={manageState}
+                      firstSlide={deckFirstSlide}
                     />
                   </EditingProvider>
                 )}
@@ -920,7 +935,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
           />
         )}
         {showDesign && <DesignPanel course={course} theme={theme} set={(patch) => step(safe(setCourseFields))(doc, patch)} onClose={() => setDesignOpen(false)} onPreview={() => setPreview(true)} themePicker={<ThemePicker doc={doc} theme={course.theme} kits={kits} readOnly={readOnly} onError={fail} />} />}
-        {showInspector && <Inspector key={selected.id} courseId={courseId} stepped={course.navigation.blocks === "step"} block={selected} theme={theme} ops={ops} onClose={() => setInspector(false)} lessons={course.lessons.map((l) => ({ id: l.id, title: l.title }))} banks={course.banks.map((b) => ({ id: b.id, title: b.title }))} onOpenScenario={() => setScenarioMap(true)} onOpenCanvas={() => setCanvasEditor(true)} />}
+        {showInspector && <Inspector key={selected.id} courseId={courseId} stepped={course.navigation.blocks === "step" || course.format === "deck"} deck={course.format === "deck"} block={selected} theme={theme} ops={ops} onClose={() => setInspector(false)} lessons={course.lessons.map((l) => ({ id: l.id, title: l.title }))} banks={course.banks.map((b) => ({ id: b.id, title: b.title }))} onOpenScenario={() => setScenarioMap(true)} onOpenCanvas={() => setCanvasEditor(true)} />}
           </div>
         )}
       </div>

@@ -176,6 +176,24 @@ describe("PowerPoint", () => {
     expect(r.course.lessons.map((l) => l.title)).toEqual(["One", "Two"]);
     expect(blocks(r)[0]!.content.body).toBe("<ul><li>a</li><li>b</li></ul><p>Say hello.</p>");
   });
+  it("imports as a Training Deck: one slide per slide, with the speaker notes", async () => {
+    const r = await importFile("calls.pptx", slides, { deck: true });
+    valid(r);
+    const c = Course.parse({ ...r.course, id: "x" });
+    expect(c.format).toBe("deck");
+    expect(c.title).toBe("Customer calls");
+    expect(c.lessons.map((l) => l.title)).toEqual(["Start", "End"]);
+    // Each slide's blocks share one slide: every block but a slide's last joins the next.
+    const start = c.lessons[0]!.blocks;
+    expect(start[0]!.content).toMatchObject({ heading: "Opening" });
+    expect(start.filter((b) => !b.style.joinNext)).toHaveLength(2); // Opening and Tools (the hidden slide is left out)
+    expect(start.find((b) => b.notes)?.notes).toBeTruthy();
+    expect(r.report.notes.join(" ")).not.toMatch(/speaker notes/);
+    const plainDeck = await importFile("plain.pptx", makePptx([{ title: "One", bullets: ["a", "b"], notes: "Say hello.\n\nThen wait." }, { title: "Two", text: "c" }]), { deck: true });
+    const p = Course.parse({ ...plainDeck.course, id: "y" });
+    expect(p.lessons.map((l) => l.title)).toEqual(["Slides"]);
+    expect(p.lessons[0]!.blocks.map((b) => b.notes ?? null)).toEqual(["Say hello.\n\nThen wait.", null]);
+  });
   it("drops a logo repeated on most slides", async () => {
     const deck = makePptx(["A", "B", "C", "D"].map((t) => ({ title: t, text: `${t} text`, image: { alt: "Logo", name: "logo.png" } })));
     const r = await importFile("logo.pptx", deck);
