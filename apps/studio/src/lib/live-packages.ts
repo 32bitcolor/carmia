@@ -33,7 +33,8 @@ function assertEditor(user: SessionUser) {
 }
 
 export async function listLivePackages(courseId: string) {
-  const rows = await prisma.livePackage.findMany({ where: { courseId }, orderBy: { createdAt: "desc" } });
+  // Share links are live packages too (standard "web"); they have their own list (share-links.ts).
+  const rows = await prisma.livePackage.findMany({ where: { courseId, standard: { not: "web" } }, orderBy: { createdAt: "desc" } });
   const stats = await liveStats(rows.map((r) => r.id));
   return rows.map((r) => ({
     id: r.id,
@@ -109,6 +110,7 @@ export async function liveLaunch(token: string): Promise<{ status: number; body:
   const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha(token) }, include: { course: { select: { deletedAt: true } } } });
   if (!row) return { status: 404, body: { error: "This course link doesn't exist. Ask your training team for help." } };
   if (row.revokedAt || row.course.deletedAt) return { status: 410, body: { error: "This course has been withdrawn. Ask your training team for help." } };
+  if (row.expiresAt && row.expiresAt < new Date()) return { status: 410, body: { error: "This link has expired. Ask whoever shared it for a new one." } };
   const snapshot = row.snapshot as unknown as Course;
   const map = new Map([...mediaUrls(snapshot)].map((u) => [u, PUBLIC_URL + u]));
   const course = rewrite(snapshot, map);
@@ -141,8 +143,8 @@ export async function recordLiveEvent(token: string, body: unknown): Promise<{ s
   const progress = typeof b.progress === "number" && Number.isFinite(b.progress) ? Math.min(1, Math.max(0, b.progress)) : null;
   const score = typeof b.score === "number" && Number.isFinite(b.score) ? Math.round(Math.min(100, Math.max(0, b.score))) : null;
   if (!session || !status || progress === null) return { status: 400 };
-  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha(token) }, select: { id: true, version: true, revokedAt: true } });
-  if (!row || row.revokedAt) return { status: 404 };
+  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha(token) }, select: { id: true, version: true, revokedAt: true, expiresAt: true } });
+  if (!row || row.revokedAt || (row.expiresAt && row.expiresAt < new Date())) return { status: 404 };
   const version = typeof b.version === "number" && Number.isInteger(b.version) && b.version > 0 && b.version <= row.version ? b.version : row.version;
   const finished = status !== "incomplete";
   const prev = await prisma.liveSession.findUnique({ where: { livePackageId_session: { livePackageId: row.id, session } } });
@@ -182,8 +184,8 @@ export async function recordSurveyResponse(token: string, body: unknown): Promis
     if (value === null) return { status: 400 };
     answers.push({ questionId: x.questionId, value });
   }
-  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha(token) }, select: { id: true, version: true, revokedAt: true } });
-  if (!row || row.revokedAt) return { status: 404 };
+  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha(token) }, select: { id: true, version: true, revokedAt: true, expiresAt: true } });
+  if (!row || row.revokedAt || (row.expiresAt && row.expiresAt < new Date())) return { status: 404 };
   if ((await prisma.surveyResponse.count({ where: { livePackageId: row.id, createdAt: { gt: new Date(Date.now() - 60_000) } } })) >= 600) return { status: 429 };
   await prisma.surveyResponse.upsert({
     where: { livePackageId_session_blockId: { livePackageId: row.id, session, blockId } },

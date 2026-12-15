@@ -26,7 +26,7 @@ Every kind works by keyboard and screen reader. Once submitted, a survey stays s
 
 ## Results
 
-Responses are collected through [live packages](/help/live-packages): learners' answers go back to your CourseForge server, without names, emails or LMS ids. To see them, open **Export → LMS package → Live package → Survey results** (or go to the course's **Survey results** page). For each survey you get:
+Responses are collected through [live packages](/help/live-packages) and [share links](/help/share-links): learners' answers go back to your CourseForge server, without names, emails or LMS ids. To see them, open **Export → LMS package → Live package → Survey results** (or go to the course's **Survey results** page). For each survey you get:
 
 - a count per point and the average for scales and faces, and a count per option;
 - every written answer;

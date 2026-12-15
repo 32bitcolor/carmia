@@ -1,0 +1,174 @@
+// Share links (Tier 3, L5: Rise's Quick Share + analytics). An agent shares a course as a public web link;
+// a learner opens it with no LMS and their progress reaches the results (one learner per browser, however
+// often they come back). A guestbook link asks for a name and email first, remembers the learner, and
+// shows them on the results page and in the CSV (formulas neutralised). Expiry and turning off close the
+// link (and its events); delete removes what it collected. Then the studio: Export → Share link…, the
+// results page, /analytics, signed-out access, and axe on each.
+// Needs studio :3100 + collab :3200 and the player built. Usage: node tests/share-links.e2e.mjs
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import AxeBuilder from "@axe-core/playwright";
+import { chromium } from "@playwright/test";
+
+const base = process.env.STUDIO_URL ?? "http://localhost:3100";
+const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) process.exitCode = 1; };
+const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const axe = async (p, include) => {
+  let b = new AxeBuilder({ page: p }).withTags(TAGS);
+  if (include) b = b.include(include);
+  return (await b.analyze()).violations.map((v) => `${v.id} (${v.nodes.length})`);
+};
+
+const browser = await chromium.launch();
+const page = await (await browser.newContext({ viewport: { width: 1400, height: 950 } })).newPage();
+page.on("pageerror", (e) => console.log("page error:", String(e)));
+await page.goto(base + "/login"); await page.fill("#email", "owner@courseforge.local"); await page.fill("#password", "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
+await page.goto(base + "/settings/connections"); await page.fill("#t-name", "Share e2e"); await page.click("button:has-text('Create token')");
+const token = await page.locator('[role="status"] code').first().textContent();
+const mcp = new Client({ name: "share-e2e", version: "1.0.0" });
+await mcp.connect(new StreamableHTTPClientTransport(new URL(base + "/mcp"), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
+const call = async (name, args = {}) => {
+  const r = await mcp.callTool({ name, arguments: args });
+  const text = r.content.find((c) => c.type === "text")?.text ?? "";
+  if (r.isError) throw new Error(`${name}: ${text}`);
+  try { return JSON.parse(text.slice(text.search(/[[{]/))); } catch { return text; }
+};
+const callErr = async (name, args) => { try { await call(name, args); return null; } catch (e) { return String(e.message); } };
+
+const TITLE = "Share link e2e";
+const text = (heading, body) => ({ type: "text", variant: "heading-paragraph", content: { heading, body: `<p>${body}</p>` } });
+const course = await call("create_course", { title: TITLE, lessons: [{ title: "One", blocks: [text("First lesson", "Read this.")] }, { title: "Two", blocks: [text("Second lesson", "And this.")] }] });
+
+try {
+  /* ------------------------------------------------------------ an open link */
+  const open = await call("create_share_link", { course_id: course.id, expected_audience: 4 });
+  check(/\/s\/[\w-]{16,64}$/.test(open.url), `create_share_link returns a /s/ URL (${open.url})`);
+  check((await call("list_live_packages", { course_id: course.id })).length === 0, "share links aren't listed as live LMS packages");
+  const head = await fetch(open.url);
+  const html = await head.text();
+  check(head.ok && head.headers.get("x-robots-tag") === "noindex" && /"standard":"web"/.test(html), `the link serves the web loader, not indexed (${head.status})`);
+  check(!html.includes("First lesson"), "the page holds no course content, only the live URL");
+
+  const learner = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const lp = await learner.newPage();
+  const errors = [];
+  lp.on("pageerror", (e) => errors.push(String(e)));
+  await lp.goto(open.url);
+  await lp.getByRole("button", { name: /Start course/ }).click();
+  await lp.getByRole("heading", { name: "First lesson" }).waitFor();
+  check(true, "a learner takes the course in the browser, with no LMS");
+  await lp.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await lp.locator(".cf-lesson-link[aria-current] .cf-ring__check").waitFor();
+  let res = null;
+  for (let i = 0; i < 30 && !(res?.learners >= 1); i++) { res = (await call("list_share_links", { course_id: course.id }))[0]?.results; if (!(res?.learners >= 1)) await sleep(250); }
+  check(res?.learners === 1 && res.finished === 0, `their progress is reported (${JSON.stringify(res)})`);
+  await lp.goto("about:blank");
+  await lp.goto(open.url);
+  await lp.getByRole("button", { name: /Resume course|Start course/ }).waitFor();
+  check(await lp.getByRole("button", { name: /Resume course/ }).count() === 1, "coming back resumes where they were");
+  await sleep(1000);
+  const again = (await call("list_share_links", { course_id: course.id }))[0];
+  check(again.views === 2 && again.results.learners === 1, `a return visit is a view, not a new learner (views ${again.views}, learners ${again.results.learners})`);
+  check(errors.length === 0, `no page errors${errors.length ? `: ${errors[0]}` : ""}`);
+  await learner.close();
+
+  // Two more learners report straight to the events endpoint: one passes, one fails.
+  const ev = html.match(/"events":"([^"]+)"/)[1];
+  for (const [session, status, score] of [["a".repeat(32), "passed", 90], ["b".repeat(32), "failed", 50]]) await fetch(ev, { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ session, status, progress: 1, score }) });
+  const r1 = await call("get_share_results", { course_id: course.id, share_id: open.id });
+  check(r1.learners === 3 && r1.finished === 2 && r1.completion_rate === 0.5 && r1.average_score === 70, `results: 3 learners, 2 of the 4 expected finished, average 70 (${JSON.stringify({ l: r1.learners, f: r1.finished, c: r1.completion_rate, s: r1.average_score })})`);
+
+  /* ------------------------------------------------------------ guestbook */
+  const book = await call("create_share_link", { course_id: course.id, guestbook: "email" });
+  const g = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const gp = await g.newPage();
+  await gp.goto(book.url);
+  await gp.getByRole("heading", { name: TITLE }).waitFor();
+  check(await gp.getByLabel("Your name").count() === 1 && await gp.getByLabel("Email").count() === 1, "a guestbook link asks for a name and email first");
+  check((await axe(gp)).length === 0, `axe: guestbook form ${(await axe(gp)).join(", ")}`);
+  const bad = await fetch(book.url, { method: "POST", body: new URLSearchParams({ name: "Ada", email: "nope" }) });
+  check(bad.status === 400 && (await bad.text()).includes("Enter a valid email address."), `a bad email is refused with a message (${bad.status})`);
+  await gp.getByLabel("Your name").fill('=HYPERLINK("http://evil.test","x")');
+  await gp.getByLabel("Email").fill("Ada@Example.test");
+  await gp.getByRole("button", { name: "Start the course" }).click();
+  await gp.getByRole("button", { name: /Start course/ }).click();
+  await gp.getByRole("heading", { name: "First lesson" }).waitFor();
+  check(true, "after the guestbook, the course opens");
+  const cookie = (await g.cookies()).find((c) => c.name.startsWith("cf_share_"));
+  check(cookie?.httpOnly && cookie.path.startsWith("/s/"), `the learner is remembered in an httpOnly cookie for this link (${cookie?.path})`);
+  await gp.goto(book.url);
+  await gp.getByRole("button", { name: /Resume course|Start course/ }).waitFor();
+  check(await gp.getByLabel("Your name").count() === 0, "coming back skips the guestbook");
+  await gp.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await sleep(1500);
+  const r2 = await call("get_share_results", { course_id: course.id, share_id: book.id });
+  check(r2.learners === 1 && r2.learner_rows[0]?.email === "ada@example.test" && r2.learner_rows[0].name.startsWith("=HYPERLINK"), `the guest is one learner with their name and email (${JSON.stringify(r2.learner_rows[0])})`);
+  check(r2.learner_rows[0]?.progress > 0, `their progress is recorded (${r2.learner_rows[0]?.progress})`);
+  await g.close();
+
+  /* ------------------------------------------------------------ studio: results, CSV, analytics */
+  await page.goto(`${base}/courses/${course.id}/shares/${book.id}`);
+  await page.getByRole("heading", { name: "Share link results" }).waitFor();
+  check(await page.getByText("ada@example.test").count() === 1, "the results page lists the guest's email for the owner");
+  check((await axe(page)).length === 0, `axe: results page ${(await axe(page)).join(", ")}`);
+  const csv = await (await page.request.get(`${base}/api/courses/${course.id}/shares/${book.id}`)).text();
+  check(csv.includes("ada@example.test") && csv.includes(`'=HYPERLINK`) && !/(^|,)"?=HYPERLINK/m.test(csv), "the CSV has the guest, with the formula neutralised");
+  const anon = await fetch(`${base}/api/courses/${course.id}/shares/${book.id}`, { redirect: "manual" });
+  check(anon.status === 401 || (anon.status >= 300 && anon.status < 400), `the CSV needs a sign-in (${anon.status})`);
+  check((await fetch(`${base}/api/courses/${course.id}/shares/${open.id.replace(/.$/, "x")}`, { headers: { cookie: (await page.context().cookies()).map((c) => `${c.name}=${c.value}`).join("; ") } })).status === 404, "an unknown share id is 404");
+
+  await page.goto(`${base}/analytics`);
+  await page.getByRole("heading", { name: "Analytics", level: 1 }).waitFor();
+  const rows = page.getByRole("row").filter({ hasText: TITLE });
+  check(await rows.count() >= 2, `/analytics lists the course's share links (${await rows.count()} rows)`);
+  check(await page.getByRole("navigation").getByRole("link", { name: "Analytics" }).count() >= 1, "Analytics is in the sidebar");
+  check((await axe(page)).length === 0, `axe: analytics ${(await axe(page)).join(", ")}`);
+
+  await page.goto(`${base}/courses/${course.id}`);
+  await page.getByRole("button", { name: "Export" }).click();
+  await page.getByRole("menuitem", { name: /Share link/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Share link" });
+  await dialog.getByRole("listitem").first().waitFor();
+  check(await dialog.getByRole("listitem").count() === 2, "the dialog lists the course's two share links");
+  await dialog.getByText("Ask for a name", { exact: true }).click();
+  await dialog.getByRole("button", { name: "Create share link" }).click();
+  await dialog.getByText("Share link created").waitFor();
+  await dialog.getByRole("listitem").nth(2).waitFor().catch(() => {});
+  check(await dialog.getByRole("listitem").count() === 3, "creating a link from the dialog adds it");
+  const newest = (await call("list_share_links", { course_id: course.id })).find((l) => l.id !== open.id && l.id !== book.id);
+  check(newest?.guestbook === "name", `it has the chosen guestbook (${newest?.guestbook})`);
+  check((await axe(page, '[role="dialog"]')).length === 0, `axe: share dialog ${(await axe(page, '[role="dialog"]')).join(", ")}`);
+  const item = dialog.getByRole("listitem").filter({ hasText: newest.url.split("/s/")[1] });
+  await item.getByRole("button", { name: "Publish update" }).click();
+  await dialog.getByText(/Published\./).waitFor();
+  check((await call("list_share_links", { course_id: course.id })).find((l) => l.id === newest.id).version === 2, "Publish update makes version 2");
+  await item.getByRole("button", { name: "Delete…" }).click();
+  await item.getByRole("button", { name: "Delete for good" }).click();
+  await dialog.getByText("Deleted the link and its results.").waitFor();
+  check((await fetch(newest.url)).status === 404, "a deleted link is gone (404)");
+  await page.keyboard.press("Escape");
+
+  /* ------------------------------------------------------------ expiry, off, delete */
+  await call("update_share_link", { course_id: course.id, share_id: open.id, expires_at: new Date(Date.now() - 60_000).toISOString() });
+  const exp = await fetch(open.url);
+  check(exp.status === 410 && (await exp.text()).includes("This link has expired"), `an expired link says so (${exp.status})`);
+  const course410 = await fetch(html.match(/fetch\("([^"]+)"/)?.[1] ?? ev.replace(/\/events$/, "/course"));
+  check(course410.status === 410, `the expired link's course URL is closed too (${course410.status})`);
+  check((await fetch(ev, { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ session: "c".repeat(32), status: "passed", progress: 1 }) })).status === 404, "an expired link takes no more reports");
+  check((await call("list_share_links", { course_id: course.id })).find((l) => l.id === open.id).status === "expired", "the link shows as expired");
+  await call("update_share_link", { course_id: course.id, share_id: open.id, expires_at: null });
+  check((await fetch(open.url)).ok, "clearing the expiry reopens it");
+  await call("turn_off_share_link", { course_id: course.id, share_id: open.id });
+  const off = await fetch(open.url);
+  check(off.status === 410 && (await off.text()).includes("withdrawn"), `a turned-off link says the course was withdrawn (${off.status})`);
+  check((await call("get_share_results", { course_id: course.id, share_id: open.id })).learners === 3, "turning off keeps its results");
+  await call("turn_off_share_link", { course_id: course.id, share_id: book.id, delete: true });
+  check((await fetch(book.url)).status === 404, "delete: the link is gone");
+  check(/doesn't belong|doesn't exist/.test((await callErr("get_share_results", { course_id: course.id, share_id: book.id })) ?? ""), "delete: its results are gone");
+  check((await fetch(`${base}/s/not-a-real-token-123456`)).status === 404, "an unknown link is 404");
+} finally {
+  await call("delete_course", { course_id: course.id, confirm_title: TITLE }).catch((e) => console.log("cleanup:", e.message));
+  await browser.close();
+  await mcp.close();
+}
