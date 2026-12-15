@@ -7,9 +7,7 @@ import type { ProgressState, Summary } from "./state.ts";
  * a random id made here, a status, the share of lessons done and the best score. Best effort:
  * it never delays or breaks the LMS reporting, and it stays quiet in browse/review mode.
  */
-function withProgressReports(adapter: LmsAdapter, url: string, recording: () => boolean): LmsAdapter {
-  // getRandomValues works on plain-http LMS pages too (randomUUID needs a secure context).
-  const session = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+function withProgressReports(adapter: LmsAdapter, url: string, recording: () => boolean, session = randomId()): LmsAdapter {
   let last = "";
   const send = (s: Summary) => {
     if (!recording()) return;
@@ -46,13 +44,36 @@ function withProgressReports(adapter: LmsAdapter, url: string, recording: () => 
   };
 }
 
+// getRandomValues works on plain-http LMS pages too (randomUUID needs a secure context).
+const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+
+/**
+ * Share links: one learner id per browser and link, so a learner coming back is the same learner (an LMS
+ * launch makes a new one each time: the LMS itself tracks who's who).
+ */
+function browserId(url: string): string {
+  const key = `cf-share:${url}`;
+  try {
+    const known = localStorage.getItem(key);
+    if (known && /^[a-f0-9]{32}$/.test(known)) return known;
+    const id = randomId();
+    localStorage.setItem(key, id);
+    return id;
+  } catch {
+    return randomId();
+  }
+}
+
 /** Set by the studio's LMS packager: `<script id="cf-lms" type="application/json">`. */
 export interface LmsConfig {
-  standard: "scorm12" | "scorm2004" | "xapi" | "cmi5";
+  /** web: a share link (/s/<token>): no LMS, progress kept in the browser and reported to the course server. */
+  standard: "scorm12" | "scorm2004" | "xapi" | "cmi5" | "web";
   /** The course's activity IRI (xAPI / cmi5). */
   activityId: string;
   /** Live packages: where to report anonymous progress (docs/SUITE.md, step 5). */
   events?: string;
+  /** Share links with a guestbook: the learner's id from the server (who they said they are). */
+  session?: string;
 }
 
 export function lmsConfig(): LmsConfig | null {
@@ -70,7 +91,7 @@ export function lmsConfig(): LmsConfig | null {
  */
 export async function blockedOutsideLms(course: Course): Promise<boolean> {
   const cfg = lmsConfig();
-  if (!cfg || !course.tracking.lmsOnly) return false;
+  if (!cfg || cfg.standard === "web" || !course.tracking.lmsOnly) return false;
   if (cfg.standard === "scorm12" || cfg.standard === "scorm2004") {
     const { findApi } = await import("./scorm.ts");
     return !findApi(cfg.standard === "scorm12" ? "API" : "API_1484_11");
@@ -87,7 +108,12 @@ export async function startTracker(course: Course, live?: LiveInfo): Promise<Tra
   else if (cfg?.standard === "xapi") adapter = (await import("./xapi.ts")).xapiAdapter(course, cfg);
   else if (cfg?.standard === "cmi5") adapter = (await import("./cmi5.ts")).cmi5Adapter(course);
   let counts = true;
-  if (cfg?.events && /^https?:\/\//.test(cfg.events)) adapter = withProgressReports(adapter, cfg.events, () => counts);
+  if (cfg?.events && /^https?:\/\//.test(cfg.events)) {
+    const session = cfg.standard === "web" ? (cfg.session && /^[a-f0-9]{32}$/.test(cfg.session) ? cfg.session : browserId(cfg.events)) : undefined;
+    // Share links keep progress per learner, so two guestbook entries on one browser don't share it.
+    if (session) adapter = localAdapter(`${course.id}:${session}`);
+    adapter = withProgressReports(adapter, cfg.events, () => counts, session);
+  }
   const launch = await adapter.init(course).catch((e: unknown) => {
     console.error("CourseForge: LMS launch failed", e);
     return { state: null, mode: "normal" as const };

@@ -1732,6 +1732,139 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     },
   );
 
+  // Share links (Rise's Quick Share): a public web link to the published course, with results.
+  const shareOf = async (course_id: string, share_id: string) => {
+    const { listShareLinks } = await import("../share-links");
+    const l = (await listShareLinks(course_id)).find((x) => x.id === share_id);
+    if (!l) throw new Error("That share link doesn't belong to this course.");
+    return l;
+  };
+  const shareOut = (l: Awaited<ReturnType<typeof import("../share-links").listShareLinks>>[number]) => ({
+    id: l.id,
+    url: l.url,
+    status: l.status,
+    version: l.version,
+    published_at: l.publishedAt,
+    guestbook: l.guestbook,
+    expected_audience: l.expectedAudience,
+    expires_at: l.expiresAt,
+    views: l.views,
+    notify_updates: l.notifyUpdates,
+    reset_on_update: l.resetOnUpdate,
+    results: l.stats ? { learners: l.stats.sessions, finished: l.stats.completed + l.stats.passed + l.stats.failed, passed: l.stats.passed, failed: l.stats.failed, average_score: l.stats.avgScore } : null,
+  });
+
+  tool(
+    "create_share_link",
+    {
+      title: "Create share link",
+      description:
+        "Share the course as a public web link (Rise's Quick Share): anyone with the URL can take it in a browser, with no LMS. It shows the course as it is now; later changes reach learners with publish_share_link. guestbook: off (anonymous), name, or email (name and email; emails are shown only to owners and the link's creator). expected_audience sets the completion rate's denominator; expires_at (ISO date-time) ends the link. Confirm with the user before sharing a course publicly.",
+      inputSchema: { course_id: z.string(), guestbook: z.enum(["off", "name", "email"]).default("off"), expected_audience: z.number().int().min(1).optional(), expires_at: z.string().optional(), title: z.string().optional() },
+    },
+    async ({ course_id, guestbook, expected_audience, expires_at, title }: { course_id: string; guestbook: "off" | "name" | "email"; expected_audience?: number; expires_at?: string; title?: string }) => {
+      await assertCourse(course_id, "edit");
+      const { createShareLink } = await import("../share-links");
+      const l = await createShareLink(user, course_id, { guestbook, expectedAudience: expected_audience ?? null, expiresAt: expires_at ?? null, title });
+      return ok({ id: l.id, url: l.url, guestbook }, "Send the URL to learners. After changing the course, call publish_share_link so they get the changes.");
+    },
+  );
+
+  tool(
+    "list_share_links",
+    { title: "List share links", description: "The course's share links: URL, status (live, off, expired), published version, guestbook, expected audience, expiry, views and summary results (learners, finished, passed, failed, average score).", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
+    async ({ course_id }: { course_id: string }) => {
+      await assertCourse(course_id);
+      const { listShareLinks } = await import("../share-links");
+      return ok((await listShareLinks(course_id)).map(shareOut));
+    },
+  );
+
+  tool(
+    "get_share_results",
+    {
+      title: "Get share link results",
+      description:
+        "A share link's results for analysis: views, learners, completion rate (against the expected audience when set), average score, and one row per learner (name from the guestbook, email only for owners and the link's creator, status, progress 0..1, best score, started and last active). Use it to summarise how a course is doing and suggest improvements. Survey answers are in get_survey_results.",
+      inputSchema: { course_id: z.string(), share_id: z.string(), limit: z.number().int().min(1).max(1000).default(200) },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ course_id, share_id, limit }: { course_id: string; share_id: string; limit: number }) => {
+      await assertCourse(course_id);
+      await shareOf(course_id, share_id);
+      const { shareResults } = await import("../share-links");
+      const r = await shareResults(user, share_id);
+      return ok({
+        url: r.url,
+        status: r.status,
+        guestbook: r.guestbook,
+        views: r.views,
+        learners: r.learners,
+        finished: r.finished,
+        passed: r.passed,
+        failed: r.failed,
+        expected_audience: r.expectedAudience,
+        completion_rate: r.completionRate,
+        average_score: r.avgScore,
+        average_progress: r.avgProgress,
+        learner_rows: r.rows.slice(0, limit).map((x) => ({ name: x.name, ...(r.showsEmails && { email: x.email }), status: x.status, progress: x.progress, score: x.score, version: x.version, started_at: x.startedAt, last_active_at: x.lastActiveAt })),
+        truncated: r.rows.length > limit,
+      });
+    },
+  );
+
+  tool(
+    "update_share_link",
+    {
+      title: "Update share link",
+      description: "Change a share link's settings: guestbook (off, name, email), expected_audience (null clears it), expires_at (ISO date-time; null clears it), notify_updates and reset_on_update (what returning learners get after publish_share_link).",
+      inputSchema: { course_id: z.string(), share_id: z.string(), guestbook: z.enum(["off", "name", "email"]).optional(), expected_audience: z.number().int().min(1).nullable().optional(), expires_at: z.string().nullable().optional(), notify_updates: z.boolean().optional(), reset_on_update: z.boolean().optional() },
+    },
+    async (a: { course_id: string; share_id: string; guestbook?: "off" | "name" | "email"; expected_audience?: number | null; expires_at?: string | null; notify_updates?: boolean; reset_on_update?: boolean }) => {
+      await assertCourse(a.course_id, "edit");
+      await shareOf(a.course_id, a.share_id);
+      const { updateShareLink } = await import("../share-links");
+      const { setLivePackageOptions } = await import("../live-packages");
+      await updateShareLink(user, a.share_id, { guestbook: a.guestbook, expectedAudience: a.expected_audience, expiresAt: a.expires_at });
+      if (a.notify_updates !== undefined || a.reset_on_update !== undefined) await setLivePackageOptions(user, a.share_id, { notifyUpdates: a.notify_updates, resetOnUpdate: a.reset_on_update });
+      return ok(shareOut(await shareOf(a.course_id, a.share_id)));
+    },
+  );
+
+  tool(
+    "publish_share_link",
+    { title: "Publish share link update", description: "Publish the course as it is now to a share link: learners get it the next time they open the link, keeping their progress. Validate the course first.", inputSchema: { course_id: z.string(), share_id: z.string() } },
+    async ({ course_id, share_id }: { course_id: string; share_id: string }) => {
+      await assertCourse(course_id, "edit");
+      await shareOf(course_id, share_id);
+      const { publishLivePackage } = await import("../live-packages");
+      const r = await publishLivePackage(user, share_id);
+      return ok({ version: r.version }, `Published version ${r.version}.`);
+    },
+  );
+
+  tool(
+    "turn_off_share_link",
+    {
+      title: "Turn off or delete share link",
+      description: "Withdraw a share link: people who open it are told the course was withdrawn; its results stay. With delete: true, also delete everything it collected (progress, guest names and emails, survey answers). Neither can be undone. Confirm with the user first.",
+      inputSchema: { course_id: z.string(), share_id: z.string(), delete: z.boolean().default(false) },
+      annotations: { destructiveHint: true },
+    },
+    async ({ course_id, share_id, delete: del }: { course_id: string; share_id: string; delete: boolean }) => {
+      await assertCourse(course_id, "edit");
+      await shareOf(course_id, share_id);
+      if (del) {
+        const { deleteShareLink } = await import("../share-links");
+        await deleteShareLink(user, share_id);
+        return ok({ share_id, deleted: true });
+      }
+      const { revokeLivePackage } = await import("../live-packages");
+      await revokeLivePackage(user, share_id);
+      return ok({ share_id, turned_off: true });
+    },
+  );
+
   tool(
     "get_survey_results",
     {

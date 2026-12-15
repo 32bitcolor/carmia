@@ -35,6 +35,7 @@ import { CheckPanel } from "./editor/CheckPanel";
 import { RichRefsContext, type RichRefs } from "./editor/rich-refs";
 import { DEFAULT_PREFERENCES, type Preferences } from "@/lib/preferences";
 import { LmsExportDialog } from "./editor/LmsExportDialog";
+import { ShareLinkDialog } from "./editor/ShareLinkDialog";
 import { TranslationsDialog } from "./editor/TranslationsDialog";
 import { FindReplaceDialog } from "./editor/FindReplaceDialog";
 import { SnapshotsDialog } from "./editor/SnapshotsDialog";
@@ -143,6 +144,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   const manageAnchor = useRef<string | null>(null);
   const [view, setView] = useState<"lesson" | "banks" | "glossary">("lesson");
   const [lms, setLms] = useState(false);
+  const [shareLink, setShareLink] = useState(false);
   const [translate, setTranslate] = useState(false);
   const [findOpen, setFindOpen] = useState(false);
   const [snapsOpen, setSnapsOpen] = useState(false);
@@ -711,7 +713,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
             { label: "Help", icon: <CircleHelp size={15} />, href: "/help" },
           ]}
         />
-        <ExportMenu courseId={courseId} onLms={() => setLms(true)} onTranslate={() => setTranslate(true)} />
+        <ExportMenu courseId={courseId} onLms={() => setLms(true)} onShareLink={() => setShareLink(true)} onTranslate={() => setTranslate(true)} />
         <MoreMenu
           className="max-md:hidden"
           items={[
@@ -946,6 +948,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
         )}
       </AnimatePresence>
       <AnimatePresence>{translate && <TranslationsDialog course={course} readOnly={readOnly} onClose={() => setTranslate(false)} />}</AnimatePresence>
+      <AnimatePresence>{shareLink && <ShareLinkDialog courseId={courseId} readOnly={readOnly} onClose={() => setShareLink(false)} />}</AnimatePresence>
       <AnimatePresence>{lms && <LmsExportDialog course={course} readOnly={readOnly} onTracking={step(safe((patch: Partial<Course["tracking"]>) => setCourseFields(doc, { tracking: patch })))} onClose={() => setLms(false)} />}</AnimatePresence>
       <AnimatePresence>{preview && <PreviewOverlay course={course} lessonId={lesson.id} onClose={() => setPreview(false)} />}</AnimatePresence>
 
@@ -968,7 +971,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   );
 }
 
-function ExportMenu({ courseId, onLms, onTranslate }: { courseId: string; onLms: () => void; onTranslate: () => void }) {
+function ExportMenu({ courseId, onLms, onShareLink, onTranslate }: { courseId: string; onLms: () => void; onShareLink: () => void; onTranslate: () => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -990,6 +993,12 @@ function ExportMenu({ courseId, onLms, onTranslate }: { courseId: string; onLms:
       </button>
       {open && (
         <div role="menu" className="absolute right-0 top-10 z-40 w-72 rounded-xl border border-line bg-white p-1.5 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)]">
+          <button role="menuitem" className={item} onClick={() => (setOpen(false), onShareLink())}>
+            <span>
+              <span className="block text-sm font-semibold">Share link…</span>
+              <span className="block text-xs text-ink-2">A public web link, with an optional guestbook and results</span>
+            </span>
+          </button>
           <a role="menuitem" className={item} href={`/api/courses/${courseId}/export?format=web`} onClick={() => setOpen(false)}>
             <span>
               <span className="block text-sm font-semibold">Website (.zip)</span>

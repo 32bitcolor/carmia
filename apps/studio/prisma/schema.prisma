@@ -324,7 +324,7 @@ model LivePackage {
   id          String    @id @default(cuid())
   courseId    String
   course      Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  /// scorm12 | scorm2004 | xapi | cmi5
+  /// scorm12 | scorm2004 | xapi | cmi5, or web: a share link (Rise's Quick Share) learners open at /s/<token>
   standard    String
   title       String
   /// SHA-256 of the URL token baked into the package.
@@ -342,6 +342,12 @@ model LivePackage {
   notifyUpdates Boolean @default(false)
   /// Learners start again after an update (their earlier progress is set aside).
   resetOnUpdate Boolean @default(false)
+  /// Share links: ask learners who they are first. off | name | email (name and email).
+  guestbook   String    @default("off")
+  /// Share links: how many people are expected, for the completion rate.
+  expectedAudience Int?
+  /// Share links: the link stops working after this.
+  expiresAt   DateTime?
   createdById String
   createdBy   User      @relation(fields: [createdById], references: [id])
   createdAt   DateTime  @default(now())
@@ -383,6 +389,9 @@ model LiveSession {
   score         Int?
   /// The package version this launch ran.
   version       Int         @default(1)
+  /// Share links with a guestbook: who the learner said they are (deleted with the link).
+  guestName     String?
+  guestEmail    String?
   startedAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
   finishedAt    DateTime?

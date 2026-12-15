@@ -15,6 +15,7 @@ export type AuditAction =
   | "tenant.requested" | "tenant.approved" | "tenant.rejected" | "tenant.retried" | "tenant.removed" | "tenant.ready"
   | "backup.completed" | "backup.failed"
   | "live-package.created" | "live-package.published" | "live-package.revoked"
+  | "share-link.created" | "share-link.deleted"
   | "token.created" | "token.revoked"
   | "template.saved" | "template.deleted"
   | "storyline.uploaded"
@@ -85,6 +86,8 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "course.snapshot": "Saved a course snapshot",
   "course.snapshot-restored": "Restored a course snapshot",
   "live-package.revoked": "Turned off a live package",
+  "share-link.created": "Created a share link",
+  "share-link.deleted": "Deleted a share link and its results",
   "token.created": "Created an AI token",
   "token.revoked": "Revoked an AI token",
   "template.saved": "Saved a template",

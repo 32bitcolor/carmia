@@ -1,36 +1,13 @@
 "use client";
 
-import {
-  ArrowUpRight,
-  Bell,
-  BookOpen,
-  Bot,
-  ChevronsUpDown,
-  CircleHelp,
-  Folder,
-  FolderLock,
-  Images,
-  LayoutGrid,
-  Library,
-  LogOut,
-  Menu,
-  MessageSquareText,
-  Palette,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Settings,
-  Shield,
-  Star,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowUpRight, BarChart3, Bell, BookOpen, Bot, ChevronsUpDown, CircleHelp, Folder, FolderLock, Images, LayoutGrid, Library, LogOut, Menu, MessageSquareText, Palette, PanelLeftClose, PanelLeftOpen, Settings, Shield, Star, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { logoutAction } from "@/app/actions";
 import { Logo } from "./AuthCard";
 
-export type NavSection = "courses" | "review" | "notifications" | "images" | "brand" | "banks" | "admin" | "account" | "connections" | "help" | "tavoro";
+export type NavSection = "courses" | "review" | "analytics" | "notifications" | "images" | "brand" | "banks" | "admin" | "account" | "connections" | "help" | "tavoro";
 
 interface Props {
   active?: NavSection;
@@ -118,6 +95,7 @@ export function Sidebar({ active, collapsed: initial, user, org, badges, shortcu
       badge: badges.review,
       badgeLabel: `open comment${badges.review === 1 ? "" : "s"}`,
     },
+    { id: "analytics", href: "/analytics", label: "Analytics", icon: BarChart3 },
     {
       id: "notifications",
       href: "/notifications",

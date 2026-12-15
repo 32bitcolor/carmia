@@ -140,7 +140,7 @@ extended `review.e2e.mjs` and `lms.e2e.mjs`.
    (`list_source_content`, `get_source_content`) so Claude/ChatGPT build from them. ½–1 day.
 
 ### Tier 3: large features (≈2–3 weeks)
-9. **L5 Share links + Analytics** (specced): public share with optional guestbook, view/session tracking,
+9. **L5 Share links + Analytics** ✅ built 2026-12-15 (`/s/<token>`, Export → Share link…, results + CSV, `/analytics`, 6 MCP tools incl. `get_share_results`; help `share-links.md`; `tests/share-links.e2e.mjs`): public share with optional guestbook, view/session tracking,
    per-learner progress, expected audience, plus an org Analytics page across courses, live packages and survey
    and quiz results. ~1 week.
 10. **C6 responsive canvas** (specced) + **canvas template gallery** from 8 to ~30 layouts in Rise's categories
