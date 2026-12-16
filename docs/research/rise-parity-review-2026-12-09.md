@@ -20,7 +20,7 @@ and newer Rise content types (Training Deck, Guide, AI Tutor).
 
 | Area | Parity | Notes |
 |---|---|---|
-| Blocks and block settings | ~99% | Every Rise block and variant exists. F1–F3 (Tier 1) and the scenario start card and chat style (Tier 2) are done; F6 (`attachedToNextBlock` in scroll mode) still needs checking |
+| Blocks and block settings | ~99% | Every Rise block and variant exists. F1–F3 (Tier 1) and the scenario start card and chat style (Tier 2) are done; F6 checked 2026-12-16: no gap |
 | Quizzes and knowledge checks | 100%+ | All Rise quiz keys map (passingScore, retryCount, revealAnswers, passToContinue, continueType, answer colours, shuffle/randomise, skip lessons if passed, timer + display, allowAnswerChanges). CF has 9 question kinds vs 4 |
 | Theme, cover, navigation, lesson headers | 100% | All 40 Rise `theme` keys map, plus several authors, a per-lesson author and the overlay-menu image (Tier 2) |
 | Authoring workflow | ~95% | Snapshots, find/replace, manage blocks, templates, paste list, eyedropper and lesson links are all done |
@@ -28,7 +28,7 @@ and newer Rise content types (Training Deck, Guide, AI Tutor).
 | LMS publishing | ~97% | SCORM 2004 2nd/3rd/4th editions are done (Tier 1). Missing: AICC |
 | Review and collaboration | ~98% | Versions, email review requests with due dates and reminders, comment export and comments off are all done (Tiers 1–2). File review (video, PDF, image) built 2026-12-16 |
 | Sharing and analytics | ~90% | Share links with a guestbook, view tracking and results, and a cross-course Analytics page (L5, built 2026-12-15). No AI insights beyond MCP |
-| Course types | ~80% | Course, Microlearning and Training Deck (built 2026-12-15). Guide cancelled; deck "presented live" analytics not built |
+| Course types | ~80% | Course, Microlearning and Training Deck (built 2026-12-15). Guide cancelled; deck "Presented live" analytics built 2026-12-16 |
 | Learner AI | 0% | AI Tutor (P2) still waits on a provider decision |
 | Authoring AI | ➖ | MCP-first by design. Per-course **Source content** is done (Tier 2): agents read it with `get_source_content` |
 
@@ -46,7 +46,7 @@ analytics, Training Deck, the per-device canvas, and the AI Tutor.
 | F3 | `zoomOnClick` on panel media | Tabs, accordion, process (and labeled-graphic) item images open full screen | zoom exists on image/gallery only |
 | F4 | `authors[]` / `selectedAuthorId` | Several course authors, and a per-lesson author shown in the header | one `course.author` |
 | F5 | `navigationOverlayImage(+Alpha, Color)` | Background image behind the overlay menu | overlay menu has no image |
-| F6 | `attachedToNextBlock` in scroll mode | Two blocks join visually with no gap (not only in step pacing) | `joinNext` only affects step pacing (verify the renderer) |
+| F6 | `attachedToNextBlock` in scroll mode | Checked in Rise 2026-12-16: a scroll-mode block's Format panel offers only padding (S, M, L or custom, top-and-bottom or bottom) and seeking; Connect exists only for stepped lessons | ✅ No gap: our `paddingTop`/`paddingBottom` take theme steps or 0–200 px (so blocks butt together in scroll mode), and `joinNext` is Connect for step pacing and decks |
 
 Checked and **already present**: block audio position (`Narration.position`), padding linked/custom, entrance
 animation per block, hero/text-on-image overlay opacity, labeled-graphic marker colour and width (`style.width`),
@@ -145,7 +145,7 @@ extended `review.e2e.mjs` and `lms.e2e.mjs`.
    and quiz results. ~1 week.
 10. **C6 responsive canvas** + **canvas template gallery** ✅ built 2026-12-15: per-element tablet/phone frames + hide, per-layout shape, Desktop/Tablet/Phone switch in the canvas editor, auto stacked phone layout, per-layout off-canvas and text-on-picture checks, update_canvas tablet_layout/phone_layout; gallery of 32 layouts in 8 categories with live themed previews (Add block → Custom canvas). Was: (specced) + canvas template gallery from 8 to ~30 layouts in Rise's categories. **2026-12-16:** grown to 86 layouts in Rise's 13 categories (Introduction, Core concept, Comparison, Diagram, Conversation, Prompt, Interactive, Testimonial, Persona, Organization, Mixed media, Audio guide, Presenter video), with an equivalent for each of the 62 templates in Rise's custom-block gallery (checked in Rise 2026-12-16; avatar videos map to presenter videos using our sample clips)
     (Comparisons, Conversations, Prompts, Testimonials, Diagrams…). 3–4 days.
-11. **Training Deck format** ✅ built 2026-12-15 (player `Deck.tsx`: 16:9 slides, presenter window with notes/next/timer, slide list, swipe, PDF one slide per page; studio template, Design format, speaker notes, slide labels, Present; MCP format + notes; Rise `presentation` + PowerPoint "as a deck" import; help `training-decks.md`; tests `apps/player/tests/deck.spec.ts`, `apps/studio/tests/deck.e2e.mjs`). Not built: Rise's "Presented in live sessions" analytics. Was: slide-template blocks shown one per screen at 16:9, presenter
+11. **Training Deck format** ✅ built 2026-12-15 (player `Deck.tsx`: 16:9 slides, presenter window with notes/next/timer, slide list, swipe, PDF one slide per page; studio template, Design format, speaker notes, slide labels, Present; MCP format + notes; Rise `presentation` + PowerPoint "as a deck" import; help `training-decks.md`; tests `apps/player/tests/deck.spec.ts`, `apps/studio/tests/deck.e2e.mjs`). **2026-12-16:** Rise's "Presented in live sessions" built as Analytics → Presented live (DeckPresentation; the Present button opens the deck with `?present=`, which reports slides shown, length and presenter view). Was: slide-template blocks shown one per screen at 16:9, presenter
     view (notes, next slide, timer) in a second window, PDF export of slides, the same tracking off. Builds on
     step pacing (`navigation.blocks: "step"`). The importer maps Rise `presentation`. ~1 week.
 

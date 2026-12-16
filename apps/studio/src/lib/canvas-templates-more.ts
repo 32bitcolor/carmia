@@ -37,7 +37,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
     blocks: () => [
       canvas("a1", "Coach check-in", [
         el("card", "shape", [6, 8, 40, 84], { surface: "raised", shadow: true, ...fade(0) }),
-        el("p", "image", [10, 14, 13, 23], { shape: "circle", ...img("portrait.jpg", "Dana, your coach", { x: 0.5, y: 0.35 }), ...fade(0.1) }),
+        el("p", "image", [10, 14, 13, 23], { shape: "circle", ...img("person-dana.jpg", "Dana, your coach"), ...fade(0.1) }),
         el("who", "text", [25, 16, 19, 18], { surface: "raised", textSize: "s", valign: "center", text: "<p>Your coach</p><p><strong>Dana Okafor</strong></p>", ...fade(0.15) }),
         el("au", "audio", [9, 46, 34, 14], { ...coachAudio(), ...fade(0.2) }),
         el("cap", "text", [10, 66, 32, 20], { surface: "raised", textSize: "s", text: "<p>One minute, before your next meeting.</p>", ...fade(0.25) }),
@@ -54,7 +54,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
     blocks: () => [
       canvas("a2", "Progress check", [
         el("bg", "shape", [6, 8, 88, 84], { surface: "brand-tint", outline: true, ...fade(0) }),
-        el("p", "image", [10, 14, 13, 23], { shape: "circle", ...img("portrait.jpg", "Dana, your coach", { x: 0.5, y: 0.35 }), ...fade(0.1) }),
+        el("p", "image", [10, 14, 13, 23], { shape: "circle", ...img("person-dana.jpg", "Dana, your coach"), ...fade(0.1) }),
         el("t", "text", [26, 15, 40, 10], { surface: "brand-tint", textSize: "l", text: "<p><strong>Progress check</strong></p>", ...rise(0.1) }),
         el("pct", "text", [70, 12, 20, 16], { surface: "brand-tint", align: "end", textSize: "l", text: "<p><strong>50%</strong> complete</p>", ...rise(0.15) }),
         el("track", "shape", [26, 29, 64, 5], { shape: "pill", surface: "raised", ...fade(0.2) }),
@@ -77,7 +77,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
         ...["Write the outcome at the top of the agenda.", "Invite the people who decide; send notes to the rest.", "End with owners and dates, not “let's catch up”."].map((t, i) =>
           el(`r${i}`, "shape", [6, 29 + i * 16, 88, 13], { surface: "raised", outline: true, valign: "center", text: `<p><strong>${i + 1}</strong>  ${t}</p>`, ...rise(0.2 + i * 0.12) }),
         ),
-        el("p", "image", [6, 80, 8, 14], { shape: "circle", ...img("portrait.jpg", "Dana, your coach", { x: 0.5, y: 0.35 }), ...fade(0.5) }),
+        el("p", "image", [6, 80, 8, 14], { shape: "circle", ...img("person-dana.jpg", "Dana, your coach"), ...fade(0.5) }),
         el("au", "audio", [16, 80, 78, 14], { ...coachAudio(), ...fade(0.5) }),
       ]),
     ],
@@ -94,7 +94,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
         el("l", "text", [21, 13, 30, 8], { surface: "brand-tint", text: "<p><strong>Reflect</strong></p>", ...fade(0.1) }),
         el("q", "text", [15, 27, 70, 32], { surface: "brand-tint", textSize: "xl", text: "<p>When did a meeting last end without anyone knowing what was decided?</p>", ...rise(0.2) }),
         el("bar", "shape", [15, 65, 70, 22], { shape: "pill", surface: "raised", ...rise(0.35) }),
-        el("p", "image", [17, 67, 10, 18], { shape: "circle", ...img("portrait.jpg", "Dana, your coach", { x: 0.5, y: 0.35 }), ...fade(0.45) }),
+        el("p", "image", [17, 67, 10, 18], { shape: "circle", ...img("person-dana.jpg", "Dana, your coach"), ...fade(0.45) }),
         el("au", "audio", [29, 69, 53, 14], { ...coachAudio(), ...fade(0.45) }),
       ]),
     ],
@@ -107,7 +107,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
     blocks: () => [
       canvas("a5", "Quick check-in", [
         el("h", "text", [20, 12, 60, 12], { textSize: "l", text: "<p><strong>A quick word before you start</strong></p>", ...rise(0) }),
-        el("p", "image", [20, 32, 16, 28], { shape: "circle", ...img("portrait.jpg", "Dana, your coach", { x: 0.5, y: 0.35 }), ...fade(0.1) }),
+        el("p", "image", [20, 32, 16, 28], { shape: "circle", ...img("person-dana.jpg", "Dana, your coach"), ...fade(0.1) }),
         el("au", "audio", [39, 36, 42, 14], { ...coachAudio(), ...fade(0.2) }),
         el("cap", "text", [39, 54, 42, 10], { textSize: "s", text: "<p>Dana Okafor · Your coach</p>", ...fade(0.3) }),
       ]),
@@ -123,7 +123,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
         el("tag", "shape", [6, 5, 18, 9], { shape: "pill", surface: "brand", ...centred, textSize: "s", text: "<p><strong>Story time</strong></p>", ...fade(0) }),
         el("card", "shape", [6, 18, 88, 78], { surface: "raised", shadow: true, ...rise(0.1) }),
         el("t", "text", [10, 22, 60, 10], { surface: "raised", textSize: "l", text: "<p><strong>The Monday meeting</strong></p>", ...rise(0.15) }),
-        el("p", "image", [10, 34, 7, 12.5], { shape: "circle", ...img("portrait.jpg", "Dana, the narrator", { x: 0.5, y: 0.35 }), ...fade(0.2) }),
+        el("p", "image", [10, 34, 7, 12.5], { shape: "circle", ...img("person-dana.jpg", "Dana, the narrator"), ...fade(0.2) }),
         el("by", "text", [19, 36, 40, 8], { surface: "raised", textSize: "s", text: "<p>Narrated by Dana Okafor</p>", ...fade(0.2) }),
         el("au", "audio", [10, 50, 80, 14], { ...coachAudio("The Monday meeting (audio)"), ...fade(0.25) }),
         el("scene", "text", [10, 66, 80, 7], { surface: "raised", textSize: "s", text: "<p><strong>Scene:</strong> a small office, nine o'clock on a Monday.</p>", ...fade(0.3) }),
@@ -757,7 +757,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
     description: "Mixed media: a photo, name and short bio, with a voice note from them.",
     blocks: () => [
       canvas("mm1", "Meet your coach", [
-        el("p", "image", [8, 8, 22, 39], { shape: "circle", ...img("portrait.jpg", "Dana Okafor", { x: 0.5, y: 0.35 }), ...fade(0) }),
+        el("p", "image", [8, 8, 22, 39], { shape: "circle", ...img("person-dana.jpg", "Dana Okafor"), ...fade(0) }),
         el("n", "text", [4, 52, 30, 16], { align: "center", text: "<p><strong>Dana Okafor</strong></p><p>Facilitator and coach</p>", ...rise(0.1) }),
         el("b", "shape", [38, 8, 56, 58], { surface: "raised", shadow: true, valign: "center", text: "<p>Dana has run workshops for teams in twelve countries, and still thinks the best meetings are the short ones. She'll guide you through this course.</p>", ...rise(0.2) }),
         el("au", "audio", [38, 72, 56, 14], { ...coachAudio("A word from Dana (audio)"), ...fade(0.3) }),
@@ -805,7 +805,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
     blocks: () => [
       canvas("o1", "Who leads what", [
         ...[
-          ["portrait.jpg", "Dana Okafor", "Chief executive"],
+          ["person-dana.jpg", "Dana Okafor", "Chief executive"],
           ["person-ade.jpg", "Ade Bello", "Engineering"],
           ["person-lin.jpg", "Lin Park", "Sales"],
           ["person-sam.jpg", "Sam Rivera", "Operations"],
