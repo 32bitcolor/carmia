@@ -334,6 +334,20 @@ await shot("admin-settings");
 await page.goto(base + "/admin/audit");
 await shot("admin-audit");
 
+// File review: a PDF shared on its own, with pinned comments (help: file-review).
+{
+  const { readFile } = await import("node:fs/promises");
+  const pdf = await readFile(new URL("../../player/public/golden/meeting-planner.pdf", import.meta.url));
+  const fr = await (await page.request.post(`${base}/api/file-reviews?name=meeting-planner.pdf&title=${encodeURIComponent("Meeting planner handout")}`, { headers: { "content-type": "application/pdf" }, data: pdf })).json();
+  for (const [body, x, y] of [["Can we add a column for who owns each agenda item?", 0.72, 0.3], ["The footer text is hard to read: make it darker.", 0.3, 0.9]])
+    await page.request.post(`${base}/api/file-reviews/${fr.id}/comments`, { data: { body, anchor: { page: 1, x, y } } });
+  await page.goto(`${base}/review/files/${fr.id}`);
+  await page.locator("#page-1 canvas").waitFor();
+  await page.waitForTimeout(2000);
+  await shot("file-review");
+  await page.request.delete(`${base}/api/file-reviews/${fr.id}`);
+}
+
 if (translationId) await call("delete_course", { course_id: translationId, confirm_title: (await call("get_course", { course_id: translationId })).title });
 if (importedId) await call("delete_course", { course_id: importedId, confirm_title: "Handling customer calls" });
 await call("delete_course", { course_id: courseId, confirm_title: "The Art of Giving Feedback" });

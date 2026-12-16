@@ -18,7 +18,9 @@ export async function AppShell({ user, active, children }: { user: SessionUser; 
   const [org, jar, openComments, starred, folders, unread] = await Promise.all([
     orgSettings(),
     cookies(),
-    listedCourseIds(user).then((ids) => prisma.comment.count({ where: { status: "OPEN", parentId: null, courseId: { in: ids } } })).catch(() => 0),
+    listedCourseIds(user)
+      .then(async (ids) => (await prisma.comment.count({ where: { status: "OPEN", parentId: null, courseId: { in: ids } } })) + (await prisma.fileComment.count({ where: { status: "OPEN", parentId: null, fileReview: { deletedAt: null } } })))
+      .catch(() => 0),
     prisma.shortcut.findMany({ where: { userId: user.id }, orderBy: { createdAt: "asc" }, take: 30, include: { course: { select: { id: true, title: true } }, folder: { select: { id: true, name: true, kind: true } } } }).catch(() => []),
     loadFolders(),
     prisma.notification.count({ where: { userId: user.id, readAt: null } }).catch(() => 0),
