@@ -9,7 +9,20 @@ A **Custom canvas** block is for the interactions no ready-made block covers: a 
 
 ## Canvas layouts
 
-To start from a design rather than a blank canvas, open **Add block → Templates** and pick one under **Canvas layouts**: *Do and don't*, *Prompt and reveal*, *Three steps*, *Testimonial*, *Hub and spokes*, *Big number*, *Myth or fact* or *Video with notes*. Each is an ordinary canvas: change the words and pictures, move things, and keep or rewrite its triggers.
+Choosing **Add block → Custom canvas** opens the layout gallery: 32 layouts to start from, each shown as a live preview in your course's theme. Filter them by category:
+
+| Category | Layouts |
+| --- | --- |
+| Title | Title on a photo, Split title, Title card, Chapter opener |
+| Core concept | Big number, Video with notes, Definition, Three ideas, Key takeaway, Three numbers |
+| Comparison | Do and don't, Before and after, Pros and cons, Three options |
+| Process | Three steps, Timeline, Cycle, Step by step |
+| Prompt | Prompt and reveal, Myth or fact, Reflect, What would you do?, Conversation |
+| Testimonial | Testimonial, Big quote, Three voices |
+| Diagram | Hub and spokes, Overlap, Funnel |
+| Explore | Explore a photo, Flip cards, Tabs |
+
+Pick **Blank canvas** to start from nothing. Each layout is an ordinary canvas: change the words and pictures, move things, and keep or rewrite its triggers. The gallery is also under **Add block → Templates → Browse canvas layouts**.
 
 ## The canvas editor
 
@@ -56,7 +69,19 @@ Under **Entrance**, choose how an element appears (fade, rise, slide, scale, blu
 ## Completion and small screens
 
 - The block counts as complete when a trigger says **complete**. With no such trigger it's complete once every clickable element has been clicked, or, with nothing to click, as soon as it's seen. A **Continue** block can wait for it.
-- On phones, **Stack** (the default) lists the elements top to bottom at normal text sizes. Decorative lines are left out and drawn outlines become plain boxes, because their positions no longer mean anything. **Scale** shrinks the whole canvas instead: use it only for diagrams that make no sense stacked.
+- On phones, **Stack** (the default) lists the elements top to bottom at normal text sizes. Decorative lines are left out and drawn outlines become plain boxes, because their positions no longer mean anything. **Scale** shrinks the whole canvas instead: use it only for diagrams that make no sense stacked. For full control, give the canvas a phone layout (below).
+
+## Tablet and phone layouts
+
+A canvas can have its own layout for tablets (screens 560 to 1024 pixels wide) and phones (canvases under 560 pixels wide). In each, every element can have its own position and size, or be hidden, and the canvas can have its own shape.
+
+1. In the canvas editor, choose **Tablet** or **Phone** at the top. Without a layout of its own, you see what learners get there today: tablets show the desktop layout, and phones stack or scale.
+2. Choose **Make a phone layout** (or **Make a tablet layout**). A phone layout starts as a single column in reading order, sized for phone text, with decorative lines hidden; elements that a trigger reveals share one space below the rest. A tablet layout starts from the desktop one.
+3. Move and resize elements as usual. Changes apply only to that device. The stage is drawn at 390 pixels wide for phones and 768 for tablets.
+4. With an element selected, tick **Hide on phones** (or tablets) to leave it out there, or choose **Reset to the desktop position**.
+5. Change the layout's **Shape** above the canvas, or **Remove the phone layout** to go back to stacking or scaling.
+
+Text is larger on tablets and phones than the same canvas on a desktop, so it stays readable. **Preview** plays the layout for the device you've chosen, and **Check** warns about elements that stick out of the canvas in any layout. Triggers, states and the timeline are shared by every layout.
 - In print and PDF, every element is listed in reading order, including the ones learners reveal.
 
 ## Tips

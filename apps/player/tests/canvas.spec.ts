@@ -10,8 +10,9 @@ import { readFileSync } from "node:fs";
 const fixture = JSON.parse(readFileSync(new URL("./fixtures/canvas-course.json", import.meta.url), "utf8"));
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-async function open(page: Page, lesson: string, { dark = false, reduced = true } = {}) {
-  await page.route((u) => u.pathname === "/_test/canvas.json", (r) => r.fulfill({ json: fixture }));
+async function open(page: Page, lesson: string, { dark = false, reduced = true, course = fixture } = {}) {
+  await page.unroute((u) => u.pathname === "/_test/canvas.json");
+  await page.route((u) => u.pathname === "/_test/canvas.json", (r) => r.fulfill({ json: course }));
   await page.addInitScript((d) => {
     try {
       localStorage.setItem("cf:canvas:dark", String(d));
@@ -136,3 +137,49 @@ for (const dark of [false, true])
     await open(page, "l2", { dark });
     await axe(page, `canvas 2 ${dark ? "dark" : "light"}`);
   });
+
+test("device layouts (C6): tablets and phones use their own frames, shapes and hidden elements", async ({ page }) => {
+  const course = structuredClone(fixture);
+  const cv = course.lessons[0].blocks.find((b: { type: string }) => b.type === "canvas").content;
+  cv.devices = { tablet: { aspect: "4:3" }, phone: { aspect: "4:5" } };
+  const byName = (n: string) => cv.elements.find((e: { name: string }) => e.name === n);
+  byName("Photo").devices = { tablet: { frame: { x: 0, y: 0, w: 100, h: 45 } }, phone: { frame: { x: 5, y: 5, w: 90, h: 40 } } };
+  byName("Heading").devices = { phone: { hide: true } };
+  byName("Button: The desk").devices = { phone: { frame: { x: 5, y: 50, w: 90, h: 12 } } };
+  const photo = byName("Photo").id;
+  const heading = byName("Heading").id;
+  const shape = async () => {
+    const st = (await page.locator(".cf-cv__stage").first().boundingBox())!;
+    const ph = (await el(page, photo).boundingBox())!;
+    return { ratio: st.width / st.height, x: (ph.x - st.x) / st.width, w: ph.width / st.width, h: ph.height / st.height };
+  };
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "l1", { course });
+  let s = await shape();
+  expect(s.ratio).toBeCloseTo(16 / 9, 1);
+  expect(s.w).toBeCloseTo(0.48, 2);
+
+  await page.setViewportSize({ width: 820, height: 1100 });
+  await open(page, "l1", { course });
+  s = await shape();
+  expect(s.ratio).toBeCloseTo(4 / 3, 1);
+  expect(s.w).toBeCloseTo(1, 2);
+  expect(s.h).toBeCloseTo(0.45, 2);
+  await expect(el(page, heading)).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "l1", { course });
+  s = await shape();
+  expect(s.ratio).toBeCloseTo(0.8, 1);
+  expect(s.x).toBeCloseTo(0.05, 2);
+  expect(s.w).toBeCloseTo(0.9, 2);
+  // Placed, not stacked; the heading is left out on phones; text is readable.
+  expect(await el(page, photo).evaluate((e) => getComputedStyle(e).position)).toBe("absolute");
+  await expect(el(page, heading)).toBeHidden();
+  const desk = page.getByRole("button", { name: "The desk" });
+  expect(await desk.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(15);
+  await desk.click();
+  await expect(el(page, byName("Card: The desk").id)).toBeVisible();
+  await axe(page, "canvas phone layout");
+});

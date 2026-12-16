@@ -124,6 +124,84 @@ export function completionRule(c: Pick<CanvasContent, "elements" | "triggers">):
   return c.triggers.some((t) => t.on === "click" && t.element) ? "visit-all" : "view";
 }
 
+export type CanvasDevice = "desktop" | "tablet" | "phone";
+export const CANVAS_RATIOS: Record<string, number> = { "16:9": 16 / 9, "3:2": 3 / 2, "4:3": 4 / 3, "1:1": 1, "4:5": 4 / 5, "3:4": 3 / 4, "2:3": 2 / 3, "9:16": 9 / 16 };
+
+/** The canvas's shape on a device (its desktop shape when it has no layout for that device). */
+export const canvasRatio = (c: Pick<CanvasContent, "aspect" | "devices">, d: CanvasDevice) => CANVAS_RATIOS[(d !== "desktop" && c.devices?.[d]?.aspect) || c.aspect]!;
+
+/** Where an element sits on a device: its own frame there, else (phones) its tablet frame, else its desktop frame. */
+export function frameOn(e: Pick<CanvasElement, "frame" | "devices">, c: Pick<CanvasContent, "devices">, d: CanvasDevice): CanvasElement["frame"] {
+  if (d === "desktop" || !c.devices?.[d]) return e.frame;
+  return e.devices?.[d]?.frame ?? (d === "phone" && c.devices.tablet ? e.devices?.tablet?.frame : undefined) ?? e.frame;
+}
+
+/** Hidden on a device that has its own layout. */
+export const hiddenOn = (e: Pick<CanvasElement, "devices">, c: Pick<CanvasContent, "devices">, d: CanvasDevice) => d !== "desktop" && !!c.devices?.[d] && !!e.devices?.[d]?.hide;
+
+const PHONE_SHAPES = ["1:1", "4:5", "3:4", "2:3", "9:16"] as const;
+/**
+ * A starting phone layout: the elements in reading order, one under another in
+ * a single column, each about as tall as its content needs at phone text sizes.
+ * Decorative lines are hidden. Picks the squarest phone shape that fits.
+ */
+export function stackedPhoneLayout(c: Pick<CanvasContent, "aspect" | "elements">): { aspect: (typeof PHONE_SHAPES)[number]; frames: Record<string, { frame?: CanvasElement["frame"]; hide?: boolean }> } {
+  const ratio = CANVAS_RATIOS[c.aspect]!;
+  const margin = 0.05;
+  const gap = 0.03;
+  const col = 1 - margin * 2;
+  // Heights in canvas widths. Phone text is about 4.55% of the canvas width with 1.35 line height.
+  const fs = 0.0455;
+  const sizes: Record<string, number> = { s: 0.8, m: 1, l: 1.3, xl: 1.8, display: 2.6 };
+  const heightOf = (e: CanvasElement) => {
+    const boxAspect = (e.frame.w / e.frame.h) * ratio;
+    if (e.kind === "image" || e.kind === "video") return Math.min(col / boxAspect, 0.9);
+    if (e.kind === "icon") return 0.16;
+    if (e.kind === "audio") return 0.13;
+    const k = sizes[e.textSize] ?? 1;
+    const width = col - (e.kind === "text" ? 0 : 0.1);
+    // Each paragraph wraps on its own; characters average about half the font size.
+    const paras = e.text.split(/<\/p>|<br\s*\/?>|<\/li>/i).map(plain).filter(Boolean);
+    const lines = paras.reduce((n, t) => n + Math.max(1, Math.ceil((t.length * fs * k * 0.52) / width)), 0) || 1;
+    const text = lines * fs * k * 1.35 + Math.max(0, paras.length - 1) * fs * k * 0.45;
+    const pad = e.kind === "text" ? 0.015 : 0.085;
+    return Math.max(text + pad, e.kind === "button" ? 0.14 : 0.06);
+  };
+  const frames: Record<string, { frame?: CanvasElement["frame"]; hide?: boolean }> = {};
+  const placed: { id: string; y: number; h: number }[] = [];
+  let y = margin;
+  const order = readingOrder(c.elements);
+  for (const e of order) {
+    if (e.kind === "line") frames[e.id] = { hide: true };
+    if (e.kind === "line" || e.hidden) continue;
+    const h = heightOf(e);
+    placed.push({ id: e.id, y, h });
+    y += h + gap;
+  }
+  // Elements a trigger reveals go after the rest. Ones that overlap on the desktop (cards shown one at a
+  // time in the same spot) share a slot, so the column doesn't fill with empty space.
+  const slots: { members: CanvasElement[] }[] = [];
+  for (const e of order) {
+    if (e.kind === "line" || !e.hidden) continue;
+    const slot = slots.find((s) => s.members.some((m) => overlap(m.frame, e.frame)));
+    if (slot) slot.members.push(e);
+    else slots.push({ members: [e] });
+  }
+  for (const slot of slots) {
+    const h = Math.max(...slot.members.map(heightOf));
+    for (const m of slot.members) placed.push({ id: m.id, y, h });
+    y += h + gap;
+  }
+  const total = Math.max(y - gap + margin, 0.5);
+  const aspect = PHONE_SHAPES.find((a) => 1 / CANVAS_RATIOS[a]! >= total) ?? "9:16";
+  const height = 1 / CANVAS_RATIOS[aspect]!;
+  // Too tall even for 9:16: everything shrinks to fit.
+  const k = Math.min(1, height / total);
+  const pct = (n: number) => Math.round((n / height) * 1000) / 10;
+  for (const p of placed) frames[p.id] = { frame: { x: margin * 100, y: Math.min(pct(p.y * k), 99), w: col * 100, h: Math.max(1, Math.min(pct(p.h * k), 100 - Math.min(pct(p.y * k), 99))) } };
+  return { aspect, frames };
+}
+
 /** The clickable elements a learner has to visit for 'visit-all' completion. */
 export const clickTargets = (c: Pick<CanvasContent, "triggers">) => [...new Set(c.triggers.filter((t) => t.on === "click" && t.element).map((t) => t.element!))];
 
@@ -148,6 +226,8 @@ const overlap = (a: CanvasElement["frame"], b: CanvasElement["frame"]) => a.x < 
 export interface CanvasProblem {
   severity: "error" | "warning";
   code: string;
+  /** The device layout the problem is in (desktop when left out). */
+  device?: "tablet" | "phone";
   message: string;
   /** Element or trigger the problem is about. */
   element?: string;
@@ -191,10 +271,20 @@ export function analyzeCanvas(c: CanvasContent): CanvasProblem[] {
     if (e.kind === "video" && !e.video) out.push({ severity: "error", code: "canvas-media-missing", message: `Video ${n} has no file.`, element: id });
     if (e.kind === "video" && e.video && !e.captionsSrc) out.push({ severity: "warning", code: "canvas-captions", message: `Video ${n} has no captions.`, element: id });
     if (e.kind === "shape" && e.gradient && plain(e.text)) out.push({ severity: "warning", code: "canvas-gradient-text", message: `${n} has text, so its gradient is replaced by its surface (text contrast must be solvable).`, element: id });
-    if (e.frame.x + e.frame.w > 100.5 || e.frame.y + e.frame.h > 100.5) out.push({ severity: "warning", code: "canvas-outside", message: `${n} sticks out of the canvas and will be cut off.`, element: id });
+    for (const d of ["desktop", "tablet", "phone"] as const) {
+      if (d !== "desktop" && (!c.devices?.[d] || hiddenOn(e, c, d))) continue;
+      const f = frameOn(e, c, d);
+      const where = d === "desktop" ? "" : ` in the ${d} layout`;
+      if (f.x + f.w > 100.5 || f.y + f.h > 100.5) out.push({ severity: "warning", code: "canvas-outside", message: `${n} sticks out of the canvas${where} and will be cut off.`, element: id, ...(d !== "desktop" && { device: d }) });
+    }
     // Text with no background over a picture: its contrast depends on the picture, so it can't be guaranteed.
-    if (e.kind === "text" && e.surface === "none" && plain(e.text) && c.elements.slice(0, i).some((u) => u.kind === "image" && overlap(u.frame, e.frame)))
-      out.push({ severity: "warning", code: "canvas-text-on-image", message: `${n} sits on a picture with no background, so its contrast can't be checked. Give it a surface.`, element: id });
+    if (e.kind === "text" && e.surface === "none" && plain(e.text)) {
+      const on = (["desktop", "tablet", "phone"] as const).find(
+        (d) => (d === "desktop" || (c.devices?.[d] && !hiddenOn(e, c, d))) && c.elements.slice(0, i).some((u) => u.kind === "image" && !hiddenOn(u, c, d) && overlap(frameOn(u, c, d), frameOn(e, c, d))),
+      );
+      if (on)
+        out.push({ severity: "warning", code: "canvas-text-on-image", message: `${n} sits on a picture with no background${on === "desktop" ? "" : ` in the ${on} layout`}, so its contrast can't be checked. Give it a surface.`, element: id, ...(on !== "desktop" && { device: on }) });
+    }
   }
   return out;
 }

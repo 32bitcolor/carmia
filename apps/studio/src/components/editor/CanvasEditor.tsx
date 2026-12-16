@@ -1,12 +1,15 @@
 "use client";
 
-import { CanvasBlock, CanvasStage, CANVAS_RATIO } from "@courseforge/blocks/canvas";
+import { CanvasBlock, CanvasDeviceContext, CanvasStage } from "@courseforge/blocks/canvas";
 import { RuntimeProvider } from "@courseforge/blocks";
 import type { ThemeTokens } from "@courseforge/design";
 import { MotionProvider } from "@courseforge/motion";
-import { BLOCK_SCHEMAS, analyzeCanvas, elementName, initialCanvasState, type BlockOf, type CanvasElement, type CanvasTrigger } from "@courseforge/schema";
 import {
-  AlertTriangle, ArrowDown, AudioLines, Film, MoveRight, ArrowUp, ChevronsDown, ChevronsUp, Copy, Eye, EyeOff, Grid3x3, Image as ImageIcon, MousePointerClick, Pause, Play, RotateCcw, Shapes, Sparkles, Square, Trash2, Type, X,
+  BLOCK_SCHEMAS, CANVAS_ASPECTS, CANVAS_PHONE_ASPECTS, analyzeCanvas, canvasRatio, elementName, frameOn, hiddenOn, initialCanvasState, stackedPhoneLayout,
+  type BlockOf, type CanvasDevice, type CanvasElement, type CanvasTrigger,
+} from "@courseforge/schema";
+import {
+  AlertTriangle, Monitor, Smartphone, Tablet, ArrowDown, AudioLines, Film, MoveRight, ArrowUp, ChevronsDown, ChevronsUp, Copy, Eye, EyeOff, Grid3x3, Image as ImageIcon, MousePointerClick, Pause, Play, RotateCcw, Shapes, Sparkles, Square, Trash2, Type, X,
   type LucideIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
@@ -21,6 +24,10 @@ type Handle = "move" | "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 const uid = () => Math.random().toString(36).slice(2, 9);
 const KIND_ICON: Record<Kind, LucideIcon> = { text: Type, image: ImageIcon, shape: Square, button: MousePointerClick, icon: Sparkles, line: MoveRight, audio: AudioLines, video: Film };
 const KIND_LABEL: Record<Kind, string> = { text: "Text", image: "Image", shape: "Shape", button: "Button", icon: "Icon", line: "Line", audio: "Audio", video: "Video" };
+const DEVICE_ICON: Record<CanvasDevice, LucideIcon> = { desktop: Monitor, tablet: Tablet, phone: Smartphone };
+const DEVICE_LABEL: Record<CanvasDevice, string> = { desktop: "Desktop", tablet: "Tablet", phone: "Phone" };
+/** How wide the stage is drawn for each device (the phone and tablet sizes people design for). */
+const DEVICE_WIDTH: Record<CanvasDevice, number> = { desktop: 1040, tablet: 768, phone: 390 };
 const STATE_LABEL = { hover: "Hover / focus", selected: "Selected", visited: "Visited" } as const;
 const ON_LABEL: Record<CanvasTrigger["on"], string> = { click: "Click", hover: "Hover", "enter-view": "On view", time: "At", variable: "When" };
 const round = (n: number, step: number) => Math.round(n / step) * step;
@@ -33,7 +40,7 @@ function newElement(kind: Kind, n: number): CanvasElement {
     id: uid(), kind, text: "", textSize: "m", align: "start", valign: "start", fit: "cover", shape: "rect", surface: "none", outline: false, shadow: false, opacity: 1, hidden: false, states: {},
     entrance: { effect: "none", delay: 0, duration: 0.6 },
     line: { direction: "horizontal", dash: "solid", weight: 3, color: "text", start: "none", end: "arrow" },
-    audio: "", video: "", captionsSrc: "",
+    audio: "", video: "", captionsSrc: "", devices: {},
   } as const;
   switch (kind) {
     case "text":
@@ -81,20 +88,26 @@ export function CanvasEditor({
   const [grid, setGrid] = useState(true);
   const [showProblems, setShowProblems] = useState(false);
   const [draft, setDraft] = useState<{ id: string; frame: Frame } | null>(null);
+  const [device, setDevice] = useState<CanvasDevice>("desktop");
   const overlay = useRef<HTMLDivElement>(null);
-  const ratio = CANVAS_RATIO[content.aspect];
-  const cols = 24;
+  // A device without its own layout shows what learners get there today, and offers to make one.
+  const hasLayout = device === "desktop" || !!content.devices?.[device];
+  const ratio = canvasRatio(content, hasLayout ? device : "desktop");
+  const frameOf = useCallback((e: CanvasElement) => frameOn(e, content, device), [content, device]);
+  const cols = device === "phone" ? 12 : 24;
   const rows = Math.round(cols / ratio);
   const sx = 100 / cols;
   const sy = 100 / rows;
 
   const schemas = useMemo(() => {
     const s = z.toJSONSchema(BLOCK_SCHEMAS.canvas.shape.content, { io: "input", unrepresentable: "any" }) as JsonSchema;
-    const { elements, triggers, ...rest } = s.properties!;
+    const { elements, triggers, devices: _devices, ...rest } = s.properties!;
+    void _devices;
     const el = elements!.items!;
-    const { frame: _f, states, entrance, id: _i, ...props } = el.properties!;
+    const { frame: _f, states, entrance, id: _i, devices: _d, ...props } = el.properties!;
     void _f;
     void _i;
+    void _d;
     return {
       element: { ...el, properties: props } as JsonSchema,
       look: states!.properties!.hover!,
@@ -108,8 +121,16 @@ export function CanvasEditor({
   const el = content.elements[index];
   // While dragging, the moving element uses the draft frame (written once, on release: one undo step).
   const shown = useMemo<Content>(
-    () => (draft ? { ...content, elements: content.elements.map((e) => (e.id === draft.id ? { ...e, frame: draft.frame } : e)) } : content),
-    [content, draft],
+    () =>
+      draft
+        ? {
+            ...content,
+            elements: content.elements.map((e) =>
+              e.id !== draft.id ? e : device === "desktop" ? { ...e, frame: draft.frame } : { ...e, devices: { ...e.devices, [device]: { ...e.devices?.[device], frame: draft.frame } } },
+            ),
+          }
+        : content,
+    [content, draft, device],
   );
   const stageState = useMemo(() => initialCanvasState(content), [content]);
   const refs: CanvasRefs = useMemo(
@@ -166,6 +187,11 @@ export function CanvasEditor({
     const src = content.elements.find((e) => e.id === id);
     if (!src) return;
     const copy = { ...structuredClone(src), id: uid(), name: src.name ? `${src.name} copy` : undefined, frame: { ...src.frame, x: clamp(src.frame.x + 3, 0, 100 - src.frame.w), y: clamp(src.frame.y + 3, 0, 100 - src.frame.h) } };
+    // On a device layout the copy is offset there (where the author sees it).
+    if (device !== "desktop" && content.devices?.[device]) {
+      const f = frameOf(src);
+      copy.devices = { ...copy.devices, [device]: { ...copy.devices?.[device], frame: { ...f, x: clamp(f.x + 3, 0, 100 - f.w), y: clamp(f.y + 3, 0, 100 - f.h) } } };
+    }
     writeElements((els) => {
       els.splice(els.findIndex((e) => e.id === id) + 1, 0, copy);
     });
@@ -178,9 +204,47 @@ export function CanvasEditor({
     if (i < 0 || to === i) return;
     ops.array(["content", "elements"], { move: i, to });
   };
+  /** Writes the frame for the device being edited (desktop: the element's frame; others: its tweak there). */
   const setFrame = (id: string, f: Frame) => {
     const i = content.elements.findIndex((e) => e.id === id);
-    if (i >= 0) ops.set(["content", "elements", i, "frame"], { x: tidy(f.x), y: tidy(f.y), w: tidy(f.w), h: tidy(f.h) });
+    if (i < 0) return;
+    const frame = { x: tidy(f.x), y: tidy(f.y), w: tidy(f.w), h: tidy(f.h) };
+    if (device === "desktop") return ops.set(["content", "elements", i, "frame"], frame);
+    const e = content.elements[i]!;
+    ops.set(["content", "elements", i, "devices"], { ...e.devices, [device]: { ...e.devices?.[device], frame } });
+  };
+  /** Changes this element's tweak on the device being edited (undefined values are dropped; an empty tweak goes). */
+  const tweak = (i: number, patch: { frame?: Frame; hide?: boolean }) => {
+    if (device === "desktop") return;
+    const e = content.elements[i]!;
+    const next = Object.fromEntries(Object.entries({ ...e.devices?.[device], ...patch }).filter(([, v]) => v !== undefined && v !== false));
+    const devices = { ...e.devices };
+    if (Object.keys(next).length) devices[device] = next;
+    else delete devices[device];
+    ops.set(["content", "elements", i, "devices"], devices);
+  };
+  /** Turns on a device layout: tablets start from the desktop layout, phones from a single stacked column. */
+  const makeLayout = (d: "tablet" | "phone") => {
+    if (d === "tablet") return ops.set(["content", "devices"], { ...content.devices, tablet: { aspect: content.aspect === "4:5" ? "1:1" : "4:3" } });
+    const auto = stackedPhoneLayout(content);
+    ops.set(["content"], {
+      ...content,
+      devices: { ...content.devices, phone: { aspect: auto.aspect } },
+      elements: content.elements.map((e) => ({ ...e, devices: { ...e.devices, phone: auto.frames[e.id] ?? {} } })),
+    });
+  };
+  const removeLayout = (d: "tablet" | "phone") => {
+    const devices = { ...content.devices };
+    delete devices[d];
+    ops.set(["content"], {
+      ...content,
+      devices,
+      elements: content.elements.map((e) => {
+        const own = { ...e.devices };
+        delete own[d];
+        return { ...e, devices: own };
+      }),
+    });
   };
 
   /* ------------------------------------------------------- drag and resize */
@@ -191,7 +255,7 @@ export function CanvasEditor({
     setSelected(id);
     setTab("element");
     const box = overlay.current!.getBoundingClientRect();
-    const start = content.elements.find((x) => x.id === id)!.frame;
+    const start = frameOf(content.elements.find((x) => x.id === id)!);
     const [x0, y0] = [e.clientX, e.clientY];
     let last = start;
     (e.target as HTMLElement).focus({ preventScroll: true });
@@ -234,8 +298,9 @@ export function CanvasEditor({
 
   const onBoxKey = (e: React.KeyboardEvent, id: string) => {
     if (readOnly) return;
-    const f = content.elements.find((x) => x.id === id)?.frame;
-    if (!f) return;
+    const found = content.elements.find((x) => x.id === id);
+    if (!found) return;
+    const f = frameOf(found);
     const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     const d = arrows[e.key];
     if (d) {
@@ -289,6 +354,25 @@ export function CanvasEditor({
           </div>
         )}
         <div className="ml-auto flex items-center gap-1.5">
+          <div role="group" aria-label="Device layout" className="flex rounded-lg bg-black/[0.05] p-0.5">
+            {(["desktop", "tablet", "phone"] as const).map((d) => {
+              const I = DEVICE_ICON[d];
+              const own = d === "desktop" || !!content.devices?.[d];
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={device === d}
+                  title={own ? `${DEVICE_LABEL[d]} layout` : `${DEVICE_LABEL[d]}: no layout of its own yet`}
+                  className={`flex h-7 items-center gap-1 rounded-md px-2 text-[12.5px] font-semibold ${device === d ? "bg-white text-ink shadow-sm" : "text-ink-2 hover:text-ink"}`}
+                  onClick={() => (setDevice(d), setDraft(null))}
+                >
+                  <I size={14} /> {DEVICE_LABEL[d]}
+                  {d !== "desktop" && own && <span aria-hidden className="size-1.5 rounded-full bg-accent" />}
+                </button>
+              );
+            })}
+          </div>
           {!preview && (
             <button type="button" className={btn} aria-pressed={grid} onClick={() => setGrid((g) => !g)}>
               <Grid3x3 size={14} /> Snap to grid
@@ -313,7 +397,7 @@ export function CanvasEditor({
                     <button
                       type="button"
                       className={`w-full rounded-md px-2 py-1.5 text-left text-[12.5px] ${p.severity === "error" ? "hover:bg-red-50" : "hover:bg-amber-50"}`}
-                      onClick={() => (p.element ? (setSelected(p.element), setTab("element")) : setTab("triggers"), setPreview(false), setShowProblems(false))}
+                      onClick={() => (p.element ? (setSelected(p.element), setTab("element")) : setTab("triggers"), setPreview(false), setShowProblems(false), setDevice(p.device ?? "desktop"))}
                     >
                       {p.message}
                     </button>
@@ -340,7 +424,8 @@ export function CanvasEditor({
                 <li key={e.id} className={`group flex items-center gap-0.5 rounded-md ${on ? "bg-accent/10" : "hover:bg-black/[0.03]"}`}>
                   <button type="button" aria-pressed={on} className="flex min-w-0 flex-1 items-center gap-1.5 px-2 py-1.5 text-left text-[12.5px]" onClick={() => (setSelected(e.id), setTab("element"), setPreview(false))}>
                     <I size={13} className="shrink-0 text-ink-3" />
-                    <span className={`truncate ${e.hidden ? "text-ink-3 italic" : ""}`}>{elementName(e, i)}</span>
+                    <span className={`truncate ${e.hidden || hiddenOn(e, content, device) ? "text-ink-3 italic" : ""}`}>{elementName(e, i)}</span>
+                    {hiddenOn(e, content, device) && <span className="ml-auto shrink-0 text-[10.5px] text-ink-3">not on {device}</span>}
                   </button>
                   {!readOnly && (
                     <>
@@ -364,17 +449,66 @@ export function CanvasEditor({
 
         {/* ------------------------------------------------------------- stage */}
         <div className="min-h-0 overflow-auto bg-canvas px-8 py-8" onPointerDown={(e) => e.target === e.currentTarget && setSelected(null)}>
-          <div className="mx-auto w-full max-w-[1040px]">
+          <div className="mx-auto w-full" style={{ maxWidth: DEVICE_WIDTH[device] }}>
+            {device !== "desktop" && (
+              <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-[12.5px] text-ink-2">
+                {hasLayout ? (
+                  <>
+                    <span className="font-semibold text-ink">{DEVICE_LABEL[device]} layout</span>
+                    <span className="text-ink-3">{device === "phone" ? "Canvases under 560 px wide" : "Screens 560 to 1024 px wide"}. Moving and resizing here changes only the {device}.</span>
+                    <label className="ml-auto flex items-center gap-1.5 text-[12px] font-semibold text-ink-3">
+                      Shape
+                      <select
+                        className="h-7 rounded-md border border-line bg-white px-1.5 text-[12.5px] text-ink"
+                        value={content.devices?.[device]?.aspect}
+                        disabled={readOnly}
+                        onChange={(e) => ops.set(["content", "devices", device, "aspect"], e.target.value)}
+                      >
+                        {(device === "phone" ? CANVAS_PHONE_ASPECTS : CANVAS_ASPECTS).map((a) => (
+                          <option key={a}>{a}</option>
+                        ))}
+                      </select>
+                    </label>
+                    {!readOnly && (
+                      <button type="button" className={btn} onClick={() => (removeLayout(device), setPreview(false))}>
+                        <Trash2 size={13} /> Remove the {device} layout
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <span>
+                      {device === "phone"
+                        ? content.small === "stack"
+                          ? "On phones this canvas stacks its elements in reading order (shown below)."
+                          : "On phones this canvas shrinks to fit (shown below)."
+                        : "Tablets show the desktop layout."}{" "}
+                      Make a {device} layout to place each element yourself.
+                    </span>
+                    {!readOnly && (
+                      <button type="button" className={`${btn} ml-auto border-accent text-accent`} onClick={() => makeLayout(device)}>
+                        {device === "phone" ? <Smartphone size={13} /> : <Tablet size={13} />} Make a {device} layout
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
             <div className="cf-theme overflow-hidden rounded-xl shadow-[0_1px_3px_rgb(0_0_0/0.06),0_20px_50px_-20px_rgb(0_0_0/0.18)]" data-mode={theme.mode} data-surface={block.style.surface}>
               {preview ? (
                 <MotionProvider tokens={theme.motion}>
                   <RuntimeProvider courseId="canvas-preview" lessonIds={lessons.map((l) => l.id)}>
-                    <CanvasBlock key={replay} block={block} />
+                    {/* Without a layout of its own, a phone falls back to stacking or scaling by width. */}
+                    <CanvasDeviceContext.Provider value={hasLayout ? device : undefined}>
+                      <CanvasBlock key={replay} block={block} />
+                    </CanvasDeviceContext.Provider>
                   </RuntimeProvider>
                 </MotionProvider>
+              ) : !hasLayout ? (
+                <CanvasStage content={content} state={stageState} edit device={device === "tablet" ? "desktop" : undefined} />
               ) : (
                 <div className="relative" style={{ padding: 0 }}>
-                  <CanvasStage content={shown} state={stageState} edit />
+                  <CanvasStage content={shown} state={stageState} edit device={device} />
                   <div
                     ref={overlay}
                     className="absolute inset-0"
@@ -382,8 +516,9 @@ export function CanvasEditor({
                     onPointerDown={(e) => e.target === e.currentTarget && setSelected(null)}
                   >
                     {shown.elements.map((e, i) => {
+                      if (hiddenOn(e, shown, device)) return null;
                       const on = selected === e.id;
-                      const f = e.frame;
+                      const f = frameOn(e, shown, device);
                       return (
                         <div key={e.id} className="absolute" style={{ left: `${f.x}%`, top: `${f.y}%`, width: `${f.w}%`, height: `${f.h}%`, zIndex: on ? 100 : i + 1 }}>
                           <button
@@ -408,7 +543,7 @@ export function CanvasEditor({
                 </div>
               )}
             </div>
-            {!preview && (
+            {!preview && hasLayout && (
               <p className="mt-3 text-center text-xs text-ink-3">
                 Drag to move · drag a corner to resize · <kbd>Alt</kbd> ignores the grid · arrows nudge (<kbd>Shift</kbd> a grid step, <kbd>Alt</kbd> resizes) · <kbd>[</kbd> <kbd>]</kbd> layer order · <kbd>Del</kbd> delete
               </p>
@@ -444,8 +579,24 @@ export function CanvasEditor({
                         <Trash2 size={13} /> Delete
                       </button>
                     </div>
-                    <fieldset className="grid grid-cols-4 gap-1.5">
-                      <legend className="mb-1 text-[12px] font-semibold text-ink-2">Position and size (% of the canvas)</legend>
+                    {device !== "desktop" && hasLayout && (
+                      <div className="space-y-1.5 rounded-lg border border-accent/30 bg-accent/[0.04] p-2.5 text-[12.5px]">
+                        <p className="font-semibold text-ink">On {device}s</p>
+                        <label className="flex items-center gap-2">
+                          <input type="checkbox" checked={!!el.devices?.[device]?.hide} onChange={(e) => tweak(index, { hide: e.target.checked || undefined })} /> Hide on {device}s
+                        </label>
+                        {el.devices?.[device]?.frame && (
+                          <button type="button" className={`${btn} w-full`} onClick={() => tweak(index, { frame: undefined })}>
+                            <RotateCcw size={13} /> Reset to the desktop position
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {!hasLayout && (
+                      <p className="rounded-lg border border-dashed border-line px-3 py-2 text-[12px] text-ink-3">Make a {device} layout (above the canvas) to place this element on {device}s.</p>
+                    )}
+                    <fieldset className="grid grid-cols-4 gap-1.5" disabled={!hasLayout || hiddenOn(el, content, device)}>
+                      <legend className="mb-1 text-[12px] font-semibold text-ink-2">Position and size{device === "desktop" ? "" : ` on ${device}s`} (% of the canvas)</legend>
                       {(["x", "y", "w", "h"] as const).map((k) => (
                         <label key={k} className="text-[11px] font-semibold text-ink-3">
                           {({ x: "Left", y: "Top", w: "Width", h: "Height" })[k]}
@@ -455,8 +606,8 @@ export function CanvasEditor({
                             min={k === "w" || k === "h" ? 1 : 0}
                             max={100}
                             className="mt-0.5 h-8 w-full rounded-md border border-line bg-white px-1.5 text-[13px] text-ink"
-                            value={tidy(el.frame[k])}
-                            onChange={(e) => e.target.value !== "" && setFrame(el.id, { ...el.frame, [k]: clamp(Number(e.target.value), k === "w" || k === "h" ? 1 : 0, 100) })}
+                            value={tidy(frameOf(el)[k])}
+                            onChange={(e) => e.target.value !== "" && setFrame(el.id, { ...frameOf(el), [k]: clamp(Number(e.target.value), k === "w" || k === "h" ? 1 : 0, 100) })}
                           />
                         </label>
                       ))}

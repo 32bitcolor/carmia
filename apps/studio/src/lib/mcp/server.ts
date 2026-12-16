@@ -8,7 +8,7 @@ import { validateCourse } from "@courseforge/quality";
 import { BrandKit, brandSampleCourse, contrastReport, lockViolations, type BrandKitInput } from "@courseforge/brand";
 import { deleteTemplate, listTemplates, saveTemplate, templateBlocks, templateWithBlocks } from "../block-templates";
 import { createLibraryBank, getLibraryBank, listLibraryBanks, updateLibraryBank } from "../library-banks";
-import { BLOCK_CATALOG, BLOCK_SCHEMAS, Block, Course, analyzeCanvas, type BlockType, type CourseInput } from "@courseforge/schema";
+import { BLOCK_CATALOG, BLOCK_SCHEMAS, Block, Course, analyzeCanvas, stackedPhoneLayout, type BlockType, type CourseInput } from "@courseforge/schema";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { SignJWT } from "jose";
 import { z } from "zod";
@@ -1039,11 +1039,16 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "Update a custom canvas",
       description:
-        "Edit a 'canvas' block piece by piece instead of resending it whole. Operations run in this order: settings, variables, remove, add, update. Elements and triggers you add keep the ids you give them (give elements ids so triggers can point at them). update_* entries are { id, ...fields } and merge shallowly (a nested object such as frame, states or entrance is replaced whole). Returns the canvas's problems (broken references, missing labels, elements nothing shows).",
+        "Edit a 'canvas' block piece by piece instead of resending it whole. Operations run in this order: settings, variables, remove, add, update, then device layouts. Elements and triggers you add keep the ids you give them (give elements ids so triggers can point at them). update_* entries are { id, ...fields } and merge shallowly (a nested object such as frame, states, entrance or devices is replaced whole). Device layouts: a canvas can have a tablet layout (screens 560-1024 px) and a phone layout (under 560 px) where each element has its own frame (devices.tablet.frame / devices.phone.frame, in % of that layout's canvas) or is hidden (devices.phone.hide). Use phone_layout: 'auto' to start one as a single stacked column, then adjust frames with update_elements. Returns the canvas's problems (broken references, missing labels, elements nothing shows, elements off a layout's canvas).",
       inputSchema: {
         course_id: z.string(),
         block_id: z.string(),
-        settings: z.object({ title: z.string().optional(), aspect: z.enum(["16:9", "3:2", "4:3", "1:1", "4:5"]).optional(), small: z.enum(["stack", "scale"]).optional() }).optional(),
+        settings: z.object({ title: z.string().optional(), aspect: z.enum(["16:9", "3:2", "4:3", "1:1", "4:5"]).optional(), small: z.enum(["stack", "scale"]).optional().describe("Phones without a phone layout: stack or scale") }).optional(),
+        tablet_layout: z.union([z.object({ aspect: z.enum(["16:9", "3:2", "4:3", "1:1", "4:5"]) }), z.literal("remove")]).optional().describe("Turn on a tablet layout with this shape (elements start at their desktop frames), or 'remove' it"),
+        phone_layout: z
+          .union([z.literal("auto"), z.object({ aspect: z.enum(["1:1", "4:5", "3:4", "2:3", "9:16"]) }), z.literal("remove")])
+          .optional()
+          .describe("'auto': a stacked single-column phone layout (replaces any phone frames); { aspect }: turn one on (or change its shape) keeping element frames; 'remove': phones stack or scale again"),
         variables: z.array(z.record(z.string(), z.unknown())).optional().describe("Replaces the variable list: [{ id, name, initial }]"),
         add_elements: z.array(z.record(z.string(), z.unknown())).optional().describe("New elements, drawn on top of the existing ones (see get_block_schema('canvas'))"),
         update_elements: z.array(z.record(z.string(), z.unknown())).optional(),
@@ -1057,6 +1062,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       course_id: string; block_id: string; settings?: Record<string, unknown>; variables?: Record<string, unknown>[];
       add_elements?: Record<string, unknown>[]; update_elements?: Record<string, unknown>[]; remove_elements?: string[];
       add_triggers?: Record<string, unknown>[]; update_triggers?: Record<string, unknown>[]; remove_triggers?: string[];
+      tablet_layout?: { aspect: string } | "remove"; phone_layout?: "auto" | { aspect: string } | "remove";
     }) => {
       const problems = await live(
         args.course_id,
@@ -1088,6 +1094,22 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
           };
           patch(c.elements, args.update_elements, "element");
           patch(c.triggers, args.update_triggers, "trigger");
+          const devices = { ...(c.devices as Record<string, unknown> | undefined) };
+          const dropDevice = (d: "tablet" | "phone") => {
+            delete devices[d];
+            for (const e of c.elements) if (e.devices) e.devices = Object.fromEntries(Object.entries(e.devices as Record<string, unknown>).filter(([k]) => k !== d));
+          };
+          if (args.tablet_layout === "remove") dropDevice("tablet");
+          else if (args.tablet_layout) devices.tablet = { aspect: args.tablet_layout.aspect };
+          if (args.phone_layout === "remove") dropDevice("phone");
+          else if (args.phone_layout === "auto") {
+            const parsed = BLOCK_SCHEMAS.canvas.shape.content.safeParse(c);
+            if (!parsed.success) throw new Error(`Fix the canvas first: ${parsed.error.issues[0]?.message}`);
+            const auto = stackedPhoneLayout(parsed.data);
+            devices.phone = { aspect: auto.aspect };
+            for (const e of c.elements) e.devices = { ...(e.devices as Record<string, unknown> | undefined), phone: auto.frames[e.id as string] ?? {} };
+          } else if (args.phone_layout) devices.phone = { aspect: args.phone_layout.aspect };
+          c.devices = devices;
           setBlockField(doc, args.block_id, ["content"], c);
           const after = readCourse(doc).lessons.flatMap((l) => l.blocks).find((b) => b.id === args.block_id);
           return after?.type === "canvas" ? analyzeCanvas(after.content) : [];
