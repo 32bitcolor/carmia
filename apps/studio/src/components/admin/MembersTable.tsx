@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Copy, KeyRound, LogOut, MoreHorizontal, Pencil, Search, ShieldOff, ShieldCheck, Trash2, X } from "lucide-react";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import {
   changeRoleAction, reactivateMemberAction, removeMemberAction, resetPasswordAction, signOutMemberAction, suspendMemberAction, updateMemberAction, type ResetState,
 } from "@/app/actions";
@@ -99,6 +99,34 @@ function StatusBadge({ m }: { m: MemberRow }) {
 
 function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; others: MemberRow[]; open: "edit" | "reset" | "remove" | null; setOpen: (p: "edit" | "reset" | "remove" | null) => void }) {
   const [menu, setMenu] = useState(false);
+  // The menu is position: fixed so the card's overflow-hidden can't clip it; it opens upward near the bottom of the window.
+  const [pos, setPos] = useState<{ right: number; top?: number; bottom?: number }>({ right: 0 });
+  const btn = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const toggle = () => {
+    if (!menu && btn.current) {
+      const r = btn.current.getBoundingClientRect();
+      const right = window.innerWidth - r.right;
+      setPos(window.innerHeight - r.bottom < 280 && r.top > window.innerHeight - r.bottom ? { right, bottom: window.innerHeight - r.top + 4 } : { right, top: r.bottom + 4 });
+    }
+    setMenu((v) => !v);
+  };
+  useEffect(() => {
+    if (!menu) return;
+    const close = () => setMenu(false);
+    const down = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!box.current?.contains(t) && !btn.current?.contains(t)) close();
+    };
+    document.addEventListener("pointerdown", down);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("pointerdown", down);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [menu]);
   const item = "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] hover:bg-black/[0.04]";
   return (
     <>
@@ -134,12 +162,12 @@ function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; othe
           {m.sessions > 0 && <span className="block text-[11.5px] text-ink-3">{m.sessions} signed-in browser{m.sessions === 1 ? "" : "s"}</span>}
         </td>
         <td className="hidden px-4 py-3 text-right tabular-nums text-ink-2 md:table-cell">{m.courses}</td>
-        <td className="relative px-4 py-3 text-right">
-          <button type="button" className="btn-ghost h-8 px-2" aria-label={`Actions for ${m.name}`} aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
+        <td className="px-4 py-3 text-right">
+          <button ref={btn} type="button" className="btn-ghost h-8 px-2" aria-label={`Actions for ${m.name}`} aria-expanded={menu} onClick={toggle}>
             <MoreHorizontal size={16} />
           </button>
           {menu && (
-            <div role="menu" className="absolute right-4 top-12 z-20 w-60 rounded-xl border border-line bg-white p-1.5 text-left shadow-lg" onKeyDown={(e) => e.key === "Escape" && setMenu(false)}>
+            <div ref={box} role="menu" style={pos} className="fixed z-50 max-h-[70vh] w-60 overflow-y-auto rounded-xl border border-line bg-white p-1.5 text-left shadow-lg" onKeyDown={(e) => e.key === "Escape" && setMenu(false)}>
               <button role="menuitem" className={item} onClick={() => (setMenu(false), setOpen("edit"))}>
                 <Pencil size={14} /> Edit name or email
               </button>
