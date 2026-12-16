@@ -29,4 +29,4 @@ cafe-silhouettes.jpg | picsum id 192 | Adam Przewoski | https://unsplash.com/pho
 long-table.jpg | picsum id 42 | Luke Chesser | https://unsplash.com/photos/KR2mdHJ5qMg
 invite-before.jpg / invite-after.jpg / meeting-planner.pdf / five-minute-close.mp4 / five-minute-close-poster.jpg / five-minute-close.vtt | made for CourseForge (no third-party content)
 coach-check-in.mp3 | generated for CourseForge with Qwen3-TTS VoiceDesign (synthetic voice, Apache-2.0 model; no third-party content)
-person-ade.jpg / person-amara.jpg / person-jo.jpg / person-lin.jpg / person-priya.jpg / person-ravi.jpg / person-sam.jpg / person-tom.jpg | generated for CourseForge with DreamShaper XL v2 Turbo (CreativeML OpenRAIL++-M), fictional people (not photographs of anyone)
+person-dana.jpg / person-ade.jpg / person-amara.jpg / person-jo.jpg / person-lin.jpg / person-priya.jpg / person-ravi.jpg / person-sam.jpg / person-tom.jpg | generated for CourseForge with DreamShaper XL v2 Turbo (CreativeML OpenRAIL++-M), fictional people (not photographs of anyone)
