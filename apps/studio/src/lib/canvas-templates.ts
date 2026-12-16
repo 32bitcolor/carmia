@@ -1,32 +1,32 @@
 import type { BlockInput } from "@courseforge/schema";
+import { arrow, canvas, centred, el, fade, img, pill, rise } from "./canvas-kit";
+import { MORE_CANVAS_TEMPLATES } from "./canvas-templates-more";
 
 /**
- * Built-in canvas layouts (Rise's custom-block template gallery): comparisons, prompts, core concepts,
- * testimonials and diagrams. Each is an ordinary canvas block; instantiate() gives it fresh ids and keeps
+ * Built-in canvas layouts, one for every kind in Rise's custom-block template gallery (same 13 categories,
+ * our own designs and wording). The rest are in canvas-templates-more.ts. Each is an ordinary canvas block; instantiate() gives it fresh ids and keeps
  * trigger references pointing at the right elements.
  */
-type El = Record<string, unknown> & { id: string; kind: string; frame: { x: number; y: number; w: number; h: number } };
-const el = (id: string, kind: string, frame: [number, number, number, number], patch: Record<string, unknown> = {}): El => ({
-  id,
-  kind,
-  frame: { x: frame[0], y: frame[1], w: frame[2], h: frame[3] },
-  ...patch,
-});
-const rise = (delay: number) => ({ entrance: { effect: "rise", delay, duration: 0.5 } });
-const fade = (delay: number) => ({ entrance: { effect: "fade", delay, duration: 0.6 } });
-const centred = { align: "center", valign: "center" } as const;
-
-const canvas = (id: string, title: string, elements: El[], extra: Record<string, unknown> = {}): BlockInput =>
-  ({ id, type: "canvas", variant: "default", content: { title, aspect: "16:9", small: "stack", variables: [], triggers: [], elements, ...extra } }) as unknown as BlockInput;
-
-export const CANVAS_CATEGORIES = ["Title", "Core concept", "Comparison", "Process", "Prompt", "Testimonial", "Diagram", "Explore"] as const;
+export const CANVAS_CATEGORIES = [
+  "Introduction",
+  "Core concept",
+  "Comparison",
+  "Diagram",
+  "Conversation",
+  "Prompt",
+  "Interactive",
+  "Testimonial",
+  "Persona",
+  "Organization",
+  "Mixed media",
+  "Audio guide",
+  "Presenter video",
+] as const;
 export type CanvasCategory = (typeof CANVAS_CATEGORIES)[number];
 
-const img = (src: string, alt: string, focal = { x: 0.5, y: 0.5 }) => ({ image: { src: `/golden/${src}`, alt, decorative: false, focal } });
-const pill = { shape: "pill", surface: "brand", ...centred, states: { hover: { scale: 1.04 } } } as const;
-const arrow = (color = "accent") => ({ line: { direction: "horizontal", dash: "solid", weight: 3, color, start: "none", end: "arrow" } });
+export type CanvasTemplate = { id: string; name: string; description: string; category: CanvasCategory; blocks: () => BlockInput[] };
 
-export const CANVAS_TEMPLATES: { id: string; name: string; description: string; category: CanvasCategory; blocks: () => BlockInput[] }[] = [
+const BASE: CanvasTemplate[] = [
   {
     id: "builtin:canvas-compare",
     category: "Comparison",
@@ -61,9 +61,9 @@ export const CANVAS_TEMPLATES: { id: string; name: string; description: string; 
   },
   {
     id: "builtin:canvas-steps",
-    category: "Process",
+    category: "Diagram",
     name: "Canvas · Three steps",
-    description: "Core concept: three numbered step cards joined by arrows.",
+    description: "Diagram: three numbered step cards joined by arrows.",
     blocks: () => [
       canvas(
         "c3",
@@ -157,9 +157,9 @@ export const CANVAS_TEMPLATES: { id: string; name: string; description: string; 
   },
   {
     id: "builtin:canvas-video-notes",
-    category: "Core concept",
+    category: "Mixed media",
     name: "Canvas · Video with notes",
-    description: "A short video beside the three things to look out for.",
+    description: "Mixed media: a short video beside the three things to look out for.",
     blocks: () => [
       canvas("c8", "Watch and notice", [
         el("v", "video", [4, 8, 56, 84], { video: "/golden/sbi-intro.mp4", captionsSrc: "/golden/sbi-intro.vtt", label: "Introduction video", ...fade(0) }),
@@ -173,9 +173,9 @@ export const CANVAS_TEMPLATES: { id: string; name: string; description: string; 
   /* ------------------------------------------------------------------ Title */
   {
     id: "builtin:canvas-title-photo",
-    category: "Title",
+    category: "Introduction",
     name: "Canvas · Title on a photo",
-    description: "Title: a full-width photo with the title on a dark panel.",
+    description: "Introduction: a full-width photo with the title on a dark panel.",
     blocks: () => [
       canvas("t1", "Lesson title", [
         el("p", "image", [0, 0, 100, 100], { ...img("meeting-room.jpg", "An empty meeting room"), ...fade(0) }),
@@ -185,9 +185,9 @@ export const CANVAS_TEMPLATES: { id: string; name: string; description: string; 
   },
   {
     id: "builtin:canvas-title-split",
-    category: "Title",
+    category: "Introduction",
     name: "Canvas · Split title",
-    description: "Title: a label, a big title and an introduction beside a photo.",
+    description: "Introduction: a label, a big title and an introduction beside a photo.",
     blocks: () => [
       canvas("t2", "Lesson title", [
         el("p", "image", [54, 0, 46, 100], { ...img("writing-group.jpg", "A group writing notes together"), ...fade(0) }),
@@ -199,9 +199,9 @@ export const CANVAS_TEMPLATES: { id: string; name: string; description: string; 
   },
   {
     id: "builtin:canvas-title-gradient",
-    category: "Title",
+    category: "Introduction",
     name: "Canvas · Title card",
-    description: "Title: a centred card on a colour gradient.",
+    description: "Introduction: a centred card on a colour gradient.",
     blocks: () => [
       canvas("t3", "Lesson title", [
         el("bg", "shape", [0, 0, 100, 100], { gradient: { from: "#0f766e", to: "#1d4ed8", angle: 140 } }),
@@ -212,9 +212,9 @@ export const CANVAS_TEMPLATES: { id: string; name: string; description: string; 
   },
   {
     id: "builtin:canvas-title-chapter",
-    category: "Title",
+    category: "Introduction",
     name: "Canvas · Chapter opener",
-    description: "Title: a large chapter number, the title and a rule.",
+    description: "Introduction: a large chapter number, the title and a rule.",
     blocks: () => [
       canvas("t4", "Chapter opener", [
         el("n", "text", [6, 10, 30, 50], { textSize: "display", text: "<p><strong>02</strong></p>", ...rise(0) }),
@@ -341,9 +341,9 @@ export const CANVAS_TEMPLATES: { id: string; name: string; description: string; 
   /* ---------------------------------------------------------------- Process */
   {
     id: "builtin:canvas-timeline",
-    category: "Process",
+    category: "Diagram",
     name: "Canvas · Timeline",
-    description: "Process: four milestones along a line.",
+    description: "Diagram: four milestones along a line.",
     blocks: () => [
       canvas("p1", "Timeline", [
         el("h", "text", [6, 6, 88, 12], { textSize: "xl", text: "<p>Your first month</p>", ...rise(0) }),
@@ -362,9 +362,9 @@ export const CANVAS_TEMPLATES: { id: string; name: string; description: string; 
   },
   {
     id: "builtin:canvas-cycle",
-    category: "Process",
+    category: "Diagram",
     name: "Canvas · Cycle",
-    description: "Process: four stages that repeat, joined by arrows.",
+    description: "Diagram: four stages that repeat, joined by arrows.",
     blocks: () => [
       canvas("p2", "The cycle", [
         ...[
@@ -383,9 +383,9 @@ export const CANVAS_TEMPLATES: { id: string; name: string; description: string; 
   },
   {
     id: "builtin:canvas-click-steps",
-    category: "Process",
+    category: "Interactive",
     name: "Canvas · Step by step",
-    description: "Process: numbered buttons; each shows its step in the panel.",
+    description: "Diagram: numbered buttons; each shows its step in the panel.",
     blocks: () => {
       const steps = [
         ["Notice", "Spot the moment: what happened, and when."],
@@ -469,9 +469,9 @@ export const CANVAS_TEMPLATES: { id: string; name: string; description: string; 
   },
   {
     id: "builtin:canvas-conversation",
-    category: "Prompt",
+    category: "Conversation",
     name: "Canvas · Conversation",
-    description: "Prompt: a photo, what someone says to you, and two ways to reply.",
+    description: "Conversation: a photo, what someone says to you, and two ways to reply.",
     blocks: () => [
       canvas(
         "r3",
@@ -560,9 +560,9 @@ export const CANVAS_TEMPLATES: { id: string; name: string; description: string; 
   /* ---------------------------------------------------------------- Explore */
   {
     id: "builtin:canvas-hotspots",
-    category: "Explore",
+    category: "Interactive",
     name: "Canvas · Explore a photo",
-    description: "Explore: numbered markers on a photo; each shows a note beside it.",
+    description: "Interactive: numbered markers on a photo; each shows a note beside it.",
     blocks: () => {
       const spots = [
         [24, 24, "The agenda", "On the wall where everyone can see it, not in someone's inbox."],
@@ -588,9 +588,9 @@ export const CANVAS_TEMPLATES: { id: string; name: string; description: string; 
   },
   {
     id: "builtin:canvas-flip",
-    category: "Explore",
+    category: "Interactive",
     name: "Canvas · Flip cards",
-    description: "Explore: three cards; select one to turn it over.",
+    description: "Interactive: three cards; select one to turn it over.",
     blocks: () => {
       const cards = [
         ["Agenda", "Sent a day before, with the decision you need."],
@@ -620,9 +620,9 @@ export const CANVAS_TEMPLATES: { id: string; name: string; description: string; 
   },
   {
     id: "builtin:canvas-tabs",
-    category: "Explore",
+    category: "Interactive",
     name: "Canvas · Tabs",
-    description: "Explore: three buttons across the top switch what the panel shows.",
+    description: "Interactive: three buttons across the top switch what the panel shows.",
     blocks: () => {
       const tabs = [
         ["Before", "Send the agenda a day ahead, and say what you need decided."],
@@ -654,3 +654,5 @@ export const CANVAS_TEMPLATES: { id: string; name: string; description: string; 
     },
   },
 ];
+
+export const CANVAS_TEMPLATES: CanvasTemplate[] = [...BASE, ...MORE_CANVAS_TEMPLATES];
