@@ -84,3 +84,32 @@ export async function analyticsOverview(user: SessionUser, days = 30) {
     deliveries,
   };
 }
+
+/** A Training Deck presented live from the studio (Analytics → Presented live, like Rise's "Presented in live sessions"). */
+export type Presentation = { id: string; courseId: string; courseTitle: string; presenter: string; startedAt: Date; minutes: number; seen: number; slides: number; presenterView: boolean };
+
+/** The latest live presentations of the decks this person can open (a minute or more on screen; shorter ones were a quick check). */
+export async function presentations(user: SessionUser, take = 50): Promise<Presentation[]> {
+  const ids = [...(await accessibleCourses(user)).keys()];
+  if (!ids.length) return [];
+  const rows = await prisma.deckPresentation.findMany({
+    where: { courseId: { in: ids } },
+    orderBy: { startedAt: "desc" },
+    take: take * 3,
+    select: { id: true, courseId: true, startedAt: true, lastSeenAt: true, seen: true, slides: true, presenterView: true, course: { select: { title: true } }, user: { select: { name: true } } },
+  });
+  return rows
+    .map((r) => ({
+      id: r.id,
+      courseId: r.courseId,
+      courseTitle: r.course.title,
+      presenter: r.user?.name ?? "Former member",
+      startedAt: r.startedAt,
+      minutes: Math.round((r.lastSeenAt.getTime() - r.startedAt.getTime()) / 60_000),
+      seen: r.seen.length,
+      slides: r.slides,
+      presenterView: r.presenterView,
+    }))
+    .filter((p) => p.minutes >= 1)
+    .slice(0, take);
+}

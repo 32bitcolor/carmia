@@ -355,6 +355,7 @@ function Deck({ course, tracker, prefs, notice }: { course: Course; tracker: Tra
   }, [course, index, go]);
 
   useDeckKeys(go, !overview);
+  usePresentationReport(course.id, index, slides.length, presenterWin);
 
   // Swipe between slides on touch screens.
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -546,6 +547,50 @@ function Overview({ course, slides, current, onPick, onClose }: { course: Course
       </div>
     </div>
   );
+}
+
+/* ------------------------------------------------------ presented live */
+
+/**
+ * The studio's Present button opens the deck with ?present=<course id>: the deck then reports to the studio
+ * (same origin, the presenter's session) which slides were shown, for how long, and whether the presenter view
+ * was open (Analytics → Presented live). Exports and share links never have the parameter, so they never report.
+ */
+function usePresentationReport(courseId: string, index: number, total: number, presenterWin: React.RefObject<Window | null>) {
+  const report = useMemo(() => {
+    const id = new URLSearchParams(location.search).get("present");
+    return id && id === courseId ? `/api/courses/${encodeURIComponent(id)}/presentations` : null;
+  }, [courseId]);
+  const pid = useRef<Promise<string | null> | null>(null);
+  const now = useRef({ index, total });
+  now.current = { index, total };
+  const body = () => JSON.stringify({ slide: now.current.index + 1, slides: now.current.total, presenter: !!presenterWin.current && !presenterWin.current.closed });
+  const send = useCallback(
+    (beacon = false) => {
+      if (!report) return;
+      pid.current ??= fetch(report, { method: "POST", credentials: "same-origin" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j: { id?: string } | null) => j?.id ?? null)
+        .catch(() => null);
+      const data = body(); // the slide on screen now, not when the session id arrives
+      void pid.current.then((id) => {
+        if (!id) return;
+        const url = `${report}/${id}`;
+        if (beacon && navigator.sendBeacon) navigator.sendBeacon(url, new Blob([data], { type: "application/json" }));
+        else void fetch(url, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: data, keepalive: true }).catch(() => {});
+      });
+    },
+    [report], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  useEffect(() => send(), [index, send]);
+  // A heartbeat keeps the length right while a slide stays up; the last one goes when the tab closes.
+  useEffect(() => {
+    if (!report) return;
+    const t = setInterval(() => document.visibilityState === "visible" && send(), 30_000);
+    const bye = () => send(true);
+    addEventListener("pagehide", bye);
+    return () => (clearInterval(t), removeEventListener("pagehide", bye));
+  }, [report, send]);
 }
 
 /* --------------------------------------------------------------- presenter */

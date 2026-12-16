@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { requireUser } from "@/lib/auth";
-import { analyticsOverview } from "@/lib/analytics";
+import { analyticsOverview, presentations } from "@/lib/analytics";
 
 export const metadata = { title: "Analytics" };
 
@@ -10,7 +10,7 @@ const when = (d: Date | null) => (d ? d.toLocaleDateString(undefined, { dateStyl
 
 export default async function AnalyticsPage() {
   const user = await requireUser();
-  const a = await analyticsOverview(user);
+  const [a, shows] = await Promise.all([analyticsOverview(user), presentations(user)]);
   const t = a.totals;
   const stat = (label: string, value: string | number, note?: string) => (
     <div className="card p-4">
@@ -96,6 +96,63 @@ export default async function AnalyticsPage() {
                       </td>
                       <td className="px-4 py-2 text-right tabular-nums">{d.avgScore === null ? "–" : `${d.avgScore}%`}</td>
                       <td className="px-4 py-2 whitespace-nowrap text-ink-2">{when(d.lastActiveAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+        <section className="card overflow-hidden" aria-labelledby="presented">
+          <div className="border-b border-line px-4 py-3">
+            <h2 id="presented" className="text-sm font-bold">
+              Presented live
+            </h2>
+            <p className="mt-0.5 text-[12px] text-ink-3">Training Decks shown with the Present button: who presented, when, for how long and how far they got.</p>
+          </div>
+          {shows.length === 0 ? (
+            <p className="px-4 py-8 text-center text-sm text-ink-3">
+              No live sessions yet. Open a Training Deck and choose <b>Present</b>; sessions of a minute or more appear here.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-[13px]">
+                <thead className="bg-canvas text-left text-[12px] text-ink-2">
+                  <tr>
+                    <th scope="col" className="px-4 py-2 font-semibold">
+                      Deck
+                    </th>
+                    <th scope="col" className="px-4 py-2 font-semibold">
+                      Presenter
+                    </th>
+                    <th scope="col" className="px-4 py-2 font-semibold">
+                      Date
+                    </th>
+                    <th scope="col" className="px-4 py-2 text-right font-semibold">
+                      Length
+                    </th>
+                    <th scope="col" className="px-4 py-2 text-right font-semibold">
+                      Slides shown
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shows.map((p) => (
+                    <tr key={p.id} className="border-t border-line">
+                      <th scope="row" className="px-4 py-2 text-left font-normal">
+                        <Link href={`/courses/${p.courseId}`} className="font-semibold hover:underline">
+                          {p.courseTitle}
+                        </Link>
+                      </th>
+                      <td className="px-4 py-2">
+                        {p.presenter}
+                        {p.presenterView && <span className="block text-[11.5px] text-ink-3">with presenter view</span>}
+                      </td>
+                      <td className="px-4 py-2 whitespace-nowrap text-ink-2">{p.startedAt.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</td>
+                      <td className="px-4 py-2 text-right tabular-nums">{p.minutes < 60 ? `${p.minutes} min` : `${Math.floor(p.minutes / 60)} h ${p.minutes % 60} min`}</td>
+                      <td className="px-4 py-2 text-right tabular-nums">
+                        {p.seen} of {p.slides}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
