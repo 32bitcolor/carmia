@@ -17,7 +17,7 @@ Built-in templates:
 - **Compare and reflect**: a before/after comparison, then a reflection question.
 - **Wrap-up**: the takeaway, a checklist to act on, and where to go next.
 
-**Canvas layouts** are ready-made [custom canvases](/help/canvas), listed under their own heading: *Do and don't*, *Prompt and reveal*, *Three steps*, *Testimonial*, *Hub and spokes*, *Big number*, *Myth or fact* and *Video with notes*.
+**Canvas layouts** are ready-made [custom canvases](/help/canvas), listed under their own heading: 86 of them in thirteen categories, from *Do and don't* and *Pyramid* to *Coach check-in* and *Video step guide*. [Canvas layouts](/help/canvas#canvas-layouts) lists them all.
 
 ## A whole lesson from a template
 

@@ -9,18 +9,23 @@ A **Custom canvas** block is for the interactions no ready-made block covers: a 
 
 ## Canvas layouts
 
-Choosing **Add block → Custom canvas** opens the layout gallery: 32 layouts to start from, each shown as a live preview in your course's theme. Filter them by category:
+Choosing **Add block → Custom canvas** opens the layout gallery: 86 layouts to start from, each shown as a live preview in your course's theme. They cover every kind of template in Rise's custom-block gallery, in the same thirteen categories. Audio guide and presenter video layouts use the sample clips that come with CourseForge: swap in your own recording. Filter them by category:
 
 | Category | Layouts |
 | --- | --- |
-| Title | Title on a photo, Split title, Title card, Chapter opener |
-| Core concept | Big number, Video with notes, Definition, Three ideas, Key takeaway, Three numbers |
-| Comparison | Do and don't, Before and after, Pros and cons, Three options |
-| Process | Three steps, Timeline, Cycle, Step by step |
-| Prompt | Prompt and reveal, Myth or fact, Reflect, What would you do?, Conversation |
-| Testimonial | Testimonial, Big quote, Three voices |
-| Diagram | Hub and spokes, Overlap, Funnel |
-| Explore | Explore a photo, Flip cards, Tabs |
+| Introduction | Title on a photo, Split title, Title card, Chapter opener, Difficulty level, Key words, Table of contents, Text and image |
+| Core concept | Big number, Definition, Three ideas, Key takeaway, Three numbers, Tip |
+| Comparison | Do and don't, Before and after, Pros and cons, Three options, Cause and effect, Myth and fact |
+| Diagram | Three steps, Hub and spokes, Timeline, Cycle, Overlap, Funnel, Milestones, Pyramid, Four-step grid, Steps down the page, Stepped path, Quadrant chart |
+| Conversation | Conversation, Chat feedback, Dialogue, Questions and answers, Question wall, Reviews |
+| Prompt | Prompt and reveal, Myth or fact, Reflect, What would you do?, Instead of… try…, Multimedia exercise, Personal commitment, Progress check-in, Team application |
+| Interactive | Step by step, Explore a photo, Flip cards, Tabs, Interactive milestones, Listen and reflect, Quote markers, Read and reflect, Watch and reflect |
+| Testimonial | Testimonial, Big quote, Three voices, Bios, Quotation cards, Photo and quote |
+| Persona | Persona with audio, Persona |
+| Organization | Leadership grid, Mission, Mission and vision |
+| Mixed media | Video with notes, Bio, Screen recording, Human responses |
+| Audio guide | Coach check-in, Guided progress check, Key takeaways (audio), Reflection (audio), Simple voice note, Story time |
+| Presenter video | Course introduction (video), Video dialogue, Video quotes, Video with infographic, Video on a laptop, Video on a screen, Video situation, Course overview (video), Video step guide |
 
 Pick **Blank canvas** to start from nothing. Each layout is an ordinary canvas: change the words and pictures, move things, and keep or rewrite its triggers. The gallery is also under **Add block → Templates → Browse canvas layouts**.
 

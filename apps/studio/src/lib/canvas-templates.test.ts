@@ -4,9 +4,10 @@ import { CANVAS_CATEGORIES, CANVAS_TEMPLATES } from "./canvas-templates";
 import { instantiate } from "./template-ids";
 
 describe("built-in canvas layouts", () => {
-  it("cover every gallery category, about thirty in all, with unique ids", () => {
-    expect(CANVAS_TEMPLATES.length).toBeGreaterThanOrEqual(30);
+  it("cover all thirteen gallery categories (one per Rise template kind), over eighty in all, with unique ids", () => {
+    expect(CANVAS_TEMPLATES.length).toBeGreaterThanOrEqual(80);
     expect(new Set(CANVAS_TEMPLATES.map((t) => t.id)).size).toBe(CANVAS_TEMPLATES.length);
+    expect(CANVAS_CATEGORIES.length).toBe(13);
     for (const c of CANVAS_CATEGORIES) expect(CANVAS_TEMPLATES.filter((t) => t.category === c).length).toBeGreaterThanOrEqual(2);
   });
   for (const t of CANVAS_TEMPLATES)

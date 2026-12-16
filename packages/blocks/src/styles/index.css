@@ -2431,5 +2431,6 @@ html[data-cf-stepped] :is(.cf-lesson-header, .cf-step, .cf-lesson-footer, .cf-co
 .cf-cv__body[data-drawn][data-shadow] .cf-cv__art { filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.18)); }
 .cf-cv__line { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .cf-cv__media { width: 100%; height: 100%; border-radius: inherit; background: #0b0d12; /* the video letterbox, as .cf-video__frame */ }
-audio.cf-cv__media { height: auto; margin: auto 0; background: transparent; }
+/* min-height: in a flex column Chromium collapses a native audio control with height:auto to 0 px; 54px is its own control height. */
+audio.cf-cv__media { height: auto; min-height: 54px; margin: auto 0; background: transparent; }
 .cf-cv__placeholder { display: grid; place-items: center; width: 100%; height: 100%; border: 1px dashed var(--cf-border); border-radius: inherit; color: var(--cf-fg-muted); font-size: 0.8em; }
