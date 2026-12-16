@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CanvasGallery } from "./CanvasGallery";
 
 export const BLOCK_ICONS: Record<BlockType, LucideIcon> = {
   survey: ClipboardList,
@@ -73,6 +74,9 @@ export function BlockPicker({
   const [tab, setTab] = useState<"blocks" | "templates">(templatesOnly ? "templates" : "blocks");
   const [templates, setTemplates] = useState<TemplateItem[] | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  // Custom canvas opens the layout gallery (Rise's custom-block templates) when templates can be inserted here.
+  const [gallery, setGallery] = useState(false);
+  const pick = (type: BlockType) => (type === "canvas" && onPickTemplate ? setGallery(true) : onPick(type));
   useEffect(() => {
     if (tab !== "templates" || templates) return;
     fetch("/api/templates")
@@ -95,7 +99,7 @@ export function BlockPicker({
     setActive(0);
   }, [q]);
   useEffect(() => {
-    const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && onClose();
+    const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && !(e.target as Element).closest?.("[data-canvas-gallery]") && onClose();
     window.addEventListener("mousedown", onDown);
     return () => window.removeEventListener("mousedown", onDown);
   }, [onClose]);
@@ -115,7 +119,7 @@ export function BlockPicker({
       onKeyDown={(e) => {
         if (e.key === "ArrowDown") (e.preventDefault(), setActive((a) => Math.min(count - 1, a + 1)));
         else if (e.key === "ArrowUp") (e.preventDefault(), setActive((a) => Math.max(0, a - 1)));
-        else if (e.key === "Enter" && tab === "blocks" && items[active]) (e.preventDefault(), onPick(items[active]!.type));
+        else if (e.key === "Enter" && tab === "blocks" && items[active]) (e.preventDefault(), pick(items[active]!.type));
         else if (e.key === "Enter" && tab === "templates" && shownTemplates[active]) (e.preventDefault(), onPickTemplate?.(shownTemplates[active]!.id));
         else if (e.key === "Escape") (e.preventDefault(), onClose());
       }}
@@ -136,6 +140,11 @@ export function BlockPicker({
       {tab === "templates" ? (
         <div className="max-h-[360px] overflow-y-auto p-1.5" role="listbox" aria-label="Templates" aria-activedescendant={shownTemplates[active] ? `tp-${shownTemplates[active]!.id}` : undefined}>
           {templates === null && <p className="px-3 py-6 text-center text-sm text-ink-3">Loading…</p>}
+          {!templatesOnly && (
+            <button type="button" className="mb-1 flex w-full items-center gap-2 rounded-lg border border-dashed border-line px-2.5 py-2 text-left text-[13px] font-semibold text-ink-2 hover:border-accent hover:text-ink" onClick={() => setGallery(true)}>
+              <Shapes size={15} /> Browse canvas layouts, with previews
+            </button>
+          )}
           {templates !== null && shownTemplates.length === 0 && <p className="px-3 py-6 text-center text-sm text-ink-3">{q ? `No templates match “${q}”.` : "No templates yet."}</p>}
           {shownTemplates.map((t, i) => (
             <div key={t.id} className="group relative">
@@ -211,7 +220,7 @@ export function BlockPicker({
                     aria-selected={i === active}
                     data-index={i}
                     onMouseEnter={() => setActive(i)}
-                    onClick={() => onPick(m.type)}
+                    onClick={() => pick(m.type)}
                     className={`flex w-full items-start gap-3 rounded-lg px-2.5 py-2 text-left ${i === active ? "bg-accent/10" : ""}`}
                   >
                     <span className={`grid size-8 shrink-0 place-items-center rounded-md border ${i === active ? "border-accent/30 bg-white text-accent" : "border-line text-ink-2"}`}>
@@ -229,6 +238,16 @@ export function BlockPicker({
         })}
         {items.length === 0 && <p className="px-3 py-6 text-center text-sm text-ink-3">No blocks match “{q}”.</p>}
       </div>
+      )}
+      {gallery && (
+        <CanvasGallery
+          onClose={() => setGallery(false)}
+          onPick={(id) => {
+            setGallery(false);
+            if (id === "blank") onPick("canvas");
+            else onPickTemplate?.(id);
+          }}
+        />
       )}
     </motion.div>
   );

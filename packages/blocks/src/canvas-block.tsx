@@ -1,10 +1,10 @@
 import "@courseforge/schema/labels/blocks";
 import {
-  accessibleName, canvasText, clickElement, clickTargets, completionRule, initialCanvasState, interactiveIds, readingOrder, runTriggers,
+  accessibleName, canvasRatio, canvasText, clickElement, frameOn, hiddenOn, type CanvasDevice, clickTargets, completionRule, initialCanvasState, interactiveIds, readingOrder, runTriggers,
   type BlockOf, type CanvasEffect, type CanvasElement, type CanvasState, type CanvasTrigger,
 } from "@courseforge/schema";
 import { useMotionTokens } from "@courseforge/motion";
-import { useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from "react";
 import { Frame, LessonIdContext, Rich, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
 import { Icon } from "./icons.tsx";
 import { LineArt, SHAPE_PATHS, ShapeArt } from "./canvas-shapes.tsx";
@@ -13,6 +13,9 @@ type CB = BlockOf<"canvas">;
 type Look = NonNullable<CanvasElement["states"]["hover"]>;
 
 const RATIO: Record<CB["content"]["aspect"], number> = { "16:9": 16 / 9, "3:2": 3 / 2, "4:3": 4 / 3, "1:1": 1, "4:5": 4 / 5 };
+/** Forces a device layout (the studio's device previews); left out, the screen size picks it. */
+export const CanvasDeviceContext = createContext<CanvasDevice | undefined>(undefined);
+const pct = (n: number) => `${n}%`;
 const plain = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 
 /** The element's look in its current states: selected beats visited beats hover beats normal (hover only adds what the others leave alone). */
@@ -42,12 +45,18 @@ function CanvasEl({
   const image = look.image ?? e.image;
   const f = e.frame;
   const outer = {
-    left: `${f.x}%`, top: `${f.y}%`, width: `${f.w}%`, height: `${f.h}%`, zIndex: layer + 1,
+    "--x": pct(f.x), "--y": pct(f.y), "--w": pct(f.w), "--h": pct(f.h), zIndex: layer + 1,
     "--cf-cv-delay": `${e.entrance.delay}s`, "--cf-cv-dur": `${e.entrance.duration}s`,
     // The box's real shape, so stacked images keep their proportions.
     "--cf-cv-ar": `${((f.w / f.h) * ratio).toFixed(4)}`,
     "--cf-cv-icon": `${((f.h / ratio) * 0.72).toFixed(3)}cqw`,
-  } as CSSProperties;
+  } as Record<string, string | number>;
+  // Device layouts: the frame (and icon size) on tablets and phones; CSS picks the set for the screen.
+  for (const [d, k] of [["tablet", "t"], ["phone", "p"]] as const) {
+    if (!content.devices?.[d]) continue;
+    const g = frameOn(e, content, d);
+    Object.assign(outer, { [`--${k}x`]: pct(g.x), [`--${k}y`]: pct(g.y), [`--${k}w`]: pct(g.w), [`--${k}h`]: pct(g.h), [`--cf-cv-icon-${k}`]: `${((g.h / canvasRatio(content, d)) * 0.72).toFixed(3)}cqw` });
+  }
   const body = { opacity: look.opacity, transform: look.scale !== 1 || look.rotate ? `scale(${look.scale}) rotate(${look.rotate}deg)` : undefined } as CSSProperties;
   const hasText = !!plain(text);
   // Outlines other than rect / pill / circle are drawn (SVG) inside a transparent box.
@@ -99,7 +108,9 @@ function CanvasEl({
       data-visible={visible}
       data-ghost={edit && state.visible[e.id] === false ? true : undefined}
       data-empty={(e.kind === "shape" || e.kind === "text") && !hasText && !interactive ? true : undefined}
-      style={outer}
+      data-hide-t={hiddenOn(e, content, "tablet") || undefined}
+      data-hide-p={hiddenOn(e, content, "phone") || undefined}
+      style={outer as CSSProperties}
       aria-hidden={visible ? undefined : true}
     >
       {interactive && !edit ? (
@@ -238,17 +249,30 @@ export function CanvasBlock({ block }: BlockProps<CB>) {
  * editor (which passes `edit`: everything shows, nothing is clickable).
  */
 export function CanvasStage({
-  content: c, state, stageRef, hover = null, pressedFor, entered = true, ready = true, onClick = () => {}, onHover = () => {}, announce = "", edit = false,
+  content: c, state, stageRef, hover = null, pressedFor, entered = true, ready = true, onClick = () => {}, onHover = () => {}, announce = "", edit = false, device,
 }: {
   content: CB["content"]; state: CanvasState; stageRef?: Ref<HTMLDivElement>; hover?: string | null; pressedFor?: (id: string) => boolean | undefined;
   entered?: boolean; ready?: boolean; onClick?: (id: string) => void; onHover?: (id: string, on: boolean) => void; announce?: string; edit?: boolean;
+  /** Show this device's layout whatever the screen size (the studio). */
+  device?: CanvasDevice;
 }) {
   const t = useT();
+  const forced = useContext(CanvasDeviceContext);
+  const dev = device ?? forced;
   const ratio = RATIO[c.aspect];
   const interactive = useMemo(() => interactiveIds(c), [c]);
   const ordered = useMemo(() => readingOrder(c.elements.map((e, i) => ({ e, layer: i, frame: e.frame }))), [c.elements]);
   return (
-    <div className="cf-cv" data-small={c.small} data-edit={edit || undefined} style={{ "--cf-cv-ratio": ratio } as CSSProperties}>
+    <div
+      className="cf-cv"
+      // With a phone layout, phones use it instead of stacking or scaling.
+      data-small={c.devices?.phone ? "layout" : c.small}
+      data-tablet={c.devices?.tablet ? "" : undefined}
+      data-phone={c.devices?.phone ? "" : undefined}
+      data-device={dev}
+      data-edit={edit || undefined}
+      style={{ "--cf-cv-ratio": ratio, "--cf-cv-ratio-t": c.devices?.tablet ? canvasRatio(c, "tablet") : undefined, "--cf-cv-ratio-p": c.devices?.phone ? canvasRatio(c, "phone") : undefined } as CSSProperties}
+    >
       <div ref={stageRef} className="cf-cv__stage" role="group" aria-label={c.title || t("interactiveCanvas")} data-ready={ready || undefined}>
         {ordered.map(({ e, layer }) => (
           <CanvasEl

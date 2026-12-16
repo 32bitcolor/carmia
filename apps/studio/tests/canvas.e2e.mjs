@@ -165,6 +165,50 @@ await dlg.getByText("Click “Reveal button” → show, set state, complete").c
 check((await dlg.getByRole("combobox", { name: "Element" }).first().locator("option:checked").textContent()) === "Reveal button", "trigger fields pick elements by name");
 await page.screenshot({ path: `${out}/canvas-triggers.png` });
 
+// Device layouts (C6): a phone layout starts as a stacked column; moves on the phone leave the desktop alone.
+await dlg.getByRole("tab", { name: "Element" }).click();
+await dlg.getByRole("button", { name: "Phone", exact: true }).click();
+check(await dlg.getByText("On phones this canvas stacks its elements in reading order").isVisible(), "Phone shows how the canvas stacks today and offers a layout");
+await dlg.getByRole("button", { name: "Make a phone layout" }).click();
+await page.waitForTimeout(900);
+let cv = (await full()).lessons[0].blocks[0].content;
+check(!!cv.devices?.phone?.aspect && cv.elements.every((e) => e.devices?.phone?.frame || e.devices?.phone?.hide), `Make a phone layout gives every element a phone frame (${cv.devices?.phone?.aspect})`);
+const desktopQ = cv.elements.find((e) => e.id === "q").frame;
+const phoneQ = cv.elements.find((e) => e.id === "q").devices.phone.frame;
+const stageBox = await dlg.locator(".cf-cv__stage").boundingBox();
+check(stageBox && stageBox.width <= 391 && Math.abs(stageBox.width / stageBox.height - { "1:1": 1, "4:5": 0.8, "3:4": 0.75, "2:3": 2 / 3, "9:16": 9 / 16 }[cv.devices.phone.aspect]) < 0.02, `the phone stage is 390 px wide in the phone shape (${Math.round(stageBox?.width)}×${Math.round(stageBox?.height)})`);
+await page.screenshot({ path: `${out}/canvas-phone.png` });
+await dlg.locator('[data-canvas-box="q"]').click();
+await page.keyboard.press("Shift+ArrowDown");
+await page.waitForTimeout(700);
+cv = (await full()).lessons[0].blocks[0].content;
+const q2 = cv.elements.find((e) => e.id === "q");
+check(q2.devices.phone.frame.y > phoneQ.y && JSON.stringify(q2.frame) === JSON.stringify(desktopQ), "nudging on the phone moves only the phone frame");
+await dlg.getByRole("button", { name: "Reset to the desktop position" }).click();
+await page.waitForTimeout(700);
+cv = (await full()).lessons[0].blocks[0].content;
+check(!cv.elements.find((e) => e.id === "q").devices?.phone?.frame, "Reset to the desktop position drops the phone frame");
+await dlg.getByRole("complementary", { name: "Layers" }).getByRole("button", { name: "Photo", exact: true }).click();
+await dlg.getByLabel("Hide on phones").check();
+await page.waitForTimeout(700);
+cv = (await full()).lessons[0].blocks[0].content;
+check(cv.elements.find((e) => e.id === "pic").devices.phone.hide === true && (await dlg.locator('[data-canvas-box="pic"]').count()) === 0, "Hide on phones hides the photo on phones only");
+check(await dlg.getByText("not on phone").isVisible(), "the layers list marks it");
+ax = await new AxeBuilder({ page }).include('[aria-label="Canvas editor"]').withTags(TAGS).analyze();
+check(ax.violations.length === 0, `phone layout editor has no WCAG 2.2 AA violations${ax.violations.length ? `: ${ax.violations.map((x) => `${x.id} (${x.nodes[0]?.target})`).join("; ")}` : ""}`);
+await dlg.getByRole("button", { name: "Tablet", exact: true }).click();
+await dlg.getByRole("button", { name: "Make a tablet layout" }).click();
+await page.waitForTimeout(700);
+cv = (await full()).lessons[0].blocks[0].content;
+check(cv.devices?.tablet?.aspect === "4:3", "Make a tablet layout starts a 4:3 tablet layout from the desktop one");
+await dlg.getByRole("button", { name: "Phone", exact: true }).click();
+await dlg.getByRole("button", { name: "Preview" }).click();
+await page.waitForTimeout(900);
+check((await dlg.locator('.cf-cv__el[data-el="pic"]').evaluate((n) => getComputedStyle(n).display)) === "none", "the phone preview leaves out the hidden photo");
+await dlg.getByRole("button", { name: "Back to editing" }).click();
+await dlg.getByRole("button", { name: "Desktop", exact: true }).click();
+check((await dlg.locator("[data-canvas-box]").count()) === 5, "back on Desktop, everything is there");
+
 // Preview runs the real canvas.
 await dlg.getByRole("button", { name: "Preview" }).click();
 await page.waitForTimeout(900);
@@ -182,6 +226,44 @@ await page.waitForTimeout(300);
 check((await dlg.count()) === 0, "Escape closes the editor");
 const after = await call("validate_course", { course_id: course.id });
 check(!after.issues.some((i) => i.code.startsWith("canvas") && i.severity === "error"), "the edited canvas validates");
+
+// The layout gallery: Custom canvas opens it; pick a layout and it's inserted, ready to use.
+await page.goto(`${base}/courses/${course.id}`);
+await page.getByRole("button", { name: "Add block" }).last().click();
+await page.getByRole("dialog", { name: "Insert block" }).getByRole("option", { name: /Custom canvas/ }).click();
+const gal = page.getByRole("dialog", { name: "Canvas layouts" });
+await gal.waitFor();
+await page.waitForTimeout(800);
+const cards = await gal.locator("[data-layout]").count();
+check(cards >= 30, `the gallery shows every layout as a live preview (${cards})`);
+check((await gal.locator(".cf-cv__stage").count()) === cards, "…each drawn by the real canvas renderer");
+await page.screenshot({ path: `${out}/canvas-gallery.png` });
+ax = await new AxeBuilder({ page }).include('[data-canvas-gallery]').withTags(TAGS).analyze();
+check(ax.violations.length === 0, `gallery has no WCAG 2.2 AA violations${ax.violations.length ? `: ${ax.violations.map((x) => `${x.id} (${x.nodes[0]?.target})`).join("; ")}` : ""}`);
+await gal.getByRole("navigation", { name: "Categories" }).getByRole("button", { name: /^Explore/ }).click();
+check((await gal.locator("[data-layout]").count()) === 3, "the Explore category filters to its 3 layouts");
+await page.keyboard.press("Escape");
+check((await gal.count()) === 0, "Escape closes the gallery");
+await page.getByRole("button", { name: "Add block" }).last().click();
+await page.getByRole("dialog", { name: "Insert block" }).getByRole("option", { name: /Custom canvas/ }).click();
+await gal.getByRole("navigation", { name: "Categories" }).getByRole("button", { name: /^Explore/ }).click();
+await gal.locator('[data-layout="builtin:canvas-tabs"]').click();
+await page.waitForTimeout(1200);
+const ins = (await full()).lessons[0].blocks.find((x) => x.type === "canvas" && x.content.title === "Before, during, after");
+check(!!ins && ins.content.triggers.length === 4 && ins.content.elements.every((e) => !/^[a-z]\d?$/.test(e.id) || e.id.length > 3), "picking Tabs inserts the layout with fresh ids and working triggers");
+const v2 = await call("validate_course", { course_id: course.id });
+check(!v2.issues.some((i) => i.block === ins?.id), "the inserted layout validates cleanly");
+
+// update_canvas: layouts for agents.
+let lr = await call("update_canvas", { course_id: course.id, block_id: blockId, phone_layout: "remove", tablet_layout: "remove" });
+cv = (await full()).lessons[0].blocks[0].content;
+check(!cv.devices?.phone && !cv.devices?.tablet && cv.elements.every((e) => !e.devices?.phone && !e.devices?.tablet), "update_canvas removes the layouts and the element tweaks");
+lr = await call("update_canvas", { course_id: course.id, block_id: blockId, phone_layout: "auto", update_elements: [] });
+cv = (await full()).lessons[0].blocks[0].content;
+if (lr.problems.length) console.log("  problems:", JSON.stringify(lr.problems));
+check(!!cv.devices?.phone && cv.elements.filter((e) => e.devices?.phone?.frame).length >= 4 && !lr.problems.some((p) => p.device), `update_canvas phone_layout 'auto' stacks it (${cv.devices?.phone?.aspect})`);
+lr = await call("update_canvas", { course_id: course.id, block_id: blockId, update_elements: [{ id: "q", devices: { phone: { frame: { x: 60, y: 10, w: 60, h: 10 } } } }] });
+check(lr.problems.some((p) => p.code === "canvas-outside" && p.device === "phone"), "an element off the phone canvas is reported");
 
 // Clean up (this run's course, and any left by an interrupted run).
 for (const c of await call("list_courses")) if (c.title === "Canvas e2e") await call("delete_course", { course_id: c.id, confirm_title: "Canvas e2e" });

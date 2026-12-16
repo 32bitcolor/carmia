@@ -729,6 +729,17 @@ export const CanvasFrame = z
   .object({ x: Pct("Left edge, % of the canvas width"), y: Pct("Top edge, % of the canvas height"), w: z.number().min(1).max(100).describe("Width, % of the canvas width"), h: z.number().min(1).max(100).describe("Height, % of the canvas height") })
   .describe("Position and size in % of the canvas, so the layout scales with it");
 
+export const CANVAS_DEVICES = ["tablet", "phone"] as const;
+export const CANVAS_ASPECTS = ["16:9", "3:2", "4:3", "1:1", "4:5"] as const;
+export const CANVAS_PHONE_ASPECTS = ["1:1", "4:5", "3:4", "2:3", "9:16"] as const;
+/** An element's tweaks for one device layout: anything left out follows the desktop layout. */
+const CanvasDeviceTweak = z
+  .object({
+    frame: CanvasFrame.optional().describe("Position and size on this device (in % of the device layout's canvas). Left out: the desktop frame"),
+    hide: z.boolean().optional().describe("Not shown on this device"),
+  })
+  .describe("Changes for this device");
+
 /** Theme surfaces only: text colours are solved for contrast on each. 'none' is transparent (the canvas shows through). */
 const CanvasSurface = z.enum(["none", "page", "subtle", "raised", "brand-tint", "brand", "inverse"]);
 
@@ -776,8 +787,15 @@ export const CanvasBlock = block(
   ["default"],
   z.object({
     title: PlainText.default("").describe("Names the canvas for screen readers (not shown)"),
-    aspect: z.enum(["16:9", "3:2", "4:3", "1:1", "4:5"]).default("16:9").describe("Shape of the canvas"),
-    small: z.enum(["stack", "scale"]).default("stack").describe("On narrow screens: 'stack' lists the elements in reading order (best for text); 'scale' shrinks the whole canvas (for pictures and diagrams)"),
+    aspect: z.enum(CANVAS_ASPECTS).default("16:9").describe("Shape of the canvas"),
+    small: z.enum(["stack", "scale"]).default("stack").describe("On phones without a phone layout: 'stack' lists the elements in reading order (best for text); 'scale' shrinks the whole canvas (for pictures and diagrams)"),
+    devices: z
+      .object({
+        tablet: z.object({ aspect: z.enum(CANVAS_ASPECTS).default("4:3") }).optional().describe("A tablet layout (screens 560 to 1024 px wide): each element can have its own position, size and visibility"),
+        phone: z.object({ aspect: z.enum(CANVAS_PHONE_ASPECTS).default("4:5") }).optional().describe("A phone layout (canvases under 560 px wide), used instead of stacking or scaling"),
+      })
+      .default({})
+      .describe("Layouts for other devices. Without one, tablets show the desktop layout and phones stack or scale (see 'small')"),
     variables: z
       .array(z.object({ ...ItemId, name: PlainText.describe("Usable in element text as {{name}}"), initial: z.number().default(0) }))
       .max(10)
@@ -793,6 +811,10 @@ export const CanvasBlock = block(
             .enum(["text", "image", "shape", "button", "icon", "line", "audio", "video"])
             .describe("text: rich text; image; shape: a box or one of the shape outlines (may hold text); button: a real button with a label; icon: a named icon; line: a line or arrow; audio / video: a player"),
           frame: CanvasFrame,
+          devices: z
+            .object({ tablet: CanvasDeviceTweak.optional(), phone: CanvasDeviceTweak.optional() })
+            .default({})
+            .describe("Per-device position, size and visibility, used when the canvas has that device's layout"),
           text: RichText.default("").meta(textKinds),
           textSize: z.enum(["s", "m", "l", "xl", "display"]).default("m").meta(textKinds),
           align: z.enum(["start", "center", "end"]).default("start").describe("Horizontal text alignment").meta(textKinds),
