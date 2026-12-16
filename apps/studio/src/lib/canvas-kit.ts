@@ -15,7 +15,8 @@ export const centred = { align: "center", valign: "center" } as const;
 export const canvas = (id: string, title: string, elements: El[], extra: Record<string, unknown> = {}): BlockInput =>
   ({ id, type: "canvas", variant: "default", content: { title, aspect: "16:9", small: "stack", variables: [], triggers: [], elements, ...extra } }) as unknown as BlockInput;
 
-export const img = (src: string, alt: string, focal = { x: 0.5, y: 0.5 }) => ({ image: { src: `/golden/${src}`, alt, decorative: false, focal } });
+/** Headshots (person-*.jpg) default to a focal point on the face, so wide crops keep the head in frame. */
+export const img = (src: string, alt: string, focal = src.startsWith("person-") ? { x: 0.5, y: 0.3 } : { x: 0.5, y: 0.5 }) => ({ image: { src: `/golden/${src}`, alt, decorative: false, focal } });
 export const pill = { shape: "pill", surface: "brand", ...centred, states: { hover: { scale: 1.04 } } } as const;
 export const arrow = (color = "accent") => ({ line: { direction: "horizontal", dash: "solid", weight: 3, color, start: "none", end: "arrow" } });
 
