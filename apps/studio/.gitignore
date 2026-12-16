@@ -6,5 +6,6 @@ next-env.d.ts
 public/golden/
 AGENTS.md
 public/demo/
+public/pdf.worker.min.mjs
 data/
 quiz-preview.jpg

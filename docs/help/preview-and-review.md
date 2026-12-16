@@ -11,6 +11,8 @@ order: 20
 
 ## Review links
 
+To get feedback on a video, PDF or image that isn't part of a course, see [Reviewing videos, PDFs and images](/help/file-review).
+
 **Share** creates a review link: a snapshot of the course that anyone with the link can open, without an account.
 
 ![Review links: a password and an expiry are optional.](/help/review-dialog.png "Share for review")

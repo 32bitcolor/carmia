@@ -11,7 +11,7 @@ export type AuditAction =
   | "course.duplicated" | "course.restored" | "course.purged"
   | "course.shared" | "course.unshared" | "course.visibility" | "course.moved"
   | "folder.created" | "folder.renamed" | "folder.deleted" | "folder.shared"
-  | "review-link.created" | "review-link.revoked" | "review-link.comments-off" | "review-link.comments-on" | "review-link.requested" | "source.added" | "source.removed"
+  | "review-link.created" | "review-link.revoked" | "review-link.comments-off" | "review-link.comments-on" | "review-link.requested" | "file-review.created" | "file-review.version" | "file-review.updated" | "file-review.revoked" | "file-review.deleted" | "source.added" | "source.removed"
   | "tenant.requested" | "tenant.approved" | "tenant.rejected" | "tenant.retried" | "tenant.removed" | "tenant.ready"
   | "backup.completed" | "backup.failed"
   | "live-package.created" | "live-package.published" | "live-package.revoked"
@@ -71,6 +71,11 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "review-link.comments-off": "Turned comments off on a review link",
   "review-link.comments-on": "Turned comments on for a review link",
   "review-link.requested": "Asked people to review",
+  "file-review.created": "Shared a file for review",
+  "file-review.version": "Uploaded a new version of a file in review",
+  "file-review.updated": "Changed a file review's settings",
+  "file-review.revoked": "Turned off a file review",
+  "file-review.deleted": "Deleted a file review",
   "source.added": "Added source content to a course",
   "source.removed": "Removed source content from a course",
   "tenant.requested": "Someone asked for a CourseForge",

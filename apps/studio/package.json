@@ -12,7 +12,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "postinstall": "prisma generate",
-    "assets": "mkdir -p public && rm -rf public/golden && cp -r ../player/public/golden public/golden && (test -d ../player/dist && rm -rf public/demo && cp -r ../player/dist public/demo || echo \"(player not built: preview unavailable in dev until you run pnpm --filter @courseforge/player build)\")",
+    "assets": "mkdir -p public && cp node_modules/pdfjs-dist/build/pdf.worker.min.mjs public/pdf.worker.min.mjs && rm -rf public/golden && cp -r ../player/public/golden public/golden && (test -d ../player/dist && rm -rf public/demo && cp -r ../player/dist public/demo || echo \"(player not built: preview unavailable in dev until you run pnpm --filter @courseforge/player build)\")",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -46,6 +46,7 @@
     "motion": "^14.8.0",
     "next": "~16.4.6",
     "nodemailer": "^10.6.4",
+    "pdfjs-dist": "^5.7.284",
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

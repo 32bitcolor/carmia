@@ -1,0 +1,11 @@
+import { serveVersion } from "@/lib/file-review-http";
+import { currentFileReviewer, fileReviewByToken } from "@/lib/file-reviews";
+
+/** The file, for a reviewer who has started the review: GET /api/file-review/<token>/file?v=N */
+export async function GET(req: Request, { params }: { params: Promise<{ token: string }> }) {
+  const r = await fileReviewByToken((await params).token);
+  if ("error" in r) return new Response(r.error, { status: 404 });
+  if (!(await currentFileReviewer(r.review.id))) return new Response("Enter your name to open the file.", { status: 401 });
+  const v = Number(new URL(req.url).searchParams.get("v")) || r.review.version;
+  return serveVersion(req, r.review.id, Math.min(Math.max(1, v), r.review.version));
+}

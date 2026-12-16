@@ -24,11 +24,11 @@ and newer Rise content types (Training Deck, Guide, AI Tutor).
 | Quizzes and knowledge checks | 100%+ | All Rise quiz keys map (passingScore, retryCount, revealAnswers, passToContinue, continueType, answer colours, shuffle/randomise, skip lessons if passed, timer + display, allowAnswerChanges). CF has 9 question kinds vs 4 |
 | Theme, cover, navigation, lesson headers | 100% | All 40 Rise `theme` keys map, plus several authors, a per-lesson author and the overlay-menu image (Tier 2) |
 | Authoring workflow | ~95% | Snapshots, find/replace, manage blocks, templates, paste list, eyedropper and lesson links are all done |
-| Custom block / canvas | ~80% | Shapes, lines, gradients, media and interactivity are done. Missing: responsive containers, per-device tweaks (C6), and the template count (8 vs ~60) |
+| Custom block / canvas | ~95% | Shapes, lines, gradients, media, interactivity, per-device layouts (C6) and a 32-layout gallery are done (2026-12-15). Rise has ~60 layouts |
 | LMS publishing | ~97% | SCORM 2004 2nd/3rd/4th editions are done (Tier 1). Missing: AICC |
-| Review and collaboration | ~90% | Versions, email review requests with due dates and reminders, comment export and comments off are all done (Tiers 1–2). Still missing: reviewing uploaded files (video, PDF) |
-| Sharing and analytics | ~35% | No Quick Share with view tracking or a guestbook, and no cross-course Analytics dashboard (L5) |
-| Course types | ~50% | Course + Microlearning only. **Training Deck** (responsive slide deck, presented live, PDF) and Guide are missing |
+| Review and collaboration | ~98% | Versions, email review requests with due dates and reminders, comment export and comments off are all done (Tiers 1–2). File review (video, PDF, image) built 2026-12-16 |
+| Sharing and analytics | ~90% | Share links with a guestbook, view tracking and results, and a cross-course Analytics page (L5, built 2026-12-15). No AI insights beyond MCP |
+| Course types | ~80% | Course, Microlearning and Training Deck (built 2026-12-15). Guide cancelled; deck "presented live" analytics not built |
 | Learner AI | 0% | AI Tutor (P2) still waits on a provider decision |
 | Authoring AI | ➖ | MCP-first by design. Per-course **Source content** is done (Tier 2): agents read it with `get_source_content` |
 
@@ -148,6 +148,9 @@ extended `review.e2e.mjs` and `lms.e2e.mjs`.
 11. **Training Deck format** ✅ built 2026-12-15 (player `Deck.tsx`: 16:9 slides, presenter window with notes/next/timer, slide list, swipe, PDF one slide per page; studio template, Design format, speaker notes, slide labels, Present; MCP format + notes; Rise `presentation` + PowerPoint "as a deck" import; help `training-decks.md`; tests `apps/player/tests/deck.spec.ts`, `apps/studio/tests/deck.e2e.mjs`). Not built: Rise's "Presented in live sessions" analytics. Was: slide-template blocks shown one per screen at 16:9, presenter
     view (notes, next slide, timer) in a second window, PDF export of slides, the same tracking off. Builds on
     step pacing (`navigation.blocks: "step"`). The importer maps Rise `presentation`. ~1 week.
+
+### After Tier 3 (2026-12-16)
+16. **File review** ✅ built 2026-12-16: share a video, PDF or image on its own (In review → Review a file), comments anchored at a video moment or pinned to a PDF page or image, versions, link rules, CSV export, 7 MCP tools; help `file-review.md`; `tests/file-review.e2e.mjs` (49 checks).
 
 ### Tier 4: needs a decision or an outside account
 12. **P2 AI Tutor**: needs a provider (an OpenAI-compatible endpoint like narration, or the Anthropic API),

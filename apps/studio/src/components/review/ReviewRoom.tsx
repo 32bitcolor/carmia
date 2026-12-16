@@ -10,7 +10,7 @@ import { Thread, type ThreadComment } from "./Thread";
 /** Name (and password) before reviewing. */
 const dueLabel = (iso: string) => new Date(iso).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
 
-export function ReviewGate({ token, title, courseTitle, needsPassword, invite }: { token: string; title: string; courseTitle: string; needsPassword: boolean; invite?: { token: string; email: string; message: string | null; dueAt: string | null } }) {
+export function ReviewGate({ token, title, courseTitle, needsPassword, invite, endpoint, team = "course team" }: { token: string; title: string; courseTitle: string; needsPassword: boolean; invite?: { token: string; email: string; message: string | null; dueAt: string | null }; /** Where the session is started (file reviews have their own). */ endpoint?: string; team?: string }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -23,7 +23,7 @@ export function ReviewGate({ token, title, courseTitle, needsPassword, invite }:
           setBusy(true);
           setError("");
           const f = new FormData(e.currentTarget);
-          const r = await fetch(`/api/review/${token}/session`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...Object.fromEntries(f), ...(invite && { invite: invite.token, email: invite.email }) }) });
+          const r = await fetch(endpoint ?? `/api/review/${token}/session`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...Object.fromEntries(f), ...(invite && { invite: invite.token, email: invite.email }) }) });
           const d = await r.json();
           setBusy(false);
           if (!r.ok) return setError(d.error ?? "Something went wrong.");
@@ -33,7 +33,7 @@ export function ReviewGate({ token, title, courseTitle, needsPassword, invite }:
         <Logo />
         <div>
           <h1 className="text-lg font-bold">{title}</h1>
-          <p className="mt-0.5 text-sm text-ink-2">You’ve been invited to review “{courseTitle}”. Your comments go straight to the course team.</p>
+          <p className="mt-0.5 text-sm text-ink-2">You’ve been invited to review “{courseTitle}”. Your comments go straight to the {team}.</p>
           {invite?.dueAt && <p className="mt-2 text-sm font-semibold text-ink">Please review it by {dueLabel(invite.dueAt)}.</p>}
           {invite?.message && <p className="mt-2 whitespace-pre-wrap rounded-lg bg-canvas px-3 py-2 text-sm text-ink-2">{invite.message}</p>}
         </div>
