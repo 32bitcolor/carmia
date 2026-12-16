@@ -4,7 +4,7 @@
 set -euo pipefail
 BRANCH="$(cat "$HOME/.courseforge-branch")"   # main on dev, prod on prod
 WORK="$HOME/courseforge"
-while read -r _old new ref; do
+while read -r old new ref; do
   [[ "$ref" == "refs/heads/$BRANCH" ]] || { echo "ignoring $ref (this server deploys $BRANCH)"; continue; }
   mkdir -p "$WORK"
   git --work-tree="$WORK" --git-dir="$HOME/courseforge.git" checkout -f "$BRANCH"
@@ -12,6 +12,10 @@ while read -r _old new ref; do
   export GIT_SHA="${new:0:7}"
   echo "building $BRANCH@$GIT_SHA ..."
   docker compose up -d --build --remove-orphans 2>&1 | tail -3
+  # The edge bind-mounts its nginx config, so a changed file needs a restart to take effect.
+  if [[ "$old" =~ ^0+$ ]] || ! git --git-dir="$HOME/courseforge.git" diff --quiet "$old" "$new" -- deploy/edge.nginx.conf; then
+    docker compose restart edge 2>&1 | tail -1
+  fi
   docker image prune -f >/dev/null
   # Build cache grows by GBs per deploy; keep only the last few days of it.
   docker builder prune -f --filter until=72h >/dev/null
