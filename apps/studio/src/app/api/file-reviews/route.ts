@@ -12,7 +12,7 @@ export async function POST(req: Request) {
   const user = await currentUser();
   if (!user) return Response.json({ error: "Sign in first." }, { status: 401 });
   if (user.role === "VIEWER") return Response.json({ error: "Viewers can't share files for review." }, { status: 403 });
-  const up = await receiveUpload(req);
+  const up = await receiveUpload(req, user.id);
   if (up instanceof Response) return up;
   const q = new URL(req.url).searchParams;
   try {

@@ -2108,7 +2108,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "Share a file for review",
       description:
-        "Share a video (MP4, WebM, up to 95 MB), a PDF (up to 95 MB) or an image (PNG, JPEG, WebP, GIF, up to 20 MB) for review on its own, outside a course (Review 360's file review), from a public https URL. Returns the review link to send to reviewers: they open it without an account and comment at a moment in the video, or pinned to a spot on a PDF page or the image. The org's review-link rules apply (password required, longest expiry).",
+        "Share a video (MP4, WebM), a PDF or an image (PNG, JPEG, WebP, GIF, up to 20 MB) for review on its own, outside a course (Review 360's file review), from a public https URL (up to 95 MB this way; bigger videos, up to 1 GB, can be uploaded in the studio). Returns the review link to send to reviewers: they open it without an account and comment at a moment in the video, or pinned to a spot on a PDF page or the image. The org's review-link rules apply (password required, longest expiry).",
       inputSchema: { url: z.string().url(), title: z.string().max(120).optional(), password: z.string().optional(), expires_days: z.number().int().min(1).max(365).optional() },
     },
     async ({ url, title, password, expires_days }: { url: string; title?: string; password?: string; expires_days?: number }) => {

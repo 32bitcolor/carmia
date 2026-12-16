@@ -7,7 +7,7 @@ import { addFileReviewVersion } from "@/lib/file-reviews";
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await currentUser();
   if (!user) return Response.json({ error: "Sign in first." }, { status: 401 });
-  const up = await receiveUpload(req);
+  const up = await receiveUpload(req, user.id);
   if (up instanceof Response) return up;
   try {
     return Response.json({ version: await addFileReviewVersion(user, (await params).id, up) });

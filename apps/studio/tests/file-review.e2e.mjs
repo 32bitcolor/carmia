@@ -3,11 +3,12 @@
 // (no account) comments at a moment; the team replies and resolves; a new version keeps earlier comments
 // tagged; a PDF renders with pdf.js and takes page pins; an image takes pins; upload checks (magic bytes,
 // kind, a new version must be the same kind); comments off, password and link off; the file route needs a
-// reviewer session and serves byte ranges; CSV export neutralises formulas; axe on every screen; delete.
+// reviewer session and serves byte ranges; files over 95 MB go up in resumable chunks (API and dialog); CSV export neutralises formulas; axe on every screen; delete.
 // MCP: share from a URL (the repo's own public sample files on GitHub), comment with anchors, read them back,
 // resolve, a new version, settings, refusing private addresses, delete.
 // Needs studio :3100 and internet. Usage: node tests/file-review.e2e.mjs <dir with clip.mp4 clip2.mp4 doc.pdf mock.png fake.pdf>
-import { readFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -189,6 +190,55 @@ try {
   await page.goto(base + "/review");
   check(await page.getByRole("link", { name: /Promo cut/ }).isVisible() && await page.getByRole("link", { name: /Handout/ }).isVisible(), "In review lists the files");
   { const v = await axe(page); check(v.length === 0, `axe: In review ${v.join(", ")}`); }
+
+  /* ------------------------------------------- chunked upload (over 95 MB) */
+  {
+    const bigPath = join(dir, "big.mp4");
+    if (!existsSync(bigPath)) {
+      // A real MP4 header padded to 150 MB: enough to pass the magic-byte check, and over one request's limit.
+      const buf = Buffer.alloc(150 * 1048576);
+      (await readFile(join(dir, "clip.mp4"))).copy(buf);
+      await writeFile(bigPath, buf);
+    }
+    const big = await readFile(bigPath);
+    const json = async (r) => r.json().catch(() => ({}));
+    const direct = await api("/api/file-reviews?name=big.mp4", { method: "POST", headers: { "content-type": "video/mp4" }, data: big });
+    check(direct.status() === 413 && /in parts/.test((await json(direct)).error), "a file over 95 MB in one request is refused, pointing to an upload in parts");
+    const huge = await api("/api/file-reviews/uploads", { method: "POST", data: { name: "huge.mp4", size: 2 * 1024 ** 3 } });
+    check(huge.status() === 422 && /1 GB/.test((await json(huge)).error), "a chunked upload over the 1 GB video limit is refused before any bytes are sent");
+    const exe = await api("/api/file-reviews/uploads", { method: "POST", data: { name: "setup.exe", size: 200 * 1048576 } });
+    check(exe.status() === 422, "a chunked upload of a kind that can't be reviewed is refused up front");
+    const st = await json(await api("/api/file-reviews/uploads", { method: "POST", data: { name: "big.mp4", size: big.length } }));
+    check(typeof st.id === "string" && st.chunkBytes === 32 * 1048576, "starting a chunked upload returns an id and the chunk size");
+    const early = await api(`/api/file-reviews?name=big.mp4&upload=${st.id}`, { method: "POST" });
+    check(early.status() === 400 && /isn't finished/.test((await json(early)).error), "an unfinished upload can't be shared yet");
+    // The first chunk is cut short (a dropped connection), then the retry at offset 0 is told where the server is.
+    const part = await api(`/api/file-reviews/uploads/${st.id}?offset=0`, { method: "PUT", data: big.subarray(0, 1_000_000) });
+    const retry = await api(`/api/file-reviews/uploads/${st.id}?offset=0`, { method: "PUT", data: big.subarray(0, st.chunkBytes) });
+    const rj = await json(retry);
+    check(part.ok() && retry.status() === 409 && rj.received === 1_000_000, "a retry at the wrong offset writes nothing and says how much arrived (resume)");
+    let at = rj.received;
+    while (at < big.length) at = (await json(await api(`/api/file-reviews/uploads/${st.id}?offset=${at}`, { method: "PUT", data: big.subarray(at, Math.min(at + st.chunkBytes, big.length)) }))).received;
+    check(at === big.length, `the rest arrives chunk by chunk (${at} bytes)`);
+    const fin = await api(`/api/file-reviews?name=big.mp4&title=Long%20cut&upload=${st.id}`, { method: "POST" });
+    const fr = await json(fin);
+    if (fr.id) created.push(fr.id);
+    check(fin.ok() && (await json(await api(`/api/file-reviews/${fr.id}`))).kind === "video", "the finished upload is shared for review by its id");
+    const head = await api(`/api/file-reviews/${fr.id}/file?v=1`, { headers: { range: "bytes=0-15" } });
+    check(head.status() === 206 && head.headers()["content-range"] === `bytes 0-15/${big.length}`, "the stored video is the whole 150 MB, served in ranges");
+    check((await api(`/api/file-reviews?name=big.mp4&upload=${st.id}`, { method: "POST" })).status() === 400, "an upload id can only be used once");
+    // In the studio: the dialog sends a big file in parts and opens its review.
+    await page.goto(base + "/review");
+    await page.click("button:has-text('Review a file')");
+    await page.setInputFiles("#fr-file", bigPath);
+    await page.fill("#fr-title", "Long cut (dialog)");
+    await page.click("button:has-text('Share for review')");
+    await page.waitForURL(/\/review\/files\/[^/]+$/, { timeout: 120_000 });
+    const uiId = page.url().split("/").pop();
+    created.push(uiId);
+    const ui = await json(await api(`/api/file-reviews/${uiId}`));
+    check(ui.kind === "video" && ui.title === "Long cut (dialog)", "Review a file uploads a 150 MB video in parts and opens its review");
+  }
 
   /* ------------------------------------------------------------------ MCP */
   await page.goto(base + "/settings/connections"); await page.fill("#t-name", "File review e2e"); await page.click("button:has-text('Create token')");
