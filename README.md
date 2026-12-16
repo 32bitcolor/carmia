@@ -8,7 +8,7 @@
 
 **Try it:** the demo course [*Meetings that matter*](https://courseforge.lanternbay.net/demo/tour/) · **Docs:** [the help centre](https://courseforge.lanternbay.net/help) (also built into every installation at `/help`) · **Install:** [one command](#install)
 
-> **Status: v1 release candidate.** Every feature in the plan is built and in production use. The repository is private until launch.
+> **Status: v1 release candidate, open source.** Every feature in the plan is built and in production use. The code is public under MIT and AGPL-3.0 (see [Repository](#repository)). Issues and pull requests are welcome.
 
 ---
 
@@ -25,7 +25,7 @@
 - [Publishing to your LMS](#publishing-to-your-lms)
 - [Importing and translating](#importing-and-translating)
 - [Organisation and administration](#organisation-and-administration)
-- [Install](#install) · [Repository](#repository) · [Develop](#develop)
+- [Install](#install) · [Repository](#repository) · [Develop](#develop) · [Contributing](#contributing)
 
 ## Why CourseForge
 
@@ -265,3 +265,7 @@ cd apps/player && npx playwright test   # axe accessibility gate (WCAG 2.2 AA)
 Requires Node 24+ and pnpm 11. See [Developing](docs/DEVELOPING.md) for adding blocks and the quality gates, and [Architecture](docs/help/architecture.md) for how the pieces fit together. `node apps/studio/tests/perf.bench.mjs` benchmarks the server and editor against a production build.
 
 Studio screenshots in this README come from `node apps/studio/tests/help-screens.mjs` (the same ones the help centre uses). The player screenshots are of the public demo course (`node apps/studio/tests/readme-shots.mjs docs/readme`).
+
+## Contributing
+
+Bug reports, feature requests and pull requests are welcome on [GitHub](https://github.com/32bitcolor/courseforge/issues). For a change bigger than a fix, open an issue first so we can agree on the approach. [Developing](docs/DEVELOPING.md) covers the quality gates a pull request has to pass.
