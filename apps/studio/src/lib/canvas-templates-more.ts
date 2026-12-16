@@ -324,11 +324,11 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
     blocks: () => [
       canvas("n1", "What the team said", [
         ...[
-          ["portrait.jpg", "Jo", "The agenda the day before made a real difference."],
-          ["note-taker.jpg", "Ade", "Fifteen minutes felt rushed at first. Now I like it."],
-          ["cafe-meeting.jpg", "Lin", "Could the notes come out a bit sooner?"],
-          ["hallway-chat.jpg", "Sam", "A meeting that ended early. Is that allowed?"],
-          ["writing-group.jpg", "Priya", "Can we take turns to chair?"],
+          ["person-jo.jpg", "Jo", "The agenda the day before made a real difference."],
+          ["person-ade.jpg", "Ade", "Fifteen minutes felt rushed at first. Now I like it."],
+          ["person-lin.jpg", "Lin", "Could the notes come out a bit sooner?"],
+          ["person-sam.jpg", "Sam", "A meeting that ended early. Is that allowed?"],
+          ["person-priya.jpg", "Priya", "Can we take turns to chair?"],
         ].flatMap(([src, who, m], i) => {
           const right = i % 2 === 1;
           return [
@@ -403,9 +403,9 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
     blocks: () => [
       canvas("n5", "Reviews", [
         ...[
-          ["portrait.jpg", "Lynn Carter", 4, "The agenda template alone saved our team an hour a week. Clear, practical, and short."],
-          ["note-taker.jpg", "Cass Moyo", 4, "Good examples and nothing wasted. I'd like a version for remote meetings too."],
-          ["cafe-meeting.jpg", "Ravi Iyer", 3, "Solid ideas. It took a few weeks before my team really changed its habits."],
+          ["person-amara.jpg", "Amara Hughes", 4, "The agenda template alone saved our team an hour a week. Clear, practical, and short."],
+          ["person-tom.jpg", "Tom Clarke", 4, "Good examples and nothing wasted. I'd like a version for remote meetings too."],
+          ["person-ravi.jpg", "Ravi Iyer", 3, "Solid ideas. It took a few weeks before my team really changed its habits."],
         ].flatMap(([src, who, stars, r], i) => [
           el(`p${i}`, "image", [6, 6 + i * 31, 8, 14], { shape: "circle", ...img(src as string, who as string), ...fade(i * 0.15) }),
           el(`r${i}`, "text", [17, 5 + i * 31, 77, 27], { text: `<p><strong>${who}</strong> · ${"★".repeat(stars as number)}${"☆".repeat(5 - (stars as number))} (${stars} out of 5)</p><p>${r}</p>`, ...rise(0.05 + i * 0.15) }),
@@ -786,9 +786,9 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
       canvas("mm3", "We asked", [
         el("h", "text", [6, 4, 88, 12], { textSize: "l", text: "<p><strong>We asked:</strong> what makes a meeting worth your time?</p>", ...rise(0) }),
         ...[
-          ["note-taker.jpg", "Ade", "“When I leave knowing exactly what I'm doing next.”"],
-          ["cafe-meeting.jpg", "Lin", "“When it's the only way to decide something together.”"],
-          ["writing-group.jpg", "Priya", "“When someone has done the thinking beforehand.”"],
+          ["person-ade.jpg", "Ade", "“When I leave knowing exactly what I'm doing next.”"],
+          ["person-lin.jpg", "Lin", "“When it's the only way to decide something together.”"],
+          ["person-priya.jpg", "Priya", "“When someone has done the thinking beforehand.”"],
         ].flatMap(([src, who, a], i) => [
           el(`p${i}`, "image", [6 + i * 30, 20, 28, 36], { ...img(src ?? "", `${who}, who answered`), ...fade(0.1 + i * 0.12) }),
           el(`a${i}`, "shape", [6 + i * 30, 58, 28, 36], { surface: "raised", shadow: true, valign: "center", text: `<p>${a}</p><p><strong>${who}</strong></p>`, ...rise(0.2 + i * 0.12) }),
@@ -806,11 +806,11 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
       canvas("o1", "Who leads what", [
         ...[
           ["portrait.jpg", "Dana Okafor", "Chief executive"],
-          ["note-taker.jpg", "Ade Bello", "Engineering"],
-          ["cafe-meeting.jpg", "Lin Park", "Sales"],
-          ["hallway-chat.jpg", "Sam Rivera", "Operations"],
-          ["writing-group.jpg", "Priya Shah", "Design"],
-          ["laptop.jpg", "Tom Clarke", "Finance"],
+          ["person-ade.jpg", "Ade Bello", "Engineering"],
+          ["person-lin.jpg", "Lin Park", "Sales"],
+          ["person-sam.jpg", "Sam Rivera", "Operations"],
+          ["person-priya.jpg", "Priya Shah", "Design"],
+          ["person-tom.jpg", "Tom Clarke", "Finance"],
         ].flatMap(([src, n, r], i) => {
           const x = 6 + (i % 3) * 31;
           const y = 4 + Math.floor(i / 3) * 48;
@@ -860,7 +860,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
     description: "Persona: a person's photo, their situation in their own words, and a voice note.",
     blocks: () => [
       canvas("pe1", "Meet Sam", [
-        el("p", "image", [0, 0, 40, 100], { ...img("hallway-chat.jpg", "Sam Rivera", { x: 0.4, y: 0.4 }), ...fade(0) }),
+        el("p", "image", [0, 0, 40, 100], { ...img("person-sam.jpg", "Sam Rivera", { x: 0.5, y: 0.3 }), ...fade(0) }),
         el("n", "text", [44, 6, 50, 12], { textSize: "l", text: "<p><strong>Sam Rivera</strong> · New team lead</p>", ...rise(0.1) }),
         el("q", "shape", [44, 22, 50, 32], { surface: "brand-tint", valign: "center", textSize: "l", text: "<p>“I inherited eleven recurring meetings and no idea which ones mattered.”</p>", ...rise(0.2) }),
         el("au", "audio", [44, 60, 50, 14], { ...coachAudio("Listen: advice for Sam (audio)"), ...fade(0.3) }),
@@ -875,7 +875,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
     description: "Persona: a photo and name beside their goals, frustrations and needs.",
     blocks: () => [
       canvas("pe2", "Persona", [
-        el("p", "image", [8, 12, 20, 35.5], { shape: "circle", ...img("note-taker.jpg", "Ade Bello", { x: 0.5, y: 0.35 }), ...fade(0) }),
+        el("p", "image", [8, 12, 20, 35.5], { shape: "circle", ...img("person-ade.jpg", "Ade Bello", { x: 0.5, y: 0.35 }), ...fade(0) }),
         el("n", "text", [4, 52, 28, 18], { align: "center", text: "<p><strong>Ade Bello</strong></p><p>Engineer, 3 years on the team</p>", ...rise(0.1) }),
         ...[
           ["brand-tint", "Goals", "<ul><li>More time to build</li><li>Clear priorities</li></ul>"],
@@ -1010,9 +1010,9 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
     blocks: () => [
       canvas("q3", "Meet the team", [
         ...[
-          ["note-taker.jpg", "Ade Bello", "Engineer", "Joined three years ago from a start-up. Runs the team's weekly demo."],
-          ["cafe-meeting.jpg", "Lin Park", "Sales lead", "Fifteen years in sales, and a firm believer in short meetings."],
-          ["writing-group.jpg", "Priya Shah", "Designer", "Facilitates every workshop the team runs, with a timer in hand."],
+          ["person-ade.jpg", "Ade Bello", "Engineer", "Joined three years ago from a start-up. Runs the team's weekly demo."],
+          ["person-lin.jpg", "Lin Park", "Sales lead", "Fifteen years in sales, and a firm believer in short meetings."],
+          ["person-priya.jpg", "Priya Shah", "Designer", "Facilitates every workshop the team runs, with a timer in hand."],
         ].flatMap(([src, n, r, b], i) => [
           el(`p${i}`, "image", [6 + i * 30, 6, 28, 38], { ...img(src ?? "", n ?? ""), ...fade(i * 0.12) }),
           el(`b${i}`, "shape", [6 + i * 30, 46, 28, 38], { surface: "raised", shadow: true, text: `<p><strong>${n}</strong> · ${r}</p><p>${b}</p>`, ...rise(0.1 + i * 0.12) }),

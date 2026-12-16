@@ -90,7 +90,7 @@ const BASE: CanvasTemplate[] = [
     description: "Testimonial: a portrait, a speech bubble with the quote, and who said it.",
     blocks: () => [
       canvas("c4", "What people say", [
-        el("p", "image", [8, 16, 26, 46], { shape: "circle", image: { src: "/golden/portrait.jpg", alt: "Portrait of the speaker", decorative: false, focal: { x: 0.5, y: 0.35 } }, ...fade(0) }),
+        el("p", "image", [8, 16, 26, 46], { shape: "circle", image: { src: "/golden/person-sam.jpg", alt: "Sam Rivera", decorative: false, focal: { x: 0.5, y: 0.35 } }, ...fade(0) }),
         el("n", "text", [6, 66, 30, 16], { align: "center", text: "<p><strong>Sam Rivera</strong></p><p>Team lead, Operations</p>", textSize: "s", ...fade(0.2) }),
         el("q", "shape", [40, 12, 54, 58], { shape: "speech", surface: "raised", shadow: true, textSize: "l", valign: "center", text: "<p>“The weekly check-ins changed how our team works. Problems come up in days, not months.”</p>", ...rise(0.3) }),
       ]),
@@ -516,9 +516,9 @@ const BASE: CanvasTemplate[] = [
     blocks: () => [
       canvas("q2", "What people say", [
         ...[
-          ["portrait.jpg", "“I finally know what my manager expects.”", "Jo, Support"],
-          ["note-taker.jpg", "“Check-ins went from dreaded to useful.”", "Ade, Engineering"],
-          ["cafe-meeting.jpg", "“Problems come up early now.”", "Lin, Sales"],
+          ["person-jo.jpg", "“I finally know what my manager expects.”", "Jo, Support"],
+          ["person-ade.jpg", "“Check-ins went from dreaded to useful.”", "Ade, Engineering"],
+          ["person-lin.jpg", "“Problems come up early now.”", "Lin, Sales"],
         ].flatMap(([src = "", q, who = ""], i) => [
           el(`p${i}`, "image", [12 + i * 30, 8, 16, 28], { shape: "circle", ...img(src, `Portrait of ${who.split(",")[0]}`, { x: 0.5, y: 0.35 }), ...fade(i * 0.15) }),
           el(`q${i}`, "shape", [5 + i * 30, 40, 30, 52], { surface: "raised", shadow: true, ...centred, text: `<p>${q}</p><p><strong>${who}</strong></p>`, ...rise(0.1 + i * 0.15) }),
