@@ -675,7 +675,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
         )}
         {course.format === "deck" && (
           // Present: the deck in its own tab, ready for full screen and the presenter view.
-          <a className="btn-ghost h-8 shrink-0 max-md:hidden max-xl:px-2" href={`/demo/index.html?src=/api/courses/${courseId}/export#/slide/1`} target="_blank" rel="noopener" title="Present the deck in a new tab (full screen and presenter view are in its toolbar)">
+          <a className="btn-ghost h-8 shrink-0 max-md:hidden max-xl:px-2" href={`/demo/index.html?src=/api/courses/${courseId}/export&present=${courseId}#/slide/1`} target="_blank" rel="noopener" title="Present the deck in a new tab (full screen and presenter view are in its toolbar)">
             <Presentation size={15} /> <span className="max-xl:hidden">Present</span>
             <span className="sr-only"> (opens in a new tab)</span>
           </a>

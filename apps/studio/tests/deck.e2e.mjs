@@ -1,13 +1,14 @@
 // Training Deck (Tier 3): an agent creates a deck over MCP with speaker notes and a joined slide; the checks
 // flag a wordy slide and a Continue block; the editor labels slides, edits notes and offers Present; the
 // preview's presenter window gets the course from the preview and shows the notes; the PDF has one 16:9 page
-// per slide; a New course from the Training Deck template; and a PowerPoint imported as a deck.
+// per slide; Present reports a live session to Analytics → Presented live; a New course from the Training Deck template; and a PowerPoint imported as a deck.
 // Needs studio :3100 + collab :3200 + renderer :3300 and the player built (pnpm --filter @courseforge/player build && pnpm --filter @courseforge/studio assets).
 // Usage: node tests/deck.e2e.mjs
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import AxeBuilder from "@axe-core/playwright";
 import { chromium } from "@playwright/test";
+import pg from "pg";
 import { makePptx } from "../../../packages/import/src/fixtures/build.ts";
 
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
@@ -16,6 +17,8 @@ const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const browser = await chromium.launch();
+const db = new pg.Client({ connectionString: process.env.DATABASE_URL ?? "postgresql://courseforge:courseforge@localhost:5433/courseforge" });
+await db.connect();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 950 } });
 const page = await ctx.newPage();
 page.on("pageerror", (e) => console.log("page error:", String(e)));
@@ -71,7 +74,7 @@ try {
   const labels = await page.locator(".ed-slide-label").allTextContents();
   check(JSON.stringify(labels) === JSON.stringify(["Slide 2 · notes", "Slide 3", "Not shown in a Training Deck", "Slide 4"]), `the editor labels each slide (${labels.join(" | ")})`);
   const present = page.getByRole("link", { name: /Present/ });
-  check((await present.getAttribute("href"))?.endsWith(`/demo/index.html?src=/api/courses/${course.id}/export#/slide/1`), "Present opens the deck in a new tab");
+  check((await present.getAttribute("href"))?.endsWith(`/demo/index.html?src=/api/courses/${course.id}/export&present=${course.id}#/slide/1`), "Present opens the deck in a new tab, reporting the session");
   await page.locator(`[data-block-id="${blocks[4].id}"]`).click();
   const notesBox = page.getByLabel("Speaker notes");
   await notesBox.waitFor();
@@ -109,6 +112,33 @@ try {
   await tab.locator(".cf-deck").waitFor();
   check((await tab.locator(".cf-deck__count").textContent()) === "1 / 4", `Present: 4 slides (title, statement, joined heading + list, long text; Continue not shown) (${await tab.locator(".cf-deck__count").textContent()})`);
   await tab.close();
+
+  /* ------------------------------------------------------------ Presented live (Analytics) */
+  const before = Number((await db.query(`select count(*) from "DeckPresentation" where "courseId" = $1`, [course.id])).rows[0].count);
+  check(before === 0, "a deck opened without ?present (an export or share link) reports nothing");
+  const show = await ctx.newPage();
+  await show.goto(`${base}/demo/index.html?src=/api/courses/${course.id}/export&present=${course.id}#/slide/1`);
+  await show.locator(".cf-deck").waitFor();
+  await show.keyboard.press("ArrowRight");
+  await show.keyboard.press("ArrowRight");
+  await sleep(1500);
+  const row = async () => (await db.query(`select id, seen, slides, "presenterView" from "DeckPresentation" where "courseId" = $1`, [course.id])).rows;
+  const r1 = await row();
+  check(r1.length === 1 && r1[0].slides === 4 && r1[0].seen.join() === "1,2,3", `Present records the slides shown (${JSON.stringify(r1)})`);
+  await show.close();
+  const other = await page.request.post(`${base}/api/courses/${course.id}/presentations/${r1[0].id}`, { data: { slide: 9, slides: 4 } });
+  check(other.status() === 400, "a slide past the end is refused");
+  const rival = await browser.newContext();
+  const anon = await rival.request.post(`${base}/api/courses/${course.id}/presentations/${r1[0].id}`, { data: { slide: 4, slides: 4 }, maxRedirects: 0 });
+  check([401, 307].includes(anon.status()) && (await row())[0].seen.join() === "1,2,3", `signed out, a session can't be updated (${anon.status()})`);
+  await rival.close();
+  // A session shorter than a minute was a quick check; back-date this one so it counts.
+  await db.query(`update "DeckPresentation" set "startedAt" = now() - interval '12 minutes' where id = $1`, [r1[0].id]);
+  await page.goto(base + "/analytics");
+  const live = page.locator("section", { has: page.getByRole("heading", { name: "Presented live" }) });
+  const tr = live.getByRole("row", { name: new RegExp(TITLE) });
+  check((await tr.count()) === 1 && /12 min/.test(await tr.textContent()) && /3 of 4/.test(await tr.textContent()), `Analytics → Presented live lists the session (${await tr.textContent().catch(() => "none")})`);
+  { const v = (await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations.map((x) => x.id); check(v.length === 0, `axe: Analytics ${v.join(", ")}`); }
   const pdf = await page.request.get(`${base}/api/courses/${course.id}/export?format=pdf`, { timeout: 120000 });
   const buf = await pdf.body();
   const pages = (buf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length;
@@ -144,5 +174,6 @@ try {
     if (c) await call("delete_course", { course_id: id, confirm_title: c.title }).catch((e) => console.log("cleanup:", e.message));
   }
   await browser.close();
+  await db.end();
   await mcp.close();
 }

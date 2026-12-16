@@ -57,6 +57,7 @@ model User {
   imageReviews CourseImageUpdate[] @relation("ImageReviewer")
   captureProfiles CaptureProfile[]
   captureRecipes  CaptureRecipe[]
+  deckPresentations DeckPresentation[]
 }
 
 /// Who can see a course beyond its owner, people it's shared with and team-folder members.
@@ -168,6 +169,7 @@ model Course {
   shares      CourseShare[]
   shortcuts   Shortcut[]
   sources     SourceFile[]
+  presentations DeckPresentation[]
   /// In the Deleted tab (restorable); removed for good 30 days later.
   deletedAt   DateTime?
   deletedById String?
@@ -882,4 +884,24 @@ model FileComment {
   createdAt    DateTime      @default(now())
 
   @@index([fileReviewId, status])
+}
+
+/// A Training Deck presented live from the studio (Present), like Rise's "Presented in live sessions".
+/// The presenting player reports a heartbeat with the slide on show; slides seen and the presenter view are kept.
+model DeckPresentation {
+  id            String   @id @default(cuid())
+  courseId      String
+  course        Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// Slides in the deck when it was presented.
+  slides        Int      @default(0)
+  /// Slide numbers (1-based) that were on screen.
+  seen          Int[]    @default([])
+  /// The presenter view (notes, next slide, timer) was opened.
+  presenterView Boolean  @default(false)
+  startedAt     DateTime @default(now())
+  lastSeenAt    DateTime @default(now())
+
+  @@index([courseId, startedAt])
 }

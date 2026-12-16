@@ -38,6 +38,8 @@ Choose **Present** in the editor's toolbar. The deck opens in its own tab. Then:
 - **Presenter view** opens a second window with the current slide, the next one, your notes, a timer and the time. Put it on your own screen and the deck on the shared one. Moving in either window moves both. If nothing opens, allow pop-ups for the page.
 - Move with the arrow keys, Page Up/Down, Space, or the buttons; Home and End go to the first and last slide. **All slides** lists every slide by section, to jump anywhere.
 
+Each time you present for a minute or more, **Analytics → Presented live** records who presented, when, for how long, how many of the slides were shown, and whether the presenter view was open. Only the **Present** button records sessions. Share links, exports and the preview don't.
+
 ## Sharing and exporting
 
 A deck exports and shares like any course:
