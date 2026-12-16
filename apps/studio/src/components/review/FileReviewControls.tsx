@@ -7,27 +7,67 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 const ACCEPT = ".mp4,.webm,.pdf,.png,.jpg,.jpeg,.webp,.gif";
 
-/** POST a file as the raw body, reporting progress (fetch can't report upload progress). */
-function upload(url: string, file: File, onProgress: (p: number) => void): Promise<Record<string, unknown>> {
+/** Bigger files than this go up in chunks (one request is capped at 100 MB by Cloudflare). */
+const DIRECT_MAX = 95 * 1024 * 1024;
+
+type Sent = Record<string, unknown> & { error?: string; received?: number };
+
+/** Send a body with XHR, reporting progress (fetch can't report upload progress). Rejects with the JSON error; a 409 resolves. */
+function send(method: string, url: string, body: Blob | null, onProgress: (p: number) => void, type = "application/octet-stream"): Promise<Sent> {
   return new Promise((resolve, reject) => {
     const x = new XMLHttpRequest();
-    x.open("POST", url);
-    x.setRequestHeader("content-type", file.type || "application/octet-stream");
+    x.open(method, url);
+    if (body) x.setRequestHeader("content-type", type);
     x.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
     x.onload = () => {
       const d = (() => {
         try {
-          return JSON.parse(x.responseText);
+          return JSON.parse(x.responseText) as Sent;
         } catch {
-          return {};
+          return {} as Sent;
         }
       })();
-      if (x.status >= 200 && x.status < 300) resolve(d);
-      else reject(new Error(d.error ?? (x.status === 413 ? "That file is too large." : "The upload failed.")));
+      if ((x.status >= 200 && x.status < 300) || x.status === 409) resolve(d);
+      else reject(Object.assign(new Error(d.error ?? (x.status === 413 ? "That file is too large." : "The upload failed.")), { status: x.status }));
     };
-    x.onerror = () => reject(new Error("The upload was interrupted. Check your connection and try again."));
-    x.send(file);
+    x.onerror = () => reject(Object.assign(new Error("The upload was interrupted. Check your connection and try again."), { status: 0 }));
+    x.send(body);
   });
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Upload a file to `url` (which takes ?name=…). Up to 95 MB it's the raw body; bigger files go in chunks to
+ * /api/file-reviews/uploads, resuming after a dropped connection from what the server has, then `url` takes them by id.
+ */
+async function upload(url: string, file: File, onProgress: (p: number) => void): Promise<Record<string, unknown>> {
+  if (file.size <= DIRECT_MAX) return send("POST", url, file, onProgress, file.type || "application/octet-stream");
+  const r = await fetch("/api/file-reviews/uploads", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: file.name, size: file.size }) });
+  const start = (await r.json().catch(() => ({}))) as { id?: string; chunkBytes?: number; error?: string };
+  if (!r.ok || !start.id || !start.chunkBytes) throw new Error(start.error ?? "The upload couldn't start.");
+  const { id, chunkBytes } = start;
+  let offset = 0;
+  let tries = 0;
+  while (offset < file.size) {
+    const end = Math.min(offset + chunkBytes, file.size);
+    const at = offset;
+    try {
+      const d = await send("PUT", `/api/file-reviews/uploads/${id}?offset=${at}`, file.slice(at, end), (p) => onProgress((at + p * (end - at)) / file.size));
+      if (typeof d.received !== "number") throw new Error(d.error ?? "The upload failed.");
+      offset = d.received;
+      tries = 0;
+    } catch (e) {
+      // A dropped connection: wait and send the same chunk again (the server answers with where it really is).
+      if ((e as { status?: number }).status !== 0 || ++tries > 5) {
+        void fetch(`/api/file-reviews/uploads/${id}`, { method: "DELETE" });
+        throw e;
+      }
+      await sleep(1000 * tries);
+    }
+  }
+  onProgress(1);
+  return send("POST", `${url}${url.includes("?") ? "&" : "?"}upload=${id}`, null, () => {});
 }
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -100,7 +140,7 @@ export function ShareFileButton() {
                 File
               </label>
               <input id="fr-file" type="file" accept={ACCEPT} required className="field h-auto py-2 text-[13px]" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-              <p className="mt-1 text-[12px] text-ink-3">MP4 or WebM video and PDF up to 95 MB; PNG, JPEG, WebP or GIF image up to 20 MB.</p>
+              <p className="mt-1 text-[12px] text-ink-3">MP4 or WebM video up to 1 GB, PDF up to 200 MB, PNG, JPEG, WebP or GIF image up to 20 MB.</p>
             </div>
             <div>
               <label className="label" htmlFor="fr-title">

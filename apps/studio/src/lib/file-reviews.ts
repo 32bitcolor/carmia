@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { mkdir, readFile, rename, rm, stat } from "node:fs/promises";
+import { mkdir, open, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { jwtVerify, SignJWT } from "jose";
 import { cookies } from "next/headers";
@@ -30,10 +30,13 @@ const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 export const REVIEW_DIR = join(/* turbopackIgnore: true */ ASSET_DIR, "review");
 export const fileReviewUrl = (token: string) => `${PUBLIC_URL}/review/file/${token}`;
 
-/** What can be reviewed, and how big (the 95 MB video cap is Cloudflare's 100 MB request limit). */
+/**
+ * What can be reviewed, and how big. A single request is capped by Cloudflare at 100 MB, so files over
+ * DIRECT_MAX_BYTES arrive as a chunked upload (lib/chunked-upload.ts) and the route takes them by upload id.
+ */
 export const FILE_KINDS = {
-  video: { ext: ["mp4", "webm"], max: 95 * 1024 * 1024, label: "MP4 or WebM video" },
-  pdf: { ext: ["pdf"], max: 95 * 1024 * 1024, label: "PDF" },
+  video: { ext: ["mp4", "webm"], max: 1024 * 1024 * 1024, label: "MP4 or WebM video" },
+  pdf: { ext: ["pdf"], max: 200 * 1024 * 1024, label: "PDF" },
   image: { ext: ["png", "jpg", "jpeg", "webp", "gif"], max: 20 * 1024 * 1024, label: "PNG, JPEG, WebP or GIF image" },
 } as const;
 export type FileKind = keyof typeof FILE_KINDS;
@@ -47,10 +50,19 @@ export function fileKindOf(name: string): FileKind | null {
   return null;
 }
 export const MAX_FILE_BYTES = Math.max(...Object.values(FILE_KINDS).map((k) => k.max));
+/** The most one request may carry (Cloudflare's 100 MB body limit, less headroom). Bigger files are uploaded in chunks. */
+export const DIRECT_MAX_BYTES = 95 * 1024 * 1024;
 
 /** Check a received upload really is what its name says (magic bytes), so nothing else is served as a video, PDF or image. */
 async function sniff(tmp: string, kind: FileKind, ext: string) {
-  const fh = await readFile(tmp).then((b) => b.subarray(0, 16));
+  // Only the first bytes: a reviewed video can be a gigabyte.
+  const h = await open(tmp, "r");
+  const fh = Buffer.alloc(16);
+  try {
+    await h.read(fh, 0, 16, 0);
+  } finally {
+    await h.close();
+  }
   const hex = fh.toString("hex");
   const ascii = fh.toString("latin1");
   const ok =
@@ -389,7 +401,7 @@ export async function uploadFromUrl(src: string): Promise<Upload> {
   const { safeFetch } = await import("./net");
   const { writeFile } = await import("node:fs/promises");
   let name = decodeURIComponent(new URL(src).pathname.split("/").pop() || "file").slice(0, 200);
-  const r = await safeFetch(src, { maxBytes: MAX_FILE_BYTES, timeoutMs: 120_000 });
+  const r = await safeFetch(src, { maxBytes: DIRECT_MAX_BYTES, timeoutMs: 120_000 }); // fetched into memory, so the one-request cap
   // A name without a known extension takes one from the content type.
   if (!fileKindOf(name)) {
     const ext = EXT_OF_TYPE[r.type.split(";")[0]!.trim().toLowerCase()];
