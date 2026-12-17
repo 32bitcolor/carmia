@@ -1,6 +1,6 @@
 // MCP parity: the tools that mirror the editor's December features (format and new course options,
 // duplicate_lesson, manage_blocks, snapshots, live package options, survey results, review links, team
-// comments, media upload checks, delete_template). Usage: node tests/mcp-parity.e2e.mjs
+// comments, media upload checks, delete_template, LMS links over LTI). Usage: node tests/mcp-parity.e2e.mjs
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { chromium } from "@playwright/test";
@@ -44,7 +44,7 @@ const fails = async (name, args, re) => {
 };
 
 const names = (await client.listTools()).tools.map((t) => t.name);
-const NEW = ["duplicate_lesson", "manage_blocks", "delete_template", "list_snapshots", "save_snapshot", "restore_snapshot", "delete_snapshot", "set_live_package_options", "turn_off_live_package", "get_survey_results", "list_review_links", "revoke_review_link", "add_comment", "upload_media_from_url"];
+const NEW = ["duplicate_lesson", "manage_blocks", "delete_template", "list_snapshots", "save_snapshot", "restore_snapshot", "delete_snapshot", "set_live_package_options", "turn_off_live_package", "get_survey_results", "list_review_links", "revoke_review_link", "add_comment", "upload_media_from_url", "list_lms_links", "offer_course_to_lms", "get_lms_link_results", "publish_lms_link", "turn_off_lms_link"];
 check(NEW.every((n) => names.includes(n)), `the server lists the new tools (${NEW.filter((n) => !names.includes(n)).join(", ") || "all present"})`);
 
 const text = (h, body = "<p>Body.</p>") => ({ type: "text", variant: "heading-paragraph", content: { heading: h, body } });
@@ -121,6 +121,24 @@ pkgs = await call("list_live_packages", { course_id: courseId });
 check(pkgs[0].turned_off === true, "turn_off_live_package");
 const sr = await call("get_survey_results", { course_id: courseId });
 check(Array.isArray(sr) && sr.length === 0, "get_survey_results (none yet)");
+
+// LMS links (LTI 1.3): offer, publish, results, turn off; kept apart from live packages.
+let lms = await call("list_lms_links", { course_id: courseId });
+check(Array.isArray(lms.links) && lms.links.length === 0 && Array.isArray(lms.connected_lms), "list_lms_links (none yet, with the connected LMSs)");
+const offered = await call("offer_course_to_lms", { course_id: courseId });
+check(offered.status === "live" && offered.version === 1, "offer_course_to_lms");
+const again = await call("offer_course_to_lms", { course_id: courseId });
+check(again.id === offered.id, "offer_course_to_lms reuses the course's live link instead of making a second");
+check((await call("publish_lms_link", { course_id: courseId, link_id: offered.id })).version === 2, "publish_lms_link");
+const lr = await call("get_lms_link_results", { course_id: courseId, link_id: offered.id });
+check(lr.status === "live" && lr.learners === 0 && Array.isArray(lr.learner_rows), "get_lms_link_results");
+check(!(await call("list_live_packages", { course_id: courseId })).some((x) => x.id === offered.id), "an LMS link isn't listed as a live package");
+check(await fails("publish_live_package", { course_id: courseId, package_id: offered.id }, /./), "live-package tools refuse an LMS link");
+check(await fails("publish_lms_link", { course_id: courseId, link_id: pkg.id }, /doesn't belong/), "LMS-link tools refuse a live package");
+await call("turn_off_lms_link", { course_id: courseId, link_id: offered.id });
+lms = await call("list_lms_links", { course_id: courseId });
+check(lms.links[0].status === "off", "turn_off_lms_link");
+check(await fails("publish_lms_link", { course_id: courseId, link_id: offered.id }, /turned off/), "a turned-off LMS link can't be published");
 
 // Review links and team comments
 const link = await call("create_review_link", { course_id: courseId, title: "Round 1" });

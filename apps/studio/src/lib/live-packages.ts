@@ -33,8 +33,8 @@ function assertEditor(user: SessionUser) {
 }
 
 export async function listLivePackages(courseId: string) {
-  // Share links are live packages too (standard "web"); they have their own list (share-links.ts).
-  const rows = await prisma.livePackage.findMany({ where: { courseId, standard: { not: "web" } }, orderBy: { createdAt: "desc" } });
+  // Share links (standard "web") and LMS links ("lti") are live packages too, with their own lists (share-links.ts, lti.ts).
+  const rows = await prisma.livePackage.findMany({ where: { courseId, standard: { notIn: ["web", "lti"] } }, orderBy: { createdAt: "desc" } });
   const stats = await liveStats(rows.map((r) => r.id));
   return rows.map((r) => ({
     id: r.id,
@@ -302,6 +302,8 @@ export function shimHtml(course: Course, standard: LmsStandard, token: string) {
 /** The package to upload to the LMS: the shim and the standard's manifest. */
 export async function buildLivePackage(id: string) {
   const row = await prisma.livePackage.findUniqueOrThrow({ where: { id } });
+  // Share links and LMS links have no package to download.
+  if (row.standard === "web" || row.standard === "lti") throw new Error("That isn't a live LMS package.");
   if (row.revokedAt) throw new Error("This live package is turned off.");
   const course = row.snapshot as unknown as Course;
   const standard = row.standard as LmsStandard;
