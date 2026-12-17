@@ -1,5 +1,5 @@
 import "server-only";
-import type { Course, SurveyQuestion } from "@courseforge/schema";
+import { sentimentFaces, type Course, type SurveyQuestion } from "@courseforge/schema";
 import { prisma } from "./db";
 
 const plain = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
@@ -49,10 +49,11 @@ export async function surveyResults(courseId: string): Promise<SurveyResult[]> {
       const values = mine.map((a) => a.find((x) => x.questionId === q.id)?.value).filter((v) => v !== undefined && v !== "" && !(Array.isArray(v) && !v.length));
       const base = { id: q.id, kind: q.kind, prompt: plain(q.prompt) || "Question", required: q.required, answered: values.length };
       if (q.kind === "scale" || q.kind === "sentiment") {
-        const n = q.kind === "sentiment" ? 5 : q.points;
+        const faces = q.kind === "sentiment" ? sentimentFaces(q) : [];
+        const n = q.kind === "sentiment" ? faces.length : q.points;
         const nums = values.filter((v): v is number => typeof v === "number" && v >= 1 && v <= n);
         const tally = Array.from({ length: n }, (_, i) => ({
-          label: q.kind === "sentiment" ? SENTIMENT[i]! : `${i + 1}${i === 0 && q.lowLabel ? ` · ${q.lowLabel}` : i === n - 1 && q.highLabel ? ` · ${q.highLabel}` : ""}`,
+          label: q.kind === "sentiment" ? q.labels?.[i]?.trim() || SENTIMENT[faces[i]! - 1]! : `${i + 1}${i === 0 && q.lowLabel ? ` · ${q.lowLabel}` : i === n - 1 && q.highLabel ? ` · ${q.highLabel}` : ""}`,
           count: nums.filter((v) => v === i + 1).length,
         }));
         return { ...base, tally, ...(nums.length && { average: Math.round((nums.reduce((a, v) => a + v, 0) / nums.length) * 10) / 10 }) };

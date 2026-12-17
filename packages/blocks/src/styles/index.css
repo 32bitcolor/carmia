@@ -2419,6 +2419,7 @@ html[data-cf-stepped] :is(.cf-lesson-header, .cf-step, .cf-lesson-footer, .cf-co
 .cf-survey__text { width: 100%; }
 .cf-survey__set[aria-invalid] .cf-likert__dot, .cf-survey__set[aria-invalid] .cf-choice, .cf-survey__text[aria-invalid] { border-color: var(--cf-danger); }
 .cf-likert__scale[data-kind="sentiment"] .cf-likert__dot { font-size: 1em; }
+.cf-likert__face-label { margin-top: 0.45em; font-size: var(--cf-step-small); color: var(--cf-fg-muted); text-align: center; overflow-wrap: anywhere; }
 .cf-survey__error { margin: 1.2em 0 0; color: var(--cf-danger); font-weight: 600; }
 .cf-survey__submit { margin-top: 1.4em; }
 .cf-survey__thanks { display: flex; gap: 0.6em; align-items: flex-start; outline: none; }

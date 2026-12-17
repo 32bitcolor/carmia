@@ -244,20 +244,76 @@
             "type": "survey",
             "family": "survey",
             "variant": "survey",
-            "title": "",
+            "title": "Import test survey",
             "items": [
               {
-                "id": "q1",
-                "question": "<p>How useful was this?</p>",
-                "questionType": "LINEAR_SCALE",
+                "id": "a3b813aa-c54b-4f24-b279-d584f64819c0",
+                "endLabel": "Very helpful",
+                "question": "<div data-editor-id=\"b5c7d75e-1191-4958-bc22-121b4b3952b8\"><p>How useful was this lesson?</p></div>",
                 "scaleMax": 5,
-                "startLabel": "Not useful",
-                "endLabel": "Very useful"
+                "isRequired": true,
+                "startLabel": "Not helpful",
+                "questionType": "LINEAR_SCALE"
               },
               {
-                "id": "q2",
-                "question": "<p>What will you change?</p>",
-                "questionType": "OPEN_TEXT"
+                "id": "0aedf5b0-7be0-472d-85f6-052fbb5d6bfd",
+                "question": "<div data-editor-id=\"13fda447-8319-4a08-8e0c-6c7e7b71248b\"><p>One word for this lesson?</p></div>",
+                "maxLength": 300,
+                "questionType": "SHORT_RESPONSE"
+              },
+              {
+                "id": "6a8f7a67-ee9e-4115-97e2-14bf6aabf72c",
+                "labels": [
+                  "Bad",
+                  "Fair",
+                  "Great"
+                ],
+                "question": "<div data-editor-id=\"f834da6b-1ea8-4a15-b573-4c1908c8a30d\"><p>How do you feel about the pace?</p></div>",
+                "questionType": "RATING"
+              },
+              {
+                "id": "df887cdd-a3f8-4ffd-80e3-7b2733f62447",
+                "choices": [
+                  {
+                    "id": "f3b8525c-10c8-4c38-94fd-e5631f59df08",
+                    "title": "Coaching"
+                  },
+                  {
+                    "id": "61d4d8bf-88ee-4794-ba4c-235978a4f7de",
+                    "title": "Feedback"
+                  },
+                  {
+                    "id": "f2da9ca3-f503-49ff-93f7-bf500012e10c",
+                    "title": "Delegation"
+                  }
+                ],
+                "question": "<div data-editor-id=\"42351f1d-d759-4ef9-aa6e-d606d808e505\"><p>Which topic should come next?</p></div>",
+                "questionType": "MULTIPLE_CHOICE"
+              },
+              {
+                "id": "9dc04e71-1d2f-4810-80ce-ce0c29cd2c48",
+                "choices": [
+                  {
+                    "id": "5b6277df-94f6-4aca-a645-88d81c8aa596",
+                    "title": "Video"
+                  },
+                  {
+                    "id": "2be16930-5a3b-4ff7-8a02-38f8d58aa418",
+                    "title": "Scenarios"
+                  },
+                  {
+                    "id": "50e91c1b-9f69-4b07-8b61-a81d1eb2b640",
+                    "title": "Reading"
+                  }
+                ],
+                "question": "<div data-editor-id=\"f90df1e5-3080-490a-85ea-0679a47ef3b0\"><p>Which formats help you learn?</p></div>",
+                "questionType": "MULTIPLE_RESPONSE"
+              },
+              {
+                "id": "6b13bfb2-3171-41a7-82f7-f5e384dc8b74",
+                "question": "<div data-editor-id=\"53afbb15-c341-4bf9-985c-4d2604ce1efc\"><p>Anything else we should change?</p></div>",
+                "maxLength": 5000,
+                "questionType": "LONG_RESPONSE"
               },
               {
                 "id": "q3",

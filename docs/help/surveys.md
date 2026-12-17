@@ -14,7 +14,7 @@ Add the questions you need (up to 30), each one of six kinds:
 | Kind | Learners… |
 |---|---|
 | **Scale** | pick a number from 1 to 2–10, with a label at each end (for example *Not useful* … *Very useful*) |
-| **Sentiment** | pick one of five faces, from very negative to very positive |
+| **Sentiment** | pick a face, from negative to positive: five faces by default, or two to four. Give each face a label to show under it (Bad, Fair, Great) |
 | **Choice** | pick one option |
 | **Multi** | pick any number of options |
 | **Short** | write up to 300 characters |

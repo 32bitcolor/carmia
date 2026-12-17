@@ -164,7 +164,7 @@ describe("Rise interactive blocks, in every export format", async () => {
     }
   });
   it("maps charts, sorting, scenario, code, survey and code snippets", () => {
-    expect(b.map((x) => `${x.type}:${x.variant}`)).toEqual(["chart:column", "chart:line", "chart:pie", "sorting:default", "scenario:default", "code-block:default", "knowledge-check:default", "knowledge-check:default", "code-snippet:default"]);
+    expect(b.map((x) => `${x.type}:${x.variant}`)).toEqual(["chart:column", "chart:line", "chart:pie", "sorting:default", "scenario:default", "code-block:default", "survey:default", "code-snippet:default"]);
     expect(b[0]!.content).toMatchObject({ title: "Tickets by team", labels: ["Support", "Sales"], series: [{ name: "Tickets", values: [42, 17] }] });
     expect(b[0]!.content.colors).toEqual(["#ff631e", "#eb524d"]);
     expect(b[1]!.content.colors).toBeUndefined(); // no colours in Rise: the theme's are used
@@ -174,9 +174,17 @@ describe("Rise interactive blocks, in every export format", async () => {
     const cat = (t: string) => b[3]!.content.categories.find((c: { title: string }) => c.title === t).id;
     expect(b[3]!.content.items.map((i: { text: string; categoryId: string }) => [i.text, i.categoryId])).toEqual([["Apple", cat("Fruit")], ["Carrot", cat("Vegetable")], ["Pear", cat("Fruit")]]);
     expect(b[5]!.content.html).toBe("<p>Custom widget</p>");
-    expect(b[6]!.content).toMatchObject({ kind: "likert", question: "<p>How useful was this?</p>", scale: { points: 5, low: "Not useful", high: "Very useful" } });
-    expect(b[7]!.content.kind).toBe("reflection");
-    expect(b[8]!.content).toMatchObject({ code: "const greet = (n) => `Hi ${n}`;\nexport default greet;", language: "javascript", caption: "A greeter" });
+    // A real Rise survey export (all six question types), not a guess.
+    const sv = b[6]!.content;
+    expect(sv.title).toBe("Import test survey");
+    expect(sv.questions.map((q: { kind: string }) => q.kind)).toEqual(["scale", "short", "sentiment", "choice", "multi", "long"]);
+    expect(sv.questions[0]).toMatchObject({ prompt: "<p>How useful was this lesson?</p>", required: true, points: 5, lowLabel: "Not helpful", highLabel: "Very helpful" });
+    expect(sv.questions[1]).toMatchObject({ prompt: "<p>One word for this lesson?</p>", required: false });
+    expect(sv.questions[2]).toMatchObject({ faces: 3, labels: ["Bad", "Fair", "Great"] });
+    expect(sv.questions[3].choices.map((c: { text: string }) => c.text)).toEqual(["Coaching", "Feedback", "Delegation"]);
+    expect(sv.questions[4].choices.map((c: { text: string }) => c.text)).toEqual(["Video", "Scenarios", "Reading"]);
+    expect(sv.questions[5].prompt).toBe("<p>Anything else we should change?</p>");
+    expect(b[7]!.content).toMatchObject({ code: "const greet = (n) => `Hi ${n}`;\nexport default greet;", language: "javascript", caption: "A greeter" });
   });
   it("scenario: slides become scenes, responses become choices that branch like Rise", () => {
     const sc = b[4]!.content;
@@ -258,7 +266,7 @@ describe("Rise block format settings", async () => {
   const c = Course.parse({ ...r.course, id: "x" });
   const all = c.lessons.flatMap((l) => l.blocks);
   it("custom padding in pixels, content width and heading spacing", () => {
-    const survey = c.lessons[0]!.blocks.find((b) => b.type === "knowledge-check")!;
+    const survey = c.lessons[0]!.blocks.find((b) => b.type === "survey")!;
     expect(survey.style).toMatchObject({ paddingTop: 120, width: "narrow", headingSpacing: "M" });
   });
   it("image zoom on click, media width, and smooth line charts", () => {
