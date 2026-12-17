@@ -1,5 +1,5 @@
 import "@courseforge/schema/labels/blocks";
-import type { BlockOf, SurveyQuestion } from "@courseforge/schema";
+import { sentimentFaces, type BlockOf, type SurveyQuestion } from "@courseforge/schema";
 import { Frown, Laugh, Meh, Smile, Annoyed, Check } from "lucide-react";
 import { useContext, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { BlockHeading, Frame, LessonIdContext, Rich, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
@@ -142,7 +142,10 @@ function Question({ block, q, index, value, invalid, onChange }: { block: BlockO
     );
   }
 
-  const points = q.kind === "sentiment" ? 5 : q.kind === "scale" ? q.points : 0;
+  const faces = q.kind === "sentiment" ? sentimentFaces(q) : [];
+  const points = q.kind === "sentiment" ? faces.length : q.kind === "scale" ? q.points : 0;
+  const shown = q.kind === "sentiment" && q.labels?.some((l) => l.trim());
+  const faceLabel = (i: number) => q.labels?.[i]?.trim() || t(`sentiment${faces[i]}` as "sentiment1");
   return (
     <fieldset className="cf-survey__set" aria-invalid={invalid || undefined}>
       <legend className="cf-survey__label">{prompt}</legend>
@@ -154,15 +157,15 @@ function Question({ block, q, index, value, invalid, onChange }: { block: BlockO
           <div className="cf-likert__scale" data-kind={q.kind} style={{ "--cf-likert-points": points } as CSSProperties}>
             {Array.from({ length: points }, (_, i) => {
               const v = i + 1;
-              const Face = FACES[i];
-              const name = q.kind === "sentiment" ? t(`sentiment${v}` as "sentiment1") : i === 0 && q.lowLabel ? `${v}, ${q.lowLabel}` : i === points - 1 && q.highLabel ? `${v}, ${q.highLabel}` : String(v);
+              const Face = q.kind === "sentiment" ? FACES[faces[i]! - 1] : undefined;
+              const name = q.kind === "sentiment" ? faceLabel(i) : i === 0 && q.lowLabel ? `${v}, ${q.lowLabel}` : i === points - 1 && q.highLabel ? `${v}, ${q.highLabel}` : String(v);
               return (
                 <label key={v} className="cf-likert__point" data-state={value === v ? "selected" : "idle"}>
                   <input type="radio" className="cf-sr" name={`${uid}-s`} checked={value === v} onChange={() => onChange(v)} />
                   <span className="cf-likert__dot" aria-hidden>
                     {q.kind === "sentiment" && Face ? <Face size="1.3em" strokeWidth={1.8} /> : v}
                   </span>
-                  <span className="cf-sr">{name}</span>
+                  <span className={shown ? "cf-likert__face-label" : "cf-sr"}>{name}</span>
                 </label>
               );
             })}

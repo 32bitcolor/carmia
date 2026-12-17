@@ -671,20 +671,52 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
         return out({ type: "code-block", variant: "default", content: { title: "Interactive activity", html: html.slice(0, 200_000), css: "", js: "", height: 400 } });
       }
       case "survey": {
-        const blocks = items.flatMap((i) => {
-          const it = i as RiseItem & { question?: string; questionType?: string; scaleMax?: number; startLabel?: string; endLabel?: string };
-          const q = rich(it.question || it.title || "").body || "<p>How would you rate this?</p>";
-          const t = (it.questionType ?? "").toUpperCase();
-          if (t.includes("SCALE")) {
-            const points = Math.min(7, Math.max(3, Math.round(it.scaleMax ?? 5)));
-            return [{ ...common, id: id(), type: "knowledge-check", content: { kind: "likert", question: q, scale: { points, low: plainText(it.startLabel ?? "") || "Low", high: plainText(it.endLabel ?? "") || "High" }, allowRetry: false } }];
+        // Rise's survey block: LINEAR_SCALE, RATING (sentiment faces), MULTIPLE_CHOICE, MULTIPLE_RESPONSE,
+        // SHORT_RESPONSE and LONG_RESPONSE (checked against a real Rise export, 2026-12).
+        type RiseSurveyItem = RiseItem & { question?: string; questionType?: string; scaleMax?: number; startLabel?: string; endLabel?: string; isRequired?: boolean; labels?: string[]; choices?: { id?: string; title?: string }[] };
+        const KIND: Record<string, "scale" | "sentiment" | "choice" | "multi" | "short" | "long"> = {
+          LINEAR_SCALE: "scale",
+          RATING: "sentiment",
+          SENTIMENT: "sentiment",
+          MULTIPLE_CHOICE: "choice",
+          MULTIPLE_RESPONSE: "multi",
+          SHORT_RESPONSE: "short",
+          LONG_RESPONSE: "long",
+        };
+        const questions = items.flatMap((i) => {
+          const it = i as RiseSurveyItem;
+          const kind = KIND[(it.questionType ?? "").toUpperCase()];
+          if (!kind) {
+            r.skip(`survey question: ${it.questionType ?? "?"}`, "Survey question type not converted yet");
+            return [];
           }
-          if (/TEXT|OPEN|ESSAY|SHORT|LONG|PARAGRAPH/.test(t)) return [{ ...common, id: id(), type: "knowledge-check", content: { kind: "reflection", question: q, allowRetry: false } }];
-          r.skip(`survey question: ${it.questionType ?? "?"}`, "Survey question type not converted yet");
-          return [];
+          const prompt = rich(it.question || it.title || "").body || "<p>Your answer</p>";
+          const q: Record<string, unknown> = { id: id(), kind, prompt, required: !!it.isRequired };
+          if (kind === "scale") {
+            q.points = Math.min(10, Math.max(2, Math.round(it.scaleMax ?? 5)));
+            const low = plainText(it.startLabel ?? "").slice(0, 60);
+            const high = plainText(it.endLabel ?? "").slice(0, 60);
+            if (low) q.lowLabel = low;
+            if (high) q.highLabel = high;
+          }
+          if (kind === "sentiment") {
+            const labels = (it.labels ?? []).map((l) => plainText(String(l)).slice(0, 60)).slice(0, 5);
+            q.faces = Math.min(5, Math.max(2, labels.length || 5));
+            if (labels.some(Boolean)) q.labels = labels;
+          }
+          if (kind === "choice" || kind === "multi") {
+            const choices = (it.choices ?? []).map((c) => ({ id: id(), text: plainText(c.title ?? "").slice(0, 300) })).filter((c) => c.text).slice(0, 20);
+            if (!choices.length) {
+              r.skip("survey question: no choices", "A choice question with no options");
+              return [];
+            }
+            q.choices = choices;
+          }
+          return [q];
         });
-        if (!blocks.length) break;
-        return blocks as BlockInput[];
+        if (!questions.length) break;
+        const title = plainText((b as RiseBlock & { title?: string }).title ?? "");
+        return out({ type: "survey", content: { ...(title && { title }), questions: questions.slice(0, 30) } } as BlockInput);
       }
       case "knowledgeCheck": {
         const q = first && question(first);

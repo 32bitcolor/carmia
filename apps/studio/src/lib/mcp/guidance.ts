@@ -48,7 +48,7 @@ export const DESIGN_GUIDANCE = `# Designing a great CourseForge course
 - table: compare options or structured facts (caption required; sortable for long tables). chart: a trend or comparison at a glance (bar/column/line/donut/pie); always label the source.
 - labeled-graphic: explain parts of an image with 2–8 markers. sorting: classify items into 2–5 categories. scenario: practise a conversation with branching choices; every path must reach an ending.
 - audio (with transcript), embed (forms, maps, decks; give it a title), attachment (job aids), code-snippet (commands, config), math (LaTeX), code-block (custom HTML/JS activities; sandboxed, postMessage({type:"complete"}) to signal completion), storyline (an existing Articulate Storyline web publish: a person uploads the .zip in the editor's block settings, so add the block with a title and tell them to upload; you can't supply the file).
-- survey: learners' opinions, never marked (end-of-course feedback, a pulse check between lessons). questions: scale (points 2–10, lowLabel/highLabel), sentiment (five faces), choice, multi, short, long; required where it matters. Results: get_survey_results (live packages collect them).
+- survey: learners' opinions, never marked (end-of-course feedback, a pulse check between lessons). questions: scale (points 2–10, lowLabel/highLabel), sentiment (faces 2–5, default five; labels per face), choice, multi, short, long; required where it matters. Results: get_survey_results (live packages collect them).
 - Vary block types; never stack more than three text blocks in a row.
 
 ## Writing

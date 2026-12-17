@@ -888,16 +888,23 @@ export const SURVEY_KINDS = ["scale", "sentiment", "choice", "multi", "short", "
 export const SurveyQuestion = z
   .object({
     ...ItemId,
-    kind: z.enum(SURVEY_KINDS).default("scale").describe("scale: 2–10 points with end labels; sentiment: five faces; choice: pick one; multi: pick any; short: up to 300 characters; long: up to 5000"),
+    kind: z.enum(SURVEY_KINDS).default("scale").describe("scale: 2–10 points with end labels; sentiment: faces (2–5, five by default) with optional labels; choice: pick one; multi: pick any; short: up to 300 characters; long: up to 5000"),
     prompt: RichText,
     required: z.boolean().default(false),
     points: z.number().int().min(2).max(10).default(5).describe("Scale questions: number of points"),
     lowLabel: PlainText.max(60).optional().describe("Scale questions: label for the lowest point"),
     highLabel: PlainText.max(60).optional().describe("Scale questions: label for the highest point"),
     choices: z.array(z.object({ ...ItemId, text: PlainText.max(300) })).max(20).default([]).describe("Choice and multi questions"),
+    faces: z.number().int().min(2).max(5).optional().describe("Sentiment questions: how many faces, 2–5 (default 5)"),
+    labels: z.array(PlainText.max(60)).max(5).optional().describe("Sentiment questions: a label per face, most negative first, shown under the faces (default: Very negative … Very positive)"),
   })
   .meta({ addLabel: "question" });
 export type SurveyQuestion = z.infer<typeof SurveyQuestion>;
+
+/** The faces a sentiment question shows: positions in the five-face set (1 = most negative, 5 = most positive). */
+export function sentimentFaces(q: Pick<SurveyQuestion, "faces">): number[] {
+  return ({ 2: [1, 5], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 4, 5] } as Record<number, number[]>)[q.faces ?? 5] ?? [1, 2, 3, 4, 5];
+}
 
 export const SurveyBlock = block(
   "survey",

@@ -156,6 +156,7 @@ extended `review.e2e.mjs` and `lms.e2e.mjs`.
 12. **P2 AI Tutor**: needs a provider (an OpenAI-compatible endpoint like narration, or the Anthropic API),
     who pays, and the learner-data policy.
 13. **AICC**: dropped by decision 2026-12-16. Legacy, and SCORM 1.2 covers the LMSs that still accept it.
+14. **Rise survey import** ✅ 2026-12-16: checked against a real Rise web export (all six question types: `LINEAR_SCALE`, `RATING`, `MULTIPLE_CHOICE`, `MULTIPLE_RESPONSE`, `SHORT_RESPONSE`, `LONG_RESPONSE`, plus `isRequired`, scale end labels, sentiment `labels`). Imports as a real survey block, not knowledge checks; sentiment questions gained `faces` (2–5) and `labels` so Rise's 3-face Bad/Fair/Great survives.
 14. **Guide**: cancelled 2026-12-05 (needs screen-recording ingest + transcription).
 15. **Reach 360 / Thinkific**: ➖, proprietary destinations.
 
