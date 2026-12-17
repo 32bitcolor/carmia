@@ -30,6 +30,7 @@ export function ShareLinkDialog({ courseId, readOnly, onClose }: { courseId: str
   const [book, setBook] = useState<Guestbook>("off");
   const [audience, setAudience] = useState("");
   const [expires, setExpires] = useState("");
+  const [password, setPassword] = useState("");
   const [copied, setCopied] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -125,17 +126,27 @@ export function ShareLinkDialog({ courseId, readOnly, onClose }: { courseId: str
                   <input className="field" id="share-expires" type="date" min={day(new Date())} value={expires} onChange={(e) => setExpires(e.target.value)} />
                   <span className="mt-1 block text-[12px] text-ink-3">The link stops working at the end of this day.</span>
                 </label>
+                <label className="block sm:col-span-2">
+                  <span className={label}>
+                    Password <span className="font-normal text-ink-3">(optional)</span>
+                  </span>
+                  <input className="field" id="share-password" type="text" autoComplete="off" spellCheck={false} minLength={4} maxLength={200} value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby="share-password-help" />
+                  <span id="share-password-help" className="mt-1 block text-[12px] text-ink-3">
+                    Learners enter it before the course opens. Send it separately from the link.
+                  </span>
+                </label>
               </div>
               <button
                 className="btn-primary"
                 disabled={busy === "new"}
                 onClick={async () => {
-                  const r = await createShareLinkAction(courseId, { guestbook: book, expectedAudience: audience ? Number(audience) : null, expiresAt: expires ? endOfDay(expires) : null });
+                  const r = await createShareLinkAction(courseId, { guestbook: book, expectedAudience: audience ? Number(audience) : null, expiresAt: expires ? endOfDay(expires) : null, ...(password && { password }) });
                   if (r.ok && r.data) {
                     await navigator.clipboard.writeText(r.data.url).catch(() => undefined);
                     setNote({ text: "Share link created and copied." });
                     setAudience("");
                     setExpires("");
+                    setPassword("");
                     await reload();
                   } else if (!r.ok) setNote({ text: r.error, error: true });
                 }}
@@ -173,6 +184,7 @@ export function ShareLinkDialog({ courseId, readOnly, onClose }: { courseId: str
                       <p className="text-[12.5px] text-ink-2">
                         Version {l.version} · {l.guestbook === "off" ? "no guestbook" : l.guestbook === "name" ? "asks for a name" : "asks for name and email"}
                         {l.expiresAt && ` · expires ${new Date(l.expiresAt).toLocaleDateString()}`}
+                        {l.hasPassword && " · password"}
                         <br />
                         {l.views} view{l.views === 1 ? "" : "s"} · {learners} learner{learners === 1 ? "" : "s"} · {finished} finished
                         {l.expectedAudience ? ` of ${l.expectedAudience} expected (${pct(Math.min(1, finished / l.expectedAudience))})` : ""}
@@ -231,7 +243,9 @@ export function ShareLinkDialog({ courseId, readOnly, onClose }: { courseId: str
   );
 }
 
-function ShareSettings({ link, busy, onSave }: { link: ShareLinkRow; busy: boolean; onSave: (o: { guestbook: Guestbook; expectedAudience: number | null; expiresAt: string | null; notifyUpdates: boolean; resetOnUpdate: boolean }) => void }) {
+function ShareSettings({ link, busy, onSave }: { link: ShareLinkRow; busy: boolean; onSave: (o: { guestbook: Guestbook; expectedAudience: number | null; expiresAt: string | null; notifyUpdates: boolean; resetOnUpdate: boolean; password?: string | null }) => void }) {
+  const [password, setPassword] = useState("");
+  const [removePw, setRemovePw] = useState(false);
   const [book, setBook] = useState<Guestbook>(link.guestbook);
   const [audience, setAudience] = useState(link.expectedAudience ? String(link.expectedAudience) : "");
   const [expires, setExpires] = useState(day(link.expiresAt));
@@ -243,7 +257,7 @@ function ShareSettings({ link, busy, onSave }: { link: ShareLinkRow; busy: boole
       className="grid gap-3 rounded-lg border border-line p-3 text-[13px] sm:grid-cols-2"
       onSubmit={(e) => {
         e.preventDefault();
-        onSave({ guestbook: book, expectedAudience: audience ? Number(audience) : null, expiresAt: expires ? endOfDay(expires) : null, notifyUpdates: notify, resetOnUpdate: reset });
+        onSave({ guestbook: book, expectedAudience: audience ? Number(audience) : null, expiresAt: expires ? endOfDay(expires) : null, notifyUpdates: notify, resetOnUpdate: reset, ...(removePw ? { password: null } : password ? { password } : {}) });
       }}
     >
       <label className="block">
@@ -271,6 +285,20 @@ function ShareSettings({ link, busy, onSave }: { link: ShareLinkRow; busy: boole
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={reset} onChange={(e) => setReset(e.target.checked)} /> Start them again after an update
         </label>
+      </div>
+      <div className="block sm:col-span-2">
+        <label className="block" htmlFor={id("pw")}>
+          <span className="mb-1 block font-semibold text-ink-2">{link.hasPassword ? "New password" : "Password"}</span>
+        </label>
+        <input className="field h-9" id={id("pw")} type="text" autoComplete="off" spellCheck={false} minLength={4} maxLength={200} disabled={removePw} value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby={id("pw-help")} />
+        <span id={id("pw-help")} className="mt-1 block text-[12px] text-ink-3">
+          {link.hasPassword ? "This link has a password. Leave this empty to keep it. Changing it signs out everyone who entered the old one." : "Optional: learners enter it before the course opens."}
+        </span>
+        {link.hasPassword && (
+          <label className="mt-1.5 flex items-center gap-2">
+            <input type="checkbox" checked={removePw} onChange={(e) => setRemovePw(e.target.checked)} /> Remove the password
+          </label>
+        )}
       </div>
       <div className="sm:col-span-2">
         <button className="btn-primary h-8 px-3 text-[12.5px]" disabled={busy}>

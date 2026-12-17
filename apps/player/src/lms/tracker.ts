@@ -175,6 +175,16 @@ export function startState(course: Course, saved: ProgressState | null | undefin
   return { state, update: updated && (live!.notify || reset) ? (reset ? "reset" : "notify") : null };
 }
 
+/**
+ * Standard LMS packages (SCORM, xAPI, cmi5) are stamped when exported. With "reset progress after
+ * updates", progress saved against an older upload starts again, exactly as a live package does.
+ */
+export function packageUpdate(course: Course, standard: string | undefined): LiveInfo | undefined {
+  const t = course.tracking;
+  if (!standard || standard === "web" || standard === "lti" || !t.packageVersion) return undefined;
+  return { version: t.packageVersion, reset: t.resetOnUpdate, notify: t.resetOnUpdate };
+}
+
 /** Outside an LMS: progress lives in this browser. */
 export const localAdapter = (courseId: string): LmsAdapter => {
   const key = `cf:${courseId}:progress`;

@@ -38,6 +38,7 @@ import { CaptureDialog, RefreshAllButton, type RecipeView } from "../capture/Cap
 import { CrawlDialog } from "../capture/CrawlDialog";
 import { Modal } from "../library/Modal";
 import { fmtBytes, fmtDate, folderOptions, ItemDetails } from "./ItemDetails";
+import { keepOriginalImages, setKeepOriginalImages } from "@/lib/upload";
 
 export interface LibraryProps {
   filters: LibraryFilters;
@@ -147,6 +148,8 @@ export function Library(p: LibraryProps) {
   const [uploading, setUploading] = useState<{ done: number; total: number } | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const [keep, setKeep] = useState(false);
+  useEffect(() => setKeep(keepOriginalImages()), []);
 
   const folderById = new Map(p.folders.map((x) => [x.id, x]));
   const current = folderById.get(f.folder);
@@ -207,7 +210,7 @@ export function Library(p: LibraryProps) {
     const failed: string[] = [];
     const folder = current?.id ? `&folder=${current.id}` : "";
     for (const [i, file] of images.entries()) {
-      const r = await fetch(`/api/assets?name=${encodeURIComponent(file.name)}${folder}`, { method: "POST", headers: { "content-type": file.type }, body: file }).catch(() => null);
+      const r = await fetch(`/api/assets?name=${encodeURIComponent(file.name)}${folder}${keep ? "&keep=1" : ""}`, { method: "POST", headers: { "content-type": file.type }, body: file }).catch(() => null);
       if (!r?.ok) failed.push(file.name);
       setUploading({ done: i + 1, total: images.length });
     }
@@ -304,6 +307,9 @@ export function Library(p: LibraryProps) {
                 {uploading ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} aria-hidden />} {uploading ? `Uploading ${uploading.done} of ${uploading.total}…` : "Upload"}
               </button>
               <input ref={fileInput} type="file" accept="image/*" multiple hidden aria-hidden onChange={(e) => (void upload([...(e.target.files ?? [])]), (e.target.value = ""))} />
+              <label className="flex items-center gap-1.5 text-[12.5px] text-ink-2" title="Optimised uploads are resized to 2400 px at most, metadata stripped, and saved as WebP. Keep the original for pixel-exact screenshots and diagrams.">
+                <input type="checkbox" checked={keep} onChange={(e) => (setKeep(e.target.checked), setKeepOriginalImages(e.target.checked))} /> Keep original
+              </label>
               <button type="button" className="btn-primary h-9 px-3.5 text-[13.5px]" onClick={() => setEditing("new")} disabled={!p.profiles.length} title={p.profiles.length ? undefined : "An organisation owner adds apps to capture in Admin → Screen capture"}>
                 <Camera size={16} aria-hidden /> New screenshot
               </button>

@@ -19,7 +19,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
     /* rejected below */
   }
   try {
-    const r = await recordLiveEvent(token, body);
+    const r = await recordLiveEvent(token, body, req.headers.get("cookie"));
     return new Response(null, { status: r.status, headers: { ...CORS, "cache-control": "no-store" } });
   } catch (e) {
     console.error("live event failed", e);

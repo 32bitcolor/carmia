@@ -1,5 +1,5 @@
 import type { Course } from "@courseforge/schema";
-import { localAdapter, Tracker, type LiveInfo, type LmsAdapter } from "./tracker.ts";
+import { localAdapter, packageUpdate, Tracker, type LiveInfo, type LmsAdapter } from "./tracker.ts";
 import type { ProgressState, Summary } from "./state.ts";
 
 /**
@@ -15,7 +15,8 @@ function withProgressReports(adapter: LmsAdapter, url: string, recording: () => 
     if (body === last) return;
     last = body;
     // text/plain keeps it a "simple" cross-origin request: no preflight, and it survives page close.
-    void fetch(url, { method: "POST", body, headers: { "content-type": "text/plain" }, keepalive: true, credentials: "omit", mode: "cors" }).catch(() => undefined);
+    // same-origin: a share link's password cookie goes with it; LMS packages (other origins) send none.
+    void fetch(url, { method: "POST", body, headers: { "content-type": "text/plain" }, keepalive: true, credentials: "same-origin", mode: "cors" }).catch(() => undefined);
   };
   return {
     get standard() {
@@ -34,7 +35,7 @@ function withProgressReports(adapter: LmsAdapter, url: string, recording: () => 
       if (!recording()) return;
       // Anonymous survey answers for the course's authors (shown in the studio's Survey results).
       const body = JSON.stringify({ session, blockId: e.blockId, ...(e.lessonId && { lessonId: e.lessonId }), responses: e.responses.map((r) => ({ questionId: r.questionId, value: r.value })) });
-      void fetch(url.replace(/\/events$/, "/survey"), { method: "POST", body, headers: { "content-type": "text/plain" }, credentials: "omit", mode: "cors" }).catch(() => undefined);
+      void fetch(url.replace(/\/events$/, "/survey"), { method: "POST", body, headers: { "content-type": "text/plain" }, credentials: "same-origin", mode: "cors" }).catch(() => undefined);
     },
     terminate(state: ProgressState, summary: Summary) {
       adapter.terminate(state, summary);
@@ -154,5 +155,6 @@ export async function startTracker(course: Course, live?: LiveInfo): Promise<Tra
     return { state: null, mode: "normal" as const };
   });
   counts = launch.mode === "normal" && !("ended" in launch && launch.ended);
-  return new Tracker(course, adapter, launch, live);
+  // Standard packages are stamped when exported: progress saved against an older upload resets if the author chose that.
+  return new Tracker(course, adapter, launch, live ?? packageUpdate(course, cfg?.standard));
 }

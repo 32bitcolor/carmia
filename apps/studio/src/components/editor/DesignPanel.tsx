@@ -267,6 +267,9 @@ export function DesignPanel({ course, theme, set, onClose, onPreview, themePicke
                 <div className="space-y-1.5">
                   <p className="text-[12px] font-semibold text-ink-2">Logo</p>
                   <MediaField value={c.logo as Record<string, unknown> | undefined} path={["cover", "logo"]} ops={ops} />
+                  {c.logo && (
+                    <Seg label="Logo size" value={c.logoSize ?? "M"} options={[{ id: "S", label: "Small" }, { id: "M", label: "Medium" }, { id: "L", label: "Large" }]} onChange={(v) => at(["cover", "logoSize"], v)} />
+                  )}
                 </div>
                 <Toggle label="Author" help={course.author ? undefined : "Add the author's name below."} on={c.showAuthor} onChange={(v) => at(["cover", "showAuthor"], v)} />
               </>
@@ -330,6 +333,9 @@ export function DesignPanel({ course, theme, set, onClose, onPreview, themePicke
               <div className="space-y-1.5">
                 <p className="text-[12px] font-semibold text-ink-2">Logo</p>
                 <MediaField value={c.logo as Record<string, unknown> | undefined} path={["cover", "logo"]} ops={ops} />
+                {c.logo && (
+                  <Seg label="Logo size" value={c.logoSize ?? "M"} options={[{ id: "S", label: "Small" }, { id: "M", label: "Medium" }, { id: "L", label: "Large" }]} onChange={(v) => at(["cover", "logoSize"], v)} />
+                )}
               </div>
               <Toggle label="Start / Resume button" help="Learners can always open a lesson from the list." on={c.showStartButton} onChange={(v) => at(["cover", "showStartButton"], v)} />
               <Toggle label="Lesson count" on={c.showLessonCount} onChange={(v) => at(["cover", "showLessonCount"], v)} />

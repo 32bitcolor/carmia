@@ -95,14 +95,17 @@ try {
   await gp.getByRole("button", { name: /Start course/ }).click();
   await gp.getByRole("heading", { name: "First lesson" }).waitFor();
   check(true, "after the guestbook, the course opens");
+  // Finish the lesson before leaving, so there's progress to report.
+  await gp.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await gp.locator(".cf-lesson-link[aria-current] .cf-ring__check").waitFor();
   const cookie = (await g.cookies()).find((c) => c.name.startsWith("cf_share_"));
   check(cookie?.httpOnly && cookie.path.startsWith("/s/"), `the learner is remembered in an httpOnly cookie for this link (${cookie?.path})`);
   await gp.goto(book.url);
   await gp.getByRole("button", { name: /Resume course|Start course/ }).waitFor();
   check(await gp.getByLabel("Your name").count() === 0, "coming back skips the guestbook");
   await gp.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await sleep(1500);
-  const r2 = await call("get_share_results", { course_id: course.id, share_id: book.id });
+  let r2 = null;
+  for (let i = 0; i < 40 && !(r2?.learner_rows[0]?.progress > 0); i++) { if (i) await sleep(250); r2 = await call("get_share_results", { course_id: course.id, share_id: book.id }); }
   check(r2.learners === 1 && r2.learner_rows[0]?.email === "ada@example.test" && r2.learner_rows[0].name.startsWith("=HYPERLINK"), `the guest is one learner with their name and email (${JSON.stringify(r2.learner_rows[0])})`);
   check(r2.learner_rows[0]?.progress > 0, `their progress is recorded (${r2.learner_rows[0]?.progress})`);
   await g.close();
@@ -148,6 +151,36 @@ try {
   await dialog.getByText("Deleted the link and its results.").waitFor();
   check((await fetch(newest.url)).status === 404, "a deleted link is gone (404)");
   await page.keyboard.press("Escape");
+
+  /* ------------------------------------------------------------ password */
+  const locked = await call("create_share_link", { course_id: course.id, password: "open sesame" });
+  check(locked.has_password === true, "create_share_link takes a password");
+  const gate = await fetch(locked.url);
+  const gateHtml = await gate.text();
+  check(gate.ok && gateHtml.includes('type="password"') && !gateHtml.includes('"standard":"web"'), "a password link shows the password form, not the course loader");
+  const lockedCourse = locked.url.replace("/s/", "/api/live/") + "/course";
+  check((await fetch(lockedCourse)).status === 401, "its course data refuses a request without the password cookie");
+  check((await fetch(locked.url.replace("/s/", "/api/live/") + "/events", { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ session: "d".repeat(32), status: "passed", progress: 1 }) })).status === 401, "its events refuse a request without the cookie");
+  const pwCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const pw = await pwCtx.newPage();
+  await pw.goto(locked.url);
+  check((await axe(pw)).length === 0, "the password page has no axe violations");
+  await pw.fill("#password", "wrong guess");
+  await pw.click("button:has-text('Open the course')");
+  check(await pw.getByRole("alert").filter({ hasText: "isn't right" }).count() === 1, "a wrong password says so");
+  await pw.fill("#password", "open sesame");
+  await pw.click("button:has-text('Open the course')");
+  await pw.getByRole("button", { name: /Start course/ }).click();
+  await pw.getByRole("heading", { name: "First lesson" }).waitFor();
+  check(true, "the right password opens the course (data loads with the cookie)");
+  await call("update_share_link", { course_id: course.id, share_id: locked.id, password: "new secret" });
+  await pw.goto(locked.url);
+  check(await pw.locator("#password").count() === 1, "changing the password signs out everyone who entered the old one");
+  await call("update_share_link", { course_id: course.id, share_id: locked.id, password: null });
+  const listed = (await call("list_share_links", { course_id: course.id })).find((l) => l.id === locked.id);
+  check(listed.has_password === false && (await (await fetch(locked.url)).text()).includes('"standard":"web"'), "removing the password opens the link to anyone with it");
+  await pwCtx.close();
+  await call("turn_off_share_link", { course_id: course.id, share_id: locked.id, delete: true });
 
   /* ------------------------------------------------------------ expiry, off, delete */
   await call("update_share_link", { course_id: course.id, share_id: open.id, expires_at: new Date(Date.now() - 60_000).toISOString() });

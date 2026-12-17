@@ -1,7 +1,9 @@
-import { shareHtml, sharePage, signGuestbook } from "@/lib/share-links";
+import { clientIp } from "@/lib/audit";
+import { shareHtml, sharePage, signGuestbook, unlockShareLink } from "@/lib/share-links";
 
 /*
- * A share link (Rise's Quick Share): /s/<token>. Public: the token is the credential. With a guestbook, the
+ * A share link (Rise's Quick Share): /s/<token>. Public: the token is the credential, plus the link's password
+ * when it has one (a cookie for that link, checked on the course data too). With a guestbook, the
  * learner says who they are first; a cookie for this link remembers it so their progress carries over.
  */
 
@@ -61,6 +63,22 @@ function guestbookForm(title: string, book: "name" | "email", error?: string, va
   );
 }
 
+function passwordForm(title: string, error?: string) {
+  return page(
+    title,
+    `<h1>${esc(title)}</h1>
+    <p>This course is protected. Enter the password you were given.</p>
+    ${error ? `<p class="error" role="alert" id="pw-error">${esc(error)}</p>` : ""}
+    <form method="post">
+      <input type="hidden" name="step" value="password" />
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="200" ${error ? 'aria-describedby="pw-error"' : "autofocus"} />
+      <button type="submit">Open the course</button>
+    </form>`,
+    error ? 401 : 200,
+  );
+}
+
 function closed(title: string, state: "off" | "expired" | "missing") {
   const text = state === "expired" ? ["This link has expired", "Ask whoever shared it for a new one."] : state === "off" ? ["This course has been withdrawn", "Ask whoever shared it if there's a new link."] : ["This link doesn't exist", "Check the address, or ask whoever shared it."];
   return page(title || text[0]!, `<h1>${text[0]}</h1><p>${text[1]}</p>`, state === "missing" ? 404 : 410);
@@ -68,12 +86,14 @@ function closed(title: string, state: "off" | "expired" | "missing") {
 
 export async function GET(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const first = await sharePage(token);
+  const cookie = req.headers.get("cookie");
+  const first = await sharePage(token, undefined, cookie);
   if (first.state === "missing") return closed("", "missing");
+  if (first.state === "password") return passwordForm(first.title);
   if (first.state !== "guestbook" && first.state !== "open") return closed(first.title, first.state);
   const pkg = first.packageId;
-  const guest = req.headers.get("cookie")?.match(new RegExp(`(?:^|;\\s*)${cookieName(pkg)}=([a-f0-9]{32})`))?.[1];
-  const p = guest ? await sharePage(token, guest) : first;
+  const guest = cookie?.match(new RegExp(`(?:^|;\\s*)${cookieName(pkg)}=([a-f0-9]{32})`))?.[1];
+  const p = guest ? await sharePage(token, guest, cookie) : first;
   if (p.state === "guestbook") return guestbookForm(p.title, p.guestbook);
   if (p.state !== "open") return closed("", "missing");
   return new Response(shareHtml(p.title, token, p.session), { headers: HEADERS });
@@ -82,12 +102,25 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
 export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const form = await req.formData().catch(() => null);
+  const cookie = req.headers.get("cookie");
+  if (form?.get("step") === "password") {
+    const first = await sharePage(token, undefined, cookie);
+    if (first.state !== "password") return first.state === "missing" ? closed("", "missing") : first.state === "off" || first.state === "expired" ? closed(first.title, first.state) : Response.redirect(new URL(`/s/${token}`, req.url), 303);
+    try {
+      const c = await unlockShareLink(token, String(form.get("password") ?? ""), await clientIp());
+      // Path=/: the course data and progress calls (/api/live/<token>/…) need it too.
+      return new Response(null, { status: 303, headers: { location: `/s/${token}`, "set-cookie": `${c.name}=${c.value}; Path=/; Max-Age=${30 * 86_400}; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`, "cache-control": "no-store" } });
+    } catch (e) {
+      return passwordForm(first.title, e instanceof Error ? e.message : "Something went wrong. Try again.");
+    }
+  }
   const name = String(form?.get("name") ?? "");
   const email = String(form?.get("email") ?? "");
-  const p = await sharePage(token);
+  const p = await sharePage(token, undefined, cookie);
+  if (p.state === "password") return passwordForm(p.title);
   if (p.state !== "guestbook") return p.state === "open" ? Response.redirect(new URL(`/s/${token}`, req.url), 303) : closed(p.state === "missing" ? "" : p.title, p.state);
   try {
-    const { session, packageId } = await signGuestbook(token, name, email);
+    const { session, packageId } = await signGuestbook(token, name, email, cookie);
     return new Response(null, {
       status: 303,
       headers: {

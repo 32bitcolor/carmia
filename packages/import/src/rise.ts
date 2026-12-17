@@ -842,6 +842,8 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     color?: string;
     navigationMode?: string;
     coverImage?: RiseMedia & { media?: RiseMedia };
+    /** The cover logo: media.image, drawn at its width × scalar (1 Small, 1.5 Medium, 2 Large). */
+    media?: { image?: NonNullable<RiseMedia["image"]> & { scalar?: number | string } };
     lessonHeaderImage?: RiseMedia & { media?: RiseMedia };
     authors?: { id?: string; authorName?: string; avatar?: string }[];
     navigationOverlayImage?: RiseMedia & { media?: RiseMedia };
@@ -853,6 +855,9 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
   };
   const t = c.theme ?? {};
   const coverImage = media(c.coverImage?.media ?? c.coverImage);
+  const coverLogo = c.media?.image?.key ? media({ image: c.media.image } as RiseMedia) : undefined;
+  // Rise's Small is its default.
+  const logoSize = (s: unknown) => (Number(s) >= 2 ? "L" : Number(s) >= 1.5 ? "M" : "S");
 
   // Cover: Rise names layouts by where the text goes ("Split left image" has the text on the left).
   const cover = (t.coverPageType ?? "").toUpperCase();
@@ -864,6 +869,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     ...((layout === "full-bleed" || layout === "minimal") && { align: cover.includes("CENTER") ? "center" : "start" }),
     ...(overlay && typeof t.coverImageAlpha === "number" && { overlay: { tone: "dark", opacity: Math.min(1, Math.max(0, t.coverImageAlpha / 100)) } }),
     ...(coverImage && { image: coverImage }),
+    ...(coverLogo && { logo: { ...coverLogo, alt: coverLogo.alt || c.title || "" }, logoSize: logoSize(c.media?.image?.scalar ?? (t as { logoScalar?: number }).logoScalar) }),
     showLessonCount: t.showLessonCount ?? true,
     showAuthor: !!t.showAuthor,
   };

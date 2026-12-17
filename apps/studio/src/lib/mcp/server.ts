@@ -1228,10 +1228,10 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "upload_image_from_url",
-    { title: "Upload image from URL", description: "Download an image from a public https URL into this CourseForge (resized, metadata stripped, WebP) and return a Media object. Only use images you have the right to use.", inputSchema: { url: z.string().url(), alt: z.string().default("") } },
-    async ({ url, alt }: { url: string; alt: string }) => {
+    { title: "Upload image from URL", description: "Download an image from a public https URL into this CourseForge and return a Media object. By default it is optimised (resized to 2400 px at most, metadata stripped, WebP). keep_original: store the file exactly as it is (PNG, JPEG, GIF, WebP or AVIF; for screenshots, diagrams or images that must stay pixel-exact; embedded metadata stays). Only use images you have the right to use.", inputSchema: { url: z.string().url(), alt: z.string().default(""), keep_original: z.boolean().default(false) } },
+    async ({ url, alt, keep_original }: { url: string; alt: string; keep_original: boolean }) => {
       if (user.role === "VIEWER") return fail("Viewers can't upload.");
-      return ok({ ...(await importUrlImage(url, user.id)), alt });
+      return ok({ ...(await importUrlImage(url, user.id, keep_original)), alt });
     },
   );
   tool(
@@ -1779,6 +1779,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     views: l.views,
     notify_updates: l.notifyUpdates,
     reset_on_update: l.resetOnUpdate,
+    has_password: l.hasPassword,
     results: l.stats ? { learners: l.stats.sessions, finished: l.stats.completed + l.stats.passed + l.stats.failed, passed: l.stats.passed, failed: l.stats.failed, average_score: l.stats.avgScore } : null,
   });
 
@@ -1787,14 +1788,14 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "Create share link",
       description:
-        "Share the course as a public web link (Rise's Quick Share): anyone with the URL can take it in a browser, with no LMS. It shows the course as it is now; later changes reach learners with publish_share_link. guestbook: off (anonymous), name, or email (name and email; emails are shown only to owners and the link's creator). expected_audience sets the completion rate's denominator; expires_at (ISO date-time) ends the link. Confirm with the user before sharing a course publicly.",
-      inputSchema: { course_id: z.string(), guestbook: z.enum(["off", "name", "email"]).default("off"), expected_audience: z.number().int().min(1).optional(), expires_at: z.string().optional(), title: z.string().optional() },
+        "Share the course as a public web link (Rise's Quick Share): anyone with the URL can take it in a browser, with no LMS. It shows the course as it is now; later changes reach learners with publish_share_link. guestbook: off (anonymous), name, or email (name and email; emails are shown only to owners and the link's creator). expected_audience sets the completion rate's denominator; expires_at (ISO date-time) ends the link. password (4–200 characters) makes learners enter it before the course opens; give it to them separately from the link. Confirm with the user before sharing a course publicly.",
+      inputSchema: { course_id: z.string(), guestbook: z.enum(["off", "name", "email"]).default("off"), expected_audience: z.number().int().min(1).optional(), expires_at: z.string().optional(), title: z.string().optional(), password: z.string().min(4).max(200).optional() },
     },
-    async ({ course_id, guestbook, expected_audience, expires_at, title }: { course_id: string; guestbook: "off" | "name" | "email"; expected_audience?: number; expires_at?: string; title?: string }) => {
+    async ({ course_id, guestbook, expected_audience, expires_at, title, password }: { course_id: string; guestbook: "off" | "name" | "email"; expected_audience?: number; expires_at?: string; title?: string; password?: string }) => {
       await assertCourse(course_id, "edit");
       const { createShareLink } = await import("../share-links");
-      const l = await createShareLink(user, course_id, { guestbook, expectedAudience: expected_audience ?? null, expiresAt: expires_at ?? null, title });
-      return ok({ id: l.id, url: l.url, guestbook }, "Send the URL to learners. After changing the course, call publish_share_link so they get the changes.");
+      const l = await createShareLink(user, course_id, { guestbook, expectedAudience: expected_audience ?? null, expiresAt: expires_at ?? null, title, password });
+      return ok({ id: l.id, url: l.url, guestbook, has_password: !!password }, "Send the URL to learners. After changing the course, call publish_share_link so they get the changes.");
     },
   );
 
@@ -1845,15 +1846,15 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "update_share_link",
     {
       title: "Update share link",
-      description: "Change a share link's settings: guestbook (off, name, email), expected_audience (null clears it), expires_at (ISO date-time; null clears it), notify_updates and reset_on_update (what returning learners get after publish_share_link).",
-      inputSchema: { course_id: z.string(), share_id: z.string(), guestbook: z.enum(["off", "name", "email"]).optional(), expected_audience: z.number().int().min(1).nullable().optional(), expires_at: z.string().nullable().optional(), notify_updates: z.boolean().optional(), reset_on_update: z.boolean().optional() },
+      description: "Change a share link's settings: guestbook (off, name, email), expected_audience (null clears it), expires_at (ISO date-time; null clears it), notify_updates and reset_on_update (what returning learners get after publish_share_link), password (sets or changes it, 4–200 characters; null removes it; changing or removing it signs out everyone who entered the old one).",
+      inputSchema: { course_id: z.string(), share_id: z.string(), guestbook: z.enum(["off", "name", "email"]).optional(), expected_audience: z.number().int().min(1).nullable().optional(), expires_at: z.string().nullable().optional(), notify_updates: z.boolean().optional(), reset_on_update: z.boolean().optional(), password: z.string().min(4).max(200).nullable().optional() },
     },
-    async (a: { course_id: string; share_id: string; guestbook?: "off" | "name" | "email"; expected_audience?: number | null; expires_at?: string | null; notify_updates?: boolean; reset_on_update?: boolean }) => {
+    async (a: { course_id: string; share_id: string; guestbook?: "off" | "name" | "email"; expected_audience?: number | null; expires_at?: string | null; notify_updates?: boolean; reset_on_update?: boolean; password?: string | null }) => {
       await assertCourse(a.course_id, "edit");
       await shareOf(a.course_id, a.share_id);
       const { updateShareLink } = await import("../share-links");
       const { setLivePackageOptions } = await import("../live-packages");
-      await updateShareLink(user, a.share_id, { guestbook: a.guestbook, expectedAudience: a.expected_audience, expiresAt: a.expires_at });
+      await updateShareLink(user, a.share_id, { guestbook: a.guestbook, expectedAudience: a.expected_audience, expiresAt: a.expires_at, password: a.password });
       if (a.notify_updates !== undefined || a.reset_on_update !== undefined) await setLivePackageOptions(user, a.share_id, { notifyUpdates: a.notify_updates, resetOnUpdate: a.reset_on_update });
       return ok(shareOut(await shareOf(a.course_id, a.share_id)));
     },

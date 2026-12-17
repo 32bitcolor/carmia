@@ -351,6 +351,8 @@ model LivePackage {
   expectedAudience Int?
   /// Share links: the link stops working after this.
   expiresAt   DateTime?
+  /// Share links: learners enter this password first (scrypt hash; null = no password).
+  passwordHash String?
   createdById String
   createdBy   User      @relation(fields: [createdById], references: [id])
   createdAt   DateTime  @default(now())

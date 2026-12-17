@@ -2,12 +2,13 @@ import "server-only";
 import type { Course } from "@courseforge/schema";
 import { createHash, randomBytes } from "node:crypto";
 import { requireCourse } from "./access";
-import type { SessionUser } from "./auth";
+import { hashPassword, type SessionUser } from "./auth";
 import { audit } from "./audit";
 import { prisma } from "./db";
 import { liveCourseUrl, liveEventsUrl, liveStats, type LiveStats } from "./live-packages";
 import { readLiveCourse } from "./live-docs";
 import { decrypt, encrypt } from "./reviews";
+import { passCookieName, passOk, unlock } from "./share-pass";
 
 /*
  * Share links (Rise's Quick Share): a public web link to the published course, built on live packages
@@ -28,10 +29,16 @@ function assertEditor(user: SessionUser) {
   if (user.role === "VIEWER") throw new Error("Viewers can't manage share links.");
 }
 
-export type ShareOptions = { title?: string; guestbook?: Guestbook; expectedAudience?: number | null; expiresAt?: Date | string | null };
+/** password: a string sets or changes it; null or "" removes it; undefined leaves it alone. */
+export type ShareOptions = { title?: string; guestbook?: Guestbook; expectedAudience?: number | null; expiresAt?: Date | string | null; password?: string | null };
 
-function cleanOptions(o: ShareOptions) {
-  const out: { title?: string; guestbook?: Guestbook; expectedAudience?: number | null; expiresAt?: Date | null } = {};
+async function cleanOptions(o: ShareOptions) {
+  const out: { title?: string; guestbook?: Guestbook; expectedAudience?: number | null; expiresAt?: Date | null; passwordHash?: string | null } = {};
+  if (o.password !== undefined) {
+    const pw = o.password ?? "";
+    if (pw && (pw.length < 4 || pw.length > 200)) throw new Error("A link password is 4 to 200 characters.");
+    out.passwordHash = pw ? await hashPassword(pw) : null;
+  }
   if (o.title !== undefined) out.title = o.title.trim().slice(0, 120) || undefined;
   if (o.guestbook !== undefined) {
     if (!GUESTBOOK.includes(o.guestbook)) throw new Error("The guestbook is off, name, or email.");
@@ -65,6 +72,8 @@ export type ShareLinkRow = {
   lastViewAt: Date | null;
   notifyUpdates: boolean;
   resetOnUpdate: boolean;
+  /** Learners enter a password first. */
+  hasPassword: boolean;
   stats: LiveStats | null;
   createdAt: Date;
 };
@@ -86,6 +95,7 @@ export async function listShareLinks(courseId: string): Promise<ShareLinkRow[]> 
     lastViewAt: r.lastLaunchAt,
     notifyUpdates: r.notifyUpdates,
     resetOnUpdate: r.resetOnUpdate,
+    hasPassword: !!r.passwordHash,
     stats: stats.get(r.id) ?? null,
     createdAt: r.createdAt,
   }));
@@ -103,7 +113,7 @@ export async function createShareLink(user: SessionUser, courseId: string, opts:
   assertEditor(user);
   await requireCourse(user, courseId, "edit");
   await (await import("./image-review")).assertNoPendingImages(courseId);
-  const o = cleanOptions(opts);
+  const o = await cleanOptions(opts);
   const course = await readLiveCourse(courseId, user);
   if (!course) throw new Error("That course doesn't exist.");
   const token = randomBytes(18).toString("base64url");
@@ -118,18 +128,20 @@ export async function createShareLink(user: SessionUser, courseId: string, opts:
       guestbook: o.guestbook ?? "off",
       expectedAudience: o.expectedAudience ?? null,
       expiresAt: o.expiresAt ?? null,
+      passwordHash: o.passwordHash ?? null,
       createdById: user.id,
     },
   });
-  await audit(user, "share-link.created", { type: "course", id: courseId, label: course.title }, { title: row.title, guestbook: row.guestbook });
+  await audit(user, "share-link.created", { type: "course", id: courseId, label: course.title }, { title: row.title, guestbook: row.guestbook, password: !!row.passwordHash });
   return { id: row.id, title: row.title, url: shareUrl(token) };
 }
 
 export async function updateShareLink(user: SessionUser, id: string, opts: ShareOptions) {
   assertEditor(user);
-  await shareRow(user, id, "edit");
-  const o = cleanOptions(opts);
+  const row = await shareRow(user, id, "edit");
+  const o = await cleanOptions(opts);
   await prisma.livePackage.update({ where: { id }, data: o });
+  if (o.passwordHash !== undefined) await audit(user, o.passwordHash ? "share-link.password-set" : "share-link.password-removed", { type: "course", id: row.courseId, label: row.title });
 }
 
 /** Delete a share link and everything it collected (progress, guest names and emails, survey answers). */
@@ -202,17 +214,19 @@ export function shareCsv(r: ShareResults): string {
 export type SharePage =
   | { state: "missing" }
   | { state: "off" | "expired"; title: string }
+  | { state: "password"; title: string; packageId: string }
   | { state: "guestbook"; title: string; guestbook: Exclude<Guestbook, "off">; packageId: string }
   | { state: "open"; title: string; course: Course; packageId: string; session?: string };
 
 /** What /s/<token> shows. `guest` is the session from the visitor's guestbook cookie, if any. */
-export async function sharePage(token: string, guest?: string): Promise<SharePage> {
+export async function sharePage(token: string, guest?: string, cookie?: string | null): Promise<SharePage> {
   if (!/^[\w-]{16,64}$/.test(token)) return { state: "missing" };
   const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha(token) }, include: { course: { select: { deletedAt: true } } } });
   if (!row || row.standard !== "web") return { state: "missing" };
   const title = (row.snapshot as unknown as Course).title;
   if (row.revokedAt || row.course.deletedAt) return { state: "off", title };
   if (row.expiresAt && row.expiresAt < new Date()) return { state: "expired", title };
+  if (!passOk(row, cookie)) return { state: "password", title, packageId: row.id };
   const book = row.guestbook as Guestbook;
   if (book === "name" || book === "email") {
     const known = guest && /^[a-f0-9]{32}$/.test(guest) ? await prisma.liveSession.findUnique({ where: { livePackageId_session: { livePackageId: row.id, session: guest } }, select: { session: true } }) : null;
@@ -222,9 +236,17 @@ export async function sharePage(token: string, guest?: string): Promise<SharePag
   return { state: "open", title, course: row.snapshot as unknown as Course, packageId: row.id };
 }
 
+/** The link's password: returns the cookie to set for it. Throws a message for the learner. */
+export async function unlockShareLink(token: string, password: string, ip: string): Promise<{ name: string; value: string; packageId: string }> {
+  if (!/^[\w-]{16,64}$/.test(token)) throw new Error("This link isn't available.");
+  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha(token) }, select: { id: true, standard: true, passwordHash: true, revokedAt: true, expiresAt: true } });
+  if (!row || row.standard !== "web" || row.revokedAt || (row.expiresAt && row.expiresAt < new Date())) throw new Error("This link isn't available.");
+  return { name: passCookieName(row.id), value: await unlock(row, password, ip), packageId: row.id };
+}
+
 /** A guestbook entry: returns the learner's session id (kept in a cookie for this link). */
-export async function signGuestbook(token: string, rawName: string, rawEmail: string): Promise<{ session: string; packageId: string }> {
-  const page = await sharePage(token);
+export async function signGuestbook(token: string, rawName: string, rawEmail: string, cookie?: string | null): Promise<{ session: string; packageId: string }> {
+  const page = await sharePage(token, undefined, cookie);
   if (page.state !== "guestbook") throw new Error(page.state === "open" ? "This link doesn't have a guestbook." : "This link isn't available.");
   const name = rawName.trim().replace(/\s+/g, " ").slice(0, 80);
   const email = rawEmail.trim().toLowerCase().slice(0, 200);
@@ -284,7 +306,7 @@ export function loaderHtml(title: string, token: string, cfg: object, kind: stri
           root.appendChild(box);
         }
         var offline = "Check your internet connection, then try again.";
-        fetch(${src}, { cache: "no-store", credentials: "omit" })
+        fetch(${src}, { cache: "no-store", credentials: "same-origin" })
           .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw { shown: j && j.error }; return j; }); })
           .then(function (j) {
             var data = document.createElement("script");

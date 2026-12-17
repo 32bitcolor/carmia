@@ -17,9 +17,14 @@ Use a share link for a quick pilot, a review with people outside your team, or a
    - **Ask for a name:** learners type their name before they start.
    - **Ask for a name and email:** for following up. Emails are shown only to organisation owners and whoever created the link.
 3. Optionally, set the **expected audience** (how many people you're sending it to; the completion rate is counted against this) and an **expiry date** (the link stops working at the end of that day).
-4. Choose **Create share link**. The link is copied, ready to paste into an email or chat.
+4. Optionally, set a **password** (at least 4 characters). Learners enter it before the course opens; send it separately from the link.
+5. Choose **Create share link**. The link is copied, ready to paste into an email or chat.
 
 You can have several links for one course, for example one for each team you send it to, each with its own results.
+
+### Passwords
+
+A learner who enters the password stays signed in to that link on their browser for 30 days. To change or remove a password, open the link's **Settings**: changing it signs out everyone who entered the old one, so they need the new one. After too many wrong guesses from one network, the link makes them wait 15 minutes.
 
 ## Updating the course
 
@@ -46,7 +51,7 @@ The **Analytics** page in the sidebar brings this together for every course you 
 
 ## With an AI assistant
 
-Assistants connected over MCP can do all of this with `create_share_link`, `list_share_links`, `update_share_link`, `publish_share_link` and `turn_off_share_link`. `get_share_results` gives them each learner's results, so you can ask, for example, "How is the safety course doing, and which lesson loses people?"
+Assistants connected over MCP can do all of this with `create_share_link`, `list_share_links`, `update_share_link` (including setting or removing a `password`), `publish_share_link` and `turn_off_share_link`. `get_share_results` gives them each learner's results, so you can ask, for example, "How is the safety course doing, and which lesson loses people?"
 
 ## Privacy
 
