@@ -431,3 +431,39 @@ describe("Rise scenario start card and chat style", () => {
     expect(block.content.intro!.image.src).toMatch(/priya\.jpg$/);
   });
 });
+
+describe("Rise knowledge checks whose correct / corrects hold answer text (seen in a real course)", () => {
+  // Rise kept the answers' text in `corrects`, one entry stale after an edit; the per-answer flags were current.
+  const answers = [
+    { id: "j", title: '<div data-editor-id="e"><p>Scoped access through a Jump Server</p></div>', correct: true },
+    { id: "r", title: "Recording and auditing sessions", correct: true },
+    { id: "u", title: "Unrestricted access without approvals", correct: false },
+    { id: "g", title: "Access without exposing passwords", correct: true },
+  ];
+  const kc = (id: string, item: Record<string, unknown>) => ({ id, type: "knowledgeCheck", family: "knowledgeCheck", variant: "multiple response", items: [{ id: `${id}q`, title: "<p>Which apply?</p>", feedbackType: "CORRECT_INCORRECT", feedbackCorrect: "<p>Yes</p>", feedbackIncorrect: "<p>No</p>", ...item }] });
+  const data = structuredClone(fixture) as unknown as RiseData;
+  const lesson = data.course.lessons.find((l) => l.type === "blocks")!;
+  lesson.items = [
+    kc("mr", { type: "MULTIPLE_RESPONSE", answers, correct: "Secure remote access without a VPN", corrects: ["Secure remote access without a VPN", "Recording and auditing sessions", "Access without exposing passwords"] }),
+    // No per-answer flags at all: the text is matched.
+    kc("tx", { type: "MULTIPLE_RESPONSE", answers: answers.map(({ correct: _, ...a }) => a), corrects: ["Recording and auditing sessions", "Access without exposing passwords"] }),
+    kc("mc", { type: "MULTIPLE_CHOICE", answers: answers.map((a) => ({ ...a, correct: a.id === "r" })), correct: "Recording and auditing sessions" }),
+  ] as never;
+  const { course, report } = convertRise(data);
+  const blocks = Course.parse(course).lessons.flatMap((l) => l.blocks);
+  const right = (i: number) => {
+    const b = blocks[i]!;
+    return b.type === "knowledge-check" && "choices" in b.content ? b.content.choices.filter((c) => c.correct).map((c) => c.text) : [];
+  };
+  it("converts every one, nothing skipped", () => {
+    expect(report.skipped).toEqual([]);
+    expect(blocks.map((b) => b.type)).toEqual(["knowledge-check", "knowledge-check", "knowledge-check"]);
+  });
+  it("the per-answer flags decide when the listed text is stale", () => {
+    expect(right(0)).toEqual(["<p>Scoped access through a Jump Server</p>", "<p>Recording and auditing sessions</p>", "<p>Access without exposing passwords</p>"]);
+  });
+  it("without flags, the listed text is matched; a single choice keeps one answer", () => {
+    expect(right(1)).toEqual(["<p>Recording and auditing sessions</p>", "<p>Access without exposing passwords</p>"]);
+    expect(right(2)).toEqual(["<p>Recording and auditing sessions</p>"]);
+  });
+});
