@@ -20,11 +20,13 @@ const config: NextConfig = {
     ];
     return [
       // Pages can't be framed by other sites (clickjacking: the OAuth consent, admin and sharing screens).
-      // Not for what live packages frame or load from inside an LMS: Storyline publishes, uploaded assets, the live API.
+      // Not for what live packages frame or load from inside an LMS: Storyline publishes, uploaded assets, the live API, LTI.
       {
-        source: "/:path((?!storyline/|assets/|api/live/|api/assets|api/file-review|_next/).*)",
+        source: "/:path((?!storyline/|assets/|api/live/|api/lti/|api/assets|api/file-review|_next/).*)",
         headers: [...always, { key: "X-Frame-Options", value: "SAMEORIGIN" }, { key: "Content-Security-Policy", value: "frame-ancestors 'self'" }],
       },
+      // LTI launches are shown inside an LMS (any domain): each response sets its own frame-ancestors.
+      { source: "/api/lti/:path*", headers: always },
       // Files in review (and their JSON routes) are sandboxed too: an uploaded file can never run as a page on our origin.
       {
         source: "/api/:kind(file-review|file-reviews)/:path*",

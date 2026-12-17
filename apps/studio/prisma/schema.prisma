@@ -395,6 +395,14 @@ model LiveSession {
   /// Share links with a guestbook: who the learner said they are (deleted with the link).
   guestName     String?
   guestEmail    String?
+  /// LTI 1.3 launches: the LMS, its user id (sub), the grade column to post to, and the last grade sent.
+  ltiPlatformId String?
+  ltiPlatform   LtiPlatform? @relation(fields: [ltiPlatformId], references: [id], onDelete: SetNull)
+  ltiUser       String?
+  ltiLineItem   String?
+  ltiScoreSent  String?
+  /// LTI launches keep the learner's progress here (there's no SCORM suspend data), so it follows them between devices.
+  state         Json?
   startedAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
   finishedAt    DateTime?
@@ -904,4 +912,56 @@ model DeckPresentation {
   lastSeenAt    DateTime @default(now())
 
   @@index([courseId, startedAt])
+}
+
+/// An LMS connected over LTI 1.3 (Moodle, Canvas, Blackboard, Brightspace…): launches courses published for LTI and takes grades back.
+model LtiPlatform {
+  id            String    @id @default(cuid())
+  name          String
+  /// The platform's issuer (iss) and the client id it gave CourseForge.
+  issuer        String
+  clientId      String
+  /// Deployments allowed to launch. Empty: the first launch's deployment is remembered.
+  deploymentIds String[]  @default([])
+  authLoginUrl  String
+  authTokenUrl  String
+  jwksUrl       String
+  /// dynamic (registered from the LMS with a registration link) | manual
+  source        String    @default("manual")
+  createdAt     DateTime  @default(now())
+  lastLaunchAt  DateTime?
+  launches      Int       @default(0)
+  sessions      LiveSession[]
+
+  @@unique([issuer, clientId])
+}
+
+/// CourseForge's own LTI signing key (RS256): the public half is served at /api/lti/jwks.
+model LtiKey {
+  kid           String   @id
+  /// The private JWK, sealed with a key derived from SESSION_SECRET.
+  privateSealed Bytes
+  publicJwk     Json
+  createdAt     DateTime @default(now())
+}
+
+/// The OIDC login's state and nonce, checked once at launch (10 minutes).
+model LtiState {
+  state      String   @id
+  nonce      String
+  platformId String
+  createdAt  DateTime @default(now())
+  usedAt     DateTime?
+
+  @@index([createdAt])
+}
+
+/// A one-time link an owner gives an LMS admin to register CourseForge (LTI Dynamic Registration).
+model LtiRegistration {
+  tokenHash   String    @id
+  createdById String
+  expiresAt   DateTime
+  usedAt      DateTime?
+  platformId  String?
+  createdAt   DateTime  @default(now())
 }

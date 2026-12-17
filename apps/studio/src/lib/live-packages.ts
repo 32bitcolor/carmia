@@ -143,8 +143,9 @@ export async function recordLiveEvent(token: string, body: unknown): Promise<{ s
   const progress = typeof b.progress === "number" && Number.isFinite(b.progress) ? Math.min(1, Math.max(0, b.progress)) : null;
   const score = typeof b.score === "number" && Number.isFinite(b.score) ? Math.round(Math.min(100, Math.max(0, b.score))) : null;
   if (!session || !status || progress === null) return { status: 400 };
-  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha(token) }, select: { id: true, version: true, revokedAt: true, expiresAt: true } });
-  if (!row || row.revokedAt || (row.expiresAt && row.expiresAt < new Date())) return { status: 404 };
+  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha(token) }, select: { id: true, version: true, revokedAt: true, expiresAt: true, standard: true } });
+  // LTI packages report through /api/lti/events (a verified launch), never anonymously.
+  if (!row || row.standard === "lti" || row.revokedAt || (row.expiresAt && row.expiresAt < new Date())) return { status: 404 };
   const version = typeof b.version === "number" && Number.isInteger(b.version) && b.version > 0 && b.version <= row.version ? b.version : row.version;
   const finished = status !== "incomplete";
   const prev = await prisma.liveSession.findUnique({ where: { livePackageId_session: { livePackageId: row.id, session } } });
@@ -162,9 +163,10 @@ export async function recordLiveEvent(token: string, body: unknown): Promise<{ s
  * A submitted survey block from a live package (public, anonymous: the token is the only credential).
  * One response per launch and block; a resubmission replaces it. Values are capped to the block's limits.
  */
-export async function recordSurveyResponse(token: string, body: unknown): Promise<{ status: number }> {
+export async function recordSurveyResponse(token: string | { packageId: string; session: string }, body: unknown): Promise<{ status: number }> {
   const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
-  const session = typeof b.session === "string" && /^[\w-]{8,64}$/.test(b.session) ? b.session : null;
+  // An LTI launch passes its verified session; anonymous live packages send their own random id.
+  const session = typeof token === "object" ? token.session : typeof b.session === "string" && /^[\w-]{8,64}$/.test(b.session) ? b.session : null;
   const blockId = typeof b.blockId === "string" && /^[\w-]{1,64}$/.test(b.blockId) ? b.blockId : null;
   const lessonId = typeof b.lessonId === "string" && /^[\w-]{1,64}$/.test(b.lessonId) ? b.lessonId : null;
   if (!session || !blockId || !Array.isArray(b.responses) || b.responses.length > 30) return { status: 400 };
@@ -184,8 +186,10 @@ export async function recordSurveyResponse(token: string, body: unknown): Promis
     if (value === null) return { status: 400 };
     answers.push({ questionId: x.questionId, value });
   }
-  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha(token) }, select: { id: true, version: true, revokedAt: true, expiresAt: true } });
+  const row = await prisma.livePackage.findUnique({ where: typeof token === "object" ? { id: token.packageId } : { tokenHash: sha(token) }, select: { id: true, version: true, revokedAt: true, expiresAt: true, standard: true } });
   if (!row || row.revokedAt || (row.expiresAt && row.expiresAt < new Date())) return { status: 404 };
+  // LTI packages only take answers from a verified launch (their token is visible in the launch page).
+  if (row.standard === "lti" && typeof token !== "object") return { status: 404 };
   if ((await prisma.surveyResponse.count({ where: { livePackageId: row.id, createdAt: { gt: new Date(Date.now() - 60_000) } } })) >= 600) return { status: 429 };
   await prisma.surveyResponse.upsert({
     where: { livePackageId_session_blockId: { livePackageId: row.id, session, blockId } },
