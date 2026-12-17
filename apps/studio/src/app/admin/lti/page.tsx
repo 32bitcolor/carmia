@@ -14,7 +14,7 @@ export default async function LtiAdmin() {
       user={user}
       active="lti"
       title="LMS connections"
-      intro="LMSs connected over LTI 1.3 (Moodle, Canvas, Blackboard, Brightspace and others). Instructors add CourseForge courses straight from the LMS, learners open them there, and their results go to the LMS gradebook. Courses are offered to LMSs from Share → LMS (LTI)."
+      intro="LMSs connected over LTI 1.3 (Moodle, Canvas, Blackboard, Brightspace and others). Instructors add CourseForge courses straight from the LMS, learners open them there, and their results go to the LMS gradebook. Courses are offered to LMSs from Export → LMS link (LTI) in the course."
     >
       <RegistrationLink />
       <div className="card overflow-x-auto">

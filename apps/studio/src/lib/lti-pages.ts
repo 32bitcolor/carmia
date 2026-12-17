@@ -43,7 +43,7 @@ export function pickerPage(token: string, packages: { id: string; title: string;
   if (!packages.length)
     return ltiPage(
       "No courses yet",
-      `<h1>No courses to add yet</h1><p>Nothing has been published for LMSs. In CourseForge, open a course and choose <b>Share → LMS (LTI)</b>, then come back here.</p>`,
+      `<h1>No courses to add yet</h1><p>Nothing has been published for LMSs. In CourseForge, open a course and choose <b>Export → LMS link (LTI)</b>, then come back here.</p>`,
     );
   const items = packages
     .map((p, i) => `<li><label class="opt"><input type="radio" name="package" value="${esc(p.id)}" ${i === 0 ? "checked" : ""} required /><span>${esc(p.title)}<small>Version ${p.version} · published ${p.publishedAt.toISOString().slice(0, 10)}</small></span></label></li>`)
