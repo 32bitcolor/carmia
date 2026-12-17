@@ -77,6 +77,11 @@ export const Tracking = z
       .default("completed-incomplete")
       .describe("Status pair sent to the LMS"),
     resetOnRelaunch: z.boolean().default(false).describe("Start fresh on every launch instead of resuming"),
+    resetOnUpdate: z
+      .boolean()
+      .default(false)
+      .describe("Standard LMS packages: when the LMS gets a newer upload of this course, learners with saved progress start again (and are told the course was updated). A completion the LMS already recorded is kept"),
+    packageVersion: z.number().int().positive().optional().describe("Set by the exporter: when this LMS package was made. Don't set it yourself"),
     exitButton: z.boolean().default(true).describe("Show an 'Exit course' button when running in an LMS"),
     hideCover: z.boolean().default(false).describe("LMS packages skip the cover page and open on the first lesson (Rise's 'Hide cover page')"),
     scormEdition: z
@@ -153,6 +158,7 @@ export const Course = z
           .describe("For full-bleed and card: the wash over the image (text colour follows the tone). Default: a dark gradient"),
         image: Media.optional(),
         logo: Media.optional(),
+        logoSize: z.enum(["S", "M", "L"]).default("M").describe("How big the logo is on the cover: S, M or L (Rise's Small, Medium, Large)"),
         eyebrow: PlainText.optional().describe("Small label above the title, e.g. a programme name"),
         showLessonCount: z.boolean().default(true),
         showStartButton: z.boolean().default(true).describe("A Start/Resume button (learners can always start from the lesson list)"),

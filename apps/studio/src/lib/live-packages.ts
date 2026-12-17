@@ -1,4 +1,5 @@
 import "server-only";
+import { passOk } from "./share-pass";
 import { requireCourse } from "./access";
 import { courseBackgrounds, prepareThemes } from "@courseforge/design";
 import type { Course } from "@courseforge/schema";
@@ -106,9 +107,11 @@ export async function playerFiles() {
 }
 
 /** What a launch receives: the published course (media as absolute URLs on this server), its themes and the player. */
-export async function liveLaunch(token: string): Promise<{ status: number; body: object }> {
+export async function liveLaunch(token: string, cookie?: string | null): Promise<{ status: number; body: object }> {
   const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha(token) }, include: { course: { select: { deletedAt: true } } } });
   if (!row) return { status: 404, body: { error: "This course link doesn't exist. Ask your training team for help." } };
+  // A share link with a password: only browsers that entered it (the /s/ page sets the cookie).
+  if (!passOk(row, cookie)) return { status: 401, body: { error: "This link needs its password. Open it again to enter it." } };
   if (row.revokedAt || row.course.deletedAt) return { status: 410, body: { error: "This course has been withdrawn. Ask your training team for help." } };
   if (row.expiresAt && row.expiresAt < new Date()) return { status: 410, body: { error: "This link has expired. Ask whoever shared it for a new one." } };
   const snapshot = row.snapshot as unknown as Course;
@@ -136,16 +139,17 @@ const STATUSES = ["completed", "passed", "failed", "incomplete"] as const;
  * Progress from a live package's player. The token is public inside the LMS, so this is
  * anonymous, clamped and advisory: it never names a learner and nothing here grades anyone.
  */
-export async function recordLiveEvent(token: string, body: unknown): Promise<{ status: number }> {
+export async function recordLiveEvent(token: string, body: unknown, cookie?: string | null): Promise<{ status: number }> {
   const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
   const session = typeof b.session === "string" && /^[\w-]{8,64}$/.test(b.session) ? b.session : null;
   const status = STATUSES.find((s) => s === b.status);
   const progress = typeof b.progress === "number" && Number.isFinite(b.progress) ? Math.min(1, Math.max(0, b.progress)) : null;
   const score = typeof b.score === "number" && Number.isFinite(b.score) ? Math.round(Math.min(100, Math.max(0, b.score))) : null;
   if (!session || !status || progress === null) return { status: 400 };
-  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha(token) }, select: { id: true, version: true, revokedAt: true, expiresAt: true, standard: true } });
+  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha(token) }, select: { id: true, version: true, revokedAt: true, expiresAt: true, standard: true, passwordHash: true } });
   // LTI packages report through /api/lti/events (a verified launch), never anonymously.
   if (!row || row.standard === "lti" || row.revokedAt || (row.expiresAt && row.expiresAt < new Date())) return { status: 404 };
+  if (!passOk(row, cookie)) return { status: 401 };
   const version = typeof b.version === "number" && Number.isInteger(b.version) && b.version > 0 && b.version <= row.version ? b.version : row.version;
   const finished = status !== "incomplete";
   const prev = await prisma.liveSession.findUnique({ where: { livePackageId_session: { livePackageId: row.id, session } } });
@@ -163,7 +167,7 @@ export async function recordLiveEvent(token: string, body: unknown): Promise<{ s
  * A submitted survey block from a live package (public, anonymous: the token is the only credential).
  * One response per launch and block; a resubmission replaces it. Values are capped to the block's limits.
  */
-export async function recordSurveyResponse(token: string | { packageId: string; session: string }, body: unknown): Promise<{ status: number }> {
+export async function recordSurveyResponse(token: string | { packageId: string; session: string }, body: unknown, cookie?: string | null): Promise<{ status: number }> {
   const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
   // An LTI launch passes its verified session; anonymous live packages send their own random id.
   const session = typeof token === "object" ? token.session : typeof b.session === "string" && /^[\w-]{8,64}$/.test(b.session) ? b.session : null;
@@ -186,8 +190,9 @@ export async function recordSurveyResponse(token: string | { packageId: string; 
     if (value === null) return { status: 400 };
     answers.push({ questionId: x.questionId, value });
   }
-  const row = await prisma.livePackage.findUnique({ where: typeof token === "object" ? { id: token.packageId } : { tokenHash: sha(token) }, select: { id: true, version: true, revokedAt: true, expiresAt: true, standard: true } });
+  const row = await prisma.livePackage.findUnique({ where: typeof token === "object" ? { id: token.packageId } : { tokenHash: sha(token) }, select: { id: true, version: true, revokedAt: true, expiresAt: true, standard: true, passwordHash: true } });
   if (!row || row.revokedAt || (row.expiresAt && row.expiresAt < new Date())) return { status: 404 };
+  if (typeof token === "string" && !passOk(row, cookie)) return { status: 401 };
   // LTI packages only take answers from a verified launch (their token is visible in the launch page).
   if (row.standard === "lti" && typeof token !== "object") return { status: 404 };
   if ((await prisma.surveyResponse.count({ where: { livePackageId: row.id, createdAt: { gt: new Date(Date.now() - 60_000) } } })) >= 600) return { status: 429 };

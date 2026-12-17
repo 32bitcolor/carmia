@@ -21,6 +21,11 @@ body { background: #000; }
 .cf-cover__media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cf-cover__panel { display: grid; align-items: center; padding: clamp(36px, 7vw, 112px) clamp(24px, 6vw, 96px); }
 .cf-cover__content { max-width: 560px; }
+/* Cover logo: S / M / L in Rise's 1 : 1.5 : 2 ratio. */
+.cf-cover__logo { display: block; width: auto; max-width: 100%; height: auto; max-height: var(--cf-logo-h, 3.5rem); object-fit: contain; margin-bottom: 1.6rem; }
+.cf-cover__logo[data-size="S"] { --cf-logo-h: 2.5rem; }
+.cf-cover__logo[data-size="L"] { --cf-logo-h: 5rem; }
+.cf-cover__logo[data-size="M"] { --cf-logo-h: 3.75rem; }
 .cf-cover__eyebrow {
   display: inline-flex;
   align-items: center;
@@ -115,6 +120,7 @@ body { background: #000; }
 .cf-cover[data-align="center"]:is([data-layout="full-bleed"], [data-layout="minimal"]) .cf-cover__panel { justify-items: center; }
 .cf-cover[data-align="center"] .cf-cover__content { text-align: center; }
 .cf-cover[data-align="center"] :is(.cf-cover__meta, .cf-cover__actions, .cf-author) { justify-content: center; }
+.cf-cover[data-align="center"]:is([data-layout="full-bleed"], [data-layout="minimal"]) .cf-cover__logo { margin-inline: auto; }
 .cf-cover[data-align="center"] .cf-cover__outline { text-align: start; }
 /* a chosen wash over the image (dark: light text; light: dark text) */
 .cf-cover[data-tone="dark"]:is([data-layout="full-bleed"], [data-layout="card"]) .cf-cover__media::after { content: ""; position: absolute; inset: 0; background: rgb(6 8 14 / var(--cf-cover-wash, 0.55)); }

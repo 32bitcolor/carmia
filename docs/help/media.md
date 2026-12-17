@@ -9,7 +9,8 @@ order: 11
 
 In an image field you can **Upload** (or drop or paste a file), pick from **Free images**, choose from your **Library** (below), or paste a URL.
 
-- Uploads (JPEG, PNG, WebP, GIF, AVIF) are converted to WebP and sized for the web automatically.
+- Uploads (JPEG, PNG, WebP, GIF, AVIF) are converted to WebP and sized for the web automatically (2400 pixels on the long side at most), with hidden metadata such as camera location removed.
+- To keep a file exactly as it is, for example a screenshot or diagram that must stay pixel-sharp, tick **Keep the original file** under the image's upload buttons (or **Keep original** in the image library) before uploading. The choice is remembered on your browser. Original files keep any hidden metadata, and SVG files are always converted.
 - **Free images** searches openly licensed photos (CC0, public domain, CC BY and CC BY-SA). The picture is copied into CourseForge and its credit filled in for you; keep the credit where the licence asks for it.
 - Click the preview to set the **focal point**: the part that stays in view when the image is cropped on small screens.
 - Image blocks show the **whole picture at its own proportions**, like Rise, which suits screenshots and diagrams. To make photos line up in a uniform frame, set the block's **Shape** to 16:9, 4:3, 1:1 or 21:9; the picture is then cropped around its focal point. Banners and backgrounds are always cropped.

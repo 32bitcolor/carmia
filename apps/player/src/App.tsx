@@ -423,6 +423,9 @@ function Cover({ course, done, locked, onOpen, onStart, learnerName, onExit, not
       )}
       <div className="cf-cover__panel">
         <div className="cf-cover__content">
+          {c.logo && (
+            <motion.img className="cf-cover__logo" data-size={c.logoSize ?? "M"} src={c.logo.src} alt={c.logo.alt} {...enter(0)} />
+          )}
           {c.eyebrow && (
             <motion.p className="cf-cover__eyebrow" {...enter(0)}>
               {c.eyebrow}

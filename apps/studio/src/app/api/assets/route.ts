@@ -2,13 +2,13 @@ import { randomBytes } from "node:crypto";
 import { readFile, rm } from "node:fs/promises";
 import { currentUser } from "@/lib/auth";
 import { faceFromFilename } from "@courseforge/brand";
-import { fontFormat, KINDS, kindOf, moveIntoPlace, processImage, receive, saveAsset } from "@/lib/assets";
+import { fontFormat, KINDS, kindOf, moveIntoPlace, originalImage, processImage, receive, saveAsset } from "@/lib/assets";
 import { prisma } from "@/lib/db";
 
 /**
  * Upload a file as the raw request body (streamed to disk, never held in memory):
- *   POST /api/assets?name=<filename>[&folder=<image folder id>]   Content-Type: <mime>
- * Images (incl. SVG, rasterised) are normalised to WebP; videos, WebVTT captions and fonts are stored as-is.
+ *   POST /api/assets?name=<filename>[&folder=<image folder id>][&keep=1]   Content-Type: <mime>
+ * Images (incl. SVG, rasterised) are normalised to WebP, or with keep=1 stored as they are (PNG, JPEG, GIF, WebP, AVIF); videos, WebVTT captions and fonts are stored as-is.
  * Not behind proxy.ts (that would buffer the body), so auth is checked here.
  */
 export async function POST(req: Request) {
@@ -33,14 +33,17 @@ export async function POST(req: Request) {
   const id = randomBytes(12).toString("hex");
   try {
     if (kind === "image") {
-      const img = await processImage(upload.tmp).catch(() => null);
-      if (!img) return Response.json({ error: "That file couldn't be read as an image." }, { status: 422 });
-      const key = `${id}.webp`;
+      const keep = new URL(req.url).searchParams.get("keep") === "1";
+      const img = keep
+        ? await originalImage(upload.tmp).catch((e: Error) => ({ error: /Keep original/.test(e.message) ? e.message : "That file couldn't be read as an image." }))
+        : await processImage(upload.tmp).then((r) => ({ ...r, ext: "webp", mime: "image/webp" })).catch(() => ({ error: "That file couldn't be read as an image." }));
+      if ("error" in img) return Response.json({ error: img.error }, { status: 422 });
+      const key = `${id}.${img.ext}`;
       await saveAsset(key, img.data);
       // From the image library: straight into the folder being viewed.
       const folder = new URL(req.url).searchParams.get("folder");
       const folderId = folder ? ((await prisma.imageFolder.findUnique({ where: { id: folder }, select: { id: true } }))?.id ?? null) : null;
-      await prisma.asset.create({ data: { key, name, mime: "image/webp", width: img.width, height: img.height, bytes: img.data.length, uploaderId: user.id, folderId } });
+      await prisma.asset.create({ data: { key, name, mime: img.mime, width: img.width, height: img.height, bytes: img.data.length, uploaderId: user.id, folderId } });
       return Response.json({ src: `/assets/${key}`, width: img.width, height: img.height, alt: "" });
     }
     if (kind === "font") {

@@ -1,10 +1,10 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { processImage, saveAsset } from "./assets";
+import { originalImage, processImage, saveAsset } from "./assets";
 import { prisma } from "./db";
 
 /** Download a public image (vetted like every untrusted URL: public addresses only, redirects re-checked), normalise it like an upload, and record it as an asset. */
-export async function importUrlImage(src: string, uploaderId: string) {
+export async function importUrlImage(src: string, uploaderId: string, keepOriginal = false) {
   if (!/^https:/i.test(src.trim())) throw new Error("Only public https image URLs are allowed.");
   const { safeFetch } = await import("./net");
   const res = await safeFetch(src, { maxBytes: 20 * 1024 * 1024, timeoutMs: 20_000 }).catch((e: Error) => {
@@ -12,10 +12,10 @@ export async function importUrlImage(src: string, uploaderId: string) {
   });
   if (!res.type.startsWith("image/")) throw new Error("That URL didn't return an image.");
   const buf = res.body;
-  const img = await processImage(buf);
-  const key = `${randomBytes(12).toString("hex")}.webp`;
+  const img = keepOriginal ? await originalImage(buf) : { ...(await processImage(buf)), ext: "webp", mime: "image/webp" };
+  const key = `${randomBytes(12).toString("hex")}.${img.ext}`;
   await saveAsset(key, img.data);
-  await prisma.asset.create({ data: { key, name: new URL(src).pathname.split("/").pop()?.slice(0, 200) || "image", mime: "image/webp", width: img.width, height: img.height, bytes: img.data.length, uploaderId } });
+  await prisma.asset.create({ data: { key, name: new URL(src).pathname.split("/").pop()?.slice(0, 200) || "image", mime: img.mime, width: img.width, height: img.height, bytes: img.data.length, uploaderId } });
   return { src: `/assets/${key}`, width: img.width, height: img.height };
 }
 

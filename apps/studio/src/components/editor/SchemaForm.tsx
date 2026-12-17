@@ -6,7 +6,7 @@ import { LibraryPicker } from "./LibraryPicker";
 import { StockPicker } from "./StockPicker";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { freshItem, itemsFromLines, pasteKey } from "@/lib/form-items";
-import { uploadFile, uploadImage, uploadStoryline } from "@/lib/upload";
+import { keepOriginalImages, setKeepOriginalImages, uploadFile, uploadImage, uploadStoryline } from "@/lib/upload";
 import { RegionsField } from "./RegionsField";
 import { RichField } from "./RichField";
 
@@ -138,13 +138,15 @@ export function MediaField({ value, path, ops, bare = false }: { value?: Record<
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [over, setOver] = useState(false);
+  const [keep, setKeep] = useState(false);
+  useEffect(() => setKeep(keepOriginalImages()), []);
   const fileInput = useRef<HTMLInputElement>(null);
   const upload = async (file?: File | null) => {
     if (!file) return;
     setBusy(true);
     setError(null);
     try {
-      const media = await uploadImage(file);
+      const media = await uploadImage(file, keep);
       // New image: keep the alt text if any, reset the focal point.
       ops.set(path, { ...v, ...media, alt: v.alt ?? "", ...(bare && { decorative: true }), focal: { x: 0.5, y: 0.5 } });
     } catch (e) {
@@ -180,6 +182,9 @@ export function MediaField({ value, path, ops, bare = false }: { value?: Record<
           <FolderOpen size={14} /> Library
         </button>
       </div>
+      <label className="flex items-center gap-1.5 text-[11.5px] text-ink-3" title="Optimised uploads are resized to 2400 px at most, metadata stripped, and saved as WebP. Keep the original for pixel-exact screenshots and diagrams.">
+        <input type="checkbox" checked={keep} onChange={(e) => (setKeep(e.target.checked), setKeepOriginalImages(e.target.checked))} /> Keep the original file (don’t optimise)
+      </label>
       <AnimatePresence>
         {library && (
           <LibraryPicker

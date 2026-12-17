@@ -37,9 +37,9 @@ export function kindOf(mime: string, name: string): AssetKind | null {
   return null;
 }
 
-const SAFE_KEY = /^[a-z0-9]+\.(webp|mp4|webm|vtt|woff2|woff|ttf|otf|mp3|m4a|aac|ogg|oga|wav|weba|pdf|docx|xlsx|pptx|doc|xls|ppt|odt|ods|odp|csv|txt|md|zip|rtf|key|pages|numbers)$/;
+const SAFE_KEY = /^[a-z0-9]+\.(webp|png|jpg|gif|avif|mp4|webm|vtt|woff2|woff|ttf|otf|mp3|m4a|aac|ogg|oga|wav|weba|pdf|docx|xlsx|pptx|doc|xls|ppt|odt|ods|odp|csv|txt|md|zip|rtf|key|pages|numbers)$/;
 const TYPES: Record<string, string> = {
-  webp: "image/webp", mp4: "video/mp4", webm: "video/webm", vtt: "text/vtt; charset=utf-8",
+  webp: "image/webp", png: "image/png", jpg: "image/jpeg", gif: "image/gif", avif: "image/avif", mp4: "video/mp4", webm: "video/webm", vtt: "text/vtt; charset=utf-8",
   woff2: "font/woff2", woff: "font/woff", ttf: "font/ttf", otf: "font/otf",
   mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", oga: "audio/ogg", wav: "audio/wav", weba: "audio/webm",
   pdf: "application/pdf", csv: "text/csv; charset=utf-8", txt: "text/plain; charset=utf-8", md: "text/plain; charset=utf-8", zip: "application/zip", rtf: "application/rtf",
@@ -94,6 +94,30 @@ export async function processImage(input: Buffer | string, opts: { maxEdge?: num
   const img = sharp(input, { animated: !svg, failOn: "error", ...(svg && { density: 288 }) }).rotate().resize({ width: max, height: max, fit: "inside", withoutEnlargement: true });
   const { data, info } = await img.webp({ quality: 82, effort: 4 }).toBuffer({ resolveWithObject: true });
   return { data, width: info.width, height: info.pageHeight ?? info.height };
+}
+
+const ORIGINAL: Record<string, { ext: string; mime: string }> = {
+  png: { ext: "png", mime: "image/png" },
+  jpeg: { ext: "jpg", mime: "image/jpeg" },
+  gif: { ext: "gif", mime: "image/gif" },
+  webp: { ext: "webp", mime: "image/webp" },
+};
+
+/**
+ * "Keep original": the file's own bytes, unchanged (PNG, JPEG, GIF, WebP or AVIF; never SVG). It is still
+ * decoded in full to prove it's a real image. Nothing is stripped, so camera metadata stays.
+ */
+export async function originalImage(input: Buffer | string): Promise<{ data: Buffer; width: number; height: number; ext: string; mime: string }> {
+  if (typeof input === "string") input = await readFile(input);
+  const s = sharp(input, { animated: true, failOn: "error" });
+  const meta = await s.metadata();
+  const fmt = meta.format === "heif" && meta.compression === "av1" ? { ext: "avif", mime: "image/avif" } : ORIGINAL[meta.format ?? ""];
+  if (!fmt || !meta.width || !meta.height) throw new Error("Keep original works for PNG, JPEG, GIF, WebP and AVIF images.");
+  await s.stats(); // decodes every pixel: a broken or disguised file fails here
+  // EXIF orientations 5–8 are drawn rotated a quarter turn.
+  const turned = (meta.orientation ?? 1) >= 5;
+  const h = meta.pageHeight ?? meta.height;
+  return { data: input, width: turned ? h : meta.width, height: turned ? meta.width : h, ...fmt };
 }
 
 export async function saveAsset(key: string, data: Buffer) {

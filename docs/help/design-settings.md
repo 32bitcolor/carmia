@@ -24,7 +24,7 @@ Colours, fonts and corner shapes come from the starter theme or brand kit in the
   - **No image**: the text is on a band of your brand colour.
 - **Image side** (Split and Two-thirds) and **Text** alignment (Overlay and No image).
 - **Over the image** (Overlay and Card): **Auto** uses a gradient that always keeps text readable. **Dark** or **Light** with a **Strength** gives you a flat wash instead, with the text colour to match.
-- **Logo**, a **Start / Resume** button, the **lesson count**, and the **author** (name and photo, set under **Author**).
+- **Logo** (with a **Logo size**: Small, Medium or Large, Rise's sizes; Rise imports keep theirs), a **Start / Resume** button, the **lesson count**, and the **author** (name and photo, set under **Author**).
 
 Every lesson in the cover's list is a link. With the start button off, learners begin from the list.
 

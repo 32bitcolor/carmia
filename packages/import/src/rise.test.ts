@@ -569,3 +569,17 @@ describe("Rise blocks drawn as Rise draws them (from a real export of every bloc
     expect(parsed.theme.textSize).toBe("compact");
   });
 });
+
+describe("Rise cover logo", () => {
+  const withLogo = (scalar?: number) =>
+    Course.parse(convertRise({ ...fixture, course: { ...(fixture as RiseData).course, media: { image: { key: "assets/logo.png", ...(scalar !== undefined && { scalar }) } } } } as unknown as RiseData).course).cover;
+  it("brings the logo over at Rise's size (Small is Rise's default)", () => {
+    expect(withLogo().logo?.src).toMatch(/assets\/logo\.png$/);
+    expect(withLogo().logoSize).toBe("S");
+    expect(withLogo(1.5).logoSize).toBe("M");
+    expect(withLogo(2).logoSize).toBe("L");
+  });
+  it("leaves the logo out when Rise has none", () => {
+    expect(Course.parse(convertRise(fixture as RiseData).course).cover.logo).toBeUndefined();
+  });
+});

@@ -132,6 +132,8 @@ function cmi5Xml(course: Course) {
 
 /** An LMS package: the web export plus the standard's manifest and the player's launch config. */
 export async function buildLmsPackage(course: Course, standard: LmsStandard): Promise<{ zip: Uint8Array; missing: string[] }> {
+  // Stamp the package so a newer upload can tell progress saved against an older one ("reset progress after updates").
+  course = { ...course, tracking: { ...course.tracking, packageVersion: Math.floor(Date.now() / 1000) } };
   const config = JSON.stringify({ standard, activityId: activityIri(course) }).replace(/</g, "\\u003c");
   const { files, missing } = await webFiles(course, `  <script id="cf-lms" type="application/json">${config}</script>\n`);
   delete files["README.txt"];

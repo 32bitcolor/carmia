@@ -216,6 +216,13 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
               <span>Start fresh on every launch (don’t resume)</span>
             </label>
             <label className="flex items-start gap-2 text-[13px] text-ink-2">
+              <input type="checkbox" className="mt-0.5" checked={t.resetOnUpdate} disabled={t.resetOnRelaunch} onChange={(e) => onTracking({ resetOnUpdate: e.target.checked })} />
+              <span>
+                Reset progress after updates
+                <span className="block text-xs text-ink-3">When you upload a newer version of this package to the LMS, learners start again. Completions the LMS already recorded are kept.</span>
+              </span>
+            </label>
+            <label className="flex items-start gap-2 text-[13px] text-ink-2">
               <input type="checkbox" className="mt-0.5" checked={t.hideCover} onChange={(e) => onTracking({ hideCover: e.target.checked })} />
               <span>Hide the cover page (open on the first lesson)</span>
             </label>
