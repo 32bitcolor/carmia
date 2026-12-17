@@ -59,7 +59,7 @@ Other MCP clients connect the same way: the URL with browser sign-in (OAuth), or
 - **Import and translate**: import Word, PowerPoint, PDF, Markdown, HTML and Rise files as new courses; translate courses.
 - **Library**: list, create, rename and delete folders, move courses, share courses and team folders, change who can see a course, duplicate courses and restore deleted ones.
 - **Review**: create and turn off review links, read comments, leave their own comments for the team, reply, and resolve threads.
-- **Publish**: export to any format; create live LMS packages, publish updates and set their update options; read anonymous live-package and survey results.
+- **Publish**: export to any format; create live LMS packages, share links and LMS links (LTI), publish updates and set their update options; read their results and survey answers.
 - **Show you the course, playable, right in the chat** (see below).
 
 The full list, with every input, is the [MCP tool reference](/help/mcp-reference).

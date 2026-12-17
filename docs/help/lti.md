@@ -34,3 +34,7 @@ Add an activity and choose the **CourseForge** external tool. Then choose **Sele
 - Their place in the course is kept by CourseForge, so they can carry on from another device.
 - When they finish, their result goes to the gradebook. A quiz score is sent as the grade. A course completed without a deciding quiz scores 100, and a failed one without a score scores 0. Until then the LMS shows the activity as in progress.
 - **Results** in the LMS link dialog lists every learner with their progress, status and score. Survey answers appear in the course's survey results, as with share links and live packages.
+
+## With an AI assistant
+
+Assistants connected to CourseForge can do the author's part: `offer_course_to_lms`, `publish_lms_link` after changes, `get_lms_link_results` to summarise how learners are doing, and `turn_off_lms_link`. `list_lms_links` also says which LMSs are connected. Connecting an LMS stays with owners in Admin → LMS connections.
