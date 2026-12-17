@@ -365,7 +365,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     ...(typeof b.settings?.textPadding === "number" && b.settings.textPadding >= 2 && { headingSpacing: (b.settings.textPadding >= 4.5 ? "L" : "M") as "M" | "L" }),
   });
 
-  /** A Rise question (knowledge check or quiz item). Rise's question-level `correct` / `corrects` are authoritative. */
+  /** A Rise question (knowledge check or quiz item). Rise's question-level `correct` / `corrects` win when they name answer ids. */
   const question = (q: RiseItem): Record<string, unknown> | null => {
     const answers = (q.answers ?? []) as (NonNullable<RiseItem["answers"]>[number] & { matchTitle?: string; feedback?: string })[];
     // Rise's feedback types: "CHOICE" (each answer's own feedback), correct / incorrect
@@ -382,7 +382,16 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     const t = q.type ?? "";
     if (t === "MULTIPLE_CHOICE" || t === "MULTIPLE_RESPONSE") {
       const multi = t === "MULTIPLE_RESPONSE";
-      const corrects = new Set<string>(multi ? ((q.corrects as string[] | undefined) ?? answers.filter((a) => a.correct).map((a) => a.id)) : [String(q.correct ?? answers.find((a) => a.correct)?.id ?? "")]);
+      // Rise's question-level `correct` / `corrects` win when they name answer ids (per-answer flags can be stale).
+      // Some courses keep answer *text* there instead, possibly stale too: then the per-answer flags decide,
+      // and matching that text is the last resort.
+      const listed = (multi ? ((q.corrects as unknown[] | undefined) ?? []) : [q.correct]).filter((x): x is string => typeof x === "string" && !!x);
+      const ids = new Set(answers.map((a) => a.id));
+      const byId = listed.filter((x) => ids.has(x));
+      const flagged = answers.filter((a) => a.correct).map((a) => a.id);
+      const byText = answers.filter((a) => listed.some((x) => plainText(x) === plainText(a.title))).map((a) => a.id);
+      const pick = byId.length ? byId : flagged.length ? flagged : byText;
+      const corrects = new Set<string>(multi ? pick : pick.slice(0, 1));
       const choices = answers.map((a) => ({ id: id(), text: rich(a.title).body || "<p></p>", correct: corrects.has(a.id), ...(a.feedback && plainText(a.feedback) && { feedback: rich(a.feedback).body }) }));
       if (choices.length < 2 || !choices.some((c) => c.correct)) return null;
       return { kind: multi ? "multiple" : "single", question: text, choices, feedback, feedbackMode };
