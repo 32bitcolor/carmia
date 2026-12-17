@@ -13,6 +13,8 @@ Each step adds MCP tools alongside the UI (MCP-first), a help article update, an
 
 ## Phase A: small items (one release)
 
+**Done 2026-12-17** (main@65df37a). A1 also made the course cover draw its logo at all (it never had), and A4's MCP option went on `upload_image_from_url`, where images arrive.
+
 | # | Change | Where |
 |---|---|---|
 | A1 | **Cover logo size** S/M/L. `cover.logoSize: "S" \| "M" \| "L"` (default M); a size token in the cover CSS; Theme → Cover control; Rise import maps the theme's logo size. | `packages/schema/src/course.ts`, `packages/blocks` cover, studio Theme panel, `packages/import/src/rise.ts` |
