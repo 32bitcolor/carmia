@@ -133,19 +133,36 @@ export function Reveal({ as = "div", entrance = "auto", stagger = "auto", stagge
   useEffect(() => {
     const el = ref.current?.parentElement ?? ref.current;
     if (!el || go) return;
+    let done = false;
+    const show = () => {
+      if (done) return;
+      done = true;
+      io.disconnect();
+      removeEventListener("scroll", onScroll);
+      setDelay(nextDelay(queue));
+      setGo(true);
+    };
+    // Already scrolled past counts as seen, so a fast jump (End key, anchor link) never leaves blocks above hidden.
+    const past = () => el.getBoundingClientRect().bottom <= 0;
     const io = new IntersectionObserver(
       ([e]) => {
-        if (!e?.isIntersecting) return;
-        io.disconnect();
-        setDelay(nextDelay(queue));
-        setGo(true);
+        if (!e) return;
+        // Much taller than the viewport (a short LMS frame): 15% of it may never fit, so entering is enough.
+        if (e.isIntersecting && (e.intersectionRatio >= 0.15 || e.boundingClientRect.height * 0.15 > innerHeight * 0.5)) show();
+        else if (e.boundingClientRect.bottom <= 0) show();
       },
-      // The huge top margin counts anything already scrolled past as visible, so a fast
-      // jump (End key, anchor link) never leaves blocks above the viewport hidden.
-      { threshold: 0.15, rootMargin: "100000px 0px -10% 0px" },
+      // The huge top margin does the same as past() where it applies; browsers ignore rootMargin inside a
+      // cross-origin frame (an LTI launch, an embedded share link), hence past() and the scroll check.
+      { threshold: [0, 0.15], rootMargin: "100000px 0px -10% 0px" },
     );
+    const onScroll = () => past() && show();
     io.observe(el);
-    return () => io.disconnect();
+    addEventListener("scroll", onScroll, { passive: true });
+    if (past()) show();
+    return () => {
+      io.disconnect();
+      removeEventListener("scroll", onScroll);
+    };
   }, [go, queue]);
 
   const mode = stagger === "auto" ? staggerDefault : stagger;

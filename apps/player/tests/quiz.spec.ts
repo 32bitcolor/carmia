@@ -19,8 +19,15 @@ async function axe(page: Page, label: string) {
   await expect
     .poll(() =>
       page.evaluate(() =>
-        // Nothing mid-fade: hidden (0, which axe skips) or fully shown (1).
-        [...document.querySelectorAll(".cf-block__inner, .cf-lesson-header__eyebrow, .cf-lesson-header h1, .cf-lesson-header p, .cf-quiz__card, .cf-kc__feedback")].every((el) => ["0", "1"].includes(getComputedStyle(el).opacity)),
+        // Nothing mid-fade: hidden (0, which axe skips) or fully shown (1). Effective opacity, up the ancestors: a fading
+        // wrapper (the quiz intro's) dims text whose own opacity is already 1.
+        // Also nothing still transitioning (a surface's background colour behind the text, say).
+        document.getAnimations().every((an) => an.playState !== "running") &&
+        [...document.querySelectorAll(".cf-block__inner, .cf-lesson-header__eyebrow, .cf-quiz__card, .cf-kc__feedback, main h1, main h2, main p")].every((el) => {
+          let o = 1;
+          for (let e: Element | null = el; e; e = e.parentElement) o *= Number(getComputedStyle(e).opacity);
+          return o === 0 || o === 1;
+        }),
       ),
     )
     .toBe(true);

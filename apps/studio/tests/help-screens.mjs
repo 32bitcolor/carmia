@@ -280,6 +280,29 @@ await page.waitForTimeout(400);
 await shotOf("live-packages", lmsDlg);
 await page.keyboard.press("Escape");
 
+// LMS links (LTI): a fictional Moodle connected by hand, the course offered, the admin page and the dialog (help: lti).
+await page.goto(base + "/admin/lti");
+await page.getByText("Connect by hand").click();
+const LMS = "https://moodle.fernwood.example";
+for (const [id, v] of [["name", "Fernwood Moodle"], ["issuer", LMS], ["clientId", "fw7Qk2LmRx9cT4b"], ["authLoginUrl", `${LMS}/mod/lti/auth.php`], ["authTokenUrl", `${LMS}/mod/lti/token.php`], ["jwksUrl", `${LMS}/mod/lti/certs.php`]])
+  await page.fill(`#lti-${id}`, v);
+await page.getByRole("button", { name: "Connect", exact: true }).click();
+await page.getByText("Fernwood Moodle is connected.").waitFor();
+await page.goto(base + "/admin/lti");
+await page.getByRole("button", { name: "Make a registration link" }).click();
+await page.locator('[role="status"] code').first().waitFor();
+await shot("admin-lti", { fullPage: true });
+await call("offer_course_to_lms", { course_id: courseId });
+await page.goto(`${base}/courses/${courseId}`);
+await page.getByRole("button", { name: /Export/ }).click();
+await page.getByRole("menuitem", { name: /LMS link \(LTI\)/ }).click();
+await page.getByRole("dialog", { name: /LMS link/ }).getByText(/Version 1/).waitFor();
+await shotOf("lti-dialog", page.getByRole("dialog", { name: /LMS link/ }));
+await page.keyboard.press("Escape");
+await page.goto(base + "/admin/lti");
+await page.getByRole("button", { name: "Disconnect Fernwood Moodle" }).click();
+await page.waitForTimeout(800);
+
 // Language and translations, with a French translation.
 const units = await call("get_translation_units", { course_id: courseId, target_language: "fr", include_labels: false });
 const FR = { "The Art of Giving Feedback": "L'art de donner du feedback", "Why feedback matters": "Pourquoi le feedback compte" };

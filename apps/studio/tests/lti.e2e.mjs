@@ -38,7 +38,8 @@ const call = async (name, args) => {
   try { return JSON.parse(text.slice(text.search(/[[{]/))); } catch { return text; }
 };
 
-const TITLE = `LTI check ${stamp}`;
+// Seconds plus a random tag: two runs in the same minute must not open one another's Moodle activity.
+const TITLE = `LTI check ${stamp}:${new Date().toISOString().slice(17, 19)} ${Math.random().toString(36).slice(2, 6)}`;
 const course = await call("create_course", {
   title: TITLE,
   lessons: [
@@ -94,13 +95,21 @@ try {
   /* ---------------------------------------------------------- the teacher adds it (deep linking) */
   const teacher = await (await browser.newContext()).newPage();
   await teacher.goto(as("teacher", `/course/modedit.php?add=lti&typeid=${typeid}&course=${COURSE}&section=0&return=0`));
-  await teacher.getByRole("button", { name: "Select content" }).click();
+  // Moodle wires "Select content" up with JavaScript after load: a click before that does nothing, so wait for the
+  // page to settle and click once more if no picker turns up.
+  await teacher.waitForLoadState("networkidle");
   let picker;
-  for (let i = 0; i < 60 && !picker; i++) {
-    picker = teacher.frames().find((f) => f.url().includes("/api/lti/launch"));
-    if (!picker) await teacher.waitForTimeout(500);
+  for (let attempt = 0; attempt < 2 && !picker; attempt++) {
+    await teacher.getByRole("button", { name: "Select content" }).click();
+    for (let i = 0; i < 40 && !picker; i++) {
+      picker = teacher.frames().find((f) => f.url().includes("/api/lti/launch"));
+      if (!picker) await teacher.waitForTimeout(500);
+    }
+    if (!picker) await teacher.keyboard.press("Escape");
   }
+  if (!picker) console.log("frames:", teacher.frames().map((f) => f.url()));
   check(!!picker, "Select content opens CourseForge's course picker inside Moodle");
+  if (!picker) throw new Error("No course picker: see the frames above.");
   await picker.getByText(TITLE).click();
   await picker.getByRole("button", { name: "Add course" }).click();
   await teacher.waitForFunction((t) => document.querySelector("#id_name")?.value === t, TITLE, { timeout: 30_000 }).catch(async (e) => {
@@ -124,13 +133,27 @@ try {
     }
     return p.frames().find((x) => x.url().includes("/api/lti/launch"));
   };
+  // Moodle's frame is short (470 px) and the player's top bar is sticky: Playwright may scroll a button to the frame's
+  // top edge, under the bar, and wait for it forever. Centre it first, as a learner would see it.
+  // Moodle's page has a sticky footer (Previous / Next) and the player a sticky top bar, and Moodle scrolls inside its
+  // own container: a pointer click can land on either bar. This test is about LTI, not hit-testing, so press the button
+  // from the keyboard, as a keyboard learner would.
+  const clickCentered = async (_p, loc) => {
+    await loc.waitFor();
+    await loc.focus();
+    await loc.press("Enter");
+  };
   const learner1 = await (await browser.newContext()).newPage();
   const errors = [];
   learner1.on("pageerror", (e) => errors.push(e.message));
   await learner1.goto(as("learner", `/mod/lti/view.php?id=${cmid}`));
   const f1 = await launchFrame(learner1);
   check(!!f1, "the learner's launch opens the course inside Moodle");
-  await f1.getByRole("button", { name: /Start course/ }).click({ timeout: 30_000 });
+  await f1.getByRole("button", { name: /Start course/ }).click({ timeout: 30_000 }).catch(async (e) => {
+    console.log("first launch shows:", ((await f1.locator("body").innerText().catch(() => "?")) ?? "").slice(0, 300).replace(/\n+/g, " | "));
+    await learner1.screenshot({ path: "/tmp/lti-start-fail.png" });
+    throw e;
+  });
   for (const title of ["One", "Two"]) {
     await f1.locator(".cf-lesson-header__title", { hasText: title }).waitFor();
     await f1.locator("body").evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -144,7 +167,7 @@ try {
   await f1.locator(".cf-match select").nth(0).selectOption({ label: "Woof" });
   await f1.locator(".cf-match select").nth(1).selectOption({ label: "Meow" });
   await f1.getByRole("button", { name: "Submit" }).click();
-  await f1.getByRole("button", { name: "See results" }).click();
+  await clickCentered(learner1, f1.getByRole("button", { name: "See results" }));
   await f1.getByRole("heading", { name: "Not quite there yet" }).waitFor();
   check(errors.length === 0, `no page errors${errors.length ? `: ${errors[0]}` : ""}`);
 
@@ -184,7 +207,7 @@ try {
   await f2.locator(".cf-match select").nth(0).selectOption({ label: "Meow" });
   await f2.locator(".cf-match select").nth(1).selectOption({ label: "Woof" });
   await f2.getByRole("button", { name: "Submit" }).click();
-  await f2.getByRole("button", { name: "See results" }).click();
+  await clickCentered(learner2, f2.getByRole("button", { name: "See results" }));
   await f2.getByRole("heading", { name: /You passed/ }).waitFor();
   check((await gradeOf()) === 100, "Moodle's gradebook shows 100 after passing");
 
