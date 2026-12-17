@@ -16,6 +16,7 @@ export type AuditAction =
   | "backup.completed" | "backup.failed"
   | "live-package.created" | "live-package.published" | "live-package.revoked"
   | "share-link.created" | "share-link.deleted"
+  | "lti.platform-added" | "lti.platform-removed" | "lti.registration-link" | "lti.link-created"
   | "token.created" | "token.revoked"
   | "template.saved" | "template.deleted"
   | "storyline.uploaded"
@@ -93,6 +94,10 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "live-package.revoked": "Turned off a live package",
   "share-link.created": "Created a share link",
   "share-link.deleted": "Deleted a share link and its results",
+  "lti.platform-added": "Connected an LMS (LTI)",
+  "lti.platform-removed": "Disconnected an LMS (LTI)",
+  "lti.registration-link": "Made an LMS registration link",
+  "lti.link-created": "Published a course for LMSs (LTI)",
   "token.created": "Created an AI token",
   "token.revoked": "Revoked an AI token",
   "template.saved": "Saved a template",

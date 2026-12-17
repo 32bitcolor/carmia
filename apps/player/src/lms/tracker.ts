@@ -27,7 +27,7 @@ export interface LaunchInfo {
 
 /** One LMS standard (or local storage). The tracker calls these; adapters never decide status themselves. */
 export interface LmsAdapter {
-  readonly standard: "local" | "scorm12" | "scorm2004" | "xapi" | "cmi5";
+  readonly standard: "local" | "scorm12" | "scorm2004" | "xapi" | "cmi5" | "lti";
   init(course: Course): Promise<LaunchInfo>;
   /** Persist progress and report status (called after every meaningful change, debounced). */
   save(state: ProgressState, summary: Summary): void;

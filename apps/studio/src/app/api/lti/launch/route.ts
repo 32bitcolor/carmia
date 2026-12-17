@@ -1,0 +1,31 @@
+import { messageType, PUBLIC_URL, startDeepLink, startLearnerLaunch, verifyLaunch } from "@/lib/lti";
+import { LTI_HEADERS, ltiError, pickerPage } from "@/lib/lti-pages";
+import { loaderHtml } from "@/lib/share-links";
+
+/**
+ * The LMS posts the signed launch here (id_token + state). A learner's launch opens the course; an instructor
+ * adding CourseForge to their course (deep linking) gets the course picker.
+ */
+export async function POST(req: Request) {
+  const form = await req.formData().catch(() => null);
+  const idToken = form?.get("id_token");
+  const state = form?.get("state");
+  if (typeof idToken !== "string" || typeof state !== "string") {
+    const err = form?.get("error_description") ?? form?.get("error");
+    return ltiError(typeof err === "string" ? `The LMS said: ${err}` : "This isn't an LTI launch.");
+  }
+  try {
+    const { platform, claims } = await verifyLaunch(idToken, state);
+    const type = messageType(claims);
+    if (type === "LtiDeepLinkingRequest") {
+      const { token, packages } = await startDeepLink(platform, claims);
+      return pickerPage(token, packages);
+    }
+    if (type !== "LtiResourceLinkRequest") return ltiError(`CourseForge can't handle a ${type || "message of unknown type"}.`);
+    const l = await startLearnerLaunch(platform, claims);
+    const html = loaderHtml(l.title, l.packageToken, { standard: "lti", activityId: "", live: true, events: `${PUBLIC_URL}/api/lti/events`, lti: l.sessionToken, state: l.state ?? null }, "LTI");
+    return new Response(html, { headers: { ...LTI_HEADERS, "content-security-policy": "frame-ancestors *" } });
+  } catch (e) {
+    return ltiError((e as Error).message);
+  }
+}

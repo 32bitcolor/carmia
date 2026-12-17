@@ -235,8 +235,13 @@ export async function signGuestbook(token: string, rawName: string, rawEmail: st
 
 /** The share page's HTML: the same loader as a live package, set up for the web (no LMS). */
 export function shareHtml(title: string, token: string, session?: string) {
+  return loaderHtml(title, token, { standard: "web", activityId: "", live: true, events: liveEventsUrl(token), ...(session && { session }) }, "share link");
+}
+
+/** The live loader page: fetches the published course for this token, then the player, with `cfg` as its LMS config. */
+export function loaderHtml(title: string, token: string, cfg: object, kind: string) {
   const esc = (s: string) => s.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
-  const config = JSON.stringify({ standard: "web", activityId: "", live: true, events: liveEventsUrl(token), ...(session && { session }) }).replace(/</g, "\\u003c");
+  const config = JSON.stringify(cfg).replace(/</g, "\\u003c");
   const src = JSON.stringify(liveCourseUrl(token));
   return `<!doctype html>
 <html lang="en">
@@ -244,7 +249,7 @@ export function shareHtml(title: string, token: string, session?: string) {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex" />
-    <meta name="generator" content="CourseForge (share link)" />
+    <meta name="generator" content="CourseForge (${esc(kind)})" />
     <title>${esc(title)}</title>
     <script id="cf-lms" type="application/json">${config}</script>
     <style>

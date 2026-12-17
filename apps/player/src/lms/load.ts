@@ -67,13 +67,47 @@ function browserId(url: string): string {
 /** Set by the studio's LMS packager: `<script id="cf-lms" type="application/json">`. */
 export interface LmsConfig {
   /** web: a share link (/s/<token>): no LMS, progress kept in the browser and reported to the course server. */
-  standard: "scorm12" | "scorm2004" | "xapi" | "cmi5" | "web";
+  standard: "scorm12" | "scorm2004" | "xapi" | "cmi5" | "web" | "lti";
   /** The course's activity IRI (xAPI / cmi5). */
   activityId: string;
   /** Live packages: where to report anonymous progress (docs/SUITE.md, step 5). */
   events?: string;
   /** Share links with a guestbook: the learner's id from the server (who they said they are). */
   session?: string;
+  /** LTI launches: the signed session token (sent with every report) and the learner's saved progress. */
+  lti?: string;
+  state?: ProgressState | null;
+}
+
+/**
+ * LTI 1.3 launches: progress lives on the course server (there's no SCORM runtime), so it follows the learner
+ * between devices; every save also carries the result, which the server sends to the LMS gradebook.
+ */
+function ltiAdapter(cfg: LmsConfig): LmsAdapter {
+  const url = cfg.events!;
+  let last = "";
+  const post = (payload: object, beacon = false) => {
+    const body = JSON.stringify({ t: cfg.lti, ...payload });
+    if (beacon && navigator.sendBeacon?.(url, new Blob([body], { type: "text/plain" }))) return;
+    void fetch(url, { method: "POST", body, headers: { "content-type": "text/plain" }, keepalive: body.length < 60_000 }).catch(() => undefined);
+  };
+  const report = (state: ProgressState, s: Summary, beacon = false) => {
+    const payload = { status: s.status, progress: s.progress, ...(s.score !== undefined ? { score: s.score } : {}), state };
+    const key = JSON.stringify(payload);
+    if (key === last && !beacon) return;
+    last = key;
+    post(payload, beacon);
+  };
+  return {
+    standard: "lti",
+    init: async () => ({ state: cfg.state ?? null, mode: "normal" }),
+    save: (state, summary) => report(state, summary),
+    survey(e) {
+      const body = JSON.stringify({ t: cfg.lti, blockId: e.blockId, ...(e.lessonId && { lessonId: e.lessonId }), responses: e.responses.map((r) => ({ questionId: r.questionId, value: r.value })) });
+      void fetch(url.replace(/\/events$/, "/survey"), { method: "POST", body, headers: { "content-type": "text/plain" } }).catch(() => undefined);
+    },
+    terminate: (state, summary) => report(state, summary, true),
+  };
 }
 
 export function lmsConfig(): LmsConfig | null {
@@ -91,7 +125,7 @@ export function lmsConfig(): LmsConfig | null {
  */
 export async function blockedOutsideLms(course: Course): Promise<boolean> {
   const cfg = lmsConfig();
-  if (!cfg || cfg.standard === "web" || !course.tracking.lmsOnly) return false;
+  if (!cfg || cfg.standard === "web" || cfg.standard === "lti" || !course.tracking.lmsOnly) return false;
   if (cfg.standard === "scorm12" || cfg.standard === "scorm2004") {
     const { findApi } = await import("./scorm.ts");
     return !findApi(cfg.standard === "scorm12" ? "API" : "API_1484_11");
@@ -107,8 +141,9 @@ export async function startTracker(course: Course, live?: LiveInfo): Promise<Tra
   if (cfg?.standard === "scorm12" || cfg?.standard === "scorm2004") adapter = (await import("./scorm.ts")).scormAdapter(cfg.standard === "scorm12" ? "1.2" : "2004", course);
   else if (cfg?.standard === "xapi") adapter = (await import("./xapi.ts")).xapiAdapter(course, cfg);
   else if (cfg?.standard === "cmi5") adapter = (await import("./cmi5.ts")).cmi5Adapter(course);
+  else if (cfg?.standard === "lti" && cfg.lti && cfg.events) adapter = ltiAdapter(cfg);
   let counts = true;
-  if (cfg?.events && /^https?:\/\//.test(cfg.events)) {
+  if (cfg?.standard !== "lti" && cfg?.events && /^https?:\/\//.test(cfg.events)) {
     const session = cfg.standard === "web" ? (cfg.session && /^[a-f0-9]{32}$/.test(cfg.session) ? cfg.session : browserId(cfg.events)) : undefined;
     // Share links keep progress per learner, so two guestbook entries on one browser don't share it.
     if (session) adapter = localAdapter(`${course.id}:${session}`);

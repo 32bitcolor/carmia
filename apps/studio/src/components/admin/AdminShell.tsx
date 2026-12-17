@@ -1,4 +1,4 @@
-import { Bot, BookOpen, Camera, LayoutDashboard, ScrollText, Server, Settings2, Users } from "lucide-react";
+import { Bot, BookOpen, Camera, GraduationCap, LayoutDashboard, ScrollText, Server, Settings2, Users } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/AppShell";
@@ -9,6 +9,7 @@ const NAV = [
   { id: "members", href: "/admin/members", label: "Members", icon: Users },
   { id: "courses", href: "/admin/courses", label: "Courses", icon: BookOpen },
   { id: "ai", href: "/admin/ai", label: "AI access", icon: Bot },
+  { id: "lti", href: "/admin/lti", label: "LMS connections", icon: GraduationCap },
   { id: "capture", href: "/admin/capture", label: "Screen capture", icon: Camera },
   { id: "audit", href: "/admin/audit", label: "Audit log", icon: ScrollText },
   { id: "settings", href: "/admin/settings", label: "Settings", icon: Settings2 },
