@@ -93,7 +93,8 @@ export async function listShareLinks(courseId: string): Promise<ShareLinkRow[]> 
 
 async function shareRow(user: SessionUser, id: string, need: "view" | "edit") {
   const row = await prisma.livePackage.findUnique({ where: { id } });
-  if (!row || row.standard !== "web") throw new Error("That share link doesn't exist.");
+  // LTI links share the results page (learners named by their LMS).
+  if (!row || (row.standard !== "web" && row.standard !== "lti")) throw new Error("That share link doesn't exist.");
   await requireCourse(user, row.courseId, need);
   return row;
 }
@@ -154,9 +155,11 @@ export async function shareResults(user: SessionUser, id: string) {
     id,
     courseId: row.courseId,
     title: row.title,
-    url: shareUrl(decrypt(row.tokenEnc)),
+    url: row.standard === "lti" ? "LMS link (LTI 1.3)" : shareUrl(decrypt(row.tokenEnc)),
     status: statusOf(row),
-    guestbook: row.guestbook as Guestbook,
+    lti: row.standard === "lti",
+    // LTI learners are named by their LMS (name and email), like a guestbook asking for both.
+    guestbook: (row.standard === "lti" ? "email" : row.guestbook) as Guestbook,
     expectedAudience: row.expectedAudience,
     views: row.launches,
     learners: sessions.length,

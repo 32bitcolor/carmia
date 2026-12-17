@@ -44,7 +44,7 @@ export default async function ShareResultsPage({ params }: { params: Promise<{ i
                 Analytics
               </Link>
             </p>
-            <h1 className="text-[28px] font-bold tracking-tight">Share link results</h1>
+            <h1 className="text-[28px] font-bold tracking-tight">{r.lti ? "LMS link results" : "Share link results"}</h1>
             <p className="mt-1 truncate font-mono text-[12.5px] text-ink-2">
               {r.url} · {r.status === "live" ? "live" : r.status === "expired" ? "expired" : "turned off"}
             </p>
@@ -57,7 +57,7 @@ export default async function ShareResultsPage({ params }: { params: Promise<{ i
         </div>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {stat("Views", r.views, "times the course was opened")}
-          {stat("Learners", r.learners, r.guestbook === "off" ? "one per browser" : "from the guestbook")}
+          {stat("Learners", r.learners, r.lti ? "named by the LMS" : r.guestbook === "off" ? "one per browser" : "from the guestbook")}
           {stat("Completion rate", pct(r.completionRate), r.expectedAudience ? `${r.finished} of ${r.expectedAudience} expected` : `${r.finished} of ${r.learners} who started`)}
           {stat("Average score", r.avgScore === null ? "–" : `${r.avgScore}%`, r.passed + r.failed ? `${r.passed} passed · ${r.failed} failed` : undefined)}
         </div>

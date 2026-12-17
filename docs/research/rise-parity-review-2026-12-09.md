@@ -157,6 +157,7 @@ extended `review.e2e.mjs` and `lms.e2e.mjs`.
     who pays, and the learner-data policy.
 13. **AICC**: dropped by decision 2026-12-16. Legacy, and SCORM 1.2 covers the LMSs that still accept it.
 14. **Rise survey import** ✅ 2026-12-16: checked against a real Rise web export (all six question types: `LINEAR_SCALE`, `RATING`, `MULTIPLE_CHOICE`, `MULTIPLE_RESPONSE`, `SHORT_RESPONSE`, `LONG_RESPONSE`, plus `isRequired`, scale end labels, sentiment `labels`). Imports as a real survey block, not knowledge checks; sentiment questions gained `faces` (2–5) and `labels` so Rise's 3-face Bad/Fair/Great survives.
+15. **LTI 1.3 (beyond Rise)** ✅ 2026-12-17: CourseForge is an LTI 1.3 Advantage tool. Owners connect an LMS with a one-time dynamic-registration link (or by hand) in Admin → LMS connections; authors offer a course from Export → LMS link (LTI); instructors add it with deep linking; learners launch it in the LMS (progress kept server-side, so it follows them across devices) and grades go back through AGS. Verified against Moodle 5 by `apps/studio/tests/lti.e2e.mjs`.
 14. **Guide**: cancelled 2026-12-05 (needs screen-recording ingest + transcription).
 15. **Reach 360 / Thinkific**: ➖, proprietary destinations.
 
