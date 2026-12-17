@@ -18,11 +18,15 @@ Use it instead of an [LMS package](/help/lms-packages) when your LMS supports LT
    - **Canvas, Blackboard, Brightspace and others:** look for LTI Advantage **dynamic registration**.
 4. The LMS registers CourseForge, and it appears under **Admin → LMS connections**.
 
+![Admin → LMS connections: a registration link, a connected Moodle, and the tool details for connecting by hand](/help/admin-lti.png)
+
 If your LMS can't use a registration link, set CourseForge up by hand. Register it in the LMS with the **Tool details** shown on the same page (login URL, redirect URL, keyset URL). Then copy the LMS's details into **Connect by hand**.
 
 ## Offer a course to your LMSs
 
 In the course, choose **Export → LMS link (LTI)…** and then **Offer to LMSs**. The course is now in the list instructors pick from. It's the published version. Changes you make afterwards reach learners when you choose **Publish update**, in every LMS at once. **Turn off** stops the course from opening anywhere.
+
+![The LMS link dialog: the course offered to LMSs, with Results, Publish update and Turn off](/help/lti-dialog.png)
 
 ## Add a course in the LMS (instructors)
 
