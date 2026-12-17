@@ -31,7 +31,7 @@ describe("convertRise", () => {
   it("maps supported blocks and variants", () => {
     expect(blocks.map((b) => `${b.type}:${b.variant}`)).toEqual([
       "text:heading-paragraph",
-      "statement:band",
+      "statement:shaded",
       "list:numbered",
       "image:centered", // Rise's "Image centered" is variant "hero"
       "tabs:underline",
@@ -85,7 +85,7 @@ describe("Rise 2024+ exports (scormcontent/runtime-data.js)", async () => {
     expect(parsed.lessons.map((l) => l.section)).toEqual(["Part one", undefined]);
   });
   it("maps the blocks", () => {
-    expect(b.map((x) => `${x.type}:${x.variant}`)).toEqual(["image:image-text", "text:subheading", "note:info", "table:default", "embed:default", "video:default", "embed:default", "button:single", "labeled-graphic:numbered", "divider:spacer", "gallery:grid-2", "list:bulleted"]);
+    expect(b.map((x) => `${x.type}:${x.variant}`)).toEqual(["image:image-text", "text:subheading", "note:accent", "table:bordered", "embed:default", "video:default", "embed:default", "button:single", "labeled-graphic:numbered", "divider:spacer", "gallery:grid-2", "list:bulleted"]);
   });
   it("turns large-type first lines into headings and cleans rich text", () => {
     expect(b[0]!.content).toMatchObject({ heading: "Big title", body: "<p>Intro body.</p>", imageSide: "right", image: { src: "media:rise-Hero_Shot.png", width: 760 } });
@@ -166,7 +166,8 @@ describe("Rise interactive blocks, in every export format", async () => {
   it("maps charts, sorting, scenario, code, survey and code snippets", () => {
     expect(b.map((x) => `${x.type}:${x.variant}`)).toEqual(["chart:column", "chart:line", "chart:pie", "sorting:default", "scenario:default", "code-block:default", "survey:default", "code-snippet:default"]);
     expect(b[0]!.content).toMatchObject({ title: "Tickets by team", labels: ["Support", "Sales"], series: [{ name: "Tickets", values: [42, 17] }] });
-    expect(b[0]!.content.colors).toEqual(["#ff631e", "#eb524d"]);
+    // Rise draws bars and lines in one colour; only pie slices are coloured one by one.
+    expect(b[0]!.content.colors).toBeUndefined();
     expect(b[1]!.content.colors).toBeUndefined(); // no colours in Rise: the theme's are used
     expect(b[2]!.content.colors).toEqual(["#1f77b4", "#ff7f0e"]);
     expect(b[1]!.content).toMatchObject({ labels: ["Mon", "Tue", "Wed"], series: [{ name: "Value", values: [5, 8, 0] }] });
@@ -323,16 +324,18 @@ describe("Rise layout variants (names as Rise stores them)", async () => {
   const r = await importFile("rise.zip", riseZip("xapi", riseInteractive));
   const b = Course.parse(r.course).lessons[1]!.blocks as { type: string; variant: string; content: Record<string, any> }[];
   it("statements, quotes, images, galleries and flashcard stacks", () => {
-    expect(b.map((x) => `${x.type}:${x.variant}`)).toEqual(["statement:band", "quote:on-image", "image:centered", "image:banner", "image:text-on-image", "gallery:carousel", "flashcards:stack", "accordion:default"]);
+    expect(b.map((x) => `${x.type}:${x.variant}`)).toEqual(["statement:shaded", "quote:on-image", "image:centered", "image:banner", "image:text-on-image", "gallery:carousel", "flashcards:stack", "accordion:default"]);
     expect(b[1]!.content).toMatchObject({ name: "Jo Park", avatar: { src: "media:rise-lobby.jpg" }, image: { src: "media:rise-1_full.png" } });
-    expect(b[4]!.content).toMatchObject({ heading: "Over" });
+    // Rise shows the words over the image as written: a bold first line stays a bold line.
+    expect(b[4]!.content).toMatchObject({ body: "<p><strong>Over</strong></p><p>Text</p>" });
+    expect(b[4]!.content.heading).toBeUndefined();
     expect(b[5]!.content.items).toHaveLength(2);
     expect(b[5]!.content.items[1].caption).toBe("Two");
   });
 });
 
 describe("Rise parity details (Dec 2026)", () => {
-  it("keeps timeline dates, flashcard back media and side types, and marker media/icons", async () => {
+  it("keeps timeline dates, flashcard side types (a side without one is text only, as Rise shows it), and marker media/icons", async () => {
     const img = { image: { key: "rise/x/a.png", originalUrl: "a.png" } };
     const course = {
       id: "c",
@@ -356,7 +359,9 @@ describe("Rise parity details (Dec 2026)", () => {
     expect(tl.map((i) => i.date)).toEqual(["1998", "2026"]);
     const card = (blocks.find((x) => x.type === "flashcards")!.content.items as { front: { display: string }; back: { display: string; image?: unknown } }[])[0]!;
     expect(card.front.display).toBe("full");
-    expect(card.back.image).toBeTruthy();
+    // Rise's default side type is "description": the back's media is a hidden leftover.
+    expect(card.back.display).toBe("text");
+    expect(card.back.image).toBeUndefined();
     const marker = (blocks.find((x) => x.type === "labeled-graphic")!.content.markers as { icon?: string; media?: unknown }[])[0]!;
     expect(marker.icon).toBe("info");
     expect(marker.media).toBeTruthy();
@@ -465,5 +470,101 @@ describe("Rise knowledge checks whose correct / corrects hold answer text (seen 
   it("without flags, the listed text is matched; a single choice keeps one answer", () => {
     expect(right(1)).toEqual(["<p>Recording and auditing sessions</p>", "<p>Access without exposing passwords</p>"]);
     expect(right(2)).toEqual(["<p>Recording and auditing sessions</p>"]);
+  });
+});
+
+describe("Rise blocks drawn as Rise draws them (from a real export of every block, 2026-12-17)", () => {
+  const img = (key: string) => ({ image: { key, originalUrl: key } });
+  const quote = (variant: string, settings: Record<string, unknown> = {}) => ({
+    id: `q${variant}`,
+    type: "quote",
+    family: "quote",
+    variant,
+    settings,
+    items: [{ id: `q${variant}1`, name: "<p>Avani Sadana</p>", paragraph: "<p>My secret power is a practice.</p>", avatar: { media: img("avatar.jpg") }, background: { media: img("lemon.jpg") } }],
+  });
+  const data = structuredClone(fixture) as unknown as RiseData;
+  const lesson = data.course.lessons.find((l) => l.type === "blocks")!;
+  lesson.items = [
+    ...["a", "b", "c", "d", "note"].map((v) => ({ id: `s${v}`, type: "text", family: "impact", variant: v, items: [{ id: `s${v}1`, paragraph: "<p>Steer it with <strong>intention</strong>.</p>" }] })),
+    ...["a", "b", "c", "d"].map((v) => quote(v)),
+    quote("a", { avatar: false }),
+    { id: "qs", type: "quote", family: "quote", variant: "stacked", items: [quote("x").items[0], { ...quote("y").items[0], name: "<p>Sam Lee</p>" }] },
+    { id: "tb", type: "text", family: "text", variant: "table", items: [{ id: "tb1", paragraph: "<table><thead><tr><th>Column 1</th><th>Column 2</th></tr></thead><tbody><tr><td>Cell 1</td><td>Cell 2</td></tr></tbody></table>" }] },
+    { id: "ov", type: "image", family: "image", variant: "text overlay", settings: { opacity: 0.5, opacityColor: "#000000" }, items: [{ id: "ov1", media: img("coast.jpg"), caption: "<p><b>Dip your toes in the water.</b></p>" }] },
+    {
+      id: "pr",
+      type: "interactive",
+      family: "interactive-fullscreen",
+      variant: "process",
+      items: [
+        { id: "p1", type: "intro", title: "Introduction", description: "<p>Hello</p>" },
+        { id: "p2", type: "summary", title: "Summary", description: "<p>Done</p>" },
+        { id: "p3", type: "step", title: "Step 1", description: "<p>One</p>" },
+        { id: "p4", type: "step", title: "Step 2", description: "<p>Two</p>" },
+      ],
+    },
+    {
+      id: "bs",
+      type: "interactive",
+      family: "buttons",
+      variant: "button stack",
+      items: [1, 2].map((n) => ({ id: `b${n}`, label: `Go to location ${n}`, destination: `https://example.com/${n}`, description: `<p><b>Location ${n}</b></p><p>About location ${n}.</p>` })),
+    },
+    { id: "ch", type: "chart", family: "chart", variant: "bar", title: "<p>Bars</p>", settings: { chartColor: "#123456" }, items: [{ id: "c1", type: "A", color: "#ff631e", value: "4" }, { id: "c2", type: "B", color: "#eb524d", value: "8" }] },
+    { id: "lg", type: "interactive", family: "interactive-fullscreen", variant: "labeledgraphic", media: img("lake.jpg"), items: [{ id: "m1", x: 51, y: 34, icon: "01", title: "Item 1", description: "<p>x</p>" }, { id: "m2", x: 20, y: 20, icon: "12", title: "Item 2", description: "<p>y</p>" }] },
+    { id: "em", type: "multimedia", family: "multimedia", variant: "embed", items: [{ id: "e1", media: { embed: { src: "https://player.vimeo.com/video/113569548", title: "Elk Mountains", description: "A small window in the high country." } } }] },
+    { id: "hc", type: "html", family: "html", variant: "inline", items: [{ id: "h1", srcdoc: "" }] },
+  ] as never;
+  const { course, report } = convertRise(data);
+  const parsed = Course.parse(course);
+  const blocks = parsed.lessons.flatMap((l) => l.blocks) as { type: string; variant: string; content: Record<string, any> }[];
+  const byType = (t: string) => blocks.filter((b) => b.type === t);
+  it("statements A–D and the note keep Rise's look", () => {
+    expect(byType("statement").map((b) => b.variant)).toEqual(["framed", "accent", "shaded", "shaded-accent"]);
+    expect(byType("note")[0]!.variant).toBe("accent");
+  });
+  it("quotes A–D keep their layouts; the avatar setting hides photos; stacked becomes one quote each", () => {
+    const q = byType("quote");
+    expect(q.slice(0, 4).map((b) => b.variant)).toEqual(["centered", "centered-large", "portrait", "shaded"]);
+    expect(q[0]!.content).toMatchObject({ name: "Avani Sadana", avatar: { src: "assets/avatar.jpg" } });
+    expect(q[4]!.content.avatar).toBeUndefined();
+    expect(q.slice(5).map((b) => [b.variant, b.content.name])).toEqual([["centered", "Avani Sadana"], ["centered", "Sam Lee"]]);
+    expect(new Set(blocks.map((b) => (b as { id?: string }).id)).size).toBe(blocks.length);
+  });
+  it("tables: theme-coloured header row, bordered, centred, no row headers", () => {
+    expect(byType("table")[0]).toMatchObject({ variant: "bordered", content: { header: true, rowHeaders: false, headerStyle: "brand", align: "center" } });
+  });
+  it("text on image keeps its words (Rise stores them in the caption), left-aligned with Rise's wash", () => {
+    const o = blocks.find((b) => b.variant === "text-on-image")!;
+    expect(o.content).toMatchObject({ body: "<p><strong>Dip your toes in the water.</strong></p>", textAlign: "start", overlay: 0.5 });
+  });
+  it("process: one step at a time, intro first and summary last", () => {
+    const p = byType("process")[0]!;
+    expect(p.variant).toBe("slides");
+    expect(p.content.items.map((i: { title: string }) => i.title)).toEqual(["Introduction", "Step 1", "Step 2", "Summary"]);
+  });
+  it("a button stack keeps every button's own title and description", () => {
+    const b = byType("button")[0]!;
+    expect(b.variant).toBe("list");
+    expect(b.content.items.map((i: { label: string; heading: string; body: string }) => [i.label, i.heading, i.body])).toEqual([
+      ["Go to location 1", "Location 1", "<p>About location 1.</p>"],
+      ["Go to location 2", "Location 2", "<p>About location 2.</p>"],
+    ]);
+  });
+  it("bar charts are one colour (Rise's chart colour), not one per bar", () => {
+    const c = byType("chart")[0]!;
+    expect(c.content.colors).toBeUndefined();
+    expect(c.content.series[0].color).toBe("#123456");
+  });
+  it("marker icons stored as Rise's numbers", () => {
+    expect(byType("labeled-graphic")[0]!.content.markers.map((m: { icon?: string }) => m.icon)).toEqual(["plus", "arrow"]);
+  });
+  it("an embed's title and description show under it, as in Rise", () => {
+    expect(byType("video")[0]!.content.caption).toBe("Elk Mountains. A small window in the high country.");
+  });
+  it("an empty code block is reported as empty, and the theme's greys stay grey", () => {
+    expect(report.skipped).toContainEqual(expect.objectContaining({ kind: "empty code block" }));
+    expect(parsed.theme.brand.neutral).toBe("#808080");
   });
 });

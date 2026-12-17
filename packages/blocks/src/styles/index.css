@@ -39,6 +39,8 @@
 :where(.cf-theme) img {
   display: block;
   max-width: 100%;
+  /* Without this an img's height attribute beats CSS aspect-ratio (imported images carry width/height). */
+  height: auto;
 }
 :where(.cf-theme) button {
   font: inherit;
@@ -212,6 +214,32 @@
   background: linear-gradient(var(--cf-accent), color-mix(in oklab, var(--cf-accent) 40%, transparent));
 }
 .cf-statement[data-variant="marker"] .cf-statement__text { font-size: clamp(1.35rem, 1.05rem + 1.1vw, 1.9rem); }
+/* Rise's statements A–D. Bold words keep the text colour (Rise sets them apart by weight only). */
+.cf-statement:is([data-variant="framed"], [data-variant="accent"], [data-variant="shaded"], [data-variant="shaded-accent"]) .cf-statement__text :is(em, strong) { color: inherit; }
+.cf-statement:is([data-variant="framed"], [data-variant="accent"], [data-variant="shaded"], [data-variant="shaded-accent"]) .cf-statement__text strong { font-weight: 700; }
+.cf-statement[data-variant="framed"] .cf-statement__body { text-align: center; padding-block: clamp(28px, 3.6vw, 40px); border-block: 1px solid var(--cf-border); }
+.cf-statement[data-variant="framed"] .cf-statement__text {
+  font-family: var(--cf-font-body);
+  font-weight: 700;
+  font-size: var(--cf-step-body);
+  line-height: 2;
+  letter-spacing: normal;
+  max-inline-size: 18em;
+  margin-inline: auto;
+}
+.cf-statement:is([data-variant="accent"], [data-variant="shaded-accent"]) .cf-statement__body::before {
+  content: "";
+  display: block;
+  width: 4.75rem;
+  height: 4px;
+  margin-bottom: 1.6rem;
+  background: var(--cf-accent);
+}
+.cf-statement[data-variant="accent"] .cf-statement__body { text-align: center; }
+.cf-statement[data-variant="accent"] .cf-statement__body::before { margin-inline: auto; }
+.cf-statement[data-variant="accent"] .cf-statement__text { font-weight: 200; font-size: clamp(1.45rem, 1.1rem + 1.1vw, 2rem); line-height: 1.5; letter-spacing: normal; }
+.cf-statement[data-variant="shaded"] .cf-statement__text { font-weight: 200; font-size: clamp(1.85rem, 1.2rem + 2.2vw, 2.8rem); line-height: 1.65; letter-spacing: normal; }
+.cf-statement[data-variant="shaded-accent"] .cf-statement__text { font-family: var(--cf-font-body); font-weight: 700; font-size: clamp(1.2rem, 1.05rem + 0.5vw, 1.5rem); line-height: 1.65; letter-spacing: normal; }
 
 /* ------------------------------------------------------------------- note */
 
@@ -228,6 +256,7 @@
 .cf-note[data-variant="tip"] .cf-note__box { --note: var(--cf-accent); }
 .cf-note[data-variant="warning"] .cf-note__box { --note: var(--cf-warning); }
 .cf-note[data-variant="success"] .cf-note__box { --note: var(--cf-success); }
+.cf-note[data-variant="accent"] .cf-note__box { --note: var(--cf-accent); border-color: var(--cf-accent); }
 .cf-note__icon {
   display: grid;
   place-items: center;
@@ -308,6 +337,27 @@
   background: radial-gradient(120% 90% at 30% 60%, rgb(8 10 16 / 0.58), rgb(8 10 16 / 0.78));
 }
 .cf-quote[data-variant="on-image"] .cf-quote__figure { max-width: var(--cf-w-text); margin-inline: auto; }
+
+/* Rise's quotes A–D: the photo is part of the layout. Quote text is set in the body face. */
+.cf-quote__layout { display: grid; gap: 1.6rem; }
+.cf-quote__main { position: relative; min-width: 0; }
+.cf-quote__photo { width: 4rem; height: 4rem; border-radius: 50%; object-fit: cover; }
+.cf-quote__layout .cf-quote__text { position: relative; font-family: var(--cf-font-body); font-size: var(--cf-step-body); font-weight: 400; line-height: 1.75; color: var(--cf-fg); }
+.cf-quote__layout .cf-quote__by { margin-top: 1.1em; }
+.cf-quote__layout .cf-quote__name { font-weight: 400; color: var(--cf-fg); }
+.cf-quote:is([data-variant="centered"], [data-variant="centered-large"]) .cf-quote__layout { justify-items: center; text-align: center; }
+.cf-quote:is([data-variant="centered"], [data-variant="centered-large"]) .cf-quote__by { justify-content: center; }
+.cf-quote[data-variant="centered"] .cf-quote__layout { padding-block: clamp(32px, 3.6vw, 44px); border-block: 1px solid var(--cf-border); }
+.cf-quote:is([data-variant="centered"], [data-variant="portrait"]) .cf-quote__name::before { content: "– "; }
+.cf-quote[data-variant="centered-large"] .cf-quote__text { font-family: var(--cf-font-heading); font-weight: 300; font-size: clamp(1.45rem, 1.1rem + 1.1vw, 2rem); line-height: 1.4; color: var(--cf-fg-heading); }
+.cf-quote[data-variant="centered-large"] .cf-quote__name { color: var(--cf-accent); }
+.cf-quote:is([data-variant="portrait"], [data-variant="shaded"]) .cf-quote__layout { grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: clamp(24px, 4vw, 64px); }
+.cf-quote[data-variant="portrait"] .cf-quote__photo { width: clamp(7rem, 16vw, 11.5rem); height: auto; aspect-ratio: 1; border-radius: 0; }
+.cf-quote[data-variant="portrait"] .cf-quote__mark { position: absolute; top: -0.12em; inset-inline-start: -0.12em; font-size: 12rem; color: var(--cf-fg); opacity: 0.07; pointer-events: none; }
+.cf-quote[data-variant="shaded"] .cf-quote__photo { width: 5rem; height: 5rem; }
+@media (max-width: 720px) {
+  .cf-quote:is([data-variant="portrait"], [data-variant="shaded"]) .cf-quote__layout { grid-template-columns: 1fr; }
+}
 .cf-quote[data-variant="on-image"] .cf-quote__text { font-size: clamp(1.6rem, 1.15rem + 1.8vw, 2.5rem); line-height: 1.24; font-weight: var(--cf-heading-weight); letter-spacing: var(--cf-track-h2); }
 
 /* ------------------------------------------------------------------- list */
@@ -444,7 +494,7 @@
     linear-gradient(180deg, rgb(6 8 14 / 0) 25%, rgb(6 8 14 / 0.55) 62%, rgb(6 8 14 / 0.86) 100%),
     linear-gradient(90deg, rgb(6 8 14 / 0.35), rgb(6 8 14 / 0) 60%);
 }
-.cf-image[data-variant="text-on-image"] .cf-imghero__scrim { background: rgb(6 8 14 / 0.6); }
+.cf-image[data-variant="text-on-image"] .cf-imghero__scrim { background: rgb(6 8 14 / var(--cf-wash, 0.6)); }
 .cf-imghero__content {
   position: relative;
   width: 100%;
@@ -472,6 +522,12 @@
   text-wrap: pretty;
 }
 .cf-image[data-variant="text-on-image"] .cf-imghero__body { margin-inline: auto; }
+/* Left-aligned text on the image under a short rule (Rise's text overlay). */
+.cf-image[data-variant="text-on-image"] .cf-imghero[data-align="start"] { min-height: min(52vh, 420px); text-align: start; }
+.cf-imghero[data-align="start"] .cf-imghero__content { max-width: calc(var(--cf-w-wide) + 2 * var(--cf-gutter)); padding-block: var(--cf-pad-L); }
+.cf-imghero[data-align="start"] .cf-imghero__content::before { content: ""; display: block; width: 3rem; height: 3px; margin-bottom: 1.6rem; background: currentColor; }
+.cf-imghero[data-align="start"] :is(.cf-imghero__title, .cf-imghero__body) { margin-inline: 0; }
+.cf-imghero[data-align="start"] .cf-imghero__body { font-family: var(--cf-font-heading); font-size: clamp(1.4rem, 1.1rem + 1vw, 2rem); line-height: 1.5; max-width: 17em; color: #fff; }
 .cf-credit {
   position: absolute;
   inset-inline-end: 12px;
@@ -787,6 +843,10 @@
   font-weight: 600;
   color: var(--cf-accent);
 }
+/* A text-only side sits centred on the card (as in Rise), with the flip hint along the bottom. */
+.cf-card__face:not(:has(img)) { text-align: center; padding-bottom: calc(clamp(18px, 2.4vw, 26px) + 1.8em); }
+.cf-card__face:not(:has(img)) .cf-card__text { margin-block: auto; }
+.cf-card__face:not(:has(img)) .cf-card__hint { position: absolute; inset-inline: 0; bottom: clamp(14px, 2vw, 20px); justify-content: center; margin: 0; }
 @media (max-width: 560px) {
   .cf-card { aspect-ratio: auto; display: grid; }
   .cf-card__inner { display: grid; height: auto; }
@@ -868,6 +928,19 @@
   margin: 0.35rem 0 0.4em;
 }
 .cf-process__media { display: block; margin-top: 1em; border-radius: var(--cf-radius-md); width: 100%; height: auto; }
+/* Process as slides (Rise's process): a card between round previous / next buttons. */
+.cf-slides { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: clamp(10px, 2.4vw, 28px); }
+.cf-slides__card { padding: clamp(24px, 4vw, 44px); border-radius: var(--cf-radius-lg); background: var(--cf-bg); color: var(--cf-fg); box-shadow: var(--cf-shadow-2); text-align: center; min-height: 12rem; display: grid; align-content: center; gap: 0.8em; }
+.cf-slides__card .cf-prose { text-align: start; }
+.cf-slides__title { font-family: var(--cf-font-heading); font-weight: var(--cf-heading-weight); font-size: var(--cf-step-h3); line-height: 1.25; color: var(--cf-fg-heading); }
+.cf-slides__next[data-primary] { background: var(--cf-fill); color: var(--cf-fill-fg); border-color: transparent; }
+.cf-slides__count { margin-top: 1em; text-align: center; font-size: var(--cf-step-small); font-weight: 600; color: var(--cf-fg-muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) {
+  .cf-slides { grid-template-columns: 1fr 1fr; }
+  .cf-slides__card { grid-column: 1 / -1; grid-row: 1; }
+  .cf-slides__prev { justify-self: start; }
+  .cf-slides__next { justify-self: end; }
+}
 
 /* ------------------------------------------------------------------- stats */
 
@@ -1177,6 +1250,8 @@ div.cf-gallery__open { cursor: default; }
 .cf-buttonrow__text > :last-child { margin-bottom: 0; }
 .cf-buttonrow__body { margin-top: 0.4em; }
 .cf-buttonrow > .cf-buttons { flex: 0 0 auto; }
+.cf-buttonlist { display: grid; gap: clamp(24px, 3vw, 36px); }
+.cf-buttonrow__title { font-weight: 700; color: var(--cf-fg-heading); }
 .cf-buttons[data-align="center"] { justify-content: center; }
 .cf-btn--cta { min-height: 52px; padding-inline: 1.6em; font-size: 0.95rem; border-radius: 999px; text-decoration: none; }
 a.cf-btn[aria-disabled] { opacity: 0.45; pointer-events: none; }
@@ -1332,6 +1407,9 @@ a.cf-btn[aria-disabled] { opacity: 0.45; pointer-events: none; }
 .cf-datatable tbody tr:hover { background: var(--cf-hover); }
 [data-variant="striped"] .cf-datatable tbody tr:nth-child(even) { background: color-mix(in oklab, var(--cf-fg) 4%, var(--cf-bg)); }
 [data-variant="bordered"] .cf-datatable th, [data-variant="bordered"] .cf-datatable td { border: 1px solid var(--cf-border); }
+/* A brand header row (Rise's table): the thead is a real brand surface, so its text colour is solved. */
+.cf-datatable thead[data-surface] th { background: var(--cf-bg); color: var(--cf-fg-heading); border-bottom-color: var(--cf-border); }
+.cf-datatable[data-align="center"] :is(th, td), .cf-datatable[data-align="center"] td[data-numeric] { text-align: center; }
 .cf-table__sort { all: unset; display: inline-flex; align-items: center; gap: 0.4em; cursor: pointer; border-radius: 4px; }
 .cf-table__sort:focus-visible { outline: 2px solid var(--cf-focus); outline-offset: 3px; }
 .cf-table__sorticon { color: var(--cf-fg-muted); display: inline-grid; }

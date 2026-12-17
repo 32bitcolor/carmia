@@ -151,7 +151,7 @@ function ContinueGate({ gate, previous, onContinue }: { gate: BlockOf<"continue"
   const { tokens, reduced } = useMotionTokens();
   // Must answer correctly: the check only marks itself complete when it's right (see MustPassContext).
   const correct = needsCorrect(gate, previous);
-  const needs = !!((gate.content.requireCompletion || correct) && previous && COMPLETABLE.has(previous.type) && !completed.has(previous.id));
+  const needs = !!((gate.content.requireCompletion || correct) && previous && (COMPLETABLE.has(previous.type) || (previous.type === "process" && previous.variant === "slides")) && !completed.has(previous.id));
   return (
     <motion.div
       className="cf-continue"

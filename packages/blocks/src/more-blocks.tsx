@@ -200,9 +200,10 @@ export function ButtonBlock({ block }: BlockProps<BlockOf<"button">>) {
   const { goToLesson } = useRuntime();
   const editing = useEditing();
   const stack = block.variant === "stack";
-  const buttons = (
+  const row = (list: typeof items, offset = 0) => (
     <div className="cf-buttons" data-align={align} data-accent={color?.toLowerCase()} data-shape={shape && shape !== "theme" ? shape : undefined} data-full={fullWidth || undefined}>
-      {items.map((b, i) => {
+      {list.map((b, k) => {
+        const i = k + offset;
         const cls = `cf-btn ${b.emphasis === "secondary" ? "cf-btn--ghost" : ""} cf-btn--cta`;
         const label = <Txt value={b.label} field={["content", "items", i, "label"]} />;
         const a = b.action;
@@ -224,6 +225,24 @@ export function ButtonBlock({ block }: BlockProps<BlockOf<"button">>) {
       })}
     </div>
   );
+  const buttons = row(items);
+  if (block.variant === "list")
+    // Like Rise's button stack: each button on its own row, with its own title and description.
+    return (
+      <Frame block={block}>
+        <div className="cf-buttonlist">
+          {items.map((b, i) => (
+            <div key={b.id} className="cf-buttonrow">
+              <div className="cf-buttonrow__text">
+                <Txt as="p" className="cf-buttonrow__title" value={b.heading} field={["content", "items", i, "heading"]} placeholder="Title (optional)" />
+                {(b.body || editing) && <Rich html={b.body ?? ""} className="cf-prose cf-buttonrow__body" field={["content", "items", i, "body"]} placeholder="Describe what's behind the button (optional)" />}
+              </div>
+              {row([b], i)}
+            </div>
+          ))}
+        </div>
+      </Frame>
+    );
   return (
     <Frame block={block}>
       {stack ? (

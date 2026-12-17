@@ -1,8 +1,8 @@
 import type { BlockOf } from "@courseforge/schema";
 import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@courseforge/motion";
-import { Plus } from "lucide-react";
-import { useId, useRef, useState, type KeyboardEvent } from "react";
-import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, type BlockProps, NarrationSlot } from "./core.tsx";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps, NarrationSlot } from "./core.tsx";
 import { ZoomImg } from "./media-blocks.tsx";
 
 /* --------------------------------------------------------------- accordion */
@@ -173,7 +173,67 @@ export function TabsBlock({ block }: BlockProps<BlockOf<"tabs">>) {
 
 /* ----------------------------------------------------------------- process */
 
+/** Rise's process: one step at a time in a card; done once the learner reaches the last one. */
+function ProcessSlides({ block }: BlockProps<BlockOf<"process">>) {
+  const t = useT();
+  const { heading, items, zoom } = block.content;
+  const { markComplete } = useRuntime();
+  const editing = useEditing();
+  const { tokens, reduced } = useMotionTokens();
+  const [i, setI] = useState(0);
+  const [dir, setDir] = useState(1);
+  const n = Math.min(i, items.length - 1);
+  const s = items[n]!;
+  useEffect(() => {
+    if (n === items.length - 1 && !editing) markComplete(block.id);
+  }, [n, items.length, editing, block.id, markComplete]);
+  const go = (k: number) => {
+    setDir(k > n ? 1 : -1);
+    setI(Math.max(0, Math.min(items.length - 1, k)));
+  };
+  return (
+    <Frame block={block}>
+      <BlockHeading field={["content", "heading"]}>{heading}</BlockHeading>
+      <div className="cf-slides" role="group" aria-roledescription="carousel" aria-label={heading || t("steps")}>
+        <button className="cf-iconbtn cf-slides__prev" onClick={() => go(n - 1)} disabled={n === 0} aria-label={t("previousStep")}>
+          <ChevronLeft size="1.2em" />
+        </button>
+        <AnimatePresence mode="wait" initial={false} custom={dir}>
+          <motion.div
+            key={s.id}
+            className="cf-slides__card"
+            data-surface="raised"
+            aria-roledescription="slide"
+            aria-label={t("stepOf", { n: n + 1, total: items.length })}
+            initial={reduced ? { opacity: 0 } : { opacity: 0, x: dir * 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, x: -dir * 24 }}
+            transition={{ duration: tokens.durationBase, ease: tokens.ease }}
+          >
+            <Txt as="h3" className="cf-slides__title" value={s.title} field={["content", "items", n, "title"]} />
+            {s.narration?.position === "top" && <NarrationSlot narration={s.narration} label={s.title} />}
+            <Rich html={s.body} className="cf-prose" field={["content", "items", n, "body"]} />
+            {s.narration?.position !== "top" && <NarrationSlot narration={s.narration} label={s.title} />}
+            {s.media && <ZoomImg media={s.media} className="cf-process__media" zoom={zoom} id={s.id} />}
+          </motion.div>
+        </AnimatePresence>
+        <button className="cf-iconbtn cf-slides__next" data-primary={n < items.length - 1 || undefined} onClick={() => go(n + 1)} disabled={n === items.length - 1} aria-label={t("nextStep")}>
+          <ChevronRight size="1.2em" />
+        </button>
+      </div>
+      <p className="cf-slides__count" aria-live="polite">
+        {t("stepOf", { n: n + 1, total: items.length })}
+      </p>
+    </Frame>
+  );
+}
+
 export function ProcessBlock({ block }: BlockProps<BlockOf<"process">>) {
+  if (block.variant === "slides") return <ProcessSlides block={block} />;
+  return <ProcessList block={block} />;
+}
+
+function ProcessList({ block }: BlockProps<BlockOf<"process">>) {
   const { heading, items } = block.content;
   const timeline = block.variant === "timeline";
   const editing = useEditing();

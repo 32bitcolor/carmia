@@ -51,6 +51,10 @@ export const BLOCK_CATALOG: Record<BlockType, BlockMeta> = {
       rule: "Framed by top and bottom rules",
       band: "Full-width brand-coloured band",
       marker: "Accent bar beside the text",
+      framed: "Small bold text between thin rules",
+      accent: "Light type under a short accent bar",
+      shaded: "Very large light type on a shaded band",
+      "shaded-accent": "Bold text under an accent bar on a shaded band",
     },
   },
   note: {
@@ -61,7 +65,7 @@ export const BLOCK_CATALOG: Record<BlockType, BlockMeta> = {
     defaultWidth: "text",
     defaultSurface: "page",
     hasItems: false,
-    variants: { info: "Neutral information", tip: "Helpful tip", warning: "Caution", success: "Positive outcome" },
+    variants: { info: "Neutral information", tip: "Helpful tip", warning: "Caution", success: "Positive outcome", accent: "In the theme colour, with an info icon" },
   },
   quote: {
     type: "quote",
@@ -77,6 +81,10 @@ export const BLOCK_CATALOG: Record<BlockType, BlockMeta> = {
       card: "Quote in a raised card with avatar",
       "on-image": "Quote over a full-width photo",
       carousel: "Several quotes, one at a time",
+      centered: "Photo above, text centred between thin rules",
+      "centered-large": "Photo above, large light text",
+      portrait: "Large square photo beside the text",
+      shaded: "Round photo beside the text on a shaded band",
     },
   },
   survey: {
@@ -179,7 +187,7 @@ export const BLOCK_CATALOG: Record<BlockType, BlockMeta> = {
     defaultWidth: "text",
     defaultSurface: "page",
     hasItems: true,
-    variants: { steps: "Numbered steps", timeline: "Vertical timeline with a date on each event" },
+    variants: { steps: "Numbered steps", timeline: "Vertical timeline with a date on each event", slides: "One step at a time in a card, with previous and next (like Rise's process)" },
   },
   stats: {
     type: "stats",
@@ -209,7 +217,7 @@ export const BLOCK_CATALOG: Record<BlockType, BlockMeta> = {
     defaultWidth: "text",
     defaultSurface: "page",
     hasItems: true,
-    variants: { single: "Optional heading and description with the button beside them (like a Rise button block)", stack: "Heading, description and buttons in a panel" },
+    variants: { single: "Optional heading and description with the button beside them (like a Rise button block)", stack: "Heading, description and buttons in a panel", list: "One row per button, each with its own title and description (like a Rise button stack)" },
   },
   video: {
     type: "video",

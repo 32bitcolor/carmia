@@ -56,14 +56,14 @@ export const TextBlock = block(
 
 export const StatementBlock = block(
   "statement",
-  ["bold", "rule", "band", "marker"],
+  ["bold", "rule", "band", "marker", "framed", "accent", "shaded", "shaded-accent"],
   z.object({ text: RichText, attribution: PlainText.optional() }),
-  "A key idea set large to stand out. Variants: bold (big type), rule (top/bottom rules), band (filled brand band), marker (accent bar)",
+  "A key idea set large to stand out. Variants: bold (big type), rule (top/bottom rules), band (filled brand band), marker (accent bar), framed (small bold text between thin rules), accent (light type under a short accent bar), shaded (very large light type on a shaded band; bold words stand out), shaded-accent (bold text under an accent bar on a shaded band). The last four match Rise's statements A–D",
 );
 
 export const NoteBlock = block(
   "note",
-  ["info", "tip", "warning", "success"],
+  ["info", "tip", "warning", "success", "accent"],
   z.object({
     title: PlainText.optional(),
     body: RichText,
@@ -76,7 +76,7 @@ export const NoteBlock = block(
 
 export const QuoteBlock = block(
   "quote",
-  ["classic", "large", "card", "on-image", "carousel"],
+  ["classic", "large", "card", "on-image", "carousel", "centered", "centered-large", "portrait", "shaded"],
   z.object({
     text: RichText,
     name: PlainText.optional(),
@@ -89,7 +89,7 @@ export const QuoteBlock = block(
       .default([])
       .describe("More quotes, shown one at a time by the 'carousel' variant"),
   }),
-  "A quotation with optional attribution and avatar",
+  "A quotation with optional attribution and avatar. centered: avatar above, text centred between thin rules; centered-large: avatar above, large light text; portrait: a large square photo beside the text; shaded: round photo beside the text on a shaded band (Rise's quotes A–D)",
 );
 
 export const ListBlock = block(
@@ -114,6 +114,8 @@ export const ImageBlock = block(
     imageSize: z.enum(["small", "medium", "large"]).default("medium").describe("Image-text: how much of the width the image takes (small about a third, medium about half, large about two thirds)"),
     zoom: z.boolean().default(true).describe("Learners can click the image to see it full screen (centered, full, banner and image-text)"),
     link: ButtonAction.optional().describe("Clicking the image opens a web page, goes to a lesson or starts an email (instead of zooming)"),
+    textAlign: z.enum(["center", "start"]).default("center").describe("Text-on-image: centred, or set on the left under a short rule (Rise's text overlay)"),
+    overlay: z.number().min(0).max(0.9).optional().describe("Text-on-image: how dark the wash over the photo is (0 to 0.9; default 0.6)"),
     shape: z
       .enum(["original", "16:9", "4:3", "1:1", "21:9"])
       .default("original")
@@ -202,7 +204,7 @@ export const FlashcardsBlock = block(
 
 export const ProcessBlock = block(
   "process",
-  ["steps", "timeline"],
+  ["steps", "timeline", "slides"],
   z.object({
     heading: PlainText.optional(),
     items: z
@@ -219,7 +221,7 @@ export const ProcessBlock = block(
       .min(2),
     zoom: z.boolean().default(true).describe("Learners can click an item's image to see it full screen (Rise's zoom on click)"),
   }),
-  "An ordered sequence: numbered steps or a vertical timeline",
+  "An ordered sequence: numbered steps, a vertical timeline, or slides (one step at a time, like Rise's process)",
 );
 
 export const StatsBlock = block(
@@ -260,7 +262,7 @@ export const GalleryBlock = block(
 
 export const ButtonBlock = block(
   "button",
-  ["single", "stack"],
+  ["single", "stack", "list"],
   z.object({
     heading: PlainText.optional(),
     body: RichText.optional(),
@@ -269,11 +271,20 @@ export const ButtonBlock = block(
     shape: ButtonShape.optional(),
     fullWidth: z.boolean().default(false).describe("Buttons stretch to fill their space"),
     items: z
-      .array(z.object({ ...ItemId, label: PlainText, action: ButtonAction.default({ kind: "url" }), emphasis: z.enum(["primary", "secondary"]).default("primary") }))
+      .array(
+        z.object({
+          ...ItemId,
+          label: PlainText,
+          action: ButtonAction.default({ kind: "url" }),
+          emphasis: z.enum(["primary", "secondary"]).default("primary"),
+          heading: PlainText.optional().describe("'list': this button's own title"),
+          body: RichText.optional().describe("'list': this button's own description"),
+        }),
+      )
       .min(1)
       .max(6),
   }),
-  "Call-to-action buttons: open a link, jump to a lesson or send an email. 'stack' shows several with a description",
+  "Call-to-action buttons: open a link, jump to a lesson or send an email. 'stack' shows several with one description; 'list' gives each button its own title and description on its own row (Rise's button stack)",
 );
 
 export const VideoBlock = block(
@@ -315,6 +326,9 @@ export const TableBlock = block(
   z.object({
     caption: PlainText.optional().describe("Describes the table (read first by screen readers)"),
     header: z.boolean().default(true).describe("First row is a header row"),
+    rowHeaders: z.boolean().default(true).describe("First column labels each row (set in bold)"),
+    headerStyle: z.enum(["plain", "brand"]).default("plain").describe("'brand' fills the header row with the theme colour (Rise's table header)"),
+    align: z.enum(["start", "center"]).default("start").describe("Cell text alignment (numeric columns stay right-aligned when 'start')"),
     sortable: z.boolean().default(false).describe("Learners can sort by clicking a column heading"),
     rows: z
       .array(z.object({ ...ItemId, cells: z.array(RichText).min(1).max(8) }))
