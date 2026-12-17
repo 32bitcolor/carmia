@@ -25,11 +25,11 @@ and newer Rise content types (Training Deck, Guide, AI Tutor).
 | Theme, cover, navigation, lesson headers | 100% | All 40 Rise `theme` keys map, plus several authors, a per-lesson author and the overlay-menu image (Tier 2) |
 | Authoring workflow | ~95% | Snapshots, find/replace, manage blocks, templates, paste list, eyedropper and lesson links are all done |
 | Custom block / canvas | ~95% | Shapes, lines, gradients, media, interactivity, per-device layouts (C6) and a 32-layout gallery are done (2026-12-15). Rise has ~60 layouts |
-| LMS publishing | ~97% | SCORM 2004 2nd/3rd/4th editions are done (Tier 1). Missing: AICC |
+| LMS publishing | 100% of what we need | SCORM 2004 2nd/3rd/4th editions are done (Tier 1). AICC dropped by decision 2026-12-16: SCORM 1.2/2004, xAPI and cmi5 cover modern LMSs |
 | Review and collaboration | ~98% | Versions, email review requests with due dates and reminders, comment export and comments off are all done (Tiers 1–2). File review (video, PDF, image) built 2026-12-16 |
 | Sharing and analytics | ~90% | Share links with a guestbook, view tracking and results, and a cross-course Analytics page (L5, built 2026-12-15). No AI insights beyond MCP |
 | Course types | ~80% | Course, Microlearning and Training Deck (built 2026-12-15). Guide cancelled; deck "Presented live" analytics built 2026-12-16 |
-| Learner AI | 0% | AI Tutor (P2) still waits on a provider decision |
+| Learner AI | Out of scope | AI Tutor dropped by decision 2026-12-16 |
 | Authoring AI | ➖ | MCP-first by design. Per-course **Source content** is done (Tier 2): agents read it with `get_source_content` |
 
 Weighted for how the JCU team actually works (authoring, then review, then LMS), overall parity was roughly
@@ -155,7 +155,7 @@ extended `review.e2e.mjs` and `lms.e2e.mjs`.
 ### Tier 4: needs a decision or an outside account
 12. **P2 AI Tutor**: needs a provider (an OpenAI-compatible endpoint like narration, or the Anthropic API),
     who pays, and the learner-data policy.
-13. **AICC**: legacy. Build it only if a target LMS requires it.
+13. **AICC**: dropped by decision 2026-12-16. Legacy, and SCORM 1.2 covers the LMSs that still accept it.
 14. **Guide**: cancelled 2026-12-05 (needs screen-recording ingest + transcription).
 15. **Reach 360 / Thinkific**: ➖, proprietary destinations.
 
