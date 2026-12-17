@@ -185,3 +185,15 @@ describe("library-linked question banks", () => {
     expect(() => setBankField(doc, id, ["libraryVersion"], 0)).toThrow();
   });
 });
+
+import { replaceTheme } from "./index.ts";
+describe("text size survives a theme or brand-kit change", () => {
+  it("keeps the course's text size unless the new theme sets one", () => {
+    const doc = load();
+    setCourseFields(doc, { theme: { ...readCourse(doc).theme, textSize: "compact" } } as never);
+    replaceTheme(doc, { preset: "atelier", brand: {}, fonts: [] } as never);
+    expect(readCourse(doc).theme).toMatchObject({ preset: "atelier", textSize: "compact" });
+    replaceTheme(doc, { preset: "grove", brand: {}, fonts: [], textSize: "large" } as never);
+    expect(readCourse(doc).theme.textSize).toBe("large");
+  });
+});

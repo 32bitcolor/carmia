@@ -502,6 +502,17 @@ export function DesignPanel({ course, theme, set, onClose, onPreview, themePicke
 
         <Section title="Fonts">
           <p className="text-[12px] leading-snug text-ink-3">Heading and body fonts come from the theme or brand kit (top bar). The interface font is used for buttons, menus and labels.</p>
+          <Seg
+            label="Text size"
+            value={course.theme.textSize ?? "standard"}
+            options={[
+              { id: "compact", label: "Compact" },
+              { id: "standard", label: "Standard" },
+              { id: "large", label: "Large" },
+            ]}
+            onChange={(v) => at(["theme", "textSize"], v === "standard" ? undefined : v)}
+          />
+          <p className="text-[11.5px] leading-snug text-ink-3">Compact uses Rise’s sizes (body 17px); Large suits courses read at a distance.</p>
           <label className={`block space-y-1.5 ${fontsLocked ? "opacity-50" : ""}`}>
             <span className="text-[12px] font-semibold text-ink-2">Interface font</span>
             <input

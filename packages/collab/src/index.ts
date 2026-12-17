@@ -109,6 +109,9 @@ export function setCourseFields(doc: Y.Doc, patch: Partial<Pick<CourseInput, "ti
 /** Replace the whole theme (applying a brand kit leaves no stale overrides behind), plus cover fields. */
 export function replaceTheme(doc: Y.Doc, theme: CourseInput["theme"], cover?: Partial<NonNullable<CourseInput["cover"]>>): void {
   const before = root(doc).toJSON();
+  // The text size is the course's own setting: changing preset or brand kit keeps it.
+  const kept = (before.theme as { textSize?: string } | undefined)?.textSize;
+  if (theme && kept && kept !== "standard" && (!theme.textSize || theme.textSize === "standard")) theme = { ...theme, textSize: kept as typeof theme.textSize };
   doc.transact(() => {
     root(doc).set("theme", toY(theme));
     if (cover) merge(root(doc), { cover });

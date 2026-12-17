@@ -971,7 +971,8 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     ...(c.type === "microlearning" && { format: "microlearning" }),
     ...(c.type === "presentation" && { format: "deck" }),
     cover: coverOut,
-    theme: { preset: "meridian", brand, fonts: faces },
+    // Rise's own type sizes (body 17px, headings 32/24).
+    theme: { preset: "meridian", brand, fonts: faces, textSize: "compact" },
     navigation,
     lessonHeader: microHeader,
     animateBlocks: t.animateBlockEntrance ?? true,
