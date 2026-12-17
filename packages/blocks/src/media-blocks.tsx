@@ -1,7 +1,7 @@
 import type { BlockOf, Media } from "@courseforge/schema";
 import { RevealItem, motion, useCountUp, useMotionTokens } from "@courseforge/motion";
 import { useScroll, useTransform } from "motion/react";
-import { lazy, Suspense, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
 
 // Icons load with the first block that shows one, so they stay out of the initial bundle.
@@ -115,9 +115,9 @@ export function ImageBlock({ block }: BlockProps<BlockOf<"image">>) {
   if (v === "hero" || v === "text-on-image") {
     return (
       <Frame block={block} width="full" bleed>
-        <div className="cf-imghero">
+        <div className="cf-imghero" data-align={v === "text-on-image" && block.content.textAlign === "start" ? "start" : undefined}>
           <Parallax media={image} strength={v === "hero" ? 0.14 : 0.08} />
-          <div className="cf-imghero__scrim" aria-hidden />
+          <div className="cf-imghero__scrim" aria-hidden style={v === "text-on-image" && block.content.overlay !== undefined ? ({ "--cf-wash": block.content.overlay } as CSSProperties) : undefined} />
           <div className="cf-imghero__content">
             <Txt as="h2" className="cf-imghero__title" value={heading} field={["content", "heading"]} placeholder="Headline" />
             {(body || editing) && <Rich html={body ?? ""} className="cf-imghero__body" field={["content", "body"]} placeholder="Supporting text" />}

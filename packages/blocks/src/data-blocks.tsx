@@ -15,7 +15,7 @@ const asNumber = (s: string) => {
 };
 
 export function TableBlock({ block }: BlockProps<BlockOf<"table">>) {
-  const { caption, header, sortable, rows } = block.content;
+  const { caption, header, sortable, rows, rowHeaders, headerStyle, align } = block.content;
   const editing = useEditing();
   const [sort, setSort] = useState<{ col: number; dir: 1 | -1 } | null>(null);
   const cols = Math.max(...rows.map((r) => r.cells.length));
@@ -41,10 +41,10 @@ export function TableBlock({ block }: BlockProps<BlockOf<"table">>) {
     <Frame block={block}>
       {/* Wide tables scroll inside a focusable region so keyboard users can reach every column. */}
       <div className="cf-table__scroll" role="region" aria-label={label} tabIndex={0}>
-        <table className="cf-datatable">
+        <table className="cf-datatable" data-align={align === "center" ? "center" : undefined}>
           {(caption || editing) && <Txt as="caption" className="cf-table__caption" value={caption} field={["content", "caption"]} placeholder="Table caption" />}
           {head && (
-            <thead>
+            <thead data-surface={headerStyle === "brand" ? "brand" : undefined}>
               <tr>
                 {Array.from({ length: cols }, (_, c) => {
                   const html = head.cells[c] ?? "";
@@ -71,7 +71,7 @@ export function TableBlock({ block }: BlockProps<BlockOf<"table">>) {
             {body.map(({ r, i }) => (
               <tr key={r.id}>
                 {Array.from({ length: cols }, (_, c) =>
-                  c === 0 && header ? (
+                  c === 0 && header && rowHeaders !== false ? (
                     <th key={c} scope="row">
                       <Rich html={r.cells[c] ?? ""} as="span" field={["content", "rows", i, "cells", c]} />
                     </th>

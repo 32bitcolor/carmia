@@ -236,31 +236,34 @@ interface RiseScene {
   }[];
 }
 
-/** One flashcard side: Rise's Text, Centered image or Full card image (its side `type`), with its media. */
+/**
+ * One flashcard side. Rise's side `type` decides what learners see: "description" (the default when it's
+ * missing) shows only the text, "image" only a centred image, "fullimage" only the image filling the card.
+ * Rise keeps a side's media even when its type hides it (new cards carry a stock picture), so it's dropped.
+ */
 function flashSide<M>(side: { description?: string; media?: RiseMedia; type?: unknown } | undefined, media: (m?: RiseMedia) => M | undefined, body: (html?: string) => string) {
-  const image = media(side?.media);
+  const kind = typeof side?.type === "string" ? side.type.toLowerCase() : "description";
+  const image = kind === "image" || kind === "fullimage" ? media(side?.media) : undefined;
   const text = side?.description ? body(side.description) : "";
-  const kind = typeof side?.type === "string" ? side.type.toLowerCase() : "";
-  const display = !image ? "text" : kind.includes("full") ? "full" : kind.includes("image") || kind.includes("center") || !text ? "image" : "text";
-  return { display, text, ...(image && { image }) } as { display: "text" | "image" | "full"; text: string; image?: M };
+  // An image side keeps its (hidden) text: as the full card's screen-reader caption, or shown if the image is missing.
+  if (image) return { display: kind === "fullimage" ? "full" : "image", text: kind === "fullimage" ? text : "", image } as { display: "text" | "image" | "full"; text: string; image?: M };
+  return { display: "text", text } as { display: "text" | "image" | "full"; text: string; image?: M };
 }
 
 /** Rise marker icon names → CourseForge marker icons (unknown ones keep the default). */
 function markerIcon(raw: unknown) {
-  const k = typeof raw === "string" ? raw.toLowerCase() : "";
+  // Rise stores its marker icons as numbers ("01" plus … "16" arrows).
+  const RISE_ICON: Record<string, string> = { "01": "plus", "02": "dot", "03": "info", "04": "question", "05": "check", "06": "close", "07": "heart", "08": "pin" };
+  const n = typeof raw === "string" && /^\d{1,2}$/.test(raw) ? raw.padStart(2, "0") : "";
+  const k = n ? (RISE_ICON[n] ?? (Number(n) >= 9 && Number(n) <= 16 ? "arrow" : "")) : typeof raw === "string" ? raw.toLowerCase() : "";
   const map: Record<string, string> = { plus: "plus", add: "plus", info: "info", information: "info", question: "question", help: "question", check: "check", checkmark: "check", close: "close", x: "close", times: "close", heart: "heart", pin: "pin", location: "pin", star: "star", search: "search", magnify: "search", arrow: "arrow", dot: "dot", circle: "dot", number: "number" };
   return map[k] as "plus" | "info" | "question" | "check" | "close" | "heart" | "pin" | "star" | "search" | "arrow" | "dot" | "number" | undefined;
 }
 
-/** Rise writes many block headings as a short, bold-only first paragraph: make it the heading. */
-function boldLead(t: { heading?: string; body: string }): { heading?: string; body: string } {
-  if (t.heading) return t;
-  const m = /^<p><strong>([^<]{1,120})<\/strong><\/p>([\s\S]*)$/.exec(t.body);
-  return m ? { heading: m[1]!.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim(), body: m[2]! } : t;
-}
-
-/** Rise statement variants (text family "impact": a–d) → CourseForge statement styles. */
-const STATEMENT: Record<string, string> = { a: "bold", b: "rule", c: "band", d: "marker" };
+/** Rise statement variants (text family "impact": a–d) → CourseForge's matching statement styles. */
+const STATEMENT: Record<string, string> = { a: "framed", b: "accent", c: "shaded", d: "shaded-accent" };
+/** Rise quote variants a–d → CourseForge's matching quote layouts. */
+const QUOTE: Record<string, string> = { a: "centered", b: "centered-large", c: "portrait", d: "shaded" };
 
 /** Rise character poses → CourseForge expressions. */
 const EMOTION_FOR: Record<string, string> = { neutral: "neutral", talking: "neutral", asking: "neutral", thinking: "neutral", happy: "happy", worried: "concerned", confused: "concerned", stressed: "concerned", alarmed: "surprised", angry: "upset", disappointed: "upset", surprised: "surprised" };
@@ -365,8 +368,13 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     ...(typeof b.settings?.textPadding === "number" && b.settings.textPadding >= 2 && { headingSpacing: (b.settings.textPadding >= 4.5 ? "L" : "M") as "M" | "L" }),
   });
 
-  /** A Rise question (knowledge check or quiz item). Rise's question-level `correct` / `corrects` win when they name answer ids. */
-  const question = (q: RiseItem): Record<string, unknown> | null => {
+  /**
+   * A Rise question. Which answers are right depends on where it lives (Rise's own schema):
+   * a knowledge-check block marks each answer `correct` (its question-level `correct` / `corrects` are loose
+   * strings, often stale answer text); a quiz question names answer ids in `correct` / `corrects` and its
+   * answers carry no flag (any left over are stale).
+   */
+  const question = (q: RiseItem, where: "block" | "quiz"): Record<string, unknown> | null => {
     const answers = (q.answers ?? []) as (NonNullable<RiseItem["answers"]>[number] & { matchTitle?: string; feedback?: string })[];
     // Rise's feedback types: "CHOICE" (each answer's own feedback), correct / incorrect
     // (feedbackCorrect, feedbackIncorrect), or one message for any response (feedback).
@@ -382,15 +390,13 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     const t = q.type ?? "";
     if (t === "MULTIPLE_CHOICE" || t === "MULTIPLE_RESPONSE") {
       const multi = t === "MULTIPLE_RESPONSE";
-      // Rise's question-level `correct` / `corrects` win when they name answer ids (per-answer flags can be stale).
-      // Some courses keep answer *text* there instead, possibly stale too: then the per-answer flags decide,
-      // and matching that text is the last resort.
       const listed = (multi ? ((q.corrects as unknown[] | undefined) ?? []) : [q.correct]).filter((x): x is string => typeof x === "string" && !!x);
       const ids = new Set(answers.map((a) => a.id));
       const byId = listed.filter((x) => ids.has(x));
       const flagged = answers.filter((a) => a.correct).map((a) => a.id);
       const byText = answers.filter((a) => listed.some((x) => plainText(x) === plainText(a.title))).map((a) => a.id);
-      const pick = byId.length ? byId : flagged.length ? flagged : byText;
+      const order = where === "block" ? [flagged, byId, byText] : [byId, flagged, byText];
+      const pick = order.find((x) => x.length) ?? [];
       const corrects = new Set<string>(multi ? pick : pick.slice(0, 1));
       const choices = answers.map((a) => ({ id: id(), text: rich(a.title).body || "<p></p>", correct: corrects.has(a.id), ...(a.feedback && plainText(a.feedback) && { feedback: rich(a.feedback).body }) }));
       if (choices.length < 2 || !choices.some((c) => c.correct)) return null;
@@ -469,13 +475,15 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     switch (b.type) {
       case "text": {
         if (fam === "impact" || v === "note" || v.startsWith("statement")) {
-          if (v.includes("note")) return out({ type: "note", variant: "info", content: { body: rich(first?.paragraph).body || "<p></p>" } });
-          return out({ type: "statement", variant: STATEMENT[v.replace(/^statement\s*/, "")] ?? "bold", content: { text: rich(first?.paragraph).body || "<p></p>" } });
+          // Rise's note is a theme-coloured box with an info icon.
+          if (v.includes("note")) return out({ type: "note", variant: "accent", content: { body: rich(first?.paragraph).body || "<p></p>" } });
+          return out({ type: "statement", variant: STATEMENT[v.replace(/^statement\s*/, "")] ?? "framed", content: { text: rich(first?.paragraph).body || "<p></p>" } });
         }
         if (v === "table") {
           const t = tableFromHtml(first?.paragraph ?? "", r);
           if (!t) break;
-          return out({ type: "table", variant: "default", content: { header: t.header, rows: t.rows.map((cells) => ({ id: id(), cells })) } });
+          // Rise draws every cell bordered and centred, with the header row in the theme colour.
+          return out({ type: "table", variant: "bordered", content: { header: t.header, rowHeaders: t.rowHeaders, headerStyle: "brand", align: "center", rows: t.rows.map((cells) => ({ id: id(), cells })) } });
         }
         if (v.includes("column")) return out({ type: "text", variant: "columns", content: { columns: items.slice(0, 4).map((i) => rich(i.paragraph).body) } });
         if (v === "heading" || v === "subheading") {
@@ -491,19 +499,23 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
         return out({ type: "text", variant: h && body.body ? (sub ? "subheading-paragraph" : "heading-paragraph") : h ? (sub ? "subheading" : "heading") : "paragraph", content: { ...(h && { heading: h }), body: body.body } });
       }
       case "statement": {
-        if (v.includes("note")) return out({ type: "note", variant: "info", content: { body: rich(first?.paragraph).body } });
-        return out({ type: "statement", variant: STATEMENT[v.replace(/^statement\s*/, "")] ?? "bold", content: { text: rich(first?.paragraph).body } });
+        if (v.includes("note")) return out({ type: "note", variant: "accent", content: { body: rich(first?.paragraph).body } });
+        return out({ type: "statement", variant: STATEMENT[v.replace(/^statement\s*/, "")] ?? "framed", content: { text: rich(first?.paragraph).body } });
       }
       case "quote": {
-        const variant = v.includes("image") || v.includes("background") ? "on-image" : v.includes("carousel") ? "carousel" : v.endsWith("b") ? "large" : v.endsWith("c") ? "card" : "classic";
+        const variant = v.includes("image") || v.includes("background") ? "on-image" : v.includes("carousel") ? "carousel" : (QUOTE[v.replace(/^quote\s*/, "")] ?? "centered");
+        // Rise's "avatar" setting off hides every photo (its stock avatar stays in the data).
+        const showAvatar = (b.settings as { avatar?: boolean } | undefined)?.avatar !== false;
         // Rise keeps the attribution in `name` and the pictures in `avatar` / `background` (older exports: `title` / `media`).
         type QuoteItem = RiseItem & { name?: string; avatar?: { media?: RiseMedia }; background?: { media?: RiseMedia } };
         const q = (i: QuoteItem) => {
           const name = plainText(i.name ?? i.title ?? "").replace(/^[-–—]\s*/, "");
-          const avatar = media(i.avatar?.media) ?? (variant !== "on-image" ? media(i.media) : undefined);
+          const avatar = showAvatar ? (media(i.avatar?.media) ?? (variant !== "on-image" ? media(i.media) : undefined)) : undefined;
           return { text: rich(i.paragraph).body || "<p></p>", ...(name && { name }), ...(avatar && { avatar }) };
         };
         const f = (first ?? {}) as QuoteItem;
+        // "Stacked" shows every quote, one under another: one quote block each.
+        if (v === "stacked") return items.map((i, k) => ({ ...common, ...(k > 0 && { id: id() }), type: "quote", variant: "centered", content: q(i as QuoteItem) }) as BlockInput);
         const bg = media(f.background?.media) ?? media(f.media);
         return out({ type: "quote", variant, content: { ...q(f), ...(variant === "on-image" && bg && { image: bg }), ...(variant === "carousel" && { more: items.slice(1, 9).map((i) => ({ id: id(), ...q(i as QuoteItem) })) }) } });
       }
@@ -516,9 +528,15 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
         if (fam === "gallery") return gallery();
         const img = media(first?.media);
         if (!img) break;
-        const text = boldLead(rich(first?.paragraph, true));
         const caption = first?.caption ? plainText(first.caption) : "";
-        if (v.includes("overlay") || v.includes("text on")) return out({ type: "image", variant: "text-on-image", content: { image: img, ...(text.heading && { heading: text.heading }), ...(text.body && { body: text.body }) } });
+        // Rise keeps text-on-image's words in the caption field (paragraph in older exports).
+        if (v.includes("overlay") || v.includes("text on")) {
+          const over = rich(first?.paragraph || first?.caption).body;
+          const wash = Number((b.settings as { opacity?: unknown } | undefined)?.opacity);
+          return out({ type: "image", variant: "text-on-image", content: { image: img, textAlign: "start", ...(Number.isFinite(wash) && { overlay: Math.min(0.9, Math.max(0, wash)) }), ...(over && { body: over }) } });
+        }
+        // Rise shows image-and-text's words as written (a bold first line stays a bold line).
+        const text = rich(first?.paragraph, true);
         if (v.includes("aside") || v.includes("text")) {
           const st = b.settings as { imagePosition?: string; imageSize?: string } | undefined;
           const side = st?.imagePosition === "right" ? "right" : "left";
@@ -532,7 +550,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
       case "gallery":
         return gallery();
       case "multimedia": {
-        const m = (first?.media ?? {}) as { embed?: { src?: string; originalUrl?: string; title?: string }; video?: { key?: string; src?: string; originalUrl?: string }; audio?: { key?: string; src?: string }; attachment?: { key?: string; src?: string; originalUrl?: string } };
+        const m = (first?.media ?? {}) as { embed?: { src?: string; originalUrl?: string; title?: string; description?: string }; video?: { key?: string; src?: string; originalUrl?: string }; audio?: { key?: string; src?: string }; attachment?: { key?: string; src?: string; originalUrl?: string } };
         if (v.includes("embed") || m.embed) {
           const raw = (m.embed?.src ?? m.embed?.originalUrl ?? "").replace(/&amp;/g, "&");
           let url = (/src=["']([^"']+)["']/i.exec(raw)?.[1] ?? raw).trim();
@@ -549,9 +567,12 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
           const host = new URL(url).hostname;
           const known = /navattic/i.test(host) ? "Interactive demo" : /docs\.google\.com\/forms/i.test(url) ? "Form" : "";
           const title = plainText(first?.title ?? "") || m.embed?.title || known || (provider ? provider.replace(/,? Inc\.?$/, "") : "") || host;
-          if (VIDEO_HOST.test(url)) return out({ type: "video", variant: "default", content: { source: "embed", src: url, title } });
+          // Rise shows an embed's title and description under it (its "metadata"), unless turned off.
+          const meta = (b.settings as { showMetaData?: boolean } | undefined)?.showMetaData !== false;
+          const about = meta ? [plainText(m.embed?.title ?? ""), plainText(m.embed?.description ?? "")].filter(Boolean).join(". ").slice(0, 600) : "";
+          if (VIDEO_HOST.test(url)) return out({ type: "video", variant: "default", content: { source: "embed", src: url, title, ...(about && { caption: about }) } });
           const form = /docs\.google\.com\/forms|forms\.office\.com|typeform\.com/i.test(url);
-          return out({ type: "embed", variant: "default", content: { url, title: /wistia/i.test(host) ? `Video (${title})` : title, ...(form ? { aspect: "fixed", height: 900 } : { aspect: "16:9" }), ...((b.settings as { showBorder?: boolean } | undefined)?.showBorder === false && { border: false }) } });
+          return out({ type: "embed", variant: "default", content: { url, title: /wistia/i.test(host) ? `Video (${title})` : title, ...(form ? { aspect: "fixed", height: 900 } : { aspect: "16:9" }), ...(about && !form && { caption: about }), ...((b.settings as { showBorder?: boolean } | undefined)?.showBorder === false && { border: false }) } });
         }
         if (v === "code" || typeof (first as { code?: unknown } | undefined)?.code === "string") {
           const code = decode(String((first as { code?: string }).code ?? "")).slice(0, 50_000);
@@ -626,14 +647,20 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
             return { id: id(), label: plainText(it.label ?? "") || "Open", action };
           });
           if (!btns.length) break;
-          const text = rich(first?.description, true);
-          // Rise writes the button's title as a bold first line, then a line break and the description.
-          const lead = !text.heading && /^<p><strong>([^<]{1,120})<\/strong>(?:<br>)+([\s\S]*)$/.exec(text.body);
-          if (lead) {
-            text.heading = lead[1]!.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
-            text.body = lead[2]!.startsWith("</p>") ? lead[2]!.slice(4) : `<p>${lead[2]}`;
-          }
-          return out({ type: "button", variant: btns.length > 1 ? "stack" : "single", content: { ...(text.heading && { heading: text.heading }), ...(text.body && { body: text.body }), items: btns.slice(0, 6) } });
+          // Rise writes each button's title as a bold first line (its own paragraph, or a line break), then the description.
+          const describe = (html?: string) => {
+            const text = rich(html, true);
+            const lead = !text.heading && /^<p><strong>([^<]{1,120})<\/strong>(?:<br>)*([\s\S]*)$/.exec(text.body);
+            if (lead) {
+              text.heading = lead[1]!.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
+              text.body = lead[2]!.startsWith("</p>") ? lead[2]!.slice(4) : `<p>${lead[2]}`;
+            }
+            return { ...(text.heading && { heading: text.heading }), ...(text.body && plainText(text.body) && { body: text.body }) };
+          };
+          const withText = items.filter((i) => (i as { label?: string }).label);
+          // A Rise button stack is one row per button, each with its own title and description.
+          if (btns.length > 1) return out({ type: "button", variant: "list", content: { items: btns.slice(0, 6).map((x, k) => ({ ...x, ...describe(withText[k]?.description) })) } });
+          return out({ type: "button", variant: "single", content: { ...describe(first?.description), items: btns } });
         }
         if (v.includes("labeledgraphic") || v.includes("labeled graphic")) {
           const img = media((b as RiseBlock & { media?: RiseMedia }).media);
@@ -646,7 +673,10 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
           });
           return out({ type: "labeled-graphic", variant: "numbered", content: { image: img, markers, zoom: b.settings?.zoomOnClick !== false } });
         }
-        const panels = items.map((i) => {
+        // Rise's process has an intro card first and a summary card last, wherever they sit in the data.
+        const rank = (i: RiseItem) => ((i as { type?: string }).type === "intro" ? 0 : (i as { type?: string }).type === "summary" ? 2 : 1);
+        const ordered = v === "process" ? [...items].sort((a, b) => rank(a) - rank(b)) : items;
+        const panels = ordered.map((i) => {
           const m = media(i.media);
           const date = typeof i.date === "string" ? plainText(i.date).slice(0, 80) : "";
           return { id: id(), title: plainText(i.title ?? "") || "Untitled", body: rich(i.description).body || "<p></p>", ...(m && { media: m }), ...(date && { date }) };
@@ -654,7 +684,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
         const zoom = b.settings?.zoomOnClick !== false;
         if (v === "accordion") return out({ type: "accordion", content: { items: panels, zoom } });
         if (v === "tabs" && panels.length >= 2) return out({ type: "tabs", content: { items: panels, zoom } });
-        if ((v === "process" || v === "timeline") && panels.length >= 2) return out({ type: "process", variant: v === "timeline" ? "timeline" : "steps", content: { items: panels, zoom } });
+        if ((v === "process" || v === "timeline") && panels.length >= 2) return out({ type: "process", variant: v === "timeline" ? "timeline" : "slides", content: { items: panels, zoom } });
         if (v.includes("flashcard") || fam === "flashcard")
           return out({
             type: "flashcards",
@@ -665,18 +695,23 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
       }
       case "chart": {
         const rows = items.map((i) => ({ label: plainText(String(i.type ?? i.title ?? "")) || "Item", value: Number(String((i as { value?: unknown }).value ?? "").replace(/[^\d.-]/g, "")) || 0, color: String((i as { color?: unknown }).color ?? "") })).slice(0, 24);
-        // Rise colours each bar, point or slice; keep them when every item has one.
-        const colors = rows.every((x) => /^#[0-9a-f]{6}$/i.test(x.color)) ? rows.map((x) => x.color.toLowerCase()) : undefined;
+        // Rise colours each pie slice; bars and lines are drawn in one colour (settings.chartColor, else the theme's).
+        const colors = v === "pie" && rows.every((x) => /^#[0-9a-f]{6}$/i.test(x.color)) ? rows.map((x) => x.color.toLowerCase()) : undefined;
+        const one = (b.settings as { chartColor?: string } | undefined)?.chartColor;
+        const seriesColor = v !== "pie" && typeof one === "string" && /^#[0-9a-f]{6}$/i.test(one) ? one.toLowerCase() : undefined;
         if (!rows.length) break;
         const bb = b as RiseBlock & { title?: string; itemsLabel?: string; valuesLabel?: string };
         const title = plainText(bb.title ?? "");
         // Rise's bar chart draws vertical bars (CourseForge "column").
         const variant = v === "line" ? "line" : v === "pie" ? "pie" : "column";
-        return out({ type: "chart", variant, content: { ...(title && { title }), labels: rows.map((x) => x.label), series: [{ id: id(), name: plainText(bb.valuesLabel ?? "") || "Value", values: rows.map((x) => x.value) }], ...(colors && { colors }), ...(b.settings?.lineCurve === "natural" && { curve: "smooth" }) } });
+        return out({ type: "chart", variant, content: { ...(title && { title }), labels: rows.map((x) => x.label), series: [{ id: id(), name: plainText(bb.valuesLabel ?? "") || "Value", values: rows.map((x) => x.value), ...(seriesColor && { color: seriesColor }) }], ...(colors && { colors }), ...(b.settings?.lineCurve === "natural" && { curve: "smooth" }) } });
       }
       case "html": {
         const html = String((first as { srcdoc?: string } | undefined)?.srcdoc ?? "");
-        if (!html.trim()) break;
+        if (!html.trim()) {
+          r.skip("empty code block", "The Rise code block had no code in it");
+          return [];
+        }
         return out({ type: "code-block", variant: "default", content: { title: "Interactive activity", html: html.slice(0, 200_000), css: "", js: "", height: 400 } });
       }
       case "survey": {
@@ -728,7 +763,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
         return out({ type: "survey", content: { ...(title && { title }), questions: questions.slice(0, 30) } } as BlockInput);
       }
       case "knowledgeCheck": {
-        const q = first && question(first);
+        const q = first && question(first, "block");
         if (!q) break;
         return out({ type: "knowledge-check", content: q });
       }
@@ -764,7 +799,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
       };
       const hex = (c: unknown) => (typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c) ? c.toLowerCase() : undefined);
       const qs = (l.items ?? []).map((q) => {
-        const c = question(q as unknown as RiseItem);
+        const c = question(q as unknown as RiseItem, "quiz");
         if (!c) r.skip(`quiz question: ${(q as unknown as RiseItem).type ?? "?"}`, "Question type not converted yet");
         return c && { id: id(), ...c };
       }).filter(Boolean) as Record<string, unknown>[];
@@ -908,6 +943,8 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     .map((f) => ({ family: f.name, src: `${base}lib/fonts/${f.key}`, weight: /^\d{3}$/.test(f.weight ?? "") ? f.weight! : "400", style: f.style === "italic" ? "italic" : "normal" }));
   const brand = {
     primary: t.colorAccent ?? c.color,
+    // Rise's greys are pure greys (page #f5f5f5, text black): don't tint them toward the brand.
+    neutral: "#808080",
     ...(heading[0] && { headingFont: heading[0].name }),
     ...(body[0] && { bodyFont: body[0].name }),
     ...(ui[0] && ui[0].name !== body[0]?.name && { uiFont: ui[0].name }),

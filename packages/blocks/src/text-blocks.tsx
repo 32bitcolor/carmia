@@ -36,13 +36,15 @@ export function TextBlock({ block }: BlockProps<BlockOf<"text">>) {
 
 export function StatementBlock({ block }: BlockProps<BlockOf<"statement">>) {
   const { text, attribution } = block.content;
-  const band = block.variant === "band";
+  const v = block.variant;
+  const band = v === "band";
+  const shaded = v === "shaded" || v === "shaded-accent";
   return (
     <Frame
       block={block}
-      surface={band && block.style.surface === "page" ? "brand" : undefined}
+      surface={block.style.surface === "page" ? (band ? "brand" : shaded ? "subtle" : undefined) : undefined}
       // Left-aligned variants share the reading column's edge; centred ones sit narrower.
-      width={block.variant === "bold" || block.variant === "marker" ? "text" : band ? "text" : "narrow"}
+      width={v === "rule" || v === "framed" ? "narrow" : shaded ? "wide" : "text"}
     >
       <figure className="cf-statement__body">
         <Rich html={text} className="cf-statement__text" field={["content", "text"]} />
@@ -54,7 +56,7 @@ export function StatementBlock({ block }: BlockProps<BlockOf<"statement">>) {
 
 const LazyIcon = lazy(() => import("./icons.tsx").then((m) => ({ default: m.Icon })));
 
-const NOTE_ICON = { info: Info, tip: Lightbulb, warning: TriangleAlert, success: CircleCheck } as const;
+const NOTE_ICON = { info: Info, tip: Lightbulb, warning: TriangleAlert, success: CircleCheck, accent: Info } as const;
 
 export function NoteBlock({ block }: BlockProps<BlockOf<"note">>) {
   const Icon = NOTE_ICON[block.variant];
@@ -144,11 +146,42 @@ function QuoteCarousel({ block }: BlockProps<BlockOf<"quote">>) {
   );
 }
 
+/** Quote layouts with the photo as part of the layout (Rise's quotes A–D), not beside the name. */
+const QUOTE_PHOTO_LAYOUT = new Set(["centered", "centered-large", "portrait", "shaded"]);
+
 export function QuoteBlock({ block }: BlockProps<BlockOf<"quote">>) {
   const { text, name, role, avatar, image } = block.content;
-  const onImage = block.variant === "on-image";
+  const v = block.variant;
+  const onImage = v === "on-image";
   const editing = useEditing();
-  if (block.variant === "carousel") return <QuoteCarousel block={block} />;
+  if (v === "carousel") return <QuoteCarousel block={block} />;
+  if (QUOTE_PHOTO_LAYOUT.has(v)) {
+    return (
+      <Frame block={block} width="text" surface={v === "shaded" && block.style.surface === "page" ? "subtle" : undefined}>
+        <figure className="cf-quote__figure cf-quote__layout">
+          {avatar && <img className="cf-quote__photo" src={avatar.src} alt="" style={{ objectPosition: `${avatar.focal.x * 100}% ${avatar.focal.y * 100}%` }} />}
+          <div className="cf-quote__main">
+            {v === "portrait" && (
+              <span className="cf-quote__mark" aria-hidden>
+                “
+              </span>
+            )}
+            <blockquote className="cf-quote__text">
+              <Rich html={text} field={["content", "text"]} />
+            </blockquote>
+            {(name || role || editing) && (
+              <figcaption className="cf-quote__by">
+                <span>
+                  <Txt className="cf-quote__name" value={name} field={["content", "name"]} placeholder="Name" />
+                  <Txt className="cf-quote__role" value={role} field={["content", "role"]} placeholder="Role" />
+                </span>
+              </figcaption>
+            )}
+          </div>
+        </figure>
+      </Frame>
+    );
+  }
   return (
     <Frame block={block} width={onImage ? "full" : undefined} bleed={onImage}>
       {onImage && image && (

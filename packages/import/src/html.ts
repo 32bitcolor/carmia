@@ -465,7 +465,7 @@ export function plainText(html: string): string {
 }
 
 /** An HTML <table> as table-block rows (header detected from <th> / <thead>). */
-export function tableFromHtml(html: string, r: Report): { header: boolean; rows: string[][] } | null {
+export function tableFromHtml(html: string, r: Report): { header: boolean; rowHeaders: boolean; rows: string[][] } | null {
   const doc = parseDocument(html ?? "", { decodeEntities: true });
   const find = (nodes: ChildNode[]): Element | null => {
     for (const n of nodes) if (isEl(n)) { if (n.name === "table") return n; const f = find(n.children); if (f) return f; }
@@ -481,5 +481,8 @@ export function tableFromHtml(html: string, r: Report): { header: boolean; rows:
   if (!width) return null;
   const header = !!cells[0]?.length && cells[0]!.every((c) => c.name === "th");
   const cell = (c?: Element) => (c ? trimInline(inline(c.children, r).replace(/\s+/g, " ")) : "");
-  return { header, rows: cells.map((row) => Array.from({ length: width }, (_, i) => cell(row[i]))) };
+  // Row headers only when the source marks every body row's first cell as one.
+  const body = cells.slice(header ? 1 : 0);
+  const rowHeaders = body.length > 0 && body.every((row) => row[0]?.name === "th");
+  return { header, rowHeaders, rows: cells.map((row) => Array.from({ length: width }, (_, i) => cell(row[i]))) };
 }
