@@ -82,6 +82,7 @@ const ThemeArg = z
     preset: z.enum(Object.keys(PRESETS) as [string, ...string[]]).optional(),
     mode: z.enum(["light", "dark"]).optional(),
     motion: z.enum(["calm", "crisp", "playful", "cinematic"]).optional(),
+    textSize: z.enum(["standard", "compact", "large"]).optional().describe("Text sizes: standard, compact (Rise's sizes) or large"),
     brand: z.object({ primary: z.string().optional(), secondary: z.string().optional(), accent: z.string().optional(), headingFont: z.string().optional(), bodyFont: z.string().optional(), shape: z.enum(["sharp", "soft", "round"]).optional() }).optional(),
   })
   .describe("Look and feel. Brand colours are contrast-checked automatically.");

@@ -37,8 +37,19 @@ export function fontFaceCss(f: FontFace): string {
  * re-scopes the same `--cf-bg/--cf-fg/...` variables, so block CSS only ever
  * reads the generic names and nests correctly.
  */
+/**
+ * Type sizes [min, max] in px at the narrowest and widest layouts, per text-size setting.
+ * "compact" is Rise's scale (body 17, h2 32, h3 24 at desktop width).
+ */
+const TYPE_SCALES = {
+  standard: { display: [40, 72], h1: [32, 52], h2: [26, 38], h3: [21, 26], lead: [19, 23], body: [17, 19], small: [14, 15], label: [13, 14] },
+  compact: { display: [36, 60], h1: [28, 44], h2: [24, 32], h3: [20, 24], lead: [17, 20], body: [16, 17], small: [13, 14], label: [12, 13] },
+  large: { display: [44, 80], h1: [35, 58], h2: [28, 42], h3: [23, 29], lead: [21, 25], body: [19, 21], small: [16, 17], label: [14, 15] },
+} as const;
+
 export function themeToCss(t: ThemeTokens, scope = ".cf-theme"): string {
   const hs = t.headingScale;
+  const ts = TYPE_SCALES[t.textSize ?? "standard"];
   const h = (min: number, max: number) => fluid(min * hs, max * hs);
   const tr = t.fonts.heading.tracking ?? 1;
   const font = (f: { family: string; fallback: string }) => `${cssString(f.family)}, ${f.fallback}`;
@@ -55,14 +66,14 @@ export function themeToCss(t: ThemeTokens, scope = ".cf-theme"): string {
     `--cf-font-ui:${font(t.fonts.ui ?? t.fonts.body)};`,
     `--cf-font-mono:${t.fonts.mono};`,
     `--cf-heading-weight:${t.fonts.heading.headingWeight ?? 700};`,
-    `--cf-step-display:${h(40, 72)};`,
-    `--cf-step-h1:${h(32, 52)};`,
-    `--cf-step-h2:${h(26, 38)};`,
-    `--cf-step-h3:${h(21, 26)};`,
-    `--cf-step-lead:${fluid(19, 23)};`,
-    `--cf-step-body:${fluid(17, 19)};`,
-    `--cf-step-small:${fluid(14, 15)};`,
-    `--cf-step-label:${fluid(13, 14)};`,
+    `--cf-step-display:${h(ts.display[0], ts.display[1])};`,
+    `--cf-step-h1:${h(ts.h1[0], ts.h1[1])};`,
+    `--cf-step-h2:${h(ts.h2[0], ts.h2[1])};`,
+    `--cf-step-h3:${h(ts.h3[0], ts.h3[1])};`,
+    `--cf-step-lead:${fluid(ts.lead[0], ts.lead[1])};`,
+    `--cf-step-body:${fluid(ts.body[0], ts.body[1])};`,
+    `--cf-step-small:${fluid(ts.small[0], ts.small[1])};`,
+    `--cf-step-label:${fluid(ts.label[0], ts.label[1])};`,
     `--cf-track-display:${(-0.03 * tr).toFixed(4)}em;`,
     `--cf-track-h1:${(-0.025 * tr).toFixed(4)}em;`,
     `--cf-track-h2:${(-0.02 * tr).toFixed(4)}em;`,
@@ -91,8 +102,8 @@ export function themeToCss(t: ThemeTokens, scope = ".cf-theme"): string {
   // values at 1280px wide (each fluid token's maximum) whatever the window's width.
   const px = (n: number) => `${+(n / 16).toFixed(4)}rem`;
   const slide = [
-    `--cf-step-display:${px(72 * hs)};--cf-step-h1:${px(52 * hs)};--cf-step-h2:${px(38 * hs)};--cf-step-h3:${px(26 * hs)};`,
-    `--cf-step-lead:${px(23)};--cf-step-body:${px(19)};--cf-step-small:${px(15)};--cf-step-label:${px(14)};`,
+    `--cf-step-display:${px(ts.display[1] * hs)};--cf-step-h1:${px(ts.h1[1] * hs)};--cf-step-h2:${px(ts.h2[1] * hs)};--cf-step-h3:${px(ts.h3[1] * hs)};`,
+    `--cf-step-lead:${px(ts.lead[1])};--cf-step-body:${px(ts.body[1])};--cf-step-small:${px(ts.small[1])};--cf-step-label:${px(ts.label[1])};`,
     `--cf-gutter:${px(48)};--cf-pad-S:${px(20)};--cf-pad-M:${px(38)};--cf-pad-L:${px(80)};--cf-pad-XL:${px(128)};`,
   ].join("");
 

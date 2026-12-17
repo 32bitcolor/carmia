@@ -28,6 +28,8 @@ export function kitToTheme(kit: BrandKit, ref: KitRef): ThemeSettings {
       shape: kit.shape,
     },
     fonts: [...(embeddable(heading) ? heading.faces : []), ...(embeddable(body) && body.family !== heading.family ? body.faces : [])],
+    // Text size belongs to the course, not the kit: replaceTheme keeps the course's.
+    textSize: "standard",
     kit: { id: ref.id, name: kit.name, version: ref.version, locks: kit.locks },
   };
 }

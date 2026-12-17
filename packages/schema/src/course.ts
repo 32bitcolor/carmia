@@ -48,6 +48,10 @@ export const ThemeSettings = z
       .default({})
       .describe("Brand overrides on top of the preset"),
     fonts: z.array(FontFace).default([]).describe("Self-hosted font files for brand fonts"),
+    textSize: z
+      .enum(["standard", "compact", "large"])
+      .default("standard")
+      .describe("Text sizes: standard (body 19px, headings 38/26), compact (Rise's sizes: body 17px, headings 32/24) or large (body 21px)"),
     kit: z
       .object({ id: z.string(), name: z.string(), version: z.number().int(), locks: z.array(KitLock).default([]) })
       .optional()

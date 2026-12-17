@@ -566,5 +566,6 @@ describe("Rise blocks drawn as Rise draws them (from a real export of every bloc
   it("an empty code block is reported as empty, and the theme's greys stay grey", () => {
     expect(report.skipped).toContainEqual(expect.objectContaining({ kind: "empty code block" }));
     expect(parsed.theme.brand.neutral).toBe("#808080");
+    expect(parsed.theme.textSize).toBe("compact");
   });
 });

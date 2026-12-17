@@ -48,6 +48,8 @@ export interface ThemeTokens {
   shape: Shape;
   radius: { sm: number; md: number; lg: number };
   headingScale: number;
+  /** Text sizes (ThemeSettings.textSize). */
+  textSize: "standard" | "compact" | "large";
   cardStyle: ThemePreset["cardStyle"];
   shadow: { 1: string; 2: string; 3: string };
   motion: MotionTokens;
@@ -246,6 +248,7 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}, backgrounds:
     shape,
     radius: RADIUS[shape],
     headingScale: preset.headingScale,
+    textSize: settings.textSize ?? "standard",
     cardStyle: preset.cardStyle,
     shadow,
     motion: MOTION[settings.motion ?? preset.motion],
