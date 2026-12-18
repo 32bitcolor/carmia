@@ -1,9 +1,10 @@
 "use client";
 
 import type { ThemeTokens } from "@courseforge/design";
-import type { Course } from "@courseforge/schema";
+import type { BlockDefaults, Course } from "@courseforge/schema";
 import { Eye, X } from "lucide-react";
 import type { ReactNode } from "react";
+import { BlockDefaultsEditor } from "./BlockDefaultsEditor";
 import { ColorField, MediaField, type FormOps } from "./SchemaForm";
 
 type Path = (string | number)[];
@@ -187,7 +188,7 @@ const BUTTON_SURFACES = [
  * navigation, lesson headers, fonts and block animation. Starter theme and
  * brand kit stay in the top bar's theme menu.
  */
-export function DesignPanel({ course, theme, set, onClose, onPreview, themePicker }: { course: Course; theme: ThemeTokens; set: (patch: Record<string, unknown>) => void; onClose: () => void; onPreview: () => void; themePicker?: ReactNode }) {
+export function DesignPanel({ course, theme, set, setBlockDefaults, onClose, onPreview, themePicker }: { course: Course; theme: ThemeTokens; set: (patch: Record<string, unknown>) => void; setBlockDefaults: (defaults: BlockDefaults, applyTo?: string[]) => void; onClose: () => void; onPreview: () => void; themePicker?: ReactNode }) {
   const at = (path: Path, value: unknown) => set(patchAt(path, value));
   const ops: FormOps = { set: (path, value) => at(path, value), array: () => {} };
   // A field inside one of the extra authors: the list is stored whole, so rewrite it with that author changed.
@@ -534,6 +535,16 @@ export function DesignPanel({ course, theme, set, onClose, onPreview, themePicke
 
         <Section title="Blocks">
           <Toggle label="Entrance animations" help="Blocks animate in as learners scroll. Learners who prefer reduced motion never see them." on={course.animateBlocks} onChange={(v) => at(["animateBlocks"], v)} />
+        </Section>
+
+        <Section title="Block defaults">
+          <p className="text-[12px] leading-snug text-ink-3">How new blocks of a type start: their variant, background, width and spacing.</p>
+          <BlockDefaultsEditor
+            value={course.blockDefaults}
+            counts={course.lessons.reduce<Record<string, number>>((acc, l) => (l.blocks.forEach((b) => (acc[b.type] = (acc[b.type] ?? 0) + 1)), acc), {})}
+            onChange={(next) => setBlockDefaults(next)}
+            onApply={(type) => setBlockDefaults(course.blockDefaults ?? {}, [type])}
+          />
         </Section>
       </div>
     </aside>

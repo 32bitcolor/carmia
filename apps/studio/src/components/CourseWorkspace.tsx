@@ -3,7 +3,7 @@
 import { BlockRenderer, CommentContext, EditingProvider, LabelsProvider, RuntimeProvider, type EditBridge } from "@courseforge/blocks";
 import { textDirection } from "@courseforge/schema/labels";
 import {
-  Y, addBlock, addLesson, deleteBlock, deleteLesson, duplicateBlock, duplicateLesson, editBlockArray, moveBlock, moveLesson, setBlockField, setCourseFields,
+  Y, addBlock, addLesson, deleteBlock, deleteLesson, duplicateBlock, duplicateLesson, editBlockArray, moveBlock, moveLesson, setBlockDefaults, setBlockField, setCourseFields,
   tryReadCourse, updateLesson, setLessonField, editLessonArray, addBank, deleteBank, setBankField, editBankArray, setCourseField, editCourseArray,
   copyBlocks, deleteBlocks, duplicateBlocks, moveBlocks, styleBlocks,
 } from "@courseforge/collab";
@@ -262,7 +262,8 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
     const L = () => liveLesson.current!;
     return {
       insert: step(safe((type: BlockType, index: number) => {
-        const id = addBlock(doc, L().id, starterBlock(type), index);
+        // A starter block takes the course's defaults for its type (variant and style).
+        const id = addBlock(doc, L().id, starterBlock(type), index, "replace");
         setSelectedId(id);
       })),
       move: step(safe((id: string, to: number) => moveBlock(doc, id, L().id, to))),
@@ -936,7 +937,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
             }}
           />
         )}
-        {showDesign && <DesignPanel course={course} theme={theme} set={(patch) => step(safe(setCourseFields))(doc, patch)} onClose={() => setDesignOpen(false)} onPreview={() => setPreview(true)} themePicker={<ThemePicker doc={doc} theme={course.theme} kits={kits} readOnly={readOnly} onError={fail} />} />}
+        {showDesign && <DesignPanel course={course} theme={theme} set={(patch) => step(safe(setCourseFields))(doc, patch)} setBlockDefaults={(d, applyTo) => step(safe(setBlockDefaults))(doc, d, applyTo)} onClose={() => setDesignOpen(false)} onPreview={() => setPreview(true)} themePicker={<ThemePicker doc={doc} theme={course.theme} kits={kits} readOnly={readOnly} onError={fail} />} />}
         {showInspector && <Inspector key={selected.id} courseId={courseId} stepped={course.navigation.blocks === "step" || course.format === "deck"} deck={course.format === "deck"} block={selected} theme={theme} ops={ops} onClose={() => setInspector(false)} lessons={course.lessons.map((l) => ({ id: l.id, title: l.title }))} banks={course.banks.map((b) => ({ id: b.id, title: b.title }))} onOpenScenario={() => setScenarioMap(true)} onOpenCanvas={() => setCanvasEditor(true)} />}
           </div>
         )}

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BlockDefaults } from "./block-defaults.ts";
 import { Block } from "./blocks.ts";
 import { HexColor, Id, Media, PlainText, RichText } from "./primitives.ts";
 import { QuestionBank, QuizSettings } from "./questions.ts";
@@ -199,6 +200,7 @@ export const Course = z
       })
       .prefault({}),
     animateBlocks: z.boolean().default(true).describe("Blocks animate in as they scroll into view (each block's own entrance setting applies when on)"),
+    blockDefaults: BlockDefaults.optional().describe("Per block type, the variant and style new blocks start with (Rise's block defaults). Blocks already in the course keep theirs"),
     lessonHeader: z
       .object({
         show: z.boolean().default(true).describe("Show the lesson title header"),

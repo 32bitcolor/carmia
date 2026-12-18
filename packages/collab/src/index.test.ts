@@ -197,3 +197,33 @@ describe("text size survives a theme or brand-kit change", () => {
     expect(readCourse(doc).theme.textSize).toBe("large");
   });
 });
+
+import { readBlockDefaults, setBlockDefaults } from "./index.ts";
+describe("block defaults", () => {
+  it("new blocks take their type's defaults; one change can restyle existing blocks", () => {
+    const doc = load();
+    const lid = readCourse(doc).lessons[1]!.id;
+    const quotes = () => readCourse(doc).lessons.flatMap((l) => l.blocks).filter((b) => b.type === "note");
+    const before = quotes().map((b) => b.variant);
+    expect(setBlockDefaults(doc, { note: { variant: "accent", surface: "subtle" } })).toBe(0);
+    expect(readBlockDefaults(doc)).toEqual({ note: { variant: "accent", surface: "subtle" } });
+    expect(quotes().map((b) => b.variant)).toEqual(before);
+    const starter = addBlock(doc, lid, { type: "note", variant: "tip", content: { body: "<p>x</p>" } }, 0, "replace");
+    const described = addBlock(doc, lid, { type: "note", variant: "warning", style: { surface: "raised" }, content: { body: "<p>y</p>" } } as never, 0, "fill");
+    const plain = addBlock(doc, lid, { type: "note", variant: "tip", content: { body: "<p>z</p>" } }, 0);
+    const get = (id: string) => readCourse(doc).lessons.flatMap((l) => l.blocks).find((b) => b.id === id)!;
+    expect(get(starter)).toMatchObject({ variant: "accent", style: { surface: "subtle" } });
+    expect(get(described)).toMatchObject({ variant: "warning", style: { surface: "raised" } });
+    expect(get(plain)).toMatchObject({ variant: "tip", style: { surface: "page" } });
+    const n = setBlockDefaults(doc, { note: { variant: "accent", surface: "subtle" } }, ["note"]);
+    expect(n).toBe(quotes().length);
+    expect(quotes().every((b) => b.variant === "accent" && b.style.surface === "subtle")).toBe(true);
+    setBlockDefaults(doc, {});
+    expect(readBlockDefaults(doc)).toBeUndefined();
+  });
+  it("rejects a bad default and leaves the course as it was", () => {
+    const doc = load();
+    expect(() => setBlockDefaults(doc, { note: { variant: "nope" } })).toThrow();
+    expect(readBlockDefaults(doc)).toBeUndefined();
+  });
+});

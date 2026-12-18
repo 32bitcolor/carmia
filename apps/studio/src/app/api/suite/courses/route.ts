@@ -1,10 +1,10 @@
 import { audit } from "@/lib/audit";
 import { atLeast, courseAccess } from "@/lib/access";
-import { defaultKit, kitStart } from "@/lib/brand-kits";
 import { listLibrary } from "@/lib/course-library";
 import { createCourse } from "@/lib/courses";
 import { summarize, suiteAuth, unauthorized, userForSub } from "@/lib/suite-api";
 import { TEMPLATES } from "@/lib/templates";
+import { startingCourse } from "@/lib/format-presets";
 
 // The suite API for Tavoro (lib/suite-api.ts).
 //   GET ?ids=a,b         summaries of these courses (for linked cards)
@@ -39,13 +39,7 @@ export async function POST(req: Request) {
   if (!user) return json({ error: "no_account", message: "Sign in to CourseForge with Tavoro once, then try again." }, 404);
   if (user.role === "VIEWER") return json({ error: "forbidden", message: "Viewers in CourseForge can't create courses." }, 403);
   const title = String(body.title ?? "").trim().slice(0, 200) || "Untitled course";
-  const input = TEMPLATES.blank.build(title);
-  const kit = await defaultKit();
-  if (kit) {
-    const start = kitStart(kit);
-    input.theme = start.theme;
-    if (start.logo) input.cover = { ...input.cover, logo: start.logo } as typeof input.cover;
-  }
+  const input = await startingCourse(TEMPLATES.blank.build(title));
   const id = await createCourse(user.id, input);
   await audit(user, "course.created", { type: "course", id, label: title }, { via: "tavoro" });
   const [summary] = await summarize([id]);
