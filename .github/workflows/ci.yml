@@ -1,0 +1,113 @@
+# Runs CourseForge's quality gates (CLAUDE.md, rule 5) on every push and pull request.
+# Blocking: type checks, unit tests, the player build with its 150 KB budget, and the
+# player's functional Playwright specs (axe accessibility, keyboard journeys, blocks).
+# Informational for now: the frame-timing and visual-baseline specs (their baselines were
+# captured on a different OS and CPU, so they need re-baselining on CI first), the
+# dependency audit, and the studio end-to-end specs (they need the full stack; not run yet).
+name: CI
+
+on:
+  push:
+    branches: [main, prod]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Typecheck, unit tests, player build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # version comes from package.json "packageManager"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24 # matches the Docker images (node:24-alpine)
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Typecheck every package
+        run: pnpm -r typecheck
+      - name: Unit tests (vitest)
+        run: pnpm test
+      - name: Player build and 150 KB budget
+        run: pnpm --filter @courseforge/player build
+
+  player-e2e:
+    name: Player accessibility and functional tests
+    runs-on: ubuntu-latest
+    needs: checks
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium for Playwright
+        working-directory: apps/player
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Functional specs (axe, keyboard, blocks)
+        working-directory: apps/player
+        run: pnpm exec playwright test --project=functional
+      - name: Upload report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: player-functional-report
+          path: |
+            apps/player/playwright-report
+            apps/player/test-results
+          retention-days: 14
+
+  player-timing:
+    name: Frame timing and visual baselines (informational)
+    runs-on: ubuntu-latest
+    needs: player-e2e
+    continue-on-error: true
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium for Playwright
+        working-directory: apps/player
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Timing and visual specs
+        working-directory: apps/player
+        run: pnpm exec playwright test --project=timing --no-deps
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: player-timing-report
+          path: |
+            apps/player/playwright-report
+            apps/player/test-results
+          retention-days: 14
+
+  audit:
+    name: Dependency audit (informational)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Known vulnerabilities, high and critical, production dependencies
+        run: pnpm audit --prod --audit-level=high
