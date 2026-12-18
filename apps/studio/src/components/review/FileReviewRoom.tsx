@@ -332,12 +332,14 @@ function PdfPages({ src, writable, onPick, onPageInView, pins, pending, pointOf 
   const [error, setError] = useState("");
   useEffect(() => {
     let off = false;
-    let loaded: import("pdfjs-dist").PDFDocumentProxy | null = null;
+    // The loading task owns the document and its worker (destroying it also cancels a download in progress).
+    let task: import("pdfjs-dist").PDFDocumentLoadingTask | null = null;
     (async () => {
       try {
         const pdfjs = await import("pdfjs-dist");
         pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
-        loaded = await pdfjs.getDocument({ url: src }).promise;
+        task = pdfjs.getDocument({ url: src });
+        const loaded = await task.promise;
         const s: { w: number; h: number }[] = [];
         for (let i = 1; i <= loaded.numPages; i++) {
           const vp = (await loaded.getPage(i)).getViewport({ scale: 1 });
@@ -350,7 +352,7 @@ function PdfPages({ src, writable, onPick, onPageInView, pins, pending, pointOf 
     })();
     return () => {
       off = true;
-      void loaded?.destroy();
+      void task?.destroy();
     };
   }, [src]);
   if (error)
