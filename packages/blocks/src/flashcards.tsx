@@ -181,7 +181,7 @@ export function FlashcardsBlock({ block }: BlockProps<BlockOf<"flashcards">>) {
     return (
       <Frame block={block} width="text">
         <BlockHeading field={["content", "heading"]}>{heading}</BlockHeading>
-        <div className="cf-stack">
+        <div className="cf-stack" data-size={block.content.cardSize ?? "medium"}>
           <div className="cf-stack__deck" data-remaining={Math.min(2, items.length - index - 1)}>
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.div
@@ -215,7 +215,7 @@ export function FlashcardsBlock({ block }: BlockProps<BlockOf<"flashcards">>) {
   return (
     <Frame block={block} itemCount={items.length}>
       <BlockHeading field={["content", "heading"]}>{heading}</BlockHeading>
-      <div className="cf-cardgrid" role="list">
+      <div className="cf-cardgrid" role="list" data-size={block.content.cardSize ?? "medium"}>
         {items.map((c, i) => (
           <RevealItem key={c.id} role="listitem">
             <Flashcard card={c} flipped={flipped.has(c.id)} onFlip={() => flip(c.id)} index={i} total={items.length} />
