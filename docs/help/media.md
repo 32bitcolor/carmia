@@ -7,7 +7,7 @@ order: 11
 
 ## Images
 
-In an image field you can **Upload** (or drop or paste a file), pick from **Free images**, choose from your **Library** (below), or paste a URL.
+In an image field you can **Upload** (or drop or paste a file; you can also drag image, video and audio files straight onto the lesson, see [the editor basics](/help/editor-basics)), pick from **Free images**, choose from your **Library** (below), or paste a URL.
 
 - Uploads (JPEG, PNG, WebP, GIF, AVIF) are converted to WebP and sized for the web automatically (2400 pixels on the long side at most), with hidden metadata such as camera location removed.
 - To keep a file exactly as it is, for example a screenshot or diagram that must stay pixel-sharp, tick **Keep the original file** under the image's upload buttons (or **Keep original** in the image library) before uploading. The choice is remembered on your browser. Original files keep any hidden metadata, and SVG files are always converted.
@@ -35,7 +35,7 @@ AI assistants can do the same: `list_images` (with folder, label, stale, used an
 
 ## Video
 
-The video block plays either an uploaded file (MP4 or WebM, up to 95 MB) or a YouTube or Vimeo link (privacy-enhanced embed).
+The video block plays either an uploaded file (MP4 or WebM, up to 1 GB; files over 95 MB are sent in parts) or a YouTube or Vimeo link (privacy-enhanced embed).
 
 - Add **captions** (WebVTT `.vtt` files) for uploaded videos. You can add several languages.
 - Add a **transcript**: it appears in an expandable section and in PDF exports, and helps everyone who can't play sound.
@@ -43,7 +43,7 @@ The video block plays either an uploaded file (MP4 or WebM, up to 95 MB) or a Yo
 
 ## Audio
 
-Upload MP3, M4A, OGG or WAV. Always add a transcript.
+Upload MP3, M4A, OGG or WAV (up to 300 MB; files over 95 MB are sent in parts). Always add a transcript.
 
 AI assistants can bring in audio, video, captions and downloadable files from a public link with `upload_media_from_url`, and pictures with `upload_image_from_url`.
 

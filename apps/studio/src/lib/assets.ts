@@ -26,6 +26,22 @@ export const AUDIO_EXT = ["mp3", "m4a", "aac", "ogg", "oga", "wav", "weba"] as c
 export const DOC_EXT = ["pdf", "docx", "xlsx", "pptx", "doc", "xls", "ppt", "odt", "ods", "odp", "csv", "txt", "md", "zip", "rtf", "key", "pages", "numbers"] as const;
 export type AssetKind = keyof typeof KINDS;
 
+/**
+ * Video and audio too big for one request (Cloudflare caps bodies at 100 MB) arrive as a chunked upload
+ * (lib/chunked-upload.ts): the most each kind may be that way.
+ */
+export const CHUNKED_MAX = { video: 1024 * 1024 * 1024, audio: 300 * 1024 * 1024 } as const;
+const mimeOfExt: Record<string, string> = { mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm" };
+
+/** Checks a chunked asset upload before it starts (by name, as the browser can't be trusted on type). */
+export function checkChunkedAsset(name: string, size: number) {
+  const ext = name.split(".").pop()?.toLowerCase() ?? "";
+  const kind = (AUDIO_EXT as readonly string[]).includes(ext) ? "audio" : mimeOfExt[ext] ? "video" : null;
+  if (!kind) throw new Error("Only video (MP4, WebM) and audio (MP3, M4A, OGG, WAV) can be this large.");
+  const max = CHUNKED_MAX[kind];
+  if (size > max) throw new Error(`That file is too large (max ${max >= 1 << 30 ? `${Math.round(max / (1 << 30))} GB` : `${Math.round(max / 1048576)} MB`}).`);
+}
+
 export function kindOf(mime: string, name: string): AssetKind | null {
   if (name.toLowerCase().endsWith(".vtt")) return "captions"; // browsers often send .vtt as text/plain or ""
   if (/\.(woff2?|ttf|otf)$/i.test(name)) return "font"; // font MIME types are inconsistent across browsers
