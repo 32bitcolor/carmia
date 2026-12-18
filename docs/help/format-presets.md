@@ -20,7 +20,7 @@ Go to **Brand kits → Format presets**. There's a tab for each format: **Course
 
 Anything left **Not set** keeps the normal setting. Choose **Save** to apply it, or **Reset to defaults** to clear the format's preset.
 
-A preset applies when content is **created**: with **New course**, by an AI assistant's `create_course`, or from Tavoro. It never changes content that already exists, and imports, translations and duplicates keep their own settings. When your organisation has a default brand kit, the kit still supplies colours, fonts and logo. The preset's mode and motion apply unless the kit locks them.
+A preset applies when content is **created**: with **New course**, or by an AI assistant's `create_course`. It never changes content that already exists, and imports, translations and duplicates keep their own settings. When your organisation has a default brand kit, the kit still supplies colours, fonts and logo. The preset's mode and motion apply unless the kit locks them.
 
 Owners choose who can change presets, **owners and editors** or **owners only**, at the bottom of the page. Everyone else can still see them.
 

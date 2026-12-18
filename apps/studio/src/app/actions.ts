@@ -54,9 +54,6 @@ export async function loginAction(_: FormState, form: FormData): Promise<FormSta
     return { error: "Email or password is incorrect." };
   }
   if (user.disabledAt) return { error: "This account is suspended. Ask an owner of this CourseForge to reactivate it." };
-  // Tavoro-only sign-in: passwords still work for owners, as the way back in.
-  const org = await orgSettings();
-  if (org.tavoroOnly && org.tavoroUrl && user.role !== "OWNER") return { error: "This CourseForge signs in with Tavoro. Use “Sign in with Tavoro” instead." };
   throttle.succeed(email);
   await startSession(user.id);
   await audit(user, "auth.sign-in", { type: "user", id: user.id, label: email });
@@ -125,8 +122,6 @@ export async function changeRoleAction(form: FormData) {
   const target = await prisma.user.findUnique({ where: { id } });
   if (!target || target.role === role) return;
   if (target.role === "OWNER" && (await otherOwners(id)) === 0) return; // keep at least one active owner
-  // Roles that follow Tavoro are changed there (docs/TAVORO.md).
-  if (target.tavoroSub && (await orgSettings()).tavoroRoles && (await orgSettings()).tavoroUrl) return;
   await prisma.user.update({ where: { id }, data: { role } });
   await audit(me, "member.role-changed", { type: "user", id, label: target.email }, { from: target.role, to: role });
   revalidatePath("/admin/members");

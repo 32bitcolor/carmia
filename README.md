@@ -207,7 +207,6 @@ Assistants act as you, with your role and permissions. Their edits go through th
 - **The course library**, with tabs for all courses, your courses, team folders, courses shared with you, starred shortcuts and deleted courses. It also has search, filters (by owner, status and type), sorting, and grid and list views.
 - **Sharing.** New courses are private until you share them with people, teams or the whole organisation. Sharing folders shares everything in them.
 - **Roles.** Owner, editor and viewer (viewers preview and comment). Owners manage members, organisation settings, AI access and the audit log.
-- **Sign in with Tavoro**, for teams that also use [Tavoro](docs/TAVORO.md), the companion instructional-design workbench (single sign-on, course links, storyboard to course).
 
 <table>
   <tr>

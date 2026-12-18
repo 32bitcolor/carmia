@@ -9,7 +9,6 @@ import { KIND_IDS } from "@/lib/notification-kinds";
 import { emailConfigured, postSlack, sendEmail, vetWebhook } from "@/lib/notify";
 import { orgSettings, updateOrgSettings } from "@/lib/org";
 import { isTimeZone } from "@/lib/schedule";
-import { fetchMembers, parseConnectionKey, syncTavoro } from "@/lib/tavoro";
 
 async function owner() {
   const u = await requireUser();
@@ -82,30 +81,11 @@ export async function saveSettingsAction(_: SettingsState, form: FormData): Prom
       }
       patch.slackWebhook = seal(hook);
     }
-  } else if (section === "tavoro") {
-    const raw = String(form.get("tavoroKey") ?? "").trim();
-    const role = form.get("tavoroNewRole") === "VIEWER" ? "VIEWER" : "EDITOR";
-    patch = { tavoroOnly: form.get("tavoroOnly") === "on", tavoroCreateUsers: form.get("tavoroCreateUsers") === "on", tavoroRoles: form.get("tavoroRoles") === "on", tavoroNewRole: role };
-    if (raw === "-") Object.assign(patch, { tavoroUrl: null, tavoroClientId: null, tavoroSecret: null, tavoroWorkspace: null, tavoroOnly: false, tavoroSyncedAt: null, tavoroSyncError: null });
-    else if (raw) {
-      const k = parseConnectionKey(raw);
-      if (!k) return { error: "That isn't a Tavoro connection key. Copy the whole key, starting with tavoro-connect:." };
-      try {
-        const list = await fetchMembers({ url: k.tavoro, clientId: k.clientId, secret: k.secret });
-        Object.assign(patch, { tavoroUrl: k.tavoro, tavoroClientId: k.clientId, tavoroSecret: seal(k.secret), tavoroWorkspace: list.workspace.name, tavoroSyncError: null });
-      } catch (e) {
-        return { error: `Couldn't connect to Tavoro at ${k.tavoro}: ${e instanceof Error ? e.message : "no answer"}` };
-      }
-    } else if (!(await orgSettings()).tavoroUrl) {
-      if (patch.tavoroOnly) return { error: "Paste a connection key first." };
-    }
   } else return { error: "Unknown section." };
   await updateOrgSettings(patch);
   // Never put the webhook (a secret) in the audit log.
-  const { slackWebhook, tavoroSecret, ...logged } = patch as Record<string, unknown>;
-  await audit(me, "settings.changed", { type: "settings", label: section }, { ...logged, ...(slackWebhook !== undefined && { slackWebhook: slackWebhook ? "changed" : "removed" }), ...(tavoroSecret !== undefined && { tavoroSecret: tavoroSecret ? "changed" : "removed" }) });
-  // Apply a new connection or role policy straight away rather than at the next sync.
-  if (section === "tavoro" && (patch.tavoroUrl || (await orgSettings()).tavoroUrl)) await syncTavoro(true).catch(() => {});
+  const { slackWebhook, ...logged } = patch as Record<string, unknown>;
+  await audit(me, "settings.changed", { type: "settings", label: section }, { ...logged, ...(slackWebhook !== undefined && { slackWebhook: slackWebhook ? "changed" : "removed" }) });
   revalidatePath("/admin", "layout");
   return { ok: true };
 }

@@ -10,7 +10,6 @@ import { prisma } from "./db";
 import { readLiveCourse } from "./live-docs";
 import { orgSettings } from "./org";
 import { audit } from "./audit";
-import { queueReviewSync } from "./tavoro-reviews";
 
 const PUBLIC_URL = (process.env.PUBLIC_URL ?? "http://localhost:3100").replace(/\/$/, "");
 const secret = () => process.env.SESSION_SECRET ?? "";
@@ -36,18 +35,7 @@ export const reviewUrl = (token: string) => `${PUBLIC_URL}/review/${token}`;
 /** Studio-side view of a link (the URL is decrypted for people who can edit the course). */
 export async function listReviewLinks(courseId: string) {
   const rows = await prisma.reviewLink.findMany({ where: { courseId }, orderBy: { createdAt: "desc" }, include: { _count: { select: { comments: true } } } });
-  const org = await orgSettings();
-  const connected = !!(org.tavoroUrl && org.tavoroClientId);
   return rows.map((r) => ({
-    // The link's card in Tavoro (suite step 4): none when Tavoro isn't connected.
-    tavoro: !connected
-      ? null
-      : (() => {
-          const c = r.tavoroCard as { key?: string | null; title?: string; url?: string; deleted?: boolean } | null;
-          if (c?.deleted) return null;
-          if (c?.url) return { state: "card" as const, key: c.key ?? null, title: c.title ?? "", url: c.url };
-          return r.tavoroSyncPending ? { state: "waiting" as const } : null;
-        })(),
     id: r.id,
     title: r.title,
     url: reviewUrl(decrypt(r.tokenEnc)),
@@ -85,7 +73,6 @@ export async function createReviewLink(user: SessionUser, courseId: string, opts
     },
   });
   await audit(user, "review-link.created", { type: "course", id: courseId, label: course.title }, { title: row.title, password: !!opts.password, expiresDays: opts.expiresDays ?? null });
-  queueReviewSync(row.id);
   return { id: row.id, url: reviewUrl(token) };
 }
 
@@ -123,7 +110,6 @@ export async function revokeReviewLink(user: SessionUser, linkId: string) {
   await requireCourse(user, (await prisma.reviewLink.findUniqueOrThrow({ where: { id: linkId }, select: { courseId: true } })).courseId, "edit");
   const link = await prisma.reviewLink.update({ where: { id: linkId }, data: { revokedAt: new Date() } });
   await audit(user, "review-link.revoked", { type: "review-link", id: linkId, label: link.title });
-  queueReviewSync(linkId);
 }
 
 /** Let reviewers comment on a link, or stop them (they can still open it and read the comments). */
@@ -265,13 +251,7 @@ export async function addComment(input: {
     },
   });
   // A reply re-opens a resolved thread.
-  let linkId = input.linkId;
-  if (input.parentId) {
-    const top = await prisma.comment.update({ where: { id: input.parentId }, data: { status: "OPEN", resolvedAt: null }, select: { reviewLinkId: true } });
-    // A team member's reply made in the editor belongs to the reviewer's thread, so Tavoro hears about it too.
-    linkId ??= top.reviewLinkId ?? undefined;
-  }
-  queueReviewSync(linkId);
+  if (input.parentId) await prisma.comment.update({ where: { id: input.parentId }, data: { status: "OPEN", resolvedAt: null } });
   await notifyComment(input, body).catch((e) => console.error("[notify] comment:", e instanceof Error ? e.message : e));
   return row.id;
 }
@@ -280,8 +260,7 @@ export async function setCommentStatus(user: SessionUser, commentId: string, sta
   if (user.role === "VIEWER") throw new Error("Viewers can't resolve comments.");
   const c = await prisma.comment.findUniqueOrThrow({ where: { id: commentId } });
   await requireCourse(user, c.courseId, "edit");
-  const top = await prisma.comment.update({ where: { id: c.parentId ?? c.id }, data: { status, resolvedAt: status === "RESOLVED" ? new Date() : null }, select: { reviewLinkId: true } });
-  queueReviewSync(top.reviewLinkId);
+  await prisma.comment.update({ where: { id: c.parentId ?? c.id }, data: { status, resolvedAt: status === "RESOLVED" ? new Date() : null } });
 }
 
 /** Tell the course's owner, and members earlier in the conversation, about a new comment (not the person who wrote it). */

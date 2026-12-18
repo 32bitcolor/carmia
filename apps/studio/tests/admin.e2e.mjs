@@ -91,17 +91,23 @@ await second.goto(base + "/settings/account");
 check(/\/login/.test(second.url()), "“Sign out everywhere else” ends the other browser's session");
 
 // Owner suspends: the member is signed out and can't sign in; reactivate restores access.
+/** A member's actions menu. The table can re-render as a page refresh lands (after an action, or just after loading): open the menu again if it's replaced mid-click. */
+const memberAction = async (item) => {
+  for (let i = 0; ; i++) {
+    await owner.getByRole("button", { name: `Actions for ${NAME}` }).click();
+    if (await owner.getByRole("menuitem", { name: item }).click({ timeout: 4000 }).then(() => true, (e) => { if (i >= 2) throw e; return false; })) return;
+    await owner.keyboard.press("Escape");
+  }
+};
 await owner.goto(base + "/admin/members");
-await owner.getByRole("button", { name: `Actions for ${NAME}` }).click();
-await owner.getByRole("menuitem", { name: "Suspend" }).click();
+await memberAction("Suspend");
 await owner.locator("tr", { hasText: email }).getByText("Suspended", { exact: true }).filter({ visible: true }).first().waitFor();
 await member.goto(base + "/");
 check(/\/login/.test(member.url()), `suspending signs the member out at once (${member.url()})`);
 await signIn(member, email, "a-much-better-password-1");
 const seen = (page, text) => page.getByText(text).waitFor({ timeout: 6000 }).then(() => true, () => false);
 check(await seen(member, "This account is suspended"), "a suspended member can't sign in (and is told why)");
-await owner.getByRole("button", { name: `Actions for ${NAME}` }).click();
-await owner.getByRole("menuitem", { name: "Reactivate" }).click();
+await memberAction("Reactivate");
 await owner.waitForTimeout(800);
 await signIn(member, email, "a-much-better-password-1");
 await member.waitForURL(base + "/");
@@ -109,8 +115,7 @@ check(true, "reactivated member signs in again");
 
 // Owner resets the password: one-time password, sessions end.
 await owner.goto(base + "/admin/members");
-await owner.getByRole("button", { name: `Actions for ${NAME}` }).click();
-await owner.getByRole("menuitem", { name: "Reset password" }).click();
+await memberAction("Reset password");
 await owner.click("button:has-text('Reset password')");
 const temp2 = (await owner.locator('[role="status"] code').first().textContent()).trim();
 await member.goto(base + "/");
@@ -174,8 +179,7 @@ await owner.goto(base + `/admin/courses?q=${encodeURIComponent(title)}`);
 check((await owner.locator("tbody tr").first().textContent()).includes(NAME), `transfer: “${title}” now belongs to Ada`);
 
 await owner.goto(base + "/admin/members");
-await owner.getByRole("button", { name: `Actions for ${NAME}` }).click();
-await owner.getByRole("menuitem", { name: "Remove…" }).click();
+await memberAction("Remove…");
 await owner.getByLabel("Type their email to confirm").fill(email);
 await owner.click("button:has-text('Remove member')");
 await owner.waitForTimeout(900);

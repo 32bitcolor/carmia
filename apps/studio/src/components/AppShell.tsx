@@ -39,7 +39,7 @@ export async function AppShell({ user, active, children }: { user: SessionUser; 
         active={active}
         collapsed={collapsed}
         user={{ name: user.name, email: user.email, role: user.role }}
-        org={{ name: org.name || "CourseForge", logoSrc: org.logoSrc ?? null, tavoroUrl: org.tavoroUrl ?? null }}
+        org={{ name: org.name || "CourseForge", logoSrc: org.logoSrc ?? null }}
         badges={{ review: openComments, notifications: unread }}
         shortcuts={shortcuts}
       />

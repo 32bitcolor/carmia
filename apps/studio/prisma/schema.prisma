@@ -27,10 +27,6 @@ model User {
   disabledAt   DateTime?
   /// Set when an owner resets the password: the member must choose a new one at next sign-in.
   mustChangePassword Boolean @default(false)
-  /// Sign in with Tavoro (docs/TAVORO.md): the Tavoro user id this account is linked to.
-  tavoroSub    String?   @unique
-  /// Suspended because Tavoro no longer lists them as an active member (lifted automatically when it does again).
-  tavoroSuspended Boolean @default(false)
   lastActiveAt DateTime?
   /// Personal interface preferences (see lib/preferences.ts).
   preferences  Json      @default("{}")
@@ -312,14 +308,8 @@ model ReviewLink {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   comments     Comment[]
-  /// Tavoro (suite step 4): this link's card there. Pending means a change hasn't reached Tavoro yet; it is retried on the scheduler's tick.
-  tavoroSyncPending Boolean   @default(false)
-  tavoroSyncedAt    DateTime?
-  /// { key, title, url } of the card in Tavoro, once there is one.
-  tavoroCard        Json?
 
   @@index([courseId])
-  @@index([tavoroSyncPending])
 }
 
 /// A live LMS package: a small shim uploaded to the LMS once, which loads the published version of the course from this server at every launch.
@@ -408,7 +398,7 @@ model AnswerEvent {
   @@index([livePackageId, session, questionId])
 }
 
-/// One learner launch of a live package, as the player reports it (suite step 5). Anonymous: a random id the player makes at launch, no name, email or LMS id.
+/// One learner launch of a live package, as the player reports it. Anonymous: a random id the player makes at launch, no name, email or LMS id.
 model LiveSession {
   id            String      @id @default(cuid())
   livePackageId String
@@ -608,21 +598,6 @@ model OrgSettings {
   formatPresets             Json     @default("{}")
   /// Who can change format presets: everyone (editors and owners) or owners.
   presetEditors             String   @default("everyone")
-  /// Sign in with Tavoro (docs/TAVORO.md): Tavoro's address, this app's client id, and its sealed secret.
-  tavoroUrl                 String?
-  tavoroClientId            String?
-  tavoroSecret              Bytes?
-  tavoroWorkspace           String?
-  /// Only Tavoro sign-in (owners can still use a password, as a way back in).
-  tavoroOnly                Boolean  @default(false)
-  /// Create an account the first time a Tavoro member signs in.
-  tavoroCreateUsers         Boolean  @default(true)
-  /// Roles follow Tavoro: workspace admins are owners here, everyone else gets tavoroNewRole
-  /// (set at each sign-in and member sync). Off: tavoroNewRole is only the starting role.
-  tavoroRoles               Boolean  @default(true)
-  tavoroNewRole             Role     @default(EDITOR)
-  tavoroSyncedAt            DateTime?
-  tavoroSyncError           String?
   updatedAt                 DateTime @updatedAt
 }
 

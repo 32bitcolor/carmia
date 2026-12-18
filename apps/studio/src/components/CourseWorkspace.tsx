@@ -22,7 +22,6 @@ import { ManageBlocksBar, type ManageBlockActions } from "./editor/ManageBlocksB
 import { LessonOutline, outlineOf, type OutlineActions } from "./editor/LessonOutline";
 import { PreviewOverlay } from "./editor/PreviewOverlay";
 import { ThemePicker, type KitOption } from "./editor/ThemePicker";
-import { TavoroLinks } from "./editor/TavoroLinks";
 import { DesignPanel } from "./editor/DesignPanel";
 import { ImageReviewPanel } from "./editor/ImageReviewPanel";
 import { imageReviewsAction, type ImageUpdateView } from "@/app/capture-actions";
@@ -757,7 +756,6 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
           {/* Narrow windows keep the dot; the word stays for screen readers. */}
           <span className="max-lg:sr-only">{status === "connected" ? "Saved" : status === "connecting" ? "Connecting" : "Offline"}</span>
         </span>
-        <TavoroLinks courseId={courseId} />
         <div className="shrink-0 max-sm:hidden">
           <ThemePicker doc={doc} theme={course.theme} kits={kits} readOnly={readOnly} onError={fail} />
         </div>
