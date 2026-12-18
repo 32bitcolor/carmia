@@ -60,7 +60,7 @@ function Check({ q, id, blockId, allowRetry: authorRetry }: { q: QuestionData; i
     if (!ok && !reduced && scope.current) animate(scope.current, { x: [0, -6, 6, -5, 5, 0] }, { duration: 0.42 });
     if (ok || !mustPass || !isScored(q)) markComplete(blockId);
     track({
-      type: "answer", source: "knowledge-check", questionId: id, lessonId, kind: q.kind, answer, correct: ok,
+      type: "answer", source: "knowledge-check", questionId: id, lessonId, blockId, kind: q.kind, answer, correct: ok,
       text: questionText(q), description: describeAnswer(q, answer), correctDescription: describeAnswer(q, correctAnswer(q)),
       choices: choiceList(q), correctAnswer: correctAnswer(q), itemIds: itemIds(q), latencyMs: Date.now() - started.current,
       ...(askConfidence && { confidence }),

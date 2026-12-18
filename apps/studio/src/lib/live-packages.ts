@@ -204,6 +204,45 @@ export async function recordSurveyResponse(token: string | { packageId: string; 
   return { status: 204 };
 }
 
+/**
+ * Knowledge-check and quiz answers from a launch (question analytics), batched by the player:
+ * { session, answers: [{ questionId, blockId?, lessonId?, source, correct, prompt, response, confidence?, latencyMs? }] }.
+ * Anonymous like survey answers; each answer is numbered per learner and question (1 = first try).
+ */
+export async function recordAnswers(token: string | { packageId: string; session: string }, body: unknown, cookie?: string | null): Promise<{ status: number }> {
+  const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const session = typeof token === "object" ? token.session : typeof b.session === "string" && /^[\w-]{8,64}$/.test(b.session) ? b.session : null;
+  if (!session || !Array.isArray(b.answers) || !b.answers.length || b.answers.length > 50) return { status: 400 };
+  const id = (v: unknown) => (typeof v === "string" && /^[\w-]{1,64}$/.test(v) ? v : undefined);
+  const text = (v: unknown) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 300) : "");
+  const answers = [];
+  for (const r of b.answers as unknown[]) {
+    const x = (r && typeof r === "object" ? r : {}) as Record<string, unknown>;
+    const questionId = id(x.questionId);
+    if (!questionId || typeof x.correct !== "boolean" || (x.source !== "kc" && x.source !== "quiz")) return { status: 400 };
+    const confidence = x.confidence === 1 || x.confidence === 2 || x.confidence === 3 ? x.confidence : null;
+    const latencyMs = typeof x.latencyMs === "number" && Number.isFinite(x.latencyMs) && x.latencyMs >= 0 ? Math.min(Math.round(x.latencyMs), 86_400_000) : null;
+    answers.push({ questionId, blockId: id(x.blockId) ?? null, lessonId: id(x.lessonId) ?? null, source: x.source, correct: x.correct, prompt: text(x.prompt), response: text(x.response), confidence, latencyMs });
+  }
+  const row = await prisma.livePackage.findUnique({ where: typeof token === "object" ? { id: token.packageId } : { tokenHash: sha(token) }, select: { id: true, version: true, revokedAt: true, expiresAt: true, standard: true, passwordHash: true } });
+  if (!row || row.revokedAt || (row.expiresAt && row.expiresAt < new Date())) return { status: 404 };
+  if (typeof token === "string" && !passOk(row, cookie)) return { status: 401 };
+  if (row.standard === "lti" && typeof token !== "object") return { status: 404 };
+  if ((await prisma.answerEvent.count({ where: { livePackageId: row.id, createdAt: { gt: new Date(Date.now() - 60_000) } } })) >= 3000) return { status: 429 };
+  // Attempt numbers continue from what this learner already sent for each question.
+  const ids = [...new Set(answers.map((a) => a.questionId))];
+  const prior = await prisma.answerEvent.groupBy({ by: ["questionId"], where: { livePackageId: row.id, session, questionId: { in: ids } }, _max: { attempt: true } });
+  const next = new Map(prior.map((p) => [p.questionId, p._max.attempt ?? 0]));
+  const data = answers.flatMap((a) => {
+    const attempt = (next.get(a.questionId) ?? 0) + 1;
+    next.set(a.questionId, attempt);
+    // A learner retrying the same question endlessly adds nothing after a while.
+    return attempt > 100 ? [] : [{ ...a, livePackageId: row.id, session, attempt, version: row.version }];
+  });
+  if (data.length) await prisma.answerEvent.createMany({ data });
+  return { status: 204 };
+}
+
 /** Totals per live package (ids that never reported are absent). */
 export async function liveStats(packageIds: string[]): Promise<Map<string, LiveStats>> {
   const out = new Map<string, LiveStats>();

@@ -192,6 +192,8 @@ stored3["cmi.core.entry"] = "resume";
 s = await launch(stored3);
 await s.f.getByText("This course has been updated since your last visit.").waitFor({ timeout: 15000 }).catch(() => check(false, "update notice shown"));
 check(true, "a returning learner sees the update notice");
+// Let the cover's entrance finish (axe reads a title that is still fading in as low contrast).
+await s.f.locator(".cf-cover__title").evaluate((e) => new Promise((r) => { const t = setInterval(() => getComputedStyle(e).opacity === "1" && (clearInterval(t), r()), 100); setTimeout(() => (clearInterval(t), r()), 5000); })).catch(() => undefined);
 // (frame-title and html-has-lang would flag this test's stand-in LMS page, not the course.)
 const axeU = await new AxeBuilder({ page: s.p }).withTags(TAGS).disableRules(["frame-title", "html-has-lang"]).analyze();
 check(axeU.violations.length === 0, `axe: update notice${axeU.violations.length ? ` (${axeU.violations.map((v) => v.id).join(", ")})` : ""}`);

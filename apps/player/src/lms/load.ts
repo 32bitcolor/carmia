@@ -1,5 +1,5 @@
 import type { Course } from "@courseforge/schema";
-import { localAdapter, packageUpdate, Tracker, type LiveInfo, type LmsAdapter } from "./tracker.ts";
+import { localAdapter, packageUpdate, Tracker, type AnswerEvent, type LiveInfo, type LmsAdapter } from "./tracker.ts";
 import type { ProgressState, Summary } from "./state.ts";
 
 /**
@@ -9,6 +9,7 @@ import type { ProgressState, Summary } from "./state.ts";
  */
 function withProgressReports(adapter: LmsAdapter, url: string, recording: () => boolean, session = randomId()): LmsAdapter {
   let last = "";
+  const answers = answerBatcher(url.replace(/\/events$/, "/answers"), () => ({ session }), "same-origin");
   const send = (s: Summary) => {
     if (!recording()) return;
     const body = JSON.stringify({ session, status: s.status, progress: s.progress, ...(s.score !== undefined ? { score: s.score } : {}) });
@@ -28,7 +29,11 @@ function withProgressReports(adapter: LmsAdapter, url: string, recording: () => 
       send(summary);
     },
     lessonCompleted: adapter.lessonCompleted?.bind(adapter),
-    answer: adapter.answer?.bind(adapter),
+    answer(e) {
+      adapter.answer?.(e);
+      // Anonymous right/wrong answers for the course's authors (the studio's Question results).
+      if (recording()) answers.add(e);
+    },
     quiz: adapter.quiz?.bind(adapter),
     survey(e) {
       adapter.survey?.(e);
@@ -38,10 +43,50 @@ function withProgressReports(adapter: LmsAdapter, url: string, recording: () => 
       void fetch(url.replace(/\/events$/, "/survey"), { method: "POST", body, headers: { "content-type": "text/plain" }, credentials: "same-origin", mode: "cors" }).catch(() => undefined);
     },
     terminate(state: ProgressState, summary: Summary) {
+      answers.flush();
       adapter.terminate(state, summary);
       send(summary);
     },
     exitTarget: adapter.exitTarget?.bind(adapter),
+  };
+}
+
+/** One answer as the course server keeps it (question analytics): ids, right or wrong, and plain text. */
+const answerReport = (e: AnswerEvent) => ({
+  questionId: e.questionId,
+  ...(e.blockId && { blockId: e.blockId }),
+  ...(e.lessonId && { lessonId: e.lessonId }),
+  source: e.source === "quiz" ? "quiz" : "kc",
+  correct: e.correct,
+  prompt: e.text.slice(0, 300),
+  response: e.description.slice(0, 300),
+  ...(e.confidence && { confidence: e.confidence }),
+  latencyMs: e.latencyMs,
+});
+
+/**
+ * Knowledge-check and quiz answers go to the course server in small batches, a moment after the
+ * learner answers (and straight away when the page closes), so answering never waits on it.
+ */
+function answerBatcher(url: string, extra: () => object, credentials: RequestCredentials) {
+  let queue: ReturnType<typeof answerReport>[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const flush = () => {
+    clearTimeout(timer);
+    timer = undefined;
+    while (queue.length) {
+      const body = JSON.stringify({ ...extra(), answers: queue.splice(0, 50) });
+      void fetch(url, { method: "POST", body, headers: { "content-type": "text/plain" }, keepalive: true, credentials, mode: "cors" }).catch(() => undefined);
+    }
+  };
+  addEventListener("pagehide", flush);
+  return {
+    add(e: AnswerEvent) {
+      queue.push(answerReport(e));
+      if (queue.length >= 50) flush();
+      else timer ??= setTimeout(flush, 1500);
+    },
+    flush,
   };
 }
 
@@ -99,15 +144,17 @@ function ltiAdapter(cfg: LmsConfig): LmsAdapter {
     last = key;
     post(payload, beacon);
   };
+  const answers = answerBatcher(url.replace(/\/events$/, "/answers"), () => ({ t: cfg.lti }), "omit");
   return {
     standard: "lti",
     init: async () => ({ state: cfg.state ?? null, mode: "normal" }),
     save: (state, summary) => report(state, summary),
+    answer: (e) => answers.add(e),
     survey(e) {
       const body = JSON.stringify({ t: cfg.lti, blockId: e.blockId, ...(e.lessonId && { lessonId: e.lessonId }), responses: e.responses.map((r) => ({ questionId: r.questionId, value: r.value })) });
       void fetch(url.replace(/\/events$/, "/survey"), { method: "POST", body, headers: { "content-type": "text/plain" } }).catch(() => undefined);
     },
-    terminate: (state, summary) => report(state, summary, true),
+    terminate: (state, summary) => (answers.flush(), report(state, summary, true)),
   };
 }
 

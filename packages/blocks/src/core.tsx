@@ -31,6 +31,8 @@ export type TrackEvent =
       source: "knowledge-check" | "quiz";
       questionId: string;
       lessonId?: string;
+      /** The block the question is in (knowledge checks and interactive video; a quiz has none). */
+      blockId?: string;
       kind: QuestionKind;
       answer: Answer;
       correct: boolean;

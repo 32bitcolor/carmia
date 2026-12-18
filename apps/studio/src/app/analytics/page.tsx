@@ -80,13 +80,16 @@ export default async function AnalyticsPage() {
                       </th>
                       <td className="px-4 py-2">
                         {d.kind === "share" ? (
-                          <Link href={`/courses/${d.courseId}/shares/${d.id}`} className="underline underline-offset-2">
+                          <Link href={`/courses/${d.courseId}/shares/${d.id}`} className="inline-flex min-h-6 items-center underline underline-offset-2">
                             {d.label}
                           </Link>
                         ) : (
                           d.label
                         )}
                         {d.status !== "live" && <span className="ml-1.5 text-[12px] text-ink-3">({d.status === "off" ? "turned off" : "expired"})</span>}
+                        <Link href={`/courses/${d.courseId}/questions?link=${d.id}`} className="flex min-h-6 w-fit items-center text-[12px] text-accent hover:underline">
+                          Question results
+                        </Link>
                       </td>
                       <td className="px-4 py-2 text-right tabular-nums">{d.views}</td>
                       <td className="px-4 py-2 text-right tabular-nums">{d.learners}</td>

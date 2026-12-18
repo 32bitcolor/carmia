@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: c?.title ?? "Course" };
 }
 
-export default async function CoursePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ comments?: string; share?: string }> }) {
+export default async function CoursePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ comments?: string; share?: string; lesson?: string; block?: string }> }) {
   const user = await requireUser();
   const { id } = await params;
   const level = await courseAccess(user, id);
@@ -28,5 +28,5 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
   const kits = (await listKits()).map((k) => ({ id: k.id, name: k.name, version: k.version }));
   const prefs = readPreferences((await prisma.user.findUnique({ where: { id: user.id }, select: { preferences: true } }))?.preferences);
   const sp = await searchParams;
-  return <CourseWorkspace courseId={id} collabUrl={process.env.COLLAB_PUBLIC_URL ?? "ws://localhost:3200"} user={{ id: user.id, name: user.name, role: level === "view" ? "VIEWER" : user.role }} access={level} kits={kits} prefs={prefs} startWithComments={sp.comments === "1"} startWithShare={sp.share === "1"} />;
+  return <CourseWorkspace courseId={id} collabUrl={process.env.COLLAB_PUBLIC_URL ?? "ws://localhost:3200"} user={{ id: user.id, name: user.name, role: level === "view" ? "VIEWER" : user.role }} access={level} kits={kits} prefs={prefs} startWithComments={sp.comments === "1"} startWithShare={sp.share === "1"} startAt={sp.lesson ? { lessonId: sp.lesson, blockId: sp.block } : undefined} />;
 }

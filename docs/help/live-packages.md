@@ -42,6 +42,8 @@ Under each package the dialog shows how many launches finished (passed or failed
 - **Packages you uploaded before this feature** report launches only. Download the package again and upload it to your LMS to get results.
 - If Tavoro is connected, the same numbers appear on the course's card, on the content item and in Tavoro's **Reports → Learning**.
 
+Which questions learners miss, and the wrong answer they pick most, is in [Question results](/help/question-results).
+
 AI assistants see them in `list_live_packages` (`results`).
 
 ## Turn one off

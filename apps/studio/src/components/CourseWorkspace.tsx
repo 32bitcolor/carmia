@@ -136,7 +136,7 @@ function useWide() {
   );
 }
 
-export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = DEFAULT_PREFERENCES, startWithComments = false, startWithShare = false, access = "edit" }: { courseId: string; collabUrl: string; user: { id: string; name: string; role: string }; kits?: KitOption[]; prefs?: Preferences; startWithComments?: boolean; startWithShare?: boolean; access?: "view" | "edit" | "manage" }) {
+export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = DEFAULT_PREFERENCES, startWithComments = false, startWithShare = false, startAt, access = "edit" }: { courseId: string; startAt?: { lessonId: string; blockId?: string }; collabUrl: string; user: { id: string; name: string; role: string }; kits?: KitOption[]; prefs?: Preferences; startWithComments?: boolean; startWithShare?: boolean; access?: "view" | "edit" | "manage" }) {
   const { doc, course, status, synced, peers, provider, undo, stack } = useCourseDoc(courseId, collabUrl, user);
   const [lessonId, setLessonId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -596,6 +596,20 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [undo, actions, lesson, selectedId, readOnly, preview, scenarioMap, canvasEditor, managed, manageActions]);
+
+  // Opened from a link to one block (?lesson=…&block=…, e.g. from Question results): go there once.
+  const startedAt = useRef(false);
+  useEffect(() => {
+    if (startedAt.current || !course || !startAt) return;
+    startedAt.current = true;
+    if (!course.lessons.some((l) => l.id === startAt.lessonId)) return;
+    setLessonId(startAt.lessonId);
+    setView("lesson");
+    if (startAt.blockId) {
+      setSelectedId(startAt.blockId);
+      setTimeout(() => document.querySelector(`[data-block-id="${startAt.blockId}"]`)?.scrollIntoView({ block: "center" }), 300);
+    }
+  }, [course, startAt]);
 
   // Keep the selected block in view when it changes via keyboard.
   useEffect(() => {

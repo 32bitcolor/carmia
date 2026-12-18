@@ -123,7 +123,7 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
                     q={asking}
                     onDone={(ok, a, ms) => {
                       track({
-                        type: "answer", source: "knowledge-check", questionId: asking.id, lessonId, kind: asking.kind, answer: a, correct: ok,
+                        type: "answer", source: "knowledge-check", questionId: asking.id, lessonId, blockId: block.id, kind: asking.kind, answer: a, correct: ok,
                         text: questionText(asking), description: describeAnswer(asking, a), correctDescription: describeAnswer(asking, correctAnswer(asking)),
                         choices: choiceList(asking), correctAnswer: correctAnswer(asking), itemIds: itemIds(asking), latencyMs: ms,
                       });
