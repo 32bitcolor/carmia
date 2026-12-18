@@ -55,6 +55,8 @@ Each step adds MCP tools alongside the UI (MCP-first), a help article update, an
   - Results are kept on `DeckPresentation`.
   - No accounts for the audience. Rate limited, and the session closes when presenting ends.
 
+- **C3 done 2026-12-18.** Audience page is `/join` (code or QR); only a slide's own single/multiple-choice knowledge checks can be asked live (not bank draws or other kinds).
+
 ## Phase D: drag-and-drop media
 
 - Dropping image, video or audio files on the lesson canvas *between* blocks shows an insertion line, then creates the matching block (image centred, video, audio) at that spot.
