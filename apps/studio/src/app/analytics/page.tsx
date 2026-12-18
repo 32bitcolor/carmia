@@ -111,7 +111,7 @@ export default async function AnalyticsPage() {
             <h2 id="presented" className="text-sm font-bold">
               Presented live
             </h2>
-            <p className="mt-0.5 text-[12px] text-ink-3">Training Decks shown with the Present button: who presented, when, for how long and how far they got.</p>
+            <p className="mt-0.5 text-[12px] text-ink-3">Training Decks shown with the Present button: who presented, when, for how long, how far they got and how the room answered live questions.</p>
           </div>
           {shows.length === 0 ? (
             <p className="px-4 py-8 text-center text-sm text-ink-3">
@@ -150,6 +150,11 @@ export default async function AnalyticsPage() {
                       <td className="px-4 py-2">
                         {p.presenter}
                         {p.presenterView && <span className="block text-[11.5px] text-ink-3">with presenter view</span>}
+                        {p.checkpoints > 0 && (
+                          <Link href={`/analytics/presentations/${p.id}`} className="flex min-h-6 w-fit items-center text-[12px] text-accent hover:underline">
+                            {p.checkpoints} live question{p.checkpoints === 1 ? "" : "s"} · {p.answers} answer{p.answers === 1 ? "" : "s"}
+                          </Link>
+                        )}
                       </td>
                       <td className="px-4 py-2 whitespace-nowrap text-ink-2">{p.startedAt.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</td>
                       <td className="px-4 py-2 text-right tabular-nums">{p.minutes < 60 ? `${p.minutes} min` : `${Math.floor(p.minutes / 60)} h ${p.minutes % 60} min`}</td>

@@ -25,6 +25,17 @@ export const DECK_LABELS = {
   deckLargerNotes: "Larger notes text",
   deckDone: "That's the end of the deck.",
   deckBackToStart: "Back to the first slide",
+  deckPoll: "Ask the room (live question)",
+  deckPollTitle: "Live question",
+  deckPollJoinAt: "Join at",
+  deckPollCode: "Code",
+  deckPollQr: "QR code to join",
+  deckPollAnswers: "Answers: {n}",
+  deckPollReveal: "Show the answer",
+  deckPollHideAnswer: "Hide the answer",
+  deckPollCorrect: "Correct answer",
+  deckPollClose: "Close the live question",
+  deckPollFailed: "Couldn't open the live question. {error}",
 } as const;
 
 registerLabels(DECK_LABELS);

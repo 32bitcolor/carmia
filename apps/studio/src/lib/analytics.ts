@@ -86,7 +86,7 @@ export async function analyticsOverview(user: SessionUser, days = 30) {
 }
 
 /** A Training Deck presented live from the studio (Analytics → Presented live, like Rise's "Presented in live sessions"). */
-export type Presentation = { id: string; courseId: string; courseTitle: string; presenter: string; startedAt: Date; minutes: number; seen: number; slides: number; presenterView: boolean };
+export type Presentation = { id: string; courseId: string; courseTitle: string; presenter: string; startedAt: Date; minutes: number; seen: number; slides: number; presenterView: boolean; checkpoints: number; answers: number };
 
 /** The latest live presentations of the decks this person can open (a minute or more on screen; shorter ones were a quick check). */
 export async function presentations(user: SessionUser, take = 50): Promise<Presentation[]> {
@@ -96,7 +96,7 @@ export async function presentations(user: SessionUser, take = 50): Promise<Prese
     where: { courseId: { in: ids } },
     orderBy: { startedAt: "desc" },
     take: take * 3,
-    select: { id: true, courseId: true, startedAt: true, lastSeenAt: true, seen: true, slides: true, presenterView: true, course: { select: { title: true } }, user: { select: { name: true } } },
+    select: { id: true, courseId: true, startedAt: true, lastSeenAt: true, seen: true, slides: true, presenterView: true, checkpoints: true, _count: { select: { answers: true } }, course: { select: { title: true } }, user: { select: { name: true } } },
   });
   return rows
     .map((r) => ({
@@ -109,7 +109,10 @@ export async function presentations(user: SessionUser, take = 50): Promise<Prese
       seen: r.seen.length,
       slides: r.slides,
       presenterView: r.presenterView,
+      checkpoints: Object.keys((r.checkpoints ?? {}) as object).length,
+      answers: r._count.answers,
     }))
-    .filter((p) => p.minutes >= 1)
+    // Under a minute was a quick check, unless the room was asked something.
+    .filter((p) => p.minutes >= 1 || p.checkpoints > 0)
     .slice(0, take);
 }
