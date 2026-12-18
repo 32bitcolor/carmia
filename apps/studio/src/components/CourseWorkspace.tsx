@@ -17,7 +17,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { share } from "@/lib/structural-share";
 import { Inspector } from "./editor/Inspector";
-import { LessonCanvas, type CanvasActions, type ManageState } from "./editor/LessonCanvas";
+import { LessonCanvas, type CanvasActions, type ManageState, type Upload } from "./editor/LessonCanvas";
 import { ManageBlocksBar, type ManageBlockActions } from "./editor/ManageBlocksBar";
 import { LessonOutline, outlineOf, type OutlineActions } from "./editor/LessonOutline";
 import { PreviewOverlay } from "./editor/PreviewOverlay";
@@ -47,7 +47,7 @@ import { ReviewDialog } from "./review/ReviewDialog";
 import type { ThreadComment } from "./review/Thread";
 import { RichField } from "./editor/RichField";
 import type { FormOps } from "./editor/SchemaForm";
-import { uploadImage } from "@/lib/upload";
+import { mediaKind, uploadMedia, type MediaKind } from "@/lib/upload";
 
 type Status = "connecting" | "connected" | "disconnected";
 interface Peer {
@@ -136,6 +136,23 @@ function useWide() {
   );
 }
 
+/** The picture a new image block starts with (a dropped file replaces it, and its alt text). */
+const STARTER_IMAGE_SRC = (starterBlock("image") as { content: { image: { src: string } } }).content.image.src;
+
+/** "team-meeting_v2.mp4" → "Team meeting v2": a first title for a dropped video or audio file. */
+const titleFromName = (name: string) => {
+  const t = name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
+  return t ? t[0]!.toUpperCase() + t.slice(1) : "";
+};
+
+/** The block a dropped file makes, before its upload finishes (the course's defaults for the type still apply). */
+function droppedBlock(kind: MediaKind, name: string): BlockInput {
+  const base = starterBlock(kind) as BlockInput & { content: Record<string, unknown> };
+  if (kind === "image") return { ...base, content: { ...base.content, caption: "" } } as BlockInput;
+  if (kind === "video") return { ...base, content: { ...base.content, source: "file", src: "", title: titleFromName(name), caption: "" } } as BlockInput;
+  return { ...base, content: { ...base.content, src: "", title: titleFromName(name), caption: "" } } as BlockInput;
+}
+
 export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = DEFAULT_PREFERENCES, startWithComments = false, startWithShare = false, startAt, access = "edit" }: { courseId: string; startAt?: { lessonId: string; blockId?: string }; collabUrl: string; user: { id: string; name: string; role: string }; kits?: KitOption[]; prefs?: Preferences; startWithComments?: boolean; startWithShare?: boolean; access?: "view" | "edit" | "manage" }) {
   const { doc, course, status, synced, peers, provider, undo, stack } = useCourseDoc(courseId, collabUrl, user);
   const [lessonId, setLessonId] = useState<string | null>(null);
@@ -205,6 +222,8 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   }, [outlineOpen]);
   const [pickerAt, setPickerAt] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  /** Files uploading into blocks (dropped onto the lesson or onto a media block), by block id. */
+  const [uploads, setUploads] = useState<Record<string, Upload>>({});
   const [preview, setPreview] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const readOnly = user.role === "VIEWER";
@@ -257,6 +276,39 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
     undo?.stopCapturing();
   }, [undo]);
 
+  /**
+   * Upload `file` into block `id` with progress on the block, then put it in with `apply` (as an undo step, or not).
+   * Resolves false if it failed (said in a toast).
+   */
+  const uploadInto = useCallback(
+    async (id: string, file: File, kind: MediaKind, apply: (fill: () => void) => void): Promise<boolean> => {
+      const progress = (p: number) => setUploads((u) => ({ ...u, [id]: { name: file.name, progress: p } }));
+      progress(0);
+      try {
+        const media = await uploadMedia(file, progress);
+        apply(() => {
+          const b = (doc.getMap("course").toJSON() as Course).lessons.flatMap((l) => l.blocks).find((x) => x.id === id);
+          if (!b) return; // deleted while it uploaded
+          if (kind === "image") {
+            const current = b.type === "image" ? b.content.image : undefined;
+            const fresh = !current?.src || current.src === STARTER_IMAGE_SRC;
+            setBlockField(doc, id, ["content", "image"], { ...current, src: media.src, width: media.width, height: media.height, alt: fresh ? "" : (current?.alt ?? ""), decorative: current?.decorative ?? false, focal: { x: 0.5, y: 0.5 } });
+          } else {
+            if (kind === "video") setBlockField(doc, id, ["content", "source"], "file");
+            setBlockField(doc, id, ["content", "src"], media.src);
+          }
+        });
+        return true;
+      } catch (e) {
+        fail(new Error(`${file.name}: ${e instanceof Error ? e.message : "the upload failed."}`));
+        return false;
+      } finally {
+        setUploads(({ [id]: _, ...rest }) => rest);
+      }
+    },
+    [doc, fail],
+  );
+
   const actions: CanvasActions | null = useMemo(() => {
     if (!lessonKey) return null;
     const L = () => liveLesson.current!;
@@ -273,16 +325,40 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
         deleteBlock(doc, id);
         setSelectedId(L().blocks[i + 1]?.id ?? L().blocks[i - 1]?.id ?? null);
       })),
-      dropImage: (id: string, file: File) => {
-        setToast("Uploading image…");
-        uploadImage(file)
-          .then((media) => {
-            const b = L().blocks.find((x) => x.id === id);
-            const current = b?.type === "image" ? b.content.image : undefined;
-            step(safe(setBlockField))(doc, id, ["content", "image"], { ...current, ...media, alt: current?.alt ?? "", focal: { x: 0.5, y: 0.5 } });
-            setToast(null);
-          })
-          .catch(fail);
+      // A file dropped onto an image, video or audio block replaces its file (one undo step once it's in).
+      dropMedia: (id: string, file: File) => {
+        const m = mediaKind(file);
+        const b = L().blocks.find((x) => x.id === id);
+        if (!m || !b || b.type !== m.kind) return fail(new Error(`Drop ${b?.type === "image" ? "an image" : b?.type === "video" ? "an MP4 or WebM video" : "an audio file"} here to replace it.`));
+        void uploadInto(id, file, m.kind, (fill) => step(safe(fill))());
+      },
+      // Files dropped between blocks: a block for each, in order, as one undo step; each fills in as its upload finishes.
+      dropFiles: (files: File[], index: number) => {
+        const items = files.flatMap((f) => {
+          const m = mediaKind(f);
+          return m ? [{ f, kind: m.kind }] : [];
+        });
+        if (!items.length) return fail(new Error("Drop images, videos (MP4, WebM) or audio files (MP3, M4A, OGG, WAV)."));
+        const ids: string[] = [];
+        step(
+          safe(() =>
+            doc.transact(() => {
+              items.forEach(({ f, kind }, i) => ids.push(addBlock(doc, L().id, droppedBlock(kind, f.name), index + i, "replace")));
+            }),
+          ),
+        )();
+        if (!ids.length) return;
+        setSelectedId(ids[0]!);
+        if (items.length < files.length) fail(new Error(`${files.length - items.length} file${files.length - items.length === 1 ? " isn't" : "s aren't"} an image, video or audio file and ${files.length - items.length === 1 ? "was" : "were"} skipped.`));
+        setUploads((u) => ({ ...u, ...Object.fromEntries(ids.map((id, i) => [id, { name: items[i]!.f.name, progress: 0 }])) }));
+        // One at a time, in order (the server isn't flooded, and the first block is ready first).
+        void (async () => {
+          for (let i = 0; i < ids.length; i++) {
+            // Filling in isn't its own undo step: undoing the drop removes the blocks, uploaded or not.
+            const ok = await uploadInto(ids[i]!, items[i]!.f, items[i]!.kind, (fill) => doc.transact(fill, "cf-upload"));
+            if (!ok) doc.transact(() => L().blocks.some((b) => b.id === ids[i]) && deleteBlock(doc, ids[i]!), "cf-upload");
+          }
+        })();
       },
       insertTemplate: (templateId: string, index: number) => {
         fetch(`/api/templates/${encodeURIComponent(templateId)}`)
@@ -900,6 +976,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
                       setPickerAt={setPickerAt}
                       manage={manageState}
                       firstSlide={deckFirstSlide}
+                      uploads={uploads}
                     />
                   </EditingProvider>
                 )}

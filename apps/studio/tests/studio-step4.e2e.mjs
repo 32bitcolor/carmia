@@ -58,8 +58,10 @@ const bytes = readFileSync(process.env.UPLOAD_FILE).toString("base64");
 await hero.evaluate((el, b64) => {
   const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
   const dt = new DataTransfer(); dt.items.add(new File([bin], "drop.jpg", { type: "image/jpeg" }));
-  el.dispatchEvent(new DragEvent("dragover", { dataTransfer: dt, bubbles: true, cancelable: true }));
-  el.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+  // Over the middle of the block (where files land is decided by the pointer).
+  const r = el.getBoundingClientRect(); const at = { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+  el.dispatchEvent(new DragEvent("dragover", { dataTransfer: dt, bubbles: true, cancelable: true, ...at }));
+  el.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true, ...at }));
 }, bytes);
 await p.waitForFunction(() => document.querySelector('[data-cf-block="image"][data-variant="hero"] img')?.getAttribute("src")?.startsWith("/assets/"), null, { timeout: 15000 });
 log("drop onto hero ->", await hero.locator("img").first().getAttribute("src"));

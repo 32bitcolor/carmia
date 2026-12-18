@@ -2,12 +2,15 @@ import { randomBytes } from "node:crypto";
 import { readFile, rm } from "node:fs/promises";
 import { currentUser } from "@/lib/auth";
 import { faceFromFilename } from "@courseforge/brand";
-import { fontFormat, KINDS, kindOf, moveIntoPlace, originalImage, processImage, receive, saveAsset } from "@/lib/assets";
+import { CHUNKED_MAX, fontFormat, KINDS, kindOf, moveIntoPlace, originalImage, processImage, receive, saveAsset } from "@/lib/assets";
+import { takeUpload } from "@/lib/chunked-upload";
 import { prisma } from "@/lib/db";
 
 /**
  * Upload a file as the raw request body (streamed to disk, never held in memory):
  *   POST /api/assets?name=<filename>[&folder=<image folder id>][&keep=1]   Content-Type: <mime>
+ * or, for video and audio over one request's worth, a finished chunked upload (/api/assets/uploads):
+ *   POST /api/assets?name=<filename>&upload=<id>   Content-Type: <mime>
  * Images (incl. SVG, rasterised) are normalised to WebP, or with keep=1 stored as they are (PNG, JPEG, GIF, WebP, AVIF); videos, WebVTT captions and fonts are stored as-is.
  * Not behind proxy.ts (that would buffer the body), so auth is checked here.
  */
@@ -20,14 +23,24 @@ export async function POST(req: Request) {
   const kind = kindOf(mime, name);
   if (!kind) return Response.json({ error: "Use an image, a video (MP4, WebM), audio (MP3, M4A, OGG, WAV), captions (.vtt), a font, or a document (PDF, Office, CSV, ZIP…)." }, { status: 415 });
   const limit = KINDS[kind].max;
-  if (Number(req.headers.get("content-length") ?? 0) > limit || !req.body) return Response.json({ error: `That file is too large (max ${Math.round(limit / 1048576)} MB).` }, { status: 413 });
-
+  const uploadId = new URL(req.url).searchParams.get("upload");
   let upload;
-  try {
-    upload = await receive(req.body, limit);
-  } catch (e) {
-    const big = e instanceof Error && e.message === "TOO_LARGE";
-    return Response.json({ error: big ? `That file is too large (max ${Math.round(limit / 1048576)} MB).` : "Upload interrupted." }, { status: big ? 413 : 400 });
+  if (uploadId) {
+    if (kind !== "video" && kind !== "audio") return Response.json({ error: "Only video and audio arrive in chunks." }, { status: 400 });
+    try {
+      upload = await takeUpload(user.id, uploadId);
+    } catch (e) {
+      return Response.json({ error: e instanceof Error ? e.message : "That upload doesn't exist." }, { status: 400 });
+    }
+    if (upload.bytes > CHUNKED_MAX[kind]) return (await rm(upload.tmp, { force: true }), Response.json({ error: "That file is too large." }, { status: 413 }));
+  } else {
+    if (Number(req.headers.get("content-length") ?? 0) > limit || !req.body) return Response.json({ error: `That file is too large (max ${Math.round(limit / 1048576)} MB).` }, { status: 413 });
+    try {
+      upload = await receive(req.body, limit);
+    } catch (e) {
+      const big = e instanceof Error && e.message === "TOO_LARGE";
+      return Response.json({ error: big ? `That file is too large (max ${Math.round(limit / 1048576)} MB).` : "Upload interrupted." }, { status: big ? 413 : 400 });
+    }
   }
 
   const id = randomBytes(12).toString("hex");

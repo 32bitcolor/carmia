@@ -28,7 +28,13 @@ Click a block to select it. Its toolbar lets you drag it (grip), open its settin
 - **Content** holds every field, including ones you can't type on the canvas (image alt text, quiz answers, links).
 - **Style** sets the background, width, spacing and the entrance animation. Spacing is a step (0, S, M, L, XL) or **Custom**: an exact number of pixels from 0 to 200 for the top and bottom. Blocks with a heading also have **Below the heading** (S, M or L) for the space between the heading and the content. For the background, pick one of the theme's surfaces or any **custom colour**: text, links and buttons on it are adjusted automatically so they stay readable. A block can also have a **background image**, with the background colour washed over it; **Colour over the image** sets how strongly (below 70%, text can be hard to read, and **Check** says so).
 
-Drop an image file onto an image block to replace its picture.
+## Drag in images, video and audio
+
+Drag files from your computer straight onto the lesson. A blue line shows where they'll go: let go and each image, video (MP4, WebM) or audio file (MP3, M4A, OGG, WAV) becomes its own block there, in the order you dragged them. Other kinds of file are skipped. Each block shows its upload's progress and fills in when it's done; you can keep working meanwhile. Video and audio get a first title from the file name, and images need their alt text written in the block's settings (**Check** reminds you).
+
+To replace a file instead, drag one file onto the middle of a block of the same kind: the block lights up, and its file is swapped. Its alt text, caption and settings are kept.
+
+**Undo** takes back a whole drop at once. Large video (up to 1 GB) and audio (up to 300 MB) is sent in parts, so a dropped connection picks up where it stopped: keep the page open until it finishes.
 
 ## Manage blocks
 

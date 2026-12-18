@@ -12,8 +12,10 @@ export interface CanvasActions {
   move: (blockId: string, toIndex: number) => void;
   duplicate: (blockId: string) => void;
   remove: (blockId: string) => void;
-  /** Upload a dropped image file into an image block. */
-  dropImage: (blockId: string, file: File) => void;
+  /** Upload a dropped file into an image, video or audio block, replacing its file. */
+  dropMedia: (blockId: string, file: File) => void;
+  /** Files dropped between blocks: an image, video or audio block for each, at `index`. */
+  dropFiles: (files: File[], index: number) => void;
   insertTemplate: (templateId: string, index: number) => void;
   saveTemplate: (blockId: string) => void;
   copyLink: (blockId: string) => void;
@@ -48,6 +50,41 @@ function Inserter({ index, open, setOpen, onPick, onPickTemplate, always }: { in
   );
 }
 
+/** A file uploading into a block. */
+export interface Upload {
+  name: string;
+  progress: number;
+}
+
+/** What a dragged file's type can go into (during a drag only types are known, not names). */
+const MEDIA_BLOCK: Record<string, BlockType> = { image: "image", video: "video", audio: "audio" };
+const draggedKind = (type: string) => MEDIA_BLOCK[type.split("/")[0] ?? ""];
+
+type Drop = { at: number; y: number } | { replace: string };
+
+/**
+ * Where dragged files would land: between two blocks (the nearest gap), or, over the middle of an image,
+ * video or audio block when one file of that kind is dragged, into that block (replacing its file).
+ */
+function dropTarget(e: React.DragEvent, list: HTMLElement, blocks: Map<string, Block>): Drop | null {
+  if (!e.dataTransfer.types.includes("Files")) return null;
+  const files = [...e.dataTransfer.items].filter((i) => i.kind === "file");
+  const els = [...list.querySelectorAll<HTMLElement>(":scope > .ed-block")];
+  const top = list.getBoundingClientRect().top;
+  const y = e.clientY;
+  for (let i = 0; i < els.length; i++) {
+    const r = els[i]!.getBoundingClientRect();
+    const b = blocks.get(els[i]!.dataset.blockId ?? "");
+    if (files.length === 1 && b && y > r.top + r.height * 0.25 && y < r.bottom - r.height * 0.25 && draggedKind(files[0]!.type) === b.type) return { replace: b.id };
+    if (y < r.top + r.height / 2) {
+      const prev = els[i - 1]?.getBoundingClientRect();
+      return { at: i, y: (prev ? (prev.bottom + r.top) / 2 : r.top - 6) - top };
+    }
+  }
+  const last = els[els.length - 1]?.getBoundingClientRect();
+  return { at: els.length, y: (last ? last.bottom + 10 : 0) - top };
+}
+
 /** Manage-blocks mode: which blocks are ticked, and how to tick one (Shift ticks a range). */
 export interface ManageState {
   selected: ReadonlySet<string>;
@@ -59,18 +96,20 @@ export interface ManageState {
  * block only (unchanged blocks keep the same object, see structural sharing in CourseWorkspace).
  */
 const EditableBlock = memo(function EditableBlock({
-  block, index, count, selected, onSelect, actions, onOpenSettings, onDragStart, onDragEnd, pickerOpen, setPickerAt, manage, slide,
+  block, index, count, selected, onSelect, actions, onOpenSettings, onDragStart, onDragEnd, pickerOpen, setPickerAt, manage, slide, fileOver, upload,
 }: {
   block: Block; index: number; count: number; selected: boolean; onSelect: (id: string) => void; actions: CanvasActions; onOpenSettings: () => void;
   onDragStart: (id: string) => void; onDragEnd: (id: string) => void; pickerOpen: boolean; setPickerAt: (i: number | null) => void; manage?: ManageState;
   /** Training Decks: the slide this block starts (0: not shown in a deck), or undefined when it continues one. */
   slide?: number;
+  /** A file is being dragged over this media block (dropping replaces its file). */
+  fileOver?: boolean;
+  /** Its file is uploading (dropped onto the lesson or onto the block). */
+  upload?: Upload;
 }) {
   const select = () => onSelect(block.id);
   const controls = useDragControls();
-  const [fileOver, setFileOver] = useState(false);
   const meta = BLOCK_CATALOG[block.type];
-  const acceptsImage = block.type === "image";
   const Icon = BLOCK_ICONS[block.type];
   return (
     <Reorder.Item
@@ -87,20 +126,20 @@ const EditableBlock = memo(function EditableBlock({
       data-block-id={block.id}
       data-file-over={fileOver || undefined}
       data-managing={manage ? true : undefined}
-      onDragOver={(e: React.DragEvent) => {
-        if (acceptsImage && e.dataTransfer.types.includes("Files")) (e.preventDefault(), setFileOver(true));
-      }}
-      onDragLeave={() => setFileOver(false)}
-      onDrop={(e: React.DragEvent) => {
-        const f = [...e.dataTransfer.files].find((x) => x.type.startsWith("image/"));
-        setFileOver(false);
-        if (acceptsImage && f) (e.preventDefault(), select(), actions.dropImage(block.id, f));
-      }}
       onPointerDownCapture={manage ? undefined : select}
       onFocusCapture={manage ? undefined : select}
       layout="position"
       transition={{ type: "spring", stiffness: 500, damping: 40 }}
     >
+      {upload && (
+        <div className="ed-upload" role="status" aria-live="polite">
+          <span className="ed-upload__name">Uploading {upload.name}</span>
+          <span className="ed-upload__pct">{Math.round(upload.progress * 100)}%</span>
+          <span className="ed-upload__track" aria-hidden>
+            <span style={{ transform: `scaleX(${upload.progress})` }} />
+          </span>
+        </div>
+      )}
       {slide !== undefined && (
         <p className="ed-slide-label" data-off={slide === 0 || undefined}>
           {slide === 0 ? "Not shown in a Training Deck" : `Slide ${slide}`}
@@ -177,10 +216,12 @@ const EditableBlock = memo(function EditableBlock({
  * toolbar, drag-to-reorder (by the grip) and inserters between blocks.
  */
 export function LessonCanvas({
-  blocks, selectedId, onSelect, actions, onOpenSettings, pickerAt, setPickerAt, manage, firstSlide,
+  blocks, selectedId, onSelect, actions, onOpenSettings, pickerAt, setPickerAt, manage, firstSlide, uploads = {},
 }: {
   blocks: Block[]; selectedId: string | null; onSelect: (id: string) => void; actions: CanvasActions; onOpenSettings: () => void;
   pickerAt: number | null; setPickerAt: (i: number | null) => void; manage?: ManageState;
+  /** Files uploading into blocks, by block id. */
+  uploads?: Record<string, Upload>;
   /** Training Decks: the number of this lesson's first slide (blocks are labelled with the slide they start). */
   firstSlide?: number;
 }) {
@@ -221,9 +262,36 @@ export function LessonCanvas({
       open = !!b.style?.joinNext;
     }
   }
+  // Files dragged in from the desktop: a line where they'd land, or the media block they'd replace.
+  const list = useRef<HTMLDivElement>(null);
+  const [drop, setDrop] = useState<Drop | null>(null);
+  const dropProps = manage
+    ? {}
+    : {
+        onDragOver: (e: React.DragEvent) => {
+          const d = list.current && dropTarget(e, list.current, byId);
+          if (!d) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "copy";
+          setDrop((was) => (JSON.stringify(was) === JSON.stringify(d) ? was : d));
+        },
+        onDragLeave: (e: React.DragEvent) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDrop(null);
+        },
+        onDrop: (e: React.DragEvent) => {
+          const d = list.current && dropTarget(e, list.current, byId);
+          setDrop(null);
+          const files = [...e.dataTransfer.files];
+          if (!d || !files.length) return;
+          e.preventDefault();
+          if ("replace" in d) (onSelect(d.replace), actions.dropMedia(d.replace, files[0]!));
+          else actions.dropFiles(files, d.at);
+        },
+      };
   return (
-    <>
-      <Reorder.Group axis="y" values={visible} onReorder={setOrder} as="div" className="ed-blocks">
+    <div className="ed-drop" {...dropProps}>
+      {drop && "at" in drop && <div className="ed-dropline" style={{ top: drop.y }} aria-hidden />}
+      <Reorder.Group ref={list} axis="y" values={visible} onReorder={setOrder} as="div" className="ed-blocks">
         {visible.map((id, i) => (
           <EditableBlock
             key={id}
@@ -240,10 +308,12 @@ export function LessonCanvas({
             setPickerAt={setPickerAt}
             onDragEnd={dragEnd}
             slide={slides.get(id)}
+            fileOver={!!drop && "replace" in drop && drop.replace === id}
+            upload={uploads[id]}
           />
         ))}
       </Reorder.Group>
       {!manage && <Inserter always index={blocks.length} open={pickerAt === blocks.length} setOpen={setPickerAt} onPick={(t) => actions.insert(t, blocks.length)} onPickTemplate={(id) => actions.insertTemplate(id, blocks.length)} />}
-    </>
+    </div>
   );
 }
