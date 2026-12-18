@@ -16,7 +16,7 @@ Pick blocks for what learners need to *do*, not for variety. A good lesson alter
 - **Text** has *Subheading* and *Subheading + paragraph* layouts for a smaller (H3) heading.
 - **Image → Image and text** has an **Image size**: small (about a third of the row), medium (half) or large (two thirds). On phones the image sits above the text.
 - **Process → Timeline** items take a **Date** ("1998", "Q3", "Step 1").
-- **Flashcards**: each side shows *Text*, *Image* (centred, with text) or *Full* (the picture fills the card), and the back can have its own image.
+- **Flashcards**: each side shows *Text*, *Image* (centred, with text) or *Full* (the picture fills the card), and the back can have its own image. **Card size** (small, medium or large) sets how big the cards are: smaller cards fit more to a row, and a row with fewer cards is centred. In the *Stack* layout it sets the card's width.
 - **Labeled graphic** markers take an icon (number, dot, plus, info, question, check, ×, heart, pin, star, search or arrow), a marker colour for the block, and a picture in the popup.
 - **Note** takes an icon and a custom colour (text on it is adjusted to stay readable).
 - **Divider**, **Continue** and **Button** take a colour, a corner shape and full width; buttons also align left, centre or right.

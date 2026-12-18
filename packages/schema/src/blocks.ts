@@ -189,6 +189,10 @@ export const FlashcardsBlock = block(
   ["grid", "stack"],
   z.object({
     heading: PlainText.optional(),
+    cardSize: z
+      .enum(["small", "medium", "large"])
+      .default("medium")
+      .describe("How big the cards are. Grid: small fits more cards a row, large fewer (rows with fewer cards are centred). Stack: the card's width"),
     items: z
       .array(
         z.object({

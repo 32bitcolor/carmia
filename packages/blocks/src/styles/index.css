@@ -770,10 +770,22 @@
   gap: var(--cf-cardgrid-gap);
 }
 .cf-cardgrid > * { --cols: var(--cf-cardgrid-cols); flex: 0 0 calc((100% - (var(--cols) - 1) * var(--cf-cardgrid-gap)) / var(--cols)); min-width: 0; }
+/* Card size (content.cardSize): the narrowest a card gets, so how many fit a row. medium: 230px. */
 @container (min-width: 482px) { .cf-cardgrid > * { --cols: 2; } }
 @container (min-width: 734px) { .cf-cardgrid > * { --cols: 3; } }
 @container (min-width: 986px) { .cf-cardgrid > * { --cols: 4; } }
 @container (min-width: 1238px) { .cf-cardgrid > * { --cols: 5; } }
+/* small: 180px */
+@container (min-width: 382px) { .cf-cardgrid[data-size="small"] > * { --cols: 2; } }
+@container (min-width: 584px) { .cf-cardgrid[data-size="small"] > * { --cols: 3; } }
+@container (min-width: 786px) { .cf-cardgrid[data-size="small"] > * { --cols: 4; } }
+@container (min-width: 988px) { .cf-cardgrid[data-size="small"] > * { --cols: 5; } }
+@container (min-width: 1190px) { .cf-cardgrid[data-size="small"] > * { --cols: 6; } }
+/* large: 300px */
+@container (max-width: 621px) { .cf-cardgrid[data-size="large"] > * { --cols: 1; } }
+@container (min-width: 622px) { .cf-cardgrid[data-size="large"] > * { --cols: 2; } }
+@container (min-width: 944px) { .cf-cardgrid[data-size="large"] > * { --cols: 3; } }
+@container (min-width: 1266px) { .cf-cardgrid[data-size="large"] > * { --cols: 4; } }
 .cf-card {
   display: block;
   width: 100%;
@@ -867,6 +879,8 @@
 }
 .cf-stack { display: grid; gap: 18px; justify-items: center; }
 .cf-stack__deck { position: relative; width: min(100%, 420px); }
+.cf-stack[data-size="small"] .cf-stack__deck { width: min(100%, 320px); }
+.cf-stack[data-size="large"] .cf-stack__deck { width: min(100%, 540px); }
 .cf-stack__deck::before,
 .cf-stack__deck::after {
   content: "";
