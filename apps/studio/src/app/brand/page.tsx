@@ -20,7 +20,12 @@ export default async function BrandPage() {
               Your organisation’s colours, fonts, logo and voice. Import a brand from its website, a design-token file or a Claude/ChatGPT design-skill package, then apply it to any course. Every text colour is checked for WCAG AA.
             </p>
           </div>
-          {user.role !== "VIEWER" && <ImportKitDialog />}
+          <div className="flex items-center gap-2">
+            <Link href="/brand/presets" className="btn-ghost h-9 border border-line bg-white px-3 text-[13.5px]">
+              Format presets
+            </Link>
+            {user.role !== "VIEWER" && <ImportKitDialog />}
+          </div>
         </div>
 
         {kits.length === 0 ? (

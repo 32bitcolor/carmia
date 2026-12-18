@@ -1,14 +1,14 @@
 import "server-only";
 import {
   replaceInCourse, addBank, addBlock, addLesson, deleteBank, deleteBlock, findBlock, editBankArray, editLessonArray, setBankField, setLessonField, deleteLesson, duplicateBlock, moveBlock, moveLesson, readCourse, setBlockField, setCourseFields, updateBlock, updateLesson,
-  copyBlocks, deleteBlocks, duplicateBlocks, duplicateLesson, moveBlocks, styleBlocks,
+  copyBlocks, deleteBlocks, setBlockDefaults, duplicateBlocks, duplicateLesson, moveBlocks, styleBlocks,
 } from "@courseforge/collab";
 import { PRESETS } from "@courseforge/design";
 import { validateCourse } from "@courseforge/quality";
 import { BrandKit, brandSampleCourse, contrastReport, lockViolations, type BrandKitInput } from "@courseforge/brand";
 import { deleteTemplate, listTemplates, saveTemplate, templateBlocks, templateWithBlocks } from "../block-templates";
 import { createLibraryBank, getLibraryBank, listLibraryBanks, updateLibraryBank } from "../library-banks";
-import { BLOCK_CATALOG, BLOCK_SCHEMAS, Block, Course, analyzeCanvas, stackedPhoneLayout, type BlockType, type CourseInput } from "@courseforge/schema";
+import { BLOCK_CATALOG, BLOCK_SCHEMAS, Block, BlockDefaults, Course, FORMATS, FormatPreset, analyzeCanvas, mergeSettings, stackedPhoneLayout, withBlockDefaults, type BlockType, type CourseInput, type Format } from "@courseforge/schema";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { SignJWT } from "jose";
 import { z } from "zod";
@@ -204,14 +204,17 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       if (user.role === "VIEWER") return fail("Your role is Viewer: you can't create courses.");
       const kit = a.brand_kit_id ? await getKit(a.brand_kit_id) : a.theme ? null : await defaultKit();
       if (a.brand_kit_id && !kit) return fail(`No brand kit with id ${a.brand_kit_id}. Use list_brand_kits.`);
-      const start = kit ? kitStart(kit) : null;
+      // The format's preset, then the brand kit; then what the assistant asked for wins.
+      const { startingCourse } = await import("../format-presets");
+      const base = await startingCourse({ title: a.title, ...(a.format !== "course" && { format: a.format }), theme: { preset: "meridian" }, lessons: [] } as Omit<CourseInput, "id">, { kit });
+      const theme = !kit && a.theme ? mergeSettings(base.theme, a.theme) : base.theme;
+      const cover = a.cover ? mergeSettings(base.cover ?? {}, a.cover) : base.cover;
       const input = {
-        title: a.title,
+        ...base,
         description: a.description,
-        ...(a.format !== "course" && { format: a.format }),
-        theme: start?.theme ?? a.theme ?? { preset: "meridian" },
-        cover: start?.logo ? { ...a.cover, logo: start.logo } : a.cover,
-        lessons: a.lessons.map((l) => ({ id: uid(), type: l.type, title: l.title, ...(l.section && { section: l.section }), description: l.description, blocks: l.blocks.map((b) => ({ ...prepBlock(b), id: uid() })), ...(l.type === "quiz" && { quiz: withIds(l.quiz ?? {}) }) })),
+        theme,
+        ...(cover && { cover }),
+        lessons: a.lessons.map((l) => ({ id: uid(), type: l.type, title: l.title, ...(l.section && { section: l.section }), description: l.description, blocks: l.blocks.map((b) => ({ ...withBlockDefaults(prepBlock(b) as unknown as { type: string; variant?: string; style?: Record<string, unknown> }, base.blockDefaults, "fill"), id: uid() })), ...(l.type === "quiz" && { quiz: withIds(l.quiz ?? {}) }) })),
         banks: withIds(a.banks ?? []),
       } as Omit<CourseInput, "id">;
       const id = await createCourse(user.id, input);
@@ -343,6 +346,62 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       }
       await live(course_id, (doc) => setCourseFields(doc, defined(patch) as never), true);
       return ok({ updated: Object.keys(defined(patch)) });
+    },
+  );
+
+  tool(
+    "get_format_presets",
+    {
+      title: "Get format presets",
+      description:
+        "The organisation's format presets (Rise's format presets): per format (course, microlearning, deck), the settings new content starts with: theme choices (preset, mode, motion, textSize), cover, navigation, lessonHeader, animateBlocks and blockDefaults. create_course and the studio's New course apply them; imports and duplicates don't. Also says who may change them and whether you can.",
+      annotations: { readOnlyHint: true },
+    },
+    async () => {
+      const { getFormatPresets, presetEditors, canEditPresets } = await import("../format-presets");
+      return ok({ presets: await getFormatPresets(), editors: await presetEditors(), can_edit: await canEditPresets(user) });
+    },
+  );
+
+  tool(
+    "update_format_preset",
+    {
+      title: "Update format preset",
+      description:
+        "Replace one format's preset (the whole preset for that format; get_format_presets first to keep what's there). Only fields you set apply to new content; the brand kit still supplies colours, fonts and logo. preset: null clears it. Example: { theme: { textSize: 'compact' }, navigation: { type: 'topbar', blocks: 'step' }, blockDefaults: { quote: { variant: 'centered' } } }. Confirm with the user first: it changes how everyone's new content starts.",
+      inputSchema: { format: z.enum(FORMATS), preset: z.record(z.string(), z.unknown()).nullable() },
+    },
+    async ({ format, preset }: { format: Format; preset: Record<string, unknown> | null }) => {
+      const { saveFormatPreset } = await import("../format-presets");
+      const r = FormatPreset.safeParse(preset ?? {});
+      if (!r.success) return fail(explain(r.error));
+      return ok({ presets: await saveFormatPreset(user, format, preset) });
+    },
+  );
+
+  tool(
+    "get_block_defaults",
+    { title: "Get block defaults", description: "A course's block defaults: per block type, the variant and style (surface, background, width, paddingTop/Bottom, headingSpacing, corners, entrance) new blocks start with.", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
+    async ({ course_id }: { course_id: string }) => {
+      await assertCourse(course_id);
+      return ok({ block_defaults: (await live(course_id, (doc) => readCourse(doc))).blockDefaults ?? {} });
+    },
+  );
+
+  tool(
+    "set_block_defaults",
+    {
+      title: "Set block defaults",
+      description:
+        "Replace a course's block defaults (Rise's block defaults): { <block type>: { variant?, surface?, background?, width?, paddingTop?, paddingBottom?, headingSpacing?, corners?, entrance? } }. New blocks of that type start with them (add_blocks fills them in where your block doesn't say). apply_to_existing: block types whose blocks already in the course take the new defaults too (one undoable change). {} clears them.",
+      inputSchema: { course_id: z.string(), block_defaults: z.record(z.string(), z.record(z.string(), z.unknown())), apply_to_existing: z.array(z.string()).default([]) },
+    },
+    async ({ course_id, block_defaults, apply_to_existing }: { course_id: string; block_defaults: Record<string, unknown>; apply_to_existing: string[] }) => {
+      await assertCourse(course_id, "edit");
+      const r = BlockDefaults.safeParse(block_defaults);
+      if (!r.success) return fail(explain(r.error));
+      const changed = await live(course_id, (doc) => setBlockDefaults(doc, r.data, apply_to_existing), true);
+      return ok({ block_defaults: r.data, restyled_blocks: changed });
     },
   );
 
@@ -827,7 +886,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       });
       const id = await live(course_id, (doc) => {
         const lid = addLesson(doc, { title: lesson.title, section: lesson.section, description: lesson.description, type: lesson.type, quiz: lesson.type === "quiz" ? withIds(lesson.quiz ?? {}) : undefined }, position);
-        for (const b of lesson.blocks) addBlock(doc, lid, b as never);
+        for (const b of lesson.blocks) addBlock(doc, lid, b as never, undefined, "fill");
         return lid;
       }, true);
       return ok({ lesson_id: id });
@@ -893,7 +952,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
         const r = Block.safeParse({ ...b, id: "x" });
         if (!r.success) throw new Error(`blocks.${i}: ${explain(r.error).replace(/\n/g, `\nblocks.${i}: `)}`);
       });
-      const ids = await live(course_id, (doc) => blocks.map((b, i) => addBlock(doc, lesson_id, b as never, position === undefined ? undefined : position + i)), true);
+      const ids = await live(course_id, (doc) => blocks.map((b, i) => addBlock(doc, lesson_id, b as never, position === undefined ? undefined : position + i, "fill")), true);
       return ok({ block_ids: ids });
     },
   );

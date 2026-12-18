@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { storyboardToCourse } from "@courseforge/import";
 import { audit } from "@/lib/audit";
-import { defaultKit, kitStart } from "@/lib/brand-kits";
 import { createCourse } from "@/lib/courses";
 import { prisma } from "@/lib/db";
 import { summarize, suiteAuth, unauthorized, userForSub } from "@/lib/suite-api";
+import { startingCourse } from "@/lib/format-presets";
 
 // Tavoro storyboard → first-draft course (Tavoro docs/SUITE.md, step 3). On-screen text
 // becomes blocks; narration, visual / interaction / developer notes and assessment items
@@ -46,13 +46,9 @@ export async function POST(req: Request) {
   if (!user) return json({ error: "no_account", message: "Sign in to CourseForge with Tavoro once, then try again." }, 404);
   if (user.role === "VIEWER") return json({ error: "forbidden", message: "Viewers in CourseForge can't create courses." }, 403);
 
-  const { course, notes } = storyboardToCourse(storyboard);
-  const kit = await defaultKit();
-  if (kit) {
-    const start = kitStart(kit);
-    course.theme = start.theme;
-    if (start.logo) course.cover = { ...course.cover, logo: start.logo } as typeof course.cover;
-  }
+  const built = storyboardToCourse(storyboard);
+  const notes = built.notes;
+  const course = await startingCourse(built.course);
   let id: string;
   try {
     id = await createCourse(user.id, course);

@@ -575,6 +575,10 @@ model OrgSettings {
   slackEvents               String[] @default([])
   /// Image library: images not updated (screenshots: not checked) for this many days are flagged as stale.
   staleAfterDays            Int      @default(90)
+  /// Format presets (Rise's): per format (course, microlearning, deck), the settings new content starts with.
+  formatPresets             Json     @default("{}")
+  /// Who can change format presets: everyone (editors and owners) or owners.
+  presetEditors             String   @default("everyone")
   /// Sign in with Tavoro (docs/TAVORO.md): Tavoro's address, this app's client id, and its sealed secret.
   tavoroUrl                 String?
   tavoroClientId            String?

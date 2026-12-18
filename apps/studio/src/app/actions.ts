@@ -6,12 +6,12 @@ import { redirect } from "next/navigation";
 import { audit, clientIp } from "@/lib/audit";
 import { LoginThrottle } from "@/lib/login-throttle";
 import { currentUser, endSession, hashPassword, requireUser, revokeSessions, startSession, verifyPassword } from "@/lib/auth";
-import { defaultKit, kitStart } from "@/lib/brand-kits";
 import { createCourse } from "@/lib/courses";
 import { prisma } from "@/lib/db";
 import { TEMPLATES, type TemplateId } from "@/lib/templates";
 import { orgSettings } from "@/lib/org";
 import { safeNext } from "@/lib/safe-next";
+import { startingCourse } from "@/lib/format-presets";
 
 export type FormState = { error?: string } | undefined;
 
@@ -77,14 +77,8 @@ export async function createCourseAction(form: FormData) {
   if (user.role === "VIEWER") throw new Error("Viewers can't create courses");
   const template = (String(form.get("template") ?? "blank") as TemplateId) in TEMPLATES ? (String(form.get("template")) as TemplateId) : "blank";
   const title = String(form.get("title") ?? "").trim() || "Untitled course";
-  const input = TEMPLATES[template].build(title);
-  // New courses start in the organisation's default brand kit, if there is one.
-  const kit = await defaultKit();
-  if (kit) {
-    const start = kitStart(kit);
-    input.theme = start.theme;
-    if (start.logo) input.cover = { ...input.cover, logo: start.logo } as typeof input.cover;
-  }
+  // New content starts from the format's preset, then the organisation's default brand kit.
+  const input = await startingCourse(TEMPLATES[template].build(title));
   // Created inside the folder being browsed, when the person may add to it.
   const folderId = String(form.get("folderId") ?? "") || null;
   const id = await createCourse(user.id, input, { folderId: folderId && atLeast(await folderAccess(user, folderId), "edit") ? folderId : null });

@@ -8,7 +8,7 @@
  * against the schema before writing. Concurrent edits to different fields or
  * blocks merge cleanly; the same field resolves last-writer-wins.
  */
-import { Block, Course, Lesson, QuestionBank, QuizSettings, type BlockInput, type CourseInput } from "@courseforge/schema";
+import { Block, BlockDefaults, Course, Lesson, QuestionBank, QuizSettings, restyleToDefaults, withBlockDefaults, type BlockInput, type CourseInput } from "@courseforge/schema";
 import * as Y from "yjs";
 
 export const ROOT = "course";
@@ -164,7 +164,12 @@ export function duplicateLesson(doc: Y.Doc, lessonId: string): string {
 }
 
 /** Insert a block (validated, defaults filled). Returns its id. */
-export function addBlock(doc: Y.Doc, lessonId: string, block: Omit<BlockInput, "id"> & { id?: string }, index?: number): string {
+/**
+ * Add a block. `defaults`: apply the course's block defaults for its type. "replace" for a starter block from
+ * the editor (its variant is a placeholder), "fill" for a block someone described (their variant and style win).
+ */
+export function addBlock(doc: Y.Doc, lessonId: string, block: Omit<BlockInput, "id"> & { id?: string }, index?: number, defaults?: "replace" | "fill"): string {
+  if (defaults) block = withBlockDefaults(block, readBlockDefaults(doc), defaults);
   // Block ids are unique across the course: a clashing id (e.g. from pasted or templated content) gets a fresh one.
   const taken = block.id !== undefined && lessons(doc).toArray().some((l) => (l.get("blocks") as Y.Array<Y.Map<unknown>>).toArray().some((b) => b.get("id") === block.id));
   const parsed = Block.parse({ ...block, id: block.id === undefined || taken ? newId() : block.id });
@@ -173,6 +178,36 @@ export function addBlock(doc: Y.Doc, lessonId: string, block: Omit<BlockInput, "
     blocks.insert(Math.min(index ?? blocks.length, blocks.length), [toY(parsed) as Y.Map<unknown>]);
   });
   return parsed.id;
+}
+
+export function readBlockDefaults(doc: Y.Doc): BlockDefaults | undefined {
+  const d = root(doc).get("blockDefaults");
+  return d instanceof Y.Map ? (d.toJSON() as BlockDefaults) : undefined;
+}
+
+/**
+ * Replace the course's block defaults. `applyTo`: block types whose existing blocks take their new defaults
+ * too. One transaction, so a single undo reverts it all. Returns how many blocks changed.
+ */
+export function setBlockDefaults(doc: Y.Doc, defaults: BlockDefaults, applyTo: string[] = []): number {
+  const clean = BlockDefaults.parse(Object.fromEntries(Object.entries(defaults).filter(([, d]) => d)));
+  const before = root(doc).toJSON();
+  let changed = 0;
+  doc.transact(() => {
+    if (Object.keys(clean).length) root(doc).set("blockDefaults", toY(clean));
+    else root(doc).delete("blockDefaults");
+    for (const l of lessons(doc).toArray())
+      for (const b of (l.get("blocks") as Y.Array<Y.Map<unknown>>).toArray()) {
+        const type = b.get("type") as string;
+        if (!applyTo.includes(type) || !clean[type]) continue;
+        const now = b.toJSON() as { type: string; variant?: string; style?: Record<string, unknown> };
+        const next = restyleToDefaults(now, clean);
+        merge(b, { ...(next.variant !== undefined && { variant: next.variant }), style: next.style ?? {} });
+        changed++;
+      }
+  });
+  assertValid(doc, before);
+  return changed;
 }
 
 /** Patch a block's variant, style or content. Rejected (and rolled back) if the result is invalid. */

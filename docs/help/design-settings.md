@@ -66,6 +66,8 @@ The **Interface font** is used for buttons, menus and labels. Leave it empty to 
 
 **Entrance animations** switch every block's entrance on or off. Learners who prefer reduced motion never see them either way.
 
+**Block defaults** decide how new blocks of each type start (variant, background, width, spacing). See [Format presets and block defaults](/help/format-presets).
+
 ## Imported Rise courses
 
 All of these settings come across from Rise's **Theme** panel when you [import a Rise course](/help/importing), along with its fonts.
