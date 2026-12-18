@@ -1,10 +1,10 @@
 // Shared question library: banks live in the organisation's library; courses hold a linked copy
-// they update when they choose. Needs studio :3300 (STUDIO_URL) + collab :3200.
-// Usage: STUDIO_URL=http://localhost:3300 node tests/library-banks.e2e.mjs
+// they update when they choose. Needs studio :3100 + collab :3200.
+// Usage: node tests/library-banks.e2e.mjs
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { chromium } from "@playwright/test";
-const base = process.env.STUDIO_URL ?? "http://localhost:3300";
+const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 let pass = 0, fail = 0;
 const check = (ok, msg, x = "") => (ok ? (pass++, console.log("✓", msg)) : (fail++, console.log("✗", msg, x)));
 const seen = (loc, ms = 10000) => loc.first().waitFor({ state: "visible", timeout: ms }).then(() => true).catch(() => false);
