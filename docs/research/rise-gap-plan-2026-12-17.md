@@ -24,6 +24,8 @@ Each step adds MCP tools alongside the UI (MCP-first), a help article update, an
 
 ## Phase B: format presets + block defaults (one feature: "the org's starting point")
 
+**Done 2026-12-18.** Differences from the plan: presets live at Brand kits → Format presets (not Admin, which is owners-only, so editors can reach it when allowed); the formats are CourseForge's three (course, microlearning, deck: interactive video and scenarios are blocks here); block defaults cover variant + BlockStyle fields (CourseForge has no per-block text size, colour or letter spacing).
+
 - **Model.** `OrgSettings.presets Json`: `{ [contentType]: Partial<CourseSettings> }` for course, microlearning, interactive-video, scenario and deck. Each entry is a pick of `theme`, `cover`, `navigation`, `lessonHeader`, `animateBlocks` and `blockDefaults`. `OrgSettings.presetEditors`: `"everyone" | "admins"` (Rise's "Manage format presets").
 - **Applying.** `createCourse` deep-merges the preset for the type under the input. It applies to new content only, as in Rise; imports and duplicates keep their own settings. The brand still supplies colour, font and logo.
 - **Block defaults.** `course.blockDefaults: { [blockType]: Partial<BlockStyle> & { variant?: string } }`: width, padding, surface/background, text size, colour, letter spacing.
