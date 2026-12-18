@@ -92,8 +92,8 @@ check(t.completeBy === "storyline", `tracking saved: ${JSON.stringify(t)}`);
 // --- The editor's tracking dialog offers the block.
 await page.goto(`${base}/courses/${course.id}`);
 await page.getByRole("button", { name: /Export/ }).first().click();
-const lmsItem = page.getByRole("menuitem", { name: /LMS/ }).or(page.getByRole("button", { name: /for an LMS/ })).first();
-if (await lmsItem.isVisible().catch(() => false)) await lmsItem.click();
+// "LMS package…" (not "LMS link (LTI)…", which comes first in the menu).
+await page.getByRole("menuitem", { name: /LMS package/ }).click();
 const by = page.locator("#t-by");
 await by.waitFor({ timeout: 10000 }).catch(() => {});
 if (await by.isVisible().catch(() => false)) {

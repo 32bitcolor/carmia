@@ -1,9 +1,8 @@
 # Runs CourseForge's quality gates (CLAUDE.md, rule 5) on every push and pull request.
-# Blocking: type checks, unit tests, the player build with its 150 KB budget, and the
-# player's functional Playwright specs (axe accessibility, keyboard journeys, blocks).
-# Informational for now: the frame-timing and visual-baseline specs (their baselines were
-# captured on a different OS and CPU, so they need re-baselining on CI first), the
-# dependency audit, and the studio end-to-end specs (they need the full stack; not run yet).
+# Blocking: type checks, unit tests, the player build with its 150 KB budget, the player's
+# functional Playwright specs (axe accessibility, keyboard journeys, blocks), and the studio's
+# end-to-end tests against the full stack (Postgres, collab, renderer, the built studio).
+# Informational for now: the frame-timing and visual-baseline specs, and the dependency audit.
 name: CI
 
 on:
@@ -111,3 +110,52 @@ jobs:
           node-version: 24
       - name: Known vulnerabilities, high and critical, production dependencies
         run: pnpm audit --prod --audit-level=high
+
+  studio-e2e:
+    name: Studio end-to-end tests
+    runs-on: ubuntu-latest
+    needs: checks
+    timeout-minutes: 75
+    services:
+      postgres:
+        image: postgres:17-alpine # as in docker-compose.yml and the self-host compose file
+        env:
+          POSTGRES_USER: courseforge
+          POSTGRES_PASSWORD: courseforge
+          POSTGRES_DB: courseforge
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U courseforge" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://courseforge:courseforge@localhost:5433/courseforge
+      CI_LOGS: ${{ github.workspace }}/ci-logs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium for Playwright
+        working-directory: apps/studio
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Build and start the stack (migrations, collab, renderer, mail stand-in, studio, owner account)
+        run: apps/studio/tests/ci/stack.sh
+      - name: Studio specs (axe on every surface, members, collaboration, navigation, sharing)
+        working-directory: apps/studio
+        run: pnpm exec playwright test
+      - name: End-to-end scripts
+        if: success() || failure()
+        working-directory: apps/studio
+        run: node tests/ci/run-e2e.mjs
+      - name: Upload logs and output
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-e2e-logs
+          path: |
+            ci-logs/*.log
+            ci-logs/e2e
+            apps/studio/test-results
+          retention-days: 14

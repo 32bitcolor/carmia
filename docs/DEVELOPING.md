@@ -31,6 +31,16 @@ Create the first account at http://localhost:3100/setup. The Playwright suites e
 | Player: axe, keyboard, visual baselines, 60fps | `cd apps/player && npx playwright test` |
 | Studio: axe on every surface, members + two-user collaboration, sidebar + drawer navigation, library search/filters/views, sharing (private courses, people, team folders, org visibility, shortcuts, MCP obeys the same rules) | `cd apps/studio && npx playwright test` (needs the local stack) |
 | End-to-end scripts | `node apps/studio/tests/studio-editor.e2e.mjs <dir>` and `UPLOAD_FILE=<jpg> node apps/studio/tests/studio-step4.e2e.mjs <dir>` |
+
+CI (`.github/workflows/ci.yml`) runs all of these on every push and pull request. The studio job builds the stack as it ships (`apps/studio/tests/ci/stack.sh`: Postgres, collab, renderer, a mail stand-in, the standalone studio, the owner account) and runs the specs plus the end-to-end scripts listed in `apps/studio/tests/ci/run-e2e.mjs`. To reproduce it locally against a throwaway database:
+
+```sh
+podman exec cf-postgres createdb -U courseforge courseforge_ci
+DATABASE_URL=postgresql://courseforge:courseforge@localhost:5433/courseforge_ci apps/studio/tests/ci/stack.sh
+cd apps/studio && npx playwright test && node tests/ci/run-e2e.mjs   # or name scripts: run-e2e.mjs quiz deck
+```
+
+Stop the servers afterwards with the pids in `$CI_LOGS/pids`.
 | Brand kits (needs the renderer on :3300 and internet) | `node apps/studio/tests/brand.e2e.mjs <dir>` |
 | Rise-parity editor features (Paste list, Find and replace, Survey block, survey results) | `node apps/studio/tests/parity.e2e.mjs <dir>` |
 | Quizzes over MCP | `node apps/studio/tests/quiz.e2e.mjs <dir>` |
