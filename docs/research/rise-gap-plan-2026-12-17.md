@@ -63,6 +63,9 @@ Each step adds MCP tools alongside the UI (MCP-first), a help article update, an
 - Large files upload through the existing chunked uploader, with progress shown in the new block.
 - Several files at once create several blocks. Dropping onto an existing media block still replaces its file.
 
+- **D done 2026-12-18.** Drops between blocks make image/video/audio blocks (one undo step, progress on each block); one file onto a block of its kind replaces its file; big video (1 GB) and audio (300 MB) upload in chunks. **The gap plan is complete.**
+
+
 ## Order and size
 
 A (about a day) → B (2–3 days) → C1–C2 (2 days) → C3 (2–3 days) → D (1 day). Each phase is its own commit and prod promotion, and the help articles are updated with each.
