@@ -48,6 +48,7 @@ Each step adds MCP tools alongside the UI (MCP-first), a help article update, an
   - `/analytics/<link>` → Questions tab: per question, % correct on first try, attempts, and the most-picked wrong answer.
   - Sorted by most missed, with a link to the block in the editor.
   - MCP `get_question_results` lets an assistant write the "recommendations" Rise generates with AI.
+- **C1–C2 done 2026-12-18.** Results live at the course's Question results page (`/courses/<id>/questions?link=<id>`) rather than a tab under `/analytics/<link>`; Analytics links to it per link.
 - **C3. Deck checkpoints.**
   - A KC block in a training deck becomes a live checkpoint while presenting.
   - The presenter's screen shows a short code / QR for `/live/<code>`. Audience phones answer, and a bar chart fills in live (SSE from the studio).
