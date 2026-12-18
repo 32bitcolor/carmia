@@ -117,7 +117,11 @@ export default async function ShareResultsPage({ params }: { params: Promise<{ i
           )}
         </section>
         <p className="text-[12.5px] text-ink-3">
-          Survey answers from this link are in the course's{" "}
+          How learners did on each question:{" "}
+          <Link href={`/courses/${id}/questions?link=${shareId}`} className="underline underline-offset-2">
+            question results
+          </Link>
+          . Survey answers from this link are in the course's{" "}
           <Link href={`/courses/${id}/surveys`} className="underline underline-offset-2">
             survey results
           </Link>

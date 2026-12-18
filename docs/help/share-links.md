@@ -40,7 +40,7 @@ Choose **Results** next to a link to see:
 - **Average score:** the average of each learner's best quiz score.
 - One row per learner, with their status, progress and score, and **Download CSV** for a spreadsheet.
 
-Survey answers from all of a course's links and live packages are in the course's [Survey results](/help/surveys). They're shown without names, even on a link with a guestbook.
+How learners did on each knowledge check and quiz question is in [Question results](/help/question-results). Survey answers from all of a course's links and live packages are in the course's [Survey results](/help/surveys). They're shown without names, even on a link with a guestbook.
 
 The **Analytics** page in the sidebar brings this together for every course you can see: each share link and live package, its learners, completion and scores, and survey responses over the last 30 days. (Full LMS packages report only to their LMS, so they aren't counted here.)
 

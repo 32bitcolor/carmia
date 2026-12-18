@@ -358,6 +358,7 @@ model LivePackage {
   createdAt   DateTime  @default(now())
   sessions    LiveSession[]
   surveyResponses SurveyResponse[]
+  answerEvents  AnswerEvent[]
 
   @@index([courseId])
 }
@@ -377,6 +378,34 @@ model SurveyResponse {
 
   @@unique([livePackageId, session, blockId])
   @@index([livePackageId, blockId])
+}
+
+/// One submitted answer to a knowledge check or quiz question, from a live package or share link (question analytics). Anonymous like survey responses.
+model AnswerEvent {
+  id            String      @id @default(cuid())
+  livePackageId String
+  livePackage   LivePackage @relation(fields: [livePackageId], references: [id], onDelete: Cascade)
+  session       String
+  /// kc (knowledge check, interactive video) | quiz
+  source        String
+  questionId    String
+  /// The knowledge check / video block (quizzes: null).
+  blockId       String?
+  lessonId      String?
+  correct       Boolean
+  /// 1 for the learner's first try at this question, then 2, 3…
+  attempt       Int
+  /// The question and the learner's answer as plain text (for the most-picked wrong answer).
+  prompt        String
+  response      String
+  /// 1 guessing, 2 fairly sure, 3 certain (questions that ask).
+  confidence    Int?
+  latencyMs     Int?
+  version       Int         @default(1)
+  createdAt     DateTime    @default(now())
+
+  @@index([livePackageId, questionId])
+  @@index([livePackageId, session, questionId])
 }
 
 /// One learner launch of a live package, as the player reports it (suite step 5). Anonymous: a random id the player makes at launch, no name, email or LMS id.

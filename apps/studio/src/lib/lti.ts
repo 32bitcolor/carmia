@@ -6,7 +6,7 @@ import type { SessionUser } from "./auth";
 import { audit } from "./audit";
 import { open, seal } from "./capture";
 import { prisma } from "./db";
-import { liveStats, recordSurveyResponse } from "./live-packages";
+import { liveStats, recordAnswers, recordSurveyResponse } from "./live-packages";
 import { readLiveCourse } from "./live-docs";
 import { decrypt, encrypt } from "./reviews";
 
@@ -409,10 +409,21 @@ export async function createLtiLink(user: SessionUser, courseId: string, title?:
 
 /** Survey answers from a learner's LTI launch (the player posts them next to /events). */
 export async function recordLtiSurvey(body: unknown): Promise<{ status: number }> {
+  const s = await ltiSession(body);
+  return "status" in s ? s : recordSurveyResponse(s, body);
+}
+
+/** Knowledge-check and quiz answers from a learner's LTI launch (question analytics). */
+export async function recordLtiAnswers(body: unknown): Promise<{ status: number }> {
+  const s = await ltiSession(body);
+  return "status" in s ? s : recordAnswers(s, body);
+}
+
+/** The launch a player report belongs to, from the signed session token in its body. */
+async function ltiSession(body: unknown): Promise<{ packageId: string; session: string } | { status: number }> {
   const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
   const claims = typeof b.t === "string" ? await verifyLocal<{ sid: string }>(b.t, "lti-session") : null;
   if (!claims) return { status: 401 };
   const s = await prisma.liveSession.findUnique({ where: { id: claims.sid }, select: { livePackageId: true, session: true } });
-  if (!s) return { status: 404 };
-  return recordSurveyResponse({ packageId: s.livePackageId, session: s.session }, body);
+  return s ? { packageId: s.livePackageId, session: s.session } : { status: 404 };
 }

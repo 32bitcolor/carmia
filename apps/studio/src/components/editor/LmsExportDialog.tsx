@@ -238,11 +238,16 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
                 <h3 id="live-list" className={label}>
                   Live packages for this course
                 </h3>
-                {course.lessons.some((l) => l.blocks.some((b) => b.type === "survey")) && (
-                  <a className="text-[12.5px] font-semibold text-accent hover:underline" href={`/courses/${course.id}/surveys`} target="_blank" rel="noopener">
-                    Survey results
+                <span className="flex gap-3">
+                  <a className="text-[12.5px] font-semibold text-accent hover:underline" href={`/courses/${course.id}/questions`} target="_blank" rel="noopener">
+                    Question results
                   </a>
-                )}
+                  {course.lessons.some((l) => l.blocks.some((b) => b.type === "survey")) && (
+                    <a className="text-[12.5px] font-semibold text-accent hover:underline" href={`/courses/${course.id}/surveys`} target="_blank" rel="noopener">
+                      Survey results
+                    </a>
+                  )}
+                </span>
               </div>
               {pkgs === null ? (
                 <p className="text-xs text-ink-3">Loading…</p>
