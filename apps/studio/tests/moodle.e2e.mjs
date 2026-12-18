@@ -66,9 +66,11 @@ async function routeStandIn(ctx) {
   });
 }
 
+let livePackageId = null;
 async function packageFor(kind) {
   if (kind === "live") {
     const live = await call("create_live_package", { course_id: course.id, standard: "scorm12" });
+    livePackageId = live.id;
     const r = await studio.request.get(live.download_url);
     const files = unzipSync(new Uint8Array(await r.body()));
     files["index.html"] = strToU8(strFromU8(files["index.html"]).split(base).join(STAND_IN));
@@ -241,6 +243,51 @@ async function newAttemptFlow(kind) {
   check(/attempts you have made:?\s*2(?!\d)/i.test(view) && /Grade reported:?\s*100(\.0+)?\s*%/i.test(view), `second attempt recorded, highest grade 100%: "${attemptsLine(view)}"`);
 }
 
+/**
+ * Live package updates (gap plan A2), after the learner has passed: an update published with "notify learners"
+ * shows the banner and keeps their progress; one with "reset progress after updates" starts them again from the
+ * beginning, and Moodle keeps the pass and grade it already recorded. No re-upload either time.
+ */
+async function liveUpdateFlow(cmid) {
+  const options = (notify, reset) => call("set_live_package_options", { course_id: course.id, package_id: livePackageId, notify_updates: notify, reset_on_update: reset });
+  const cover = async (f) => {
+    await f.getByRole("button", { name: /Start course|Resume course|Review course/ }).first().waitFor({ timeout: 30_000 });
+    const banner = (await f.locator(".cf-update").textContent({ timeout: 5000 }).catch(() => ""))?.trim() ?? "";
+    const back = await f.getByText(/Welcome back/).isVisible();
+    return { banner, back };
+  };
+
+  await options(true, false);
+  let v = await call("publish_live_package", { course_id: course.id, package_id: livePackageId });
+  let s = await session("learner");
+  let f = await enter(s, cmid);
+  let c = await cover(f);
+  check(c.banner === "This course has been updated since your last visit." && c.back, `notify: version ${v.version} shows the update notice and keeps progress (banner "${c.banner}", welcome back: ${c.back})`);
+  await s.ctx.close();
+
+  await options(true, true);
+  v = await call("publish_live_package", { course_id: course.id, package_id: livePackageId });
+  s = await session("learner");
+  f = await enter(s, cmid);
+  c = await cover(f);
+  check(/starts again from the beginning/.test(c.banner) && !c.back, `reset: version ${v.version} says so and starts again (banner "${c.banner}", welcome back: ${c.back})`);
+  await f.getByRole("button", { name: /Start course/ }).click();
+  await f.locator(".cf-lesson-header__title", { hasText: "One" }).waitFor();
+  check(!(await f.locator(".cf-lesson-link .cf-ring__check").count()), "reset: no lesson is marked done");
+  await exitCourse(s, f);
+  check(s.errors.length === 0, `reset session: no page errors${s.errors.length ? `: ${s.errors[0]}` : ""}`);
+  await s.ctx.close();
+  const view = await learnerView(cmid);
+  check(/Grade reported:?\s*100(\.0+)?\s*%/i.test(view), `Moodle keeps the pass it recorded: "${attemptsLine(view)}"`);
+
+  // The next launch of the same version doesn't reset again.
+  s = await session("learner");
+  f = await enter(s, cmid);
+  c = await cover(f);
+  check(!c.banner, `the launch after that has no notice (banner "${c.banner}")`);
+  await s.ctx.close();
+}
+
 for (const kind of ["scorm12", "scorm2004", "live"]) {
   if (only && only !== kind) continue;
   console.log(`\n${kind}: Passed/Incomplete`);
@@ -250,6 +297,10 @@ for (const kind of ["scorm12", "scorm2004", "live"]) {
   const report = (await t.p.locator("#region-main").textContent()).replace(/\s+/g, " ");
   check(/Lee Learner/.test(report) && /100/.test(report), "teacher's report lists the learner with the score");
   await t.ctx.close();
+  if (kind === "live") {
+    console.log("live: updates (notify, then reset)");
+    await liveUpdateFlow(cmid);
+  }
   if (kind !== "live") {
     console.log(`${kind}: Passed/Failed`);
     await newAttemptFlow(kind);
