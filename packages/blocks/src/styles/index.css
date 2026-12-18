@@ -756,11 +756,24 @@
 
 /* -------------------------------------------------------------- flashcards */
 
+/*
+ * As many 230px-or-wider columns as fit (as before), but a row with fewer cards (one or two cards, or the
+ * last row) is centred, like Rise, instead of leaving empty columns on the right.
+ */
 .cf-cardgrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: clamp(14px, 2vw, 22px);
+  --cf-cardgrid-gap: clamp(14px, 2vw, 22px);
+  --cf-cardgrid-cols: 1;
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--cf-cardgrid-gap);
 }
+.cf-cardgrid > * { --cols: var(--cf-cardgrid-cols); flex: 0 0 calc((100% - (var(--cols) - 1) * var(--cf-cardgrid-gap)) / var(--cols)); min-width: 0; }
+@container (min-width: 482px) { .cf-cardgrid > * { --cols: 2; } }
+@container (min-width: 734px) { .cf-cardgrid > * { --cols: 3; } }
+@container (min-width: 986px) { .cf-cardgrid > * { --cols: 4; } }
+@container (min-width: 1238px) { .cf-cardgrid > * { --cols: 5; } }
 .cf-card {
   display: block;
   width: 100%;
