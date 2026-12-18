@@ -28,10 +28,6 @@ The **name** and **logo** shown at the top of the sidebar and on the sign-in pag
 | Sign out after inactivity | off | Hours without activity before a browser is signed out. |
 | Lock sign-in after failed attempts | 10 | Locks that email for 15 minutes. 0 turns it off. |
 
-### Sign in with Tavoro
-
-Lets your team sign in with their [Tavoro](/help/sign-in-with-tavoro) account. Paste the connection key from Tavoro's **Settings → Connected apps**; type `-` to disconnect. Then choose whether people can **only sign in with Tavoro**, whether to **create accounts for new Tavoro members**, whether **roles follow Tavoro**, and the role new accounts get. See [Sign in with Tavoro](/help/sign-in-with-tavoro).
-
 ### Review links
 
 - **Allow review links**: turning this off also stops existing links from opening.

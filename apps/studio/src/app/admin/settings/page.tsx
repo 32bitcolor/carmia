@@ -59,50 +59,6 @@ export default async function SettingsAdmin() {
         <NumberSetting name="lockoutAttempts" label="Lock sign-in after failed attempts" help="Locks that email for 15 minutes. 0 turns this off." value={s.lockoutAttempts} min={0} max={50} unit="attempts" />
       </SettingsForm>
 
-      <SettingsForm
-        section="tavoro"
-        title="Sign in with Tavoro"
-        intro={
-          s.tavoroUrl ? (
-            <>
-              Connected to <a className="underline" href={s.tavoroUrl}>{s.tavoroWorkspace ? `${s.tavoroWorkspace} on ${s.tavoroUrl.replace(/^https?:\/\//, "")}` : s.tavoroUrl}</a>. Members of that workspace sign in with their Tavoro account, and anyone suspended or removed there is suspended here within a few minutes (owners never are).
-            </>
-          ) : (
-            "Let people sign in with their Tavoro account. In Tavoro, open Settings → Connected apps, connect this CourseForge, and paste the key it shows here."
-          )
-        }
-      >
-        {s.tavoroUrl && (
-          <p className="text-[12.5px] text-ink-2">
-            Last member sync: {s.tavoroSyncedAt ? s.tavoroSyncedAt.toISOString().replace("T", " ").slice(0, 16) + " UTC" : "not yet"}
-            {s.tavoroSyncError && <span className="block text-red-700">Sync problem: {s.tavoroSyncError}</span>}
-          </p>
-        )}
-        <div>
-          <label className="label" htmlFor="t-key">
-            {s.tavoroUrl ? "Replace the connection key" : "Connection key"}
-          </label>
-          <input className="field font-mono" id="t-key" name="tavoroKey" type="password" autoComplete="off" placeholder={s.tavoroUrl ? "Saved (leave blank to keep, type - to disconnect)" : "tavoro-connect:…"} />
-        </div>
-        <ToggleSetting name="tavoroOnly" label="Only sign in with Tavoro" help="Members can't use a password. Owners still can, at /login?password=1, in case Tavoro is unavailable." value={s.tavoroOnly} />
-        <ToggleSetting name="tavoroCreateUsers" label="Create accounts for new Tavoro members" help="Off: only people who already have a CourseForge account with the same email can sign in with Tavoro." value={s.tavoroCreateUsers} />
-        <ToggleSetting
-          name="tavoroRoles"
-          label="Roles follow Tavoro"
-          help="Tavoro workspace admins are owners here, and everyone else gets the role below; updated at each sign-in and every few minutes. Their roles can't be changed in Members while this is on. CourseForge always keeps at least one active owner. Off: the role below is only where new accounts start."
-          value={s.tavoroRoles}
-        />
-        <div className="grid gap-1 sm:grid-cols-[1fr_160px] sm:items-center">
-          <label htmlFor="t-role" className="text-sm font-medium">
-            Role for Tavoro members who aren&apos;t admins
-          </label>
-          <select className="field" id="t-role" name="tavoroNewRole" defaultValue={s.tavoroNewRole}>
-            <option value="EDITOR">Editor</option>
-            <option value="VIEWER">Viewer</option>
-          </select>
-        </div>
-      </SettingsForm>
-
       <SettingsForm section="review" title="Review links" intro="Review links let people without an account view a course snapshot and comment.">
         <ToggleSetting name="reviewLinksEnabled" label="Allow review links" help="Turning this off stops new links; existing links stop working too." value={s.reviewLinksEnabled} />
         <ToggleSetting name="reviewLinkRequirePassword" label="Require a password on new review links" value={s.reviewLinkRequirePassword} />

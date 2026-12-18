@@ -35,7 +35,7 @@ The sidebar on the left takes you everywhere. It's grouped by what you came to d
 
 **Shortcuts**: courses and folders you've starred.
 
-**At the bottom**: **AI connections**, **Admin** (owners only), **Help**, and a **Tavoro** link when your organisation [signs in with Tavoro](/help/sign-in-with-tavoro). Select your name for **Account settings**, **Notification settings** and **Sign out**.
+**At the bottom**: **AI connections**, **Admin** (owners only), and **Help**. Select your name for **Account settings**, **Notification settings** and **Sign out**.
 
 Collapse the sidebar to icons with the button at its top; CourseForge remembers your choice. On a phone or small window, the **☰** button opens it. The course editor uses the whole window: its back arrow returns you to your courses.
 

@@ -17,10 +17,6 @@ export interface MemberRow {
   sessions: number;
   lastActive: string;
   added: string;
-  /** Signs in with Tavoro. */
-  tavoro?: boolean;
-  /** Role follows Tavoro (Admin → Settings → Sign in with Tavoro). */
-  roleLocked?: boolean;
 }
 
 const ROLE_HELP = { OWNER: "Everything, including administration", EDITOR: "Create and edit courses", VIEWER: "View courses and comment" } as const;
@@ -135,7 +131,6 @@ function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; othe
           <p className="font-medium">
             {m.name}
             {me && <span className="ml-2 rounded bg-black/[0.05] px-1.5 py-0.5 text-[11px] font-semibold text-ink-2">You</span>}
-            {m.tavoro && <span className="ml-2 rounded bg-black/[0.05] px-1.5 py-0.5 text-[11px] font-semibold text-ink-2" title="Signs in with Tavoro">Tavoro</span>}
           </p>
           <p className="break-all text-[12.5px] text-ink-2">{m.email}</p>
           <p className="mt-1 md:hidden">
@@ -145,7 +140,7 @@ function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; othe
         <td className="px-4 py-3">
           <form action={changeRoleAction} className="flex items-center gap-1.5">
             <input type="hidden" name="id" value={m.id} />
-            <select name="role" defaultValue={m.role} disabled={m.roleLocked} aria-label={`Role for ${m.name}`} className="h-8 rounded-md border border-line bg-white px-2 text-[13px] disabled:opacity-70" title={m.roleLocked ? "Follows Tavoro: change it there" : ROLE_HELP[m.role]} onChange={(e) => e.currentTarget.form?.requestSubmit()}>
+            <select name="role" defaultValue={m.role} aria-label={`Role for ${m.name}`} className="h-8 rounded-md border border-line bg-white px-2 text-[13px] " title={ROLE_HELP[m.role]} onChange={(e) => e.currentTarget.form?.requestSubmit()}>
               {(["OWNER", "EDITOR", "VIEWER"] as const).map((r) => (
                 <option key={r} value={r}>
                   {roleLabel(r)}

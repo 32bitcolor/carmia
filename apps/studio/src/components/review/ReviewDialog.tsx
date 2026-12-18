@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { RequestReview } from "./RequestReview";
 import { createReviewLinkAction, refreshReviewLinkAction, reviewCommentsAction, reviewLinksAction, revokeReviewLinkAction } from "@/app/courses/review-actions";
 
-type Link = { id: string; title: string; url: string; hasPassword: boolean; expiresAt: Date | null; revoked: boolean; commentsOff: boolean; version: number; updatedAt: Date; comments: number; tavoro: { state: "card"; key: string | null; title: string; url: string } | { state: "waiting" } | null };
+type Link = { id: string; title: string; url: string; hasPassword: boolean; expiresAt: Date | null; revoked: boolean; commentsOff: boolean; version: number; updatedAt: Date; comments: number };
 
 /** Share a snapshot of the course with reviewers (no account needed), and manage existing links. */
 export function ReviewDialog({ courseId, courseTitle, onClose }: { courseId: string; courseTitle: string; onClose: () => void }) {
@@ -117,16 +117,6 @@ export function ReviewDialog({ courseId, courseTitle, onClose }: { courseId: str
                           {l.commentsOff && " · comments off"}
                           {l.revoked ? " · turned off" : l.expiresAt ? ` · expires ${new Date(l.expiresAt).toLocaleDateString()}` : ""}
                         </p>
-                        {l.tavoro?.state === "card" && (
-                          <p className="mt-0.5 text-[12px] text-ink-3">
-                            Tavoro card:{" "}
-                            <a href={l.tavoro.url} target="_blank" rel="noopener" className="font-semibold text-ink-2 underline underline-offset-2">
-                              {l.tavoro.key ?? l.tavoro.title}
-                            </a>
-                            . Each comment is a subtask there.
-                          </p>
-                        )}
-                        {l.tavoro?.state === "waiting" && <p className="mt-0.5 text-[12px] text-ink-3">No Tavoro card yet: link this course to a card in Tavoro and one is made for this review.</p>}
                       </div>
                       {!l.revoked && (
                         <div className="flex shrink-0 items-center gap-1">

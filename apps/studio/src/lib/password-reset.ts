@@ -31,8 +31,6 @@ export async function requestPasswordReset(rawEmail: string, ip: string): Promis
   if (byIp >= 10) throw new Error("Too many requests from your network. Try again in an hour.");
   if (!user || user.disabledAt) return;
   const org = await orgSettings();
-  // Tavoro-only sign-in: members other than owners don't use passwords here.
-  if (org.tavoroOnly && org.tavoroUrl && user.role !== "OWNER") return;
   if ((await prisma.passwordReset.count({ where: { userId: user.id, createdAt: { gt: hour } } })) >= 3) return;
   const token = randomBytes(32).toString("base64url");
   await prisma.passwordReset.create({ data: { userId: user.id, tokenHash: sha(token), expiresAt: new Date(Date.now() + TTL_MS), ip } });

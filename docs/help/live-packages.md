@@ -40,7 +40,6 @@ Under each package the dialog shows how many launches finished (passed or failed
 - **Your LMS is still the record.** Use these numbers to see how a course is doing; use your LMS for who completed what. A launch that is closed before its first save, or a learner whose network blocks the report, won't appear.
 - **Browse and review modes don't count** (cmi5 lets a learner look without being tracked).
 - **Packages you uploaded before this feature** report launches only. Download the package again and upload it to your LMS to get results.
-- If Tavoro is connected, the same numbers appear on the course's card, on the content item and in Tavoro's **Reports → Learning**.
 
 Which questions learners miss, and the wrong answer they pick most, is in [Question results](/help/question-results).
 

@@ -1,19 +1,19 @@
 "use client";
 
-import { ArrowUpRight, BarChart3, Bell, BookOpen, Bot, ChevronsUpDown, CircleHelp, Folder, FolderLock, Images, LayoutGrid, Library, LogOut, Menu, MessageSquareText, Palette, PanelLeftClose, PanelLeftOpen, Settings, Shield, Star, X, type LucideIcon } from "lucide-react";
+import { BarChart3, Bell, BookOpen, Bot, ChevronsUpDown, CircleHelp, Folder, FolderLock, Images, Library, LogOut, Menu, MessageSquareText, Palette, PanelLeftClose, PanelLeftOpen, Settings, Shield, Star, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { logoutAction } from "@/app/actions";
 import { Logo } from "./AuthCard";
 
-export type NavSection = "courses" | "review" | "analytics" | "notifications" | "images" | "brand" | "banks" | "admin" | "account" | "connections" | "help" | "tavoro";
+export type NavSection = "courses" | "review" | "analytics" | "notifications" | "images" | "brand" | "banks" | "admin" | "account" | "connections" | "help";
 
 interface Props {
   active?: NavSection;
   collapsed: boolean;
   user: { name: string; email: string; role: string };
-  org: { name: string; logoSrc: string | null; tavoroUrl?: string | null };
+  org: { name: string; logoSrc: string | null };
   badges: { review: number; notifications?: number };
   shortcuts: {
     href: string;
@@ -81,7 +81,6 @@ export function Sidebar({ active, collapsed: initial, user, org, badges, shortcu
     icon: LucideIcon;
     badge?: number;
     badgeLabel?: string;
-    external?: boolean;
   };
   // The navigation is grouped by what people come to do: their work, the
   // libraries the whole team shares, then settings at the bottom.
@@ -119,17 +118,6 @@ export function Sidebar({ active, collapsed: initial, user, org, badges, shortcu
     },
     ...(user.role === "OWNER" ? [{ id: "admin" as const, href: "/admin", label: "Admin", icon: Shield }] : []),
     { id: "help", href: "/help", label: "Help", icon: CircleHelp },
-    ...(org.tavoroUrl
-      ? [
-          {
-            id: "tavoro" as NavSection,
-            href: `${org.tavoroUrl}/dashboard`,
-            label: "Tavoro",
-            icon: LayoutGrid,
-            external: true,
-          },
-        ]
-      : []),
   ];
 
   const row = (narrow: boolean, on = false) =>
@@ -141,7 +129,6 @@ export function Sidebar({ active, collapsed: initial, user, org, badges, shortcu
       <>
         <i.icon size={17} aria-hidden className="shrink-0" />
         <span className={narrow ? "sr-only" : "flex-1 truncate"}>{i.label}</span>
-        {i.external && !narrow && <ArrowUpRight size={14} aria-hidden className="shrink-0 opacity-60" />}
         {!!i.badge &&
           (narrow ? (
             <span className="absolute right-1 top-1 size-2 rounded-full bg-accent" aria-hidden />
@@ -155,15 +142,9 @@ export function Sidebar({ active, collapsed: initial, user, org, badges, shortcu
     );
     return (
       <li key={i.id}>
-        {i.external ? (
-          <a href={i.href} title={narrow ? `${i.label} (opens Tavoro)` : undefined} className={row(narrow)}>
-            {inner}
-          </a>
-        ) : (
-          <Link href={i.href} aria-current={on ? "page" : undefined} title={narrow ? i.label : undefined} className={row(narrow, on)}>
-            {inner}
-          </Link>
-        )}
+        <Link href={i.href} aria-current={on ? "page" : undefined} title={narrow ? i.label : undefined} className={row(narrow, on)}>
+          {inner}
+        </Link>
       </li>
     );
   };
