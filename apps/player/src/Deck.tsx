@@ -4,9 +4,22 @@ import { LessonBlocks, sanitize, slideGroups, useT } from "@courseforge/blocks";
 import type { QuizAttempt } from "@courseforge/blocks/quiz";
 import { motion, useMotionTokens } from "@courseforge/motion";
 import type { Block, Course, Lesson } from "@courseforge/schema";
-import { ChevronLeft, ChevronRight, LayoutGrid, Maximize, Minimize, Minus, Pause, Play, Plus, Presentation, RotateCcw, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, LayoutGrid, Maximize, Minimize, Minus, Pause, Play, Plus, Presentation, RadioTower, RotateCcw, X } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { Tracker } from "./lms/tracker.ts";
+
+const Checkpoint = lazy(() => import("./Checkpoint.tsx"));
+
+/** The knowledge check on a slide the room can answer live: its own single- or multiple-choice question. */
+function checkpointBlock(slide: Slide): string | null {
+  if (slide.kind !== "blocks") return null;
+  for (const b of slide.blocks) {
+    if (b.type !== "knowledge-check") continue;
+    const c = b.content as { bankId?: string; kind?: string; choices?: unknown[] };
+    if (!c.bankId && (c.kind === "single" || c.kind === "multiple") && (c.choices?.length ?? 0) >= 2) return b.id;
+  }
+  return null;
+}
 
 const QuizView = lazy(() => import("@courseforge/blocks/quiz").then((m) => ({ default: m.QuizView })));
 
@@ -355,7 +368,11 @@ function Deck({ course, tracker, prefs, notice }: { course: Course; tracker: Tra
   }, [course, index, go]);
 
   useDeckKeys(go, !overview);
-  usePresentationReport(course.id, index, slides.length, presenterWin);
+  const presentationId = usePresentationReport(course.id, index, slides.length, presenterWin);
+  // Live checkpoints (Present mode): the knowledge check on this slide, opened to the room.
+  const pollable = presentationId ? checkpointBlock(slide) : null;
+  const [polling, setPolling] = useState<string | null>(null);
+  useEffect(() => setPolling(null), [slide.key]);
 
   // Swipe between slides on touch screens.
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -426,6 +443,11 @@ function Deck({ course, tracker, prefs, notice }: { course: Course; tracker: Tra
             />
           </SlideBox>
         </motion.div>
+        {polling && polling === pollable && presentationId && (
+          <Suspense fallback={null}>
+            <Checkpoint courseId={course.id} presentationId={presentationId} blockId={polling} onClose={() => (setPolling(null), focusSlide(stage.current))} />
+          </Suspense>
+        )}
       </main>
       <p className="cf-sr" aria-live="polite">
         {live}
@@ -449,6 +471,11 @@ function Deck({ course, tracker, prefs, notice }: { course: Course; tracker: Tra
           </button>
         </div>
         <div className="cf-deck__group cf-deck__tools">
+          {pollable && (
+            <button className="cf-iconbtn" onClick={() => setPolling((p) => (p ? null : pollable))} aria-pressed={!!polling} aria-label={t("deckPoll")} title={t("deckPoll")}>
+              <RadioTower size="1.1em" />
+            </button>
+          )}
           {fit && (
             <button className="cf-iconbtn" onClick={openPresenter} aria-label={t("deckPresenter")} title={t("deckPresenter")}>
               <Presentation size="1.1em" />
@@ -556,7 +583,8 @@ function Overview({ course, slides, current, onPick, onClose }: { course: Course
  * (same origin, the presenter's session) which slides were shown, for how long, and whether the presenter view
  * was open (Analytics → Presented live). Exports and share links never have the parameter, so they never report.
  */
-function usePresentationReport(courseId: string, index: number, total: number, presenterWin: React.RefObject<Window | null>) {
+function usePresentationReport(courseId: string, index: number, total: number, presenterWin: React.RefObject<Window | null>): string | null {
+  const [presentationId, setPresentationId] = useState<string | null>(null);
   const report = useMemo(() => {
     const id = new URLSearchParams(location.search).get("present");
     return id && id === courseId ? `/api/courses/${encodeURIComponent(id)}/presentations` : null;
@@ -564,7 +592,7 @@ function usePresentationReport(courseId: string, index: number, total: number, p
   const pid = useRef<Promise<string | null> | null>(null);
   const now = useRef({ index, total });
   now.current = { index, total };
-  const body = () => JSON.stringify({ slide: now.current.index + 1, slides: now.current.total, presenter: !!presenterWin.current && !presenterWin.current.closed });
+  const body = (end = false) => JSON.stringify({ slide: now.current.index + 1, slides: now.current.total, presenter: !!presenterWin.current && !presenterWin.current.closed, ...(end && { end: true }) });
   const send = useCallback(
     (beacon = false) => {
       if (!report) return;
@@ -572,7 +600,9 @@ function usePresentationReport(courseId: string, index: number, total: number, p
         .then((r) => (r.ok ? r.json() : null))
         .then((j: { id?: string } | null) => j?.id ?? null)
         .catch(() => null);
-      const data = body(); // the slide on screen now, not when the session id arrives
+      void pid.current.then((id) => id && setPresentationId(id));
+      // The last report (the tab closing) also ends the session, so its join code stops working.
+      const data = body(beacon); // the slide on screen now, not when the session id arrives
       void pid.current.then((id) => {
         if (!id) return;
         const url = `${report}/${id}`;
@@ -591,6 +621,7 @@ function usePresentationReport(courseId: string, index: number, total: number, p
     addEventListener("pagehide", bye);
     return () => (clearInterval(t), removeEventListener("pagehide", bye));
   }, [report, send]);
+  return presentationId;
 }
 
 /* --------------------------------------------------------------- presenter */

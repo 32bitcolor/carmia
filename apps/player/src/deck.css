@@ -31,6 +31,7 @@
 }
 
 .cf-deck__stage {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -276,4 +277,67 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cf-deck__progress span { transition: none; }
+}
+
+/* A live checkpoint over the presented slide: the question and its answers filling in, and how to join. */
+.cf-checkpoint {
+  position: absolute;
+  inset: clamp(12px, 2.2vh, 28px) clamp(12px, 2.2vw, 40px);
+  z-index: 20;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 320px);
+  gap: clamp(20px, 3vw, 48px);
+  padding: clamp(20px, 3.5vw, 56px);
+  overflow: auto;
+  background: var(--cf-bg);
+  color: var(--cf-fg);
+  border-radius: var(--cf-radius-lg);
+  box-shadow: var(--cf-shadow-2);
+  font-family: var(--cf-font-ui);
+  outline: none;
+}
+.cf-checkpoint__main { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 1.2em; }
+.cf-checkpoint__eyebrow { margin: 0; font-size: var(--cf-step-small); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cf-accent); }
+.cf-checkpoint__q { margin: 0; font: 700 clamp(1.4rem, 2.6vw, 2.4rem) / 1.2 var(--cf-font-heading); color: var(--cf-fg); }
+.cf-checkpoint__wait, .cf-checkpoint__error { margin: 0; color: var(--cf-fg-muted); }
+.cf-checkpoint__error { color: var(--cf-danger); }
+.cf-checkpoint__bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9em; }
+.cf-checkpoint__bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.4em 1em;
+  padding-bottom: 14px;
+  font-size: clamp(1rem, 1.5vw, 1.35rem);
+  color: var(--cf-fg);
+}
+.cf-checkpoint__bar::after { content: ""; position: absolute; inset: auto 0 0; height: 10px; border-radius: 99px; background: var(--cf-border); }
+.cf-checkpoint__fill {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  height: 10px;
+  border-radius: 99px;
+  background: var(--cf-accent);
+  transform-origin: 0 50%;
+  transition: transform var(--cf-dur-slow, 0.6s) var(--cf-ease-out), opacity var(--cf-dur) var(--cf-ease);
+}
+[dir="rtl"] .cf-checkpoint__fill { transform-origin: 100% 50%; }
+.cf-checkpoint__bar[data-correct] .cf-checkpoint__fill { background: var(--cf-success); }
+.cf-checkpoint__bar[data-dim] .cf-checkpoint__fill { opacity: 0.35; }
+.cf-checkpoint__bar[data-correct] .cf-checkpoint__label { font-weight: 700; }
+.cf-checkpoint__label { display: flex; align-items: center; gap: 0.4em; min-width: 0; }
+.cf-checkpoint__label svg { flex: none; color: var(--cf-success); }
+.cf-checkpoint__pct { font-weight: 700; font-variant-numeric: tabular-nums; }
+.cf-checkpoint__join { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; border-inline-start: 1px solid var(--cf-border); padding-inline-start: clamp(20px, 3vw, 48px); }
+.cf-checkpoint__joinat { margin: 0; font-size: var(--cf-step-small); color: var(--cf-fg-muted); }
+.cf-checkpoint__joinat strong { display: block; font-size: 1.15rem; color: var(--cf-fg); }
+.cf-checkpoint__code { margin: 0; max-width: 100%; font: 800 clamp(1.8rem, 2.8vw, 2.6rem) / 1 var(--cf-font-ui); letter-spacing: 0.08em; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--cf-fg); }
+.cf-checkpoint__qr { width: min(100%, 220px); height: auto; aspect-ratio: 1; border-radius: var(--cf-radius-md, 8px); background: #fff; padding: 6px; }
+.cf-checkpoint__count { margin: 0; font-weight: 700; color: var(--cf-fg); }
+.cf-checkpoint__actions { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+@media (max-width: 760px) {
+  .cf-checkpoint { position: fixed; inset: 0; z-index: 60; border-radius: 0; grid-template-columns: 1fr; }
+  .cf-checkpoint__join { border-inline-start: 0; padding-inline-start: 0; border-top: 1px solid var(--cf-border); padding-top: 20px; }
 }

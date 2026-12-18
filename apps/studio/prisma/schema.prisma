@@ -945,8 +945,34 @@ model DeckPresentation {
   presenterView Boolean  @default(false)
   startedAt     DateTime @default(now())
   lastSeenAt    DateTime @default(now())
+  /// Live checkpoints: the code the audience joins with (/join/<code>), made when the first one opens.
+  code          String?  @unique
+  /// The knowledge check open to the audience now (null: none), and whether its answer is showing.
+  liveBlockId   String?
+  liveRevealed  Boolean  @default(false)
+  /// Each checkpoint's question as it was asked: { [blockId]: { prompt, multiple, choices: [{ id, text, correct }], openedAt } }.
+  checkpoints   Json     @default("{}")
+  /// Presenting stopped (the tab closed); the code no longer works.
+  endedAt       DateTime?
+  answers       CheckpointAnswer[]
 
   @@index([courseId, startedAt])
+}
+
+/// An audience member's answer to a live checkpoint (no account: a random id their phone keeps).
+model CheckpointAnswer {
+  id             String           @id @default(cuid())
+  presentationId String
+  presentation   DeckPresentation @relation(fields: [presentationId], references: [id], onDelete: Cascade)
+  blockId        String
+  voter          String
+  choiceIds      String[]
+  correct        Boolean
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@unique([presentationId, blockId, voter])
+  @@index([presentationId, blockId])
 }
 
 /// An LMS connected over LTI 1.3 (Moodle, Canvas, Blackboard, Brightspace…): launches courses published for LTI and takes grades back.
