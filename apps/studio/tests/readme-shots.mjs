@@ -2,7 +2,7 @@ import { chromium } from "@playwright/test";
 // The README's learner screenshots (docs/readme/*.jpg), taken from the public demo course.
 // Usage: node apps/studio/tests/readme-shots.mjs docs/readme   (DEMO_URL overrides the demo's address)
 // The lesson ids below are the demo course's; update them if the demo is rebuilt.
-const out = process.argv[2] ?? "docs/readme"; const url = process.env.DEMO_URL ?? "https://courseforge.lanternbay.net/demo/tour/";
+const out = process.argv[2] ?? "docs/readme"; const url = process.env.DEMO_URL ?? "https://web.carmia.io/demo/tour/";
 const ids = { 1: "qtg3y6z9p51", 2: "d48fmud0p51", 3: "wd3j2mfwp51", 4: "x5x0vjffp51", 5: "f967tci0p52" };
 const b = await chromium.launch();
 const jpg = (name) => ({ path: `${out}/${name}.jpg`, type: "jpeg", quality: 82 });

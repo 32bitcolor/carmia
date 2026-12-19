@@ -10,11 +10,11 @@ Carmia exposes a [Model Context Protocol](https://modelcontextprotocol.io) serve
 **Claude Code**: create a token under AI connections, then:
 
 ```bash
-claude mcp add --transport http carmia https://courseforge-dev.lanternbay.net/mcp \
+claude mcp add --transport http carmia https://web.carmia.io/mcp \
   --header "Authorization: Bearer cf_…"
 ```
 
-**Claude (claude.ai / Desktop)**: Settings → Connectors → Add custom connector → `https://courseforge-dev.lanternbay.net/mcp`. You'll sign in to Carmia and approve access.
+**Claude (claude.ai / Desktop)**: Settings → Connectors → Add custom connector → `https://web.carmia.io/mcp`. You'll sign in to Carmia and approve access.
 
 **ChatGPT**: Settings → Apps & Connectors → Advanced → Developer mode → Create → the same URL, OAuth.
 

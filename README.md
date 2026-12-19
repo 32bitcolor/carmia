@@ -10,7 +10,7 @@
   <img src="docs/readme/player-cover.jpg" alt="The cover of the demo course 'Meetings that matter': a large serif title over a photo of a café table, a Start course button and the lessons grouped into sections." width="100%">
 </p>
 
-**Try it:** the demo course [*Meetings that matter*](https://courseforge.lanternbay.net/demo/tour/) · **Docs:** [the help centre](https://courseforge.lanternbay.net/help) (also built into every installation at `/help`) · **Install:** [one command](#install)
+**Try it:** the demo course [*Meetings that matter*](https://web.carmia.io/demo/tour/) · **Docs:** [the help centre](https://web.carmia.io/help) (also built into every installation at `/help`) · **Install:** [one command](#install)
 
 > **Status: v2.0.0, open source.** Renamed from CourseForge in v2.0.0; existing installs, exports and LMS links keep working. Every feature in the plan is built and in production use, including single sign-on, SCIM provisioning and MCP gateways (set up and tested with JumpCloud). The code is public under MIT and AGPL-3.0 (see [Repository](#repository)). Issues and pull requests are welcome.
 
