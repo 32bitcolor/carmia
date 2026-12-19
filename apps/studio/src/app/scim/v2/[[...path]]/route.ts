@@ -57,13 +57,21 @@ async function handle(req: Request, ctx: Ctx): Promise<Response> {
   throw new ScimError(kind && ["Users", "Groups", "ServiceProviderConfig", "ResourceTypes", "Schemas"].includes(kind) ? 405 : 404, kind ? `${method} isn't supported here.` : "Not found.");
 }
 
+// Rejected requests are logged (method, path, status, reason; never headers or bodies) so a
+// provider's "the service provider rejected the request" can be traced from the server logs.
 const wrapped = async (req: Request, ctx: Ctx) => {
+  const where = `${req.method} ${new URL(req.url).pathname}`;
+  let res: Response;
   try {
-    return await handle(req, ctx);
+    res = await handle(req, ctx);
   } catch (e) {
-    if (e instanceof ScimError) return scimError(e);
-    console.error("scim", e);
-    return scimError(new ScimError(500, "Something went wrong on the Carmia side."));
+    if (!(e instanceof ScimError)) console.error("scim", where, e);
+    res = scimError(e instanceof ScimError ? e : new ScimError(500, "Something went wrong on the Carmia side."));
   }
+  if (res.status >= 400) {
+    const detail = await res.clone().json().then((j: { detail?: string }) => j?.detail ?? "", () => "");
+    console.warn(`scim ${where} -> ${res.status} ${detail}`);
+  }
+  return res;
 };
 export { wrapped as GET, wrapped as POST, wrapped as PUT, wrapped as PATCH, wrapped as DELETE };
