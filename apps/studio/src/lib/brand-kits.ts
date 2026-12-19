@@ -1,6 +1,6 @@
 import "server-only";
-import { applyKit, BrandKit, contrastReport, type BrandFont } from "@courseforge/brand";
-import { readCourse, replaceTheme } from "@courseforge/collab";
+import { applyKit, BrandKit, contrastReport, type BrandFont } from "@carmia/brand";
+import { readCourse, replaceTheme } from "@carmia/collab";
 import type { SessionUser } from "./auth";
 import { prisma } from "./db";
 import { findGoogleFont, importGoogleFont, importSiteFiles, categoryFallback } from "./fonts";
@@ -90,7 +90,7 @@ export async function setDefaultKit(user: SessionUser, id: string | null) {
  * or one of the bundled families.
  */
 export async function fontFromGoogle(family: string, role: "heading" | "body", uploaderId: string, weight?: number): Promise<BrandFont> {
-  const { bundledFamily } = await import("@courseforge/brand");
+  const { bundledFamily } = await import("@carmia/brand");
   const bundled = bundledFamily(family);
   const w = role === "heading" ? weight ?? 700 : undefined;
   if (bundled) return { family: bundled, fallback: /fraunces/i.test(bundled) ? "serif" : "sans", ...(w && { weight: w }), source: "bundled", faces: [], license: "open", siteFiles: [] };

@@ -54,8 +54,8 @@ export async function loginAction(_: FormState, form: FormData): Promise<FormSta
     await audit(user ? { id: user.id, name: user.name } : null, limit > 0 && n >= limit ? "auth.locked" : "auth.sign-in-failed", { type: "user", id: user?.id, label: email });
     return { error: "Email or password is incorrect." };
   }
-  if (user.disabledAt) return { error: "This account is suspended. Ask an owner of this CourseForge to reactivate it." };
-  if (!passwordAllowed(await orgSettings(), user.role)) return { error: "This CourseForge uses single sign-on. Use the sign-in button above." };
+  if (user.disabledAt) return { error: "This account is suspended. Ask an owner of this Carmia to reactivate it." };
+  if (!passwordAllowed(await orgSettings(), user.role)) return { error: "This Carmia uses single sign-on. Use the sign-in button above." };
   throttle.succeed(email);
   await startSession(user.id);
   await audit(user, "auth.sign-in", { type: "user", id: user.id, label: email });

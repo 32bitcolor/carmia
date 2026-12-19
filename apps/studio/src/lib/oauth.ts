@@ -35,7 +35,7 @@ export function protectedResourceMetadata() {
     authorization_servers: [PUBLIC_URL],
     scopes_supported: ["courses"],
     bearer_methods_supported: ["header"],
-    resource_name: "CourseForge",
+    resource_name: "Carmia",
   };
 }
 

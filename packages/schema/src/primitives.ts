@@ -98,5 +98,5 @@ export const ICON_NAMES = [
   "lock", "key", "message", "calendar", "trophy", "zap", "leaf", "compass", "flag", "gift", "wrench", "cloud", "home", "mail", "phone", "search",
   "settings", "smile", "puzzle", "layers", "money", "briefcase", "handshake", "sparkles",
 ] as const;
-export const IconName = z.enum(ICON_NAMES).describe("An icon from CourseForge's built-in set");
+export const IconName = z.enum(ICON_NAMES).describe("An icon from Carmia's built-in set");
 export type IconName = z.infer<typeof IconName>;

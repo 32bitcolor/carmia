@@ -1,6 +1,6 @@
-import "@courseforge/schema/labels/questions";
-import type { BlockOf } from "@courseforge/schema";
-import { AnimatePresence, motion, useMotionTokens } from "@courseforge/motion";
+import "@carmia/schema/labels/questions";
+import type { BlockOf } from "@carmia/schema";
+import { AnimatePresence, motion, useMotionTokens } from "@carmia/motion";
 import { ArrowRight, ArrowUpRight, CircleCheck, CircleX, FileText, Play, RotateCcw, X } from "lucide-react";
 import { useNoSkip } from "./media-guard.ts";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";

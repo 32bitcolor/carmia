@@ -39,7 +39,7 @@ Switch a question's type with the buttons at the top of the question; its text i
 | Timer display | Remaining, Elapsed, Elapsed / total, or hidden. Learners can also hide the timer with its Hide button. |
 | Show feedback | After each question, or only on the results. |
 | Reveal answers | After each question: reveal all answers (mark the right ones), show selected (only whether the learner's own picks were right), or hide all answers. |
-| Answer colours | The colours for right and wrong answers. CourseForge adjusts them if needed so they stay readable. |
+| Answer colours | The colours for right and wrong answers. Carmia adjusts them if needed so they stay readable. |
 | Answer review after the quiz | When the results' review shows the right answers: always, after passing, or never. |
 | Retry missed only | A retry asks only the questions answered wrongly; right answers carry over. |
 | Require pass | Learners can't move on until they pass. |

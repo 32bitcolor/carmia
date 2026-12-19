@@ -5,7 +5,7 @@ section: Sharing and publishing
 order: 22.7
 ---
 
-A **share link** puts the course on the web at its own address. Anyone you send it to can take the course in their browser, with no LMS and no account. Progress, quiz scores and survey answers come back to CourseForge, so you can see how it's going.
+A **share link** puts the course on the web at its own address. Anyone you send it to can take the course in their browser, with no LMS and no account. Progress, quiz scores and survey answers come back to Carmia, so you can see how it's going.
 
 Use a share link for a quick pilot, a review with people outside your team, or a course that doesn't need an LMS. For courses that count towards records in an LMS, use an [LMS package](/help/lms-packages) or a [live package](/help/live-packages).
 

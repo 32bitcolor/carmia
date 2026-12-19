@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time provisioning for a CourseForge host (Ubuntu 24.04 cloud image).
+# One-time provisioning for a Carmia host (Ubuntu 24.04 cloud image).
 # Usage (as the cloud-init user, with sudo): bash provision-vm.sh
 set -euo pipefail
 sudo apt-get update -qq

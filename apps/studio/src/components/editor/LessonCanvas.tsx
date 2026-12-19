@@ -1,7 +1,7 @@
 "use client";
 
-import { BlockRenderer, ContinueButton } from "@courseforge/blocks";
-import { BLOCK_CATALOG, type Block, type BlockType } from "@courseforge/schema";
+import { BlockRenderer, ContinueButton } from "@carmia/blocks";
+import { BLOCK_CATALOG, type Block, type BlockType } from "@carmia/schema";
 import { ArrowDown, ArrowUp, BookmarkPlus, Check, Copy, GripVertical, Link2, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
 import { AnimatePresence, Reorder, useDragControls } from "motion/react";
 import { memo, useCallback, useEffect, useRef, useState } from "react";

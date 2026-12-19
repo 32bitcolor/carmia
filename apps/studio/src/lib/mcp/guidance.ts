@@ -1,4 +1,4 @@
-export const SERVER_INSTRUCTIONS = `CourseForge builds interactive, responsive e-learning courses (like Articulate Rise). A course has lessons; a lesson is a vertical stack of blocks. For one short, focused topic, make a microlearning instead: format "microlearning" with a single lesson (one page under the course title, no cover or menu). For slides someone will present live (a workshop, a briefing, a kickoff), make a Training Deck: format "deck". Each block is one 16:9 slide (style.joinNext puts a block on the same slide as the next), lessons are sections, the cover is the title slide, and each block's notes field holds the speaker notes (the talk track, shown only in presenter view). Keep slides sparse: a heading and three to five short points, a statement, an image with a line of text, stats, a process or a quote; put the detail in the notes.
+export const SERVER_INSTRUCTIONS = `Carmia builds interactive, responsive e-learning courses (like Articulate Rise). A course has lessons; a lesson is a vertical stack of blocks. For one short, focused topic, make a microlearning instead: format "microlearning" with a single lesson (one page under the course title, no cover or menu). For slides someone will present live (a workshop, a briefing, a kickoff), make a Training Deck: format "deck". Each block is one 16:9 slide (style.joinNext puts a block on the same slide as the next), lessons are sections, the cover is the title slide, and each block's notes field holds the speaker notes (the talk track, shown only in presenter view). Keep slides sparse: a heading and three to five short points, a statement, an image with a line of text, stats, a process or a quote; put the detail in the notes.
 
 Workflow:
 1. get_design_guidance once, then list_block_types (and get_block_schema for any type you're unsure of).
@@ -10,7 +10,7 @@ Workflow:
 
 Rules: rich text is a small HTML subset (p, strong, em, u, a[href], code, mark, ul, ol, li). Every non-decorative image needs alt text. Use search_images then add_image for royalty-free pictures. Colours you set are contrast-checked automatically. If a course's brand kit is locked, set_theme can't change the locked parts.`;
 
-export const DESIGN_GUIDANCE = `# Designing a great CourseForge course
+export const DESIGN_GUIDANCE = `# Designing a great Carmia course
 
 ## Structure
 - 3–6 lessons, each with one clear outcome; 8–15 blocks per lesson.

@@ -2,13 +2,13 @@ import "server-only";
 import {
   replaceInCourse, addBank, addBlock, addLesson, deleteBank, deleteBlock, findBlock, editBankArray, editLessonArray, setBankField, setLessonField, deleteLesson, duplicateBlock, moveBlock, moveLesson, readCourse, setBlockField, setCourseFields, updateBlock, updateLesson,
   copyBlocks, deleteBlocks, setBlockDefaults, duplicateBlocks, duplicateLesson, moveBlocks, styleBlocks,
-} from "@courseforge/collab";
-import { PRESETS } from "@courseforge/design";
-import { validateCourse } from "@courseforge/quality";
-import { BrandKit, brandSampleCourse, contrastReport, lockViolations, type BrandKitInput } from "@courseforge/brand";
+} from "@carmia/collab";
+import { PRESETS } from "@carmia/design";
+import { validateCourse } from "@carmia/quality";
+import { BrandKit, brandSampleCourse, contrastReport, lockViolations, type BrandKitInput } from "@carmia/brand";
 import { deleteTemplate, listTemplates, saveTemplate, templateBlocks, templateWithBlocks } from "../block-templates";
 import { createLibraryBank, getLibraryBank, listLibraryBanks, updateLibraryBank } from "../library-banks";
-import { BLOCK_CATALOG, BLOCK_SCHEMAS, Block, BlockDefaults, Course, FORMATS, FormatPreset, analyzeCanvas, mergeSettings, stackedPhoneLayout, withBlockDefaults, type BlockType, type CourseInput, type Format } from "@courseforge/schema";
+import { BLOCK_CATALOG, BLOCK_SCHEMAS, Block, BlockDefaults, Course, FORMATS, FormatPreset, analyzeCanvas, mergeSettings, stackedPhoneLayout, withBlockDefaults, type BlockType, type CourseInput, type Format } from "@carmia/schema";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { SignJWT } from "jose";
 import { z } from "zod";
@@ -115,7 +115,7 @@ function summarise(b: Block): string {
 /** Build an MCP server bound to one authenticated user (stateless: one per request). */
 export function buildMcpServer(auth: TokenAuth): McpServer {
   const { user, agent } = auth;
-  const server = new McpServer({ name: "courseforge", title: "CourseForge", version: "0.2.0" }, { instructions: SERVER_INSTRUCTIONS, capabilities: { tools: {}, prompts: {} } });
+  const server = new McpServer({ name: "carmia", title: "Carmia", version: "0.2.0" }, { instructions: SERVER_INSTRUCTIONS, capabilities: { tools: {}, prompts: {} } });
   const live = <T,>(courseId: string, fn: Parameters<typeof withLiveDoc<T>>[3], write = false) => withLiveDoc<T>(courseId, user, agent, fn, { write });
   /** The same access rules as the editor: reading needs view access, changing needs edit, deleting needs manage. */
   const assertCourse = async (id: string, need: "view" | "edit" | "manage" = "view") => {
@@ -138,7 +138,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   /* ------------------------------------------------------------ discovery */
 
-  tool("get_design_guidance", { title: "Design guidance", description: "How to design an effective, good-looking CourseForge course: structure, block choice, writing style, accessibility and motion. Read this before building a course.", annotations: { readOnlyHint: true } }, async () => ({ content: [{ type: "text", text: DESIGN_GUIDANCE }] }));
+  tool("get_design_guidance", { title: "Design guidance", description: "How to design an effective, good-looking Carmia course: structure, block choice, writing style, accessibility and motion. Read this before building a course.", annotations: { readOnlyHint: true } }, async () => ({ content: [{ type: "text", text: DESIGN_GUIDANCE }] }));
 
   tool(
     "list_block_types",
@@ -150,7 +150,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "get_block_schema",
     { title: "Block schema", description: "The JSON Schema of a block type's `content` (and an example), so you can construct valid blocks.", inputSchema: { type: z.enum(BLOCK_TYPES) }, annotations: { readOnlyHint: true } },
     async ({ type }: { type: BlockType }) => {
-      const { starterBlock } = await import("@courseforge/schema");
+      const { starterBlock } = await import("@carmia/schema");
       return ok({ type, variants: BLOCK_CATALOG[type].variants, content_schema: z.toJSONSchema(BLOCK_SCHEMAS[type].shape.content, { io: "input", unrepresentable: "any" }), example: starterBlock(type) });
     },
   );
@@ -163,7 +163,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   /* -------------------------------------------------------------- courses */
 
-  tool("list_courses", { title: "List courses", description: "Courses in this CourseForge, most recently edited first.", annotations: { readOnlyHint: true } }, async () => {
+  tool("list_courses", { title: "List courses", description: "Courses in this Carmia, most recently edited first.", annotations: { readOnlyHint: true } }, async () => {
     const access = await accessibleCourses(user);
     const rows = await prisma.course.findMany({ where: { id: { in: [...access.keys()] } }, orderBy: { updatedAt: "desc" }, take: 100, include: { owner: { select: { name: true } } } });
     return ok(rows.map((r) => ({ id: r.id, title: r.title, owner: r.owner.name, access: access.get(r.id), visibility: r.visibility === "ORG" ? "everyone" : "private", folder_id: r.folderId, updated_at: r.updatedAt.toISOString(), editor_url: editorUrl(r.id) })));
@@ -228,7 +228,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
   server.registerResource(
     "course-preview",
     PREVIEW_URI,
-    { title: "Course preview", description: "Plays a CourseForge course inline, for hosts that support MCP Apps.", mimeType: APP_MIME, _meta: { ui: { csp: previewCsp(PUBLIC_URL), prefersBorder: true } } },
+    { title: "Course preview", description: "Plays a Carmia course inline, for hosts that support MCP Apps.", mimeType: APP_MIME, _meta: { ui: { csp: previewCsp(PUBLIC_URL), prefersBorder: true } } },
     async () => ({ contents: [{ uri: PREVIEW_URI, mimeType: APP_MIME, text: previewAppHtml(), _meta: { ui: { csp: previewCsp(PUBLIC_URL), prefersBorder: true } } }] }),
   );
 
@@ -591,7 +591,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     if (a.name) kit.name = a.name;
     if (a.description !== undefined) kit.description = a.description;
     if (a.colors) {
-      const { normalizeColor } = await import("@courseforge/brand");
+      const { normalizeColor } = await import("@carmia/brand");
       for (const k of ["primary", "secondary", "accent", "neutral"] as const) {
         const v = a.colors[k];
         if (v === undefined) continue;
@@ -717,7 +717,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "get_question_schema",
     { title: "Question schema", description: "JSON Schema for questions (single, multiple, fill-in, matching, ordering, hotspot, numeric, likert, reflection), quiz settings and question banks, with an example of each kind. Questions are used in knowledge-check blocks, quiz lessons and banks.", annotations: { readOnlyHint: true } },
     async () => {
-      const { Question, QuestionKind, QuizSettings, starterQuestion } = await import("@courseforge/schema");
+      const { Question, QuestionKind, QuizSettings, starterQuestion } = await import("@carmia/schema");
       return ok({
         question_schema: z.toJSONSchema(Question, { io: "input", unrepresentable: "any" }),
         quiz_settings_schema: z.toJSONSchema(QuizSettings, { io: "input", unrepresentable: "any" }),
@@ -1081,7 +1081,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       await assertCourse(course_id, "edit");
       const { ttsConfig, synthesize } = await import("../tts");
       const cfg = ttsConfig();
-      if (!cfg.enabled) throw new Error("No text-to-speech service is connected to this CourseForge server, so AI narration isn't available. Upload or record narration in the editor instead.");
+      if (!cfg.enabled) throw new Error("No text-to-speech service is connected to this Carmia server, so AI narration isn't available. Upload or record narration in the editor instead.");
       if (voice && !cfg.voices.includes(voice)) throw new Error(`Unknown voice "${voice}". Voices: ${cfg.voices.join(", ")}.`);
       const { blockScript } = await import("../narration-script");
       const script = text?.trim() || (await live(course_id, (doc) => blockScript(findBlock(doc, block_id).block.toJSON().content)));
@@ -1277,7 +1277,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "add_image",
-    { title: "Import a free image", description: "Import a search_images result into this CourseForge (with credit and licence) and return a Media object to put in a block, e.g. content.image. Improve its alt text to describe what matters in the lesson.", inputSchema: { image_id: z.string().describe("An id from search_images, e.g. ov:… or wm:…") } },
+    { title: "Import a free image", description: "Import a search_images result into this Carmia (with credit and licence) and return a Media object to put in a block, e.g. content.image. Improve its alt text to describe what matters in the lesson.", inputSchema: { image_id: z.string().describe("An id from search_images, e.g. ov:… or wm:…") } },
     async ({ image_id }: { image_id: string }) => {
       if (user.role === "VIEWER") return fail("Viewers can't add images.");
       const m = await importStock(image_id, user.id);
@@ -1287,7 +1287,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "upload_image_from_url",
-    { title: "Upload image from URL", description: "Download an image from a public https URL into this CourseForge and return a Media object. By default it is optimised (resized to 2400 px at most, metadata stripped, WebP). keep_original: store the file exactly as it is (PNG, JPEG, GIF, WebP or AVIF; for screenshots, diagrams or images that must stay pixel-exact; embedded metadata stays). Only use images you have the right to use.", inputSchema: { url: z.string().url(), alt: z.string().default(""), keep_original: z.boolean().default(false) } },
+    { title: "Upload image from URL", description: "Download an image from a public https URL into this Carmia and return a Media object. By default it is optimised (resized to 2400 px at most, metadata stripped, WebP). keep_original: store the file exactly as it is (PNG, JPEG, GIF, WebP or AVIF; for screenshots, diagrams or images that must stay pixel-exact; embedded metadata stays). Only use images you have the right to use.", inputSchema: { url: z.string().url(), alt: z.string().default(""), keep_original: z.boolean().default(false) } },
     async ({ url, alt, keep_original }: { url: string; alt: string; keep_original: boolean }) => {
       if (user.role === "VIEWER") return fail("Viewers can't upload.");
       return ok({ ...(await importUrlImage(url, user.id, keep_original)), alt });
@@ -1298,7 +1298,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "Upload media from URL",
       description:
-        "Download an audio file (MP3, M4A, OGG, WAV; for audio blocks, narration and canvas audio), a video (MP4, WebM; video blocks, interactive video, canvas video), WebVTT captions (.vtt) or a document learners download (PDF, Office, CSV, ZIP… for the attachment block) from a public https URL into this CourseForge. Returns the src path to put in the block. Only use files you have the right to use.",
+        "Download an audio file (MP3, M4A, OGG, WAV; for audio blocks, narration and canvas audio), a video (MP4, WebM; video blocks, interactive video, canvas video), WebVTT captions (.vtt) or a document learners download (PDF, Office, CSV, ZIP… for the attachment block) from a public https URL into this Carmia. Returns the src path to put in the block. Only use files you have the right to use.",
       inputSchema: { url: z.string().url() },
     },
     async ({ url }: { url: string }) => {
@@ -1368,7 +1368,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "list_capture_profiles",
     {
       title: "List apps to screenshot",
-      description: "The web apps CourseForge can screenshot (capture profiles set up by an organisation owner, e.g. a demo tenant's admin portal), with their start address and allowed domains. Use a profile's id with capture_screenshot.",
+      description: "The web apps Carmia can screenshot (capture profiles set up by an organisation owner, e.g. a demo tenant's admin portal), with their start address and allowed domains. Use a profile's id with capture_screenshot.",
       inputSchema: {},
       annotations: { readOnlyHint: true },
     },
@@ -1435,7 +1435,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "Search the image library",
       description:
-        "Images in CourseForge's library: screenshots (recipe id, app, version, when last checked) and uploaded or imported pictures, with their folder, labels, alt text, when they were added, whether they're stale (not updated or checked within the organisation's limit) and how many courses use them. Use an image's src with add_image or in a block's image field. Filter by words, type, folder, labels, freshness, usage and age.",
+        "Images in Carmia's library: screenshots (recipe id, app, version, when last checked) and uploaded or imported pictures, with their folder, labels, alt text, when they were added, whether they're stale (not updated or checked within the organisation's limit) and how many courses use them. Use an image's src with add_image or in a block's image field. Filter by words, type, folder, labels, freshness, usage and age.",
       inputSchema: {
         query: z.string().optional().describe("Words in the name, alt text, labels, page address or app"),
         kind: z.enum(["all", "screenshots", "uploads"]).default("all"),
@@ -1977,7 +1977,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "List LMS links (LTI)",
       description:
-        "The course's LMS links (LTI 1.3) and the LMSs connected to this CourseForge. An LMS link offers the course to every connected LMS (Moodle, Canvas, Blackboard, Brightspace and others): instructors add it from inside the LMS with no package, learners launch it there and grades go to the LMS gradebook. Returns each link's status (live, off), published version, launches and summary results, plus connected_lms (an owner connects one in Admin → LMS connections).",
+        "The course's LMS links (LTI 1.3) and the LMSs connected to this Carmia. An LMS link offers the course to every connected LMS (Moodle, Canvas, Blackboard, Brightspace and others): instructors add it from inside the LMS with no package, learners launch it there and grades go to the LMS gradebook. Returns each link's status (live, off), published version, launches and summary results, plus connected_lms (an owner connects one in Admin → LMS connections).",
       inputSchema: { course_id: z.string() },
       annotations: { readOnlyHint: true },
     },
@@ -2007,7 +2007,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       return ok(
         lmsOut(await lmsOf(course_id, l.id)),
         connected.length
-          ? `Offered to ${connected.map((c) => c.name).join(", ")}. Instructors add it from the LMS: add the CourseForge external tool, choose Select content, pick "${l.title}".`
+          ? `Offered to ${connected.map((c) => c.name).join(", ")}. Instructors add it from the LMS: add the Carmia external tool, choose Select content, pick "${l.title}".`
           : "Offered, but no LMS is connected yet: an owner connects one in Admin → LMS connections.",
       );
     },
@@ -2416,7 +2416,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "build-course",
     {
       title: "Build a course",
-      description: "Turn a topic or source material into a polished, interactive CourseForge course.",
+      description: "Turn a topic or source material into a polished, interactive Carmia course.",
       argsSchema: { topic: z.string().describe("What the course teaches"), audience: z.string().optional().describe("Who it's for"), source: z.string().optional().describe("Source material to base it on (text)") },
     },
     ({ topic, audience, source }) => ({
@@ -2425,7 +2425,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
           role: "user",
           content: {
             type: "text",
-            text: `Build a CourseForge course about: ${topic}${audience ? `\nAudience: ${audience}` : ""}\n\nFirst call get_design_guidance and list_block_types. Plan 3–5 lessons with clear outcomes, then create the course with create_course (complete lessons and blocks in one call), using a variety of blocks, knowledge checks after key ideas, and free images via search_images/add_image with meaningful alt text. Then run validate_course and fix every error, check two lessons with render_preview, and finish by sharing the editor link.${source ? `\n\nSource material:\n${source}` : ""}`,
+            text: `Build a Carmia course about: ${topic}${audience ? `\nAudience: ${audience}` : ""}\n\nFirst call get_design_guidance and list_block_types. Plan 3–5 lessons with clear outcomes, then create the course with create_course (complete lessons and blocks in one call), using a variety of blocks, knowledge checks after key ideas, and free images via search_images/add_image with meaningful alt text. Then run validate_course and fix every error, check two lessons with render_preview, and finish by sharing the editor link.${source ? `\n\nSource material:\n${source}` : ""}`,
           },
         },
       ],

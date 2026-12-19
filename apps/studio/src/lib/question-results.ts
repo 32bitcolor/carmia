@@ -1,5 +1,5 @@
 import "server-only";
-import type { Course } from "@courseforge/schema";
+import type { Course } from "@carmia/schema";
 import { prisma } from "./db";
 
 const plain = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();

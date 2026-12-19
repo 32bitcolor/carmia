@@ -4,7 +4,7 @@ import type { TextKind, TextUnit } from "./translate.ts";
  * XLIFF 2.0 (OASIS, urn:oasis:names:tc:xliff:document:2.0) for translation
  * tools such as Trados, memoQ, Phrase, Crowdin and Weblate.
  *
- *   one <unit> per text field; its CourseForge path is the unit's name
+ *   one <unit> per text field; its Carmia path is the unit's name
  *   plain text → one <segment>
  *   rich text  → one <segment> per paragraph / list item; the block tags
  *                between them sit in <ignorable>; inline formatting and links
@@ -247,7 +247,7 @@ export interface ParsedXliff {
   srcLang: string;
   trgLang: string;
   original: string;
-  /** Translated text by CourseForge unit id (units with every segment translated). */
+  /** Translated text by Carmia unit id (units with every segment translated). */
   targets: Map<string, string>;
   /** The source text in the file, by unit id (to spot text that changed since export). */
   sources: Map<string, string>;
@@ -256,7 +256,7 @@ export interface ParsedXliff {
 }
 
 /**
- * Read an XLIFF 2.0 file exported by CourseForge (and translated anywhere).
+ * Read an XLIFF 2.0 file exported by Carmia (and translated anywhere).
  * `kindOf` says which units are rich text (their text is HTML-escaped); by
  * default, units with inline codes are.
  */
@@ -264,7 +264,7 @@ export function parseXliff(xml: string, kindOf?: (id: string) => TextKind | unde
   const doc = parseXml(xml.replace(/^﻿/, ""));
   const x = first(doc, "xliff");
   if (!x) throw new Error("This isn't an XLIFF file.");
-  if (!x.attrs.version?.startsWith("2.")) throw new Error(`This is XLIFF ${x.attrs.version ?? "1.x"}; CourseForge reads XLIFF 2.0. Export XLIFF 2.0 from your translation tool.`);
+  if (!x.attrs.version?.startsWith("2.")) throw new Error(`This is XLIFF ${x.attrs.version ?? "1.x"}; Carmia reads XLIFF 2.0. Export XLIFF 2.0 from your translation tool.`);
   const file = first(x, "file");
   if (!file) throw new Error("The XLIFF file has no <file>.");
   const out: ParsedXliff = { srcLang: x.attrs.srcLang ?? "", trgLang: x.attrs.trgLang ?? "", original: file.attrs.original ?? "", targets: new Map(), sources: new Map(), untranslated: [] };

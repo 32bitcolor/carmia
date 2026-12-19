@@ -33,7 +33,7 @@ for (const next of ["/\\evil.example", "//evil.example", "/\t/evil.example"]) {
   await page.fill("#password", "dev-password-123");
   await page.click("button:has-text('Sign in')");
   await page.waitForLoadState("networkidle");
-  check(new URL(page.url()).origin === new URL(base).origin && new URL(page.url()).pathname === "/", `sign-in with next=${JSON.stringify(next)} stays on CourseForge (${page.url()})`);
+  check(new URL(page.url()).origin === new URL(base).origin && new URL(page.url()).pathname === "/", `sign-in with next=${JSON.stringify(next)} stays on Carmia (${page.url()})`);
 }
 
 // One network trying many accounts is stopped (per-IP cap), without touching anyone else's sign-in.

@@ -1,5 +1,5 @@
-import { BUNDLED_FONTS } from "@courseforge/design";
-import type { FontFallback } from "@courseforge/schema";
+import { BUNDLED_FONTS } from "@carmia/design";
+import type { FontFallback } from "@carmia/schema";
 
 const GENERIC = new Set([
   "serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui", "ui-sans-serif", "ui-serif", "ui-monospace", "ui-rounded",

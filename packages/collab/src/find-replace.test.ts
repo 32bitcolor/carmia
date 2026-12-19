@@ -1,4 +1,4 @@
-import type { CourseInput } from "@courseforge/schema";
+import type { CourseInput } from "@carmia/schema";
 import { describe, expect, it } from "vitest";
 import { Y, addBlock, createDocState, findInCourse, readCourse, replaceInCourse } from "./index.ts";
 

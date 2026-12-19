@@ -1,6 +1,6 @@
 "use client";
 
-import type { Course } from "@courseforge/schema";
+import type { Course } from "@carmia/schema";
 import { ExternalLink, Monitor, Smartphone, Tablet, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";

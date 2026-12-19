@@ -23,7 +23,7 @@ importers:
 
   apps/collab:
     dependencies:
-      '@courseforge/collab':
+      '@carmia/collab':
         specifier: workspace:*
         version: link:../../packages/collab
       '@hocuspocus/extension-database':
@@ -51,16 +51,16 @@ importers:
 
   apps/player:
     dependencies:
-      '@courseforge/blocks':
+      '@carmia/blocks':
         specifier: workspace:*
         version: link:../../packages/blocks
-      '@courseforge/design':
+      '@carmia/design':
         specifier: workspace:*
         version: link:../../packages/design
-      '@courseforge/motion':
+      '@carmia/motion':
         specifier: workspace:*
         version: link:../../packages/motion
-      '@courseforge/schema':
+      '@carmia/schema':
         specifier: workspace:*
         version: link:../../packages/schema
       '@fontsource-variable/dm-sans':
@@ -118,28 +118,28 @@ importers:
 
   apps/studio:
     dependencies:
-      '@courseforge/blocks':
+      '@carmia/blocks':
         specifier: workspace:*
         version: link:../../packages/blocks
-      '@courseforge/brand':
+      '@carmia/brand':
         specifier: workspace:*
         version: link:../../packages/brand
-      '@courseforge/collab':
+      '@carmia/collab':
         specifier: workspace:*
         version: link:../../packages/collab
-      '@courseforge/design':
+      '@carmia/design':
         specifier: workspace:*
         version: link:../../packages/design
-      '@courseforge/import':
+      '@carmia/import':
         specifier: workspace:*
         version: link:../../packages/import
-      '@courseforge/motion':
+      '@carmia/motion':
         specifier: workspace:*
         version: link:../../packages/motion
-      '@courseforge/quality':
+      '@carmia/quality':
         specifier: workspace:*
         version: link:../../packages/quality
-      '@courseforge/schema':
+      '@carmia/schema':
         specifier: workspace:*
         version: link:../../packages/schema
       '@fontsource-variable/dm-sans':
@@ -272,13 +272,13 @@ importers:
 
   packages/blocks:
     dependencies:
-      '@courseforge/design':
+      '@carmia/design':
         specifier: workspace:*
         version: link:../design
-      '@courseforge/motion':
+      '@carmia/motion':
         specifier: workspace:*
         version: link:../motion
-      '@courseforge/schema':
+      '@carmia/schema':
         specifier: workspace:*
         version: link:../schema
       highlight.js:
@@ -309,10 +309,10 @@ importers:
 
   packages/brand:
     dependencies:
-      '@courseforge/design':
+      '@carmia/design':
         specifier: workspace:*
         version: link:../design
-      '@courseforge/schema':
+      '@carmia/schema':
         specifier: workspace:*
         version: link:../schema
       culori:
@@ -331,7 +331,7 @@ importers:
 
   packages/collab:
     dependencies:
-      '@courseforge/schema':
+      '@carmia/schema':
         specifier: workspace:*
         version: link:../schema
       yjs:
@@ -340,7 +340,7 @@ importers:
 
   packages/design:
     dependencies:
-      '@courseforge/schema':
+      '@carmia/schema':
         specifier: workspace:*
         version: link:../schema
       culori:
@@ -353,7 +353,7 @@ importers:
 
   packages/import:
     dependencies:
-      '@courseforge/schema':
+      '@carmia/schema':
         specifier: workspace:*
         version: link:../schema
       domhandler:
@@ -381,7 +381,7 @@ importers:
 
   packages/motion:
     dependencies:
-      '@courseforge/design':
+      '@carmia/design':
         specifier: workspace:*
         version: link:../design
       motion:
@@ -397,7 +397,7 @@ importers:
 
   packages/quality:
     dependencies:
-      '@courseforge/schema':
+      '@carmia/schema':
         specifier: workspace:*
         version: link:../schema
 

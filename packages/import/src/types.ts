@@ -1,4 +1,4 @@
-import type { CourseInput } from "@courseforge/schema";
+import type { CourseInput } from "@carmia/schema";
 
 /** A file carried along with an import (an image found in a document or package). */
 export interface ImportMedia {
@@ -14,7 +14,7 @@ export interface ImportReport {
   format: ImportFormat;
   /** Blocks created. */
   converted: number;
-  /** Content that had no CourseForge equivalent, grouped by kind. */
+  /** Content that had no Carmia equivalent, grouped by kind. */
   skipped: { kind: string; count: number; reason: string }[];
   /** Other things the author should know (e.g. "images need alt text"). */
   notes: string[];

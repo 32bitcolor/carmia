@@ -63,7 +63,7 @@ const wrapped = async (req: Request, ctx: Ctx) => {
   } catch (e) {
     if (e instanceof ScimError) return scimError(e);
     console.error("scim", e);
-    return scimError(new ScimError(500, "Something went wrong on the CourseForge side."));
+    return scimError(new ScimError(500, "Something went wrong on the Carmia side."));
   }
 };
 export { wrapped as GET, wrapped as POST, wrapped as PUT, wrapped as PATCH, wrapped as DELETE };

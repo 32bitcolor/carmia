@@ -1,4 +1,4 @@
-import type { CourseInput } from "@courseforge/schema";
+import type { CourseInput } from "@carmia/schema";
 import { describe, expect, it } from "vitest";
 import golden from "../../../examples/golden/the-art-of-feedback.json";
 import {
@@ -68,7 +68,7 @@ describe("course document", () => {
 });
 
 import { editBlockArray, setBlockField } from "./index.ts";
-import { BLOCK_CATALOG, Block, starterBlock, type BlockType } from "@courseforge/schema";
+import { BLOCK_CATALOG, Block, starterBlock, type BlockType } from "@carmia/schema";
 
 describe("field-level editing", () => {
   it("sets nested fields and array items", () => {

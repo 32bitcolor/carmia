@@ -1,14 +1,14 @@
-import "@courseforge/schema/labels/print";
-import { LabelsProvider, LessonBlocks, PrintContext, RuntimeProvider, sanitize } from "@courseforge/blocks";
-import { makeT } from "@courseforge/schema/labels";
-import type { PreparedThemes } from "@courseforge/design";
-import { MotionProvider } from "@courseforge/motion";
-import type { Course } from "@courseforge/schema";
+import "@carmia/schema/labels/print";
+import { LabelsProvider, LessonBlocks, PrintContext, RuntimeProvider, sanitize } from "@carmia/blocks";
+import { makeT } from "@carmia/schema/labels";
+import type { PreparedThemes } from "@carmia/design";
+import { MotionProvider } from "@carmia/motion";
+import type { Course } from "@carmia/schema";
 import { useEffect, useState, type ComponentProps, Fragment } from "react";
 import { lessonNumber } from "./counting.ts";
 import { SlideBox, SlideContent, deckSlides } from "./Deck.tsx";
 
-type PrintModule = typeof import("@courseforge/blocks/print");
+type PrintModule = typeof import("@carmia/blocks/print");
 
 /**
  * The whole course on paper (PDF export): a cover page, then every lesson with
@@ -19,7 +19,7 @@ export function PrintCourse({ course, themes }: { course: Course; themes: Prepar
   const t = makeT(course.labels, course.locale);
   const [mod, setMod] = useState<PrintModule | null>(null);
   useEffect(() => {
-    void import("@courseforge/blocks/print").then(setMod);
+    void import("@carmia/blocks/print").then(setMod);
   }, []);
   useEffect(() => {
     if (!mod) return;

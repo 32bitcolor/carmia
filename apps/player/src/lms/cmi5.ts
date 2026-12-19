@@ -1,4 +1,4 @@
-import type { Course } from "@courseforge/schema";
+import type { Course } from "@carmia/schema";
 import { isoDuration } from "./interactions.ts";
 import { decodeState, encodeState, type ProgressState, type Summary } from "./state.ts";
 import type { LmsAdapter } from "./tracker.ts";
@@ -91,7 +91,7 @@ export function cmi5Adapter(course: Course): LmsAdapter {
     standard: "cmi5",
     async init() {
       if (!endpoint || !fetchUrl || !registration || !activityId) {
-        console.warn("CourseForge: launched without cmi5 parameters; progress is kept in this browser only.");
+        console.warn("Carmia: launched without cmi5 parameters; progress is kept in this browser only.");
         return { state: null, mode: "normal" };
       }
       const actor = JSON.parse(p.get("actor") ?? "{}") as Record<string, unknown>;

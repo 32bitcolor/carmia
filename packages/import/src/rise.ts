@@ -1,12 +1,12 @@
 /**
  * Rise 360 import (Phase-0 spike). Reads the course JSON that Rise embeds in
- * every web/SCORM/xAPI export and converts it to a CourseForge document,
+ * every web/SCORM/xAPI export and converts it to a Carmia document,
  * reporting anything it couldn't convert. See docs/spikes/rise-import.md.
  *
  * This reads the user's own exported content for migration (interoperability);
  * it uses no Articulate code.
  */
-import type { BlockInput, CODE_LANGUAGES, CourseInput } from "@courseforge/schema";
+import type { BlockInput, CODE_LANGUAGES, CourseInput } from "@carmia/schema";
 import { plainText, richText, tableFromHtml } from "./html.ts";
 import { makeIds, Report } from "./types.ts";
 
@@ -186,7 +186,7 @@ function spacing(v?: number): "none" | "M" | number {
   return Math.min(200, Math.round(v * 10));
 }
 
-/** Rise's content width (text 52/76/92, media "0"/"1"/"2") → CourseForge's column width; the default stays unset. */
+/** Rise's content width (text 52/76/92, media "0"/"1"/"2") → Carmia's column width; the default stays unset. */
 function widthFor(s: RiseBlock["settings"]): "narrow" | "wide" | "full" | "text" | undefined {
   const w = s?.textWidth ?? s?.tableWidth;
   if (typeof w === "number") return w < 64 ? "narrow" : w > 84 ? "wide" : undefined;
@@ -250,7 +250,7 @@ function flashSide<M>(side: { description?: string; media?: RiseMedia; type?: un
   return { display: "text", text } as { display: "text" | "image" | "full"; text: string; image?: M };
 }
 
-/** Rise marker icon names → CourseForge marker icons (unknown ones keep the default). */
+/** Rise marker icon names → Carmia marker icons (unknown ones keep the default). */
 function markerIcon(raw: unknown) {
   // Rise stores its marker icons as numbers ("01" plus … "16" arrows).
   const RISE_ICON: Record<string, string> = { "01": "plus", "02": "dot", "03": "info", "04": "question", "05": "check", "06": "close", "07": "heart", "08": "pin" };
@@ -260,12 +260,12 @@ function markerIcon(raw: unknown) {
   return map[k] as "plus" | "info" | "question" | "check" | "close" | "heart" | "pin" | "star" | "search" | "arrow" | "dot" | "number" | undefined;
 }
 
-/** Rise statement variants (text family "impact": a–d) → CourseForge's matching statement styles. */
+/** Rise statement variants (text family "impact": a–d) → Carmia's matching statement styles. */
 const STATEMENT: Record<string, string> = { a: "framed", b: "accent", c: "shaded", d: "shaded-accent" };
-/** Rise quote variants a–d → CourseForge's matching quote layouts. */
+/** Rise quote variants a–d → Carmia's matching quote layouts. */
 const QUOTE: Record<string, string> = { a: "centered", b: "centered-large", c: "portrait", d: "shaded" };
 
-/** Rise character poses → CourseForge expressions. */
+/** Rise character poses → Carmia expressions. */
 const EMOTION_FOR: Record<string, string> = { neutral: "neutral", talking: "neutral", asking: "neutral", thinking: "neutral", happy: "happy", worried: "concerned", confused: "concerned", stressed: "concerned", alarmed: "surprised", angry: "upset", disappointed: "upset", surprised: "surprised" };
 const POSE_FOR: Record<string, string[]> = { neutral: ["neutral", "talking", "asking", "thinking", "happy"], happy: ["happy"], concerned: ["worried", "confused", "stressed", "thinking"], upset: ["disappointed", "angry"], surprised: ["surprised", "alarmed"] };
 
@@ -310,7 +310,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     return file ? (/^https?:/.test(file) ? file : base + file) : undefined;
   };
 
-  /** A Rise scenario (scenes of slides; dialogue slides have responses) → one CourseForge scenario. */
+  /** A Rise scenario (scenes of slides; dialogue slides have responses) → one Carmia scenario. */
   const scenario = (riseScenes: RiseScene[]) => {
     const slides = riseScenes.flatMap((scene, si) => (scene.slides ?? []).map((slide, j) => ({ scene, si, j, slide, id: id() })));
     if (!slides.length) return null;
@@ -413,7 +413,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     return null;
   };
 
-  /** A Rise item's audio → CourseForge narration (Rise transcripts are plain text). */
+  /** A Rise item's audio → Carmia narration (Rise transcripts are plain text). */
   const narrationOf = (audio: NonNullable<RiseMedia["audio"]>, position?: string) => {
     const file = audio.key ?? audio.src ?? audio.originalUrl;
     if (!file) return undefined;
@@ -429,7 +429,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
       ...(source === "ai" && voice && { voice }),
     };
   };
-  /** Rise blocks can carry narration on any item: on CourseForge's matching items where they take it, else on the block. */
+  /** Rise blocks can carry narration on any item: on Carmia's matching items where they take it, else on the block. */
   const ITEM_NARRATION: Record<string, string> = { accordion: "items", tabs: "items", process: "items", "labeled-graphic": "markers" };
   const withNarration = (b: RiseBlock, blocks: BlockInput[]): BlockInput[] => {
     // A Training Deck slide's speaker notes (plain text, paragraphs kept).
@@ -450,7 +450,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
       return blocks;
     }
     out.narration = audios.find(Boolean);
-    if (count > 1) r.note(`A Rise ${b.type}${b.variant ? ` (${b.variant})` : ""} block had narration on ${count} items; CourseForge kept the first as the block's narration.`);
+    if (count > 1) r.note(`A Rise ${b.type}${b.variant ? ` (${b.variant})` : ""} block had narration on ${count} items; Carmia kept the first as the block's narration.`);
     return blocks;
   };
 
@@ -462,7 +462,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     const first = items[0];
     const out = (block: Record<string, unknown>) => [{ ...common, ...block } as BlockInput];
     const skip = (): BlockInput[] => {
-      r.skip(`${b.type}${b.variant ? ` / ${b.variant}` : ""}`, "No CourseForge equivalent yet");
+      r.skip(`${b.type}${b.variant ? ` / ${b.variant}` : ""}`, "No Carmia equivalent yet");
       return [];
     };
     // Rise's carousel gallery is variant "centered".
@@ -702,7 +702,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
         if (!rows.length) break;
         const bb = b as RiseBlock & { title?: string; itemsLabel?: string; valuesLabel?: string };
         const title = plainText(bb.title ?? "");
-        // Rise's bar chart draws vertical bars (CourseForge "column").
+        // Rise's bar chart draws vertical bars (Carmia "column").
         const variant = v === "line" ? "line" : v === "pie" ? "pie" : "column";
         return out({ type: "chart", variant, content: { ...(title && { title }), labels: rows.map((x) => x.label), series: [{ id: id(), name: plainText(bb.valuesLabel ?? "") || "Value", values: rows.map((x) => x.value), ...(seriesColor && { color: seriesColor }) }], ...(colors && { colors }), ...(b.settings?.lineCurve === "natural" && { curve: "smooth" }) } });
       }

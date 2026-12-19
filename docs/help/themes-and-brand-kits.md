@@ -9,7 +9,7 @@ order: 16
 
 Every course has a theme: fonts, colours, corner shapes, light or dark, and a motion personality (calm, crisp, playful or cinematic). Pick one from the theme menu at the top of the editor: **Starter themes** or your **Brand kits**.
 
-Whatever colours you choose, CourseForge solves text and button colours on every background so they meet WCAG AA contrast.
+Whatever colours you choose, Carmia solves text and button colours on every background so they meet WCAG AA contrast.
 
 ## Brand kits
 
@@ -21,7 +21,7 @@ A brand kit is your organisation's theme plus its voice: colours, fonts, logo, s
 
 **New brand kit** offers four starting points:
 
-- **Website**: paste your site's address. CourseForge opens the site, reads its colours, buttons, fonts and logo, and checks every colour for contrast. Takes a few seconds.
+- **Website**: paste your site's address. Carmia opens the site, reads its colours, buttons, fonts and logo, and checks every colour for contrast. Takes a few seconds.
 - **File**: design tokens (DTCG / Tokens Studio / Figma JSON), CSS variables, a Tailwind theme, or a Claude brand skill (`SKILL.md` or `.zip`).
 - **Paste**: brand guidelines in Markdown, a `SKILL.md`, token JSON or CSS.
 - **Start blank**: set it up yourself.
@@ -30,7 +30,7 @@ Check the result against the preview and adjust: **Colours** (primary, secondary
 
 ### Fonts and licences
 
-Open fonts (Google Fonts) are copied into CourseForge and served with your courses. A font found on your website that isn't open is only used if you confirm your organisation's licence allows embedding; otherwise a close open stand-in is suggested.
+Open fonts (Google Fonts) are copied into Carmia and served with your courses. A font found on your website that isn't open is only used if you confirm your organisation's licence allows embedding; otherwise a close open stand-in is suggested.
 
 ### Use for new courses
 

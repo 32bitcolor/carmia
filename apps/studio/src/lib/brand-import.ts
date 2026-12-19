@@ -2,8 +2,8 @@ import "server-only";
 import {
   BrandKit, contrastReport, emptyDraft, inferFromSite, mergeDrafts, parseCss, parseMarkdown, parseSkillPackage, parseTailwindConfig, parseTokens, resolveDraft,
   type Draft, type LogoCandidate, type PackageFiles, type SiteFacts,
-} from "@courseforge/brand";
-import type { Media } from "@courseforge/schema";
+} from "@carmia/brand";
+import type { Media } from "@carmia/schema";
 import { unzipSync } from "fflate";
 import { randomBytes } from "node:crypto";
 import { processImage, saveAsset } from "./assets";
@@ -41,7 +41,7 @@ export async function robotsAllow(url: URL): Promise<boolean> {
       if (cur && (key === "allow" || key === "disallow") && val) cur.rules.push({ allow: key === "allow", path: val });
     }
   }
-  const mine = groups.filter((g) => g.agents.some((a) => a.includes("courseforgebot")));
+  const mine = groups.filter((g) => g.agents.some((a) => (a.includes("carmiabot") || a.includes("courseforgebot"))));
   const rules = (mine.length ? mine : groups.filter((g) => g.agents.includes("*"))).flatMap((g) => g.rules);
   const path = url.pathname + url.search;
   const match = (p: string) => new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\\\$$/, "$")}`).test(path);

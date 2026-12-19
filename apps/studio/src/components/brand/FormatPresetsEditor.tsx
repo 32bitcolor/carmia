@@ -1,7 +1,7 @@
 "use client";
 
-import { PRESETS } from "@courseforge/design";
-import { FormatPreset, type BlockDefaults, type Format, type FormatPresets } from "@courseforge/schema";
+import { PRESETS } from "@carmia/design";
+import { FormatPreset, type BlockDefaults, type Format, type FormatPresets } from "@carmia/schema";
 import { useMemo, useState } from "react";
 import { z } from "zod";
 import { saveFormatPresetAction, setPresetEditorsAction } from "@/app/brand/presets/actions";

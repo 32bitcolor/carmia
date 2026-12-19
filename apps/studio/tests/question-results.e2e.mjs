@@ -4,7 +4,7 @@
 // (first-try and eventual rates, most-picked wrong answer, certain-but-wrong, most-missed first, one link
 // only), bad payloads refused, the Question results page (axe, CSV, "Open in editor" lands on the block),
 // and the links to it from Analytics and the share-link page. Cleans up after itself.
-// Needs studio :3100 + collab :3200 and the player built (pnpm --filter @courseforge/player build:export).
+// Needs studio :3100 + collab :3200 and the player built (pnpm --filter @carmia/player build:export).
 // Usage: node tests/question-results.e2e.mjs
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";

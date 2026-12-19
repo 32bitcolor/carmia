@@ -20,22 +20,22 @@ test("terminal setup for Claude Code and Codex", async ({ page, baseURL }) => {
 
   // Claude Code (default tab).
   await expect(card.getByRole("tab", { name: "Claude Code" })).toHaveAttribute("aria-selected", "true");
-  await expect(card.getByLabel("Claude Code: add CourseForge", { exact: true })).toHaveText(`claude mcp add --transport http --scope user courseforge ${mcp}`);
+  await expect(card.getByLabel("Claude Code: add Carmia", { exact: true })).toHaveText(`claude mcp add --transport http --scope user carmia ${mcp}`);
   await expect(card.getByText("/mcp", { exact: true })).toBeVisible();
-  await expect(card.getByLabel("Claude Code: add CourseForge with a token")).toContainText('--header "Authorization: Bearer YOUR_TOKEN"');
+  await expect(card.getByLabel("Claude Code: add Carmia with a token")).toContainText('--header "Authorization: Bearer YOUR_TOKEN"');
 
   // Codex, by keyboard.
   await card.getByRole("tab", { name: "Claude Code" }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(card.getByRole("tab", { name: "Codex" })).toBeFocused();
-  await expect(card.getByLabel("Codex: add CourseForge")).toHaveText(`codex mcp add courseforge --url ${mcp}`);
-  await expect(card.getByLabel("Codex: sign in")).toHaveText("codex mcp login courseforge");
+  await expect(card.getByLabel("Codex: add Carmia")).toHaveText(`codex mcp add carmia --url ${mcp}`);
+  await expect(card.getByLabel("Codex: sign in")).toHaveText("codex mcp login carmia");
   await expect(card.getByLabel("Codex: config.toml")).toContainText(`url = "${mcp}"`);
-  await expect(card.getByLabel("Codex: config.toml")).toContainText('bearer_token_env_var = "COURSEFORGE_TOKEN"');
+  await expect(card.getByLabel("Codex: config.toml")).toContainText('bearer_token_env_var = "CARMIA_TOKEN"');
 
   // Copy works.
   await card.getByLabel("Codex: sign in").locator("..").getByRole("button", { name: "Copy" }).click();
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("codex mcp login courseforge");
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("codex mcp login carmia");
 
   await page.waitForTimeout(200);
   const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
@@ -45,8 +45,8 @@ test("terminal setup for Claude Code and Codex", async ({ page, baseURL }) => {
   await page.fill("#t-name", `Terminal ${Date.now().toString(36)}`);
   await page.click("button:has-text('Create token')");
   const status = page.getByRole("status").filter({ hasText: "won’t be shown again" });
-  await expect(status).toContainText("claude mcp add --transport http --scope user courseforge");
-  await expect(status).toContainText('export COURSEFORGE_TOKEN="cf_');
-  await expect(status).toContainText("[mcp_servers.courseforge]");
+  await expect(status).toContainText("claude mcp add --transport http --scope user carmia");
+  await expect(status).toContainText('export CARMIA_TOKEN="cf_');
+  await expect(status).toContainText("[mcp_servers.carmia]");
   void baseURL;
 });

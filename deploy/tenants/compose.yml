@@ -1,4 +1,4 @@
-# One hosted CourseForge (a tenant). Started by deploy/tenants/agent.py as project "cft-<slug>" with
+# One hosted Carmia (a tenant). Started by deploy/tenants/agent.py as project "cft-<slug>" with
 # --env-file <tenant dir>/.env. It runs the images the main install already built (courseforge-*:latest),
 # so a deploy of the main install upgrades every tenant on the agent's next pass.
 services:

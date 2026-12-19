@@ -1,6 +1,6 @@
 "use client";
 
-import { Question, QuizSettings, starterQuestion, withKind, type Lesson, type QuestionBank, type QuestionKind } from "@courseforge/schema";
+import { Question, QuizSettings, starterQuestion, withKind, type Lesson, type QuestionBank, type QuestionKind } from "@carmia/schema";
 import { ArrowDown, ArrowUp, CheckSquare, ChevronRight, CircleDot, Copy, Eye, Gauge, Library, ListOrdered, MousePointerClick, NotebookPen, Plus, Shuffle, SlidersHorizontal, TextCursorInput, Trash2, Waypoints } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";

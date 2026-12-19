@@ -1,4 +1,4 @@
-import { FALLBACKS, MOTION, resolveTheme, themeToCss, TONES } from "@courseforge/design";
+import { FALLBACKS, MOTION, resolveTheme, themeToCss, TONES } from "@carmia/design";
 import { contrastReport, kitToTheme } from "./apply.ts";
 import type { BrandKit } from "./kit.ts";
 
@@ -17,7 +17,7 @@ export function toDTCG(kit: BrandKit): Record<string, unknown> {
   const dim = (px: number) => ({ $type: "dimension", $value: { value: px, unit: "px" } });
   const m = MOTION[kit.motion];
   return {
-    $description: `${kit.name} brand tokens, exported from CourseForge`,
+    $description: `${kit.name} brand tokens, exported from Carmia`,
     color: {
       brand: {
         primary: color(kit.colors.primary),
@@ -44,7 +44,7 @@ export function toCssVariables(kit: BrandKit, map: PathMap = (s) => s): string {
   const withPaths = { ...kit, typography: { heading: { ...kit.typography.heading, faces: kit.typography.heading.faces.map((f) => ({ ...f, src: map(f.src) })) }, body: { ...kit.typography.body, faces: kit.typography.body.faces.map((f) => ({ ...f, src: map(f.src) })) } } };
   const light = themeToCss(themeOf(withPaths, "light"), ":root");
   const dark = themeToCss({ ...themeOf(withPaths, "dark"), fonts: { ...themeOf(withPaths, "dark").fonts, faces: [] } }, '[data-mode="dark"]');
-  return `/* ${kit.name}: CourseForge theme tokens. Read --cf-bg/--cf-fg/--cf-accent… inside any [data-surface]. */\n${light}\n${dark}\n`;
+  return `/* ${kit.name}: Carmia theme tokens. Read --cf-bg/--cf-fg/--cf-accent… inside any [data-surface]. */\n${light}\n${dark}\n`;
 }
 
 /** Tailwind CSS v4 `@theme` block. */
@@ -58,7 +58,7 @@ export function toTailwind(kit: BrandKit): string {
   lines.push(`  --color-link: ${t.surfaces.page.accent};`, `  --color-ink: ${t.surfaces.page.fg};`, `  --color-ink-muted: ${t.surfaces.page.fgMuted};`);
   lines.push(`  --font-heading: "${kit.typography.heading.family}", ${FALLBACKS[kit.typography.heading.fallback]};`, `  --font-sans: "${kit.typography.body.family}", ${FALLBACKS[kit.typography.body.fallback]};`);
   lines.push(`  --radius-sm: ${t.radius.sm}px;`, `  --radius-md: ${t.radius.md}px;`, `  --radius-lg: ${t.radius.lg}px;`);
-  return `/* ${kit.name} brand for Tailwind CSS v4, exported from CourseForge */\n@theme {\n${lines.join("\n")}\n}\n`;
+  return `/* ${kit.name} brand for Tailwind CSS v4, exported from Carmia */\n@theme {\n${lines.join("\n")}\n}\n`;
 }
 
 const bullet = (xs: string[]) => xs.map((x) => `- ${x}`).join("\n");

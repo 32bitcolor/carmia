@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { Logo } from "@/components/AuthCard";
 import { requestByToken, signupEnabled } from "@/lib/tenants";
 
-export const metadata = { title: "Your CourseForge request", robots: { index: false } };
+export const metadata = { title: "Your Carmia request", robots: { index: false } };
 
 const STEPS = [
   { id: "asked", label: "Request received" },
@@ -26,9 +26,9 @@ export default async function StatusPage({ params, searchParams }: { params: Pro
       <div className="w-full max-w-md">
         <div className="mb-8 flex items-center gap-2.5">
           <Logo />
-          <span className="text-[15px] font-bold tracking-tight">CourseForge</span>
+          <span className="text-[15px] font-bold tracking-tight">Carmia</span>
         </div>
-        <h1 className="text-2xl font-bold tracking-tight">{declined ? "We can't set this one up" : r.status === "READY" ? "Your CourseForge is ready" : "Your CourseForge request"}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{declined ? "We can't set this one up" : r.status === "READY" ? "Your Carmia is ready" : "Your Carmia request"}</h1>
         <p className="mt-1.5 text-sm text-ink-3">
           {r.orgName} · <span className="font-semibold text-ink-2">{r.host}</span>
         </p>
@@ -43,7 +43,7 @@ export default async function StatusPage({ params, searchParams }: { params: Pro
             {r.reason && <p className="rounded-lg bg-canvas px-3 py-2">{r.reason}</p>}
           </div>
         ) : gone ? (
-          <p className="mt-6 text-sm text-ink-2">This CourseForge has been removed.</p>
+          <p className="mt-6 text-sm text-ink-2">This Carmia has been removed.</p>
         ) : (
           <>
             <ol className="mt-7 space-y-3" aria-label="Progress">

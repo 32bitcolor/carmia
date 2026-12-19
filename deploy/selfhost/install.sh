@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Install or upgrade CourseForge with Docker.
+# Install or upgrade Carmia with Docker.
 #
-#   curl -fsSL https://raw.githubusercontent.com/32bitcolor/courseforge/main/deploy/selfhost/install.sh | bash -s -- --domain courses.example.com
+#   curl -fsSL https://raw.githubusercontent.com/32bitcolor/carmia/main/deploy/selfhost/install.sh | bash -s -- --domain courses.example.com
 #
 # Options:
 #   --domain NAME    Serve https://NAME with an automatic certificate (ports 80 and 443 must reach this machine,
@@ -10,15 +10,15 @@
 #                    (the default is http://<this machine's IP>). Use this behind your own HTTPS proxy too:
 #                    pass the public https URL and --port for the local port.
 #   --port N         Local HTTP port when not using --domain (default 80).
-#   --dir PATH       Where to keep CourseForge's settings (default /opt/courseforge).
+#   --dir PATH       Where to keep Carmia's settings (default /opt/courseforge).
 #   --version TAG    Image version (default latest).
-#   --source PATH    Build the images from a CourseForge checkout instead of downloading them.
+#   --source PATH    Build the images from a Carmia checkout instead of downloading them.
 #
 # Run it again to upgrade: settings and data are kept.
 set -euo pipefail
 
 DOMAIN="" URL="" PORT="80" DIR="/opt/courseforge" VERSION="latest" SOURCE=""
-BASE_URL="${CF_BASE_URL:-https://raw.githubusercontent.com/32bitcolor/courseforge/main/deploy/selfhost}"
+BASE_URL="${CF_BASE_URL:-https://raw.githubusercontent.com/32bitcolor/carmia/main/deploy/selfhost}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --domain) DOMAIN="$2"; shift 2 ;;
@@ -41,7 +41,7 @@ docker compose version >/dev/null 2>&1 || die "Docker Compose v2 isn't available
 docker info >/dev/null 2>&1 || die "Can't talk to Docker. Run this as root, or as a user in the 'docker' group."
 command -v openssl >/dev/null 2>&1 || die "openssl is needed to generate secrets."
 MEM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0)
-[ "$MEM_MB" -gt 0 ] && [ "$MEM_MB" -lt 3500 ] && echo "Note: CourseForge needs about 4 GB of memory; this machine has ${MEM_MB} MB."
+[ "$MEM_MB" -gt 0 ] && [ "$MEM_MB" -lt 3500 ] && echo "Note: Carmia needs about 4 GB of memory; this machine has ${MEM_MB} MB."
 
 mkdir -p "$DIR"
 cd "$DIR"
@@ -51,7 +51,7 @@ fetch() {
   if [ -n "$SOURCE" ]; then cp "$SOURCE/deploy/selfhost/$1" "$1"
   else curl -fsSL "$BASE_URL/$1" -o "$1.new" && mv "$1.new" "$1"; fi
 }
-say "Getting CourseForge's configuration…"
+say "Getting Carmia's configuration…"
 fetch compose.yml
 fetch Caddyfile
 [ -n "$SOURCE" ] && fetch compose.build.yml
@@ -76,7 +76,7 @@ else
   case "$PUBLIC_URL" in https://*) WS="wss://${PUBLIC_URL#https://}" ;; *) WS="ws://${PUBLIC_URL#http://}" ;; esac
   umask 077
   cat > .env <<EOF
-# CourseForge settings. Keep this file private: it holds the secrets for this installation.
+# Carmia settings. Keep this file private: it holds the secrets for this installation.
 PUBLIC_URL=$PUBLIC_URL
 COLLAB_PUBLIC_URL=$WS/collab
 CF_SITE=$CF_SITE
@@ -104,7 +104,7 @@ else
   "${COMPOSE[@]}" pull
 fi
 
-say "Starting CourseForge…"
+say "Starting Carmia…"
 "${COMPOSE[@]}" up -d --remove-orphans
 
 # --- Wait until it answers ------------------------------------------------
@@ -112,10 +112,10 @@ for _ in $(seq 1 90); do
   if "${COMPOSE[@]}" exec -T studio wget -qO- http://127.0.0.1:3000/api/health >/dev/null 2>&1; then READY=1; break; fi
   sleep 2
 done
-[ "${READY:-}" = 1 ] || die "CourseForge didn't come up in 3 minutes. See: cd $DIR && ${COMPOSE[*]} logs studio"
+[ "${READY:-}" = 1 ] || die "Carmia didn't come up in 3 minutes. See: cd $DIR && ${COMPOSE[*]} logs studio"
 
 echo
-say "CourseForge is running at $PUBLIC_URL"
+say "Carmia is running at $PUBLIC_URL"
 if "${COMPOSE[@]}" exec -T db psql -U courseforge -tAc 'select 1 from "User" limit 1' 2>/dev/null | grep -q 1; then
   echo "Sign in as before."
 else

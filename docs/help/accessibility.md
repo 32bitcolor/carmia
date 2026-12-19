@@ -1,11 +1,11 @@
 ---
 title: Accessibility and the course check
-summary: What CourseForge does for you, what authors still need to do, and how the Check panel helps.
+summary: What Carmia does for you, what authors still need to do, and how the Check panel helps.
 section: Building courses
 order: 17
 ---
 
-CourseForge targets **WCAG 2.2 AA**, for the editor and for every course.
+Carmia targets **WCAG 2.2 AA**, for the editor and for every course.
 
 ## What's handled for you
 

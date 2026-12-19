@@ -21,7 +21,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     );
   }
   return (
-    <AuthCard title="Set up CourseForge" subtitle="Create the owner account for this installation." action={setupAction} submit="Create account">
+    <AuthCard title="Set up Carmia" subtitle="Create the owner account for this installation." action={setupAction} submit="Create account">
       <input type="hidden" name="token" value={token ?? ""} />
       <div>
         <label className="label" htmlFor="name">Your name</label>

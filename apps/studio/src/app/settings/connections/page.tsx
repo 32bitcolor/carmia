@@ -35,7 +35,7 @@ export default async function ConnectionsPage() {
 
         <div className="card space-y-3 p-5">
           <h2 className="text-[15px] font-semibold">Connect Claude.ai or ChatGPT</h2>
-          <p className="text-sm text-ink-2">Add a custom connector with this URL. You’ll be asked to sign in to CourseForge and approve access.</p>
+          <p className="text-sm text-ink-2">Add a custom connector with this URL. You’ll be asked to sign in to Carmia and approve access.</p>
           <div className="flex items-center gap-2">
             <code className="min-w-0 flex-1 truncate rounded-md border border-line bg-canvas px-2.5 py-1.5 font-mono text-[13px]">{mcpUrl}</code>
             <CopyButton text={mcpUrl} />

@@ -15,7 +15,7 @@ export SESSION_SECRET=${SESSION_SECRET:-ci-session-secret-0123456789abcdef}
 export COLLAB_SECRET=${COLLAB_SECRET:-ci-collab-secret-0123456789abcdef}
 export INTERNAL_SECRET=${INTERNAL_SECRET:-ci-internal-secret-0123456789abcdef}
 export PUBLIC_URL=http://localhost:3100 COLLAB_PUBLIC_URL=ws://localhost:3200 COLLAB_INTERNAL_URL=http://localhost:3200 RENDERER_URL=http://localhost:3300
-export SMTP_URL=smtp://127.0.0.1:4625 MAIL_FROM="CourseForge CI <ci@courseforge.test>"
+export SMTP_URL=smtp://127.0.0.1:4625 MAIL_FROM="Carmia CI <ci@courseforge.test>"
 # Review-request reminders come from the scheduler: tick every 5 s (as tests/review-requests.e2e.mjs expects).
 export SCHEDULER_TICK_MS=5000
 export ASSET_DIR=${ASSET_DIR:-$CI_LOGS/assets} SOURCE_DIR=${SOURCE_DIR:-$CI_LOGS/sources}
@@ -24,9 +24,9 @@ mkdir -p "$ASSET_DIR" "$SOURCE_DIR"
 
 if [ "${SKIP_BUILD:-}" != 1 ]; then
   echo "::group::Build the player (web + export) and the studio"
-  pnpm --filter @courseforge/player build
-  pnpm --filter @courseforge/player build:export
-  pnpm --filter @courseforge/studio build # copies the player into public/demo
+  pnpm --filter @carmia/player build
+  pnpm --filter @carmia/player build:export
+  pnpm --filter @carmia/studio build # copies the player into public/demo
   # The standalone server serves these from its own folder (as the Docker image lays them out).
   rm -rf "$STUDIO/.next/standalone/apps/studio/.next/static" "$STUDIO/.next/standalone/apps/studio/public"
   cp -r "$STUDIO/.next/static" "$STUDIO/.next/standalone/apps/studio/.next/static"

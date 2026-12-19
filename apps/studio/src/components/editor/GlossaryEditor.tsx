@@ -1,6 +1,6 @@
 "use client";
 
-import { Course } from "@courseforge/schema";
+import { Course } from "@carmia/schema";
 import { BookA } from "lucide-react";
 import { useMemo } from "react";
 import { z } from "zod";

@@ -13,9 +13,9 @@ import { decrypt, encrypt } from "./reviews";
 /*
  * LTI 1.3 (IMS LTI Core 1.3, Deep Linking 2.0, Assignment and Grade Services 2.0, Dynamic Registration 1.0).
  *
- * CourseForge is the tool; an LMS is a platform. A course is made available to LMSs as an "LTI link" (a live
+ * Carmia is the tool; an LMS is a platform. A course is made available to LMSs as an "LTI link" (a live
  * package with standard "lti", so Publish update and turning it off work like share links). In the LMS an
- * instructor adds CourseForge as an activity and picks the course (deep linking); learners then launch it,
+ * instructor adds Carmia as an activity and picks the course (deep linking); learners then launch it,
  * their progress is kept here (it follows them between devices), and their result goes to the LMS gradebook.
  */
 
@@ -38,7 +38,7 @@ const STATE_MINUTES = 10;
 type ToolKey = { kid: string; privateKey: CryptoKey; publicJwk: JWK };
 const g = globalThis as unknown as { __cfLtiKey?: Promise<ToolKey>; __cfLtiTokens?: Map<string, { token: string; until: number }> };
 
-/** CourseForge's RS256 signing key, made on first use and kept sealed in the database. */
+/** Carmia's RS256 signing key, made on first use and kept sealed in the database. */
 export function toolKey(): Promise<ToolKey> {
   g.__cfLtiKey ??= (async () => {
     let row = await prisma.ltiKey.findFirst({ orderBy: { createdAt: "desc" } });
@@ -98,7 +98,7 @@ export async function addPlatform(user: SessionUser, input: PlatformInput, sourc
   if (user.role !== "OWNER") throw new Error("Only an owner can connect an LMS.");
   const issuer = input.issuer.trim();
   const clientId = input.clientId.trim();
-  if (!issuer || !clientId) throw new Error("Give the platform's issuer and the client id it gave CourseForge.");
+  if (!issuer || !clientId) throw new Error("Give the platform's issuer and the client id it gave Carmia.");
   const data = {
     name: (input.name?.trim() || new URL(httpUrl(issuer, "The issuer")).host).slice(0, 80),
     deploymentIds: input.deploymentId?.trim() ? [input.deploymentId.trim()] : [],
@@ -140,10 +140,10 @@ type PlatformConfig = {
   "https://purl.imsglobal.org/spec/lti-platform-configuration"?: { product_family_code?: string; messages_supported?: { type: string }[] };
 };
 
-/** The LMS opened our registration link: read its configuration, register CourseForge with it, remember it. */
+/** The LMS opened our registration link: read its configuration, register Carmia with it, remember it. */
 export async function dynamicRegister(token: string, openidConfiguration: string, registrationToken?: string) {
   const reg = await prisma.ltiRegistration.findUnique({ where: { tokenHash: sha(token) } });
-  if (!reg || reg.usedAt || reg.expiresAt < new Date()) throw new Error("This registration link has expired or was already used. Ask a CourseForge owner for a new one.");
+  if (!reg || reg.usedAt || reg.expiresAt < new Date()) throw new Error("This registration link has expired or was already used. Ask a Carmia owner for a new one.");
   const cfgUrl = httpUrl(openidConfiguration, "openid_configuration");
   const cfg = (await fetch(cfgUrl, { headers: { accept: "application/json", ...(registrationToken && { authorization: `Bearer ${registrationToken}` }) }, signal: AbortSignal.timeout(15_000) }).then((r) => {
     if (!r.ok) throw new Error(`The LMS's configuration couldn't be read (${r.status}).`);
@@ -159,7 +159,7 @@ export async function dynamicRegister(token: string, openidConfiguration: string
     grant_types: ["implicit", "client_credentials"],
     initiate_login_uri: LTI_URLS.login,
     redirect_uris: [LTI_URLS.launch],
-    client_name: "CourseForge",
+    client_name: "Carmia",
     jwks_uri: LTI_URLS.jwks,
     logo_uri: `${PUBLIC_URL}/icon.svg`,
     token_endpoint_auth_method: "private_key_jwt",
@@ -167,10 +167,10 @@ export async function dynamicRegister(token: string, openidConfiguration: string
     "https://purl.imsglobal.org/spec/lti-tool-configuration": {
       domain,
       target_link_uri: LTI_URLS.launch,
-      description: "Interactive courses made in CourseForge",
+      description: "Interactive courses made in Carmia",
       claims: ["iss", "sub", "name", "given_name", "family_name", "email"],
       messages: [
-        { type: "LtiDeepLinkingRequest", target_link_uri: LTI_URLS.launch, label: "CourseForge course", placements: ["ContentArea"] },
+        { type: "LtiDeepLinkingRequest", target_link_uri: LTI_URLS.launch, label: "Carmia course", placements: ["ContentArea"] },
         { type: "LtiResourceLinkRequest", target_link_uri: LTI_URLS.launch },
       ],
     },
@@ -203,7 +203,7 @@ export async function loginRedirect(p: URLSearchParams): Promise<string> {
   const loginHint = p.get("login_hint");
   if (!iss || !loginHint) throw new Error("The LMS's login request is missing iss or login_hint.");
   const platforms = await prisma.ltiPlatform.findMany({ where: { issuer: iss, ...(clientId && { clientId }) } });
-  if (platforms.length !== 1) throw new Error(platforms.length ? "More than one connection matches this LMS: it must send its client_id." : "This LMS isn't connected to CourseForge. Ask a CourseForge owner to connect it (Admin → LMS connections).");
+  if (platforms.length !== 1) throw new Error(platforms.length ? "More than one connection matches this LMS: it must send its client_id." : "This LMS isn't connected to Carmia. Ask a Carmia owner to connect it (Admin → LMS connections).");
   const platform = platforms[0]!;
   const state = randomBytes(24).toString("base64url");
   const nonce = randomBytes(24).toString("base64url");
@@ -228,7 +228,7 @@ export async function verifyLaunch(idToken: string, state: string): Promise<{ pl
   if (!st || st.usedAt || Date.now() - st.createdAt.getTime() > STATE_MINUTES * 60_000) throw new Error("This launch has expired. Go back to your course and open the activity again.");
   await prisma.ltiState.update({ where: { state }, data: { usedAt: new Date() } });
   const platform = await prisma.ltiPlatform.findUnique({ where: { id: st.platformId } });
-  if (!platform) throw new Error("This LMS is no longer connected to CourseForge.");
+  if (!platform) throw new Error("This LMS is no longer connected to Carmia.");
   let set = jwkSets.get(platform.jwksUrl);
   if (!set) jwkSets.set(platform.jwksUrl, (set = createRemoteJWKSet(new URL(platform.jwksUrl))));
   const { payload } = await jwtVerify(idToken, set, { issuer: platform.issuer, audience: platform.clientId, clockTolerance: 60 }).catch((e: Error) => {
@@ -241,7 +241,7 @@ export async function verifyLaunch(idToken: string, state: string): Promise<{ pl
   const deployment = String(claims[`${C}deployment_id`] ?? "");
   if (!deployment) throw new Error("The launch has no deployment id.");
   const deploymentIds = platform.deploymentIds.length ? platform.deploymentIds : [deployment];
-  if (!deploymentIds.includes(deployment)) throw new Error("This deployment of CourseForge isn't registered. Ask a CourseForge owner to add it.");
+  if (!deploymentIds.includes(deployment)) throw new Error("This deployment of Carmia isn't registered. Ask a Carmia owner to add it.");
   await prisma.ltiPlatform.update({ where: { id: platform.id }, data: { deploymentIds, lastLaunchAt: new Date(), launches: { increment: 1 } } });
   return { platform, claims };
 }
@@ -254,7 +254,7 @@ export async function startLearnerLaunch(platform: Platform, c: LaunchClaims) {
   const custom = (c[`${C}custom`] ?? {}) as Record<string, unknown>;
   const packageId = String(custom.cf_package ?? custom.courseforge_package ?? "");
   const row = packageId ? await prisma.livePackage.findUnique({ where: { id: packageId }, include: { course: { select: { deletedAt: true } } } }) : null;
-  if (!row || row.standard !== "lti") throw new Error("This activity doesn't point to a CourseForge course. Ask your instructor to choose the course again.");
+  if (!row || row.standard !== "lti") throw new Error("This activity doesn't point to a Carmia course. Ask your instructor to choose the course again.");
   if (row.revokedAt || row.course.deletedAt) throw new Error("This course has been withdrawn. Ask your training team for help.");
   const sub = String(c.sub ?? "");
   const link = String((c[`${C}resource_link`] as { id?: string } | undefined)?.id ?? "");
@@ -278,7 +278,7 @@ export async function startLearnerLaunch(platform: Platform, c: LaunchClaims) {
 
 export type DeepLinkContext = { pid: string; dep: string; ret: string; data?: string };
 
-/** An instructor adding CourseForge to their course: what the picker needs. */
+/** An instructor adding Carmia to their course: what the picker needs. */
 export async function startDeepLink(platform: Platform, c: LaunchClaims) {
   const s = (c[`${DL}deep_linking_settings`] ?? {}) as { deep_link_return_url?: string; data?: string; accept_types?: string[] };
   if (!s.deep_link_return_url) throw new Error("The LMS didn't say where to return the chosen course.");
@@ -293,7 +293,7 @@ export async function deepLinkResponse(token: string, packageId: string | null) 
   const ctx = await verifyLocal<DeepLinkContext>(token, "lti-deeplink");
   if (!ctx) throw new Error("This page has expired. Start again from your LMS.");
   const platform = await prisma.ltiPlatform.findUnique({ where: { id: ctx.pid } });
-  if (!platform) throw new Error("This LMS is no longer connected to CourseForge.");
+  if (!platform) throw new Error("This LMS is no longer connected to Carmia.");
   const pkg = packageId ? await prisma.livePackage.findUnique({ where: { id: packageId }, select: { id: true, title: true, standard: true, revokedAt: true } }) : null;
   if (packageId && (!pkg || pkg.standard !== "lti" || pkg.revokedAt)) throw new Error("That course isn't available to LMSs any more.");
   const items = pkg ? [{ type: "ltiResourceLink", title: pkg.title, url: LTI_URLS.launch, custom: { cf_package: pkg.id }, lineItem: { scoreMaximum: 100, label: pkg.title, resourceId: pkg.id } }] : [];
@@ -392,7 +392,7 @@ export async function listLtiLinks(courseId: string) {
   return rows.map((r) => ({ id: r.id, title: r.title, version: r.version, publishedAt: r.publishedAt, off: !!r.revokedAt, launches: r.launches, lastLaunchAt: r.lastLaunchAt, stats: stats.get(r.id) ?? null, createdAt: r.createdAt }));
 }
 
-/** Offer a course to connected LMSs: instructors can then pick it when they add CourseForge to a course. */
+/** Offer a course to connected LMSs: instructors can then pick it when they add Carmia to a course. */
 export async function createLtiLink(user: SessionUser, courseId: string, title?: string) {
   if (user.role === "VIEWER") throw new Error("Viewers can't publish courses.");
   await requireCourse(user, courseId, "edit");

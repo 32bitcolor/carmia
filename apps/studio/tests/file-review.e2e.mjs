@@ -251,7 +251,7 @@ try {
     if (r.isError) throw new Error(`${name}: ${text}`);
     try { return JSON.parse(text.slice(text.search(/[[{]/))); } catch { return text; }
   };
-  const RAW = "https://raw.githubusercontent.com/32bitcolor/courseforge/main";
+  const RAW = "https://raw.githubusercontent.com/32bitcolor/carmia/main";
   try {
     const m = await call("share_file_for_review", { url: `${RAW}/apps/player/public/golden/meeting-planner.pdf`, title: "MCP handout" });
     created.push(m.file_review_id);

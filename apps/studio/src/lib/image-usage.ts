@@ -1,5 +1,5 @@
 import "server-only";
-import { tryReadCourse } from "@courseforge/collab";
+import { tryReadCourse } from "@carmia/collab";
 import * as Y from "yjs";
 import { prisma } from "./db";
 

@@ -5,7 +5,7 @@ section: AI assistants
 order: 30
 ---
 
-CourseForge speaks the **Model Context Protocol (MCP)**, so AI assistants can create and edit courses directly: outline a course from a PDF, write lessons, add images and questions, apply your brand kit, check the course and export it. Their edits appear live in the editor, marked **(AI)**, and you can undo them like your own.
+Carmia speaks the **Model Context Protocol (MCP)**, so AI assistants can create and edit courses directly: outline a course from a PDF, write lessons, add images and questions, apply your brand kit, check the course and export it. Their edits appear live in the editor, marked **(AI)**, and you can undo them like your own.
 
 ## Connect Claude or ChatGPT
 
@@ -14,43 +14,43 @@ Open **AI connections** in the sidebar and copy the MCP URL.
 - **Claude**: Settings → Connectors → Add custom connector → paste the URL.
 - **ChatGPT**: Settings → Apps & Connectors → Advanced → Developer mode → Create → paste the URL.
 
-You'll be asked to sign in to CourseForge and approve access. The assistant then acts **as you, with your role**: a viewer's assistant can read but not change anything.
+You'll be asked to sign in to Carmia and approve access. The assistant then acts **as you, with your role**: a viewer's assistant can read but not change anything.
 
 ![AI connections: the MCP URL, personal tokens and your connected apps.](/help/connections.png "AI connections")
 
 ## Connect Claude Code or Codex (terminal)
 
-**AI connections** has a **Connect from the terminal** section with these commands, ready to copy with your server's address. In the commands below, `https://your-courseforge/mcp` stands for that address.
+**AI connections** has a **Connect from the terminal** section with these commands, ready to copy with your server's address. In the commands below, `https://your-carmia/mcp` stands for that address.
 
 **Claude Code**
 
-1. Add CourseForge for all your projects:
-   `claude mcp add --transport http --scope user courseforge https://your-courseforge/mcp`
-2. Start `claude`, type `/mcp`, choose **courseforge** and **Authenticate** (or run `claude mcp login courseforge`). Sign in to CourseForge in the browser and approve access.
+1. Add Carmia for all your projects:
+   `claude mcp add --transport http --scope user carmia https://your-carmia/mcp`
+2. Start `claude`, type `/mcp`, choose **courseforge** and **Authenticate** (or run `claude mcp login carmia`). Sign in to Carmia in the browser and approve access.
 3. `claude mcp list` shows it connected.
 
 **Codex**
 
-1. `codex mcp add courseforge --url https://your-courseforge/mcp`
-2. `codex mcp login courseforge`, then sign in and approve in the browser (`--no-browser` prints a link to open elsewhere).
+1. `codex mcp add carmia --url https://your-carmia/mcp`
+2. `codex mcp login carmia`, then sign in and approve in the browser (`--no-browser` prints a link to open elsewhere).
 3. `codex mcp list` shows it.
 
 **With a personal token instead** (machines without a browser, scripts): create a token under **Personal token** (it's shown once). The page then shows the exact Claude Code command and the Codex setup with your token filled in:
 
 - Claude Code: add `--header "Authorization: Bearer YOUR_TOKEN"` to the `claude mcp add` command.
-- Codex: put the token in an environment variable (`export COURSEFORGE_TOKEN=...`) and add this to `~/.codex/config.toml`:
+- Codex: put the token in an environment variable (`export CARMIA_TOKEN=...`) and add this to `~/.codex/config.toml`:
 
   ```toml
-  [mcp_servers.courseforge]
-  url = "https://your-courseforge/mcp"
-  bearer_token_env_var = "COURSEFORGE_TOKEN"
+  [mcp_servers.carmia]
+  url = "https://your-carmia/mcp"
+  bearer_token_env_var = "CARMIA_TOKEN"
   ```
 
 Other MCP clients connect the same way: the URL with browser sign-in (OAuth), or with an `Authorization: Bearer` header.
 
 ## Connect through your company's AI gateway
 
-If your organisation uses an MCP gateway such as JumpCloud's AI Gateway, connect your assistant to the **gateway's URL** (for JumpCloud, `https://ai.jumpcloud.com/mcp`), not to CourseForge's. You sign in with your company account, and CourseForge appears among the gateway's servers with its tool names prefixed (for example `cf`). The assistant still acts as you, with your role. If you see *This tool isn't allowed*, ask your admin to turn your AI client on in the gateway. Admins: see [Setting up JumpCloud](/help/jumpcloud).
+If your organisation uses an MCP gateway such as JumpCloud's AI Gateway, connect your assistant to the **gateway's URL** (for JumpCloud, `https://ai.jumpcloud.com/mcp`), not to Carmia's. You sign in with your company account, and Carmia appears among the gateway's servers with its tool names prefixed (for example `cf`). The assistant still acts as you, with your role. If you see *This tool isn't allowed*, ask your admin to turn your AI client on in the gateway. Admins: see [Setting up JumpCloud](/help/jumpcloud).
 
 ## What assistants can do
 
@@ -81,7 +81,7 @@ Ask the assistant to "show me the course". In apps that support interactive prev
 
 Elsewhere, the assistant gives you the editor link instead, and it can render lessons as images to check and adjust the design itself.
 
-The preview loads the course and the player from your CourseForge server, so it needs to be reachable from the internet (as it is for Claude to connect at all). Previews aren't reported to an LMS or counted anywhere.
+The preview loads the course and the player from your Carmia server, so it needs to be reachable from the internet (as it is for Claude to connect at all). Previews aren't reported to an LMS or counted anywhere.
 
 ## Staying in control
 

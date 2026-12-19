@@ -1,4 +1,4 @@
-import type { FontFace, Surface } from "@courseforge/schema";
+import type { FontFace, Surface } from "@carmia/schema";
 import { SURFACES, type SurfaceTokens, type ThemeTokens } from "./theme.ts";
 
 const MIN_VW = 360;

@@ -1,11 +1,11 @@
 ---
-title: Using CourseForge courses in LearnUpon
+title: Using Carmia courses in LearnUpon
 summary: Which package to upload, the LearnUpon module settings that matter, and what LearnUpon reports.
 section: Sharing and publishing
 order: 23
 ---
 
-These notes come from testing CourseForge packages in a LearnUpon portal (October 2026).
+These notes come from testing Carmia packages in a LearnUpon portal (October 2026).
 
 ## Which package?
 
@@ -45,6 +45,6 @@ Choosing **Passed / Incomplete** under **Report to the LMS as** means a failing 
 
 - The enrollment shows the status, and the module shows the SCORM score.
 - **Reports → SCORM exams/interactions** (output: *Transcripts*) lists each quiz answer with the correct answer, for **SCORM 1.2 only**. LearnUpon's report doesn't support SCORM 2004.
-- Questions appear under their CourseForge question IDs, because SCORM 1.2 has no field for the question text.
+- Questions appear under their Carmia question IDs, because SCORM 1.2 has no field for the question text.
 - Ratings show *Correct choice? No*, because LearnUpon has no "neutral" result.
 - Practice knowledge checks aren't reported: only quiz answers are.

@@ -37,11 +37,11 @@ export async function sendEmail(to: string, n: Omit<Notice, "kind">, orgName: st
     from: process.env.MAIL_FROM,
     to,
     subject: n.title,
-    text: `${n.body ? `${n.body}\n\n` : ""}Open it: ${link}\n\n— ${orgName} (CourseForge). Choose which emails you get in Account settings → Notifications.`,
+    text: `${n.body ? `${n.body}\n\n` : ""}Open it: ${link}\n\n— ${orgName} (Carmia). Choose which emails you get in Account settings → Notifications.`,
     html: `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.5;color:#1c1d22;max-width:560px">
 <p style="font-size:17px;font-weight:600;margin:0 0 8px">${esc(n.title)}</p>
 ${n.body ? `<p style="margin:0 0 16px">${esc(n.body)}</p>` : ""}
-<p style="margin:0 0 24px"><a href="${esc(link)}" style="display:inline-block;background:#1f4fd8;color:#fff;text-decoration:none;padding:9px 16px;border-radius:8px;font-weight:600">Open in CourseForge</a></p>
+<p style="margin:0 0 24px"><a href="${esc(link)}" style="display:inline-block;background:#1f4fd8;color:#fff;text-decoration:none;padding:9px 16px;border-radius:8px;font-weight:600">Open in Carmia</a></p>
 <p style="font-size:12.5px;color:#5c5f6a;margin:0">${esc(orgName)} · Choose which emails you get in Account settings → Notifications.</p></div>`,
   });
 }
@@ -65,7 +65,7 @@ export async function postSlack(webhook: string, n: Omit<Notice, "kind">) {
     text: `${n.title}${n.body ? `\n${n.body}` : ""}\n${link}`,
     blocks: [
       { type: "section", text: { type: "mrkdwn", text: `*${n.title.replace(/[*_~<>]/g, "")}*${n.body ? `\n${n.body.replace(/[<>]/g, "")}` : ""}` } },
-      { type: "actions", elements: [{ type: "button", text: { type: "plain_text", text: "Open in CourseForge" }, url: link }] },
+      { type: "actions", elements: [{ type: "button", text: { type: "plain_text", text: "Open in Carmia" }, url: link }] },
     ],
   };
   // Pinned to the vetted public address (no DNS rebinding); private addresses only in test mode.
@@ -91,7 +91,7 @@ async function deliver(ids: string[], n: Notice) {
   const jobs: Promise<unknown>[] = [];
   if (org?.emailNotifications !== false && emailConfigured().ok) {
     const people = await prisma.user.findMany({ where: { id: { in: ids }, disabledAt: null }, select: { email: true, preferences: true } });
-    for (const p of people) if (!readPreferences(p.preferences).emailOff.includes(n.kind)) jobs.push(sendEmail(p.email, n, org?.name ?? "CourseForge").catch((e) => console.error(`[notify] email to ${p.email} failed:`, e instanceof Error ? e.message : e)));
+    for (const p of people) if (!readPreferences(p.preferences).emailOff.includes(n.kind)) jobs.push(sendEmail(p.email, n, org?.name ?? "Carmia").catch((e) => console.error(`[notify] email to ${p.email} failed:`, e instanceof Error ? e.message : e)));
   }
   const hook = org?.slackEvents.includes(n.kind) ? open<string>(org.slackWebhook) : null;
   if (hook) jobs.push(postSlack(hook, n).catch((e) => console.error("[notify] Slack failed:", e instanceof Error ? e.message : e)));

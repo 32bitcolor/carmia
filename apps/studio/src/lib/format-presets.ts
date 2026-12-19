@@ -1,5 +1,5 @@
 import "server-only";
-import { FORMATS, FormatPreset, type FormatPresets, mergeSettings, type CourseInput, type Format } from "@courseforge/schema";
+import { FORMATS, FormatPreset, type FormatPresets, mergeSettings, type CourseInput, type Format } from "@carmia/schema";
 import type { SessionUser } from "./auth";
 import { audit } from "./audit";
 import { defaultKit, kitStart, type KitRow } from "./brand-kits";

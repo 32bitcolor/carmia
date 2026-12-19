@@ -1,4 +1,4 @@
-import { Course } from "@courseforge/schema";
+import { Course } from "@carmia/schema";
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { makeDocx, makePdf, makePptx, makeRiseZip, PNG } from "./fixtures/build.ts";

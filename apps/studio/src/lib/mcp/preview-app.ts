@@ -1,6 +1,6 @@
 import "server-only";
-import { courseBackgrounds, prepareThemes } from "@courseforge/design";
-import type { Course } from "@courseforge/schema";
+import { courseBackgrounds, prepareThemes } from "@carmia/design";
+import type { Course } from "@carmia/schema";
 import { mediaUrls, rewrite } from "../export";
 import { playerFiles } from "../live-packages";
 
@@ -37,7 +37,7 @@ export function previewAppHtml() {
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>CourseForge preview</title>
+<title>Carmia preview</title>
 <style>
   html, body { margin: 0; }
   .cfp-msg { font: 0.95rem/1.5 system-ui, sans-serif; color: #3a3f4b; max-width: 30rem; margin: 0 auto; padding: 4rem 1.5rem; text-align: center; }
@@ -166,8 +166,8 @@ export function previewAppHtml() {
 
   request("ui/initialize", {
     protocolVersion: "2026-01-26",
-    appInfo: { name: "CourseForge preview", version: "1.0.0" },
-    clientInfo: { name: "CourseForge preview", version: "1.0.0" },
+    appInfo: { name: "Carmia preview", version: "1.0.0" },
+    clientInfo: { name: "Carmia preview", version: "1.0.0" },
     appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] },
     capabilities: {}
   }).then(function (r) {

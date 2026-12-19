@@ -1,6 +1,6 @@
 # Spike: importing Rise 360 courses (Phase 0)
 
-**Verdict: feasible, and partially built.** (Since Phase 5 step 6 this lives in `@courseforge/import`, with zip upload and asset copying in the studio and MCP `import_course`.) `@courseforge/rise-import` converts a real Rise export to a valid CourseForge document today.
+**Verdict: feasible, and partially built.** (Since Phase 5 step 6 this lives in `@carmia/import`, with zip upload and asset copying in the studio and MCP `import_course`.) `@carmia/rise-import` converts a real Rise export to a valid CourseForge document today.
 
 ## How Rise stores a course
 

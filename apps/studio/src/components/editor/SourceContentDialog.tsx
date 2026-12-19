@@ -88,7 +88,7 @@ export function SourceContentDialog({ courseId, readOnly, onClose }: { courseId:
         </div>
         <div className="space-y-2 px-5 pt-4">
           <p className="text-[13px] leading-snug text-ink-2">
-            Reference material for this course: policies, slide decks, transcripts, spreadsheets. Everyone who can open the course can read and download it, and AI assistants connected to CourseForge read its text to build from it. Learners never see it.
+            Reference material for this course: policies, slide decks, transcripts, spreadsheets. Everyone who can open the course can read and download it, and AI assistants connected to Carmia read its text to build from it. Learners never see it.
           </p>
           {!readOnly && (
             <>

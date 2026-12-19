@@ -1,5 +1,5 @@
-# CourseForge, self-hosted. Installed and upgraded by install.sh; settings live in .env next to this file.
-# Images come from CF_IMAGE_PREFIX (default ghcr.io/32bitcolor/courseforge); compose.build.yml builds them from source instead.
+# Carmia, self-hosted. Installed and upgraded by install.sh; settings live in .env next to this file.
+# Images come from CF_IMAGE_PREFIX (default ghcr.io/32bitcolor/carmia); compose.build.yml builds them from source instead.
 name: courseforge
 
 services:
@@ -29,13 +29,13 @@ services:
       retries: 30
 
   migrate:
-    image: ${CF_IMAGE_PREFIX:-ghcr.io/32bitcolor/courseforge}-migrate:${CF_VERSION:-latest}
+    image: ${CF_IMAGE_PREFIX:-ghcr.io/32bitcolor/carmia}-migrate:${CF_VERSION:-latest}
     environment: { DATABASE_URL: "postgresql://courseforge:${POSTGRES_PASSWORD}@db:5432/courseforge" }
     depends_on: { db: { condition: service_healthy } }
     restart: "no"
 
   studio:
-    image: ${CF_IMAGE_PREFIX:-ghcr.io/32bitcolor/courseforge}-studio:${CF_VERSION:-latest}
+    image: ${CF_IMAGE_PREFIX:-ghcr.io/32bitcolor/carmia}-studio:${CF_VERSION:-latest}
     restart: unless-stopped
     environment:
       DATABASE_URL: "postgresql://courseforge:${POSTGRES_PASSWORD}@db:5432/courseforge"
@@ -62,7 +62,7 @@ services:
     depends_on: { migrate: { condition: service_completed_successfully } }
 
   collab:
-    image: ${CF_IMAGE_PREFIX:-ghcr.io/32bitcolor/courseforge}-collab:${CF_VERSION:-latest}
+    image: ${CF_IMAGE_PREFIX:-ghcr.io/32bitcolor/carmia}-collab:${CF_VERSION:-latest}
     restart: unless-stopped
     environment:
       DATABASE_URL: "postgresql://courseforge:${POSTGRES_PASSWORD}@db:5432/courseforge"
@@ -70,7 +70,7 @@ services:
     depends_on: { migrate: { condition: service_completed_successfully } }
 
   renderer:
-    image: ${CF_IMAGE_PREFIX:-ghcr.io/32bitcolor/courseforge}-renderer:${CF_VERSION:-latest}
+    image: ${CF_IMAGE_PREFIX:-ghcr.io/32bitcolor/carmia}-renderer:${CF_VERSION:-latest}
     restart: unless-stopped
     init: true
     shm_size: 512mb
@@ -82,7 +82,7 @@ services:
       PLAYER_URL: http://edge/demo/index.html
 
   player:
-    image: ${CF_IMAGE_PREFIX:-ghcr.io/32bitcolor/courseforge}-player:${CF_VERSION:-latest}
+    image: ${CF_IMAGE_PREFIX:-ghcr.io/32bitcolor/carmia}-player:${CF_VERSION:-latest}
     restart: unless-stopped
 
 volumes:

@@ -1,6 +1,6 @@
-import "@courseforge/schema/labels/blocks";
-import type { BlockOf } from "@courseforge/schema";
-import { motion, useMotionTokens } from "@courseforge/motion";
+import "@carmia/schema/labels/blocks";
+import type { BlockOf } from "@carmia/schema";
+import { motion, useMotionTokens } from "@carmia/motion";
 import { ArrowDown, ArrowUp, ArrowUpDown, Table2 } from "lucide-react";
 import { useInView } from "motion/react";
 import { useMemo, useRef, useState } from "react";

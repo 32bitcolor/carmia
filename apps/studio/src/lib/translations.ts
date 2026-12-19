@@ -1,7 +1,7 @@
 import "server-only";
 import { atLeast, folderAccess } from "./access";
-import { initDoc } from "@courseforge/collab";
-import { applyText, buildXliff, Course, extractText, parseXliff, type CourseInput, type TextUnit } from "@courseforge/schema";
+import { initDoc } from "@carmia/collab";
+import { applyText, buildXliff, Course, extractText, parseXliff, type CourseInput, type TextUnit } from "@carmia/schema";
 import type { SessionUser } from "./auth";
 import { audit } from "./audit";
 import { createCourse } from "./courses";
@@ -132,7 +132,7 @@ export async function importXliff(user: SessionUser, sourceId: string, xml: stri
 export async function setCourseLocale(user: SessionUser, courseId: string, locale: string) {
   const l = tag(locale);
   if (!l) throw new Error(`"${locale}" isn't a language tag.`);
-  const { setCourseFields } = await import("@courseforge/collab");
+  const { setCourseFields } = await import("@carmia/collab");
   await withLiveDoc(courseId, user, "system:locale", (d) => setCourseFields(d, { locale: l }), { write: true });
   await prisma.course.update({ where: { id: courseId }, data: { locale: l } });
   return l;

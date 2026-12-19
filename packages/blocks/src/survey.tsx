@@ -1,5 +1,5 @@
-import "@courseforge/schema/labels/blocks";
-import { sentimentFaces, type BlockOf, type SurveyQuestion } from "@courseforge/schema";
+import "@carmia/schema/labels/blocks";
+import { sentimentFaces, type BlockOf, type SurveyQuestion } from "@carmia/schema";
 import { Frown, Laugh, Meh, Smile, Annoyed, Check } from "lucide-react";
 import { useContext, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { BlockHeading, Frame, LessonIdContext, Rich, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";

@@ -33,7 +33,7 @@ const TOOLS = [
 ] as const;
 
 /**
- * Setting up CourseForge's MCP server in a terminal-based assistant (Claude Code or
+ * Setting up Carmia's MCP server in a terminal-based assistant (Claude Code or
  * OpenAI's Codex CLI): sign in with the browser (OAuth), or use a personal token.
  */
 export function TerminalSetup({ mcpUrl }: { mcpUrl: string }) {
@@ -78,18 +78,18 @@ export function TerminalSetup({ mcpUrl }: { mcpUrl: string }) {
             <h3 className="text-[13.5px] font-semibold text-ink">Sign in with your browser (recommended)</h3>
             <ol className="space-y-3">
               <Step n={1}>
-                <p>Add CourseForge for all your projects:</p>
-                <Snippet label="Claude Code: add CourseForge" code={`claude mcp add --transport http --scope user courseforge ${mcpUrl}`} />
+                <p>Add Carmia for all your projects:</p>
+                <Snippet label="Claude Code: add Carmia" code={`claude mcp add --transport http --scope user carmia ${mcpUrl}`} />
               </Step>
               <Step n={2}>
                 <p>
-                  Start <code className="font-mono text-[12.5px]">claude</code>, type <code className="font-mono text-[12.5px]">/mcp</code>, choose <strong>courseforge</strong> and <strong>Authenticate</strong>. Sign in to CourseForge in the browser that opens and approve access. (Or run{" "}
-                  <code className="font-mono text-[12.5px]">claude mcp login courseforge</code>.)
+                  Start <code className="font-mono text-[12.5px]">claude</code>, type <code className="font-mono text-[12.5px]">/mcp</code>, choose <strong>courseforge</strong> and <strong>Authenticate</strong>. Sign in to Carmia in the browser that opens and approve access. (Or run{" "}
+                  <code className="font-mono text-[12.5px]">claude mcp login carmia</code>.)
                 </p>
               </Step>
               <Step n={3}>
                 <p>
-                  Check it: <code className="font-mono text-[12.5px]">claude mcp list</code> shows courseforge as connected. Then ask, for example, “List my CourseForge courses”.
+                  Check it: <code className="font-mono text-[12.5px]">claude mcp list</code> shows courseforge as connected. Then ask, for example, “List my Carmia courses”.
                 </p>
               </Step>
             </ol>
@@ -101,12 +101,12 @@ export function TerminalSetup({ mcpUrl }: { mcpUrl: string }) {
                 <p>Create a token under <strong>Personal token</strong> below and copy it.</p>
               </Step>
               <Step n={2}>
-                <p>Add CourseForge with the token (replace YOUR_TOKEN):</p>
-                <Snippet label="Claude Code: add CourseForge with a token" code={`claude mcp add --transport http --scope user courseforge ${mcpUrl} \\\n  --header "Authorization: Bearer YOUR_TOKEN"`} />
+                <p>Add Carmia with the token (replace YOUR_TOKEN):</p>
+                <Snippet label="Claude Code: add Carmia with a token" code={`claude mcp add --transport http --scope user carmia ${mcpUrl} \\\n  --header "Authorization: Bearer YOUR_TOKEN"`} />
               </Step>
             </ol>
             <p className="text-[12.5px] text-ink-3">
-              <code className="font-mono">--scope user</code> makes CourseForge available in every project. Use <code className="font-mono">--scope project</code> to share it with your team through the project’s <code className="font-mono">.mcp.json</code> (each person signs in as themselves; never commit a token).
+              <code className="font-mono">--scope user</code> makes Carmia available in every project. Use <code className="font-mono">--scope project</code> to share it with your team through the project’s <code className="font-mono">.mcp.json</code> (each person signs in as themselves; never commit a token).
             </p>
           </div>
         </div>
@@ -116,19 +116,19 @@ export function TerminalSetup({ mcpUrl }: { mcpUrl: string }) {
             <h3 className="text-[13.5px] font-semibold text-ink">Sign in with your browser (recommended)</h3>
             <ol className="space-y-3">
               <Step n={1}>
-                <p>Add CourseForge to Codex:</p>
-                <Snippet label="Codex: add CourseForge" code={`codex mcp add courseforge --url ${mcpUrl}`} />
+                <p>Add Carmia to Codex:</p>
+                <Snippet label="Codex: add Carmia" code={`codex mcp add carmia --url ${mcpUrl}`} />
               </Step>
               <Step n={2}>
-                <p>Sign in to CourseForge in the browser that opens and approve access:</p>
-                <Snippet label="Codex: sign in" code="codex mcp login courseforge" />
+                <p>Sign in to Carmia in the browser that opens and approve access:</p>
+                <Snippet label="Codex: sign in" code="codex mcp login carmia" />
                 <p className="text-[12.5px] text-ink-3">
                   No browser on this machine? Add <code className="font-mono">--no-browser</code> and open the link it prints on another device.
                 </p>
               </Step>
               <Step n={3}>
                 <p>
-                  Check it: <code className="font-mono text-[12.5px]">codex mcp list</code> shows courseforge. Then ask Codex, for example, “List my CourseForge courses”.
+                  Check it: <code className="font-mono text-[12.5px]">codex mcp list</code> shows courseforge. Then ask Codex, for example, “List my Carmia courses”.
                 </p>
               </Step>
             </ol>
@@ -140,13 +140,13 @@ export function TerminalSetup({ mcpUrl }: { mcpUrl: string }) {
                 <p>
                   Create a token under <strong>Personal token</strong> below, and put it in an environment variable (for example in your shell profile):
                 </p>
-                <Snippet label="Codex: token environment variable" code={`export COURSEFORGE_TOKEN="YOUR_TOKEN"`} />
+                <Snippet label="Codex: token environment variable" code={`export CARMIA_TOKEN="YOUR_TOKEN"`} />
               </Step>
               <Step n={2}>
                 <p>
-                  Add CourseForge to <code className="font-mono text-[12.5px]">~/.codex/config.toml</code>:
+                  Add Carmia to <code className="font-mono text-[12.5px]">~/.codex/config.toml</code>:
                 </p>
-                <Snippet label="Codex: config.toml" code={`[mcp_servers.courseforge]\nurl = "${mcpUrl}"\nbearer_token_env_var = "COURSEFORGE_TOKEN"`} />
+                <Snippet label="Codex: config.toml" code={`[mcp_servers.carmia]\nurl = "${mcpUrl}"\nbearer_token_env_var = "CARMIA_TOKEN"`} />
               </Step>
             </ol>
             <p className="text-[12.5px] text-ink-3">Codex reads the token from the environment, so it never sits in the config file.</p>

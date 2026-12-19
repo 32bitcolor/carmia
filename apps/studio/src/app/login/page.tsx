@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (await currentUser()) redirect(back);
   if ((await prisma.user.count()) === 0) redirect("/setup");
   const org = await orgSettings();
-  const named = org.name && org.name !== "CourseForge";
+  const named = org.name && org.name !== "Carmia";
   const sso = ssoConfigured(org);
   // With SSO for everyone but owners, the password form is a way back in: tucked behind a link.
   const ownersOnly = sso && org.ssoPasswordSignIn === "owners";
@@ -27,7 +27,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <AuthCard
       title={named ? `Sign in to ${org.name}` : "Sign in"}
-      subtitle={back.startsWith("/oauth/") ? "Sign in to connect an app to CourseForge." : "Welcome back."}
+      subtitle={back.startsWith("/oauth/") ? "Sign in to connect an app to Carmia." : "Welcome back."}
       action={loginAction}
       submit="Sign in"
       hideForm={!showForm}
@@ -62,7 +62,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         signupEnabled() &&
         !back.startsWith("/oauth/") && (
           <p className="mt-6 text-center text-[13px] text-ink-3">
-            Want a CourseForge of your own?{" "}
+            Want a Carmia of your own?{" "}
             <Link href="/signup" className="font-semibold text-ink underline underline-offset-2">
               Sign up
             </Link>

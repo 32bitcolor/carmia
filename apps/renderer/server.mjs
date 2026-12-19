@@ -1,4 +1,4 @@
-// CourseForge renderer: screenshots a lesson in the real player (headless Chromium),
+// Carmia renderer: screenshots a lesson in the real player (headless Chromium),
 // so AI agents can check what they built (MCP render_preview). Internal service.
 //   POST /render  { course, lessonId, device: desktop|tablet|mobile, section }  → image/jpeg
 //   POST /pdf     { course, format: A4|Letter }  → application/pdf (the whole course, print mode)

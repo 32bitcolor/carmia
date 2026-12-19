@@ -1,4 +1,4 @@
-import { analyzeCanvas, Block } from "@courseforge/schema";
+import { analyzeCanvas, Block } from "@carmia/schema";
 import { describe, expect, it } from "vitest";
 import { CANVAS_CATEGORIES, CANVAS_TEMPLATES } from "./canvas-templates";
 import { instantiate } from "./template-ids";

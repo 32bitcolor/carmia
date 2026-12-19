@@ -1,4 +1,4 @@
-import type { Course } from "@courseforge/schema";
+import type { Course } from "@carmia/schema";
 import { connection } from "next/server";
 import { Logo } from "@/components/AuthCard";
 import { ReviewGate, ReviewRoom } from "@/components/review/ReviewRoom";

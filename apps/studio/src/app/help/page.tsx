@@ -13,7 +13,7 @@ export default async function HelpIndex() {
       <div className="space-y-8">
         <div className="space-y-3">
           <h1 className="text-[30px] font-bold tracking-tight">How can we help?</h1>
-          <p className="max-w-2xl text-ink-2">Guides for building courses, sharing them with reviewers and learning platforms, working with AI assistants, and running CourseForge.</p>
+          <p className="max-w-2xl text-ink-2">Guides for building courses, sharing them with reviewers and learning platforms, working with AI assistants, and running Carmia.</p>
           <HelpSearch index={index} autoFocus />
         </div>
         {SECTIONS.map((s) => {

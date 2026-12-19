@@ -259,8 +259,8 @@ const lessons = [
         { kind: "sentiment", prompt: "<p>How do you feel about your own meetings right now?</p>" },
         { kind: "choice", prompt: "<p>Which fix will you try first?</p>", choices: [{ text: "Writing the outcome as one sentence" }, { text: "Inviting fewer people" }, { text: "A parking lot" }, { text: "Ending with owners and dates" }] },
       ], thanks: "<p>Thanks! Pick one meeting this week and try it.</p>" } },
-      { type: "button", variant: "stack", content: { heading: "Built with CourseForge", body: "<p>Every block in this course came from the same open-source editor, and an AI assistant can build one like it with you.</p>", items: [
-        { label: "See how this course was built", action: { kind: "url", url: "https://github.com/32bitcolor/courseforge" } },
+      { type: "button", variant: "stack", content: { heading: "Built with Carmia", body: "<p>Every block in this course came from the same open-source editor, and an AI assistant can build one like it with you.</p>", items: [
+        { label: "See how this course was built", action: { kind: "url", url: "https://github.com/32bitcolor/carmia" } },
       ] } },
     ],
   },

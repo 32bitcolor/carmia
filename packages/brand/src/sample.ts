@@ -1,4 +1,4 @@
-import { Course, type CourseInput } from "@courseforge/schema";
+import { Course, type CourseInput } from "@carmia/schema";
 import { applyKit, type KitRef } from "./apply.ts";
 import type { BrandKit } from "./kit.ts";
 

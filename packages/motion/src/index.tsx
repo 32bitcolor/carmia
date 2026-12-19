@@ -1,4 +1,4 @@
-import type { MotionTokens } from "@courseforge/design";
+import type { MotionTokens } from "@carmia/design";
 import { LazyMotion, MotionConfig, animate, m, useInView, useReducedMotion, type Transition, type Variants } from "motion/react";
 
 /**

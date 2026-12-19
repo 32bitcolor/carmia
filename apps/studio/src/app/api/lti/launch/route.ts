@@ -4,7 +4,7 @@ import { loaderHtml } from "@/lib/share-links";
 
 /**
  * The LMS posts the signed launch here (id_token + state). A learner's launch opens the course; an instructor
- * adding CourseForge to their course (deep linking) gets the course picker.
+ * adding Carmia to their course (deep linking) gets the course picker.
  */
 export async function POST(req: Request) {
   const form = await req.formData().catch(() => null);
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
       const { token, packages } = await startDeepLink(platform, claims);
       return pickerPage(token, packages);
     }
-    if (type !== "LtiResourceLinkRequest") return ltiError(`CourseForge can't handle a ${type || "message of unknown type"}.`);
+    if (type !== "LtiResourceLinkRequest") return ltiError(`Carmia can't handle a ${type || "message of unknown type"}.`);
     const l = await startLearnerLaunch(platform, claims);
     const html = loaderHtml(l.title, l.packageToken, { standard: "lti", activityId: "", live: true, events: `${PUBLIC_URL}/api/lti/events`, lti: l.sessionToken, state: l.state ?? null }, "LTI");
     return new Response(html, { headers: { ...LTI_HEADERS, "content-security-policy": "frame-ancestors *" } });

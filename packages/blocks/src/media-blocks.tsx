@@ -1,5 +1,5 @@
-import type { BlockOf, Media } from "@courseforge/schema";
-import { RevealItem, motion, useCountUp, useMotionTokens } from "@courseforge/motion";
+import type { BlockOf, Media } from "@carmia/schema";
+import { RevealItem, motion, useCountUp, useMotionTokens } from "@carmia/motion";
 import { useScroll, useTransform } from "motion/react";
 import { lazy, Suspense, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";

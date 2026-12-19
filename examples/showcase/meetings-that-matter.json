@@ -2512,7 +2512,7 @@
             "stagger": "auto"
           },
           "content": {
-            "heading": "Built with CourseForge",
+            "heading": "Built with Carmia",
             "body": "<p>Every block in this course came from the same open-source editor, and an AI assistant can build one like it with you.</p>",
             "align": "start",
             "fullWidth": false,
@@ -2522,7 +2522,7 @@
                 "label": "See how this course was built",
                 "action": {
                   "kind": "url",
-                  "url": "https://github.com/32bitcolor/courseforge"
+                  "url": "https://github.com/32bitcolor/carmia"
                 },
                 "emphasis": "primary"
               }

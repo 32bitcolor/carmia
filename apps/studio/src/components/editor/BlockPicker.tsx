@@ -1,6 +1,6 @@
 "use client";
 
-import { BLOCK_CATALOG, type BlockCategory, type BlockType } from "@courseforge/schema";
+import { BLOCK_CATALOG, type BlockCategory, type BlockType } from "@carmia/schema";
 import {
   ClipboardList, ChartColumn, ChartPie, Clapperboard, Shapes, GalleryHorizontalEnd, ScrollText, LayoutGrid, SplitSquareHorizontal, ChevronsDown, CircleHelp, Code, Columns3, FileDown, Globe, Presentation, Image, Images, Layers, MapPin, MessagesSquare, MousePointerClick, Music, Sigma, SquareCode, Table, Video, List, ListCollapse, Megaphone, Minus, PanelsTopLeft, Quote, Search, StickyNote, Trash2, Type, Workflow,
   type LucideIcon,

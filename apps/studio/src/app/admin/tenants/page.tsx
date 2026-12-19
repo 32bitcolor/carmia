@@ -4,7 +4,7 @@ import { TenantsTable } from "@/components/admin/TenantsTable";
 import { requireOwner } from "@/lib/auth";
 import { capacity, listTenants, signupEnabled, TENANT_DOMAIN } from "@/lib/tenants";
 
-export const metadata = { title: "Hosted CourseForges · Admin" };
+export const metadata = { title: "Hosted Carmias · Admin" };
 
 export default async function TenantsAdmin() {
   const user = await requireOwner();
@@ -14,10 +14,10 @@ export default async function TenantsAdmin() {
     <AdminShell
       user={user}
       active="tenants"
-      title="Hosted CourseForges"
+      title="Hosted Carmias"
       intro={
         <>
-          People ask for a CourseForge of their own at <a href="/signup" className="underline underline-offset-2">/signup</a>. Approve a request and this server starts a separate install for them at <span className="font-semibold">name.{TENANT_DOMAIN}</span>, with its own database and uploads, then emails them a link to create their owner account.
+          People ask for a Carmia of their own at <a href="/signup" className="underline underline-offset-2">/signup</a>. Approve a request and this server starts a separate install for them at <span className="font-semibold">name.{TENANT_DOMAIN}</span>, with its own database and uploads, then emails them a link to create their owner account.
         </>
       }
     >

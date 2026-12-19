@@ -1,7 +1,7 @@
 "use client";
 
-import type { ThemeTokens } from "@courseforge/design";
-import { BLOCK_CATALOG, BLOCK_SCHEMAS, type Block, type Surface } from "@courseforge/schema";
+import type { ThemeTokens } from "@carmia/design";
+import { BLOCK_CATALOG, BLOCK_SCHEMAS, type Block, type Surface } from "@carmia/schema";
 import { GitFork, Shapes, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";

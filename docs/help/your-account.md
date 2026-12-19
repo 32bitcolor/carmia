@@ -26,7 +26,7 @@ Choose **Forgot password?** on the sign-in page and enter your email. If it belo
 
 - The link works **once, for an hour**. You can ask for up to 3 links an hour.
 - Choosing a new password signs you out of every other browser, and lifts a sign-in lock.
-- This needs email set up on your CourseForge (`SMTP_URL`). Without it, the page tells you to ask an owner, who can reset your password in **Admin → Members**.
+- This needs email set up on your Carmia (`SMTP_URL`). Without it, the page tells you to ask an owner, who can reset your password in **Admin → Members**.
 
 ## Preferences
 

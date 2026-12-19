@@ -1,5 +1,5 @@
 import "server-only";
-import { Question, type Question as QuestionT } from "@courseforge/schema";
+import { Question, type Question as QuestionT } from "@carmia/schema";
 import { z } from "zod";
 import type { SessionUser } from "./auth";
 import { audit } from "./audit";

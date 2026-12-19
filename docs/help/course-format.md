@@ -5,7 +5,7 @@ section: Developers
 order: 71
 ---
 
-A CourseForge course is one JSON document, validated by the schema in `packages/schema` (MIT licensed). It's what **Export → Course file** downloads, what `create_course` and `get_course` exchange over MCP, and what every export embeds. This reference is generated from the schema, so it always matches your version.
+A Carmia course is one JSON document, validated by the schema in `packages/schema` (MIT licensed). It's what **Export → Course file** downloads, what `create_course` and `get_course` exchange over MCP, and what every export embeds. This reference is generated from the schema, so it always matches your version.
 
 - **Ids** are any short strings, unique within their list. The studio and MCP fill them in when they're missing.
 - **Rich text** fields hold a small HTML subset: `p`, `br`, `strong`, `em`, `u`, `s`, `a[href]`, `code`, `mark`, `sub`, `sup`, `ul`, `ol`, `li`. Glossary terms are linked with `<a href="#term:ID">`, footnotes with `<a href="#fn:ID">`, and other lessons with `<a href="#lesson:ID">`.

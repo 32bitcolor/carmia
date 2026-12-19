@@ -1,4 +1,4 @@
-import { useT } from "@courseforge/blocks";
+import { useT } from "@carmia/blocks";
 import { Check, Eye, EyeOff, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 

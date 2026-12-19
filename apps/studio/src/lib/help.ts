@@ -1,5 +1,5 @@
 import "server-only";
-import { BLOCK_CATALOG, BLOCK_SCHEMAS, Course, Lesson, QuestionKind, type BlockType } from "@courseforge/schema";
+import { BLOCK_CATALOG, BLOCK_SCHEMAS, Course, Lesson, QuestionKind, type BlockType } from "@carmia/schema";
 import { z } from "zod";
 import { buildMcpServer } from "./mcp/server";
 import { Marked } from "marked";

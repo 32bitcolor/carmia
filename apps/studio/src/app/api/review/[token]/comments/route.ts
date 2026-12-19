@@ -1,4 +1,4 @@
-import type { Course } from "@courseforge/schema";
+import type { Course } from "@carmia/schema";
 import { addComment, currentReviewer, linkByToken, listComments } from "@/lib/reviews";
 
 async function session(token: string) {

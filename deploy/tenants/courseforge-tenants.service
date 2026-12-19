@@ -1,6 +1,6 @@
-# /etc/systemd/system/courseforge-tenants.service: starts and removes hosted CourseForges (see agent.py).
+# /etc/systemd/system/courseforge-tenants.service: starts and removes hosted Carmias (see agent.py).
 [Unit]
-Description=CourseForge tenant agent
+Description=Carmia tenant agent
 After=docker.service network-online.target
 Wants=network-online.target
 

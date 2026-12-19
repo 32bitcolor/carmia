@@ -1,6 +1,6 @@
-import "@courseforge/schema/labels/blocks";
-import type { BlockOf } from "@courseforge/schema";
-import { motion, useMotionTokens } from "@courseforge/motion";
+import "@carmia/schema/labels/blocks";
+import type { BlockOf } from "@carmia/schema";
+import { motion, useMotionTokens } from "@carmia/motion";
 import { Check, Copy, Download, FileArchive, FileSpreadsheet, FileText, FileType, Gauge, Globe, Pause, Play, Presentation } from "lucide-react";
 import { useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Frame, LessonIdContext, Rich, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";

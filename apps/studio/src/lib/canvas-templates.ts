@@ -1,4 +1,4 @@
-import type { BlockInput } from "@courseforge/schema";
+import type { BlockInput } from "@carmia/schema";
 import { arrow, canvas, centred, el, fade, img, pill, rise } from "./canvas-kit";
 import { MORE_CANVAS_TEMPLATES } from "./canvas-templates-more";
 

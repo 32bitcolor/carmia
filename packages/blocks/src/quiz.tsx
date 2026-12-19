@@ -1,6 +1,6 @@
-import "@courseforge/schema/labels/questions";
-import type { Lesson, Question, QuestionBank, QuizSettings } from "@courseforge/schema";
-import { AnimatePresence, motion, useMotionTokens } from "@courseforge/motion";
+import "@carmia/schema/labels/questions";
+import type { Lesson, Question, QuestionBank, QuizSettings } from "@carmia/schema";
+import { AnimatePresence, motion, useMotionTokens } from "@carmia/motion";
 import { animate, useAnimate } from "motion/react";
 import { ArrowRight, CircleCheck, CircleX, Clock, ListChecks, MessageSquareText, RotateCcw, Trophy } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -74,7 +74,7 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
   useEffect(() => {
     if (!wantCorrect && !wantIncorrect) return void setAnswerColors(null);
     let live = true;
-    void import("@courseforge/design").then(({ solve }) => {
+    void import("@carmia/design").then(({ solve }) => {
       const card = root.current?.querySelector(".cf-quiz__card") ?? root.current;
       if (!live || !card) return;
       const css = getComputedStyle(card);

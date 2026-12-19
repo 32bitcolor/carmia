@@ -60,7 +60,7 @@ To credit one person for a lesson, pick them under the lesson's title in the edi
 
 The **Interface font** is used for buttons, menus and labels. Leave it empty to use the body font. A brand kit that locks typography locks it too.
 
-**Text size** sets how big all text is. **Standard** is CourseForge's default (body text 19px at full width). **Compact** uses Rise's sizes (body 17px, headings 32px and 24px); courses imported from Rise start on Compact so they look as they did. **Large** is easier to read at a distance or on a shared screen. Changing the theme or applying a brand kit keeps the text size you chose.
+**Text size** sets how big all text is. **Standard** is Carmia's default (body text 19px at full width). **Compact** uses Rise's sizes (body 17px, headings 32px and 24px); courses imported from Rise start on Compact so they look as they did. **Large** is easier to read at a distance or on a shared screen. Changing the theme or applying a brand kit keeps the text size you chose.
 
 ## Blocks
 

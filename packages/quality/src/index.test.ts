@@ -1,4 +1,4 @@
-import { Course, starterBlock } from "@courseforge/schema";
+import { Course, starterBlock } from "@carmia/schema";
 import { describe, expect, it } from "vitest";
 import golden from "../../../examples/golden/the-art-of-feedback.json";
 import { validateCourse } from "./index.ts";
@@ -161,7 +161,7 @@ describe("custom canvas", () => {
 describe("chart colours", () => {
   it("suggests darker colours when custom chart colours are hard to see", async () => {
     const { validateCourse } = await import("./index.ts");
-    const { Course } = await import("@courseforge/schema");
+    const { Course } = await import("@carmia/schema");
     const make = (colors: string[]) =>
       Course.parse({ id: "c", title: "T", lessons: [{ id: "l", title: "L", blocks: [{ id: "b", type: "chart", variant: "column", content: { labels: ["A", "B"], series: [{ id: "s", name: "S", values: [1, 2] }], colors } }] }] });
     expect(validateCourse(make(["#ffd400", "#1f4e79"])).issues.filter((i) => i.code === "chart-color-contrast").map((i) => i.message)[0]).toMatch(/#ffd400 is hard to see/);
@@ -172,7 +172,7 @@ describe("chart colours", () => {
 describe("block backgrounds", () => {
   it("checks chart colours against a custom background, and flags a thin colour over a background image", async () => {
     const { validateCourse } = await import("./index.ts");
-    const { Course } = await import("@courseforge/schema");
+    const { Course } = await import("@carmia/schema");
     const chart = (background: string) =>
       Course.parse({ id: "c", title: "T", lessons: [{ id: "l", title: "L", blocks: [{ id: "b", type: "chart", variant: "column", style: { background }, content: { labels: ["A"], series: [{ id: "s", name: "S", values: [1] }], colors: ["#1f4e79"] } }] }] });
     expect(validateCourse(chart("#123456")).issues.some((i) => i.code === "chart-color-contrast")).toBe(true);
@@ -187,7 +187,7 @@ describe("block backgrounds", () => {
 describe("narration", () => {
   it("warns when block narration has no transcript", async () => {
     const { validateCourse } = await import("./index.ts");
-    const { Course } = await import("@courseforge/schema");
+    const { Course } = await import("@carmia/schema");
     const make = (transcript?: string) =>
       Course.parse({ id: "c", title: "T", lessons: [{ id: "l", title: "L", blocks: [{ id: "b", type: "text", variant: "paragraph", narration: { src: "/assets/a.mp3", ...(transcript && { transcript }) }, content: { body: "<p>Hi</p>" } }] }] });
     expect(validateCourse(make()).issues.some((i) => i.code === "narration-transcript")).toBe(true);
@@ -198,7 +198,7 @@ describe("narration", () => {
 describe("microlearning", () => {
   it("warns when a microlearning has lessons that won't show", async () => {
     const { validateCourse } = await import("./index.ts");
-    const { Course } = await import("@courseforge/schema");
+    const { Course } = await import("@carmia/schema");
     const l = (id: string) => ({ id, title: id, blocks: [{ id: `b${id}`, type: "text", variant: "paragraph", content: { body: "<p>Hi</p>" } }] });
     const make = (n: number) => Course.parse({ id: "c", title: "T", format: "microlearning", lessons: Array.from({ length: n }, (_, i) => l(`l${i}`)) });
     expect(validateCourse(make(2)).issues.some((i) => i.code === "micro-lessons")).toBe(true);

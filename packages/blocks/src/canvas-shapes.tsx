@@ -1,4 +1,4 @@
-import type { CanvasElement } from "@courseforge/schema";
+import type { CanvasElement } from "@carmia/schema";
 import { useId } from "react";
 
 /** Star / burst outlines in a 0–100 box. */

@@ -1,15 +1,15 @@
 "use client";
 
-import { BlockRenderer, CommentContext, EditingProvider, LabelsProvider, RuntimeProvider, type EditBridge } from "@courseforge/blocks";
-import { textDirection } from "@courseforge/schema/labels";
+import { BlockRenderer, CommentContext, EditingProvider, LabelsProvider, RuntimeProvider, type EditBridge } from "@carmia/blocks";
+import { textDirection } from "@carmia/schema/labels";
 import {
   Y, addBlock, addLesson, deleteBlock, deleteLesson, duplicateBlock, duplicateLesson, editBlockArray, moveBlock, moveLesson, setBlockDefaults, setBlockField, setCourseFields,
   tryReadCourse, updateLesson, setLessonField, editLessonArray, addBank, deleteBank, setBankField, editBankArray, setCourseField, editCourseArray,
   copyBlocks, deleteBlocks, duplicateBlocks, moveBlocks, styleBlocks,
-} from "@courseforge/collab";
-import { courseBackgrounds, resolveTheme, themeToCss } from "@courseforge/design";
-import { MotionProvider } from "@courseforge/motion";
-import { BLOCK_CATALOG, starterBlock, withKind, type Block, type BlockInput, type BlockType, type Course } from "@courseforge/schema";
+} from "@carmia/collab";
+import { courseBackgrounds, resolveTheme, themeToCss } from "@carmia/design";
+import { MotionProvider } from "@carmia/motion";
+import { BLOCK_CATALOG, starterBlock, withKind, type Block, type BlockInput, type BlockType, type Course } from "@carmia/schema";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { ArrowLeft, CircleHelp, Download, Eye, Presentation, ListChecks, SquareCheckBig, Lock, MessagesSquare, MoreHorizontal, Paintbrush, History, FileStack, PanelLeft, Redo2, Replace, Share2, Undo2, Users } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";

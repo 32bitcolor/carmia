@@ -1,5 +1,5 @@
-// Hosted sign-up end to end: someone asks for their own CourseForge at /signup → they get an email and a status
-// page → an owner approves it in Admin → Hosted CourseForges → the host agent picks the job up over the internal
+// Hosted sign-up end to end: someone asks for their own Carmia at /signup → they get an email and a status
+// page → an owner approves it in Admin → Hosted Carmias → the host agent picks the job up over the internal
 // API and reports PROVISIONING then READY → the requester is emailed a one-time owner-setup link, also shown on
 // the status page. Plus: decline (with a reason), honeypot, reserved and taken addresses, rate limit, agent auth,
 // remove (typed confirmation) and capacity.
@@ -50,7 +50,7 @@ await axe(pub, "login page");
 
 /* ---- the public page */
 await pub.goto(base + "/signup");
-check(await pub.getByRole("heading", { name: "Get your own CourseForge" }).isVisible(), "/signup is public");
+check(await pub.getByRole("heading", { name: "Get your own Carmia" }).isVisible(), "/signup is public");
 await pub.fill("#orgName", "Fernwood Learning");
 await pub.waitForFunction(() => document.querySelector("#slug")?.value === "fernwood-learning");
 check(true, "the address is suggested from the organisation name");
@@ -64,13 +64,13 @@ await pub.fill("#note", "Onboarding courses for our volunteer rangers.");
 await pub.fill("#password", "ranger-trail-2026");
 await pub.fill("#confirm", "ranger-trail-2027");
 check(await pub.getByText("The passwords don't match.").isVisible(), "a mismatched confirmation is flagged as you type");
-await pub.click("button:has-text('Request my CourseForge')");
+await pub.click("button:has-text('Request my Carmia')");
 check(pub.url().endsWith("/signup") && (await pub.locator("#confirm").evaluate((el) => !el.checkValidity())), "…and the form won't submit");
 await pub.fill("#confirm", "ranger-trail-2026");
 check(!(await pub.getByText("The passwords don't match.").isVisible()), "matching passwords clear the warning");
 await axe(pub, "sign-up page");
 await pub.screenshot({ path: `${out}/signup.png` });
-await pub.click("button:has-text('Request my CourseForge')");
+await pub.click("button:has-text('Request my Carmia')");
 await pub.waitForURL(/\/signup\/status\/[A-Za-z0-9_-]+\?new=1/);
 const statusPath = new URL(pub.url()).pathname;
 check(await pub.getByText("Thanks, Rowan").isVisible(), "the status page thanks them");
@@ -81,7 +81,7 @@ check(row?.status === "PENDING" && row.orgName === "Fernwood Learning", "the req
 check(/^scrypt\$/.test(row?.passwordHash ?? "") && !row.passwordHash.includes("ranger-trail"), "only a hash of the password is stored");
 const ack = await waitFor(async () => (await mails()).find((m) => m.to.includes(`rowan-${stamp}@example.test`)));
 check(ack && decodeQp(ack.raw).includes(statusPath), "the requester is emailed a link to their status page");
-const ownerNote = await waitFor(async () => (await mails()).find((m) => decodeQp(m.raw).includes("asked for a CourseForge")));
+const ownerNote = await waitFor(async () => (await mails()).find((m) => decodeQp(m.raw).includes("asked for a Carmia")));
 check(!!ownerNote, "owners are told about the request");
 
 /* ---- taken address, honeypot, rate limit */
@@ -94,7 +94,7 @@ await pub.fill("#name", "Bot");
 await pub.fill("#email", `bot-${stamp}@example.test`);
 await pub.fill("#password", "bot-password-123"); await pub.fill("#confirm", "bot-password-123");
 await pub.evaluate(() => { document.querySelector("#website").value = "http://spam.example"; });
-await pub.click("button:has-text('Request my CourseForge')");
+await pub.click("button:has-text('Request my Carmia')");
 await pub.waitForURL(/\/signup\/status\//);
 check((await db.query(`SELECT count(*)::int n FROM "TenantRequest" WHERE slug=$1`, [`bot-${stamp}`])).rows[0].n === 0, "the honeypot field drops bot sign-ups quietly");
 check((await pub.goto(pub.url())).status() === 404, "…and their 'status page' is a 404");
@@ -105,7 +105,7 @@ for (let i = 0; i < 4; i++) {
   await pub.fill("#name", "Spam");
   await pub.fill("#email", `spam-${stamp}@example.test`);
   await pub.fill("#password", "spam-password-1"); await pub.fill("#confirm", "spam-password-1");
-  await pub.click("button:has-text('Request my CourseForge')");
+  await pub.click("button:has-text('Request my Carmia')");
   await pub.waitForLoadState("networkidle");
 }
 check(await pub.getByRole("alert").filter({ hasText: "Too many requests" }).isVisible(), "a fourth request from one email in a day is refused");
@@ -120,11 +120,11 @@ const team = await (await browser.newContext({ viewport: { width: 1440, height: 
 await team.emulateMedia({ reducedMotion: "reduce" });
 await team.goto(base + "/login"); await team.fill("#email", "owner@courseforge.local"); await team.fill("#password", "dev-password-123"); await team.click("button:has-text('Sign in')"); await team.waitForURL(base + "/");
 await team.goto(base + "/admin/tenants");
-check(await team.getByRole("link", { name: "Hosted CourseForges" }).isVisible(), "Admin shows Hosted CourseForges in its nav");
+check(await team.getByRole("link", { name: "Hosted Carmias" }).isVisible(), "Admin shows Hosted Carmias in its nav");
 const item = team.locator("li", { hasText: `${slug}.lanternbay.net` });
 check(await item.getByText("Waiting for you").isVisible(), "the request waits for an owner");
 check(await item.getByText("Onboarding courses for our volunteer rangers.").isVisible(), "the note is shown");
-await axe(team, "admin: hosted CourseForges");
+await axe(team, "admin: hosted Carmias");
 await team.screenshot({ path: `${out}/admin-tenants.png` });
 await item.getByRole("button", { name: "Approve" }).click();
 await team.getByRole("status").filter({ hasText: "Approved" }).waitFor();
@@ -148,7 +148,7 @@ const signIn = `https://${slug}.lanternbay.net/login`;
 check(ready && decodeQp(ready.raw).includes(signIn) && decodeQp(ready.raw).includes("the password you chose") && !decodeQp(ready.raw).includes("setup?token"), "the ready email says to sign in with their own password");
 check((await db.query(`SELECT "passwordHash" FROM "TenantRequest" WHERE slug=$1`, [slug])).rows[0].passwordHash === null, "the password hash is cleared once the install is ready");
 await pub.goto(base + statusPath);
-check(await pub.getByRole("heading", { name: "Your CourseForge is ready" }).isVisible(), "status page: ready");
+check(await pub.getByRole("heading", { name: "Your Carmia is ready" }).isVisible(), "status page: ready");
 check((await pub.getByRole("link", { name: `Sign in at ${slug}.lanternbay.net` }).getAttribute("href")) === signIn, "status page links to sign-in");
 await axe(pub, "status page (ready)");
 await pub.screenshot({ path: `${out}/status-ready.png` });
@@ -190,7 +190,7 @@ check((await agent("POST", `/api/internal/tenants/${rjob.id}`, { status: "REMOVE
 const gone = (await db.query(`SELECT status, port, "setupTokenEnc" FROM "TenantRequest" WHERE slug=$1`, [slug])).rows[0];
 check(gone.status === "REMOVED" && gone.port === null && gone.setupTokenEnc === null, "a removed install gives back its port and setup token");
 await pub.goto(base + statusPath);
-check(await pub.getByText("This CourseForge has been removed.").isVisible(), "status page: removed");
+check(await pub.getByText("This Carmia has been removed.").isVisible(), "status page: removed");
 
 /* ---- a freed address can be asked for again; capacity is enforced */
 await pub.goto(base + "/signup");

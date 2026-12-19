@@ -1,8 +1,8 @@
-import type { Surface, ThemeSettings } from "@courseforge/schema";
+import type { Surface, ThemeSettings } from "@carmia/schema";
 import { contrast, mix, onColor, palette, solve, toHex, toOklch, type Oklch, type Palette } from "./color.ts";
 import { MOTION, type MotionTokens } from "./motion-tokens.ts";
 import { FALLBACKS, PRESETS, type FontSpec, type Shape, type ThemePreset } from "./presets.ts";
-import type { FontFace } from "@courseforge/schema";
+import type { FontFace } from "@carmia/schema";
 
 export const SURFACES: Surface[] = ["page", "subtle", "raised", "brand", "brand-tint", "inverse"];
 

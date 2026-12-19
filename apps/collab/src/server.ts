@@ -1,5 +1,5 @@
 /**
- * CourseForge collaboration server: real-time Yjs sync for course documents.
+ * Carmia collaboration server: real-time Yjs sync for course documents.
  *
  * - One Yjs document per course; the document name is the course id.
  * - Clients authenticate with a short-lived token minted by the studio
@@ -26,7 +26,7 @@ interface Context {
 
 const server = new Server<Context>({
   port: PORT,
-  name: "courseforge-collab",
+  name: "carmia-collab",
   debounce: 1500,
   maxDebounce: 8000,
   quiet: true,

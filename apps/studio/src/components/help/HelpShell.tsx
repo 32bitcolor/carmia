@@ -48,7 +48,7 @@ export async function HelpShell({ articles, active, children }: { articles: Help
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
           <Link href="/help" className="flex items-center gap-2.5">
             <Logo />
-            <span className="text-[15px] font-bold tracking-tight">CourseForge Help</span>
+            <span className="text-[15px] font-bold tracking-tight">Carmia Help</span>
           </Link>
           <Link href="/login" className="btn-ghost h-8 border border-line px-3 text-sm">
             Sign in

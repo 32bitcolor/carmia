@@ -1,5 +1,5 @@
-import type { QuizAttempt } from "@courseforge/blocks/quiz";
-import type { BlockOf, Course } from "@courseforge/schema";
+import type { QuizAttempt } from "@carmia/blocks/quiz";
+import type { BlockOf, Course } from "@carmia/schema";
 
 /** Everything the player remembers about one learner's progress through one course. */
 export interface ProgressState {

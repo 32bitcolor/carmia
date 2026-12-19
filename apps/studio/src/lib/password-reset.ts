@@ -23,7 +23,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 
 /** Email a reset link if the address belongs to an active member who can use a password. Always "succeeds". */
 export async function requestPasswordReset(rawEmail: string, ip: string): Promise<void> {
-  if (!resetAvailable()) throw new Error("Email isn't set up on this CourseForge. Ask an owner to reset your password in Admin → Members.");
+  if (!resetAvailable()) throw new Error("Email isn't set up on this Carmia. Ask an owner to reset your password in Admin → Members.");
   const email = rawEmail.trim().toLowerCase().slice(0, 320);
   if (!email.includes("@")) throw new Error("Enter your email address.");
   // Limits (whether or not the account exists, so they reveal nothing): 3 links per address and 10 per network an hour.
@@ -39,19 +39,19 @@ export async function requestPasswordReset(rawEmail: string, ip: string): Promis
   await prisma.passwordReset.create({ data: { userId: user.id, tokenHash: sha(token), expiresAt: new Date(Date.now() + TTL_MS), ip } });
   await audit({ id: user.id, name: user.name }, "auth.password-reset-requested", { type: "user", id: user.id, label: email });
   const link = resetUrl(token);
-  const name = org.name || "CourseForge";
+  const name = org.name || "Carmia";
   await mailer()
     .sendMail({
       from: process.env.MAIL_FROM,
       to: email,
       subject: `Reset your ${name} password`,
-      text: `Hi ${user.name}, someone (hopefully you) asked to reset your password for ${name}.\n\nChoose a new password: ${link}\n\nThe link works once, for an hour. If you didn't ask, ignore this email: your password stays the same.\n\n— ${name} (CourseForge)`,
+      text: `Hi ${user.name}, someone (hopefully you) asked to reset your password for ${name}.\n\nChoose a new password: ${link}\n\nThe link works once, for an hour. If you didn't ask, ignore this email: your password stays the same.\n\n— ${name} (Carmia)`,
       html: `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.5;color:#1c1d22;max-width:560px">
 <p style="font-size:17px;font-weight:600;margin:0 0 8px">Reset your password</p>
 <p style="margin:0 0 12px">Hi ${esc(user.name)}, someone (hopefully you) asked to reset your password for ${esc(name)}.</p>
 <p style="margin:16px 0"><a href="${esc(link)}" style="display:inline-block;background:#1f4fd8;color:#fff;text-decoration:none;padding:9px 16px;border-radius:8px;font-weight:600">Choose a new password</a></p>
 <p style="margin:0 0 12px">The link works once, for an hour. If you didn't ask, ignore this email: your password stays the same.</p>
-<p style="font-size:12.5px;color:#5c5f6a;margin:16px 0 0">${esc(name)} · CourseForge</p></div>`,
+<p style="font-size:12.5px;color:#5c5f6a;margin:16px 0 0">${esc(name)} · Carmia</p></div>`,
     })
     .catch((e) => console.error("[reset] email failed:", e instanceof Error ? e.message : e));
 }

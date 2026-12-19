@@ -94,7 +94,7 @@ export async function saveSettingsAction(_: SettingsState, form: FormData): Prom
 export async function testNotificationAction(channel: "email" | "slack"): Promise<{ ok: boolean; message: string }> {
   const me = await owner();
   const org = await orgSettings();
-  const n = { title: "CourseForge test notification", body: `${me.name} sent this from Admin → Settings → Notifications. Notifications are working.`, href: "/notifications" };
+  const n = { title: "Carmia test notification", body: `${me.name} sent this from Admin → Settings → Notifications. Notifications are working.`, href: "/notifications" };
   try {
     if (channel === "email") {
       if (!emailConfigured().ok) return { ok: false, message: "Email isn't set up: add SMTP_URL and MAIL_FROM to the server's environment." };

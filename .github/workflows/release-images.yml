@@ -1,5 +1,5 @@
 # Builds the self-hosting images and publishes them to GitHub Container Registry
-# (ghcr.io/<owner>/courseforge-<image>) when a version tag (v1.0.0…) is pushed, or by hand.
+# (ghcr.io/<owner>/carmia-<image>) when a version tag (v1.0.0…) is pushed, or by hand.
 # deploy/selfhost/install.sh pulls these. New GHCR packages start private: make them public
 # in the package settings when the project goes public.
 name: Release images
@@ -39,7 +39,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: tags
         run: |
-          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/courseforge-${{ matrix.name }}"
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/carmia-${{ matrix.name }}"
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             echo "list=$image:${GITHUB_REF_NAME#v},$image:latest,$image:sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
           else

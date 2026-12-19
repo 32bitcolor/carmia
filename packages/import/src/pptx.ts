@@ -1,7 +1,7 @@
-import { parseXml, type XmlNode } from "@courseforge/schema";
+import { parseXml, type XmlNode } from "@carmia/schema";
 import { strFromU8, unzipSync } from "fflate";
 import { esc, htmlToCourse } from "./html.ts";
-import type { BlockInput, CourseInput } from "@courseforge/schema";
+import type { BlockInput, CourseInput } from "@carmia/schema";
 import { mimeOf, Report, type ImportMedia, type ImportResult } from "./types.ts";
 
 export interface PptxOptions {

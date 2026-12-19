@@ -34,7 +34,7 @@ export const ltiError = (message: string, status = 400) => ltiPage("Can't open t
 export function autoPost(url: string, fields: Record<string, string>, label = "Continue") {
   const inputs = Object.entries(fields).map(([k, v]) => `<input type="hidden" name="${esc(k)}" value="${esc(v)}" />`).join("");
   return new Response(
-    `<!doctype html><html lang="en"><head><meta charset="UTF-8" /><title>CourseForge</title><style>${STYLE}</style></head><body><main><form id="f" method="post" action="${esc(url)}">${inputs}<p>One moment…</p><noscript><button type="submit">${esc(label)}</button></noscript></form></main><script>document.getElementById("f").submit();</script></body></html>`,
+    `<!doctype html><html lang="en"><head><meta charset="UTF-8" /><title>Carmia</title><style>${STYLE}</style></head><body><main><form id="f" method="post" action="${esc(url)}">${inputs}<p>One moment…</p><noscript><button type="submit">${esc(label)}</button></noscript></form></main><script>document.getElementById("f").submit();</script></body></html>`,
     { headers: { ...LTI_HEADERS, "content-security-policy": "frame-ancestors *; script-src 'unsafe-inline'" } },
   );
 }
@@ -43,7 +43,7 @@ export function pickerPage(token: string, packages: { id: string; title: string;
   if (!packages.length)
     return ltiPage(
       "No courses yet",
-      `<h1>No courses to add yet</h1><p>Nothing has been published for LMSs. In CourseForge, open a course and choose <b>Export → LMS link (LTI)</b>, then come back here.</p>`,
+      `<h1>No courses to add yet</h1><p>Nothing has been published for LMSs. In Carmia, open a course and choose <b>Export → LMS link (LTI)</b>, then come back here.</p>`,
     );
   const items = packages
     .map((p, i) => `<li><label class="opt"><input type="radio" name="package" value="${esc(p.id)}" ${i === 0 ? "checked" : ""} required /><span>${esc(p.title)}<small>Version ${p.version} · published ${p.publishedAt.toISOString().slice(0, 10)}</small></span></label></li>`)

@@ -1,5 +1,5 @@
-import { contrast, resolveTheme, SURFACES, type ThemeTokens } from "@courseforge/design";
-import type { Course, KitLock, Media, ThemeSettings } from "@courseforge/schema";
+import { contrast, resolveTheme, SURFACES, type ThemeTokens } from "@carmia/design";
+import type { Course, KitLock, Media, ThemeSettings } from "@carmia/schema";
 import type { BrandKit } from "./kit.ts";
 
 export interface KitRef {

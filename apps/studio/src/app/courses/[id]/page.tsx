@@ -2,7 +2,7 @@ import "@fontsource-variable/manrope";
 import "@fontsource-variable/fraunces";
 import "@fontsource-variable/space-grotesk";
 import "@fontsource-variable/dm-sans";
-import "@courseforge/blocks/styles.css";
+import "@carmia/blocks/styles.css";
 import "./canvas.css";
 import { notFound } from "next/navigation";
 import { CourseWorkspace } from "@/components/CourseWorkspace";

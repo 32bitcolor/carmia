@@ -1,6 +1,6 @@
 import "server-only";
-import { initDoc, readCourse } from "@courseforge/collab";
-import type { Course, CourseInput } from "@courseforge/schema";
+import { initDoc, readCourse } from "@carmia/collab";
+import type { Course, CourseInput } from "@carmia/schema";
 import { requireCourse } from "./access";
 import { audit } from "./audit";
 import type { SessionUser } from "./auth";

@@ -1,4 +1,4 @@
-import type { FontFallback } from "@courseforge/schema";
+import type { FontFallback } from "@carmia/schema";
 import { collapseScales, inferColors, normalizeColor, type ColorCandidate } from "./colors.ts";
 import { bundledFamily, readableFamily } from "./fonts.ts";
 import { BrandKit, type BrandFont } from "./kit.ts";

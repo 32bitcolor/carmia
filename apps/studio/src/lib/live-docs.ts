@@ -1,5 +1,5 @@
 import "server-only";
-import { Y } from "@courseforge/collab";
+import { Y } from "@carmia/collab";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { AccessError, asLevel, atLeast, courseAccess } from "./access";
 import { mintCollabToken, type SessionUser } from "./auth";
@@ -104,7 +104,7 @@ export async function withLiveDoc<T>(courseId: string, person: SessionUser, agen
  */
 export async function readLiveCourse(courseId: string, user?: SessionUser) {
   const { prisma } = await import("./db");
-  const { readCourse } = await import("@courseforge/collab");
+  const { readCourse } = await import("@carmia/collab");
   // Not the stored Yjs state (the largest column): it is only needed if the collab server can't be reached.
   const row = await prisma.course.findUnique({ where: { id: courseId }, select: { owner: { select: { id: true, email: true, name: true, role: true } } } });
   if (!row) return null;

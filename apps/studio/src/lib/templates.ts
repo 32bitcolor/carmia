@@ -1,4 +1,4 @@
-import type { CourseInput } from "@courseforge/schema";
+import type { CourseInput } from "@carmia/schema";
 import golden from "../../../../examples/golden/the-art-of-feedback.json";
 
 export const TEMPLATES = {

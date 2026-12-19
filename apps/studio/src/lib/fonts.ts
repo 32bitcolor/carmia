@@ -1,6 +1,6 @@
 import "server-only";
-import { bundledFamily, type BrandFont, type FontPlan } from "@courseforge/brand";
-import type { FontFace } from "@courseforge/schema";
+import { bundledFamily, type BrandFont, type FontPlan } from "@carmia/brand";
+import type { FontFace } from "@carmia/schema";
 import { randomBytes } from "node:crypto";
 import { fontFormat, saveAsset } from "./assets";
 import { prisma } from "./db";

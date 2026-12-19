@@ -1,5 +1,5 @@
-import "@courseforge/schema/labels/blocks";
-import type { Narration } from "@courseforge/schema";
+import "@carmia/schema/labels/blocks";
+import type { Narration } from "@carmia/schema";
 import { FileText, Gauge, Headphones, Pause, Play } from "lucide-react";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { Rich, useT } from "./core.tsx";

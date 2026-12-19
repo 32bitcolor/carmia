@@ -1,4 +1,4 @@
-# Runs CourseForge's quality gates (CLAUDE.md, rule 5) on every push and pull request.
+# Runs Carmia's quality gates (CLAUDE.md, rule 5) on every push and pull request.
 # Blocking: type checks, unit tests, the player build with its 150 KB budget, the player's
 # functional Playwright specs (axe accessibility, keyboard journeys, blocks), and the studio's
 # end-to-end tests against the full stack (Postgres, collab, renderer, the built studio).
@@ -36,7 +36,7 @@ jobs:
       - name: Unit tests (vitest)
         run: pnpm test
       - name: Player build and 150 KB budget
-        run: pnpm --filter @courseforge/player build
+        run: pnpm --filter @carmia/player build
 
   player-e2e:
     name: Player accessibility and functional tests

@@ -7,11 +7,11 @@ COPY packages ./packages
 COPY apps/studio ./apps/studio
 COPY apps/player ./apps/player
 COPY examples ./examples
-RUN pnpm install --frozen-lockfile --filter "@courseforge/studio..." --filter "@courseforge/player..."
+RUN pnpm install --frozen-lockfile --filter "@carmia/studio..." --filter "@carmia/player..."
 ENV NEXT_TELEMETRY_DISABLED=1
 # The export player (classic script, opens from file://) is packaged into web exports.
-RUN pnpm --filter @courseforge/player build:export
-RUN pnpm --filter @courseforge/studio build
+RUN pnpm --filter @carmia/player build:export
+RUN pnpm --filter @carmia/studio build
 
 # One-shot migration job: just the Prisma CLI and the migrations (a small image for self-hosters).
 FROM node:24-alpine AS migrate

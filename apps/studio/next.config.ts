@@ -5,7 +5,7 @@ const config: NextConfig = {
   output: "standalone",
   // Monorepo: trace workspace packages from the repo root.
   outputFileTracingRoot: fileURLToPath(new URL("../..", import.meta.url)),
-  transpilePackages: ["@courseforge/schema", "@courseforge/design", "@courseforge/motion", "@courseforge/blocks", "@courseforge/collab", "@courseforge/quality", "@courseforge/brand", "@courseforge/import"],
+  transpilePackages: ["@carmia/schema", "@carmia/design", "@carmia/motion", "@carmia/blocks", "@carmia/collab", "@carmia/quality", "@carmia/brand", "@carmia/import"],
   // A separate build folder lets a production build run beside next dev (NEXT_DIST_DIR=.next-check).
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,

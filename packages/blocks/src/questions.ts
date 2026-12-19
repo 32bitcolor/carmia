@@ -1,4 +1,4 @@
-import { isScoredKind, type Question } from "@courseforge/schema";
+import { isScoredKind, type Question } from "@carmia/schema";
 
 /** The question fields grading needs (knowledge-check content and quiz questions both fit). */
 export type QuestionData = Pick<Question, "kind" | "question" | "choices" | "answers" | "caseSensitive" | "pairs" | "sequence" | "feedback"> &

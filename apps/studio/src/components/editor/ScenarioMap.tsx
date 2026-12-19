@@ -1,6 +1,6 @@
 "use client";
 
-import { BLOCK_SCHEMAS, analyzeScenario, isDecision, isEnding, scenarioEdges, startScene, type BlockOf, type Scene, type ScenarioContent } from "@courseforge/schema";
+import { BLOCK_SCHEMAS, analyzeScenario, isDecision, isEnding, scenarioEdges, startScene, type BlockOf, type Scene, type ScenarioContent } from "@carmia/schema";
 import {
   Background, Controls, Handle, MarkerType, MiniMap, Position, ReactFlow, ReactFlowProvider, applyNodeChanges, useReactFlow,
   type Connection, type Edge, type FinalConnectionState, type Node, type NodeChange, type NodeProps,

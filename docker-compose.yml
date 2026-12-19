@@ -1,4 +1,4 @@
-# CourseForge stack. Secrets live in .env on the server (see .env.example).
+# Carmia stack. Secrets live in .env on the server (see .env.example).
 services:
   edge:
     image: nginx:1.29-alpine
@@ -50,7 +50,7 @@ services:
       # Optional email notifications (smtp://user:pass@host:587 or smtps://…:465) and the sender.
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-}
-      # Optional hosted sign-up (/signup): people ask for their own CourseForge, owners approve it, and
+      # Optional hosted sign-up (/signup): people ask for their own Carmia, owners approve it, and
       # deploy/tenants/agent.py on this server starts a separate install at <name>.TENANT_DOMAIN.
       TENANT_SIGNUP: ${TENANT_SIGNUP:-}
       TENANT_DOMAIN: ${TENANT_DOMAIN:-}

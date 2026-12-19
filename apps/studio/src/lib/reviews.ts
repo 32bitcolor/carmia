@@ -1,6 +1,6 @@
 import "server-only";
 import { requireCourse } from "./access";
-import type { Course } from "@courseforge/schema";
+import type { Course } from "@carmia/schema";
 import { createCipheriv, createDecipheriv, createHash, randomBytes, scryptSync } from "node:crypto";
 import { jwtVerify, SignJWT } from "jose";
 import { cookies } from "next/headers";
@@ -53,7 +53,7 @@ export async function createReviewLink(user: SessionUser, courseId: string, opts
   if (user.role === "VIEWER") throw new Error("Viewers can't share courses for review.");
   await requireCourse(user, courseId, "edit");
   const org = await orgSettings();
-  if (!org.reviewLinksEnabled) throw new Error("Review links are turned off for this CourseForge (Admin → Settings).");
+  if (!org.reviewLinksEnabled) throw new Error("Review links are turned off for this Carmia (Admin → Settings).");
   if (org.reviewLinkRequirePassword && !opts.password) throw new Error("Review links need a password here: add one.");
   if (org.reviewLinkMaxDays > 0 && (!opts.expiresDays || opts.expiresDays > org.reviewLinkMaxDays)) opts = { ...opts, expiresDays: org.reviewLinkMaxDays };
   const course = await readLiveCourse(courseId, user);

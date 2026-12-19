@@ -2,10 +2,10 @@
 // The owner offers a course to LMSs and makes a registration link; Moodle's admin pastes it (dynamic registration)
 // and activates the tool; the teacher adds the course with deep linking ("Select content"); the learner fails the
 // quiz (Moodle's gradebook shows 50), then comes back in a fresh browser (another device: progress is kept by
-// CourseForge), retries the missed question and passes (100). Plus: the launch refuses replays, the anonymous
+// Carmia), retries the missed question and passes (100). Plus: the launch refuses replays, the anonymous
 // live endpoints refuse an LTI package, and the results page names the learner.
 // Moodle must reach the studio, so run the studio on the LAN address:
-//   PUBLIC_URL=http://<this machine's LAN IP>:3100 pnpm --filter @courseforge/studio dev
+//   PUBLIC_URL=http://<this machine's LAN IP>:3100 pnpm --filter @carmia/studio dev
 //   MOODLE_LAB_KEY=… node tests/lti.e2e.mjs
 // (The studio UI is driven at localhost: next dev serves its scripts only there. Moodle uses PUBLIC_URL.)
 // Each run adds an activity to Moodle course 2 and, the first time, registers the tool (harmless clutter).
@@ -65,7 +65,7 @@ try {
   check(/Version 1 · 0 launches/.test(row), `Export → LMS link (LTI) offers the course to LMSs: "${row}"`);
   await studio.keyboard.press("Escape");
 
-  /* ---------------------------------------------------------- Moodle registers CourseForge */
+  /* ---------------------------------------------------------- Moodle registers Carmia */
   const admin = await (await browser.newContext()).newPage();
   await studio.goto(base + "/admin/lti");
   const issuerKnown = (await studio.locator("tbody tr", { hasText: MOODLE }).count()) > 0;
@@ -81,13 +81,13 @@ try {
     await activate.first().click();
     await admin.waitForTimeout(2000);
     await studio.reload();
-    check((await studio.locator("tbody tr", { hasText: MOODLE }).count()) === 1, "Moodle registered CourseForge from the link (dynamic registration)");
+    check((await studio.locator("tbody tr", { hasText: MOODLE }).count()) === 1, "Moodle registered Carmia from the link (dynamic registration)");
     const again = await (await fetch(reg + "&openid_configuration=" + encodeURIComponent(`${MOODLE}/mod/lti/openid-configuration.php`))).text();
     check(/expired or was already used/.test(again), "a registration link works only once");
   }
-  // The tool's id in Moodle: the newest active CourseForge tool.
+  // The tool's id in Moodle: the newest active Carmia tool.
   await admin.goto(as("admin", "/mod/lti/toolconfigure.php"));
-  const edit = admin.locator(".tool-card", { hasText: "CourseForge" }).locator("a[href*='typessettings'], a[href*='typeid=']").last();
+  const edit = admin.locator(".tool-card", { hasText: "Carmia" }).locator("a[href*='typessettings'], a[href*='typeid=']").last();
   await edit.waitFor({ timeout: 20_000 }).catch(() => undefined);
   const typeid = (await edit.getAttribute("href").catch(() => ""))?.match(/(?:id|typeid)=(\d+)/)?.[1] ?? process.env.MOODLE_TOOL_ID;
   check(!!typeid, `the tool is active in Moodle (type ${typeid})`);
@@ -108,7 +108,7 @@ try {
     if (!picker) await teacher.keyboard.press("Escape");
   }
   if (!picker) console.log("frames:", teacher.frames().map((f) => f.url()));
-  check(!!picker, "Select content opens CourseForge's course picker inside Moodle");
+  check(!!picker, "Select content opens Carmia's course picker inside Moodle");
   if (!picker) throw new Error("No course picker: see the frames above.");
   await picker.getByText(TITLE).click();
   await picker.getByRole("button", { name: "Add course" }).click();
@@ -194,7 +194,7 @@ try {
     await learner2.screenshot({ path: "/tmp/lti-relaunch-fail.png" });
     throw e;
   });
-  check(true, "a new browser picks up where the learner left off (progress kept by CourseForge)");
+  check(true, "a new browser picks up where the learner left off (progress kept by Carmia)");
   await f2.getByRole("button", { name: /Resume course|Review course/ }).click();
   const toggle = f2.getByRole("button", { name: "Open course menu" });
   if (await toggle.waitFor({ timeout: 4000 }).then(() => true, () => false)) {

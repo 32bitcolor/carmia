@@ -7,9 +7,9 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
 COPY packages ./packages
 COPY apps/player ./apps/player
 COPY examples ./examples
-RUN pnpm install --frozen-lockfile --filter "@courseforge/player..." && pnpm --filter @courseforge/player build
+RUN pnpm install --frozen-lockfile --filter "@carmia/player..." && pnpm --filter @carmia/player build
 # The public showcase course, served at /demo/tour/.
-RUN pnpm --filter @courseforge/player build:tour && rm -rf apps/player/dist-tour/golden
+RUN pnpm --filter @carmia/player build:tour && rm -rf apps/player/dist-tour/golden
 
 FROM nginx:1.29-alpine
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf

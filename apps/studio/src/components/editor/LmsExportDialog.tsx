@@ -1,6 +1,6 @@
 "use client";
 
-import type { Course, Tracking } from "@courseforge/schema";
+import type { Course, Tracking } from "@carmia/schema";
 import { Download, Radio, Upload, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";

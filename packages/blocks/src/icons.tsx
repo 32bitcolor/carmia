@@ -1,4 +1,4 @@
-import type { IconName } from "@courseforge/schema";
+import type { IconName } from "@carmia/schema";
 import {
   AlertTriangle, BookOpen, Briefcase, Calendar, ChartColumn, Check, Clock, Cloud, Compass, Flag, Gift, Globe, GraduationCap, Handshake, Heart, House, Key, Layers,
   Leaf, Lightbulb, Lock, Mail, MessageCircle, Phone, PiggyBank, Puzzle, Rocket, Search, Settings, Shield, Smile, Sparkles, Star, Target, TrendingUp, Trophy, User,

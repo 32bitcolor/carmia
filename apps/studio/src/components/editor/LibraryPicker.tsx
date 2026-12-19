@@ -14,7 +14,7 @@ export interface LibraryMedia {
   alt: string;
 }
 
-/** Choose an image from CourseForge's image library (uploads, imports and screenshots), with its saved alt text. */
+/** Choose an image from Carmia's image library (uploads, imports and screenshots), with its saved alt text. */
 export function LibraryPicker({ onPick, onClose }: { onPick: (m: LibraryMedia) => void; onClose: () => void }) {
   const [q, setQ] = useState("");
   const [folder, setFolder] = useState("all");

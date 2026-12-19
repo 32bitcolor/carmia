@@ -1,4 +1,4 @@
-# Developing CourseForge
+# Developing Carmia
 
 ## Local stack
 
@@ -13,10 +13,10 @@ podman start cf-postgres 2>/dev/null || podman run -d --name cf-postgres -e POST
   COLLAB_SECRET=dev-collab-secret-change-me-0123456789abcdef node src/server.ts)
 
 # player builds (the studio's live preview and web export use them)
-pnpm --filter @courseforge/player build && pnpm --filter @courseforge/player build:export
+pnpm --filter @carmia/player build && pnpm --filter @carmia/player build:export
 
 # studio (:3100, reads apps/studio/.env.local; copies sample media + player into public/)
-pnpm --filter @courseforge/studio dev
+pnpm --filter @carmia/studio dev
 ```
 
 Create the first account at http://localhost:3100/setup. The Playwright suites expect `owner@courseforge.local` / `dev-password-123`.
@@ -27,7 +27,7 @@ Create the first account at http://localhost:3100/setup. The Playwright suites e
 |---|---|
 | Types | `pnpm -r typecheck` |
 | Unit (contrast contract, collab ops, Rise import) | `pnpm test` |
-| Player budget (≤150 KB gz initial JS) | `pnpm --filter @courseforge/player build` |
+| Player budget (≤150 KB gz initial JS) | `pnpm --filter @carmia/player build` |
 | Player: axe, keyboard, visual baselines, 60fps | `cd apps/player && npx playwright test` |
 | Studio: axe on every surface, members + two-user collaboration, sidebar + drawer navigation, library search/filters/views, sharing (private courses, people, team folders, org visibility, shortcuts, MCP obeys the same rules) | `cd apps/studio && npx playwright test` (needs the local stack) |
 | End-to-end scripts | `node apps/studio/tests/studio-editor.e2e.mjs <dir>` and `UPLOAD_FILE=<jpg> node apps/studio/tests/studio-step4.e2e.mjs <dir>` |
@@ -49,13 +49,13 @@ Stop the servers afterwards with the pids in `$CI_LOGS/pids`.
 | Importers (Word, PowerPoint, PDF, Rise zip through Import…; Markdown and .pptx over MCP import_course; errors) | `node apps/studio/tests/import.e2e.mjs` |
 | Inline preview (MCP Apps: a spec-following test host renders the ui:// resource in a sandbox under its declared CSP, handshake, app-only tool, player, deep link, full screen, open link) | `node apps/studio/tests/mcp-app.e2e.mjs` |
 | Real Moodle (lab LXC 114 at http://10.0.1.237: SCORM 1.2, 2004 and live packages uploaded through Moodle's form; resume, retry, review mode, new attempt, grades) | `MOODLE_LAB_KEY=… node apps/studio/tests/moodle.e2e.mjs [scorm12\|scorm2004\|live]` (the key is in the lab's `/var/moodledata/cflab.key`) |
-| LTI 1.3 against the same Moodle (dynamic registration, deep linking, launch, resume on another device, gradebook 50 then 100, results, security). Run the studio on the LAN address so Moodle can reach it: `PUBLIC_URL=http://<LAN IP>:3100 pnpm --filter @courseforge/studio dev`. The lab allows outbound calls to 10.x and port 3100 (`curlsecurityblockedhosts` without 10.0.0.0/8, `curlsecurityallowedport` plus 3100); a stock Moodle refuses them | `MOODLE_LAB_KEY=… [MOODLE_TOOL_ID=1] node apps/studio/tests/lti.e2e.mjs` |
+| LTI 1.3 against the same Moodle (dynamic registration, deep linking, launch, resume on another device, gradebook 50 then 100, results, security). Run the studio on the LAN address so Moodle can reach it: `PUBLIC_URL=http://<LAN IP>:3100 pnpm --filter @carmia/studio dev`. The lab allows outbound calls to 10.x and port 3100 (`curlsecurityblockedhosts` without 10.0.0.0/8, `curlsecurityallowedport` plus 3100); a stock Moodle refuses them | `MOODLE_LAB_KEY=… [MOODLE_TOOL_ID=1] node apps/studio/tests/lti.e2e.mjs` |
 | Self-hosted install (run `deploy/selfhost/install.sh` on a fresh Docker machine, then: setup, collab, uploads, renderer, exports, import, MCP, /demo, docs) | `STUDIO_URL=… SETUP_TOKEN=… node apps/studio/tests/selfhost-smoke.e2e.mjs` |
 | Rebuild the showcase demo course (`examples/showcase/meetings-that-matter.json`, served at `/demo/tour/`) | `node apps/studio/scripts/build-showcase.mjs` (fails if the course checker finds errors) |
 | File review (video, PDF and image review outside a course: anchors, pins, versions, link rules, CSV, MCP tools; needs internet for the MCP part) | `node apps/studio/tests/file-review.e2e.mjs <dir with clip.mp4 clip2.mp4 doc.pdf mock.png fake.pdf>` |
-| Live packages (MCP, strict SCORM LMS on another origin, publish, resume, turn off) | `node apps/studio/tests/live.e2e.mjs` (needs `pnpm --filter @courseforge/player build:export`) |
+| Live packages (MCP, strict SCORM LMS on another origin, publish, resume, turn off) | `node apps/studio/tests/live.e2e.mjs` (needs `pnpm --filter @carmia/player build:export`) |
 | Review links, comments and PDF export (needs the renderer) | `node apps/studio/tests/review.e2e.mjs <dir>` |
-| LMS conformance (SCORM 1.2/2004 strict runtime; xAPI and cmi5 against a real LRS) | Start the LRS once: `podman run -d --name cf-lrs -p 127.0.0.1:8090:8080 -e LRSQL_API_KEY_DEFAULT=cfkey -e LRSQL_API_SECRET_DEFAULT=cfsecret -e LRSQL_ADMIN_USER_DEFAULT=admin -e LRSQL_ADMIN_PASS_DEFAULT=admin-pass-123 -e LRSQL_ALLOW_ALL_ORIGINS=true docker.io/yetanalytics/lrsql:latest`, build the export player (`pnpm --filter @courseforge/player build:export`), then `node apps/studio/tests/lms.e2e.mjs [scorm12\|scorm2004\|xapi\|cmi5]` |
+| LMS conformance (SCORM 1.2/2004 strict runtime; xAPI and cmi5 against a real LRS) | Start the LRS once: `podman run -d --name cf-lrs -p 127.0.0.1:8090:8080 -e LRSQL_API_KEY_DEFAULT=cfkey -e LRSQL_API_SECRET_DEFAULT=cfsecret -e LRSQL_ADMIN_USER_DEFAULT=admin -e LRSQL_ADMIN_PASS_DEFAULT=admin-pass-123 -e LRSQL_ALLOW_ALL_ORIGINS=true docker.io/yetanalytics/lrsql:latest`, build the export player (`pnpm --filter @carmia/player build:export`), then `node apps/studio/tests/lms.e2e.mjs [scorm12\|scorm2004\|xapi\|cmi5]` |
 
 Update visual baselines only on purpose: `npx playwright test visual --update-snapshots`, after checking the diffs.
 

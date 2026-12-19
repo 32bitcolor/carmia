@@ -11,7 +11,7 @@ import { authenticateBearer } from "@/lib/tokens";
 async function handle(req: Request) {
   const auth = await authenticateBearer(req.headers.get("authorization"));
   if (!auth) {
-    return new Response(JSON.stringify({ error: "unauthorized", error_description: "Sign in with OAuth or send Authorization: Bearer <CourseForge API token>." }), {
+    return new Response(JSON.stringify({ error: "unauthorized", error_description: "Sign in with OAuth or send Authorization: Bearer <Carmia API token>." }), {
       status: 401,
       headers: { "content-type": "application/json", "www-authenticate": `Bearer resource_metadata="${PUBLIC_URL}/.well-known/oauth-protected-resource/mcp"` },
     });

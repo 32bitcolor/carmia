@@ -1,5 +1,5 @@
 {
-  "name": "@courseforge/brand",
+  "name": "@carmia/brand",
   "version": "0.0.0",
   "license": "MIT",
   "type": "module",
@@ -10,8 +10,8 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@courseforge/design": "workspace:*",
-    "@courseforge/schema": "workspace:*",
+    "@carmia/design": "workspace:*",
+    "@carmia/schema": "workspace:*",
     "culori": "^4.0.2",
     "zod": "^4.6.7"
   },

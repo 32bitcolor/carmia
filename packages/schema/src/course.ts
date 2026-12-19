@@ -231,6 +231,6 @@ export const Course = z
       .default([])
       .describe("Footnotes. Reference one from rich text with <a href=\"#fn:ID\">*</a>: numbered per lesson, listed at the end of the lesson"),
   })
-  .describe("A CourseForge course document");
+  .describe("A Carmia course document");
 export type Course = z.infer<typeof Course>;
 export type CourseInput = z.input<typeof Course>;

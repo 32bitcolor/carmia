@@ -1,7 +1,7 @@
 "use client";
 
-import type { ThemeTokens } from "@courseforge/design";
-import type { BlockDefaults, Course } from "@courseforge/schema";
+import type { ThemeTokens } from "@carmia/design";
+import type { BlockDefaults, Course } from "@carmia/schema";
 import { Eye, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { BlockDefaultsEditor } from "./BlockDefaultsEditor";

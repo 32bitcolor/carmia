@@ -1,6 +1,6 @@
 "use client";
 
-import { BLOCK_CATALOG, type BlockDefault, type BlockDefaults, type BlockType } from "@courseforge/schema";
+import { BLOCK_CATALOG, type BlockDefault, type BlockDefaults, type BlockType } from "@carmia/schema";
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 

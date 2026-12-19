@@ -2,7 +2,7 @@
 
 ## Step 1: performance budget and quality gates ✅ (2026-10-29)
 
-- **Bundle budget met: 142 KB gzipped initial JS**, down from 190 KB. The course is validated and its light/dark themes precomputed at build time (`virtual:cf-course`). Zod and the colour engine load only for `?review`, `?theme=` or `?src=`. `pnpm --filter @courseforge/player build` fails if the budget is exceeded (`scripts/check-budget.mjs`).
+- **Bundle budget met: 142 KB gzipped initial JS**, down from 190 KB. The course is validated and its light/dark themes precomputed at build time (`virtual:cf-course`). Zod and the colour engine load only for `?review`, `?theme=` or `?src=`. `pnpm --filter @carmia/player build` fails if the budget is exceeded (`scripts/check-budget.mjs`).
 - **New gates**, all green (52 Playwright tests in total):
   - `keyboard.spec.ts`: 6 keyboard-only journeys (cover, continue gate, accordion, tabs with arrows/Home/End, flashcards, knowledge check, sidebar focus visibility).
   - `visual.spec.ts`: 12 screenshot baselines (meridian light desktop, nocturne dark desktop, meridian mobile × cover + 3 lessons), stable across runs. Update deliberately with `npx playwright test visual --update-snapshots`.
@@ -31,7 +31,7 @@
 
 ## Step 3: editing on the canvas ✅ (2026-10-30)
 
-- **Editing happens on the real renderer.** `@courseforge/blocks` has an optional editing context (`EditingProvider`, `Txt`, editable `Rich`). The studio provides it; the player never does, so learners get identical output (visual baselines unchanged) and the bundle grew only 0.7 KB.
+- **Editing happens on the real renderer.** `@carmia/blocks` has an optional editing context (`EditingProvider`, `Txt`, editable `Rich`). The studio provides it; the player never does, so learners get identical output (visual baselines unchanged) and the bundle grew only 0.7 KB.
 - **Inline editing** of headings, body text, list and accordion items, process steps, stat labels, captions, quote attributions and knowledge-check questions. Accordions open fully in the editor.
 - **Rich text** via Tiptap, supplied by the studio. A bubble menu offers bold, italic, underline, highlight, link and lists. Output stays within the ADR 0003 HTML subset.
 - **Canvas:**

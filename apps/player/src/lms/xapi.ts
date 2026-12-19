@@ -1,4 +1,4 @@
-import type { Course } from "@courseforge/schema";
+import type { Course } from "@carmia/schema";
 import { interactionType, isoDuration, isUnscored } from "./interactions.ts";
 import { xapiSurveyStatement } from "./survey.ts";
 import { decodeState, encodeState, type ProgressState, type Summary } from "./state.ts";
@@ -123,7 +123,7 @@ export class Lrs {
       const r = await this.request("statements", { method: "POST", body: next.s }).catch(() => null);
       if (!r) return; // network error: it stays queued and goes with the next send
       this.queue.shift();
-      if (!r.ok) console.warn("CourseForge: the LRS rejected a statement", r.status, await r.text().catch(() => ""));
+      if (!r.ok) console.warn("Carmia: the LRS rejected a statement", r.status, await r.text().catch(() => ""));
       next.done(r.ok);
     }
   }
@@ -242,7 +242,7 @@ export function xapiAdapter(course: Course, cfg: { activityId: string }): LmsAda
     standard: "xapi",
     async init() {
       if (!endpoint || !auth) {
-        console.warn("CourseForge: launched without xAPI parameters; progress is kept in this browser only.");
+        console.warn("Carmia: launched without xAPI parameters; progress is kept in this browser only.");
         return { state: null, mode: "normal" };
       }
       let actor: Record<string, unknown>;

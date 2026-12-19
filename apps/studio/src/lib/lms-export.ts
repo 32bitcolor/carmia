@@ -1,5 +1,5 @@
 import "server-only";
-import type { Course } from "@courseforge/schema";
+import type { Course } from "@carmia/schema";
 import { zipSync, type Zippable } from "fflate";
 import { webFiles } from "./export";
 

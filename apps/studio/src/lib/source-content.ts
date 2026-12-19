@@ -84,14 +84,14 @@ export async function extractText(name: string, data: Uint8Array): Promise<{ tex
     if (e === "html" || e === "htm") return { text: tidy(stripTags(utf8())) };
     if (e === "xlsx") return { text: tidy(await xlsxText(data)) };
     if (["docx", "pptx", "pdf", "zip"].includes(e)) {
-      const { importFile } = await import("@courseforge/import");
+      const { importFile } = await import("@carmia/import");
       const r = await importFile(name, data, { notes: true });
       const text = courseText(r.course as never);
       return { text, ...(!text && { note: e === "pdf" ? "No text found: it may be a scanned PDF (pictures of pages)." : "No text found." }) };
     }
     if (["mp3", "m4a", "wav", "ogg", "aac", "mp4", "webm", "mov"].includes(e)) return { text: "", note: "Audio and video have no text to extract: add a transcript (.vtt, .srt or .txt) alongside it." };
     if (e === "story") return { text: "", note: "Storyline project files can't be read: publish the slides' text (or a Word translation export) and add that instead." };
-    return { text: "", note: "This type of file has no text CourseForge can read." };
+    return { text: "", note: "This type of file has no text Carmia can read." };
   } catch (err) {
     return { text: "", note: `The text couldn't be read (${err instanceof Error ? err.message : "unknown error"}).` };
   }

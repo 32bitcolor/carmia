@@ -1,4 +1,4 @@
-# Deploying CourseForge
+# Deploying Carmia
 
 This page is about our own dev and prod servers. Self-hosters use the one-line installer in `deploy/selfhost/` (see `docs/help/self-hosting.md`); its images are published by `.github/workflows/release-images.yml` on version tags.
 

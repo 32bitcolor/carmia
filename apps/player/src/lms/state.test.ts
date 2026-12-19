@@ -1,4 +1,4 @@
-import { Course } from "@courseforge/schema";
+import { Course } from "@carmia/schema";
 import { describe, expect, it } from "vitest";
 import { decodeState, encodeState, summarize, type ProgressState } from "./state.ts";
 import { formatResponse, interactionType, isoDuration, numericPattern, timespan12, timestamp2004 } from "./interactions.ts";

@@ -1,5 +1,5 @@
 import "server-only";
-import type { Course } from "@courseforge/schema";
+import type { Course } from "@carmia/schema";
 import { createHash, randomBytes } from "node:crypto";
 import { requireCourse } from "./access";
 import { hashPassword, type SessionUser } from "./auth";
@@ -274,7 +274,7 @@ export function loaderHtml(title: string, token: string, cfg: object, kind: stri
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex" />
-    <meta name="generator" content="CourseForge (${esc(kind)})" />
+    <meta name="generator" content="Carmia (${esc(kind)})" />
     <title>${esc(title)}</title>
     <script id="cf-lms" type="application/json">${config}</script>
     <style>

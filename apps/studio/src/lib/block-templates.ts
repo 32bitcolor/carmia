@@ -1,5 +1,5 @@
 import "server-only";
-import { Block, starterBlock, starterQuestion, type BlockInput } from "@courseforge/schema";
+import { Block, starterBlock, starterQuestion, type BlockInput } from "@carmia/schema";
 import { z } from "zod";
 import type { SessionUser } from "./auth";
 import { audit } from "./audit";
@@ -11,7 +11,7 @@ export { instantiate };
 
 /**
  * Block templates: a reusable run of blocks. Built-in ones ship with
- * CourseForge; saved ones are shared across the organisation. Inserting a
+ * Carmia; saved ones are shared across the organisation. Inserting a
  * template gives every block and item a fresh id (and keeps internal
  * references, like scenario choices pointing at scenes, intact).
  */

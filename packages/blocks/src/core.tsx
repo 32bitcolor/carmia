@@ -1,8 +1,8 @@
-import type { Block, BlockStyle, ColumnWidth, Course, QuestionBank, QuestionKind } from "@courseforge/schema";
+import type { Block, BlockStyle, ColumnWidth, Course, QuestionBank, QuestionKind } from "@carmia/schema";
 import type { Answer } from "./questions.ts";
-import { BLOCK_CATALOG } from "@courseforge/schema/catalog";
-import { makeT, textDirection, type Labels, type T } from "@courseforge/schema/labels";
-import { Reveal, type EntranceName, type StaggerName } from "@courseforge/motion";
+import { BLOCK_CATALOG } from "@carmia/schema/catalog";
+import { makeT, textDirection, type Labels, type T } from "@carmia/schema/labels";
+import { Reveal, type EntranceName, type StaggerName } from "@carmia/motion";
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ElementType, type ReactNode } from "react";
 
 /* ------------------------------------------------------------------- labels */
@@ -235,7 +235,7 @@ function TermPopover({ glossary }: { glossary: Course["glossary"] }) {
 
 /**
  * Print / PDF rendering: the print presentations of interactive blocks
- * (from "@courseforge/blocks/print", loaded only when printing). null = screen.
+ * (from "@carmia/blocks/print", loaded only when printing). null = screen.
  */
 export const PrintContext = createContext<Partial<Record<string, ComponentType<BlockProps<never>>>> | null>(null);
 export const usePrint = () => useContext(PrintContext);

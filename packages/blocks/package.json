@@ -1,5 +1,5 @@
 {
-  "name": "@courseforge/blocks",
+  "name": "@carmia/blocks",
   "version": "0.0.0",
   "license": "MIT",
   "type": "module",
@@ -14,9 +14,9 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@courseforge/design": "workspace:*",
-    "@courseforge/motion": "workspace:*",
-    "@courseforge/schema": "workspace:*",
+    "@carmia/design": "workspace:*",
+    "@carmia/motion": "workspace:*",
+    "@carmia/schema": "workspace:*",
     "highlight.js": "^11.12.0",
     "katex": "^0.19.1",
     "lucide-react": "^1.64.0",

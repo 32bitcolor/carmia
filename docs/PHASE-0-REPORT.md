@@ -9,25 +9,25 @@
 | Name and licence decided | ✅ CourseForge. AGPL-3.0 studio; MIT schema, design, motion, blocks, rise-import and player |
 | Design + motion spec | ✅ `docs/DESIGN-SPEC.md`, `docs/MOTION-SPEC.md` (v0.1, awaiting your sign-off) |
 | Monorepo | ✅ pnpm workspaces, TypeScript 7, Vite 8, Vitest 5, Playwright |
-| Schema package | ✅ `@courseforge/schema`: Zod 4 course document, 14 block types with 2–5 variants each, block catalogue, JSON Schema generator |
-| Theme engine prototype | ✅ `@courseforge/design`: OKLCH palettes, contrast solver, 6 surfaces, light/dark, fluid type, 4 starter themes, CSS emitter |
+| Schema package | ✅ `@carmia/schema`: Zod 4 course document, 14 block types with 2–5 variants each, block catalogue, JSON Schema generator |
+| Theme engine prototype | ✅ `@carmia/design`: OKLCH palettes, contrast solver, 6 surfaces, light/dark, fluid type, 4 starter themes, CSS emitter |
 | Rise-import feasibility spike | ✅ Feasible. Converter built; 88% of a real export converted (`docs/spikes/rise-import.md`) |
 | 3 golden-sample lessons rendered, judged "better than Rise" | ✅ Rendered. **The "better than Rise" verdict is yours to make**: see below |
 
 ## What exists
 
-- **`@courseforge/schema`.** The single source of truth. 14 blocks: text, statement, note, quote, list, image, divider, continue, accordion, tabs, flashcards, process, stats, knowledge-check. Variant is always a layout, so switching it is lossless. `BLOCK_CATALOG` carries "use when" guidance written for AI agents.
-- **`@courseforge/design`.**
+- **`@carmia/schema`.** The single source of truth. 14 blocks: text, statement, note, quote, list, image, divider, continue, accordion, tabs, flashcards, process, stats, knowledge-check. Variant is always a layout, so switching it is lossless. `BLOCK_CATALOG` carries "use when" guidance written for AI agents.
+- **`@carmia/design`.**
   - Any brand colour produces a full token set.
   - The contrast solver moves lightness only. It is property-tested across **96 brand colours × 4 themes × 2 modes × 6 surfaces**: every text, accent, focus and fill pair meets WCAG AA.
-- **`@courseforge/motion`.**
+- **`@carmia/motion`.**
   - 4 personalities and 9 entrance types, with stagger capped at 600ms.
   - Entrances queue in document order.
   - Count-ups, springs, and full reduced-motion handling: the OS setting plus the learner's own toggle.
-- **`@courseforge/blocks`.** One React renderer per block, used everywhere: the "no second implementation" rule from the plan.
+- **`@carmia/blocks`.** One React renderer per block, used everywhere: the "no second implementation" rule from the plan.
   - Continue gating, completion tracking, a rich-text sanitiser.
   - WAI-ARIA patterns for accordion, tabs and radio groups.
-- **`@courseforge/rise-import`.** Extracts and converts Rise exports, with a report of anything skipped.
+- **`@carmia/rise-import`.** Extracts and converts Rise exports, with a report of anything skipped.
 - **`apps/player`** includes:
   - a cover page and sidebar with progress rings
   - lesson headers in three styles, a scroll-progress bar, and View Transitions between lessons

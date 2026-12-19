@@ -1,6 +1,6 @@
 "use client";
 
-import { Question } from "@courseforge/schema";
+import { Question } from "@carmia/schema";
 import { Check, Library, Loader2, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";

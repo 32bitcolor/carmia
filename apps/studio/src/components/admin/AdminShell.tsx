@@ -15,7 +15,7 @@ const NAV = [
   { id: "audit", href: "/admin/audit", label: "Audit log", icon: ScrollText },
   { id: "settings", href: "/admin/settings", label: "Settings", icon: Settings2 },
   // Only when hosted sign-up is on (TENANT_SIGNUP=1).
-  { id: "tenants", href: "/admin/tenants", label: "Hosted CourseForges", icon: Server },
+  { id: "tenants", href: "/admin/tenants", label: "Hosted Carmias", icon: Server },
 ] as const;
 export type AdminSection = (typeof NAV)[number]["id"];
 

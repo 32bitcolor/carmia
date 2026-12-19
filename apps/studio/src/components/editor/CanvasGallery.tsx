@@ -1,7 +1,7 @@
 "use client";
 
-import { CanvasStage } from "@courseforge/blocks/canvas";
-import { Block, initialCanvasState, type BlockOf } from "@courseforge/schema";
+import { CanvasStage } from "@carmia/blocks/canvas";
+import { Block, initialCanvasState, type BlockOf } from "@carmia/schema";
 import { Plus, Shapes, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";

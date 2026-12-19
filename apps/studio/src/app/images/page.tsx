@@ -9,7 +9,7 @@ import { parseFilters } from "@/lib/image-library-types";
 
 export const metadata = { title: "Images" };
 
-/** The image library: every image in CourseForge (uploads, imports, screenshots) in folders, with labels, filters and freshness. */
+/** The image library: every image in Carmia (uploads, imports, screenshots) in folders, with labels, filters and freshness. */
 export default async function ImagesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireUser();
   const filters = parseFilters(await searchParams);

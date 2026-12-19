@@ -13,7 +13,7 @@ export function stripAnsi(s: string): string {
 
 const REASONS: [RegExp, string][] = [
   [/ERR_NAME_NOT_RESOLVED|ENOTFOUND|getaddrinfo/i, "The app's address couldn't be found. Check the start address in the capture profile."],
-  [/ERR_CONNECTION_REFUSED|ECONNREFUSED|ERR_CONNECTION_RESET|ERR_FAILED|ERR_ADDRESS_UNREACHABLE|ERR_INTERNET_DISCONNECTED/i, "The app didn't respond. It may be down or unreachable from the CourseForge server."],
+  [/ERR_CONNECTION_REFUSED|ECONNREFUSED|ERR_CONNECTION_RESET|ERR_FAILED|ERR_ADDRESS_UNREACHABLE|ERR_INTERNET_DISCONNECTED/i, "The app didn't respond. It may be down or unreachable from the Carmia server."],
   [/ERR_CERT|SSL|certificate/i, "The app's security certificate wasn't accepted."],
   [/Timeout|timed out|exceeded/i, "The page took too long to load."],
   [/sign.?in|log.?in|password|credentials|2-step|one-time code|TOTP/i, "Signing in to the app didn't work. Check the capture profile's sign-in details."],

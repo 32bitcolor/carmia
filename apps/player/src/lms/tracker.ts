@@ -1,6 +1,6 @@
-import type { QuizAttempt } from "@courseforge/blocks/quiz";
-import type { TrackEvent } from "@courseforge/blocks";
-import type { Course } from "@courseforge/schema";
+import type { QuizAttempt } from "@carmia/blocks/quiz";
+import type { TrackEvent } from "@carmia/blocks";
+import type { Course } from "@carmia/schema";
 import { emptyState, mergeStoryline, resultStoryline, summarize, type ProgressState, type Summary } from "./state.ts";
 
 export type AnswerEvent = Extract<TrackEvent, { type: "answer" }>;

@@ -1,6 +1,6 @@
-# CourseForge Motion Spec (v0.1, Phase 0)
+# Carmia Motion Spec (v0.1, Phase 0)
 
-Rise gives authors one switch: block entrance animations on or off. CourseForge gives every course a **motion personality**, every block a choice of **entrance**, and every interaction a purposeful **transition**, while staying smooth and accessible.
+Rise gives authors one switch: block entrance animations on or off. Carmia gives every course a **motion personality**, every block a choice of **entrance**, and every interaction a purposeful **transition**, while staying smooth and accessible.
 
 ## 1. Rules
 

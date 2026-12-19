@@ -11,7 +11,7 @@ In an image field you can **Upload** (or drop or paste a file; you can also drag
 
 - Uploads (JPEG, PNG, WebP, GIF, AVIF) are converted to WebP and sized for the web automatically (2400 pixels on the long side at most), with hidden metadata such as camera location removed.
 - To keep a file exactly as it is, for example a screenshot or diagram that must stay pixel-sharp, tick **Keep the original file** under the image's upload buttons (or **Keep original** in the image library) before uploading. The choice is remembered on your browser. Original files keep any hidden metadata, and SVG files are always converted.
-- **Free images** searches openly licensed photos (CC0, public domain, CC BY and CC BY-SA). The picture is copied into CourseForge and its credit filled in for you; keep the credit where the licence asks for it.
+- **Free images** searches openly licensed photos (CC0, public domain, CC BY and CC BY-SA). The picture is copied into Carmia and its credit filled in for you; keep the credit where the licence asks for it.
 - Click the preview to set the **focal point**: the part that stays in view when the image is cropped on small screens.
 - Image blocks show the **whole picture at its own proportions**, like Rise, which suits screenshots and diagrams. To make photos line up in a uniform frame, set the block's **Shape** to 16:9, 4:3, 1:1 or 21:9; the picture is then cropped around its focal point. Banners and backgrounds are always cropped.
 - **Alt text** describes the image for people who can't see it. Say what matters in context ("A manager listening, arms uncrossed"), not "image of". Tick **Decorative** only when the image adds nothing to the meaning.
@@ -19,7 +19,7 @@ In an image field you can **Upload** (or drop or paste a file; you can also drag
 
 ## The image library
 
-**Images** in the sidebar holds every picture in CourseForge: uploads, images from imported courses, and [screenshots of your apps](/help/screen-capture). Everyone can browse it; editors and owners organise it.
+**Images** in the sidebar holds every picture in Carmia: uploads, images from imported courses, and [screenshots of your apps](/help/screen-capture). Everyone can browse it; editors and owners organise it.
 
 - **Folders** (left) can be nested. Select **New folder**, or **New subfolder** inside one; **Rename**, **Move** and **Delete** are above a folder's images. Deleting a folder never deletes images: they move up to its parent. Drag images onto a folder to file them.
 - **Upload** puts images straight into the folder you're viewing (you can also drop files onto the page).
@@ -60,17 +60,17 @@ The **Embed** block shows any `https://` page (a form, a map, a slide deck) in a
 The **Storyline** block runs an interaction you built in Articulate Storyline inside the lesson, so you don't have to rebuild it.
 
 1. In Storyline, publish for **Web** or **LMS** and zip the output folder. Publish for **LMS** (SCORM 1.2 or 2004) if the block should decide the course result (see below).
-2. Add a Storyline block, open its settings and choose **Upload**. The zip can be up to 95 MB. CourseForge unpacks it and finds the page that starts it (`index_lms.html` for an LMS publish, `story.html` for a web publish, or the page named in `imsmanifest.xml`).
+2. Add a Storyline block, open its settings and choose **Upload**. The zip can be up to 95 MB. Carmia unpacks it and finds the page that starts it (`index_lms.html` for an LMS publish, `story.html` for a web publish, or the page named in `imsmanifest.xml`).
 3. Give it a title so screen readers can announce it.
 
 Things to know:
 
-- **It runs sandboxed.** Storyline content is someone else's JavaScript, so it can't read your cookies or reach CourseForge. Content that stores its own progress in the browser may not remember it between visits.
+- **It runs sandboxed.** Storyline content is someone else's JavaScript, so it can't read your cookies or reach Carmia. Content that stores its own progress in the browser may not remember it between visits.
 - **Completion.** Learners finish the block by reaching the end of the lesson as usual, or when the Storyline content reports that it's complete.
 - **Track the course by a Storyline block** (like Rise's *Track using a Storyline block*). In **Export → LMS package…**, set **Learners finish by** to *A Storyline block* and pick the block. The course is then complete when that content completes, and its pass or fail and score go to your LMS. For this:
   - Publish from Storyline for **LMS** (SCORM 1.2 or 2004), with tracking set to a completion trigger or a results slide.
   - Upload that zip. A web publish never reports a result. If you uploaded an LMS publish before December 2026, upload it again so the block opens on `index_lms.html`.
-  - CourseForge gives the content a SCORM connection of its own inside the sandbox and passes its result to the course. A pass or completion is kept even if the learner replays it and does worse. Storyline's own resume data isn't kept, so the content starts fresh on each visit.
+  - Carmia gives the content a SCORM connection of its own inside the sandbox and passes its result to the course. A pass or completion is kept even if the learner replays it and does worse. Storyline's own resume data isn't kept, so the content starts fresh on each visit.
 - **Exports.** Web, SCORM, xAPI and cmi5 packages include the Storyline files and open from the same folder. Hosted on a plain web server, content that loads its own files with `fetch` or XHR may need that server to allow cross-origin requests.
 - **Printing and PDF.** The PDF shows a note that the activity is online.
 - **AI assistants** can add the block, but you upload the zip yourself in the editor.

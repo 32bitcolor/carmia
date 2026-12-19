@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { readFile, rm } from "node:fs/promises";
 import { currentUser } from "@/lib/auth";
-import { faceFromFilename } from "@courseforge/brand";
+import { faceFromFilename } from "@carmia/brand";
 import { CHUNKED_MAX, fontFormat, KINDS, kindOf, moveIntoPlace, originalImage, processImage, receive, saveAsset } from "@/lib/assets";
 import { takeUpload } from "@/lib/chunked-upload";
 import { prisma } from "@/lib/db";

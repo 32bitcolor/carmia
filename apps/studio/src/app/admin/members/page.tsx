@@ -14,7 +14,7 @@ export default async function MembersAdmin() {
     include: { _count: { select: { courses: true, sessions: { where: { revokedAt: null, expiresAt: { gt: now } } } } } },
   });
   return (
-    <AdminShell user={user} active="members" title="Members" intro="Everyone who can sign in. Owners administer CourseForge; editors build courses; viewers can look and comment.">
+    <AdminShell user={user} active="members" title="Members" intro="Everyone who can sign in. Owners administer Carmia; editors build courses; viewers can look and comment.">
       <AddMemberForm />
       <MembersTable
         meId={user.id}

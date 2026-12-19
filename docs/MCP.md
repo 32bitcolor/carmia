@@ -1,8 +1,8 @@
-# CourseForge MCP server
+# Carmia MCP server
 
-CourseForge exposes a [Model Context Protocol](https://modelcontextprotocol.io) server, so AI assistants can build and edit real courses. The assistant acts as you (with your role), its edits appear **live** in any open editor (labelled "… (AI)"), and every change goes through the same validation as the editor, so it can't produce an invalid course.
+Carmia exposes a [Model Context Protocol](https://modelcontextprotocol.io) server, so AI assistants can build and edit real courses. The assistant acts as you (with your role), its edits appear **live** in any open editor (labelled "… (AI)"), and every change goes through the same validation as the editor, so it can't produce an invalid course.
 
-- **Endpoint:** `https://<your-courseforge>/mcp` (Streamable HTTP, stateless, JSON responses)
+- **Endpoint:** `https://<your-carmia>/mcp` (Streamable HTTP, stateless, JSON responses)
 - **Auth:** OAuth 2.1 (Claude.ai, ChatGPT) or a personal API token (Claude Code, scripts). Manage both under **AI connections** in the studio.
 
 ## Connect
@@ -10,15 +10,15 @@ CourseForge exposes a [Model Context Protocol](https://modelcontextprotocol.io) 
 **Claude Code**: create a token under AI connections, then:
 
 ```bash
-claude mcp add --transport http courseforge https://courseforge-dev.lanternbay.net/mcp \
+claude mcp add --transport http carmia https://courseforge-dev.lanternbay.net/mcp \
   --header "Authorization: Bearer cf_…"
 ```
 
-**Claude (claude.ai / Desktop)**: Settings → Connectors → Add custom connector → `https://courseforge-dev.lanternbay.net/mcp`. You'll sign in to CourseForge and approve access.
+**Claude (claude.ai / Desktop)**: Settings → Connectors → Add custom connector → `https://courseforge-dev.lanternbay.net/mcp`. You'll sign in to Carmia and approve access.
 
 **ChatGPT**: Settings → Apps & Connectors → Advanced → Developer mode → Create → the same URL, OAuth.
 
-Try: *"Use CourseForge to build a 3-lesson course on giving feedback for new managers, with knowledge checks and images, then validate it and show me a preview of lesson 1."*
+Try: *"Use Carmia to build a 3-lesson course on giving feedback for new managers, with knowledge checks and images, then validate it and show me a preview of lesson 1."*
 
 ## Tools
 

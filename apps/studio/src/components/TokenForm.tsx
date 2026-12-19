@@ -15,8 +15,8 @@ function CopyButton({ text }: { text: string }) {
 
 export function TokenForm({ mcpUrl }: { mcpUrl: string }) {
   const [state, action, pending] = useActionState<TokenState, FormData>(createTokenAction, undefined);
-  const cmd = state?.token ? `claude mcp add --transport http --scope user courseforge ${mcpUrl} --header "Authorization: Bearer ${state.token}"` : "";
-  const codex = state?.token ? `export COURSEFORGE_TOKEN="${state.token}"\n\n# ~/.codex/config.toml\n[mcp_servers.courseforge]\nurl = "${mcpUrl}"\nbearer_token_env_var = "COURSEFORGE_TOKEN"` : "";
+  const cmd = state?.token ? `claude mcp add --transport http --scope user carmia ${mcpUrl} --header "Authorization: Bearer ${state.token}"` : "";
+  const codex = state?.token ? `export CARMIA_TOKEN="${state.token}"\n\n# ~/.codex/config.toml\n[mcp_servers.carmia]\nurl = "${mcpUrl}"\nbearer_token_env_var = "CARMIA_TOKEN"` : "";
   return (
     <div className="card p-5">
       <h2 className="text-[15px] font-semibold">Personal token (Claude Code, Codex, scripts)</h2>
@@ -37,7 +37,7 @@ export function TokenForm({ mcpUrl }: { mcpUrl: string }) {
             <code className="min-w-0 flex-1 truncate rounded-md border border-emerald-200 bg-white px-2.5 py-1.5 font-mono text-[12.5px]">{state.token}</code>
             <CopyButton text={state.token} />
           </div>
-          <p>Add CourseForge to Claude Code:</p>
+          <p>Add Carmia to Claude Code:</p>
           <div className="flex items-start gap-2">
             <code className="min-w-0 flex-1 break-all rounded-md border border-emerald-200 bg-white px-2.5 py-1.5 font-mono text-[12px]">{cmd}</code>
             <CopyButton text={cmd} />

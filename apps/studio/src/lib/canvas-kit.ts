@@ -1,4 +1,4 @@
-import type { BlockInput } from "@courseforge/schema";
+import type { BlockInput } from "@carmia/schema";
 
 /** Helpers for writing built-in canvas layouts (canvas-templates.ts and canvas-templates-more.ts). Frames are percentages. */
 export type El = Record<string, unknown> & { id: string; kind: string; frame: { x: number; y: number; w: number; h: number } };

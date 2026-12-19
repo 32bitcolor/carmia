@@ -8,7 +8,7 @@
  * against the schema before writing. Concurrent edits to different fields or
  * blocks merge cleanly; the same field resolves last-writer-wins.
  */
-import { Block, BlockDefaults, Course, Lesson, QuestionBank, QuizSettings, restyleToDefaults, withBlockDefaults, type BlockInput, type CourseInput } from "@courseforge/schema";
+import { Block, BlockDefaults, Course, Lesson, QuestionBank, QuizSettings, restyleToDefaults, withBlockDefaults, type BlockInput, type CourseInput } from "@carmia/schema";
 import * as Y from "yjs";
 
 export const ROOT = "course";

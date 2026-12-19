@@ -30,7 +30,7 @@ await ctx.route("https://claude.ai/**", (route) => { captured = route.request().
 await page.goto(authUrl);
 log("3 redirected to sign-in:", page.url().includes("/login?next="));
 await page.fill("#email", "owner@courseforge.local"); await page.fill("#password", "dev-password-123"); await page.click("button:has-text('Sign in')");
-await page.waitForSelector("text=Claude wants to access your CourseForge");
+await page.waitForSelector("text=Claude wants to access your Carmia");
 await page.screenshot({ path: (process.argv[2] ?? ".") + "/consent.png" });
 await page.click("button:has-text('Allow')");
 await page.waitForTimeout(800);

@@ -1,6 +1,6 @@
 import "server-only";
-import { createDocState } from "@courseforge/collab";
-import { Course, type CourseInput } from "@courseforge/schema";
+import { createDocState } from "@carmia/collab";
+import { Course, type CourseInput } from "@carmia/schema";
 import { prisma } from "./db";
 import { orgSettings } from "./org";
 

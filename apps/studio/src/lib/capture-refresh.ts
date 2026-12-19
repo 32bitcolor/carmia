@@ -1,5 +1,5 @@
 import "server-only";
-import { readCourse, setBlockField, setCourseFields, setLessonField } from "@courseforge/collab";
+import { readCourse, setBlockField, setCourseFields, setLessonField } from "@carmia/collab";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";

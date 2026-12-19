@@ -1,16 +1,16 @@
 {
-  "name": "courseforge",
+  "name": "carmia",
   "private": true,
   "license": "AGPL-3.0-only",
   "packageManager": "pnpm@11.10.0",
   "type": "module",
   "scripts": {
-    "dev": "pnpm --filter @courseforge/player dev",
+    "dev": "pnpm --filter @carmia/player dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
-    "test:visual": "pnpm --filter @courseforge/player test:visual",
-    "schema:json": "pnpm --filter @courseforge/schema gen"
+    "test:visual": "pnpm --filter @carmia/player test:visual",
+    "schema:json": "pnpm --filter @carmia/schema gen"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

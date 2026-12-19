@@ -1,6 +1,6 @@
 ---
 title: All the blocks
-summary: Every block, when to use it, and its layouts. Generated from CourseForge itself, so it's always current.
+summary: Every block, when to use it, and its layouts. Generated from Carmia itself, so it's always current.
 section: Building courses
 order: 10
 ---

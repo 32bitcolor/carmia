@@ -45,7 +45,7 @@ Each time you present for a minute or more (or ask the room a question), **Analy
 While you present, a slide with a **multiple-choice knowledge check** (one answer or several) can become a live question for the audience:
 
 1. On that slide, choose **Ask the room** (the broadcast icon in the deck's toolbar).
-2. A panel shows where to join (your CourseForge address followed by `/join`), a six-letter **code** and a **QR code**. People open the address on their phones and type the code, or scan the QR code. They don't need an account, and their answers are anonymous.
+2. A panel shows where to join (your Carmia address followed by `/join`), a six-letter **code** and a **QR code**. People open the address on their phones and type the code, or scan the QR code. They don't need an account, and their answers are anonymous.
 3. The bars fill in as people answer. They can change their answer until you show it.
 4. Choose **Show the answer** to mark the right one, on the screen and on every phone. Answering stops then. **Hide the answer** takes it off again.
 5. Close the panel, or move to another slide, to end the question. Phones wait for the next one. One code lasts the whole presentation, and it stops working when you close the deck.

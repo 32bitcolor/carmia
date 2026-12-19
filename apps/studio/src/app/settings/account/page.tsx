@@ -117,12 +117,12 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <section className="card max-w-xl space-y-3 p-5">
             <h2 className="text-[15px] font-semibold">Your data</h2>
             <p className="text-sm text-ink-2">
-              Download a copy of what CourseForge holds about you: your profile, signed-in browsers, AI tokens (names and dates only, never the secrets), the courses you own, your uploads and comments, and your activity log. You joined {ago(row.createdAt).toLowerCase()}.
+              Download a copy of what Carmia holds about you: your profile, signed-in browsers, AI tokens (names and dates only, never the secrets), the courses you own, your uploads and comments, and your activity log. You joined {ago(row.createdAt).toLowerCase()}.
             </p>
             <a href="/api/account/export" className="btn-primary inline-flex" download>
               <Download size={15} /> Download my data (JSON)
             </a>
-            <p className="text-[12.5px] text-ink-3">To leave this CourseForge, ask an owner to remove your account; your courses move to someone who stays.</p>
+            <p className="text-[12.5px] text-ink-3">To leave this Carmia, ask an owner to remove your account; your courses move to someone who stays.</p>
           </section>
         )}
       </main>

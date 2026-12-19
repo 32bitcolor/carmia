@@ -1,6 +1,6 @@
 /**
- * @courseforge/import: turn documents and other authoring tools' exports into
- * CourseForge courses. Markdown, HTML, Word (.docx), PowerPoint (.pptx), PDF,
+ * @carmia/import: turn documents and other authoring tools' exports into
+ * Carmia courses. Markdown, HTML, Word (.docx), PowerPoint (.pptx), PDF,
  * and Rise 360 exports (.zip or index.html). Every importer returns the course,
  * a report of what didn't convert, and the images it found (referenced as
  * `media:<key>`), which the caller stores in its asset library.
@@ -216,7 +216,7 @@ export async function importFile(name: string, data: Uint8Array, opts: ImportFil
       const names = Object.keys(files);
       const hasRise = names.some((f) => RISE_FILE.test(f) && RISE.test(strFromU8(files[f]!.subarray(0, 4_000_000))));
       if (!hasRise && names.some((f) => /(^|\/)(imsmanifest\.xml|tincan\.xml|cmi5\.xml)$/.test(f)))
-        throw new Error("This is a SCORM, xAPI or cmi5 package, but not one CourseForge can read. Rise 360 exports are supported (Web, SCORM or xAPI); packages from other tools can't be converted back into editable courses.");
+        throw new Error("This is a SCORM, xAPI or cmi5 package, but not one Carmia can read. Rise 360 exports are supported (Web, SCORM or xAPI); packages from other tools can't be converted back into editable courses.");
       result = hasRise ? riseFromFiles(files) : documentFromZip(files, fileName);
       break;
     }

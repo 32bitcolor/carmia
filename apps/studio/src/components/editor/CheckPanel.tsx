@@ -1,7 +1,7 @@
 "use client";
 
-import { validateCourse, type Issue } from "@courseforge/quality";
-import type { Course } from "@courseforge/schema";
+import { validateCourse, type Issue } from "@carmia/quality";
+import type { Course } from "@carmia/schema";
 import { AlertCircle, AlertTriangle, CheckCircle2, Lightbulb, X } from "lucide-react";
 import { useMemo } from "react";
 

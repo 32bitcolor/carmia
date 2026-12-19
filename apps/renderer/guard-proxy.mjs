@@ -30,7 +30,7 @@ export async function vettedAddress(host, trusted = false) {
 
 const refuse = (res) => {
   res.writeHead(403, { "content-type": "text/plain", connection: "close" });
-  res.end("CourseForge renderer: that address isn't public.");
+  res.end("Carmia renderer: that address isn't public.");
 };
 
 const started = new Map();

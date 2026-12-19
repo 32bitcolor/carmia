@@ -1,4 +1,8 @@
-# CourseForge
+<p><img src="docs/brand/carmia-lockup.svg" alt="Carmia" height="56"></p>
+
+# Carmia
+
+*Formerly CourseForge.*
 
 **The open-source course authoring platform that AI agents can drive.** Build interactive, responsive e-learning courses, microlearning and live training decks with a block editor, or let Claude, ChatGPT or Codex build them for you. Courses look art-directed by default, they stay on brand, and you own everything.
 
@@ -8,13 +12,13 @@
 
 **Try it:** the demo course [*Meetings that matter*](https://courseforge.lanternbay.net/demo/tour/) · **Docs:** [the help centre](https://courseforge.lanternbay.net/help) (also built into every installation at `/help`) · **Install:** [one command](#install)
 
-> **Status: v1.5.0, open source.** Every feature in the plan is built and in production use, including single sign-on, SCIM provisioning and MCP gateways (set up and tested with JumpCloud). The code is public under MIT and AGPL-3.0 (see [Repository](#repository)). Issues and pull requests are welcome.
+> **Status: v2.0.0, open source.** Renamed from CourseForge in v2.0.0; existing installs, exports and LMS links keep working. Every feature in the plan is built and in production use, including single sign-on, SCIM provisioning and MCP gateways (set up and tested with JumpCloud). The code is public under MIT and AGPL-3.0 (see [Repository](#repository)). Issues and pull requests are welcome.
 
 ---
 
 ## Contents
 
-- [Why CourseForge](#why-courseforge)
+- [Why Carmia](#why-courseforge)
 - [The learner experience](#the-learner-experience)
 - [The editor](#the-editor)
 - [Blocks](#blocks)
@@ -28,9 +32,9 @@
 - [Organisation and administration](#organisation-and-administration)
 - [Install](#install) · [Repository](#repository) · [Develop](#develop) · [Contributing](#contributing)
 
-## Why CourseForge
+## Why Carmia
 
-Block-based authoring tools like Articulate Rise are fast, but they're closed, expensive and hard to customise, and their AI can only draft outlines. CourseForge is:
+Block-based authoring tools like Articulate Rise are fast, but they're closed, expensive and hard to customise, and their AI can only draft outlines. Carmia is:
 
 1. **Agent-native.** A full MCP server (more than 120 tools) means AI assistants can create, edit, style, brand, check and publish real courses, not just suggest text. Their edits appear live in the editor.
 2. **Visually superior.** A token-driven design system, a contrast solver that makes unreadable colour combinations impossible, and a motion system with per-block choreography.
@@ -75,7 +79,7 @@ A lesson is a vertical stack of blocks that you edit in place, on the real rende
 - **Format presets and block defaults.** Decide how every new course, microlearning and deck starts (theme, cover, navigation), and how new blocks of each type look. Restyle a course's existing blocks in one step. [More](docs/help/format-presets.md)
 - **Source content.** Attach reference files (policies, decks, transcripts) to a course, so your team and AI assistants build from them. [More](docs/help/source-content.md)
 - **Media.** Upload images, video and audio (or drag files straight onto the lesson), pick from free stock photos, or use the shared image library with folders and labels. Every image needs alt text, unless you mark it decorative.
-- **Screen capture.** CourseForge can sign in to a web app in a headless browser and take product screenshots for you. Each one keeps its recipe, so a single click re-captures every screenshot when the app's UI changes. [More](docs/help/screen-capture.md)
+- **Screen capture.** Carmia can sign in to a web app in a headless browser and take product screenshots for you. Each one keeps its recipe, so a single click re-captures every screenshot when the app's UI changes. [More](docs/help/screen-capture.md)
 - **Narration.** Add an audio track and a transcript to any block, or to individual tabs, steps and markers. [More](docs/help/narration.md)
 - **Glossary and footnotes.** Link terms and add footnotes from the text toolbar. Learners see them inline and in a glossary panel.
 - **Snapshots, undo and find-and-replace.** Save named versions and restore any of them; undo and redo cover every kind of edit; find and replace works across the whole course.
@@ -167,7 +171,7 @@ A **training deck** is a course built as slides for presenting live: each block 
 
 ## Brand kits and the design system
 
-A **theme** sets fonts, colours, shapes and motion. A **brand kit** is your organisation's own theme. Import one from your website, a design-token or CSS/Tailwind file, or a design-skill package. CourseForge finds the colours and fonts, flags anything it guessed, and shows a sample course in the real player as you adjust it. Lock a kit, and courses can't drift off brand.
+A **theme** sets fonts, colours, shapes and motion. A **brand kit** is your organisation's own theme. Import one from your website, a design-token or CSS/Tailwind file, or a design-skill package. Carmia finds the colours and fonts, flags anything it guessed, and shows a sample course in the real player as you adjust it. Lock a kit, and courses can't drift off brand.
 
 <p align="center">
   <img src="apps/studio/public/help/brand-kits.png" alt="A brand kit imported from a website: its colours and accessibility check on the left, and a live preview of a sample course in that brand on the right." width="100%">
@@ -177,13 +181,13 @@ The contrast solver checks every text colour against every surface, in light and
 
 ## AI assistants (MCP)
 
-CourseForge has a full [Model Context Protocol](https://modelcontextprotocol.io) server at `/mcp`. Connect Claude, ChatGPT, Claude Code or Codex, and they can do anything an editor can:
+Carmia has a full [Model Context Protocol](https://modelcontextprotocol.io) server at `/mcp`. Connect Claude, ChatGPT, Claude Code or Codex, and they can do anything an editor can:
 
 - Create whole courses in one call, or refine them block by block. They can also import documents, apply brand kits, search for and place images, write narration, and validate courses and fix what the check finds.
 - Render a lesson to see how it looks, and show you a **playable preview inline in the chat** (MCP Apps).
 - Manage quizzes, banks, templates, snapshots, review links, translations, live LMS packages and screen captures.
 
-Assistants act as you, with your role and permissions. Their edits go through the same validation as the editor, and they appear live in any open editor, labelled with the assistant's name. Sign-in is OAuth 2.1 with dynamic client registration, or a personal token for scripts. Organisations can also put CourseForge behind an MCP gateway such as JumpCloud's AI Gateway, so people connect once through their identity provider ([Setting up JumpCloud](docs/help/jumpcloud.md)). See [Using AI assistants](docs/help/ai-assistants.md) and the [tool reference](docs/help/mcp-reference.md).
+Assistants act as you, with your role and permissions. Their edits go through the same validation as the editor, and they appear live in any open editor, labelled with the assistant's name. Sign-in is OAuth 2.1 with dynamic client registration, or a personal token for scripts. Organisations can also put Carmia behind an MCP gateway such as JumpCloud's AI Gateway, so people connect once through their identity provider ([Setting up JumpCloud](docs/help/jumpcloud.md)). See [Using AI assistants](docs/help/ai-assistants.md) and the [tool reference](docs/help/mcp-reference.md).
 
 <p align="center">
   <img src="apps/studio/public/help/connections.png" alt="The AI connections page, with setup steps for Claude.ai, ChatGPT, Claude Code and Codex." width="100%">
@@ -215,7 +219,7 @@ Assistants act as you, with your role and permissions. Their edits go through th
 ## Publishing, sharing and results
 
 - **Exports:** SCORM 1.2, SCORM 2004, xAPI (Tin Can), cmi5, a standalone website (.zip), PDF, and the course's own JSON. These are verified in SCORM Cloud, LearnUpon and Moodle.
-- **Live packages.** Upload a small package to your LMS once. After that, publish updates from CourseForge, and learners get them without a re-upload and without losing their progress. You can see learner activity for each package, and turn a package off at any time.
+- **Live packages.** Upload a small package to your LMS once. After that, publish updates from Carmia, and learners get them without a re-upload and without losing their progress. You can see learner activity for each package, and turn a package off at any time.
 - **LTI 1.3.** Connect Moodle, Canvas, Blackboard, Brightspace or another LMS once. Instructors then add courses straight from the LMS, with no package to upload, and grades go to the LMS gradebook. [More](docs/help/lti.md)
 - **Share links.** Publish a course as a public web link with no LMS at all. Optionally ask learners for their name or email, protect the link with a password or an expiry date, and see who finished and how they scored. [More](docs/help/share-links.md)
 - **Question results.** See which knowledge checks and quiz questions learners miss, and the wrong answer they pick most, for live packages and share links alike. [More](docs/help/question-results.md)
@@ -235,7 +239,7 @@ Assistants act as you, with your role and permissions. Their edits go through th
 ## Importing and translating
 
 - **Import** Word, PowerPoint, PDF, Markdown and HTML documents, or a **Rise 360 export**. Upload any Rise export format (web, SCORM, xAPI or cmi5) as it is: lessons, blocks and quizzes come across. [More](docs/help/importing.md)
-- **Translate** a course with XLIFF 2.0, either through a translation agency's tools or with an AI assistant. CourseForge tracks which translations are out of date, and the player supports right-to-left languages. [More](docs/help/translation.md)
+- **Translate** a course with XLIFF 2.0, either through a translation agency's tools or with an AI assistant. Carmia tracks which translations are out of date, and the player supports right-to-left languages. [More](docs/help/translation.md)
 
 <table>
   <tr>
@@ -268,7 +272,7 @@ Assistants act as you, with your role and permissions. Their edits go through th
 On a Linux server with Docker (HTTPS is set up automatically for your domain):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/32bitcolor/courseforge/main/deploy/selfhost/install.sh | sudo bash -s -- --domain courses.example.com
+curl -fsSL https://raw.githubusercontent.com/32bitcolor/carmia/main/deploy/selfhost/install.sh | sudo bash -s -- --domain courses.example.com
 ```
 
 Leave out `--domain` to run on the machine's address over plain HTTP. Run the same command again to upgrade. See [Self-hosting](docs/help/self-hosting.md) for options, backups and configuration.
@@ -281,7 +285,7 @@ Leave out `--domain` to run on the machine's address over plain HTTP. Run the sa
 | `packages/design` | Theme engine: OKLCH palettes, contrast solver, tokens → CSS | MIT |
 | `packages/motion` | Motion personalities, entrances, reduced-motion policy | MIT |
 | `packages/blocks` | The one block renderer (React) + styles | MIT |
-| `packages/import` | Importers: Word, PowerPoint, PDF, Markdown, HTML and Rise 360 exports → CourseForge courses | MIT |
+| `packages/import` | Importers: Word, PowerPoint, PDF, Markdown, HTML and Rise 360 exports → Carmia courses | MIT |
 | `packages/brand` | Brand kits: model, importers (website, tokens, CSS/Tailwind, skill packages), exporters | MIT |
 | `packages/quality` | Course validator (accessibility, links, design heuristics) | MIT |
 | `apps/player` | Learner runtime (used by preview and all exports) | MIT |
@@ -311,4 +315,4 @@ Studio screenshots in this README come from `node apps/studio/tests/help-screens
 
 ## Contributing
 
-Bug reports, feature requests and pull requests are welcome on [GitHub](https://github.com/32bitcolor/courseforge/issues). For a change bigger than a fix, open an issue first so we can agree on the approach. [Developing](docs/DEVELOPING.md) covers the quality gates a pull request has to pass.
+Bug reports, feature requests and pull requests are welcome on [GitHub](https://github.com/32bitcolor/carmia/issues). For a change bigger than a fix, open an issue first so we can agree on the approach. [Developing](docs/DEVELOPING.md) covers the quality gates a pull request has to pass.

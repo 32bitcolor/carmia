@@ -1,4 +1,4 @@
-import type { TrackEvent } from "@courseforge/blocks";
+import type { TrackEvent } from "@carmia/blocks";
 import { timespan12, timestamp2004 } from "./interactions.ts";
 
 export type SurveyEvent = Extract<TrackEvent, { type: "survey" }>;

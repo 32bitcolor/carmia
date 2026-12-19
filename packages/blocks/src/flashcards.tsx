@@ -1,5 +1,5 @@
-import type { BlockOf } from "@courseforge/schema";
-import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@courseforge/motion";
+import type { BlockOf } from "@carmia/schema";
+import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@carmia/motion";
 import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
 import { BlockHeading, Frame, NarrationSlot, Rich, useRuntime, useT, type BlockProps } from "./core.tsx";

@@ -66,6 +66,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     }
   }
   return new Response(JSON.stringify(course, null, 2), {
-    headers: { "content-type": "application/json", "content-disposition": `attachment; filename="${slug}.courseforge.json"` },
+    headers: { "content-type": "application/json", "content-disposition": `attachment; filename="${slug}.carmia.json"` },
   });
 }

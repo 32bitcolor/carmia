@@ -5,13 +5,13 @@ section: AI assistants
 order: 31
 ---
 
-Source content is the material a course is built from: a policy, a slide deck, an SME interview transcript, a spreadsheet of figures. Attach it to the course and it stays with the course, for everyone working on it and for AI assistants connected to CourseForge. Learners never see it.
+Source content is the material a course is built from: a policy, a slide deck, an SME interview transcript, a spreadsheet of figures. Attach it to the course and it stays with the course, for everyone working on it and for AI assistants connected to Carmia. Learners never see it.
 
 ## Add files
 
 In the editor, select **Source content** in the top bar's **⋯ More** menu, then **Add files**. You can pick several at once, up to 95 MB each and 50 per course.
 
-CourseForge reads the text of:
+Carmia reads the text of:
 
 - **Word** (.docx), **PowerPoint** (.pptx), **PDF**, and **Rise exports** (.zip)
 - **Excel** (.xlsx), row by row, and **CSV**

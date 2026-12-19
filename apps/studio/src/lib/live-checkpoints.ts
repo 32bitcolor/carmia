@@ -1,6 +1,6 @@
 import "server-only";
 import { randomInt } from "node:crypto";
-import type { Course } from "@courseforge/schema";
+import type { Course } from "@carmia/schema";
 import type { SessionUser } from "./auth";
 import { prisma } from "./db";
 

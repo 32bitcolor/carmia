@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""CourseForge tenant agent: runs on the server that hosts the main CourseForge install.
+"""Carmia tenant agent: runs on the server that hosts the main Carmia install.
 
-It asks the main install which hosted CourseForges to start or remove (GET /api/internal/tenants), and for each:
+It asks the main install which hosted Carmias to start or remove (GET /api/internal/tenants), and for each:
   provision: writes ~/tenants/<slug>/.env with fresh secrets, starts the stack (deploy/tenants/compose.yml) as
              project cft-<slug>, waits for /api/health, adds a proxied DNS record and a tunnel route for
              <slug>.<domain> → http://<LAN_IP>:<port>, then reports READY (the main install emails the owner).
@@ -154,7 +154,7 @@ def dns(host, present):
             return
         if existing:
             raise RuntimeError(f"{host} already has a DNS record that isn't ours; not touching it.")
-        cf("POST", f"/zones/{zone}/dns_records", {"type": "CNAME", "name": host, "content": target, "proxied": True, "comment": "CourseForge tenant (agent)"})
+        cf("POST", f"/zones/{zone}/dns_records", {"type": "CNAME", "name": host, "content": target, "proxied": True, "comment": "Carmia tenant (agent)"})
     else:
         for r in existing:
             if r.get("type") == "CNAME" and r.get("content") == target:

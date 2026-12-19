@@ -6,7 +6,7 @@ import pg from "pg";
 // (apps/renderer/test/mock-portal.mjs on :4600), the stand-in mail server and Slack webhook
 // (tests/mock-notify.mjs on :4625/:4626), and the studio started with
 //   CAPTURE_ALLOW_PRIVATE=1 ALLOW_PRIVATE_WEBHOOKS=1 SMTP_URL=smtp://127.0.0.1:4625
-//   MAIL_FROM="CourseForge <cf@example.test>" SCHEDULER_TICK_MS=5000
+//   MAIL_FROM="Carmia <cf@example.test>" SCHEDULER_TICK_MS=5000
 // Skipped when they aren't running.
 const PORTAL = "http://localhost:4600";
 const MOCK = "http://127.0.0.1:4626";
@@ -36,7 +36,7 @@ test("notification settings, test messages, and a scheduled refresh that reports
   await page.goto("/admin/settings");
   await page.waitForLoadState("networkidle");
   const section = page.getByRole("form", { name: "Notifications" });
-  await expect(section.getByText("Sent from CourseForge <cf@example.test>.")).toBeVisible();
+  await expect(section.getByText("Sent from Carmia <cf@example.test>.")).toBeVisible();
   await section.getByLabel("Slack incoming webhook").fill(`${MOCK}/hook/T000/B000/xyz`);
   await section.getByLabel("Screenshot refresh problems").check();
   await section.getByLabel("Images to review").check();
@@ -55,8 +55,8 @@ test("notification settings, test messages, and a scheduled refresh that reports
   await section.getByRole("button", { name: "Post a test to Slack" }).click();
   await expect(section.getByText("Posted to Slack.")).toBeVisible({ timeout: 15_000 });
   let got = await received();
-  expect(got.mail.some((m) => m.to.includes("owner@courseforge.local") && m.raw.includes("CourseForge test notification"))).toBe(true);
-  expect(got.slack.some((s) => s.text.startsWith("CourseForge test notification"))).toBe(true);
+  expect(got.mail.some((m) => m.to.includes("owner@courseforge.local") && m.raw.includes("Carmia test notification"))).toBe(true);
+  expect(got.slack.some((s) => s.text.startsWith("Carmia test notification"))).toBe(true);
 
   // Account → Notifications: each person chooses which emails they get.
   await page.goto("/settings/account?tab=notifications");

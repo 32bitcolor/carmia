@@ -1,6 +1,6 @@
-import "@courseforge/schema/labels/blocks";
-import type { BlockOf } from "@courseforge/schema";
-import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@courseforge/motion";
+import "@carmia/schema/labels/blocks";
+import type { BlockOf } from "@carmia/schema";
+import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@carmia/motion";
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Expand, FileText, Mail, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";

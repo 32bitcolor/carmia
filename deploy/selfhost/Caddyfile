@@ -1,4 +1,4 @@
-# CourseForge edge. CF_SITE is your domain (HTTPS certificates are automatic) or ":80" for plain HTTP.
+# Carmia edge. CF_SITE is your domain (HTTPS certificates are automatic) or ":80" for plain HTTP.
 {
 	servers {
 		# Keep the visitor's address that a load balancer or tunnel in a private network forwards in

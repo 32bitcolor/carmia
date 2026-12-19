@@ -5,7 +5,7 @@ section: Getting started
 order: 4
 ---
 
-You don't have to start from a blank page. CourseForge can turn a document you already have into a first draft of a course, with lessons, text, pictures and tables in place.
+You don't have to start from a blank page. Carmia can turn a document you already have into a first draft of a course, with lessons, text, pictures and tables in place.
 
 ![The Import a course dialog after importing a PowerPoint deck: 3 lessons, 7 blocks, 1 picture, with a hidden slide left out and a reminder about alt text](/help/import-dialog.png)
 

@@ -1,9 +1,9 @@
-import "@courseforge/schema/labels/questions";
-import { AnimatePresence, motion, useMotionTokens } from "@courseforge/motion";
+import "@carmia/schema/labels/questions";
+import { AnimatePresence, motion, useMotionTokens } from "@carmia/motion";
 import { ArrowDown, ArrowUp, Check, GripVertical, X } from "lucide-react";
 import { Reorder, useDragControls } from "motion/react";
 import { Suspense, lazy, useId, useMemo, useState, type CSSProperties } from "react";
-import type { LabelKey, T } from "@courseforge/schema/labels";
+import type { LabelKey, T } from "@carmia/schema/labels";
 import { NarrationSlot, Rich, useT } from "./core.tsx";
 import { numericOf, scaleOf, shuffled, wordCount, type Answer, type QuestionData } from "./questions.ts";
 

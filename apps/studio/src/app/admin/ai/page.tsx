@@ -36,7 +36,7 @@ export default async function AiAdmin() {
       user={user}
       active="ai"
       title="AI access"
-      intro="Every AI assistant connected to this CourseForge (Claude, ChatGPT, Claude Code and other MCP clients) and the personal tokens behind them. Assistants act with their member's role."
+      intro="Every AI assistant connected to this Carmia (Claude, ChatGPT, Claude Code and other MCP clients) and the personal tokens behind them. Assistants act with their member's role."
     >
       <div className={`card flex flex-wrap items-center justify-between gap-3 p-4 ${org.aiEnabled ? "" : "border-amber-300 bg-amber-50"}`}>
         <p className="text-sm">
@@ -97,7 +97,7 @@ export default async function AiAdmin() {
       <div className="card p-5">
         <h2 className="text-[15px] font-semibold">MCP gateways</h2>
         <p className="mt-1 text-sm text-ink-2">
-          Gateways such as JumpCloud’s AI Gateway put CourseForge behind your identity provider: people connect their AI client to the gateway, and the gateway connects to CourseForge as each of them. Use this server URL; the gateway finds the OAuth endpoints itself, or registers a client of its own if it can.
+          Gateways such as JumpCloud’s AI Gateway put Carmia behind your identity provider: people connect their AI client to the gateway, and the gateway connects to Carmia as each of them. Use this server URL; the gateway finds the OAuth endpoints itself, or registers a client of its own if it can.
         </p>
         <div className="mt-3">
           <LtiUrl label="MCP server URL" value={`${PUBLIC_URL}/mcp`} />

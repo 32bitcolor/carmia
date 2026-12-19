@@ -29,7 +29,7 @@ To ask particular people, open **Share**, then **Request review** on a link. Ent
 
 The list under the form shows where everyone has got to: **Invited**, **Reviewing** (they've opened it), **Done** or **Overdue**, with how many comments each has left. Reviewers click **I'm done reviewing** when they've finished, and you get a notification. People who haven't finished get a reminder email the day before the due date; if the date passes, you're told who is still to finish. Use the copy button to send someone their invite link another way, and **×** to withdraw an invite.
 
-If your CourseForge can't send email (no mail server is set up), requests are still created: copy each person's invite link and send it yourself. Password-protected links still need the password, so send it separately.
+If your Carmia can't send email (no mail server is set up), requests are still created: copy each person's invite link and send it yourself. Password-protected links still need the password, so send it separately.
 
 ## Comments
 

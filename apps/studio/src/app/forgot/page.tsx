@@ -25,11 +25,11 @@ export default async function ForgotPage({ searchParams }: { searchParams: Promi
         <div className="w-full max-w-sm">
           <div className="mb-8 flex items-center gap-2.5">
             <Logo />
-            <span className="text-[15px] font-bold tracking-tight">CourseForge</span>
+            <span className="text-[15px] font-bold tracking-tight">Carmia</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight">Check your email</h1>
           <p role="status" className="mt-1.5 text-sm text-ink-2">
-            If that address has an account here, we've sent it a link to choose a new password. It works once, for an hour. Nothing there after a few minutes? Check your spam folder, or ask an owner of this CourseForge.
+            If that address has an account here, we've sent it a link to choose a new password. It works once, for an hour. Nothing there after a few minutes? Check your spam folder, or ask an owner of this Carmia.
           </p>
           {back}
         </div>
@@ -40,7 +40,7 @@ export default async function ForgotPage({ searchParams }: { searchParams: Promi
       <main className="grid min-h-screen place-items-center px-4">
         <div className="w-full max-w-sm">
           <h1 className="text-2xl font-bold tracking-tight">Forgot your password?</h1>
-          <p className="mt-1.5 text-sm text-ink-2">This CourseForge can't send email, so ask one of its owners to reset your password (Admin → Members).</p>
+          <p className="mt-1.5 text-sm text-ink-2">This Carmia can't send email, so ask one of its owners to reset your password (Admin → Members).</p>
           {back}
         </div>
       </main>

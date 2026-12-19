@@ -1,6 +1,6 @@
 "use client";
 
-import type { Course } from "@courseforge/schema";
+import type { Course } from "@carmia/schema";
 import { Download, MessagesSquare, X } from "lucide-react";
 import { useState } from "react";
 import { commentStatusAction, teamCommentAction } from "@/app/courses/review-actions";

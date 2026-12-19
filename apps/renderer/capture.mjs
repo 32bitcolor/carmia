@@ -1,5 +1,5 @@
 // Screen capture: sign in to a web app (a capture profile), follow a recipe's steps, and
-// screenshot the result for CourseForge's image library. See docs/CAPTURE.md.
+// screenshot the result for Carmia's image library. See docs/CAPTURE.md.
 //
 // Safety: the top-level page only navigates within the profile's allowed hosts; every other
 // request (scripts, styles, images from CDNs) may load from public hosts, and nothing reaches a

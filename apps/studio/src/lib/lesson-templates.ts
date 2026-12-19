@@ -1,4 +1,4 @@
-import { starterBlock, type BlockInput } from "@courseforge/schema";
+import { starterBlock, type BlockInput } from "@carmia/schema";
 
 /**
  * Built-in whole-lesson templates (Rise's "Add lesson → From template"). Like any template, they can also be

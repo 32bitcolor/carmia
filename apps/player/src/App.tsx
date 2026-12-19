@@ -1,9 +1,9 @@
-import { LabelsProvider, LessonBlocks, Rich, RuntimeProvider, sanitize, useT } from "@courseforge/blocks";
-import { textDirection } from "@courseforge/schema/labels";
-import type { QuizAttempt } from "@courseforge/blocks/quiz";
-import type { PreparedTheme, PreparedThemes } from "@courseforge/design";
-import { MotionProvider, motion, useMotionTokens } from "@courseforge/motion";
-import type { Course, Lesson } from "@courseforge/schema";
+import { LabelsProvider, LessonBlocks, Rich, RuntimeProvider, sanitize, useT } from "@carmia/blocks";
+import { textDirection } from "@carmia/schema/labels";
+import type { QuizAttempt } from "@carmia/blocks/quiz";
+import type { PreparedTheme, PreparedThemes } from "@carmia/design";
+import { MotionProvider, motion, useMotionTokens } from "@carmia/motion";
+import type { Course, Lesson } from "@carmia/schema";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BookOpen, Check, CheckCircle2, Circle, Clock, LogOut, Menu, Moon, PanelLeft, Search, Sun, X } from "lucide-react";
 import { useScroll, useSpring } from "motion/react";
 import { Suspense, lazy, type CSSProperties, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
@@ -13,7 +13,7 @@ import { flushSync } from "react-dom";
 // The review toolbar recomputes themes, so it (and the theme engine) loads only with ?review.
 // Quizzes load with the first quiz lesson.
 import { counts, lessonNumber, progressOf } from "./counting.ts";
-const QuizView = lazy(() => import("@courseforge/blocks/quiz").then((m) => ({ default: m.QuizView })));
+const QuizView = lazy(() => import("@carmia/blocks/quiz").then((m) => ({ default: m.QuizView })));
 const ReviewToolbar = lazy(() => import("./ReviewToolbar.tsx").then((m) => ({ default: m.ReviewToolbar })));
 // Course search loads when a learner opens it.
 const SearchDialog = lazy(() => import("./Search.tsx").then((m) => ({ default: m.SearchDialog })));

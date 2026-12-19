@@ -1,4 +1,4 @@
-import "@courseforge/schema/labels/blocks";
+import "@carmia/schema/labels/blocks";
 import { ArrowDown, ArrowUp, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useT } from "./core.tsx";

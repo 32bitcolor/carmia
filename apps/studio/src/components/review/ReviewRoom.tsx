@@ -1,6 +1,6 @@
 "use client";
 
-import type { Course } from "@courseforge/schema";
+import type { Course } from "@carmia/schema";
 import { MessageSquarePlus, MessagesSquare, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";

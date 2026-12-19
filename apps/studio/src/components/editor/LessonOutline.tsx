@@ -1,6 +1,6 @@
 "use client";
 
-import type { Lesson } from "@courseforge/schema";
+import type { Lesson } from "@carmia/schema";
 
 /** What the lesson list shows of a lesson. A summary (not the lesson) so editing a block's content leaves it unchanged. */
 export interface OutlineLesson {

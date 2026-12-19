@@ -187,7 +187,7 @@ const setReport = (report) => call("update_course", { course_id: course.id, trac
 /** Passed/Incomplete: a failing learner stays incomplete, so Moodle resumes the same attempt. */
 async function resumeFlow(kind) {
   await setReport("passed-incomplete");
-  const { cmid, errorsShown } = await addActivity(`CourseForge ${kind} (passed-incomplete) ${stamp}`, await packageFor(kind));
+  const { cmid, errorsShown } = await addActivity(`Carmia ${kind} (passed-incomplete) ${stamp}`, await packageFor(kind));
   check(!!cmid && errorsShown.length === 0, `Moodle accepted the package (activity ${cmid})${errorsShown.length ? `: ${errorsShown.join(" | ")}` : ""}`);
   let s = await session("learner");
   let f = await enter(s, cmid);
@@ -210,7 +210,7 @@ async function resumeFlow(kind) {
 /** Passed/Failed: Moodle closes a failed attempt; reopening it is review-only until the learner starts a new attempt. */
 async function newAttemptFlow(kind) {
   await setReport("passed-failed");
-  const { cmid, errorsShown } = await addActivity(`CourseForge ${kind} (passed-failed) ${stamp}`, await packageFor(kind));
+  const { cmid, errorsShown } = await addActivity(`Carmia ${kind} (passed-failed) ${stamp}`, await packageFor(kind));
   check(!!cmid && errorsShown.length === 0, `Moodle accepted the package (activity ${cmid})`);
   let s = await session("learner");
   let f = await enter(s, cmid);

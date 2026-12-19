@@ -1,4 +1,4 @@
-import type { Course } from "@courseforge/schema";
+import type { Course } from "@carmia/schema";
 import type * as Y from "yjs";
 import { readCourse, setCourseFields, updateBlock, updateLesson } from "./index.ts";
 

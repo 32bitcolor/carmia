@@ -1,5 +1,5 @@
 import "server-only";
-import type { Course } from "@courseforge/schema";
+import type { Course } from "@carmia/schema";
 
 /**
  * Client for the renderer service (apps/renderer): screenshots a lesson in the

@@ -2,7 +2,7 @@
 // flag a wordy slide and a Continue block; the editor labels slides, edits notes and offers Present; the
 // preview's presenter window gets the course from the preview and shows the notes; the PDF has one 16:9 page
 // per slide; Present reports a live session to Analytics → Presented live; a New course from the Training Deck template; and a PowerPoint imported as a deck.
-// Needs studio :3100 + collab :3200 + renderer :3300 and the player built (pnpm --filter @courseforge/player build && pnpm --filter @courseforge/studio assets).
+// Needs studio :3100 + collab :3200 + renderer :3300 and the player built (pnpm --filter @carmia/player build && pnpm --filter @carmia/studio assets).
 // Usage: node tests/deck.e2e.mjs
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";

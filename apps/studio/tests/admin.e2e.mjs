@@ -58,7 +58,7 @@ await member.fill("#next", "a-much-better-password-1");
 await member.click("button:has-text('Change password')");
 await member.getByText("Password changed").waitFor();
 await member.goto(base + "/");
-check(member.url() === base + "/", "after choosing a password the member can use CourseForge");
+check(member.url() === base + "/", "after choosing a password the member can use Carmia");
 await axe(member, "account: password and sign-in");
 
 // Member account: profile, preferences, data.
@@ -140,7 +140,7 @@ await owner.locator("form", { has: owner.locator("#o-name") }).getByText("Saved"
 await owner.goto(base + "/");
 check((await owner.locator("aside").first().textContent()).includes("Planet Express Academy"), "organisation name appears in the sidebar");
 await owner.goto(base + "/admin/settings");
-await owner.fill("#o-name", "CourseForge");
+await owner.fill("#o-name", "Carmia");
 await owner.locator("form", { has: owner.locator("#o-name") }).getByRole("button", { name: "Save" }).click();
 await owner.locator("form", { has: owner.locator("#o-name") }).getByText("Saved").waitFor();
 

@@ -5,7 +5,7 @@ section: Sharing and publishing
 order: 23.2
 ---
 
-**LTI 1.3** connects CourseForge to your LMS. Once it's connected, instructors add CourseForge courses from inside the LMS, the way they'd add any external tool. Learners open the course there, without signing in to CourseForge. Their result goes to the LMS gradebook. There's no package to download, upload or re-upload when the course changes.
+**LTI 1.3** connects Carmia to your LMS. Once it's connected, instructors add Carmia courses from inside the LMS, the way they'd add any external tool. Learners open the course there, without signing in to Carmia. Their result goes to the LMS gradebook. There's no package to download, upload or re-upload when the course changes.
 
 Use it instead of an [LMS package](/help/lms-packages) when your LMS supports LTI 1.3 (also called LTI Advantage). Most do: Moodle, Canvas, Blackboard, Brightspace (D2L), Sakai, Schoology and others.
 
@@ -16,11 +16,11 @@ Use it instead of an [LMS package](/help/lms-packages) when your LMS supports LT
 3. They paste it into the LMS's tool registration:
    - **Moodle:** Site administration → Plugins → Activity modules → External tool → Manage tools. Paste it in **Tool URL** and choose **Add LTI Advantage**, then activate the tool.
    - **Canvas, Blackboard, Brightspace and others:** look for LTI Advantage **dynamic registration**.
-4. The LMS registers CourseForge, and it appears under **Admin → LMS connections**.
+4. The LMS registers Carmia, and it appears under **Admin → LMS connections**.
 
 ![Admin → LMS connections: a registration link, a connected Moodle, and the tool details for connecting by hand](/help/admin-lti.png)
 
-If your LMS can't use a registration link, set CourseForge up by hand. Register it in the LMS with the **Tool details** shown on the same page (login URL, redirect URL, keyset URL). Then copy the LMS's details into **Connect by hand**.
+If your LMS can't use a registration link, set Carmia up by hand. Register it in the LMS with the **Tool details** shown on the same page (login URL, redirect URL, keyset URL). Then copy the LMS's details into **Connect by hand**.
 
 ## Offer a course to your LMSs
 
@@ -30,15 +30,15 @@ In the course, choose **Export → LMS link (LTI)…** and then **Offer to LMSs*
 
 ## Add a course in the LMS (instructors)
 
-Add an activity and choose the **CourseForge** external tool. Then choose **Select content** (in Moodle) or the tool's content picker. CourseForge lists the courses offered to LMSs. Pick one and choose **Add course**. The LMS makes a grade column for it, out of 100.
+Add an activity and choose the **Carmia** external tool. Then choose **Select content** (in Moodle) or the tool's content picker. Carmia lists the courses offered to LMSs. Pick one and choose **Add course**. The LMS makes a grade column for it, out of 100.
 
 ## What learners get, and the gradebook
 
-- Learners open the course in the LMS, and the LMS tells CourseForge who they are (their name, and their email if the LMS shares it).
-- Their place in the course is kept by CourseForge, so they can carry on from another device.
+- Learners open the course in the LMS, and the LMS tells Carmia who they are (their name, and their email if the LMS shares it).
+- Their place in the course is kept by Carmia, so they can carry on from another device.
 - When they finish, their result goes to the gradebook. A quiz score is sent as the grade. A course completed without a deciding quiz scores 100, and a failed one without a score scores 0. Until then the LMS shows the activity as in progress.
 - **Results** in the LMS link dialog lists every learner with their progress, status and score. Survey answers appear in the course's survey results, as with share links and live packages.
 
 ## With an AI assistant
 
-Assistants connected to CourseForge can do the author's part: `offer_course_to_lms`, `publish_lms_link` after changes, `get_lms_link_results` to summarise how learners are doing, and `turn_off_lms_link`. `list_lms_links` also says which LMSs are connected. Connecting an LMS stays with owners in Admin → LMS connections.
+Assistants connected to Carmia can do the author's part: `offer_course_to_lms`, `publish_lms_link` after changes, `get_lms_link_results` to summarise how learners are doing, and `turn_off_lms_link`. `list_lms_links` also says which LMSs are connected. Connecting an LMS stays with owners in Admin → LMS connections.

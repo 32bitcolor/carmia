@@ -1,4 +1,4 @@
-import { slug, toCssVariables, toDTCG, toSkillMarkdown, toTailwind } from "@courseforge/brand";
+import { slug, toCssVariables, toDTCG, toSkillMarkdown, toTailwind } from "@carmia/brand";
 import { zipSync, type Zippable } from "fflate";
 import { readFile } from "node:fs/promises";
 import { basename, join } from "node:path";

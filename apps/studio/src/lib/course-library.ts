@@ -1,6 +1,6 @@
 import "server-only";
-import { Y, tryReadCourse } from "@courseforge/collab";
-import { PRESETS } from "@courseforge/design";
+import { Y, tryReadCourse } from "@carmia/collab";
+import { PRESETS } from "@carmia/design";
 import { courseLevel, folderLevel, rootOf, type Level } from "./access-rules";
 import { loadFolders } from "./access";
 import type { SessionUser } from "./auth";

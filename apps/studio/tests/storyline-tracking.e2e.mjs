@@ -2,7 +2,7 @@
 // looks for a SCORM API like Storyline's scormdriver: its own window first, then its parents) is uploaded,
 // the course is set to finish by it, exported as SCORM 1.2 and 2004, and run in the strict test LMS
 // (tests/lms/scorm-lms.js). The Storyline content's result must become the course's result.
-// Needs: studio :3100, collab :3200, a built player (pnpm --filter @courseforge/player build).
+// Needs: studio :3100, collab :3200, a built player (pnpm --filter @carmia/player build).
 // Usage: node tests/storyline-tracking.e2e.mjs
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";

@@ -18,7 +18,7 @@ export default async function CoursesAdmin({ searchParams }: { searchParams: Pro
     prisma.user.findMany({ where: { disabledAt: null }, orderBy: { name: "asc" }, select: { id: true, name: true, email: true } }),
   ]);
   return (
-    <AdminShell user={user} active="courses" title="Courses" intro="Every course in this CourseForge, whoever owns it. Transfer ownership when someone moves on.">
+    <AdminShell user={user} active="courses" title="Courses" intro="Every course in this Carmia, whoever owns it. Transfer ownership when someone moves on.">
       <form className="flex flex-wrap items-end gap-2" role="search">
         <div className="min-w-[240px] flex-1">
           <label className="label" htmlFor="c-q">

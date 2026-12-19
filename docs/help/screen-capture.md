@@ -5,7 +5,7 @@ section: Building courses
 order: 15.5
 ---
 
-CourseForge can sign in to a web app in a headless browser, go to a page, and take a screenshot for your courses: for example, a demo tenant's admin portal for a product walkthrough. Each screenshot keeps its **recipe** (where to go and what to do), so you can capture it again when the app changes, and every capture is kept as a version.
+Carmia can sign in to a web app in a headless browser, go to a page, and take a screenshot for your courses: for example, a demo tenant's admin portal for a product walkthrough. Each screenshot keeps its **recipe** (where to go and what to do), so you can capture it again when the app changes, and every capture is kept as a version.
 
 ## Set up an app (organisation owners)
 
@@ -18,15 +18,15 @@ Open **Admin → Screen capture** and select **Add a capture profile**:
   - **Custom steps** follow your own list.
   - **No sign-in** is for public pages.
 
-  Enter the username, password and, if the account uses an authenticator app, the **authenticator secret** (the text key shown when MFA is set up). CourseForge then makes the codes itself.
+  Enter the username, password and, if the account uses an authenticator app, the **authenticator secret** (the text key shown when MFA is set up). Carmia then makes the codes itself.
 
-Sign-in details are encrypted and never shown again, to people or to AI assistants. CourseForge keeps the signed-in session, so it only signs in again when the session expires (**Forget session** makes it sign in next time).
+Sign-in details are encrypted and never shown again, to people or to AI assistants. Carmia keeps the signed-in session, so it only signs in again when the session expires (**Forget session** makes it sign in next time).
 
 Use a **demo environment**, not production: captures sign in and click through the app.
 
 ## Pop-ups, banners and other temporary messaging
 
-Apps show things that don't belong in training images: a free-trial banner, a "what's new" guide, a cookie notice, a toast that just popped up. With **Remove temporary messaging** on (each app's profile in **Admin → Screen capture**; on by default), CourseForge clears them before every screenshot:
+Apps show things that don't belong in training images: a free-trial banner, a "what's new" guide, a cookie notice, a toast that just popped up. With **Remove temporary messaging** on (each app's profile in **Admin → Screen capture**; on by default), Carmia clears them before every screenshot:
 
 - Everything is **hidden, never clicked**, so cleanup can't change anything in the app (no "Got it" or "unsaved changes" side effects).
 - Pop-ups that appear when a page opens are hidden, with the dimming behind them. Dialogs that a screenshot's **steps** open on purpose stay.
@@ -55,7 +55,7 @@ The screenshot is saved to the image library. Copy its address from its details 
 
 To screenshot a whole app at once, select **Images → Capture every page**, choose the app, and either:
 
-- **Find pages first**: CourseForge signs in, follows the app's links and lists the pages it found. Untick any you don't want, then **Capture**.
+- **Find pages first**: Carmia signs in, follows the app's links and lists the pages it found. Untick any you don't want, then **Capture**.
 - **Find and capture all**: finds and captures in one go, in the background. Use this for big apps; finding pages can take a few minutes.
 
 Each page gets its own screenshot (named from the page's heading) with a recipe, so refresh runs keep it current like any other. Pages that already have a screenshot are captured again too: any that changed get a new version, and courses using them are updated for review (like **Refresh screenshots**). Untick **Also refresh pages that already have a screenshot** to only add new pages. The run's report shows how many pages were found, captured, already captured or failed.

@@ -1,8 +1,8 @@
-# Build the images from a CourseForge checkout instead of pulling them:
+# Build the images from a Carmia checkout instead of pulling them:
 #   CF_SOURCE=/path/to/courseforge docker compose -f compose.yml -f compose.build.yml build
 services:
   migrate:
-    build: { context: "${CF_SOURCE:?path to a CourseForge checkout}", dockerfile: deploy/docker/studio.Dockerfile, target: migrate }
+    build: { context: "${CF_SOURCE:?path to a Carmia checkout}", dockerfile: deploy/docker/studio.Dockerfile, target: migrate }
   studio:
     build: { context: "${CF_SOURCE}", dockerfile: deploy/docker/studio.Dockerfile, target: runtime, args: { GIT_SHA: "${GIT_SHA:-source}" } }
   collab:

@@ -1,5 +1,5 @@
-import "@courseforge/schema/labels/blocks";
-import type { BlockOf } from "@courseforge/schema";
+import "@carmia/schema/labels/blocks";
+import type { BlockOf } from "@carmia/schema";
 import { Code2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Frame, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";

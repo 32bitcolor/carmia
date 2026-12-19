@@ -98,7 +98,7 @@ export function SsoSettingsForm({ v }: { v: SsoValues }) {
           {(["OWNER", "EDITOR", "VIEWER"] as const).map((r) => (
             <div key={r}>
               <label className="label" htmlFor={`groups-${r}`}>{r.charAt(0) + r.slice(1).toLowerCase()}s</label>
-              <textarea className="field min-h-20 py-2" id={`groups-${r}`} name={`groups${r}`} defaultValue={v.groups[r].join("\n")} placeholder={r === "OWNER" ? "CourseForge Admins" : r === "EDITOR" ? "Instructional Design" : "Reviewers"} />
+              <textarea className="field min-h-20 py-2" id={`groups-${r}`} name={`groups${r}`} defaultValue={v.groups[r].join("\n")} placeholder={r === "OWNER" ? "Carmia Admins" : r === "EDITOR" ? "Instructional Design" : "Reviewers"} />
             </div>
           ))}
         </div>

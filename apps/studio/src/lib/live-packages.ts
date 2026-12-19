@@ -1,8 +1,8 @@
 import "server-only";
 import { passOk } from "./share-pass";
 import { requireCourse } from "./access";
-import { courseBackgrounds, prepareThemes } from "@courseforge/design";
-import type { Course } from "@courseforge/schema";
+import { courseBackgrounds, prepareThemes } from "@carmia/design";
+import type { Course } from "@carmia/schema";
 import { zipSync, type Zippable } from "fflate";
 import { createHash, randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -98,7 +98,7 @@ export async function setLivePackageOptions(user: SessionUser, id: string, opts:
 /** The player's current files (their names are content hashes, so they change with every player build). */
 export async function playerFiles() {
   const html = await readFile(join(/* turbopackIgnore: true */ PLAYER_DIR, "index.html"), "utf8").catch(() => {
-    throw new Error("The export player isn't built. Run: pnpm --filter @courseforge/player build:export");
+    throw new Error("The export player isn't built. Run: pnpm --filter @carmia/player build:export");
   });
   const js = html.match(/<script[^>]*src="\.\/assets\/([^"]+\.js)"/)?.[1];
   const css = html.match(/<link[^>]*href="\.\/assets\/([^"]+\.css)"/)?.[1];
@@ -278,7 +278,7 @@ export function shimHtml(course: Course, standard: LmsStandard, token: string) {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="generator" content="CourseForge (live package)" />
+    <meta name="generator" content="Carmia (live package)" />
     <title>${esc(course.title)}</title>
     <script id="cf-lms" type="application/json">${config}</script>
     <style>

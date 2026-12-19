@@ -5,7 +5,7 @@ WORKDIR /repo
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
 COPY packages ./packages
 COPY apps/collab ./apps/collab
-RUN pnpm install --frozen-lockfile --prod --filter "@courseforge/collab-server..." && chown -R node:node /repo
+RUN pnpm install --frozen-lockfile --prod --filter "@carmia/collab-server..." && chown -R node:node /repo
 USER node
 WORKDIR /repo/apps/collab
 ENV NODE_ENV=production PORT=3200

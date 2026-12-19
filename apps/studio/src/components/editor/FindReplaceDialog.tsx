@@ -1,7 +1,7 @@
 "use client";
 
-import { findInCourse, replaceInCourse, type FindHit, type Y } from "@courseforge/collab";
-import { BLOCK_CATALOG, type Course } from "@courseforge/schema";
+import { findInCourse, replaceInCourse, type FindHit, type Y } from "@carmia/collab";
+import { BLOCK_CATALOG, type Course } from "@carmia/schema";
 import { Replace, Search, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";

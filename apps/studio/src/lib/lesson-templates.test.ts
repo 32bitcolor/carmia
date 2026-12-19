@@ -1,4 +1,4 @@
-import { Block } from "@courseforge/schema";
+import { Block } from "@carmia/schema";
 import { describe, expect, it } from "vitest";
 import { LESSON_TEMPLATES } from "./lesson-templates";
 import { instantiate } from "./template-ids";

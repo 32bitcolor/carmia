@@ -1,4 +1,4 @@
-import { Course } from "@courseforge/schema";
+import { Course } from "@carmia/schema";
 import { describe, expect, it } from "vitest";
 import fixture from "./fixtures/synthetic-rise.json";
 import { cleanHtml, convertRise, extractRiseData, type RiseData } from "./rise.ts";
@@ -23,7 +23,7 @@ describe("convertRise", () => {
   const parsed = Course.parse(course);
   const blocks = parsed.lessons[0]!.blocks;
 
-  it("produces a valid CourseForge document", () => {
+  it("produces a valid Carmia document", () => {
     expect(parsed.lessons).toHaveLength(1);
     expect(parsed.theme.brand.primary).toBe("#ff631e");
     expect(parsed.navigation.restricted).toBe(true);
@@ -118,7 +118,7 @@ describe("Rise 2024+ exports (scormcontent/runtime-data.js)", async () => {
   it("brings the pictures, and refuses LMS packages from other tools instead of importing a blank course", async () => {
     expect([...r.media.keys()].sort()).toEqual(["rise-Hero_Shot.png", "rise-Screen.png", "rise-cover.png"]);
     const other = zipSync({ "imsmanifest.xml": strToU8("<manifest/>"), "index.html": strToU8("<html><body>Storyline</body></html>") });
-    await expect(importFile("storyline.zip", other)).rejects.toThrow(/not one CourseForge can read/);
+    await expect(importFile("storyline.zip", other)).rejects.toThrow(/not one Carmia can read/);
   });
 });
 

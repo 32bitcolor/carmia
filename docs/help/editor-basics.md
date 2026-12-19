@@ -58,7 +58,7 @@ Fields that hold a list (answer choices, list items, sorting items, survey choic
 
 ## Version history (snapshots)
 
-**Snapshots** (in the header's **⋯ More** menu) lists the course's saved versions. **Save snapshot** keeps the course as it is now under a name you choose. CourseForge also saves one automatically before every restore. **Restore** puts the course back to a snapshot for everyone editing it (the current state is saved first, so a restore can be undone by restoring that). Each course keeps its 50 most recent snapshots.
+**Snapshots** (in the header's **⋯ More** menu) lists the course's saved versions. **Save snapshot** keeps the course as it is now under a name you choose. Carmia also saves one automatically before every restore. **Restore** puts the course back to a snapshot for everyone editing it (the current state is saved first, so a restore can be undone by restoring that). Each course keeps its 50 most recent snapshots.
 
 ## Formatting text
 

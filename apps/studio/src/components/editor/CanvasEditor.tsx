@@ -1,13 +1,13 @@
 "use client";
 
-import { CanvasBlock, CanvasDeviceContext, CanvasStage } from "@courseforge/blocks/canvas";
-import { RuntimeProvider } from "@courseforge/blocks";
-import type { ThemeTokens } from "@courseforge/design";
-import { MotionProvider } from "@courseforge/motion";
+import { CanvasBlock, CanvasDeviceContext, CanvasStage } from "@carmia/blocks/canvas";
+import { RuntimeProvider } from "@carmia/blocks";
+import type { ThemeTokens } from "@carmia/design";
+import { MotionProvider } from "@carmia/motion";
 import {
   BLOCK_SCHEMAS, CANVAS_ASPECTS, CANVAS_PHONE_ASPECTS, analyzeCanvas, canvasRatio, elementName, frameOn, hiddenOn, initialCanvasState, stackedPhoneLayout,
   type BlockOf, type CanvasDevice, type CanvasElement, type CanvasTrigger,
-} from "@courseforge/schema";
+} from "@carmia/schema";
 import {
   AlertTriangle, Monitor, Smartphone, Tablet, ArrowDown, AudioLines, Film, MoveRight, ArrowUp, ChevronsDown, ChevronsUp, Copy, Eye, EyeOff, Grid3x3, Image as ImageIcon, MousePointerClick, Pause, Play, RotateCcw, Shapes, Sparkles, Square, Trash2, Type, X,
   type LucideIcon,

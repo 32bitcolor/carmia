@@ -1,4 +1,4 @@
-import type { MotionPersonality } from "@courseforge/schema";
+import type { MotionPersonality } from "@carmia/schema";
 
 export type Shape = "sharp" | "soft" | "round";
 

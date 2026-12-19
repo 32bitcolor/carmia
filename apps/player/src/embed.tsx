@@ -1,5 +1,5 @@
-import type { Course } from "@courseforge/schema";
-import { CommentContext, type CommentBridge } from "@courseforge/blocks";
+import type { Course } from "@carmia/schema";
+import { CommentContext, type CommentBridge } from "@carmia/blocks";
 import { StrictMode, useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
@@ -61,7 +61,7 @@ export async function embed() {
     if (!t) trackers.set(c.id, (t = new Tracker(c, localAdapter(`preview:${c.id}`), { state: null, mode: "normal" })));
     return t;
   };
-  const [{ Course }, { prepareThemes, courseBackgrounds }] = await Promise.all([import("@courseforge/schema"), import("@courseforge/design")]);
+  const [{ Course }, { prepareThemes, courseBackgrounds }] = await Promise.all([import("@carmia/schema"), import("@carmia/design")]);
   const root = createRoot(document.getElementById("root")!);
   window.addEventListener("message", (e) => {
     if (e.origin !== location.origin || e.data?.type !== "cf:course") return;

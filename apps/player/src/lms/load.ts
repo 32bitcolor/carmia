@@ -1,4 +1,4 @@
-import type { Course } from "@courseforge/schema";
+import type { Course } from "@carmia/schema";
 import { localAdapter, packageUpdate, Tracker, type AnswerEvent, type LiveInfo, type LmsAdapter } from "./tracker.ts";
 import type { ProgressState, Summary } from "./state.ts";
 
@@ -198,7 +198,7 @@ export async function startTracker(course: Course, live?: LiveInfo): Promise<Tra
     adapter = withProgressReports(adapter, cfg.events, () => counts, session);
   }
   const launch = await adapter.init(course).catch((e: unknown) => {
-    console.error("CourseForge: LMS launch failed", e);
+    console.error("Carmia: LMS launch failed", e);
     return { state: null, mode: "normal" as const };
   });
   counts = launch.mode === "normal" && !("ended" in launch && launch.ended);

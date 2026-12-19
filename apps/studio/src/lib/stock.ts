@@ -17,7 +17,7 @@ import { prisma } from "./db";
  * credit and licence filled in.
  */
 export type StockSource = "openverse" | "commons";
-const UA = "CourseForge/0.1 (https://github.com/32bitcolor/courseforge; self-hosted course authoring)";
+const UA = "Carmia/0.1 (https://github.com/32bitcolor/carmia; self-hosted course authoring)";
 
 export interface StockImage {
   id: string; // "ov:<uuid>" | "wm:<pageid>"

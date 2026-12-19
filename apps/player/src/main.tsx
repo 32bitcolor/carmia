@@ -3,15 +3,15 @@ import "@fontsource-variable/manrope";
 import "@fontsource-variable/fraunces";
 import "@fontsource-variable/space-grotesk";
 import "@fontsource-variable/dm-sans";
-import "@courseforge/blocks/styles.css";
+import "@carmia/blocks/styles.css";
 import "./player.css";
 
-import type { PreparedThemes } from "@courseforge/design";
-import type { Course } from "@courseforge/schema";
+import type { PreparedThemes } from "@carmia/design";
+import type { Course } from "@carmia/schema";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
-import { CORE_LABELS } from "@courseforge/schema/labels";
+import { CORE_LABELS } from "@carmia/schema/labels";
 import { blockedOutsideLms, startTracker } from "./lms/load.ts";
 import type { LiveInfo } from "./lms/tracker.ts";
 
@@ -33,7 +33,7 @@ async function load(): Promise<{ course: Course; themes: PreparedThemes; live?: 
   // The bundled sample course is data, not code: loaded on demand so it doesn't count against the JS budget.
   const prepared = (await import("virtual:cf-course")).default;
   if (!src && !preset) return prepared;
-  const [{ Course }, { prepareThemes, courseBackgrounds }] = await Promise.all([import("@courseforge/schema"), import("@courseforge/design")]);
+  const [{ Course }, { prepareThemes, courseBackgrounds }] = await Promise.all([import("@carmia/schema"), import("@carmia/design")]);
   const course = src ? Course.parse(await (await fetch(src)).json()) : structuredClone(prepared.course);
   if (preset) course.theme = { ...course.theme, preset, mode: undefined };
   return { course, themes: prepareThemes(course.theme, courseBackgrounds(course)) };

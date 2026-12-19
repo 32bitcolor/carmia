@@ -1,6 +1,6 @@
 "use client";
 
-import type { Narration } from "@courseforge/schema";
+import type { Narration } from "@carmia/schema";
 import { AudioLines, Circle, Loader2, Mic, Sparkles, Square, Trash2, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { blockScript } from "@/lib/narration-script";

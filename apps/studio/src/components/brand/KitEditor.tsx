@@ -1,8 +1,8 @@
 "use client";
 
-import { brandSampleCourse, contrastReport, normalizeColor, type BrandFont, type BrandKit } from "@courseforge/brand";
-import { fontFaceCss, PRESETS } from "@courseforge/design";
-import type { KitLock, Media } from "@courseforge/schema";
+import { brandSampleCourse, contrastReport, normalizeColor, type BrandFont, type BrandKit } from "@carmia/brand";
+import { fontFaceCss, PRESETS } from "@carmia/design";
+import type { KitLock, Media } from "@carmia/schema";
 import { AlertTriangle, Check, Download, ImageUp, Loader2, Lock, MoreHorizontal, Moon, Search, ShieldCheck, Star, Sun, Trash2, Upload, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";

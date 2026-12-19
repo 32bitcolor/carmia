@@ -1,4 +1,4 @@
-import type { BlockInput } from "@courseforge/schema";
+import type { BlockInput } from "@carmia/schema";
 import * as Y from "yjs";
 import { addBlock, findBlock, findLesson, moveBlock, updateBlock } from "./index.ts";
 

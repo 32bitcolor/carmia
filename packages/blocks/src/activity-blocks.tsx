@@ -1,13 +1,13 @@
-import "@courseforge/schema/labels/blocks";
-import type { LabelKey } from "@courseforge/schema/labels";
-import type { BlockOf } from "@courseforge/schema";
-import { AnimatePresence, motion, useMotionTokens } from "@courseforge/motion";
+import "@carmia/schema/labels/blocks";
+import type { LabelKey } from "@carmia/schema/labels";
+import type { BlockOf } from "@carmia/schema";
+import { AnimatePresence, motion, useMotionTokens } from "@carmia/motion";
 import { ArrowRight, Check, CircleCheck, CircleQuestionMark, CircleX, Heart, Info, MapPin, MessageCircle, Plus, RotateCcw, Search, Star, X } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Frame, Rich, Txt, useBlockSetter, useEditing, useRuntime, useT, type BlockProps, NarrationSlot } from "./core.tsx";
 import { shuffled } from "./questions.ts";
 import { ZoomImg } from "./media-blocks.tsx";
-import { applyEffects, initialValues, interpolate, isDecision, isEnding, routeFrom, startScene, type Values } from "@courseforge/schema/scenario";
+import { applyEffects, initialValues, interpolate, isDecision, isEnding, routeFrom, startScene, type Values } from "@carmia/schema/scenario";
 
 /* -------------------------------------------------------- labeled graphic */
 

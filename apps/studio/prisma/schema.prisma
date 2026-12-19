@@ -1,4 +1,4 @@
-// CourseForge studio. Single organisation for now (plan §2.13); an Organization
+// Carmia studio. Single organisation for now (plan §2.13); an Organization
 // model is added when multi-tenancy is needed.
 
 generator client {
@@ -576,7 +576,7 @@ model AuditEvent {
 /// Organisation-wide settings and policies (a single row, id "org").
 model OrgSettings {
   id                        String   @id @default("org")
-  name                      String   @default("CourseForge")
+  name                      String   @default("Carmia")
   logoSrc                   String?
   /// Who can see a new course: PRIVATE (Rise-style: the author, plus sharing and team folders) or ORG (everyone).
   defaultVisibility         Visibility @default(PRIVATE)
@@ -631,7 +631,7 @@ model OrgSettings {
   updatedAt                 DateTime @updatedAt
 }
 
-/// A web app CourseForge can screenshot (e.g. a demo tenant's admin portal). Owners only.
+/// A web app Carmia can screenshot (e.g. a demo tenant's admin portal). Owners only.
 model CaptureProfile {
   id           String          @id @default(cuid())
   name         String
@@ -822,7 +822,7 @@ enum TenantStatus {
   REMOVED
 }
 
-/// A request for a CourseForge of one's own (TENANT_SIGNUP=1 on the hosting install). An owner approves it;
+/// A request for a Carmia of one's own (TENANT_SIGNUP=1 on the hosting install). An owner approves it;
 /// the host agent (deploy/tenants) then starts a separate install for it and reports back.
 model TenantRequest {
   id            String       @id @default(cuid())
@@ -984,7 +984,7 @@ model CheckpointAnswer {
 model LtiPlatform {
   id            String    @id @default(cuid())
   name          String
-  /// The platform's issuer (iss) and the client id it gave CourseForge.
+  /// The platform's issuer (iss) and the client id it gave Carmia.
   issuer        String
   clientId      String
   /// Deployments allowed to launch. Empty: the first launch's deployment is remembered.
@@ -1002,7 +1002,7 @@ model LtiPlatform {
   @@unique([issuer, clientId])
 }
 
-/// CourseForge's own LTI signing key (RS256): the public half is served at /api/lti/jwks.
+/// Carmia's own LTI signing key (RS256): the public half is served at /api/lti/jwks.
 model LtiKey {
   kid           String   @id
   /// The private JWK, sealed with a key derived from SESSION_SECRET.
@@ -1022,7 +1022,7 @@ model LtiState {
   @@index([createdAt])
 }
 
-/// A one-time link an owner gives an LMS admin to register CourseForge (LTI Dynamic Registration).
+/// A one-time link an owner gives an LMS admin to register Carmia (LTI Dynamic Registration).
 model LtiRegistration {
   tokenHash   String    @id
   createdById String

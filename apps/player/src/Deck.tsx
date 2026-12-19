@@ -1,9 +1,9 @@
-import "@courseforge/schema/labels/deck";
+import "@carmia/schema/labels/deck";
 import "./deck.css";
-import { LessonBlocks, sanitize, slideGroups, useT } from "@courseforge/blocks";
-import type { QuizAttempt } from "@courseforge/blocks/quiz";
-import { motion, useMotionTokens } from "@courseforge/motion";
-import type { Block, Course, Lesson } from "@courseforge/schema";
+import { LessonBlocks, sanitize, slideGroups, useT } from "@carmia/blocks";
+import type { QuizAttempt } from "@carmia/blocks/quiz";
+import { motion, useMotionTokens } from "@carmia/motion";
+import type { Block, Course, Lesson } from "@carmia/schema";
 import { ChevronLeft, ChevronRight, LayoutGrid, Maximize, Minimize, Minus, Pause, Play, Plus, Presentation, RadioTower, RotateCcw, X } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { Tracker } from "./lms/tracker.ts";
@@ -21,7 +21,7 @@ function checkpointBlock(slide: Slide): string | null {
   return null;
 }
 
-const QuizView = lazy(() => import("@courseforge/blocks/quiz").then((m) => ({ default: m.QuizView })));
+const QuizView = lazy(() => import("@carmia/blocks/quiz").then((m) => ({ default: m.QuizView })));
 
 /**
  * Training Deck (course format "deck", Rise's Training Deck). A title slide from the cover, then one slide per

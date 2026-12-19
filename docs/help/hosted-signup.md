@@ -1,11 +1,11 @@
 ---
 title: Hosted sign-up
-summary: Let people ask for a CourseForge of their own. You approve each request, and your server starts a separate install for it.
+summary: Let people ask for a Carmia of their own. You approve each request, and your server starts a separate install for it.
 section: Self-hosting
 order: 62
 ---
 
-With hosted sign-up on, anyone can visit **/signup** on your CourseForge and ask for one of their own. You approve each request by hand. Your server then starts a **separate install** for them at its own address, such as `fernwood.example.com`. Each install has its own database, uploads, members and settings, so nothing is shared between organisations.
+With hosted sign-up on, anyone can visit **/signup** on your Carmia and ask for one of their own. You approve each request by hand. Your server then starts a **separate install** for them at its own address, such as `fernwood.example.com`. Each install has its own database, uploads, members and settings, so nothing is shared between organisations.
 
 ![The sign-up page: organisation, address, name, work email, password and an optional note.](/help/hosted-signup.png "Sign-up")
 
@@ -15,15 +15,15 @@ With hosted sign-up on, anyone can visit **/signup** on your CourseForge and ask
 2. They're taken to a **status page** and emailed a link to it. The page shows *Request received → Approved → Ready to use*.
 3. When their install is ready, they're emailed. They **sign in at their own address with the email and password they chose**: they're its owner. Then they invite their team from **Admin → Members**.
 
-Only a hash of the password is stored, the same way CourseForge stores every password. It is kept only until the install is ready, or until you decline the request.
+Only a hash of the password is stored, the same way Carmia stores every password. It is kept only until the install is ready, or until you decline the request.
 
 If you decline, they're emailed, along with your reason if you give one.
 
 ## Approving requests
 
-Owners are notified of each new request (in CourseForge, and by email if it's set up). Open **Admin → Hosted CourseForges**:
+Owners are notified of each new request (in Carmia, and by email if it's set up). Open **Admin → Hosted Carmias**:
 
-![Admin → Hosted CourseForges: requests waiting for approval, with Approve and Decline.](/help/hosted-tenants-admin.png "Hosted CourseForges")
+![Admin → Hosted Carmias: requests waiting for approval, with Approve and Decline.](/help/hosted-tenants-admin.png "Hosted Carmias")
 
 - **Approve** starts the install. It usually takes a minute or two. The badge goes *Starting → Setting up → Live*.
 - **Decline…** asks for an optional reason, which is sent to them.

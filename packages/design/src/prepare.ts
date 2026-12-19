@@ -1,4 +1,4 @@
-import type { ThemeSettings } from "@courseforge/schema";
+import type { ThemeSettings } from "@carmia/schema";
 import { themeToCss } from "./css.ts";
 import type { MotionTokens } from "./motion-tokens.ts";
 import { resolveTheme } from "./theme.ts";

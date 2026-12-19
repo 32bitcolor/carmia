@@ -52,15 +52,15 @@ export function OrgAndSlug({ domain }: { domain: string }) {
           <span className="grid place-items-center border-l border-line bg-canvas px-2.5 text-[13px] text-ink-3">.{domain}</span>
         </div>
         <p id="slug-help" className={`mt-1 text-[12px] ${problem ? "text-red-700" : "text-ink-3"}`} aria-live="polite">
-          {problem ?? (value ? `Your CourseForge will be at ${value}.${domain}` : "Lowercase letters, numbers and hyphens.")}
+          {problem ?? (value ? `Your Carmia will be at ${value}.${domain}` : "Lowercase letters, numbers and hyphens.")}
         </p>
       </div>
     </>
   );
 }
 
-/** Password and confirmation: the requester's owner account in their new CourseForge. */
-export function PasswordPair({ min = 10, hint = "At least 10 characters. You'll sign in to your CourseForge with it." }: { min?: number; hint?: string } = {}) {
+/** Password and confirmation: the requester's owner account in their new Carmia. */
+export function PasswordPair({ min = 10, hint = "At least 10 characters. You'll sign in to your Carmia with it." }: { min?: number; hint?: string } = {}) {
   const [pw, setPw] = useState("");
   const [again, setAgain] = useState("");
   const mismatch = again.length > 0 && again !== pw;

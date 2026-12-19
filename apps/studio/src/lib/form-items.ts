@@ -15,7 +15,7 @@ export interface ItemSchema {
   default?: unknown;
 }
 
-import { starterQuestion } from "@courseforge/schema";
+import { starterQuestion } from "@carmia/schema";
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 const PLACEHOLDER_IMAGE = { src: "/golden/valley.jpg", alt: "", focal: { x: 0.5, y: 0.5 } };

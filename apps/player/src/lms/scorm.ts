@@ -1,4 +1,4 @@
-import type { Course } from "@courseforge/schema";
+import type { Course } from "@carmia/schema";
 import { formatResponse, interactionId, interactionType, isoDuration, isUnscored, numericPattern, time12, timespan12, timestamp2004, type Flavor } from "./interactions.ts";
 import { scormSurveyInteraction } from "./survey.ts";
 import { decodeState, encodeState } from "./state.ts";
@@ -102,7 +102,7 @@ export function scormAdapter(flavor: Flavor, course: Course): LmsAdapter {
     async init() {
       rt = runtime(flavor);
       if (!rt || !rt.init()) {
-        console.warn(`CourseForge: no SCORM ${flavor} LMS found; progress is kept in this browser only.`);
+        console.warn(`Carmia: no SCORM ${flavor} LMS found; progress is kept in this browser only.`);
         return { state: null, mode: "normal" };
       }
       live = true;

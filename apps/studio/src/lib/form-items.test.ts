@@ -1,4 +1,4 @@
-import { BLOCK_SCHEMAS, Block, starterBlock, type BlockType } from "@courseforge/schema";
+import { BLOCK_SCHEMAS, Block, starterBlock, type BlockType } from "@carmia/schema";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { freshItem, itemsFromLines, pasteKey, type ItemSchema } from "./form-items";

@@ -3,7 +3,7 @@
  * design heuristics. Pure and deterministic, so AI agents (via MCP) and the
  * studio get the same answers.
  */
-import { analyzeCanvas, analyzeScenario, STORYLINE_SRC, type Block, type Course, type Media, type Question } from "@courseforge/schema";
+import { analyzeCanvas, analyzeScenario, STORYLINE_SRC, type Block, type Course, type Media, type Question } from "@carmia/schema";
 
 type QuestionLike = Pick<Question, "kind" | "question" | "choices" | "answers" | "pairs" | "sequence" | "feedback"> & Partial<Pick<Question, "regions" | "image" | "numeric" | "scale">>;
 

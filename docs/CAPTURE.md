@@ -1,7 +1,7 @@
 # Screen capture and image refresh (design, 2026-11-06)
 
 Owner request: let AI assistants (through MCP) capture screenshots of a web app (first use: the
-JumpCloud Admin Portal and User Portal in a demo tenant) into CourseForge's image library, keep
+JumpCloud Admin Portal and User Portal in a demo tenant) into Carmia's image library, keep
 them current with refresh runs, update the courses that use them, and route those updates through
 review and sign-off before they are published to an LMS.
 

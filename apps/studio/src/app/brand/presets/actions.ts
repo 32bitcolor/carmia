@@ -1,6 +1,6 @@
 "use server";
 
-import type { Format, FormatPresets } from "@courseforge/schema";
+import type { Format, FormatPresets } from "@carmia/schema";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { saveFormatPreset, setPresetEditors, type PresetEditors } from "@/lib/format-presets";

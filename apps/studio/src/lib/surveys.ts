@@ -1,5 +1,5 @@
 import "server-only";
-import { sentimentFaces, type Course, type SurveyQuestion } from "@courseforge/schema";
+import { sentimentFaces, type Course, type SurveyQuestion } from "@carmia/schema";
 import { prisma } from "./db";
 
 const plain = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();

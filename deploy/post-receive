@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Git post-receive hook on a CourseForge server: check out the pushed branch and rebuild.
+# Git post-receive hook on a Carmia server: check out the pushed branch and rebuild.
 # Installed by deploy/setup-remote.sh as ~/courseforge.git/hooks/post-receive.
 set -euo pipefail
 BRANCH="$(cat "$HOME/.courseforge-branch")"   # main on dev, prod on prod

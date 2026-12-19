@@ -24,7 +24,7 @@ Change a role with the drop-down in the member's row. There must always be at le
 
 ## Add a member
 
-Enter a name, an email and a role, then **Add**. CourseForge shows a **one-time password** once; send it to them privately. They choose their own password the first time they sign in.
+Enter a name, an email and a role, then **Add**. Carmia shows a **one-time password** once; send it to them privately. They choose their own password the first time they sign in.
 
 ## Member actions
 

@@ -1,5 +1,5 @@
 /**
- * HTML → CourseForge course. Every document importer (Markdown, Word,
+ * HTML → Carmia course. Every document importer (Markdown, Word,
  * PowerPoint, PDF, plain HTML) produces HTML and hands it here, so the rules
  * for turning a document into lessons and blocks live in one place:
  *
@@ -12,8 +12,8 @@
  *   - A question followed by a task list (- [x] right / - [ ] wrong) becomes a
  *     knowledge check.
  */
-import type { BlockInput, CourseInput } from "@courseforge/schema";
-import { CODE_LANGUAGES } from "@courseforge/schema";
+import type { BlockInput, CourseInput } from "@carmia/schema";
+import { CODE_LANGUAGES } from "@carmia/schema";
 import type { ChildNode, Element } from "domhandler";
 import { parseDocument } from "htmlparser2";
 import { makeIds, Report, titleFromFile } from "./types.ts";
@@ -69,7 +69,7 @@ const INLINE: Record<string, string> = { strong: "strong", b: "strong", em: "em"
 const safeHref = (h: string) => (/^(https?:|mailto:|#)/i.test(h.trim()) ? h.trim() : null);
 
 /**
- * Inline content as CourseForge rich text (strong, em, u, s, a, code, mark,
+ * Inline content as Carmia rich text (strong, em, u, s, a, code, mark,
  * sub, sup, br). Anything else is unwrapped; images are reported.
  */
 export function inline(nodes: ChildNode[], r: Report): string {
@@ -423,7 +423,7 @@ function largestFont(n: ChildNode): number {
 
 /**
  * Another tool's rich text (with inline styles, spans and editor wrappers) as
- * CourseForge rich text: paragraphs and lists with safe inline markup.
+ * Carmia rich text: paragraphs and lists with safe inline markup.
  * With `heading`, a short first paragraph set in large type (how Rise authors
  * often write headings) is returned separately as plain text.
  */

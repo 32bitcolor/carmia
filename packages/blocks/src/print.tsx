@@ -1,6 +1,6 @@
-import "@courseforge/schema/labels/print";
-import type { LabelKey } from "@courseforge/schema/labels";
-import { readingOrder, type Block, type BlockOf, type BlockType, type Lesson } from "@courseforge/schema";
+import "@carmia/schema/labels/print";
+import type { LabelKey } from "@carmia/schema/labels";
+import { readingOrder, type Block, type BlockOf, type BlockType, type Lesson } from "@carmia/schema";
 import type { ComponentType } from "react";
 import { Frame, Rich, useT, type BlockProps } from "./core.tsx";
 import { GalleryBlock } from "./more-blocks.tsx";

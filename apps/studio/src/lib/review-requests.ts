@@ -52,7 +52,7 @@ async function mailInvite(kind: "invite" | "reminder", to: string, v: { from: st
     from: process.env.MAIL_FROM,
     to,
     subject,
-    text: `${lines.join("\n")}${v.message ? `\n\n${v.message}` : ""}\n\nOpen the review: ${v.url}\nNo account needed: enter your name, then click the comment pin on any part of the course.\n\n— ${v.org} (CourseForge)`,
+    text: `${lines.join("\n")}${v.message ? `\n\n${v.message}` : ""}\n\nOpen the review: ${v.url}\nNo account needed: enter your name, then click the comment pin on any part of the course.\n\n— ${v.org} (Carmia)`,
     html: `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.5;color:#1c1d22;max-width:560px">
 <p style="font-size:17px;font-weight:600;margin:0 0 8px">${esc(subject)}</p>
 ${lines.map((l) => `<p style="margin:0 0 8px">${esc(l)}</p>`).join("")}
@@ -82,7 +82,7 @@ export async function requestReview(user: SessionUser, linkId: string, input: { 
   if (valid.length > 50) throw new Error("Invite at most 50 people at once.");
   const message = input.message?.trim().slice(0, 2000) || null;
   const dueAt = dueFromDate(input.due);
-  const org = (await prisma.orgSettings.findUnique({ where: { id: "org" }, select: { name: true } }))?.name ?? "CourseForge";
+  const org = (await prisma.orgSettings.findUnique({ where: { id: "org" }, select: { name: true } }))?.name ?? "Carmia";
   const linkToken = decrypt(link.tokenEnc);
   const canEmail = emailConfigured().ok;
   const out: { email: string; url: string; emailed: boolean; error?: string }[] = [];
@@ -171,7 +171,7 @@ export async function reviewRequestTick(now = new Date()) {
     take: 100,
   });
   if (due.length && emailConfigured().ok) {
-    const org = (await prisma.orgSettings.findUnique({ where: { id: "org" }, select: { name: true } }))?.name ?? "CourseForge";
+    const org = (await prisma.orgSettings.findUnique({ where: { id: "org" }, select: { name: true } }))?.name ?? "Carmia";
     for (const r of due) {
       const claimed = await prisma.reviewRequest.updateMany({ where: { id: r.id, remindedAt: null }, data: { remindedAt: now } });
       if (claimed.count !== 1) continue;

@@ -1,11 +1,11 @@
 ---
 title: Live packages (update without re-uploading)
-summary: Upload a small package to your LMS once, then publish course updates from CourseForge. Learners get them at their next launch.
+summary: Upload a small package to your LMS once, then publish course updates from Carmia. Learners get them at their next launch.
 section: Sharing and publishing
 order: 22.5
 ---
 
-A normal LMS package holds the whole course, so every change means exporting again and replacing the package in your LMS. A **live package** holds no course content. Each time a learner launches it, it loads the version you last published from your CourseForge server, inside the LMS, with tracking as usual.
+A normal LMS package holds the whole course, so every change means exporting again and replacing the package in your LMS. A **live package** holds no course content. Each time a learner launches it, it loads the version you last published from your Carmia server, inside the LMS, with tracking as usual.
 
 ![The LMS export dialog with Live package selected, listing two live packages with Publish update, download and Turn off buttons](/help/live-packages.png)
 
@@ -20,7 +20,7 @@ You can make several live packages for one course: one per LMS, for example. Eac
 
 ## Publish an update
 
-Edit the course as usual. Nothing changes for learners until you choose **Publish update** on the package. From their next launch they get the new version, with the latest CourseForge player too.
+Edit the course as usual. Nothing changes for learners until you choose **Publish update** on the package. From their next launch they get the new version, with the latest Carmia player too.
 
 - **Progress carries over.** Lessons are matched by their identity, not their position, so you can add, remove and reorder lessons. A learner who finished a lesson keeps it finished.
 - **Tracking settings are published too** (how learners finish, the pass mark, the status pair). Changing them on a course that learners have already started can change their result at the next launch; do it before you roll the course out.
@@ -51,7 +51,7 @@ AI assistants see them in `list_live_packages` (`results`).
 
 ## Things to know
 
-- **Learners need to reach your CourseForge server.** The package loads the course from it at every launch. If the server can't be reached, learners see a message with a **Try again** button. For offline use or locked-down networks, use a full package.
-- **Self-hosting on a private network.** If your LMS is in the cloud but CourseForge is only reachable inside your network, browsers may block the course or ask learners for permission to reach a local device. Serve CourseForge on a public HTTPS address for live packages.
+- **Learners need to reach your Carmia server.** The package loads the course from it at every launch. If the server can't be reached, learners see a message with a **Try again** button. For offline use or locked-down networks, use a full package.
+- **Self-hosting on a private network.** If your LMS is in the cloud but Carmia is only reachable inside your network, browsers may block the course or ask learners for permission to reach a local device. Serve Carmia on a public HTTPS address for live packages.
 - **Pictures and fonts come from your server.** They're cached by browsers, so later launches are fast.
 - **Your LMS still keeps the records.** Status, score, answers and resume data are stored by the LMS exactly as with a full package.

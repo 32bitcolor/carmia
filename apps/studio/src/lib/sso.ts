@@ -131,18 +131,18 @@ export async function accountFor(id: Identity, c: SsoConfig, org: OrgSettings): 
   if (!user) {
     const byEmail = await prisma.user.findFirst({ where: { email: { equals: id.email, mode: "insensitive" } } });
     if (byEmail) {
-      if (byEmail.ssoSubject && byEmail.ssoSubject !== subject) throw new SignInRefused(`${id.email} is already linked to a different single sign-on identity. Ask an owner of this CourseForge for help.`);
+      if (byEmail.ssoSubject && byEmail.ssoSubject !== subject) throw new SignInRefused(`${id.email} is already linked to a different single sign-on identity. Ask an owner of this Carmia for help.`);
       // Linking an existing account by email needs a provider that vouches for the address.
-      if (id.emailVerified === false) throw new SignInRefused(`Your provider hasn’t verified ${id.email}, so it can’t be linked to the existing CourseForge account.`);
+      if (id.emailVerified === false) throw new SignInRefused(`Your provider hasn’t verified ${id.email}, so it can’t be linked to the existing Carmia account.`);
       user = await prisma.user.update({ where: { id: byEmail.id }, data: { ssoSubject: subject } });
     } else {
-      if (!org.ssoAutoCreate) throw new SignInRefused(`There’s no CourseForge account for ${id.email}. Ask an owner of this CourseForge to add you.`);
+      if (!org.ssoAutoCreate) throw new SignInRefused(`There’s no Carmia account for ${id.email}. Ask an owner of this Carmia to add you.`);
       const mapped = id.groups ? roleForGroups(id.groups, roleGroups(org)) : null;
       user = await prisma.user.create({ data: { email: id.email, name: id.name, passwordHash: "", role: mapped ?? org.ssoDefaultRole, ssoSubject: subject } });
       return user;
     }
   }
-  if (user.disabledAt) throw new SignInRefused("This account is suspended. Ask an owner of this CourseForge to reactivate it.");
+  if (user.disabledAt) throw new SignInRefused("This account is suspended. Ask an owner of this Carmia to reactivate it.");
   // Roles follow the provider's groups when the owner mapped any (Admin → Single sign-on).
   if (id.groups) {
     const role = await applyProvidedRole(user.id, roleForGroups(id.groups, roleGroups(org)));

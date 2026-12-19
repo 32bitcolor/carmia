@@ -74,7 +74,7 @@ export function ManualPlatformForm() {
   return (
     <details className="card p-5">
       <summary className="cursor-pointer text-[15px] font-semibold">Connect by hand</summary>
-      <p className="mt-2 text-sm text-ink-2">If your LMS can’t use a registration link: register CourseForge in the LMS with the tool details above, then copy the LMS’s details here.</p>
+      <p className="mt-2 text-sm text-ink-2">If your LMS can’t use a registration link: register Carmia in the LMS with the tool details above, then copy the LMS’s details here.</p>
       <form action={action} className="mt-4 grid gap-3 sm:grid-cols-2">
         {FIELDS.map(([id, label, ph, req]) => (
           <div key={id}>

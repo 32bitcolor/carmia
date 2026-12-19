@@ -1,4 +1,4 @@
-import { Course } from "@courseforge/schema";
+import { Course } from "@carmia/schema";
 import { describe, expect, it } from "vitest";
 import { decodeState, encodeState } from "./state.ts";
 import { packageUpdate, startState } from "./tracker.ts";

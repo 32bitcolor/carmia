@@ -81,7 +81,7 @@ function guardedRequest(url: URL, headers: Record<string, string>, signal: Abort
 export async function safePostJson(input: string, payload: unknown, opts: { timeoutMs?: number } = {}): Promise<{ status: number; body: string }> {
   const url = await publicUrl(input);
   const body = JSON.stringify(payload);
-  const res = await guardedRequest(url, { "content-type": "application/json", "content-length": String(Buffer.byteLength(body)), "user-agent": "CourseForge" }, AbortSignal.timeout(opts.timeoutMs ?? 10_000), "POST", body);
+  const res = await guardedRequest(url, { "content-type": "application/json", "content-length": String(Buffer.byteLength(body)), "user-agent": "Carmia" }, AbortSignal.timeout(opts.timeoutMs ?? 10_000), "POST", body);
   let text = "";
   for await (const chunk of res as AsyncIterable<Buffer>) if (text.length < 10_000) text += chunk.toString("utf8");
   return { status: res.statusCode ?? 0, body: text };
@@ -92,7 +92,7 @@ export async function safeFetch(input: string, opts: { maxBytes?: number; timeou
   const max = opts.maxBytes ?? 10 * 1024 * 1024;
   let url = await publicUrl(input);
   const signal = AbortSignal.timeout(opts.timeoutMs ?? 20_000);
-  const headers = { "user-agent": "Mozilla/5.0 (compatible; CourseForgeBot/0.3; +https://github.com/32bitcolor/courseforge)", "accept-encoding": "identity", ...(opts.accept && { accept: opts.accept }) };
+  const headers = { "user-agent": "Mozilla/5.0 (compatible; CarmiaBot/0.3; +https://github.com/32bitcolor/carmia)", "accept-encoding": "identity", ...(opts.accept && { accept: opts.accept }) };
   for (let hop = 0; hop < 5; hop++) {
     const res = await guardedRequest(url, headers, signal);
     const status = res.statusCode ?? 0;

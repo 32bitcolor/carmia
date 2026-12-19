@@ -8,7 +8,7 @@ import { decrypt, encrypt } from "./reviews";
 import type { TenantStatus } from "@/generated/prisma/client";
 
 /**
- * Hosted sign-up: people ask for a CourseForge of their own, an owner of this install approves it, and the
+ * Hosted sign-up: people ask for a Carmia of their own, an owner of this install approves it, and the
  * host agent (deploy/tenants/agent.py, on the server) starts a separate install for them at
  * <slug>.<TENANT_DOMAIN>: its own containers, database and uploads. Only on with TENANT_SIGNUP=1.
  */
@@ -63,12 +63,12 @@ async function mail(to: string, subject: string, lines: string[], button?: { lab
       from: process.env.MAIL_FROM,
       to,
       subject,
-      text: `${lines.join("\n\n")}${button ? `\n\n${button.label}: ${button.href}` : ""}\n\n— CourseForge`,
+      text: `${lines.join("\n\n")}${button ? `\n\n${button.label}: ${button.href}` : ""}\n\n— Carmia`,
       html: `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.5;color:#1c1d22;max-width:560px">
 <p style="font-size:17px;font-weight:600;margin:0 0 8px">${esc(subject)}</p>
 ${lines.map((l) => `<p style="margin:0 0 12px">${esc(l)}</p>`).join("")}
 ${button ? `<p style="margin:16px 0 8px"><a href="${esc(button.href)}" style="display:inline-block;background:#1f4fd8;color:#fff;text-decoration:none;padding:9px 16px;border-radius:8px;font-weight:600">${esc(button.label)}</a></p>` : ""}
-<p style="font-size:12.5px;color:#5c5f6a;margin:16px 0 0">CourseForge</p></div>`,
+<p style="font-size:12.5px;color:#5c5f6a;margin:16px 0 0">Carmia</p></div>`,
     })
     .catch((e) => console.error(`[tenants] email to ${to} failed:`, e instanceof Error ? e.message : e));
   return true;
@@ -110,11 +110,11 @@ export async function requestTenant(input: SignupInput, ip: string): Promise<{ t
   await audit(null, "tenant.requested", { type: "tenant", id: row.id, label: tenantHost(slug) }, { email });
   await notify(await ownerIds(), {
     kind: "tenant-request",
-    title: `${orgName} asked for a CourseForge`,
+    title: `${orgName} asked for a Carmia`,
     body: `${name} (${email}) would like ${tenantHost(slug)}.${note ? ` “${note.slice(0, 200)}”` : ""}`,
     href: "/admin/tenants",
   }).catch((e) => console.error("[notify] tenant request:", e instanceof Error ? e.message : e));
-  await mail(email, "We've got your CourseForge request", [`Hi ${name}, thanks for asking for a CourseForge for ${orgName} at ${tenantHost(slug)}.`, "We look at every request by hand. You'll get an email when it's approved and ready; you can also check on it any time."], { label: "Check your request", href: statusUrl(token) });
+  await mail(email, "We've got your Carmia request", [`Hi ${name}, thanks for asking for a Carmia for ${orgName} at ${tenantHost(slug)}.`, "We look at every request by hand. You'll get an email when it's approved and ready; you can also check on it any time."], { label: "Check your request", href: statusUrl(token) });
   return { token };
 }
 
@@ -168,7 +168,7 @@ export async function approveTenant(user: SessionUser, id: string) {
     }
   }
   await audit(user, "tenant.approved", { type: "tenant", id, label: tenantHost(r.slug) });
-  await mail(r.email, `Your CourseForge is approved`, [`Hi ${r.name}, your CourseForge for ${r.orgName} is approved and being set up at ${tenantHost(r.slug)}. This usually takes a few minutes; we'll email you when it's ready.`]);
+  await mail(r.email, `Your Carmia is approved`, [`Hi ${r.name}, your Carmia for ${r.orgName} is approved and being set up at ${tenantHost(r.slug)}. This usually takes a few minutes; we'll email you when it's ready.`]);
 }
 
 export async function rejectTenant(user: SessionUser, id: string, reason?: string) {
@@ -177,7 +177,7 @@ export async function rejectTenant(user: SessionUser, id: string, reason?: strin
   const why = reason?.trim().slice(0, 500) || null;
   await prisma.tenantRequest.update({ where: { id }, data: { status: "REJECTED", reason: why, passwordHash: null, decidedById: user.id, decidedAt: new Date() } });
   await audit(user, "tenant.rejected", { type: "tenant", id, label: tenantHost(r.slug) }, { reason: why });
-  await mail(r.email, `About your CourseForge request`, [`Hi ${r.name}, we can't set up a CourseForge for ${r.orgName} right now.`, ...(why ? [why] : [])]);
+  await mail(r.email, `About your Carmia request`, [`Hi ${r.name}, we can't set up a Carmia for ${r.orgName} right now.`, ...(why ? [why] : [])]);
 }
 
 /** Try a failed install again. */
@@ -243,7 +243,7 @@ export async function agentReport(id: string, status: string, error?: string) {
   });
   if (status === "READY") {
     await audit(null, "tenant.ready", { type: "tenant", id, label: tenantHost(r.slug) });
-    await mail(r.email, `Your CourseForge is ready`, [`Hi ${r.name}, your CourseForge for ${r.orgName} is ready at ${tenantHost(r.slug)}.`, `Sign in with ${r.email} and the password you chose when you signed up. You're its owner: invite your team from Admin → Members.`], { label: "Sign in", href: `${tenantUrl(r.slug)}/login` });
+    await mail(r.email, `Your Carmia is ready`, [`Hi ${r.name}, your Carmia for ${r.orgName} is ready at ${tenantHost(r.slug)}.`, `Sign in with ${r.email} and the password you chose when you signed up. You're its owner: invite your team from Admin → Members.`], { label: "Sign in", href: `${tenantUrl(r.slug)}/login` });
   }
   if (status === "FAILED")
     await notify(await ownerIds(), { kind: "tenant-request", title: `Setting up ${tenantHost(r.slug)} failed`, body: msg ?? undefined, href: "/admin/tenants" }).catch(() => {});

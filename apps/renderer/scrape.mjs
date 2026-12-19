@@ -248,7 +248,7 @@ export async function scrape(getBrowser, { url }) {
     ...(await guardedContextOptions()),
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 2,
-    userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 CourseForgeBot/0.3",
+    userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 CarmiaBot/0.3",
     serviceWorkers: "block",
     acceptDownloads: false,
   });

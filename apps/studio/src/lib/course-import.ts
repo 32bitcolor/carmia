@@ -1,7 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { importFile, type ImportReport } from "@courseforge/import";
-import { Course, type CourseInput } from "@courseforge/schema";
+import { importFile, type ImportReport } from "@carmia/import";
+import { Course, type CourseInput } from "@carmia/schema";
 import { importUrlImage } from "./asset-import";
 import { processImage, saveAsset } from "./assets";
 import { audit } from "./audit";

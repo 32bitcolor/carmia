@@ -2,7 +2,7 @@
 // the reviewer opens their own invite → comments → says they're done (the team hears) → the day-before
 // reminder and the overdue notice → withdraw an invite. Over MCP too.
 // Needs tests/mock-notify.mjs (:4625 SMTP, :4626 inspect) and the studio started with
-//   SMTP_URL=smtp://127.0.0.1:4625 MAIL_FROM="CourseForge <cf@example.test>" SCHEDULER_TICK_MS=5000
+//   SMTP_URL=smtp://127.0.0.1:4625 MAIL_FROM="Carmia <cf@example.test>" SCHEDULER_TICK_MS=5000
 // Usage: node tests/review-requests.e2e.mjs [outDir]
 import AxeBuilder from "@axe-core/playwright";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";

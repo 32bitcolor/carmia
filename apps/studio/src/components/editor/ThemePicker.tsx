@@ -1,8 +1,8 @@
 "use client";
 
-import { replaceTheme, type Y } from "@courseforge/collab";
-import { PRESETS } from "@courseforge/design";
-import type { ThemeSettings } from "@courseforge/schema";
+import { replaceTheme, type Y } from "@carmia/collab";
+import { PRESETS } from "@carmia/design";
+import type { ThemeSettings } from "@carmia/schema";
 import { Loader2, Lock, RefreshCw } from "lucide-react";
 import { useState, memo } from "react";
 

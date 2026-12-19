@@ -1,4 +1,4 @@
-import type { BlockInput } from "@courseforge/schema";
+import type { BlockInput } from "@carmia/schema";
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 

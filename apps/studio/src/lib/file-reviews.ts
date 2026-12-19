@@ -132,7 +132,7 @@ async function loadManaged(user: SessionUser, id: string) {
 
 async function linkRules(opts: { password?: string | null; expiresDays?: number | null }) {
   const org = await orgSettings();
-  if (!org.reviewLinksEnabled) throw new Error("Review links are turned off for this CourseForge (Admin → Settings).");
+  if (!org.reviewLinksEnabled) throw new Error("Review links are turned off for this Carmia (Admin → Settings).");
   if (org.reviewLinkRequirePassword && !opts.password) throw new Error("Review links need a password here: add one.");
   let days = opts.expiresDays ?? null;
   if (org.reviewLinkMaxDays > 0 && (!days || days > org.reviewLinkMaxDays)) days = org.reviewLinkMaxDays;

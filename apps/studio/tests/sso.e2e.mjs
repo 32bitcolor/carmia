@@ -166,7 +166,7 @@ check(ps.url().includes("/login") && /suspended/i.test(await ps.locator("main [r
 await db.query(`UPDATE "User" SET "disabledAt"=NULL WHERE email=$1`, [viewer.email]);
 await db.query(`UPDATE "OrgSettings" SET "ssoAutoCreate"=false`);
 const pn = await ssoSignIn(await newPage(), { sub: `new-${stamp}`, email: `new@${D}`, name: "New Person" });
-check(pn.url().includes("/login") && /no CourseForge account/i.test(await pn.locator("main [role=alert]").first().innerText()), "with account creation off, an unknown person is told to ask an owner");
+check(pn.url().includes("/login") && /no Carmia account/i.test(await pn.locator("main [role=alert]").first().innerText()), "with account creation off, an unknown person is told to ask an owner");
 await db.query(`UPDATE "OrgSettings" SET "ssoAutoCreate"=true`);
 const wrongSecret = (await db.query(`SELECT "ssoClientSecret" FROM "OrgSettings"`)).rows[0].ssoClientSecret;
 await admin.goto(`${base}/admin/sso`);

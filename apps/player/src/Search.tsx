@@ -1,5 +1,5 @@
-import { useT } from "@courseforge/blocks";
-import type { Course } from "@courseforge/schema";
+import { useT } from "@carmia/blocks";
+import type { Course } from "@carmia/schema";
 import { Search as SearchIcon, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 

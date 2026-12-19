@@ -1,4 +1,4 @@
-import { FontFace, FontFallback, KitLock, Media, MotionPersonality } from "@courseforge/schema";
+import { FontFace, FontFallback, KitLock, Media, MotionPersonality } from "@carmia/schema";
 import { z } from "zod";
 
 export const FontSource = z.enum(["bundled", "google", "upload", "site", "system"]);

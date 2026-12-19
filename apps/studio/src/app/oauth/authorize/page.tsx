@@ -24,7 +24,7 @@ function Problem({ message }: { message: string }) {
 export default async function AuthorizePage({ searchParams }: { searchParams: Promise<Q> }) {
   const q = await searchParams;
   const client = q.client_id ? await prisma.oAuthClient.findUnique({ where: { id: q.client_id } }) : null;
-  if (!client) return <Problem message="This app isn’t registered with CourseForge. Try connecting again from the app." />;
+  if (!client) return <Problem message="This app isn’t registered with Carmia. Try connecting again from the app." />;
   if (!q.redirect_uri || !client.redirectUris.includes(q.redirect_uri)) return <Problem message="The app’s return address doesn’t match its registration." />;
   if (q.response_type !== "code") return <Problem message="Unsupported response_type (expected “code”)." />;
   // PKCE (S256) is required of public clients; clients with a secret (an MCP gateway an owner added) may skip it.
@@ -48,7 +48,7 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
           </span>
         </div>
         <h1 className="mt-5 text-xl font-bold tracking-tight">
-          {client.name} wants to access your CourseForge
+          {client.name} wants to access your Carmia
         </h1>
         <p className="mt-1.5 text-sm text-ink-2">
           Signed in as {user.name} ({user.email}). It will act as you, with your <strong>{user.role.toLowerCase()}</strong> role.

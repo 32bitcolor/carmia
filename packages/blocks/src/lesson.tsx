@@ -1,5 +1,5 @@
-import type { Block, BlockOf, BlockType } from "@courseforge/schema";
-import { motion, useMotionTokens } from "@courseforge/motion";
+import type { Block, BlockOf, BlockType } from "@carmia/schema";
+import { motion, useMotionTokens } from "@carmia/motion";
 import { ArrowDown, Lock } from "lucide-react";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { FootnoteContext, LessonIdContext, MustPassContext, numberFootnotes, Rich, useEditing, usePrint, useRuntime, useT, type BlockProps, type FootnoteNumbers } from "./core.tsx";

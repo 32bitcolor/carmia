@@ -1,9 +1,9 @@
-import "@courseforge/schema/labels/blocks";
+import "@carmia/schema/labels/blocks";
 import {
   accessibleName, canvasRatio, canvasText, clickElement, frameOn, hiddenOn, type CanvasDevice, clickTargets, completionRule, initialCanvasState, interactiveIds, readingOrder, runTriggers,
   type BlockOf, type CanvasEffect, type CanvasElement, type CanvasState, type CanvasTrigger,
-} from "@courseforge/schema";
-import { useMotionTokens } from "@courseforge/motion";
+} from "@carmia/schema";
+import { useMotionTokens } from "@carmia/motion";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from "react";
 import { Frame, LessonIdContext, Rich, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
 import { Icon } from "./icons.tsx";

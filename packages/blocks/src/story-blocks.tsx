@@ -1,6 +1,6 @@
-import "@courseforge/schema/labels/blocks";
-import type { BlockOf, Media } from "@courseforge/schema";
-import { RevealItem, motion, useMotionTokens } from "@courseforge/motion";
+import "@carmia/schema/labels/blocks";
+import type { BlockOf, Media } from "@carmia/schema";
+import { RevealItem, motion, useMotionTokens } from "@carmia/motion";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";

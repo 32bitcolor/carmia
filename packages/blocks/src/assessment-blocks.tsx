@@ -1,6 +1,6 @@
-import "@courseforge/schema/labels/questions";
-import type { BlockOf } from "@courseforge/schema";
-import { AnimatePresence, motion, useMotionTokens } from "@courseforge/motion";
+import "@carmia/schema/labels/questions";
+import type { BlockOf } from "@carmia/schema";
+import { AnimatePresence, motion, useMotionTokens } from "@carmia/motion";
 import { useAnimate } from "motion/react";
 import { CircleCheck, CircleX, MessageSquareText, RotateCcw } from "lucide-react";
 import { useContext, useRef, useState } from "react";

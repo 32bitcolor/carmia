@@ -18,7 +18,7 @@ export default async function CaptureAdmin() {
       user={user}
       active="capture"
       title="Screen capture"
-      intro="Web apps CourseForge can screenshot for courses, such as a demo tenant's admin portal. Editors and AI assistants use these profiles to capture images into the image library, and refresh them when the app changes. Use demo environments, not production: captures sign in and click through the app."
+      intro="Web apps Carmia can screenshot for courses, such as a demo tenant's admin portal. Editors and AI assistants use these profiles to capture images into the image library, and refresh them when the app changes. Use demo environments, not production: captures sign in and click through the app."
     >
       <div className="space-y-4">
         {profiles.map((p) => {

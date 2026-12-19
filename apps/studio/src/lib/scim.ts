@@ -180,7 +180,7 @@ async function setActive(u: User, active: boolean) {
     await audit(ACTOR, "member.reactivated", { type: "user", id: u.id, label: u.email }, { via: "scim" });
   } else if (!active && !u.disabledAt) {
     if (u.role === "OWNER" && (await prisma.user.count({ where: { role: "OWNER", disabledAt: null, id: { not: u.id } } })) === 0)
-      throw new ScimError(400, `${u.email} is the last active owner of this CourseForge, so it can't be deactivated. Make someone else an owner first.`, "mutability");
+      throw new ScimError(400, `${u.email} is the last active owner of this Carmia, so it can't be deactivated. Make someone else an owner first.`, "mutability");
     await prisma.user.update({ where: { id: u.id }, data: { disabledAt: new Date() } });
     await revokeSessions(u.id);
     await audit(ACTOR, "member.suspended", { type: "user", id: u.id, label: u.email }, { via: "scim" });

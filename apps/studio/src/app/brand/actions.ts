@@ -1,6 +1,6 @@
 "use server";
 
-import { BrandKit, type BrandFont } from "@courseforge/brand";
+import { BrandKit, type BrandFont } from "@carmia/brand";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";

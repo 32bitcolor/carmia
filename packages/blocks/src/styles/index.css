@@ -1,5 +1,5 @@
 /*
- * CourseForge block styles. Every value comes from theme tokens (--cf-*).
+ * Carmia block styles. Every value comes from theme tokens (--cf-*).
  * Surfaces re-scope --cf-bg/--cf-fg/--cf-accent/..., so a block never needs
  * to know what it sits on. See docs/DESIGN-SPEC.md.
  */

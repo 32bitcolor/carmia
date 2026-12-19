@@ -1,5 +1,5 @@
-import { PRESETS, prepareTheme, type PreparedTheme } from "@courseforge/design";
-import type { MotionPersonality, ThemeSettings } from "@courseforge/schema";
+import { PRESETS, prepareTheme, type PreparedTheme } from "@carmia/design";
+import type { MotionPersonality, ThemeSettings } from "@carmia/schema";
 import { useEffect, useState } from "react";
 
 /**

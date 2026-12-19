@@ -1,4 +1,4 @@
-import type { CourseInput } from "@courseforge/schema";
+import type { CourseInput } from "@carmia/schema";
 import { describe, expect, it } from "vitest";
 import golden from "../../../examples/golden/the-art-of-feedback.json";
 import { Y, copyBlocks, createDocState, deleteBlocks, duplicateBlocks, moveBlocks, readCourse, styleBlocks } from "./index.ts";
