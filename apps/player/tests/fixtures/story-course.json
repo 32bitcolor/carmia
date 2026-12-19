@@ -11,12 +11,12 @@
   {
    "id": "sbi",
    "term": "SBI",
-   "definition": "<p>Situation, behaviour, impact: a way to structure feedback.</p>"
+   "definition": "<p>Situation, behavior, impact: a way to structure feedback.</p>"
   },
   {
    "id": "ff",
    "term": "Feedforward",
-   "definition": "<p>Suggestions for the future rather than judgements of the past.</p>"
+   "definition": "<p>Suggestions for the future rather than judgments of the past.</p>"
   }
  ],
  "footnotes": [
@@ -118,7 +118,7 @@
      },
      "content": {
       "eyebrow": "Recap",
-      "heading": "Centred on a brand band",
+      "heading": "Centered on a brand band",
       "height": "auto",
       "align": "center"
      }
@@ -140,7 +140,7 @@
        {
         "id": "a",
         "title": "Be specific",
-        "body": "<p>Name the behaviour.</p>",
+        "body": "<p>Name the behavior.</p>",
         "icon": "target"
        },
        {

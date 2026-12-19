@@ -15,7 +15,7 @@ On the **Courses** page, select **New course**. Type a title, choose what to sta
 
 Inside a folder, **New course** creates the course in that folder. To start from a Word, PowerPoint, PDF, Markdown or Rise file instead, select **Import** at the top of the Courses page (see [Importing](/help/importing)).
 
-If your organisation has a default brand kit, the new course starts in it.
+If your organization has a default brand kit, the new course starts in it.
 
 ## 2. Plan the lessons
 
@@ -41,13 +41,13 @@ Good first blocks:
 - a **Hero** or **Image** to open the lesson,
 - **Text** for the explanation (keep paragraphs short),
 - a **Statement** for the one thing learners must remember,
-- a **Knowledge check** to practise it.
+- a **Knowledge check** to practice it.
 
 The **Templates** tab in the block picker inserts ready-made combinations such as *Lesson opener* and *Concept and check*.
 
 ## 4. Style it
 
-Use the theme menu at the top of the editor to pick a starter theme or a brand kit. Colours are adjusted automatically so text always meets WCAG AA contrast. The **Design** button next to it sets the cover page, navigation, lesson headers and format (see [Cover page, navigation and lesson headers](/help/design-settings)).
+Use the theme menu at the top of the editor to pick a starter theme or a brand kit. Colors are adjusted automatically so text always meets WCAG AA contrast. The **Design** button next to it sets the cover page, navigation, lesson headers and format (see [Cover page, navigation and lesson headers](/help/design-settings)).
 
 ## 5. Check and preview
 

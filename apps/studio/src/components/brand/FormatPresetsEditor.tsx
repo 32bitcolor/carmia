@@ -143,7 +143,7 @@ export function FormatPresetsEditor({ initial, editors, canEdit, isOwner }: { in
         <p className="text-[13px] text-ink-2">{TABS.find((t) => t.id === tab)!.hint} Anything left “Not set” keeps the normal setting.</p>
         {!canEdit && <p className="rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-900">Only owners can change format presets. You can see what new content starts with.</p>}
         <fieldset disabled={!canEdit || busy} className="space-y-4">
-          <Section title="Theme" hint="The brand kit, when there is one, still decides colours and fonts.">
+          <Section title="Theme" hint="The brand kit, when there is one, still decides colors and fonts.">
             <div className="grid gap-3 sm:grid-cols-2">
               <Choice id={`${tab}-preset`} label="Starter theme" value={theme.preset} options={Object.values(PRESETS).map((p) => [p.id, p.name])} onChange={(v) => at(["theme", "preset"], v)} />
               <Choice id={`${tab}-mode`} label="Mode" value={theme.mode} options={[["light", "Light"], ["dark", "Dark"]]} onChange={(v) => at(["theme", "mode"], v)} />

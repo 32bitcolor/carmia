@@ -23,7 +23,7 @@
 | Category | Variants |
 |---|---|
 | **Text** | Paragraph · Paragraph with heading · Paragraph with subheading · Heading · Subheading · Two column (multi-column) · Table |
-| **Statement** | Statement A · B · C · D · **Note** (corner radius, size, bg colour, icon) |
+| **Statement** | Statement A · B · C · D · **Note** (corner radius, size, bg color, icon) |
 | **Quote** | Quote A · B · C · D · Quote on image · Quote carousel |
 | **List** | Numbered · Checkbox · Bulleted |
 | **Image** | Image centered · Image full width · Image & text · Text on image · Banner |
@@ -36,14 +36,14 @@
 | **Other** | Block templates (saved/shared) · **Code block** (HTML/CSS/JS) · **Custom block** (canvas, beta) · Survey block (beta) · Math (LaTeX) |
 
 **Per-block detail worth matching:**
-- **Labeled graphic:** one image with markers. Markers have a colour picker and open popovers that can hold text, image, audio, video, or embeds.
+- **Labeled graphic:** one image with markers. Markers have a color picker and open popovers that can hold text, image, audio, video, or embeds.
 - **Process:** intro → steps → summary. Step labels can be renamed ("Step" → "Part") or hidden.
 - **Scenario:** characters and backgrounds, branching dialogue, responses, feedback, and no character limits. The background blur is adjustable.
 - **Sorting:** drag and drop into **at most 4 categories**, with **no feedback** and no font control. These are long-standing complaints.
 - **Timeline:** entries can hold text, images, audio, and video.
 - **Continue:** gates the rest of the lesson. It can require completing the block above it (knowledge check, interactive, or code block).
 - **Button / stack:** links to URLs, lessons, email (mailto), or relative links. Rise uses this to fake branching.
-- **Code block:** sandboxed per block, built in an in-app editor or uploaded as a zip with `index.html` at the root (max 5 GB). Completion is signalled with `window.parent.postMessage({type:'complete'},'*')`. Code blocks are **not translatable** and **break in PDF export**.
+- **Code block:** sandboxed per block, built in an in-app editor or uploaded as a zip with `index.html` at the root (max 5 GB). Completion is signaled with `window.parent.postMessage({type:'complete'},'*')`. Code blocks are **not translatable** and **break in PDF export**.
 - **Custom block:** a freeform canvas with shapes, lines, arrows, text, media, alt text, and focus order. The **responsive** version (Labs) uses row/column containers only, with **no overlapping or layering**. **Interactivity is barely there:** no states, variables, triggers, or animations, which users ask for constantly.
 
 **Media by block:** audio can be attached to almost every block. Accordion, tabs, labeled graphic, process, timeline, and KC accept image, audio, video, and embeds. Video supports captions (one file per language, or AI-generated), playback speed, disabling forward seeking, picture-in-picture, and 4K upload. Images can be cropped, uploaded without compression, and drawn from Content Library 360 (12M+ assets).
@@ -53,21 +53,21 @@
 - **Padding:** S/M/L presets, or custom top/bottom sliders from 0 to 200px (default 30px) that can be linked or unlinked. **Margins and width can't be changed.**
 - **Background:** Light · Gray · Theme · Theme Tint · Dark · Black · Custom hex · Image (with a light/dark overlay at a set opacity).
 - **Contrast:** Auto (enforces 4.5:1), Light, or Dark.
-- **Block-specific Format options:** labels, media size and position, button and marker colours, interactive behaviour, KC width and colour, and a "required for progress" toggle.
+- **Block-specific Format options:** labels, media size and position, button and marker colors, interactive behavior, KC width and color, and a "required for progress" toggle.
 - **Actions:** move, duplicate, delete, copy block URL. A **Manage Blocks** sidebar does bulk select, restyle, move, duplicate, delete, and copy to another lesson or course.
-- **Text formatting:** font sizes, line height, letter spacing, alignment, custom list and text colours, hyperlinks to lessons and blocks, and superscript/subscript.
+- **Text formatting:** font sizes, line height, letter spacing, alignment, custom list and text colors, hyperlinks to lessons and blocks, and superscript/subscript.
 
 ## 1.5 Theme system
 
-- **3 themes:** Rise, Apex, Horizon. Switching keeps your colour, font, and nav choices.
+- **3 themes:** Rise, Apex, Horizon. Switching keeps your color, font, and nav choices.
 - **Cover page:** 8 layouts per theme. Cover image comes from an upload, AI, or the library, with crop, a light/dark overlay at a set opacity, and alt text. **Logo:** small, medium (1.5×), or large (2×), with crop and constrain-to-square. Start/Resume button and author can each be hidden.
 - **Navigation:** Sidebar (default), Compact (a small card at the bottom left), or Overlay (a card at the top). Sidebar can be light or dark, with or without an image, and set to open, closed, or off. Sidebar search is available.
-- **Prev/Next buttons:** Full-width, Floating, or off. Colour scheme: White, Dark, or theme colour.
-- **Colours:** **one theme colour** (suggested or custom with an eyedropper), a theme tint, and contrast (Auto/Light/Dark).
+- **Prev/Next buttons:** Full-width, Floating, or off. Color scheme: White, Dark, or theme color.
+- **Colors:** **one theme color** (suggested or custom with an eyedropper), a theme tint, and contrast (Auto/Light/Dark).
 - **Fonts:** recommended heading/body pairs, mix and match, or custom font upload.
 - **Blocks:** **block entrance animations are an on/off toggle for the whole course** (fade/slide on scroll), with reduced-motion support.
-- **Brands (new):** org-level fonts, colours, and logos, chosen up front on the dashboard. Custom labels apply to buttons, headers, and screen-reader text.
-- **Known hard limits:** you get one accent colour, and the course or lesson background can't change (only block backgrounds). **All-caps default styles can't be changed** (flagged by UW–Madison as an accessibility problem). There's no custom CSS and no motion choices.
+- **Brands (new):** org-level fonts, colors, and logos, chosen up front on the dashboard. Custom labels apply to buttons, headers, and screen-reader text.
+- **Known hard limits:** you get one accent color, and the course or lesson background can't change (only block backgrounds). **All-caps default styles can't be changed** (flagged by UW–Madison as an accessibility problem). There's no custom CSS and no motion choices.
 
 ## 1.6 Navigation & completion
 
@@ -77,7 +77,7 @@
 ## 1.7 Quizzes & assessment
 
 - MC/MR feedback can be one statement for the whole question or per response. Fill-in-the-blank can be case-sensitive.
-- Quiz settings: passing score, retries, timer, shuffle, question banks with random draw, required-to-pass, show selected answers without revealing correct ones, and answer colours separate from the theme.
+- Quiz settings: passing score, retries, timer, shuffle, question banks with random draw, required-to-pass, show selected answers without revealing correct ones, and answer colors separate from the theme.
 - Question-level data is sent to the LMS.
 - **Top complaints:** no "retry only the missed questions", no free-response or reflection questions, only 4 question types, and a poor learner question experience. One forum post is titled *"Articulate, stop chasing AI for a moment and fix the learner's question experience"*.
 
@@ -109,13 +109,13 @@
 
 ## 1.12 Where Rise is weak (our wedge)
 
-1. **Customisation.** This is G2's #1 complaint. Rise has fixed templates, one accent colour, no margin/width/background control, no CSS, and forced all-caps.
+1. **Customization.** This is G2's #1 complaint. Rise has fixed templates, one accent color, no margin/width/background control, no CSS, and forced all-caps.
 2. **Motion.** One global on/off toggle. No per-block entrances, stagger, scroll-linked effects, micro-interactions, or motion branding.
 3. **Interactivity depth.** Custom blocks have no states or triggers. Sorting is capped at 4 piles with no feedback. Scenario is a form, not a graph. There are only 4 question types.
 4. **AI control.** The MCP connector only drafts outlines, and the AI lives inside a closed, credit-metered silo.
 5. **Price and lock-in.** $1.7k/seat/yr. Courses live in Articulate's cloud, and there's no self-hosting or source export.
 6. **Find/replace, real-time block co-editing, and learner question UX** have been requested for years.
-7. **Brand.** "Brands" only covers fonts, colours, and logos. There's no import from a site, a token file, or a design-skill package, and no motion or voice tokens.
+7. **Brand.** "Brands" only covers fonts, colors, and logos. There's no import from a site, a token file, or a design-skill package, and no motion or voice tokens.
 
 ## 1.13 Open-source landscape
 
@@ -132,7 +132,7 @@
 
 - **MCP Apps** (SEP-1865, stable 2026-01-26): an MCP tool can return an interactive UI (a `ui://` resource rendered in a sandboxed iframe) inside Claude and ChatGPT. Built from MCP-UI plus OpenAI's Apps SDK. **This allows a live course preview inside the chat.**
 - **DTCG Design Tokens Format 2025.10:** the first stable spec for interchangeable design tokens (`.tokens.json`), supported by Style Dictionary, Tokens Studio, and Figma.
-- **Claude skills:** a folder with `SKILL.md` (YAML frontmatter + markdown) plus reference files. Anthropic publishes a `brand-guidelines` skill as a template: hex colours, typography with fallbacks, usage rules. **Claude Design** imports design systems from repos and files and exports handoff bundles, zip, or HTML.
+- **Claude skills:** a folder with `SKILL.md` (YAML frontmatter + markdown) plus reference files. Anthropic publishes a `brand-guidelines` skill as a template: hex colors, typography with fallbacks, usage rules. **Claude Design** imports design systems from repos and files and exports handoff bundles, zip, or HTML.
 - **Brand scraping:** *Dembrandt* (open-source Playwright CLI that turns a site into DTCG-style tokens with confidence scores) and Firecrawl's `branding` format (hosted).
 
 ---
@@ -145,7 +145,7 @@
 
 Three pillars, each aimed at a documented Rise weakness:
 1. **Agent-native.** A complete MCP surface (create, edit, style, brand, preview, validate, publish), with a live in-chat preview through MCP Apps. Claude or ChatGPT can build a finished, published course, not just an outline.
-2. **Visual and motion excellence.** A real design system, a motion engine with per-block choreography, and deep but safe customisation.
+2. **Visual and motion excellence.** A real design system, a motion engine with per-block choreography, and deep but safe customization.
 3. **Brand-first.** Import a brand from a URL, a token file, a Claude/ChatGPT design-skill package, or a design-system repo. Every course is on-brand by default.
 
 ## 2.2 Lessons from the abandoned CourseSmith (don't repeat these)
@@ -156,7 +156,7 @@ Three pillars, each aimed at a documented Rise weakness:
 | Bolted onto IDStudio's shell (boards, sprints, and so on, never stripped) | Fresh, purpose-built monorepo. No inherited modules. |
 | Form-builder editing retrofitted into WYSIWYG late | WYSIWYG-on-the-real-surface from day one. |
 | Many blocks built quickly, none great | **Quality gates before quantity:** design spec and motion spec first, then each block must pass visual, a11y, and performance gates before the next one starts. |
-| System-font-only themes | Bundled open-licence fonts (Google Fonts/Fontsource, OFL) embedded in exports, plus custom upload. |
+| System-font-only themes | Bundled open-license fonts (Google Fonts/Fontsource, OFL) embedded in exports, plus custom upload. |
 
 ## 2.3 Architecture
 
@@ -189,22 +189,22 @@ packages/
 
 ## 2.4 Design system & visual quality
 
-- **Theme engine instead of themes.** A brand kit produces a full token set: OKLCH tonal palettes for primary, secondary, accent, neutral, and semantic colours; a light/dark surface ladder; a modular type scale; spacing; radii; elevation; borders; and motion.
+- **Theme engine instead of themes.** A brand kit produces a full token set: OKLCH tonal palettes for primary, secondary, accent, neutral, and semantic colors; a light/dark surface ladder; a modular type scale; spacing; radii; elevation; borders; and motion.
   - The **contrast solver** guarantees WCAG 2.2 AA (and reports APCA) on every surface and block variant automatically, so authors can't create an unreadable combination.
 - **Layout freedom Rise lacks:**
   - per-block content width (narrow, standard, wide, full-bleed) and margins
-  - backgrounds per block, section, lesson, and course: colour, gradient, image, video loop, pattern
+  - backgrounds per block, section, lesson, and course: color, gradient, image, video loop, pattern
   - section grouping (several blocks sharing one background band)
   - corner and border styles, card vs flat, density (compact, comfortable, airy)
   - **no forced all-caps**
-- **Starter themes:** 8–10 art-directed themes that show off the engine. Each defines a full system (type pairing, surfaces, motion personality), not just colours.
-- **Advanced:** scoped custom CSS per course (sanitised, applied to the player only). Token overrides use CSS variables.
+- **Starter themes:** 8–10 art-directed themes that show off the engine. Each defines a full system (type pairing, surfaces, motion personality), not just colors.
+- **Advanced:** scoped custom CSS per course (sanitized, applied to the player only). Token overrides use CSS variables.
 - **Exports embed fonts and assets.** No network calls at runtime, so courses work in locked-down LMSes.
 
 ## 2.5 Motion system (Rise has one toggle; we have choreography)
 
 - **Engine:** **Motion** (motion.dev, MIT) for springs, layout/FLIP, shared-element and gesture effects. Native CSS **scroll-driven animations** and **View Transitions** where supported, with a JS fallback.
-  - *Avoid GSAP.* It's free to use but under a proprietary licence, with terms about use in competing visual builders, which is a risk for an open-source authoring tool.
+  - *Avoid GSAP.* It's free to use but under a proprietary license, with terms about use in competing visual builders, which is a risk for an open-source authoring tool.
 - **Motion tokens in the brand kit:** duration scale, easing curves, spring presets, and a **personality** setting (Calm, Crisp, Playful, Cinematic) that tunes everything at once.
 - **Per-block entrance:**
   - effects: fade, rise, slide (4 directions), scale, blur-in, clip/iris, flip, mask-wipe, split-text, counter-roll
@@ -224,10 +224,10 @@ packages/
 ## 2.6 Brand kits
 
 **Canonical model** (`brand.json`, superset of DTCG 2025.10):
-- **Tokens (DTCG):** colours, typography, spacing, radii, shadows, motion
-- **Assets:** logo variants (primary, mark, light/dark), favicon, fonts (files + licence), pattern/texture images
+- **Tokens (DTCG):** colors, typography, spacing, radii, shadows, motion
+- **Assets:** logo variants (primary, mark, light/dark), favicon, fonts (files + license), pattern/texture images
 - **Guidance:** voice and tone, do/don't rules, imagery style (photo vs illustration, prompt style for AI images), iconography set
-- **Mapping:** how tokens map onto course roles (cover, headings, accent, interactive, feedback colours)
+- **Mapping:** how tokens map onto course roles (cover, headings, accent, interactive, feedback colors)
 
 **Importers (each produces a draft brand kit with confidence scores for human review):**
 1. **Website URL.** A Playwright crawl of 1–5 pages reads:
@@ -237,11 +237,11 @@ packages/
    - button and link styles, border radii, shadows
    - the dominant palette from screenshots (k-means in OKLCH)
 
-   Then clustering and naming roles (primary, accent, neutral). It respects robots.txt and font licences (flag web fonts the user may not be licensed to embed).
+   Then clustering and naming roles (primary, accent, neutral). It respects robots.txt and font licenses (flag web fonts the user may not be licensed to embed).
 2. **Design-token files:** DTCG `.tokens.json`, Style Dictionary, Tokens Studio, Figma variables export.
 3. **Claude / ChatGPT design-skill package:** a zip or folder with `SKILL.md` plus references. A deterministic parse picks up hex, fonts, and token blocks, then optional LLM-assisted extraction (BYO key) handles prose rules (voice, do/don't). Also accepts **Claude Design handoff bundles**.
 4. **Code design systems:** Tailwind config/v4 `@theme`, CSS variable sheets, shadcn themes, a GitHub repo URL.
-5. **Brand PDF guidelines:** text and colour extraction (best-effort).
+5. **Brand PDF guidelines:** text and color extraction (best-effort).
 6. **Manual** editor with live preview across a sample course.
 
 **Export too:** brand kit → DTCG tokens, CSS vars, Tailwind theme, **and a Claude skill package**. That way the same brand drives Claude's other work. Kits are org-level, lockable (authors can't override locked tokens), and versioned.
@@ -344,7 +344,7 @@ Every tool's input schema is generated from `packages/schema`, so a new block is
 
 | Phase | Scope | Exit criteria |
 |---|---|---|
-| **0 — Foundations** (~2 wk) | Name/licence decisions, design + motion spec, monorepo, schema package, theme engine prototype, Rise-import feasibility spike | Spec signed off; 3 golden-sample lessons rendered statically and judged "better than Rise" |
+| **0 — Foundations** (~2 wk) | Name/license decisions, design + motion spec, monorepo, schema package, theme engine prototype, Rise-import feasibility spike | Spec signed off; 3 golden-sample lessons rendered statically and judged "better than Rise" |
 | **1 — Core editor + player** (~4 wk) | Auth/orgs, course/lesson CRUD, Yjs doc, WYSIWYG canvas, 12 core blocks (text family, statement, quote, list, image, gallery, accordion, tabs, divider/continue, button, video, KC-MC/MR), motion engine v1, web export | All 12 blocks pass every gate; real-time 2-user editing works |
 | **2 — MCP v1** (~2 wk) | `/mcp` HTTP + OAuth, discovery/course/structure/design tools, `render_preview` screenshots, `validate_course` | Claude.ai and ChatGPT each build a 5-lesson course end-to-end from a PDF, with no human edits needed to make it look good |
 | **3 — Brand kits** (~3 wk) | Brand model, URL scraper, DTCG/Tailwind/skill-package importers, contrast solver, brand lock, skill export | Import jumpcloud.com + a Claude brand skill and get a correct, AA-compliant kit; apply it to a course in one MCP call |
@@ -358,21 +358,21 @@ Every tool's input schema is generated from `packages/schema`, so a new block is
 
 - **Scope.** Rise is 10 years of work. *Mitigation:* the quality gates force depth over breadth, and MCP plus brand kits are the differentiators to ship early.
 - **Trademark.** Never use "Rise" or "Articulate" in the product name or branding. "Rise-compatible import" in docs is fine (nominative use).
-- **Font licensing in brand scraping.** Detect and warn, and substitute the closest OFL font when the licence is unknown.
+- **Font licensing in brand scraping.** Detect and warn, and substitute the closest OFL font when the license is unknown.
 - **LMS quirks.** Test against SCORM Cloud, Moodle, Canvas, Docebo, Cornerstone, and Workday Learning early.
 - **MCP Apps client support varies.** Text and screenshot tools must work everywhere; inline UI is an enhancement.
 
 ## 2.13 Decisions (made 2026-10-29)
 
 - **Name:** CourseForge (npm free; .com/.io/.app/.dev/.org all registered; GitHub org `courseforge` taken; no trademark found in a web search, but USPTO not checked)
-- **Licence:** AGPL-3.0 for the studio, MIT for the course player, schema and blocks
+- **License:** AGPL-3.0 for the studio, MIT for the course player, schema and blocks
 - **Deployment:** self-hosted, single org first
 - **Repo:** private until v1
 
 ### Original questions
 
 1. **Name.** Keep "CourseSmith" or pick a new one? (Check npm/GitHub/domain availability.)
-2. **Licence.** AGPL studio + MIT player (recommended), or fully MIT/Apache?
+2. **License.** AGPL studio + MIT player (recommended), or fully MIT/Apache?
 3. **Deployment shape.** Self-host-first single-org (recommended), or multi-tenant SaaS-ready from day one?
 4. **Repo.** Public GitHub from the start (32bitcolor/…), or private until v1?
 

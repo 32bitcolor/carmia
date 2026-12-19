@@ -127,7 +127,7 @@ const rise = {
 r = await upload("rise-export.zip", makeRiseZip(rise, { "pic.png": PNG }));
 c = await getCourse(r.id);
 check(/From Rise 360: 1 lesson, 2 blocks, 1 picture/.test(r.text) && /multimedia \/ embed/.test(r.text), `Rise: converted, picture stored, unsupported block reported`);
-check(c.theme.brand.primary === "#ff631e" && /^\/assets\//.test(c.lessons[0].blocks[1].content.image.src), "Rise: keeps its colour; picture in the asset library");
+check(c.theme.brand.primary === "#ff631e" && /^\/assets\//.test(c.lessons[0].blocks[1].content.image.src), "Rise: keeps its color; picture in the asset library");
 await close();
 
 // Errors.

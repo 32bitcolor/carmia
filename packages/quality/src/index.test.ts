@@ -74,7 +74,7 @@ describe("storytelling blocks, glossary and footnotes", () => {
     const c = Course.parse({
       id: "s",
       title: "Story",
-      glossary: [{ id: "sbi", term: "SBI", definition: "<p>Situation, behaviour, impact.</p>" }, { id: "dup", term: "sbi", definition: "" }],
+      glossary: [{ id: "sbi", term: "SBI", definition: "<p>Situation, behavior, impact.</p>" }, { id: "dup", term: "sbi", definition: "" }],
       footnotes: [{ id: "n1", text: "<p>Source.</p>" }, { id: "n2", text: "<p>Never cited.</p>" }],
       lessons: [
         {
@@ -158,8 +158,8 @@ describe("custom canvas", () => {
   });
 });
 
-describe("chart colours", () => {
-  it("suggests darker colours when custom chart colours are hard to see", async () => {
+describe("chart colors", () => {
+  it("suggests darker colors when custom chart colors are hard to see", async () => {
     const { validateCourse } = await import("./index.ts");
     const { Course } = await import("@carmia/schema");
     const make = (colors: string[]) =>
@@ -170,7 +170,7 @@ describe("chart colours", () => {
 });
 
 describe("block backgrounds", () => {
-  it("checks chart colours against a custom background, and flags a thin colour over a background image", async () => {
+  it("checks chart colors against a custom background, and flags a thin color over a background image", async () => {
     const { validateCourse } = await import("./index.ts");
     const { Course } = await import("@carmia/schema");
     const chart = (background: string) =>

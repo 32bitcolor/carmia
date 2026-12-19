@@ -76,7 +76,7 @@ export async function createCourseAction(form: FormData) {
   if (user.role === "VIEWER") throw new Error("Viewers can't create courses");
   const template = (String(form.get("template") ?? "blank") as TemplateId) in TEMPLATES ? (String(form.get("template")) as TemplateId) : "blank";
   const title = String(form.get("title") ?? "").trim() || "Untitled course";
-  // New content starts from the format's preset, then the organisation's default brand kit.
+  // New content starts from the format's preset, then the organization's default brand kit.
   const input = await startingCourse(TEMPLATES[template].build(title));
   // Created inside the folder being browsed, when the person may add to it.
   const folderId = String(form.get("folderId") ?? "") || null;

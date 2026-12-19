@@ -19,7 +19,7 @@ These notes come from testing Carmia packages in a LearnUpon portal (October 202
 ## Uploading
 
 1. In LearnUpon, open the course, go to **Content** and choose **Add SCORM or Tin Can**, then **Upload file**.
-2. Choose the ZIP from **Export → LMS package…**. LearnUpon recognises the type by itself.
+2. Choose the ZIP from **Export → LMS package…**. LearnUpon recognizes the type by itself.
 3. Open the module's settings (below), then publish the course.
 
 To update a course later, use **Start replace process** on the module and upload the new ZIP. LearnUpon keeps learners' progress unless you tick *Don't want to retain this data*.

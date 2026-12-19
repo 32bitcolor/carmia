@@ -358,7 +358,7 @@ export interface TextRefs {
 }
 
 /**
- * Allow-list sanitiser for the RichText subset (see schema/primitives.ts).
+ * Allow-list sanitizer for the RichText subset (see schema/primitives.ts).
  * With `refs`, #term:ID links become glossary buttons and #fn:ID links become
  * numbered footnote references; references to missing entries become plain text.
  */
@@ -466,7 +466,7 @@ export function NarrationSlot({ narration, label }: { narration?: { src: string;
 
 /**
  * Every block renders inside a Frame: the full-width band (surface + padding)
- * and the centred column. The entrance animation is applied here so block
+ * and the centered column. The entrance animation is applied here so block
  * components never deal with scroll triggers themselves.
  */
 export function Frame({
@@ -493,7 +493,7 @@ export function Frame({
   const surf = surface ?? s.surface;
   const { presentation } = useRuntime();
   const entrance: EntranceName = !presentation.entrance ? "none" : s.entrance === "auto" ? (ENTRANCE_DEFAULT[block.type] ?? "rise") : s.entrance;
-  // Coloured bands get more room by default so they read as deliberate sections.
+  // Colored bands get more room by default so they read as deliberate sections.
   const bg = s.background?.toLowerCase();
   const band = surf !== "page" || !!bg;
   // A spacing step, or exact pixels (Rise's custom padding).

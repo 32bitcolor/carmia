@@ -17,7 +17,7 @@ export interface BlockMeta {
 }
 
 /**
- * Pure-data catalogue of every block. The editor's block picker, the MCP
+ * Pure-data catalog of every block. The editor's block picker, the MCP
  * `list_block_types` tool and the docs are all generated from this.
  */
 export const BLOCK_CATALOG: Record<BlockType, BlockMeta> = {
@@ -49,7 +49,7 @@ export const BLOCK_CATALOG: Record<BlockType, BlockMeta> = {
     variants: {
       bold: "Large display type",
       rule: "Framed by top and bottom rules",
-      band: "Full-width brand-coloured band",
+      band: "Full-width brand-colored band",
       marker: "Accent bar beside the text",
       framed: "Small bold text between thin rules",
       accent: "Light type under a short accent bar",
@@ -65,7 +65,7 @@ export const BLOCK_CATALOG: Record<BlockType, BlockMeta> = {
     defaultWidth: "text",
     defaultSurface: "page",
     hasItems: false,
-    variants: { info: "Neutral information", tip: "Helpful tip", warning: "Caution", success: "Positive outcome", accent: "In the theme colour, with an info icon" },
+    variants: { info: "Neutral information", tip: "Helpful tip", warning: "Caution", success: "Positive outcome", accent: "In the theme color, with an info icon" },
   },
   quote: {
     type: "quote",
@@ -81,7 +81,7 @@ export const BLOCK_CATALOG: Record<BlockType, BlockMeta> = {
       card: "Quote in a raised card with avatar",
       "on-image": "Quote over a full-width photo",
       carousel: "Several quotes, one at a time",
-      centered: "Photo above, text centred between thin rules",
+      centered: "Photo above, text centered between thin rules",
       "centered-large": "Photo above, large light text",
       portrait: "Large square photo beside the text",
       shaded: "Round photo beside the text on a shaded band",
@@ -323,7 +323,7 @@ export const BLOCK_CATALOG: Record<BlockType, BlockMeta> = {
     type: "scenario",
     label: "Scenario",
     category: "interactive",
-    useWhen: "Practising a conversation or decision where choices have consequences.",
+    useWhen: "Practicing a conversation or decision where choices have consequences.",
     defaultWidth: "wide",
     defaultSurface: "page",
     hasItems: false,
@@ -357,7 +357,7 @@ export const BLOCK_CATALOG: Record<BlockType, BlockMeta> = {
     defaultWidth: "text",
     defaultSurface: "page",
     hasItems: false,
-    variants: { display: "Centred formula" },
+    variants: { display: "Centered formula" },
   },
   "before-after": {
     type: "before-after",
@@ -387,7 +387,7 @@ export const BLOCK_CATALOG: Record<BlockType, BlockMeta> = {
     defaultWidth: "full",
     defaultSurface: "inverse",
     hasItems: false,
-    variants: { "full-bleed": "Text over a full-width image", split: "Text beside the image", centered: "Centred text on a brand band" },
+    variants: { "full-bleed": "Text over a full-width image", split: "Text beside the image", centered: "Centered text on a brand band" },
   },
   scrollytelling: {
     type: "scrollytelling",

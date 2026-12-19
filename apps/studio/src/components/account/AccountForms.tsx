@@ -100,7 +100,7 @@ export function NotificationPrefsForm({ emailOff, email, emailOn }: { emailOff: 
           Everything appears in Notifications in the sidebar. Choose what is also emailed to {email}.
         </p>
       </div>
-      {!emailOn && <p className="rounded-lg border border-line bg-canvas px-3 py-2 text-[13px] text-ink-2">Email isn&apos;t turned on for this organisation yet, so these apply once an owner sets it up.</p>}
+      {!emailOn && <p className="rounded-lg border border-line bg-canvas px-3 py-2 text-[13px] text-ink-2">Email isn&apos;t turned on for this organization yet, so these apply once an owner sets it up.</p>}
       <fieldset className="space-y-3">
         <legend className="sr-only">Email me about</legend>
         {KIND_IDS.map((k) => (

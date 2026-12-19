@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { cache } from "react";
 
 /**
- * The help centre: Markdown articles in docs/help (front matter: title,
+ * The help center: Markdown articles in docs/help (front matter: title,
  * summary, section, order). {{blocks}} and {{question-kinds}} expand to
  * references generated from the schema, so they never go stale.
  */
@@ -59,7 +59,7 @@ const KIND_HELP: Record<string, string> = {
   ordering: "2–10 items written in the correct order; learners see them shuffled and reorder them by dragging or with the move buttons.",
   hotspot: "Learners click the right part of an image. Draw the regions on the picture in the editor and label each one (keyboard and screen-reader users choose regions by label).",
   numeric: "A number, right within a tolerance you set (for example 40 ± 5), typed into a field or chosen on a slider with a unit.",
-  likert: "A rating scale of 3–7 points with labelled ends. There's no right answer and it never counts towards a score.",
+  likert: "A rating scale of 3–7 points with labeled ends. There's no right answer and it never counts towards a score.",
   reflection: "A free-text response with an optional minimum word count; your sample answer is shown afterwards. Not scored.",
 };
 /* ---------------------------------------------------- developer references */

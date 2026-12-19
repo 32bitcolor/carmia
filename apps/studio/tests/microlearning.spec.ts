@@ -42,7 +42,7 @@ test("create a microlearning, filter the library, convert it to a course and bac
   await design.getByRole("radiogroup", { name: "Format" }).getByRole("radio", { name: "Microlearning" }).click();
   await expect.poll(async () => (await course()).format).toBe("microlearning");
 
-  // Library: labelled Microlearning, and the Type filter finds it (and leaves it out of Courses).
+  // Library: labeled Microlearning, and the Type filter finds it (and leaves it out of Courses).
   await page.goto(`/?q=${encodeURIComponent(title)}`);
   await page.waitForLoadState("networkidle");
   const card = page.locator("li", { has: page.getByRole("heading", { name: title, exact: true }) });

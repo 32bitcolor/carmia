@@ -1,6 +1,6 @@
 # Carmia MCP server
 
-Carmia exposes a [Model Context Protocol](https://modelcontextprotocol.io) server, so AI assistants can build and edit real courses. The assistant acts as you (with your role), its edits appear **live** in any open editor (labelled "… (AI)"), and every change goes through the same validation as the editor, so it can't produce an invalid course.
+Carmia exposes a [Model Context Protocol](https://modelcontextprotocol.io) server, so AI assistants can build and edit real courses. The assistant acts as you (with your role), its edits appear **live** in any open editor (labeled "… (AI)"), and every change goes through the same validation as the editor, so it can't produce an invalid course.
 
 - **Endpoint:** `https://<your-carmia>/mcp` (Streamable HTTP, stateless, JSON responses)
 - **Auth:** OAuth 2.1 (Claude.ai, ChatGPT) or a personal API token (Claude Code, scripts). Manage both under **AI connections** in the studio.
@@ -29,7 +29,7 @@ Try: *"Use Carmia to build a 3-lesson course on giving feedback for new managers
 | Brand | `list_brand_kits`, `get_brand_kit` (incl. voice, do/don't, imagery guidance), `import_brand_kit` (website URL, skill-package files, or pasted tokens/CSS/Markdown), `create_brand_kit`, `update_brand_kit` (owners can set locks), `apply_brand_kit` (one call), `preview_brand_kit` (sample lesson screenshot) |
 | Lessons | `add_lesson`, `update_lesson`, `move_lesson`, `delete_lesson` |
 | Blocks | `add_blocks` (batch, validated before insert), `update_block`, `move_block`, `duplicate_block`, `delete_block`, `find_replace` |
-| Media | `search_images` (Openverse → Wikimedia Commons, commercial-safe licences), `add_image`, `upload_image_from_url` |
+| Media | `search_images` (Openverse → Wikimedia Commons, commercial-safe licenses), `add_image`, `upload_image_from_url` |
 | Quality | `validate_course` (accessibility, broken links, empty content, design heuristics), `render_preview` (screenshot in the real player: desktop/tablet/mobile, in sections) |
 | Quizzes | `get_question_schema` (5 kinds + quiz settings), `update_quiz`, `create_question_bank`, `update_question_bank`; the shared question library: `list_library_banks`, `create_library_bank`, `update_library_bank`, `use_library_bank` (adds a linked copy to a course, or updates it), `save_bank_to_library`; quiz lessons via `create_course` / `add_lesson` (`type: "quiz"`) |
 | Review | `create_review_link` (snapshot, optional password/expiry), `update_review_link` (publish the latest changes as a new version), `list_review_links`, `revoke_review_link`, `set_review_comments` (turn comments off/on), `request_review` (email invites with a message and due date), `list_review_requests` (who has opened, commented, finished), `list_review_comments` (pinned to blocks; `format: "csv"`), `add_comment`, `resolve_comment` (optionally replying) |

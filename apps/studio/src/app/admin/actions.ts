@@ -50,7 +50,7 @@ export async function saveSettingsAction(_: SettingsState, form: FormData): Prom
   let patch: Parameters<typeof updateOrgSettings>[0];
   if (section === "organization") {
     const name = String(form.get("name") ?? "").trim().slice(0, 80);
-    if (!name) return { error: "Give the organisation a name." };
+    if (!name) return { error: "Give the organization a name." };
     const timezone = String(form.get("timezone") ?? "UTC").trim() || "UTC";
     if (!isTimeZone(timezone)) return { error: "Choose a time zone from the list, like America/Chicago." };
     patch = { name, logoSrc: String(form.get("logoSrc") ?? "").trim() || null, timezone };

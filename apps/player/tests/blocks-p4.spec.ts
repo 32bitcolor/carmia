@@ -58,7 +58,7 @@ test("charts have a data table; math renders as MathML; code copies", async ({ p
   await expect(page.getByText("The scenarios felt real.")).toBeVisible();
 });
 
-test("audio player: play, speed and seek controls are labelled", async ({ page }) => {
+test("audio player: play, speed and seek controls are labeled", async ({ page }) => {
   await open(page, "l2");
   await expect(page.getByRole("button", { name: /Play Interview/ })).toBeVisible();
   await expect(page.getByRole("slider", { name: /Seek Interview/ })).toBeAttached();

@@ -14,8 +14,8 @@ export default async function SettingsAdmin() {
   const mail = emailConfigured();
   const zones = Intl.supportedValuesOf("timeZone");
   return (
-    <AdminShell user={user} active="settings" title="Settings" intro="Organisation-wide settings and policies. Changes apply to everyone and are recorded in the audit log.">
-      <SettingsForm section="organization" title="Organisation" intro="Shown in the sidebar and on the sign-in page.">
+    <AdminShell user={user} active="settings" title="Settings" intro="Organization-wide settings and policies. Changes apply to everyone and are recorded in the audit log.">
+      <SettingsForm section="organization" title="Organization" intro="Shown in the sidebar and on the sign-in page.">
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label className="label" htmlFor="o-name">
@@ -47,7 +47,7 @@ export default async function SettingsAdmin() {
         <ToggleSetting
           name="newCoursesPrivate"
           label="New courses are private"
-          help="On (like Rise): a new course is visible only to its author until it's shared or moved into a team folder. Off: everyone in the organisation can see new courses. Organisation owners can open every course either way."
+          help="On (like Rise): a new course is visible only to its author until it's shared or moved into a team folder. Off: everyone in the organization can see new courses. Organization owners can open every course either way."
           value={s.defaultVisibility === "PRIVATE"}
         />
       </SettingsForm>

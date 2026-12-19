@@ -1,4 +1,4 @@
-// Screenshots for the help centre (docs/help → /help/*.png in apps/studio/public/help).
+// Screenshots for the help center (docs/help → /help/*.png in apps/studio/public/help).
 // Builds what it photographs (a sample course, a quiz, a scenario, a glossary, a canvas,
 // narration, a translation, live packages, an import), then deletes it. Every image the
 // help articles use comes from here. Needs studio :3100 + collab :3200 + renderer.
@@ -52,7 +52,7 @@ const call = async (name, args = {}) => {
   try { return JSON.parse(text.slice(text.search(/[[{]/))); } catch { return text; }
 };
 
-// A fictional, neutral brand for every screenshot (never a real organisation's kit, whatever the
+// A fictional, neutral brand for every screenshot (never a real organization's kit, whatever the
 // database holds). Created once, then reused.
 const KIT = "Fernwood Learning";
 const kits = await call("list_brand_kits");
@@ -94,8 +94,8 @@ const img = { src: "/golden/valley.jpg", alt: "Mountains above a lake at dusk" }
 await call("update_course", {
   course_id: courseId,
   glossary: [
-    { id: "sbi", term: "SBI", definition: "<p>Situation, Behaviour, Impact: a way to structure feedback.</p>" },
-    { id: "ff", term: "Feedforward", definition: "<p>Suggestions for the future rather than judgements of the past.</p>" },
+    { id: "sbi", term: "SBI", definition: "<p>Situation, Behavior, Impact: a way to structure feedback.</p>" },
+    { id: "ff", term: "Feedforward", definition: "<p>Suggestions for the future rather than judgments of the past.</p>" },
   ],
   footnotes: [{ id: "ccl", text: "<p>Center for Creative Leadership.</p>" }],
 });
@@ -115,7 +115,7 @@ await call("add_blocks", {
         variables: [{ id: "trust", name: "Trust", initial: 1, show: true }],
         characters: [{ id: "maya", name: "Maya", role: "Designer", images: { neutral: { src: "/golden/portrait.jpg", alt: "Maya" } } }],
         scenes: [
-          { id: "s1", label: "Opening", characterId: "maya", text: "<p>You wanted to talk about the launch?</p>", choices: [{ id: "c1", text: "Can I share what I noticed?", next: "d1", effects: [{ id: "e1", variableId: "trust", value: 2 }] }, { id: "c2", text: "The launch was a mess.", next: "d1", feedback: "<p>That's a judgement, not a behaviour.</p>" }] },
+          { id: "s1", label: "Opening", characterId: "maya", text: "<p>You wanted to talk about the launch?</p>", choices: [{ id: "c1", text: "Can I share what I noticed?", next: "d1", effects: [{ id: "e1", variableId: "trust", value: 2 }] }, { id: "c2", text: "The launch was a mess.", next: "d1", feedback: "<p>That's a judgment, not a behavior.</p>" }] },
           { id: "d1", label: "Trust check", text: "", routes: [{ id: "r1", variableId: "trust", op: "gte", value: 3, next: "good" }], next: "bad" },
           { id: "good", label: "Good end", characterId: "maya", emotion: "happy", text: "<p>Thanks, that's useful.</p>", ending: "good" },
           { id: "bad", label: "Bad end", characterId: "maya", emotion: "upset", text: "<p>I'd rather not talk about it.</p>", ending: "bad" },
@@ -125,7 +125,7 @@ await call("add_blocks", {
   ],
 });
 await call("add_lesson", { course_id: courseId, lesson: { title: "Check your knowledge", type: "quiz", quiz: { passingScore: 80, questions: [
-  { kind: "single", question: "<p>Which describes a behaviour?</p>", choices: [{ text: "<p>You interrupted twice</p>", correct: true }, { text: "<p>You were rude</p>" }], feedback: { correct: "<p>Yes: observable.</p>" } },
+  { kind: "single", question: "<p>Which describes a behavior?</p>", choices: [{ text: "<p>You interrupted twice</p>", correct: true }, { text: "<p>You were rude</p>" }], feedback: { correct: "<p>Yes: observable.</p>" } },
   { kind: "hotspot", question: "<p>Click the lake.</p>", image: img, regions: [{ label: "The lake", x: 0.1, y: 0.6, w: 0.8, h: 0.3, correct: true }, { label: "The peaks", x: 0.3, y: 0.1, w: 0.4, h: 0.3 }] },
   { kind: "likert", question: "<p>I feel ready to give feedback.</p>", scale: { points: 5, low: "Not at all", high: "Completely" } },
 ] } } });
@@ -142,7 +142,7 @@ const narrated = await call("add_blocks", {
   course_id: courseId,
   lesson_id: lesson1,
   position: 0,
-  blocks: [{ type: "text", variant: "heading-paragraph", narration: { src: audio.src, position: "top", transcript: "<p>Feedback works when it describes what happened and why it mattered, not who someone is. In this lesson you'll practise a simple structure for it.</p>" }, content: { heading: "Why feedback matters", body: "<p>Feedback works when it describes what happened and why it mattered, not who someone is.</p>" } }],
+  blocks: [{ type: "text", variant: "heading-paragraph", narration: { src: audio.src, position: "top", transcript: "<p>Feedback works when it describes what happened and why it mattered, not who someone is. In this lesson you'll practice a simple structure for it.</p>" }, content: { heading: "Why feedback matters", body: "<p>Feedback works when it describes what happened and why it mattered, not who someone is.</p>" } }],
 });
 const narratedId = (narrated.block_ids ?? narrated.blocks?.map((x) => x.id) ?? [])[0];
 const canvasLesson = (await call("add_lesson", { course_id: courseId, lesson: { title: "How the process works", blocks: [] }, template_id: "builtin:canvas-steps" })).lesson_id;
@@ -330,7 +330,7 @@ await imp.locator("#import-file").setInputFiles({
       { layout: "title", title: "Handling customer calls", subtitle: "Listen first, then help" },
       { title: "Opening the call", bullets: ["Greet the customer by name", "Listen before you answer"] },
       { title: "Finding their account", image: { alt: "The account search screen" } },
-      { title: "Closing the call", bullets: ["Summarise what happens next", "Thank them"] },
+      { title: "Closing the call", bullets: ["Summarize what happens next", "Thank them"] },
       { title: "Draft notes", text: "Not ready", hidden: true },
     ]),
   ),

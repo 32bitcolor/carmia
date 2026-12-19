@@ -75,7 +75,7 @@
           "id": "c2",
           "text": "The launch was a mess.",
           "next": "s2",
-          "feedback": "<p>That's a judgement, not a behaviour.</p>",
+          "feedback": "<p>That's a judgment, not a behavior.</p>",
           "effects": [
            {
             "id": "e3",

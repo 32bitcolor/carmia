@@ -53,7 +53,7 @@ await pub.goto(base + "/signup");
 check(await pub.getByRole("heading", { name: "Get your own Carmia" }).isVisible(), "/signup is public");
 await pub.fill("#orgName", "Fernwood Learning");
 await pub.waitForFunction(() => document.querySelector("#slug")?.value === "fernwood-learning");
-check(true, "the address is suggested from the organisation name");
+check(true, "the address is suggested from the organization name");
 await pub.fill("#slug", "admin");
 check(!!(await waitFor(async () => (await pub.locator("#slug-help").textContent())?.includes("reserved"), 5000)), "a reserved address is flagged as you type");
 await pub.fill("#slug", slug);

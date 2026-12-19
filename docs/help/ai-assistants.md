@@ -50,13 +50,13 @@ Other MCP clients connect the same way: the URL with browser sign-in (OAuth), or
 
 ## Connect through your company's AI gateway
 
-If your organisation uses an MCP gateway such as JumpCloud's AI Gateway, connect your assistant to the **gateway's URL** (for JumpCloud, `https://ai.jumpcloud.com/mcp`), not to Carmia's. You sign in with your company account, and Carmia appears among the gateway's servers with its tool names prefixed (for example `cf`). The assistant still acts as you, with your role. If you see *This tool isn't allowed*, ask your admin to turn your AI client on in the gateway. Admins: see [Setting up JumpCloud](/help/jumpcloud).
+If your organization uses an MCP gateway such as JumpCloud's AI Gateway, connect your assistant to the **gateway's URL** (for JumpCloud, `https://ai.jumpcloud.com/mcp`), not to Carmia's. You sign in with your company account, and Carmia appears among the gateway's servers with its tool names prefixed (for example `cf`). The assistant still acts as you, with your role. If you see *This tool isn't allowed*, ask your admin to turn your AI client on in the gateway. Admins: see [Setting up JumpCloud](/help/jumpcloud).
 
 ## What assistants can do
 
 - **Build**: create courses and microlearning, outline them, and add, edit, move, duplicate and delete lessons and blocks, including several blocks at once. Start lessons from templates; insert, save and delete block templates; build scenarios with a cast and variables, and custom canvases.
 - **Questions**: write knowledge checks, quizzes and question banks, and use or contribute to the shared question library.
-- **Media**: search free images and add them with credits; bring in pictures, audio, video, captions and downloadable files from a link; add AI narration where your server has a voice; take and refresh [screenshots of your apps](/help/screen-capture) and organise the image library.
+- **Media**: search free images and add them with credits; bring in pictures, audio, video, captions and downloadable files from a link; add AI narration where your server has a voice; take and refresh [screenshots of your apps](/help/screen-capture) and organize the image library.
 - **Design**: apply, import and create brand kits (respecting locks); set the theme, cover, navigation, format and LMS tracking; set the glossary and footnotes.
 - **Check**: run the course check and fix what it finds; render lessons as pictures to judge the design.
 - **Versions**: save snapshots before a big change and restore them.

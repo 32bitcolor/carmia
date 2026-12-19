@@ -7,9 +7,9 @@ order: 72
 
 ## How it fits together
 
-| Part | What it is | Licence |
+| Part | What it is | License |
 |---|---|---|
-| `packages/schema` | The course document (Zod), block catalogue, labels, translation and XLIFF | MIT |
+| `packages/schema` | The course document (Zod), block catalog, labels, translation and XLIFF | MIT |
 | `packages/design` | The theme engine: OKLCH palettes, a contrast solver, tokens to CSS | MIT |
 | `packages/motion` | Motion personalities, entrances and the reduced-motion policy | MIT |
 | `packages/blocks` | The one block renderer (React) and its styles | MIT |
@@ -18,7 +18,7 @@ order: 72
 | `packages/brand` | Brand kits: model, importers and exporters | MIT |
 | `packages/import` | Importers: Word, PowerPoint, PDF, Markdown, HTML and Rise 360 | MIT |
 | `apps/player` | The learner runtime, used by previews and every export | MIT |
-| `apps/studio` | The authoring app, MCP server, exports and help centre (Next.js) | AGPL-3.0 |
+| `apps/studio` | The authoring app, MCP server, exports and help center (Next.js) | AGPL-3.0 |
 | `apps/collab` | Real-time collaboration (Hocuspocus) | AGPL-3.0 |
 | `apps/renderer` | Headless Chromium for screenshots, PDFs and brand imports | AGPL-3.0 |
 
@@ -28,9 +28,9 @@ A course is edited as a Yjs document: the editor, MCP tools and imports all appl
 
 ## The rules
 
-1. **One renderer.** A block exists in exactly two places: its schema (in `packages/schema`, with its catalogue entry) and its component (in `packages/blocks`). There's never a second renderer for export or print.
-2. **Tokens only.** Block styles read `--cf-*` variables: no hard-coded colours, sizes or durations. Distinct areas sit on real surfaces (`data-surface`), not tints.
-3. **Contrast is solved, not hoped for.** Colour changes go through `packages/design`, whose tests must stay green.
+1. **One renderer.** A block exists in exactly two places: its schema (in `packages/schema`, with its catalog entry) and its component (in `packages/blocks`). There's never a second renderer for export or print.
+2. **Tokens only.** Block styles read `--cf-*` variables: no hard-coded colors, sizes or durations. Distinct areas sit on real surfaces (`data-surface`), not tints.
+3. **Contrast is solved, not hoped for.** Color changes go through `packages/design`, whose tests must stay green.
 4. **Motion** comes from `packages/motion`, respects reduced motion, and animates only transform, opacity, filter and clip-path.
 5. **Quality gates:** typecheck, unit tests, the player's 150 KB first-load budget, and the player's Playwright suite (axe with zero violations, keyboard journeys, visual baselines, frame timing).
 
@@ -52,5 +52,5 @@ The studio, collaboration server and renderer run with `next dev` and two small 
 
 - Open an issue first for anything large, so we can agree on the approach.
 - Keep changes within the rules above, and include tests: unit tests for logic, a Playwright journey for anything learners touch.
-- Write user-facing text in plain English, in the voice of the help centre.
+- Write user-facing text in plain English, in the voice of the help center.
 - Contributions to the MIT packages are MIT; contributions to the studio and servers are AGPL-3.0.

@@ -594,7 +594,7 @@ function Sidebar(p: SidebarProps) {
         className="cf-sidebar"
         data-open={p.open || undefined}
         aria-label={t("courseMenu")}
-        // The full-screen menu can sit on a picture under a dark or light wash; the surface's own colours keep it readable.
+        // The full-screen menu can sit on a picture under a dark or light wash; the surface's own colors keep it readable.
         data-surface={menuImage ? ((course.navigation.overlayWash.tone === "dark") !== p.dark ? "inverse" : "page") : "subtle"}
         data-image={menuImage ? "" : undefined}
         style={menuImage ? ({ "--cf-menu-wash": course.navigation.overlayWash.opacity } as CSSProperties) : undefined}

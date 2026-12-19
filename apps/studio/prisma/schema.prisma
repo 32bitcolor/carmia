@@ -1,4 +1,4 @@
-// Carmia studio. Single organisation for now (plan §2.13); an Organization
+// Carmia studio. Single organization for now (plan §2.13); an Organization
 // model is added when multi-tenancy is needed.
 
 generator client {
@@ -65,7 +65,7 @@ model User {
 /// Who can see a course beyond its owner, people it's shared with and team-folder members.
 enum Visibility {
   PRIVATE // only the owner, people it's shared with, members of its team folder (and org owners)
-  ORG     // everyone in the organisation, at their role's level
+  ORG     // everyone in the organization, at their role's level
 }
 
 /// Edit or view access granted to a person (course share or team-folder member).
@@ -90,7 +90,7 @@ model Folder {
   parentId  String?
   parent    Folder?        @relation("Subfolders", fields: [parentId], references: [id], onDelete: Cascade)
   children  Folder[]       @relation("Subfolders")
-  /// Team folders: everyone in the organisation gets this level as well as the listed members.
+  /// Team folders: everyone in the organization gets this level as well as the listed members.
   everyone  AccessLevel?
   members   FolderMember[]
   courses   Course[]
@@ -151,13 +151,13 @@ model Course {
   comments    Comment[]
   livePackages LivePackage[]
   snapshots   CourseSnapshot[]
-  /// Denormalised from the document for listing; the Yjs document is the source of truth.
+  /// Denormalized from the document for listing; the Yjs document is the source of truth.
   title       String
   /// Yjs document state (Y.encodeStateAsUpdate). Written by the collab server.
   yjsState    Bytes
   ownerId     String
   owner       User     @relation(fields: [ownerId], references: [id])
-  /// Denormalised course.locale (BCP 47), for listing translations.
+  /// Denormalized course.locale (BCP 47), for listing translations.
   locale      String   @default("en")
   /// Set on a translated copy: the course it was translated from.
   sourceId    String?
@@ -196,7 +196,7 @@ model Asset {
   uploaderId String
   uploader   User     @relation(fields: [uploaderId], references: [id])
   createdAt  DateTime @default(now())
-  /// Image library organisation (images only; screenshots keep these on their recipe).
+  /// Image library organization (images only; screenshots keep these on their recipe).
   folderId   String?
   folder     ImageFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
   labels     String[] @default([])
@@ -207,7 +207,7 @@ model Asset {
   @@index([folderId])
 }
 
-/// A folder in the image library (organisation-wide, nestable).
+/// A folder in the image library (organization-wide, nestable).
 model ImageFolder {
   id          String          @id @default(cuid())
   name        String
@@ -234,7 +234,7 @@ model ApiToken {
   id         String    @id @default(cuid())
   name       String
   tokenHash  String    @unique
-  /// First characters of the token, to help people recognise it ("cf_ab12…").
+  /// First characters of the token, to help people recognize it ("cf_ab12…").
   prefix     String
   kind       TokenKind
   userId     String
@@ -272,10 +272,10 @@ model OAuthCode {
   createdAt     DateTime    @default(now())
 }
 
-/// An organisation brand kit (packages/brand BrandKit document). Courses snapshot it when it's applied.
+/// An organization brand kit (packages/brand BrandKit document). Courses snapshot it when it's applied.
 model BrandKit {
   id          String   @id @default(cuid())
-  /// Denormalised from data.name for listing.
+  /// Denormalized from data.name for listing.
   name        String
   data        Json
   /// Incremented on every save, so courses can tell when their snapshot is stale.
@@ -508,7 +508,7 @@ model Comment {
   @@index([courseId, status])
 }
 
-/// A reusable run of blocks, shared across the organisation. Inserting one gives every block a fresh id.
+/// A reusable run of blocks, shared across the organization. Inserting one gives every block a fresh id.
 model BlockTemplate {
   id          String   @id @default(cuid())
   name        String
@@ -523,7 +523,7 @@ model BlockTemplate {
   @@index([updatedAt])
 }
 
-/// A question bank shared across the organisation. A course adds a linked copy (so players, exports and
+/// A question bank shared across the organization. A course adds a linked copy (so players, exports and
 /// LMS packages never depend on the library) and can update it when `version` moves on.
 model LibraryBank {
   id          String   @id @default(cuid())
@@ -573,7 +573,7 @@ model AuditEvent {
   @@index([action])
 }
 
-/// Organisation-wide settings and policies (a single row, id "org").
+/// Organization-wide settings and policies (a single row, id "org").
 model OrgSettings {
   id                        String   @id @default("org")
   name                      String   @default("Carmia")
@@ -652,7 +652,7 @@ model CaptureProfile {
   hideSelectors   String[]  @default([])
   /// Also hide banners and pop-ups mentioning these words or phrases.
   hideWords       String[]  @default([])
-  /// Scheduled refresh runs: off | daily | weekly, at scheduleHour (0–23) in the organisation's time zone; weekly on scheduleDay (0 = Sunday).
+  /// Scheduled refresh runs: off | daily | weekly, at scheduleHour (0–23) in the organization's time zone; weekly on scheduleDay (0 = Sunday).
   schedule        String    @default("off")
   scheduleHour    Int       @default(6)
   scheduleDay     Int       @default(1)
@@ -682,7 +682,7 @@ model CaptureRecipe {
   /// CSS selectors hidden in this screenshot only (on top of the profile's cleanup).
   hide        Json             @default("[]")
   alt         String           @default("")
-  /// Image library organisation.
+  /// Image library organization.
   folderId    String?
   folder      ImageFolder?     @relation(fields: [folderId], references: [id], onDelete: SetNull)
   labels      String[]         @default([])

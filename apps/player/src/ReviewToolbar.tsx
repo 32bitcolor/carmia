@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 /**
  * Review tool (?review in the URL): switch preset, mode, motion personality
- * and brand colour live. Lazy-loaded, so the theme engine never ships to
+ * and brand color live. Lazy-loaded, so the theme engine never ships to
  * learners. Not part of the learner experience.
  */
 export function ReviewToolbar({ base, mode, onTheme }: { base: ThemeSettings; mode: "light" | "dark"; onTheme: (t: PreparedTheme | null) => void }) {

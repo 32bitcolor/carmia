@@ -129,7 +129,7 @@ export interface ImportResult {
 /**
  * Import a brand from a website, a skill package / design-system folder, or a
  * pasted file, and save it as a new (reviewable) kit: roles inferred, fonts
- * self-hosted where the licence allows, logos captured.
+ * self-hosted where the license allows, logos captured.
  */
 export async function importBrand(source: ImportSource, user: SessionUser, overrides: { name?: string } = {}): Promise<ImportResult> {
   if (user.role === "VIEWER") throw new Error("Viewers can't import brand kits.");

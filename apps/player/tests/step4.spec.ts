@@ -115,10 +115,10 @@ test("interactive video: questions pause, hotspots explain, choices branch", asy
   // Hotspot: visible between 5 s and 11 s; opening it pauses and explains.
   await page.locator(".cf-ivideo video").evaluate((v: HTMLVideoElement) => v.pause());
   await setTime(page, 6);
-  const spot = stage.getByRole("button", { name: "Hotspot: The colour bars" });
+  const spot = stage.getByRole("button", { name: "Hotspot: The color bars" });
   await spot.focus();
   await page.keyboard.press("Enter");
-  const panel = stage.getByRole("dialog", { name: "The colour bars" });
+  const panel = stage.getByRole("dialog", { name: "The color bars" });
   await expect(panel).toContainText("Engineers use these");
   await axe(page, "video hotspot");
   await panel.getByRole("button", { name: /Resume video/ }).click();

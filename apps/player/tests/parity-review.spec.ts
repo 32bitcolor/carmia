@@ -77,7 +77,7 @@ test("image size sets the image's share of the row on wide screens and stacks on
 
 test("embed border can be turned off", async ({ page }) => {
   await open(page);
-  const colour = (title: string) => page.locator(".cf-embed__frame", { has: page.locator(`iframe[title="${title}"]`) }).evaluate((e) => getComputedStyle(e).borderTopColor);
-  expect(await colour("Example page")).toBe("rgba(0, 0, 0, 0)");
-  expect(await colour("Bordered page")).not.toBe("rgba(0, 0, 0, 0)");
+  const color = (title: string) => page.locator(".cf-embed__frame", { has: page.locator(`iframe[title="${title}"]`) }).evaluate((e) => getComputedStyle(e).borderTopColor);
+  expect(await color("Example page")).toBe("rgba(0, 0, 0, 0)");
+  expect(await color("Bordered page")).not.toBe("rgba(0, 0, 0, 0)");
 });

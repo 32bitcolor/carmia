@@ -41,7 +41,7 @@ for (const [tone, dark] of [["dark", false], ["light", false], ["dark", true], [
     const menu = page.getByRole("navigation", { name: "Course" });
     await expect(menu).toHaveAttribute("data-image", "");
     await expect(menu.locator(".cf-sidebar__bg img")).toBeVisible();
-    // The wash takes the menu's own surface colour: dark wash → dark surface, light → light.
+    // The wash takes the menu's own surface color: dark wash → dark surface, light → light.
     const bg = await menu.evaluate((el) => getComputedStyle(el).getPropertyValue("--cf-bg"));
     const lum = await page.evaluate((c) => {
       const d = document.createElement("div");

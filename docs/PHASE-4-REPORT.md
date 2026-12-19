@@ -18,7 +18,7 @@ SCORM Cloud found three real bugs that the local tooling hadn't caught. Each is 
 
 1. **SCORM 2004 `adl.nav.request = suspendAll`** left the attempt open, so the course status never rolled up, and a learner who failed showed "unknown". The player now relies on `cmi.exit` alone; resume still works (`cmi.entry = resume`).
 2. **cmi5: SCORM Cloud requires the AU to read the `cmi5LearnerPreferences` agent profile before any statement** (spec §11), and refused every statement otherwise. The player now reads it at launch. Results are also marked as reported only once the LRS accepts them; before, a refused "completed" was never retried.
-3. **cmi5: on resume, the previous session's failure was re-sent.** That used up the session's one judgement, so a learner who came back and passed was never reported as passed. Failures are now reported once per score.
+3. **cmi5: on resume, the previous session's failure was re-sent.** That used up the session's one judgment, so a learner who came back and passed was never reported as passed. Failures are now reported once per score.
 
 UX found in the same runs: small LMS windows show the compact layout, so Exit is now also in the top bar.
 
@@ -33,11 +33,11 @@ UX found in the same runs: small LMS windows show the compact layout, so Exit is
 
 The cmi5 run checks every rule that applies to an AU (assignable unit):
 - **Session order:** initialized first and terminated last in every session.
-- **Judgements:** at most one passed or failed per session; exactly one passed and one completed per registration; no failed after passed.
+- **Judgments:** at most one passed or failed per session; exactly one passed and one completed per registration; no failed after passed.
 - **Context:** moveOn category and a duration on passed, failed and completed. masteryScore is respected and reported in the context. The single-use fetch URL is called once.
 - **Exit and reload:** Exit goes to the returnURL. A reload after terminated sends nothing. Browse mode records no result.
 
-**Block parity.** There are now 28 block types, covering Rise's whole catalogue except block templates and the custom canvas block, which are deferred to Phase 5.
+**Block parity.** There are now 28 block types, covering Rise's whole catalog except block templates and the custom canvas block, which are deferred to Phase 5.
 
 | Rise | CourseForge |
 |---|---|

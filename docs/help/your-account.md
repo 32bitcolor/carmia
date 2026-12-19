@@ -15,9 +15,9 @@ Change your **name** (shown to co-editors, on comments and in the audit log) and
 
 ## Password and sign-in
 
-- **Change password**: it must be at least the length your organisation sets (10 characters by default). Changing it signs you out of every other browser.
+- **Change password**: it must be at least the length your organization sets (10 characters by default). Changing it signs you out of every other browser.
 - If an owner reset your password, you'll be asked to choose a new one the first time you sign in.
-- **Signed-in browsers** lists everywhere you're signed in, with when it was last active. **Sign out** any you don't recognise, or **Sign out everywhere else**.
+- **Signed-in browsers** lists everywhere you're signed in, with when it was last active. **Sign out** any you don't recognize, or **Sign out everywhere else**.
 - After too many wrong passwords, sign-in for that email locks for 15 minutes. An owner can reset your password if you're stuck.
 
 ### Forgot your password?
@@ -36,7 +36,7 @@ Choose **Forgot password?** on the sign-in page and enter your email. If it belo
 
 ## Notifications
 
-Everything that concerns you appears under **Notifications** in the sidebar. Here you choose which kinds are also emailed to you: images to review after a screenshot refresh, screenshot refresh problems, review comments on your courses, and courses shared with you. Email works once an organisation owner has [turned it on](/help/admin-settings#notifications).
+Everything that concerns you appears under **Notifications** in the sidebar. Here you choose which kinds are also emailed to you: images to review after a screenshot refresh, screenshot refresh problems, review comments on your courses, and courses shared with you. Email works once an organization owner has [turned it on](/help/admin-settings#notifications).
 
 ## Your data
 

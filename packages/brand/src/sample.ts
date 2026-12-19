@@ -12,7 +12,7 @@ export function brandSampleCourse(kit: BrandKit, ref: KitRef = { id: "preview", 
   const input: CourseInput = {
     id: "brand-preview",
     title: `Welcome to ${n}`,
-    description: `<p>A short sample course in the ${n} brand: type, colour, surfaces and interactions.</p>`,
+    description: `<p>A short sample course in the ${n} brand: type, color, surfaces and interactions.</p>`,
     cover: { layout: "split", image: { src: "/golden/desk.jpg", alt: "A tidy desk with a laptop and notebook" }, eyebrow: `${n} Academy`, estimatedMinutes: 6, showLessonCount: true },
     lessons: [
       {
@@ -30,7 +30,7 @@ export function brandSampleCourse(kit: BrandKit, ref: KitRef = { id: "preview", 
             content: {
               items: [
                 { id: "a1", title: "Our voice", body: `<p>${kit.guidance.voice ? kit.guidance.voice.split("\n")[0]!.replace(/[<>&]/g, "") : "Plain words, short sentences, and a warm tone."}</p>` },
-                { id: "a2", title: "Our colours", body: "<p>The primary colour leads; secondary and accent colours support it.</p>" },
+                { id: "a2", title: "Our colors", body: "<p>The primary color leads; secondary and accent colors support it.</p>" },
               ],
             },
           },

@@ -11,12 +11,12 @@ const toOklchRaw = converter("oklch");
 
 export function toOklch(input: string): Oklch {
   const parsed = parse(input);
-  if (!parsed) throw new Error(`Invalid colour: ${input}`);
+  if (!parsed) throw new Error(`Invalid color: ${input}`);
   const o = toOklchRaw(parsed);
   return { mode: "oklch", l: o.l ?? 0, c: o.c ?? 0, h: Number.isFinite(o.h) ? (o.h as number) : 0 };
 }
 
-/** Map an OKLCH colour into sRGB by reducing chroma only (hue and lightness preserved). */
+/** Map an OKLCH color into sRGB by reducing chroma only (hue and lightness preserved). */
 export function toHex(c: Oklch): string {
   const l = Math.min(1, Math.max(0, c.l));
   return formatHex(clampChroma({ ...c, l, c: Math.max(0, c.c) }, "oklch"));
@@ -83,7 +83,7 @@ export function solve(color: Oklch | string, bg: string, min: number): SolveResu
   return { hex: at(pass), adjusted: true };
 }
 
-/** Pick near-white or near-black (tinted with `hue`) for text on a filled colour. */
+/** Pick near-white or near-black (tinted with `hue`) for text on a filled color. */
 export function onColor(fill: string, hue: number, min = 4.5): string {
   const light = toHex({ mode: "oklch", l: 0.99, c: 0.005, h: hue });
   const dark = toHex({ mode: "oklch", l: 0.2, c: 0.02, h: hue });
@@ -96,7 +96,7 @@ export function onColor(fill: string, hue: number, min = 4.5): string {
 
 const toOklab = converter("oklab");
 
-/** Mix two colours in OKLab (straight-line, so no hue drift through unrelated hues). */
+/** Mix two colors in OKLab (straight-line, so no hue drift through unrelated hues). */
 export function mix(a: string, b: string, t: number): string {
   const A = toOklab(parse(a)!);
   const B = toOklab(parse(b)!);

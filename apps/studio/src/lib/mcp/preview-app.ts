@@ -150,7 +150,7 @@ export function previewAppHtml() {
         break;
       }
       case "ui/notifications/tool-cancelled":
-        if (!booted) show("The preview was cancelled.");
+        if (!booted) show("The preview was canceled.");
         break;
       case "ui/notifications/host-context-changed":
         host.hostContext = Object.assign({}, host.hostContext, m.params);

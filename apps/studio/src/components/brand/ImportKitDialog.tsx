@@ -9,13 +9,13 @@ import { createBlankKitAction } from "@/app/brand/actions";
 type Tab = "url" | "file" | "paste" | "blank";
 
 const TABS: { id: Tab; label: string; icon: typeof Globe; hint: string }[] = [
-  { id: "url", label: "Website", icon: Globe, hint: "We open the site, read its colours, fonts and logo, and check every colour for contrast." },
+  { id: "url", label: "Website", icon: Globe, hint: "We open the site, read its colors, fonts and logo, and check every color for contrast." },
   { id: "file", label: "Upload", icon: FileUp, hint: "A Claude or ChatGPT design-skill package (.zip with SKILL.md), design tokens (.json), CSS variables, or a Tailwind config." },
   { id: "paste", label: "Paste", icon: Type, hint: "Paste brand guidelines (Markdown), a SKILL.md, design-token JSON or CSS variables." },
-  { id: "blank", label: "Start blank", icon: Plus, hint: "Set up the colours and fonts yourself." },
+  { id: "blank", label: "Start blank", icon: Plus, hint: "Set up the colors and fonts yourself." },
 ];
 
-const STEPS = ["Opening the website", "Reading colours and buttons", "Finding fonts and the logo", "Checking contrast"];
+const STEPS = ["Opening the website", "Reading colors and buttons", "Finding fonts and the logo", "Checking contrast"];
 
 export function ImportKitDialog() {
   const [open, setOpen] = useState(false);

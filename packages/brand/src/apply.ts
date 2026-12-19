@@ -84,7 +84,7 @@ export interface ContrastReport {
   adjustments: string[];
   /** The exact brand primary is used as a surface. */
   brandSurfaceExact: boolean;
-  /** Accessible text colour for links on white, for the skill export. */
+  /** Accessible text color for links on white, for the skill export. */
   linkOnWhite: string;
 }
 
@@ -92,7 +92,7 @@ const PAIRS: [keyof ThemeTokens["surfaces"]["page"], number][] = [["fg", 4.5], [
 
 const HUMAN: Record<string, string> = { fg: "body text", fgHeading: "headings", fgMuted: "secondary text", accent: "links and icons", focus: "focus rings" };
 
-/** Check a kit's theme in both modes and explain any colour the solver had to move. */
+/** Check a kit's theme in both modes and explain any color the solver had to move. */
 export function contrastReport(kit: BrandKit): ContrastReport {
   const failures: string[] = [];
   const notes = new Set<string>();
@@ -121,7 +121,7 @@ export function contrastReport(kit: BrandKit): ContrastReport {
       const [surface, key] = a.split(".");
       if (!surface || !key || !HUMAN[key] || key === "focus") continue;
       if (mode === "light" && (surface === "page" || surface === "raised") && key === "accent") {
-        notes.add(`The primary (${kit.colors.primary}) is too light for text on white, so links and icons use ${t.surfaces.page.accent}. The exact colour is kept for brand bands${t.surfaces.page.fill.toLowerCase() === kit.colors.primary.toLowerCase() ? " and buttons" : ""}.`);
+        notes.add(`The primary (${kit.colors.primary}) is too light for text on white, so links and icons use ${t.surfaces.page.accent}. The exact color is kept for brand bands${t.surfaces.page.fill.toLowerCase() === kit.colors.primary.toLowerCase() ? " and buttons" : ""}.`);
         continue;
       }
       moved.set(key, [...(moved.get(key) ?? []), surface.replace("-", " ")]);

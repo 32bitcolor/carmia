@@ -41,4 +41,4 @@ Add an activity and choose the **Carmia** external tool. Then choose **Select co
 
 ## With an AI assistant
 
-Assistants connected to Carmia can do the author's part: `offer_course_to_lms`, `publish_lms_link` after changes, `get_lms_link_results` to summarise how learners are doing, and `turn_off_lms_link`. `list_lms_links` also says which LMSs are connected. Connecting an LMS stays with owners in Admin → LMS connections.
+Assistants connected to Carmia can do the author's part: `offer_course_to_lms`, `publish_lms_link` after changes, `get_lms_link_results` to summarize how learners are doing, and `turn_off_lms_link`. `list_lms_links` also says which LMSs are connected. Connecting an LMS stays with owners in Admin → LMS connections.

@@ -138,7 +138,7 @@ const lessons = [
         choice("Move status to a short written update, and meet only when there's something to decide", true),
         choice("Keep the updates, but ask everyone to talk faster"),
         choice("Cancel the meeting altogether"),
-      ], feedback: { correct: "<p>Right. Status travels well in writing; meetings are for discussion and decisions.</p>", incorrect: "<p>Status updates are the problem, not their speed, and cancelling loses the decisions the team still needs to make together.</p>" } } },
+      ], feedback: { correct: "<p>Right. Status travels well in writing; meetings are for discussion and decisions.</p>", incorrect: "<p>Status updates are the problem, not their speed, and canceling loses the decisions the team still needs to make together.</p>" } } },
     ],
   },
   {
@@ -179,7 +179,7 @@ const lessons = [
       { type: "accordion", variant: "cards", content: { heading: "But what about…", items: [
         { title: "…people who'll feel left out?", body: "<p>Say why they're optional, and promise the notes within the hour. Most people are relieved to get the time back.</p>" },
         { title: "…a boss who wants a status meeting?", body: "<p>Offer a trial: two weeks of written updates, with a short meeting only for decisions. Let the results make the case.</p>" },
-        { title: "…meetings someone else organises?", body: "<p>Ask the organiser one question before you accept: “What will we decide?” It's a gentle nudge that spreads.</p>" },
+        { title: "…meetings someone else organizes?", body: "<p>Ask the organizer one question before you accept: “What will we decide?” It's a gentle nudge that spreads.</p>" },
       ] } },
       { type: "knowledge-check", content: { kind: "multiple", question: "<p>Which of these belong on Maya's agenda? Select all that apply.</p>", choices: [
         choice("A time box for each item", true), choice("An owner for each item", true), choice("Items phrased as questions", true), choice("Every topic anyone might raise"),
@@ -194,7 +194,7 @@ const lessons = [
       { type: "scrollytelling", variant: "side", content: { heading: "Maya's first five minutes", steps: [
         { text: "<p><strong>Start on time.</strong> Waiting for latecomers teaches everyone that start times don't matter. Maya starts at 10:00 with whoever's there.</p>", image: img("writing-group.jpg", "People already working through papers and pens at a table") },
         { text: "<p><strong>Say the outcome out loud.</strong> “By 10:25, we'll have chosen a supplier.” Now everyone's steering the same way.</p>", image: img("flipchart.jpg", "A flip chart with sticky notes and markers") },
-        { text: "<p><strong>Agree the rules.</strong> Laptops closed, one conversation, and a <a href=\"#term:parking-lot\">parking lot</a> for anything off topic.</p>", image: img("sticky-wall.jpg", "A wall covered in colourful handwritten sticky notes") },
+        { text: "<p><strong>Agree the rules.</strong> Laptops closed, one conversation, and a <a href=\"#term:parking-lot\">parking lot</a> for anything off topic.</p>", image: img("sticky-wall.jpg", "A wall covered in colorful handwritten sticky notes") },
       ] } },
       { type: "labeled-graphic", variant: "numbered", content: { image: img("meeting-room.jpg", "A small meeting room with a white table, dark chairs, a wall screen and a clock"), markers: [
         { x: 0.592, y: 0.237, title: "A clock everyone can see", body: "<p>The timekeeper's best friend. Nobody needs to check a phone to know where you are.</p>" },

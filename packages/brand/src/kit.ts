@@ -13,18 +13,18 @@ export const BrandFont = z.object({
   license: z
     .enum(["open", "confirmed", "unknown"])
     .default("open")
-    .describe("open: OFL/bundled. confirmed: a person confirmed the organisation may embed it. unknown: not embedded"),
+    .describe("open: OFL/bundled. confirmed: a person confirmed the organization may embed it. unknown: not embedded"),
   intended: z.string().optional().describe("The brand's real typeface when `family` is a stand-in (e.g. a licensed font we couldn't embed)"),
   siteFiles: z
     .array(z.object({ url: z.string(), weight: z.string(), style: z.enum(["normal", "italic"]) }))
     .default([])
-    .describe("Font files the brand's website serves for `intended`; imported only after someone confirms the licence"),
+    .describe("Font files the brand's website serves for `intended`; imported only after someone confirms the license"),
 });
 export type BrandFont = z.infer<typeof BrandFont>;
 
 export const BrandColor = z.object({
   name: z.string(),
-  value: z.string().describe("Hex colour"),
+  value: z.string().describe("Hex color"),
   role: z.string().optional().describe("Where it came from or what it's for"),
 });
 
@@ -35,11 +35,11 @@ export const BrandKit = z.object({
   name: z.string().min(1).max(80),
   description: z.string().max(500).default(""),
   colors: z.object({
-    primary: z.string().describe("Main brand colour"),
+    primary: z.string().describe("Main brand color"),
     secondary: z.string().optional(),
     accent: z.string().optional(),
-    neutral: z.string().optional().describe("A brand grey: its hue tints every neutral"),
-    palette: z.array(BrandColor).default([]).describe("Every brand colour, for reference and exports"),
+    neutral: z.string().optional().describe("A brand gray: its hue tints every neutral"),
+    palette: z.array(BrandColor).default([]).describe("Every brand color, for reference and exports"),
   }),
   typography: z.object({
     heading: BrandFont.default({ family: "Manrope Variable", fallback: "sans", weight: 750, source: "bundled", faces: [], license: "open", siteFiles: [] }),

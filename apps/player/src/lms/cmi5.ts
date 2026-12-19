@@ -70,7 +70,7 @@ export function cmi5Adapter(course: Course): LmsAdapter {
     const mastery = fromLms ? launch!.masteryScore! : s.passingScore !== undefined ? s.passingScore / 100 : undefined;
     const passed = mastery !== undefined ? scaled >= mastery : s.success === "passed";
     // A failure is reported once per score: resuming with an old, already-reported score is not news
-    // (and would use up this session's one judgement before the learner can retry and pass).
+    // (and would use up this session's one judgment before the learner can retry and pass).
     if (!passed && reported.failedScore === s.score) return;
     const context = ctx(true, true);
     if (fromLms) context.extensions = { ...(context.extensions ?? {}), "https://w3id.org/xapi/cmi5/context/extensions/masteryscore": mastery };

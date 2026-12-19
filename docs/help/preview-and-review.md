@@ -35,4 +35,4 @@ If your Carmia can't send email (no mail server is set up), requests are still c
 
 **Comments** in the editor header opens every comment on the course. Comments are pinned to blocks; open a thread to reply, **Resolve** it when it's done, or **Reopen** it. While the panel is open, pins on the canvas show how many open comments each block has. A reply from a reviewer reopens a resolved thread. The download button at the top of the panel exports every comment and reply as a CSV spreadsheet, with its lesson, block, author, review link, status and date.
 
-Viewers can comment too, so a viewer role is a good fit for subject-matter experts inside your organisation.
+Viewers can comment too, so a viewer role is a good fit for subject-matter experts inside your organization.

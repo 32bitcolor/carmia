@@ -23,7 +23,7 @@ async function revealAll(page: Page) {
   }
   const h = await page.evaluate(() => document.documentElement.scrollHeight);
   for (let y = 0; y < h; y += 500) await page.evaluate((y) => window.scrollTo(0, y), y);
-  await page.waitForTimeout(1500); // let entrances finish so axe sees final colours
+  await page.waitForTimeout(1500); // let entrances finish so axe sees final colors
 }
 
 for (const theme of THEMES)

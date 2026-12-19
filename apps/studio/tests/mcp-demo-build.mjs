@@ -51,8 +51,8 @@ const created = await call("create_course", {
     { title: "Why phishing works", description: "<p>Attackers don't hack computers first. They hack attention.</p>", blocks: [
       { type: "image", variant: "hero", content: { image: hero, heading: "One click is all it takes.", body: "<p>Most breaches start with a message that looks perfectly ordinary.</p>" } },
       { type: "text", variant: "heading-paragraph", content: { heading: "The oldest trick, rebuilt for email", body: "<p>Phishing is a message designed to make you act before you think: click a link, open a file, share a code or send money. It works because it borrows trust from people and brands you already know.</p><p>Nobody is immune. Busy, helpful, conscientious people are often the best targets.</p>" } },
-      { type: "stats", variant: "row", content: { items: [{ value: 3, suffix: " sec", label: "is often all it takes to decide whether to click" }, { value: 1, label: "convincing message can expose a whole organisation" }, { value: 0, label: "legitimate IT teams that will ask for your password" }], source: "Illustrative figures for this course." } },
-      { type: "statement", variant: "marker", content: { text: "<p>Phishing targets <em>people</em>, not systems. That's why people are the best defence.</p>" } },
+      { type: "stats", variant: "row", content: { items: [{ value: 3, suffix: " sec", label: "is often all it takes to decide whether to click" }, { value: 1, label: "convincing message can expose a whole organization" }, { value: 0, label: "legitimate IT teams that will ask for your password" }], source: "Illustrative figures for this course." } },
+      { type: "statement", variant: "marker", content: { text: "<p>Phishing targets <em>people</em>, not systems. That's why people are the best defense.</p>" } },
       { type: "accordion", content: { heading: "The levers attackers pull", items: [
         { title: "Urgency", body: "<p>\"Your account will be locked in 30 minutes.\" Pressure stops careful thinking.</p>" },
         { title: "Authority", body: "<p>Messages that appear to come from a CEO, IT or a bank feel hard to question.</p>" },
@@ -79,7 +79,7 @@ const created = await call("create_course", {
       { type: "tabs", content: { heading: "Three common scripts", items: [
         { title: "The delivery text", body: "<p>\"Your parcel is on hold. Pay a small fee here.\" The link leads to a fake payment page.</p>" },
         { title: "The \"IT support\" call", body: "<p>A friendly caller says they're fixing a problem and needs the code that was just texted to you. That code is your multi-factor login.</p>" },
-        { title: "The boss on WhatsApp", body: "<p>A new number claims to be your manager on a new phone and asks for a quick favour involving money.</p>" } ] } },
+        { title: "The boss on WhatsApp", body: "<p>A new number claims to be your manager on a new phone and asks for a quick favor involving money.</p>" } ] } },
       { type: "note", variant: "warning", content: { title: "Never share one-time codes", body: "<p>A code sent to your phone is the key to your account. Nobody legitimate will ever ask you to read it out.</p>" } },
       { ...kc("Which of these should make you suspicious? Select all that apply.", [["A caller asks for the code just sent to your phone", true], ["A text with a shortened link about a parcel you didn't order", true], ["A message from a known colleague in your usual team chat about today's meeting", false], ["A new number claiming to be your manager asking for gift cards", true]], "Exactly. Each suspicious one asks for something sensitive under pressure.", "Look for requests for codes, payments or links you didn't expect.") },
     ] },
@@ -90,7 +90,7 @@ const created = await call("create_course", {
       { type: "quote", variant: "card", content: { text: "<p>The people who report quickly are our heroes, not the problem. Every report helps us protect everyone else.</p>", name: "Security team", role: "Sample quote" } },
     ] },
     { title: "Build the habit", blocks: [
-      { type: "image", variant: "text-on-image", content: { image: team, heading: "Security is a team sport.", body: "<p>A culture where people ask \"is this real?\" is the strongest defence there is.</p>" } },
+      { type: "image", variant: "text-on-image", content: { image: team, heading: "Security is a team sport.", body: "<p>A culture where people ask \"is this real?\" is the strongest defense there is.</p>" } },
       { type: "list", variant: "checklist", content: { heading: "Your daily phishing checklist", items: [{ text: "<p>I check the sender's real address, not just the name.</p>" }, { text: "<p>I hover over links before clicking.</p>" }, { text: "<p>I never share passwords or one-time codes.</p>" }, { text: "<p>I verify unusual requests through a separate channel.</p>" }, { text: "<p>I report anything suspicious, even if I'm not sure.</p>" }] } },
       kc("A message from \"Finance\" asks you to update a supplier's bank details today. What's the safest next step?", [["Update them; finance asked", false, "Changing payment details is exactly what attackers want."], ["Call the supplier or finance on a number you already know", true], ["Reply to the email to confirm", false, "If the email is fake, the reply goes to the attacker."]], "Yes. Verify through a channel you trust, not one the message provides.", "Verify unusual requests through a separate, known channel."),
       { type: "button", variant: "stack", content: { heading: "Want a refresher?", body: "<p>Revisit the six things to check before you click.</p>", items: [{ label: "Back to the email checklist", action: { kind: "lesson", lessonId: "__L2__" } }] } },

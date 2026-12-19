@@ -100,7 +100,7 @@ export async function fontFromGoogle(family: string, role: "heading" | "body", u
   return { family: g.family, fallback: categoryFallback(g.category), ...(w && { weight: w }), source: "google", faces, license: "open", siteFiles: [] };
 }
 
-/** A person confirmed their organisation licenses the site font for embedding: import its files. */
+/** A person confirmed their organization licenses the site font for embedding: import its files. */
 export async function confirmSiteFont(font: BrandFont, uploaderId: string): Promise<BrandFont> {
   if (!font.intended || !font.siteFiles.length) throw new Error("There are no website font files to import for this font.");
   const faces = await importSiteFiles(font.intended, font.siteFiles, uploaderId);

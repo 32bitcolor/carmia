@@ -1,5 +1,5 @@
 import type { BlockInput } from "@carmia/schema";
-import { arrow, canvas, centred, el, fade, img, pill, rise } from "./canvas-kit";
+import { arrow, canvas, centered, el, fade, img, pill, rise } from "./canvas-kit";
 import { MORE_CANVAS_TEMPLATES } from "./canvas-templates-more";
 
 /**
@@ -51,9 +51,9 @@ const BASE: CanvasTemplate[] = [
         "Think about it",
         [
           el("bg", "shape", [0, 0, 100, 100], { gradient: { from: "#1e3a8a", to: "#0e7490", angle: 135 } }),
-          el("q", "shape", [10, 14, 80, 36], { surface: "raised", shadow: true, textSize: "l", ...centred, text: "<p>A customer is angry about a late delivery. What do you say first?</p>", ...rise(0) }),
-          el("b", "button", [38, 56, 24, 11], { text: "Reveal an answer", surface: "brand", shape: "pill", ...centred, states: { hover: { scale: 1.04 } }, ...rise(0.2) }),
-          el("a", "shape", [10, 72, 80, 20], { surface: "brand-tint", ...centred, hidden: true, text: "<p>Acknowledge it before explaining: “I'm sorry it's late. Let's sort it out.”</p>" }),
+          el("q", "shape", [10, 14, 80, 36], { surface: "raised", shadow: true, textSize: "l", ...centered, text: "<p>A customer is angry about a late delivery. What do you say first?</p>", ...rise(0) }),
+          el("b", "button", [38, 56, 24, 11], { text: "Reveal an answer", surface: "brand", shape: "pill", ...centered, states: { hover: { scale: 1.04 } }, ...rise(0.2) }),
+          el("a", "shape", [10, 72, 80, 20], { surface: "brand-tint", ...centered, hidden: true, text: "<p>Acknowledge it before explaining: “I'm sorry it's late. Let's sort it out.”</p>" }),
         ],
         { triggers: [{ id: "t1", on: "click", element: "b", actions: [{ do: "show", target: "a" }, { do: "complete" }] }] },
       ),
@@ -75,7 +75,7 @@ const BASE: CanvasTemplate[] = [
             ["Do", "Try it on something small."],
             ["Review", "Keep what worked."],
           ].map(([t, d], i) =>
-            el(`s${i}`, "shape", [5 + i * 31, 26, 28, 60], { surface: i === 1 ? "brand" : "brand-tint", shadow: i === 1, ...centred, textSize: "l", text: `<p>Step ${i + 1}</p><p><strong>${t}</strong></p><p>${d}</p>`, ...rise(0.15 + i * 0.25) }),
+            el(`s${i}`, "shape", [5 + i * 31, 26, 28, 60], { surface: i === 1 ? "brand" : "brand-tint", shadow: i === 1, ...centered, textSize: "l", text: `<p>Step ${i + 1}</p><p><strong>${t}</strong></p><p>${d}</p>`, ...rise(0.15 + i * 0.25) }),
           ),
           el("a1", "line", [33.5, 53, 2.5, 6], { line: { direction: "horizontal", dash: "solid", weight: 3, color: "accent", start: "none", end: "arrow" }, ...fade(0.35) }),
           el("a2", "line", [64.5, 53, 2.5, 6], { line: { direction: "horizontal", dash: "solid", weight: 3, color: "accent", start: "none", end: "arrow" }, ...fade(0.6) }),
@@ -107,13 +107,13 @@ const BASE: CanvasTemplate[] = [
         el("l2", "line", [54, 22, 16, 24], { line: { direction: "up", dash: "dashed", weight: 2, color: "muted", start: "none", end: "none" } }),
         el("l3", "line", [30, 54, 16, 24], { line: { direction: "up", dash: "dashed", weight: 2, color: "muted", start: "none", end: "none" } }),
         el("l4", "line", [54, 54, 16, 24], { line: { direction: "down", dash: "dashed", weight: 2, color: "muted", start: "none", end: "none" } }),
-        el("c", "shape", [38, 30, 24, 40], { shape: "circle", surface: "brand", textSize: "l", ...centred, text: "<p><strong>Customer</strong></p>", ...rise(0) }),
+        el("c", "shape", [38, 30, 24, 40], { shape: "circle", surface: "brand", textSize: "l", ...centered, text: "<p><strong>Customer</strong></p>", ...rise(0) }),
         ...[
           ["s1", 4, 6, "Listen"],
           ["s2", 70, 6, "Respond"],
           ["s3", 4, 74, "Follow up"],
           ["s4", 70, 74, "Learn"],
-        ].map(([id, x, y, label], i) => el(id as string, "shape", [x as number, y as number, 26, 20], { shape: "pill", surface: "raised", outline: true, textSize: "l", ...centred, text: `<p>${label}</p>`, ...rise(0.2 + i * 0.15) })),
+        ].map(([id, x, y, label], i) => el(id as string, "shape", [x as number, y as number, 26, 20], { shape: "pill", surface: "raised", outline: true, textSize: "l", ...centered, text: `<p>${label}</p>`, ...rise(0.2 + i * 0.15) })),
       ]),
     ],
   },
@@ -125,7 +125,7 @@ const BASE: CanvasTemplate[] = [
     blocks: () => [
       canvas("c6", "Key figure", [
         el("bg", "shape", [0, 0, 100, 100], { gradient: { from: "#4c1d95", to: "#be185d", angle: 120 } }),
-        el("n", "shape", [8, 18, 42, 60], { shape: "burst", surface: "raised", textSize: "display", ...centred, text: "<p>72%</p>", ...rise(0) }),
+        el("n", "shape", [8, 18, 42, 60], { shape: "burst", surface: "raised", textSize: "display", ...centered, text: "<p>72%</p>", ...rise(0) }),
         el("t", "shape", [54, 26, 40, 44], { surface: "raised", valign: "center", textSize: "l", text: "<p>of new starters say a buddy made their first month easier.</p>", ...rise(0.25) }),
       ]),
     ],
@@ -140,11 +140,11 @@ const BASE: CanvasTemplate[] = [
         "c7",
         "Myth or fact",
         [
-          el("s", "shape", [8, 8, 84, 30], { surface: "raised", shadow: true, textSize: "l", ...centred, text: "<p>“Multitasking makes you more productive.”</p>", ...rise(0) }),
-          el("bm", "button", [26, 44, 22, 11], { text: "Myth", surface: "brand", shape: "pill", ...centred, states: { hover: { scale: 1.04 } }, ...rise(0.15) }),
-          el("bf", "button", [52, 44, 22, 11], { text: "Fact", surface: "brand", shape: "pill", ...centred, states: { hover: { scale: 1.04 } }, ...rise(0.25) }),
-          el("fm", "shape", [8, 62, 84, 30], { surface: "brand-tint", ...centred, hidden: true, text: "<p><strong>Right: it's a myth.</strong> Switching tasks costs time and attention every time.</p>" }),
-          el("ff", "shape", [8, 62, 84, 30], { surface: "subtle", ...centred, hidden: true, text: "<p><strong>Not quite: it's a myth.</strong> Switching tasks costs time and attention every time.</p>" }),
+          el("s", "shape", [8, 8, 84, 30], { surface: "raised", shadow: true, textSize: "l", ...centered, text: "<p>“Multitasking makes you more productive.”</p>", ...rise(0) }),
+          el("bm", "button", [26, 44, 22, 11], { text: "Myth", surface: "brand", shape: "pill", ...centered, states: { hover: { scale: 1.04 } }, ...rise(0.15) }),
+          el("bf", "button", [52, 44, 22, 11], { text: "Fact", surface: "brand", shape: "pill", ...centered, states: { hover: { scale: 1.04 } }, ...rise(0.25) }),
+          el("fm", "shape", [8, 62, 84, 30], { surface: "brand-tint", ...centered, hidden: true, text: "<p><strong>Right: it's a myth.</strong> Switching tasks costs time and attention every time.</p>" }),
+          el("ff", "shape", [8, 62, 84, 30], { surface: "subtle", ...centered, hidden: true, text: "<p><strong>Not quite: it's a myth.</strong> Switching tasks costs time and attention every time.</p>" }),
         ],
         {
           triggers: [
@@ -164,7 +164,7 @@ const BASE: CanvasTemplate[] = [
       canvas("c8", "Watch and notice", [
         el("v", "video", [4, 8, 56, 84], { video: "/golden/sbi-intro.mp4", captionsSrc: "/golden/sbi-intro.vtt", label: "Introduction video", ...fade(0) }),
         el("h", "text", [64, 8, 32, 12], { text: "<p><strong>Look out for</strong></p>", textSize: "l", ...rise(0.2) }),
-        ...["How the situation is described", "The behaviour, not the person", "The impact it had"].map((t, i) =>
+        ...["How the situation is described", "The behavior, not the person", "The impact it had"].map((t, i) =>
           el(`p${i}`, "shape", [64, 24 + i * 23, 32, 19], { surface: "subtle", valign: "center", text: `<p>${t}</p>`, ...rise(0.3 + i * 0.15) }),
         ),
       ]),
@@ -201,11 +201,11 @@ const BASE: CanvasTemplate[] = [
     id: "builtin:canvas-title-gradient",
     category: "Introduction",
     name: "Canvas · Title card",
-    description: "Introduction: a centred card on a colour gradient.",
+    description: "Introduction: a centered card on a color gradient.",
     blocks: () => [
       canvas("t3", "Lesson title", [
         el("bg", "shape", [0, 0, 100, 100], { gradient: { from: "#0f766e", to: "#1d4ed8", angle: 140 } }),
-        el("card", "shape", [18, 20, 64, 60], { surface: "raised", shadow: true, ...centred, textSize: "xl", text: "<p>The first ninety days</p>", ...rise(0) }),
+        el("card", "shape", [18, 20, 64, 60], { surface: "raised", shadow: true, ...centered, textSize: "xl", text: "<p>The first ninety days</p>", ...rise(0) }),
         el("sub", "text", [24, 62, 52, 10], { align: "center", textSize: "s", surface: "raised", text: "<p>A guide for new team leads</p>", ...rise(0.2) }),
       ]),
     ],
@@ -333,7 +333,7 @@ const BASE: CanvasTemplate[] = [
           ["Stand-up", "For quick updates and blockers. <strong>Most teams start here.</strong>"],
           ["Workshop", "For decisions that need everyone."],
         ].map(([t, d], i) =>
-          el(`o${i}`, "shape", [6 + i * 30, i === 1 ? 24 : 28, 28, i === 1 ? 68 : 60], { surface: i === 1 ? "brand" : "raised", shadow: true, outline: i === 1, ...centred, text: `<p><strong>${t}</strong></p><p>${d}</p>`, ...rise(0.15 + i * 0.15) }),
+          el(`o${i}`, "shape", [6 + i * 30, i === 1 ? 24 : 28, 28, i === 1 ? 68 : 60], { surface: i === 1 ? "brand" : "raised", shadow: true, outline: i === 1, ...centered, text: `<p><strong>${t}</strong></p><p>${d}</p>`, ...rise(0.15 + i * 0.15) }),
         ),
       ]),
     ],
@@ -372,7 +372,7 @@ const BASE: CanvasTemplate[] = [
           [68, 38, "Do"],
           [38, 72, "Check"],
           [8, 38, "Adjust"],
-        ].map(([x, y, t], i) => el(`s${i}`, "shape", [x as number, y as number, 24, 22], { shape: "pill", surface: i === 0 ? "brand" : "raised", outline: i !== 0, ...centred, textSize: "l", text: `<p>${t}</p>`, ...rise(i * 0.2) })),
+        ].map(([x, y, t], i) => el(`s${i}`, "shape", [x as number, y as number, 24, 22], { shape: "pill", surface: i === 0 ? "brand" : "raised", outline: i !== 0, ...centered, textSize: "l", text: `<p>${t}</p>`, ...rise(i * 0.2) })),
         el("a0", "line", [62, 18, 10, 18], { line: { direction: "down", dash: "solid", weight: 3, color: "accent", start: "none", end: "arrow" }, ...fade(0.3) }),
         el("a1", "line", [62, 62, 10, 14], { line: { direction: "up", dash: "solid", weight: 3, color: "accent", start: "arrow", end: "none" }, ...fade(0.5) }),
         el("a2", "line", [28, 62, 10, 14], { line: { direction: "down", dash: "solid", weight: 3, color: "accent", start: "arrow", end: "none" }, ...fade(0.7) }),
@@ -400,7 +400,7 @@ const BASE: CanvasTemplate[] = [
           [
             el("h", "text", [6, 6, 88, 12], { textSize: "xl", text: "<p>Four steps to useful feedback</p>", ...rise(0) }),
             ...steps.map(([t], i) => el(`b${i}`, "button", [6, 24 + i * 18, 30, 14], { ...pill, surface: "raised", outline: true, text: `${i + 1}. ${t}`, states: { hover: { scale: 1.03 }, visited: { surface: "brand-tint", outline: false } }, ...rise(0.1 + i * 0.1) })),
-            el("hint", "shape", [42, 24, 52, 68], { surface: "subtle", ...centred, text: "<p>Select a step.</p>" }),
+            el("hint", "shape", [42, 24, 52, 68], { surface: "subtle", ...centered, text: "<p>Select a step.</p>" }),
             ...steps.map(([t, d], i) => el(`p${i}`, "shape", [42, 24, 52, 68], { surface: "brand-tint", valign: "center", textSize: "l", hidden: true, text: `<p><strong>${i + 1}. ${t}</strong></p><p>${d}</p>` })),
           ],
           {
@@ -521,7 +521,7 @@ const BASE: CanvasTemplate[] = [
           ["person-lin.jpg", "“Problems come up early now.”", "Lin, Sales"],
         ].flatMap(([src = "", q, who = ""], i) => [
           el(`p${i}`, "image", [12 + i * 30, 8, 16, 28], { shape: "circle", ...img(src, `Portrait of ${who.split(",")[0]}`, { x: 0.5, y: 0.35 }), ...fade(i * 0.15) }),
-          el(`q${i}`, "shape", [5 + i * 30, 40, 30, 52], { surface: "raised", shadow: true, ...centred, text: `<p>${q}</p><p><strong>${who}</strong></p>`, ...rise(0.1 + i * 0.15) }),
+          el(`q${i}`, "shape", [5 + i * 30, 40, 30, 52], { surface: "raised", shadow: true, ...centered, text: `<p>${q}</p><p><strong>${who}</strong></p>`, ...rise(0.1 + i * 0.15) }),
         ]),
       ]),
     ],
@@ -536,7 +536,7 @@ const BASE: CanvasTemplate[] = [
       canvas("g1", "Where they meet", [
         el("a", "shape", [14, 8, 42, 76], { shape: "circle", surface: "brand-tint", opacity: 0.9, valign: "center", textSize: "l", text: "<p><strong>What you enjoy</strong></p>", ...rise(0) }),
         el("b", "shape", [44, 8, 42, 76], { shape: "circle", surface: "subtle", opacity: 0.9, valign: "center", align: "end", textSize: "l", text: "<p><strong>What the team needs</strong></p>", ...rise(0.2) }),
-        el("m", "shape", [41, 38, 18, 16], { shape: "pill", surface: "brand", ...centred, text: "<p><strong>Your focus</strong></p>", ...rise(0.45) }),
+        el("m", "shape", [41, 38, 18, 16], { shape: "pill", surface: "brand", ...centered, text: "<p><strong>Your focus</strong></p>", ...rise(0.45) }),
         el("cap", "text", [10, 88, 80, 9], { align: "center", textSize: "s", text: "<p>Look for work in the overlap: it's where people do their best.</p>", ...fade(0.6) }),
       ]),
     ],
@@ -553,7 +553,7 @@ const BASE: CanvasTemplate[] = [
           ["Shortlist", "worth a closer look"],
           ["Trials", "tested with real users"],
           ["Launch", "what ships"],
-        ].map(([t, d], i) => el(`f${i}`, "shape", [8 + i * 9, 6 + i * 23, 84 - i * 18, 19], { shape: "pill", surface: i === 3 ? "brand" : i % 2 ? "subtle" : "brand-tint", ...centred, text: `<p><strong>${t}</strong>: ${d}</p>`, ...rise(i * 0.18) })),
+        ].map(([t, d], i) => el(`f${i}`, "shape", [8 + i * 9, 6 + i * 23, 84 - i * 18, 19], { shape: "pill", surface: i === 3 ? "brand" : i % 2 ? "subtle" : "brand-tint", ...centered, text: `<p><strong>${t}</strong>: ${d}</p>`, ...rise(i * 0.18) })),
       ]),
     ],
   },
@@ -575,8 +575,8 @@ const BASE: CanvasTemplate[] = [
           "Explore the room",
           [
             el("p", "image", [0, 0, 64, 100], { ...img("round-table.jpg", "A team around a table in a meeting room"), ...fade(0) }),
-            ...spots.map(([x, y, t], i) => el(`m${i}`, "button", [x, y, 6, 10.5], { shape: "circle", surface: "brand", ...centred, text: `${i + 1}`, label: t, states: { hover: { scale: 1.12 }, visited: { surface: "inverse" } }, ...rise(0.3 + i * 0.12) })),
-            el("hint", "shape", [68, 8, 28, 84], { surface: "subtle", ...centred, text: "<p>Select a number on the photo.</p>" }),
+            ...spots.map(([x, y, t], i) => el(`m${i}`, "button", [x, y, 6, 10.5], { shape: "circle", surface: "brand", ...centered, text: `${i + 1}`, label: t, states: { hover: { scale: 1.12 }, visited: { surface: "inverse" } }, ...rise(0.3 + i * 0.12) })),
+            el("hint", "shape", [68, 8, 28, 84], { surface: "subtle", ...centered, text: "<p>Select a number on the photo.</p>" }),
             ...spots.map(([, , t, d], i) => el(`n${i}`, "shape", [68, 8, 28, 84], { surface: "raised", shadow: true, valign: "center", hidden: true, text: `<p><strong>${i + 1}. ${t}</strong></p><p>${d}</p>` })),
           ],
           {
@@ -604,8 +604,8 @@ const BASE: CanvasTemplate[] = [
           [
             el("h", "text", [6, 6, 88, 12], { textSize: "xl", text: "<p>Three habits of good meetings</p>", ...rise(0) }),
             ...cards.flatMap(([front, back], i) => [
-              el(`f${i}`, "button", [6 + i * 30, 26, 28, 64], { surface: "brand", ...centred, textSize: "l", text: front, label: `${front}: turn over`, states: { hover: { scale: 1.03 } }, ...rise(0.15 + i * 0.12) }),
-              el(`b${i}`, "button", [6 + i * 30, 26, 28, 64], { surface: "raised", outline: true, ...centred, hidden: true, text: back, label: `${back} (turn back)` }),
+              el(`f${i}`, "button", [6 + i * 30, 26, 28, 64], { surface: "brand", ...centered, textSize: "l", text: front, label: `${front}: turn over`, states: { hover: { scale: 1.03 } }, ...rise(0.15 + i * 0.12) }),
+              el(`b${i}`, "button", [6 + i * 30, 26, 28, 64], { surface: "raised", outline: true, ...centered, hidden: true, text: back, label: `${back} (turn back)` }),
             ]),
           ],
           {

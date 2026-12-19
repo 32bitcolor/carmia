@@ -85,7 +85,7 @@ const ThemeArg = z
     textSize: z.enum(["standard", "compact", "large"]).optional().describe("Text sizes: standard, compact (Rise's sizes) or large"),
     brand: z.object({ primary: z.string().optional(), secondary: z.string().optional(), accent: z.string().optional(), headingFont: z.string().optional(), bodyFont: z.string().optional(), shape: z.enum(["sharp", "soft", "round"]).optional() }).optional(),
   })
-  .describe("Look and feel. Brand colours are contrast-checked automatically.");
+  .describe("Look and feel. Brand colors are contrast-checked automatically.");
 
 /** Short structural summary so agents can find ids without pulling the full document. */
 function outline(course: Course) {
@@ -101,11 +101,11 @@ function outline(course: Course) {
       title: l.title,
       ...(l.section && { section: l.section }),
       ...(l.type === "quiz" && { type: "quiz", quiz: { passingScore: l.quiz?.passingScore, questions: l.quiz?.questions.map((q) => ({ id: q.id, kind: q.kind, summary: q.question.replace(/<[^>]+>/g, "").slice(0, 80) })), draws: l.quiz?.draws } }),
-      blocks: l.blocks.map((b) => ({ id: b.id, type: b.type, variant: b.variant, summary: summarise(b), ...(course.format === "deck" && b.style.joinNext && { same_slide_as_next: true }), ...(course.format === "deck" && b.notes && { notes: b.notes.length > 120 ? `${b.notes.slice(0, 117)}…` : b.notes }) })),
+      blocks: l.blocks.map((b) => ({ id: b.id, type: b.type, variant: b.variant, summary: summarize(b), ...(course.format === "deck" && b.style.joinNext && { same_slide_as_next: true }), ...(course.format === "deck" && b.notes && { notes: b.notes.length > 120 ? `${b.notes.slice(0, 117)}…` : b.notes }) })),
     })),
   };
 }
-function summarise(b: Block): string {
+function summarize(b: Block): string {
   const c = b.content as Record<string, unknown>;
   const text = String(c.heading ?? c.title ?? c.question ?? c.text ?? c.body ?? c.caption ?? c.label ?? "").replace(/<[^>]+>/g, "").trim();
   return text.length > 80 ? `${text.slice(0, 77)}…` : text;
@@ -157,7 +157,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "list_themes",
-    { title: "List themes", description: "Starter themes (presets). Any preset can be customised with brand colours and fonts via set_theme.", annotations: { readOnlyHint: true } },
+    { title: "List themes", description: "Starter themes (presets). Any preset can be customized with brand colors and fonts via set_theme.", annotations: { readOnlyHint: true } },
     async () => ok(Object.values(PRESETS).map((p) => ({ id: p.id, name: p.name, description: p.description, mode: p.mode, primary: p.primary, motion: p.motion }))),
   );
 
@@ -193,7 +193,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
         title: z.string().min(1),
         description: z.string().optional().describe("Restricted HTML shown on the cover"),
         format: z.enum(["course", "microlearning", "deck"]).default("course").describe("course (lessons, cover, menu); microlearning (one focused page); deck (a Training Deck: one 16:9 slide per block, lessons are sections, put the talk track in each block's notes)"),
-        brand_kit_id: z.string().optional().describe("Brand the course with this kit (see list_brand_kits). Without theme or brand_kit_id, the organisation's default kit is used if there is one"),
+        brand_kit_id: z.string().optional().describe("Brand the course with this kit (see list_brand_kits). Without theme or brand_kit_id, the organization's default kit is used if there is one"),
         theme: ThemeArg.optional(),
         cover: z.record(z.string(), z.unknown()).optional().describe("{ layout: split|full-bleed|minimal|card, image?: Media, eyebrow?, estimatedMinutes? }"),
         lessons: z.array(LessonArg).min(1).default([{ title: "Introduction", type: "lesson", blocks: [] }]),
@@ -354,7 +354,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "Get format presets",
       description:
-        "The organisation's format presets (Rise's format presets): per format (course, microlearning, deck), the settings new content starts with: theme choices (preset, mode, motion, textSize), cover, navigation, lessonHeader, animateBlocks and blockDefaults. create_course and the studio's New course apply them; imports and duplicates don't. Also says who may change them and whether you can.",
+        "The organization's format presets (Rise's format presets): per format (course, microlearning, deck), the settings new content starts with: theme choices (preset, mode, motion, textSize), cover, navigation, lessonHeader, animateBlocks and blockDefaults. create_course and the studio's New course apply them; imports and duplicates don't. Also says who may change them and whether you can.",
       annotations: { readOnlyHint: true },
     },
     async () => {
@@ -368,7 +368,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "Update format preset",
       description:
-        "Replace one format's preset (the whole preset for that format; get_format_presets first to keep what's there). Only fields you set apply to new content; the brand kit still supplies colours, fonts and logo. preset: null clears it. Example: { theme: { textSize: 'compact' }, navigation: { type: 'topbar', blocks: 'step' }, blockDefaults: { quote: { variant: 'centered' } } }. Confirm with the user first: it changes how everyone's new content starts.",
+        "Replace one format's preset (the whole preset for that format; get_format_presets first to keep what's there). Only fields you set apply to new content; the brand kit still supplies colors, fonts and logo. preset: null clears it. Example: { theme: { textSize: 'compact' }, navigation: { type: 'topbar', blocks: 'step' }, blockDefaults: { quote: { variant: 'centered' } } }. Confirm with the user first: it changes how everyone's new content starts.",
       inputSchema: { format: z.enum(FORMATS), preset: z.record(z.string(), z.unknown()).nullable() },
     },
     async ({ format, preset }: { format: Format; preset: Record<string, unknown> | null }) => {
@@ -407,7 +407,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "set_theme",
-    { title: "Set theme", description: "Change the theme preset, light/dark mode, motion personality and brand (colours, fonts, shape). Text and accent colours are re-solved for WCAG AA contrast automatically.", inputSchema: { course_id: z.string(), theme: ThemeArg } },
+    { title: "Set theme", description: "Change the theme preset, light/dark mode, motion personality and brand (colors, fonts, shape). Text and accent colors are re-solved for WCAG AA contrast automatically.", inputSchema: { course_id: z.string(), theme: ThemeArg } },
     async ({ course_id, theme }: { course_id: string; theme: CourseInput["theme"] }) => {
       await assertCourse(course_id, "edit");
       await live(
@@ -425,7 +425,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "delete_course",
-    { title: "Delete course", description: "Move a course to Deleted (the owner can restore it from the Courses page for 30 days; after that it's gone). Only its owner or an organisation owner can delete. Confirm with the user first.", inputSchema: { course_id: z.string(), confirm_title: z.string().describe("The course's exact title, as a safety check") }, annotations: { destructiveHint: true } },
+    { title: "Delete course", description: "Move a course to Deleted (the owner can restore it from the Courses page for 30 days; after that it's gone). Only its owner or an organization owner can delete. Confirm with the user first.", inputSchema: { course_id: z.string(), confirm_title: z.string().describe("The course's exact title, as a safety check") }, annotations: { destructiveHint: true } },
     async ({ course_id, confirm_title }: { course_id: string; confirm_title: string }) => {
       await assertCourse(course_id, "manage");
       const row = await prisma.course.findUnique({ where: { id: course_id } });
@@ -458,30 +458,30 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "rename_folder",
-    { title: "Rename folder", description: "Rename a folder. Only its owner (or an organisation owner) can.", inputSchema: { folder_id: z.string(), name: z.string().min(1).max(80) } },
+    { title: "Rename folder", description: "Rename a folder. Only its owner (or an organization owner) can.", inputSchema: { folder_id: z.string(), name: z.string().min(1).max(80) } },
     async ({ folder_id, name }: { folder_id: string; name: string }) => ok(await library.renameFolder(user, folder_id, name)),
   );
 
   tool(
     "delete_folder",
-    { title: "Delete folder", description: "Delete a folder. Nothing inside is lost: its courses and subfolders move up to the folder above (at the top, courses return to their owners' My courses). Only the folder's owner (or an organisation owner) can. Confirm with the user first.", inputSchema: { folder_id: z.string() }, annotations: { destructiveHint: true } },
+    { title: "Delete folder", description: "Delete a folder. Nothing inside is lost: its courses and subfolders move up to the folder above (at the top, courses return to their owners' My courses). Only the folder's owner (or an organization owner) can. Confirm with the user first.", inputSchema: { folder_id: z.string() }, annotations: { destructiveHint: true } },
     async ({ folder_id }: { folder_id: string }) => ok(await library.deleteFolder(user, folder_id), "Folder deleted; its contents moved up."),
   );
 
   tool(
     "move_course",
-    { title: "Move course", description: "Move a course into a folder, or to 'My courses' with folder_id omitted/null. A course can only go in its owner's private folders or a team folder you can add to. Needs manage access (the owner, or an organisation owner). list_folders gives the ids.", inputSchema: { course_id: z.string(), folder_id: z.string().nullable().optional() } },
+    { title: "Move course", description: "Move a course into a folder, or to 'My courses' with folder_id omitted/null. A course can only go in its owner's private folders or a team folder you can add to. Needs manage access (the owner, or an organization owner). list_folders gives the ids.", inputSchema: { course_id: z.string(), folder_id: z.string().nullable().optional() } },
     async ({ course_id, folder_id }: { course_id: string; folder_id?: string | null }) => {
       await assertCourse(course_id, "manage");
       return ok(await library.moveCourse(user, course_id, folder_id ?? null), folder_id ? "Moved." : "Moved to My courses.");
     },
   );
 
-  tool("list_members", { title: "List members", description: "Active members of the organisation (id, name, email, role): who a course or folder can be shared with.", annotations: { readOnlyHint: true } }, async () => ok(await library.listMembers()));
+  tool("list_members", { title: "List members", description: "Active members of the organization (id, name, email, role): who a course or folder can be shared with.", annotations: { readOnlyHint: true } }, async () => ok(await library.listMembers()));
 
   tool(
     "get_course_sharing",
-    { title: "Get course sharing", description: "Who can open a course: its owner, whether everyone in the organisation can, the people it is shared with (edit or view), and any team folder that grants access.", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
+    { title: "Get course sharing", description: "Who can open a course: its owner, whether everyone in the organization can, the people it is shared with (edit or view), and any team folder that grants access.", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
     async ({ course_id }: { course_id: string }) => {
       await assertCourse(course_id);
       const s = await library.courseSharing(user, course_id);
@@ -501,7 +501,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "set_course_visibility",
-    { title: "Set course visibility", description: "'private': only the owner, the people it is shared with and its team folder. 'everyone': everyone in the organisation (editors edit, viewers view). Needs manage access. Confirm with the user before making a course visible to everyone.", inputSchema: { course_id: z.string(), visibility: z.enum(["private", "everyone"]) } },
+    { title: "Set course visibility", description: "'private': only the owner, the people it is shared with and its team folder. 'everyone': everyone in the organization (editors edit, viewers view). Needs manage access. Confirm with the user before making a course visible to everyone.", inputSchema: { course_id: z.string(), visibility: z.enum(["private", "everyone"]) } },
     async ({ course_id, visibility }: { course_id: string; visibility: "private" | "everyone" }) => {
       await assertCourse(course_id, "manage");
       const r = await library.setVisibility(user, course_id, visibility === "everyone" ? "ORG" : "PRIVATE");
@@ -520,7 +520,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "set_folder_sharing",
-    { title: "Set folder sharing", description: "Replace who a team folder is shared with: 'everyone' (edit, view, or null for nobody-by-default) and the full list of people with a level. This REPLACES the existing list, so call get_folder_sharing first and send the whole intended list. Only the folder's owner (or an organisation owner) can.", inputSchema: { folder_id: z.string(), everyone: GrantArg.nullable().default(null), members: z.array(z.object({ user_id: z.string(), level: GrantArg })).default([]) } },
+    { title: "Set folder sharing", description: "Replace who a team folder is shared with: 'everyone' (edit, view, or null for nobody-by-default) and the full list of people with a level. This REPLACES the existing list, so call get_folder_sharing first and send the whole intended list. Only the folder's owner (or an organization owner) can.", inputSchema: { folder_id: z.string(), everyone: GrantArg.nullable().default(null), members: z.array(z.object({ user_id: z.string(), level: GrantArg })).default([]) } },
     async ({ folder_id, everyone, members }: { folder_id: string; everyone: "edit" | "view" | null; members: { user_id: string; level: "edit" | "view" }[] }) =>
       ok(await library.setFolderSharing(user, folder_id, { everyone: everyone ? grant(everyone) : null, members: members.map((m) => ({ userId: m.user_id, level: grant(m.level) })) })),
   );
@@ -537,7 +537,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "restore_course",
-    { title: "Restore course", description: "Bring a deleted course back from Deleted (within 30 days of deletion), to the folder it was in. Only its owner or an organisation owner can.", inputSchema: { course_id: z.string() } },
+    { title: "Restore course", description: "Bring a deleted course back from Deleted (within 30 days of deletion), to the folder it was in. Only its owner or an organization owner can.", inputSchema: { course_id: z.string() } },
     async ({ course_id }: { course_id: string }) => {
       const r = await library.restoreCourse(user, course_id);
       return ok({ restored: course_id, title: r.title, editor_url: editorUrl(course_id) });
@@ -567,7 +567,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
   const KitFields = {
     name: z.string().min(1).max(80).optional(),
     description: z.string().max(500).optional(),
-    colors: z.object({ primary: z.string().optional(), secondary: z.string().nullable().optional(), accent: z.string().nullable().optional(), neutral: z.string().nullable().optional() }).optional().describe("Any CSS colours. null removes a colour"),
+    colors: z.object({ primary: z.string().optional(), secondary: z.string().nullable().optional(), accent: z.string().nullable().optional(), neutral: z.string().nullable().optional() }).optional().describe("Any CSS colors. null removes a color"),
     heading_font: z.string().optional().describe("A Google Fonts family (self-hosted automatically) or a bundled one: Inter, Manrope, Fraunces, Space Grotesk, DM Sans"),
     body_font: z.string().optional(),
     heading_weight: z.number().int().min(100).max(900).optional(),
@@ -596,12 +596,12 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
         const v = a.colors[k];
         if (v === undefined) continue;
         if (v === null) {
-          if (k === "primary") throw new Error("A kit needs a primary colour.");
+          if (k === "primary") throw new Error("A kit needs a primary color.");
           delete kit.colors[k];
           continue;
         }
         const hex = normalizeColor(v);
-        if (!hex) throw new Error(`colors.${k}: "${v}" isn't a colour.`);
+        if (!hex) throw new Error(`colors.${k}: "${v}" isn't a color.`);
         kit.colors[k] = hex;
       }
     }
@@ -627,7 +627,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "list_brand_kits",
-    { title: "List brand kits", description: "The organisation's brand kits (colours, fonts, logo, voice). Apply one to a course with apply_brand_kit, or pass brand_kit_id to create_course.", annotations: { readOnlyHint: true } },
+    { title: "List brand kits", description: "The organization's brand kits (colors, fonts, logo, voice). Apply one to a course with apply_brand_kit, or pass brand_kit_id to create_course.", annotations: { readOnlyHint: true } },
     async () => ok((await listKits()).map(kitSummary)),
   );
 
@@ -645,7 +645,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "Import brand kit",
       description:
-        "Create a brand kit from a website (url), or from brand documents you have, such as a Claude/ChatGPT design-skill package (files: { 'SKILL.md': '…', 'references/colors.md': '…' }), a design-token JSON, CSS variables or a Tailwind config (text). Colour roles, fonts (self-hosted from Google Fonts when possible), logos and voice guidance are extracted, and the theme is checked for WCAG AA. Review the result, fix anything with update_brand_kit, then apply it.",
+        "Create a brand kit from a website (url), or from brand documents you have, such as a Claude/ChatGPT design-skill package (files: { 'SKILL.md': '…', 'references/colors.md': '…' }), a design-token JSON, CSS variables or a Tailwind config (text). Color roles, fonts (self-hosted from Google Fonts when possible), logos and voice guidance are extracted, and the theme is checked for WCAG AA. Review the result, fix anything with update_brand_kit, then apply it.",
       inputSchema: {
         url: z.string().optional().describe("A brand's website, e.g. https://example.com"),
         files: z.record(z.string(), z.string()).optional().describe("Text files of a skill package or design-system folder, keyed by path"),
@@ -658,7 +658,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       const source = a.url ? { url: a.url } : a.files ? { files: a.files, name: a.name } : a.text ? { text: a.text, filename: a.filename } : null;
       if (!source) return fail("Give a url, files or text to import from.");
       const r = await importBrand(source, user, { name: a.name });
-      return ok({ ...kitDetail(r.row), notes: r.notes }, `Imported "${r.row.name}". Check the colours and fonts (preview_brand_kit shows a sample), adjust with update_brand_kit, then apply_brand_kit. The owner can review it at ${kitUrl(r.row.id)}`);
+      return ok({ ...kitDetail(r.row), notes: r.notes }, `Imported "${r.row.name}". Check the colors and fonts (preview_brand_kit shows a sample), adjust with update_brand_kit, then apply_brand_kit. The owner can review it at ${kitUrl(r.row.id)}`);
     },
   );
 
@@ -675,7 +675,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "update_brand_kit",
-    { title: "Update brand kit", description: "Change a brand kit's colours, fonts, shape, mode, motion, logo or guidance. Courses using the kit keep their snapshot until it's re-applied.", inputSchema: { kit_id: z.string(), ...KitFields } },
+    { title: "Update brand kit", description: "Change a brand kit's colors, fonts, shape, mode, motion, logo or guidance. Courses using the kit keep their snapshot until it's re-applied.", inputSchema: { kit_id: z.string(), ...KitFields } },
     async ({ kit_id, ...a }: KitFieldArgs & { kit_id: string }) => {
       const r = await getKit(kit_id);
       if (!r) return fail(`No brand kit with id ${kit_id}.`);
@@ -688,7 +688,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "apply_brand_kit",
-    { title: "Apply brand kit", description: "Brand a course in one call: colours, fonts, shape, motion, light/dark mode and the cover logo. Replaces the course's theme. Every text colour is solved for WCAG AA.", inputSchema: { course_id: z.string(), kit_id: z.string() } },
+    { title: "Apply brand kit", description: "Brand a course in one call: colors, fonts, shape, motion, light/dark mode and the cover logo. Replaces the course's theme. Every text color is solved for WCAG AA.", inputSchema: { course_id: z.string(), kit_id: z.string() } },
     async ({ course_id, kit_id }: { course_id: string; kit_id: string }) => {
       await assertCourse(course_id, "edit");
       const { kit, report } = await applyKitToCourse(course_id, kit_id, user, agent);
@@ -700,7 +700,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "preview_brand_kit",
-    { title: "Preview brand kit", description: "Screenshot a sample lesson styled with a brand kit, to check its colours, type and logo before applying it.", inputSchema: { kit_id: z.string(), mode: z.enum(["light", "dark"]).optional().describe("Default: the kit's mode") }, annotations: { readOnlyHint: true } },
+    { title: "Preview brand kit", description: "Screenshot a sample lesson styled with a brand kit, to check its colors, type and logo before applying it.", inputSchema: { kit_id: z.string(), mode: z.enum(["light", "dark"]).optional().describe("Default: the kit's mode") }, annotations: { readOnlyHint: true } },
     async ({ kit_id, mode }: { kit_id: string; mode?: "light" | "dark" }) => {
       const r = await getKit(kit_id);
       if (!r) return fail(`No brand kit with id ${kit_id}.`);
@@ -798,7 +798,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "list_library_banks",
-    { title: "List library question banks", description: "The organisation's shared question library. Add one to a course with use_library_bank; courses hold a linked copy and update it when they choose.", inputSchema: {}, annotations: { readOnlyHint: true } },
+    { title: "List library question banks", description: "The organization's shared question library. Add one to a course with use_library_bank; courses hold a linked copy and update it when they choose.", inputSchema: {}, annotations: { readOnlyHint: true } },
     async () => ok({ banks: (await listLibraryBanks()).map((b) => ({ id: b.id, title: b.title, description: b.description, version: b.version, questions: b.questions, updated: b.updatedAt })) }),
   );
 
@@ -848,7 +848,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "save_bank_to_library",
-    { title: "Save a course's bank to the library", description: "Share one of a course's question banks with the whole organisation. The course's bank becomes linked to the new library bank.", inputSchema: { course_id: z.string(), bank_id: z.string(), description: z.string().optional() } },
+    { title: "Save a course's bank to the library", description: "Share one of a course's question banks with the whole organization. The course's bank becomes linked to the new library bank.", inputSchema: { course_id: z.string(), bank_id: z.string(), description: z.string().optional() } },
     async ({ course_id, bank_id, description }: { course_id: string; bank_id: string; description?: string }) => {
       await assertCourse(course_id, "edit");
       const bank = (await live(course_id, (doc) => readCourse(doc))).banks.find((b) => b.id === bank_id);
@@ -999,7 +999,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "delete_template",
-    { title: "Delete template", description: "Delete a saved template for everyone in the organisation. Built-in templates can't be deleted; only the person who saved it (or an owner) can. Confirm with the user first.", inputSchema: { template_id: z.string() }, annotations: { destructiveHint: true } },
+    { title: "Delete template", description: "Delete a saved template for everyone in the organization. Built-in templates can't be deleted; only the person who saved it (or an owner) can. Confirm with the user first.", inputSchema: { template_id: z.string() }, annotations: { destructiveHint: true } },
     async ({ template_id }: { template_id: string }) => {
       await deleteTemplate(user, template_id);
       return ok({ deleted: template_id });
@@ -1209,7 +1209,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "Manage several blocks",
       description:
-        "Act on several blocks at once, always in course order (the editor's Manage blocks): duplicate (copies go after the last one), delete, move (to the end of lesson_id), copy (to the end of lesson_id, fresh ids) or style (the same style fields on each, e.g. { surface: \"subtle\", paddingTop: \"L\" }; background: null clears a custom colour). One undo step in the editor.",
+        "Act on several blocks at once, always in course order (the editor's Manage blocks): duplicate (copies go after the last one), delete, move (to the end of lesson_id), copy (to the end of lesson_id, fresh ids) or style (the same style fields on each, e.g. { surface: \"subtle\", paddingTop: \"L\" }; background: null clears a custom color). One undo step in the editor.",
       inputSchema: {
         course_id: z.string(),
         action: z.enum(["duplicate", "delete", "move", "copy", "style"]),
@@ -1256,7 +1256,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "Search free images",
       description:
-        "Search openly licensed images (Openverse, falling back to Wikimedia Commons), limited to licences that allow commercial use and modification. Returns a numbered contact sheet of the images plus their ids: look at the sheet, pick the image that best fits the lesson, then call add_image with its id. If the result says it fell back to Wikimedia Commons, expect more documentary photos: use concrete, visual queries (\"server racks\", \"padlock\") and skip anything off-topic. source forces one library.",
+        "Search openly licensed images (Openverse, falling back to Wikimedia Commons), limited to licenses that allow commercial use and modification. Returns a numbered contact sheet of the images plus their ids: look at the sheet, pick the image that best fits the lesson, then call add_image with its id. If the result says it fell back to Wikimedia Commons, expect more documentary photos: use concrete, visual queries (\"server racks\", \"padlock\") and skip anything off-topic. source forces one library.",
       inputSchema: { query: z.string().min(1), page: z.number().int().min(1).max(10).default(1), source: z.enum(["auto", "openverse", "commons"]).default("auto").describe("auto tries Openverse first, then Wikimedia Commons") },
       annotations: { readOnlyHint: true },
     },
@@ -1277,7 +1277,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "add_image",
-    { title: "Import a free image", description: "Import a search_images result into this Carmia (with credit and licence) and return a Media object to put in a block, e.g. content.image. Improve its alt text to describe what matters in the lesson.", inputSchema: { image_id: z.string().describe("An id from search_images, e.g. ov:… or wm:…") } },
+    { title: "Import a free image", description: "Import a search_images result into this Carmia (with credit and license) and return a Media object to put in a block, e.g. content.image. Improve its alt text to describe what matters in the lesson.", inputSchema: { image_id: z.string().describe("An id from search_images, e.g. ov:… or wm:…") } },
     async ({ image_id }: { image_id: string }) => {
       if (user.role === "VIEWER") return fail("Viewers can't add images.");
       const m = await importStock(image_id, user.id);
@@ -1287,7 +1287,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "upload_image_from_url",
-    { title: "Upload image from URL", description: "Download an image from a public https URL into this Carmia and return a Media object. By default it is optimised (resized to 2400 px at most, metadata stripped, WebP). keep_original: store the file exactly as it is (PNG, JPEG, GIF, WebP or AVIF; for screenshots, diagrams or images that must stay pixel-exact; embedded metadata stays). Only use images you have the right to use.", inputSchema: { url: z.string().url(), alt: z.string().default(""), keep_original: z.boolean().default(false) } },
+    { title: "Upload image from URL", description: "Download an image from a public https URL into this Carmia and return a Media object. By default it is optimized (resized to 2400 px at most, metadata stripped, WebP). keep_original: store the file exactly as it is (PNG, JPEG, GIF, WebP or AVIF; for screenshots, diagrams or images that must stay pixel-exact; embedded metadata stays). Only use images you have the right to use.", inputSchema: { url: z.string().url(), alt: z.string().default(""), keep_original: z.boolean().default(false) } },
     async ({ url, alt, keep_original }: { url: string; alt: string; keep_original: boolean }) => {
       if (user.role === "VIEWER") return fail("Viewers can't upload.");
       return ok({ ...(await importUrlImage(url, user.id, keep_original)), alt });
@@ -1368,14 +1368,14 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "list_capture_profiles",
     {
       title: "List apps to screenshot",
-      description: "The web apps Carmia can screenshot (capture profiles set up by an organisation owner, e.g. a demo tenant's admin portal), with their start address and allowed domains. Use a profile's id with capture_screenshot.",
+      description: "The web apps Carmia can screenshot (capture profiles set up by an organization owner, e.g. a demo tenant's admin portal), with their start address and allowed domains. Use a profile's id with capture_screenshot.",
       inputSchema: {},
       annotations: { readOnlyHint: true },
     },
     async () => {
       const profiles = await prisma.captureProfile.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, startUrl: true, allowedHosts: true, schedule: true, scheduleHour: true, scheduleDay: true, _count: { select: { recipes: true } } } });
       const { describeSchedule } = await import("@/lib/schedule");
-      return ok(profiles.map((p) => ({ id: p.id, name: p.name, start_url: p.startUrl, allowed_domains: p.allowedHosts, screenshots: p._count.recipes, refresh_schedule: describeSchedule(p) })), profiles.length ? undefined : "No apps are set up for screenshots. An organisation owner adds them in Admin → Screen capture.");
+      return ok(profiles.map((p) => ({ id: p.id, name: p.name, start_url: p.startUrl, allowed_domains: p.allowedHosts, screenshots: p._count.recipes, refresh_schedule: describeSchedule(p) })), profiles.length ? undefined : "No apps are set up for screenshots. An organization owner adds them in Admin → Screen capture.");
     },
   );
 
@@ -1435,7 +1435,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "Search the image library",
       description:
-        "Images in Carmia's library: screenshots (recipe id, app, version, when last checked) and uploaded or imported pictures, with their folder, labels, alt text, when they were added, whether they're stale (not updated or checked within the organisation's limit) and how many courses use them. Use an image's src with add_image or in a block's image field. Filter by words, type, folder, labels, freshness, usage and age.",
+        "Images in Carmia's library: screenshots (recipe id, app, version, when last checked) and uploaded or imported pictures, with their folder, labels, alt text, when they were added, whether they're stale (not updated or checked within the organization's limit) and how many courses use them. Use an image's src with add_image or in a block's image field. Filter by words, type, folder, labels, freshness, usage and age.",
       inputSchema: {
         query: z.string().optional().describe("Words in the name, alt text, labels, page address or app"),
         kind: z.enum(["all", "screenshots", "uploads"]).default("all"),
@@ -1502,7 +1502,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
   tool(
     "organize_images",
     {
-      title: "Organise images: folders, labels, alt text, archive",
+      title: "Organize images: folders, labels, alt text, archive",
       description:
         "Editors: file images into a folder (creating it by name if needed, optionally inside a parent), add or remove labels, set alt text or rename one image, or archive/restore. Image ids come from list_images (\"s:…\" screenshots, \"i:…\" uploads). Doesn't change any course.",
       inputSchema: {
@@ -1536,11 +1536,11 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "Refresh screenshots and update courses",
       description:
-        "Organisation owners: capture saved screenshots again (all, one app's, or chosen recipes). Each one that changed beyond the threshold (default 0.002% of pixels, about 100 pixels on a 2x screenshot, outside ignore regions; unchanged pages compare as identical) becomes a new version in the image library, and every course using an older version is updated to it and flagged for its owner to review before publishing. Runs in the background: returns a run id; call get_refresh_report to follow it.",
+        "Organization owners: capture saved screenshots again (all, one app's, or chosen recipes). Each one that changed beyond the threshold (default 0.002% of pixels, about 100 pixels on a 2x screenshot, outside ignore regions; unchanged pages compare as identical) becomes a new version in the image library, and every course using an older version is updated to it and flagged for its owner to review before publishing. Runs in the background: returns a run id; call get_refresh_report to follow it.",
       inputSchema: { profile_id: z.string().optional(), recipe_ids: z.array(z.string()).max(200).optional(), threshold: z.number().min(0).max(1).optional() },
     },
     async ({ profile_id, recipe_ids, threshold }: { profile_id?: string; recipe_ids?: string[]; threshold?: number }) => {
-      if (user.role !== "OWNER") return fail("Only organisation owners can refresh screenshots across courses. Use recapture_screenshot for one screenshot.");
+      if (user.role !== "OWNER") return fail("Only organization owners can refresh screenshots across courses. Use recapture_screenshot for one screenshot.");
       const { startRefresh } = await import("../capture-refresh");
       const runId = await startRefresh(user, { ...(profile_id && { profileId: profile_id }), ...(recipe_ids?.length && { recipeIds: recipe_ids }) }, threshold ?? 0.00002);
       return ok({ run_id: runId, report: `${PUBLIC_URL}/images/runs/${runId}` }, "Started. Call get_refresh_report with the run id to see progress and results.");
@@ -1552,7 +1552,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "Find an app's pages",
       description:
-        "Organisation owners: sign in to a capture profile's app and follow its links from the start page to list its pages (address, a suggested screenshot name, and whether it already has a screenshot). Follows links only, never buttons; stays on the profile's allowed domains; never opens sign-out or data-changing links (delete, remove, reset…); pages with ids (one user, one device…) appear once, as an example. Takes up to about two minutes; for big apps use capture_all_pages, which finds pages in the background. Use the result to choose pages for capture_all_pages (urls).",
+        "Organization owners: sign in to a capture profile's app and follow its links from the start page to list its pages (address, a suggested screenshot name, and whether it already has a screenshot). Follows links only, never buttons; stays on the profile's allowed domains; never opens sign-out or data-changing links (delete, remove, reset…); pages with ids (one user, one device…) appear once, as an example. Takes up to about two minutes; for big apps use capture_all_pages, which finds pages in the background. Use the result to choose pages for capture_all_pages (urls).",
       inputSchema: {
         profile_id: z.string(),
         max_pages: z.number().int().min(1).max(500).optional().describe("Default 60."),
@@ -1562,7 +1562,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       annotations: { readOnlyHint: true },
     },
     async ({ profile_id, max_pages, max_depth, exclude }: { profile_id: string; max_pages?: number; max_depth?: number; exclude?: string[] }) => {
-      if (user.role !== "OWNER") return fail("Only organisation owners can crawl an app.");
+      if (user.role !== "OWNER") return fail("Only organization owners can crawl an app.");
       const { discoverPages } = await import("../capture");
       const r = await discoverPages(profile_id, { maxPages: max_pages ?? 60, maxDepth: max_depth, exclude, budgetMs: 110_000 });
       return ok(
@@ -1577,7 +1577,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "Capture every page of an app",
       description:
-        "Organisation owners: take a screenshot of every page of a capture profile's app, in the background. Without urls it finds the pages itself (as discover_pages, up to max_pages, default 150); with urls it captures just those. Each page gets its own screenshot recipe in the image library (so refresh runs keep it current); pages that already have one are captured again (refresh_existing, default true) or skipped. Returns a run id: follow it with get_refresh_report. Dialogs, tabs and other states behind clicks still need capture_screenshot with steps.",
+        "Organization owners: take a screenshot of every page of a capture profile's app, in the background. Without urls it finds the pages itself (as discover_pages, up to max_pages, default 150); with urls it captures just those. Each page gets its own screenshot recipe in the image library (so refresh runs keep it current); pages that already have one are captured again (refresh_existing, default true) or skipped. Returns a run id: follow it with get_refresh_report. Dialogs, tabs and other states behind clicks still need capture_screenshot with steps.",
       inputSchema: {
         profile_id: z.string(),
         urls: z.array(z.union([z.string(), z.object({ url: z.string(), name: z.string().optional() })])).max(500).optional().describe("Just these pages: addresses, or { url, name } (names from discover_pages make better screenshot names)."),
@@ -1591,7 +1591,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       },
     },
     async (a: { profile_id: string; refresh_existing?: boolean; urls?: (string | { url: string; name?: string })[]; max_pages?: number; max_depth?: number; exclude?: string[]; width?: number; height?: number; scale?: number }) => {
-      if (user.role !== "OWNER") return fail("Only organisation owners can capture every page of an app. Use capture_screenshot for one page.");
+      if (user.role !== "OWNER") return fail("Only organization owners can capture every page of an app. Use capture_screenshot for one page.");
       const running = await prisma.captureRun.findFirst({ where: { status: "running", startedAt: { gt: new Date(Date.now() - 60 * 60_000) } } });
       if (running) return fail(`A screenshot run is already going (run ${running.id}). Follow it with get_refresh_report, then try again.`);
       const { startCrawl } = await import("../capture-refresh");
@@ -1656,7 +1656,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "List image updates waiting for review",
       description:
-        "Courses whose images were updated by a screenshot refresh run and are waiting for review, with each update (image, before and after src, where in the course). A course with pending updates can't be exported to an LMS or published as a live package until its owner (or an organisation owner) reviews and signs off in the editor. Sign-off is deliberately a person's decision: assistants can't do it.",
+        "Courses whose images were updated by a screenshot refresh run and are waiting for review, with each update (image, before and after src, where in the course). A course with pending updates can't be exported to an LMS or published as a live package until its owner (or an organization owner) reviews and signs off in the editor. Sign-off is deliberately a person's decision: assistants can't do it.",
       inputSchema: { course_id: z.string().optional().describe("Only this course") },
       annotations: { readOnlyHint: true },
     },
@@ -1873,7 +1873,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "Get share link results",
       description:
-        "A share link's results for analysis: views, learners, completion rate (against the expected audience when set), average score, and one row per learner (name from the guestbook, email only for owners and the link's creator, status, progress 0..1, best score, started and last active). Use it to summarise how a course is doing and suggest improvements. Survey answers are in get_survey_results.",
+        "A share link's results for analysis: views, learners, completion rate (against the expected audience when set), average score, and one row per learner (name from the guestbook, email only for owners and the link's creator, status, progress 0..1, best score, started and last active). Use it to summarize how a course is doing and suggest improvements. Survey answers are in get_survey_results.",
       inputSchema: { course_id: z.string(), share_id: z.string(), limit: z.number().int().min(1).max(1000).default(200) },
       annotations: { readOnlyHint: true },
     },
@@ -2399,7 +2399,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "update_file_review",
     {
       title: "Change a file review",
-      description: "Change a file review's title, password (null removes it), expiry (expires_days from today; null for never), whether reviewers can comment, or turn the link off or back on. delete: true removes it with its files and comments (only the person who shared it or an organisation owner).",
+      description: "Change a file review's title, password (null removes it), expiry (expires_days from today; null for never), whether reviewers can comment, or turn the link off or back on. delete: true removes it with its files and comments (only the person who shared it or an organization owner).",
       inputSchema: { file_review_id: z.string(), title: z.string().max(120).optional(), password: z.string().nullable().optional(), expires_days: z.number().int().min(1).max(365).nullable().optional(), comments_off: z.boolean().optional(), turned_off: z.boolean().optional(), delete: z.boolean().optional() },
     },
     async (a: { file_review_id: string; title?: string; password?: string | null; expires_days?: number | null; comments_off?: boolean; turned_off?: boolean; delete?: boolean }) => {

@@ -9,7 +9,7 @@ import sharp from "sharp";
 // turbopackIgnore: these are runtime paths; without it the build traces the whole repo into the image.
 export const ASSET_DIR = process.env.ASSET_DIR ?? join(/* turbopackIgnore: true */ process.cwd(), "data", "assets");
 
-/** What can be uploaded, and how big. SVG is accepted but always rasterised (it can carry scripts). */
+/** What can be uploaded, and how big. SVG is accepted but always rasterized (it can carry scripts). */
 export const KINDS = {
   image: { mimes: ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "image/svg+xml"], max: 20 * 1024 * 1024 },
   // Cloudflare's free plan caps request bodies at 100 MB; larger videos need chunked uploads (later).
@@ -98,7 +98,7 @@ export async function receive(body: ReadableStream<Uint8Array>, max: number): Pr
 }
 
 /**
- * Normalise an uploaded image: honour EXIF rotation, strip metadata (incl.
+ * Normalize an uploaded image: honor EXIF rotation, strip metadata (incl.
  * location), cap the long edge at 2400px and encode as WebP (animated GIFs
  * stay animated).
  */

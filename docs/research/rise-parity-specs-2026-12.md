@@ -6,7 +6,7 @@ contrast solved, and the quality gates in `CLAUDE.md`.
 
 ## B10: Scenario start card and "chat" style
 
-**Rise:** the scenario block has a customisable start card (title, image, Start button), and a full-screen
+**Rise:** the scenario block has a customizable start card (title, image, Start button), and a full-screen
 style where a character photo sits beside chat-bubble dialogue.
 
 **Proposal**
@@ -31,7 +31,7 @@ Stack mode now also drops decorative lines and turns drawn outlines into plain b
 - Schema: `frames?: { tablet?: CanvasFrame; phone?: CanvasFrame }` on each element, plus a per-canvas
   `aspect` for each breakpoint (`aspects?: { tablet?, phone? }`). The default stays `frame` (desktop).
 - Renderer: a container query picks the frame set (`@container (max-width: 640px)` → phone). Elements with no
-  phone frame fall back to today's stack/scale behaviour, so existing canvases don't change.
+  phone frame fall back to today's stack/scale behavior, so existing canvases don't change.
 - Editor: a **Desktop / Tablet / Phone** switch above the stage. Editing in Tablet or Phone writes that
   breakpoint's frame (copied from desktop on first edit), with a **Reset to desktop** button per element.
   The stage previews at 768 and 390 widths.
@@ -68,7 +68,7 @@ tutor is allowed in packages that run offline).
   avatar in the live-package options.
 - Player: a lazily loaded `Tutor` panel (outside the 150 KB initial budget), an ARIA live log, and a "Go to
   lesson" button on each citation. Reduced motion respected.
-- Analytics: question counts and an export of anonymised questions on the results page (like surveys).
+- Analytics: question counts and an export of anonymized questions on the results page (like surveys).
 - **Size:** 2 days after the provider decision.
 
 ## L4: Track completion by a Storyline block (✅ built 2026-12-06)
@@ -100,7 +100,7 @@ name | name+email`, expected audience count, expiry). `/s/:token` serves the web
 player reports through the existing `/events` route with an optional guest identity (only with a guestbook,
 and stated on the guestbook form). The results page shows views, completion rate against the expected audience,
 average score, a per-guest table and a CSV. AI insights: an MCP tool `get_share_results` lets the person's own
-assistant summarise them. Privacy: guest emails are personal data, so add retention (deleted with the link) and
+assistant summarize them. Privacy: guest emails are personal data, so add retention (deleted with the link) and
 an owner-only view. **Size:** 2–3 days.
 
 ## L6: Reach 360, Thinkific, AICC

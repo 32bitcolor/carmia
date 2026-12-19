@@ -87,7 +87,7 @@ export function parseCss(css: string, origin = "theme.css"): Draft {
   }
   const preferred = radii.find((r) => /^--radius$|md|base|default|button/.test(r.name)) ?? radii[Math.floor(radii.length / 2)];
   if (preferred) d.radius = preferred.v;
-  if (!d.colors.length && !d.fonts.length) d.notes.push(`No colours or fonts were found in ${origin}.`);
+  if (!d.colors.length && !d.fonts.length) d.notes.push(`No colors or fonts were found in ${origin}.`);
   return d;
 }
 
@@ -127,6 +127,6 @@ export function parseTailwindConfig(js: string, origin = "tailwind.config.js"): 
       if (r !== null) d.radius ??= r;
     }
   }
-  if (!d.colors.length && !d.fonts.length) d.notes.push(`No colours or fonts were found in ${origin}.`);
+  if (!d.colors.length && !d.fonts.length) d.notes.push(`No colors or fonts were found in ${origin}.`);
   return d;
 }

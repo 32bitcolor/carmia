@@ -40,13 +40,13 @@ ec128d8 (W3) and 6bffa74 (the *Link to lesson* toolbar button for W4, plus help 
 | B1 | **Survey block**: title, questions (linear scale 2–10 with end labels, sentiment, multiple choice, multiple response, short response ≤300, long response ≤5000), required flag, anonymous responses, results viewed in Rise, labels editable | none | 🔨 new `survey` block, response API, results in the editor, labels, Rise import |
 | B2 | **Timeline**: a separate block where each event has a date, title, description, media and audio | process `timeline` variant with no date; Rise import drops the date | 🔨 optional `date` on process items, shown by the timeline variant; import keeps it |
 | B3 | **Flashcards**: each side is Text, Centered image or Full-card image; audio per side; manual card size | front text + image, back text only | 🔨 per-side `display` (text/image/full), back image, per-side narration; import keeps back media |
-| B4 | **Labeled graphic markers**: icon style (plus, dot, info, question, check, ×, heart, pin, arrows, letters, numbers), marker colour, media per marker, heading level | title, body, narration | 🔨 marker `icon`, block marker colour, marker `media`; import keeps marker media |
+| B4 | **Labeled graphic markers**: icon style (plus, dot, info, question, check, ×, heart, pin, arrows, letters, numbers), marker color, media per marker, heading level | title, body, narration | 🔨 marker `icon`, block marker color, marker `media`; import keeps marker media |
 | B5 | **Text**: "Subheading" and "Paragraph with subheading" variants | heading + paragraph only | 🔨 `subheading` and `subheading-paragraph` variants (H3); import maps them |
-| B6 | **Divider / numbered divider colour**; Continue corner radius, colour, width; Button alignment, corner radius, width | fixed | 🔨 shared `accent` colour + `shape` + `fullWidth` on these blocks |
+| B6 | **Divider / numbered divider color**; Continue corner radius, color, width; Button alignment, corner radius, width | fixed | 🔨 shared `accent` color + `shape` + `fullWidth` on these blocks |
 | B7 | **Media corners**: rounded corners on image, gallery, video, Storyline, labeled graphic | theme shape only | 🔨 block-level `corners` override (theme / square / rounded) |
 | B8 | **Audio / video "disable forward seeking"** and video resume-where-paused | none | 🔨 `preventSkip` on audio, video and interactive video; uploaded videos remember their position in the learner's progress |
-| B9 | **Note**: custom icon (upload), separate note colour, corner radius | 4 tone variants | 🔨 `icon` (built-in set) + custom colour (contrast-solved) |
-| B10 | **Scenario start card** customisation, and the full-screen "character photo + chat" style | scenario block | 📝 spec (next pass: a chat-style variant) |
+| B9 | **Note**: custom icon (upload), separate note color, corner radius | 4 tone variants | 🔨 `icon` (built-in set) + custom color (contrast-solved) |
+| B10 | **Scenario start card** customization, and the full-screen "character photo + chat" style | scenario block | 📝 spec (next pass: a chat-style variant) |
 
 ### Custom blocks (Rise's responsive canvas)
 | # | Rise | CourseForge before | Plan |
@@ -66,7 +66,7 @@ ec128d8 (W3) and 6bffa74 (the *Link to lesson* toolbar button for W4, plus help 
 | W3 | **Manage blocks**: multi-select, select all, bulk duplicate/delete/move, apply one style to many, copy to another lesson or course | one block at a time | 🔨 Manage-blocks mode in the lesson canvas |
 | W4 | **Lesson links** in text and images | buttons only | 🔨 `#lesson:<id>` links in rich text + image `link` |
 | W5 | **Bulk paste** answer choices / sorting items (one per line) | one at a time | 🔨 "Paste list" in list-type form fields |
-| W6 | Eyedropper + unified colour picker | native colour input | 🔨 EyeDropper API button where supported |
+| W6 | Eyedropper + unified color picker | native color input | 🔨 EyeDropper API button where supported |
 | W7 | Lesson templates (From template), Course summary (AI), Generate lesson / quiz (AI), Magic import | importers (Word/PPT/PDF/Rise), block templates | ➖ AI is MCP-first by design; ✅ "Add lesson from template" built 2026-12-06 (3 built-in lesson templates, any saved template, MCP `add_lesson` `template_id`) |
 
 ### Player and learner UX

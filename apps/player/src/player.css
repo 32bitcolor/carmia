@@ -103,7 +103,7 @@ body { background: #000; }
 .cf-cover[data-layout="full-bleed"] .cf-cover__media, .cf-cover[data-layout="card"] .cf-cover__media { position: absolute; inset: 0; z-index: -1; }
 .cf-cover[data-layout="full-bleed"] .cf-cover__media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(6 8 14 / .82), rgb(6 8 14 / .45) 60%, rgb(6 8 14 / .2)); }
 .cf-theme .cf-cover[data-layout="full-bleed"] { --cf-fg: #eef0f4; --cf-fg-heading: #fff; --cf-fg-muted: #dde1e8; --cf-accent: #fff; --cf-border: rgb(255 255 255 / .22); }
-/* card: centred raised card over the image */
+/* card: centered raised card over the image */
 .cf-cover[data-layout="card"] .cf-cover__panel { justify-items: center; }
 .cf-cover[data-layout="card"] .cf-cover__content { padding: clamp(28px, 5vw, 56px); border-radius: var(--cf-radius-lg); background: var(--cf-bg); box-shadow: var(--cf-shadow-3); }
 /* minimal: type-led on the brand surface, no image */
@@ -116,7 +116,7 @@ body { background: #000; }
 .cf-cover[data-layout="two-thirds"] { grid-template-columns: 2fr 1fr; }
 .cf-cover[data-layout="two-thirds"][data-side="right"] { grid-template-columns: 1fr 2fr; }
 .cf-cover[data-layout="two-thirds"] .cf-cover__panel { padding-inline: clamp(24px, 4vw, 64px); }
-/* centred text (full-bleed, minimal, card) */
+/* centered text (full-bleed, minimal, card) */
 .cf-cover[data-align="center"]:is([data-layout="full-bleed"], [data-layout="minimal"]) .cf-cover__panel { justify-items: center; }
 .cf-cover[data-align="center"] .cf-cover__content { text-align: center; }
 .cf-cover[data-align="center"] :is(.cf-cover__meta, .cf-cover__actions, .cf-author) { justify-content: center; }
@@ -508,7 +508,7 @@ html:has(.cf-print), body:has(.cf-print) { background: #fff; }
 .cf-shell:not([data-navtype="sidebar"]) .cf-sidebar__collapse { display: none; }
 .cf-shell:is([data-navtype="topbar"], [data-navtype="overlay"]) .cf-topbar { display: flex; }
 .cf-shell[data-navtype="overlay"] .cf-sidebar { width: 100vw; border: 0; }
-/* The full-screen menu's picture, under a wash of the menu's own surface colour (≥ 75%, so text keeps its contrast). */
+/* The full-screen menu's picture, under a wash of the menu's own surface color (≥ 75%, so text keeps its contrast). */
 .cf-sidebar[data-image] { isolation: isolate; }
 .cf-sidebar__bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
 .cf-sidebar__bg img { width: 100%; height: 100%; object-fit: cover; }

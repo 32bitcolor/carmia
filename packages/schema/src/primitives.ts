@@ -5,7 +5,7 @@ export const Id = z.string().min(1).max(64).describe("Stable unique id (any stri
 /**
  * Rich text is a restricted HTML subset so that humans, Tiptap and LLMs can all
  * read and write it. Allowed: p, br, strong, em, u, s, a[href], code, mark, sub,
- * sup, ul, ol, li. Anything else is stripped by the player's sanitiser.
+ * sup, ul, ol, li. Anything else is stripped by the player's sanitizer.
  */
 // Marker checks (they always pass) identify text fields to translation tools, and,
 // unlike metadata, they survive .describe(), .default() and other clones.
@@ -38,7 +38,7 @@ export const Media = z
 export type Media = z.infer<typeof Media>;
 
 export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
-export const HexColor = z.string().regex(HEX_COLOR).describe("A colour as #rrggbb");
+export const HexColor = z.string().regex(HEX_COLOR).describe("A color as #rrggbb");
 export type HexColor = z.infer<typeof HexColor>;
 
 export const Narration = z
@@ -54,7 +54,7 @@ export type Narration = z.infer<typeof Narration>;
 
 export const Surface = z
   .enum(["page", "subtle", "raised", "brand", "brand-tint", "inverse"])
-  .describe("Background surface. Text colours are solved automatically for contrast on every surface");
+  .describe("Background surface. Text colors are solved automatically for contrast on every surface");
 export type Surface = z.infer<typeof Surface>;
 
 export const ColumnWidth = z.enum(["narrow", "text", "wide", "full"]).describe("Content column width");
@@ -77,7 +77,7 @@ export type Stagger = z.infer<typeof Stagger>;
 export const BlockStyle = z
   .object({
     surface: Surface.default("page"),
-    background: HexColor.optional().describe("A custom background colour instead of a surface. Text, links and buttons on it are solved for contrast automatically"),
+    background: HexColor.optional().describe("A custom background color instead of a surface. Text, links and buttons on it are solved for contrast automatically"),
     width: ColumnWidth.optional().describe("Overrides the block's default width"),
     paddingTop: Padding.default("M"),
     paddingBottom: Padding.default("M"),
@@ -86,8 +86,8 @@ export const BlockStyle = z
     joinNext: z.boolean().optional().describe("With step pacing: show this block on the same screen as the next one (Rise's Connect)"),
     entrance: Entrance.default("auto"),
     stagger: Stagger.default("auto"),
-    backgroundImage: Media.optional().describe("Optional band background image, under a wash of the block's background colour"),
-    overlayOpacity: z.number().min(0).max(1).optional().describe("How strongly the background colour covers the background image, 0 (image only) to 1 (colour only). Default 0.86; below about 0.7 text can be hard to read"),
+    backgroundImage: Media.optional().describe("Optional band background image, under a wash of the block's background color"),
+    overlayOpacity: z.number().min(0).max(1).optional().describe("How strongly the background color covers the background image, 0 (image only) to 1 (color only). Default 0.86; below about 0.7 text can be hard to read"),
   })
   .describe("Presentation settings shared by every block");
 export type BlockStyle = z.infer<typeof BlockStyle>;

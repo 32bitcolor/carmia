@@ -89,7 +89,7 @@ describe("Rise 2024+ exports (scormcontent/runtime-data.js)", async () => {
   });
   it("turns large-type first lines into headings and cleans rich text", () => {
     expect(b[0]!.content).toMatchObject({ heading: "Big title", body: "<p>Intro body.</p>", imageSide: "right", image: { src: "media:rise-Hero_Shot.png", width: 760 } });
-    // Custom Rise colours are kept exactly (text on them is contrast-solved by the theme).
+    // Custom Rise colors are kept exactly (text on them is contrast-solved by the theme).
     expect(b[0]!.style).toMatchObject({ surface: "page", background: "#f0fcfd" });
     expect(b[1]!.content.heading).toBe("A subheading");
     expect(b[2]!.style).toMatchObject({ surface: "page", background: "#002b49" });
@@ -166,9 +166,9 @@ describe("Rise interactive blocks, in every export format", async () => {
   it("maps charts, sorting, scenario, code, survey and code snippets", () => {
     expect(b.map((x) => `${x.type}:${x.variant}`)).toEqual(["chart:column", "chart:line", "chart:pie", "sorting:default", "scenario:default", "code-block:default", "survey:default", "code-snippet:default"]);
     expect(b[0]!.content).toMatchObject({ title: "Tickets by team", labels: ["Support", "Sales"], series: [{ name: "Tickets", values: [42, 17] }] });
-    // Rise draws bars and lines in one colour; only pie slices are coloured one by one.
+    // Rise draws bars and lines in one color; only pie slices are colored one by one.
     expect(b[0]!.content.colors).toBeUndefined();
-    expect(b[1]!.content.colors).toBeUndefined(); // no colours in Rise: the theme's are used
+    expect(b[1]!.content.colors).toBeUndefined(); // no colors in Rise: the theme's are used
     expect(b[2]!.content.colors).toEqual(["#1f77b4", "#ff7f0e"]);
     expect(b[1]!.content).toMatchObject({ labels: ["Mon", "Tue", "Wed"], series: [{ name: "Value", values: [5, 8, 0] }] });
     expect(b[3]!.content.categories.map((c: { title: string }) => c.title)).toEqual(["Fruit", "Vegetable"]);
@@ -209,7 +209,7 @@ describe("Rise interactive blocks, in every export format", async () => {
 describe("Rise block backgrounds (backgroundColor without backgroundType, as Rise exports it now)", async () => {
   const { course } = await importFile("rise-scorm12.zip", riseZip("scorm12", riseInteractive));
   const l1 = course.lessons[0]!.blocks as { type: string; style: { surface: string; background?: string; paddingTop: string; paddingBottom: string } }[];
-  it("white is the page, Rise's grey is the subtle surface, any other colour is kept exactly", () => {
+  it("white is the page, Rise's gray is the subtle surface, any other color is kept exactly", () => {
     expect(l1.find((b) => b.type === "sorting")!.style).toMatchObject({ surface: "subtle" });
     expect(l1.find((b) => b.type === "scenario")!.style).toMatchObject({ surface: "page" });
     expect(l1.find((b) => b.type === "scenario")!.style.background).toBeUndefined();
@@ -228,7 +228,7 @@ describe("Rise theme settings (Theme panel) carry over", async () => {
     expect(c.navigation).toMatchObject({ type: "compact", search: false, learnerMarkComplete: true, videoSpeed: false, lessonButtons: { show: true, style: "bar", surface: "inverse" } });
     expect(c.animateBlocks).toBe(false);
   });
-  it("lesson headers: custom colour and size", () => {
+  it("lesson headers: custom color and size", () => {
     expect(c.lessonHeader).toMatchObject({ show: true, surface: "custom", color: "#123456", size: "L", showLessonCount: false });
   });
   it("fonts: heading, body and UI families with their files", () => {
@@ -293,7 +293,7 @@ describe("Rise microlearning", async () => {
     expect(c.format).toBe("microlearning");
     expect(c.navigation).toMatchObject({ blocks: "step", stepIndicator: "numbers" });
     expect(c.lessons).toHaveLength(1);
-    // Its cover is the top of the page: Accent → a full-screen brand-colour header.
+    // Its cover is the top of the page: Accent → a full-screen brand-color header.
     expect(c.lessonHeader).toMatchObject({ surface: "brand", size: "full" });
   });
   it("other Rise course types import as courses, with a note", async () => {
@@ -532,7 +532,7 @@ describe("Rise blocks drawn as Rise draws them (from a real export of every bloc
     expect(q.slice(5).map((b) => [b.variant, b.content.name])).toEqual([["centered", "Avani Sadana"], ["centered", "Sam Lee"]]);
     expect(new Set(blocks.map((b) => (b as { id?: string }).id)).size).toBe(blocks.length);
   });
-  it("tables: theme-coloured header row, bordered, centred, no row headers", () => {
+  it("tables: theme-colored header row, bordered, centered, no row headers", () => {
     expect(byType("table")[0]).toMatchObject({ variant: "bordered", content: { header: true, rowHeaders: false, headerStyle: "brand", align: "center" } });
   });
   it("text on image keeps its words (Rise stores them in the caption), left-aligned with Rise's wash", () => {
@@ -552,7 +552,7 @@ describe("Rise blocks drawn as Rise draws them (from a real export of every bloc
       ["Go to location 2", "Location 2", "<p>About location 2.</p>"],
     ]);
   });
-  it("bar charts are one colour (Rise's chart colour), not one per bar", () => {
+  it("bar charts are one color (Rise's chart color), not one per bar", () => {
     const c = byType("chart")[0]!;
     expect(c.content.colors).toBeUndefined();
     expect(c.content.series[0].color).toBe("#123456");
@@ -563,7 +563,7 @@ describe("Rise blocks drawn as Rise draws them (from a real export of every bloc
   it("an embed's title and description show under it, as in Rise", () => {
     expect(byType("video")[0]!.content.caption).toBe("Elk Mountains. A small window in the high country.");
   });
-  it("an empty code block is reported as empty, and the theme's greys stay grey", () => {
+  it("an empty code block is reported as empty, and the theme's grays stay gray", () => {
     expect(report.skipped).toContainEqual(expect.objectContaining({ kind: "empty code block" }));
     expect(parsed.theme.brand.neutral).toBe("#808080");
     expect(parsed.theme.textSize).toBe("compact");

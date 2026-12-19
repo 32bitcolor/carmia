@@ -9,12 +9,12 @@ review and sign-off before they are published to an LMS.
 
 The portals are single-page apps that load their data from authenticated APIs after sign-in. A
 copy of their HTML/CSS/JS renders empty or broken, and breaks again on every release. A real
-headless browser session signed in to the demo organisation gives faithful screenshots and keeps
+headless browser session signed in to the demo organization gives faithful screenshots and keeps
 working as the interface changes. The renderer service (headless Chromium) already exists.
 
 ## Concepts
 
-- **Capture profile** (organisation owners only): a target app. Name, start URL, allowed
+- **Capture profile** (organization owners only): a target app. Name, start URL, allowed
   domains, sign-in (username, password and optional TOTP secret, encrypted at rest with a key
   derived from `SESSION_SECRET`; never returned to the browser or to AI assistants), sign-in mode
   (automatic, or custom steps), and the saved browser session (encrypted) so it doesn't sign in
@@ -33,7 +33,7 @@ working as the interface changes. The renderer service (headless Chromium) alrea
   the old version is pointed at the new one, recorded as a pending image update.
 - **Run report**: per run, recipes checked / changed / unchanged / failed (before, after, how
   much changed) and the courses and blocks updated, with each course's review status.
-- **Review and sign-off**: owners of updated courses (and organisation owners) are notified in
+- **Review and sign-off**: owners of updated courses (and organization owners) are notified in
   the app. The course shows "Image updates to review"; the reviewer sees each change before and
   after in place, keeps or reverts it, then signs off (audited). Publishing a course with
   unreviewed image updates (LMS export, live package) is blocked until sign-off.
@@ -45,12 +45,12 @@ working as the interface changes. The renderer service (headless Chromium) alrea
   compare as identical, so the default threshold is 0.002%), new versions, live course updates
   recorded as CourseImageUpdate (pending), run reports (studio and MCP).
 - Phase 3 done 2026-11-06: in-app notifications (sidebar Notifications, one per updated course
-  to its owner and the organisation owners), the editor's Image updates panel (before/after, keep,
-  revert, sign off; course owner or organisation owner), sign-off audited, LMS exports and live
+  to its owner and the organization owners), the editor's Image updates panel (before/after, keep,
+  revert, sign off; course owner or organization owner), sign-off audited, LMS exports and live
   package create/publish blocked while updates are pending (409 with the reason). MCP
   list_image_reviews (read only: sign-off is a person's decision). Email and Slack: backlog.
 
-- Scheduled runs done 2026-11-06: per profile, daily or weekly at an hour in the organisation's
+- Scheduled runs done 2026-11-06: per profile, daily or weekly at an hour in the organization's
   time zone (Admin → Settings), started by a background scheduler (src/instrumentation.ts →
   lib/scheduler.ts, one conditional update claims each run). Runs record their trigger.
 - Notifications delivered 2026-11-06 (lib/notify.ts): in the app, by email (SMTP_URL, MAIL_FROM;
@@ -74,7 +74,7 @@ working as the interface changes. The renderer service (headless Chromium) alrea
 
 - Captures only navigate within a profile's allowed domains; subresources from other public hosts
   load, private network addresses never do (except in development with `CAPTURE_ALLOW_PRIVATE=1`).
-- Only organisation owners create or edit profiles; editors use them. Every capture is audited.
+- Only organization owners create or edit profiles; editors use them. Every capture is audited.
 - Profiles should point at demo tenants, not production: captures click through the app.
 - Credentials are write-only in the studio; the renderer receives them per request over the
   internal network (authenticated with `INTERNAL_SECRET`).

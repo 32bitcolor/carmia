@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 // Rise-parity features (Dec 2026): survey, subheadings, timeline dates, flashcard sides, marker icons
-// and media, custom accent colours on buttons/dividers/notes, lesson links, progress style.
+// and media, custom accent colors on buttons/dividers/notes, lesson links, progress style.
 const img = { src: "/golden/desk.jpg", alt: "A desk" };
 const fixture = {
   id: "parity",
@@ -76,7 +76,7 @@ async function open(page: Page, lesson: string, dark = false) {
   await page.locator(".cf-lesson-header__title").waitFor();
 }
 async function axe(page: Page) {
-  // Nothing mid-fade anywhere (axe would measure a half-transparent colour).
+  // Nothing mid-fade anywhere (axe would measure a half-transparent color).
   await expect
     .poll(
       () =>

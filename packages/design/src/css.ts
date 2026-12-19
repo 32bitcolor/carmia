@@ -115,10 +115,10 @@ export function themeToCss(t: ThemeTokens, scope = ".cf-theme"): string {
         : `${scope} [data-surface="${s}"],${scope}[data-surface="${s}"]`;
     blocks.push(`${sel}{${surfaceVars(t.surfaces[s as Surface])}}`);
   }
-  // Custom block colours come after the surfaces so they win on the block itself;
+  // Custom block colors come after the surfaces so they win on the block itself;
   // anything inside with its own data-surface still re-scopes.
   for (const [hex, tokens] of Object.entries(t.custom ?? {})) blocks.push(`${scope} [data-bg="${hex}"]{${surfaceVars(tokens)}}`);
-  // Accent colours: --cf-acc-fill / --cf-acc-fg for filled controls, --cf-acc-line for lines
+  // Accent colors: --cf-acc-fill / --cf-acc-fg for filled controls, --cf-acc-line for lines
   // and icons drawn on the surface (solved per surface, so the nearest surface wins).
   for (const [hex, a] of Object.entries(t.accents ?? {})) {
     blocks.push(`${scope} [data-accent="${hex}"]{--cf-acc-fill:${a.fill};--cf-acc-fg:${a.fillFg};--cf-acc-line:${a.line.page ?? a.fill};}`);

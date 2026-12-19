@@ -70,7 +70,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
                   <h2 id="sessions-title" className="text-[15px] font-semibold">
                     Signed-in browsers
                   </h2>
-                  <p className="text-[12.5px] text-ink-2">Sign out of anywhere you don&apos;t recognise. Browsers stay signed in for {org.sessionDays} days.</p>
+                  <p className="text-[12.5px] text-ink-2">Sign out of anywhere you don&apos;t recognize. Browsers stay signed in for {org.sessionDays} days.</p>
                 </div>
                 {sessions.length > 1 && (
                   <form action={signOutOtherSessionsAction}>

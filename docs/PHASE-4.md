@@ -61,14 +61,14 @@
   - **MCP:** `get_question_schema`, `update_quiz`, `create_question_bank`, `update_question_bank`; `create_course` and `add_lesson` accept quiz lessons and banks.
   - **Player:** the knowledge-check block and quiz view load lazily, keeping initial JS at 146.8 KB of 150 KB.
   - **Tests:** `apps/player/tests/quiz.spec.ts` (grading, keyboard ordering, pass / retry-missed / time limit, axe on every quiz screen) and `apps/studio/tests/quiz.e2e.mjs`.
-  - **Behaviour change:** a wrong knowledge-check answer no longer reveals the key while "Try again" is offered.
+  - **Behavior change:** a wrong knowledge-check answer no longer reveals the key while "Try again" is offered.
 - **Step 2 done** (2026-10-30). Delivered:
   - **Player tracking core** (`apps/player/src/lms/`): one progress store, status rules for the four status pairs, compact suspend data, and adapters for local storage, SCORM 1.2, SCORM 2004, xAPI and cmi5. Each adapter loads only in packaged courses.
   - **Packages:** `imsmanifest.xml` (1.2 / 2004 4th edition), `tincan.xml` and `cmi5.xml`, all built on the web export.
   - **Studio:** an "Export for an LMS" dialog, with the tracking settings saved on the course. MCP gets `export_course` formats and `update_course` tracking.
   - **Conformance:** `apps/studio/tests/lms.e2e.mjs`.
     - A strict SCORM runtime checks call order, read-only and write-only elements, vocabularies, response formats and lengths.
-    - A real LRS (SQL LRS) receives the xAPI and cmi5 statements, which are then checked against the cmi5 rules (spec §9.3: one judgement per session, moveOn and masteryScore, the context template and categories, the single-use fetch).
+    - A real LRS (SQL LRS) receives the xAPI and cmi5 statements, which are then checked against the cmi5 rules (spec §9.3: one judgment per session, moveOn and masteryScore, the context template and categories, the single-use fetch).
     - The learner fails, exits, resumes, retries the missed question and passes in every format. All checks pass.
   - **Fixes found along the way:**
     - Exports now read the live document; the database copy lags edits by seconds.
@@ -89,7 +89,7 @@
   Also in this step:
   - **Validator:** rules for each new block, including scenario links, unreachable scenes and a missing ending.
   - **Studio:** audio and document uploads (documents always download, sandboxed), and code fields as monospace text areas.
-  - **Inspector fix:** "Add item" now honours a list's minimum (a new table row gets a cell).
+  - **Inspector fix:** "Add item" now honors a list's minimum (a new table row gets a cell).
   - **Tests:** `apps/player/tests/blocks-p4.spec.ts` (axe in light and dark, keyboard paths for every interaction, sandbox isolation), and the studio's every-block editor axe test now covers all 28 blocks.
 - **Step 4 done** (2026-10-30). Delivered:
   - **PDF export:** the renderer drives the player's print mode. Every interaction is shown expanded, quizzes are listed, and the PDF has a cover with contents and page numbers.

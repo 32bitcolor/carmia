@@ -22,13 +22,13 @@ Go to **Brand kits → Format presets**. There's a tab for each format: **Course
 
 Anything left **Not set** keeps the normal setting. Choose **Save** to apply it, or **Reset to defaults** to clear the format's preset.
 
-A preset applies when content is **created**: with **New course**, or by an AI assistant's `create_course`. It never changes content that already exists, and imports, translations and duplicates keep their own settings. When your organisation has a default brand kit, the kit still supplies colours, fonts and logo. The preset's mode and motion apply unless the kit locks them.
+A preset applies when content is **created**: with **New course**, or by an AI assistant's `create_course`. It never changes content that already exists, and imports, translations and duplicates keep their own settings. When your organization has a default brand kit, the kit still supplies colors, fonts and logo. The preset's mode and motion apply unless the kit locks them.
 
 Owners choose who can change presets, **owners and editors** or **owners only**, at the bottom of the page. Everyone else can still see them.
 
 ## Block defaults
 
-Block defaults decide how new blocks of a type start: their **variant** (for example a centred quote) and their **style** (background, width, space above and below, heading spacing, corners and entrance).
+Block defaults decide how new blocks of a type start: their **variant** (for example a centered quote) and their **style** (background, width, space above and below, heading spacing, corners and entrance).
 
 - **For one course:** open **Design** in the editor and scroll to **Block defaults**. Add a block type and choose its settings. Blocks you add from then on start that way.
 - **Restyle what's there:** in the same place, **Apply to N existing blocks** gives the blocks already in the course the new defaults too. It's a single change, so one undo reverts it.

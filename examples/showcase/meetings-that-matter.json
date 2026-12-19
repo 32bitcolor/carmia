@@ -404,7 +404,7 @@
             "feedbackMode": "correctness",
             "feedback": {
               "correct": "<p>Right. Status travels well in writing; meetings are for discussion and decisions.</p>",
-              "incorrect": "<p>Status updates are the problem, not their speed, and cancelling loses the decisions the team still needs to make together.</p>"
+              "incorrect": "<p>Status updates are the problem, not their speed, and canceling loses the decisions the team still needs to make together.</p>"
             },
             "allowRetry": true
           }
@@ -1296,8 +1296,8 @@
               },
               {
                 "id": "qg6c0if3p51",
-                "title": "…meetings someone else organises?",
-                "body": "<p>Ask the organiser one question before you accept: “What will we decide?” It's a gentle nudge that spreads.</p>"
+                "title": "…meetings someone else organizes?",
+                "body": "<p>Ask the organizer one question before you accept: “What will we decide?” It's a gentle nudge that spreads.</p>"
               }
             ],
             "allowMultiple": false,
@@ -1475,7 +1475,7 @@
                 "text": "<p><strong>Agree the rules.</strong> Laptops closed, one conversation, and a <a href=\"#term:parking-lot\">parking lot</a> for anything off topic.</p>",
                 "image": {
                   "src": "/golden/sticky-wall.jpg",
-                  "alt": "A wall covered in colourful handwritten sticky notes",
+                  "alt": "A wall covered in colorful handwritten sticky notes",
                   "decorative": false,
                   "focal": {
                     "x": 0.5,

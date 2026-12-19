@@ -13,15 +13,15 @@ order: 61
 
 **It says the account is suspended.** An owner suspended it. Ask them to reactivate it.
 
-**There's no password box, only "Sign in with JumpCloud" (or SSO).** Your organisation signs people in with single sign-on, and may allow passwords for owners only. Use the SSO button. Owners can still use a password: select **Sign in with a password** under the button.
+**There's no password box, only "Sign in with JumpCloud" (or SSO).** Your organization signs people in with single sign-on, and may allow passwords for owners only. Use the SSO button. Owners can still use a password: select **Sign in with a password** under the button.
 
-**I keep getting signed out.** Your organisation may sign people out after a period of inactivity, or after a number of days. Changing your password also signs out your other browsers.
+**I keep getting signed out.** Your organization may sign people out after a period of inactivity, or after a number of days. Changing your password also signs out your other browsers.
 
 ## Editing
 
 **My changes didn't save.** The header shows **Saved** when changes are stored. If it shows that it's reconnecting, check your network and keep the tab open: your edits sync when the connection is back.
 
-**I can't edit a course.** Viewers can't edit. If a brand kit is locked, its colours, fonts or shape can't be changed in courses that use it.
+**I can't edit a course.** Viewers can't edit. If a brand kit is locked, its colors, fonts or shape can't be changed in courses that use it.
 
 **Someone else's changes appear while I type.** That's live co-editing. Undo only undoes your own steps in your session.
 
@@ -35,7 +35,7 @@ order: 61
 
 ## Sharing
 
-**A reviewer can't open the link.** It may have expired or been turned off, or your organisation turned review links off. Create a new one with **Share**.
+**A reviewer can't open the link.** It may have expired or been turned off, or your organization turned review links off. Create a new one with **Share**.
 
 **Reviewers don't see my latest edits.** Review links show a published version. Use **Publish latest changes** in **Share** to give them a new version.
 

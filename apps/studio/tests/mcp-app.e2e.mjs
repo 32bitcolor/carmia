@@ -3,7 +3,7 @@
 // renders it in a sandboxed iframe (allow-scripts only, opaque origin) under a
 // CSP built solely from the resource's declared domains, answers
 // ui/initialize, pushes tool-input / tool-result from a real preview_course
-// call, and proxies the app's tools/call to the server (honouring visibility).
+// call, and proxies the app's tools/call to the server (honoring visibility).
 // Checks: the real player plays the course (pictures and fonts load under the
 // CSP), deep link to a lesson, size, full screen, open-in-editor, and the
 // text-only fallback. Needs studio :3100 + collab :3200.

@@ -26,7 +26,7 @@ function Person({ name, email, children }: { name: string; email: string; childr
 
 /**
  * Who can open a course: its owner, people it's shared with (edit or view),
- * its team folder's members, and optionally everyone in the organisation.
+ * its team folder's members, and optionally everyone in the organization.
  * Changes apply straight away.
  */
 export function ShareCourseDialog({ courseId, onClose }: { courseId: string; onClose: () => void }) {
@@ -135,7 +135,7 @@ export function ShareCourseDialog({ courseId, onClose }: { courseId: string; onC
               <FolderLock size={15} className="mt-0.5 shrink-0" aria-hidden />
               <span>
                 It's in the team folder <strong>{data.folder.name}</strong>, so its {data.folder.members} member{data.folder.members === 1 ? "" : "s"}
-                {data.folder.everyone ? " and everyone in the organisation" : ""} can open it too. Change that from the folder's Share menu.
+                {data.folder.everyone ? " and everyone in the organization" : ""} can open it too. Change that from the folder's Share menu.
               </span>
             </p>
           )}
@@ -166,14 +166,14 @@ export function ShareCourseDialog({ courseId, onClose }: { courseId: string; onC
                       Editors can edit it and Viewers can view it.
                     </>
                   ) : (
-                    "Only the people above (and organisation owners) can open it."
+                    "Only the people above (and organization owners) can open it."
                   )}
                 </p>
               </div>
             </div>
           </section>
 
-          {!manage && <p className="text-[12.5px] text-ink-3">Only the course's owner (or an organisation owner) can change who it's shared with.</p>}
+          {!manage && <p className="text-[12.5px] text-ink-3">Only the course's owner (or an organization owner) can change who it's shared with.</p>}
           <p className="sr-only" role="status" aria-live="polite">
             {status}
           </p>

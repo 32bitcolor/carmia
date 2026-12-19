@@ -9,7 +9,7 @@ Carmia targets **WCAG 2.2 AA**, for the editor and for every course.
 
 ## What's handled for you
 
-- **Contrast**: text and button colours are solved on every background, in light and dark.
+- **Contrast**: text and button colors are solved on every background, in light and dark.
 - **Keyboard**: every block and interaction works without a mouse, with visible focus.
 - **Screen readers**: blocks use real headings, buttons, lists and form controls; results, changes and new scenes are announced.
 - **Motion**: animations respect the learner's "reduce motion" setting, and courses have their own **Reduce motion** switch.
@@ -23,7 +23,7 @@ Carmia targets **WCAG 2.2 AA**, for the editor and for every course.
 3. **Link text** that makes sense on its own ("Download the checklist", not "click here").
 4. **Plain language**: short sentences, one idea per paragraph, terms in the [glossary](/help/glossary-footnotes).
 5. **Hotspot regions**, **embeds** and **code blocks** need clear labels or titles.
-6. Don't rely on colour alone, for example "the items in red".
+6. Don't rely on color alone, for example "the items in red".
 
 ## The Check panel
 

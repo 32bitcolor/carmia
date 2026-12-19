@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { IP_LIMIT, LoginThrottle, WINDOW_MS } from "./login-throttle";
 
 describe("LoginThrottle", () => {
-  it("locks one email after the organisation's limit, and a success clears it", () => {
+  it("locks one email after the organization's limit, and a success clears it", () => {
     const t = new LoginThrottle();
     for (let i = 0; i < 5; i++) t.fail("a@x.com", "1.1.1.1", 1000);
     expect(t.blocked("a@x.com", "2.2.2.2", 5, 1000)).toBe("email");

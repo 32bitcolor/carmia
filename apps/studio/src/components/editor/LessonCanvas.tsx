@@ -92,7 +92,7 @@ export interface ManageState {
 }
 
 /**
- * One block on the canvas. Memoised with stable, id-taking callbacks: typing in a block re-renders that
+ * One block on the canvas. Memoized with stable, id-taking callbacks: typing in a block re-renders that
  * block only (unchanged blocks keep the same object, see structural sharing in CourseWorkspace).
  */
 const EditableBlock = memo(function EditableBlock({
@@ -222,7 +222,7 @@ export function LessonCanvas({
   pickerAt: number | null; setPickerAt: (i: number | null) => void; manage?: ManageState;
   /** Files uploading into blocks, by block id. */
   uploads?: Record<string, Upload>;
-  /** Training Decks: the number of this lesson's first slide (blocks are labelled with the slide they start). */
+  /** Training Decks: the number of this lesson's first slide (blocks are labeled with the slide they start). */
   firstSlide?: number;
 }) {
   // Local order while dragging; committed to the document on drop.
@@ -234,7 +234,7 @@ export function LessonCanvas({
     if (!dragging) setOrder(ids);
   }, [key, dragging]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Stable for the memoised blocks; reads the order as it is when the drag ends.
+  // Stable for the memoized blocks; reads the order as it is when the drag ends.
   const latest = useRef({ order, ids });
   latest.current = { order, ids };
   const dragEnd = useCallback(

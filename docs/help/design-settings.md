@@ -7,7 +7,7 @@ order: 16.5
 
 Select **Design** (the paintbrush in the editor's top bar, or **More → Design** on a narrow window) to open the course's design settings. Changes are saved as you make them. The cover and the course menu only show in **Preview**, so use the panel's **Preview** button to see them.
 
-Colours, fonts and corner shapes come from the starter theme or brand kit in the top bar. See [Themes and brand kits](/help/themes-and-brand-kits).
+Colors, fonts and corner shapes come from the starter theme or brand kit in the top bar. See [Themes and brand kits](/help/themes-and-brand-kits).
 
 ## Format
 
@@ -21,9 +21,9 @@ Colours, fonts and corner shapes come from the starter theme or brand kit in the
   - **Two-thirds**: the image takes two thirds of the page.
   - **Overlay**: the text sits on the image.
   - **Card**: the text is in a card over the image.
-  - **No image**: the text is on a band of your brand colour.
+  - **No image**: the text is on a band of your brand color.
 - **Image side** (Split and Two-thirds) and **Text** alignment (Overlay and No image).
-- **Over the image** (Overlay and Card): **Auto** uses a gradient that always keeps text readable. **Dark** or **Light** with a **Strength** gives you a flat wash instead, with the text colour to match.
+- **Over the image** (Overlay and Card): **Auto** uses a gradient that always keeps text readable. **Dark** or **Light** with a **Strength** gives you a flat wash instead, with the text color to match.
 - **Logo** (with a **Logo size**: Small, Medium or Large, Rise's sizes; Rise imports keep theirs), a **Start / Resume** button, the **lesson count**, and the **author** (name and photo, set under **Author**).
 
 Every lesson in the cover's list is a link. With the start button off, learners begin from the list.
@@ -41,11 +41,11 @@ Every lesson in the cover's list is a link. With the start button off, learners 
 - **Search**: learners search the whole course (lessons they can't open yet are left out) and jump straight to the block they need.
 - **Learners mark lessons complete**: instead of completing when the learner reaches the end, a lesson completes when the learner selects **Mark lesson complete**. Quizzes still complete when taken.
 - **Video playback speed**: lets learners change the speed of uploaded videos.
-- **Previous / next lesson buttons**: an **Up-next card**, or **Full width** buttons, in the colour you choose.
+- **Previous / next lesson buttons**: an **Up-next card**, or **Full width** buttons, in the color you choose.
 
 ## Lesson headers
 
-- **Background**: Page, Subtle, Tint, Brand, Inverse, Black, a **Custom** colour, or an **Image** with a dark or light wash. Text on every background is adjusted to stay readable, and a thin wash over an image gets a warning.
+- **Background**: Page, Subtle, Tint, Brand, Inverse, Black, a **Custom** color, or an **Image** with a dark or light wash. Text on every background is adjusted to stay readable, and a thin wash over an image gets a warning.
 - **Height**: Small, Medium or Large.
 - The **"Lesson 2 of 6"** label and the **author**.
 - Turn headers off and lessons start with their first block. The title is still there for screen readers.

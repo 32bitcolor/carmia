@@ -96,7 +96,7 @@ const g = globalThis as unknown as { __cfLibSummaries?: Map<string, { at: number
 const summaries = (g.__cfLibSummaries ??= new Map());
 const SUMMARY_MAX = 5000;
 
-function summarise(state: Uint8Array): DocSummary {
+function summarize(state: Uint8Array): DocSummary {
   const doc = new Y.Doc();
   Y.applyUpdate(doc, state);
   const c = tryReadCourse(doc);
@@ -116,7 +116,7 @@ function summarise(state: Uint8Array): DocSummary {
 /**
  * The library as one person sees it: one view (all, my courses, team folders,
  * shared with me, shortcuts), optionally inside a folder, searched, filtered
- * and sorted. Organisation owners can open every course, but their library
+ * and sorted. Organization owners can open every course, but their library
  * lists what a member would see (Admin → Courses lists everything).
  */
 export async function listLibrary(user: Pick<SessionUser, "id" | "role">, query: LibraryQuery = {}): Promise<Library> {
@@ -176,7 +176,7 @@ export async function listLibrary(user: Pick<SessionUser, "id" | "role">, query:
   const stale = visible.filter((r) => summaries.get(r.id)?.at !== r.updatedAt.getTime()).map((r) => r.id);
   for (let i = 0; i < stale.length; i += 50) {
     const states = await prisma.course.findMany({ where: { id: { in: stale.slice(i, i + 50) } }, select: { id: true, updatedAt: true, yjsState: true } });
-    for (const st of states) summaries.set(st.id, { at: st.updatedAt.getTime(), s: summarise(new Uint8Array(st.yjsState)) });
+    for (const st of states) summaries.set(st.id, { at: st.updatedAt.getTime(), s: summarize(new Uint8Array(st.yjsState)) });
   }
   if (summaries.size > SUMMARY_MAX) for (const k of [...summaries.keys()].slice(0, summaries.size - SUMMARY_MAX)) summaries.delete(k);
   for (const r of visible) {

@@ -235,7 +235,7 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onO
                   );
                 })}
               </div>
-              <ColorField label="Custom colour" help="Any colour. Text, links and buttons on it are adjusted to stay readable." placeholder="#rrggbb" value={s.background} path={["style", "background"]} ops={ops} />
+              <ColorField label="Custom color" help="Any color. Text, links and buttons on it are adjusted to stay readable." placeholder="#rrggbb" value={s.background} path={["style", "background"]} ops={ops} />
               <div className="space-y-1.5">
                 <p className="text-[12px] font-semibold text-ink-2">Background image</p>
                 <MediaField bare value={s.backgroundImage as Record<string, unknown> | undefined} path={["style", "backgroundImage"]} ops={ops} />
@@ -243,9 +243,9 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onO
               {s.backgroundImage && (
                 <label className="block space-y-1.5">
                   <span className="flex justify-between text-[12px] font-semibold text-ink-2">
-                    Colour over the image <span className="font-normal tabular-nums text-ink-3">{Math.round((s.overlayOpacity ?? 0.86) * 100)}%</span>
+                    Color over the image <span className="font-normal tabular-nums text-ink-3">{Math.round((s.overlayOpacity ?? 0.86) * 100)}%</span>
                   </span>
-                  <input type="range" min={0} max={100} step={5} className="w-full accent-[var(--color-accent)]" aria-label="Colour over the image" value={Math.round((s.overlayOpacity ?? 0.86) * 100)} onChange={(e) => ops.set(["style", "overlayOpacity"], +e.target.value / 100)} />
+                  <input type="range" min={0} max={100} step={5} className="w-full accent-[var(--color-accent)]" aria-label="Color over the image" value={Math.round((s.overlayOpacity ?? 0.86) * 100)} onChange={(e) => ops.set(["style", "overlayOpacity"], +e.target.value / 100)} />
                   {(s.overlayOpacity ?? 0.86) < 0.7 && <span className="block text-[12px] text-amber-700">Text may be hard to read over the image.</span>}
                 </label>
               )}

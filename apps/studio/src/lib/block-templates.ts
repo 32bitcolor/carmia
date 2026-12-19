@@ -11,7 +11,7 @@ export { instantiate };
 
 /**
  * Block templates: a reusable run of blocks. Built-in ones ship with
- * Carmia; saved ones are shared across the organisation. Inserting a
+ * Carmia; saved ones are shared across the organization. Inserting a
  * template gives every block and item a fresh id (and keeps internal
  * references, like scenario choices pointing at scenes, intact).
  */

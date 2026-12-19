@@ -18,13 +18,13 @@ const folders = new Map<string, FolderNode>(
 const course = (over: Partial<Parameters<typeof courseLevel>[1]> = {}) => ({ ownerId: "ada", visibility: "PRIVATE" as const, folderId: null, ...over });
 
 describe("course access", () => {
-  it("a private course: its owner manages it, nobody else sees it, organisation owners manage everything", () => {
+  it("a private course: its owner manages it, nobody else sees it, organization owners manage everything", () => {
     expect(courseLevel(ada, course(), folders)).toBe("manage");
     expect(courseLevel(bo, course(), folders)).toBe("none");
     expect(courseLevel(vi, course(), folders)).toBe("none");
     expect(courseLevel(boss, course(), folders)).toBe("manage");
   });
-  it("visible to the organisation: editors edit, viewers view", () => {
+  it("visible to the organization: editors edit, viewers view", () => {
     expect(courseLevel(bo, course({ visibility: "ORG" }), folders)).toBe("edit");
     expect(courseLevel(vi, course({ visibility: "ORG" }), folders)).toBe("view");
   });

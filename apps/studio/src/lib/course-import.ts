@@ -36,9 +36,9 @@ function eachMedia(v: unknown, fn: (m: { src: string; width?: number; height?: n
 
 /**
  * Import a document or Rise export as a new course: convert it, store its
- * pictures in the asset library (normalised like uploads), copy linked web
- * pictures, apply the organisation's default brand kit (documents only; Rise
- * courses keep their colours), and create the course.
+ * pictures in the asset library (normalized like uploads), copy linked web
+ * pictures, apply the organization's default brand kit (documents only; Rise
+ * courses keep their colors), and create the course.
  */
 export async function importCourse(user: SessionUser, name: string, data: Uint8Array, opts: { notes?: boolean; deck?: boolean } = {}): Promise<CourseImport> {
   if (user.role === "VIEWER") throw new Error("Viewers can't create courses.");

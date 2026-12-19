@@ -1,4 +1,4 @@
-// Shared question library: banks live in the organisation's library; courses hold a linked copy
+// Shared question library: banks live in the organization's library; courses hold a linked copy
 // they update when they choose. Needs studio :3100 + collab :3200.
 // Usage: node tests/library-banks.e2e.mjs
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";

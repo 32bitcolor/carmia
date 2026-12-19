@@ -13,7 +13,7 @@ import { RichField } from "./RichField";
 /**
  * A form generated from a block's JSON Schema, so every field of every block
  * (including future ones) is editable without hand-written forms.
- * Recognises: rich text (by the RichText description), media objects,
+ * Recognizes: rich text (by the RichText description), media objects,
  * enums, numbers, booleans, nested objects and arrays.
  */
 export interface JsonSchema {
@@ -27,7 +27,7 @@ export interface JsonSchema {
   maxItems?: number;
   minimum?: number;
   maximum?: number;
-  /** Regex for strings; "^#[0-9a-fA-F]{6}$" renders a colour picker. */
+  /** Regex for strings; "^#[0-9a-fA-F]{6}$" renders a color picker. */
   pattern?: string;
   default?: unknown;
   /** Show only when sibling fields have one of these values (e.g. { kind: ["fill-in"] }). */
@@ -94,10 +94,10 @@ const CODE_FIELDS = new Set(["code", "html", "css", "js", "latex"]);
 const isRich = (s: JsonSchema) => s.type === "string" && ((s as { "x-cf-rich"?: boolean })["x-cf-rich"] === true || !!s.description?.startsWith("Restricted HTML"));
 const isMedia = (s: JsonSchema) => s.type === "object" && !!s.properties?.src && !!s.properties?.focal;
 /** Field names whose label reads better spelled out (the UI uses British spelling). */
-const LABELS: Record<string, string> = { colors: "Colours", color: "Colour", more: "More quotes", sequence: "Items in order", endChoices: "End choices", requireCompletion: "Require completion", requireCorrect: "Require a correct answer" };
+const LABELS: Record<string, string> = { colors: "Colors", color: "Color", more: "More quotes", sequence: "Items in order", endChoices: "End choices", requireCompletion: "Require completion", requireCorrect: "Require a correct answer" };
 const humanize = (k: string) => LABELS[k] ?? k.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
 /** The noun on a list's "Add …" button, from the list's field name. */
-const IRREGULAR: Record<string, string> = { series: "series", more: "quote", sequence: "item", colors: "colour", when: "condition", cells: "cell" };
+const IRREGULAR: Record<string, string> = { series: "series", more: "quote", sequence: "item", colors: "color", when: "condition", cells: "cell" };
 export function singular(name: string): string {
   if (IRREGULAR[name]) return IRREGULAR[name]!;
   const words = humanize(name).toLowerCase();
@@ -182,8 +182,8 @@ export function MediaField({ value, path, ops, bare = false }: { value?: Record<
           <FolderOpen size={14} /> Library
         </button>
       </div>
-      <label className="flex items-center gap-1.5 text-[11.5px] text-ink-3" title="Optimised uploads are resized to 2400 px at most, metadata stripped, and saved as WebP. Keep the original for pixel-exact screenshots and diagrams.">
-        <input type="checkbox" checked={keep} onChange={(e) => (setKeep(e.target.checked), setKeepOriginalImages(e.target.checked))} /> Keep the original file (don’t optimise)
+      <label className="flex items-center gap-1.5 text-[11.5px] text-ink-3" title="Optimized uploads are resized to 2400 px at most, metadata stripped, and saved as WebP. Keep the original for pixel-exact screenshots and diagrams.">
+        <input type="checkbox" checked={keep} onChange={(e) => (setKeep(e.target.checked), setKeepOriginalImages(e.target.checked))} /> Keep the original file (don’t optimize)
       </label>
       <AnimatePresence>
         {library && (
@@ -637,9 +637,9 @@ function Node({ schema, value, path, ops, name, required }: { schema: JsonSchema
   );
 }
 
-/** A #rrggbb colour: swatch picker plus a typed value; clearing it falls back to the theme. */
-export function ColorField({ label, help, value, path, ops, placeholder = "Theme colour" }: { label: string; help?: string; value?: string; path: Path; ops: FormOps; placeholder?: string }) {
-  // An item in a colour list is removed with the list's delete button, so it can't be cleared to nothing.
+/** A #rrggbb color: swatch picker plus a typed value; clearing it falls back to the theme. */
+export function ColorField({ label, help, value, path, ops, placeholder = "Theme color" }: { label: string; help?: string; value?: string; path: Path; ops: FormOps; placeholder?: string }) {
+  // An item in a color list is removed with the list's delete button, so it can't be cleared to nothing.
   const inList = typeof path[path.length - 1] === "number";
   const [draft, setDraft] = useState(value ?? "");
   useEffect(() => setDraft(value ?? ""), [value]);
@@ -663,7 +663,7 @@ export function ColorField({ label, help, value, path, ops, placeholder = "Theme
                 const r = await new (globalThis as unknown as { EyeDropper: new () => { open: () => Promise<{ sRGBHex: string }> } }).EyeDropper().open();
                 if (/^#[0-9a-f]{6}$/i.test(r.sRGBHex)) ops.set(path, r.sRGBHex.toLowerCase());
               } catch {
-                /* cancelled */
+                /* canceled */
               }
             }}
           >

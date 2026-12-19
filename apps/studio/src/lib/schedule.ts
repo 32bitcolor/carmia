@@ -1,5 +1,5 @@
 /**
- * Schedule maths for refresh runs (daily or weekly at an hour, in the organisation's time zone).
+ * Schedule math for refresh runs (daily or weekly at an hour, in the organization's time zone).
  * Works in "wall-clock milliseconds": a local date and time written as if it were UTC, which
  * makes "today at 06:00" simple arithmetic. Safe to import anywhere.
  */

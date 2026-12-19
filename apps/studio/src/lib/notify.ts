@@ -9,7 +9,7 @@ import { NOTIFICATION_KINDS, type NotificationKind } from "./notification-kinds"
 /**
  * Notifications: every event is stored in the app (sidebar Notifications), emailed to each person
  * who hasn't turned that kind off (when the server has SMTP_URL and MAIL_FROM), and posted once to
- * the organisation's Slack channel when an owner has chosen that kind for Slack.
+ * the organization's Slack channel when an owner has chosen that kind for Slack.
  */
 
 export { NOTIFICATION_KINDS, type NotificationKind };
@@ -98,7 +98,7 @@ async function deliver(ids: string[], n: Notice) {
   await Promise.all(jobs);
 }
 
-/** Active organisation owners (they hear about organisation-wide events). */
+/** Active organization owners (they hear about organization-wide events). */
 export async function ownerIds() {
   return (await prisma.user.findMany({ where: { role: "OWNER", disabledAt: null }, select: { id: true } })).map((u) => u.id);
 }

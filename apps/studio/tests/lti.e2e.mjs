@@ -134,7 +134,7 @@ try {
     return p.frames().find((x) => x.url().includes("/api/lti/launch"));
   };
   // Moodle's frame is short (470 px) and the player's top bar is sticky: Playwright may scroll a button to the frame's
-  // top edge, under the bar, and wait for it forever. Centre it first, as a learner would see it.
+  // top edge, under the bar, and wait for it forever. Center it first, as a learner would see it.
   // Moodle's page has a sticky footer (Previous / Next) and the player a sticky top bar, and Moodle scrolls inside its
   // own container: a pointer click can land on either bar. This test is about LTI, not hit-testing, so press the button
   // from the keyboard, as a keyboard learner would.

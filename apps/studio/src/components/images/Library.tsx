@@ -129,7 +129,7 @@ function NameDialog({ title, initial = "", action, onClose }: { title: string; i
   );
 }
 
-/** The image library: folders, search and filters, grid or list, bulk organising, uploads. */
+/** The image library: folders, search and filters, grid or list, bulk organizing, uploads. */
 export function Library(p: LibraryProps) {
   const { filters: f } = p;
   const router = useRouter();
@@ -307,10 +307,10 @@ export function Library(p: LibraryProps) {
                 {uploading ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} aria-hidden />} {uploading ? `Uploading ${uploading.done} of ${uploading.total}…` : "Upload"}
               </button>
               <input ref={fileInput} type="file" accept="image/*" multiple hidden aria-hidden onChange={(e) => (void upload([...(e.target.files ?? [])]), (e.target.value = ""))} />
-              <label className="flex items-center gap-1.5 text-[12.5px] text-ink-2" title="Optimised uploads are resized to 2400 px at most, metadata stripped, and saved as WebP. Keep the original for pixel-exact screenshots and diagrams.">
+              <label className="flex items-center gap-1.5 text-[12.5px] text-ink-2" title="Optimized uploads are resized to 2400 px at most, metadata stripped, and saved as WebP. Keep the original for pixel-exact screenshots and diagrams.">
                 <input type="checkbox" checked={keep} onChange={(e) => (setKeep(e.target.checked), setKeepOriginalImages(e.target.checked))} /> Keep original
               </label>
-              <button type="button" className="btn-primary h-9 px-3.5 text-[13.5px]" onClick={() => setEditing("new")} disabled={!p.profiles.length} title={p.profiles.length ? undefined : "An organisation owner adds apps to capture in Admin → Screen capture"}>
+              <button type="button" className="btn-primary h-9 px-3.5 text-[13.5px]" onClick={() => setEditing("new")} disabled={!p.profiles.length} title={p.profiles.length ? undefined : "An organization owner adds apps to capture in Admin → Screen capture"}>
                 <Camera size={16} aria-hidden /> New screenshot
               </button>
             </>
@@ -553,7 +553,7 @@ export function Library(p: LibraryProps) {
                 )}
               </Popover>
               <Popover label="Label" icon={<Tag size={14} />} disabled={busy}>
-                {(close) => <LabelPicker labels={labelNames} selected={selItems} onAdd={(l) => (close(), void bulk(() => organizeImagesAction(ids, { addLabels: [l] }), `Labelled ${ids.length} “${l}”.`))} onRemove={(l) => (close(), void bulk(() => organizeImagesAction(ids, { removeLabels: [l] }), `Removed “${l}” from ${ids.length}.`))} />}
+                {(close) => <LabelPicker labels={labelNames} selected={selItems} onAdd={(l) => (close(), void bulk(() => organizeImagesAction(ids, { addLabels: [l] }), `Labeled ${ids.length} “${l}”.`))} onRemove={(l) => (close(), void bulk(() => organizeImagesAction(ids, { removeLabels: [l] }), `Removed “${l}” from ${ids.length}.`))} />}
               </Popover>
               {p.isOwner && selItems.some((i) => i.kind === "screenshot") && (
                 <button

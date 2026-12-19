@@ -1,4 +1,4 @@
-// The help centre: every article renders, passes axe, and has working images and
+// The help center: every article renders, passes axe, and has working images and
 // links; search finds things; it works signed out too. Usage: node tests/help.e2e.mjs [outDir]
 import AxeBuilder from "@axe-core/playwright";
 import { chromium } from "@playwright/test";
@@ -9,9 +9,9 @@ const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const b = await chromium.launch();
 const page = await (await b.newContext({ viewport: { width: 1440, height: 950 } })).newPage();
 
-// Signed out: the help centre is public (sign-in trouble is a help topic).
+// Signed out: the help center is public (sign-in trouble is a help topic).
 await page.goto(base + "/help");
-check(page.url() === base + "/help" && (await page.getByRole("heading", { name: "How can we help?" }).count()) === 1, "help centre opens without signing in");
+check(page.url() === base + "/help" && (await page.getByRole("heading", { name: "How can we help?" }).count()) === 1, "help center opens without signing in");
 const slugs = await page.locator('main a[href^="/help/"], div a.card[href^="/help/"]').evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href")))]);
 check(slugs.length >= 18, `index lists ${slugs.length} articles`);
 await page.screenshot({ path: `${out}/help-index.png`, fullPage: true });

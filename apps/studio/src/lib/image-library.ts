@@ -6,7 +6,7 @@ import { cleanLabels, type FolderView, type LibraryFilters, type LibraryItem } f
 
 /**
  * The image library (docs/help/media.md): screenshots and uploaded or imported images in one
- * list, organised in folders and with labels, with how fresh each one is. Organisation-wide.
+ * list, organized in folders and with labels, with how fresh each one is. Organization-wide.
  */
 
 const DAY = 86_400_000;
@@ -143,7 +143,7 @@ export async function loadLibrary(f: LibraryFilters) {
   };
 }
 
-/* ------------------------------------------------------------ organising */
+/* ------------------------------------------------------------ organizing */
 
 /** Split item ids into screenshot recipe ids and image asset keys. */
 export function splitIds(ids: string[]) {

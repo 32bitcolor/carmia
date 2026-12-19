@@ -22,8 +22,8 @@ const SUBSETS = new Set(["latin", "latin-ext"]);
 // Shared across route-handler module instances (see live-docs.ts).
 const g = globalThis as typeof globalThis & { __cfGoogleFonts?: { at: number; byName: Map<string, GoogleFamily> } };
 
-/** The Google Fonts catalogue (≈2,000 families), cached for a day. */
-async function catalogue(): Promise<Map<string, GoogleFamily> | null> {
+/** The Google Fonts catalog (≈2,000 families), cached for a day. */
+async function catalog(): Promise<Map<string, GoogleFamily> | null> {
   if (g.__cfGoogleFonts && Date.now() - g.__cfGoogleFonts.at < 86_400_000) return g.__cfGoogleFonts.byName;
   try {
     const res = await fetch(META_URL, { signal: AbortSignal.timeout(20_000) });
@@ -42,14 +42,14 @@ async function catalogue(): Promise<Map<string, GoogleFamily> | null> {
 }
 
 export async function findGoogleFont(family: string): Promise<GoogleFamily | null> {
-  const cat = await catalogue();
+  const cat = await catalog();
   const key = family.replace(/\s+variable$/i, "").trim().toLowerCase();
   return cat?.get(key) ?? cat?.get(key.replace(/\s+(display|text|pro)$/i, "")) ?? null;
 }
 
-/** Search the catalogue by name prefix (for the kit editor's font picker). */
+/** Search the catalog by name prefix (for the kit editor's font picker). */
 export async function searchGoogleFonts(q: string, limit = 12): Promise<{ family: string; category: string }[]> {
-  const cat = await catalogue();
+  const cat = await catalog();
   if (!cat) return [];
   const s = q.trim().toLowerCase();
   const all = [...cat.values()];
@@ -107,7 +107,7 @@ export async function importGoogleFont(fam: GoogleFamily, weights: number[], ita
   return faces;
 }
 
-/** Download font files the brand's own site serves (only after someone confirms the licence). */
+/** Download font files the brand's own site serves (only after someone confirms the license). */
 export async function importSiteFiles(family: string, files: BrandFont["siteFiles"], uploaderId: string): Promise<FontFace[]> {
   const faces: FontFace[] = [];
   for (const f of files.slice(0, 12)) {
@@ -128,7 +128,7 @@ export async function importPackagedFonts(files: { family: string; weight: strin
 const SUBSTITUTES: Record<string, string> = {
   "proxima nova": "Montserrat", gotham: "Montserrat", "gotham rounded": "Nunito", avenir: "Nunito Sans", "avenir next": "Nunito Sans", futura: "Jost", "futura pt": "Jost",
   circular: "DM Sans", "circular std": "DM Sans", "gt walsheim": "DM Sans", graphik: "Inter", "söhne": "Inter", sohne: "Inter", "helvetica neue": "Inter", "neue haas grotesk": "Inter",
-  "sf pro": "Inter", "sf pro display": "Inter", "sf pro text": "Inter", akkurat: "Inter", calibre: "Inter", aeonik: "Manrope", euclid: "Manrope", "euclid circular a": "Manrope", "euclid circular b": "Manrope",
+  "sf pro": "Inter", "sf pro display": "Inter", "sf pro text": "Inter", akkurat: "Inter", caliber: "Inter", aeonik: "Manrope", euclid: "Manrope", "euclid circular a": "Manrope", "euclid circular b": "Manrope",
   gilroy: "Plus Jakarta Sans", "sofia pro": "Nunito Sans", "museo sans": "Mulish", "brandon grotesque": "Josefin Sans", apercu: "DM Sans", "basis grotesque": "Manrope", "founders grotesk": "Inter Tight",
   "tiempos": "Source Serif 4", "tiempos headline": "Source Serif 4", canela: "Fraunces", freight: "Fraunces", "freight text": "Source Serif 4", "gt super": "Fraunces", "segoe ui": "Open Sans", "frutiger": "Hind",
   "canada type gibson": "Mulish", gibson: "Mulish", "din": "Barlow", "din pro": "Barlow", "din next": "Barlow", "univers": "Inter", "myriad pro": "PT Sans", "trade gothic": "Archivo Narrow", "acumin pro": "Inter", "national": "Inter",
@@ -143,7 +143,7 @@ export interface SourcedFont {
  * Turn a planned font into a usable one:
  *   bundled → nothing to download; Google Fonts → self-hosted (OFL);
  *   otherwise (licensed/site-only) → an open stand-in, keeping the real
- *   family as `intended` and its site files for later, licence-confirmed import.
+ *   family as `intended` and its site files for later, license-confirmed import.
  */
 export async function sourceFont(plan: FontPlan, role: "heading" | "body", uploaderId: string, extra: { faces?: FontFace[]; weights?: number[] } = {}): Promise<SourcedFont> {
   const weight = role === "heading" ? (plan.weight && plan.weight >= 500 ? plan.weight : 700) : undefined;
@@ -163,7 +163,7 @@ export async function sourceFont(plan: FontPlan, role: "heading" | "body", uploa
     if (stand)
       return {
         font: { ...stand.font, intended: plan.family, siteFiles, license: "open" },
-        note: `${plan.family} isn't an open-source font, so ${stand.font.family.replace(/ Variable$/, "")} stands in for it.${siteFiles.length ? " If your organisation licenses it for embedding, import it from the website in the kit editor." : " Upload its font files in the kit editor if you have them."}`,
+        note: `${plan.family} isn't an open-source font, so ${stand.font.family.replace(/ Variable$/, "")} stands in for it.${siteFiles.length ? " If your organization licenses it for embedding, import it from the website in the kit editor." : " Upload its font files in the kit editor if you have them."}`,
       };
   }
   return { font: { ...base, family: plan.family, source: "system", faces: [], license: "unknown", intended: plan.family, siteFiles }, note: `${plan.family} will only show on devices that have it installed.` };

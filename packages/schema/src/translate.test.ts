@@ -16,7 +16,7 @@ describe("translation units", () => {
         { id: "b2", type: "image", variant: "full", content: { image: { src: "/assets/x.jpg", alt: "A hard hat" } } },
         { id: "b3", type: "code-snippet", content: { code: "print('hi')", language: "python", caption: "Say hi" } },
       ] },
-      { id: "q", type: "quiz", title: "Check", quiz: { questions: [{ id: "qa", kind: "fill-in", question: "<p>Colour?</p>", answers: ["red", "Red"] }] } },
+      { id: "q", type: "quiz", title: "Check", quiz: { questions: [{ id: "qa", kind: "fill-in", question: "<p>Color?</p>", answers: ["red", "Red"] }] } },
     ],
   });
   const units = extractText(c, { labels: false });

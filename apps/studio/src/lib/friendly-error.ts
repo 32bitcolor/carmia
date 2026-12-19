@@ -5,7 +5,7 @@
  * for a "technical details" disclosure.
  */
 
-/** Removes terminal colour codes, with or without their escape character. */
+/** Removes terminal color codes, with or without their escape character. */
 export function stripAnsi(s: string): string {
   // eslint-disable-next-line no-control-regex
   return s.replace(/\u001b?\[[0-9;]*m/g, "");
@@ -30,7 +30,7 @@ export function captureErrorSummary(raw: string | null | undefined): string {
   return first.length > 160 ? first.slice(0, 157) + "…" : first || "Something went wrong while capturing.";
 }
 
-/** The raw error, readable: colour codes removed. */
+/** The raw error, readable: color codes removed. */
 export function captureErrorDetails(raw: string | null | undefined): string {
   return stripAnsi(raw ?? "").trim();
 }

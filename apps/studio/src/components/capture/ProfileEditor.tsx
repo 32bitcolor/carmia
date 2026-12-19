@@ -19,7 +19,7 @@ export interface ProfileView {
   schedule: "off" | "daily" | "weekly";
   scheduleHour: number;
   scheduleDay: number;
-  /** "Mon 9 Nov, 06:00" in the organisation's time zone, when scheduled. */
+  /** "Mon 9 Nov, 06:00" in the organization's time zone, when scheduled. */
   nextRun: string | null;
   cleanup: boolean;
   hideSelectors: string;

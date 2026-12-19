@@ -65,4 +65,4 @@ Clear, warm and intellectually honest. We explain rather than impress.
 - ✅ Use generous whitespace
 - ✅ Pair the orange accent with the warm light background
 - ❌ Don't use pure black (#000000) for text
-- ❌ Don't stretch or recolour the logo
+- ❌ Don't stretch or recolor the logo

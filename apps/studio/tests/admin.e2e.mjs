@@ -133,12 +133,12 @@ check(await seen(member, "Too many attempts"), "lockout: after 3 failures even t
 await owner.fill("#f-lockoutAttempts", "10");
 await owner.locator("form", { has: owner.locator("#f-lockoutAttempts") }).getByRole("button", { name: "Save" }).click();
 
-// Organisation name shows in the sidebar.
+// Organization name shows in the sidebar.
 await owner.fill("#o-name", "Planet Express Academy");
 await owner.locator("form", { has: owner.locator("#o-name") }).getByRole("button", { name: "Save" }).click();
 await owner.locator("form", { has: owner.locator("#o-name") }).getByText("Saved").waitFor();
 await owner.goto(base + "/");
-check((await owner.locator("aside").first().textContent()).includes("Planet Express Academy"), "organisation name appears in the sidebar");
+check((await owner.locator("aside").first().textContent()).includes("Planet Express Academy"), "organization name appears in the sidebar");
 await owner.goto(base + "/admin/settings");
 await owner.fill("#o-name", "Carmia");
 await owner.locator("form", { has: owner.locator("#o-name") }).getByRole("button", { name: "Save" }).click();

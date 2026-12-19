@@ -10,7 +10,7 @@ export interface MarkdownOptions {
 }
 
 /**
- * Markdown (GitHub flavour) → course. `#` is the course title, `##` lessons,
+ * Markdown (GitHub flavor) → course. `#` is the course title, `##` lessons,
  * `###` text-block headings (if there's no single `#`, `#` is the lesson level).
  * GitHub alerts (> [!TIP]) become notes; a question ending in "?" followed by
  * a task list (- [x] / - [ ]) becomes a knowledge check. YAML front matter

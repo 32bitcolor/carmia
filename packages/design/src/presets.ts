@@ -20,7 +20,7 @@ export interface ThemePreset {
   primary: string;
   secondary?: string;
   accent?: string;
-  /** Neutral chroma: how strongly greys are tinted towards the primary hue. */
+  /** Neutral chroma: how strongly grays are tinted towards the primary hue. */
   neutralTint: number;
   heading: FontSpec;
   body: FontSpec;

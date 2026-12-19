@@ -205,7 +205,7 @@ export async function endPresentation(pid: string) {
 
 /* ------------------------------------------------------------ the audience */
 
-export const normaliseCode = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+export const normalizeCode = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
 
 export interface AudienceState {
   state: "waiting" | "open" | "revealed" | "ended";
@@ -220,7 +220,7 @@ export interface AudienceState {
 }
 
 export async function findByCode(code: string) {
-  const c = normaliseCode(code);
+  const c = normalizeCode(code);
   if (c.length !== 6) return null;
   return prisma.deckPresentation.findUnique({ where: { code: c }, select: { id: true, liveBlockId: true, liveRevealed: true, checkpoints: true, endedAt: true, lastSeenAt: true, startedAt: true, course: { select: { title: true } } } });
 }

@@ -256,7 +256,7 @@ export function FolderShareDialog({ id, onClose }: { id: string; onClose: () => 
           </ul>
           <div>
             <label className="label" htmlFor="folder-everyone">
-              Everyone else in the organisation
+              Everyone else in the organization
             </label>
             <select id="folder-everyone" className={`${select} w-full`} value={everyone} onChange={(e) => setEveryone(e.target.value as Level | "")} disabled={!manage}>
               <option value="">No access</option>
@@ -264,7 +264,7 @@ export function FolderShareDialog({ id, onClose }: { id: string; onClose: () => 
               <option value="EDIT">Can edit</option>
             </select>
           </div>
-          {!manage && <p className="text-[12.5px] text-ink-3">Only the folder's owner (or an organisation owner) can change who it's shared with.</p>}
+          {!manage && <p className="text-[12.5px] text-ink-3">Only the folder's owner (or an organization owner) can change who it's shared with.</p>}
           <Err text={error} />
         </div>
       )}

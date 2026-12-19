@@ -43,7 +43,7 @@ export function StatementBlock({ block }: BlockProps<BlockOf<"statement">>) {
     <Frame
       block={block}
       surface={block.style.surface === "page" ? (band ? "brand" : shaded ? "subtle" : undefined) : undefined}
-      // Left-aligned variants share the reading column's edge; centred ones sit narrower.
+      // Left-aligned variants share the reading column's edge; centered ones sit narrower.
       width={v === "rule" || v === "framed" ? "narrow" : shaded ? "wide" : "text"}
     >
       <figure className="cf-statement__body">

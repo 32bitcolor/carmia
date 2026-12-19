@@ -229,7 +229,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   const lesson = course?.lessons.find((l) => l.id === lessonId) ?? course?.lessons[0];
   const selected = lesson?.blocks.find((b) => b.id === selectedId) ?? null;
   // The latest course and lesson for actions to read when they run. Actions built once (not per change)
-  // stay the same objects while typing, so memoised lists and blocks don't re-render on every keystroke.
+  // stay the same objects while typing, so memoized lists and blocks don't re-render on every keystroke.
   const liveCourse = useRef(course);
   const liveLesson = useRef(lesson);
   liveCourse.current = course;
@@ -392,7 +392,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
     };
   }, [doc, lessonKey, safe, step, fail]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** Save blocks as an organisation-wide template (asks for a name). */
+  /** Save blocks as an organization-wide template (asks for a name). */
   function saveBlocksAsTemplate(blocks: Block[]) {
     const name = window.prompt("Template name", blocks.length === 1 ? BLOCK_CATALOG[blocks[0]!.type].label : lesson?.title ?? "");
     if (!name?.trim()) return;
@@ -523,7 +523,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
     [doc, safe, step],
   );
 
-  // The organisation's question library (loaded when the banks page opens).
+  // The organization's question library (loaded when the banks page opens).
   const [libraryBanks, setLibraryBanks] = useState<BankLibrary["banks"]>(null);
   useEffect(() => {
     if (view !== "banks") return;
@@ -774,7 +774,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
         <button className="btn-primary h-8 shrink-0 max-xl:px-2.5" onClick={() => setPreview(true)} aria-label="Preview" title="Preview">
           <Eye size={15} /> <span className="max-xl:hidden">Preview</span>
         </button>
-        {/* Main actions, labelled from 1280px (icons below). Occasional tools live in More; below 768px everything does. */}
+        {/* Main actions, labeled from 1280px (icons below). Occasional tools live in More; below 768px everything does. */}
         <div className="flex shrink-0 items-center max-md:hidden">
           <button className="btn-ghost max-xl:px-2" aria-pressed={checkOpen} aria-label="Check" title="Check: accessibility and quality issues" onClick={() => (setCheckOpen((o) => !o), setCommentsOpen(false))}>
             <ListChecks size={15} /> <span className="max-xl:hidden">Check</span>

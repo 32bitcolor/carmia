@@ -9,7 +9,7 @@ export async function uploadFile(file: File): Promise<{ src: string; width?: num
   return json;
 }
 
-/** Image uploads: optimise (WebP, resized, metadata stripped) or keep the original file. Remembered per browser. */
+/** Image uploads: optimize (WebP, resized, metadata stripped) or keep the original file. Remembered per browser. */
 const KEEP = "cf:keepOriginalImages";
 export const keepOriginalImages = () => typeof localStorage !== "undefined" && localStorage.getItem(KEEP) === "1";
 export const setKeepOriginalImages = (on: boolean) => {

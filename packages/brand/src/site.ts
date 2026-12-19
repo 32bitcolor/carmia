@@ -11,7 +11,7 @@ export interface SiteFacts {
   themeColor?: string;
   /** Custom properties on :root (resolved values). */
   cssVars: { name: string; value: string }[];
-  /** Background / text colours weighted by the visible area they cover. */
+  /** Background / text colors weighted by the visible area they cover. */
   colors: { value: string; area: number; kind: "bg" | "text" | "border" }[];
   /** Prominent call-to-action buttons, largest first. */
   buttons: { bg: string; fg: string; radius: number; text: string; area: number; family: string }[];
@@ -26,7 +26,7 @@ export interface SiteFacts {
 /** Variables every WordPress / editor install ships, whatever the brand. */
 const FRAMEWORK_NOISE = /^--wp-(admin|block|bound|editor)|^--wp--preset--color--(black|white|cyan-bluish-gray|pale-pink|vivid-red|luminous-vivid-orange|luminous-vivid-amber|light-green-cyan|vivid-green-cyan|pale-cyan-blue|vivid-cyan-blue|vivid-purple)$|^--tw-|^--chakra-colors-(gray|red|orange|yellow|green|teal|blue|cyan|purple|pink|whiteAlpha|blackAlpha)/;
 
-/** Font CDNs whose licences forbid self-hosting the files. */
+/** Font CDNs whose licenses forbid self-hosting the files. */
 export const NO_SELF_HOST = /(^|\.)(typekit\.net|typekit\.com|fonts\.adobe\.com|fonts\.net|fast\.fonts\.net|cloud\.typography\.com|typography\.com|myfonts\.net)$/;
 
 /** "Acme | Ship faster" → "Acme" (the shortest brand-looking part). */
@@ -49,7 +49,7 @@ export function inferFromSite(f: SiteFacts): Draft {
   for (const c of f.colors) {
     const share = c.area / totalArea;
     if (share < 0.002) continue;
-    // Text colours tell us about neutrals; backgrounds about brand surfaces.
+    // Text colors tell us about neutrals; backgrounds about brand surfaces.
     d.colors.push({ value: c.value, weight: share * (c.kind === "bg" ? 10 : 6), context: c.kind === "text" ? "text" : c.kind === "bg" ? "surface" : "border" });
   }
   const btnArea = f.buttons.reduce((s, b) => s + b.area, 0) || 1;

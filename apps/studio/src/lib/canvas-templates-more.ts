@@ -1,4 +1,4 @@
-import { arrow, canvas, centred, closeVideo, coachAudio, el, fade, img, pill, rise, sbiVideo } from "./canvas-kit";
+import { arrow, canvas, centered, closeVideo, coachAudio, el, fade, img, pill, rise, sbiVideo } from "./canvas-kit";
 import type { CanvasTemplate } from "./canvas-templates";
 
 /**
@@ -120,7 +120,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
     description: "Audio guide: a short narrated story with its scene and opening lines.",
     blocks: () => [
       canvas("a6", "Story time", [
-        el("tag", "shape", [6, 5, 18, 9], { shape: "pill", surface: "brand", ...centred, textSize: "s", text: "<p><strong>Story time</strong></p>", ...fade(0) }),
+        el("tag", "shape", [6, 5, 18, 9], { shape: "pill", surface: "brand", ...centered, textSize: "s", text: "<p><strong>Story time</strong></p>", ...fade(0) }),
         el("card", "shape", [6, 18, 88, 78], { surface: "raised", shadow: true, ...rise(0.1) }),
         el("t", "text", [10, 22, 60, 10], { surface: "raised", textSize: "l", text: "<p><strong>The Monday meeting</strong></p>", ...rise(0.15) }),
         el("p", "image", [10, 34, 7, 12.5], { shape: "circle", ...img("person-dana.jpg", "Dana, the narrator"), ...fade(0.2) }),
@@ -143,7 +143,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
         el("t", "text", [61, 8, 34, 20], { textSize: "xl", text: "<p>Meetings worth having</p>", ...rise(0.15) }),
         el("d", "text", [61, 32, 34, 38], { text: "<p>Four short lessons on planning, running and following up meetings people are glad they went to.</p>", ...rise(0.25) }),
         ...["Plan", "Run", "Decide", "Follow up"].map((t, i) =>
-          el(`c${i}`, "shape", [5 + i * 23, 80, 21, 12], { shape: "pill", surface: "brand-tint", outline: true, ...centred, text: `<p>${i + 1}. ${t}</p>`, ...rise(0.35 + i * 0.08) }),
+          el(`c${i}`, "shape", [5 + i * 23, 80, 21, 12], { shape: "pill", surface: "brand-tint", outline: true, ...centered, text: `<p>${i + 1}. ${t}</p>`, ...rise(0.35 + i * 0.08) }),
         ),
       ]),
     ],
@@ -157,7 +157,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
       canvas("v2", "Dialogue", [
         el("v1", "video", [4, 6, 42, 42], { ...sbiVideo, ...fade(0) }),
         el("s1", "shape", [50, 8, 46, 36], { shape: "speech", surface: "raised", shadow: true, valign: "center", text: "<p>“I noticed you jumped in twice while Lin was presenting. She stopped sharing ideas after that.”</p>", ...rise(0.2) }),
-        el("s2", "shape", [4, 56, 46, 36], { shape: "speech", surface: "brand", valign: "center", text: "<p>“I didn't realise. I was trying to help, but I can see how it came across.”</p>", ...rise(0.4) }),
+        el("s2", "shape", [4, 56, 46, 36], { shape: "speech", surface: "brand", valign: "center", text: "<p>“I didn't realize. I was trying to help, but I can see how it came across.”</p>", ...rise(0.4) }),
         el("v2", "video", [54, 52, 42, 42], { ...closeVideo, ...fade(0.3) }),
       ]),
     ],
@@ -191,11 +191,11 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
         el("q", "shape", [4, 68, 44, 26], { surface: "brand-tint", valign: "center", text: "<p><em>“Feedback lands when it's about one moment, not a whole month.”</em></p>", ...rise(0.2) }),
         ...[
           ["Situation", "Name the one moment you mean."],
-          ["Behaviour", "Describe what a camera would have seen."],
+          ["Behavior", "Describe what a camera would have seen."],
           ["Impact", "Say what it changed for you or the team."],
           ["Ask", "Then listen to their side."],
         ].flatMap(([t, d], i) => [
-          el(`n${i}`, "shape", [53, 8 + i * 22, 6, 10.7], { shape: "circle", surface: "brand", ...centred, textSize: "s", text: `<p>0${i + 1}</p>`, ...rise(0.25 + i * 0.12) }),
+          el(`n${i}`, "shape", [53, 8 + i * 22, 6, 10.7], { shape: "circle", surface: "brand", ...centered, textSize: "s", text: `<p>0${i + 1}</p>`, ...rise(0.25 + i * 0.12) }),
           el(`d${i}`, "text", [61, 6 + i * 22, 35, 19], { text: `<p><strong>${t}</strong></p><p>${d}</p>`, ...rise(0.3 + i * 0.12) }),
         ]),
       ]),
@@ -226,7 +226,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
         el("p", "image", [0, 0, 100, 100], { ...img("meeting-room.jpg", "A meeting room"), ...fade(0) }),
         el("bezel", "shape", [26, 10, 48, 56], { surface: "inverse", shadow: true, ...fade(0.1) }),
         el("v", "video", [27.5, 12.5, 45, 51], { ...sbiVideo, ...fade(0.2) }),
-        el("cap", "shape", [26, 72, 48, 16], { surface: "raised", ...centred, text: "<p>Before the meeting: what good feedback sounds like.</p>", ...rise(0.35) }),
+        el("cap", "shape", [26, 72, 48, 16], { surface: "raised", ...centered, text: "<p>Before the meeting: what good feedback sounds like.</p>", ...rise(0.35) }),
       ]),
     ],
   },
@@ -259,7 +259,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
           ["The close", "Decisions, owners and dates in the last five minutes."],
         ].flatMap(([t, d], i) => [
           el(`r${i}`, "shape", [6, 5 + i * 31, 88, 28], { surface: i === 0 ? "brand-tint" : "raised", outline: true, ...rise(i * 0.15) }),
-          el(`n${i}`, "shape", [9, 13 + i * 31, 11, 11], { shape: "pill", surface: "brand", ...centred, textSize: "s", text: `<p>Part ${i + 1}</p>`, ...rise(i * 0.15) }),
+          el(`n${i}`, "shape", [9, 13 + i * 31, 11, 11], { shape: "pill", surface: "brand", ...centered, textSize: "s", text: `<p>Part ${i + 1}</p>`, ...rise(i * 0.15) }),
           el(`t${i}`, "text", [22, 8 + i * 31, 44, 22], { surface: i === 0 ? "brand-tint" : "raised", valign: "center", text: `<p><strong>${t}</strong></p><p>${d}</p>`, ...rise(0.05 + i * 0.15) }),
           el(`v${i}`, "video", [68, 7 + i * 31, 24, 24], { ...(i === 1 ? sbiVideo : closeVideo), label: `${t} (video)`, ...fade(0.1 + i * 0.15) }),
         ]),
@@ -275,7 +275,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
       canvas("v9", "Step guide", [
         el("v", "video", [4, 6, 54, 88], { ...closeVideo, ...fade(0) }),
         ...["Read back the decisions.", "One owner for each action.", "A date for everything.", "Send the notes within the hour."].flatMap((t, i) => [
-          el(`n${i}`, "shape", [62, 7 + i * 22, 6, 10.7], { shape: "circle", surface: "brand", ...centred, text: `<p>${i + 1}</p>`, ...rise(0.2 + i * 0.12) }),
+          el(`n${i}`, "shape", [62, 7 + i * 22, 6, 10.7], { shape: "circle", surface: "brand", ...centered, text: `<p>${i + 1}</p>`, ...rise(0.2 + i * 0.12) }),
           el(`s${i}`, "shape", [70, 5 + i * 22, 26, 15], { surface: "subtle", valign: "center", text: `<p>${t}</p>`, ...rise(0.25 + i * 0.12) }),
         ]),
       ]),
@@ -294,9 +294,9 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
           ["The agenda goes out an hour before.", "People arrive unprepared, and the decision slips a week."],
           ["Actions are agreed but not written down.", "Two people do the same task, and another never happens."],
         ].flatMap(([c, e], i) => [
-          el(`c${i}`, "shape", [6, 22 + i * 39, 38, 33], { surface: "subtle", ...centred, text: `<p>${c}</p>`, ...rise(0.15 + i * 0.3) }),
+          el(`c${i}`, "shape", [6, 22 + i * 39, 38, 33], { surface: "subtle", ...centered, text: `<p>${c}</p>`, ...rise(0.15 + i * 0.3) }),
           el(`a${i}`, "line", [46, 35 + i * 39, 8, 7], { ...arrow(), ...fade(0.3 + i * 0.3) }),
-          el(`e${i}`, "shape", [56, 22 + i * 39, 38, 33], { surface: "brand", ...centred, text: `<p>${e}</p>`, ...rise(0.4 + i * 0.3) }),
+          el(`e${i}`, "shape", [56, 22 + i * 39, 38, 33], { surface: "brand", ...centered, text: `<p>${e}</p>`, ...rise(0.4 + i * 0.3) }),
         ]),
       ]),
     ],
@@ -308,10 +308,10 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
     description: "Comparison: a common belief beside what's actually true.",
     blocks: () => [
       canvas("m5", "Myth and fact", [
-        el("mc", "shape", [8, 18, 40, 72], { surface: "subtle", ...centred, textSize: "l", text: "<p>Inviting more people makes for a better decision.</p>", ...rise(0.1) }),
-        el("ml", "shape", [16, 8, 24, 14], { surface: "inverse", ...centred, textSize: "l", text: "<p><strong>Myth</strong></p>", ...rise(0) }),
-        el("fc", "shape", [52, 18, 40, 72], { surface: "brand-tint", ...centred, textSize: "l", text: "<p>Past a handful of people, each extra person adds talk, not insight. Send them the notes instead.</p>", ...rise(0.35) }),
-        el("fl", "shape", [60, 8, 24, 14], { surface: "brand", ...centred, textSize: "l", text: "<p><strong>Fact</strong></p>", ...rise(0.25) }),
+        el("mc", "shape", [8, 18, 40, 72], { surface: "subtle", ...centered, textSize: "l", text: "<p>Inviting more people makes for a better decision.</p>", ...rise(0.1) }),
+        el("ml", "shape", [16, 8, 24, 14], { surface: "inverse", ...centered, textSize: "l", text: "<p><strong>Myth</strong></p>", ...rise(0) }),
+        el("fc", "shape", [52, 18, 40, 72], { surface: "brand-tint", ...centered, textSize: "l", text: "<p>Past a handful of people, each extra person adds talk, not insight. Send them the notes instead.</p>", ...rise(0.35) }),
+        el("fl", "shape", [60, 8, 24, 14], { surface: "brand", ...centered, textSize: "l", text: "<p><strong>Fact</strong></p>", ...rise(0.25) }),
       ]),
     ],
   },
@@ -390,7 +390,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
           "What if nobody speaks up?",
           "When should I cancel a recurring meeting?",
         ].map((q, i) =>
-          el(`q${i}`, "shape", [5 + (i % 3) * 31, 6 + Math.floor(i / 3) * 47, 28, 40], { shape: "speech", surface: i % 2 ? "brand-tint" : "raised", shadow: i % 2 === 0, ...centred, textSize: "l", text: `<p>${q}</p>`, ...rise(i * 0.1) }),
+          el(`q${i}`, "shape", [5 + (i % 3) * 31, 6 + Math.floor(i / 3) * 47, 28, 40], { shape: "speech", surface: i % 2 ? "brand-tint" : "raised", shadow: i % 2 === 0, ...centered, textSize: "l", text: `<p>${q}</p>`, ...rise(i * 0.1) }),
         ),
       ]),
     ],
@@ -432,7 +432,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
     id: "builtin:canvas-milestones",
     category: "Diagram",
     name: "Canvas · Milestones",
-    description: "Diagram: dates down a centre line, with what happened on alternate sides.",
+    description: "Diagram: dates down a center line, with what happened on alternate sides.",
     blocks: () => [
       canvas("g3", "Milestones", [
         el("line", "line", [48, 3, 4, 94], { line: { direction: "vertical", dash: "solid", weight: 3, color: "muted", start: "none", end: "none" }, ...fade(0) }),
@@ -457,7 +457,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
       canvas("g4", "Pyramid", [
         ...["Decide", "Solve problems", "Discuss options", "Share information", "Build trust"].map((t, i) => {
           const w = 22 + i * 17;
-          return el(`l${i}`, "shape", [(100 - w) / 2, 5 + i * 18.4, w, 16], { surface: i % 2 ? "brand-tint" : "brand", ...centred, text: `<p><strong>${t}</strong></p>`, ...rise((4 - i) * 0.15) });
+          return el(`l${i}`, "shape", [(100 - w) / 2, 5 + i * 18.4, w, 16], { surface: i % 2 ? "brand-tint" : "brand", ...centered, text: `<p><strong>${t}</strong></p>`, ...rise((4 - i) * 0.15) });
         }),
       ]),
     ],
@@ -475,7 +475,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
           ["Shadow", "Sit in on three meetings and take notes."],
           ["Run one", "Chair a short meeting, with your buddy there."],
         ].map(([t, d], i) =>
-          el(`s${i}`, "shape", [6 + (i % 2) * 46, 6 + Math.floor(i / 2) * 47, 42, 41], { surface: i < 2 ? "brand-tint" : "brand", shadow: i >= 2, ...centred, text: `<p><strong>${i + 1}. ${t}</strong></p><p>${d}</p>`, ...rise(i * 0.18) }),
+          el(`s${i}`, "shape", [6 + (i % 2) * 46, 6 + Math.floor(i / 2) * 47, 42, 41], { surface: i < 2 ? "brand-tint" : "brand", shadow: i >= 2, ...centered, text: `<p><strong>${i + 1}. ${t}</strong></p><p>${d}</p>`, ...rise(i * 0.18) }),
         ),
       ]),
     ],
@@ -490,7 +490,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
         "g6",
         "Steps",
         ["Pick the decision you need", "Invite the people who make it", "Send the agenda the day before", "Start on time", "Park anything off-topic", "Close with owners and dates"].map((t, i) =>
-          el(`s${i}`, "shape", [15, 3 + i * 16, 70, 13], { shape: "pill", surface: i === 5 ? "brand" : i % 2 ? "subtle" : "brand-tint", ...centred, text: `<p><strong>Step ${i + 1}</strong> · ${t}</p>`, ...rise(i * 0.12) }),
+          el(`s${i}`, "shape", [15, 3 + i * 16, 70, 13], { shape: "pill", surface: i === 5 ? "brand" : i % 2 ? "subtle" : "brand-tint", ...centered, text: `<p><strong>Step ${i + 1}</strong> · ${t}</p>`, ...rise(i * 0.12) }),
         ),
         { aspect: "4:3" },
       ),
@@ -537,7 +537,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
           [70, 6, "Big bets"],
           [16, 75, "Fill-ins"],
           [70, 75, "Time sinks"],
-        ].map(([x, y, t], i) => el(`q${i}`, "shape", [x as number, y as number, 22, 7], { shape: "pill", surface: "brand-tint", ...centred, textSize: "s", text: `<p><strong>${t}</strong></p>`, ...fade(0.2) })),
+        ].map(([x, y, t], i) => el(`q${i}`, "shape", [x as number, y as number, 22, 7], { shape: "pill", surface: "brand-tint", ...centered, textSize: "s", text: `<p><strong>${t}</strong></p>`, ...fade(0.2) })),
         ...[
           [28, 22, "Shared agenda"],
           [60, 26, "New meeting tool"],
@@ -574,10 +574,10 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
             el("h", "text", [6, 3, 88, 12], { textSize: "xl", text: "<p>Your first quarter</p>", ...rise(0) }),
             el("line", "line", [8, 26, 84, 4], { line: { direction: "horizontal", dash: "solid", weight: 3, color: "muted", start: "none", end: "none" }, ...fade(0.1) }),
             ...ms.flatMap(([when, t], i) => [
-              el(`b${i}`, "button", [14 + i * 22, 20, 9, 16], { shape: "circle", surface: "brand", ...centred, text: `${i + 1}`, label: `${when}: ${t}`, states: { hover: { scale: 1.1 }, visited: { surface: "inverse" } }, ...rise(0.15 + i * 0.1) }),
+              el(`b${i}`, "button", [14 + i * 22, 20, 9, 16], { shape: "circle", surface: "brand", ...centered, text: `${i + 1}`, label: `${when}: ${t}`, states: { hover: { scale: 1.1 }, visited: { surface: "inverse" } }, ...rise(0.15 + i * 0.1) }),
               el(`w${i}`, "text", [8.5 + i * 22, 38, 20, 7], { align: "center", textSize: "s", text: `<p><strong>${when}</strong></p>`, ...fade(0.2 + i * 0.1) }),
             ]),
-            el("hint", "shape", [6, 50, 88, 44], { surface: "subtle", ...centred, text: "<p>Select a milestone.</p>" }),
+            el("hint", "shape", [6, 50, 88, 44], { surface: "subtle", ...centered, text: "<p>Select a milestone.</p>" }),
             ...ms.map(([when, t, d], i) => el(`p${i}`, "shape", [6, 50, 88, 44], { surface: "brand-tint", valign: "center", textSize: "l", hidden: true, text: `<p><strong>${when}: ${t}</strong></p><p>${d}</p>` })),
           ],
           { triggers: pick(ms.map((_, i) => `b${i}`), ms.map((_, i) => `p${i}`), [], ["hint"], false) },
@@ -599,7 +599,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
           el("q", "text", [6, 11, 88, 18], { textSize: "l", text: "<p>Your coach mentions two things to fix before your next meeting. What are they?</p>", ...rise(0.1) }),
           el("au", "audio", [6, 31, 88, 14], { ...coachAudio(), ...fade(0.2) }),
           el("b", "button", [6, 50, 28, 11], { ...pill, text: "Show the answer", ...rise(0.3) }),
-          el("wait", "shape", [6, 66, 88, 28], { surface: "subtle", ...centred, text: "<p>Think it through, then show the answer.</p>", ...fade(0.35) }),
+          el("wait", "shape", [6, 66, 88, 28], { surface: "subtle", ...centered, text: "<p>Think it through, then show the answer.</p>", ...fade(0.35) }),
           el("a", "shape", [6, 66, 88, 28], { surface: "brand-tint", valign: "center", hidden: true, text: "<p>Write the outcome at the top of the agenda in one sentence, and invite only the people who need to be there.</p>" }),
         ],
         { triggers: reveal("b", "a", "wait") },
@@ -622,7 +622,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
           "What they were thinking",
           [
             el("p", "image", [0, 0, 100, 100], { ...img("hallway-chat.jpg", "Two colleagues talking"), ...fade(0) }),
-            ...people.map(([x, y], i) => el(`m${i}`, "button", [x, y, 6, 10.7], { shape: "circle", surface: "brand", ...centred, text: "+", label: `What person ${i + 1} was thinking`, states: { hover: { scale: 1.12 }, visited: { surface: "inverse" } }, ...rise(0.3 + i * 0.12) })),
+            ...people.map(([x, y], i) => el(`m${i}`, "button", [x, y, 6, 10.7], { shape: "circle", surface: "brand", ...centered, text: "+", label: `What person ${i + 1} was thinking`, states: { hover: { scale: 1.12 }, visited: { surface: "inverse" } }, ...rise(0.3 + i * 0.12) })),
             ...people.map(([, , f, q], i) => el(`q${i}`, "shape", [f[0], f[1], f[2], f[3]], { shape: "speech", surface: "raised", shadow: true, valign: "center", hidden: true, text: `<p>${q}</p>` })),
             el("hint", "shape", [6, 84, 54, 11], { surface: "raised", valign: "center", textSize: "s", text: "<p>Select a + to see what each person was thinking.</p>", ...fade(0.4) }),
           ],
@@ -645,7 +645,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
           el("q", "text", [6, 14, 52, 30], { textSize: "l", text: "<p>Two sets of notes cover the same meeting. What makes one of them useful a week later?</p>", ...rise(0.1) }),
           el("p", "image", [62, 6, 32, 42], { ...img("meeting-notes.jpg", "Handwritten meeting notes"), ...fade(0.15) }),
           el("b", "button", [6, 48, 28, 11], { ...pill, text: "Show the answer", ...rise(0.25) }),
-          el("wait", "shape", [6, 64, 88, 30], { surface: "subtle", ...centred, text: "<p>Think it through, then show the answer.</p>", ...fade(0.3) }),
+          el("wait", "shape", [6, 64, 88, 30], { surface: "subtle", ...centered, text: "<p>Think it through, then show the answer.</p>", ...fade(0.3) }),
           el("a", "shape", [6, 64, 88, 30], { surface: "brand-tint", valign: "center", hidden: true, text: "<p>It records decisions, owners and dates, not a transcript of who said what.</p>" }),
         ],
         { triggers: reveal("b", "a", "wait") },
@@ -666,7 +666,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
           el("q", "text", [6, 11, 88, 10], { textSize: "l", text: "<p>Maya has five minutes left. What does she do before anyone leaves?</p>", ...rise(0.1) }),
           el("v", "video", [6, 25, 48, 70], { ...closeVideo, ...fade(0.15) }),
           el("b", "button", [58, 25, 30, 11], { ...pill, text: "Show the answer", ...rise(0.25) }),
-          el("wait", "shape", [58, 41, 36, 54], { surface: "subtle", ...centred, text: "<p>Watch, think, then show the answer.</p>", ...fade(0.3) }),
+          el("wait", "shape", [58, 41, 36, 54], { surface: "subtle", ...centered, text: "<p>Watch, think, then show the answer.</p>", ...fade(0.3) }),
           el("a", "shape", [58, 41, 36, 54], { surface: "brand-tint", valign: "center", hidden: true, text: "<p>She reads back the decisions, gives each action one owner and a date, and sends the notes within the hour.</p>" }),
         ],
         { triggers: reveal("b", "a", "wait") },
@@ -729,7 +729,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
           ["Running the room", "8 min"],
           ["The five-minute close", "5 min"],
         ].flatMap(([t, m], i) => [
-          el(`n${i}`, "shape", [44, 22 + i * 15, 5, 9], { shape: "circle", surface: "brand", ...centred, textSize: "s", text: `<p>${i + 1}</p>`, ...rise(0.2 + i * 0.08) }),
+          el(`n${i}`, "shape", [44, 22 + i * 15, 5, 9], { shape: "circle", surface: "brand", ...centered, textSize: "s", text: `<p>${i + 1}</p>`, ...rise(0.2 + i * 0.08) }),
           el(`t${i}`, "text", [51, 22 + i * 15, 32, 9], { valign: "center", text: `<p><strong>${t}</strong></p>`, ...rise(0.2 + i * 0.08) }),
           el(`m${i}`, "text", [84, 22 + i * 15, 10, 9], { align: "end", valign: "center", textSize: "s", text: `<p>${m}</p>`, ...fade(0.25 + i * 0.08) }),
         ]),
@@ -918,7 +918,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
         "Your turn",
         [
           el("v", "video", [6, 8, 46, 60], { ...sbiVideo, ...fade(0) }),
-          el("task", "shape", [56, 8, 38, 60], { surface: "raised", shadow: true, valign: "center", text: "<p><strong>Your turn</strong></p><ol><li>Watch the clip.</li><li>Think of one piece of feedback you owe someone.</li><li>Write it as situation, behaviour and impact.</li></ol>", ...rise(0.15) }),
+          el("task", "shape", [56, 8, 38, 60], { surface: "raised", shadow: true, valign: "center", text: "<p><strong>Your turn</strong></p><ol><li>Watch the clip.</li><li>Think of one piece of feedback you owe someone.</li><li>Write it as situation, behavior and impact.</li></ol>", ...rise(0.15) }),
           el("b", "button", [56, 74, 38, 11], { ...pill, text: "I've written mine", states: { hover: { scale: 1.04 }, selected: { surface: "inverse" } }, ...rise(0.3) }),
           el("done", "shape", [6, 72, 46, 22], { surface: "brand-tint", valign: "center", hidden: true, text: "<p><strong>Nice.</strong> Deliver it within two days, while it still feels relevant.</p>" }),
         ],
@@ -940,7 +940,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
           [
             el("h", "text", [6, 5, 88, 12], { textSize: "xl", text: "<p>Pick one thing to try this week</p>", ...rise(0) }),
             ...options.map((t, i) => el(`o${i}`, "button", [6, 24 + i * 16, 44, 12], { ...choice, text: t, ...rise(0.1 + i * 0.1) })),
-            el("hint", "shape", [54, 24, 40, 60], { surface: "subtle", ...centred, text: "<p>Choose one to make it yours.</p>" }),
+            el("hint", "shape", [54, 24, 40, 60], { surface: "subtle", ...centered, text: "<p>Choose one to make it yours.</p>" }),
             ...options.map((t, i) => el(`c${i}`, "shape", [54, 24, 40, 60], { surface: "brand", shadow: true, valign: "center", textSize: "l", hidden: true, text: `<p><strong>My commitment</strong></p><p>This week, I will: ${t.toLowerCase()}.</p>` })),
             el("i", "icon", [6, 76, 5, 9], { icon: "flag", ...fade(0.4) }),
             el("n", "text", [12, 76, 38, 12], { textSize: "s", text: "<p>Small and specific beats big and vague.</p>", ...fade(0.4) }),
@@ -958,7 +958,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
     blocks: () => {
       const advice = [
         "<p><strong>That's a fair start.</strong> Go back to the agenda lesson, then try one habit in a low-stakes meeting.</p>",
-        "<p><strong>You're getting there.</strong> Pick the habit that felt hardest and practise it this week.</p>",
+        "<p><strong>You're getting there.</strong> Pick the habit that felt hardest and practice it this week.</p>",
         "<p><strong>Great.</strong> Try teaching one habit to your team: it's the best way to make it stick.</p>",
       ];
       const band = (n: number) => (n < 2 ? 0 : n < 3 ? 1 : 2);
@@ -1042,7 +1042,7 @@ export const MORE_CANVAS_TEMPLATES: CanvasTemplate[] = [
     id: "builtin:canvas-two-thirds-quote",
     category: "Testimonial",
     name: "Canvas · Photo and quote",
-    description: "Testimonial: a photo across two thirds, and the quote on a coloured third.",
+    description: "Testimonial: a photo across two thirds, and the quote on a colored third.",
     blocks: () => [
       canvas("q5", "Photo and quote", [
         el("p", "image", [0, 0, 66, 100], { ...img("round-table.jpg", "A team talking around a table"), ...fade(0) }),

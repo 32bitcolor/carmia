@@ -10,7 +10,7 @@ export const BlockDefault = z
   .object({
     variant: z.string().optional().describe("The variant new blocks of this type start as"),
     surface: Surface.optional(),
-    background: HexColor.optional().describe("A custom background colour instead of a surface"),
+    background: HexColor.optional().describe("A custom background color instead of a surface"),
     width: ColumnWidth.optional(),
     paddingTop: Padding.optional(),
     paddingBottom: Padding.optional(),

@@ -4,9 +4,9 @@
  *
  *   none < view < edit < manage
  *
- * - Organisation owners (role OWNER) manage every course.
+ * - Organization owners (role OWNER) manage every course.
  * - A course's owner manages it.
- * - Otherwise the best of: the organisation (visibility ORG: Editors edit,
+ * - Otherwise the best of: the organization (visibility ORG: Editors edit,
  *   Viewers view), a share with this person, and the course's team folder
  *   (its members, its "everyone" level, its owner).
  * - Nobody gets more than their role allows: Viewers at most view.

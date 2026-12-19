@@ -111,7 +111,7 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "library-bank.deleted": "Deleted a library question bank",
   "brand-kit.saved": "Saved a brand kit",
   "brand-kit.deleted": "Deleted a brand kit",
-  "settings.changed": "Changed organisation settings",
+  "settings.changed": "Changed organization settings",
   "account.updated": "Updated their profile",
   "auth.sso-failed": "Single sign-on was refused",
   "sso.settings-changed": "Changed single sign-on settings",

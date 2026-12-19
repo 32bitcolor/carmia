@@ -6,7 +6,7 @@
  */
 import { strToU8, zipSync, zlibSync } from "fflate";
 
-/** A small valid PNG (8×6, two colours), encoded here so its CRCs are right. */
+/** A small valid PNG (8×6, two colors), encoded here so its CRCs are right. */
 export const PNG = (() => {
   const w = 8, h = 6;
   const raw = new Uint8Array(h * (1 + w * 3));

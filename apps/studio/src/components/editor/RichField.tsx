@@ -17,7 +17,7 @@ import { useRichRefs, type RichRefs } from "./rich-refs";
  */
 export function RichField({ html, onChange, className, placeholder, compact, label }: { html: string; onChange: (html: string) => void; className?: string; placeholder?: string; compact?: boolean; label?: string }) {
   const last = useRef(html);
-  // Set once the author has been in this field: until then, updates are only the editor normalising its input.
+  // Set once the author has been in this field: until then, updates are only the editor normalizing its input.
   const touched = useRef(false);
   const refs = useRichRefs();
   const [panel, setPanel] = useState<null | "term" | "note" | "lesson">(null);
@@ -45,7 +45,7 @@ export function RichField({ html, onChange, className, placeholder, compact, lab
       touched.current = true;
     },
     onUpdate: ({ editor }) => {
-      // Only the author's edits are saved, never the editor normalising text it was handed.
+      // Only the author's edits are saved, never the editor normalizing text it was handed.
       if (!touched.current) return;
       const out = editor.isEmpty ? "" : editor.getHTML();
       last.current = out;
@@ -77,7 +77,7 @@ const btn = (active: boolean) =>
   `grid size-8 place-items-center rounded-md transition focus-visible:outline-2 focus-visible:outline-accent ${active ? "bg-accent/12 text-accent" : "text-ink-2 hover:bg-black/[0.05] hover:text-ink"}`;
 
 /**
- * The selection toolbar's buttons. Memoised, and the active states come from useEditorState: typing
+ * The selection toolbar's buttons. Memoized, and the active states come from useEditorState: typing
  * doesn't rebuild the toolbar (hidden while typing anyway), only a change in what's active does.
  */
 const FormatToolbar = memo(function FormatToolbar({ editor, refs, panel, setPanel }: { editor: Ed; refs: RichRefs | null; panel: null | "term" | "note" | "lesson"; setPanel: (p: null | "term" | "note" | "lesson") => void }) {

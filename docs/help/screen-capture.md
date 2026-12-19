@@ -7,7 +7,7 @@ order: 15.5
 
 Carmia can sign in to a web app in a headless browser, go to a page, and take a screenshot for your courses: for example, a demo tenant's admin portal for a product walkthrough. Each screenshot keeps its **recipe** (where to go and what to do), so you can capture it again when the app changes, and every capture is kept as a version.
 
-## Set up an app (organisation owners)
+## Set up an app (organization owners)
 
 Open **Admin → Screen capture** and select **Add a capture profile**:
 
@@ -51,7 +51,7 @@ Open **Images** in the sidebar and select **New screenshot**:
 
 The screenshot is saved to the image library. Copy its address from its details to use in a block, or ask your AI assistant to place it.
 
-## Capture every page (organisation owners)
+## Capture every page (organization owners)
 
 To screenshot a whole app at once, select **Images → Capture every page**, choose the app, and either:
 
@@ -62,7 +62,7 @@ Each page gets its own screenshot (named from the page's heading) with a recipe,
 
 The crawl is careful with the app:
 
-- It follows **links**, and opens the app's **navigation menus** (sidebar sections that pop out or expand, even when their items aren't links) by clicking items in the navigation only, never in page content. Pages found through a menu are named after their menu item and labelled with the section ("Device Management").
+- It follows **links**, and opens the app's **navigation menus** (sidebar sections that pop out or expand, even when their items aren't links) by clicking items in the navigation only, never in page content. Pages found through a menu are named after their menu item and labeled with the section ("Device Management").
 - It stays on the app's allowed domains.
 - It never opens **sign-out** or data-changing links or menu items (anything like sign out, delete, remove, reset, deactivate, revoke, restart or run now), and stops if it ever finds itself signed out.
 - Pages with **ids** (one user, one device…) are captured once, as an example.
@@ -76,7 +76,7 @@ AI assistants can do the same: `discover_pages` lists an app's pages, and `captu
 
 **Recapture** takes one screenshot again with the same recipe; **Edit** changes the recipe first. Each capture is a new version, and the details show every version and the courses that use the image. Courses keep the version they have until a refresh run updates them.
 
-## Refresh runs (organisation owners)
+## Refresh runs (organization owners)
 
 **Images → Refresh screenshots** captures every screenshot again:
 
@@ -88,22 +88,22 @@ The run's **report** (also under **Images → Run history**) shows each screensh
 
 ### Scheduled runs
 
-To keep screenshots current without anyone remembering to refresh them, give the app a schedule in **Admin → Screen capture**: under **Scheduled refresh**, choose **Every day** or **Every week** (and the day) and the hour. Times are in the organisation's time zone, set in **Admin → Settings → Organisation**. The profile shows when the next run is.
+To keep screenshots current without anyone remembering to refresh them, give the app a schedule in **Admin → Screen capture**: under **Scheduled refresh**, choose **Every day** or **Every week** (and the day) and the hour. Times are in the organization's time zone, set in **Admin → Settings → Organization**. The profile shows when the next run is.
 
-A scheduled run refreshes every screenshot of that app, exactly like **Refresh screenshots**, and its report says it was started **on schedule**. Changed screenshots update courses and ask their owners to review, as below. If some screenshots fail (for example, the demo account's password changed), organisation owners get a **Screenshot refresh problems** notification with the reason.
+A scheduled run refreshes every screenshot of that app, exactly like **Refresh screenshots**, and its report says it was started **on schedule**. Changed screenshots update courses and ask their owners to review, as below. If some screenshots fail (for example, the demo account's password changed), organization owners get a **Screenshot refresh problems** notification with the reason.
 
 AI assistants can start a run (`refresh_screenshots`, for one app or chosen screenshots) and read its report (`get_refresh_report`).
 
 ## Review and sign off
 
-When a run updates a course, its owner and the organisation owners get a **notification** (under **Notifications** in the sidebar, and by email or Slack if your organisation has [set them up](/help/admin-settings#notifications)). The course shows **image updates waiting for review**, and it can't be published until they're reviewed: LMS exports and live package updates are blocked, with a message saying why. The course's JSON stays available.
+When a run updates a course, its owner and the organization owners get a **notification** (under **Notifications** in the sidebar, and by email or Slack if your organization has [set them up](/help/admin-settings#notifications)). The course shows **image updates waiting for review**, and it can't be published until they're reviewed: LMS exports and live package updates are blocked, with a message saying why. The course's JSON stays available.
 
 1. Open the notification, or select **Review images** in the editor.
 2. For each update, compare **Before** and **After** (the course already shows the after image), then **Keep** it, or **Revert** it to put the earlier image back.
 3. Select **Sign off** when you're done. Anything still waiting is kept, the course can be published again, and the sign-off is recorded in **Admin → Audit log**.
 4. Publish as usual: export for your LMS, or update the live package.
 
-Only the course's owner or an organisation owner can review and sign off. AI assistants can list what's waiting (`list_image_reviews`), but signing off is always a person's decision.
+Only the course's owner or an organization owner can review and sign off. AI assistants can list what's waiting (`list_image_reviews`), but signing off is always a person's decision.
 
 ## With AI assistants
 

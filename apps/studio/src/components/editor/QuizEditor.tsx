@@ -205,7 +205,7 @@ export function QuizEditor({ lesson, lessons, banks, ops, readOnly, onPreview, o
   );
 }
 
-/** What the course's banks page can do with the organisation's question library. */
+/** What the course's banks page can do with the organization's question library. */
 export interface BankLibrary {
   /** null until loaded. */
   banks: { id: string; title: string; description: string; version: number; questions: number }[] | null;

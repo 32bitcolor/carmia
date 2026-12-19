@@ -33,10 +33,10 @@ export const ThemeSettings = z
     motion: MotionPersonality.optional().describe("Overrides the preset's motion personality"),
     brand: z
       .object({
-        primary: z.string().optional().describe("Primary brand colour (any CSS colour)"),
+        primary: z.string().optional().describe("Primary brand color (any CSS color)"),
         secondary: z.string().optional(),
         accent: z.string().optional(),
-        neutral: z.string().optional().describe("A grey from the brand: its hue and tint colour every neutral"),
+        neutral: z.string().optional().describe("A gray from the brand: its hue and tint color every neutral"),
         headingFont: z.string().optional(),
         bodyFont: z.string().optional(),
         headingFallback: FontFallback.optional(),
@@ -150,17 +150,17 @@ export const Course = z
         layout: z
           .enum(["split", "two-thirds", "full-bleed", "minimal", "card"])
           .default("split")
-          .describe("split: text and image side by side (half each); two-thirds: the image takes two thirds; full-bleed: text over the image; minimal: text on a coloured band, no image; card: text in a card over the image"),
+          .describe("split: text and image side by side (half each); two-thirds: the image takes two thirds; full-bleed: text over the image; minimal: text on a colored band, no image; card: text in a card over the image"),
         imageSide: z.enum(["left", "right"]).default("left").describe("For split and two-thirds: which side the image is on"),
-        align: z.enum(["center", "start"]).default("start").describe("For full-bleed and minimal: centred or left-aligned text"),
+        align: z.enum(["center", "start"]).default("start").describe("For full-bleed and minimal: centered or left-aligned text"),
         overlay: z
           .object({ tone: z.enum(["dark", "light"]).default("dark"), opacity: z.number().min(0).max(1).default(0.55) })
           .optional()
-          .describe("For full-bleed and card: the wash over the image (text colour follows the tone). Default: a dark gradient"),
+          .describe("For full-bleed and card: the wash over the image (text color follows the tone). Default: a dark gradient"),
         image: Media.optional(),
         logo: Media.optional(),
         logoSize: z.enum(["S", "M", "L"]).default("M").describe("How big the logo is on the cover: S, M or L (Rise's Small, Medium, Large)"),
-        eyebrow: PlainText.optional().describe("Small label above the title, e.g. a programme name"),
+        eyebrow: PlainText.optional().describe("Small label above the title, e.g. a program name"),
         showLessonCount: z.boolean().default(true),
         showStartButton: z.boolean().default(true).describe("A Start/Resume button (learners can always start from the lesson list)"),
         showAuthor: z.boolean().default(false).describe("Show the author's name and photo on the cover"),

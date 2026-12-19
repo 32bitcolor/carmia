@@ -11,7 +11,7 @@ In an image field you can **Upload** (or drop or paste a file; you can also drag
 
 - Uploads (JPEG, PNG, WebP, GIF, AVIF) are converted to WebP and sized for the web automatically (2400 pixels on the long side at most), with hidden metadata such as camera location removed.
 - To keep a file exactly as it is, for example a screenshot or diagram that must stay pixel-sharp, tick **Keep the original file** under the image's upload buttons (or **Keep original** in the image library) before uploading. The choice is remembered on your browser. Original files keep any hidden metadata, and SVG files are always converted.
-- **Free images** searches openly licensed photos (CC0, public domain, CC BY and CC BY-SA). The picture is copied into Carmia and its credit filled in for you; keep the credit where the licence asks for it.
+- **Free images** searches openly licensed photos (CC0, public domain, CC BY and CC BY-SA). The picture is copied into Carmia and its credit filled in for you; keep the credit where the license asks for it.
 - Click the preview to set the **focal point**: the part that stays in view when the image is cropped on small screens.
 - Image blocks show the **whole picture at its own proportions**, like Rise, which suits screenshots and diagrams. To make photos line up in a uniform frame, set the block's **Shape** to 16:9, 4:3, 1:1 or 21:9; the picture is then cropped around its focal point. Banners and backgrounds are always cropped.
 - **Alt text** describes the image for people who can't see it. Say what matters in context ("A manager listening, arms uncrossed"), not "image of". Tick **Decorative** only when the image adds nothing to the meaning.
@@ -19,7 +19,7 @@ In an image field you can **Upload** (or drop or paste a file; you can also drag
 
 ## The image library
 
-**Images** in the sidebar holds every picture in Carmia: uploads, images from imported courses, and [screenshots of your apps](/help/screen-capture). Everyone can browse it; editors and owners organise it.
+**Images** in the sidebar holds every picture in Carmia: uploads, images from imported courses, and [screenshots of your apps](/help/screen-capture). Everyone can browse it; editors and owners organize it.
 
 - **Folders** (left) can be nested. Select **New folder**, or **New subfolder** inside one; **Rename**, **Move** and **Delete** are above a folder's images. Deleting a folder never deletes images: they move up to its parent. Drag images onto a folder to file them.
 - **Upload** puts images straight into the folder you're viewing (you can also drop files onto the page).

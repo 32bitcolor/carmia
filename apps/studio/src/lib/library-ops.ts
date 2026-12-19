@@ -8,7 +8,7 @@ import { prisma } from "./db";
 import { readLiveCourse } from "./live-docs";
 
 /**
- * Library organisation (folders, moving, sharing, visibility, duplicate, delete),
+ * Library organization (folders, moving, sharing, visibility, duplicate, delete),
  * as plain functions of the acting person. The editor's server actions and the MCP
  * tools both call these, so they obey exactly the same rules. They throw on failure
  * (AccessError / Error messages are safe to show) and never touch the request cache.
@@ -23,9 +23,9 @@ const folderName = (s: string) => {
   return n;
 };
 
-/** Viewers can look but not organise or share. */
+/** Viewers can look but not organize or share. */
 export function assertEditor(user: Actor) {
-  if (user.role === "VIEWER") throw new AccessError("Viewers can't organise or share courses.");
+  if (user.role === "VIEWER") throw new AccessError("Viewers can't organize or share courses.");
 }
 
 /* ---------------------------------------------------------------- folders */
@@ -74,7 +74,7 @@ export async function listFolders(user: Actor) {
     prisma.folder.findMany({ select: { id: true, name: true, kind: true, parentId: true, ownerId: true, _count: { select: { courses: true, children: true } } }, orderBy: { name: "asc" } }),
     loadFolders(),
   ]);
-  // Like the library, an organisation owner is listed what a member would see.
+  // Like the library, an organization owner is listed what a member would see.
   const as = { id: user.id, role: user.role === "OWNER" ? ("EDITOR" as const) : user.role };
   const out = [];
   for (const f of all) {
@@ -130,7 +130,7 @@ export async function setFolderSharing(user: Actor, id: string, input: { everyon
 /**
  * Move a course: to the owner's My courses (null), one of the owner's private
  * folders, or a team folder the mover can add to. Moving needs manage access
- * (the owner, or an organisation owner).
+ * (the owner, or an organization owner).
  */
 export async function moveCourse(user: Actor, courseId: string, folderId: string | null) {
   assertEditor(user);
@@ -187,7 +187,7 @@ export async function courseSharing(user: Actor, courseId: string): Promise<Cour
     shares: c.shares.map((s) => ({ userId: s.userId, name: s.user.name, email: s.user.email, level: s.level })),
     folder: folder ? { id: folder.id, name: folder.name, members: folder._count.members, everyone: folder.everyone } : null,
     canManage: level === "manage",
-    orgName: org?.name || "your organisation",
+    orgName: org?.name || "your organization",
   };
 }
 
@@ -215,7 +215,7 @@ export async function shareCourse(user: Actor, courseId: string, userId: string,
   return { title: course.title, person: person.name };
 }
 
-/** PRIVATE: only the owner, people it's shared with and its team folder. ORG: everyone in the organisation. */
+/** PRIVATE: only the owner, people it's shared with and its team folder. ORG: everyone in the organization. */
 export async function setVisibility(user: Actor, courseId: string, visibility: "PRIVATE" | "ORG") {
   assertEditor(user);
   await requireCourse(user, courseId, "manage");
@@ -267,7 +267,7 @@ export async function deleteCourse(user: Actor, courseId: string) {
 
 export async function restoreCourse(user: Actor, courseId: string) {
   assertEditor(user);
-  if ((await deletedCourseAccess(user, courseId)) !== "manage") throw new AccessError("Only the course's owner (or an organisation owner) can restore it.");
+  if ((await deletedCourseAccess(user, courseId)) !== "manage") throw new AccessError("Only the course's owner (or an organization owner) can restore it.");
   // Back where it was, unless its folder has gone (then My courses).
   const c = await prisma.course.findUniqueOrThrow({ where: { id: courseId }, select: { folderId: true } });
   const folderOk = !c.folderId || !!(await prisma.folder.findUnique({ where: { id: c.folderId }, select: { id: true } }));
@@ -279,7 +279,7 @@ export async function restoreCourse(user: Actor, courseId: string) {
 /** Delete a course for good (from the Deleted tab). Editor-only; not offered over MCP. */
 export async function purgeCourse(user: Actor, courseId: string) {
   assertEditor(user);
-  if ((await deletedCourseAccess(user, courseId)) !== "manage") throw new AccessError("Only the course's owner (or an organisation owner) can delete it.");
+  if ((await deletedCourseAccess(user, courseId)) !== "manage") throw new AccessError("Only the course's owner (or an organization owner) can delete it.");
   const c = await prisma.course.delete({ where: { id: courseId } });
   await audit(user, "course.purged", { type: "course", id: courseId, label: c.title });
 }

@@ -42,7 +42,7 @@ test("studio surfaces have no WCAG 2.2 AA violations", async ({ page }) => {
   await page.click('aside[aria-label="Block settings"] [role="tab"]:has-text("style")');
   await scan(page, "inspector:style", 'aside[aria-label="Block settings"]');
 
-  // Design panel (cover, navigation, lesson headers), with the custom-colour and image options open.
+  // Design panel (cover, navigation, lesson headers), with the custom-color and image options open.
   await page.getByRole("button", { name: "Design", exact: true }).click();
   const design = page.getByRole("complementary", { name: "Design" });
   await design.getByRole("radiogroup", { name: "Layout" }).getByRole("radio", { name: "Overlay" }).click();

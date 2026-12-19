@@ -22,12 +22,12 @@ Rise UI and against real exports, and what CourseForge has. "Export key" is the 
 | Mark lessons complete | Learners mark lessons complete | `theme.markLessonsComplete` | ✓ (replaces automatic completion, like Rise) |
 | Progress indicator style | Theme default, … | | Ring ✓ |
 | Video playback speed | Learners control speed | `theme.enableVideoPlaybackSpeed` | ✓ |
-| Previous/next lesson buttons | On/off; full width; Gray, Dark, Theme tint, Theme | `theme.showNavigationButtons`, `buttonNavigationStyle`, `buttonScheme` | On/off; card or full width; five colours ✓ |
-| Lesson headers | Hide; Light, Gray, Theme tint, Theme, Dark, Black, Custom, Image (overlay Dark/Light + %) | `theme.lessonHeaderStyle`, `lessonHeaderColor`, `lessonHeaderImage*` | Course default with every Rise style (custom colour, black, image + wash), hide ✓; lessons can still override |
+| Previous/next lesson buttons | On/off; full width; Gray, Dark, Theme tint, Theme | `theme.showNavigationButtons`, `buttonNavigationStyle`, `buttonScheme` | On/off; card or full width; five colors ✓ |
+| Lesson headers | Hide; Light, Gray, Theme tint, Theme, Dark, Black, Custom, Image (overlay Dark/Light + %) | `theme.lessonHeaderStyle`, `lessonHeaderColor`, `lessonHeaderImage*` | Course default with every Rise style (custom color, black, image + wash), hide ✓; lessons can still override |
 | Header height | Small, Medium, Large | `theme.lessonHeaderSize` | S, M, L ✓ |
 | Lesson count labels | On/off | `theme.showLessonCount` | ✓ |
 | Author avatar on lessons | On/off | | ✓ |
-| Theme colour | 6 presets or custom; contrast Auto/Light/Dark | `theme.colorAccent`, `accentContrast` | Brand colour ✓, contrast solved ✓ |
+| Theme color | 6 presets or custom; contrast Auto/Light/Dark | `theme.colorAccent`, `accentContrast` | Brand color ✓, contrast solved ✓ |
 | Fonts | Pairings; heading, body, UI separately; custom uploads | `headingTypefaceId`, `bodyTypefaceId`, `uiTypefaceId` | Heading, body, interface font, uploads ✓; Rise font files import |
 | Block entrance animations | On/off | `theme.animateBlockEntrance` | ✓ (course.animateBlocks) |
 
@@ -35,7 +35,7 @@ Rise UI and against real exports, and what CourseForge has. "Export key" is the 
 
 | Rise | Options | Export key | CourseForge |
 |---|---|---|---|
-| Style: colour | Light, Gray, Theme, Theme tint, Dark, Black, Custom, Image | `settings.backgroundColor`, `opacity`, `opacityColor` | ✓ (custom colours and images added 2026-11-06) |
+| Style: color | Light, Gray, Theme, Theme tint, Dark, Black, Custom, Image | `settings.backgroundColor`, `opacity`, `opacityColor` | ✓ (custom colors and images added 2026-11-06) |
 | Format: content width | S, M, L | `settings.width` | narrow, text, wide, full ✓ |
 | Format: padding | S, M, L, or custom 0–200 px top/bottom (linked or not) | `settings.paddingTop/Bottom` (10 px units), `paddingLinked` | 0–XL steps, or exact px 0–200 per side ✓ (Rise's default stays the fluid theme step; other values import exactly) |
 | Format: heading padding | 3 steps | | S, M, L ✓ (`style.headingSpacing`; imports Rise `textPadding`) |

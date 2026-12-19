@@ -8,7 +8,7 @@ const kc = (id: string, allowRetry: boolean) => ({
   id,
   type: "knowledge-check",
   content: {
-    question: "<p>Which one is a behaviour?</p>",
+    question: "<p>Which one is a behavior?</p>",
     allowRetry,
     choices: [
       { id: "a", text: "<p>You were rude</p>" },

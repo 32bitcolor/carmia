@@ -2,7 +2,7 @@ import { converter, formatHex, parse } from "culori";
 
 export type ColorRole = "primary" | "secondary" | "accent" | "neutral" | "background";
 
-/** A colour seen by an importer, with whatever evidence it has about its role. */
+/** A color seen by an importer, with whatever evidence it has about its role. */
 export interface ColorCandidate {
   value: string;
   /** Token or variable name ("color.brand.primary", "--primary"). */
@@ -18,7 +18,7 @@ export interface ColorCandidate {
 export interface InferredColor {
   hex: string;
   confidence: number;
-  /** Why this colour got the role, for the review UI. */
+  /** Why this color got the role, for the review UI. */
   reason: string;
 }
 
@@ -28,14 +28,14 @@ export interface InferredColors {
   accent?: InferredColor;
   neutral?: InferredColor;
   background?: InferredColor;
-  /** Every distinct colour, most important first, with a readable name. */
+  /** Every distinct color, most important first, with a readable name. */
   palette: { name: string; value: string; role?: string }[];
 }
 
 const toOklch = converter("oklch");
 const toOklab = converter("oklab");
 
-/** Parse any CSS colour (plus bare shadcn "222 47% 11%" triplets) into an opaque hex. */
+/** Parse any CSS color (plus bare shadcn "222 47% 11%" triplets) into an opaque hex. */
 export function normalizeColor(input: string): string | null {
   let s = input.trim().replace(/!important$/, "").trim();
   if (/^-?[\d.]+(deg)?\s+[\d.]+%\s+[\d.]+%(\s*\/\s*[\d.]+%?)?$/.test(s)) s = `hsl(${s})`; // shadcn
@@ -78,7 +78,7 @@ const words = (s: string) =>
     .replace(/[-_./:[\]{}()$*`#]+/g, " ")
     .toLowerCase();
 
-/** Classify how a colour looks: chromatic enough to be a brand colour? near white/black? */
+/** Classify how a color looks: chromatic enough to be a brand color? near white/black? */
 const looks = (hex: string) => {
   const { l, c } = lch(hex);
   return { chromatic: c >= 0.045, nearWhite: l > 0.95 && c < 0.03, nearBlack: l < 0.16, l, c };
@@ -109,14 +109,14 @@ function pool(cands: ColorCandidate[]): Pooled[] {
   return out.sort((a, b) => b.weight - a.weight);
 }
 
-/** Does any name (strongly) or context line (weakly) say this colour plays `role`? */
+/** Does any name (strongly) or context line (weakly) say this color plays `role`? */
 function says(p: Pooled, role: ColorRole): number {
   if (p.roles.has(role)) return 3;
   let named = 0;
   for (const n of p.names) {
     const w = words(n);
     if (!WORDS[role].test(w) || (role !== "neutral" && NOT_THE_COLOR.test(w))) continue;
-    // "brand.secondary" names the secondary colour, not the primary.
+    // "brand.secondary" names the secondary color, not the primary.
     if (role === "primary" && !/\bprimary\b/.test(w) && (WORDS.secondary.test(w) || WORDS.accent.test(w))) continue;
     named = Math.max(named, role === "primary" && /\bprimary\b/.test(w) ? 2.5 : 2);
   }
@@ -126,18 +126,18 @@ function says(p: Pooled, role: ColorRole): number {
 
 const label = (p: Pooled) => {
   const n = p.names[0];
-  if (n) return n.replace(/^--/, "").replace(/^(color|colors|colour)[.-]/i, "");
+  if (n) return n.replace(/^--/, "").replace(/^(color|colors|colour)[.-]/i, ""); // other brands' token names may use UK "colour"
   const { l, c, h } = lch(p.hex);
-  if (c < 0.03) return l > 0.9 ? "Light" : l < 0.3 ? "Dark" : "Grey";
+  if (c < 0.03) return l > 0.9 ? "Light" : l < 0.3 ? "Dark" : "Gray";
   const names: [number, string][] = [[20, "Red"], [50, "Orange"], [95, "Yellow"], [140, "Green"], [190, "Teal"], [235, "Cyan"], [270, "Blue"], [305, "Violet"], [345, "Pink"], [360, "Red"]];
   const hue = names.find(([max]) => h <= max)![1];
   return l < 0.42 ? `Deep ${hue.toLowerCase()}` : l > 0.85 ? `Pale ${hue.toLowerCase()}` : hue;
 };
 
 /**
- * Assign brand roles to a bag of colours. Explicit roles win, then names
+ * Assign brand roles to a bag of colors. Explicit roles win, then names
  * ("--brand-primary"), then context ("button", a line saying "accent"), then
- * prominence among chromatic colours. Leaves a role empty rather than guess
+ * prominence among chromatic colors. Leaves a role empty rather than guess
  * wildly; the theme engine derives what's missing.
  */
 export function inferColors(cands: ColorCandidate[]): InferredColors {
@@ -161,7 +161,7 @@ export function inferColors(cands: ColorCandidate[]): InferredColors {
     if (best) reason = strength === 3 ? "stated by the source" : strength >= 2 ? `named “${best.names[0]}”` : `described as ${role}`;
     else if (fallback) {
       best = free.find(fallback);
-      if (best) reason = "most prominent remaining colour";
+      if (best) reason = "most prominent remaining color";
     }
     if (!best) return undefined;
     used.add(best);
@@ -175,8 +175,8 @@ export function inferColors(cands: ColorCandidate[]): InferredColors {
     return k.chromatic && !k.nearWhite;
   };
   const primary = pick("primary", brandish, brandish) ?? pick("primary", (p) => !looks(p.hex).nearWhite, (p) => looks(p.hex).l < 0.5);
-  // A second brand colour must differ in hue, or be a much darker/lighter colour that is still
-  // saturated: pale tints and washes of the primary are UI backgrounds, not brand colours.
+  // A second brand color must differ in hue, or be a much darker/lighter color that is still
+  // saturated: pale tints and washes of the primary are UI backgrounds, not brand colors.
   const distinct = (p: Pooled) => {
     const a = lch(p.hex);
     if (a.l > 0.86 && a.c < 0.09 && !p.roles.size && !p.names.length) return false;
@@ -188,7 +188,7 @@ export function inferColors(cands: ColorCandidate[]): InferredColors {
   const solid = (p: Pooled) => distinct(p) && looks(p.hex).chromatic;
   const secondary = pick("secondary", (p) => brandish(p) && distinct(p), (p) => solid(p) && p.weight / total > 0.04);
   const accent = pick("accent", (p) => brandish(p) && distinct(p), (p) => solid(p) && p.weight / total > 0.03 && (!secondary || distance(p.hex, secondary.hex) > 0.08));
-  // Pure black/white say nothing about a brand's grey tint; prefer a tinted grey when there is one.
+  // Pure black/white say nothing about a brand's gray tint; prefer a tinted gray when there is one.
   const tinted = (p: Pooled) => looks(p.hex).c < 0.07 && !looks(p.hex).nearWhite && !(looks(p.hex).c < 0.006 && (looks(p.hex).l < 0.2 || looks(p.hex).l > 0.9));
   const midTone = (p: Pooled) => tinted(p) && looks(p.hex).l > 0.2 && looks(p.hex).l < 0.8;
   const neutral =
@@ -204,7 +204,7 @@ export function inferColors(cands: ColorCandidate[]): InferredColors {
 /**
  * Collapse tonal scales ("blue-50 … blue-900", "primary.500") to one
  * representative per scale (the DEFAULT/base tone, else the tone nearest 600),
- * so a 10-step palette counts as one brand colour, not ten.
+ * so a 10-step palette counts as one brand color, not ten.
  */
 export function collapseScales(cands: ColorCandidate[]): ColorCandidate[] {
   const groups = new Map<string, { tone: number; c: ColorCandidate }[]>();

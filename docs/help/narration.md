@@ -15,7 +15,7 @@ Any block can have **narration**: a slim audio player above or below the block, 
 2. Choose how to make it:
    - **Upload**: an MP3, M4A, OGG, WAV or WebM file.
    - **Record**: record with your microphone (your browser asks for permission the first time). Listen back, then **Use recording**, or **Record again**.
-   - **AI voice**: edit the script (it starts as the block's text), pick a voice and select **Create narration**. The script becomes the transcript. AI voices appear when your organisation's server has a text-to-speech service connected (see [Self-hosting](/help/self-hosting)).
+   - **AI voice**: edit the script (it starts as the block's text), pick a voice and select **Create narration**. The script becomes the transcript. AI voices appear when your organization's server has a text-to-speech service connected (see [Self-hosting](/help/self-hosting)).
 3. Choose **Player above** or **Player below** the content.
 4. Write the **Transcript**. Learners open it from the player.
 

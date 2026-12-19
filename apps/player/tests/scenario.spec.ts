@@ -53,7 +53,7 @@ test("good path: effects raise trust, the decision routes to the good ending", a
 test("bad path: feedback, trust reset, the fallback ending; restart resets variables", async ({ page }) => {
   await open(page, true);
   await press(page, /The launch was a mess/);
-  await expect(page.locator(".cf-scenario__bubble")).toContainText("That's a judgement");
+  await expect(page.locator(".cf-scenario__bubble")).toContainText("That's a judgment");
   await expect(page.getByRole("definition")).toHaveText("0");
   await press(page, "Continue");
   await expect(page.locator(".cf-scenario__outcome")).toHaveText("That didn't go well");

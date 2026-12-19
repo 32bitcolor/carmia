@@ -22,7 +22,7 @@ export async function assertNoPendingImages(courseId: string) {
   if (await prisma.courseImageUpdate.count({ where: { courseId, status: "pending" } })) throw new Error(PUBLISH_BLOCKED);
 }
 
-/** After a refresh run: tell each updated course's owner (and the organisation owners) what's waiting for review. */
+/** After a refresh run: tell each updated course's owner (and the organization owners) what's waiting for review. */
 export async function notifyImageReviews(runId: string) {
   const updates = await prisma.courseImageUpdate.findMany({ where: { runId } });
   if (!updates.length) return;

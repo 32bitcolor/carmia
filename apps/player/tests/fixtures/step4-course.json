@@ -101,7 +101,7 @@
      "content": {
       "src": "/_test/clock.webm",
       "title": "A test pattern with a clock",
-      "transcript": "<p>A colourful test pattern counts up for twenty seconds.</p>",
+      "transcript": "<p>A colorful test pattern counts up for twenty seconds.</p>",
       "chapters": [
        {
         "id": "c1",
@@ -161,8 +161,8 @@
         "end": 11,
         "x": 0.7,
         "y": 0.3,
-        "label": "The colour bars",
-        "body": "<p>Engineers use these to check colour.</p>"
+        "label": "The color bars",
+        "body": "<p>Engineers use these to check color.</p>"
        }
       ],
       "endChoices": [

@@ -15,7 +15,7 @@ Use a share link for a quick pilot, a review with people outside your team, or a
 2. Choose a **guestbook**:
    - **No guestbook:** learners start straight away. Results are anonymous, with one learner counted per browser.
    - **Ask for a name:** learners type their name before they start.
-   - **Ask for a name and email:** for following up. Emails are shown only to organisation owners and whoever created the link.
+   - **Ask for a name and email:** for following up. Emails are shown only to organization owners and whoever created the link.
 3. Optionally, set the **expected audience** (how many people you're sending it to; the completion rate is counted against this) and an **expiry date** (the link stops working at the end of that day).
 4. Optionally, set a **password** (at least 4 characters). Learners enter it before the course opens; send it separately from the link.
 5. Choose **Create share link**. The link is copied, ready to paste into an email or chat.

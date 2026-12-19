@@ -1,5 +1,5 @@
 // Keep original images (gap plan A4): an upload with keep=1 is stored byte for byte (PNG, JPEG, GIF, WebP,
-// AVIF) and served with its own type; without it the image is optimised to WebP. A file that only claims to
+// AVIF) and served with its own type; without it the image is optimized to WebP. A file that only claims to
 // be an image, and SVG (never kept: it can carry scripts), are refused.
 // Needs studio :3100. Usage: node tests/keep-original.e2e.mjs
 import { chromium } from "@playwright/test";
@@ -24,7 +24,7 @@ try {
   check(served.headers()["content-type"] === "image/png" && bytes.equals(png), `it's served byte for byte as image/png (${served.headers()["content-type"]}, ${bytes.length} of ${png.length} bytes)`);
 
   const opt = await (await post("shot.png", "image/png", png, false)).json();
-  check(/\.webp$/.test(opt.src), `without keep, the same file is optimised to WebP (${opt.src})`);
+  check(/\.webp$/.test(opt.src), `without keep, the same file is optimized to WebP (${opt.src})`);
 
   const jpg = await sharp({ create: { width: 40, height: 20, channels: 3, background: "#c33" } }).jpeg().toBuffer();
   const kj = await (await post("p.jpg", "image/jpeg", jpg, true)).json();

@@ -131,9 +131,9 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
   const t = useT();
   const { title, labels, series, unit, source, colors } = block.content;
   const editing = useEditing();
-  // Author colours win; otherwise the theme's contrast-checked series palette.
+  // Author colors win; otherwise the theme's contrast-checked series palette.
   const seriesColor = (j: number) => series[j]?.color ?? `var(--cf-series-${(j % 6) + 1})`;
-  /** Bar, column, point or slice colour: per-label colours apply to single-series charts (and every donut). */
+  /** Bar, column, point or slice color: per-label colors apply to single-series charts (and every donut). */
   const pointColor = (i: number, j: number) => (series.length === 1 && colors?.[i]) || seriesColor(j);
   const sliceColor = (i: number) => colors?.[i] ?? `var(--cf-series-${(i % 6) + 1})`;
   const { tokens, reduced } = useMotionTokens();

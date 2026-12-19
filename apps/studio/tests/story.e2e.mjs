@@ -42,7 +42,7 @@ check(tplLesson?.blocks.map((x) => x.type).join() === "statement,list,button", `
 await call("delete_lesson", { course_id: course.id, lesson_id: fromTpl.lesson_id });
 
 // Glossary and footnotes over MCP, linked from text.
-await call("update_course", { course_id: course.id, glossary: [{ id: "sbi", term: "SBI", definition: "<p>Situation, behaviour, impact.</p>" }], footnotes: [{ id: "src", text: "<p>CCL, 2019.</p>" }] });
+await call("update_course", { course_id: course.id, glossary: [{ id: "sbi", term: "SBI", definition: "<p>Situation, behavior, impact.</p>" }], footnotes: [{ id: "src", text: "<p>CCL, 2019.</p>" }] });
 await call("add_blocks", { course_id: course.id, lesson_id: lessonId, blocks: [{ type: "text", content: { body: '<p>Use <a href="#term:sbi">SBI</a><a href="#fn:src">*</a>.</p>' } }] });
 let v = await call("validate_course", { course_id: course.id });
 check(!v.issues.some((i) => /term|footnote/.test(i.code)), `glossary + footnote references validate (${v.issues.filter((i) => /term|footnote/.test(i.code)).map((i) => i.code).join(", ") || "clean"})`);

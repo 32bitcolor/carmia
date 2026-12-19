@@ -25,9 +25,9 @@ export interface StockMedia {
 const SUGGESTIONS = ["teamwork", "office meeting", "laptop", "mountains", "city", "handshake", "classroom", "abstract"];
 
 /**
- * Royalty-free image search (Openverse). Results are limited to licences that
+ * Royalty-free image search (Openverse). Results are limited to licenses that
  * allow commercial use and modification; picking one imports it into this
- * server's assets with the credit and licence filled in.
+ * server's assets with the credit and license filled in.
  */
 export function StockPicker({ initialQuery = "", onPick, onClose }: { initialQuery?: string; onPick: (m: StockMedia) => void; onClose: () => void }) {
   const [q, setQ] = useState(initialQuery);
@@ -197,7 +197,7 @@ export function StockPicker({ initialQuery = "", onPick, onClose }: { initialQue
           <a href="https://commons.wikimedia.org" target="_blank" rel="noopener" className="underline">
             Wikimedia Commons
           </a>
-          , limited to licences that allow commercial use and modification (CC0, public domain, CC BY, CC BY-SA). Credit is added automatically.
+          , limited to licenses that allow commercial use and modification (CC0, public domain, CC BY, CC BY-SA). Credit is added automatically.
         </p>
       </motion.div>
     </motion.div>

@@ -13,11 +13,11 @@ export interface KitOption {
 }
 
 /**
- * Starter themes and the organisation's brand kits in one menu. Picking a kit
+ * Starter themes and the organization's brand kits in one menu. Picking a kit
  * snapshots it into the course (live for everyone); a locked kit can't be
  * swapped out here, only synced to its newest version.
  */
-/** Memoised: its props (the theme included, via structural sharing) don't change while typing. */
+/** Memoized: its props (the theme included, via structural sharing) don't change while typing. */
 export const ThemePicker = memo(function ThemePicker({ doc, theme, kits, readOnly, onError }: { doc: Y.Doc; theme: ThemeSettings; kits: KitOption[]; readOnly: boolean; onError: (e: unknown) => void }) {
   const [busy, setBusy] = useState(false);
   const locked = (theme.kit?.locks.length ?? 0) > 0;

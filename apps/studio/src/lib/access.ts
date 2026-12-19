@@ -26,7 +26,7 @@ export async function courseAccess(user: Pick<SessionUser, "id" | "role">, cours
 const NEED: Record<Exclude<Level, "none">, string> = {
   view: "You don't have access to this course. Ask its owner to share it with you.",
   edit: "You can view this course but not change it. Ask its owner for edit access.",
-  manage: "Only the course's owner (or an organisation owner) can do that.",
+  manage: "Only the course's owner (or an organization owner) can do that.",
 };
 
 /**
@@ -56,7 +56,7 @@ export async function accessibleCourses(user: Pick<SessionUser, "id" | "role">):
 
 /**
  * Courses that appear in someone's lists (library, Review, counts). Like
- * accessibleCourses, except organisation owners see what a member would:
+ * accessibleCourses, except organization owners see what a member would:
  * they can open any course, but other people's private work isn't listed.
  */
 export async function listedCourseIds(user: Pick<SessionUser, "id" | "role">): Promise<string[]> {

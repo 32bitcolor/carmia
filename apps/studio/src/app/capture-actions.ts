@@ -208,7 +208,7 @@ export interface ImageUpdateView {
   createdAt: string;
 }
 
-/** A course's image updates (pending first), and whether this person can review them (course owner or organisation owner). */
+/** A course's image updates (pending first), and whether this person can review them (course owner or organization owner). */
 export async function imageReviewsAction(courseId: string): Promise<Result<{ canReview: boolean; updates: ImageUpdateView[] }>> {
   try {
     const user = await requireUser();
@@ -233,7 +233,7 @@ async function requireReviewer(updateOrCourse: { updateId?: string; courseId?: s
   const user = await requireUser();
   const courseId = updateOrCourse.courseId ?? (await prisma.courseImageUpdate.findUniqueOrThrow({ where: { id: updateOrCourse.updateId! } })).courseId;
   const { courseAccess } = await import("@/lib/access");
-  if ((await courseAccess(user, courseId)) !== "manage") throw new Error("Only the course's owner or an organisation owner can review its image updates.");
+  if ((await courseAccess(user, courseId)) !== "manage") throw new Error("Only the course's owner or an organization owner can review its image updates.");
   return user;
 }
 

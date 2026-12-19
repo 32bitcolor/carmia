@@ -73,7 +73,7 @@ function brandName(title: string | undefined, description: string | undefined, f
 }
 
 /**
- * Read a markdown brand document: colours with their role from the line and
+ * Read a markdown brand document: colors with their role from the line and
  * heading around them, typefaces from typography lines, and voice / do / don't
  * / imagery guidance from their sections. Fenced code goes through the CSS
  * and token parsers.
@@ -140,10 +140,10 @@ export function parseMarkdown(md: string, origin = "SKILL.md", weight = 1): Draf
     const where = headings.map((x) => x.text).join(" › ");
     const sec = section();
 
-    // Guidance lines may mention colours ("Don't use pure black (#000000)"): they stay guidance.
+    // Guidance lines may mention colors ("Don't use pure black (#000000)"): they stay guidance.
     const guidanceMark = /^(✅|✓|✔|👍|❌|✗|✘|🚫|👎|do:|don'?t\b|avoid\b|never\b)/i.test(plain) || sec === "do" || sec === "dont" || sec === "dosdonts" || sec === "voice";
 
-    // Colours, named by the words just before each value.
+    // Colors, named by the words just before each value.
     const found = guidanceMark ? [] : [...line.matchAll(COLOR_RE)];
     if (found.length) {
       for (const f of found) {
@@ -156,7 +156,7 @@ export function parseMarkdown(md: string, origin = "SKILL.md", weight = 1): Draf
           // "#d97757 – Orange, primary accent"
           label = strip(line.slice((f.index ?? 0) + f[0].length)).replace(/^[\s:=–—)(-]+/, "").split(/[,;.(]/)[0]!.trim();
         }
-        label = label.replace(/^(hex|color|colour)\s*/i, "").slice(0, 40);
+        label = label.replace(/^(hex|color|colour)\s*/i, "").slice(0, 40); // brand files may use UK "colour"
         const ctx = `${plain} ${isTable ? tableHeader : ""} ${where}`;
         const role: ColorRole | undefined = /\b(primary|main brand|brand colou?r)\b/i.test(label) ? "primary" : undefined;
         d.colors.push({ value: hex, ...(label && { name: label }), context: ctx, weight: weight * (1 + 1 / (++colorIndex + 1)), ...(role && { role }) });
@@ -251,6 +251,6 @@ export function parseSkillPackage(files: PackageFiles, origin = "skill package")
   }
   // Packaged font files are strong evidence for the families they contain.
   for (const fam of new Set(d.faces.map((f) => f.family))) if (!d.fonts.some((f) => f.family.toLowerCase() === fam.toLowerCase())) d.fonts.push({ family: fam, score: 1 });
-  d.notes = [...new Set(d.notes)].filter((n) => !/No colou?rs? or fonts? were found|No colour or font tokens/.test(n) || !d.colors.length);
+  d.notes = [...new Set(d.notes)].filter((n) => !/No colou?rs? or fonts? were found|No color or font tokens/.test(n) || !d.colors.length);
   return d;
 }

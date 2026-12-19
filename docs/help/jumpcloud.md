@@ -124,7 +124,7 @@ JumpCloud's AI Gateway lets people use Carmia's AI tools (from Claude, ChatGPT, 
 
 ### Connect an AI client to the gateway
 
-People in the app's user groups connect their AI client to the gateway, not to Carmia directly. The gateway URL is the same for every server in your organisation:
+People in the app's user groups connect their AI client to the gateway, not to Carmia directly. The gateway URL is the same for every server in your organization:
 
 | JumpCloud region | Gateway URL |
 | --- | --- |

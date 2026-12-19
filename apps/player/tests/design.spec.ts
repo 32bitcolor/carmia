@@ -118,7 +118,7 @@ test("learners mark lessons complete; full-width lesson buttons", async ({ page 
   await expect(page.locator(".cf-lessons li[data-done]")).toHaveCount(1);
 });
 
-test("lesson headers: custom colour, black, image with a light wash, hidden", async ({ page }) => {
+test("lesson headers: custom color, black, image with a light wash, hidden", async ({ page }) => {
   const image = golden.cover.image;
   for (const [label, lessonHeader] of [
     ["custom", { surface: "custom", color: "#7a1f5c", size: "L" }],

@@ -13,7 +13,7 @@ The mark is a faceted songbird. *Carmia* comes from the Latin *carmen*, "song"; 
 | `carmia-app-icon-light.svg` | App icon on a mist tile (alternative). |
 | `carmia-favicon.svg` | Browser tab icon: a simplified seven-facet bird so it holds up at 16 px. Same as `apps/studio/src/app/icon.svg` and the `Logo` component. |
 
-Colours: navy `#002B49`, deep navy `#001B30`, ocean `#0E5F7A`, teal `#41C8C3`, amber `#FFA800`, mist `#F0FCFD`.
+Colors: navy `#002B49`, deep navy `#001B30`, ocean `#0E5F7A`, teal `#41C8C3`, amber `#FFA800`, mist `#F0FCFD`.
 
 Keep clear space of at least half the bird's height around the mark. Below 48 px use the favicon file.
 

@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { originalImage, processImage, saveAsset } from "./assets";
 import { prisma } from "./db";
 
-/** Download a public image (vetted like every untrusted URL: public addresses only, redirects re-checked), normalise it like an upload, and record it as an asset. */
+/** Download a public image (vetted like every untrusted URL: public addresses only, redirects re-checked), normalize it like an upload, and record it as an asset. */
 export async function importUrlImage(src: string, uploaderId: string, keepOriginal = false) {
   if (!/^https:/i.test(src.trim())) throw new Error("Only public https image URLs are allowed.");
   const { safeFetch } = await import("./net");

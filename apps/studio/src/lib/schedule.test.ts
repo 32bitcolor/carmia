@@ -28,7 +28,7 @@ describe("refresh schedules", () => {
     expect(isDue(new Date("2026-11-08T06:05:00Z"), "UTC", daily, new Date("2026-11-08T06:00:30Z"))).toBe(false);
     expect(isDue(new Date(), "UTC", { ...daily, schedule: "off" }, null)).toBe(false);
   });
-  it("uses the organisation's time zone", () => {
+  it("uses the organization's time zone", () => {
     // 06:00 in Chicago is 12:00Z in November.
     const set = new Date("2026-11-07T00:00:00Z");
     expect(isDue(new Date("2026-11-07T11:59:00Z"), "America/Chicago", daily, set)).toBe(false);

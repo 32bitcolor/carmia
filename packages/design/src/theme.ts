@@ -12,7 +12,7 @@ export interface SurfaceTokens {
   fgHeading: string;
   fgMuted: string;
   border: string;
-  /** Interactive colour (links, icons, controls) legible on this surface. */
+  /** Interactive color (links, icons, controls) legible on this surface. */
   accent: string;
   /** Solid fill for primary buttons / selected states on this surface. */
   fill: string;
@@ -36,11 +36,11 @@ export interface ThemeTokens {
   preset: ThemePreset;
   palettes: { primary: Palette; secondary: Palette; accent: Palette; neutral: Palette };
   surfaces: Record<Surface, SurfaceTokens>;
-  /** Surfaces for custom block background colours (by lower-case #rrggbb). */
+  /** Surfaces for custom block background colors (by lower-case #rrggbb). */
   custom: Record<string, SurfaceTokens>;
   /**
-   * Author accent colours (button, divider, marker colours), by lower-case #rrggbb: the fill
-   * as chosen, its text colour, and a line/icon colour per surface that keeps 3:1 there.
+   * Author accent colors (button, divider, marker colors), by lower-case #rrggbb: the fill
+   * as chosen, its text color, and a line/icon color per surface that keeps 3:1 there.
    */
   accents: Record<string, { fill: string; fillFg: string; line: Record<string, string> }>;
   /** `ui`: buttons, menus and labels (absent: the body font). */
@@ -53,7 +53,7 @@ export interface ThemeTokens {
   cardStyle: ThemePreset["cardStyle"];
   shadow: { 1: string; 2: string; 3: string };
   motion: MotionTokens;
-  /** Every place the solver had to move a colour to meet contrast. */
+  /** Every place the solver had to move a color to meet contrast. */
   adjustments: string[];
 }
 
@@ -63,19 +63,19 @@ const RADIUS: Record<Shape, ThemeTokens["radius"]> = {
   round: { sm: 10, md: 18, lg: 28 },
 };
 
-/** True when `hex` is a light colour (so the surface behind it is dark). */
+/** True when `hex` is a light color (so the surface behind it is dark). */
 const isLight = (hex: string) => contrast(hex, "#000000") > contrast(hex, "#ffffff");
 
 const SEMANTIC_HUES = { success: 150, danger: 25, warning: 70, info: 245 } as const;
 
 const HEX6 = /^#[0-9a-f]{6}$/i;
-/** Prefix marking an accent colour (not a background) in the list courseBackgrounds returns. */
+/** Prefix marking an accent color (not a background) in the list courseBackgrounds returns. */
 export const ACCENT_PREFIX = "accent:";
 
 /**
- * The custom colours a course uses, for resolveTheme: block backgrounds (block style `background`,
- * a note's colour) as plain #rrggbb, and accent colours (button, continue, divider and marker
- * colours) as "accent:#rrggbb".
+ * The custom colors a course uses, for resolveTheme: block backgrounds (block style `background`,
+ * a note's color) as plain #rrggbb, and accent colors (button, continue, divider and marker
+ * colors) as "accent:#rrggbb".
  */
 export function courseBackgrounds(course: { lessons?: { blocks?: { style?: { background?: string }; content?: unknown; type?: string }[] }[]; lessonHeader?: { surface?: string; color?: string } }): string[] {
   const seen = new Set<string>();
@@ -86,7 +86,7 @@ export function courseBackgrounds(course: { lessons?: { blocks?: { style?: { bac
       if (color) seen.add(b.type === "note" ? color : ACCENT_PREFIX + color);
       if (typeof c.markerColor === "string" && HEX6.test(c.markerColor)) seen.add(ACCENT_PREFIX + c.markerColor.toLowerCase());
     }
-  // Lesson headers: "black" and a custom colour are solved like any custom background.
+  // Lesson headers: "black" and a custom color are solved like any custom background.
   const h = course.lessonHeader;
   if (h?.surface === "black") seen.add("#000000");
   if (h?.surface === "custom" && h.color && /^#[0-9a-f]{6}$/i.test(h.color)) seen.add(h.color.toLowerCase());
@@ -103,7 +103,7 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}, backgrounds:
   const primary = toOklch(brand.primary ?? preset.primary);
   const secondary = toOklch(brand.secondary ?? preset.secondary ?? toHex({ ...primary, h: (primary.h + 30) % 360 }));
   const accent = toOklch(brand.accent ?? preset.accent ?? toHex({ ...primary, h: (primary.h + 180) % 360 }));
-  // Greys are tinted towards the brand's neutral if it has one, else towards the primary hue.
+  // Grays are tinted towards the brand's neutral if it has one, else towards the primary hue.
   const neutralIn = brand.neutral ? toOklch(brand.neutral) : null;
   const tintH = neutralIn && neutralIn.c > 0.004 ? neutralIn.h : primary.h;
   const neutralTint = neutralIn ? Math.min(Math.max(neutralIn.c, 0.002), 0.035) : preset.neutralTint;
@@ -165,7 +165,7 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}, backgrounds:
   if (mode === "light") {
     const page = toHex({ mode: "oklch", l: 0.993, c: Math.min(0.003, neutralTint * 0.4), h: tintH });
     const brandFg = onColor(brandHex, primary.h);
-    // Buttons keep the exact brand colour when its label passes AA and the button stands out (3:1).
+    // Buttons keep the exact brand color when its label passes AA and the button stands out (3:1).
     const brandFill = (bg: string) => (contrast(brandFg, brandHex) >= 4.5 && contrast(brandHex, bg) >= 3 ? brandHex : undefined);
     surfaces = {
       page: build("page", page, { dark: false, accentSeed: primary, fill: brandFill(page) }),
@@ -191,8 +191,8 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}, backgrounds:
     };
   }
 
-  // Custom colours get the same treatment as the built-in surfaces: dark ones get light
-  // text and a light accent, light ones the brand colour where it passes.
+  // Custom colors get the same treatment as the built-in surfaces: dark ones get light
+  // text and a light accent, light ones the brand color where it passes.
   const custom: Record<string, SurfaceTokens> = {};
   const accentHexes: string[] = [];
   for (const raw of backgrounds) {
@@ -207,8 +207,8 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}, backgrounds:
     custom[bg] = build(`bg${bg}`, bg, { dark, accentSeed: dark ? toOklch(P[300]) : primary, fill });
   }
 
-  // Accent colours keep the author's fill (text on it is solved); lines and icons drawn in the
-  // colour straight on a surface are nudged to 3:1 against that surface (WCAG 1.4.11).
+  // Accent colors keep the author's fill (text on it is solved); lines and icons drawn in the
+  // color straight on a surface are nudged to 3:1 against that surface (WCAG 1.4.11).
   const accents: ThemeTokens["accents"] = {};
   for (const hex of accentHexes) {
     if (!HEX6.test(hex) || accents[hex]) continue;

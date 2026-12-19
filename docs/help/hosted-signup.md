@@ -5,13 +5,13 @@ section: Self-hosting
 order: 62
 ---
 
-With hosted sign-up on, anyone can visit **/signup** on your Carmia and ask for one of their own. You approve each request by hand. Your server then starts a **separate install** for them at its own address, such as `fernwood.example.com`. Each install has its own database, uploads, members and settings, so nothing is shared between organisations.
+With hosted sign-up on, anyone can visit **/signup** on your Carmia and ask for one of their own. You approve each request by hand. Your server then starts a **separate install** for them at its own address, such as `fernwood.example.com`. Each install has its own database, uploads, members and settings, so nothing is shared between organizations.
 
-![The sign-up page: organisation, address, name, work email, password and an optional note.](/help/hosted-signup.png "Sign-up")
+![The sign-up page: organization, address, name, work email, password and an optional note.](/help/hosted-signup.png "Sign-up")
 
 ## What the requester sees
 
-1. They fill in their organisation, the address they'd like, their name, work email and a password (typed twice). The address is suggested from the organisation name and checked as they type: reserved and taken addresses are flagged.
+1. They fill in their organization, the address they'd like, their name, work email and a password (typed twice). The address is suggested from the organization name and checked as they type: reserved and taken addresses are flagged.
 2. They're taken to a **status page** and emailed a link to it. The page shows *Request received → Approved → Ready to use*.
 3. When their install is ready, they're emailed. They **sign in at their own address with the email and password they chose**: they're its owner. Then they invite their team from **Admin → Members**.
 

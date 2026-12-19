@@ -37,6 +37,6 @@ AI assistants do the same with `add_lesson` and a `template_id` (see `list_templ
 - Several blocks: **Manage blocks**, tick them, then **Save as template**. This is also how to copy blocks into another course: save them as a template, then insert it there.
 - A whole lesson's blocks: **⋯ → Save blocks as template** in the lesson list.
 
-Templates are shared with everyone in your organisation. Links that only make sense in one course are removed when you save: jumps to a lesson, question bank draws, glossary terms and footnotes.
+Templates are shared with everyone in your organization. Links that only make sense in one course are removed when you save: jumps to a lesson, question bank draws, glossary terms and footnotes.
 
 To delete a saved template, hover it in the **Templates** tab and choose the bin icon. The person who saved it, or an owner, can delete it; built-in templates stay.

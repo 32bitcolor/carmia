@@ -3,7 +3,7 @@
 // (no account) comments at a moment; the team replies and resolves; a new version keeps earlier comments
 // tagged; a PDF renders with pdf.js and takes page pins; an image takes pins; upload checks (magic bytes,
 // kind, a new version must be the same kind); comments off, password and link off; the file route needs a
-// reviewer session and serves byte ranges; files over 95 MB go up in resumable chunks (API and dialog); CSV export neutralises formulas; axe on every screen; delete.
+// reviewer session and serves byte ranges; files over 95 MB go up in resumable chunks (API and dialog); CSV export neutralizes formulas; axe on every screen; delete.
 // MCP: share from a URL (the repo's own public sample files on GitHub), comment with anchors, read them back,
 // resolve, a new version, settings, refusing private addresses, delete.
 // Needs studio :3100 and internet. Usage: node tests/file-review.e2e.mjs <dir with clip.mp4 clip2.mp4 doc.pdf mock.png fake.pdf>
@@ -156,7 +156,7 @@ try {
   { const v = await axe(r2.p); check(v.length === 0, `axe: PDF review ${v.join(", ")}`); }
   await comment(r2.p, "=HYPERLINK(\"http://evil\")");
   const csv = await (await api(`/api/file-reviews/${pdf.id}/export`)).text();
-  check(csv.includes('"Page 2 (pinned)"') && csv.includes(`"'=HYPERLINK(""http://evil"")"`), "CSV export with where-labels, formulas neutralised");
+  check(csv.includes('"Page 2 (pinned)"') && csv.includes(`"'=HYPERLINK(""http://evil"")"`), "CSV export with where-labels, formulas neutralized");
 
   /* ---------------------------------------------------------------- image */
   const img = await (await uploadVia(`/api/file-reviews?name=mock.png`, "mock.png", "image/png")).json();

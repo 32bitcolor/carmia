@@ -2,7 +2,7 @@
 
 ## Step 1: performance budget and quality gates ✅ (2026-10-29)
 
-- **Bundle budget met: 142 KB gzipped initial JS**, down from 190 KB. The course is validated and its light/dark themes precomputed at build time (`virtual:cf-course`). Zod and the colour engine load only for `?review`, `?theme=` or `?src=`. `pnpm --filter @carmia/player build` fails if the budget is exceeded (`scripts/check-budget.mjs`).
+- **Bundle budget met: 142 KB gzipped initial JS**, down from 190 KB. The course is validated and its light/dark themes precomputed at build time (`virtual:cf-course`). Zod and the color engine load only for `?review`, `?theme=` or `?src=`. `pnpm --filter @carmia/player build` fails if the budget is exceeded (`scripts/check-budget.mjs`).
 - **New gates**, all green (52 Playwright tests in total):
   - `keyboard.spec.ts`: 6 keyboard-only journeys (cover, continue gate, accordion, tabs with arrows/Home/End, flashcards, knowledge check, sidebar focus visibility).
   - `visual.spec.ts`: 12 screenshot baselines (meridian light desktop, nocturne dark desktop, meridian mobile × cover + 3 lessons), stable across runs. Update deliberately with `npx playwright test visual --update-snapshots`.
@@ -16,7 +16,7 @@
 - **`apps/studio`** (AGPL): Next.js 16 + Prisma 7 / Postgres.
   - First-run owner setup, protected by `SETUP_TOKEN` on public servers.
   - Email/password sign-in: scrypt hashes and a signed, httpOnly session cookie.
-  - Course dashboard with covers, brand colours and lesson counts.
+  - Course dashboard with covers, brand colors and lesson counts.
   - Create a course from a blank or sample template; JSON export.
 - **`packages/collab`** (MIT): the course as a Yjs document. Validated operations (add, update, move, duplicate and delete for blocks and lessons) used by every editor. Invalid edits are rejected and rolled back. 5 tests, including concurrent edits from two editors converging.
 - **`apps/collab`** (AGPL): Hocuspocus server.
@@ -42,7 +42,7 @@
 - **Inspector generated from each block's JSON Schema.** It covers layout variants with descriptions and every content field: add/move/remove items, media with a click-to-set focal point, enums, numbers, toggles, rich text. It also has a style tab (surface swatches rendered in the course theme, width, spacing, entrance, stagger). New blocks get an inspector automatically.
 - **Undo/redo** via `Y.UndoManager`, covering local changes only, so it never reverts a co-editor. Discrete actions are single steps; typing merges.
 - **Keyboard:** `/` insert · `↑↓` select · `Alt+↑↓` move · `Ctrl+D` duplicate · `Del` delete · `Esc` · `Ctrl+Z` / `Ctrl+Shift+Z`.
-- **Collaboration:** co-editors' selected blocks are outlined in their colour with a name label. Invalid edits (e.g. removing a required item) are refused with a toast and rolled back.
+- **Collaboration:** co-editors' selected blocks are outlined in their color with a name label. Invalid edits (e.g. removing a required item) are refused with a toast and rolled back.
 - **Verified** (`tests/studio-editor.e2e.mjs`, 10 steps): inline and rich-text edits sync live to a second browser, insert via `/`, inspector layout and background changes, list items, keyboard reorder, single-step undo, minimum-item guard, Delete, persistence across reload, zero console errors. All gates green: 28 unit tests, 52 Playwright tests, player 142.8 KB.
 - **Fixes along the way:** expression-bodied effects returned values that React called as cleanup functions. The edge proxy now re-resolves containers per request (no 502s after deploys).
 
@@ -61,7 +61,7 @@
   - stored on the `assets` volume and served immutable
   - upload, drop or paste in the inspector, or drop a file straight onto an image block
 - **Free stock images:**
-  - Openverse, falling back automatically to Wikimedia Commons; licences limited to CC0, public domain, CC BY and CC BY-SA
+  - Openverse, falling back automatically to Wikimedia Commons; licenses limited to CC0, public domain, CC BY and CC BY-SA
   - picks are imported, not hotlinked, with credit and alt text prefilled
   - the server only fetches by provider id, and keeps recent results' metadata so imports don't depend on a second upstream call
 - **Studio accessibility gate** (`apps/studio/tests/a11y.spec.ts`): zero WCAG 2.2 AA violations across login, dashboard, editor, inspector (content and style), block picker, lesson menu, preview chrome and stock picker. Fixed along the way: field names on editable text, contrast, the picker's listbox pattern, button names, reduced motion in studio chrome.

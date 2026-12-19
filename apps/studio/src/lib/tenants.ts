@@ -88,7 +88,7 @@ export async function requestTenant(input: SignupInput, ip: string): Promise<{ t
   const email = input.email.trim().toLowerCase().slice(0, 200);
   const slug = input.slug.trim().toLowerCase();
   const note = input.note?.trim().slice(0, 1000) || null;
-  if (!orgName) throw new Error("Enter your organisation's name.");
+  if (!orgName) throw new Error("Enter your organization's name.");
   if (!name) throw new Error("Enter your name.");
   if (!EMAIL.test(email)) throw new Error("Enter a valid email address.");
   if (input.password.length < 10) throw new Error("Use a password of at least 10 characters.");
@@ -200,7 +200,7 @@ export async function removeTenant(user: SessionUser, id: string, confirm: strin
 /* ------------------------------------------------------------------ host agent */
 
 /** The host agent authenticates with TENANT_AGENT_SECRET (a separate secret from INTERNAL_SECRET). */
-export function agentAuthorised(req: Request) {
+export function agentAuthorized(req: Request) {
   const want = process.env.TENANT_AGENT_SECRET ?? "";
   const got = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   if (want.length < 32 || got.length !== want.length) return false;

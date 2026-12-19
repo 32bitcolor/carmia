@@ -19,8 +19,8 @@ import { decrypt, encrypt } from "./reviews";
  * has versions (upload a new file to the same link) and the same link rules as course review links
  * (Admin → Settings: on/off, password required, longest expiry).
  *
- * Who can do what: everyone in the organisation can see file reviews (In review); editors and owners can
- * comment, reply and resolve; the person who shared it and organisation owners can change or delete it.
+ * Who can do what: everyone in the organization can see file reviews (In review); editors and owners can
+ * comment, reply and resolve; the person who shared it and organization owners can change or delete it.
  * Files live in data/assets/review/, outside /assets/, so they're only served through the review.
  */
 
@@ -126,7 +126,7 @@ async function load(id: string) {
 }
 async function loadManaged(user: SessionUser, id: string) {
   const fr = await load(id);
-  if (!canManage(user, fr)) throw new Error("Only the person who shared this file, or an organisation owner, can change it.");
+  if (!canManage(user, fr)) throw new Error("Only the person who shared this file, or an organization owner, can change it.");
   return fr;
 }
 

@@ -100,7 +100,7 @@ function LessonMenu({ onRename, onSection, onRemoveSection, hasSection, onDuplic
   );
 }
 
-/** One lesson in the list. Memoised: while typing, only the row of the lesson being edited re-renders (its callbacks are stable and take the lesson id). */
+/** One lesson in the list. Memoized: while typing, only the row of the lesson being edited re-renders (its callbacks are stable and take the lesson id). */
 const LessonRow = memo(function LessonRow({ lesson, index, active, total, actions, readOnly, onDragEnd, editSection = false, onSectionEdited }: { lesson: OutlineLesson; index: number; active: boolean; total: number; actions: OutlineActions; readOnly: boolean; onDragEnd: (id: string) => void; editSection?: boolean; onSectionEdited?: () => void }) {
   const controls = useDragControls();
   const [menu, setMenu] = useState(false);
@@ -244,7 +244,7 @@ const LessonRow = memo(function LessonRow({ lesson, index, active, total, action
   );
 });
 
-/** Lesson list: select, drag to reorder, double-click or menu to rename, duplicate, delete. Memoised (see OutlineLesson). */
+/** Lesson list: select, drag to reorder, double-click or menu to rename, duplicate, delete. Memoized (see OutlineLesson). */
 export const LessonOutline = memo(function LessonOutline({ lessons, activeId, actions, readOnly, bankCount = 0, banksActive = false, glossaryCount = 0, glossaryActive = false, micro = false }: { lessons: OutlineLesson[]; activeId: string; actions: OutlineActions; readOnly: boolean; bankCount?: number; banksActive?: boolean; glossaryCount?: number; glossaryActive?: boolean; micro?: boolean }) {
   const ids = lessons.map((l) => l.id);
   const [order, setOrder] = useState(ids);
@@ -260,7 +260,7 @@ export const LessonOutline = memo(function LessonOutline({ lessons, activeId, ac
   const [fromTemplate, setFromTemplate] = useState(false);
   const [editSectionId, setEditSectionId] = useState<string | null>(null);
   const sectionEdited = useCallback(() => setEditSectionId(null), []);
-  // Stable for the memoised rows; reads the order as it is when the drag ends.
+  // Stable for the memoized rows; reads the order as it is when the drag ends.
   const latest = useRef({ order, ids });
   latest.current = { order, ids };
   const dragEnd = useCallback(

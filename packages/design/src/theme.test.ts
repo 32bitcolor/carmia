@@ -4,18 +4,18 @@ import { PRESETS } from "./presets.ts";
 import { courseBackgrounds, SURFACES, resolveTheme } from "./theme.ts";
 import { themeToCss } from "./css.ts";
 
-// The contrast contract from DESIGN-SPEC §2.1 must hold for ANY brand colour,
+// The contrast contract from DESIGN-SPEC §2.1 must hold for ANY brand color,
 // on every surface, in both modes.
 const hues = Array.from({ length: 24 }, (_, i) => i * 15);
 const lightness = [0.35, 0.55, 0.7, 0.85];
-const brandColours = hues.flatMap((h) => lightness.map((l) => `oklch(${l} 0.16 ${h})`));
+const brandColors = hues.flatMap((h) => lightness.map((l) => `oklch(${l} 0.16 ${h})`));
 
 describe("contrast contract", () => {
   for (const preset of Object.keys(PRESETS)) {
     for (const mode of ["light", "dark"] as const) {
-      it(`${preset}/${mode}: holds for ${brandColours.length} brand colours`, () => {
+      it(`${preset}/${mode}: holds for ${brandColors.length} brand colors`, () => {
         const failures: string[] = [];
-        for (const primary of brandColours) {
+        for (const primary of brandColors) {
           const t = resolveTheme({ preset, mode, brand: { primary } });
           for (const s of SURFACES) {
             const v = t.surfaces[s];
@@ -43,7 +43,7 @@ describe("contrast contract", () => {
 });
 
 describe("solve", () => {
-  it("leaves a passing colour untouched", () => {
+  it("leaves a passing color untouched", () => {
     expect(solve("#1a1a1a", "#ffffff", 4.5)).toEqual({ hex: "#1a1a1a", adjusted: false });
   });
   it("moves lightness only, keeping hue", () => {
@@ -52,19 +52,19 @@ describe("solve", () => {
     expect(contrast(r.hex, "#ffffff")).toBeGreaterThanOrEqual(4.5);
     expect(Math.abs(toOklch(r.hex).h - toOklch("#ffd166").h)).toBeLessThan(12);
   });
-  it("keeps the exact brand colour on the brand surface", () => {
+  it("keeps the exact brand color on the brand surface", () => {
     const t = resolveTheme({ preset: "meridian", brand: { primary: "#2f5bea" } });
     expect(t.surfaces.brand.bg).toBe("#2f5bea");
   });
 });
 
 describe("custom block backgrounds", () => {
-  it("solves every text colour on any background, light or dark, in both modes", () => {
-    const colours = ["#7a1f5c", "#ffe066", "#002b49", "#f0fcfd", "#ff631e", "#777777", "#000000", "#ffffff"];
+  it("solves every text color on any background, light or dark, in both modes", () => {
+    const colors = ["#7a1f5c", "#ffe066", "#002b49", "#f0fcfd", "#ff631e", "#777777", "#000000", "#ffffff"];
     const failures: string[] = [];
     for (const mode of ["light", "dark"] as const) {
-      const t = resolveTheme({ preset: "meridian", mode, brand: { primary: "#ff631e" } }, colours);
-      for (const bg of colours) {
+      const t = resolveTheme({ preset: "meridian", mode, brand: { primary: "#ff631e" } }, colors);
+      for (const bg of colors) {
         const v = t.custom[bg]!;
         expect(v.bg).toBe(bg);
         for (const [name, fg, min] of [["fg", v.fg, 4.5], ["fgHeading", v.fgHeading, 4.5], ["fgMuted", v.fgMuted, 4.5], ["accent", v.accent, 4.5], ["focus", v.focus, 3]] as const) {
@@ -75,14 +75,14 @@ describe("custom block backgrounds", () => {
     }
     expect(failures).toEqual([]);
   });
-  it("emits a rule per colour, collected from the course", () => {
+  it("emits a rule per color, collected from the course", () => {
     const course = { lessons: [{ blocks: [{ style: { background: "#7A1F5C" } }, { style: {} }, { style: { background: "#7a1f5c" } }] }] };
     expect(courseBackgrounds(course)).toEqual(["#7a1f5c"]);
     expect(themeToCss(resolveTheme({}, courseBackgrounds(course)))).toContain('.cf-theme [data-bg="#7a1f5c"]{--cf-bg:#7a1f5c;');
   });
 });
 
-describe("accent colours", () => {
+describe("accent colors", () => {
   const course = {
     lessons: [
       {
@@ -90,12 +90,12 @@ describe("accent colours", () => {
           { type: "button", content: { color: "#FFE14D" } },
           { type: "labeled-graphic", content: { markerColor: "#1d4ed8" } },
           { type: "note", content: { color: "#0f766e" } },
-          { type: "divider", content: { color: "not-a-colour" } },
+          { type: "divider", content: { color: "not-a-color" } },
         ],
       },
     ],
   };
-  it("collects accents and note colours from block content", () => {
+  it("collects accents and note colors from block content", () => {
     expect(courseBackgrounds(course).sort()).toEqual(["#0f766e", "accent:#1d4ed8", "accent:#ffe14d"]);
   });
   it("keeps the fill, solves its text, and keeps lines at 3:1 on every surface, in both modes", () => {

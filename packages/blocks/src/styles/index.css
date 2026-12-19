@@ -53,7 +53,7 @@
 }
 }
 
-/* Anything that switches surface re-resolves its text colour from that surface. */
+/* Anything that switches surface re-resolves its text color from that surface. */
 :where(.cf-theme [data-surface]) {
   color: var(--cf-fg);
 }
@@ -214,7 +214,7 @@
   background: linear-gradient(var(--cf-accent), color-mix(in oklab, var(--cf-accent) 40%, transparent));
 }
 .cf-statement[data-variant="marker"] .cf-statement__text { font-size: clamp(1.35rem, 1.05rem + 1.1vw, 1.9rem); }
-/* Rise's statements A–D. Bold words keep the text colour (Rise sets them apart by weight only). */
+/* Rise's statements A–D. Bold words keep the text color (Rise sets them apart by weight only). */
 .cf-statement:is([data-variant="framed"], [data-variant="accent"], [data-variant="shaded"], [data-variant="shaded-accent"]) .cf-statement__text :is(em, strong) { color: inherit; }
 .cf-statement:is([data-variant="framed"], [data-variant="accent"], [data-variant="shaded"], [data-variant="shaded-accent"]) .cf-statement__text strong { font-weight: 700; }
 .cf-statement[data-variant="framed"] .cf-statement__body { text-align: center; padding-block: clamp(28px, 3.6vw, 40px); border-block: 1px solid var(--cf-border); }
@@ -758,7 +758,7 @@
 
 /*
  * As many 230px-or-wider columns as fit (as before), but a row with fewer cards (one or two cards, or the
- * last row) is centred, like Rise, instead of leaving empty columns on the right.
+ * last row) is centered, like Rise, instead of leaving empty columns on the right.
  */
 .cf-cardgrid {
   --cf-cardgrid-gap: clamp(14px, 2vw, 22px);
@@ -868,7 +868,7 @@
   font-weight: 600;
   color: var(--cf-accent);
 }
-/* A text-only side sits centred on the card (as in Rise), with the flip hint along the bottom. */
+/* A text-only side sits centered on the card (as in Rise), with the flip hint along the bottom. */
 .cf-card__face:not(:has(img)) { text-align: center; padding-bottom: calc(clamp(18px, 2.4vw, 26px) + 1.8em); }
 .cf-card__face:not(:has(img)) .cf-card__text { margin-block: auto; }
 .cf-card__face:not(:has(img)) .cf-card__hint { position: absolute; inset-inline: 0; bottom: clamp(14px, 2vw, 20px); justify-content: center; margin: 0; }
@@ -1434,7 +1434,7 @@ a.cf-btn[aria-disabled] { opacity: 0.45; pointer-events: none; }
 .cf-datatable tbody tr:hover { background: var(--cf-hover); }
 [data-variant="striped"] .cf-datatable tbody tr:nth-child(even) { background: color-mix(in oklab, var(--cf-fg) 4%, var(--cf-bg)); }
 [data-variant="bordered"] .cf-datatable th, [data-variant="bordered"] .cf-datatable td { border: 1px solid var(--cf-border); }
-/* A brand header row (Rise's table): the thead is a real brand surface, so its text colour is solved. */
+/* A brand header row (Rise's table): the thead is a real brand surface, so its text color is solved. */
 .cf-datatable thead[data-surface] th { background: var(--cf-bg); color: var(--cf-fg-heading); border-bottom-color: var(--cf-border); }
 .cf-datatable[data-align="center"] :is(th, td), .cf-datatable[data-align="center"] td[data-numeric] { text-align: center; }
 .cf-table__sort { all: unset; display: inline-flex; align-items: center; gap: 0.4em; cursor: pointer; border-radius: 4px; }
@@ -1514,7 +1514,7 @@ a.cf-btn[aria-disabled] { opacity: 0.45; pointer-events: none; }
 .cf-attachment__meta { font-size: var(--cf-step-label); color: var(--cf-fg-muted); margin-top: 0.3em; letter-spacing: 0.02em; }
 @media (max-width: 560px) { .cf-attachment__card { grid-template-columns: auto 1fr; } .cf-attachment__card .cf-btn { grid-column: 1 / -1; justify-self: start; } }
 
-/* Code snippet (always a dark panel; colours from the inverse surface) */
+/* Code snippet (always a dark panel; colors from the inverse surface) */
 .cf-code { border-radius: var(--cf-radius-lg); overflow: hidden; background: var(--cf-bg); color: var(--cf-fg); box-shadow: var(--cf-shadow-2); }
 .cf-code__bar { display: flex; align-items: center; justify-content: space-between; padding: 0.55em 0.8em 0.55em 1.1em; border-bottom: 1px solid var(--cf-border); font-size: var(--cf-step-label); color: var(--cf-fg-muted); }
 .cf-code__file { font-family: var(--cf-font-mono); }
@@ -1667,7 +1667,7 @@ a.cf-btn[aria-disabled] { opacity: 0.45; pointer-events: none; }
 .cf-scenario__end .cf-btn--ghost { background: var(--cf-bg); }
 .cf-scenario__edit { font-size: var(--cf-step-label); color: var(--cf-fg-muted); }
 .cf-scenario__flow, .cf-scenario__thread { display: flex; flex-direction: column; gap: 1em; }
-/* Start card (Rise's scenario start card): centred on the stage, on a raised surface. */
+/* Start card (Rise's scenario start card): centered on the stage, on a raised surface. */
 .cf-scenario__inner[data-intro] { justify-content: center; align-items: center; }
 .cf-scenario__intro { width: min(100%, 34em); border-radius: var(--cf-radius-lg); overflow: hidden; background: var(--cf-bg); color: var(--cf-fg); box-shadow: var(--cf-shadow-3); }
 .cf-scenario__intro-img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
@@ -2443,7 +2443,7 @@ html[data-cf-stepped] :is(.cf-lesson-header, .cf-step, .cf-lesson-footer, .cf-co
 .cf-stepnav__dot:focus-visible, .cf-stepnav__arrow:focus-visible { outline: 2px solid var(--cf-focus); outline-offset: 2px; }
 @media (max-width: 640px) { .cf-stepnav { inset-inline-end: 6px; } }
 
-/* Quiz answer colours (Rise's "Correct / Incorrect answer color"), already contrast-solved by QuizView. */
+/* Quiz answer colors (Rise's "Correct / Incorrect answer color"), already contrast-solved by QuizView. */
 .cf-quiz[data-answer-colors] .cf-quiz__card {
   --cf-success: var(--cf-quiz-correct);
   --cf-danger: var(--cf-quiz-incorrect);
@@ -2456,10 +2456,10 @@ html[data-cf-stepped] :is(.cf-lesson-header, .cf-step, .cf-lesson-footer, .cf-co
 .cf-quiz__timer-toggle:hover { color: var(--cf-fg); text-decoration: underline; }
 .cf-kc__video { margin: 0.75em 0 1em; }
 
-/* ------------------------------------------------- author colours and shapes */
+/* ------------------------------------------------- author colors and shapes */
 
-/* An author colour (data-accent, solved per surface by the theme): filled controls keep the
-   colour with a solved label colour; lines and icons use the 3:1 line colour. */
+/* An author color (data-accent, solved per surface by the theme): filled controls keep the
+   color with a solved label color; lines and icons use the 3:1 line color. */
 [data-accent] { --cf-fill: var(--cf-acc-fill); --cf-fill-fg: var(--cf-acc-fg); }
 .cf-divider__wrap { display: contents; }
 .cf-divider__wrap[data-accent] { --cf-accent: var(--cf-acc-line); --cf-border: var(--cf-acc-line); }
@@ -2472,7 +2472,7 @@ html[data-cf-stepped] :is(.cf-lesson-header, .cf-step, .cf-lesson-footer, .cf-co
 .cf-buttons[data-full] .cf-btn { width: 100%; }
 .cf-buttons[data-align="end"] { justify-content: flex-end; }
 
-/* A note in the author's colour: the box is a solved custom surface (data-bg). */
+/* A note in the author's color: the box is a solved custom surface (data-bg). */
 .cf-note__box[data-bg] { --note: var(--cf-accent); background: var(--cf-bg); border-color: var(--cf-border); color: var(--cf-fg); }
 .cf-note__box[data-noicon] { grid-template-columns: 1fr; }
 .cf-note__glyph { width: 1.25em; height: 1.25em; }

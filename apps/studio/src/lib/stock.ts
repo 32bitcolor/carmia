@@ -5,7 +5,7 @@ import { processImage, saveAsset } from "./assets";
 import { prisma } from "./db";
 
 /**
- * Royalty-free image search across open libraries, filtered to licences that
+ * Royalty-free image search across open libraries, filtered to licenses that
  * allow commercial use and modification (CC0, public domain, CC BY, CC BY-SA;
  * never NC or ND), so results are safe for training content.
  *
@@ -14,7 +14,7 @@ import { prisma } from "./db";
  *
  * "auto" uses Openverse and falls back to Commons if Openverse is slow or down.
  * Picked images are imported into this server's assets (never hotlinked), with
- * credit and licence filled in.
+ * credit and license filled in.
  */
 export type StockSource = "openverse" | "commons";
 const UA = "Carmia/0.1 (https://github.com/32bitcolor/carmia; self-hosted course authoring)";
@@ -149,7 +149,7 @@ function wmToImage(p: WmPage): StockImage | null {
 }
 
 async function searchCommons(q: string, page: number) {
-  const per = 30; // over-fetch: some results are filtered out by licence or format
+  const per = 30; // over-fetch: some results are filtered out by license or format
   const url = `${WM}?${wmParams({ generator: "search", gsrnamespace: "6", gsrsearch: `${q} filetype:bitmap`, gsrlimit: String(per), gsroffset: String((page - 1) * per), iiurlwidth: "480" })}`;
   const r = await get(url);
   if (!r.ok) throw new Error(`Commons ${r.status}`);
@@ -197,7 +197,7 @@ async function download(urls: string[]): Promise<Buffer> {
   throw new Error("Couldn't download that image. Try another.");
 }
 
-/** Resolve a provider id to download URLs + credit, re-checking the licence server-side. */
+/** Resolve a provider id to download URLs + credit, re-checking the license server-side. */
 async function resolve(id: string): Promise<{ urls: string[]; title: string; credit: string }> {
   const hit = recent.get(id);
   if (hit && Date.now() - hit.at < TTL) return hit;
@@ -206,7 +206,7 @@ async function resolve(id: string): Promise<{ urls: string[]; title: string; cre
     const r = await get(`${OV}${raw}/`, 8000);
     if (!r.ok) throw new Error("That image is no longer available.");
     const x = (await r.json()) as OvResult;
-    if (!OV_LICENSE[x.license]) throw new Error("That image's licence doesn't allow commercial use.");
+    if (!OV_LICENSE[x.license]) throw new Error("That image's license doesn't allow commercial use.");
     return { urls: [x.url, `${OV}${raw}/thumb/?full_size=true`], title: cleanTitle(x.title), credit: `Photo: ${x.creator ? `${x.creator} / ` : ""}${x.source ?? x.provider ?? "Openverse"} (${ovLabel(x)})` };
   }
   if (kind === "wm" && /^\d+$/.test(raw)) {
@@ -214,7 +214,7 @@ async function resolve(id: string): Promise<{ urls: string[]; title: string; cre
     const page = Object.values(((await r.json()) as { query?: { pages: Record<string, WmPage> } }).query?.pages ?? {})[0];
     const img = page && wmToImage(page);
     const ii = page?.imageinfo?.[0];
-    if (!img || !ii) throw new Error("That image's licence doesn't allow commercial use.");
+    if (!img || !ii) throw new Error("That image's license doesn't allow commercial use.");
     return { urls: [ii.thumburl ?? ii.url, ii.url], title: img.title, credit: `Photo: ${img.creator ? `${img.creator} / ` : ""}Wikimedia Commons (${img.license})` };
   }
   throw new Error("Unknown image.");
@@ -222,8 +222,8 @@ async function resolve(id: string): Promise<{ urls: string[]; title: string; cre
 
 /**
  * Import a stock image into this server's assets. Looked up by provider id
- * (never an arbitrary URL from the client), downloaded, normalised like an
- * upload, and returned with credit + licence filled in.
+ * (never an arbitrary URL from the client), downloaded, normalized like an
+ * upload, and returned with credit + license filled in.
  */
 export async function importStock(id: string, uploaderId: string): Promise<StockMedia> {
   const { urls, title, credit } = await resolve(id);

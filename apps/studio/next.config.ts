@@ -9,7 +9,7 @@ const config: NextConfig = {
   // A separate build folder lets a production build run beside next dev (NEXT_DIST_DIR=.next-check).
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
-  // No floating dev badge (it also shows up in the help centre's screenshots).
+  // No floating dev badge (it also shows up in the help center's screenshots).
   devIndicators: false,
   async headers() {
     const always = [

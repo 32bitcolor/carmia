@@ -32,7 +32,7 @@ const scenario = {
     variables: [{ id: "trust", name: "Trust", initial: 1, show: true }],
     characters: [{ id: "maya", name: "Maya", images: { neutral: { src: "/golden/portrait.jpg", alt: "Maya" } } }],
     scenes: [
-      { id: "s1", label: "Opening", characterId: "maya", text: "<p>You wanted to talk?</p>", choices: [{ id: "c1", text: "Share an observation", next: "d1", effects: [{ id: "e1", variableId: "trust", value: 2 }] }, { id: "c2", text: "Criticise", next: "end" }] },
+      { id: "s1", label: "Opening", characterId: "maya", text: "<p>You wanted to talk?</p>", choices: [{ id: "c1", text: "Share an observation", next: "d1", effects: [{ id: "e1", variableId: "trust", value: 2 }] }, { id: "c2", text: "Criticize", next: "end" }] },
       { id: "d1", label: "Trust check", text: "", routes: [{ id: "r1", variableId: "trust", op: "gte", value: 3, next: "good" }], next: "bad" },
       { id: "good", label: "Good end", text: "<p>Trust: {{Trust}}</p>", ending: "good" },
       { id: "bad", label: "Bad end", text: "<p>No.</p>", ending: "bad" },
@@ -58,7 +58,7 @@ await page.screenshot({ path: `${out}/scenario-map.png` });
 const ax = await new AxeBuilder({ page }).include('[aria-label="Scenario map"]').withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
 check(ax.violations.length === 0, `map dialog has no WCAG 2.2 AA violations${ax.violations.length ? `: ${ax.violations.map((x) => `${x.id} (${x.nodes[0]?.target})`).join("; ")}` : ""}`);
 
-// Connect: drag from "Criticise" (currently → end) onto the Bad end scene.
+// Connect: drag from "Criticize" (currently → end) onto the Bad end scene.
 const drag = async (fromSel, to) => {
   const a = await map.locator(fromSel).boundingBox();
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);

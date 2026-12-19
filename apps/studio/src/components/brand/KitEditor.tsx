@@ -11,12 +11,12 @@ import { chooseFontAction, confirmSiteFontAction, deleteKitAction, saveKitAction
 type Role = "primary" | "secondary" | "accent" | "neutral";
 const ROLES: { id: Role; label: string; hint: string }[] = [
   { id: "primary", label: "Primary", hint: "Buttons, brand bands, highlights" },
-  { id: "secondary", label: "Secondary", hint: "Supporting brand colour" },
-  { id: "accent", label: "Accent", hint: "Small pops of colour" },
-  { id: "neutral", label: "Neutral", hint: "Tints every grey" },
+  { id: "secondary", label: "Secondary", hint: "Supporting brand color" },
+  { id: "accent", label: "Accent", hint: "Small pops of color" },
+  { id: "neutral", label: "Neutral", hint: "Tints every gray" },
 ];
 const LOCKS: { id: KitLock; label: string }[] = [
-  { id: "colors", label: "Colours" },
+  { id: "colors", label: "Colors" },
   { id: "typography", label: "Fonts" },
   { id: "shape", label: "Corners" },
   { id: "mode", label: "Light/dark" },
@@ -130,7 +130,7 @@ export function KitEditor({ id, initial, version: v0, isDefault, canEdit, isOwne
                   <p className="font-semibold">
                     {kit.provenance.source === "url" ? `Imported from ${kit.provenance.origin.replace(/^https?:\/\//, "").replace(/\/$/, "")}` : kit.provenance.source === "manual" ? "New brand kit" : `Imported from ${kit.provenance.origin || "your file"}`}
                   </p>
-                  <p className="mt-0.5 text-amber-900/80">Check the colours and fonts against the preview. Anything marked “Check” was a best guess.</p>
+                  <p className="mt-0.5 text-amber-900/80">Check the colors and fonts against the preview. Anything marked “Check” was a best guess.</p>
                   {kit.provenance.notes.length > 0 && (
                     <ul className="mt-2 list-disc space-y-1 pl-4">
                       {kit.provenance.notes.map((n) => (
@@ -152,8 +152,8 @@ export function KitEditor({ id, initial, version: v0, isDefault, canEdit, isOwne
             <div className={`flex items-start gap-3 rounded-xl p-3.5 ${report.pass ? "bg-emerald-50 text-emerald-950" : "bg-red-50 text-red-900"}`}>
               {report.pass ? <ShieldCheck size={18} className="mt-0.5 shrink-0 text-emerald-700" /> : <AlertTriangle size={18} className="mt-0.5 shrink-0" />}
               <div className="text-[13px]">
-                <p className="font-semibold">{report.pass ? `WCAG 2.2 AA: all ${report.checks} colour pairs pass` : `${report.failures.length} colour pairs fail AA`}</p>
-                <p className="mt-0.5 opacity-80">Text colours are solved automatically on every surface, in light and dark mode.</p>
+                <p className="font-semibold">{report.pass ? `WCAG 2.2 AA: all ${report.checks} color pairs pass` : `${report.failures.length} color pairs fail AA`}</p>
+                <p className="mt-0.5 opacity-80">Text colors are solved automatically on every surface, in light and dark mode.</p>
                 {report.adjustments.length > 0 && (
                   <ul className="mt-2 list-disc space-y-1 pl-4 opacity-90">
                     {report.adjustments.map((a) => (
@@ -165,7 +165,7 @@ export function KitEditor({ id, initial, version: v0, isDefault, canEdit, isOwne
             </div>
           </Section>
 
-          <Section title="Colours">
+          <Section title="Colors">
             <div className="space-y-2">
               {ROLES.map((r) => (
                 <ColorRow
@@ -378,7 +378,7 @@ function ColorRow({ role, value, check, disabled, onChange, onRemove }: { role: 
   return (
     <div className="flex items-center gap-3 rounded-xl border border-line p-2 pr-2.5">
       <label className="relative size-10 shrink-0 cursor-pointer overflow-hidden rounded-lg shadow-[inset_0_0_0_1px_rgb(0_0_0/0.08)]" style={{ background: value ?? "repeating-linear-gradient(45deg,#f4f4f6 0 6px,#fff 6px 12px)" }}>
-        <span className="sr-only">{role.label} colour</span>
+        <span className="sr-only">{role.label} color</span>
         <input type="color" className="absolute inset-0 cursor-pointer opacity-0" value={value ?? "#888888"} disabled={disabled} onChange={(e) => onChange(e.target.value)} />
       </label>
       <div className="min-w-0 flex-1">
@@ -398,7 +398,7 @@ function ColorRow({ role, value, check, disabled, onChange, onRemove }: { role: 
         onKeyDown={(e) => e.key === "Enter" && commit()}
       />
       {onRemove && value && !disabled && (
-        <button aria-label={`Remove ${role.label.toLowerCase()} colour`} className="rounded p-1 text-ink-3 hover:bg-black/5 hover:text-ink" onClick={onRemove}>
+        <button aria-label={`Remove ${role.label.toLowerCase()} color`} className="rounded p-1 text-ink-3 hover:bg-black/5 hover:text-ink" onClick={onRemove}>
           <X size={14} />
         </button>
       )}
@@ -514,7 +514,7 @@ function FontCard({ role, font, check, disabled, onChange }: { role: "heading" |
             <div className="mt-2 space-y-2">
               <label className="flex items-start gap-2">
                 <input type="checkbox" className="mt-0.5" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} />
-                <span>My organisation has a licence that allows embedding {font.intended} in courses.</span>
+                <span>My organization has a license that allows embedding {font.intended} in courses.</span>
               </label>
               <button className="btn-ghost h-8 border border-line" disabled={!confirm || !!busy} onClick={importSite}>
                 Import {font.intended} from the website

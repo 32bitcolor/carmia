@@ -5,7 +5,7 @@ import { defineConfig, type Plugin } from "vite";
 
 /**
  * virtual:cf-course: the course validated by the schema, with its light/dark
- * themes precomputed. Keeps Zod and the colour engine out of the learner bundle.
+ * themes precomputed. Keeps Zod and the color engine out of the learner bundle.
  * CF_COURSE overrides the course file (defaults to the golden sample).
  */
 function courseModule(): Plugin {

@@ -8,12 +8,12 @@ A brand kit (`packages/brand`, MIT) is an org-level document stored in Postgres 
 
 | Part | Contents |
 |---|---|
-| colours | `primary`, `secondary`, `accent` and `neutral` (the tint of the greys), plus every discovered colour as a reference palette |
-| typography | heading and body faces: family, fallback category, heading weight, source (bundled / google / upload / site / system), asset-backed `@font-face` files, licence status |
+| colors | `primary`, `secondary`, `accent` and `neutral` (the tint of the grays), plus every discovered color as a reference palette |
+| typography | heading and body faces: family, fallback category, heading weight, source (bundled / google / upload / site / system), asset-backed `@font-face` files, license status |
 | shape, mode, motion, base | Corner style, light/dark, motion personality, and the starter theme whose structure the kit builds on (card style, heading scale) |
 | logos | Primary, on-dark and mark images. Transparent WebP, captured from the element itself |
 | guidance | Voice and tone, do/don't lists, imagery style. Agents read this before writing |
-| locks | colours / typography / shape / mode / motion / logo. Course authors and agents can't override a locked part |
+| locks | colors / typography / shape / mode / motion / logo. Course authors and agents can't override a locked part |
 | provenance | Source, origin, a confidence per field, and importer notes |
 
 **Applying a kit:** this snapshots it into `course.theme`, adding `brand.*`, `fonts` (font faces) and `kit {id, name, version, locks}`. It also sets `course.cover.logo`. The course document stays self-contained, so exports carry the fonts and logo, and the player needs no network. `themeToCss` emits the `@font-face` rules, so the editor canvas, the preview and exports all load brand fonts the same way.
@@ -22,10 +22,10 @@ A brand kit (`packages/brand`, MIT) is an org-level document stored in Postgres 
 
 Each importer produces a draft kit with confidence scores and notes, which a person then reviews in the editor.
 
-1. **Website URL:** the renderer gets a `/scrape` endpoint that drives Playwright. It honours robots.txt and blocks private addresses on every request. It reads:
+1. **Website URL:** the renderer gets a `/scrape` endpoint that drives Playwright. It honors robots.txt and blocks private addresses on every request. It reads:
    - CSS custom properties
    - computed styles of body, headings, links, CTA buttons and the header
-   - colours weighted by area
+   - colors weighted by area
    - `@font-face` declarations
    - logo candidates, screenshotted as transparent PNGs
    - `theme-color`
@@ -40,7 +40,7 @@ Brand PDF import is deferred.
 
 **Fonts:**
 - Families available on Google Fonts (OFL) are downloaded as woff2 and self-hosted.
-- Site-only web fonts are flagged as "licence unknown". They are imported only when a person confirms they hold the licence; otherwise a substitute is suggested.
+- Site-only web fonts are flagged as "license unknown". They are imported only when a person confirms they hold the license; otherwise a substitute is suggested.
 - Uploads accept woff2, woff, ttf and otf (magic bytes are checked).
 
 ## Exports

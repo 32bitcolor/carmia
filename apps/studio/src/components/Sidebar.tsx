@@ -149,7 +149,7 @@ export function Sidebar({ active, collapsed: initial, user, org, badges, shortcu
     );
   };
 
-  /** A labelled group; when narrow, a thin divider stands in for the label. */
+  /** A labeled group; when narrow, a thin divider stands in for the label. */
   const group = (label: string | null, narrow: boolean, children: React.ReactNode, icon?: React.ReactNode) => (
     <div className={label ? "pt-4" : ""}>
       {label &&

@@ -1,5 +1,5 @@
 // Brand scraping: open a public page in headless Chromium and read what its
-// brand looks like (colours by area, CTA buttons, links, fonts, @font-face
+// brand looks like (colors by area, CTA buttons, links, fonts, @font-face
 // files, logo). Returns SiteFacts (packages/brand/src/site.ts).
 //
 // Safety: the studio vets the URL first, and here every request the page makes

@@ -18,7 +18,7 @@ const fixture = (f: string) => readFileSync(join(import.meta.dirname, "fixtures"
 describe("Claude brand skill package", () => {
   const { kit, fonts } = resolveDraft(parseSkillPackage({ "brand-guidelines/SKILL.md": fixture("claude-brand-skill.md") }));
   it("finds the brand name", () => expect(kit.name).toBe("Anthropic"));
-  it("assigns colour roles from the surrounding words", () => {
+  it("assigns color roles from the surrounding words", () => {
     expect(kit.colors.primary).toBe("#d97757");
     expect(kit.colors.secondary).toBe("#6a9bcc");
     expect(kit.colors.accent).toBe("#788c5d");
@@ -162,7 +162,7 @@ describe("applying kits", () => {
     const course = { cover: { layout: "split", showLessonCount: true } } as never;
     expect(applyKit(course, sampleKit, { id: "k1", version: 3 }).cover.logo?.src).toBe("/assets/logo1.webp");
   });
-  it("doesn't embed fonts whose licence is unknown", () => {
+  it("doesn't embed fonts whose license is unknown", () => {
     const k = BrandKit.parse({ ...sampleKit, typography: { ...sampleKit.typography, heading: { ...sampleKit.typography.heading, license: "unknown" }, body: { ...sampleKit.typography.body, license: "unknown" } } });
     expect(kitToTheme(k, { id: "k", version: 1 }).fonts).toEqual([]);
   });
@@ -190,7 +190,7 @@ describe("exports", () => {
     expect(md).toMatch(/^---\nname: acme-brand\ndescription: /);
     expect(md).toContain("`#16a34a`");
     expect(md).toContain("assets/logo.png");
-    // The exported skill re-imports to the same colours.
+    // The exported skill re-imports to the same colors.
     expect(resolveDraft(parseMarkdown(md)).kit.colors.primary).toBe("#16a34a");
   });
 });

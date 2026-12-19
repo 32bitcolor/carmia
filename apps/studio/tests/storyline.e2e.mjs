@@ -29,7 +29,7 @@ const good = zipSync({
   "My Story/.DS_Store": strToU8("junk"),
 });
 const evil = zipSync({ "../../escape.html": strToU8("x"), "C:\\win.html": strToU8("x") });
-const absolute = zipSync({ "/abs/story.html": strToU8("<html><body>abs</body></html>") }); // a leading slash is neutralised, not honoured
+const absolute = zipSync({ "/abs/story.html": strToU8("<html><body>abs</body></html>") }); // a leading slash is neutralized, not honored
 const empty = zipSync({ "notes/readme.txt": strToU8("no html here") });
 const manifestOnly = zipSync({
   "imsmanifest.xml": strToU8('<manifest><resources><resource identifier="r" type="webcontent" href="launch/start.html"><file href="launch/start.html"/></resource></resources></manifest>'),

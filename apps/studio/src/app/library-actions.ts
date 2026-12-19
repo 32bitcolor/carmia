@@ -67,7 +67,7 @@ export const courseSharingAction = async (courseId: string): Promise<Result<Cour
 /** Share a course with a person (EDIT or VIEW), or stop sharing it (null). */
 export const shareCourseAction = async (courseId: string, userId: string, level: Level | null): Promise<Result> => run(false, async (u) => void (await ops.shareCourse(u, courseId, userId, level)));
 
-/** PRIVATE: only the owner, people it's shared with and its team folder. ORG: everyone in the organisation. */
+/** PRIVATE: only the owner, people it's shared with and its team folder. ORG: everyone in the organization. */
 export const setVisibilityAction = async (courseId: string, visibility: "PRIVATE" | "ORG"): Promise<Result> => run(false, async (u) => void (await ops.setVisibility(u, courseId, visibility)));
 
 /** Active members, for the share pickers. */

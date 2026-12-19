@@ -41,7 +41,7 @@ t = Date.now();
 const skill = readFileSync(new URL("../../../packages/brand/src/fixtures/claude-brand-skill.md", import.meta.url), "utf8");
 const an = (await call("import_brand_kit", { files: { "brand-guidelines/SKILL.md": skill } })).data;
 log(`skill imported in ${((Date.now() - t) / 1000).toFixed(1)}s:`, an.colors, an.fonts);
-check(an.colors.primary === "#d97757" && an.colors.secondary === "#6a9bcc" && an.colors.accent === "#788c5d", "skill colours in the right roles");
+check(an.colors.primary === "#d97757" && an.colors.secondary === "#6a9bcc" && an.colors.accent === "#788c5d", "skill colors in the right roles");
 check(an.fonts.heading === "Poppins" && an.fonts.body === "Lora", "skill fonts");
 check(an.kit.typography.heading.faces.length > 0 && an.kit.typography.body.faces.length > 0, "Poppins and Lora self-hosted from Google Fonts");
 check(an.kit.guidance.voice.length > 0 && an.kit.guidance.dont.length > 0, "voice and don'ts extracted");
@@ -55,7 +55,7 @@ const course = (await call("create_course", { title: "Brand e2e", lessons: [{ ti
 const applied = await call("apply_brand_kit", { course_id: course.id, kit_id: an.id });
 check(/Applied "Anthropic"/.test(applied.text) && /Voice:/.test(applied.text), "applied in one call, voice guidance returned");
 const full = (await call("get_course", { course_id: course.id, detail: "full" })).data;
-check(full.theme.kit?.id === an.id && full.theme.brand.primary === "#d97757" && full.theme.fonts.length > 0, "course theme snapshot has kit ref, colours and font files");
+check(full.theme.kit?.id === an.id && full.theme.brand.primary === "#d97757" && full.theme.fonts.length > 0, "course theme snapshot has kit ref, colors and font files");
 
 for (const [name, args] of [["render_preview", { course_id: course.id }], ["preview_brand_kit", { kit_id: jc.id }], ["preview_brand_kit", { kit_id: an.id }]]) {
   const r = await call(name, args);
@@ -64,11 +64,11 @@ for (const [name, args] of [["render_preview", { course_id: course.id }], ["prev
   writeFileSync(file, Buffer.from(img.data, "base64"));
   log("saved", file);
 }
-// Locks: an owner locks the kit's colours; agents can't override them in a course that uses it.
+// Locks: an owner locks the kit's colors; agents can't override them in a course that uses it.
 await call("update_brand_kit", { kit_id: an.id, locks: ["colors"] });
 await call("apply_brand_kit", { course_id: course.id, kit_id: an.id });
 const blocked = await client.callTool({ name: "set_theme", arguments: { course_id: course.id, theme: { brand: { primary: "#ff0000" } } } });
-check(blocked.isError && /locked/.test(blocked.content[0].text), "locked colours can't be changed with set_theme");
+check(blocked.isError && /locked/.test(blocked.content[0].text), "locked colors can't be changed with set_theme");
 const allowed = await client.callTool({ name: "set_theme", arguments: { course_id: course.id, theme: { mode: "dark" } } });
 check(!allowed.isError, "unlocked parts (mode) still change");
 await call("update_brand_kit", { kit_id: an.id, locks: [] });
@@ -81,7 +81,7 @@ const zip = await (await p2.request.get(`${base}/api/brand/${jc.id}/export?forma
 writeFileSync(`${out}/jumpcloud-skill.zip`, zip);
 const re = await (await p2.request.post(`${base}/api/brand/import?name=jumpcloud-brand.zip`, { headers: { "content-type": "application/zip" }, data: zip })).json();
 const reKit = await call("get_brand_kit", { kit_id: re.id });
-check(reKit.data.colors.primary === jc.colors.primary && reKit.data.fonts.heading === jc.fonts.heading && reKit.data.has_logo, `skill package round-trips (${zip.length} bytes): colours, fonts and logo`);
+check(reKit.data.colors.primary === jc.colors.primary && reKit.data.fonts.heading === jc.fonts.heading && reKit.data.has_logo, `skill package round-trips (${zip.length} bytes): colors, fonts and logo`);
 for (const f of ["dtcg", "css", "tailwind"]) check((await p2.request.get(`${base}/api/brand/${jc.id}/export?format=${f}`)).ok(), `export ${f}`);
 await ctx2.browser().close();
 

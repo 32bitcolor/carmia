@@ -1,6 +1,6 @@
 ---
 title: Administration: settings, courses, AI access and the audit log
-summary: Organisation settings and security policies, managing every course, AI access, and the audit log.
+summary: Organization settings and security policies, managing every course, AI access, and the audit log.
 section: Administration
 order: 51
 ---
@@ -11,13 +11,13 @@ order: 51
 
 ![Admin → Settings.](/help/admin-settings.png "Settings")
 
-### Organisation
+### Organization
 
 The **name** and **logo** shown at the top of the sidebar and on the sign-in page, and the **time zone** used for schedules (such as [scheduled screenshot refreshes](/help/screen-capture#scheduled-runs)).
 
 ### Sharing
 
-**New courses are private** (on by default, like Rise): a new course is visible only to its author until it's shared or moved into a team folder. Off: everyone in the organisation can see new courses. Owners can open every course either way. See [Folders, sharing and shortcuts](/help/folders-and-sharing).
+**New courses are private** (on by default, like Rise): a new course is visible only to its author until it's shared or moved into a team folder. Off: everyone in the organization can see new courses. Owners can open every course either way. See [Folders, sharing and shortcuts](/help/folders-and-sharing).
 
 ### Sign-in and sessions
 
@@ -44,8 +44,8 @@ Every notification appears in each person's **Notifications** in the sidebar. Th
 
 | Kind | Who gets it |
 |---|---|
-| Images to review | The course's owner and organisation owners, after a screenshot refresh updates a course. |
-| Screenshot refresh problems | Organisation owners and whoever started the run, when screenshots couldn't be captured. |
+| Images to review | The course's owner and organization owners, after a screenshot refresh updates a course. |
+| Screenshot refresh problems | Organization owners and whoever started the run, when screenshots couldn't be captured. |
 | Review comments | The course's owner, and members earlier in the conversation, when someone comments or replies. |
 | Courses shared with you | The person a course is shared with (or whose access changes). |
 

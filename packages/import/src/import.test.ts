@@ -34,7 +34,7 @@ Which is specific?
 
 | Do | Don't |
 |----|-------|
-| Be specific | Generalise |
+| Be specific | Generalize |
 
 \`\`\`py
 print("hi")
@@ -43,7 +43,7 @@ print("hi")
 > Feedback is a gift.
 > — Anon
 
-## Practise
+## Practice
 
 ![A tidy desk](https://example.com/desk.jpg "The desk")
 
@@ -56,7 +56,7 @@ describe("Markdown", async () => {
     valid(r);
     expect(r.course.title).toBe("Giving feedback");
     expect(r.course.description).toBe("<p>Feedback that helps people grow.</p>");
-    expect(r.course.lessons.map((l) => l.title)).toEqual(["Why it matters", "Practise"]);
+    expect(r.course.lessons.map((l) => l.title)).toEqual(["Why it matters", "Practice"]);
     expect(r.report.format).toBe("markdown");
   });
   it("keeps safe inline markup only", () => {
@@ -74,7 +74,7 @@ describe("Markdown", async () => {
     expect(kc.kind).toBe("single");
     expect(kc.question).toBe("<p>Which is specific?</p>");
     expect(kc.choices.map((c: { correct: boolean }) => c.correct)).toEqual([true, false]);
-    expect(blocks(r)[4]!.content).toMatchObject({ header: true, rows: [{ cells: ["Do", "Don't"] }, { cells: ["Be specific", "Generalise"] }] });
+    expect(blocks(r)[4]!.content).toMatchObject({ header: true, rows: [{ cells: ["Do", "Don't"] }, { cells: ["Be specific", "Generalize"] }] });
     expect(blocks(r)[5]!.content).toEqual({ code: 'print("hi")', language: "python" });
     expect(blocks(r)[6]!.content).toEqual({ text: "<p>Feedback is a gift.</p>", name: "Anon" });
   });
@@ -151,7 +151,7 @@ describe("PowerPoint", () => {
       { title: "Opening", bullets: ["Greet", { text: "Use their name", level: 1, bold: true }, "Listen"], notes: "Smile when you talk." },
       { title: "Tools", image: { alt: "The CRM screen" }, table: [["Tool", "Use"], ["CRM", "Notes"]] },
       { title: "Secret", text: "draft", hidden: true },
-      { title: "Closing", text: "Summarise and thank them." },
+      { title: "Closing", text: "Summarize and thank them." },
     ],
     { sections: [{ name: "Intro", slides: [1] }, { name: "Start", slides: [2, 3, 4] }, { name: "End", slides: [5] }] },
   );

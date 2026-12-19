@@ -17,7 +17,7 @@ export default async function BrandPage() {
           <div>
             <h1 className="text-[28px] font-bold tracking-tight">Brand kits</h1>
             <p className="mt-1 max-w-2xl text-sm text-ink-2">
-              Your organisation’s colours, fonts, logo and voice. Import a brand from its website, a design-token file or a Claude/ChatGPT design-skill package, then apply it to any course. Every text colour is checked for WCAG AA.
+              Your organization’s colors, fonts, logo and voice. Import a brand from its website, a design-token file or a Claude/ChatGPT design-skill package, then apply it to any course. Every text color is checked for WCAG AA.
             </p>
           </div>
           <div className="flex items-center gap-2">

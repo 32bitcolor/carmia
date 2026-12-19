@@ -91,7 +91,7 @@ Settings live in `/opt/courseforge/.env`. Run `docker compose up -d` in that fol
 | `CHROMIUM_SANDBOX` | Optional. The renderer's browser sandbox: `auto` (the default) uses it where the container allows and logs `Chromium sandbox off` when it can't, `on` refuses to run without it, `off` never tries. |
 | `POSTGRES_PASSWORD`, `SESSION_SECRET`, `COLLAB_SECRET`, `INTERNAL_SECRET` | Generated secrets. Don't change them on a running installation: changing `SESSION_SECRET` signs everyone out and breaks existing review links and live packages. |
 
-Organisation-wide policies (such as AI assistant access and review-link rules) are set in the studio under **Admin → Settings**.
+Organization-wide policies (such as AI assistant access and review-link rules) are set in the studio under **Admin → Settings**.
 
 ## What runs
 
@@ -110,7 +110,7 @@ Live packages and the inline previews in AI assistants load courses from your se
 ## Security notes
 
 - Every browser session is server-side: owners can sign people out, and suspended members are locked out immediately.
-- Review links are random, can have passwords and expiry, and can be turned off organisation-wide.
+- Review links are random, can have passwords and expiry, and can be turned off organization-wide.
 - Uploaded documents are always served as downloads; embeds and code blocks run in sandboxed frames.
 - AI assistants authenticate with OAuth or personal tokens, act with their member's role, and can be turned off.
 - Keep `.env` private (the installer creates it readable only by its owner). Never commit it anywhere.

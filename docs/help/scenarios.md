@@ -51,4 +51,4 @@ Under **Layout**, **Chat** shows the character's photo in a column beside the co
 
 - Three to five decision points is plenty. Every branch doubles the writing.
 - Make every choice reasonable. Obviously wrong options teach nothing.
-- Use feedback to explain consequences, and an ending's text to summarise what went well or badly.
+- Use feedback to explain consequences, and an ending's text to summarize what went well or badly.

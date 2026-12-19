@@ -1,7 +1,7 @@
 /**
  * Failed sign-in tracking (in memory: a restart clears it, which is fine for a lockout).
  *
- * Two limits: per email (the organisation's lockout setting: guessing one person's password) and per client
+ * Two limits: per email (the organization's lockout setting: guessing one person's password) and per client
  * IP (a fixed cap: one network trying a few passwords against many accounts, which a per-email limit never
  * sees). Both maps are pruned, so a flood of made-up emails can't grow memory without bound.
  */

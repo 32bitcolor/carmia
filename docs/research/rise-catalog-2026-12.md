@@ -58,11 +58,11 @@ AI Block · AI Image · AI Audio · AI Avatar · Text · List · Image · Video 
 - Containers: 1 column · 2/3/4 columns · 2/3/4 rows (nestable; Objects panel shows the Container tree)
 - Shapes: Square · Rectangle · Circle · Chevron · Octagon · Star · Burst · Cloud · Triangle · Bookmark · Plus · Parallelogram · Speech bubble · Shield · Arrow (gradients, stroke, corner radius, shadow, opacity, Position)
 - Lines: solid · dashed · arrow variants (single, double, open/closed heads, bar ends, dot ends, diamond ends)
-- Text: Heading 1–6 · Paragraph; toolbar: font, style, size, colour, highlight, B/U/I/S, sub/sup, lists, indent, align, vertical align, line spacing, opacity, Position
+- Text: Heading 1–6 · Paragraph; toolbar: font, style, size, color, highlight, B/U/I/S, sub/sup, lists, indent, align, vertical align, line spacing, opacity, Position
 - Object toolbar: AI · interactivity · lock · duplicate · delete · more
 - Interactivity: "When a learner clicks <object>" → Show a hidden object · Hide a visible object · Toggle object visibility (needs ≥2 objects)
 - Objects panel: layer/group tree (Canvas → Container → children)
-- Also: alt text, focus order, audio (compact player, forward-seek lock, transcript), video, AI avatar, custom fonts, lesson hyperlinks, localisation
+- Also: alt text, focus order, audio (compact player, forward-seek lock, transcript), video, AI avatar, custom fonts, lesson hyperlinks, localization
 
 ## Block settings (toolbar: Content (edit) · Style · Format · AI block tools | Move up/down · Duplicate · Delete · More)
 - Style (shared): Color Light · Gray · Theme · Theme tint · Dark · Black · Custom hex; Contrast Auto/Light/Dark; background Image (+edit); block-specific card style (Process: "Use white background on cards")
@@ -72,16 +72,16 @@ AI Block · AI Image · AI Audio · AI Avatar · Text · List · Image · Video 
 ## Release notes, Jan 2025 → Dec 2026 (Rise 360 Version History)
 ### Blocks
 - Rounded corners on image/gallery/video/Storyline/labeled graphic; bulk duplicate; gradients on custom-block shapes; audio in custom blocks
-- Audio block "disable forward seeking"; flashcard manual size; Note icon upload + separate note colour + corner radius
+- Audio block "disable forward seeking"; flashcard manual size; Note icon upload + separate note color + corner radius
 - Banner block; custom video thumbnail; video resume-where-paused; multi-block copy between courses
 - Paste a list into sorting items; insert images from source content; custom fonts in custom blocks; per-selection font choice in text toolbar
 - Heading levels in labeled-graphic markers; lesson hyperlinks in text and images; Ctrl/Cmd+F finds hidden block text
 - Survey block (anonymous, results in Rise; labels editable); select all in Manage blocks; apply same background to many blocks
-- Scenario start card customisation; click-to-reveal/hide in custom blocks; divider + numbered divider colour; custom blocks reflow
-- LaTeX math (colour, alt text); process "turn off step label"; numbered divider restart number
+- Scenario start card customization; click-to-reveal/hide in custom blocks; divider + numbered divider color; custom blocks reflow
+- LaTeX math (color, alt text); process "turn off step label"; numbered divider restart number
 - Button: alignment, corner radius, width; button stack spacing; audio insertable in text/statement/image/list/carousel/flashcard/tabs/accordion
-- Scenario: background blur, characters off, no char limits, audio; continue block corner radius/colour/width
-- Code snippet copy button; code block (HTML/CSS/JS) + completion param for Continue; list colour picker; bullet size/colour
+- Scenario: background blur, characters off, no char limits, audio; continue block corner radius/color/width
+- Code snippet copy button; code block (HTML/CSS/JS) + completion param for Continue; list color picker; bullet size/color
 ### Quizzes
 - Matching KC keyboard/SR; quiz timer SR announcements; audio in KC/quiz/bank questions
 - Skip-ahead quiz (optional toggle); bulk paste answer choices
@@ -89,16 +89,16 @@ AI Block · AI Image · AI Audio · AI Avatar · Text · List · Image · Video 
 - Analytics: quiz results with AI insights
 ### Theme / player
 - Circular lesson progress; volume/mute everywhere; sidebar sections auto-collapse; hide start/resume button
-- Preview opens whole course; eyedropper + unified colour picker; theme switch keeps settings; consistent video player
-- Brands (shared colours, fonts, logos; duplicate; bulk apply)
+- Preview opens whole course; eyedropper + unified color picker; theme switch keeps settings; consistent video player
+- Brands (shared colors, fonts, logos; duplicate; bulk apply)
 ### Publishing
 - Hide LMS interface; no cover in web export; xAPI reporting option (completion/success); driverOptions.js LRS config
 - Compressed suspend data; Connected Packages; training decks → PDF; Thinkific
 ### Collaboration / sharing
 - Quick Share (view tracking, guestbook, default language, duration, anonymous metrics, progress retained, per-learner completion %, expected audience)
-- Dashboard creator filter; image optimised/original choice
+- Dashboard creator filter; image optimized/original choice
 ### AI
 - Course drafts, length/format recommendation, document → lesson, AI Tutor (GA Jun 2026), course-wide AI edits via chat, AI dashboard, guides, interactive video, scenarios (full-screen chat style), training decks, voices, image prompt/refine/compare, avatar videos, MCP
-### Accessibility / localisation
+### Accessibility / localization
 - Narrator/Magnifier, transcripts accessible, charts accessible, sorting accessible, WCAG contrast auto-fix
-- Articulate Localization 70+ languages, glossaries, formality, localise custom blocks
+- Articulate Localization 70+ languages, glossaries, formality, localize custom blocks

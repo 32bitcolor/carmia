@@ -11,7 +11,7 @@ import { prisma } from "@/lib/db";
  *   POST /api/assets?name=<filename>[&folder=<image folder id>][&keep=1]   Content-Type: <mime>
  * or, for video and audio over one request's worth, a finished chunked upload (/api/assets/uploads):
  *   POST /api/assets?name=<filename>&upload=<id>   Content-Type: <mime>
- * Images (incl. SVG, rasterised) are normalised to WebP, or with keep=1 stored as they are (PNG, JPEG, GIF, WebP, AVIF); videos, WebVTT captions and fonts are stored as-is.
+ * Images (incl. SVG, rasterized) are normalized to WebP, or with keep=1 stored as they are (PNG, JPEG, GIF, WebP, AVIF); videos, WebVTT captions and fonts are stored as-is.
  * Not behind proxy.ts (that would buffer the body), so auth is checked here.
  */
 export async function POST(req: Request) {

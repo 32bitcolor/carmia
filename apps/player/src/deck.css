@@ -41,7 +41,7 @@
 .cf-deck[data-fit] .cf-deck__stage { padding: clamp(12px, 2.2vh, 28px) clamp(12px, 2.2vw, 40px); }
 .cf-deck__motion { flex: 1; min-width: 0; min-height: 0; display: flex; }
 
-/* A slide's box: in fit mode the slide is centred and zoomed to it. */
+/* A slide's box: in fit mode the slide is centered and zoomed to it. */
 .cf-slidebox { flex: 1; min-width: 0; min-height: 0; display: flex; }
 .cf-slidebox[data-fit] { align-items: center; justify-content: center; overflow: hidden; }
 

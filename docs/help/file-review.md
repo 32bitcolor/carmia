@@ -18,7 +18,7 @@ Not everything you need feedback on is a course. A storyboard as a PDF, a draft 
 
 Files over 95 MB are sent in parts. If your connection drops partway, the upload carries on from where it stopped, so keep the page open until it finishes.
 
-The file opens on its own review page. Select **Copy link** and send the link to your reviewers. The organisation's review link rules apply (**Admin → Settings**), for example a required password or the longest allowed expiry.
+The file opens on its own review page. Select **Copy link** and send the link to your reviewers. The organization's review link rules apply (**Admin → Settings**), for example a required password or the longest allowed expiry.
 
 The file is only served through its review: reviewers have to open the link (and enter the password, if there is one) before they can see it.
 
@@ -48,8 +48,8 @@ When you've made changes, select **New version** and upload the updated file. It
 
 ## Settings
 
-The settings button on the review page changes the title, the password and the expiry. It can also stop reviewers commenting (they can still look at the file and read the conversation) or turn the link off so no one can open it. Only the person who shared the file, or an organisation owner, can change these or delete the review. Deleting removes the file, its versions and all comments.
+The settings button on the review page changes the title, the password and the expiry. It can also stop reviewers commenting (they can still look at the file and read the conversation) or turn the link off so no one can open it. Only the person who shared the file, or an organization owner, can change these or delete the review. Deleting removes the file, its versions and all comments.
 
 ## With an AI assistant
 
-Assistants can do all of this over MCP. `share_file_for_review` shares a file from a public web address. `get_file_review` reads the comments with their times, pages and pins, so an assistant can summarise the feedback or work through it. `add_file_review_version`, `add_file_comment`, `resolve_file_comment` and `update_file_review` cover the rest. See the [MCP tool reference](/help/mcp-reference).
+Assistants can do all of this over MCP. `share_file_for_review` shares a file from a public web address. `get_file_review` reads the comments with their times, pages and pins, so an assistant can summarize the feedback or work through it. `add_file_review_version`, `add_file_comment`, `resolve_file_comment` and `update_file_review` cover the rest. See the [MCP tool reference](/help/mcp-reference).

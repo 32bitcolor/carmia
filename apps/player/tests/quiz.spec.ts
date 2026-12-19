@@ -21,7 +21,7 @@ async function axe(page: Page, label: string) {
       page.evaluate(() =>
         // Nothing mid-fade: hidden (0, which axe skips) or fully shown (1). Effective opacity, up the ancestors: a fading
         // wrapper (the quiz intro's) dims text whose own opacity is already 1.
-        // Also nothing still transitioning (a surface's background colour behind the text, say).
+        // Also nothing still transitioning (a surface's background color behind the text, say).
         document.getAnimations().every((an) => an.playState !== "running") &&
         [...document.querySelectorAll(".cf-block__inner, .cf-lesson-header__eyebrow, .cf-quiz__card, .cf-kc__feedback, main h1, main h2, main p")].every((el) => {
           let o = 1;

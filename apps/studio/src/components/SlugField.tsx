@@ -6,7 +6,7 @@ import { checkSlugAction } from "@/app/signup/actions";
 const suggest = (s: string) =>
   s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30).replace(/-+$/, "");
 
-/** The organisation name and the address it suggests (editable), checked as you type. */
+/** The organization name and the address it suggests (editable), checked as you type. */
 export function OrgAndSlug({ domain }: { domain: string }) {
   const [org, setOrg] = useState("");
   const [slug, setSlug] = useState("");
@@ -27,7 +27,7 @@ export function OrgAndSlug({ domain }: { domain: string }) {
     <>
       <div>
         <label className="label" htmlFor="orgName">
-          Organisation
+          Organization
         </label>
         <input className="field" id="orgName" name="orgName" autoComplete="organization" required maxLength={80} value={org} onChange={(e) => setOrg(e.target.value)} autoFocus />
       </div>

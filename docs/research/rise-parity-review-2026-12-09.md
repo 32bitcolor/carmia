@@ -21,14 +21,14 @@ and newer Rise content types (Training Deck, Guide, AI Tutor).
 | Area | Parity | Notes |
 |---|---|---|
 | Blocks and block settings | ~99% | Every Rise block and variant exists. F1–F3 (Tier 1) and the scenario start card and chat style (Tier 2) are done; F6 checked 2026-12-16: no gap |
-| Quizzes and knowledge checks | 100%+ | All Rise quiz keys map (passingScore, retryCount, revealAnswers, passToContinue, continueType, answer colours, shuffle/randomise, skip lessons if passed, timer + display, allowAnswerChanges). CF has 9 question kinds vs 4 |
+| Quizzes and knowledge checks | 100%+ | All Rise quiz keys map (passingScore, retryCount, revealAnswers, passToContinue, continueType, answer colors, shuffle/randomize, skip lessons if passed, timer + display, allowAnswerChanges). CF has 9 question kinds vs 4 |
 | Theme, cover, navigation, lesson headers | 100% | All 40 Rise `theme` keys map, plus several authors, a per-lesson author and the overlay-menu image (Tier 2) |
 | Authoring workflow | ~95% | Snapshots, find/replace, manage blocks, templates, paste list, eyedropper and lesson links are all done |
 | Custom block / canvas | ~95% | Shapes, lines, gradients, media, interactivity, per-device layouts (C6) and a 32-layout gallery are done (2026-12-15). Rise has ~60 layouts |
 | LMS publishing | 100% of what we need | SCORM 2004 2nd/3rd/4th editions are done (Tier 1). AICC dropped by decision 2026-12-16: SCORM 1.2/2004, xAPI and cmi5 cover modern LMSs |
 | Review and collaboration | ~98% | Versions, email review requests with due dates and reminders, comment export and comments off are all done (Tiers 1–2). File review (video, PDF, image) built 2026-12-16 |
 | Sharing and analytics | ~90% | Share links with a guestbook, view tracking and results, and a cross-course Analytics page (L5, built 2026-12-15). No AI insights beyond MCP |
-| Course types | ~80% | Course, Microlearning and Training Deck (built 2026-12-15). Guide cancelled; deck "Presented live" analytics built 2026-12-16 |
+| Course types | ~80% | Course, Microlearning and Training Deck (built 2026-12-15). Guide canceled; deck "Presented live" analytics built 2026-12-16 |
 | Learner AI | Out of scope | AI Tutor dropped by decision 2026-12-16 |
 | Authoring AI | ➖ | MCP-first by design. Per-course **Source content** is done (Tier 2): agents read it with `get_source_content` |
 
@@ -49,8 +49,8 @@ analytics, Training Deck, the per-device canvas, and the AI Tutor.
 | F6 | `attachedToNextBlock` in scroll mode | Checked in Rise 2026-12-16: a scroll-mode block's Format panel offers only padding (S, M, L or custom, top-and-bottom or bottom) and seeking; Connect exists only for stepped lessons | ✅ No gap: our `paddingTop`/`paddingBottom` take theme steps or 0–200 px (so blocks butt together in scroll mode), and `joinNext` is Connect for step pacing and decks |
 
 Checked and **already present**: block audio position (`Narration.position`), padding linked/custom, entrance
-animation per block, hero/text-on-image overlay opacity, labeled-graphic marker colour and width (`style.width`),
-the quiz answer colours, `continueType`, `skipLessonsIfPassed`, `loadOnlyInLMS`, `hideLmsUi`, Exit course
+animation per block, hero/text-on-image overlay opacity, labeled-graphic marker color and width (`style.width`),
+the quiz answer colors, `continueType`, `skipLessonsIfPassed`, `loadOnlyInLMS`, `hideLmsUi`, Exit course
 link, completion %, the reporting pairs, and reset learner data.
 
 ### Review 360
@@ -80,7 +80,7 @@ Training Deck is an AI-generated deck of responsive slide templates. Authors edi
 live (Analytics has a "Presented in live sessions" table), export it to PDF and translate it. CourseForge's
 importer already labels `presentation` as "Training Deck", but has no format for it.
 
-## Prioritised plan
+## Prioritized plan
 
 The ranking puts first what JCU authors hit during migration and review, then what's cheap, then the big
 features. Each item follows CLAUDE.md: one renderer, tokens only, contrast solved, axe + keyboard + visual
@@ -158,7 +158,7 @@ extended `review.e2e.mjs` and `lms.e2e.mjs`.
 13. **AICC**: dropped by decision 2026-12-16. Legacy, and SCORM 1.2 covers the LMSs that still accept it.
 14. **Rise survey import** ✅ 2026-12-16: checked against a real Rise web export (all six question types: `LINEAR_SCALE`, `RATING`, `MULTIPLE_CHOICE`, `MULTIPLE_RESPONSE`, `SHORT_RESPONSE`, `LONG_RESPONSE`, plus `isRequired`, scale end labels, sentiment `labels`). Imports as a real survey block, not knowledge checks; sentiment questions gained `faces` (2–5) and `labels` so Rise's 3-face Bad/Fair/Great survives.
 15. **LTI 1.3 (beyond Rise)** ✅ 2026-12-17: CourseForge is an LTI 1.3 Advantage tool. Owners connect an LMS with a one-time dynamic-registration link (or by hand) in Admin → LMS connections; authors offer a course from Export → LMS link (LTI); instructors add it with deep linking; learners launch it in the LMS (progress kept server-side, so it follows them across devices) and grades go back through AGS. Verified against Moodle 5 by `apps/studio/tests/lti.e2e.mjs`.
-14. **Guide**: cancelled 2026-12-05 (needs screen-recording ingest + transcription).
+14. **Guide**: canceled 2026-12-05 (needs screen-recording ingest + transcription).
 15. **Reach 360 / Thinkific**: ➖, proprietary destinations.
 
 ## Method notes

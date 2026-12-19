@@ -47,7 +47,7 @@ test("owner adds members; editor co-edits live; viewer is read-only; removal sig
   await owner.waitForURL(/\/courses\//);
   const url = owner.url();
   await owner.waitForSelector(".ed-block");
-  // New courses are private: open it to the organisation (editors edit, viewers view).
+  // New courses are private: open it to the organization (editors edit, viewers view).
   await owner.getByRole("button", { name: "Collaborate" }).click();
   await owner.getByRole("combobox", { name: "General access" }).selectOption("ORG");
   await expect(owner.getByText("Editors can edit it and Viewers can view it.")).toBeVisible();

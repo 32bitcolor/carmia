@@ -46,7 +46,7 @@ export async function docxToCourse(data: Uint8Array, opts: { fileName?: string }
   }
   // Word's "Caption" paragraph right after an image becomes the image's caption.
   const html = result.value.replace(/<p><img([^>]*)><\/p><p class="cf-caption">([\s\S]*?)<\/p>/g, (_m, attrs: string, cap: string) => `<figure><img${attrs}><figcaption>${cap}</figcaption></figure>`).replace(/ class="cf-caption"/g, "");
-  for (const m of result.messages) if (/unrecognised (paragraph|run) style/i.test(m.message) === false && m.type === "warning" && /image|embedded|chart|equation|object/i.test(m.message)) r.skip("Word content", m.message);
+  for (const m of result.messages) if (/unrecognized (paragraph|run) style/i.test(m.message) === false && m.type === "warning" && /image|embedded|chart|equation|object/i.test(m.message)) r.skip("Word content", m.message);
   if (/<(?:w:)?(?:chart|oMath)/.test(html)) r.skip("charts and equations", "Not imported");
   const { course } = htmlToCourse(html, { fileName: opts.fileName, report: r });
   if (media.size && [...media.values()].some((m) => /emf|wmf/.test(m.type))) r.note("Some pictures are Windows metafiles (EMF/WMF), which browsers can't show. Replace them with PNG or JPEG.");

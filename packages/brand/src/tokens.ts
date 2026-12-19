@@ -35,7 +35,7 @@ function collect(node: unknown, path: string[], inherited: string | undefined, o
   for (const [k, v] of Object.entries(o)) if (!META.has(k) && !(k.startsWith("$") && k !== "$value")) collect(v, [...path, k], type, out);
 }
 
-/** DTCG 2025.10 colour objects, Figma {r,g,b,a} (0..1), or plain strings. */
+/** DTCG 2025.10 color objects, Figma {r,g,b,a} (0..1), or plain strings. */
 function colorValue(v: unknown): string | null {
   if (typeof v === "string") return normalizeColor(v);
   if (v && typeof v === "object") {
@@ -124,6 +124,6 @@ export function parseTokens(json: string | unknown, origin = "tokens.json"): Dra
   }
   const preferred = radii.find((r) => /\b(md|base|default|medium|button)\b/i.test(r.name.replace(/[.-]/g, " "))) ?? radii.sort((a, b) => a.v - b.v)[Math.floor(radii.length / 2)];
   if (preferred) d.radius = preferred.v;
-  if (!d.colors.length && !d.fonts.length) d.notes.push(`No colour or font tokens were found in ${origin}.`);
+  if (!d.colors.length && !d.fonts.length) d.notes.push(`No color or font tokens were found in ${origin}.`);
   return d;
 }

@@ -59,7 +59,7 @@ export async function chooseFontAction(family: string, role: "heading" | "body",
   }
 }
 
-/** Someone confirmed the organisation may embed the website's font: import those files. */
+/** Someone confirmed the organization may embed the website's font: import those files. */
 export async function confirmSiteFontAction(font: BrandFont): Promise<{ ok: true; font: BrandFont } | { ok: false; error: string }> {
   const user = await requireUser();
   if (user.role === "VIEWER") return { ok: false, error: "Viewers can't edit brand kits." };

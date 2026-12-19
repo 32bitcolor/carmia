@@ -65,7 +65,7 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
           ))}
         </ul>
         <p className="mt-5 flex items-start gap-2 rounded-lg bg-canvas px-3 py-2.5 text-[12.5px] text-ink-2">
-          <ShieldCheck size={15} className="mt-px shrink-0" /> You can revoke access any time in AI connections. Its edits appear live in the editor, labelled as AI.
+          <ShieldCheck size={15} className="mt-px shrink-0" /> You can revoke access any time in AI connections. Its edits appear live in the editor, labeled as AI.
         </p>
         <div className="mt-6 flex gap-2">
           <form action={denyAction} className="flex-1">
@@ -82,7 +82,7 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
   );
 }
 
-/** Where approval returns to, as a person would recognise it: the host for web addresses, the scheme for desktop apps. */
+/** Where approval returns to, as a person would recognize it: the host for web addresses, the scheme for desktop apps. */
 function returnTo(uri: string): string {
   try {
     const u = new URL(uri);

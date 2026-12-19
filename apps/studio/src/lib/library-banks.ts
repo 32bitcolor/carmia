@@ -6,7 +6,7 @@ import { audit } from "./audit";
 import { prisma } from "./db";
 
 /**
- * The question library: banks shared across the organisation. A course doesn't
+ * The question library: banks shared across the organization. A course doesn't
  * read from here while it plays; it holds a linked copy (QuestionBank.libraryId
  * and libraryVersion), so players, exports and LMS packages are self-contained.
  * Editing a library bank bumps its version, and courses offer to update.

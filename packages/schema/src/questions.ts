@@ -143,7 +143,7 @@ export const QuestionBank = z
     id: Id,
     title: PlainText,
     questions: z.array(Question).default([]),
-    libraryId: z.string().max(64).optional().describe("Set when this bank is a linked copy of one in the organisation's question library. Its questions are edited in the library, and a course can update its copy from there"),
+    libraryId: z.string().max(64).optional().describe("Set when this bank is a linked copy of one in the organization's question library. Its questions are edited in the library, and a course can update its copy from there"),
     libraryVersion: z.number().int().min(1).optional().describe("The library version this copy was last updated to"),
   })
   .describe("A pool of questions that quizzes and knowledge checks can draw from at random");
@@ -162,10 +162,10 @@ export const QuizSettings = z
       .meta({ title: "Reveal answers", enumLabels: { all: "Reveal all answers", selected: "Show selected", none: "Hide all answers" } })
       .describe("After each question is submitted (when feedback is shown per question): reveal all answers (mark the right ones), show only whether the learner's own choices were right, or hide answers"),
     colors: z
-      .object({ correct: HexColor.optional().meta({ title: "Correct answer colour" }), incorrect: HexColor.optional().meta({ title: "Incorrect answer colour" }) })
+      .object({ correct: HexColor.optional().meta({ title: "Correct answer color" }), incorrect: HexColor.optional().meta({ title: "Incorrect answer color" }) })
       .default({})
-      .meta({ title: "Answer colours" })
-      .describe("Colours for correct and incorrect answer marks (contrast-checked; the theme's are used when empty)"),
+      .meta({ title: "Answer colors" })
+      .describe("Colors for correct and incorrect answer marks (contrast-checked; the theme's are used when empty)"),
     shuffleQuestions: z.boolean().default(false),
     shuffleAnswers: z.boolean().default(true),
     timeLimit: z.number().int().min(0).max(240).default(0).meta({ title: "Timer (minutes)" }).describe("Minutes (0 = no limit)"),

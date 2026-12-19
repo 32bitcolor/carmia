@@ -8,7 +8,7 @@ import { orgSettings } from "./org";
 export async function createCourse(ownerId: string, input: Omit<CourseInput, "id"> & { id?: string }, place: { folderId?: string | null; visibility?: "PRIVATE" | "ORG" } = {}): Promise<string> {
   // Validate before touching the database so a bad payload leaves nothing behind.
   Course.parse({ ...input, id: "pending" });
-  // New courses are private to their author unless the organisation's default says otherwise.
+  // New courses are private to their author unless the organization's default says otherwise.
   const visibility = place.visibility ?? (await orgSettings()).defaultVisibility;
   const row = await prisma.course.create({ data: { title: input.title, ownerId, yjsState: new Uint8Array(), visibility, folderId: place.folderId ?? null } });
   try {

@@ -59,7 +59,7 @@ test("folders, uploads, labels, details, freshness, archive and delete", async (
   await page.getByRole("region", { name: "Selected images" }).getByRole("button", { name: "Label" }).click();
   await page.getByLabel("Label", { exact: true }).fill(label);
   await page.getByRole("button", { name: `Create “${label}”` }).click();
-  await expect(page.getByText(`Labelled 2 “${label}”.`)).toBeVisible();
+  await expect(page.getByText(`Labeled 2 “${label}”.`)).toBeVisible();
   await expect(grid.getByText(label)).toHaveCount(2);
 
   // Details: rename one and give it alt text; search finds it by alt text.

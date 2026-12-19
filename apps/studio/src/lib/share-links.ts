@@ -199,7 +199,7 @@ export async function shareResults(user: SessionUser, id: string) {
 
 const csvCell = (v: unknown) => {
   const s = v === null || v === undefined ? "" : v instanceof Date ? v.toISOString() : String(v);
-  // Quote everything; neutralise spreadsheet formulas in guest-typed text.
+  // Quote everything; neutralize spreadsheet formulas in guest-typed text.
   return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
 };
 

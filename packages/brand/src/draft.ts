@@ -76,7 +76,7 @@ export interface FontPlan {
   family: string;
   fallback: FontFallback;
   weight?: number;
-  /** Files the source itself serves for this family (licence unknown). */
+  /** Files the source itself serves for this family (license unknown). */
   siteFaces: RemoteFace[];
 }
 
@@ -129,7 +129,7 @@ export function resolveDraft(d: Draft): Resolved {
   else {
     primary = DEFAULT_PRIMARY;
     confidence.primary = 0;
-    notes.push("No brand colour was found, so a default blue is used. Set the primary colour.");
+    notes.push("No brand color was found, so a default blue is used. Set the primary color.");
   }
   for (const r of ["secondary", "accent", "neutral"] as const) if (inferred[r]) confidence[r] = inferred[r]!.confidence;
 

@@ -32,7 +32,7 @@ export function useMotionTokens(): MotionCtx {
 
 /**
  * Provides motion tokens to every block. `learnerReduce` is the player's own
- * "Reduce motion" toggle; the OS preference is always honoured as well.
+ * "Reduce motion" toggle; the OS preference is always honored as well.
  */
 export function MotionProvider({ tokens, learnerReduce = false, still = false, children }: { tokens: MotionTokens; learnerReduce?: boolean; still?: boolean; children: ReactNode }) {
   const os = useReducedMotion() ?? false;

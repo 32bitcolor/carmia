@@ -3,7 +3,7 @@ import { themeToCss } from "./css.ts";
 import type { MotionTokens } from "./motion-tokens.ts";
 import { resolveTheme } from "./theme.ts";
 
-/** Everything the player needs to theme a course, with no colour maths at runtime. */
+/** Everything the player needs to theme a course, with no color math at runtime. */
 export interface PreparedTheme {
   mode: "light" | "dark";
   css: string;

@@ -93,7 +93,7 @@ function Cards<T extends string>({ label, value, options, onChange }: { label: s
   );
 }
 
-/* Schematics: grey blocks for text, a darker block for the image. */
+/* Schematics: gray blocks for text, a darker block for the image. */
 const img = "absolute bg-ink-3/45";
 const txt = "absolute h-1 rounded-full bg-ink-3/70";
 const Lines = ({ x, y, w = 40, center = false }: { x: number; y: number; w?: number; center?: boolean }) => (
@@ -177,7 +177,7 @@ const HEADER_SURFACES = [
 ] as const;
 const BUTTON_SURFACES = [
   { id: "raised", label: "White" },
-  { id: "subtle", label: "Grey" },
+  { id: "subtle", label: "Gray" },
   { id: "brand-tint", label: "Tint" },
   { id: "brand", label: "Brand" },
   { id: "inverse", label: "Dark" },
@@ -305,7 +305,7 @@ export function DesignPanel({ course, theme, set, setBlockDefaults, onClose, onP
                 <Seg label="Image side" value={c.imageSide} onChange={(v) => at(["cover", "imageSide"], v)} options={[{ id: "left", label: "Left" }, { id: "right", label: "Right" }]} />
               )}
               {(c.layout === "full-bleed" || c.layout === "minimal") && (
-                <Seg label="Text" value={c.align} onChange={(v) => at(["cover", "align"], v)} options={[{ id: "start", label: "Left" }, { id: "center", label: "Centred" }]} />
+                <Seg label="Text" value={c.align} onChange={(v) => at(["cover", "align"], v)} options={[{ id: "start", label: "Left" }, { id: "center", label: "Centered" }]} />
               )}
               {c.layout !== "minimal" && (
                 <div className="space-y-1.5">
@@ -394,8 +394,8 @@ export function DesignPanel({ course, theme, set, setBlockDefaults, onClose, onP
             <>
               <Seg label="Button style" value={n.lessonButtons.style} onChange={(v) => at(["navigation", "lessonButtons", "style"], v)} options={[{ id: "card", label: "Up-next card" }, { id: "bar", label: "Full width" }]} />
               <div className="space-y-1.5">
-                <p className="text-[12px] font-semibold text-ink-2">Button colour</p>
-                <div role="radiogroup" aria-label="Button colour" className="grid grid-cols-5 gap-1.5">
+                <p className="text-[12px] font-semibold text-ink-2">Button color</p>
+                <div role="radiogroup" aria-label="Button color" className="grid grid-cols-5 gap-1.5">
                   {BUTTON_SURFACES.map((o) => {
                     const t = theme.surfaces[o.id];
                     const on = n.lessonButtons.surface === o.id;
@@ -436,7 +436,7 @@ export function DesignPanel({ course, theme, set, setBlockDefaults, onClose, onP
                   })}
                 </div>
               </div>
-              {h.surface === "custom" && <ColorField label="Header colour" placeholder="#rrggbb" value={h.color} path={["lessonHeader", "color"]} ops={ops} />}
+              {h.surface === "custom" && <ColorField label="Header color" placeholder="#rrggbb" value={h.color} path={["lessonHeader", "color"]} ops={ops} />}
               {h.surface === "image" && (
                 <>
                   <MediaField bare value={h.image as Record<string, unknown> | undefined} path={["lessonHeader", "image"]} ops={ops} />

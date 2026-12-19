@@ -66,7 +66,7 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
   const [graded, setGraded] = useState<Record<string, boolean>>({});
   const [confidence, setConfidence] = useState<Record<string, Confidence>>({});
   const [deadline, setDeadline] = useState<number | null>(null);
-  // Rise's quiz answer colours, solved for contrast against the question card (text needs 4.5:1).
+  // Rise's quiz answer colors, solved for contrast against the question card (text needs 4.5:1).
   const root = useRef<HTMLElement>(null);
   const [answerColors, setAnswerColors] = useState<Record<string, string> | null>(null);
   const wantCorrect = quiz.colors?.correct;
@@ -79,7 +79,7 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
       if (!live || !card) return;
       const css = getComputedStyle(card);
       const bg = css.getPropertyValue("--cf-bg").trim() || "#ffffff";
-      // Both are always set (the theme's own colour for the one not chosen), so the CSS needs no fallback.
+      // Both are always set (the theme's own color for the one not chosen), so the CSS needs no fallback.
       setAnswerColors({
         "--cf-quiz-correct": wantCorrect ? solve(wantCorrect, bg, 4.5).hex : css.getPropertyValue("--cf-success").trim(),
         "--cf-quiz-incorrect": wantIncorrect ? solve(wantIncorrect, bg, 4.5).hex : css.getPropertyValue("--cf-danger").trim(),

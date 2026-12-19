@@ -1,7 +1,7 @@
 // Share links (Tier 3, L5: Rise's Quick Share + analytics). An agent shares a course as a public web link;
 // a learner opens it with no LMS and their progress reaches the results (one learner per browser, however
 // often they come back). A guestbook link asks for a name and email first, remembers the learner, and
-// shows them on the results page and in the CSV (formulas neutralised). Expiry and turning off close the
+// shows them on the results page and in the CSV (formulas neutralized). Expiry and turning off close the
 // link (and its events); delete removes what it collected. Then the studio: Export → Share link…, the
 // results page, /analytics, signed-out access, and axe on each.
 // Needs studio :3100 + collab :3200 and the player built. Usage: node tests/share-links.e2e.mjs
@@ -116,7 +116,7 @@ try {
   check(await page.getByText("ada@example.test").count() === 1, "the results page lists the guest's email for the owner");
   check((await axe(page)).length === 0, `axe: results page ${(await axe(page)).join(", ")}`);
   const csv = await (await page.request.get(`${base}/api/courses/${course.id}/shares/${book.id}`)).text();
-  check(csv.includes("ada@example.test") && csv.includes(`'=HYPERLINK`) && !/(^|,)"?=HYPERLINK/m.test(csv), "the CSV has the guest, with the formula neutralised");
+  check(csv.includes("ada@example.test") && csv.includes(`'=HYPERLINK`) && !/(^|,)"?=HYPERLINK/m.test(csv), "the CSV has the guest, with the formula neutralized");
   const anon = await fetch(`${base}/api/courses/${course.id}/shares/${book.id}`, { redirect: "manual" });
   check(anon.status === 401 || (anon.status >= 300 && anon.status < 400), `the CSV needs a sign-in (${anon.status})`);
   check((await fetch(`${base}/api/courses/${course.id}/shares/${open.id.replace(/.$/, "x")}`, { headers: { cookie: (await page.context().cookies()).map((c) => `${c.name}=${c.value}`).join("; ") } })).status === 404, "an unknown share id is 404");

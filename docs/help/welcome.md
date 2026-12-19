@@ -1,19 +1,19 @@
 ---
 title: Welcome to Carmia
-summary: What Carmia does, how it's organised, and what each role can do.
+summary: What Carmia does, how it's organized, and what each role can do.
 section: Getting started
 order: 1
 ---
 
 Carmia is where your team builds online courses: lessons made of blocks (text, images, video, interactions, questions and scenarios), styled by a theme or your brand kit, and shared as a website, a PDF or a package for your learning platform (LMS). AI assistants such as Claude and ChatGPT can build and edit courses with you.
 
-![The courses page: every course in your organisation, with a cover and the number of lessons.](/help/dashboard.png "The courses page")
+![The courses page: every course in your organization, with a cover and the number of lessons.](/help/dashboard.png "The courses page")
 
-## How it's organised
+## How it's organized
 
 - **Courses** hold **lessons**. A lesson is either a page of **blocks** or a scored **quiz**.
 - **Blocks** are the building pieces: a paragraph, a statement, a gallery, a knowledge check, a branching scenario. Each has a few **layouts** and its own settings.
-- A **theme** sets fonts, colours, shapes and motion. A **brand kit** is your organisation's theme, imported from your website or brand files, and can be locked so courses stay on brand.
+- A **theme** sets fonts, colors, shapes and motion. A **brand kit** is your organization's theme, imported from your website or brand files, and can be locked so courses stay on brand.
 - **Review links** let people without an account view a course and leave comments.
 - **Exports** turn a course into a website, a PDF, or a SCORM, xAPI or cmi5 package. A **live package** is uploaded to your LMS once and updated from Carmia.
 
@@ -31,7 +31,7 @@ The sidebar on the left takes you everywhere. It's grouped by what you came to d
 
 - **Images**: every picture in Carmia, in folders, with labels and [screenshots of your apps](/help/screen-capture). See [The image library](/help/media#the-image-library).
 - **Question banks**: the shared [question library](/help/questions-and-quizzes#the-shared-question-library).
-- **Brand kits**: your organisation's [themes and brand kits](/help/themes-and-brand-kits).
+- **Brand kits**: your organization's [themes and brand kits](/help/themes-and-brand-kits).
 
 **Shortcuts**: courses and folders you've starred.
 

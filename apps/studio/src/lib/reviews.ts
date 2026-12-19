@@ -282,7 +282,7 @@ async function notifyComment(input: { courseId: string; parentId?: string; autho
 
 const csvCell = (v: unknown) => {
   const t = String(v ?? "");
-  // Neutralise spreadsheet formulas, then quote.
+  // Neutralize spreadsheet formulas, then quote.
   const safe = /^[=+\-@\t\r]/.test(t) ? `'${t}` : t;
   return `"${safe.replace(/"/g, '""')}"`;
 };

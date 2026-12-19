@@ -21,7 +21,7 @@ export default async function FormatPresetsPage() {
           </p>
           <h1 className="mt-1 text-[28px] font-bold tracking-tight">Format presets</h1>
           <p className="mt-1 max-w-2xl text-sm text-ink-2">
-            How new courses, microlearning and training decks start: theme choices, cover, menu, lesson headers and block defaults. They apply to content created from now on, not to existing, imported or duplicated content. Colours, fonts and logo still come from the brand kit.
+            How new courses, microlearning and training decks start: theme choices, cover, menu, lesson headers and block defaults. They apply to content created from now on, not to existing, imported or duplicated content. Colors, fonts and logo still come from the brand kit.
           </p>
         </div>
         <FormatPresetsEditor initial={presets} editors={editors} canEdit={canEdit} isOwner={user.role === "OWNER"} />

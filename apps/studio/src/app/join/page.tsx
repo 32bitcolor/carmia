@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
-import { normaliseCode } from "@/lib/live-checkpoints";
+import { normalizeCode } from "@/lib/live-checkpoints";
 
 export const metadata = { title: "Join a presentation" };
 
 /** Public: the audience types the code on the presenter's screen. */
 export default async function JoinPage({ searchParams }: { searchParams: Promise<{ code?: string; missing?: string }> }) {
   const sp = await searchParams;
-  if (sp.code && normaliseCode(sp.code).length === 6) redirect(`/join/${normaliseCode(sp.code)}`);
+  if (sp.code && normalizeCode(sp.code).length === 6) redirect(`/join/${normalizeCode(sp.code)}`);
   const wrong = sp.code !== undefined || sp.missing !== undefined;
   return (
     <main className="mx-auto grid min-h-dvh max-w-sm content-center gap-6 px-6 py-10">

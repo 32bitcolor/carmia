@@ -1,7 +1,7 @@
 /**
  * Structural sharing for immutable snapshots: `next` with every subtree that is deep-equal to the same
  * place in `prev` replaced by prev's object. The editor reads the whole course from the live document on
- * every change; sharing keeps unchanged lessons, blocks and the theme the same objects, so memoised
+ * every change; sharing keeps unchanged lessons, blocks and the theme the same objects, so memoized
  * components and hooks skip them (one keystroke re-renders the edited block, not the whole editor).
  *
  * Plain JSON data only (objects, arrays, primitives). Returns prev itself when nothing changed.

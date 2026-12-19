@@ -110,7 +110,7 @@
      "content": {
       "kind": "single",
       "confidence": true,
-      "question": "<p>Which is a behaviour, not a judgement?</p>",
+      "question": "<p>Which is a behavior, not a judgment?</p>",
       "choices": [
        {
         "id": "a",

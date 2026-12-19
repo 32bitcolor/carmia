@@ -6,7 +6,7 @@
 
 | Criterion | Status |
 |---|---|
-| Auth / orgs | ✅ Single organisation (decided). Owner setup protected by `SETUP_TOKEN`, sign-in, **members** (owner adds editors/viewers with one-time passwords, changes roles, removes), account password change. Viewers are read-only end to end. |
+| Auth / orgs | ✅ Single organization (decided). Owner setup protected by `SETUP_TOKEN`, sign-in, **members** (owner adds editors/viewers with one-time passwords, changes roles, removes), account password change. Viewers are read-only end to end. |
 | Course and lesson CRUD | ✅ Create from blank/sample, rename, export; lessons add/reorder/rename/duplicate/delete, undoable |
 | Yjs document | ✅ `packages/collab`: validated operations with rollback; Hocuspocus server with per-course tokens and debounced persistence |
 | WYSIWYG canvas | ✅ Editing on the real renderer: inline text and rich text, toolbar, drag reorder, inserters, `/` picker, schema-generated inspector, undo/redo, keyboard shortcuts |
@@ -18,7 +18,7 @@
 
 ## Gates (all green)
 
-- **Unit:** 30 tests (contrast contract across 96 brand colours × 4 themes × 2 modes, collab operations including concurrent merges, lesson management, Rise import).
+- **Unit:** 30 tests (contrast contract across 96 brand colors × 4 themes × 2 modes, collab operations including concurrent merges, lesson management, Rise import).
 - **Player, 66 Playwright tests:**
   - axe: 40 runs, 0 WCAG 2.2 AA violations (4 themes × light/dark × cover + 4 lessons)
   - keyboard: 9 journeys (incl. lightbox, carousel, button lesson jump)
@@ -31,7 +31,7 @@
 
 - Live learner preview (desktop/tablet/mobile) fed the unsaved document.
 - Uploads streamed to disk (images to WebP via sharp; MP4/WebM video ≤95 MB; WebVTT captions), with byte-range serving for video.
-- Free stock images: Openverse with Wikimedia Commons fallback, commercial-safe licences only, imported with credit.
+- Free stock images: Openverse with Wikimedia Commons fallback, commercial-safe licenses only, imported with credit.
 - Push-to-deploy dev/prod VMs, public hostnames, edge proxy that survives redeploys.
 
 ## Bugs found by the gates and fixed

@@ -15,7 +15,7 @@ import { makeIds, Report } from "./types.ts";
 const PATTERNS = [
   /deserialize\(\s*"([A-Za-z0-9+/=]+)"\s*\)/, // current exports: __fetchCourse → deserialize("…")
   /courseData\s*=\s*"([A-Za-z0-9+/=]+)"/, // older exports: window.courseData = "…"
-  /__resolveJsonp\(\s*"course:[^"]*"\s*,\s*"([A-Za-z0-9+/=]+)"\s*\)/, // localised exports: locales/<id>.js
+  /__resolveJsonp\(\s*"course:[^"]*"\s*,\s*"([A-Za-z0-9+/=]+)"\s*\)/, // localized exports: locales/<id>.js
   /__jsonp\(\s*"runtime-data\.js"\s*,\s*"([A-Za-z0-9+/=]+)"\s*\)/, // 2024+ exports: scormcontent/runtime-data.js
 ];
 
@@ -196,9 +196,9 @@ function widthFor(s: RiseBlock["settings"]): "narrow" | "wide" | "full" | "text"
 }
 
 /**
- * A block's background. Rise stores any colour as `backgroundColor` (older exports also had a
- * `backgroundType`). White is the page and Rise's default grey is the subtle surface, so those
- * follow the theme; any other colour is kept exactly.
+ * A block's background. Rise stores any color as `backgroundColor` (older exports also had a
+ * `backgroundType`). White is the page and Rise's default gray is the subtle surface, so those
+ * follow the theme; any other color is kept exactly.
  */
 function backgroundFor(settings: RiseBlock["settings"]): { surface: string; background?: string } {
   const t = settings?.backgroundType;
@@ -238,7 +238,7 @@ interface RiseScene {
 
 /**
  * One flashcard side. Rise's side `type` decides what learners see: "description" (the default when it's
- * missing) shows only the text, "image" only a centred image, "fullimage" only the image filling the card.
+ * missing) shows only the text, "image" only a centered image, "fullimage" only the image filling the card.
  * Rise keeps a side's media even when its type hides it (new cards carry a stock picture), so it's dropped.
  */
 function flashSide<M>(side: { description?: string; media?: RiseMedia; type?: unknown } | undefined, media: (m?: RiseMedia) => M | undefined, body: (html?: string) => string) {
@@ -475,14 +475,14 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     switch (b.type) {
       case "text": {
         if (fam === "impact" || v === "note" || v.startsWith("statement")) {
-          // Rise's note is a theme-coloured box with an info icon.
+          // Rise's note is a theme-colored box with an info icon.
           if (v.includes("note")) return out({ type: "note", variant: "accent", content: { body: rich(first?.paragraph).body || "<p></p>" } });
           return out({ type: "statement", variant: STATEMENT[v.replace(/^statement\s*/, "")] ?? "framed", content: { text: rich(first?.paragraph).body || "<p></p>" } });
         }
         if (v === "table") {
           const t = tableFromHtml(first?.paragraph ?? "", r);
           if (!t) break;
-          // Rise draws every cell bordered and centred, with the header row in the theme colour.
+          // Rise draws every cell bordered and centered, with the header row in the theme color.
           return out({ type: "table", variant: "bordered", content: { header: t.header, rowHeaders: t.rowHeaders, headerStyle: "brand", align: "center", rows: t.rows.map((cells) => ({ id: id(), cells })) } });
         }
         if (v.includes("column")) return out({ type: "text", variant: "columns", content: { columns: items.slice(0, 4).map((i) => rich(i.paragraph).body) } });
@@ -695,7 +695,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
       }
       case "chart": {
         const rows = items.map((i) => ({ label: plainText(String(i.type ?? i.title ?? "")) || "Item", value: Number(String((i as { value?: unknown }).value ?? "").replace(/[^\d.-]/g, "")) || 0, color: String((i as { color?: unknown }).color ?? "") })).slice(0, 24);
-        // Rise colours each pie slice; bars and lines are drawn in one colour (settings.chartColor, else the theme's).
+        // Rise colors each pie slice; bars and lines are drawn in one color (settings.chartColor, else the theme's).
         const colors = v === "pie" && rows.every((x) => /^#[0-9a-f]{6}$/i.test(x.color)) ? rows.map((x) => x.color.toLowerCase()) : undefined;
         const one = (b.settings as { chartColor?: string } | undefined)?.chartColor;
         const seriesColor = v !== "pie" && typeof one === "string" && /^#[0-9a-f]{6}$/i.test(one) ? one.toLowerCase() : undefined;
@@ -949,7 +949,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     .map((f) => ({ family: f.name, src: `${base}lib/fonts/${f.key}`, weight: /^\d{3}$/.test(f.weight ?? "") ? f.weight! : "400", style: f.style === "italic" ? "italic" : "normal" }));
   const brand = {
     primary: t.colorAccent ?? c.color,
-    // Rise's greys are pure greys (page #f5f5f5, text black): don't tint them toward the brand.
+    // Rise's grays are pure grays (page #f5f5f5, text black): don't tint them toward the brand.
     neutral: "#808080",
     ...(heading[0] && { headingFont: heading[0].name }),
     ...(body[0] && { bodyFont: body[0].name }),

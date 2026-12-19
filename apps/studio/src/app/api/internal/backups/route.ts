@@ -1,13 +1,13 @@
 import { audit } from "@/lib/audit";
 import { notify, ownerIds } from "@/lib/notify";
-import { agentAuthorised } from "@/lib/tenants";
+import { agentAuthorized } from "@/lib/tenants";
 
 /**
  * The host agent's nightly backup report (deploy/tenants/agent.py): { results: ["main: ok 380 KB", "tenant-x: FAILED …"] }.
  * Owners hear about failures and skips; a clean night only goes in the audit log.
  */
 export async function POST(req: Request) {
-  if (!agentAuthorised(req)) return Response.json({ error: "Not found." }, { status: 404 });
+  if (!agentAuthorized(req)) return Response.json({ error: "Not found." }, { status: 404 });
   const body = (await req.json().catch(() => ({}))) as { results?: unknown };
   const results = Array.isArray(body.results) ? body.results.filter((r): r is string => typeof r === "string").map((r) => r.slice(0, 300)).slice(0, 200) : [];
   if (!results.length) return Response.json({ error: "Bad request." }, { status: 400 });

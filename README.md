@@ -10,7 +10,7 @@
   <img src="docs/readme/player-cover.jpg" alt="The cover of the demo course 'Meetings that matter': a large serif title over a photo of a café table, a Start course button and the lessons grouped into sections." width="100%">
 </p>
 
-**Try it:** the demo course [*Meetings that matter*](https://web.carmia.io/demo/tour/) · **Docs:** [the help centre](https://web.carmia.io/help) (also built into every installation at `/help`) · **Install:** [one command](#install)
+**Try it:** the demo course [*Meetings that matter*](https://web.carmia.io/demo/tour/) · **Docs:** [the help center](https://web.carmia.io/help) (also built into every installation at `/help`) · **Install:** [one command](#install)
 
 > **Status: v2.0.0, open source.** Renamed from CourseForge in v2.0.0; existing installs, exports and LMS links keep working. Every feature in the plan is built and in production use, including single sign-on, SCIM provisioning and MCP gateways (set up and tested with JumpCloud). The code is public under MIT and AGPL-3.0 (see [Repository](#repository)). Issues and pull requests are welcome.
 
@@ -29,15 +29,15 @@
 - [Review, collaboration and quality](#review-collaboration-and-quality)
 - [Publishing, sharing and results](#publishing-sharing-and-results)
 - [Importing and translating](#importing-and-translating)
-- [Organisation and administration](#organisation-and-administration)
+- [Organization and administration](#organization-and-administration)
 - [Install](#install) · [Repository](#repository) · [Develop](#develop) · [Contributing](#contributing)
 
 ## Why Carmia
 
-Block-based authoring tools like Articulate Rise are fast, but they're closed, expensive and hard to customise, and their AI can only draft outlines. Carmia is:
+Block-based authoring tools like Articulate Rise are fast, but they're closed, expensive and hard to customize, and their AI can only draft outlines. Carmia is:
 
 1. **Agent-native.** A full MCP server (more than 120 tools) means AI assistants can create, edit, style, brand, check and publish real courses, not just suggest text. Their edits appear live in the editor.
-2. **Visually superior.** A token-driven design system, a contrast solver that makes unreadable colour combinations impossible, and a motion system with per-block choreography.
+2. **Visually superior.** A token-driven design system, a contrast solver that makes unreadable color combinations impossible, and a motion system with per-block choreography.
 3. **Brand-first.** Import a brand from a website, a design-token file or a Claude/ChatGPT design-skill package. Lock it, and every course stays on brand.
 4. **Yours.** Self-hosted with one command. Standard exports (SCORM 1.2 and 2004, xAPI, cmi5, web, PDF), LTI 1.3, public share links, and an importer that brings your Rise 360 courses with you.
 
@@ -91,7 +91,7 @@ A lesson is a vertical stack of blocks that you edit in place, on the real rende
 | | |
 |---|---|
 | **Text** | Paragraph, statement, note, quote, list, table, cards, code snippet, math (LaTeX) |
-| **Media** | Image (centred, full, hero, image-and-text, text-on-image, banner), gallery, video, audio, embed, attachment, stats, chart, before/after slider, scrollytelling |
+| **Media** | Image (centered, full, hero, image-and-text, text-on-image, banner), gallery, video, audio, embed, attachment, stats, chart, before/after slider, scrollytelling |
 | **Interactive** | Accordion, tabs, flashcards, process and timeline, labeled graphic, buttons, interactive video, branching scenario, free-form canvas, survey, code block, Storyline embed |
 | **Assessment** | Knowledge checks (any question type), sorting activity, and full quizzes |
 | **Structure** | Hero, divider, continue gates (optionally requiring a correct answer) |
@@ -171,13 +171,13 @@ A **training deck** is a course built as slides for presenting live: each block 
 
 ## Brand kits and the design system
 
-A **theme** sets fonts, colours, shapes and motion. A **brand kit** is your organisation's own theme. Import one from your website, a design-token or CSS/Tailwind file, or a design-skill package. Carmia finds the colours and fonts, flags anything it guessed, and shows a sample course in the real player as you adjust it. Lock a kit, and courses can't drift off brand.
+A **theme** sets fonts, colors, shapes and motion. A **brand kit** is your organization's own theme. Import one from your website, a design-token or CSS/Tailwind file, or a design-skill package. Carmia finds the colors and fonts, flags anything it guessed, and shows a sample course in the real player as you adjust it. Lock a kit, and courses can't drift off brand.
 
 <p align="center">
-  <img src="apps/studio/public/help/brand-kits.png" alt="A brand kit imported from a website: its colours and accessibility check on the left, and a live preview of a sample course in that brand on the right." width="100%">
+  <img src="apps/studio/public/help/brand-kits.png" alt="A brand kit imported from a website: its colors and accessibility check on the left, and a live preview of a sample course in that brand on the right." width="100%">
 </p>
 
-The contrast solver checks every text colour against every surface, in light and dark mode. Pick any brand colour, and the text stays readable (WCAG 2.2 AA). Motion personalities range from calm to lively, and per-block choreography makes entrances feel designed rather than generic.
+The contrast solver checks every text color against every surface, in light and dark mode. Pick any brand color, and the text stays readable (WCAG 2.2 AA). Motion personalities range from calm to lively, and per-block choreography makes entrances feel designed rather than generic.
 
 ## AI assistants (MCP)
 
@@ -187,7 +187,7 @@ Carmia has a full [Model Context Protocol](https://modelcontextprotocol.io) serv
 - Render a lesson to see how it looks, and show you a **playable preview inline in the chat** (MCP Apps).
 - Manage quizzes, banks, templates, snapshots, review links, translations, live LMS packages and screen captures.
 
-Assistants act as you, with your role and permissions. Their edits go through the same validation as the editor, and they appear live in any open editor, labelled with the assistant's name. Sign-in is OAuth 2.1 with dynamic client registration, or a personal token for scripts. Organisations can also put Carmia behind an MCP gateway such as JumpCloud's AI Gateway, so people connect once through their identity provider ([Setting up JumpCloud](docs/help/jumpcloud.md)). See [Using AI assistants](docs/help/ai-assistants.md) and the [tool reference](docs/help/mcp-reference.md).
+Assistants act as you, with your role and permissions. Their edits go through the same validation as the editor, and they appear live in any open editor, labeled with the assistant's name. Sign-in is OAuth 2.1 with dynamic client registration, or a personal token for scripts. Organizations can also put Carmia behind an MCP gateway such as JumpCloud's AI Gateway, so people connect once through their identity provider ([Setting up JumpCloud](docs/help/jumpcloud.md)). See [Using AI assistants](docs/help/ai-assistants.md) and the [tool reference](docs/help/mcp-reference.md).
 
 <p align="center">
   <img src="apps/studio/public/help/connections.png" alt="The AI connections page, with setup steps for Claude.ai, ChatGPT, Claude Code and Codex." width="100%">
@@ -248,11 +248,11 @@ Assistants act as you, with your role and permissions. Their edits go through th
   </tr>
 </table>
 
-## Organisation and administration
+## Organization and administration
 
 - **The course library**, with tabs for all courses, your courses, team folders, courses shared with you, starred shortcuts and deleted courses. It also has search, filters (by owner, status and type), sorting, and grid and list views.
-- **Sharing.** New courses are private until you share them with people, teams or the whole organisation. Sharing folders shares everything in them.
-- **Roles.** Owner, editor and viewer (viewers preview and comment). Owners manage members, organisation settings, AI access and the audit log.
+- **Sharing.** New courses are private until you share them with people, teams or the whole organization. Sharing folders shares everything in them.
+- **Roles.** Owner, editor and viewer (viewers preview and comment). Owners manage members, organization settings, AI access and the audit log.
 - **Single sign-on and provisioning.** Sign people in with any OpenID Connect provider (JumpCloud, Okta, Entra ID), map identity-provider groups to roles, and let SCIM 2.0 create, update and suspend accounts. Password sign-in can be limited to owners. [More](docs/help/single-sign-on.md)
 - **Notifications.** In-app, email and Slack notifications for review comments, finished reviews, courses shared with you and screenshot refreshes.
 
@@ -279,9 +279,9 @@ Leave out `--domain` to run on the machine's address over plain HTTP. Run the sa
 
 ## Repository
 
-| Path | What | Licence |
+| Path | What | License |
 |---|---|---|
-| `packages/schema` | Course document model (Zod → JSON Schema), block catalogue | MIT |
+| `packages/schema` | Course document model (Zod → JSON Schema), block catalog | MIT |
 | `packages/design` | Theme engine: OKLCH palettes, contrast solver, tokens → CSS | MIT |
 | `packages/motion` | Motion personalities, entrances, reduced-motion policy | MIT |
 | `packages/blocks` | The one block renderer (React) + styles | MIT |
@@ -293,7 +293,7 @@ Leave out `--domain` to run on the machine's address over plain HTTP. Run the sa
 | `apps/studio` | Authoring app (Next.js) | AGPL-3.0 |
 | `apps/collab` | Real-time collaboration server (Hocuspocus) | AGPL-3.0 |
 | `apps/renderer` | Headless Chromium: lesson screenshots, screen capture and brand scraping | AGPL-3.0 |
-| `docs/` | Help centre and docs (`docs/help`), design and motion specs, research and plan, ADRs | — |
+| `docs/` | Help center and docs (`docs/help`), design and motion specs, research and plan, ADRs | — |
 | `deploy/selfhost` | The one-line installer, compose file and Caddy edge for self-hosting | — |
 | `examples/` | The golden sample course (visual tests) and the showcase demo course | — |
 
@@ -311,7 +311,7 @@ cd apps/player && npx playwright test   # axe accessibility gate (WCAG 2.2 AA)
 
 Requires Node 24+ and pnpm 11. See [Developing](docs/DEVELOPING.md) for adding blocks and the quality gates, and [Architecture](docs/help/architecture.md) for how the pieces fit together. `node apps/studio/tests/perf.bench.mjs` benchmarks the server and editor against a production build.
 
-Studio screenshots in this README come from `node apps/studio/tests/help-screens.mjs` (the same ones the help centre uses). The player screenshots are of the public demo course (`node apps/studio/tests/readme-shots.mjs docs/readme`), and the Training Deck ones come from a sample deck on a local stack (`node apps/studio/tests/readme-deck-shots.mjs docs/readme`).
+Studio screenshots in this README come from `node apps/studio/tests/help-screens.mjs` (the same ones the help center uses). The player screenshots are of the public demo course (`node apps/studio/tests/readme-shots.mjs docs/readme`), and the Training Deck ones come from a sample deck on a local stack (`node apps/studio/tests/readme-deck-shots.mjs docs/readme`).
 
 ## Contributing
 

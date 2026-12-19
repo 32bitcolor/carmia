@@ -8,7 +8,7 @@ const STATUS: Record<string, string> = { kept: "Kept", reverted: "Reverted" };
 
 /**
  * Image updates from screenshot refresh runs: before and after for each, keep or revert, then
- * sign off so the course can be published to an LMS again. Course owners and organisation
+ * sign off so the course can be published to an LMS again. Course owners and organization
  * owners review; others see the list.
  */
 export function ImageReviewPanel({ courseId, updates, canReview, onChanged, onClose }: { courseId: string; updates: ImageUpdateView[]; canReview: boolean; onChanged: () => void; onClose: () => void }) {
@@ -72,7 +72,7 @@ export function ImageReviewPanel({ courseId, updates, canReview, onChanged, onCl
             </li>
           ))}
         </ul>
-        {!canReview && pending.length > 0 && <p className="text-[12.5px] text-ink-3">The course&apos;s owner or an organisation owner reviews and signs off.</p>}
+        {!canReview && pending.length > 0 && <p className="text-[12.5px] text-ink-3">The course&apos;s owner or an organization owner reviews and signs off.</p>}
         {error && (
           <p role="alert" className="text-[12.5px] text-red-700">
             {error}

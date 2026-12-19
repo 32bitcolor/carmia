@@ -12,7 +12,7 @@ const label = "mb-1 block text-[12.5px] font-semibold text-ink-2";
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 
 /**
- * Capture every page of an app (organisation owners). Find pages first to choose which to capture,
+ * Capture every page of an app (organization owners). Find pages first to choose which to capture,
  * or capture everything straight away; either way it runs in the background with a report.
  */
 export function CrawlDialog({ profiles, onClose }: { profiles: { id: string; name: string }[]; onClose: () => void }) {

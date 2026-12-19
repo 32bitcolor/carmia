@@ -54,9 +54,9 @@ function Badges({ c }: { c: LibraryCourse }) {
 
 function Visibility({ c }: { c: LibraryCourse }) {
   return c.visibility === "ORG" ? (
-    <span title="Everyone in the organisation" className="inline-flex items-center">
+    <span title="Everyone in the organization" className="inline-flex items-center">
       <Building2 size={13} aria-hidden />
-      <span className="sr-only">Everyone in the organisation</span>
+      <span className="sr-only">Everyone in the organization</span>
     </span>
   ) : (
     <span title="Only people with access" className="inline-flex items-center">

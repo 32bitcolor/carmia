@@ -55,7 +55,7 @@ export async function compareImages(prevKey: string, png: Buffer, ignore: Rect[]
     if (skip[i]) continue;
     total++;
     const o = i * 4;
-    // Small differences (anti-aliasing, colour rounding) don't count.
+    // Small differences (anti-aliasing, color rounding) don't count.
     if (Math.abs(a.data[o]! - b.data[o]!) > 24 || Math.abs(a.data[o + 1]! - b.data[o + 1]!) > 24 || Math.abs(a.data[o + 2]! - b.data[o + 2]!) > 24) changed++;
   }
   return total ? changed / total : 0;
@@ -93,7 +93,7 @@ export function replaceImageInDoc(doc: Y.Doc, from: Set<string>, to: { src: stri
   return found;
 }
 
-/** Start a refresh run (organisation owners). It runs in the background; the run's results fill in as it goes. */
+/** Start a refresh run (organization owners). It runs in the background; the run's results fill in as it goes. */
 export async function startRefresh(user: SessionUser, scope: { profileId?: string; recipeIds?: string[] } = {}, threshold = 0.00002, trigger: "manual" | "scheduled" = "manual") {
   const run = await prisma.captureRun.create({ data: { startedById: user.id, threshold, scope, trigger } });
   void execute(run.id, user, scope, threshold).catch(failRun(run.id));
@@ -132,7 +132,7 @@ export type CrawlOptions = {
 export type CrawlSummary = { found: number; added: number; alreadyCaptured: number; refreshed?: number; unsafeSkipped: number; truncated: boolean; phase: "finding" | "capturing" | "done" };
 
 /**
- * Capture every page of an app (organisation owners): find its pages by following links (or use
+ * Capture every page of an app (organization owners): find its pages by following links (or use
  * the given addresses), add a screenshot recipe for each page that doesn't have one yet, and
  * capture them all, in the background. The run's report lists each page as new or failed.
  */
@@ -186,7 +186,7 @@ async function crawlInBackground(runId: string, user: SessionUser, profileId: st
   crawl.refreshed = existing.length;
   for (const p of fresh) {
     const r = cleanRecipe({ name: p.name, url: p.url, width: opts.width, height: opts.height, scale: opts.scale, alt: `${profile.name}: the ${p.name} page${p.section ? ` (${p.section})` : ""}` } as RecipeInput);
-    // Labelled with the navigation section it was found under, so the library groups them.
+    // Labeled with the navigation section it was found under, so the library groups them.
     ids.push((await prisma.captureRecipe.create({ data: { ...r, profileId, createdById: user.id, ...(p.section && { labels: [p.section.slice(0, 40)] }) } })).id);
   }
   crawl.added = ids.length;

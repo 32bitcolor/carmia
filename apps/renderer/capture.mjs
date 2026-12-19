@@ -425,7 +425,7 @@ const CLEAN_IN_FRAME =
         return { removed: out, leftovers: leftovers.map(({ selector, text }) => ({ selector, text })) };
       };
 
-/** Highlight boxes (with optional numbered/labelled callouts) and blurred redactions, drawn into the page. */
+/** Highlight boxes (with optional numbered/labeled callouts) and blurred redactions, drawn into the page. */
 async function annotate(page, highlights, redactions) {
   for (const sel of redactions) {
     const els = await page.locator(sel).all().catch(() => []);

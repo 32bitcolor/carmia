@@ -3,7 +3,7 @@
   "title": "Running a five-minute stand-up",
   "description": "<p>A short deck for team leads: why, how, and what to avoid.</p>",
   "format": "deck",
-  "cover": { "eyebrow": "Team leads programme", "image": { "src": "/golden/meeting-room.jpg", "alt": "A small team meeting around a table" } },
+  "cover": { "eyebrow": "Team leads program", "image": { "src": "/golden/meeting-room.jpg", "alt": "A small team meeting around a table" } },
   "lessons": [
     { "id": "why", "title": "Why stand-ups", "blocks": [
       { "id": "s-why", "type": "statement", "variant": "bold", "content": { "text": "<p>Five minutes a day keeps the whole team pointed the same way.</p>" }, "notes": "Open with a question: who has sat through a 40-minute stand-up?\n\nLet two people answer, then make the point." },

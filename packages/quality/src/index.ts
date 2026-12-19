@@ -86,7 +86,7 @@ function blockText(b: Block): number {
   return words(JSON.stringify(b.content).replace(/"(id|src|variant|kind|url|lessonId|lang)":"[^"]*"/g, ""));
 }
 
-/** WCAG contrast ratio between two #rrggbb colours. */
+/** WCAG contrast ratio between two #rrggbb colors. */
 function contrast(a: string, b: string) {
   const lum = (hex: string) => {
     const [r, g, bl] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -163,7 +163,7 @@ export function validateCourse(course: Course): Report {
       // Audio-only content needs a text alternative (WCAG 1.2.1).
       if (b.narration && !plain(b.narration.transcript ?? "")) add("warning", "narration-transcript", "This block's narration has no transcript. Add one so learners who can't hear it can read it.", bat);
       if (b.style?.backgroundImage && (b.style.overlayOpacity ?? 0.86) < 0.7)
-        add("suggestion", "background-image-legibility", `The colour over this block's background image is ${Math.round((b.style.overlayOpacity ?? 0) * 100)}%, so text on it may be hard to read. Raise it to 70% or more, or use a calmer image.`, bat);
+        add("suggestion", "background-image-legibility", `The color over this block's background image is ${Math.round((b.style.overlayOpacity ?? 0) * 100)}%, so text on it may be hard to read. Raise it to 70% or more, or use a calmer image.`, bat);
       totalWords += blockText(b);
       if (INTERACTIVE.has(b.type)) interactive++;
       textRun = b.type === "text" ? textRun + 1 : 0;
@@ -316,12 +316,12 @@ export function validateCourse(course: Course): Report {
           if (b.content.series.some((sr) => sr.values.length !== b.content.labels.length)) add("warning", "chart-mismatch", "Each chart series should have one value per label.", bat);
           if (b.content.series.every((sr) => sr.values.every((v) => v === 0))) add("error", "chart-empty", "Chart has no data.", bat);
           {
-            // Custom colours: bars and slices are graphics, so they need 3:1 against the background (WCAG 1.4.11).
+            // Custom colors: bars and slices are graphics, so they need 3:1 against the background (WCAG 1.4.11).
             const surface = b.style?.surface ?? "page";
             const bg = b.style?.background ?? (surface === "inverse" ? "#16181d" : surface === "page" || surface === "subtle" ? "#ffffff" : null);
             const custom = [...(b.content.colors ?? []), ...b.content.series.flatMap((sr) => (sr.color ? [sr.color] : []))];
             const weak = bg ? [...new Set(custom.filter((c) => contrast(c, bg) < 3))] : [];
-            if (weak.length) add("suggestion", "chart-color-contrast", `Chart colour${weak.length === 1 ? "" : "s"} ${weak.join(", ")} ${weak.length === 1 ? "is" : "are"} hard to see on this background (below 3:1). Darken ${weak.length === 1 ? "it" : "them"}, or clear the colours to use the theme's.`, bat);
+            if (weak.length) add("suggestion", "chart-color-contrast", `Chart color${weak.length === 1 ? "" : "s"} ${weak.join(", ")} ${weak.length === 1 ? "is" : "are"} hard to see on this background (below 3:1). Darken ${weak.length === 1 ? "it" : "them"}, or clear the colors to use the theme's.`, bat);
           }
           break;
         case "tabs":

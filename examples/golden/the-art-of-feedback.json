@@ -57,7 +57,7 @@
           "variant": "heading-paragraph",
           "content": {
             "heading": "The feedback gap",
-            "body": "<p>Almost everyone says they want more feedback. Almost everyone also says the feedback they get isn't very useful. That gap is where careers stall, small problems become big ones, and good work goes unnoticed.</p><p>The fix isn't giving <em>more</em> feedback. It's giving feedback that is <strong>specific</strong>, <strong>timely</strong> and <strong>about behaviour</strong> — so the other person knows exactly what to keep doing or change.</p>"
+            "body": "<p>Almost everyone says they want more feedback. Almost everyone also says the feedback they get isn't very useful. That gap is where careers stall, small problems become big ones, and good work goes unnoticed.</p><p>The fix isn't giving <em>more</em> feedback. It's giving feedback that is <strong>specific</strong>, <strong>timely</strong> and <strong>about behavior</strong> — so the other person knows exactly what to keep doing or change.</p>"
           }
         },
         {
@@ -70,7 +70,7 @@
                 "id": "s1",
                 "value": 4,
                 "suffix": "×",
-                "label": "more likely to act on feedback that names a specific behaviour"
+                "label": "more likely to act on feedback that names a specific behavior"
               },
               {
                 "id": "s2",
@@ -212,7 +212,7 @@
           "type": "text",
           "variant": "paragraph",
           "content": {
-            "body": "<p>The <strong>Situation–Behaviour–Impact</strong> model is popular for a reason: it's simple enough to remember under pressure and it stops you from drifting into opinions about someone's character. You describe <em>when</em>, <em>what</em> and <em>so what</em> — then hand the conversation over.</p>"
+            "body": "<p>The <strong>Situation–Behavior–Impact</strong> model is popular for a reason: it's simple enough to remember under pressure and it stops you from drifting into opinions about someone's character. You describe <em>when</em>, <em>what</em> and <em>so what</em> — then hand the conversation over.</p>"
           }
         },
         {
@@ -229,8 +229,8 @@
               },
               {
                 "id": "p2",
-                "title": "Behaviour",
-                "body": "<p>Describe what you saw or heard — something a camera could record. <em>“…you summarised their three concerns before answering…”</em></p>"
+                "title": "Behavior",
+                "body": "<p>Describe what you saw or heard — something a camera could record. <em>“…you summarized their three concerns before answering…”</em></p>"
               },
               {
                 "id": "p3",
@@ -254,13 +254,13 @@
             "items": [
               {
                 "id": "t1",
-                "title": "Recognising great work",
+                "title": "Recognizing great work",
                 "media": {
                   "src": "/golden/notes.jpg",
                   "alt": "A person writing notes in a notebook next to a laptop",
                   "credit": "Photo: Alejandro Escamilla / Unsplash"
                 },
-                "body": "<p><strong>Situation:</strong> “At yesterday's sprint review…”</p><p><strong>Behaviour:</strong> “…you demoed the edge cases before anyone asked…”</p><p><strong>Impact:</strong> “…which saved us at least two follow-up meetings. Keep doing that.”</p>"
+                "body": "<p><strong>Situation:</strong> “At yesterday's sprint review…”</p><p><strong>Behavior:</strong> “…you demoed the edge cases before anyone asked…”</p><p><strong>Impact:</strong> “…which saved us at least two follow-up meetings. Keep doing that.”</p>"
               },
               {
                 "id": "t2",
@@ -270,7 +270,7 @@
                   "alt": "A laptop and open notebook on a wooden desk",
                   "credit": "Photo: Galymzhan Abdugalimov / Unsplash"
                 },
-                "body": "<p><strong>Situation:</strong> “In this morning's stand-up…”</p><p><strong>Behaviour:</strong> “…you said the release was on track, but the tests were still failing…”</p><p><strong>Impact:</strong> “…so the team planned around a date we couldn't hit. What got in the way of flagging it?”</p>"
+                "body": "<p><strong>Situation:</strong> “In this morning's stand-up…”</p><p><strong>Behavior:</strong> “…you said the release was on track, but the tests were still failing…”</p><p><strong>Impact:</strong> “…so the team planned around a date we couldn't hit. What got in the way of flagging it?”</p>"
               },
               {
                 "id": "t3",
@@ -280,7 +280,7 @@
                   "alt": "A person typing on a laptop at a wooden table",
                   "credit": "Photo: Alejandro Escamilla / Unsplash"
                 },
-                "body": "<p><strong>Situation:</strong> “In our last two one-to-ones…”</p><p><strong>Behaviour:</strong> “…we ran out of time before getting to my agenda items…”</p><p><strong>Impact:</strong> “…so I've been carrying blockers for two weeks. Could we start with my list next time?”</p>"
+                "body": "<p><strong>Situation:</strong> “In our last two one-to-ones…”</p><p><strong>Behavior:</strong> “…we ran out of time before getting to my agenda items…”</p><p><strong>Impact:</strong> “…so I've been carrying blockers for two weeks. Could we start with my list next time?”</p>"
               }
             ]
           }
@@ -345,7 +345,7 @@
           "type": "statement",
           "variant": "band",
           "content": {
-            "text": "<p>If a camera couldn't record it, it isn't a <strong>behaviour</strong>. It's an opinion.</p>"
+            "text": "<p>If a camera couldn't record it, it isn't a <strong>behavior</strong>. It's an opinion.</p>"
           }
         },
         {
@@ -391,7 +391,7 @@
           },
           "content": {
             "kind": "single",
-            "question": "<p>Which of these describes a <strong>behaviour</strong> rather than an opinion?</p>",
+            "question": "<p>Which of these describes a <strong>behavior</strong> rather than an opinion?</p>",
             "choices": [
               {
                 "id": "a1",
@@ -406,7 +406,7 @@
               {
                 "id": "a3",
                 "text": "<p>“You don't care about this project.”</p>",
-                "feedback": "<p>This is a judgement about character, not something a camera could record.</p>"
+                "feedback": "<p>This is a judgment about character, not something a camera could record.</p>"
               },
               {
                 "id": "a4",
@@ -415,7 +415,7 @@
               }
             ],
             "feedback": {
-              "correct": "<p>Exactly. A camera could record someone checking their phone — that makes it a behaviour you can discuss without arguing about intent.</p>",
+              "correct": "<p>Exactly. A camera could record someone checking their phone — that makes it a behavior you can discuss without arguing about intent.</p>",
               "incorrect": "<p>Look for the option that describes something observable, without interpreting why it happened.</p>"
             }
           }
@@ -442,7 +442,7 @@
               },
               {
                 "id": "m3",
-                "text": "<p>Describing the impact the behaviour had</p>",
+                "text": "<p>Describing the impact the behavior had</p>",
                 "correct": true
               },
               {
@@ -482,7 +482,7 @@
               },
               {
                 "id": "k2",
-                "text": "<p>I've described the <strong>behaviour</strong> as something a camera could record.</p>"
+                "text": "<p>I've described the <strong>behavior</strong> as something a camera could record.</p>"
               },
               {
                 "id": "k3",
@@ -553,8 +553,8 @@
                 "lang": "en"
               }
             ],
-            "caption": "A one-minute recap of Situation, Behaviour, Impact.",
-            "transcript": "<p><strong>Situation:</strong> anchor the feedback to one specific moment.</p><p><strong>Behaviour:</strong> describe what a camera could record.</p><p><strong>Impact:</strong> explain the effect it had, then ask a question and listen.</p>"
+            "caption": "A one-minute recap of Situation, Behavior, Impact.",
+            "transcript": "<p><strong>Situation:</strong> anchor the feedback to one specific moment.</p><p><strong>Behavior:</strong> describe what a camera could record.</p><p><strong>Impact:</strong> explain the effect it had, then ask a question and listen.</p>"
           }
         },
         {
@@ -635,7 +635,7 @@
           "type": "button",
           "variant": "stack",
           "content": {
-            "heading": "Keep practising",
+            "heading": "Keep practicing",
             "body": "<p>Revisit the SBI model before your next one-to-one, or read more about giving feedback well.</p>",
             "items": [
               {

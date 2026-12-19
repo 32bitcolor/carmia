@@ -72,16 +72,16 @@ export function toSkillMarkdown(kit: BrandKit, files: { logos: { path: string; k
   const r = contrastReport(kit);
   const name = `${slug(kit.name)}-brand`;
   const swatch = (label: string, hex: string | undefined, use: string) => (hex ? `| ${label} | \`${hex}\` | ${use} |` : "");
-  const colours = [
-    swatch("Primary", kit.colors.primary, "The main brand colour: buttons, brand bands, key highlights"),
-    swatch("Secondary", kit.colors.secondary, "Supporting brand colour"),
+  const colors = [
+    swatch("Primary", kit.colors.primary, "The main brand color: buttons, brand bands, key highlights"),
+    swatch("Secondary", kit.colors.secondary, "Supporting brand color"),
     swatch("Accent", kit.colors.accent, "Small highlights; use sparingly"),
-    swatch("Neutral", kit.colors.neutral, "Greys are tinted toward this colour"),
+    swatch("Neutral", kit.colors.neutral, "Grays are tinted toward this color"),
     swatch("Body text", t.surfaces.page.fg, "Paragraph text on light backgrounds"),
     swatch("Headings", t.surfaces.page.fgHeading, "Headings on light backgrounds"),
     swatch("Links on white", r.linkOnWhite, "Text-sized links and icons on white (AA-safe)"),
     swatch("Page background", t.surfaces.page.bg, "Default page"),
-    swatch("Text on primary", t.surfaces.brand.fg, "Text placed on the primary colour"),
+    swatch("Text on primary", t.surfaces.brand.fg, "Text placed on the primary color"),
   ].filter(Boolean);
   const extra = kit.colors.palette.filter((c) => ![kit.colors.primary, kit.colors.secondary, kit.colors.accent, kit.colors.neutral].includes(c.value)).slice(0, 12);
   const font = (f: BrandKit["typography"]["heading"], role: string) =>
@@ -93,20 +93,20 @@ export function toSkillMarkdown(kit: BrandKit, files: { logos: { path: string; k
   const g = kit.guidance;
   return `---
 name: ${name}
-description: Applies the ${kit.name} brand (colours, typography, logo, voice and tone) to any artifact Claude creates, such as documents, slides, web pages, charts and courses. Use whenever something should look or sound like ${kit.name}.
+description: Applies the ${kit.name} brand (colors, typography, logo, voice and tone) to any artifact Claude creates, such as documents, slides, web pages, charts and courses. Use whenever something should look or sound like ${kit.name}.
 ---
 
 # ${kit.name} brand
 
 ${kit.description ? `${kit.description}\n\n` : ""}Apply these rules whenever you make something for ${kit.name}. \`tokens.json\` (Design Tokens format), \`theme.css\` (CSS variables) and \`tailwind.css\` (Tailwind v4 \`@theme\`) contain the same values in machine-readable form.
 
-## Colours
+## Colors
 
 | Role | Value | Use |
 |---|---|---|
-${colours.join("\n")}
-${extra.length ? `\nOther brand colours: ${extra.map((c) => `${c.name} \`${c.value}\``).join(", ")}.\n` : ""}
-Accessibility: every text colour above meets WCAG 2.2 AA on its intended background. Use the "Links on white" value, not the raw primary, for text-sized links. Put text on the primary colour only in the "Text on primary" colour.
+${colors.join("\n")}
+${extra.length ? `\nOther brand colors: ${extra.map((c) => `${c.name} \`${c.value}\``).join(", ")}.\n` : ""}
+Accessibility: every text color above meets WCAG 2.2 AA on its intended background. Use the "Links on white" value, not the raw primary, for text-sized links. Put text on the primary color only in the "Text on primary" color.
 
 ## Typography
 
@@ -123,6 +123,6 @@ ${fontFiles}
 
 ${logos}
 
-Keep clear space around the logo, don't recolour or stretch it, and use the dark-background version on dark or photographic backgrounds.
+Keep clear space around the logo, don't recolor or stretch it, and use the dark-background version on dark or photographic backgrounds.
 ${g.voice ? `\n## Voice and tone\n\n${g.voice}\n` : ""}${g.do.length ? `\n## Do\n\n${bullet(g.do)}\n` : ""}${g.dont.length ? `\n## Don't\n\n${bullet(g.dont)}\n` : ""}${g.imagery ? `\n## Imagery\n\n${g.imagery}\n` : ""}`;
 }

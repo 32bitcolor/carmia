@@ -69,7 +69,7 @@ export const NoteBlock = block(
     body: RichText,
     icon: IconName.optional().describe("Replace the variant's icon with one from the built-in set"),
     hideIcon: z.boolean().default(false).describe("Show no icon"),
-    color: HexColor.optional().describe("Note colour instead of the variant's (contrast is solved automatically)"),
+    color: HexColor.optional().describe("Note color instead of the variant's (contrast is solved automatically)"),
   }),
   "A callout box for supplementary information, tips or warnings",
 );
@@ -89,7 +89,7 @@ export const QuoteBlock = block(
       .default([])
       .describe("More quotes, shown one at a time by the 'carousel' variant"),
   }),
-  "A quotation with optional attribution and avatar. centered: avatar above, text centred between thin rules; centered-large: avatar above, large light text; portrait: a large square photo beside the text; shaded: round photo beside the text on a shaded band (Rise's quotes A–D)",
+  "A quotation with optional attribution and avatar. centered: avatar above, text centered between thin rules; centered-large: avatar above, large light text; portrait: a large square photo beside the text; shaded: round photo beside the text on a shaded band (Rise's quotes A–D)",
 );
 
 export const ListBlock = block(
@@ -114,7 +114,7 @@ export const ImageBlock = block(
     imageSize: z.enum(["small", "medium", "large"]).default("medium").describe("Image-text: how much of the width the image takes (small about a third, medium about half, large about two thirds)"),
     zoom: z.boolean().default(true).describe("Learners can click the image to see it full screen (centered, full, banner and image-text)"),
     link: ButtonAction.optional().describe("Clicking the image opens a web page, goes to a lesson or starts an email (instead of zooming)"),
-    textAlign: z.enum(["center", "start"]).default("center").describe("Text-on-image: centred, or set on the left under a short rule (Rise's text overlay)"),
+    textAlign: z.enum(["center", "start"]).default("center").describe("Text-on-image: centered, or set on the left under a short rule (Rise's text overlay)"),
     overlay: z.number().min(0).max(0.9).optional().describe("Text-on-image: how dark the wash over the photo is (0 to 0.9; default 0.6)"),
     shape: z
       .enum(["original", "16:9", "4:3", "1:1", "21:9"])
@@ -130,7 +130,7 @@ export const DividerBlock = block(
   z.object({
     number: z.number().int().optional(),
     label: PlainText.optional(),
-    color: HexColor.optional().describe("Colour of the line or number marker (default: the theme's). Made readable against the block's background automatically"),
+    color: HexColor.optional().describe("Color of the line or number marker (default: the theme's). Made readable against the block's background automatically"),
   }),
   "A visual separator between sections",
 );
@@ -140,7 +140,7 @@ export const ContinueBlock = block(
   ["button"],
   z.object({
     label: PlainText.default("Continue"),
-    color: HexColor.optional().describe("Button colour (default: the theme's). The label colour is chosen for contrast"),
+    color: HexColor.optional().describe("Button color (default: the theme's). The label color is chosen for contrast"),
     shape: ButtonShape.optional(),
     fullWidth: z.boolean().default(false).describe("Stretch the button across the column, like Rise's continue bar"),
     requireCompletion: z
@@ -178,7 +178,7 @@ const FlashSide = z.object({
   display: z
     .enum(["text", "image", "full"])
     .default("text")
-    .describe("text: text (with an optional image above it); image: a centred image with optional text; full: the image fills the card (text becomes its caption for screen readers)"),
+    .describe("text: text (with an optional image above it); image: a centered image with optional text; full: the image fills the card (text becomes its caption for screen readers)"),
   text: RichText.default(""),
   image: Media.optional(),
   narration: Narration.optional().describe("Audio for this side"),
@@ -192,7 +192,7 @@ export const FlashcardsBlock = block(
     cardSize: z
       .enum(["small", "medium", "large"])
       .default("medium")
-      .describe("How big the cards are. Grid: small fits more cards a row, large fewer (rows with fewer cards are centred). Stack: the card's width"),
+      .describe("How big the cards are. Grid: small fits more cards a row, large fewer (rows with fewer cards are centered). Stack: the card's width"),
     items: z
       .array(
         z.object({
@@ -271,7 +271,7 @@ export const ButtonBlock = block(
     heading: PlainText.optional(),
     body: RichText.optional(),
     align: z.enum(["start", "center", "end"]).default("start"),
-    color: HexColor.optional().describe("Button colour (default: the theme's). The label colour is chosen for contrast"),
+    color: HexColor.optional().describe("Button color (default: the theme's). The label color is chosen for contrast"),
     shape: ButtonShape.optional(),
     fullWidth: z.boolean().default(false).describe("Buttons stretch to fill their space"),
     items: z
@@ -331,7 +331,7 @@ export const TableBlock = block(
     caption: PlainText.optional().describe("Describes the table (read first by screen readers)"),
     header: z.boolean().default(true).describe("First row is a header row"),
     rowHeaders: z.boolean().default(true).describe("First column labels each row (set in bold)"),
-    headerStyle: z.enum(["plain", "brand"]).default("plain").describe("'brand' fills the header row with the theme colour (Rise's table header)"),
+    headerStyle: z.enum(["plain", "brand"]).default("plain").describe("'brand' fills the header row with the theme color (Rise's table header)"),
     align: z.enum(["start", "center"]).default("start").describe("Cell text alignment (numeric columns stay right-aligned when 'start')"),
     sortable: z.boolean().default(false).describe("Learners can sort by clicking a column heading"),
     rows: z
@@ -441,7 +441,7 @@ export const LabeledGraphicBlock = block(
       .max(20)
       .default([])
       .describe("Hotspots on the image (x, y from 0 to 1)"),
-    markerColor: HexColor.optional().describe("Marker colour (default: the theme's). The icon colour is chosen for contrast"),
+    markerColor: HexColor.optional().describe("Marker color (default: the theme's). The icon color is chosen for contrast"),
     zoom: z.boolean().default(true).describe("Learners can click a marker's image to see it full screen (Rise's zoom on click)"),
   }),
   "An image with numbered hotspots that open labels",
@@ -557,7 +557,7 @@ export const ScenarioBlock = block(
   "A branching conversation or situation: choices lead to different scenes, can change variables, and decision scenes route on them. The 'chat' variant shows the character's photo beside the conversation so far, as chat bubbles (the learner's replies on the right)",
 );
 
-/** A #rrggbb colour (charts). */
+/** A #rrggbb color (charts). */
 
 export const ChartBlock = block(
   "chart",
@@ -566,14 +566,14 @@ export const ChartBlock = block(
     title: PlainText.optional(),
     labels: z.array(PlainText).min(1).max(24).describe("Category labels (x axis / slices)"),
     series: z
-      .array(z.object({ ...ItemId, name: PlainText, values: z.array(z.number()).max(24).describe("One value per label"), color: HexColor.optional().describe("This series' colour (default: the theme's series colours)") }))
+      .array(z.object({ ...ItemId, name: PlainText, values: z.array(z.number()).max(24).describe("One value per label"), color: HexColor.optional().describe("This series' color (default: the theme's series colors)") }))
       .min(1)
       .max(6),
     colors: z
       .array(HexColor)
       .max(24)
       .optional()
-      .describe("A colour per label: each bar, column or slice (single-series charts). Leave empty to use the theme's series colours"),
+      .describe("A color per label: each bar, column or slice (single-series charts). Leave empty to use the theme's series colors"),
     unit: PlainText.optional().describe("Suffix for values, e.g. % or k"),
     curve: z.enum(["linear", "smooth"]).default("linear").describe("Line charts: straight segments or a smooth curve"),
     source: PlainText.optional(),
@@ -758,14 +758,14 @@ const CanvasDeviceTweak = z
   })
   .describe("Changes for this device");
 
-/** Theme surfaces only: text colours are solved for contrast on each. 'none' is transparent (the canvas shows through). */
+/** Theme surfaces only: text colors are solved for contrast on each. 'none' is transparent (the canvas shows through). */
 const CanvasSurface = z.enum(["none", "page", "subtle", "raised", "brand-tint", "brand", "inverse"]);
 
 /** How an element looks in a state: anything left out keeps the normal look. */
 export const CanvasLook = z
   .object({
     surface: CanvasSurface.optional(),
-    outline: z.boolean().optional().describe("An accent-coloured border"),
+    outline: z.boolean().optional().describe("An accent-colored border"),
     shadow: z.boolean().optional(),
     opacity: z.number().min(0).max(1).optional(),
     scale: z.number().min(0.5).max(1.5).optional().describe("1 = normal size"),
@@ -844,14 +844,14 @@ export const CanvasBlock = block(
           gradient: z
             .object({ from: HexColor, to: HexColor, angle: z.number().int().min(0).max(360).default(135) })
             .optional()
-            .describe("A two-colour fill for shapes without text (text needs a theme surface so its contrast is solved)")
+            .describe("A two-color fill for shapes without text (text needs a theme surface so its contrast is solved)")
             .meta({ showWhen: { kind: ["shape"] } }),
           line: z
             .object({
               direction: z.enum(["horizontal", "vertical", "down", "up"]).default("horizontal").describe("down: top-left to bottom-right; up: bottom-left to top-right"),
               dash: z.enum(["solid", "dashed", "dotted"]).default("solid"),
               weight: z.number().min(1).max(12).default(3).describe("Thickness in pixels at full width"),
-              color: z.enum(["text", "accent", "muted"]).default("text").describe("Theme colours, so the line always stands out (3:1)"),
+              color: z.enum(["text", "accent", "muted"]).default("text").describe("Theme colors, so the line always stands out (3:1)"),
               start: z.enum(LINE_ENDS).default("none"),
               end: z.enum(LINE_ENDS).default("arrow"),
             })
@@ -860,7 +860,7 @@ export const CanvasBlock = block(
           audio: z.string().default("").describe("Audio file (MP3, M4A, OGG, WAV)").meta({ showWhen: { kind: ["audio"] } }),
           video: z.string().default("").describe("Video file (MP4, WebM)").meta({ showWhen: { kind: ["video"] } }),
           captionsSrc: z.string().default("").describe("WebVTT captions for the video").meta({ showWhen: { kind: ["video"] } }),
-          surface: CanvasSurface.default("none").describe("Background from the theme. Text colour follows it, so contrast is always solved"),
+          surface: CanvasSurface.default("none").describe("Background from the theme. Text color follows it, so contrast is always solved"),
           outline: z.boolean().default(false),
           shadow: z.boolean().default(false),
           opacity: z.number().min(0).max(1).default(1),

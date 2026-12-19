@@ -4,7 +4,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 // Rise-style access: private courses, sharing with people (edit / view), team
-// folders, organisation-wide visibility, shortcuts, and the same rules for AI
+// folders, organization-wide visibility, shortcuts, and the same rules for AI
 // assistants (MCP). Three new members: two editors and a viewer.
 const stamp = Date.now().toString(36);
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
@@ -73,7 +73,7 @@ async function mcpFor(page: Page) {
   return { call, close: () => client.close() };
 }
 
-test("private courses, sharing, team folders, organisation visibility, shortcuts and AI access", async ({ browser }) => {
+test("private courses, sharing, team folders, organization visibility, shortcuts and AI access", async ({ browser }) => {
   test.setTimeout(240_000);
   const owner = await signIn(browser, "owner@courseforge.local", "dev-password-123");
   // Private by default (Admin → Settings → Sharing).
@@ -97,7 +97,7 @@ test("private courses, sharing, team folders, organisation visibility, shortcuts
   expect((await bo.request.get(`/api/courses/${id}/export?format=json`)).status()).toBe(404);
   await bo.goto(`/?q=${stamp}`);
   await expect(bo.getByText(title)).toHaveCount(0);
-  // Organisation owners can open it (and manage it), but it isn't listed in their library.
+  // Organization owners can open it (and manage it), but it isn't listed in their library.
   expect(await access(owner, id)).toBe("manage");
   await owner.goto(`/?q=${encodeURIComponent(title)}`);
   await expect(owner.getByRole("heading", { name: title })).toHaveCount(0);
@@ -132,7 +132,7 @@ test("private courses, sharing, team folders, organisation visibility, shortcuts
   await bo.goto(`/?tab=shared&q=${stamp}`);
   await cardMenu(bo, title);
   await bo.getByRole("button", { name: "Who has access" }).click();
-  await expect(bo.getByText("Only the course's owner (or an organisation owner) can change")).toBeVisible();
+  await expect(bo.getByText("Only the course's owner (or an organization owner) can change")).toBeVisible();
   await bo.keyboard.press("Escape");
   await ada.keyboard.press("Escape");
 
@@ -167,7 +167,7 @@ test("private courses, sharing, team folders, organisation visibility, shortcuts
   await ada.getByRole("button", { name: "Move here" }).click();
   await expect.poll(() => access(vi, id)).toBe("view");
 
-  // 5. Everyone in the organisation.
+  // 5. Everyone in the organization.
   const orgTitle = `Open handbook ${stamp}`;
   const orgId = await createCourse(ada, orgTitle);
   expect(await access(bo, orgId)).toBe("none");

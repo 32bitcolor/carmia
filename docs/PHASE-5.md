@@ -43,11 +43,11 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
 
 ### Step 6: Platform
 
-- **LMS verification, LearnUpon first** (owner's decision, 2026-10-31): test SCORM 1.2/2004 and xAPI packages in LearnUpon, document its quirks and settings in the help centre, then Moodle, Canvas, Cornerstone and Workday.
+- **LMS verification, LearnUpon first** (owner's decision, 2026-10-31): test SCORM 1.2/2004 and xAPI packages in LearnUpon, document its quirks and settings in the help center, then Moodle, Canvas, Cornerstone and Workday.
 - **Live packages:** a thin SCORM shim that loads the latest published version from the server (like Rise's connected packages).
 - **AICC** export (only if cheap after live packages).
 - **XLIFF 2.0** export and import, including code-block strings; per-language course variants; RTL-correct player.
-- **Importers:** Markdown, DOCX, PPTX, PDF → lessons, and the Rise importer (Phase 0 spike) productised in the studio and MCP.
+- **Importers:** Markdown, DOCX, PPTX, PDF → lessons, and the Rise importer (Phase 0 spike) productized in the studio and MCP.
 - **MCP Apps inline player:** the course preview renders inside Claude / ChatGPT where the client supports MCP Apps; screenshots everywhere else.
 
 ### Step 7: v1.0 launch
@@ -58,16 +58,16 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
 ## After v1 (to-do)
 
 - **Rise microlearning extras** (from a crawl of Rise, 2026-11-06): a gallery of ready-made microlearning templates by topic; **AI Tutor** (learners ask an AI about the content; courses too); **Quick Share** (a public learner link with view tracking).
-- **Rise's other course types** (seen in its player, 2026-11-06): Guide ("guide"; Rise's player also has a separate microlearning variant labelled Quick Reference, "quickReference"), Training Deck ("presentation"), Interactive Video and Scenario. They import as courses today (with a note).
+- **Rise's other course types** (seen in its player, 2026-11-06): Guide ("guide"; Rise's player also has a separate microlearning variant labeled Quick Reference, "quickReference"), Training Deck ("presentation"), Interactive Video and Scenario. They import as courses today (with a note).
 - **Microlearning**: DONE 2026-11-06 (format "microlearning", one-page player, stepped pacing, library type filter, Rise import). Original request (2026-11-05): Rise's single-lesson course type for one focused objective (Create new → Microlearning). Design and build a CourseForge equivalent: creation flow, a single-page player layout without the lesson menu, and export/LMS support.
 - **Rise import:** map Storyline blocks (needs a sample export).
 - **Notifications** (owner request, 2026-11-06; low priority): in-app DONE 2026-11-06 (sidebar Notifications); email (SMTP, per-person kinds) and Slack (incoming webhook, owner-chosen kinds) DONE 2026-11-06; kinds: image-review, refresh-failed, review-comment, course-shared. Still to do: mentions, live-package updates, digests, a Slack app (instead of a webhook). Original scope: in-app (a bell with unread items: comments, mentions, shares, review activity, live-package updates), email (per-person preferences, digests), and Slack (an org-level webhook or app posting to channels). Design the events once and send them to each channel.
-- **Rise design-settings parity**: DONE 2026-11-06 (see docs/research/rise-design-settings-audit.md). Original request (2026-11-05): audit Rise's per-block Style and Format tabs (custom background colours and images, content width, card and accent colours, overlay and alignment options, per-variant options) and course-level theme settings (fonts, colours, cover layouts, navigation, lesson headers). Map each in the importer, and build any CourseForge lacks in the renderer and inspector.
+- **Rise design-settings parity**: DONE 2026-11-06 (see docs/research/rise-design-settings-audit.md). Original request (2026-11-05): audit Rise's per-block Style and Format tabs (custom background colors and images, content width, card and accent colors, overlay and alignment options, per-variant options) and course-level theme settings (fonts, colors, cover layouts, navigation, lesson headers). Map each in the importer, and build any CourseForge lacks in the renderer and inspector.
 - **Left navigation**: DONE 2026-11-06. Collapsible sidebar (Courses, Review, Brand kits, AI connections, Admin; Help, account, sign-out), drawer on small screens, a Review page (courses in review with open comments), and library search, filters, sort and grid/list views.
-- **Course library organisation** (owner request, 2026-11-05), matching Rise's Library:
+- **Course library organization** (owner request, 2026-11-05), matching Rise's Library:
   - **Private & Team folders:** DONE 2026-11-06.
   - **Shortcuts:** DONE 2026-11-06 (star; Shortcuts tab; first eight in the sidebar).
-  - **Course sharing:** DONE 2026-11-06. Rise model: new courses private (Admin default), share with people (edit/view, capped by role), team folders, everyone-in-org visibility; existing courses stayed org-visible. Same rules for MCP. Follow-ups: MCP tools for folders/sharing; groups (share with a team of people); denormalise course descriptions so the library doesn't decode every document.
+  - **Course sharing:** DONE 2026-11-06. Rise model: new courses private (Admin default), share with people (edit/view, capped by role), team folders, everyone-in-org visibility; existing courses stayed org-visible. Same rules for MCP. Follow-ups: MCP tools for folders/sharing; groups (share with a team of people); denormalize course descriptions so the library doesn't decode every document.
   - **Search and filters:** DONE 2026-11-06 (titles, descriptions and lesson titles; owner, status, sort, grid/list). Add a folder filter when folders exist.
 
 ## Progress
@@ -88,13 +88,13 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
     - likert → `likert`; reflection → `long-fill-in` (`fill-in` in SCORM 1.2)
     - unscored → result `neutral`, weighting 0, no answer key; xAPI has no `success`
     - confidence → xAPI result extension `https://courseforge.dev/xapi/extensions/confidence` (1–3)
-  - **Studio:** the kind switcher has all nine kinds. Hotspot questions get a visual region editor: drag to draw, move or resize, plus labelled rows with exact positions for keyboard users. Quiz settings get a lesson checklist for pre-tests.
-  - Validator rules (no image, no correct region, one region only, unlabelled region, answer outside min–max, slider with too many steps), print/PDF layouts, and MCP schema examples and guidance for every kind.
+  - **Studio:** the kind switcher has all nine kinds. Hotspot questions get a visual region editor: drag to draw, move or resize, plus labeled rows with exact positions for keyboard users. Quiz settings get a lesson checklist for pre-tests.
+  - Validator rules (no image, no correct region, one region only, unlabeled region, answer outside min–max, slider with too many steps), print/PDF layouts, and MCP schema examples and guidance for every kind.
   - Gates: unit 106, player Playwright 87 (new `questions-t2.spec.ts`: every kind by keyboard, axe light and dark, pre-test scoring), studio Playwright 5, `questions-t2.e2e.mjs` (MCP + drawing a region with the mouse), LMS harness 79 checks.
   - Bug found and fixed along the way: the question's `.cf-hotspot` classes collided with the labeled graphic's markers and collapsed the image. They're now `.cf-hsq*`.
 - **Step 2 done** (2026-10-30). Delivered:
   - **Three new blocks** (31 in total), lazy-loaded in one chunk:
-    - **Hero:** full-bleed (text over a slow push-in image), split, or centred on a brand band; optional button, three heights. It choreographs its own entrance.
+    - **Hero:** full-bleed (text over a slow push-in image), split, or centered on a brand band; optional button, three heights. It choreographs its own entrance.
     - **Cards:** image, icon or overlay variants, 2–4 columns; any card can link to a URL, an email or a lesson.
     - **Before / after:** a slider (a real range input over the images: drag, click or arrow keys, with a spoken value) or a toggle.
   - **Icons:** a built-in set of 40 named icons, used by cards and now by stats too (loaded on demand, so they stay out of the initial bundle).
@@ -117,7 +117,7 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
     - player initial JS 145.4 KB of 150 KB
   - **Fixed along the way:**
     - The image block's inner `.cf-hero*` classes would have collided with the new hero block's section class, so they're renamed `.cf-imghero*` (no visual change).
-    - The formatting toolbar now renders into `document.body`, so neighbouring blocks no longer cover or clip it.
+    - The formatting toolbar now renders into `document.body`, so neighboring blocks no longer cover or clip it.
     - Player Playwright runs the frame-timing and visual-baseline specs last and alone, because they flaked under parallel load.
 - Prod was promoted to step 2 (`e3d17f7`) on 2026-10-30, at the owner's request.
 - **Step 3 done** (2026-10-30). Delivered:
@@ -147,7 +147,7 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
     - `scenario.e2e.mjs` 14 checks (MCP build, map drag-to-link, drop-to-create, side panel, delete, arrange, axe, Escape)
     - quiz, Tier-2 and story e2e and the LMS harness all pass; player initial JS 145.3 KB
 - Prod was promoted to step 3 (`5c45131`) on 2026-10-30.
-- **Interlude, before step 4: help centre, administration and account controls** (2026-10-31, at the owner's request). Delivered:
+- **Interlude, before step 4: help center, administration and account controls** (2026-10-31, at the owner's request). Delivered:
   - **Sessions are server-side now** (Prisma `Session`; the cookie carries its id). That makes three things possible: owners can sign people out, suspended members are locked out on their next request, and each person can see and end their own sessions.
     - Existing sessions without an id are signed out once by this change.
   - **Admin area** (`/admin`, owners only). It replaces the old Members page.
@@ -160,7 +160,7 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
     - **AI access**: every connection and token across members, with revoke.
     - **Audit log** (Prisma `AuditEvent`): sign-ins, failures, lockouts, members, roles, courses, exports, review links, tokens, templates and settings. Filters, paging and CSV export (formula-safe).
     - **Settings** (Prisma `OrgSettings`), enforced server-side:
-      - organisation name and logo (header and sign-in page)
+      - organization name and logo (header and sign-in page)
       - minimum password length, session length, idle timeout, sign-in lockout
       - review links (on/off, password required, maximum expiry)
       - AI assistants (on/off, viewer access)
@@ -170,7 +170,7 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
     - signed-in browsers, with sign-out
     - preferences: editor motion, open settings on select, shortcut hints. The editor applies them.
     - **Download my data** (JSON, no secrets)
-  - **Help centre** (`/help`, public so sign-in trouble can be looked up):
+  - **Help center** (`/help`, public so sign-in trouble can be looked up):
     - 20 task-focused articles in `docs/help/*.md` across seven sections, with 16 screenshots (`node apps/studio/tests/help-screens.mjs` regenerates them).
     - The block and question-type references are generated from the schema.
     - Instant search, an on-page contents list, previous/next links, and a Help link in the header and the editor.
@@ -215,7 +215,7 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
 - **Step 5 done** (2026-11-03). Delivered:
   - **Custom canvas block** (`canvas`, 34 blocks in total), lazy-loaded in its own chunk:
     - **Elements:** text, image, shape (box, pill or circle, may hold text), button and icon, placed in % of a fixed-shape canvas (16:9, 3:2, 4:3, 1:1, 4:5) and sized in canvas units, so the layout scales as one. Later elements sit on top (layering).
-    - **Theme surfaces only** (none, page, subtle, raised, brand-tint, brand, inverse): text colours follow the surface, so contrast stays solved. No free colours.
+    - **Theme surfaces only** (none, page, subtle, raised, brand-tint, brand, inverse): text colors follow the surface, so contrast stays solved. No free colors.
     - **States:** hover (also on keyboard focus), selected and visited, each overriding only what it sets: surface, outline, shadow, opacity, scale, rotation, text or picture.
     - **Triggers:** click (Enter/Space), hover (focus), enter-view, time and variable. Actions: show, hide, toggle, set-state, toggle-selected, set-variable, add-variable, go-to-lesson, next-lesson, open-url, complete and replay. Conditions (all must hold) are read at the moment a trigger fires, so paired triggers work as if/otherwise. A variable trigger fires when its conditions become true, cascading at most 8 rounds.
     - **Variables** (up to 10), shown in text with `{{Name}}`.
@@ -228,7 +228,7 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
     - drag to move and handles to resize, snapping to a 24-column grid (Alt for free placement)
     - arrows nudge, Alt+arrows resize, `[` `]` change the layer, Delete removes, Ctrl+D duplicates; exact position fields
     - a layers panel (top first) with "starts hidden" and layer order; elements that start hidden are ghosted
-    - element, states, entrance, triggers and canvas settings, with element and variable pickers instead of ids and triggers summarised as sentences ("Click “The desk” → show, hide, set variable")
+    - element, states, entrance, triggers and canvas settings, with element and variable pickers instead of ids and triggers summarized as sentences ("Click “The desk” → show, hide, set variable")
     - a live preview that runs the real canvas, and a problems list
   - **Validator:** canvas title, empty canvas, broken element and variable references, missing labels and alt text, hidden elements nothing shows, inert buttons, elements outside the canvas, text with no surface on a picture, lesson links.
   - **MCP:** `update_canvas` (settings, variables, add/update/remove elements and triggers by id; returns the canvas's problems), schema docs and design guidance. Print/PDF lists every element in reading order, marking those revealed online.
@@ -257,12 +257,12 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
   - **Translated copies:** `Course.sourceId` + `locale` (Prisma), `course.translation` in the document. Import rebuilds the translation from the source's current content plus the translated text (new blocks come along; earlier translations are kept for units a file doesn't cover; text changed since export is counted). Studio: **Export → Language and translations…** (course language, translations list, XLIFF download, import). MCP: `get_translation_units`, `apply_translation`, `list_translations`; `update_course` takes `locale` and `labels`; design guidance covers translation.
   - **Bugs found and fixed:**
     - With reduced motion, a flipped flashcard's answer was invisible (its back face kept `rotateY(180deg)` with backface hidden). Playwright's visibility check ignores backface culling, so the tests had passed; the RTL spec now checks the transform.
-    - Opening a course in the editor rewrote rich text that contained a list: Tiptap's trailing-node extension appended an empty paragraph, and that update saved the normalised HTML, adding `target="_blank"` to every link (including `#term:` links). The trailing node is off, links are stored bare (the player adds `target`/`rel` to web links), and the editor saves only after the author has been in the field.
+    - Opening a course in the editor rewrote rich text that contained a list: Tiptap's trailing-node extension appended an empty paragraph, and that update saved the normalized HTML, adding `target="_blank"` to every link (including `#term:` links). The trailing node is off, links are stored bare (the player adds `target`/`rel` to web links), and the editor saves only after the author has been in the field.
   - **Help:** a new "Languages and translation" article.
   - **Gates:** unit 144 (new `translate.test.ts`, `xliff.test.ts`, state keys); player Playwright 113 with the new `rtl.spec.ts` (Arabic cover with Arabic plurals, mirrored layout, keyboard journey through accordion, flashcards, knowledge check and quiz, the menu on a phone, axe light and dark); `translations.e2e.mjs` 25 checks.
 - **Step 6, part 3: importers done** (2026-11-03). Delivered:
   - **`@carmia/import`** (was `rise-import`, MIT): `importFile(name, bytes)` sniffs the format and returns `{ course, report, media }`. Pictures come back as `media:<key>` references for the caller to store. `data:` images are lifted into media too.
-  - **One converter for documents:** every document importer produces HTML, and `htmlToCourse` holds the rules. A heading level used once at the top is the title (a short line above it, such as a date, is allowed), the next level splits lessons, and deeper headings start text blocks. Paragraphs and lists become body text (sanitised to the rich-text subset), a paragraph that's only a picture becomes an image block, and tables, code (with language), quotes (with attribution) and rules map to their blocks. GitHub alerts become notes, and a "?" question followed by a task list becomes a knowledge check.
+  - **One converter for documents:** every document importer produces HTML, and `htmlToCourse` holds the rules. A heading level used once at the top is the title (a short line above it, such as a date, is allowed), the next level splits lessons, and deeper headings start text blocks. Paragraphs and lists become body text (sanitized to the rich-text subset), a paragraph that's only a picture becomes an image block, and tables, code (with language), quotes (with attribution) and rules map to their blocks. GitHub alerts become notes, and a "?" question followed by a task list becomes a knowledge check.
   - **Word** via mammoth (semantic, not visual): Title/Subtitle styles, captions under pictures, alt text, external files off.
   - **PowerPoint** read directly from the OOXML (fflate + the schema's XML reader, which now keeps qualified attribute names for `r:id`):
     - Structure: the title slide, PowerPoint sections (or Section Header slides) become lessons, otherwise one lesson per slide.
@@ -317,7 +317,7 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
   - **Fixes found on the way:**
     - The session cookie was always `Secure` in production, so plain-HTTP installs couldn't sign in. It now follows `PUBLIC_URL`.
     - The `migrate` image was the whole build stage. It's now a small stage with just the Prisma CLI and the migrations.
-  - **Docs:** the public help centre is the docs site.
+  - **Docs:** the public help center is the docs site.
     - Self-hosting was rewritten around the installer: requirements, options, proxy setup, first run, upgrades, backup and restore, configuration and services. Troubleshooting gained a self-hosting section.
     - A new **Developers** section: the MCP tool reference, generated from the server's own registrations (52 model-visible tools with their inputs); the course format reference, generated from the Zod schema (course, lesson, and all 34 blocks' content fields); and architecture and contributing.
     - Code blocks in articles are now focusable (axe `scrollable-region-focusable`).
@@ -329,13 +329,13 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
   - **Gates:** typecheck clean, unit 163, help 83, admin 39, mcp-app 18, mcp OK.
   - **Still the owner's call:** making the repository and the GHCR images public, the docs and demo domain (currently courseforge.lanternbay.net), and tagging v1.0.0.
 - **Rise importer, real-export pass** (2026-11-04). The owner's own Rise xAPI export came back blank.
-  - **Cause:** 2024+ Rise exports keep the course in `scormcontent/runtime-data.js` (`__jsonp("runtime-data.js","<base64>")`), which the importer didn't recognise. It then fell back to importing a stray HTML page as a document.
+  - **Cause:** 2024+ Rise exports keep the course in `scormcontent/runtime-data.js` (`__jsonp("runtime-data.js","<base64>")`), which the importer didn't recognize. It then fell back to importing a stray HTML page as a document.
   - **Fixed and extended:**
     - The new form is read. SCORM, xAPI and cmi5 packages from other tools are refused with a clear message instead of producing a blank course.
     - Quiz lessons are kept, with passing score, attempts, shuffling and pass-to-continue. Rise's question-level `correct`/`corrects` win over stale per-answer flags. Fill-in and matching questions convert.
     - Sections are reported.
     - New blocks: subheadings, impact notes, tables (HTML to table block), Embedly-wrapped embeds unwrapped (YouTube/Vimeo become video blocks; Wistia, Navattic and Google Forms become embeds, the forms fixed-height), buttons, labeled graphics, image-with-text-aside (side kept), hero images as full-width, galleries, spacing dividers, and video, audio and attachment files.
-    - Custom background colours map to the nearest surface.
+    - Custom background colors map to the nearest surface.
     - Rise's large-font paragraphs become real headings, and all rich text goes through one cleaner to the safe subset.
   - **Studio:** imported video, audio and document files are stored as assets.
   - **Result:** the real course (29 Rise lessons, about 300 blocks) imports as 23 lessons and 4 quizzes, with only the 6 sections reported. It was reviewed in the exported player.

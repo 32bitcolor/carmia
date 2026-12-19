@@ -9,7 +9,7 @@ Carmia's [Model Context Protocol](https://modelcontextprotocol.io) server lets A
 
 - **Endpoint:** `https://<your-carmia>/mcp` (Streamable HTTP, stateless).
 - **Authentication:** OAuth 2.1 with dynamic client registration (Claude, ChatGPT and other apps sign in by themselves), or a personal token sent as `Authorization: Bearer cf_…` (Claude Code, scripts). Both are managed under **AI connections**, and an assistant always acts with its member's role.
-- **Edits are live:** changes appear immediately in any open editor, labelled with the assistant's name, and go through the same validation as the editor.
+- **Edits are live:** changes appear immediately in any open editor, labeled with the assistant's name, and go through the same validation as the editor.
 - **Interactive preview:** `preview_course` declares an [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview) view (`ui://courseforge/course-preview.html`), so apps that support it show the playable course in the conversation.
 
 Connecting an assistant is covered in [Using AI assistants](/help/ai-assistants). The server also sends instructions and a design guide (`get_design_guidance`) that teach assistants how to build a good course.

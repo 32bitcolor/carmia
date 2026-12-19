@@ -47,7 +47,7 @@ test("glossary terms: keyboard popover, Escape, glossary page", async ({ page })
   await term.focus();
   await page.keyboard.press("Enter");
   const tip = page.getByRole("tooltip");
-  await expect(tip).toContainText("Situation, behaviour, impact");
+  await expect(tip).toContainText("Situation, behavior, impact");
   await expect(term).toHaveAttribute("aria-expanded", "true");
   await expect(term).toHaveAttribute("aria-describedby", "cf-termpop");
   await axe(page, "glossary popover");
@@ -85,7 +85,7 @@ test("hero, cards and before/after by keyboard", async ({ page }) => {
   await scrollAll(page);
   // Link cards: a lesson card is a button, a URL card a link that opens a new tab.
   await expect(page.getByRole("link", { name: /Read the guide/ })).toHaveAttribute("target", "_blank");
-  // Slider: a labelled range; arrow keys move the divider.
+  // Slider: a labeled range; arrow keys move the divider.
   const range = page.getByRole("slider", { name: /Compare Before and After/ });
   await expect(range).toHaveAttribute("aria-valuetext", "50% Before, 50% After");
   await range.focus();

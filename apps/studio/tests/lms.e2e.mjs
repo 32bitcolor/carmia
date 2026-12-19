@@ -326,7 +326,7 @@ if (!only || only === "cmi5") {
     return launch(files, { shell: shellFor(`/pkg/index.html?${q}`), fetchToken: Buffer.from(process.env.LRS_CREDS ?? "cfkey:cfsecret").toString("base64") });
   };
 
-  // Session 1: fail; then (same session) retry and pass. cmi5 allows one judgement per session,
+  // Session 1: fail; then (same session) retry and pass. cmi5 allows one judgment per session,
   // so the pass must be reported at the next launch.
   let s = await launchAu("Normal");
   await sessionOne(s.course);
@@ -363,7 +363,7 @@ if (!only || only === "cmi5") {
   await s.c.close();
 
   // A second registration: fail → Exit → relaunch → pass. The pass must be reported in session 2,
-  // and resuming must not re-send the old failure (that would use up session 2's one judgement).
+  // and resuming must not re-send the old failure (that would use up session 2's one judgment).
   const reg1 = registration;
   registration = randomUUID();
   s = await launchAu("Normal");
@@ -419,7 +419,7 @@ if (!only || only === "tier2") {
     lessons: [
       { title: "Quiz", type: "quiz", quiz: { passingScore: 100, shuffleAnswers: false, questions: [
         { id: "h", kind: "hotspot", question: "<p>Click the top.</p>", image: img, regions: [{ id: "top", label: "The top", x: 0.3, y: 0, w: 0.4, h: 0.3, correct: true }, { id: "base", label: "The base", x: 0.1, y: 0.7, w: 0.8, h: 0.3 }] },
-        { id: "n", kind: "numeric", confidence: true, question: "<p>How tall is it, in metres?</p>", numeric: { answer: 330, tolerance: 10, input: "field", min: 0, max: 1000, step: 1, unit: "m" } },
+        { id: "n", kind: "numeric", confidence: true, question: "<p>How tall is it, in meters?</p>", numeric: { answer: 330, tolerance: 10, input: "field", min: 0, max: 1000, step: 1, unit: "m" } },
         { id: "l", kind: "likert", question: "<p>I'd like to visit.</p>", scale: { points: 5, low: "No", high: "Yes" } },
         { id: "r", kind: "reflection", question: "<p>Why?</p>" },
       ] } },

@@ -53,7 +53,7 @@ export function ShapeArt({ e, filled, outline, gradient }: { e: CanvasElement; f
 
 const LINE_COLOR = { text: "var(--cf-fg)", accent: "var(--cf-accent)", muted: "var(--cf-fg-muted)" } as const;
 
-/** A line or arrow across the element's box, in a theme colour (contrast-solved). */
+/** A line or arrow across the element's box, in a theme color (contrast-solved). */
 export function LineArt({ e, label }: { e: CanvasElement; label?: string }) {
   const id = useId().replace(/:/g, "");
   const l = e.line;
