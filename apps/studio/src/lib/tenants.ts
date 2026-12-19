@@ -21,7 +21,7 @@ const PUBLIC_URL = (process.env.PUBLIC_URL ?? "http://localhost:3100").replace(/
 const RESERVED = new Set(
   [
     "www", "mail", "email", "smtp", "imap", "pop", "ftp", "ns1", "ns2", "api", "app", "apps", "admin", "root", "status", "help", "docs", "support", "billing",
-    "blog", "cdn", "assets", "static", "collab", "demo", "signup", "login", "auth", "sso", "dev", "test", "staging", "prod", "preview", "courseforge", "tavoro",
+    "blog", "cdn", "assets", "static", "collab", "demo", "signup", "login", "auth", "sso", "dev", "test", "staging", "prod", "preview", "courseforge", "carmia", "web", "tavoro",
     "idstudio", "internal", "localhost", "dashboard", "console", "portal",
     ...(process.env.TENANT_RESERVED ?? "").split(",").map((s) => s.trim().toLowerCase()),
   ].filter(Boolean),
