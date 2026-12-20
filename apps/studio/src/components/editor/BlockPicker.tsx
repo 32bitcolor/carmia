@@ -89,7 +89,17 @@ export function BlockPicker({
   const items = useMemo(() => {
     const all = ORDER.flatMap((c) => Object.values(BLOCK_CATALOG).filter((m) => m.category === c));
     const needle = q.trim().toLowerCase();
-    return needle ? all.filter((m) => `${m.label} ${m.type} ${m.useWhen}`.toLowerCase().includes(needle)) : all;
+    if (!needle) return all;
+    // Best matches first: the block's name, then its type, then what it's for ("process" finds Process before Cards).
+    const score = (m: (typeof all)[number]) => {
+      const label = m.label.toLowerCase();
+      return label === needle ? 0 : label.startsWith(needle) ? 1 : label.includes(needle) ? 2 : m.type.includes(needle) ? 3 : 4;
+    };
+    return all
+      .filter((m) => `${m.label} ${m.type} ${m.useWhen}`.toLowerCase().includes(needle))
+      .map((m, i) => ({ m, i, s: score(m) }))
+      .sort((a, b) => a.s - b.s || a.i - b.i)
+      .map((x) => x.m);
   }, [q]);
   const shownTemplates = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -226,12 +236,13 @@ export function BlockPicker({
         </nav>
       )}
       <div className={`${panel ? "min-h-0 flex-1 scroll-pt-1" : "max-h-[360px]"} overflow-y-auto p-1.5`} role="listbox" aria-label="Blocks" aria-activedescendant={items[active] ? `bp-${items[active]!.type}` : undefined}>
-        {ORDER.map((cat) => {
-          const group = items.filter((m) => m.category === cat);
+        {(q.trim() ? [null] : ORDER).map((cat) => {
+          // Searching: one list, best match first. Browsing: by category.
+          const group = cat ? items.filter((m) => m.category === cat) : items;
           if (group.length === 0) return null;
           return (
-            <div key={cat} id={`bp-cat-${cat}`} role="group" aria-label={CATEGORY_LABEL[cat]}>
-              {!q && (
+            <div key={cat ?? "results"} id={cat ? `bp-cat-${cat}` : undefined} role="group" aria-label={cat ? CATEGORY_LABEL[cat] : "Results"}>
+              {cat && (
                 <p role="presentation" className="px-2.5 pb-1 pt-2.5 text-[11px] font-semibold tracking-wide text-ink-3">
                   {CATEGORY_LABEL[cat].toUpperCase()}
                 </p>

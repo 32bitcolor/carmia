@@ -73,7 +73,8 @@ test("studio surfaces have no WCAG 2.2 AA violations", async ({ page }) => {
 
   const img = page.locator('.ed-block:has([data-cf-block="image"][data-variant="image-text"])');
   await img.click({ position: { x: 30, y: 30 } });
-  await page.click('aside[aria-label="Block settings"] button:has-text("Free images")');
+  await page.click('aside[aria-label="Block settings"] button:has-text("Replace")');
+  await page.click('aside[aria-label="Block settings"] [role="menu"] button:has-text("Free photos")');
   await page.fill('[aria-label="Search images"]', "lake");
   await page.waitForSelector('[aria-label="Search free images"] ul li', { timeout: 20000 });
   await scan(page, "stock picker", '[aria-label="Search free images"]');

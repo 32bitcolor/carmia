@@ -36,21 +36,24 @@ await p.keyboard.press("Control+z"); await p.waitForTimeout(300);
 await p.locator('nav[aria-label="Lessons"] li').nth(0).locator("button").filter({ hasText: "Why it matters" }).click();
 const imgBlock = p.locator('.ed-block:has([data-cf-block="image"][data-variant="image-text"])');
 await imgBlock.click({ position: { x: 30, y: 30 } });
-await p.locator('aside[aria-label="Block settings"] input[aria-label="Upload image file"]').first().setInputFiles(process.env.UPLOAD_FILE);
+await p.locator('aside[aria-label="Block settings"] input[type="file"][accept^="image/"]').first().setInputFiles(process.env.UPLOAD_FILE);
 await p.waitForFunction(() => document.querySelector('[data-cf-block="image"][data-variant="image-text"] img')?.getAttribute("src")?.startsWith("/assets/"), null, { timeout: 15000 });
 const up = await imgBlock.locator("img").first().getAttribute("src");
 const upRes = await p.request.get(base + up);
 log("upload ->", up, upRes.status(), upRes.headers()["content-type"], upRes.headers()["cache-control"]);
 
 // Stock search: search, pick first result, credit + alt filled.
-await p.click('aside[aria-label="Block settings"] button:has-text("Free images")');
+await p.click('aside[aria-label="Block settings"] button:has-text("Replace")');
+await p.click('aside[aria-label="Block settings"] [role="menu"] button:has-text("Free photos")');
 await p.fill('[aria-label="Search images"]', "mountain lake"); 
 await p.waitForSelector('[aria-label="Search free images"] ul li button', { timeout: 15000 });
 log("stock results:", await p.locator('[aria-label="Search free images"] ul li').count());
 await p.screenshot({ path: S + "/stock.png" });
 await p.locator('[aria-label="Search free images"] ul li button').first().click();
 await p.waitForSelector('[aria-label="Search free images"]', { state: "detached", timeout: 30000 });
-log("stock picked: src", await imgBlock.locator("img").first().getAttribute("src"), "| credit:", await p.inputValue('aside[aria-label="Block settings"] input[aria-label="Image credit"]'), "| alt:", await p.inputValue('aside[aria-label="Block settings"] input[aria-label="Alt text"]'));
+await p.click('aside[aria-label="Block settings"] button:has-text("Credit and file")');
+const side = p.locator('aside[aria-label="Block settings"]');
+log("stock picked: src", await imgBlock.locator("img").first().getAttribute("src"), "| credit:", await side.getByLabel("Credit", { exact: true }).inputValue(), "| alt:", await side.getByLabel("Alt text", { exact: true }).inputValue());
 
 // Drop an image file onto the hero image block on the canvas.
 const hero = p.locator('.ed-block:has([data-cf-block="image"][data-variant="hero"])');

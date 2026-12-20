@@ -8,6 +8,9 @@ import { z } from "zod";
 import { BLOCK_ICONS } from "./BlockPicker";
 import { ColorField, MediaField, SchemaForm, type FormOps, type JsonSchema } from "./SchemaForm";
 import { NarrationField } from "./NarrationField";
+import { LayoutPicker } from "./panels/LayoutPicker";
+import { PanelProvider } from "./panels/kit";
+import { PANELS } from "./panels/registry";
 
 const SURFACES: { id: Surface; label: string }[] = [
   { id: "page", label: "Page" },
@@ -109,6 +112,7 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onO
   );
   const s = block.style;
   const variants = Object.entries(meta.variants);
+  const panel = PANELS[block.type];
 
   return (
     <aside aria-label="Block settings" className="flex min-h-0 min-w-0 flex-col border-l border-line bg-white">
@@ -139,7 +143,11 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onO
             <p className="mt-1.5 text-[11.5px] leading-snug text-ink-3">Place and layer elements, then add states, triggers, variables and entrances, with a live preview.</p>
           </div>
         )}
-        {variants.length > 1 && (
+        {panel?.layouts && variants.length > 1 ? (
+          <Section title="Layout">
+            <LayoutPicker type={block.type} value={block.variant} options={panel.layouts} onChange={(id) => ops.set(["variant"], id)} />
+          </Section>
+        ) : variants.length > 1 && (
           <Section title="Layout">
             <div className="grid grid-cols-2 gap-1.5">
               {variants.map(([id, desc]) => (
@@ -174,7 +182,11 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onO
           ))}
         </div>
 
-        {tab === "content" ? (
+        {tab === "content" && panel ? (
+          <PanelProvider value={{ block, ops, lessons, banks, courseId }}>
+            <panel.Content />
+          </PanelProvider>
+        ) : tab === "content" ? (
           <div className="px-4 py-4">
             <SchemaForm
               schema={contentSchema}
