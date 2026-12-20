@@ -3,11 +3,15 @@
   "version": "0.0.0",
   "license": "MIT",
   "type": "module",
-  "description": "Carmia capture format (cf-capture/1): asset URL helpers and the safe renderer shared by the extension, studio and player.",
+  "description": "Carmia capture format (cf-capture/1): asset URL helpers, the safe renderer, the editor engine (ops) and the view-time player, shared by the extension, studio and player.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./server": "./src/server.ts"
   },
   "scripts": {
     "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "linkedom": "^0.18.15"
   }
 }

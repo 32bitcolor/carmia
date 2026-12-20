@@ -81,7 +81,9 @@ export const OP_ATTRS = {
   tether: "data-cf-tether", // "toId;dx;dy"
   scrollSync: "data-cf-scroll-sync", // other id
   animate: "data-cf-type", // delay seconds
-  upToDate: "data-cf-date", // JSON { format, offset, rangeStart? } on a wrapping <span>
+  upToDate: "data-cf-date", // JSON DateSpec (dates.ts) on a wrapping <span>: { format, offset? }, or a range start { format, of: endSpanId, minus: ms }
+  redacted: "data-cf-redacted", // set by REDACT on its target (the text below it was rewritten)
+  embed: "data-cf-embed", // EMBED placeholder: the provider's embed URL (the player overlays the real player)
 } as const;
 
 /** Edit history the editor keeps per capture (draft). */

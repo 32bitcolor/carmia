@@ -1,6 +1,12 @@
 export * from "./assets";
 export * from "./render";
 export * from "./ops";
+export { applyOpsToDocument, isCaptureOp, parseOps, redactText, videoEmbed, type ApplyOptions } from "./apply";
+export { outline, outlineText, findMatches, resolveAnchor, implicitRole, type Outline, type OutlineNode, type OutlineOptions, type FindMatch, type FindOptions, type AnchorCandidate } from "./outline";
+export { formatDate, parseDate, shiftDate, freshenDates, type DateSpec, type DateOffset } from "./dates";
+export { attachCapturePlayer, applyScrollOffsets, scrollerFor, type CapturePlayer, type PlayerOptions } from "./player";
+export { CaptureTree, serialize, parseHtml, setHtmlParser } from "./dom";
+export { normalizeColor, parseColor } from "./css";
 
 /** A capture as the extension sends it (cf-capture/1). */
 export interface CaptureUpload {
