@@ -1,5 +1,6 @@
 export * from "./assets";
 export * from "./render";
+export * from "./ops";
 
 /** A capture as the extension sends it (cf-capture/1). */
 export interface CaptureUpload {
