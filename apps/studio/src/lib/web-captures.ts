@@ -16,7 +16,7 @@ import type { ChildNode, Element } from "domhandler";
 import { ASSET_DIR } from "./assets";
 import { currentUser, type SessionUser } from "./auth";
 import { prisma } from "./db";
-import { withOrg } from "./org-context";
+import { activeOrgId, withOrg } from "./org-context";
 import { authenticateBearer } from "./tokens";
 
 const { findOne, textContent } = DomUtils;
@@ -57,6 +57,29 @@ export async function putHtml(html: string): Promise<{ key: string; bytes: numbe
   return { key, bytes: Buffer.byteLength(html) };
 }
 
+/** Image types the editor accepts for Replace image and Background (sniffed, not trusted from the client). */
+export function imageMime(data: Buffer): string | null {
+  const h = data.subarray(0, 16);
+  if (h[0] === 0x89 && h.toString("latin1", 1, 4) === "PNG") return "image/png";
+  if (h[0] === 0xff && h[1] === 0xd8 && h[2] === 0xff) return "image/jpeg";
+  if (h.toString("latin1", 0, 4) === "GIF8") return "image/gif";
+  if (h.toString("latin1", 0, 4) === "RIFF" && h.toString("latin1", 8, 12) === "WEBP") return "image/webp";
+  if (h.toString("latin1", 4, 8) === "ftyp" && /^avi[fs]/.test(h.toString("latin1", 8, 12))) return "image/avif";
+  const head = data.subarray(0, 1024).toString("utf8").replace(/^\uFEFF/, "").trimStart();
+  if (/^(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE svg[^>]*>\s*)?<svg[\s>]/i.test(head)) return "image/svg+xml";
+  return null;
+}
+
+/** Keep an image for this organization's captures (content-addressed); returns what IMAGE/BACKGROUND ops take. */
+export async function storeCaptureImage(data: Buffer): Promise<{ sha256: string; mime: string; bytes: number }> {
+  const mime = imageMime(data);
+  if (!mime) throw new Error("Use a PNG, JPEG, GIF, WebP, AVIF or SVG image.");
+  const sha = sha256(data);
+  await putAssetFile(sha, data);
+  await prisma.webCaptureAsset.upsert({ where: { orgId_sha256: { orgId: await activeOrgId(), sha256: sha } }, create: { sha256: sha, mime, bytes: data.length }, update: {} });
+  return { sha256: sha, mime, bytes: data.length };
+}
+
 export async function getHtml(key: string): Promise<string | null> {
   if (!SHA.test(key)) return null;
   const gz = await readFile(join(DIR, `${key}.html.gz`)).catch(() => null);
@@ -69,9 +92,11 @@ export async function renderedCapture(captureId: string, n?: number): Promise<st
   const cap = await prisma.webCapture.findUnique({ where: { id: captureId }, select: { version: true } });
   if (!cap) return null;
   const v = await prisma.webCaptureVersion.findUnique({ where: { captureId_n: { captureId, n: n ?? cap.version } }, select: { htmlKey: true } });
-  const html = v && (await getHtml(v.htmlKey));
-  return html ? renderCapture(html, { assetUrl: (sha) => `/api/captures/assets/${sha}`, assetOrigin: "'self'" }) : null;
+  return renderStored(v && (await getHtml(v.htmlKey)));
 }
+
+/** A stored capture page as viewers load it (assets through this organization's asset route). */
+export const renderStored = (html: string | null | undefined) => (html ? renderCapture(html, { assetUrl: (sha) => `/api/captures/assets/${sha}`, assetOrigin: "'self'" }) : null);
 
 export interface CaptureCaller {
   user: SessionUser;

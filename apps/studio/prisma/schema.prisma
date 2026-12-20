@@ -143,6 +143,7 @@ model User {
   fontFamilies          FontFamily[]
   webCaptureCollections WebCaptureCollection[]
   webCaptures           WebCapture[]
+  webCaptureDrafts      WebCapture[]           @relation("WebCaptureDraftBy")
   webCaptureVersions    WebCaptureVersion[]
   importBatches         ImportBatch[]
 }
@@ -1401,6 +1402,12 @@ model WebCapture {
   /// [{ cf, x, y }] scroll positions to restore.
   scroll       Json                 @default("[]")
   version      Int                  @default(1)
+  /// The capture editor's autosaved draft (docs/capture/EDITOR-CONTRACT.md): ops on top of version draftBase. Null = no draft.
+  draftOps       Json?
+  draftBase      Int?
+  draftUpdatedAt DateTime?
+  draftById      String?
+  draftBy        User?                @relation("WebCaptureDraftBy", fields: [draftById], references: [id], onDelete: SetNull)
   createdById  String
   createdBy    User                 @relation(fields: [createdById], references: [id])
   createdAt    DateTime             @default(now())
@@ -1423,7 +1430,7 @@ model WebCaptureVersion {
   /// sha256 of the HTML (content-addressed file name).
   htmlKey     String
   bytes       Int
-  /// "capture" (from the extension), "edit" or "recapture".
+  /// "capture" (from the extension), "edit" (the editor or an assistant), "restore" (a copy of an earlier version) or "recapture".
   source      String       @default("capture")
   /// The edit operations that produced this version from the previous one (Phase 1).
   ops         Json         @default("[]")

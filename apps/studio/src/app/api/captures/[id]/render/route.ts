@@ -1,17 +1,20 @@
 import { cspFor } from "@carmia/capture";
-import { captureCaller, renderedCapture } from "@/lib/web-captures";
+import { draftHtml } from "@/lib/capture-edits";
+import { captureCaller, renderedCapture, renderStored } from "@/lib/web-captures";
 
 /**
  * A capture's document for viewers (the studio's capture pages). Loaded in an iframe sandboxed without
  * allow-scripts; the CSP below (and the <meta> one inside) allows no script and no outside request.
- *   GET /api/captures/<id>/render[?v=<version>]
+ *   GET /api/captures/<id>/render[?v=<version>]   a version (default: the current one)
+ *   GET /api/captures/<id>/render?draft=1          the current version with the editor's draft applied
  */
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
   const c = await captureCaller(req);
   if (c instanceof Response) return new Response("Not found", { status: 404 });
-  const v = Number(new URL(req.url).searchParams.get("v") ?? "") || undefined;
-  const html = await c.run(() => renderedCapture(id, v));
+  const q = new URL(req.url).searchParams;
+  const v = Number(q.get("v") ?? "") || undefined;
+  const html = await c.run(async () => (q.get("draft") === "1" ? renderStored((await draftHtml(id).catch(() => null))?.html ?? null) : renderedCapture(id, v)));
   if (!html) return new Response("Not found", { status: 404 });
   return new Response(html, {
     headers: {
