@@ -52,12 +52,19 @@ export default async function CollectionPage({ params }: { params: Promise<{ id:
                 {col.appUrl ? <> from <span className="font-medium">{host(col.appUrl)}</span></> : null}
               </p>
             </div>
+            <div className="flex items-center gap-2">
+            {user.role !== "VIEWER" && (
+              <Link href={`/captures/${col.id}/capture`} className="btn-primary h-9">
+                Capture more
+              </Link>
+            )}
             {canEdit && (
               <form action={deleteCollectionAction}>
                 <input type="hidden" name="id" value={col.id} />
                 <button className="btn-ghost h-9 border border-line text-red-700 hover:bg-red-50">Delete collection</button>
               </form>
             )}
+            </div>
           </div>
         </div>
         {col.captures.length === 0 ? (

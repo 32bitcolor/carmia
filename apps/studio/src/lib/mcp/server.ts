@@ -1347,20 +1347,22 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
   const mayDelete = (createdById: string) => user.role === "OWNER" || createdById === user.id;
   const noViewers = () => (user.role === "VIEWER" ? fail("Your role is Viewer: you can look at captures but not change them.") : null);
   const captureUrl = (collectionId: string, captureId?: string) => `${PUBLIC_URL}/captures/${collectionId}${captureId ? `/${captureId}` : ""}`;
-  const CAPTURES_HELP = "Screens are captured by a person with the Carmia Capture extension for Chrome (help: /help/web-captures); you can't take them.";
+  const CAPTURES_HELP =
+    "Screens are captured in the person's own Chrome with the Carmia Capture extension (help: /help/web-captures); this server can't take them. If you can operate their Chrome (Claude in Chrome) and the extension is installed and connected, open the collection's capture_link, select \"Start capturing\" (the tab opens the app with a capture bar at the bottom), then use the app: every click captures the screen before it and marks what was clicked; Alt+Shift+C captures without clicking (an open menu); select Finish on the bar when done. Otherwise give the person the capture_link.";
+  const captureLink = (collectionId: string) => `${PUBLIC_URL}/captures/${collectionId}/capture`;
 
   tool(
     "list_capture_collections",
     { title: "List capture collections", description: `Collections of web captures: screens of a web app captured as real, editable web pages with the Carmia Capture extension, each click marking the element clicked next (one step of a walkthrough). ${CAPTURES_HELP}`, annotations: { readOnlyHint: true } },
     async () => {
       const rows = await prisma.webCaptureCollection.findMany({ orderBy: { updatedAt: "desc" }, take: 200, include: { _count: { select: { captures: true } }, createdBy: { select: { name: true } } } });
-      return ok(rows.map((r) => ({ id: r.id, name: r.name, screens: r._count.captures, app_url: r.appUrl || undefined, captured_by: r.createdBy.name, updated_at: r.updatedAt.toISOString(), url: captureUrl(r.id) })));
+      return ok(rows.map((r) => ({ id: r.id, name: r.name, screens: r._count.captures, app_url: r.appUrl || undefined, captured_by: r.createdBy.name, updated_at: r.updatedAt.toISOString(), url: captureUrl(r.id), capture_link: captureLink(r.id) })));
     },
   );
 
   tool(
     "get_capture_collection",
-    { title: "Get capture collection", description: "A collection's screens in order: each screen's page, and what the person clicked next (the walkthrough's steps). Look at a screen with view_capture.", inputSchema: { collection_id: z.string() }, annotations: { readOnlyHint: true } },
+    { title: "Get capture collection", description: "A collection's screens in order: each screen's page, and what the person clicked next (the walkthrough's steps). Look at a screen with view_capture. capture_link starts capturing more into it.", inputSchema: { collection_id: z.string() }, annotations: { readOnlyHint: true } },
     async ({ collection_id }: { collection_id: string }) => {
       const col = await prisma.webCaptureCollection.findUnique({ where: { id: collection_id }, include: { createdBy: { select: { name: true } }, captures: { orderBy: { position: "asc" }, select: { id: true, position: true, name: true, url: true, title: true, click: true, version: true, viewport: true } } } });
       if (!col) return fail(`No capture collection with id ${collection_id}. Use list_capture_collections.`);
@@ -1372,7 +1374,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
           return { id: c.id, step: c.position, name: c.name, page_url: c.url, page_title: c.title || undefined, viewport: c.viewport, clicked_next: click ? { element: (html && describeElement(html, click.cf)) ?? "an element", cf: click.cf } : null, version: c.version, url: captureUrl(col.id, c.id) };
         }),
       );
-      return ok({ id: col.id, name: col.name, app_url: col.appUrl || undefined, captured_by: col.createdBy.name, screens, url: captureUrl(col.id) });
+      return ok({ id: col.id, name: col.name, app_url: col.appUrl || undefined, captured_by: col.createdBy.name, screens, url: captureUrl(col.id), capture_link: captureLink(col.id) });
     },
   );
 
@@ -1439,7 +1441,8 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       if (denied) return denied;
       const row = await prisma.webCaptureCollection.create({ data: { name: name.trim(), appUrl: app_url && /^https?:\/\//.test(app_url) ? app_url : "", createdById: user.id } });
       await audit(user, "webcapture.collection-created", { type: "capture-collection", id: row.id, label: row.name }, { via: agent });
-      return ok({ id: row.id, name: row.name, url: captureUrl(row.id) }, `Created "${row.name}". In Chrome, the person selects the Carmia Capture icon, chooses "${row.name}" and starts capturing.`);
+      const link = `${captureLink(row.id)}${row.appUrl ? `?url=${encodeURIComponent(row.appUrl)}` : ""}`;
+      return ok({ id: row.id, name: row.name, url: captureUrl(row.id), capture_link: link }, `Created "${row.name}". To capture into it, open ${link} in Chrome (with Carmia Capture installed) and select Start capturing.`);
     },
   );
 

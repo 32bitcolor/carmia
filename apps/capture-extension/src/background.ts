@@ -130,10 +130,53 @@ export async function startSession(s: Session) {
   await inject(s.tabId);
 }
 
+/** The bridge runs only on the connected Carmia's /captures/ pages (re-registered whenever the connection changes). */
+async function syncBridge() {
+  const conn = await get<Connection>("connection");
+  await chrome.scripting.unregisterContentScripts({ ids: ["carmia-bridge"] }).catch(() => {});
+  if (!conn) return;
+  await chrome.scripting
+    .registerContentScripts([{ id: "carmia-bridge", matches: [`${conn.server}/captures/*`], js: ["bridge.js"], runAt: "document_idle", allFrames: false, persistAcrossSessions: true }])
+    .catch((e) => console.warn("Carmia Capture: couldn't watch for start pages", e));
+}
+chrome.runtime.onInstalled.addListener(() => void syncBridge());
+chrome.runtime.onStartup.addListener(() => void syncBridge());
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && "connection" in changes) void syncBridge();
+});
+
+/** A Carmia start page asked to capture: check it really is one, then turn that tab into the capture session. */
+async function pageStart(m: { collectionId: string; url: string }, sender: chrome.runtime.MessageSender) {
+  const conn = await get<Connection>("connection");
+  if (!conn) return { ok: false, error: "Carmia Capture isn't connected. Select its icon in Chrome's toolbar and connect it first." };
+  const from = sender.url ? new URL(sender.url) : null;
+  const tabId = sender.tab?.id;
+  if (!from || tabId === undefined || sender.frameId !== 0 || from.origin !== conn.server || !/^\/captures\/[^/]+\/capture\/?$/.test(from.pathname))
+    return { ok: false, error: `Carmia Capture only starts from your connected Carmia (${conn.server}).` };
+  let target: URL;
+  try {
+    target = new URL(m.url);
+    if (!/^https?:$/.test(target.protocol)) throw new Error();
+  } catch {
+    return { ok: false, error: "Enter the address of the web app to capture, starting with https://." };
+  }
+  try {
+    const { collections } = await api<{ collections: { id: string; name: string; count: number }[] }>(conn, "/api/captures/collections");
+    const col = collections.find((c) => c.id === m.collectionId);
+    if (!col) return { ok: false, error: `This collection isn't in the Carmia account Carmia Capture is connected to (${conn.user?.email ?? conn.server}).` };
+    await set("session", { tabId, collectionId: col.id, collectionName: col.name, count: col.count, clickToCapture: true, fromPage: true } satisfies Session);
+    await chrome.tabs.update(tabId, { url: target.href });
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Couldn't start capturing." };
+  }
+}
+
 chrome.runtime.onMessage.addListener((m: ToWorker | { type: "start"; session: Session }, sender, reply) => {
   (async () => {
     const session = await get<Session>("session");
-    if (m.type === "start") return startSession(m.session).then(() => ({ ok: true }));
+    if (m.type === "start") return sender.tab ? { ok: false } : startSession(m.session).then(() => ({ ok: true }));
+    if (m.type === "page-start") return pageStart(m, sender);
     if (m.type === "session") return sender.tab?.id === session?.tabId ? session : null;
     if (m.type === "capture") return sender.tab?.id === session?.tabId ? save(m.capture) : { ok: false, error: "This tab isn't being captured." };
     if (m.type === "set-click-to-capture") {
@@ -143,7 +186,12 @@ chrome.runtime.onMessage.addListener((m: ToWorker | { type: "start"; session: Se
     if (m.type === "finish") {
       await chrome.storage.local.remove("session");
       const conn = await get<Connection>("connection");
-      if (conn && session) await chrome.tabs.create({ url: `${conn.server}/captures/${session.collectionId}` });
+      if (conn && session) {
+        const url = `${conn.server}/captures/${session.collectionId}`;
+        // Started from a Carmia page: bring that tab back to the collection (an assistant keeps its tab).
+        if (session.fromPage) await chrome.tabs.update(session.tabId, { url });
+        else await chrome.tabs.create({ url });
+      }
       return { ok: true };
     }
     return null;

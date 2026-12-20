@@ -42,6 +42,14 @@ The token lets the extension add captures for you and nothing else that you coul
 
 The bar is never part of a capture. Moving between pages keeps the session going.
 
+### Start from Carmia
+
+You can also start from Carmia instead of the extension's icon. Open a collection, select **Capture more**, check the app's address and select **Start capturing**. The app opens in the same tab with the capture bar, and **Finish** brings you back to the collection.
+
+This is also how an AI assistant that can use your Chrome (such as Claude in Chrome) captures for you. Ask it to capture a task in your app: it opens the start page, starts the capture, and clicks through while you watch. The capture bar stays on screen the whole time, and you can select **Finish** yourself at any point.
+
+Only Carmia's own start page can start a capture, and only with a real click. Other websites, and scripts on any page, can't start one.
+
 ## What's captured, and what isn't
 
 Captured:

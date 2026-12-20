@@ -5,7 +5,7 @@ const out = new URL("./dist/", import.meta.url).pathname;
 mkdirSync(out, { recursive: true });
 cpSync(new URL("./static/", import.meta.url).pathname, out, { recursive: true });
 const opts = {
-  entryPoints: { background: "src/background.ts", content: "src/content.ts", popup: "src/popup.ts" },
+  entryPoints: { background: "src/background.ts", content: "src/content.ts", popup: "src/popup.ts", bridge: "src/bridge.ts" },
   outdir: out, bundle: true, format: "iife", target: "chrome124", minify: !process.argv.includes("--watch"), legalComments: "none", logLevel: "info",
 };
 if (process.argv.includes("--watch")) await (await context(opts)).watch();

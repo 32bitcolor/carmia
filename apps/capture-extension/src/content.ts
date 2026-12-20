@@ -131,6 +131,25 @@ function start() {
     { capture: true },
   );
 
+  // One capture per shortcut press, whether Chrome's command or the page saw it (or both).
+  let lastShortcut = 0;
+  const shortcut = () => {
+    if (Date.now() - lastShortcut < 600) return;
+    lastShortcut = Date.now();
+    void capture(null, null);
+  };
+  // Alt+Shift+C on the page too: Chrome's shortcut doesn't see keys an automation tool types (Claude in Chrome).
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      if (!session || !e.isTrusted || !e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey || e.code !== "KeyC") return;
+      e.preventDefault();
+      e.stopPropagation();
+      shortcut();
+    },
+    { capture: true },
+  );
+
   $<HTMLButtonElement>(".snap").addEventListener("click", () => void capture(null, null));
   clickBox.addEventListener("change", () => {
     if (session) session.clickToCapture = clickBox.checked;
@@ -143,7 +162,7 @@ function start() {
   });
 
   chrome.runtime.onMessage.addListener((m: ToBar) => {
-    if (m.type === "capture-now") void capture(null, null);
+    if (m.type === "capture-now") shortcut();
     else if (m.type === "status") {
       session = m.session;
       if (!session) {

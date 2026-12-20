@@ -19,6 +19,8 @@ export interface Session {
   collectionName: string;
   count: number;
   clickToCapture: boolean;
+  /** Started from a Carmia start page (Finish then returns this tab to the collection). */
+  fromPage?: boolean;
 }
 
 export interface Connection {
@@ -31,7 +33,8 @@ export type ToWorker =
   | { type: "capture"; capture: RawCapture }
   | { type: "session" }
   | { type: "set-click-to-capture"; on: boolean }
-  | { type: "finish" };
+  | { type: "finish" }
+  | { type: "page-start"; collectionId: string; url: string };
 
 export type ToBar = { type: "capture-now" } | { type: "status"; session: Session | null; busy?: number; error?: string; captured?: number };
 

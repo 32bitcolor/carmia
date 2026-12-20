@@ -96,7 +96,7 @@ check((await waitCount(3)) === 3, "capturing continues on the new page");
 const caps = await ctx.request.get(`${base}/api/captures/collections`, { headers: { authorization: `Bearer ${token}` } });
 check(caps.ok(), "collections list");
 await sp.goto(`${base}/captures/${made.id}`);
-const firstLink = sp.locator(`a[href^="/captures/${made.id}/"]`).first();
+const firstLink = sp.locator(`ol a[href^="/captures/${made.id}/"]`).first();
 await firstLink.waitFor();
 const firstHref = await firstLink.getAttribute("href");
 const capId = firstHref.split("/").pop();
@@ -106,7 +106,7 @@ check(r.ok() && /script-src 'none'/.test(r.headers()["content-security-policy"] 
 check(!/<script/i.test(html) && !/hunter2/.test(html), "no scripts, password emptied");
 check(/\/api\/captures\/assets\/[0-9a-f]{64}/.test(html) && !new RegExp(`localhost:${B}`).test(html), "every file copied into Carmia");
 // The fixture ticks the box on load, so the click unticks it: screen 1 is from before the click (ticked), screen 2 after.
-const secondId = (await sp.locator(`a[href^="/captures/${made.id}/"]`).nth(1).getAttribute("href")).split("/").pop();
+const secondId = (await sp.locator(`ol a[href^="/captures/${made.id}/"]`).nth(1).getAttribute("href")).split("/").pop();
 const html2 = await (await sp.request.get(`${base}/api/captures/${secondId}/render`)).text();
 const ticked = (h) => /<input[^>]*id="agree"[^>]*>/.exec(h)?.[0].includes(" checked");
 check(ticked(html) === true && ticked(html2) === false, "each click captures the screen as it was just before the click");
@@ -150,6 +150,58 @@ const reordered = (await M("get_capture_collection", { collection_id: made.id })
 check(reordered.join() === [steps[2].id, steps[0].id, steps[1].id].join(), "steps renumbered after the move");
 check((await M("delete_capture_collection", { collection_id: made.id, confirm_name: "wrong" })).error, "MCP delete needs the exact name");
 await client.close();
+
+// 5. Starting from Carmia's start page, as Claude in Chrome would: real clicks and keys in a signed-in tab.
+const cp = await ctx.newPage();
+await cp.goto(base + "/login");
+await cp.fill("#email", email);
+await cp.fill("#password", password);
+await cp.click("button:has-text('Sign in')");
+await cp.waitForURL(base + "/");
+const before = await count();
+await cp.goto(`${base}/captures/${made.id}`);
+await cp.waitForTimeout(1000);
+check(!(await cp.evaluate(() => document.documentElement.dataset.cfCaptureExtension)), "bridge stays off other Carmia pages");
+check(!(await page.evaluate(() => document.documentElement.dataset.cfCaptureExtension)), "bridge stays off other sites");
+await cp.goto(`${base}/captures/${made.id}/capture?url=${encodeURIComponent(`http://127.0.0.1:${A}/`)}`);
+await cp.waitForFunction(() => document.documentElement.dataset.cfCaptureExtension, null, { timeout: 10_000 });
+await cp.getByText(/Carmia Capture [\d.]+ is ready/).waitFor();
+check(true, "start page sees the extension");
+if (shots) await cp.screenshot({ path: `${shots}/start-page.png` });
+// A script on the page can't start a capture (its click is untrusted).
+await cp.evaluate(() => document.querySelector("[data-cf-capture-start]").click());
+await cp.waitForTimeout(1500);
+check(cp.url().includes("/capture?") && !(await cp.evaluate(() => document.documentElement.dataset.cfCaptureState)), "a page script's click is ignored");
+// A real click starts it in this same tab.
+await cp.getByRole("button", { name: /Start capturing/ }).click();
+await cp.waitForURL(`http://127.0.0.1:${A}/`, { timeout: 15_000 });
+await cp.locator("carmia-capture-bar").waitFor({ state: "attached", timeout: 10_000 });
+check(true, "start button opens the app in the same tab with the capture bar");
+await cp.evaluate(() => document.fonts.ready);
+await cp.locator("#agree").click();
+check((await waitCount(before + 1)) === before + 1, "click to capture works in the started tab");
+await cp.keyboard.press("Alt+Shift+C");
+check((await waitCount(before + 2)) === before + 2, "Alt+Shift+C typed by automation captures once");
+await cp.waitForTimeout(1200);
+check((await count()) === before + 2, "no double capture from the shortcut");
+// Finish: the bar lives in a closed shadow root, so find the button the way a screen-driven agent would (by its box).
+const cdp = await ctx.newCDPSession(cp);
+const { root } = await cdp.send("DOM.getDocument", { depth: -1, pierce: true });
+const findBtn = (n) => {
+  if (n.nodeName === "BUTTON" && (n.children ?? []).some((c) => c.nodeValue?.trim() === "Finish")) return n;
+  for (const k of [...(n.children ?? []), ...(n.shadowRoots ?? []), ...(n.contentDocument ? [n.contentDocument] : [])]) {
+    const f = findBtn(k);
+    if (f) return f;
+  }
+  return null;
+};
+const fin = findBtn(root);
+const { model } = await cdp.send("DOM.getBoxModel", { backendNodeId: fin.backendNodeId });
+const [x1, y1, , , x3, y3] = model.content;
+await cp.mouse.click((x1 + x3) / 2, (y1 + y3) / 2);
+await cp.waitForURL(`${base}/captures/${made.id}`, { timeout: 15_000 });
+check(true, "Finish brings the same tab back to the collection");
+await cp.close();
 
 // Clean up: the collection and the token.
 await sp.goto(`${base}/captures/${made.id}`);
