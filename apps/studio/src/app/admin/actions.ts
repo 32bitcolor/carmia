@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { parseDomains } from "@carmia/capture";
 import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -69,6 +70,8 @@ export async function saveSettingsAction(_: SettingsState, form: FormData): Prom
     patch = { aiEnabled: form.get("aiEnabled") === "on", aiViewerAccess: form.get("aiViewerAccess") === "on" };
   } else if (section === "images") {
     patch = { staleAfterDays: int(form, "staleAfterDays", 7, 1095, 90) };
+  } else if (section === "capture") {
+    patch = { captureAllowDomains: parseDomains(String(form.get("captureAllowDomains") ?? "")), captureBlockDomains: parseDomains(String(form.get("captureBlockDomains") ?? "")) };
   } else if (section === "notifications") {
     const hook = String(form.get("slackWebhook") ?? "").trim();
     patch = { emailNotifications: form.get("emailNotifications") === "on", slackEvents: KIND_IDS.filter((k) => form.get(`slack-${k}`) === "on") };

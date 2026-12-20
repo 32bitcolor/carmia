@@ -6,8 +6,8 @@ export async function GET(req: Request) {
   const c = await captureCaller(req);
   if (c instanceof Response) return c;
   return c.run(async () => {
-    const rows = await prisma.webCaptureCollection.findMany({ orderBy: { updatedAt: "desc" }, take: 200, select: { id: true, name: true, appUrl: true, updatedAt: true, _count: { select: { captures: true } } } });
-    return Response.json({ collections: rows.map((r) => ({ id: r.id, name: r.name, appUrl: r.appUrl, updatedAt: r.updatedAt, count: r._count.captures })) });
+    const rows = await prisma.webCaptureCollection.findMany({ orderBy: { updatedAt: "desc" }, take: 200, select: { id: true, name: true, appUrl: true, viewportWidth: true, viewportHeight: true, updatedAt: true, _count: { select: { captures: true } } } });
+    return Response.json({ collections: rows.map((r) => ({ id: r.id, name: r.name, appUrl: r.appUrl, viewport: { width: r.viewportWidth, height: r.viewportHeight }, updatedAt: r.updatedAt, count: r._count.captures })) });
   });
 }
 

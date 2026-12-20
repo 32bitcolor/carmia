@@ -1364,14 +1364,15 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "get_capture_collection",
     { title: "Get capture collection", description: "A collection's screens in order: each screen's page, and what the person clicked next (the walkthrough's steps). Look at a screen with view_capture. capture_link starts capturing more into it.", inputSchema: { collection_id: z.string() }, annotations: { readOnlyHint: true } },
     async ({ collection_id }: { collection_id: string }) => {
-      const col = await prisma.webCaptureCollection.findUnique({ where: { id: collection_id }, include: { createdBy: { select: { name: true } }, captures: { orderBy: { position: "asc" }, select: { id: true, position: true, name: true, url: true, title: true, click: true, version: true, viewport: true } } } });
+      const col = await prisma.webCaptureCollection.findUnique({ where: { id: collection_id }, include: { createdBy: { select: { name: true } }, captures: { orderBy: { position: "asc" }, select: { id: true, position: true, name: true, url: true, title: true, click: true, version: true, viewport: true, kind: true, groupName: true, stepText: true, stepType: true } } } });
       if (!col) return fail(`No capture collection with id ${collection_id}. Use list_capture_collections.`);
       const { captureHtml, describeElement } = await import("../web-captures");
       const screens = await Promise.all(
         col.captures.map(async (c) => {
-          const click = c.click as { cf: string } | null;
-          const html = click ? await captureHtml(c.id) : null;
-          return { id: c.id, step: c.position, name: c.name, page_url: c.url, page_title: c.title || undefined, viewport: c.viewport, clicked_next: click ? { element: (html && describeElement(html, click.cf)) ?? "an element", cf: click.cf } : null, version: c.version, url: captureUrl(col.id, c.id) };
+          const click = c.click as { cf: string; x: number; y: number } | null;
+          const html = click?.cf ? await captureHtml(c.id) : null;
+          const clicked_next = !click ? null : click.cf ? { element: (html && describeElement(html, click.cf)) ?? "an element", cf: click.cf } : { element: "a point on the screenshot", at: [click.x, click.y] };
+          return { id: c.id, step: c.position, name: c.name, kind: c.kind === "image" ? "screenshot" : "web", simulation: c.groupName || undefined, step_text: c.stepText || undefined, step_type: c.stepText ? c.stepType : undefined, page_url: c.url, page_title: c.title || undefined, viewport: c.viewport, clicked_next, version: c.version, url: captureUrl(col.id, c.id) };
         }),
       );
       return ok({ id: col.id, name: col.name, app_url: col.appUrl || undefined, captured_by: col.createdBy.name, screens, url: captureUrl(col.id), capture_link: captureLink(col.id) });
@@ -1395,9 +1396,9 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       if (!html) return fail(version ? `This capture has no version ${version} (latest is ${cap.version}).` : "This capture's page is missing.");
       const click = cap.click as { cf: string } | null;
       const vp = cap.viewport as { width: number; height: number };
-      const shot = await snapshotCapture({ html: await inlinedCapture(html), viewport: vp, scroll: cap.scroll, mark: show_click && click ? click.cf : null });
+      const shot = await snapshotCapture({ html: await inlinedCapture(html), viewport: vp, scroll: cap.scroll, mark: show_click && click?.cf ? click.cf : null });
       const lines = shot.outline.slice(0, 300).map((o) => `#${o.cf} ${o.kind} “${o.text}” [${o.box.join(", ")}]`);
-      const clicked = click ? describeElement(html, click.cf) : null;
+      const clicked = click?.cf ? describeElement(html, click.cf) : null;
       const head = [
         `Step ${cap.position} of "${cap.collection.name}": ${cap.name}`,
         `Page: ${cap.url} (${vp.width}×${vp.height})`,

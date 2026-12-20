@@ -69,6 +69,27 @@ export default async function SettingsAdmin() {
         <NumberSetting name="staleAfterDays" label="Flag images as stale after" value={s.staleAfterDays} min={7} max={1095} unit="days" />
       </SettingsForm>
 
+      <SettingsForm
+        section="capture"
+        title="Carmia Capture"
+        intro="Which sites people may capture with the Carmia Capture extension. Enter host names, one per line or separated by commas; a name covers its subdomains (example.com covers app.example.com). The extension applies this when a session starts, and Carmia refuses captures from other sites."
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="c-allow">
+              Only these sites <span className="font-normal text-ink-3">(empty: any site)</span>
+            </label>
+            <textarea className="field min-h-24 font-mono text-[13px]" id="c-allow" name="captureAllowDomains" defaultValue={s.captureAllowDomains.join("\n")} placeholder={"app.example.com\ndemo.example.com"} />
+          </div>
+          <div>
+            <label className="label" htmlFor="c-block">
+              Never these sites
+            </label>
+            <textarea className="field min-h-24 font-mono text-[13px]" id="c-block" name="captureBlockDomains" defaultValue={s.captureBlockDomains.join("\n")} placeholder={"mail.example.com\nbank.example.com"} />
+          </div>
+        </div>
+      </SettingsForm>
+
       <SettingsForm section="notifications" title="Notifications" intro="Everything appears in each person's Notifications in the app. Email and Slack send the same notices; each member picks which emails they get in their account settings.">
         <ToggleSetting
           name="emailNotifications"

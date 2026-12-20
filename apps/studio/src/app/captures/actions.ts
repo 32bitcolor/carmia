@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { VIEWPORT_LIMITS } from "@carmia/capture";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
@@ -28,5 +29,16 @@ export async function renameCollectionAction(form: FormData) {
   const id = String(form.get("id") ?? "");
   const name = String(form.get("name") ?? "").trim().slice(0, 200);
   if (name) await prisma.webCaptureCollection.update({ where: { id }, data: { name } });
+  redirect(`/captures/${id}`);
+}
+
+/** The collection's screen size: capture sessions offer to resize the browser to it ("Resize to match collection?"). */
+export async function setCollectionSizeAction(form: FormData) {
+  const user = await requireUser();
+  const id = String(form.get("id") ?? "");
+  if (user.role === "VIEWER") redirect(`/captures/${id}`);
+  const w = Math.round(Number(form.get("width"))), h = Math.round(Number(form.get("height")));
+  const L = VIEWPORT_LIMITS;
+  if (w >= L.minWidth && w <= L.maxWidth && h >= L.minHeight && h <= L.maxHeight) await prisma.webCaptureCollection.update({ where: { id }, data: { viewportWidth: w, viewportHeight: h } });
   redirect(`/captures/${id}`);
 }
