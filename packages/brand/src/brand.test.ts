@@ -238,3 +238,39 @@ describe("sample course", async () => {
     expect(c.lessons[0]!.blocks.length).toBeGreaterThan(5);
   });
 });
+
+describe("facesFor", async () => {
+  const { facesFor, weightRange } = await import("./fonts.ts");
+  const fam = (w: string, style: "normal" | "italic" = "normal") => ({ family: "Acme", src: `/assets/${w}${style[0]}.woff2`, weight: w, style });
+  const all = [fam("300"), fam("400"), fam("500"), fam("600"), fam("700"), fam("900"), fam("400", "italic"), fam("600", "italic"), fam("700", "italic")];
+  it("reads weight ranges", () => {
+    expect(weightRange("400")).toEqual([400, 400]);
+    expect(weightRange("100 900")).toEqual([100, 900]);
+  });
+  it("a heading gets just its weight (or the nearest)", () => {
+    expect(facesFor(all, "heading", 800).map((f) => f.weight)).toEqual(["700"]);
+    expect(facesFor(all, "heading", 600).map((f) => f.weight)).toEqual(["600"]);
+  });
+  it("body text gets regular, semibold, bold and the italics", () => {
+    expect(facesFor(all, "body").map((f) => `${f.weight}${f.style[0]}`)).toEqual(["400n", "600n", "700n", "400i", "700i"]);
+  });
+  it("a variable file covers every weight", () => {
+    const v = [fam("100 900"), fam("100 900", "italic")];
+    expect(facesFor(v, "body")).toHaveLength(2);
+  });
+  it("no italics: none are added", () => {
+    expect(facesFor([fam("400"), fam("700")], "body").every((f) => f.style === "normal")).toBe(true);
+  });
+});
+
+describe("kit swatches", async () => {
+  const { kitSwatches, kitToTheme } = await import("./apply.ts");
+  const { BrandKit } = await import("./kit.ts");
+  it("roles then palette, lower-case, no repeats; and they travel into the course theme", () => {
+    const kit = BrandKit.parse({ name: "Acme", colors: { primary: "#2F5BEA", accent: "#0ea5a4", palette: [{ name: "Blue", value: "#2f5bea" }, { name: "Sun", value: "#FFD166" }], contrast: "light" } });
+    expect(kitSwatches(kit)).toEqual(["#2f5bea", "#0ea5a4", "#ffd166"]);
+    const theme = kitToTheme(kit, { id: "k", version: 1 });
+    expect(theme.swatches).toEqual(["#2f5bea", "#0ea5a4", "#ffd166"]);
+    expect(theme.brand.contrast).toBe("light");
+  });
+});

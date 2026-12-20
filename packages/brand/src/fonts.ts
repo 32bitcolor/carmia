@@ -48,3 +48,45 @@ export function readableFamily(family: string): string {
   f = f.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/\s+(Variable|Var|VF|Web|Webfont)$/i, "").trim();
   return f.replace(/\b\w/g, (m) => m.toUpperCase());
 }
+
+interface Face {
+  family: string;
+  src: string;
+  weight: string;
+  style: "normal" | "italic";
+}
+
+/** A face's weight range: "400" → [400, 400]; a variable file's "100 900" → [100, 900]. */
+export function weightRange(weight: string): [number, number] {
+  const [a, b] = weight.trim().split(/\s+/).map(Number);
+  const lo = Number.isFinite(a) ? a! : 400;
+  return [lo, Number.isFinite(b) ? b! : lo];
+}
+
+/** The weights and styles each use of a font needs (others are left out of courses and exports). */
+const NEEDS = {
+  heading: (w: number) => [{ w, style: "normal" }],
+  body: () => [{ w: 400, style: "normal" }, { w: 600, style: "normal" }, { w: 700, style: "normal" }, { w: 400, style: "italic" }, { w: 700, style: "italic" }],
+  ui: () => [{ w: 400, style: "normal" }, { w: 600, style: "normal" }, { w: 700, style: "normal" }],
+} as const;
+
+/**
+ * The files of a font family a course needs for one use (heading, body or interface): for each weight
+ * and style, the closest file of that style (a variable file whose range covers it counts as exact).
+ * A family with no italics gets none (browsers slant the upright faces).
+ */
+export function facesFor<T extends Face>(faces: T[], use: "heading" | "body" | "ui", headingWeight = 700): T[] {
+  const out: T[] = [];
+  for (const need of NEEDS[use](headingWeight)) {
+    let best: T | undefined;
+    let bestD = Infinity;
+    for (const f of faces) {
+      if (f.style !== need.style) continue;
+      const [lo, hi] = weightRange(f.weight);
+      const d = need.w < lo ? lo - need.w : need.w > hi ? need.w - hi : 0;
+      if (d < bestD) (best = f), (bestD = d);
+    }
+    if (best && !out.includes(best)) out.push(best);
+  }
+  return out;
+}
