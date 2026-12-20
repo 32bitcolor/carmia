@@ -25,6 +25,12 @@ export async function accountIsOnlyHere(userId: string): Promise<boolean> {
 
 export const ONLY_HERE = "This person also belongs to another organization, so only they can change their account. You can still change their role here, suspend them or remove them from this organization.";
 
+/** Users who are active members of the active organization (account and membership not suspended). */
+export async function activeMemberWhere() {
+  const orgId = await activeOrgId();
+  return { disabledAt: null, memberships: { some: { orgId, disabledAt: null } } };
+}
+
 /** Make someone a member of the active organization (or change their role there). */
 export async function addMembership(userId: string, role: Role, extra: { ssoSubject?: string; scimExternalId?: string | null; scimManaged?: boolean } = {}) {
   const orgId = await activeOrgId();

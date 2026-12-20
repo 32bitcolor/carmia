@@ -5,6 +5,7 @@ import { audit } from "./audit";
 import type { SessionUser } from "./auth";
 import { createCourse } from "./courses";
 import { prisma } from "./db";
+import { activeMemberWhere } from "./members";
 import { activeOrgId } from "./org-context";
 import { readLiveCourse } from "./live-docs";
 
@@ -116,7 +117,7 @@ export async function setFolderSharing(user: Actor, id: string, input: { everyon
   if (!root || root.kind !== "TEAM") throw new Error("Only team folders are shared.");
   if (!atLeast(await folderAccess(user, root.id), "manage")) throw new AccessError("Only the folder's owner can change who it's shared with.");
   const members = input.members.filter((m) => isGrant(m.level) && m.userId !== root.ownerId).slice(0, 500);
-  const valid = new Set((await prisma.user.findMany({ where: { id: { in: members.map((m) => m.userId) }, disabledAt: null }, select: { id: true } })).map((u) => u.id));
+  const valid = new Set((await prisma.user.findMany({ where: { id: { in: members.map((m) => m.userId) }, ...(await activeMemberWhere()) }, select: { id: true } })).map((u) => u.id));
   await prisma.$transaction([
     prisma.folder.update({ where: { id: root.id }, data: { everyone: isGrant(input.everyone) ? input.everyone : null } }),
     prisma.folderMember.deleteMany({ where: { folderId: root.id } }),
@@ -198,8 +199,8 @@ export async function shareCourse(user: Actor, courseId: string, userId: string,
   await requireCourse(user, courseId, "manage");
   const course = await prisma.course.findUniqueOrThrow({ where: { id: courseId }, select: { ownerId: true, title: true } });
   if (userId === course.ownerId) throw new Error("The owner always has full access.");
-  const person = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, name: true, disabledAt: true } });
-  if (!person || person.disabledAt) throw new Error("That person isn't an active member.");
+  const person = await prisma.user.findFirst({ where: { id: userId, ...(await activeMemberWhere()) }, select: { id: true, name: true } });
+  if (!person) throw new Error("That person isn't an active member.");
   if (level === null) {
     await prisma.courseShare.deleteMany({ where: { courseId, userId } });
     await audit(user, "course.unshared", { type: "course", id: courseId, label: course.title }, { with: person.name });

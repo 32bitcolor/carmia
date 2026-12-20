@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { audit } from "@/lib/audit";
 import { requireUser, revokeSessions, verifyPassword } from "@/lib/auth";
-import { prisma } from "@/lib/db";
+import { prisma, rootPrisma } from "@/lib/db";
 import { KIND_IDS } from "@/lib/notification-kinds";
 import { readPreferences } from "@/lib/preferences";
 
@@ -19,7 +19,7 @@ export async function updateProfileAction(_: ProfileState, form: FormData): Prom
   if (email !== user.email) {
     const row = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
     if (!(await verifyPassword(String(form.get("password") ?? ""), row.passwordHash))) return { error: "Enter your current password to change your email." };
-    if (await prisma.user.findUnique({ where: { email } })) return { error: "Another member already uses that email." };
+    if (await rootPrisma.user.findUnique({ where: { email } })) return { error: "Another account already uses that email." };
   }
   await prisma.user.update({ where: { id: user.id }, data: { name, email } });
   await audit({ id: user.id, name }, "account.updated", { type: "user", id: user.id, label: email }, email !== user.email ? { emailChangedFrom: user.email } : undefined);

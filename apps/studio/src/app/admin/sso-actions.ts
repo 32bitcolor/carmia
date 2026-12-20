@@ -53,7 +53,7 @@ export async function saveSsoAction(_: SsoState, form: FormData): Promise<SsoSta
   });
   await audit(user, "sso.settings-changed", { type: "settings", label: "Single sign-on" }, { enabled, issuer });
   // New role mappings apply to provisioned groups straight away.
-  const members = await prisma.user.findMany({ where: { scimGroups: { some: {} } }, select: { id: true } });
+  const members = await prisma.user.findMany({ where: { scimGroups: { some: { orgId: user.orgId } } }, select: { id: true } });
   await syncRoles(members.map((m) => m.id));
   revalidatePath("/admin/sso");
   revalidatePath("/login");

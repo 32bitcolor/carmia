@@ -13,9 +13,9 @@ export default async function CoursesAdmin({ searchParams }: { searchParams: Pro
     prisma.course.findMany({
       where: { deletedAt: null, ...(q && { title: { contains: q, mode: "insensitive" } }), ...(owner && { ownerId: owner }) },
       orderBy: { updatedAt: "desc" },
-      select: { id: true, title: true, updatedAt: true, createdAt: true, owner: { select: { id: true, name: true, disabledAt: true } }, _count: { select: { reviewLinks: true, comments: true } } },
+      select: { id: true, title: true, updatedAt: true, createdAt: true, owner: { select: { id: true, name: true, disabledAt: true, memberships: { where: { orgId: user.orgId }, select: { disabledAt: true } } } }, _count: { select: { reviewLinks: true, comments: true } } },
     }),
-    prisma.user.findMany({ where: { disabledAt: null }, orderBy: { name: "asc" }, select: { id: true, name: true, email: true } }),
+    prisma.user.findMany({ where: { disabledAt: null, memberships: { some: { orgId: user.orgId, disabledAt: null } } }, orderBy: { name: "asc" }, select: { id: true, name: true, email: true } }),
   ]);
   return (
     <AdminShell user={user} active="courses" title="Courses" intro="Every course in this Carmia, whoever owns it. Transfer ownership when someone moves on.">
@@ -65,7 +65,7 @@ export default async function CoursesAdmin({ searchParams }: { searchParams: Pro
             {courses.map((c) => (
               <CourseAdminRow
                 key={c.id}
-                course={{ id: c.id, title: c.title, owner: c.owner.name, ownerId: c.owner.id, ownerSuspended: !!c.owner.disabledAt, edited: ago(c.updatedAt), links: c._count.reviewLinks, comments: c._count.comments }}
+                course={{ id: c.id, title: c.title, owner: c.owner.name, ownerId: c.owner.id, ownerSuspended: !!(c.owner.disabledAt || c.owner.memberships[0]?.disabledAt), edited: ago(c.updatedAt), links: c._count.reviewLinks, comments: c._count.comments }}
                 members={members}
               />
             ))}

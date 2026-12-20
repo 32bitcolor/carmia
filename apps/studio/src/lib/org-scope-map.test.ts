@@ -66,6 +66,8 @@ describe("organization scoping map", () => {
       "src/app/admin/orgs/page.tsx", // operators
       "src/app/admin/orgs/actions.ts",
       "src/app/setup/page.tsx", // first run
+      "src/app/settings/account/actions.ts", // emails are unique across the install
+      "src/app/api/internal/backups/route.ts",
     ]);
     const files: string[] = [];
     const walk = (dir: string) => {

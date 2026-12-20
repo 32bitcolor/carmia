@@ -3,6 +3,7 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { open } from "./capture";
 import { prisma } from "./db";
 import { activeOrgId } from "./org-context";
+import { activeMemberWhere } from "./members";
 import { publicUrl, safePostJson } from "./net";
 import { readPreferences } from "./preferences";
 import { NOTIFICATION_KINDS, type NotificationKind } from "./notification-kinds";
@@ -91,7 +92,7 @@ async function deliver(ids: string[], n: Notice) {
   const org = await prisma.orgSettings.findUnique({ where: { id: await activeOrgId() } });
   const jobs: Promise<unknown>[] = [];
   if (org?.emailNotifications !== false && emailConfigured().ok) {
-    const people = await prisma.user.findMany({ where: { id: { in: ids }, disabledAt: null }, select: { email: true, preferences: true } });
+    const people = await prisma.user.findMany({ where: { id: { in: ids }, ...(await activeMemberWhere()) }, select: { email: true, preferences: true } });
     for (const p of people) if (!readPreferences(p.preferences).emailOff.includes(n.kind)) jobs.push(sendEmail(p.email, n, org?.name ?? "Carmia").catch((e) => console.error(`[notify] email to ${p.email} failed:`, e instanceof Error ? e.message : e)));
   }
   const hook = org?.slackEvents.includes(n.kind) ? open<string>(org.slackWebhook) : null;

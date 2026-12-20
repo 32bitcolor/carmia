@@ -1,14 +1,14 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { AuthCard } from "@/components/AuthCard";
-import { prisma } from "@/lib/db";
+import { rootPrisma } from "@/lib/db";
 import { setupAction } from "../actions";
 
 export const metadata = { title: "Set up" };
 
 export default async function SetupPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   await connection(); // reads the database: render per request
-  if ((await prisma.user.count()) > 0) redirect("/login");
+  if ((await rootPrisma.user.count()) > 0) redirect("/login");
   const { token } = await searchParams;
   if (process.env.SETUP_TOKEN && token !== process.env.SETUP_TOKEN) {
     return (

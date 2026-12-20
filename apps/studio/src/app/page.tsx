@@ -106,7 +106,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   };
   const [lib, members] = await Promise.all([
     listLibrary(user, query),
-    prisma.user.findMany({ where: { courses: { some: {} }, NOT: { id: user.id } }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    prisma.user.findMany({ where: { courses: { some: { orgId: user.orgId } }, NOT: { id: user.id } }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
   ]);
   const { all, courses, folders, folder, path } = lib;
   const shown = Math.min(courses.length, Math.max(PAGE, Math.ceil((Number(sp.n) || PAGE) / PAGE) * PAGE));
