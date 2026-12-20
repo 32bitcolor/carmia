@@ -21,6 +21,8 @@ You can close the dialog while a file is importing: the import carries on, and t
 
 ## Import many courses at once
 
+![The Import courses dialog with five Markdown files chosen, a folder picker, the destination and the brand kit](/help/bulk-import-chosen.png "Several files chosen")
+
 Choose as many files as you like (up to 100 at a time, each up to 600 MB), in any mix of formats:
 
 - **Several files:** select them together in **Choose files**, or drop them on the dialog.
@@ -36,6 +38,8 @@ Then pick the options that apply to every file:
 Select **Import N files**. The dialog closes and the import status panel opens, so you can carry on working while the files import.
 
 ## The import status panel
+
+![The import status panel over the course list: four of five files imported, each with an Open link, and the last one still saving its pictures](/help/bulk-import-panel.png "The import status panel")
 
 The panel sits in the corner of the studio (at the bottom of the screen on a phone) and follows you from page to page, including into the editor. It shows:
 

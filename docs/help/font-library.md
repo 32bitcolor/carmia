@@ -9,6 +9,8 @@ The **font library** holds your organization's own fonts, for brands that use fo
 
 ## Upload a font family
 
+![The Font library: the upload area, and Lato with its Regular, Italic, Bold and Bold Italic styles converted to WOFF2](/help/font-library.png "Font library")
+
 Fonts usually come as a family: Regular, Medium, Semibold, Bold, their italics and so on. Upload the whole family at once:
 
 1. Confirm that your organization's font license allows embedding the fonts in web pages and e-learning. Most desktop-only licenses don't.

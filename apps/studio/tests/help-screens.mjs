@@ -39,6 +39,10 @@ await page.fill("#email", "owner@courseforge.local");
 await page.fill("#password", "dev-password-123");
 await page.click("button:has-text('Sign in')");
 await page.waitForURL(base + "/");
+// An interrupted earlier run can leave its bulk-import status panel open: dismiss it.
+await page.waitForTimeout(1500);
+const leftover = page.getByRole("button", { name: "Dismiss all imports" });
+if (await leftover.count()) { await leftover.click(); await page.waitForTimeout(800); }
 await page.goto(base + "/settings/connections");
 await page.fill("#t-name", "Help screenshots");
 await page.click("button:has-text('Create token')");
@@ -193,7 +197,26 @@ for (const id of folders.reverse()) {
 await page.goto(`${base}/courses/${courseId}`);
 await page.locator(".ed-block").nth(1).click();
 await shot("editor");
-await shot("inspector", { clip: { x: 1060, y: 56, width: 380, height: 760 } });
+{
+  const ib = await page.getByRole("complementary", { name: "Block settings" }).boundingBox();
+  await shot("inspector", { clip: { x: ib.x, y: ib.y, width: ib.width, height: Math.min(ib.height, 760) } });
+}
+
+// Theme mode (help: theme-mode): the full-screen theme editor on its Colors section.
+await page.keyboard.press("Escape");
+await page.getByRole("button", { name: "Theme", exact: true }).click();
+{
+  const dlg = page.getByRole("dialog", { name: "Theme" });
+  await dlg.waitFor();
+  await dlg.getByRole("navigation", { name: "Theme sections" }).getByRole("button", { name: "Colors" }).click();
+  await page.waitForTimeout(1200);
+  await shot("theme-mode");
+  await dlg.getByRole("navigation", { name: "Theme sections" }).getByRole("button", { name: "Fonts" }).click();
+  await page.waitForTimeout(1200);
+  await shot("theme-fonts");
+  await dlg.getByRole("button", { name: "Done" }).click();
+  await page.waitForTimeout(400);
+}
 
 // Block picker.
 await page.keyboard.press("Escape");
@@ -342,6 +365,54 @@ await shotOf("import-dialog", imp);
 const importedId = (await imp.getByRole("link", { name: "Open the course" }).getAttribute("href").catch(() => null))?.split("/").pop();
 await page.keyboard.press("Escape");
 
+// Bulk import (help: importing): several files at once and the live status panel.
+{
+  const md = (t) => ({ name: `${t.toLowerCase().replace(/[^a-z]+/g, "-")}.md`, mimeType: "text/markdown", buffer: Buffer.from(`# ${t}\n\n## Overview\n\nWhy ${t.toLowerCase()} matters.\n\n## Practice\n\n- Try it\n- Reflect\n`) });
+  const titles = ["Safety walkthrough", "Expense policy", "Running great one-on-ones", "Customer escalations", "Data privacy essentials"];
+  await page.goto(base + "/");
+  await page.waitForLoadState("networkidle");
+  // Start clean: the single import above also shows in the status panel.
+  const earlier = page.getByRole("button", { name: "Dismiss all imports" });
+  if (await earlier.count()) { await earlier.click(); await page.waitForTimeout(800); }
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  const dlg = page.getByRole("dialog", { name: "Import courses" });
+  await dlg.locator("#import-file").setInputFiles(titles.map(md));
+  await page.waitForTimeout(500);
+  await shotOf("bulk-import-chosen", dlg);
+  await dlg.getByRole("button", { name: /^Import \d+ files$/ }).click();
+  const panel = page.getByRole("region", { name: /^Importing|imported|Import finished/ });
+  await panel.waitFor({ timeout: 30_000 });
+  // Mid-batch, so the picture shows the live progress (some done, some still converting).
+  await dlg.waitFor({ state: "detached", timeout: 10_000 }).catch(() => {});
+  await panel.getByText(/^[1-4] of 5 done/).waitFor({ timeout: 60_000 }).catch(() => {});
+  await page.waitForTimeout(400);
+  const pb = await panel.boundingBox();
+  await page.screenshot({ path: `${out}bulk-import-panel.png`, clip: { x: pb.x - 260, y: Math.max(0, pb.y - 140), width: pb.width + 260 + (1440 - pb.x - pb.width), height: 900 - Math.max(0, pb.y - 140) } });
+  console.log("✓", "bulk-import-panel");
+  await panel.getByRole("heading", { level: 2 }).filter({ hasText: /courses? imported|Import finished/ }).waitFor({ timeout: 120_000 });
+  await panel.getByRole("button", { name: "Dismiss all imports" }).click();
+  await panel.waitFor({ state: "detached", timeout: 15_000 }).catch(() => {});
+  const listed2 = await call("list_courses");
+  for (const c of (listed2.courses ?? listed2)) if (titles.includes(c.title)) await call("delete_course", { course_id: c.id, confirm_title: c.title });
+}
+
+// Font library (help: font-library): Lato uploaded and converted to WOFF2.
+{
+  const LATO = process.env.LATO_DIR ?? "/usr/share/fonts/lato-fonts/";
+  const { readdirSync } = await import("node:fs");
+  const files = readdirSync(LATO).filter((f) => /^Lato-(Regular|Italic|Bold|BoldItalic)\.(ttf|woff2?)$/.test(f)).map((f) => LATO + f);
+  await page.goto(base + "/brand/fonts");
+  await page.getByRole("heading", { name: "Font library" }).waitFor();
+  if (files.length && !(await page.getByRole("list", { name: "Lato styles" }).count())) {
+    await page.getByLabel(/license allows embedding/).check();
+    await page.getByLabel("Font files").setInputFiles(files);
+    await page.getByRole("status").filter({ hasText: /Added|added/ }).waitFor({ timeout: 120_000 });
+  }
+  await page.goto(base + "/brand/fonts");
+  await page.waitForTimeout(1500);
+  await shot("font-library");
+}
+
 // Brand kits, AI connections, account, admin.
 await page.goto(`${base}/brand/${kitId}`);
 await page.waitForTimeout(2500);
@@ -350,6 +421,17 @@ await page.goto(base + "/settings/connections");
 await shot("connections");
 await page.goto(base + "/settings/account?tab=security");
 await shot("account");
+await page.goto(base + "/admin/members");
+// A few fictional Fernwood teammates (example.test addresses), added once.
+for (const [name, email, role] of [["Priya Natarajan", "priya@fernwood.example.test", "OWNER"], ["Marcus Bell", "marcus@fernwood.example.test", "EDITOR"], ["Lena Ortiz", "lena@fernwood.example.test", "EDITOR"], ["Sam Okafor", "sam@fernwood.example.test", "VIEWER"]]) {
+  if (await page.getByText(email).count()) continue;
+  await page.fill("#m-name", name);
+  await page.fill("#m-email", email);
+  await page.selectOption("#m-role", role);
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByText(email).first().waitFor();
+  await page.goto(base + "/admin/members");
+}
 await page.goto(base + "/admin/members");
 await shot("admin-members");
 await page.goto(base + "/admin/settings");

@@ -29,6 +29,8 @@ If the course uses a **locked** kit, the locked parts can't be changed here. An 
 
 ## Colors
 
+![Theme mode on its Colors section: theme color swatches, accent color, text contrast and appearance on the left, the course updating live on the right](/help/theme-mode.png "Theme mode: Colors")
+
 - **Theme color**: pick one of the presets or set your own. It's used for buttons, brand bands and the menu's highlights.
 - **Accent color**: small touches of color. **Use automatic** picks one that goes with the theme color.
 - **Text on the theme color** (Rise calls this *Contrast*): **Auto** chooses light or dark text for you. **Light text** or **Dark text** keeps that text color; if the theme color is too close to pass WCAG AA, Carmia adjusts the color slightly and tells you. The sample shows the contrast ratio.
@@ -38,6 +40,8 @@ If the course uses a **locked** kit, the locked parts can't be changed here. An 
 However you set the colors, every text color on every background is checked and solved to meet WCAG AA.
 
 ## Fonts
+
+![The Fonts section: recommended pairings such as Editorial and Modern, with the heading and body fonts below](/help/theme-fonts.png "Theme mode: Fonts")
 
 **Recommended pairings** show heading and body fonts that work together, drawn in the fonts themselves. Your organization's own fonts from the [font library](/help/font-library) are listed first.
 
