@@ -113,7 +113,9 @@ function segment(blocks: Block[]): Segment[] {
       out.push({ blocks: [] });
     } else out[out.length - 1]!.blocks.push(b);
   }
-  return out.filter((s, i) => s.blocks.length > 0 || i === 0 || s.gate);
+  // Keep the empty segment after a lesson-ending Continue: the gate is drawn only when a segment follows it,
+  // and opening it is what reveals the lesson footer (next lesson), as in Rise.
+  return out.filter((s, i) => s.blocks.length > 0 || i === 0 || s.gate || (i === out.length - 1 && !!out[i - 1]?.gate));
 }
 
 /** A gate that needs the knowledge check directly above it answered correctly. */

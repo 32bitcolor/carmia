@@ -41,6 +41,15 @@ const fixture = {
         { id: "after2", type: "text", content: { body: "<p>Unlocked by any answer.</p>" } },
       ],
     },
+    {
+      id: "l3",
+      title: "Ends with Continue",
+      blocks: [
+        kc("k3", false),
+        { id: "g3", type: "continue", content: { label: "Continue", requireCompletion: true } },
+      ],
+    },
+    { id: "l4", title: "After the gate", blocks: [{ id: "t4", type: "text", content: { body: "<p>Next lesson.</p>" } }] },
   ],
 };
 
@@ -89,4 +98,19 @@ test("requireCompletion alone still unlocks on any answer, as in Rise", async ({
   await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
   await cont.click();
   await expect(page.getByText("Unlocked by any answer.")).toBeVisible();
+});
+
+test("a Continue that ends a lesson is shown, and opening it reveals the next-lesson footer", async ({ page }) => {
+  await open(page, "l3");
+  const cont = page.locator(".cf-btn--continue");
+  const footer = page.locator(".cf-lesson-footer");
+  await expect(cont).toBeDisabled();
+  await expect(footer).toBeHidden();
+  await answer(page, "You were rude");
+  await expect(cont).toBeEnabled();
+  await expect(footer).toBeHidden();
+  await cont.click();
+  await expect(cont).toHaveCount(0);
+  await expect(footer).toBeVisible();
+  await expect(footer).toContainText("After the gate");
 });

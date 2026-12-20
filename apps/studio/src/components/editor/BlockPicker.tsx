@@ -2,7 +2,7 @@
 
 import { BLOCK_CATALOG, type BlockCategory, type BlockType } from "@carmia/schema";
 import {
-  ClipboardList, ChartColumn, ChartPie, Clapperboard, Shapes, GalleryHorizontalEnd, ScrollText, LayoutGrid, SplitSquareHorizontal, ChevronsDown, CircleHelp, Code, Columns3, FileDown, Globe, Presentation, Image, Images, Layers, MapPin, MessagesSquare, MousePointerClick, Music, Sigma, SquareCode, Table, Video, List, ListCollapse, Megaphone, Minus, PanelsTopLeft, Quote, Search, StickyNote, Trash2, Type, Workflow,
+  ClipboardList, ChartColumn, ChartPie, Clapperboard, Shapes, GalleryHorizontalEnd, ScrollText, LayoutGrid, SplitSquareHorizontal, ChevronsDown, CircleHelp, Code, Columns3, FileDown, Globe, Presentation, Image, Images, Layers, MapPin, MessagesSquare, MousePointerClick, Music, Sigma, SquareCode, Table, Video, List, ListCollapse, Megaphone, Minus, PanelsTopLeft, Quote, Search, StickyNote, Trash2, Type, Workflow, X,
   type LucideIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
@@ -63,9 +63,11 @@ interface TemplateItem {
 
 /** Searchable, keyboard-driven block menu (↑ ↓ Enter, Esc to close), with a Templates tab. */
 export function BlockPicker({
-  onPick, onPickTemplate, onClose, templatesOnly, label = "Insert block",
+  onPick, onPickTemplate, onClose, templatesOnly, label = "Insert block", panel,
 }: {
   onPick: (type: BlockType) => void; onPickTemplate?: (id: string) => void; onClose: () => void;
+  /** Dock as the full-height block library at the window's left edge; `where` says where the block will go. */
+  panel?: { where: string };
   /** Only the Templates list (e.g. "Add lesson from template"). */
   templatesOnly?: boolean; label?: string;
 }) {
@@ -112,10 +114,15 @@ export function BlockPicker({
       ref={ref}
       role="dialog"
       aria-label={label}
-      initial={{ opacity: 0, y: -6, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
+      initial={panel ? { opacity: 0, x: -24 } : { opacity: 0, y: -6, scale: 0.98 }}
+      animate={panel ? { opacity: 1, x: 0 } : { opacity: 1, y: 0, scale: 1 }}
       transition={{ type: "spring", stiffness: 500, damping: 34 }}
-      className="w-[380px] overflow-hidden rounded-xl border border-line bg-white text-ink shadow-[0_24px_60px_-12px_rgb(0_0_0/0.3)]"
+      data-block-library={panel ? "" : undefined}
+      className={
+        panel
+          ? "fixed bottom-0 left-0 top-14 z-50 flex w-[min(420px,100vw)] flex-col overflow-hidden border-r border-line bg-white text-ink shadow-[24px_0_60px_-24px_rgb(0_0_0/0.35)]"
+          : "w-[380px] overflow-hidden rounded-xl border border-line bg-white text-ink shadow-[0_24px_60px_-12px_rgb(0_0_0/0.3)]"
+      }
       onKeyDown={(e) => {
         if (e.key === "ArrowDown") (e.preventDefault(), setActive((a) => Math.min(count - 1, a + 1)));
         else if (e.key === "ArrowUp") (e.preventDefault(), setActive((a) => Math.max(0, a - 1)));
@@ -124,21 +131,32 @@ export function BlockPicker({
         else if (e.key === "Escape") (e.preventDefault(), onClose());
       }}
     >
-      <div className="flex items-center gap-2 border-b border-line px-3">
+      {panel && (
+        <div className="flex shrink-0 items-start gap-3 border-b border-line px-4 pb-3 pt-3.5">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[15px] font-semibold">Add a block</h2>
+            <p className="text-xs text-ink-2">{panel.where}</p>
+          </div>
+          <button type="button" aria-label="Close block library" className="grid size-8 shrink-0 place-items-center rounded-md text-ink-2 hover:bg-black/[0.05]" onClick={onClose}>
+            <X size={16} />
+          </button>
+        </div>
+      )}
+      <div className="flex shrink-0 items-center gap-2 border-b border-line px-3">
         <Search size={15} className="text-ink-3" />
         <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={tab === "blocks" ? "Search blocks…" : "Search templates…"} aria-label={tab === "blocks" ? "Search blocks" : "Search templates"} className="h-11 flex-1 bg-transparent text-sm outline-none" />
       </div>
       {onPickTemplate && !templatesOnly && (
-        <div role="tablist" aria-label="Insert" className="flex gap-1 border-b border-line px-2 py-1.5">
+        <div role="tablist" aria-label="Insert" className="flex shrink-0 gap-1 border-b border-line px-2 py-1.5">
           {(["blocks", "templates"] as const).map((t) => (
-            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => (setTab(t), setActive(0))} className={`h-7 rounded-md px-2.5 text-[12.5px] font-semibold ${tab === t ? "bg-accent/10 text-accent" : "text-ink-3 hover:text-ink-2"}`}>
+            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => (setTab(t), setActive(0))} className={`h-7 rounded-md px-2.5 text-[12.5px] font-semibold ${tab === t ? "bg-accent text-white" : "text-ink-2 hover:text-ink"}`}>
               {t === "blocks" ? "Blocks" : "Templates"}
             </button>
           ))}
         </div>
       )}
       {tab === "templates" ? (
-        <div className="max-h-[360px] overflow-y-auto p-1.5" role="listbox" aria-label="Templates" aria-activedescendant={shownTemplates[active] ? `tp-${shownTemplates[active]!.id}` : undefined}>
+        <div className={`${panel ? "min-h-0 flex-1" : "max-h-[360px]"} overflow-y-auto p-1.5`} role="listbox" aria-label="Templates" aria-activedescendant={shownTemplates[active] ? `tp-${shownTemplates[active]!.id}` : undefined}>
           {templates === null && <p className="px-3 py-6 text-center text-sm text-ink-3">Loading…</p>}
           {!templatesOnly && (
             <button type="button" className="mb-1 flex w-full items-center gap-2 rounded-lg border border-dashed border-line px-2.5 py-2 text-left text-[13px] font-semibold text-ink-2 hover:border-accent hover:text-ink" onClick={() => setGallery(true)}>
@@ -197,12 +215,22 @@ export function BlockPicker({
           ))}
         </div>
       ) : (
-      <div className="max-h-[360px] overflow-y-auto p-1.5" role="listbox" aria-label="Blocks" aria-activedescendant={items[active] ? `bp-${items[active]!.type}` : undefined}>
+      <>
+      {panel && !q && (
+        <nav aria-label="Block categories" className="flex shrink-0 flex-wrap gap-1 border-b border-line px-3 py-2">
+          {ORDER.map((cat) => (
+            <button key={cat} type="button" className="h-7 rounded-full border border-line px-2.5 text-[12px] font-semibold text-ink-2 hover:border-accent hover:text-accent" onClick={() => ref.current?.querySelector(`#bp-cat-${cat}`)?.scrollIntoView({ block: "start", behavior: "smooth" })}>
+              {CATEGORY_LABEL[cat]}
+            </button>
+          ))}
+        </nav>
+      )}
+      <div className={`${panel ? "min-h-0 flex-1 scroll-pt-1" : "max-h-[360px]"} overflow-y-auto p-1.5`} role="listbox" aria-label="Blocks" aria-activedescendant={items[active] ? `bp-${items[active]!.type}` : undefined}>
         {ORDER.map((cat) => {
           const group = items.filter((m) => m.category === cat);
           if (group.length === 0) return null;
           return (
-            <div key={cat} role="group" aria-label={CATEGORY_LABEL[cat]}>
+            <div key={cat} id={`bp-cat-${cat}`} role="group" aria-label={CATEGORY_LABEL[cat]}>
               {!q && (
                 <p role="presentation" className="px-2.5 pb-1 pt-2.5 text-[11px] font-semibold tracking-wide text-ink-3">
                   {CATEGORY_LABEL[cat].toUpperCase()}
@@ -238,6 +266,7 @@ export function BlockPicker({
         })}
         {items.length === 0 && <p className="px-3 py-6 text-center text-sm text-ink-3">No blocks match “{q}”.</p>}
       </div>
+      </>
       )}
       {gallery && (
         <CanvasGallery

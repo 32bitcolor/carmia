@@ -1,5 +1,7 @@
 "use client";
 
+import { createPortal } from "react-dom";
+
 import { BlockRenderer, ContinueButton } from "@carmia/blocks";
 import { BLOCK_CATALOG, type Block, type BlockType } from "@carmia/schema";
 import { ArrowDown, ArrowUp, BookmarkPlus, Check, Copy, GripVertical, Link2, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
@@ -22,30 +24,31 @@ export interface CanvasActions {
 }
 
 /** "+" between blocks; opens the block picker. */
-function Inserter({ index, open, setOpen, onPick, onPickTemplate, always }: { index: number; open: boolean; setOpen: (i: number | null) => void; onPick: (t: BlockType) => void; onPickTemplate: (id: string) => void; always?: boolean }) {
+function Inserter({ index, open, setOpen, onPick, onPickTemplate, always, where }: { index: number; open: boolean; setOpen: (i: number | null) => void; onPick: (t: BlockType) => void; onPickTemplate: (id: string) => void; always?: boolean; where: string }) {
   return (
     <div className={`ed-inserter ${always ? "ed-inserter--always" : ""}`} data-open={open || undefined}>
-      <button type="button" className="ed-inserter__btn" aria-label={always ? undefined : "Insert block here"} aria-expanded={open} onClick={() => setOpen(open ? null : index)}>
+      <button type="button" className="ed-inserter__btn" aria-label={always ? undefined : "Insert block here"} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(open ? null : index)}>
         <Plus size={14} strokeWidth={2.5} />
         {always && <span>Add block</span>}
       </button>
-      <AnimatePresence>
-        {open && (
-          <div className="ed-inserter__menu">
-            <BlockPicker
-              onClose={() => setOpen(null)}
-              onPick={(t) => {
-                setOpen(null);
-                onPick(t);
-              }}
-              onPickTemplate={(id) => {
-                setOpen(null);
-                onPickTemplate(id);
-              }}
-            />
-          </div>
+      {/* The block library docks to the window's left edge (as in Rise), not under the button: always the same place,
+          never below the fold, and it leaves the insertion line in view. A portal, so canvas stacking contexts can't clip it. */}
+      {open &&
+        createPortal(
+          <BlockPicker
+            panel={{ where }}
+            onClose={() => setOpen(null)}
+            onPick={(t) => {
+              setOpen(null);
+              onPick(t);
+            }}
+            onPickTemplate={(id) => {
+              setOpen(null);
+              onPickTemplate(id);
+            }}
+          />,
+          document.body,
         )}
-      </AnimatePresence>
     </div>
   );
 }
@@ -165,7 +168,7 @@ const EditableBlock = memo(function EditableBlock({
           </span>
         </button>
       )}
-      {!manage && <Inserter index={index} open={pickerOpen} setOpen={setPickerAt} onPick={(t) => actions.insert(t, index)} onPickTemplate={(id) => actions.insertTemplate(id, index)} />}
+      {!manage && <Inserter where={`Inserts above the ${(BLOCK_CATALOG[block.type]?.label ?? "block").toLowerCase()} block`} index={index} open={pickerOpen} setOpen={setPickerAt} onPick={(t) => actions.insert(t, index)} onPickTemplate={(id) => actions.insertTemplate(id, index)} />}
       {!manage && <div className="ed-toolbar" role="toolbar" aria-label={`${meta.label} block`}>
         <button type="button" className="ed-tool ed-grip" aria-label="Drag to reorder" onPointerDown={(e) => controls.start(e)}>
           <GripVertical size={15} />
@@ -313,7 +316,7 @@ export function LessonCanvas({
           />
         ))}
       </Reorder.Group>
-      {!manage && <Inserter always index={blocks.length} open={pickerAt === blocks.length} setOpen={setPickerAt} onPick={(t) => actions.insert(t, blocks.length)} onPickTemplate={(id) => actions.insertTemplate(id, blocks.length)} />}
+      {!manage && <Inserter always where="Adds to the end of the lesson" index={blocks.length} open={pickerAt === blocks.length} setOpen={setPickerAt} onPick={(t) => actions.insert(t, blocks.length)} onPickTemplate={(id) => actions.insertTemplate(id, blocks.length)} />}
     </div>
   );
 }

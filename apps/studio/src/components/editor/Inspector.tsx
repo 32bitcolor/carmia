@@ -111,7 +111,7 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onO
   const variants = Object.entries(meta.variants);
 
   return (
-    <aside aria-label="Block settings" className="flex min-h-0 flex-col border-l border-line bg-white">
+    <aside aria-label="Block settings" className="flex min-h-0 min-w-0 flex-col border-l border-line bg-white">
       <div className="flex h-12 shrink-0 items-center gap-2.5 border-b border-line px-4">
         <span className="grid size-7 place-items-center rounded-md bg-accent/10 text-accent">
           <Icon size={15} />

@@ -835,7 +835,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
         )}
       </header>
 
-      <div className={`grid min-h-0 grid-cols-1 ${sidePanel ? (commentsOpen || checkOpen ? "lg:grid-cols-[248px_1fr_360px]" : "lg:grid-cols-[248px_1fr_330px]") : "lg:grid-cols-[248px_1fr]"}`}>
+      <div className={`grid min-h-0 grid-cols-1 [&>*]:min-w-0 ${sidePanel ? (commentsOpen || checkOpen ? "lg:grid-cols-[248px_1fr_360px]" : "lg:grid-cols-[248px_1fr_330px]") : "lg:grid-cols-[248px_1fr]"}`}>
         {/* Narrow windows: a backdrop behind the lesson drawer or a side panel; selecting it closes them. */}
         {!wide && (outlineOpen || sidePanel) && (
           <div
@@ -995,7 +995,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
 
         {/* Side panels: a column on wide windows, a sheet over the canvas on narrow ones. */}
         {sidePanel && (
-          <div className={wide ? "grid min-h-0" : "fixed bottom-0 right-0 top-14 z-40 grid w-[min(380px,100vw)] shadow-2xl"}>
+          <div className={wide ? "grid min-h-0 grid-cols-1" : "fixed bottom-0 right-0 top-14 z-40 grid w-[min(380px,100vw)] grid-cols-1 shadow-2xl"}>
         {showImages && <ImageReviewPanel courseId={courseId} updates={imageReview!.updates} canReview={imageReview!.canReview} onChanged={loadImageReview} onClose={() => setImagesOpen(false)} />}
         {checkOpen && !commentsOpen && (
           <CheckPanel
