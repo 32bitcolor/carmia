@@ -14,7 +14,13 @@
  * - Same-origin iframes are captured recursively into srcdoc; cross-origin ones become placeholders.
  * - <canvas> becomes an <img> of its pixels; <video> becomes its current frame as the poster.
  * - Scripts, event handlers, javascript: URLs, meta refresh and <base> are left out.
+ * - Interaction states become attributes the captured CSS also matches (css-states.ts): what was
+ *   hovered (when asked), focused, shown modally (showModal) or as an open popover. Modal dialogs get
+ *   a stand-in for their ::backdrop and the top layer's stacking.
+ * - Script-driven animations (Web Animations, not CSS ones, which replay) are written as their
+ *   current values, so nothing animated by script is left at its starting point.
  */
+import { rewriteStates } from "./css-states";
 
 export interface Serialized {
   html: string;
@@ -33,6 +39,65 @@ export interface SerializeOptions {
   ignore?: (el: Element) => boolean;
   /** Closed shadow roots (chrome.dom.openOrClosedShadowRoot in a content script). */
   shadowRootOf?: (el: Element) => ShadowRoot | null;
+  /** A key for a frame whose document can't be read here (cross-origin): written as data-cf-frame, so the frame's own capture can be stitched in. */
+  frameKey?: (frame: HTMLIFrameElement | HTMLFrameElement) => string | undefined;
+  /** Mark what the pointer is over with data-cf-hover (captures taken without a click). */
+  markHover?: boolean;
+  /** Extra CSS for a document's <head> (fonts added from script). */
+  headCss?: (doc: Document) => string;
+}
+
+/**
+ * How the browser shows the top layer (and focus rings), for elements that were in it. In the lowest layer, so the page's
+ * own CSS wins exactly as it does over the browser's defaults; the stacking is !important, as the top layer
+ * is above everything.
+ */
+const UA_CSS =
+  "@layer cf-ua{" +
+  "[data-cf-modal]{position:fixed;inset-block:0;max-width:calc(100% - 6px - 2em);max-height:calc(100% - 6px - 2em);overflow:auto;z-index:2147483647!important}" +
+  "[data-cf-popover-open]{display:block;position:fixed;inset:0;width:fit-content;height:fit-content;margin:auto;border:solid;padding:.25em;overflow:auto;color:CanvasText;background-color:Canvas;z-index:2147483647!important}" +
+  "[data-cf-backdrop]{position:fixed;inset:0;z-index:2147483647!important;pointer-events:none}" +
+  "[data-cf-focus-visible]{outline:auto 1px -webkit-focus-ring-color}" +
+  "}";
+
+const matches = (el: Element, sel: string) => {
+  try {
+    return el.matches(sel);
+  } catch {
+    return false; // a pseudo-class this browser doesn't know
+  }
+};
+
+const kebab = (p: string) => (p.startsWith("--") ? p : p.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase()));
+const KEYFRAME_META = new Set(["offset", "easing", "composite", "computedOffset"]);
+
+/** Current values of properties animated from script (Web Animations), per element, as inline CSS. */
+function animatedStyles(doc: Document): Map<Element, string> {
+  const out = new Map<Element, string>();
+  let anims: Animation[];
+  try {
+    anims = doc.getAnimations?.() ?? [];
+  } catch {
+    return out;
+  }
+  for (const a of anims) {
+    // CSS animations and transitions replay from the stylesheet when the capture renders.
+    if ("animationName" in a || "transitionProperty" in a) continue;
+    const effect = a.effect as KeyframeEffect | null;
+    const target = effect?.target;
+    if (!effect || !target || effect.pseudoElement || effect.getComputedTiming().progress == null) continue;
+    const props = new Set<string>();
+    for (const k of effect.getKeyframes()) for (const p of Object.keys(k)) if (!KEYFRAME_META.has(p)) props.add(kebab(p === "cssFloat" ? "float" : p));
+    if (!props.size) continue;
+    const cs = (target.ownerDocument.defaultView ?? window).getComputedStyle(target);
+    let css = out.get(target) ?? "";
+    for (const p of props) {
+      const v = cs.getPropertyValue(p);
+      if (v) css += `${p}:${v};`;
+    }
+    out.set(target, css);
+  }
+  return out;
 }
 
 const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
@@ -112,6 +177,28 @@ export function serialize(doc: Document, opts: SerializeOptions = {}): Serialize
   const scroll: Serialized["scroll"] = [];
   const sheets = new Set<string>();
   const shadowOf = (el: Element) => (el as HTMLElement).shadowRoot ?? opts.shadowRootOf?.(el) ?? null;
+  /** Per document: script-animated values, and whether anything was in the top layer. */
+  const animated = new WeakMap<Document, Map<Element, string>>();
+  const topLayer = new WeakSet<Document>();
+  const animatedOf = (el: Element) => {
+    const d = el.ownerDocument;
+    let m = animated.get(d);
+    if (!m) animated.set(d, (m = animatedStyles(d)));
+    return m.get(el);
+  };
+  /** The focused element in each document (and shadow root), and what contains it. */
+  const focusWithin = new WeakSet<Element>();
+  const focusMarked = new WeakSet<Document>();
+  const markFocus = (d: Document) => {
+    if (focusMarked.has(d)) return;
+    focusMarked.add(d);
+    let root: Document | ShadowRoot | null = d;
+    let el: Element | null = null;
+    while (root && (el = root.activeElement) && el !== d.body && el !== d.documentElement) {
+      for (let p: Element | null = el; p; p = p.parentElement ?? (((p.getRootNode() as ShadowRoot).host as Element | undefined) ?? null)) focusWithin.add(p);
+      root = shadowOf(el);
+    }
+  };
 
   const idOf = (el: Element) => {
     let id = ids.get(el);
@@ -124,7 +211,7 @@ export function serialize(doc: Document, opts: SerializeOptions = {}): Serialize
     const m = media ? ` media="${escAttr(media)}"` : "";
     if (!sheet) {
       // A <style> with no sheet (disabled, or not parsed yet): keep its text.
-      return owner.tagName === "STYLE" ? `<style${m}>${absoluteCssUrls(owner.textContent ?? "", base)}</style>` : "";
+      return owner.tagName === "STYLE" ? `<style${m}>${rewriteStates(absoluteCssUrls(owner.textContent ?? "", base))}</style>` : "";
     }
     if (sheet.disabled) return "";
     const text = sheetText(sheet, base);
@@ -132,14 +219,14 @@ export function serialize(doc: Document, opts: SerializeOptions = {}): Serialize
       sheets.add(sheet.href);
       return `<style${m} data-cf-href="${escAttr(sheet.href)}"></style>`;
     }
-    return `<style${m}>${text ?? ""}</style>`;
+    return `<style${m}>${rewriteStates(text ?? "")}</style>`;
   };
 
   const adopted = (root: Document | ShadowRoot, base: string) =>
     (root.adoptedStyleSheets ?? [])
       .map((s) => sheetText(s, base) ?? "")
       .filter((css) => !AGENT_CSS.test(css))
-      .map((css) => `<style data-cf-adopted>${css}</style>`)
+      .map((css) => `<style data-cf-adopted>${rewriteStates(css)}</style>`)
       .join("");
 
   function attrs(el: Element, base: string, skip: Set<string> = new Set()): string {
@@ -189,6 +276,17 @@ export function serialize(doc: Document, opts: SerializeOptions = {}): Serialize
     } catch {
       return null;
     }
+  }
+
+  /** A stand-in for the ::backdrop of an element in the top layer (only when it draws something). */
+  function backdrop(el: Element): string {
+    const cs = (el.ownerDocument.defaultView ?? window).getComputedStyle(el, "::backdrop");
+    const keep = ["background-color", "background-image", "backdrop-filter", "opacity"]
+      .map((p) => [p, cs.getPropertyValue(p)] as const)
+      .filter(([p, v]) => v && !(p === "background-color" && /rgba\(0, 0, 0, 0\)|transparent/.test(v)) && !(v === "none" && p !== "opacity") && !(p === "opacity" && v === "1"));
+    if (!keep.some(([p]) => p !== "opacity")) return "";
+    const css = keep.map(([p, v]) => `${p}:${v}`).join(";");
+    return `<div data-cf="${next++}" data-cf-backdrop aria-hidden="true" style="${escAttr(css)}"></div>`;
   }
 
   function children(parent: Node, base: string): string {
@@ -245,7 +343,10 @@ export function serialize(doc: Document, opts: SerializeOptions = {}): Serialize
     if (isHtml && (tag === "iframe" || tag === "frame")) {
       const d = frameDoc(el as HTMLIFrameElement);
       const skip = new Set(["src", "srcdoc", "sandbox", "allow"]);
-      if (!d) return `<iframe data-cf="${id}" data-cf-crossorigin${attrs(el, base, skip)}></iframe>`;
+      if (!d) {
+        const key = opts.frameKey?.(el as HTMLIFrameElement);
+        return `<iframe data-cf="${id}" data-cf-crossorigin${key ? ` data-cf-frame="${escAttr(key)}"` : ""}${attrs(el, base, skip)}></iframe>`;
+      }
       const inner = documentHtml(d);
       return `<iframe data-cf="${id}"${attrs(el, base, skip)} srcdoc="${escAttr(inner)}"></iframe>`;
     }
@@ -267,6 +368,28 @@ export function serialize(doc: Document, opts: SerializeOptions = {}): Serialize
     } else if (isHtml && tag === "dialog") {
       skip.add("open");
       if ((el as HTMLDialogElement).open) extra += " open";
+    }
+    let before = "";
+    if (isHtml) {
+      markFocus(el.ownerDocument);
+      if (opts.markHover && matches(el, ":hover")) extra += " data-cf-hover";
+      if (focusWithin.has(el)) {
+        extra += " data-cf-focus-within";
+        if (matches(el, ":focus")) extra += " data-cf-focus";
+        if (matches(el, ":focus-visible")) topLayer.add(el.ownerDocument), (extra += " data-cf-focus-visible");
+      }
+      const modal = tag === "dialog" && matches(el, ":modal");
+      const popover = el.hasAttribute("popover") && matches(el, ":popover-open");
+      if (modal || popover) {
+        topLayer.add(el.ownerDocument);
+        extra += modal ? " data-cf-modal" : " data-cf-popover-open";
+        before = backdrop(el);
+      }
+    }
+    const anim = animatedOf(el);
+    if (anim) {
+      skip.add("style");
+      extra += ` style="${escAttr(absoluteCssUrls(el.getAttribute("style") ?? "", base) + anim)}"`;
     } else if (isHtml && tag === "video") {
       const poster = videoFrame(el as HTMLVideoElement);
       skip.add("autoplay").add("src");
@@ -281,7 +404,7 @@ export function serialize(doc: Document, opts: SerializeOptions = {}): Serialize
       if (img.currentSrc && !el.getAttribute("srcset")) skip.add("src"), (extra += ` src="${escAttr(absolute(img.currentSrc, base))}"`);
     }
 
-    const open = `<${name} data-cf="${id}"${attrs(el, base, skip)}${extra}>`;
+    const open = `${before}<${name} data-cf="${id}"${attrs(el, base, skip)}${extra}>`;
     if (isHtml && VOID.has(tag)) return open;
 
     let inner = "";
@@ -294,6 +417,16 @@ export function serialize(doc: Document, opts: SerializeOptions = {}): Serialize
     return open + inner + `</${name}>`;
   }
 
+  function fontsCss(d: Document): string {
+    let css = "";
+    try {
+      css = opts.headCss?.(d) ?? "";
+    } catch {
+      css = "";
+    }
+    return css ? `<style data-cf-fonts>${css.replace(/<\/style/gi, "<\\/style")}</style>` : "";
+  }
+
   function documentHtml(d: Document): string {
     const base = d.baseURI;
     const root = d.documentElement;
@@ -301,9 +434,12 @@ export function serialize(doc: Document, opts: SerializeOptions = {}): Serialize
     if (se.scrollTop || se.scrollLeft) scroll.push({ cf: idOf(root), x: se.scrollLeft, y: se.scrollTop });
     const dt = d.doctype ? "<!doctype html>" : "";
     // Adopted sheets apply after every other sheet: put them at the end of <head>.
-    const html = node(root, base);
-    const extra = adopted(d, base);
-    return dt + (extra ? html.replace(/<\/head>/i, extra + "</head>") : html);
+    let html = node(root, base);
+    const extra = adopted(d, base) + fontsCss(d);
+    if (extra) html = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, () => extra + "</head>") : html.replace(/<body\b/i, (m) => extra + m);
+    // The browser's top-layer look, first in <head> so it's the lowest layer.
+    if (topLayer.has(d)) html = /<head\b[^>]*>/i.test(html) ? html.replace(/<head\b[^>]*>/i, (m) => m + `<style data-cf-ua>${UA_CSS}</style>`) : html.replace(/<html\b[^>]*>/i, (m) => m + `<style data-cf-ua>${UA_CSS}</style>`);
+    return dt + html;
   }
 
   const html = documentHtml(doc);

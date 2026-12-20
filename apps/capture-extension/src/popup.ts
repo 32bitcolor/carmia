@@ -1,4 +1,5 @@
 import type { Connection, Session } from "./protocol";
+import { mountAdvanced } from "./settings-ui";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const get = async <T>(key: string) => (await chrome.storage.local.get(key))[key] as T | undefined;
@@ -100,8 +101,10 @@ $<HTMLFormElement>("start").addEventListener("submit", async (e) => {
 $("disconnect").addEventListener("click", async () => {
   await chrome.storage.local.remove(["connection", "session"]);
   void main();
+void mountAdvanced();
 });
 
 // Mac keyboards: Cmd, not Ctrl.
 if (/Mac/i.test(navigator.platform)) document.querySelectorAll(".cf-key").forEach((el) => (el.textContent = "Cmd+Shift+C"));
 void main();
+void mountAdvanced();

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fidelity fixture</title>
+<style>
+  body { margin: 0; font: 15px/1.4 sans-serif; color: #16181d; background: #f4f7f6; }
+  main { padding: 16px; display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .card { background: #fff; border-radius: 10px; padding: 12px; min-height: 90px; }
+  .hov { padding: 10px; border-radius: 8px; background: #ddd; }
+  .hov:hover { background: rgb(0, 128, 0); color: #fff; }
+  .hov2 { padding: 10px; border-radius: 8px; background: #ddd; }
+  .hov2:hover { background: rgb(0, 0, 200); color: #fff; }
+  .sf { font: 28px ScriptFont, monospace; }
+  iframe { width: 100%; height: 90px; border: 0; }
+  #gl { width: 120px; height: 60px; display: block; }
+</style>
+</head>
+<body>
+<main>
+  <section class="card"><h2 class="cssinjs">Styled by insertRule</h2></section>
+  <section class="card adopted">Adopted constructed sheet</section>
+  <section class="card"><p class="sf" id="sf">Script font</p></section>
+  <section class="card"><img id="blobimg" alt="blob" width="200" height="100"></section>
+  <section class="card"><closed-card id="closed"></closed-card></section>
+  <section class="card"><canvas id="gl" width="120" height="60"></canvas></section>
+  <section class="card"><iframe id="xo" src="http://localhost:__XO__/xo-frame.html" title="cross-origin"></iframe></section>
+  <section class="card"><iframe id="so" src="/fidelity/so-frame.html" title="same-origin"></iframe></section>
+  <section class="card"><div class="hov" id="hov">Hover me</div><div class="hov2" id="hov2">Force hover</div></section>
+  <section class="card"><p id="anim">Animated by script</p><p id="sw">service worker: pending</p></section>
+  <section class="card"><a id="popup" href="/fidelity/popup.html" target="_blank">Open a new tab</a></section>
+</main>
+<script>
+  // CSS-in-JS: rules live only in the CSSOM.
+  const s = document.createElement("style"); document.head.appendChild(s);
+  s.sheet.insertRule(".cssinjs { color: rgb(184, 69, 43); text-transform: uppercase; }");
+  // A constructed sheet, adopted.
+  const a = new CSSStyleSheet(); a.replaceSync(".adopted { background: rgb(237, 231, 255); color: #4b2a99; font-weight: 700; }");
+  document.adoptedStyleSheets = [a];
+  // A closed shadow root.
+  customElements.define("closed-card", class extends HTMLElement { constructor() { super();
+    const r = this.attachShadow({ mode: "closed" });
+    r.innerHTML = '<style>p{margin:0;padding:8px;background:rgb(11,59,57);color:#fff}</style><p>Closed shadow content</p>';
+  }});
+  // A WebGL canvas drawn once, without preserveDrawingBuffer.
+  const gl = document.getElementById("gl").getContext("webgl");
+  if (gl) { gl.clearColor(0.9, 0.1, 0.1, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+  // A Web Animation, finished and held.
+  document.getElementById("anim").animate([{ opacity: 1 }, { opacity: 0.4 }], { duration: 10, fill: "forwards" });
+  // A service worker.
+  navigator.serviceWorker.register("/fidelity/sw.js").then(() => (document.getElementById("sw").textContent = "service worker: registered"),
+    () => (document.getElementById("sw").textContent = "service worker: blocked"));
+  (async () => {
+    // A font loaded from script, from bytes.
+    const buf = await (await fetch("http://localhost:__XO__/Lato-Bold.ttf")).arrayBuffer();
+    const face = new FontFace("ScriptFont", buf);
+    document.fonts.add(face); await face.load();
+    // An image from a blob: URL, revoked once it has loaded.
+    const blob = await (await fetch("http://localhost:__XO__/banner.png")).blob();
+    const img = document.getElementById("blobimg");
+    img.onload = () => { URL.revokeObjectURL(img.src); document.body.dataset.ready = "1"; };
+    img.src = URL.createObjectURL(blob);
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,413 @@
+/**
+ * The built extension (dist/), loaded in headless Chromium, capturing fixture pages into a stand-in
+ * for Carmia's capture API. Covers the fidelity techniques end to end: page patches (fonts from
+ * script, revoked blob: images, WebGL, the service-worker block), closed shadow roots (also inside a
+ * frame), CSS-in-JS and constructed sheets, cross-origin frames stitched in (and a click inside one),
+ * hover state, the top layer, following a tab the app opens, and the verbose-logging debug bundle.
+ *
+ * Run `node build.mjs` first (the `test` script does).
+ */
+import { chromium, expect, test, type BrowserContext, type Page, type Worker } from "@playwright/test";
+import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
+import { createServer, type IncomingMessage, type Server } from "node:http";
+import { tmpdir } from "node:os";
+import { extname, join } from "node:path";
+import { gunzipSync } from "node:zlib";
+import { PNG } from "pngjs";
+import { renderCapture } from "@carmia/capture";
+
+const EXT = new URL("../dist/", import.meta.url).pathname;
+const FIX = new URL("./fixture/", import.meta.url).pathname;
+const OUT = new URL("../test-results/extension/", import.meta.url).pathname;
+const MIME: Record<string, string> = { ".html": "text/html", ".css": "text/css", ".png": "image/png", ".ttf": "font/ttf", ".js": "text/javascript" };
+
+interface Upload {
+  html: string;
+  url: string;
+  click: { cf: string; x: number; y: number } | null;
+  scroll: { cf: string; x: number; y: number }[];
+  assets: { sha256: string; mime: string }[];
+}
+
+const assets = new Map<string, { buf: Buffer; mime: string }>();
+const uploads: Upload[] = [];
+const servers: Server[] = [];
+let A = 0, B = 0, C = 0;
+let ctx: BrowserContext;
+let sw: Worker;
+let profile = "";
+
+function listen(handler: (req: IncomingMessage, body: Buffer) => [number, Record<string, string>, Buffer | string], host: string): Promise<number> {
+  return new Promise((res) => {
+    const s = createServer((req, rsp) => {
+      const chunks: Buffer[] = [];
+      req.on("data", (c) => chunks.push(c));
+      req.on("end", () => {
+        const [code, headers, body] = handler(req, Buffer.concat(chunks));
+        rsp.writeHead(code, headers).end(body);
+      });
+    });
+    servers.push(s);
+    s.listen(0, host, () => res((s.address() as { port: number }).port));
+  });
+}
+
+const file = (dir: string, path: string, swap = true): [number, Record<string, string>, Buffer | string] => {
+  try {
+    let body: Buffer | string = readFileSync(join(dir, path));
+    if (path.endsWith(".html") && swap) body = body.toString().replaceAll("__XO__", String(B));
+    return [200, { "content-type": MIME[extname(path)] ?? "application/octet-stream", "access-control-allow-origin": "*" }, body];
+  } catch {
+    return [404, {}, ""];
+  }
+};
+
+test.beforeAll(async () => {
+  B = await listen((req) => file(join(FIX, "xo"), decodeURIComponent(new URL(req.url!, "http://x").pathname)), "localhost");
+  A = await listen((req) => {
+    const p = new URL(req.url!, "http://x").pathname;
+    return file(FIX, p === "/" ? "fidelity/index.html" : p.slice(1));
+  }, "127.0.0.1");
+  // A stand-in for Carmia's capture API.
+  C = await listen((req, body) => {
+    const u = new URL(req.url!, "http://x");
+    const json = (o: unknown): [number, Record<string, string>, string] => [200, { "content-type": "application/json" }, JSON.stringify(o)];
+    if (u.pathname === "/api/captures/session") return json({ name: "Test", email: "t@example.com", org: "Org" });
+    if (u.pathname === "/api/captures/collections") return json({ collections: [{ id: "col1", name: "Fixture", count: uploads.length }] });
+    if (u.pathname === "/api/captures/assets/check") return json({ missing: (JSON.parse(body.toString()) as { sha256: string[] }).sha256.filter((s) => !assets.has(s)) });
+    if (u.pathname.startsWith("/api/captures/assets/")) {
+      assets.set(u.pathname.split("/").pop()!, { buf: body, mime: String(req.headers["content-type"]) });
+      return json({ ok: true });
+    }
+    if (u.pathname === "/api/captures/collections/col1/captures") {
+      uploads.push(JSON.parse(gunzipSync(body).toString()) as Upload);
+      return json({ count: uploads.length });
+    }
+    if (u.pathname.startsWith("/__asset/")) {
+      const a = assets.get(u.pathname.slice(9));
+      return a ? [200, { "content-type": a.mime }, a.buf] : [404, {}, ""];
+    }
+    if (u.pathname === "/captures/col1/capture") return [200, { "content-type": "text/html" }, `<!doctype html><title>Start</title><form><input data-cf-capture-url><button type="button" data-cf-capture-start>Start capturing</button></form>`];
+    if (u.pathname === "/__viewer") return [200, { "content-type": "text/html" }, `<!doctype html><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%;display:block}</style><iframe sandbox="allow-same-origin" title="capture"></iframe>`];
+    return [404, {}, ""];
+  }, "127.0.0.1");
+  mkdirSync(OUT, { recursive: true });
+  profile = mkdtempSync(join(tmpdir(), "cf-ext-"));
+  ctx = await chromium.launchPersistentContext(profile, {
+    channel: "chromium",
+    headless: true,
+    viewport: { width: 1280, height: 800 },
+    acceptDownloads: true,
+    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+  });
+  sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent("serviceworker"));
+  await sw.evaluate((server) => chrome.storage.local.set({ connection: { server, token: "cf_test", user: { name: "Test", email: "t@example.com", org: "Org" } } }), `http://127.0.0.1:${C}`);
+});
+
+test.afterAll(async () => {
+  await ctx?.close();
+  for (const s of servers) s.close();
+  rmSync(profile, { recursive: true, force: true });
+});
+
+const settings = (s: Record<string, unknown>) => sw.evaluate((s) => chrome.storage.local.set({ settings: s }), s);
+
+/** Start a session in the page's tab from Carmia's start page (the bridge), then open the app there. */
+async function startSession(page: Page, url: string) {
+  await page.goto(`http://127.0.0.1:${C}/captures/col1/capture`);
+  await page.locator("html[data-cf-capture-extension]").waitFor({ state: "attached" });
+  await page.fill("[data-cf-capture-url]", url);
+  await page.click("[data-cf-capture-start]");
+  await page.waitForURL(url);
+  await page.locator("carmia-capture-bar").waitFor({ state: "attached" });
+}
+
+async function finish() {
+  await sw.evaluate(() => chrome.storage.local.remove("session"));
+}
+
+async function waitUpload(n: number) {
+  await expect.poll(() => uploads.length, { timeout: 20_000 }).toBeGreaterThanOrEqual(n);
+  return uploads[n - 1]!;
+}
+
+/** Render an upload the way Carmia shows captures, in a fresh page. */
+async function view(u: Upload, prep?: string): Promise<Page> {
+  const viewer = await ctx.newPage();
+  await viewer.goto(`http://127.0.0.1:${C}/__viewer`);
+  const html = renderCapture(u.html, { assetUrl: (h) => `http://127.0.0.1:${C}/__asset/${h}`, assetOrigin: `http://127.0.0.1:${C}` });
+  await viewer.evaluate(async ({ html, prep }) => {
+    const f = document.querySelector("iframe")!;
+    await new Promise<void>((res) => {
+      f.onload = () => res();
+      f.srcdoc = html;
+    });
+    const d = f.contentDocument!;
+    if (prep) d.querySelector(prep)?.setAttribute("data-cf-hover", "");
+    await d.fonts.ready;
+    await Promise.all(Array.from(d.images, (i) => (i.complete ? null : new Promise((r) => (i.onload = i.onerror = r)))));
+  }, { html, prep });
+  await viewer.waitForTimeout(300);
+  return viewer;
+}
+
+/** A screenshot of the page without the capture bar (never part of a capture). */
+async function shot(page: Page) {
+  await page.evaluate(() => document.querySelector("carmia-capture-bar")?.setAttribute("style", "display:none"));
+  const png = await page.screenshot();
+  await page.evaluate(() => document.querySelector("carmia-capture-bar")?.removeAttribute("style"));
+  return png;
+}
+
+const inFrame = (v: Page, js: string) => v.evaluate((js) => new Function("d", js)(document.querySelector("iframe")!.contentDocument), js);
+
+function diffRatio(a: Buffer, b: Buffer, name: string): number {
+  const pa = PNG.sync.read(a), pb = PNG.sync.read(b);
+  const out = new PNG({ width: pa.width, height: pa.height });
+  let bad = 0;
+  for (let i = 0; i < pa.data.length; i += 4) {
+    const d = Math.max(Math.abs(pa.data[i]! - pb.data[i]!), Math.abs(pa.data[i + 1]! - pb.data[i + 1]!), Math.abs(pa.data[i + 2]! - pb.data[i + 2]!));
+    const off = d > 48;
+    if (off) bad++;
+    out.data[i] = off ? 255 : pa.data[i]! / 3; out.data[i + 1] = off ? 0 : pa.data[i + 1]! / 3; out.data[i + 2] = off ? 0 : pa.data[i + 2]! / 3; out.data[i + 3] = 255;
+  }
+  writeFileSync(OUT + name + "-original.png", a);
+  writeFileSync(OUT + name + "-capture.png", b);
+  writeFileSync(OUT + name + "-diff.png", PNG.sync.write(out));
+  return bad / (pa.width * pa.height);
+}
+
+test.describe.configure({ mode: "serial" });
+
+test("page patches, frames and states: the capture renders like the page", async () => {
+  await settings({});
+  const page = await ctx.newPage();
+  await startSession(page, `http://127.0.0.1:${A}/`);
+  // The session's scripts apply from the next page load on: reload, as after navigating in the app.
+  await page.reload();
+  await page.locator("body[data-ready]").waitFor({ state: "attached" });
+  await page.locator("carmia-capture-bar").waitFor({ state: "attached" });
+  await expect(page.locator("#sw")).toHaveText("service worker: blocked");
+  // Session-only header rules and page scripts are in place.
+  const rules = (await sw.evaluate(() => chrome.declarativeNetRequest.getSessionRules())) as { id: number }[];
+  expect(rules.map((r) => r.id).sort()).toEqual([7101, 7102]);
+  const scripts = (await sw.evaluate(() => chrome.scripting.getRegisteredContentScripts())) as { id: string; matches?: string[] }[];
+  expect(scripts.map((s) => s.id).sort()).toEqual(["carmia-bridge", "carmia-frames", "carmia-patches"]);
+  expect(scripts.find((s) => s.id === "carmia-patches")!.matches!.sort()).toEqual(["http://127.0.0.1/*", "http://localhost/*"]);
+  await page.evaluate(() => document.fonts.ready);
+  await page.hover("#hov");
+  await page.waitForTimeout(300);
+  const original = await shot(page);
+  const n = uploads.length;
+  await page.keyboard.press("Control+Shift+C");
+  const u = await waitUpload(n + 1);
+  writeFileSync(OUT + "fidelity.html", u.html);
+
+  // What's in the capture.
+  expect(u.html).not.toMatch(/blob:/); // revoked blob: image copied
+  expect(u.html).toMatch(/@font-face\{font-family:"ScriptFont";src:url\("cf-asset:[0-9a-f]{64}"\)/);
+  expect(u.html).toContain("Closed shadow content");
+  expect(u.html).toContain("Closed root in a frame");
+  expect(u.html).toMatch(/\.cssinjs[^{]*\{[^}]*color: rgb\(184, 69, 43\)/);
+  expect(u.html).toMatch(/\.adopted \{[^}]*rgb\(237, 231, 255\)/);
+  expect(u.html).toMatch(/\.hov:hover, :is\(\.hov\[data-cf-hover\]\)/);
+  expect(u.html).toMatch(/<div data-cf="\d+" class="hov" id="hov" data-cf-hover>/);
+  expect(u.html).toMatch(/id="anim" style="opacity:\s*0\.4;?"/);
+  expect(u.html).toContain("Inside a cross-origin frame"); // stitched in (escaped inside srcdoc)
+  expect(u.html).not.toContain("data-cf-crossorigin");
+  // Ids stay unique across stitched frames.
+  const ids = [...u.html.matchAll(/data-cf=(?:"|(?:&amp;)*&quot;)(\d+)/g)].map((m) => m[1]);
+  expect(new Set(ids).size).toBe(ids.length);
+
+  // How it renders.
+  const v = await view(u, "#hov2");
+  const r = await inFrame(v, `
+    const img = d.getElementById("blobimg"), font = d.getElementById("sf");
+    const frame = d.getElementById("xo").contentDocument;
+    const gl = d.querySelector("img[data-cf-canvas]");
+    const c = document.createElement("canvas"); c.width = 4; c.height = 4; const x = c.getContext("2d"); x.drawImage(gl, 0, 0, 4, 4);
+    return {
+      blob: img.naturalWidth,
+      font: d.fonts.check("28px ScriptFont"),
+      frame: frame && frame.getElementById("xotext") ? frame.getElementById("xotext").textContent : null,
+      hov: getComputedStyle(d.getElementById("hov")).backgroundColor,
+      hov2: getComputedStyle(d.getElementById("hov2")).backgroundColor,
+      gl: Array.from(x.getImageData(1, 1, 1, 1).data),
+    };`) as { blob: number; font: boolean; frame: string | null; hov: string; hov2: string; gl: number[] };
+  expect(r.blob).toBeGreaterThan(0); // the revoked blob: image loads
+  expect(r.font).toBe(true);
+  expect(r.frame).toBe("Inside a cross-origin frame");
+  expect(r.hov).toBe("rgb(0, 128, 0)");
+  expect(r.hov2).toBe("rgb(0, 0, 200)"); // the editor's Force hover
+  expect(r.gl[0]).toBeGreaterThan(200); // WebGL pixels kept
+  expect(r.gl[1]).toBeLessThan(60);
+  // Pixels: the force-hovered #hov2 is the only intended difference; mask it.
+  await inFrame(v, `d.getElementById("hov2").removeAttribute("data-cf-hover")`);
+  await v.waitForTimeout(100);
+  const ratio = diffRatio(original, await v.screenshot(), "fidelity");
+  console.log(`fidelity pixels off: ${(ratio * 100).toFixed(3)}%`);
+  expect(ratio).toBeLessThan(0.01);
+  await v.close();
+
+  // A click inside the cross-origin frame: captured before the click, anchored inside the frame.
+  await page.frameLocator("#xo").locator("#xobtn").click();
+  const c = await waitUpload(n + 2);
+  expect(c.click).not.toBeNull();
+  const anchor = new RegExp(`data-cf=(?:&amp;)*&quot;${c.click!.cf}&quot; id=(?:&amp;)*&quot;xobtn`);
+  expect(c.html).toMatch(anchor);
+  const box = await page.locator("#xo").boundingBox();
+  expect(c.click!.x).toBeGreaterThan(box!.x);
+  expect(c.click!.y).toBeGreaterThan(box!.y);
+
+  // A click inside the same-origin frame anchors there too (after the bar's double-click guard).
+  await page.waitForTimeout(400);
+  await page.frameLocator("#so").locator("b").click();
+  const d = await waitUpload(n + 3);
+  expect(d.click).not.toBeNull();
+  expect(d.html).toMatch(new RegExp(`data-cf=(?:&amp;)*&quot;${d.click!.cf}&quot;>Same-origin frame`));
+  await finish();
+  // Ending the session removes the rules and the page scripts.
+  await expect.poll(async () => ((await sw.evaluate(() => chrome.declarativeNetRequest.getSessionRules())) as unknown[]).length).toBe(0);
+  await expect.poll(async () => ((await sw.evaluate(() => chrome.scripting.getRegisteredContentScripts())) as { id: string }[]).map((s) => s.id)).toEqual(["carmia-bridge"]);
+  await page.close();
+});
+
+test("the top layer: a modal dialog and an open popover", async () => {
+  const page = await ctx.newPage();
+  await startSession(page, `http://127.0.0.1:${A}/fidelity/layers.html`);
+  await page.mouse.move(5, 795);
+  const original = await shot(page);
+  const n = uploads.length;
+  await page.keyboard.press("Control+Shift+C");
+  const u = await waitUpload(n + 1);
+  expect(u.html).toMatch(/<dialog[^>]* open[^>]* data-cf-modal/);
+  expect(u.html).toMatch(/data-cf-backdrop/);
+  expect(u.html).toMatch(/data-cf-popover-open/);
+  const v = await view(u);
+  const ratio = diffRatio(original, await v.screenshot(), "layers");
+  console.log(`top layer pixels off: ${(ratio * 100).toFixed(3)}%`);
+  expect(ratio).toBeLessThan(0.01);
+  await v.close();
+  await finish();
+  await page.close();
+});
+
+test("a tab the app opens is followed, and closing it comes back", async () => {
+  const page = await ctx.newPage();
+  await startSession(page, `http://127.0.0.1:${A}/`);
+  const [tab] = await Promise.all([ctx.waitForEvent("page"), page.click("#popup")]);
+  await tab.waitForLoadState();
+  await tab.locator("carmia-capture-bar").waitFor({ state: "attached", timeout: 10_000 });
+  await expect(page.locator("carmia-capture-bar")).toHaveCount(0);
+  const n = uploads.length;
+  await tab.keyboard.press("Control+Shift+C");
+  const u = await waitUpload(n + 1);
+  expect(u.url).toContain("/fidelity/popup.html");
+  expect(u.html).toContain("A tab the app opened");
+  await tab.close();
+  await page.locator("carmia-capture-bar").waitFor({ state: "attached", timeout: 10_000 });
+  const s = (await sw.evaluate(() => chrome.storage.local.get("session"))) as { session?: { tabId: number } };
+  expect(s.session).toBeTruthy();
+  await finish();
+  await page.close();
+});
+
+test("settings: service workers allowed, page patches off", async () => {
+  await settings({ allowServiceWorkers: true, disablePatches: false, patchesOff: ["webgl"] });
+  const page = await ctx.newPage();
+  await startSession(page, `http://127.0.0.1:${A}/`);
+  await page.reload();
+  await expect(page.locator("#sw")).toHaveText("service worker: registered");
+  await finish();
+  await settings({ disablePatches: true });
+  await startSession(page, `http://127.0.0.1:${A}/`);
+  await page.reload();
+  await page.locator("body[data-ready]").waitFor({ state: "attached" });
+  // With patches off nothing in the page's world answers the extension.
+  const answered = await page.evaluate(() => {
+    let n = 0;
+    document.addEventListener("__cf_capture_res", () => n++);
+    document.dispatchEvent(new CustomEvent("__cf_capture_req", { detail: JSON.stringify({ id: 1, kind: "stats" }) }));
+    return n;
+  });
+  expect(answered).toBe(0);
+  await finish();
+  await settings({});
+  await page.close();
+});
+
+test("patched built-ins look native", async () => {
+  const page = await ctx.newPage();
+  await startSession(page, `http://127.0.0.1:${A}/fidelity/popup.html`);
+  await page.reload();
+  const r = await page.evaluate(() => ({
+    insertRule: CSSStyleSheet.prototype.insertRule.toString(),
+    toString: Function.prototype.toString.toString(),
+    fontFace: FontFace.toString(),
+    name: URL.createObjectURL.name,
+    length: CSSStyleSheet.prototype.insertRule.length,
+    keys: Object.keys(CSSStyleSheet.prototype).includes("insertRule"),
+    enumerable: Object.getOwnPropertyDescriptor(CSSStyleSheet.prototype, "insertRule")!.enumerable,
+    proto: "prototype" in CSSStyleSheet.prototype.insertRule,
+    instance: new FontFace("x", "url(x)") instanceof FontFace,
+    ctor: new FontFace("x", "url(x)").constructor === FontFace,
+    windowKeys: Object.keys(window).filter((k) => /carmia|__cf/i.test(k)),
+  }));
+  expect(r.insertRule).toBe("function insertRule() { [native code] }");
+  expect(r.toString).toBe("function toString() { [native code] }");
+  expect(r.fontFace).toBe("function FontFace() { [native code] }");
+  expect(r.name).toBe("createObjectURL");
+  expect(r.length).toBe(1);
+  expect(r.keys).toBe(true);
+  expect(r.enumerable).toBe(true);
+  expect(r.proto).toBe(false);
+  expect(r.instance).toBe(true);
+  expect(r.ctor).toBe(true);
+  expect(r.windowKeys).toEqual([]);
+  await finish();
+  await page.close();
+});
+
+test("verbose logging downloads a debug bundle after the next capture, then turns off", async () => {
+  await settings({ verbose: true });
+  const page = await ctx.newPage();
+  await startSession(page, `http://127.0.0.1:${A}/fidelity/popup.html`);
+  const n = uploads.length;
+  const names: string[] = [];
+  let dp: Page | null = null;
+  const onPage = (p: Page) => {
+    dp = p;
+    p.on("download", (d) => names.push(d.suggestedFilename()));
+  };
+  ctx.on("page", onPage);
+  await page.keyboard.press("Control+Shift+C");
+  await waitUpload(n + 1);
+  await expect.poll(() => names.length, { timeout: 10_000 }).toBe(1);
+  ctx.off("page", onPage);
+  expect(names[0]).toMatch(/^carmia-capture-debug-.*\.zip$/);
+  expect(dp!.url()).toMatch(/\/debug\.html$/);
+  await expect(dp!.locator("#status")).toContainText("capture.html");
+  await expect(dp!.locator("#status")).toContainText("log.json");
+  const s = (await sw.evaluate(() => chrome.storage.local.get("settings"))) as { settings: { verbose: boolean } };
+  expect(s.settings.verbose).toBe(false);
+  await dp!.close();
+  await finish();
+  await page.close();
+});
+
+test("the popup's Advanced settings", async () => {
+  await settings({});
+  const p = await ctx.newPage();
+  await p.setViewportSize({ width: 340, height: 900 });
+  await p.goto(sw.url().replace("background.js", "popup.html"));
+  await p.click("#advanced summary");
+  await p.check('[data-setting="allowServiceWorkers"]');
+  await p.uncheck('[data-patch="webgl"]');
+  await p.check('[data-setting="disablePatches"]');
+  await expect(p.locator('[data-patch="fonts"]')).toBeDisabled();
+  await p.screenshot({ path: OUT + "popup-advanced.png", fullPage: true });
+  const s = (await sw.evaluate(() => chrome.storage.local.get("settings"))) as { settings: Record<string, unknown> };
+  expect(s.settings).toMatchObject({ allowServiceWorkers: true, disablePatches: true, patchesOff: ["webgl"], verbose: false });
+  await p.close();
+  await settings({});
+});
