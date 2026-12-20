@@ -184,6 +184,43 @@ export function Slider({ label, value, min, max, step, onChange, format, hint }:
   );
 }
 
+export function TextArea({ label, value, onChange, placeholder, hint, rows = 3, mono = false }: { label: string; value?: string; onChange: (v: string | undefined) => void; placeholder?: string; hint?: ReactNode; rows?: number; mono?: boolean }) {
+  const id = useId();
+  return (
+    <Field label={label} hint={hint} htmlFor={id}>
+      <textarea id={id} rows={rows} spellCheck={!mono} className={`${inputCls} h-auto resize-y py-2 leading-snug ${mono ? "font-mono text-[12.5px]" : ""}`} value={value ?? ""} placeholder={placeholder} onChange={(e) => onChange(e.target.value || undefined)} />
+    </Field>
+  );
+}
+
+export function NumberInput({ label, value, onChange, min, max, step = 1, hint, suffix }: { label: string; value?: number; onChange: (v: number | undefined) => void; min?: number; max?: number; step?: number; hint?: ReactNode; suffix?: string }) {
+  const id = useId();
+  return (
+    <Field label={label} hint={hint} htmlFor={id}>
+      <div className="relative">
+        <input id={id} type="number" inputMode="decimal" className={`${inputCls} ${suffix ? "pr-12" : ""}`} value={value ?? ""} min={min} max={max} step={step} onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))} />
+        {suffix && <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[12px] text-ink-3">{suffix}</span>}
+      </div>
+    </Field>
+  );
+}
+
+export function Select<T extends string>({ label, value, options, onChange, hint, empty }: { label: string; value?: T; options: { id: T; label: string }[]; onChange: (v: T | undefined) => void; hint?: ReactNode; empty?: string }) {
+  const id = useId();
+  return (
+    <Field label={label} hint={hint} htmlFor={id}>
+      <select id={id} className={inputCls} value={value ?? ""} onChange={(e) => onChange((e.target.value || undefined) as T | undefined)}>
+        {empty !== undefined && <option value="">{empty}</option>}
+        {options.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
 /**
  * Any field this kit has no purpose-built control for (a lesson link, narration, a document) is
  * drawn by the schema form, so nothing a block can do is ever missing from its panel.
@@ -195,7 +232,17 @@ export function Auto({ field, label }: { field: string; label?: string }) {
     const one = full.properties?.[field];
     return { type: "object", properties: one ? { [field]: label ? { ...one, title: label } : one } : {} } as JsonSchema;
   }, [block.type, field, label]);
-  return <SchemaForm schema={schema} value={block.content} path={["content"]} ops={ops} lessons={lessons} banks={banks} blockType={block.type} />;
+  return <SchemaForm schema={schema} value={block.content} path={["content"]} ops={ops} lessons={lessons} banks={banks} blockType={block.type} scenario={scenarioRefs(block)} />;
+}
+
+function scenarioRefs(block: Block) {
+  if (block.type !== "scenario") return undefined;
+  const c = block.content;
+  return {
+    scenes: c.scenes.map((x, i) => ({ id: x.id, label: `${i + 1}. ${x.label?.trim() || `Scene ${i + 1}`}` })),
+    characters: c.characters.map((x) => ({ id: x.id, name: x.name })),
+    variables: c.variables.map((x) => ({ id: x.id, name: x.name })),
+  };
 }
 
 /** Like Auto, for a field nested inside content (e.g. ["items", 2, "front", "narration"]). */
@@ -210,7 +257,7 @@ export function AutoAt({ at, label }: { at: Path; label?: string }) {
   }, [block.type, at.join("/"), label]); // eslint-disable-line react-hooks/exhaustive-deps
   let parent: unknown = block.content;
   for (const k of at.slice(0, -1)) parent = (parent as Record<string | number, unknown> | undefined)?.[k];
-  return <SchemaForm schema={schema} value={parent ?? {}} path={["content", ...at.slice(0, -1)]} ops={ops} lessons={lessons} banks={banks} blockType={block.type} />;
+  return <SchemaForm schema={schema} value={parent ?? {}} path={["content", ...at.slice(0, -1)]} ops={ops} lessons={lessons} banks={banks} blockType={block.type} scenario={scenarioRefs(block)} />;
 }
 
 /* -------------------------------------------------------------------- image */
@@ -410,21 +457,28 @@ interface ItemRowInfo {
  * reorder (or moved from its menu), opened in place to edit.
  */
 export function ItemList<T extends { id: string }>({
-  label, field, noun, make, describe, children, min = 0, max,
+  label, field, at, noun, make, describe, children, accessory, min = 0, max,
 }: {
   /** For screen readers: the list's name (the section title shows it on screen). */
   label: string;
-  field: string;
+  /** The content field holding the items, or `at`: a path inside content (["questions", 2, "choices"]). */
+  field?: string;
+  at?: Path;
   noun: string;
   make: (prev?: T) => T;
   describe: (item: T, i: number) => ItemRowInfo;
   children: (item: T, i: number, path: Path) => ReactNode;
+  /** A control on the row itself (a choice's "correct" tick). */
+  accessory?: (item: T, i: number, path: Path) => ReactNode;
   min?: number;
   max?: number;
 }) {
   const { block, ops } = usePanel();
-  const items = ((block.content as Record<string, unknown>)[field] ?? []) as T[];
-  const path: Path = ["content", field];
+  const rel: Path = at ?? [field!];
+  let raw: unknown = block.content;
+  for (const k of rel) raw = (raw as Record<string | number, unknown> | undefined)?.[k];
+  const items = (raw ?? []) as T[];
+  const path: Path = ["content", ...rel];
   const [open, setOpen] = useState<string | null>(null);
   const [order, setOrder] = useState(items.map((x) => x.id));
   const dragging = useRef(false);
@@ -473,6 +527,7 @@ export function ItemList<T extends { id: string }>({
                 setOpen(copy.id);
               }}
               onRemove={() => ops.array(path, { remove: e.i })}
+              accessory={accessory?.(e.item, e.i, [...path, e.i])}
             >
               {children(e.item, e.i, [...path, e.i])}
             </Row>
@@ -495,8 +550,8 @@ export function ItemList<T extends { id: string }>({
   );
 }
 
-function Row({ id, info, index, count, noun, open, canRemove, canAdd, onToggle, onDragEnd, onMove, onDuplicate, onRemove, children }: {
-  id: string; info: ItemRowInfo; index: number; count: number; noun: string; open: boolean; canRemove: boolean; canAdd: boolean;
+function Row({ id, info, index, count, noun, open, canRemove, canAdd, onToggle, onDragEnd, onMove, onDuplicate, onRemove, accessory, children }: {
+  id: string; info: ItemRowInfo; index: number; count: number; noun: string; open: boolean; canRemove: boolean; canAdd: boolean; accessory?: ReactNode;
   onToggle: () => void; onDragEnd: () => void; onMove: (to: number) => void; onDuplicate: () => void; onRemove: () => void; children: ReactNode;
 }) {
   const drag = useDragControls();
@@ -520,6 +575,7 @@ function Row({ id, info, index, count, noun, open, canRemove, canAdd, onToggle, 
             {info.subtitle && <span className="block truncate text-[11.5px] text-ink-3">{info.subtitle}</span>}
           </span>
         </button>
+        {accessory}
         <div className="relative">
           <button type="button" aria-label={`${noun} ${index + 1} actions`} aria-haspopup="menu" aria-expanded={menu} className="grid size-8 place-items-center rounded-md text-ink-3 hover:bg-black/5 hover:text-ink" onClick={() => setMenu((m) => !m)}>
             <MoreHorizontal size={15} />
