@@ -9,6 +9,8 @@ const config: NextConfig = {
   // A separate build folder lets a production build run beside next dev (NEXT_DIST_DIR=.next-check).
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
+  // WOFF2 conversion (font library): a large WebAssembly-in-JS module, loaded from node_modules at run time.
+  serverExternalPackages: ["wawoff2"],
   // No floating dev badge (it also shows up in the help center's screenshots).
   devIndicators: false,
   async headers() {
