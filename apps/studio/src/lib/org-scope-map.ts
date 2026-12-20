@@ -8,12 +8,12 @@ import type { Prisma } from "@/generated/prisma/client";
  * - "org-id":  the row's id *is* the organization id (OrgSettings).
  * - "members": User: in an organization context only members of that organization are visible.
  * - "global":  install-level; never filtered. Only reached through explicit code paths (sign-in, token
- *              lookups, the operator pages): each entry says why it's global.
+ *              lookups, the internal organizations API): each entry says why it's global.
  */
 export type Scope = "org" | "org-id" | "members" | "global";
 
 export const ORG_SCOPE: Record<Prisma.ModelName, Scope> = {
-  Organization: "global", // the organizations themselves (operator pages, the switcher)
+  Organization: "global", // the organizations themselves (the internal organizations API, the switcher)
   Membership: "org",
   User: "members",
   Folder: "org",
@@ -48,7 +48,6 @@ export const ORG_SCOPE: Record<Prisma.ModelName, Scope> = {
   Notification: "org",
   CourseSnapshot: "org",
   SourceFile: "org",
-  TenantRequest: "global", // sign-up requests for a new organization (operators decide them)
   PasswordReset: "global", // one account, one password
   FileReview: "org",
   FileReviewVersion: "org",

@@ -43,7 +43,7 @@ describe("organization scoping map", () => {
       "src/lib/auth.ts", // sessions, memberships, the active organization
       "src/lib/org.ts", // organization settings by id
       "src/lib/members.ts", // memberships across organizations (one account, many organizations)
-      "src/lib/orgs.ts", // operators: create, list, suspend organizations; sign-up requests
+      "src/lib/orgs.ts", // the internal organizations API: create, list, suspend organizations
       "src/lib/org-links.ts", // public links: find the organization a token belongs to
       "src/lib/audit.ts", // events before anyone is in an organization
       "src/lib/password-reset.ts", // one account, one password
@@ -64,8 +64,6 @@ describe("organization scoping map", () => {
       "src/app/admin/members/page.tsx", // session counts (sessions are install-level, filtered by organization)
       "src/app/admin/page.tsx",
       "src/app/api/account/export/route.ts", // your own sessions
-      "src/app/admin/orgs/page.tsx", // operators
-      "src/app/admin/orgs/actions.ts",
       "src/app/setup/page.tsx", // first run
       "src/app/settings/account/actions.ts", // emails are unique across the install
       "src/app/api/internal/backups/route.ts",

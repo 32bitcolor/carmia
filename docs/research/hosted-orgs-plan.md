@@ -260,3 +260,18 @@ the job). The isolation spec covers B against A's batches and jobs (list, read, 
 progress, upload) and fonts (API list, picker list, library page), plus the same person's batch not following
 them into their other org.
 
+
+## 13. Superseded: organizations are created outside the product (2026-12-20)
+
+The owner decided that creating organizations doesn't belong in the product at all: only the hosted service's
+operator creates them, and anyone who wants several tenants on their own hardware runs several servers. So:
+
+- Removed from the studio: Admin → Organizations, `/signup` and its status page, `ORG_SIGNUP`/`TENANT_SIGNUP`,
+  the sign-up request flow and table (`TenantRequest`, dropped by `20261220140000_operator_app`), operator
+  notifications, and `User.operator` (dropped too). The first account on a new install is simply its owner.
+- Kept: everything in §§1–12 about the data model, scoping, guard triggers, per-org SSO/SCIM/LTI/tokens/links,
+  suspension, and the org switcher for people in several organizations.
+- New: `/api/internal/orgs` (INTERNAL_SECRET, closed at the edge; `deploy/check-edge.sh`) and the private
+  operator app `apps/operator` (docs/hosting/operator.md), which is its only client. New owners get a one-week
+  setup link (`PasswordReset.kind = "setup"`) instead of a temporary password.
+- Backup problems are reported to the owners of the install's first organization (docs/hosting/backups.md).

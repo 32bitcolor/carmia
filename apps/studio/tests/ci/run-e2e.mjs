@@ -9,7 +9,7 @@ import { join } from "node:path";
 
 /**
  * Scripts that need only the stack. Left out: lti, moodle (the Moodle lab), lms (an LRS), file-review (fixture
- * videos and PDFs), brand (live font downloads), tenant-signup (a server started in sign-up mode), selfhost-smoke
+ * videos and PDFs), brand (live font downloads), selfhost-smoke
  * (Docker), studio-step4 (needs an UPLOAD_FILE) and perf.bench.
  */
 const SCRIPTS = [

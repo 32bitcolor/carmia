@@ -16,12 +16,13 @@ export async function forgotAction(_: FormState, form: FormData): Promise<FormSt
 
 export async function resetAction(_: FormState, form: FormData): Promise<FormState> {
   let email: string;
+  let kind: string;
   try {
-    ({ email } = await completePasswordReset(String(form.get("token") ?? ""), String(form.get("password") ?? ""), String(form.get("confirm") ?? "")));
+    ({ email, kind } = await completePasswordReset(String(form.get("token") ?? ""), String(form.get("password") ?? ""), String(form.get("confirm") ?? "")));
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Something went wrong. Try again." };
   }
   // A new password lifts any sign-in lockout for that address (the throttle lives in app/actions.ts, on globalThis).
   (globalThis as typeof globalThis & { __cfThrottle?: { succeed(email: string): void } }).__cfThrottle?.succeed(email);
-  redirect("/login?reset=1");
+  redirect(kind === "setup" ? "/login?reset=setup" : "/login?reset=1");
 }

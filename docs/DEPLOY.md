@@ -21,10 +21,13 @@ Prod runs Ubuntu 24.04 (cloud image, 4 vCPU / 8 GB / 40 GB) with Docker, ufw (SS
 | `studio` | Next.js standalone server |
 | `collab` | Hocuspocus (Yjs sync + persistence) |
 | `player` | Static Phase-0 player demo |
+| `operator` | Hosted service only (`--profile hosted`): the private operator app that creates and manages organizations. On a LAN/VPN address, never through the edge. See [hosting/operator.md](hosting/operator.md) |
 
 Secrets live in `~/courseforge/.env` on each server (mode 600, never in git; see `.env.example`): `POSTGRES_PASSWORD`, `SESSION_SECRET`, `COLLAB_SECRET`, `COLLAB_PUBLIC_URL` (e.g. `wss://web.carmia.io/collab`), `SETUP_TOKEN`.
 
 **First run:** the owner account is claimed at `/setup?token=<SETUP_TOKEN>`. Read the token with `ssh ladmin@10.0.1.39 'grep SETUP_TOKEN ~/courseforge/.env'`.
+
+**Internal API:** the edge refuses `/api/internal/` from the internet. After any change to `deploy/edge.nginx.conf`, run `deploy/check-edge.sh` (needs docker or podman). Nightly backups: [hosting/backups.md](hosting/backups.md).
 
 **Known:** a deploy restarts containers, so expect a few seconds of 502s. The edge proxy re-resolves containers per request, so it recovers on its own. Zero-downtime deploys come later.
 

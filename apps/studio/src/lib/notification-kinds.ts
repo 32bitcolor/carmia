@@ -5,7 +5,6 @@ export const NOTIFICATION_KINDS = {
   "review-comment": { label: "Review comments", help: "Someone commented on, or replied in, a course or a file in review that you own." },
   "review-progress": { label: "Review progress", help: "A reviewer you asked finished reviewing, or a review's due date passed with people still to finish." },
   "backup-failed": { label: "Backup problems", help: "Last night's database backup failed or was skipped for some installs (owners, when the host agent runs backups)." },
-  "tenant-request": { label: "Organization requests", help: "Someone asked for an organization of their own (operators of this install, when sign-up is on)." },
   "course-shared": { label: "Courses shared with you", help: "Someone gave you edit or view access to a course." },
 } as const;
 

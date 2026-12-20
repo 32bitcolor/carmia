@@ -15,6 +15,8 @@ import { passwordAllowed } from "./sso";
  */
 
 const TTL_MS = 60 * 60_000;
+/** A new organization's first owner gets a week to choose a password. */
+const SETUP_TTL_MS = 7 * 24 * 60 * 60_000;
 const PUBLIC_URL = (process.env.PUBLIC_URL ?? "http://localhost:3100").replace(/\/$/, "");
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 export const resetUrl = (token: string) => `${PUBLIC_URL}/reset/${token}`;
@@ -60,6 +62,17 @@ export async function requestPasswordReset(rawEmail: string, ip: string): Promis
     .catch((e) => console.error("[reset] email failed:", e instanceof Error ? e.message : e));
 }
 
+/**
+ * A link for an account that has no password yet (an organization's first owner, made by the hosted service's
+ * operator app) to choose one. Works once, for a week; issuing a new one retires the older ones.
+ */
+export async function issueSetupLink(userId: string): Promise<string> {
+  await rootPrisma.passwordReset.updateMany({ where: { userId, kind: "setup", usedAt: null }, data: { usedAt: new Date() } });
+  const token = randomBytes(32).toString("base64url");
+  await rootPrisma.passwordReset.create({ data: { userId, tokenHash: sha(token), expiresAt: new Date(Date.now() + SETUP_TTL_MS), kind: "setup" } });
+  return resetUrl(token);
+}
+
 /** The longest minimum password length among the organizations this person belongs to (one password for all). */
 export async function minPasswordFor(userId: string): Promise<number> {
   const ms = await rootPrisma.membership.findMany({ where: { userId }, select: { orgId: true } });
@@ -83,7 +96,7 @@ export async function findReset(token: string) {
 }
 
 /** Set the new password from a reset link. */
-export async function completePasswordReset(token: string, password: string, confirm: string): Promise<{ email: string }> {
+export async function completePasswordReset(token: string, password: string, confirm: string): Promise<{ email: string; kind: string }> {
   const r = await findReset(token);
   if (!r) throw new Error("This link has expired or was already used. Ask for a new one.");
   const min = await minPasswordFor(r.userId);
@@ -98,5 +111,5 @@ export async function completePasswordReset(token: string, password: string, con
   await rootPrisma.passwordReset.updateMany({ where: { userId: r.userId, usedAt: null }, data: { usedAt: new Date() } });
   await revokeSessions(r.userId);
   await auditForUser(r.userId, { id: r.user.id, name: r.user.name }, "auth.password-reset", { type: "user", id: r.user.id, label: r.user.email });
-  return { email: r.user.email };
+  return { email: r.user.email, kind: r.kind };
 }

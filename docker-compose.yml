@@ -50,13 +50,9 @@ services:
       # Optional email notifications (smtp://user:pass@host:587 or smtps://…:465) and the sender.
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-}
-      # Optional hosted sign-up (/signup): people ask for their own Carmia, owners approve it, and
-      # deploy/tenants/agent.py on this server starts a separate install at <name>.TENANT_DOMAIN.
-      TENANT_SIGNUP: ${TENANT_SIGNUP:-}
       # Screen capture is pulled while it's fixed; 1 turns it back on (apps/studio/src/lib/features.ts).
       FEATURE_SCREEN_CAPTURE: ${FEATURE_SCREEN_CAPTURE:-}
-      TENANT_DOMAIN: ${TENANT_DOMAIN:-}
-      TENANT_MAX: ${TENANT_MAX:-}
+      # The host agent's nightly backup reports (deploy/tenants/agent.py).
       TENANT_AGENT_SECRET: ${TENANT_AGENT_SECRET:-}
     volumes: ["assets:/data/assets", "sources:/data/sources", "imports:/data/imports"]
     depends_on: { migrate: { condition: service_completed_successfully } }
@@ -84,6 +80,24 @@ services:
   player:
     build: { context: ., dockerfile: deploy/docker/player.Dockerfile, args: { GIT_SHA: "${GIT_SHA:-dev}" } }
     restart: unless-stopped
+
+  # The hosted service's private operator app (docs/hosting/operator.md): creates and manages organizations
+  # through the studio's internal API. Only with `--profile hosted`. Its port is published on one host address
+  # (OPERATOR_HOST, default 127.0.0.1: a LAN or VPN address, never a public one), and never through the edge.
+  operator:
+    profiles: [hosted]
+    build: { context: ., dockerfile: deploy/docker/operator.Dockerfile }
+    restart: unless-stopped
+    ports: ["${OPERATOR_HOST:-127.0.0.1}:${OPERATOR_PORT:-3400}:3400"]
+    environment:
+      OPERATOR_BIND: 0.0.0.0:3400
+      STUDIO_INTERNAL_URL: http://studio:3000
+      INTERNAL_SECRET: ${INTERNAL_SECRET}
+      OPERATOR_PASSWORD_HASH: ${OPERATOR_PASSWORD_HASH:-}
+      # Set to 0 only when the operator app is reached over plain HTTP on a trusted network (no TLS in front).
+      OPERATOR_SECURE_COOKIE: ${OPERATOR_SECURE_COOKIE:-1}
+      STUDIO_PUBLIC_URL: ${PUBLIC_URL}
+    depends_on: [studio]
 
 volumes:
   pgdata:

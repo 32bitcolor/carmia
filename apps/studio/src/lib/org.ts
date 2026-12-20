@@ -32,7 +32,7 @@ const orgById = cache(async (id: string) => {
 export async function updateOrgSettings(patch: Partial<Omit<OrgSettings, "id" | "updatedAt" | "formatPresets" | "roleGroups">> & { formatPresets?: object; roleGroups?: object }) {
   const id = await activeOrgId();
   const row = await rootPrisma.orgSettings.upsert({ where: { id }, create: { id, ...patch }, update: patch });
-  // The settings' name is the organization's name (the switcher and the operator pages show it).
+  // The settings' name is the organization's name (the switcher shows it).
   if (patch.name) await rootPrisma.organization.update({ where: { id }, data: { name: patch.name } });
   return row;
 }

@@ -29,8 +29,8 @@ export async function setupAction(_: FormState, form: FormData): Promise<FormSta
   const password = String(form.get("password") ?? "");
   if (!name || !email.includes("@")) return { error: "Enter your name and a valid email." };
   if (password.length < 10) return { error: "Use a password of at least 10 characters." };
-  const user = await rootPrisma.user.create({ data: { name, email, passwordHash: await hashPassword(password), operator: true } });
-  // The first account owns the install's organization (created by the migration) and operates the install.
+  const user = await rootPrisma.user.create({ data: { name, email, passwordHash: await hashPassword(password) } });
+  // The first account owns the install's organization (created by the migration).
   const org = await rootPrisma.organization.findFirst({ orderBy: { createdAt: "asc" } });
   if (!org) return { error: "This install has no organization. Run the database migrations, then try again." };
   await rootPrisma.membership.create({ data: { orgId: org.id, userId: user.id, role: "OWNER" } });

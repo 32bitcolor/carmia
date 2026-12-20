@@ -16,7 +16,7 @@ export type AuditAction =
   | "folder.created" | "folder.renamed" | "folder.deleted" | "folder.shared"
   | "review-link.created" | "review-link.revoked" | "review-link.comments-off" | "review-link.comments-on" | "review-link.requested" | "file-review.created" | "file-review.version" | "file-review.updated" | "file-review.revoked" | "file-review.deleted" | "source.added" | "source.removed"
   | "tenant.requested" | "tenant.approved" | "tenant.rejected" | "tenant.retried" | "tenant.removed" | "tenant.ready"
-  | "org.requested" | "org.created" | "org.suspended" | "org.reactivated"
+  | "org.created" | "org.owner-added" | "org.owner-setup-sent" | "org.suspended" | "org.reactivated"
   | "backup.completed" | "backup.failed"
   | "live-package.created" | "live-package.published" | "live-package.revoked"
   | "share-link.created" | "share-link.deleted" | "share-link.password-set" | "share-link.password-removed"
@@ -93,10 +93,11 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "tenant.retried": "Retried setting up a Carmia",
   "tenant.removed": "Removed a hosted Carmia",
   "tenant.ready": "A hosted Carmia is ready",
-  "org.requested": "Someone asked for an organization",
   "org.created": "Created the organization",
   "org.suspended": "Suspended the organization",
   "org.reactivated": "Reactivated the organization",
+  "org.owner-added": "Added an owner",
+  "org.owner-setup-sent": "Sent an owner's setup link",
   "backup.completed": "Nightly backup completed",
   "backup.failed": "Nightly backup had problems",
   "live-package.created": "Created a live package",
@@ -142,7 +143,7 @@ export async function clientIp(): Promise<string> {
 
 /** Record an event. Never throws: auditing must not break the action it records. */
 export async function audit(
-  actor: { id: string; name: string } | null,
+  actor: { id: string | null; name: string } | null,
   action: AuditAction,
   target?: { type: string; id?: string; label?: string },
   detail?: Record<string, unknown>,

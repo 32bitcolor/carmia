@@ -10,7 +10,7 @@ const g = globalThis as unknown as { prismaRoot?: PrismaClient };
 
 /**
  * The unscoped client: sees every organization. Only for install-level paths (sign-in, session and token
- * lookups, resolving a public link's organization, the operator pages, the scheduler's organization loop).
+ * lookups, resolving a public link's organization, the internal organizations API, the scheduler's organization loop).
  * org-scope-map.test.ts lists the files allowed to import it.
  */
 export const rootPrisma = g.prismaRoot ?? new PrismaClient({ adapter });

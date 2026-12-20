@@ -27,6 +27,12 @@ export async function hashPassword(password: string): Promise<string> {
   return `scrypt$${salt.toString("base64")}$${hash.toString("base64")}`;
 }
 
+/**
+ * The password of an account that hasn't chosen one yet (an organization's first owner, set up by the hosted
+ * service): it matches nothing, and the owner's setup link replaces it.
+ */
+export const SETUP_PENDING = "setup$pending";
+
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
   const [, salt, hash] = stored.split("$");
   if (!salt || !hash) return false;
@@ -131,8 +137,6 @@ export interface SessionUser {
   role: Role;
   /** The active organization. */
   orgId: string;
-  /** An operator of this install (the hosted service's super-admin). */
-  operator?: boolean;
   /** Present for browser sessions (not for AI tokens). */
   sessionId?: string;
   /** Set when an organization's single sign-on started this session (it stays in that organization). */
@@ -157,7 +161,7 @@ export const currentUser = cache(async (): Promise<SessionUser | null> => {
   try {
     const { payload } = await jwtVerify(token, key("SESSION_SECRET"));
     if (typeof payload.sid !== "string") return null;
-    const s = await rootPrisma.session.findUnique({ where: { id: payload.sid }, include: { user: { select: { id: true, email: true, name: true, operator: true, disabledAt: true, mustChangePassword: true } } } });
+    const s = await rootPrisma.session.findUnique({ where: { id: payload.sid }, include: { user: { select: { id: true, email: true, name: true, disabledAt: true, mustChangePassword: true } } } });
     if (!s || s.revokedAt || s.expiresAt < new Date() || s.user.disabledAt || s.userId !== payload.sub) return null;
     // The active organization, or (if this person was removed from it, or it was suspended) another one.
     let m = s.orgId ? await rootPrisma.membership.findUnique({ where: { orgId_userId: { orgId: s.orgId, userId: s.userId } }, include: { org: { select: { status: true } } } }) : null;
@@ -217,13 +221,6 @@ export async function requireUser(): Promise<SessionUser> {
 export async function requireOwner(): Promise<SessionUser> {
   const u = await requireUser();
   if (u.role !== "OWNER") redirect("/");
-  return u;
-}
-
-/** An operator of this install (Admin → Organizations). */
-export async function requireOperator(): Promise<SessionUser> {
-  const u = await requireUser();
-  if (!u.operator) redirect("/");
   return u;
 }
 

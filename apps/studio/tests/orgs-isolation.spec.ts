@@ -10,15 +10,17 @@ import pg from "pg";
 /**
  * Hosted organizations: two organizations on one install can't reach each other (docs/research/hosted-orgs-plan.md §12).
  *
- * Org A is the install's first organization (the dev account, an operator). The operator creates org B from
- * Admin → Organizations; B's owner (Bob) then tries to reach A's things through every way in: pages, API routes,
+ * Org A is the install's first organization (the dev account owns it). Org B is created through the internal
+ * organizations API (what the hosted service's operator app uses, with INTERNAL_SECRET); B's owner (Bob) chooses
+ * a password from his setup link, then tries to reach A's things through every way in: pages, API routes,
  * MCP tools, review links, SCIM, LTI, and the database itself. Then org switching, deep links that switch, and
  * suspension. Needs the studio and the database it uses (DATABASE_URL) with the
  * hosted-orgs migration applied.
  */
 
 const DB = process.env.DATABASE_URL ?? "postgresql://courseforge:courseforge@localhost:5433/courseforge";
-const OPERATOR = { email: process.env.STUDIO_EMAIL ?? "owner@courseforge.local", password: process.env.STUDIO_PASSWORD ?? "dev-password-123" };
+const INTERNAL_SECRET = process.env.INTERNAL_SECRET ?? "";
+const OWNER_A = { email: process.env.STUDIO_EMAIL ?? "owner@courseforge.local", password: process.env.STUDIO_PASSWORD ?? "dev-password-123" };
 const stamp = `${Date.now().toString(36)}${randomBytes(2).toString("hex")}`;
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 const id = () => `iso${randomBytes(10).toString("hex")}`;
@@ -29,12 +31,12 @@ const q = async <T = Record<string, unknown>>(sql: string, args: unknown[] = [])
 type Org = { id: string; name: string; slug: string };
 const S: {
   base: string;
-  operator: Page;
+  ownerA: Page;
   bob: Page;
   bobPassword: string;
   bobEmail: string;
   bobId: string;
-  operatorId: string;
+  ownerAId: string;
   A: Org;
   B: Org;
   tokenA: string;
@@ -61,6 +63,33 @@ async function signIn(browser: Browser, email: string, password: string, chosen?
     await page.getByText("Password changed").waitFor();
     await page.goto("/");
   }
+  return page;
+}
+
+/** The internal organizations API (the operator app's only door), with the studio's INTERNAL_SECRET. */
+async function internalApi<T = Record<string, unknown>>(path: string, body?: unknown): Promise<{ status: number; data: T }> {
+  const r = await fetch(`${S.base}/api/internal/orgs${path}`, {
+    method: body === undefined ? "GET" : "POST",
+    headers: { authorization: `Bearer ${INTERNAL_SECRET}`, ...(body === undefined ? {} : { "content-type": "application/json" }) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return { status: r.status, data: (await r.json()) as T };
+}
+
+/** Choose a password from a setup link, then sign in with it. */
+async function setUpAndSignIn(browser: Browser, link: string, email: string, password: string): Promise<Page> {
+  const page = await (await browser.newContext({ viewport: { width: 1400, height: 900 } })).newPage();
+  await page.goto(new URL(link).pathname);
+  await expect(page.getByRole("heading", { name: "Choose your password" })).toBeVisible();
+  await page.fill("#password", password);
+  await page.fill("#confirm", password);
+  await page.getByRole("button", { name: "Save password" }).click();
+  await page.waitForURL(/\/login\?reset=setup/);
+  await expect(page.getByRole("status")).toContainText("Your password is saved.");
+  await page.fill("#email", email);
+  await page.fill("#password", password);
+  await page.click("button:has-text('Sign in')");
+  await page.waitForURL((u) => u.pathname === "/");
   return page;
 }
 
@@ -119,10 +148,10 @@ test.beforeAll(async ({ browser, baseURL }) => {
   await new Promise<void>((r) => lms.listen(0, "127.0.0.1", r));
   lmsUrl = `http://127.0.0.1:${(lms.address() as AddressInfo).port}`;
 
-  // Org A: where the operator works.
-  S.operator = await signIn(browser, OPERATOR.email, OPERATOR.password);
-  [{ id: S.operatorId }] = await q<{ id: string }>(`SELECT id FROM "User" WHERE email=$1`, [OPERATOR.email]);
-  const [a] = await q<Org>(`SELECT o.id, o.name, o.slug FROM "Session" s JOIN "Organization" o ON o.id = s."orgId" WHERE s."userId"=$1 AND s."revokedAt" IS NULL ORDER BY s."createdAt" DESC LIMIT 1`, [S.operatorId]);
+  // Org A: where the dev account works.
+  S.ownerA = await signIn(browser, OWNER_A.email, OWNER_A.password);
+  [{ id: S.ownerAId }] = await q<{ id: string }>(`SELECT id FROM "User" WHERE email=$1`, [OWNER_A.email]);
+  const [a] = await q<Org>(`SELECT o.id, o.name, o.slug FROM "Session" s JOIN "Organization" o ON o.id = s."orgId" WHERE s."userId"=$1 AND s."revokedAt" IS NULL ORDER BY s."createdAt" DESC LIMIT 1`, [S.ownerAId]);
   S.A = a!;
   [{ name: S.A.name }] = await q<{ name: string }>(`SELECT name FROM "OrgSettings" WHERE id=$1`, [S.A.id]);
 });
@@ -139,31 +168,32 @@ test.afterAll(async () => {
   lms?.close();
 });
 
-test("an operator creates organization B from Admin → Organizations", async ({ browser }) => {
-  const p = S.operator;
-  await p.goto("/admin/orgs");
-  await expect(p.getByRole("heading", { name: "All organizations" })).toBeVisible();
-  await p.fill("#orgName", `Isolation B ${stamp}`);
-  await p.fill("#slug", `iso-b-${stamp}`);
+test("organization B is created through the internal API, and its owner sets up their account", async ({ browser }) => {
+  expect(INTERNAL_SECRET.length, "Run with INTERNAL_SECRET set to the studio's").toBeGreaterThanOrEqual(32);
   S.bobEmail = `bob-${stamp}@example.com`;
-  await p.fill("#o-owner-name", "Bob Bee");
-  await p.fill("#o-owner-email", S.bobEmail);
-  await p.getByRole("button", { name: "Create organization" }).click();
-  const code = p.locator('[role="status"] code');
-  await expect(code).toBeVisible();
-  S.bobPassword = `${(await code.textContent())!}-chosen-1`;
-  const once = (await code.textContent())!;
-  await expect(p.getByRole("list", { name: "Organizations" })).toContainText(`Isolation B ${stamp}`);
+  S.bobPassword = `bob-chosen-${stamp}`;
+  const made = await internalApi<{ org: Org & { status: string; owners: { email: string; setupPending: boolean }[] }; setupLink: string | null; owner: { existingAccount: boolean } }>("", { name: `Isolation B ${stamp}`, slug: `iso-b-${stamp}`, ownerName: "Bob Bee", ownerEmail: S.bobEmail });
+  expect(made.status, JSON.stringify(made.data)).toBe(201);
+  expect(made.data.owner.existingAccount).toBe(false);
+  expect(made.data.org.owners).toEqual([expect.objectContaining({ email: S.bobEmail, setupPending: true })]);
+  expect(made.data.setupLink).toMatch(/\/reset\/[\w-]{30,}$/);
   [S.B] = await q<Org>(`SELECT id, name, slug FROM "Organization" WHERE slug=$1`, [`iso-b-${stamp}`]);
-  expect(S.B).toBeTruthy();
+  expect(S.B?.id).toBe(made.data.org.id);
+  // The same sign-in name again: refused.
+  expect((await internalApi("", { name: "Again", slug: `iso-b-${stamp}`, ownerEmail: `x-${stamp}@example.com` })).status).toBe(409);
+  // Both organizations are in the internal list.
+  const listed = await internalApi<{ orgs: { id: string }[] }>("");
+  expect(listed.data.orgs.map((o) => o.id)).toEqual(expect.arrayContaining([S.A.id, S.B.id]));
 
-  // Bob's first sign-in: he chooses a password and lands in B, his only organization.
-  S.bob = await signIn(browser, S.bobEmail, once, S.bobPassword);
+  // Bob chooses his password from the setup link and lands in B, his only organization.
+  S.bob = await setUpAndSignIn(browser, made.data.setupLink!, S.bobEmail, S.bobPassword);
   [{ id: S.bobId }] = await q<{ id: string }>(`SELECT id FROM "User" WHERE email=$1`, [S.bobEmail]);
   await expect(S.bob.locator("aside, header").getByText(`Isolation B ${stamp}`).first()).toBeVisible();
+  // The link worked once; he's no longer pending.
+  expect((await internalApi<{ org: { owners: { setupPending: boolean }[] } }>(`/${S.B.id}`)).data.org.owners[0]!.setupPending).toBe(false);
 
   // Content on both sides, through MCP.
-  S.tokenA = await personalToken(S.operatorId, S.A.id);
+  S.tokenA = await personalToken(S.ownerAId, S.A.id);
   S.tokenB = await personalToken(S.bobId, S.B.id);
   const a = await mcp(S.tokenA);
   const b = await mcp(S.tokenB);
@@ -203,11 +233,11 @@ test("pages: B's owner can't open or see A's courses, people or admin", async ()
   await expect(p.locator("body")).toContainText(`Iso B ${stamp}`);
   await p.goto("/admin/members");
   await expect(p.locator("main")).toContainText(S.bobEmail);
-  await expect(p.locator("main")).not.toContainText(OPERATOR.email);
-  // Not an operator: no Organizations page.
-  await p.goto("/admin/orgs");
-  await expect(p.getByRole("heading", { name: "All organizations" })).toHaveCount(0);
-  await expect(p.getByRole("link", { name: "Organizations" })).toHaveCount(0);
+  await expect(p.locator("main")).not.toContainText(OWNER_A.email);
+  // There's no organizations admin in the product, for anyone.
+  expect((await p.goto("/admin/orgs"))?.status()).toBe(404);
+  await p.goto("/admin");
+  await expect(p.getByRole("navigation", { name: "Administration" }).getByRole("link", { name: "Organizations" })).toHaveCount(0);
 });
 
 test("API routes: B's session gets nothing from A's course", async () => {
@@ -236,18 +266,18 @@ test("MCP: B's token can't list, read, change, share or delete A's things", asyn
     ["duplicate_course", { course_id: S.courseA }],
     ["create_review_link", { course_id: S.courseA, title: "x" }],
     ["offer_course_to_lms", { course_id: S.courseA }],
-    ["share_course", { course_id: S.courseB, user_id: S.operatorId, level: "edit" }],
+    ["share_course", { course_id: S.courseB, user_id: S.ownerAId, level: "edit" }],
   ] as const) {
     const r = await b.call(tool, args);
     expect(r.error, `${tool}: ${r.text}`).toBe(true);
   }
   const members = await b.call("list_members");
-  expect(members.text).not.toContain(OPERATOR.email);
+  expect(members.text).not.toContain(OWNER_A.email);
   await b.close();
   // Nothing changed in A.
   const [row] = await q<{ title: string; deletedAt: Date | null }>(`SELECT title, "deletedAt" FROM "Course" WHERE id=$1`, [S.courseA]);
   expect(row).toEqual({ title: `Iso A ${stamp}`, deletedAt: null });
-  expect((await q(`SELECT 1 FROM "CourseShare" WHERE "courseId"=$1 AND "userId"=$2`, [S.courseB, S.operatorId])).length).toBe(0);
+  expect((await q(`SELECT 1 FROM "CourseShare" WHERE "courseId"=$1 AND "userId"=$2`, [S.courseB, S.ownerAId])).length).toBe(0);
   // And the other way round.
   const a = await mcp(S.tokenA);
   expect((await a.call("list_courses")).text).not.toContain(`Iso B ${stamp}`);
@@ -257,7 +287,7 @@ test("MCP: B's token can't list, read, change, share or delete A's things", asyn
 
 test("files: B can't reach A's file reviews or image library", async () => {
   const fr = id();
-  await q(`INSERT INTO "FileReview" (id, "orgId", title, kind, "tokenHash", "tokenEnc", "ownerId", "updatedAt") VALUES ($1,$5,$2,'pdf',$3,'x',$4,now())`, [fr, `Iso A file ${stamp}`, sha(fr), S.operatorId, S.A.id]);
+  await q(`INSERT INTO "FileReview" (id, "orgId", title, kind, "tokenHash", "tokenEnc", "ownerId", "updatedAt") VALUES ($1,$5,$2,'pdf',$3,'x',$4,now())`, [fr, `Iso A file ${stamp}`, sha(fr), S.ownerAId, S.A.id]);
   await q(`INSERT INTO "FileReviewVersion" (id, "fileReviewId", number, key, name, mime, bytes) VALUES ($1,$2,1,$3,'a.pdf','application/pdf',1)`, [id(), fr, `${fr}.pdf`]);
   const [{ orgId }] = await q<{ orgId: string }>(`SELECT "orgId" FROM "FileReviewVersion" WHERE "fileReviewId"=$1`, [fr]);
   expect(orgId).toBe(S.A.id);
@@ -282,8 +312,8 @@ test("files: B can't reach A's file reviews or image library", async () => {
 });
 
 test("bulk import and fonts: B can't see, retry, cancel or upload to A's imports, or list A's fonts", async () => {
-  // A's operator starts a two-file import; one file stays waiting for its upload.
-  const made = await S.operator.request.post("/api/import/batches", { data: { files: [{ name: `a-${stamp}.md`, size: 40 }, { name: `b-${stamp}.md`, size: 40 }] } });
+  // A's owner starts a two-file import; one file stays waiting for its upload.
+  const made = await S.ownerA.request.post("/api/import/batches", { data: { files: [{ name: `a-${stamp}.md`, size: 40 }, { name: `b-${stamp}.md`, size: 40 }] } });
   expect(made.ok(), await made.text()).toBe(true);
   const { batch } = (await made.json()) as { batch: { id: string; jobs: { id: string }[] } };
   const [jobA] = batch.jobs;
@@ -303,13 +333,13 @@ test("bulk import and fonts: B can't see, retry, cancel or upload to A's imports
   expect(row).toEqual({ status: "uploading", uploaded: 0, fileKey: null });
   // The database refuses a job in B under A's batch.
   await expect(q(`INSERT INTO "ImportJob" (id, "orgId", "batchId", name, "updatedAt") VALUES ($1,$2,$3,'x',now())`, [id(), S.B.id, batch.id])).rejects.toThrow(/another organization/i);
-  await S.operator.request.delete(`/api/import/batches/${batch.id}`);
+  await S.ownerA.request.delete(`/api/import/batches/${batch.id}`);
   await q(`DELETE FROM "ImportBatch" WHERE id=$1`, [batch.id]);
 
   // Fonts: a family in A's library isn't listed (or offered in font pickers) in B.
   const fam = id();
-  await q(`INSERT INTO "FontFamily" (id, "orgId", name, faces, "createdById", "updatedAt") VALUES ($1,$2,$3,'[]',$4,now())`, [fam, S.A.id, `Iso Font ${stamp}`, S.operatorId]);
-  expect(JSON.stringify(await (await S.operator.request.get("/api/fonts")).json())).toContain(`Iso Font ${stamp}`);
+  await q(`INSERT INTO "FontFamily" (id, "orgId", name, faces, "createdById", "updatedAt") VALUES ($1,$2,$3,'[]',$4,now())`, [fam, S.A.id, `Iso Font ${stamp}`, S.ownerAId]);
+  expect(JSON.stringify(await (await S.ownerA.request.get("/api/fonts")).json())).toContain(`Iso Font ${stamp}`);
   expect(JSON.stringify(await (await req.get("/api/fonts")).json())).not.toContain(`Iso Font ${stamp}`);
   await S.bob.goto("/brand/fonts");
   await expect(S.bob.locator("main")).not.toContainText(`Iso Font ${stamp}`);
@@ -346,15 +376,15 @@ test("SCIM: B's token sees and changes only B's people", async ({ request }) => 
   expect(all.status()).toBe(200);
   const text = await all.text();
   expect(text).toContain(S.bobEmail);
-  expect(text).not.toContain(OPERATOR.email);
-  expect((await request.get(`/scim/v2/Users?filter=${encodeURIComponent(`userName eq "${OPERATOR.email}"`)}`, { headers: h })).ok()).toBe(true);
-  expect(await (await request.get(`/scim/v2/Users?filter=${encodeURIComponent(`userName eq "${OPERATOR.email}"`)}`, { headers: h })).json()).toMatchObject({ totalResults: 0 });
-  expect((await request.get(`/scim/v2/Users/${S.operatorId}`, { headers: h })).status()).toBe(404);
-  const patch = await request.patch(`/scim/v2/Users/${S.operatorId}`, { headers: h, data: { schemas: ["urn:ietf:params:scim:api:messages:2.0:PatchOp"], Operations: [{ op: "replace", path: "active", value: false }] } });
+  expect(text).not.toContain(OWNER_A.email);
+  expect((await request.get(`/scim/v2/Users?filter=${encodeURIComponent(`userName eq "${OWNER_A.email}"`)}`, { headers: h })).ok()).toBe(true);
+  expect(await (await request.get(`/scim/v2/Users?filter=${encodeURIComponent(`userName eq "${OWNER_A.email}"`)}`, { headers: h })).json()).toMatchObject({ totalResults: 0 });
+  expect((await request.get(`/scim/v2/Users/${S.ownerAId}`, { headers: h })).status()).toBe(404);
+  const patch = await request.patch(`/scim/v2/Users/${S.ownerAId}`, { headers: h, data: { schemas: ["urn:ietf:params:scim:api:messages:2.0:PatchOp"], Operations: [{ op: "replace", path: "active", value: false }] } });
   expect(patch.status()).toBe(404);
-  expect((await request.delete(`/scim/v2/Users/${S.operatorId}`, { headers: h })).status()).toBe(404);
+  expect((await request.delete(`/scim/v2/Users/${S.ownerAId}`, { headers: h })).status()).toBe(404);
   // Provisioning an A person's email into B makes them a member of B; it doesn't touch their account or A.
-  const [m] = await q<{ disabledAt: Date | null }>(`SELECT "disabledAt" FROM "Membership" WHERE "userId"=$1 AND "orgId"=$2`, [S.operatorId, S.A.id]);
+  const [m] = await q<{ disabledAt: Date | null }>(`SELECT "disabledAt" FROM "Membership" WHERE "userId"=$1 AND "orgId"=$2`, [S.ownerAId, S.A.id]);
   expect(m?.disabledAt).toBeNull();
   // A guessed token gets nothing.
   expect((await request.get("/scim/v2/Users", { headers: { Authorization: "Bearer nope-nope-nope" } })).status()).toBe(401);
@@ -401,8 +431,8 @@ test("database: a row can't point across organizations, and nothing moves betwee
 });
 
 test("switching: someone in both organizations switches from the account menu, and links switch for them", async () => {
-  // The operator adds Bob to A: his existing account joins (no new password).
-  const p = S.operator;
+  // A's owner adds Bob to A: his existing account joins (no new password).
+  const p = S.ownerA;
   await p.goto("/admin/members");
   await p.fill("#m-name", "Bob Bee");
   await p.fill("#m-email", S.bobEmail);
@@ -453,13 +483,9 @@ test("switching: someone in both organizations switches from the account menu, a
 });
 
 test("suspension: a suspended organization's people, tokens and links stop working; reactivating restores them", async ({ request }) => {
-  const p = S.operator;
-  await p.goto("/admin/orgs");
-  const row = p.getByRole("listitem").filter({ hasText: `Isolation B ${stamp}` });
-  await row.getByRole("button", { name: "Suspend…" }).click();
-  await row.getByRole("textbox").fill("Isolation test");
-  await row.getByRole("button", { name: "Suspend", exact: true }).click();
-  await expect(row).toContainText("Suspended");
+  const suspended = await internalApi<{ org: { status: string; suspendedReason: string } }>(`/${S.B.id}`, { action: "suspend", reason: "Isolation test" });
+  expect(suspended.status).toBe(200);
+  expect(suspended.data.org).toMatchObject({ status: "SUSPENDED", suspendedReason: "Isolation test" });
 
   // Bob (only in B) is signed out.
   await S.bob.goto("/");
@@ -478,9 +504,7 @@ test("suspension: a suspended organization's people, tokens and links stop worki
   // A is untouched.
   expect((await request.get(`/api/review/${S.reviewA}/comments`)).status()).not.toBe(404);
 
-  await p.reload();
-  await row.getByRole("button", { name: "Reactivate" }).click();
-  await expect(row).toContainText("Active");
+  expect((await internalApi<{ org: { status: string } }>(`/${S.B.id}`, { action: "reactivate" })).data.org.status).toBe("ACTIVE");
   expect((await request.post("/mcp", { headers: { Authorization: `Bearer ${S.tokenB}`, "content-type": "application/json", accept: "application/json, text/event-stream" }, data: { jsonrpc: "2.0", id: 1, method: "tools/list" } })).status()).not.toBe(401);
   await again.close();
 });

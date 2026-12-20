@@ -8,7 +8,6 @@ import { SsoOrgForm } from "@/components/SsoOrgForm";
 import { soleOrg } from "@/lib/org";
 import { safeNext } from "@/lib/safe-next";
 import { anyOrgHasSso, ssoConfigured } from "@/lib/sso";
-import { signupEnabled } from "@/lib/orgs";
 import { loginAction } from "../actions";
 
 export const metadata = { title: "Sign in" };
@@ -65,23 +64,16 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </div>
         )
       }
-      after={
-        // Organization sign-up (ORG_SIGNUP=1): not while connecting an app, where it would only distract.
-        signupEnabled() &&
-        !back.startsWith("/oauth/") && (
-          <p className="mt-6 text-center text-[13px] text-ink-3">
-            New to Carmia?{" "}
-            <Link href="/signup" className="font-semibold text-ink underline underline-offset-2">
-              Start an organization
-            </Link>
-          </p>
-        )
-      }
     >
       <input type="hidden" name="next" value={back} />
       {reset === "1" && (
         <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
           Your password is changed. Sign in with the new one.
+        </p>
+      )}
+      {reset === "setup" && (
+        <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+          Your password is saved. Sign in to get started.
         </p>
       )}
       <div>
