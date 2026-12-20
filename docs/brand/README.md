@@ -11,7 +11,7 @@ The mark is a faceted songbird. *Carmia* comes from the Latin *carmen*, "song"; 
 | `carmia-wordmark.svg`, `carmia-wordmark-reverse.svg` | The name alone. |
 | `carmia-app-icon.svg` | App icon: the bird on a cream tile (primary). |
 | `carmia-app-icon-dark.svg` | App icon on the dark-green band (alternative). |
-| `carmia-favicon.svg` | Browser tab icon: a simplified seven-facet bird so it holds up at 16 px. Same as `apps/studio/src/app/icon.svg` and the `Logo` component. |
+| `carmia-favicon.svg` | Browser tab and app icon: the detailed faceted bird on a cream tile (legible down to 16 px). Same as `apps/studio/src/app/icon.svg`, the `Logo` component and the Carmia Capture icons. |
 
 Colors (the Faceted palette, chosen 2026-12-19):
 
