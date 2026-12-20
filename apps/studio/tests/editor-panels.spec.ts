@@ -33,6 +33,8 @@ test("block library docks left; the settings panel stays in its column", async (
   expect(box.x).toBe(0);
   expect(box.y + box.height).toBeGreaterThanOrEqual(899);
   await expect(library).toContainText("Adds to the end of the lesson");
+  // Reduced motion keeps a short fade (Motion only drops movement): check contrast once it's fully shown.
+  await expect.poll(() => library.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
   const axe = await new AxeBuilder({ page }).include('[role="dialog"][aria-label="Insert block"]').withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);
   await page.keyboard.press("Escape");
