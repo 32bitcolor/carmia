@@ -385,3 +385,20 @@ test("verbose logging downloads a debug bundle after the next capture, then turn
   await finish();
   await page.close();
 });
+
+test("the popup's Advanced settings", async () => {
+  await settings({});
+  const p = await ctx.newPage();
+  await p.setViewportSize({ width: 340, height: 900 });
+  await p.goto(sw.url().replace("background.js", "popup.html"));
+  await p.click("#advanced summary");
+  await p.check('[data-setting="allowServiceWorkers"]');
+  await p.uncheck('[data-patch="webgl"]');
+  await p.check('[data-setting="disablePatches"]');
+  await expect(p.locator('[data-patch="fonts"]')).toBeDisabled();
+  await p.screenshot({ path: OUT + "popup-advanced.png", fullPage: true });
+  const s = (await sw.evaluate(() => chrome.storage.local.get("settings"))) as { settings: Record<string, unknown> };
+  expect(s.settings).toMatchObject({ allowServiceWorkers: true, disablePatches: true, patchesOff: ["webgl"], verbose: false });
+  await p.close();
+  await settings({});
+});
