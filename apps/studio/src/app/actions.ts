@@ -46,32 +46,47 @@ const dummyHash = async () => (g.__cfDummyHash ??= await hashPassword("not-a-rea
 export async function loginAction(_: FormState, form: FormData): Promise<FormState> {
   const email = String(form.get("email") ?? "").trim().toLowerCase().slice(0, 320);
   const password = String(form.get("password") ?? "");
-  const limit = (await preSignInSettings())?.lockoutAttempts ?? 10;
+  const user = await rootPrisma.user.findUnique({ where: { email }, include: { memberships: { where: { org: { status: "ACTIVE" } }, select: { orgId: true, role: true, disabledAt: true } } } });
+  // Lockout follows the person's organizations (the strictest one); unknown emails get the install's default.
+  const limit = await lockoutLimit(user?.memberships.map((m) => m.orgId) ?? []);
   const ip = await clientIp();
   const wait = throttle.blocked(email, ip, limit);
   if (wait === "ip") return { error: "Too many failed sign-ins from your network. Wait 15 minutes and try again." };
   if (wait === "email") return { error: "Too many attempts. Wait 15 minutes, or ask an owner to reset your password." };
-  const user = await rootPrisma.user.findUnique({ where: { email } });
   // Unknown emails still cost a password check, so response time doesn't reveal who has an account.
   const valid = await verifyPassword(password, user?.passwordHash ?? (await dummyHash()));
   if (!user || !valid) {
     const n = throttle.fail(email, ip);
-    await audit(user ? { id: user.id, name: user.name } : null, limit > 0 && n >= limit ? "auth.locked" : "auth.sign-in-failed", { type: "user", id: user?.id, label: email });
+    const action = limit > 0 && n >= limit ? "auth.locked" : "auth.sign-in-failed";
+    const target = { type: "user", id: user?.id, label: email };
+    // Recorded in each organization the person belongs to (their owners see it), else where audit() decides.
+    const orgs = user?.memberships.map((m) => m.orgId) ?? [];
+    if (orgs.length) for (const o of orgs) await withOrg(o, () => audit({ id: user!.id, name: user!.name }, action, target));
+    else await audit(user ? { id: user.id, name: user.name } : null, action, target);
     return { error: "Email or password is incorrect." };
   }
   if (user.disabledAt) return { error: "This account is suspended. Ask an owner of this Carmia to reactivate it." };
   throttle.succeed(email);
   const active = await startSession(user.id);
   if (!active) {
-    // Every organization they belong to is suspended, removed them, or signs people in with SSO only.
-    const ms = await rootPrisma.membership.findMany({ where: { userId: user.id, disabledAt: null, org: { status: "ACTIVE" } }, select: { orgId: true, role: true } });
-    for (const m of ms) if (!passwordAllowed(await orgSettingsFor(m.orgId), m.role)) return { error: "Your organization uses single sign-on. Use its sign-in button instead." };
+    // Suspended everywhere they belong, removed, or every organization signs people in with SSO only.
+    const open = user.memberships.filter((m) => !m.disabledAt);
+    if (!open.length && user.memberships.length) return { error: "This account is suspended. Ask an owner of your organization to reactivate it." };
+    for (const m of open) if (!passwordAllowed(await orgSettingsFor(m.orgId), m.role)) return { error: "Your organization uses single sign-on. Use its sign-in button instead." };
     return { error: "Your account isn't part of an active organization. Ask an owner to add you." };
   }
   await withOrg(active, () => audit(user, "auth.sign-in", { type: "user", id: user.id, label: email }));
   if (user.mustChangePassword) redirect("/settings/account?tab=security&required=1");
   // Only same-site relative paths (prevents open redirects).
   redirect(safeNext(String(form.get("next") ?? "/")));
+}
+
+/** Failed attempts before an email is locked for 15 minutes: the strictest of these organizations (0 = off). */
+async function lockoutLimit(orgIds: string[]): Promise<number> {
+  if (!orgIds.length) return (await preSignInSettings())?.lockoutAttempts ?? 10;
+  const limits = await Promise.all(orgIds.map(async (o) => (await orgSettingsFor(o)).lockoutAttempts));
+  const on = limits.filter((n) => n > 0);
+  return on.length ? Math.min(...on) : 0;
 }
 
 export async function logoutAction() {

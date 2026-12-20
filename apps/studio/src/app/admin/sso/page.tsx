@@ -46,7 +46,6 @@ export default async function SsoAdmin() {
           <LtiUrl label="Login URL (app tile)" value={`${SSO_START}?org=${current.slug}`} />
         </div>
       </div>
-      <SignInNameForm slug={current.slug} />
       <SsoSettingsForm
         v={{
           ssoEnabled: org.ssoEnabled,
@@ -96,6 +95,7 @@ export default async function SsoAdmin() {
           </div>
         )}
       </div>
+      <SignInNameForm slug={current.slug} />
     </AdminShell>
   );
 }

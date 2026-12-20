@@ -32,7 +32,9 @@ const OLD = "old-password-123";
 const NEW = "brand-new-password-9";
 await db.query(`DELETE FROM "User" WHERE email LIKE 'reset-%@example.test'`);
 const id = `reset-${stamp}`;
-await db.query(`INSERT INTO "User"(id, email, name, "passwordHash", role, "mustChangePassword") VALUES ($1, $2, 'Robin Reset', $3, 'EDITOR', true)`, [id, email, hash(OLD)]);
+await db.query(`INSERT INTO "User"(id, email, name, "passwordHash", "mustChangePassword") VALUES ($1, $2, 'Robin Reset', $3, true)`, [id, email, hash(OLD)]);
+// An editor in the dev account's organization.
+await db.query(`INSERT INTO "Membership"("orgId", "userId", role) SELECT m."orgId", $1, 'EDITOR' FROM "Membership" m JOIN "User" u ON u.id = m."userId" WHERE u.email=$2 ORDER BY m."createdAt" LIMIT 1`, [id, process.env.STUDIO_EMAIL ?? "owner@courseforge.local"]);
 await fetch(`${MOCK}/__reset`, { method: "POST" });
 
 const browser = await chromium.launch();

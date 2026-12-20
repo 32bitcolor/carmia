@@ -18,6 +18,9 @@ const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const OWNER = { email: process.env.OWNER_EMAIL ?? "owner@courseforge.local", password: process.env.OWNER_PASSWORD ?? "dev-password-123" };
 const db = new pg.Client({ connectionString: process.env.DATABASE_URL ?? "postgresql://courseforge:courseforge@localhost:5433/courseforge" });
 await db.connect();
+// The organization the dev account works in (a membership: roles, SSO links and suspension are per organization).
+const ORG = (await db.query(`SELECT m."orgId" FROM "Membership" m JOIN "User" u ON u.id = m."userId" WHERE u.email=$1 ORDER BY m."createdAt" LIMIT 1`, [process.env.OWNER_EMAIL ?? "owner@courseforge.local"])).rows[0].orgId;
+const member = async (id, role) => db.query(`INSERT INTO "Membership"("orgId", "userId", role) VALUES ($1, $2, $3)`, [ORG, id, role]);
 let failures = 0;
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) failures++; };
 const axe = async (page, label) => {
@@ -81,9 +84,9 @@ await new Promise((r) => gw.listen(GW_PORT, "127.0.0.1", r));
 
 /* ---- clean slate ---------------------------------------------------------------------------------------- */
 await db.query(`DELETE FROM "User" WHERE email LIKE '%@sso-${stamp}.test' OR email LIKE '%@sso-e2e.test'`);
-await db.query(`DELETE FROM "ScimGroup"`);
+await db.query(`DELETE FROM "ScimGroup" WHERE "orgId"=$1`, [ORG]);
 await db.query(`DELETE FROM "OAuthClient" WHERE name LIKE 'E2E gateway%'`);
-await db.query(`UPDATE "OrgSettings" SET "ssoEnabled"=false, "ssoIssuer"=NULL, "ssoClientId"=NULL, "ssoClientSecret"=NULL, "ssoPasswordSignIn"='everyone', "roleGroups"='{}', "scimTokenHash"=NULL, "ssoAutoCreate"=true, "ssoDefaultRole"='EDITOR'`);
+await db.query(`UPDATE "OrgSettings" SET "ssoEnabled"=false, "ssoIssuer"=NULL, "ssoClientId"=NULL, "ssoClientSecret"=NULL, "ssoPasswordSignIn"='everyone', "roleGroups"='{}', "scimTokenHash"=NULL, "ssoAutoCreate"=true, "ssoDefaultRole"='EDITOR' WHERE id=$1`, [ORG]);
 const D = `sso-${stamp}.test`;
 
 const browser = await chromium.launch();
@@ -94,7 +97,7 @@ const passwordSignIn = async (p, email, password, query = "") => {
   await p.waitForFunction(() => !location.pathname.startsWith("/login") || document.querySelector("form [role=alert]"), null, { timeout: 15_000 });
   return !p.url().includes("/login");
 };
-const role = async (email) => (await db.query(`SELECT role, "disabledAt" FROM "User" WHERE email=$1`, [email])).rows[0];
+const role = async (email) => (await db.query(`SELECT m.role, COALESCE(m."disabledAt", u."disabledAt") AS "disabledAt" FROM "User" u JOIN "Membership" m ON m."userId" = u.id AND m."orgId" = $2 WHERE u.email=$1`, [email, ORG])).rows[0];
 
 /* ---- the owner sets SSO up ------------------------------------------------------------------------------ */
 const admin = await newPage();
@@ -119,7 +122,7 @@ await admin.fill("#groups-OWNER", "CF Admins");
 await admin.fill("#groups-EDITOR", "Instructional Design\nCourse Authors");
 await admin.click("button:has-text('Save')");
 await admin.getByRole("status").filter({ hasText: "Saved" }).waitFor({ timeout: 15_000 });
-const org = (await db.query(`SELECT "ssoEnabled", "ssoClientSecret", "roleGroups" FROM "OrgSettings"`)).rows[0];
+const org = (await db.query(`SELECT "ssoEnabled", "ssoClientSecret", "roleGroups" FROM "OrgSettings" WHERE id=$1`, [ORG])).rows[0];
 check(org.ssoEnabled && org.ssoClientSecret && !org.ssoClientSecret.includes(CLIENT.secret), "SSO is on, and the client secret is stored encrypted");
 check(JSON.stringify(org.roleGroups.EDITOR) === JSON.stringify(["Instructional Design", "Course Authors"]), "the role mapping is saved");
 
@@ -151,19 +154,21 @@ check((await role(ada.email))?.role === "OWNER", "a returning person is matched 
 p1 = await ssoSignIn(await newPage(), { ...ada, groups: ["Instructional Design"] });
 check((await db.query(`SELECT count(*)::int n FROM "User" WHERE email=$1`, [ada.email])).rows[0].n === 1, "no duplicate account on later sign-ins");
 // An existing member (added by hand) is linked by email on their first SSO sign-in.
-await db.query(`INSERT INTO "User"(id, email, name, "passwordHash", role) VALUES ($1, $2, 'Old Hand', '', 'EDITOR')`, [`old-${stamp}`, `old@${D}`]);
+await db.query(`INSERT INTO "User"(id, email, name, "passwordHash") VALUES ($1, $2, 'Old Hand', '')`, [`old-${stamp}`, `old@${D}`]);
+await member(`old-${stamp}`, "EDITOR");
 await ssoSignIn(await newPage(), { sub: `old-${stamp}`, email: `old@${D}`, name: "Old Hand", groups: [] });
-check((await db.query(`SELECT "ssoSubject" FROM "User" WHERE email=$1`, [`old@${D}`])).rows[0].ssoSubject === `${ISSUER}|old-${stamp}`, "an existing member is linked by email");
+check((await db.query(`SELECT m."ssoSubject" FROM "Membership" m JOIN "User" u ON u.id = m."userId" WHERE u.email=$1 AND m."orgId"=$2`, [`old@${D}`, ORG])).rows[0].ssoSubject === `${ISSUER}|old-${stamp}`, "an existing member is linked by email");
 // …but not when the provider says the address isn't verified.
-await db.query(`INSERT INTO "User"(id, email, name, "passwordHash", role) VALUES ($1, $2, 'Unverified', '', 'EDITOR')`, [`unv-${stamp}`, `unv@${D}`]);
+await db.query(`INSERT INTO "User"(id, email, name, "passwordHash") VALUES ($1, $2, 'Unverified', '')`, [`unv-${stamp}`, `unv@${D}`]);
+await member(`unv-${stamp}`, "EDITOR");
 const pu = await ssoSignIn(await newPage(), { sub: `unv-${stamp}`, email: `unv@${D}`, name: "X", extra: { email_verified: false } });
 check(pu.url().includes("/login") && /verified/i.test(await pu.locator("main [role=alert]").first().innerText()), "an unverified email isn't linked to an existing account");
 
 /* ---- refusals -------------------------------------------------------------------------------------------- */
-await db.query(`UPDATE "User" SET "disabledAt"=now() WHERE email=$1`, [viewer.email]);
+await db.query(`UPDATE "Membership" SET "disabledAt"=now() WHERE "orgId"=$2 AND "userId"=(SELECT id FROM "User" WHERE email=$1)`, [viewer.email, ORG]);
 const ps = await ssoSignIn(await newPage(), viewer);
 check(ps.url().includes("/login") && /suspended/i.test(await ps.locator("main [role=alert]").first().innerText()), "a suspended member can't sign in with SSO");
-await db.query(`UPDATE "User" SET "disabledAt"=NULL WHERE email=$1`, [viewer.email]);
+await db.query(`UPDATE "Membership" SET "disabledAt"=NULL WHERE "orgId"=$2 AND "userId"=(SELECT id FROM "User" WHERE email=$1)`, [viewer.email, ORG]);
 await db.query(`UPDATE "OrgSettings" SET "ssoAutoCreate"=false`);
 const pn = await ssoSignIn(await newPage(), { sub: `new-${stamp}`, email: `new@${D}`, name: "New Person" });
 check(pn.url().includes("/login") && /no Carmia account/i.test(await pn.locator("main [role=alert]").first().innerText()), "with account creation off, an unknown person is told to ask an owner");
@@ -218,7 +223,7 @@ const grace = { schemas: [USER], userName: `grace@${D}`, externalId: `jc-${stamp
 const created = await scim("POST", "/Users", grace);
 check(created.status === 201 && created.body.id && created.body.userName === grace.userName && created.body.active === true, "POST /Users creates a member (201)");
 const gid = created.body.id;
-const gRow = (await db.query(`SELECT name, role, "passwordHash", "scimManaged" FROM "User" WHERE id=$1`, [gid])).rows[0];
+const gRow = (await db.query(`SELECT u.name, m.role, u."passwordHash", m."scimManaged" FROM "User" u JOIN "Membership" m ON m."userId" = u.id AND m."orgId" = $2 WHERE u.id=$1`, [gid, ORG])).rows[0];
 check(gRow.name === "Grace Hopper" && gRow.role === "VIEWER" && gRow.passwordHash === "" && gRow.scimManaged, "…named, with the default role (viewer, as set above), no password, marked as provisioned");
 check((await scim("GET", `/Users?filter=${encodeURIComponent(`userName eq "GRACE@${D}"`)}`)).body.totalResults === 1, "filter userName eq (case-insensitive) finds them");
 check((await scim("GET", `/Users?filter=${encodeURIComponent(`externalId eq "jc-${stamp}-g"`)}`)).body.Resources[0]?.id === gid, "filter externalId eq finds them");
@@ -256,14 +261,14 @@ check((await scim("GET", `/Groups?filter=${encodeURIComponent('displayName eq "c
 check((await scim("POST", "/Groups", { schemas: [GROUP], displayName: "Course Authors" })).status === 409, "a duplicate group name is a 409");
 check((await scim("GET", `/Users/${gid}`)).body.groups.some((g) => g.display === "Course Authors"), "a user shows their groups");
 // The last owner can't be deactivated.
-const owners = (await db.query(`SELECT id FROM "User" WHERE role='OWNER' AND "disabledAt" IS NULL`)).rows.map((r) => r.id);
-await db.query(`UPDATE "User" SET role='EDITOR' WHERE role='OWNER' AND email <> $1`, [OWNER.email]);
+const owners = (await db.query(`SELECT "userId" AS id FROM "Membership" WHERE "orgId"=$1 AND role='OWNER' AND "disabledAt" IS NULL`, [ORG])).rows.map((r) => r.id);
+await db.query(`UPDATE "Membership" SET role='EDITOR' WHERE "orgId"=$1 AND role='OWNER' AND "userId" <> (SELECT id FROM "User" WHERE email=$2)`, [ORG, OWNER.email]);
 const ownerId = (await db.query(`SELECT id FROM "User" WHERE email=$1`, [OWNER.email])).rows[0].id;
 const last = await scim("PATCH", `/Users/${ownerId}`, { schemas: ["urn:ietf:params:scim:api:messages:2.0:PatchOp"], Operations: [{ op: "replace", path: "active", value: false }] });
 check(last.status === 400 && /last active owner/.test(last.body.detail), "the last active owner can't be deactivated");
-await db.query(`UPDATE "User" SET role='OWNER' WHERE id = ANY($1)`, [owners]);
+await db.query(`UPDATE "Membership" SET role='OWNER' WHERE "orgId"=$2 AND "userId" = ANY($1)`, [owners, ORG]);
 const del = await scim("DELETE", `/Users/${gid}`);
-const after = await db.query(`SELECT "disabledAt" FROM "User" WHERE id=$1`, [gid]);
+const after = await db.query(`SELECT "disabledAt" FROM "Membership" WHERE "userId"=$1 AND "orgId"=$2`, [gid, ORG]);
 check(del.status === 204 && after.rows[0]?.disabledAt, "DELETE suspends the member (their courses stay)");
 check((await scim("GET", `/Users/nope`)).status === 404, "an unknown user is a 404");
 await scim("DELETE", `/Groups/${grp.body.id}`);
@@ -275,6 +280,9 @@ check(["client_secret_post", "client_secret_basic", "none"].every((m) => meta.to
 await admin.goto(`${base}/admin/ai`);
 await admin.getByText("Add a gateway client").click();
 await admin.fill("#gw-name", "E2E gateway");
+// The field opens prefilled with JumpCloud's callback: clear it once it's there, then type ours.
+await admin.locator("#gw-uris").waitFor();
+await admin.locator("#gw-uris").clear();
 await admin.fill("#gw-uris", GW_CALLBACK);
 await admin.click("button:has-text('Add client')");
 const codesShown = admin.getByRole("status").filter({ hasText: "shown once" }).locator("code");
@@ -312,8 +320,8 @@ await admin.getByRole("button", { name: "Remove E2E gateway" }).waitFor({ state:
 check((await db.query(`SELECT count(*)::int n FROM "OAuthClient" WHERE id=$1`, [GW_ID])).rows[0].n === 0 && (await mcp({ jsonrpc: "2.0", id: 4, method: "tools/list" })).status === 401, "removing the gateway client disconnects everyone who used it");
 
 /* ---- tidy up -------------------------------------------------------------------------------------------------- */
-await db.query(`UPDATE "OrgSettings" SET "ssoEnabled"=false, "ssoIssuer"=NULL, "ssoClientId"=NULL, "ssoClientSecret"=NULL, "ssoPasswordSignIn"='everyone', "roleGroups"='{}', "scimTokenHash"=NULL, "scimTokenPrefix"=NULL, "ssoButtonLabel"='Sign in with SSO', "ssoDefaultRole"='EDITOR'`);
-await db.query(`DELETE FROM "ScimGroup"`);
+await db.query(`UPDATE "OrgSettings" SET "ssoEnabled"=false, "ssoIssuer"=NULL, "ssoClientId"=NULL, "ssoClientSecret"=NULL, "ssoPasswordSignIn"='everyone', "roleGroups"='{}', "scimTokenHash"=NULL, "scimTokenPrefix"=NULL, "ssoButtonLabel"='Sign in with SSO', "ssoDefaultRole"='EDITOR' WHERE id=$1`, [ORG]);
+await db.query(`DELETE FROM "ScimGroup" WHERE "orgId"=$1`, [ORG]);
 await db.query(`DELETE FROM "User" WHERE email LIKE '%@${D}'`);
 await browser.close();
 idp.close(); gw.close();
