@@ -20,9 +20,6 @@ svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; s
 .sep { width: 1px; align-self: stretch; margin: 4px 2px; background: rgba(255,255,255,.14); }
 .tb { padding: 7px 9px; color: #e6f3f1; } .tb:hover { background: rgba(255,255,255,.1); }
 .tb[aria-expanded="true"], .tb[aria-pressed="true"] { background: rgba(255,255,255,.16); }
-.sim { max-width: 200px; padding: 5px 9px; border-radius: 999px; background: #134f4b; color: #e6f3f1; font-weight: 600; }
-.sim .name { overflow: hidden; text-overflow: ellipsis; }
-.sim .n { font-variant-numeric: tabular-nums; color: #9fd9cf; }
 select.mode { all: unset; cursor: pointer; padding: 7px 26px 7px 9px; border-radius: 8px; color: #e6f3f1; font-weight: 600; background: rgba(255,255,255,.06) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23cfe7e3' fill='none' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 9px center; }
 select.mode option, select.mode optgroup { color: #16181d; background: #fff; }
 .snap { padding: 7px 12px; background: #1a7a72; color: #fff; } .snap:hover { background: #22918a; }
@@ -50,8 +47,6 @@ select.mode option, select.mode optgroup { color: #16181d; background: #fff; }
 .panel .muted { color: #5c616b; font-weight: 400; }
 .ib { padding: 5px; color: #3d4450; } .ib:hover { background: #eef4f3; }
 .group { padding: 10px 12px 4px; }
-.group h3 { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .02em; color: #3d4450; display: flex; align-items: center; gap: 6px; }
-.badge { padding: 1px 7px; border-radius: 999px; background: #e1f3ef; color: #0f5a54; font-size: 11px; font-weight: 700; }
 .items { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .item { display: grid; grid-template-columns: 96px 1fr; gap: 10px; width: 100%; padding: 6px; border-radius: 10px; color: inherit; font-weight: 400; white-space: normal; }
 .item:hover { background: #f1f6f5; }
@@ -92,9 +87,6 @@ textarea { min-height: 76px; resize: vertical; }
 .dialog { width: 420px; max-width: calc(100vw - 32px); max-height: calc(100vh - 48px); overflow: auto; padding: 20px; border-radius: 16px; background: #fff; color: #16181d; box-shadow: 0 24px 60px -16px rgba(0,0,0,.55); display: grid; gap: 12px; }
 .dialog h2 { margin: 0; font-size: 17px; }
 .dialog p { margin: 0; color: #3d4450; }
-.sims { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.sims li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; }
-.sims .n { color: #5c616b; font-size: 12px; white-space: nowrap; }
 
 .flash { position: fixed; inset: 0; pointer-events: none; background: #fff; opacity: 0; transition: opacity .35s; }
 .flash.on { opacity: .35; transition: none; }

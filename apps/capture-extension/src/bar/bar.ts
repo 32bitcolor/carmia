@@ -1,12 +1,12 @@
 /**
- * The capture bar's interface: the bar itself, notices and hints above it, the capture list (grouped by simulation,
- * with each capture's step), the screen-size panel, and the Cancel, New simulation and Finish dialogs.
+ * The capture bar's interface: the bar itself, notices and hints above it, the capture list (each capture with its
+ * step), the screen-size panel, and the Cancel dialog.
  *
  * It lives in a closed shadow root (content.ts makes the host). Capturing itself happens in content.ts, which calls
  * `capture` here for the Capture button; everything else the bar does through the service worker (`send`).
  */
 import { aspectRatio, RECOMMENDED_VIEWPORT, STEP_TYPE_LABELS, STEP_TYPES, VIEWPORT_LIMITS, captureBlockedReason, type StepType } from "@carmia/capture";
-import { CAPTURE_MODES, isClickMode, isScreenshotMode, type CaptureMode, type Session, type SessionCapture, type SessionMessage, type Settings, type SimGroup } from "../protocol";
+import { CAPTURE_MODES, isClickMode, isScreenshotMode, type CaptureMode, type Session, type SessionCapture, type SessionMessage, type Settings } from "../protocol";
 import { BAR_CSS } from "./styles";
 
 type Child = Node | string | null | undefined | false | 0;
@@ -44,8 +44,6 @@ function icon(name: keyof typeof ICON) {
 const mac = /Mac/i.test(navigator.platform);
 export const CAPTURE_KEY = mac ? "Cmd+Shift+C" : "Ctrl+Shift+C";
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-/** After this many captures in one simulation, suggest starting another. */
-export const LONG_SIMULATION = 15;
 
 interface Notice {
   id: string;
@@ -128,15 +126,8 @@ export class Bar {
   }
 
   setSession(s: Session | null) {
-    const prev = this.session;
     this.session = s;
     if (!s) return this.unmount();
-    // A simulation that just got long: suggest a new one (once per simulation).
-    const n = s.captures.filter((c) => c.groupKey === s.activeGroup).length;
-    if (n >= LONG_SIMULATION && !(s.nudged ?? []).includes(s.activeGroup) && prev) {
-      void this.deps.send({ type: "session-flag", flag: "nudged", value: s.activeGroup });
-      this.info("long", "Many captures in this simulation", "Concise simulations (8–15 steps) work best. Start a new one for the next task.", [{ label: "New simulation", primary: true, run: () => this.openNewGroup() }]);
-    }
     this.renderBar();
     this.renderNotes();
     if (this.panel) this.renderPanel();
@@ -149,9 +140,6 @@ export class Bar {
 
   private get mode(): CaptureMode {
     return this.session?.mode ?? "click";
-  }
-  private get group(): SimGroup | undefined {
-    return this.session?.groups.find((g) => g.key === this.session!.activeGroup);
   }
   /** Why this page can't be captured (the organization's policy), or null. */
   get blocked(): string | null {
@@ -217,8 +205,6 @@ export class Bar {
     const s = this.session;
     if (!s) return;
     const focused = this.root.activeElement?.getAttribute("data-k");
-    const g = this.group;
-    const inGroup = s.captures.filter((c) => c.groupKey === s.activeGroup).length;
     const blocked = !!this.blocked;
     const shot = isScreenshotMode(s.mode);
     const modeSel = h("select", { class: "mode", "aria-label": "Capture mode", "data-k": "mode", title: "Capture mode" });
@@ -237,12 +223,6 @@ export class Bar {
     this.barEl.replaceChildren(
       ...([
       h("span", { class: "brand" }, h("span", { class: `dot${blocked ? " blocked" : clickMode && s.paused ? " paused" : ""}`, "aria-hidden": "true" }), "Carmia"),
-      h(
-        "button",
-        { type: "button", class: "sim", "data-k": "sim", title: "Active simulation: open the captures", "aria-label": `Active simulation: ${g?.name || "Simulation"}, ${plural(inGroup, "capture")}`, onclick: () => this.togglePanel("list") },
-        h("span", { class: "name" }, g?.name || "Simulation"),
-        h("span", { class: "n" }, String(inGroup)),
-      ),
       modeSel,
       clickMode &&
         h(
@@ -269,7 +249,6 @@ export class Bar {
         icon("screen"),
         `${innerWidth} × ${innerHeight}`,
       ),
-      h("button", { type: "button", class: "tb newsim", "data-k": "newsim", title: "Start a new simulation", onclick: () => this.openNewGroup() }, icon("plus"), "New simulation"),
       h("button", { type: "button", class: "done", "data-k": "finish", onclick: () => this.finish() }, "Finish"),
       h("button", { type: "button", class: "x cancel", "data-k": "cancel", "aria-label": "Cancel session", title: "Cancel session", onclick: () => this.openCancel() }, icon("x")),
       ].filter(Boolean) as Node[]),
@@ -331,16 +310,15 @@ export class Bar {
 
   private captureList() {
     const s = this.session!;
-    const groups = s.groups.filter((g) => g.key === s.activeGroup || s.captures.some((c) => c.groupKey === g.key));
     const el = h(
       "div",
       { class: "panel list", role: "region", "aria-label": "Captures in this session" },
       h("header", {}, h("span", { class: "grow" }, "Captures ", h("span", { class: "muted" }, `· ${s.captures.length}`)), h("button", { type: "button", class: "ib", "aria-label": "Close captures", onclick: () => this.closePanel() }, icon("x"))),
     );
-    for (const g of groups) {
-      const caps = s.captures.filter((c) => c.groupKey === g.key);
-      const sec = h("section", { class: "group", "data-group": g.name }, h("h3", {}, g.name || "Simulation", g.key === s.activeGroup && h("span", { class: "badge" }, "Active")));
-      if (!caps.length) sec.append(h("p", { class: "empty" }, "Capture a step to start this simulation."));
+    {
+      const caps = s.captures;
+      const sec = h("section", { class: "group" });
+      if (!caps.length) sec.append(h("p", { class: "empty" }, "Nothing captured yet."));
       else
         sec.append(
           h(
@@ -566,67 +544,9 @@ export class Bar {
     );
   }
 
-  openNewGroup() {
-    const s = this.session!;
-    const input = h("input", { type: "text", id: "cf-sim-name", maxlength: 120, value: `Simulation ${s.groups.filter((g) => s.captures.some((c) => c.groupKey === g.key)).length + 1}` });
-    const start = async (e?: Event) => {
-      e?.preventDefault();
-      const r = await this.deps.send<Session>({ type: "new-group", name: input.value });
-      this.closeDialog();
-      if (r && "tabId" in r) {
-        this.setSession(r);
-        this.notify({ id: "say", kind: "note", title: "New simulation started", text: `Captures now go into “${this.group?.name}”.`, ttl: 3500 });
-      }
-    };
-    this.openDialog(
-      h(
-        "form",
-        { class: "newsim-dialog", onsubmit: start },
-        h("h2", {}, "New simulation"),
-        h("p", {}, "Captures from now on go into a new simulation. Concise simulations (8–15 steps) work best."),
-        h("div", { style: "display:grid;gap:4px" }, h("label", { class: "lbl", for: "cf-sim-name" }, "Name"), input),
-        h("div", { class: "row end" }, h("button", { type: "button", class: "btn", onclick: () => this.closeDialog() }, "Cancel"), h("button", { type: "submit", class: "btn primary" }, "Start simulation")),
-      ),
-      "New simulation",
-      input,
-    );
-    input.select();
-  }
-
-  /** Finish: with captures, review the simulations (rename them), then Create; with none, just end. */
+  /** Finish: end the session; the captures are already saved in the collection. */
   async finish() {
-    const s = this.session!;
-    const groups = s.groups.filter((g) => s.captures.some((c) => c.groupKey === g.key));
-    if (!groups.length) {
-      await this.deps.send({ type: "finish" });
-      return this.unmount();
-    }
-    const inputs = groups.map((g, i) => h("input", { type: "text", maxlength: 120, value: g.name || `Simulation ${i + 1}`, "aria-label": `Name of simulation ${i + 1}`, "data-key": g.key }));
-    const create = async (e?: Event) => {
-      e?.preventDefault();
-      const named = groups.map((g, i) => ({ key: g.key, name: inputs[i]!.value.trim() || g.name || `Simulation ${i + 1}` }));
-      const btn = this.dialogEl?.querySelector<HTMLButtonElement>(".create");
-      if (btn) btn.disabled = true;
-      const r = await this.deps.send<Session | { ok: false; error: string }>({ type: "rename-groups", groups: named });
-      if (r && !("tabId" in r)) {
-        if (btn) btn.disabled = false;
-        return this.say(r.error, true);
-      }
-      this.closeDialog();
-      await this.deps.send({ type: "finish" });
-      this.unmount();
-    };
-    this.openDialog(
-      h(
-        "form",
-        { class: "review-dialog", onsubmit: create },
-        h("h2", {}, groups.length > 1 ? "Review your simulations" : "Review your simulation"),
-        h("p", {}, `${plural(s.captures.length, "capture")} in ${plural(groups.length, "simulation")}. Name ${groups.length > 1 ? "each one" : "it"}, then create. You can change everything in Carmia later.`),
-        h("ol", { class: "sims" }, ...groups.map((g, i) => h("li", {}, inputs[i]!, h("span", { class: "n" }, plural(s.captures.filter((c) => c.groupKey === g.key).length, "screen"))))),
-        h("div", { class: "row end" }, h("button", { type: "button", class: "btn", onclick: () => this.closeDialog() }, "Back to capturing"), h("button", { type: "submit", class: "btn primary create" }, "Create")),
-      ),
-      "Review simulations",
-      inputs[0],
-    );
+    await this.deps.send({ type: "finish" });
+    this.unmount();
   }
 }

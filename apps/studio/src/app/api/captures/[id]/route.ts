@@ -3,7 +3,7 @@ import { captureCaller, stepFields } from "@/lib/web-captures";
 
 /**
  * One capture, from the capture bar while capturing:
- *   PATCH { stepText?, stepType?, groupKey?, groupName?, name? }: write its step (anyone but a viewer);
+ *   PATCH { stepText?, stepType?, name? }: write its step (anyone but a viewer);
  *   DELETE: remove it (owners, or whoever captured it), renumbering the screens after it.
  */
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -17,7 +17,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   return c.run(async () => {
     const cap = await prisma.webCapture.findUnique({ where: { id }, select: { id: true } });
     if (!cap) return Response.json({ error: "That capture doesn't exist any more." }, { status: 404 });
-    const row = await prisma.webCapture.update({ where: { id }, data, select: { id: true, position: true, name: true, stepText: true, stepType: true, groupKey: true, groupName: true } });
+    const row = await prisma.webCapture.update({ where: { id }, data, select: { id: true, position: true, name: true, stepText: true, stepType: true } });
     return Response.json(row);
   });
 }

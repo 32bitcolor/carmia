@@ -1406,9 +1406,6 @@ model WebCapture {
   scroll       Json                 @default("[]")
   /// "web" (an HTML capture) or "image" (a screenshot, stored as a one-image document so every viewer shows it).
   kind         String               @default("web")
-  /// The simulation (Navattic's "flow") this screen belongs to, chosen while capturing: a key its screens share, and its name.
-  groupKey     String               @default("")
-  groupName    String               @default("")
   /// Written while capturing: the step's text, and how it shows: "tooltip", "modal" or "none" (capture only).
   stepText     String               @default("")
   stepType     String               @default("tooltip")

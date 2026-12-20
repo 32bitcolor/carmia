@@ -5,13 +5,11 @@ import { capturePolicy, captureCaller, describeElement, imageCaptureHtml, isSha,
 const num = (v: unknown, lo: number, hi: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo);
 const cfId = (v: unknown) => (typeof v === "string" && /^\d{1,9}$/.test(v) ? v : null);
 
-/** What the extension sends besides the capture itself (0.4): the kind, the simulation and the step. */
+/** What the extension sends besides the capture itself (0.4): the kind and the step. */
 type Upload = Partial<CaptureUpload> & {
   kind?: "web" | "image";
   /** A screenshot: the PNG or JPEG, uploaded first like any capture file. */
   image?: { sha256?: unknown; mime?: unknown };
-  groupKey?: unknown;
-  groupName?: unknown;
   stepText?: unknown;
   stepType?: unknown;
 };

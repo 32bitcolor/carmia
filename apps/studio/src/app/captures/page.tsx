@@ -24,7 +24,7 @@ export default async function CapturesPage() {
           <div>
             <h1 className="text-[28px] font-bold tracking-tight">Captures</h1>
             <p className="mt-1 max-w-2xl text-sm text-ink-2">
-              Screens of your software, captured as real web pages with the Carmia Capture extension: crisp at any size, with every word editable. Each click while capturing marks what to click next, ready to become a guided simulation.
+              Screens of your software, captured as real web pages with the Carmia Capture extension: crisp at any size, with every word editable. Put them in your courses and change any word without retaking them.
             </p>
           </div>
           <Link href="/help/web-captures" className="btn-ghost border border-line">

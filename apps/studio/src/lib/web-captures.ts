@@ -217,24 +217,10 @@ export function imageCaptureHtml(sha: string, title: string): string {
   return `<!DOCTYPE html><html data-cf="0"><head data-cf="1"><meta charset="utf-8" data-cf="2"><title data-cf="3">${esc(title)}</title><style data-cf="4">html,body{margin:0;background:#fff}img{display:block;width:100%;height:auto}</style></head><body data-cf="5"><img data-cf="6" alt="${esc(title || "Screenshot")}" src="cf-asset:${sha}"></body></html>`;
 }
 
-/** Simulations (groups) in a collection, in the order they were first captured, with their screen counts. */
-export async function collectionGroups(collectionId: string): Promise<{ key: string; name: string; count: number }[]> {
-  const rows = await prisma.webCapture.findMany({ where: { collectionId }, orderBy: { position: "asc" }, select: { groupKey: true, groupName: true } });
-  const groups = new Map<string, { key: string; name: string; count: number }>();
-  for (const r of rows) {
-    const g = groups.get(r.groupKey) ?? { key: r.groupKey, name: r.groupName, count: 0 };
-    g.count++;
-    groups.set(r.groupKey, g);
-  }
-  return [...groups.values()];
-}
-
 /** Clean step fields from a request: text up to 2,000 characters, a known type. */
-export function stepFields(body: { stepText?: unknown; stepType?: unknown; groupKey?: unknown; groupName?: unknown }) {
-  const out: { stepText?: string; stepType?: string; groupKey?: string; groupName?: string } = {};
+export function stepFields(body: { stepText?: unknown; stepType?: unknown }) {
+  const out: { stepText?: string; stepType?: string } = {};
   if (typeof body.stepText === "string") out.stepText = body.stepText.trim().slice(0, 2000);
   if (typeof body.stepType === "string" && (STEP_TYPES as readonly string[]).includes(body.stepType)) out.stepType = body.stepType;
-  if (typeof body.groupKey === "string" && /^[\w-]{0,64}$/.test(body.groupKey)) out.groupKey = body.groupKey;
-  if (typeof body.groupName === "string") out.groupName = body.groupName.trim().slice(0, 120);
   return out;
 }

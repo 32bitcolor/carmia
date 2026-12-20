@@ -1,6 +1,8 @@
 # Carmia Capture: plan
 
-A Chrome extension captures screens of any web app as **editable HTML**. Authors edit the captures in Carmia and turn them into **interactive simulations**: a course block where learners click through the app with guidance. Research: `docs/research/navattic-capture-research.md`.
+A Chrome extension captures screens of any web app as **editable HTML**. Authors edit the captures in Carmia, put them in courses as screenshots, and **recapture** them when the app changes, so a course's screenshots stay current.
+
+**Scope (decided 2026-12-20):** Carmia Capture is for course screenshots kept up to date. It is **not** for building simulations or interactive demos: no simulation grouping, no Simulation block. Navattic is the reference for capture quality and editing, not for its demo features. Research: `docs/research/navattic-capture-research.md`.
 
 It replaces the headless screenshot feature (`FEATURE_SCREEN_CAPTURE`, off) once it covers it.
 
@@ -14,7 +16,7 @@ It replaces the headless screenshot feature (`FEATURE_SCREEN_CAPTURE`, off) once
   - Captures render in an iframe sandboxed without `allow-scripts`, under a CSP that blocks network access except Carmia's own assets.
   - Password fields are always emptied.
 - **Removing is the only redaction.** As Navattic warns, blur and hide leave data in the capture. The editor offers a **Redact** that rewrites the text, and says so.
-- **One renderer:** simulations play in the course player (ADR 0001). The capture viewer is shared by the editor and the player.
+- **One renderer** (ADR 0001): the capture viewer is shared by the editor and the course player.
 
 ## Capture format (`cf-capture/1`)
 
@@ -103,11 +105,9 @@ The research behind this phase is `docs/research/navattic-capture-deep-dive.md`.
 
 - **Modes:** Manual (button, Shift+click, Ctrl/Cmd+Shift+C), Click to capture (with **Pause** and **Resume**), Screenshot and Click to screenshot (stored as image captures). Video recording comes later.
 - **"Cancel session?"** dialog: captures so far are kept; Continue or Cancel.
-- **Capture list in the bar, grouped by simulation.** Open a capture, delete it, or write its step text and choose its type (Tooltip, Modal, Capture only) while capturing.
-- **New simulation** (Navattic's "New flow") while capturing:
-  - an active badge;
-  - a "Many captures in this simulation" nudge at 15;
-  - a review screen at Finish: rename, then Create.
+- **Capture list in the bar.** Open a capture, delete it, or write its step text and choose its type (Tooltip, Modal, Capture only) while capturing.
+- **Finish** ends the session and opens the collection. (Simulation grouping was built, then removed in 0.4.2: out of scope.)
+- **Loaded screens only (0.4.1):** a click on a page that's still loading is held until it settles (up to 5 s), captured, then handed on.
 - **Viewport panel:** width × height (320–3840 × 240–2160), the aspect ratio, a "Collection" preset, and **Resize to match collection?**.
 - **Site access:** request each host when it's first needed, instead of asking for `<all_urls>` at install. Organization settings for a domain allowlist and blocklist.
 
@@ -158,26 +158,19 @@ The editor is full-screen, modeled on Navattic's.
 - unit tests for every op (apply and idempotence);
 - an editor e2e that selects, edits, undoes, reloads and restores a version.
 
-### Phase 2: the Simulation block
+### Phase 2: keep screenshots current (next)
 
-- A `simulation` block: steps over captures.
-  - **Step types:** tooltip anchored to a `cf` (click the anchor to advance), modal, or capture only.
-  - **On a step:** beacons, hover tips, an input trigger ("type the group name"), and zoom.
-- **Practice mode** (learners must click the right element; wrong clicks get a hint) and **Watch mode** (autoplay with an animated cursor). This is the learning angle Navattic lacks.
-- **Building steps:** generated from a click-to-capture session (one capture, one step, anchored to the clicked element), then edited in the block's panel.
-- **Responsive:** scale to width by default; Fixed and Contain as options.
-- **Player:** lazy-loaded so the initial budget is untouched; accessible (keyboard path to the anchor, announced step text); exported in SCORM, xAPI and cmi5 with its assets.
-- **Results:** completion and practice accuracy are reported like a knowledge check.
+- **Recapture** one capture: the extension opens the capture's URL in a tab with the bar; Capture replaces it as a new version.
+  - The capture's edits (text, hide, blur, redact, images…) are re-applied to the new version; edits whose elements are gone are listed, not silently dropped.
+  - A **Compare** view (old and new side by side) before keeping it; Undo restores the previous version.
+- **Recapture all** in a collection: walk its screens in order, one recapture each, with Skip.
+- Later: captures placed in courses, so a recapture updates every course that shows it.
 
-### Phase 3: collection-wide and AI
+### Phase 3: collection-wide and AI (not scheduled)
 
 - **Apply edits across collection:** **Match elements** (a structural fingerprint of the element and its ancestors) or **Match intent** (AI), with a side-by-side review and "Apply to N captures".
 - **Bulk AI edit** through the AI gateway: **Anonymize** (real names, emails, numbers and companies become consistent fake values) and free-form edits. Planned, reviewed, applied, and revertible.
 - **Copy section from another capture** (the same sidebar everywhere).
-- **Recapture:**
-  - the extension opens at the capture's URL;
-  - a **Compare captures** slider, then Replace, which creates a new version;
-  - anchors re-matched, and missing ones flagged rather than silently dropped.
 - **Responsiveness** (Scale width, Responsive, Scale width and height, Fixed, Contain, Inherit) and **device frames** (with "Apply across collection").
 - **Personalization variables** (learner name, organization) from the LMS or share link.
 - **Video mode** (tab capture with trim), plus image capture tools: crop, blur boxes, draw.

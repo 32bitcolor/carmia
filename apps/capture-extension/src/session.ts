@@ -1,6 +1,6 @@
 /**
  * Capture sessions (service worker side): starting one (from the popup or a Carmia start page), the mode, pause,
- * simulations (groups), the captures taken so far with their step text, screenshots and thumbnails, resizing the
+ * the captures taken so far with their step text, screenshots and thumbnails, resizing the
  * window, the organization's domain policy, site access, and ending (Finish or Cancel).
  *
  * The session lives in chrome.storage.local ("session"); every change goes through `mutate`, one at a time, so
@@ -8,7 +8,7 @@
  */
 import { syncSessionScripts } from "./session-scripts";
 import { captureBlockedReason, isSafeImage, VIEWPORT_LIMITS } from "@carmia/capture";
-import type { CaptureMode, Connection, RawCapture, Session, SessionCapture, SessionMessage, SimGroup, ToBar } from "./protocol";
+import type { CaptureMode, Connection, RawCapture, Session, SessionCapture, SessionMessage, ToBar } from "./protocol";
 import { isScreenshotMode } from "./protocol";
 import { accessGranted, badge, hasAccess, hasAllSites, originOf, requestAccess } from "./siteAccess";
 
@@ -24,18 +24,14 @@ async function api<T>(conn: Connection, path: string, init: RequestInit = {}): P
 const json = (method: string, body: unknown): RequestInit => ({ method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 const newKey = () => crypto.randomUUID().slice(0, 12);
-const groupName = (n: number) => `Simulation ${n}`;
 
 /** Fill in what older or hand-made sessions lack. */
 export function normalize(s: Session | undefined | null): Session | null {
   if (!s) return null;
-  const key = s.activeGroup || s.groups?.[0]?.key || "";
   return {
     ...s,
     mode: s.mode ?? (s.clickToCapture === false ? "manual" : "click"),
     paused: s.paused ?? false,
-    groups: s.groups?.length ? s.groups : [{ key, name: "" }],
-    activeGroup: key,
     captures: s.captures ?? [],
     collectionViewport: s.collectionViewport ?? { width: 0, height: 0 },
     policy: s.policy ?? null,
@@ -118,10 +114,10 @@ interface CollectionInfo {
   name: string;
   count: number;
   viewport: { width: number; height: number };
-  groups: { key: string; name: string; count: number }[];
+
 }
 
-/** Start capturing a tab into a collection: the collection's simulations and size, and the organization's policy. */
+/** Start capturing a tab into a collection: the collection's size and the organization's policy. */
 export async function beginSession(opts: { tabId: number; collectionId: string; mode: CaptureMode; fromPage?: boolean; navigateTo?: string }): Promise<{ ok: boolean; error?: string }> {
   const conn = await get<Connection>("connection");
   if (!conn) return { ok: false, error: "Carmia Capture isn't connected. Select its icon in Chrome's toolbar and connect it first." };
@@ -136,7 +132,6 @@ export async function beginSession(opts: { tabId: number; collectionId: string; 
     const blocked = captureBlockedReason(opts.navigateTo, policy);
     if (blocked) return { ok: false, error: blocked };
   }
-  const first: SimGroup = { key: newKey(), name: groupName(col.groups.filter((g) => g.key || g.name).length + 1) };
   const session: Session = {
     tabId: opts.tabId,
     collectionId: col.id,
@@ -145,8 +140,6 @@ export async function beginSession(opts: { tabId: number; collectionId: string; 
     mode: opts.mode,
     paused: false,
     fromPage: opts.fromPage,
-    groups: [first],
-    activeGroup: first.key,
     captures: [],
     collectionViewport: col.viewport,
     policy,
@@ -190,12 +183,6 @@ export async function pageStart(m: { collectionId: string; url: string; mode?: C
 
 /* ----------------------------------------------------------------------------- saving captures */
 
-/** What a capture upload carries about the session (its simulation). */
-export function uploadFields(s: Session) {
-  const g = s.groups.find((x) => x.key === s.activeGroup);
-  return { groupKey: s.activeGroup, groupName: g?.name ?? "" };
-}
-
 /** Why this page can't be captured under the organization's policy, or null. */
 export const blockedReason = (s: Session, url: string) => captureBlockedReason(url, s.policy);
 
@@ -203,7 +190,7 @@ export const blockedReason = (s: Session, url: string) => captureBlockedReason(u
 export async function recordCapture(r: { id: string; position: number; count: number; kind?: "web" | "image"; clicked?: string | null }, raw: { ref?: string; url: string; title: string }) {
   return mutate((s) => {
     s.count = r.count;
-    s.captures.push({ id: r.id, ref: raw.ref ?? r.id, position: r.position, kind: r.kind ?? "web", groupKey: s.activeGroup, title: raw.title, url: raw.url, stepText: "", stepType: "tooltip", clicked: r.clicked ?? null } satisfies SessionCapture);
+    s.captures.push({ id: r.id, ref: raw.ref ?? r.id, position: r.position, kind: r.kind ?? "web", title: raw.title, url: raw.url, stepText: "", stepType: "tooltip", clicked: r.clicked ?? null } satisfies SessionCapture);
   });
 }
 
@@ -280,7 +267,7 @@ async function saveScreenshot(m: Extract<SessionMessage, { type: "save-screensho
   try {
     const { missing } = await api<{ missing: string[] }>(conn, "/api/captures/assets/check", json("POST", { sha256: [sha] }));
     if (missing.includes(sha)) await api(conn, `/api/captures/assets/${sha}`, { method: "PUT", headers: { "content-type": mime }, body: buf });
-    const body = { format: "cf-capture/1", kind: "image", image: { sha256: sha, mime }, url: m.url, title: m.title, viewport: m.viewport, click: m.click, capturedAt: new Date().toISOString(), extension: VERSION, ...uploadFields(s) };
+    const body = { format: "cf-capture/1", kind: "image", image: { sha256: sha, mime }, url: m.url, title: m.title, viewport: m.viewport, click: m.click, capturedAt: new Date().toISOString(), extension: VERSION };
     const r = await api<{ id: string; position: number; count: number }>(conn, `/api/captures/collections/${s.collectionId}/captures`, json("POST", body));
     const session = await recordCapture({ ...r, kind: "image" }, { ref: m.ref, url: m.url, title: m.title });
     return { ok: true, count: r.count, session };
@@ -325,7 +312,7 @@ export async function handleSessionMessage(m: { type: string }, sender: Sender):
   const fromTab = sender.tab?.id;
   // Carmia Capture's own pages (the popup) may act on the session too; web pages only from the captured tab.
   if (msg.type === "session") return fromTab !== undefined && fromTab === s?.tabId ? s : null;
-  const known = ["set-click-to-capture", "finish", "set-mode", "pause", "grab", "save-screenshot", "thumbs", "update-capture", "delete-capture", "new-group", "rename-groups", "cancel", "resize", "session-flag", "request-access"];
+  const known = ["set-click-to-capture", "finish", "set-mode", "pause", "grab", "save-screenshot", "thumbs", "update-capture", "delete-capture", "cancel", "resize", "session-flag", "request-access"];
   if (!known.includes(msg.type)) return undefined;
   if (!s) return fail("No capture session is running.");
   const ownPage = !!sender.url?.startsWith(chrome.runtime.getURL(""));
@@ -383,27 +370,6 @@ export async function handleSessionMessage(m: { type: string }, sender: Sender):
         if (gone) await chrome.storage.session.remove(`${THUMBS}:${gone.ref}`);
       });
     }
-    case "new-group":
-      return mutate((x) => {
-        const key = newKey();
-        const name = msg.name.trim().slice(0, 120) || groupName(x.groups.length + 1);
-        // An empty simulation the person moves on from is dropped.
-        x.groups = x.groups.filter((g) => g.key !== x.activeGroup || x.captures.some((c) => c.groupKey === g.key));
-        x.groups.push({ key, name });
-        x.activeGroup = key;
-      });
-    case "rename-groups": {
-      if (!conn) return fail("Carmia Capture isn't connected.");
-      const groups = msg.groups.filter((g) => g.name.trim()).map((g) => ({ key: g.key, name: g.name.trim().slice(0, 120) }));
-      try {
-        await api(conn, `/api/captures/collections/${s.collectionId}`, json("PATCH", { groups }));
-      } catch (e) {
-        return fail(e instanceof Error ? e.message : "The simulations weren't renamed.");
-      }
-      return mutate((x) => {
-        for (const g of x.groups) g.name = groups.find((n) => n.key === g.key)?.name ?? g.name;
-      });
-    }
     case "finish":
       await end(s, { toCollection: true });
       await pushStatus(null, s.tabId);
@@ -418,7 +384,6 @@ export async function handleSessionMessage(m: { type: string }, sender: Sender):
       return mutate((x) => {
         if (msg.flag === "resizeOffered") x.resizeOffered = true;
         else if (msg.flag === "hintDismissed") x.hintDismissed = true;
-        else if (msg.flag === "nudged" && msg.value) x.nudged = [...new Set([...(x.nudged ?? []), msg.value])];
         else if (msg.flag === "dismissed" && msg.value) x.dismissed = [...new Set([...(x.dismissed ?? []), msg.value])];
       });
     case "request-access": {

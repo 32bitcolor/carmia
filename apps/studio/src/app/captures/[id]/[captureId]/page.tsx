@@ -43,7 +43,6 @@ export default async function CapturePage({ params }: { params: Promise<{ id: st
             <h1 className="mt-1 truncate text-[22px] font-bold tracking-tight">{cap.name}</h1>
             <p className="truncate text-[13px] text-ink-3">
               {cap.kind === "image" ? "Screenshot · " : ""}
-              {cap.groupName ? `${cap.groupName} · ` : ""}
               {cap.url} · {vp.width}×{vp.height}
               {cap.click ? (cap.kind === "image" ? " · the ring marks where you clicked" : " · the outlined element is what was clicked next") : ""}
             </p>

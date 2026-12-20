@@ -1,32 +1,58 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Image as ImageIcon, MousePointerClick } from "lucide-react";
-import { STEP_TYPE_LABELS, VIEWPORT_LIMITS, aspectRatio, type StepType } from "@carmia/capture";
+import {
+  STEP_TYPE_LABELS,
+  VIEWPORT_LIMITS,
+  aspectRatio,
+  type StepType,
+} from "@carmia/capture";
 import { AppShell } from "@/components/AppShell";
-import { CaptureFrame, type CaptureView } from "@/components/captures/CaptureFrame";
+import {
+  CaptureFrame,
+  type CaptureView,
+} from "@/components/captures/CaptureFrame";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { deleteCollectionAction, renameCollectionAction, setCollectionSizeAction } from "../actions";
+import {
+  deleteCollectionAction,
+  renameCollectionAction,
+  setCollectionSizeAction,
+} from "../actions";
 
 export const metadata = { title: "Captures" };
 
-export default async function CollectionPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CollectionPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const { id } = await params;
   const user = await requireUser();
   const col = await prisma.webCaptureCollection.findUnique({
     where: { id },
-    include: { createdBy: { select: { name: true } }, captures: { orderBy: { position: "asc" }, select: { id: true, name: true, url: true, viewport: true, scroll: true, click: true, version: true, position: true, kind: true, groupKey: true, groupName: true, stepText: true, stepType: true } } },
+    include: {
+      createdBy: { select: { name: true } },
+      captures: {
+        orderBy: { position: "asc" },
+        select: {
+          id: true,
+          name: true,
+          url: true,
+          viewport: true,
+          scroll: true,
+          click: true,
+          version: true,
+          position: true,
+          kind: true,
+          stepText: true,
+          stepType: true,
+        },
+      },
+    },
   });
   if (!col) notFound();
   const canEdit = user.role === "OWNER" || col.createdById === user.id;
-  // Simulations (chosen while capturing), in the order they were first captured. Screens keep their collection-wide numbers.
-  const groups: { key: string; name: string; captures: typeof col.captures }[] = [];
-  for (const c of col.captures) {
-    let g = groups.find((x) => x.key === c.groupKey);
-    if (!g) groups.push((g = { key: c.groupKey, name: c.groupName, captures: [] }));
-    g.captures.push(c);
-  }
-  const grouped = groups.length > 1 || !!groups[0]?.name;
   const host = (u: string) => {
     try {
       return new URL(u).host + new URL(u).pathname.replace(/\/$/, "");
@@ -47,105 +73,172 @@ export default async function CollectionPage({ params }: { params: Promise<{ id:
           <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
             <div className="min-w-0">
               {canEdit ? (
-                <form action={renameCollectionAction} className="flex items-center gap-2">
+                <form
+                  action={renameCollectionAction}
+                  className="flex items-center gap-2"
+                >
                   <input type="hidden" name="id" value={col.id} />
-                  <label className="sr-only" htmlFor="col-name">Collection name</label>
-                  <input id="col-name" name="name" defaultValue={col.name} className="-ml-1.5 w-full min-w-0 rounded-md border border-transparent px-1.5 text-[28px] font-bold tracking-tight hover:border-line focus:border-line" />
-                  <button className="btn-ghost h-8 border border-line px-2.5 text-[13px]">Rename</button>
+                  <label className="sr-only" htmlFor="col-name">
+                    Collection name
+                  </label>
+                  <input
+                    id="col-name"
+                    name="name"
+                    defaultValue={col.name}
+                    className="-ml-1.5 w-full min-w-0 rounded-md border border-transparent px-1.5 text-[28px] font-bold tracking-tight hover:border-line focus:border-line"
+                  />
+                  <button className="btn-ghost h-8 border border-line px-2.5 text-[13px]">
+                    Rename
+                  </button>
                 </form>
               ) : (
-                <h1 className="text-[28px] font-bold tracking-tight">{col.name}</h1>
+                <h1 className="text-[28px] font-bold tracking-tight">
+                  {col.name}
+                </h1>
               )}
               <p className="mt-1 text-sm text-ink-2">
-                {col.captures.length} screen{col.captures.length === 1 ? "" : "s"} captured by {col.createdBy.name}
-                {col.appUrl ? <> from <span className="font-medium">{host(col.appUrl)}</span></> : null}
+                {col.captures.length} screen
+                {col.captures.length === 1 ? "" : "s"} captured by{" "}
+                {col.createdBy.name}
+                {col.appUrl ? (
+                  <>
+                    {" "}
+                    from <span className="font-medium">{host(col.appUrl)}</span>
+                  </>
+                ) : null}
               </p>
             </div>
             <div className="flex items-center gap-2">
-            {user.role !== "VIEWER" && (
-              <Link href={`/captures/${col.id}/capture`} className="btn-primary h-9">
-                Capture more
-              </Link>
-            )}
-            {canEdit && (
-              <form action={deleteCollectionAction}>
-                <input type="hidden" name="id" value={col.id} />
-                <button className="btn-ghost h-9 border border-line text-red-700 hover:bg-red-50">Delete collection</button>
-              </form>
-            )}
+              {user.role !== "VIEWER" && (
+                <Link
+                  href={`/captures/${col.id}/capture`}
+                  className="btn-primary h-9"
+                >
+                  Capture more
+                </Link>
+              )}
+              {canEdit && (
+                <form action={deleteCollectionAction}>
+                  <input type="hidden" name="id" value={col.id} />
+                  <button className="btn-ghost h-9 border border-line text-red-700 hover:bg-red-50">
+                    Delete collection
+                  </button>
+                </form>
+              )}
             </div>
           </div>
         </div>
         {user.role !== "VIEWER" && (
-          <form action={setCollectionSizeAction} className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-white px-4 py-3" aria-labelledby="col-size">
+          <form
+            action={setCollectionSizeAction}
+            className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-white px-4 py-3"
+            aria-labelledby="col-size"
+          >
             <input type="hidden" name="id" value={col.id} />
             <div className="mr-auto min-w-48">
-              <h2 id="col-size" className="text-sm font-semibold">Screen size</h2>
+              <h2 id="col-size" className="text-sm font-semibold">
+                Screen size
+              </h2>
               <p className="text-[12.5px] text-ink-3">
-                {col.viewportWidth && col.viewportHeight ? `${col.viewportWidth} × ${col.viewportHeight} (${aspectRatio(col.viewportWidth, col.viewportHeight)}). ` : "Set by the first capture. "}
-                Carmia Capture offers to resize the browser to it, so every screen matches.
+                {col.viewportWidth && col.viewportHeight
+                  ? `${col.viewportWidth} × ${col.viewportHeight} (${aspectRatio(col.viewportWidth, col.viewportHeight)}). `
+                  : "Set by the first capture. "}
+                Carmia Capture offers to resize the browser to it, so every
+                screen matches.
               </p>
             </div>
             <label className="text-[12.5px] font-medium">
               Width
-              <input className="field mt-0.5 h-8 w-24" type="number" name="width" min={VIEWPORT_LIMITS.minWidth} max={VIEWPORT_LIMITS.maxWidth} defaultValue={col.viewportWidth || 1280} required />
+              <input
+                className="field mt-0.5 h-8 w-24"
+                type="number"
+                name="width"
+                min={VIEWPORT_LIMITS.minWidth}
+                max={VIEWPORT_LIMITS.maxWidth}
+                defaultValue={col.viewportWidth || 1280}
+                required
+              />
             </label>
             <label className="text-[12.5px] font-medium">
               Height
-              <input className="field mt-0.5 h-8 w-24" type="number" name="height" min={VIEWPORT_LIMITS.minHeight} max={VIEWPORT_LIMITS.maxHeight} defaultValue={col.viewportHeight || 800} required />
+              <input
+                className="field mt-0.5 h-8 w-24"
+                type="number"
+                name="height"
+                min={VIEWPORT_LIMITS.minHeight}
+                max={VIEWPORT_LIMITS.maxHeight}
+                defaultValue={col.viewportHeight || 800}
+                required
+              />
             </label>
-            <button className="btn-ghost h-8 border border-line px-2.5 text-[13px]">Save size</button>
+            <button className="btn-ghost h-8 border border-line px-2.5 text-[13px]">
+              Save size
+            </button>
           </form>
         )}
         {col.captures.length === 0 ? (
           <section className="grid place-items-center rounded-2xl border border-dashed border-line bg-white px-6 py-14 text-center">
-            <MousePointerClick className="size-7 text-accent" aria-hidden="true" />
-            <p className="mt-2 text-sm text-ink-2">Nothing captured yet. Start a session in Carmia Capture and choose “{col.name}”.</p>
+            <MousePointerClick
+              className="size-7 text-accent"
+              aria-hidden="true"
+            />
+            <p className="mt-2 text-sm text-ink-2">
+              Nothing captured yet. Start a session in Carmia Capture and choose
+              “{col.name}”.
+            </p>
           </section>
         ) : (
-          <div className="space-y-8">
-            {groups.map((g, gi) => (
-              <section key={g.key || `g${gi}`} aria-labelledby={grouped ? `sim-${gi}` : undefined} data-simulation={g.name || undefined}>
-                {grouped && (
-                  <h2 id={`sim-${gi}`} className="mb-3 flex items-baseline gap-2 text-[17px] font-semibold">
-                    {g.name || "Not in a simulation"}
-                    <span className="text-[13px] font-normal text-ink-3">
-                      {g.captures.length} screen{g.captures.length === 1 ? "" : "s"}
+          <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {col.captures.map((c) => (
+              <li
+                key={c.id}
+                className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm transition hover:shadow-md"
+              >
+                <Link
+                  href={`/captures/${col.id}/${c.id}`}
+                  className="block focus-visible:outline-2 focus-visible:outline-offset-2"
+                >
+                  <div className="relative border-b border-line">
+                    <CaptureFrame
+                      capture={c as unknown as CaptureView}
+                      title={`Screen ${c.position}: ${c.name}`}
+                      thumb
+                    />
+                    {c.kind === "image" && (
+                      <span className="absolute left-2 top-2 flex items-center gap-1 rounded-md bg-white px-1.5 py-0.5 text-[11.5px] font-semibold text-ink-2 shadow-sm">
+                        <ImageIcon className="size-3.5" aria-hidden="true" />{" "}
+                        Screenshot
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-start gap-3 p-3.5">
+                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-bold text-white">
+                      {c.position}
                     </span>
-                  </h2>
-                )}
-                <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {g.captures.map((c) => (
-                    <li key={c.id} className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm transition hover:shadow-md">
-                      <Link href={`/captures/${col.id}/${c.id}`} className="block focus-visible:outline-2 focus-visible:outline-offset-2">
-                        <div className="relative border-b border-line">
-                          <CaptureFrame capture={c as unknown as CaptureView} title={`Screen ${c.position}: ${c.name}`} thumb />
-                          {c.kind === "image" && (
-                            <span className="absolute left-2 top-2 flex items-center gap-1 rounded-md bg-white px-1.5 py-0.5 text-[11.5px] font-semibold text-ink-2 shadow-sm">
-                              <ImageIcon className="size-3.5" aria-hidden="true" /> Screenshot
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-start gap-3 p-3.5">
-                          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-bold text-white">{c.position}</span>
-                          <div className="min-w-0">
-                            <h3 className="truncate text-[14px] font-semibold">{c.name}</h3>
-                            {c.stepText ? (
-                              <p className="line-clamp-2 text-[12.5px] text-ink-2">
-                                <span className="font-medium">{STEP_TYPE_LABELS[c.stepType as StepType] ?? "Tooltip"}:</span> {c.stepText}
-                              </p>
-                            ) : (
-                              <p className="truncate text-[12.5px] text-ink-3">{host(c.url)}</p>
-                            )}
-                          </div>
-                        </div>
-                      </Link>
-                    </li>
-                  ))}
-                </ol>
-              </section>
+                    <div className="min-w-0">
+                      <h3 className="truncate text-[14px] font-semibold">
+                        {c.name}
+                      </h3>
+                      {c.stepText ? (
+                        <p className="line-clamp-2 text-[12.5px] text-ink-2">
+                          <span className="font-medium">
+                            {STEP_TYPE_LABELS[c.stepType as StepType] ??
+                              "Tooltip"}
+                            :
+                          </span>{" "}
+                          {c.stepText}
+                        </p>
+                      ) : (
+                        <p className="truncate text-[12.5px] text-ink-3">
+                          {host(c.url)}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </Link>
+              </li>
             ))}
-          </div>
+          </ol>
         )}
       </main>
     </AppShell>

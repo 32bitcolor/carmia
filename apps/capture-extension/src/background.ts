@@ -14,7 +14,7 @@ import { getFile, mentionedResources, watchResources } from "./resources";
 import { absoluteCssUrls } from "./serialize";
 import { injectFidelity, syncSessionScripts, watchSessionScripts } from "./session-scripts";
 import { getSettings } from "./settings";
-import { blockedReason, configureSession, handleSessionMessage, onSessionTabLoaded, readSession, recordCapture, uploadFields } from "./session";
+import { blockedReason, configureSession, handleSessionMessage, onSessionTabLoaded, readSession, recordCapture } from "./session";
 import { originsWithoutAccess } from "./siteAccess";
 
 const sessionTab = async () => (await get<Session>("session"))?.tabId;
@@ -135,7 +135,6 @@ async function save(raw: RawCapture, tabId: number): Promise<CaptureResult> {
       assets: [...new Map([...files.values()].map((f) => [f.sha, { sha256: f.sha, mime: f.mime }])).values()],
       capturedAt: raw.capturedAt,
       extension: VERSION,
-      ...uploadFields(session),
     };
     const r = await api<{ id: string; position: number; count: number; kind?: "web"; clicked?: string | null }>(conn, `/api/captures/collections/${session.collectionId}/captures`, {
       method: "POST",
@@ -186,7 +185,7 @@ chrome.runtime.onMessage.addListener((m: ToWorker, sender, reply) => {
       const session = await readSession();
       return sender.tab?.id === session?.tabId ? save(m.capture, sender.tab!.id!) : { ok: false, error: "This tab isn't being captured." };
     }
-    // Sessions: start, mode, pause, simulations, steps, screenshots, resize, Finish and Cancel (session.ts).
+    // Sessions: start, mode, pause, steps, screenshots, resize, Finish and Cancel (session.ts).
     return (await handleSessionMessage(m, sender)) ?? null;
   })().then(reply, (e) => reply({ ok: false, error: String(e) }));
   return true; // reply asynchronously

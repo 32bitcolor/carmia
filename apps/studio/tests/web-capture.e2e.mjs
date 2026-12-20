@@ -2,7 +2,7 @@
 // connected with a personal token, captures the fixture app (click to capture, across a page load) into
 // the studio; then the captures are checked through the API and looked at in the studio. Then the capture
 // session (0.4): resize to match the collection, pause and resume, Shift+click, the capture list (step text,
-// delete), simulations (new, long-simulation nudge, review at Finish), screenshot modes, the cancel dialog,
+// delete), Finish, screenshot modes, the cancel dialog,
 // the domain blocklist, and asking for site access.
 // The extension asks for sites when it needs them; Chrome's permission prompt can't be accepted headless, so the
 // test loads copies of it with the access a person would have granted ("all sites", or just Carmia's).
@@ -243,12 +243,11 @@ check(/\/devices$/.test(page.url()) && ctx.pages().length === pagesBefore, "Shif
 {
   const sc = await screens();
   check(/link “Users”/.test(sc.at(-1)?.clicked_next?.element ?? ""), "Shift+click marks what was clicked", JSON.stringify(sc.at(-1)?.clicked_next));
-  check(sc.at(-1)?.simulation === "Simulation 1", "captures go into the session's simulation", sc.at(-1)?.simulation);
 }
-// The capture list: grouped by simulation, with thumbnails; write a step; delete a capture.
+// The capture list: with thumbnails; write a step; delete a capture.
 await barClick(page, '[data-k="list"]');
-const listInfo = await inBar(page, (r) => ({ items: r.querySelectorAll(".panel .item").length, groups: [...r.querySelectorAll(".panel .group")].map((g) => g.dataset.group), thumbs: r.querySelectorAll(".panel canvas.thumb").length }));
-check(listInfo?.items === 5 && listInfo.groups.join() === "Simulation 1", "capture list shows this session's captures by simulation", JSON.stringify(listInfo));
+const listInfo = await inBar(page, (r) => ({ items: r.querySelectorAll(".panel .item").length, thumbs: r.querySelectorAll(".panel canvas.thumb").length }));
+check(listInfo?.items === 5, "capture list shows this session's captures", JSON.stringify(listInfo));
 await page.waitForTimeout(600);
 // Every capture has a thumbnail (one taken as a link click leaves the page may miss).
 check((await inBar(page, (r) => r.querySelectorAll(".panel canvas.thumb").length)) >= 4, "capture list has thumbnails");
@@ -273,34 +272,13 @@ await barClick(page, ".del");
 check(/Capture deleted/.test(await waitBar(page, /Capture deleted/)), "Delete capture from the bar");
 check((await waitCount(0)) === 4 && !(await screens()).some((x) => x.id === shiftCap), "deleted in Carmia too");
 await barClick(page, '[data-k="list"]'); // close
-// New simulation: named, active badge, notification.
-await barClick(page, '[data-k="newsim"]');
-await inBar(page, (r) => {
-  const i = r.querySelector("#cf-sim-name");
-  i.value = "Second sim";
-  r.querySelector(".newsim-dialog").requestSubmit();
-});
-check(/New simulation started/.test(await waitBar(page, /New simulation started/)), "new simulation notification");
-check((await inBar(page, (r) => r.querySelector(".sim .name").textContent)) === "Second sim", "active simulation badge");
+// Ctrl+Shift+C captures the screen as it is; no simulation controls anywhere on the bar.
+check(!(await inBar(page, (r) => !!r.querySelector('[data-k="newsim"], .sim'))), "no simulation controls on the bar");
 await page.keyboard.press("Control+Shift+C");
-check((await waitCount(5)) === 5, "Ctrl+Shift+C captures into the new simulation");
-check((await screens()).at(-1)?.simulation === "Second sim", "stored in the new simulation");
-// The long-simulation nudge at 15 captures (13 pretend ones plus one more real capture).
-await sw.evaluate(async () => {
-  const { session } = await chrome.storage.local.get("session");
-  for (let i = 0; i < 13; i++) session.captures.push({ id: `fake${i}`, ref: `fake${i}`, position: 100 + i, kind: "web", groupKey: session.activeGroup, title: "Pretend", url: "", stepText: "", stepType: "tooltip" });
-  await chrome.storage.local.set({ session });
-});
+check((await waitCount(5)) === 5, "Ctrl+Shift+C captures");
 await page.waitForTimeout(700);
 await page.keyboard.press("Control+Shift+C");
-check((await waitCount(6)) === 6, "capture 15 of the simulation");
-check(/Many captures in this simulation.*Concise simulations \(8–15 steps\) work best/.test(await waitBar(page, /Many captures/)), "nudge at 15 captures");
-if (shots) await page.screenshot({ path: `${shots}/bar-nudge.png` });
-await sw.evaluate(async () => {
-  const { session } = await chrome.storage.local.get("session");
-  session.captures = session.captures.filter((c) => !c.id.startsWith("fake"));
-  await chrome.storage.local.set({ session });
-});
+check((await waitCount(6)) === 6, "and again");
 // Screenshot mode: a picture of the visible area, saved as an image capture.
 await inBar(page, (r) => {
   const s = r.querySelector("select.mode");
@@ -363,7 +341,7 @@ check(/Cancel session\?/.test(dlg ?? "") && /We've saved the captures you've tak
 if (shots) await page.screenshot({ path: `${shots}/bar-cancel.png` });
 await barClick(page, ".keep");
 check(!(await inBar(page, (r) => !!r.querySelector(".cancel-dialog"))) && !!(await sw.evaluate(async () => (await chrome.storage.local.get("session")).session)), "Continue capturing keeps the session");
-// Finish: the review screen lists the simulations to rename, then Create opens the collection (signed in to Carmia in this browser).
+// Finish ends the session and opens the collection (signed in to Carmia in this browser).
 {
   const lp = await ctx.newPage();
   await lp.goto(base + "/login");
@@ -374,25 +352,17 @@ check(!(await inBar(page, (r) => !!r.querySelector(".cancel-dialog"))) && !!(awa
   await lp.close();
   await page.bringToFront();
 }
-await barClick(page, '[data-k="finish"]');
-const review = await inBar(page, (r) => [...r.querySelectorAll(".review-dialog input")].map((i) => i.value));
-check(review?.join() === "Simulation 1,Second sim", "review screen lists the simulations", JSON.stringify(review));
-if (shots) await page.screenshot({ path: `${shots}/bar-review.png` });
 const opened = ctx.waitForEvent("page");
-await inBar(page, (r) => {
-  r.querySelector(".review-dialog input").value = "First sim";
-  r.querySelector(".create").click();
-});
+await barClick(page, '[data-k="finish"]');
 const colTab = await opened;
 await colTab.waitForURL(`${base}/captures/${made.id}`, { timeout: 15000 }).catch(() => {});
-check(colTab.url() === `${base}/captures/${made.id}`, "Create opens the collection", colTab.url());
+check(colTab.url() === `${base}/captures/${made.id}`, "Finish opens the collection", colTab.url());
 check(!(await sw.evaluate(async () => (await chrome.storage.local.get("session")).session)) && !(await inBar(page, () => true)), "session over, bar gone");
 await colTab.close();
 await sp.goto(`${base}/captures/${made.id}`);
-const sims = await sp.locator("section[data-simulation]").evaluateAll((els) => els.map((e) => e.dataset.simulation));
-check(sims.includes("First sim") && sims.includes("Second sim"), "collection page groups captures by simulation", JSON.stringify(sims));
+check(!(await sp.locator("section[data-simulation]").count()) && !(await sp.getByText(/Simulation \d/).count()), "collection page lists screens without simulations");
 check(await sp.getByText("Tick Agree to accept the terms.").isVisible(), "collection page shows step text");
-if (shots) await sp.screenshot({ path: `${shots}/collection-grouped.png`, fullPage: true });
+if (shots) await sp.screenshot({ path: `${shots}/collection.png`, fullPage: true });
 // Cancel capturing ends a session and keeps what was captured.
 {
   const n = await count();

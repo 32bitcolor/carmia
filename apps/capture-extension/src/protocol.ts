@@ -38,12 +38,6 @@ export const CAPTURE_MODES: { id: CaptureMode; label: string; group: "Web captur
 export const isScreenshotMode = (m: CaptureMode) => m === "screenshot" || m === "click-screenshot";
 export const isClickMode = (m: CaptureMode) => m === "click" || m === "click-screenshot";
 
-/** A simulation (Navattic's "flow"): the captures after "New simulation" until the next one. */
-export interface SimGroup {
-  key: string;
-  name: string;
-}
-
 /** A capture taken in this session, as the bar's list shows it. */
 export interface SessionCapture {
   id: string;
@@ -51,7 +45,6 @@ export interface SessionCapture {
   ref: string;
   position: number;
   kind: "web" | "image";
-  groupKey: string;
   title: string;
   url: string;
   stepText: string;
@@ -100,16 +93,12 @@ export interface Session {
   clickToCapture?: boolean;
   /** Started from a Carmia start page (Finish then returns this tab to the collection). */
   fromPage?: boolean;
-  groups: SimGroup[];
-  activeGroup: string;
   /** Captures taken in this session, oldest first. */
   captures: SessionCapture[];
   /** The collection's screen size (0×0: not set yet). */
   collectionViewport: { width: number; height: number };
   /** "Resize to match collection?" is offered once per session. */
   resizeOffered?: boolean;
-  /** Simulations already nudged about their length. */
-  nudged?: string[];
   /** The hotkey hint was dismissed for this session. */
   hintDismissed?: boolean;
   /** Info notices dismissed for this session (by id). */
@@ -152,11 +141,9 @@ export type SessionMessage =
   | { type: "thumbs"; refs: string[] }
   | { type: "update-capture"; id: string; stepText?: string; stepType?: StepType }
   | { type: "delete-capture"; id: string }
-  | { type: "new-group"; name: string }
-  | { type: "rename-groups"; groups: SimGroup[] }
   | { type: "cancel" }
   | { type: "resize"; width: number; height: number; inner: { width: number; height: number }; screen?: { left: number; top: number; width: number; height: number } }
-  | { type: "session-flag"; flag: "resizeOffered" | "hintDismissed" | "nudged" | "dismissed"; value?: string }
+  | { type: "session-flag"; flag: "resizeOffered" | "hintDismissed" | "dismissed"; value?: string }
   | { type: "request-access"; all?: boolean; origins?: string[] };
 
 export type ToBar = { type: "capture-now"; frame?: { token: string; path: (number | "s")[]; x: number; y: number } } | { type: "status"; session: Session | null; busy?: number; error?: string; captured?: number };

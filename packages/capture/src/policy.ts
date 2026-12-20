@@ -1,6 +1,6 @@
 /**
  * Capture sessions (shared by the extension and the studio): the organization's capture domain policy, the
- * simulation step types, and the viewport limits.
+ * step types, and the viewport limits.
  */
 
 /** Which sites may be captured. Entries are host names ("example.com", "*.example.com"); a name covers its subdomains. */
@@ -44,7 +44,7 @@ export function captureBlockedReason(url: string, policy: CapturePolicy | null |
   return null;
 }
 
-/** How a step shows in a simulation: a tooltip by the element, a modal, or the screen alone (Navattic's "Capture only"). */
+/** How a step shows: a tooltip by the element, a modal, or the screen alone (Navattic's "Capture only"). */
 export const STEP_TYPES = ["tooltip", "modal", "none"] as const;
 export type StepType = (typeof STEP_TYPES)[number];
 export const STEP_TYPE_LABELS: Record<StepType, string> = { tooltip: "Tooltip", modal: "Modal", none: "Capture only" };

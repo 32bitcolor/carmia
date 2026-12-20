@@ -1,6 +1,6 @@
 ---
 title: Capture your app with Carmia Capture
-summary: Capture screens of any web app as real, editable web pages with the Carmia Capture extension for Chrome. Each click marks what to click next; write the steps and group them into simulations while you capture.
+summary: Capture screens of any web app as real, editable web pages with the Carmia Capture extension for Chrome. Captures wait for the page to finish loading, and you can write a step for each screen while you capture.
 section: Building courses
 order: 15.4
 ---
@@ -57,7 +57,7 @@ Choose one when you start; you can switch on the bar at any time.
 
 | Mode | What it does |
 |---|---|
-| **Click to capture** (recommended) | Every click saves the screen *as it was just before the click*, and marks what you clicked. That's the next step of a simulation. Select **⏸** on the bar to pause (the bar says "Click to capture paused. Click ▶ to resume capturing"), and **▶** to resume. |
+| **Click to capture** (recommended) | Every click saves the screen *as it was just before the click*, and marks what you clicked. If the page is still loading when you click, the bar says "Waiting for the page to finish loading…" and holds your click (up to 5 seconds) until it has loaded, captures, then passes the click on to the app. Select **⏸** on the bar to pause (the bar says "Click to capture paused. Click ▶ to resume capturing"), and **▶** to resume. |
 | **Manual capture** | Nothing is captured until you ask: the bar's **Capture** button, **Shift+click** or **Ctrl+Shift+C**. |
 | **Screenshot** | A picture of the visible part of the page (without the bar), with the bar's **Screenshot** button, Shift+click or Ctrl+Shift+C. |
 | **Click to screenshot** | A picture on every click. |
@@ -70,16 +70,9 @@ In every mode:
 
 A hint on the bar reminds you of the shortcuts; select **×** to hide it, or turn it off for good in the extension's **Settings**.
 
-### Simulations
-
-A collection can hold several **simulations**, one per task (Navattic calls them flows). A session starts a new one, named "Simulation 1", "Simulation 2" and so on. The bar's badge shows the active simulation and how many captures it has.
-
-- Select **New simulation** to start the next task: name it, and the captures that follow go into it.
-- When a simulation reaches 15 captures, the bar suggests starting a new one: concise simulations (8–15 steps) work best.
-
 ### Write the steps while you capture
 
-Select the captures button (**▦**) on the bar to see this session's captures, grouped by simulation, with thumbnails. Open one to:
+Select the captures button (**▦**) on the bar to see this session's captures, with thumbnails. Open one to:
 - choose its **step type**: **Tooltip** (next to what was clicked), **Modal** (centered), or **Capture only** (the screen, without a step);
 - write its **step text** (the bar suggests one from what you clicked);
 - select **Save and continue**, or **Delete capture** if you didn't mean to take it.
@@ -92,14 +85,14 @@ When a session starts in a tab whose size differs from the collection's, the bar
 
 ### Finish or cancel
 
-- **Finish** opens a review of the session's simulations. Rename them if you like, then select **Create**. Carmia opens the collection, with its screens grouped by simulation.
+- **Finish** ends the session and opens the collection in Carmia (in the same tab if you started there). Your captures are saved as you take them.
 - **×** (Cancel session) asks "Cancel session?". The captures you've taken so far are kept either way: **Continue capturing** goes back, **Cancel capturing** ends the session where you are.
 
 ### Settings
 
 Select the gear in the extension's popup:
 - **Hide hotkey hints**: no shortcut reminder on the bar.
-- **Hide info hints**: no suggestions (screen size, long simulations).
+- **Hide info hints**: no suggestions (such as matching the screen size).
 
 ### Start from Carmia
 
@@ -139,11 +132,11 @@ Use a **demo or training account** where you can. A capture holds everything on 
 
 ## Your captures
 
-**Captures** in the sidebar lists your collections. Open one to see its screens in order, grouped by simulation, with the steps you wrote. Open a screen to look at it full size. The outlined element is what you clicked next (on a screenshot, a ring marks where you clicked). Hover works, but nothing in a capture navigates or submits.
+**Captures** in the sidebar lists your collections. Open one to see its screens in order, with the steps you wrote. Open a screen to look at it full size. The outlined element is what you clicked next (on a screenshot, a ring marks where you clicked). Hover works, but nothing in a capture navigates or submits.
 
 Your AI assistant can work with captures too, through **AI connections**: list your collections, look at any screen, read the steps ("step 3: click the **Add user** button"), search every screen's words, and rename or reorder screens. It can't take captures; you do that in Chrome.
 
-Editing captures (changing text, replacing images, removing what shouldn't be there) and turning them into guided simulations in a course are coming next.
+To change a capture (its words, images, or anything that shouldn't be shown), open it and select **Edit capture**.
 
 ## Advanced settings
 
