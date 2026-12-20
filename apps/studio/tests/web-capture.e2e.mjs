@@ -418,24 +418,29 @@ const setBlocklist = async (text) => {
   await sp.locator("form", { has: sp.locator("#c-block") }).getByText("Saved").waitFor();
   return (await (await api("/api/captures/session")).json()).policy;
 };
-const pol = await setBlocklist("127.0.0.1");
-check(pol?.block?.join() === "127.0.0.1", "blocklist saved in Admin > Settings and sent with the session", JSON.stringify(pol));
-{
-  const n = await count();
-  await toWorker({ type: "start", tabId: pageTab, collectionId: made.id, mode: "click" });
-  await page.locator("carmia-capture-bar").waitFor({ state: "attached", timeout: 10_000 });
-  check(/Capturing is off on this site.*doesn't allow capturing 127\.0\.0\.1/.test(await waitBar(page, /Capturing is off/)), "blocked site: the bar says so");
-  check(await inBar(page, (r) => r.querySelector(".snap").disabled), "blocked site: Capture is off");
-  await page.locator("#agree").click();
-  await page.keyboard.press("Control+Shift+C");
-  await page.waitForTimeout(1500);
-  check((await count()) === n, "blocked site: nothing captured");
-  if (shots) await page.screenshot({ path: `${shots}/bar-blocked.png` });
-  const r = await api(`/api/captures/collections/${made.id}/captures`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ format: "cf-capture/1", url: `http://127.0.0.1:${A}/`, title: "x", viewport: { width: 100, height: 100 }, html: '<html data-cf="1"></html>' }) });
-  check(r.status === 403, "blocked site: Carmia refuses the upload", String(r.status));
-  await toWorker({ type: "cancel" });
+// Domain lists are owner-only (Admin > Settings): skipped when the test account is not an owner.
+await sp.goto(`${base}/admin/settings`);
+if (!(await sp.locator("#c-block").count())) console.log("- blocklist checks skipped: the test account is not an owner");
+else {
+  const pol = await setBlocklist("127.0.0.1");
+  check(pol?.block?.join() === "127.0.0.1", "blocklist saved in Admin > Settings and sent with the session", JSON.stringify(pol));
+  {
+    const n = await count();
+    await toWorker({ type: "start", tabId: pageTab, collectionId: made.id, mode: "click" });
+    await page.locator("carmia-capture-bar").waitFor({ state: "attached", timeout: 10_000 });
+    check(/Capturing is off on this site.*doesn't allow capturing 127\.0\.0\.1/.test(await waitBar(page, /Capturing is off/)), "blocked site: the bar says so");
+    check(await inBar(page, (r) => r.querySelector(".snap").disabled), "blocked site: Capture is off");
+    await page.locator("#agree").click();
+    await page.keyboard.press("Control+Shift+C");
+    await page.waitForTimeout(1500);
+    check((await count()) === n, "blocked site: nothing captured");
+    if (shots) await page.screenshot({ path: `${shots}/bar-blocked.png` });
+    const r = await api(`/api/captures/collections/${made.id}/captures`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ format: "cf-capture/1", url: `http://127.0.0.1:${A}/`, title: "x", viewport: { width: 100, height: 100 }, html: '<html data-cf="1"></html>' }) });
+    check(r.status === 403, "blocked site: Carmia refuses the upload", String(r.status));
+    await toWorker({ type: "cancel" });
+  }
+  check((await setBlocklist(""))?.block?.length === 0, "blocklist cleared");
 }
-check((await setBlocklist(""))?.block?.length === 0, "blocklist cleared");
 
 // 5. Starting from Carmia's start page, as Claude in Chrome would: real clicks and keys in a signed-in tab.
 const cp = await ctx.newPage(); // this browser signed in to Carmia before Finish (4b)
@@ -523,7 +528,7 @@ await cp.close();
 
 // 6. Site access: a copy with access to Carmia only (as after connecting) asks for a new site when a session starts.
 {
-  const ctx2 = await launch(extWith(["http://localhost/*"]));
+  const ctx2 = await launch(extWith([`${new URL(base).origin}/*`]));
   const sw2 = ctx2.serviceWorkers()[0] ?? (await ctx2.waitForEvent("serviceworker"));
   const id2 = new URL(sw2.url()).host;
   await sw2.evaluate(async ({ server, token }) => chrome.storage.local.set({ connection: { server, token } }), { server: base, token });
