@@ -282,6 +282,29 @@ test("page patches, frames and states: the capture renders like the page", async
   await page.close();
 });
 
+test("a click on a page that's still loading waits for it, captures the loaded screen, then clicks", async () => {
+  await settings({});
+  const page = await ctx.newPage();
+  await startSession(page, `http://127.0.0.1:${A}/fidelity/slow.html`);
+  await page.waitForTimeout(800); // let the freshly opened page settle
+  const n = uploads.length;
+  await page.click("#go"); // a settled page: captured at once, before the click
+  const a = await waitUpload(n + 1);
+  expect(a.html).not.toMatch(/<div[^>]*class="spinner"/);
+  await expect(page.locator(".spinner")).toBeVisible();
+  const t0 = Date.now();
+  await page.click("#other"); // the spinner is up: this click is held
+  expect(await page.locator("#count").textContent()).toBe("0"); // not handed on yet
+  const b = await waitUpload(n + 2);
+  expect(Date.now() - t0).toBeGreaterThan(700);
+  expect(b.html).toContain("Quarterly report"); // the loaded screen
+  expect(b.html).not.toMatch(/<div[^>]*class="spinner"/);
+  await expect(page.locator("#count")).toHaveText("1"); // then the click went through, once
+  expect(b.click).not.toBeNull();
+  await finish();
+  await page.close();
+});
+
 test("the top layer: a modal dialog and an open popover", async () => {
   const page = await ctx.newPage();
   await startSession(page, `http://127.0.0.1:${A}/fidelity/layers.html`);

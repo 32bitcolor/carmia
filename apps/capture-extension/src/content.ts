@@ -9,6 +9,7 @@ import { isClickMode, isScreenshotMode, type SessionMessage } from "./protocol";
 import { blobFiles, fidelity, patchStats, resolveFrameClick } from "./page";
 import { serialize } from "./serialize";
 import { Bar } from "./bar/bar";
+import { watchSettle } from "./settle";
 
 declare global {
   interface Window {
@@ -175,7 +176,28 @@ function start() {
   };
   for (const t of ["pointerup", "mousedown", "mouseup", "click", "auxclick", "dblclick"]) window.addEventListener(t, eat, { capture: true });
 
-  // Click to capture: snapshot on pointerdown, before the app reacts to the click.
+  // Is the page still loading? Then a click waits for it, so the capture never shows a half-loaded screen.
+  const settle = watchSettle((n) => n === host || host.contains(n));
+  let holding = false;
+
+  /** Hand a held click on to the app, where it was made (the element there now, if the page redrew it). */
+  function replay(target: Element | null, point: { x: number; y: number }, e: PointerEvent) {
+    const under = document.elementFromPoint(point.x, point.y);
+    const el = target?.isConnected ? target : under && under !== host ? under : null;
+    if (!el) return;
+    const init = { bubbles: true, cancelable: true, composed: true, view: window, clientX: point.x, clientY: point.y, screenX: e.screenX, screenY: e.screenY, button: 0, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey };
+    const p = { ...init, pointerId: 1, pointerType: e.pointerType || "mouse", isPrimary: true };
+    el.dispatchEvent(new PointerEvent("pointerdown", { ...p, buttons: 1 }));
+    el.dispatchEvent(new MouseEvent("mousedown", { ...init, buttons: 1, detail: 1 }));
+    const focusable = el.closest<HTMLElement>("a[href],button,input,select,textarea,summary,[tabindex],[contenteditable]");
+    focusable?.focus({ preventScroll: true });
+    el.dispatchEvent(new PointerEvent("pointerup", p));
+    el.dispatchEvent(new MouseEvent("mouseup", { ...init, detail: 1 }));
+    el.dispatchEvent(new MouseEvent("click", { ...init, detail: 1 }));
+  }
+
+  // Click to capture: snapshot on pointerdown, before the app reacts to the click. On a page that's still
+  // loading, the click is held (the app doesn't see it yet) until the page settles, then captured and handed on.
   window.addEventListener(
     "pointerdown",
     (e) => {
@@ -185,13 +207,34 @@ function start() {
       if (path.includes(host)) return;
       const t = path.find((n): n is Element => n instanceof Element) ?? null;
       const point = { x: e.clientX, y: e.clientY };
+      const take = () => (isScreenshotMode(s.mode) ? screenshot(point) : capture(t, point));
       if (e.shiftKey) {
         e.preventDefault();
         e.stopImmediatePropagation();
         swallow = Date.now() + 1500;
       } else if (!isClickMode(s.mode) || s.paused) return;
-      if (isScreenshotMode(s.mode)) void screenshot(point);
-      else void capture(t, point);
+      else if (holding || settle.busy()) {
+        // Hold this click: the rest of it (mouseup, click) never reaches the app; it's replayed once captured.
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        swallow = Date.now() + 1500;
+        if (holding) return; // one held click at a time; more clicks while waiting are dropped
+        holding = true;
+        bar.say("Waiting for the page to finish loading…");
+        void settle.wait().then(async () => {
+          try {
+            // A page capture is read the moment it's taken; a screenshot needs its picture grabbed first.
+            if (isScreenshotMode(s.mode)) await take();
+            else void take();
+          } finally {
+            holding = false;
+            swallow = 0;
+            replay(t, point, e);
+          }
+        });
+        return;
+      }
+      void take();
     },
     { capture: true },
   );
