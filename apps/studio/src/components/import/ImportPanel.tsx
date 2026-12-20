@@ -2,6 +2,7 @@
 
 import { AlertTriangle, Ban, CheckCircle2, ChevronDown, ChevronUp, Clock, ExternalLink, FileUp, FolderOpen, Loader2, Palette, RotateCcw, X, XCircle } from "lucide-react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { batchSummary, isFinished, jobProgress, type BatchView, type JobView } from "@/lib/import-jobs";
 import { cancelJob, cancelRemaining, dismissBatch, provideFile, refreshImports, retryJob, setMinimized, stageText, useImports } from "@/lib/import-client";
@@ -44,6 +45,21 @@ export function ImportPanel() {
     }, 50);
     return () => clearInterval(t);
   }, [s.started]);
+
+  // New courses show up in the course list as they're imported.
+  const router = useRouter();
+  const pathname = usePathname();
+  const doneCount = s.batches.reduce((n, b) => n + b.jobs.filter((j) => j.status === "done").length, 0);
+  const seenDone = useRef<number | null>(s.loaded ? doneCount : null);
+  useEffect(() => {
+    // The first load only tells us where things stand.
+    if (!s.loaded) return;
+    if (seenDone.current === null || doneCount <= seenDone.current) return void (seenDone.current = doneCount);
+    seenDone.current = doneCount;
+    if (pathname !== "/") return;
+    const t = setTimeout(() => router.refresh(), 600);
+    return () => clearTimeout(t);
+  }, [doneCount, pathname, router, s.loaded]);
 
   const batches = s.batches.filter((b) => b.id !== s.owned);
   const live = (

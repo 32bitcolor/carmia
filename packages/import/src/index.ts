@@ -150,7 +150,7 @@ function riseResult(data: ReturnType<typeof extractRiseData>, asset: (file: stri
     }
     if (out.cover?.image?.src.startsWith("riseasset:")) delete out.cover.image;
     r.converted -= dropped;
-    r.note(`${missing} picture${missing === 1 ? " wasn't" : "s weren't"} in the upload${dropped ? `; ${dropped} block${dropped === 1 ? "" : "s"} that needed ${dropped === 1 ? "it were" : "them were"} left out` : ""}. Upload the whole export zip to bring pictures along.`);
+    r.note(`${missing} picture${missing === 1 ? " wasn't" : "s weren't"} in the upload${dropped ? `; ${dropped} block${dropped === 1 ? "" : "s"} that needed ${missing === 1 ? "it" : "them"} ${dropped === 1 ? "was" : "were"} left out` : ""}. Upload the whole export zip to bring pictures along.`);
   }
   r.note("Rise doesn't export alt text for pictures. Add it in the editor (the Check panel lists them).");
   return { course: out, report: r.done("rise"), media };

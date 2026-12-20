@@ -128,7 +128,7 @@ function riseDirs(files: Record<string, Uint8Array>): string[] {
   for (const f of Object.keys(files)) {
     const m = /^(.*?)(?:scormcontent\/)?(?:index\.html|lib\/runtime-data\.js)$/.exec(f);
     if (!m) continue;
-    if (RISE_DATA.test(strFromU8(files[f]!.subarray(0, 4_000_000)))) dirs.add(f.replace(/(index\.html|lib\/runtime-data\.js)$/, ""));
+    if (RISE_DATA.test(strFromU8(files[f]!.subarray(0, 4_000_000)))) dirs.add(f.replace(/(scormcontent\/)?(index\.html|lib\/runtime-data\.js)$/, ""));
   }
   // An export's SCORM wrapper has scormcontent/ inside: keep the outermost folder.
   return [...dirs].filter((d) => ![...dirs].some((o) => o !== d && d.startsWith(o))).sort();

@@ -320,7 +320,7 @@ await page.keyboard.press("Escape");
 await page.goto(base + "/");
 await page.waitForLoadState("networkidle");
 await page.getByRole("button", { name: "Import", exact: true }).click();
-const imp = page.getByRole("dialog", { name: "Import a course" });
+const imp = page.getByRole("dialog", { name: "Import courses" });
 await imp.waitFor();
 await imp.locator("#import-file").setInputFiles({
   name: "customer-calls.pptx",

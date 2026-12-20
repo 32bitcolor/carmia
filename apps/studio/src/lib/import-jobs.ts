@@ -162,3 +162,29 @@ export function planFolder(paths: string[]): FolderPlan {
   }
   return { items, skipped: all.filter((p) => !used.has(p) && set.has(p)) };
 }
+
+/* ------------------------------------------------------------ queue rules (pure, for the server queue and tests) */
+
+export const QUEUE = {
+  /** Files this big run one at a time (a big Rise export unpacks to a lot of memory). */
+  heavyBytes: 120 * 1024 * 1024,
+  /** Tries before a job that keeps getting interrupted is marked failed. */
+  maxAttempts: 3,
+} as const;
+
+/** What the queue may start next, given the sizes of the files it's importing: null when it's full, else the largest size allowed. */
+export function nextSlot(running: number[], concurrency: number): { maxSize: number } | null {
+  if (running.length >= concurrency) return null;
+  return { maxSize: running.some((b) => b > QUEUE.heavyBytes) ? QUEUE.heavyBytes : Number.POSITIVE_INFINITY };
+}
+
+/** A job a server stopped working on (it crashed or restarted): pick it up again, or give up. */
+export function recovery(job: { attempts: number }, fileStillThere: boolean): { action: "resume" } | { action: "fail"; error: string } {
+  if (fileStillThere && job.attempts < QUEUE.maxAttempts) return { action: "resume" };
+  return {
+    action: "fail",
+    error: !fileStillThere
+      ? "The server restarted while importing this file, and the file was lost. Select Retry and choose the file again."
+      : "The server was interrupted several times while importing this file. It may be too large or damaged; retry it, or try a smaller export.",
+  };
+}

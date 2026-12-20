@@ -63,15 +63,18 @@ function Dialog({ folder, folders, kits, onClose }: { folder?: ImportTarget; fol
   // The modal keeps the first close handler it's given (Escape), so read the latest state from a ref.
   const latest = useRef({ batchId, finished });
   latest.current = { batchId, finished };
-  const close = () => {
-    // A single import shown here: dismiss it once seen; one still running moves to the status panel.
-    const { batchId: id, finished: seen } = latest.current;
-    if (id) {
+  // However the dialog goes away (closed, or "Open the course" navigates): a single import shown here is
+  // dismissed once seen; one still running moves to the status panel.
+  useEffect(
+    () => () => {
+      const { batchId: id, finished: seen } = latest.current;
+      if (!id) return;
       if (seen) void dismissBatch(id);
       else setOwned(null);
-    }
-    onClose();
-  };
+    },
+    [],
+  );
+  const close = onClose;
 
   const add = (list: Picked[]) => {
     setError("");
@@ -111,8 +114,25 @@ function Dialog({ folder, folders, kits, onClose }: { folder?: ImportTarget; fol
     setPicked([]);
   };
 
+  const footer = job ? undefined : (
+    <div className="flex w-full items-center justify-between gap-3">
+      <p className="min-w-0 text-[13px] text-ink-3" aria-live="polite">
+        {busy ? (
+          <span className="inline-flex items-center gap-2">
+            <Loader2 size={14} className="motion-safe:animate-spin" aria-hidden /> {busy}
+          </span>
+        ) : picked.length > 1 || fromFolders.length ? (
+          "You can keep working while they import."
+        ) : null}
+      </p>
+      <button type="button" className="btn-primary h-10 shrink-0" disabled={!picked.length || !!busy} onClick={submit}>
+        {single || !picked.length ? "Import" : fromFolders.length ? "Import folder" : `Import ${picked.length} files`}
+      </button>
+    </div>
+  );
+
   return (
-    <Modal title="Import courses" onClose={close} width={600} busy={!!busy}>
+    <Modal title="Import courses" onClose={close} width={600} busy={!!busy} footer={footer}>
       {job ? (
         <SingleResult job={job} onAnother={reset} />
       ) : (
@@ -248,20 +268,6 @@ function Dialog({ folder, folders, kits, onClose }: { folder?: ImportTarget; fol
               {error}
             </p>
           )}
-          <div className="-mx-5 -mb-4 flex items-center justify-between gap-3 border-t border-line px-5 py-3">
-            <p className="min-w-0 text-[13px] text-ink-3" aria-live="polite">
-              {busy ? (
-                <span className="inline-flex items-center gap-2">
-                  <Loader2 size={14} className="motion-safe:animate-spin" aria-hidden /> {busy}
-                </span>
-              ) : picked.length > 1 || fromFolders.length ? (
-                "You can keep working while they import."
-              ) : null}
-            </p>
-            <button type="button" className="btn-primary h-10 shrink-0" disabled={!picked.length || !!busy} onClick={submit}>
-              {single || !picked.length ? "Import" : fromFolders.length ? "Import folder" : `Import ${picked.length} files`}
-            </button>
-          </div>
         </div>
       )}
     </Modal>

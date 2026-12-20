@@ -8,7 +8,7 @@ import { getKit } from "./brand-kits";
 import { BULK_IMPORT_MAX, importCourse, type ImportStage } from "./course-import";
 import { prisma } from "./db";
 import { warningsFor, type ImportWarning } from "./import-warnings";
-import { BULK_LIMITS, fileProblem, type BatchView, type JobStatus, type JobView } from "./import-jobs";
+import { BULK_LIMITS, fileProblem, nextSlot, recovery, type BatchView, type JobStatus, type JobView } from "./import-jobs";
 
 /**
  * The bulk import queue. A batch is a set of files a person chose together; each file is a job.
@@ -24,10 +24,6 @@ import { BULK_LIMITS, fileProblem, type BatchView, type JobStatus, type JobView 
 export const IMPORT_DIR = process.env.IMPORT_DIR ?? join(/* turbopackIgnore: true */ process.cwd(), "data", "imports");
 /** Jobs imported at the same time. */
 const CONCURRENCY = Math.max(1, Number(process.env.IMPORT_CONCURRENCY) || 3);
-/** Files this big run one at a time (a big Rise export unpacks to a lot of memory). */
-const HEAVY = 120 * 1024 * 1024;
-/** Tries before a job that keeps getting interrupted is marked failed. */
-const MAX_ATTEMPTS = 3;
 /** A running job touches its row this often; one untouched for STALE_RUN is orphaned (its server died). */
 const TOUCH_MS = 15_000;
 const STALE_RUN_MS = 60_000;
@@ -260,10 +256,11 @@ export async function kick(): Promise<void> {
   if (state.kicking) return;
   state.kicking = true;
   try {
-    while (state.running.size < CONCURRENCY) {
-      const heavyRunning = [...state.running.values()].some((b) => b > HEAVY);
+    for (;;) {
+      const slot = nextSlot([...state.running.values()], CONCURRENCY);
+      if (!slot) break;
       const next = await prisma.importJob.findFirst({
-        where: { status: "queued", batch: { dismissedAt: null }, ...(heavyRunning ? { size: { lte: HEAVY } } : {}) },
+        where: { status: "queued", batch: { dismissedAt: null }, ...(Number.isFinite(slot.maxSize) ? { size: { lte: slot.maxSize } } : {}) },
         orderBy: [{ batch: { createdAt: "asc" } }, { position: "asc" }, { createdAt: "asc" }],
       });
       if (!next) break;
@@ -368,7 +365,7 @@ async function failStaleUploads(where: object = {}) {
 
 /**
  * Pick up after a crash or restart: jobs that were importing on a server that's gone (their row stopped
- * being touched) go back in the queue, or are marked failed after MAX_ATTEMPTS. Uploads that went quiet
+ * being touched) go back in the queue, or are marked failed after a few tries. Uploads that went quiet
  * are marked failed. Old batches and their files are cleaned up. Then the queue is kicked.
  */
 export async function sweep(): Promise<{ resumed: number; failed: number }> {
@@ -376,16 +373,13 @@ export async function sweep(): Promise<{ resumed: number; failed: number }> {
   let resumed = 0;
   let failed = 0;
   for (const j of stale) {
-    if (j.attempts < MAX_ATTEMPTS && (await exists(j.fileKey))) {
-      const r = await prisma.importJob.updateMany({ where: { id: j.id, status: j.status, updatedAt: j.updatedAt }, data: { status: "queued" } });
-      resumed += r.count;
-    } else {
-      const r = await prisma.importJob.updateMany({
-        where: { id: j.id, status: j.status, updatedAt: j.updatedAt },
-        data: { status: "failed", error: j.attempts >= MAX_ATTEMPTS ? "The server was interrupted several times while importing this file. It may be too large or damaged; retry it, or try a smaller export." : "The server restarted while importing this file. Select Retry to try again.", finishedAt: new Date() },
-      });
-      failed += r.count;
-    }
+    const next = recovery(j, await exists(j.fileKey));
+    const r = await prisma.importJob.updateMany({
+      where: { id: j.id, status: j.status, updatedAt: j.updatedAt },
+      data: next.action === "resume" ? { status: "queued" } : { status: "failed", error: next.error, finishedAt: new Date() },
+    });
+    if (next.action === "resume") resumed += r.count;
+    else failed += r.count;
   }
   await failStaleUploads();
   // Clean up: dismissed batches after a week, forgotten finished ones after a month (their files with them).
