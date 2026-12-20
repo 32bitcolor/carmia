@@ -53,6 +53,8 @@ services:
       # Optional hosted sign-up (/signup): people ask for their own Carmia, owners approve it, and
       # deploy/tenants/agent.py on this server starts a separate install at <name>.TENANT_DOMAIN.
       TENANT_SIGNUP: ${TENANT_SIGNUP:-}
+      # Screen capture is pulled while it's fixed; 1 turns it back on (apps/studio/src/lib/features.ts).
+      FEATURE_SCREEN_CAPTURE: ${FEATURE_SCREEN_CAPTURE:-}
       TENANT_DOMAIN: ${TENANT_DOMAIN:-}
       TENANT_MAX: ${TENANT_MAX:-}
       TENANT_AGENT_SECRET: ${TENANT_AGENT_SECRET:-}

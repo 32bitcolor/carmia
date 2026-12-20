@@ -1,4 +1,5 @@
 import "server-only";
+import { CAPTURE_TOOLS, screenCaptureEnabled } from "../features";
 import {
   replaceInCourse, addBank, addBlock, addLesson, deleteBank, deleteBlock, findBlock, editBankArray, editLessonArray, setBankField, setLessonField, deleteLesson, duplicateBlock, moveBlock, moveLesson, readCourse, setBlockField, setCourseFields, updateBlock, updateLesson,
   copyBlocks, deleteBlocks, setBlockDefaults, duplicateBlocks, duplicateLesson, moveBlocks, styleBlocks,
@@ -128,7 +129,9 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
   };
   type ToolConfig = { title?: string; description?: string; inputSchema?: Record<string, z.ZodType>; annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean }; _meta?: Record<string, unknown> };
   const tool = (name: string, config: ToolConfig, run: (args: never) => Promise<Result>) =>
-    server.registerTool(name, config as never, (async (args: never) => {
+    CAPTURE_TOOLS.has(name) && !screenCaptureEnabled()
+      ? undefined // screen capture is pulled (lib/features.ts)
+      : server.registerTool(name, config as never, (async (args: never) => {
       try {
         return await run(args);
       } catch (e) {

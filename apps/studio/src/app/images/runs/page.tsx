@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { requireUser } from "@/lib/auth";
 import type { RunResult } from "@/lib/capture-refresh";
 import { prisma } from "@/lib/db";
+import { screenCaptureEnabled } from "@/lib/features";
 
 export const metadata = { title: "Image refresh runs" };
 
@@ -21,6 +23,7 @@ function runStatus(status: string, res: RunResult[]) {
 }
 
 export default async function RunsPage() {
+  if (!screenCaptureEnabled()) notFound();
   const user = await requireUser();
   const runs = await prisma.captureRun.findMany({ orderBy: { startedAt: "desc" }, take: 50, include: { startedBy: { select: { name: true } }, _count: { select: { updates: true } } } });
   return (

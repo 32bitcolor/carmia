@@ -3,6 +3,7 @@ import { BLOCK_CATALOG, BLOCK_SCHEMAS, Course, Lesson, QuestionKind, type BlockT
 import { z } from "zod";
 import { buildMcpServer } from "./mcp/server";
 import { Marked } from "marked";
+import { screenCaptureEnabled } from "./features";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cache } from "react";
@@ -151,10 +152,11 @@ export const listHelp = cache((): HelpArticle[] => {
   if (!existsSync(d)) return [];
   return readdirSync(d)
     .filter((f) => f.endsWith(".md"))
-    .map((f) => {
+    .flatMap((f) => {
       const { meta, body } = frontMatter(readFileSync(join(d, f), "utf8"));
+      if (meta.feature === "screen-capture" && !screenCaptureEnabled()) return [];
       const slug = f.replace(/\.md$/, "");
-      return { slug, title: meta.title ?? slug, summary: meta.summary ?? "", section: meta.section ?? "Getting started", order: Number(meta.order ?? 50), ...render(body) };
+      return [{ slug, title: meta.title ?? slug, summary: meta.summary ?? "", section: meta.section ?? "Getting started", order: Number(meta.order ?? 50), ...render(body) }];
     })
     .sort((a, b) => SECTIONS.indexOf(a.section as (typeof SECTIONS)[number]) - SECTIONS.indexOf(b.section as (typeof SECTIONS)[number]) || a.order - b.order);
 });

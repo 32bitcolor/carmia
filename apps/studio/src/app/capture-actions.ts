@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { audit } from "@/lib/audit";
 import { requireOwner, requireUser } from "@/lib/auth";
+import { screenCaptureEnabled } from "@/lib/features";
 import { captureRecipe, cleanHosts, cleanRecipe, open, seal, type Credentials, type RecipeInput } from "@/lib/capture";
 import { prisma } from "@/lib/db";
 
@@ -36,6 +37,7 @@ export interface ProfileForm {
 /** Create or update a capture profile. Credentials are write-only: blank keeps the saved value. */
 export async function saveProfileAction(f: ProfileForm): Promise<Result<{ id: string }>> {
   try {
+    if (!screenCaptureEnabled()) return { ok: false, error: "Screen capture is turned off." };
     const user = await requireOwner();
     let start: URL;
     try {
@@ -88,6 +90,7 @@ export async function saveProfileAction(f: ProfileForm): Promise<Result<{ id: st
 
 export async function deleteProfileAction(id: string): Promise<Result> {
   try {
+    if (!screenCaptureEnabled()) return { ok: false, error: "Screen capture is turned off." };
     const user = await requireOwner();
     const p = await prisma.captureProfile.delete({ where: { id } });
     await audit(user, "capture.profile-deleted", { type: "capture-profile", id, label: p.name });
@@ -101,6 +104,7 @@ export async function deleteProfileAction(id: string): Promise<Result> {
 /** Forget the saved browser session (the next capture signs in again). */
 export async function signOutProfileAction(id: string): Promise<Result> {
   try {
+    if (!screenCaptureEnabled()) return { ok: false, error: "Screen capture is turned off." };
     await requireOwner();
     await prisma.captureProfile.update({ where: { id }, data: { session: null, sessionAt: null } });
     revalidatePath("/admin/capture");
@@ -121,6 +125,7 @@ async function requireEditor() {
 /** Save a recipe and take its first screenshot (a new image in the library). */
 export async function createCaptureAction(profileId: string, input: RecipeInput): Promise<Result<{ recipeId: string; src: string; width: number; height: number; version: number; cleaned: string[]; leftovers: { selector: string; text: string }[] }>> {
   try {
+    if (!screenCaptureEnabled()) return { ok: false, error: "Screen capture is turned off." };
     const user = await requireEditor();
     const r = cleanRecipe(input);
     const recipe = await prisma.captureRecipe.create({ data: { ...r, profileId, createdById: user.id } });
@@ -142,6 +147,7 @@ export async function createCaptureAction(profileId: string, input: RecipeInput)
 /** Change a recipe and capture it again (a new version). */
 export async function updateCaptureAction(recipeId: string, input: RecipeInput): Promise<Result<{ src: string; version: number; cleaned: string[]; leftovers: { selector: string; text: string }[] }>> {
   try {
+    if (!screenCaptureEnabled()) return { ok: false, error: "Screen capture is turned off." };
     const user = await requireEditor();
     await prisma.captureRecipe.update({ where: { id: recipeId }, data: cleanRecipe(input) });
     const shot = await captureRecipe(recipeId, user.id);
@@ -155,6 +161,7 @@ export async function updateCaptureAction(recipeId: string, input: RecipeInput):
 
 export async function deleteCaptureAction(recipeId: string): Promise<Result> {
   try {
+    if (!screenCaptureEnabled()) return { ok: false, error: "Screen capture is turned off." };
     await requireEditor();
     // The images stay in the library (courses may use them); only the recipe goes.
     await prisma.captureRecipe.delete({ where: { id: recipeId } });
@@ -184,6 +191,7 @@ export async function imageUsageAction(src: string): Promise<Result<{ courseId: 
 /** Capture screenshots again; changed ones get a new version and the courses using them are updated for review. */
 export async function startRefreshAction(scope: { profileId?: string; recipeIds?: string[] } = {}): Promise<Result<{ runId: string }>> {
   try {
+    if (!screenCaptureEnabled()) return { ok: false, error: "Screen capture is turned off." };
     const user = await requireOwner();
     const running = await prisma.captureRun.findFirst({ where: { status: "running", startedAt: { gt: new Date(Date.now() - 30 * 60_000) } } });
     if (running) return { ok: true, data: { runId: running.id } };
@@ -297,6 +305,7 @@ export interface CrawlForm {
 /** Find an app's pages to choose from (follows links for up to two minutes). */
 export async function discoverPagesAction(f: CrawlForm): Promise<Result<{ pages: import("@/lib/capture").FoundPage[]; truncated: boolean; skipped: number }>> {
   try {
+    if (!screenCaptureEnabled()) return { ok: false, error: "Screen capture is turned off." };
     const user = await requireOwner();
     const { discoverPages } = await import("@/lib/capture");
     const r = await discoverPages(f.profileId, { maxPages: f.maxPages, maxDepth: f.maxDepth, exclude: f.exclude, budgetMs: 120_000 });
@@ -310,6 +319,7 @@ export async function discoverPagesAction(f: CrawlForm): Promise<Result<{ pages:
 /** Capture every page of an app (or the chosen pages) as screenshots, in the background. */
 export async function startCrawlAction(f: CrawlForm): Promise<Result<{ runId: string }>> {
   try {
+    if (!screenCaptureEnabled()) return { ok: false, error: "Screen capture is turned off." };
     const user = await requireOwner();
     const running = await prisma.captureRun.findFirst({ where: { status: "running", startedAt: { gt: new Date(Date.now() - 60 * 60_000) } } });
     if (running) return { ok: false, error: "A screenshot run is already going. Wait for it to finish (see Refresh runs), then try again." };

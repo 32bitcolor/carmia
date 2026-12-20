@@ -56,7 +56,7 @@ If your organization uses an MCP gateway such as JumpCloud's AI Gateway, connect
 
 - **Build**: create courses and microlearning, outline them, and add, edit, move, duplicate and delete lessons and blocks, including several blocks at once. Start lessons from templates; insert, save and delete block templates; build scenarios with a cast and variables, and custom canvases.
 - **Questions**: write knowledge checks, quizzes and question banks, and use or contribute to the shared question library.
-- **Media**: search free images and add them with credits; bring in pictures, audio, video, captions and downloadable files from a link; add AI narration where your server has a voice; take and refresh [screenshots of your apps](/help/screen-capture) and organize the image library.
+- **Media**: search free images and add them with credits; bring in pictures, audio, video, captions and downloadable files from a link; add AI narration where your server has a voice; and organize the image library.
 - **Design**: apply, import and create brand kits (respecting locks); set the theme, cover, navigation, format and LMS tracking; set the glossary and footnotes.
 - **Check**: run the course check and fix what it finds; render lessons as pictures to judge the design.
 - **Versions**: save snapshots before a big change and restore them.

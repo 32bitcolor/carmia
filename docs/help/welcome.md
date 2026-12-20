@@ -29,7 +29,7 @@ The sidebar on the left takes you everywhere. It's grouped by what you came to d
 
 **Library**: what the whole team shares.
 
-- **Images**: every picture in Carmia, in folders, with labels and [screenshots of your apps](/help/screen-capture). See [The image library](/help/media#the-image-library).
+- **Images**: every picture in Carmia, in folders and with labels. See [The image library](/help/media#the-image-library).
 - **Question banks**: the shared [question library](/help/questions-and-quizzes#the-shared-question-library).
 - **Brand kits**: your organization's [themes and brand kits](/help/themes-and-brand-kits).
 

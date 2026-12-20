@@ -1,6 +1,7 @@
 import "server-only";
 import type { SessionUser } from "./auth";
 import { prisma } from "./db";
+import { screenCaptureEnabled } from "./features";
 import { isDue } from "./schedule";
 
 /**
@@ -24,6 +25,7 @@ export function startScheduler() {
 
 /** Start the refresh runs that are due now; returns the run ids. */
 export async function tick(now = new Date()): Promise<string[]> {
+  if (!screenCaptureEnabled()) return [];
   const profiles = await prisma.captureProfile.findMany({ where: { schedule: { in: ["daily", "weekly"] } }, include: { createdBy: true, _count: { select: { recipes: true } } } });
   if (!profiles.length) return [];
   const timezone = (await prisma.orgSettings.findUnique({ where: { id: "org" }, select: { timezone: true } }))?.timezone ?? "UTC";

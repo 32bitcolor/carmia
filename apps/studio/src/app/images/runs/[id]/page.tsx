@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import type { CrawlSummary, RunProgress, RunResult } from "@/lib/capture-refresh";
 import { RunProgressPanel } from "@/components/capture/RunProgressPanel";
 import { prisma } from "@/lib/db";
+import { screenCaptureEnabled } from "@/lib/features";
 import { captureErrorDetails, captureErrorSummary } from "@/lib/friendly-error";
 
 export const metadata = { title: "Image refresh report" };
@@ -15,6 +16,7 @@ const pct = (d?: number) => (d === undefined ? "" : `${Math.round(d * 1000) / 10
 
 /** A refresh run's report: what changed in the library, and which courses were updated (and their review). */
 export default async function RunReport({ params }: { params: Promise<{ id: string }> }) {
+  if (!screenCaptureEnabled()) notFound();
   const user = await requireUser();
   const run = await prisma.captureRun.findUnique({ where: { id: (await params).id }, include: { startedBy: { select: { name: true } }, updates: { orderBy: { createdAt: "asc" } } } });
   if (!run) notFound();

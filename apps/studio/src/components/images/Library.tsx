@@ -49,6 +49,8 @@ export interface LibraryProps {
   labels: { label: string; count: number }[];
   apps: { id: string; name: string }[];
   staleAfterDays: number;
+  /** Screen capture is on (lib/features.ts): show run history, new screenshots and refreshes. */
+  capture: boolean;
   recipes: Record<string, RecipeView>;
   profiles: { id: string; name: string; startUrl: string }[];
   canEdit: boolean;
@@ -289,12 +291,14 @@ export function Library(p: LibraryProps) {
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div>
           <h1 className="text-[28px] font-bold tracking-tight">Images</h1>
-          <p className="mt-1 max-w-2xl text-sm text-ink-2">Every picture in your courses and screenshots of your apps, in folders and with labels. Stale images (not updated or checked in {p.staleAfterDays} days) are flagged.</p>
+          <p className="mt-1 max-w-2xl text-sm text-ink-2">{p.capture ? "Every picture in your courses and screenshots of your apps, in folders and with labels." : "Every picture in your courses, in folders and with labels."} Stale images (not updated or checked in {p.staleAfterDays} days) are flagged.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link href="/images/runs" className="btn-ghost h-9 px-3 text-[13.5px]">
-            <History size={15} aria-hidden /> Run history
-          </Link>
+          {p.capture && (
+            <Link href="/images/runs" className="btn-ghost h-9 px-3 text-[13.5px]">
+              <History size={15} aria-hidden /> Run history
+            </Link>
+          )}
           {p.isOwner && Object.keys(p.recipes).length > 0 && <RefreshAllButton />}
           {p.isOwner && p.profiles.length > 0 && (
             <button type="button" className="btn-ghost h-9 border border-line bg-white px-3 text-[13.5px]" onClick={() => setCrawling(true)}>
@@ -310,9 +314,9 @@ export function Library(p: LibraryProps) {
               <label className="flex items-center gap-1.5 text-[12.5px] text-ink-2" title="Optimized uploads are resized to 2400 px at most, metadata stripped, and saved as WebP. Keep the original for pixel-exact screenshots and diagrams.">
                 <input type="checkbox" checked={keep} onChange={(e) => (setKeep(e.target.checked), setKeepOriginalImages(e.target.checked))} /> Keep original
               </label>
-              <button type="button" className="btn-primary h-9 px-3.5 text-[13.5px]" onClick={() => setEditing("new")} disabled={!p.profiles.length} title={p.profiles.length ? undefined : "An organization owner adds apps to capture in Admin → Screen capture"}>
+              {p.capture && <button type="button" className="btn-primary h-9 px-3.5 text-[13.5px]" onClick={() => setEditing("new")} disabled={!p.profiles.length} title={p.profiles.length ? undefined : "An organization owner adds apps to capture in Admin → Screen capture"}>
                 <Camera size={16} aria-hidden /> New screenshot
-              </button>
+              </button>}
             </>
           )}
         </div>
@@ -555,7 +559,7 @@ export function Library(p: LibraryProps) {
               <Popover label="Label" icon={<Tag size={14} />} disabled={busy}>
                 {(close) => <LabelPicker labels={labelNames} selected={selItems} onAdd={(l) => (close(), void bulk(() => organizeImagesAction(ids, { addLabels: [l] }), `Labeled ${ids.length} “${l}”.`))} onRemove={(l) => (close(), void bulk(() => organizeImagesAction(ids, { removeLabels: [l] }), `Removed “${l}” from ${ids.length}.`))} />}
               </Popover>
-              {p.isOwner && selItems.some((i) => i.kind === "screenshot") && (
+              {p.capture && p.isOwner && selItems.some((i) => i.kind === "screenshot") && (
                 <button
                   type="button"
                   className="btn-ghost h-8 px-2.5 text-[13px]"

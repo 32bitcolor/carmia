@@ -1,14 +1,17 @@
+import { notFound } from "next/navigation";
 import { AdminShell, ago } from "@/components/admin/AdminShell";
 import { ProfileEditor } from "@/components/capture/ProfileEditor";
 import { requireOwner } from "@/lib/auth";
 import { open, type Credentials } from "@/lib/capture";
 import { prisma } from "@/lib/db";
+import { screenCaptureEnabled } from "@/lib/features";
 import { orgSettings } from "@/lib/org";
 import { formatWall, nextSlot } from "@/lib/schedule";
 
 export const metadata = { title: "Screen capture · Admin" };
 
 export default async function CaptureAdmin() {
+  if (!screenCaptureEnabled()) notFound();
   const user = await requireOwner();
   const { timezone } = await orgSettings();
   const now = new Date();

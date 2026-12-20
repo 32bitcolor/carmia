@@ -19,7 +19,7 @@ In an image field you can **Upload** (or drop or paste a file; you can also drag
 
 ## The image library
 
-**Images** in the sidebar holds every picture in Carmia: uploads, images from imported courses, and [screenshots of your apps](/help/screen-capture). Everyone can browse it; editors and owners organize it.
+**Images** in the sidebar holds every picture in Carmia: uploads and images from imported courses. Everyone can browse it; editors and owners organize it.
 
 - **Folders** (left) can be nested. Select **New folder**, or **New subfolder** inside one; **Rename**, **Move** and **Delete** are above a folder's images. Deleting a folder never deletes images: they move up to its parent. Drag images onto a folder to file them.
 - **Upload** puts images straight into the folder you're viewing (you can also drop files onto the page).

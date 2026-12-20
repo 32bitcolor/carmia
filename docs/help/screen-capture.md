@@ -3,6 +3,7 @@ title: Screenshots of your apps
 summary: Capture screenshots of a web app (such as a demo tenant's admin portal) into the image library, with highlights and blurring, and capture them again when the app changes.
 section: Building courses
 order: 15.5
+feature: screen-capture
 ---
 
 Carmia can sign in to a web app in a headless browser, go to a page, and take a screenshot for your courses: for example, a demo tenant's admin portal for a product walkthrough. Each screenshot keeps its **recipe** (where to go and what to do), so you can capture it again when the app changes, and every capture is kept as a version.
