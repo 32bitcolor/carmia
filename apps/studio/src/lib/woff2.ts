@@ -17,7 +17,8 @@ const { parentPort, workerData } = require("node:worker_threads");
 const w = require(workerData.mod);
 parentPort.on("message", async ({ id, op, buf }) => {
   try {
-    const out = await w[op](buf);
+    // A copy: the result can be a view into the WebAssembly memory, which can't be transferred.
+    const out = new Uint8Array(await w[op](buf));
     parentPort.postMessage({ id, out }, [out.buffer]);
   } catch (e) {
     parentPort.postMessage({ id, error: String(e && e.message || e) });
