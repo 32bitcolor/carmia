@@ -7,6 +7,8 @@
 import { assetUrls, fillSheets, replaceUrls } from "@carmia/capture";
 import type { CaptureResult, Connection, RawCapture, Session, ToBar, ToWorker } from "./protocol";
 import { absoluteCssUrls } from "./serialize";
+import { blockedReason, configureSession, handleSessionMessage, onSessionTabLoaded, readSession, recordCapture, uploadFields } from "./session";
+import { originsWithoutAccess } from "./siteAccess";
 
 const MAX_FILE = 20 * 1024 * 1024;
 const VERSION = chrome.runtime.getManifest().version;
@@ -60,8 +62,10 @@ async function gzip(text: string): Promise<Blob> {
 
 async function save(raw: RawCapture): Promise<CaptureResult> {
   const conn = await get<Connection>("connection");
-  const session = await get<Session>("session");
+  const session = await readSession();
   if (!conn || !session) return { ok: false, error: "Connect to Carmia and start a capture session first." };
+  const blocked = blockedReason(session, raw.url);
+  if (blocked) return { ok: false, error: blocked };
 
   // 1. Cross-origin stylesheets, read here instead.
   let html = raw.html;
@@ -87,6 +91,8 @@ async function save(raw: RawCapture): Promise<CaptureResult> {
     if (!f) return void missing++;
     files.set(url, { sha: await sha256(f.buf), mime: f.mime, buf: f.buf });
   });
+  // Files that failed because Carmia Capture can't reach their site: the bar offers to ask for it.
+  const needAccess = missing ? await originsWithoutAccess(urls.filter((u) => !files.has(u))) : [];
   const shas = [...new Set([...files.values()].map((f) => f.sha))];
   try {
     const { missing: need } = shas.length ? await api<{ missing: string[] }>(conn, "/api/captures/assets/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sha256: shas }) }) : { missing: [] };
@@ -107,15 +113,15 @@ async function save(raw: RawCapture): Promise<CaptureResult> {
       assets: [...new Map([...files.values()].map((f) => [f.sha, { sha256: f.sha, mime: f.mime }])).values()],
       capturedAt: raw.capturedAt,
       extension: VERSION,
+      ...uploadFields(session),
     };
-    const r = await api<{ count: number }>(conn, `/api/captures/collections/${session.collectionId}/captures`, {
+    const r = await api<{ id: string; position: number; count: number; kind?: "web"; clicked?: string | null }>(conn, `/api/captures/collections/${session.collectionId}/captures`, {
       method: "POST",
       headers: { "content-type": "application/json", "content-encoding-cf": "gzip" },
       body: await gzip(JSON.stringify(body)),
     });
-    session.count = r.count;
-    await set("session", session);
-    return { ok: true, count: r.count, missingAssets: missing };
+    const after = await recordCapture(r, raw);
+    return { ok: true, count: r.count, missingAssets: missing, needAccess, session: after ?? undefined };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "That capture didn't save." };
   }
@@ -125,10 +131,7 @@ async function inject(tabId: number) {
   await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] }).catch(() => {});
 }
 
-export async function startSession(s: Session) {
-  await set("session", s);
-  await inject(s.tabId);
-}
+configureSession({ inject });
 
 /** The bridge runs only on the connected Carmia's pages (re-registered whenever the connection changes); it acts only on the start page. */
 async function syncBridge() {
@@ -141,71 +144,29 @@ async function syncBridge() {
 }
 chrome.runtime.onInstalled.addListener(() => void syncBridge());
 chrome.runtime.onStartup.addListener(() => void syncBridge());
+// Self-hosted Carmia: its site is granted when connecting (popup), after which the bridge can be registered.
+chrome.permissions.onAdded.addListener(() => void syncBridge());
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && "connection" in changes) void syncBridge();
 });
 
-/** A Carmia start page asked to capture: check it really is one, then turn that tab into the capture session. */
-async function pageStart(m: { collectionId: string; url: string }, sender: chrome.runtime.MessageSender) {
-  const conn = await get<Connection>("connection");
-  if (!conn) return { ok: false, error: "Carmia Capture isn't connected. Select its icon in Chrome's toolbar and connect it first." };
-  // The tab's URL, not sender.url: Carmia navigates in place (pushState), and sender.url keeps the page's first URL.
-  const href = sender.tab?.url || sender.url;
-  const from = href ? new URL(href) : null;
-  const tabId = sender.tab?.id;
-  if (!from || tabId === undefined || sender.frameId !== 0 || from.origin !== conn.server || !/^\/captures\/[^/]+\/capture\/?$/.test(from.pathname))
-    return { ok: false, error: `Carmia Capture only starts from your connected Carmia (${conn.server}).` };
-  let target: URL;
-  try {
-    target = new URL(m.url);
-    if (!/^https?:$/.test(target.protocol)) throw new Error();
-  } catch {
-    return { ok: false, error: "Enter the address of the web app to capture, starting with https://." };
-  }
-  try {
-    const { collections } = await api<{ collections: { id: string; name: string; count: number }[] }>(conn, "/api/captures/collections");
-    const col = collections.find((c) => c.id === m.collectionId);
-    if (!col) return { ok: false, error: `This collection isn't in the Carmia account Carmia Capture is connected to (${conn.user?.email ?? conn.server}).` };
-    await set("session", { tabId, collectionId: col.id, collectionName: col.name, count: col.count, clickToCapture: true, fromPage: true } satisfies Session);
-    await chrome.tabs.update(tabId, { url: target.href });
-    return { ok: true };
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "Couldn't start capturing." };
-  }
-}
-
-chrome.runtime.onMessage.addListener((m: ToWorker | { type: "start"; session: Session }, sender, reply) => {
+chrome.runtime.onMessage.addListener((m: ToWorker, sender, reply) => {
   (async () => {
-    const session = await get<Session>("session");
-    if (m.type === "start") return sender.tab ? { ok: false } : startSession(m.session).then(() => ({ ok: true }));
-    if (m.type === "page-start") return pageStart(m, sender);
-    if (m.type === "session") return sender.tab?.id === session?.tabId ? session : null;
-    if (m.type === "capture") return sender.tab?.id === session?.tabId ? save(m.capture) : { ok: false, error: "This tab isn't being captured." };
-    if (m.type === "set-click-to-capture") {
-      if (session) await set("session", { ...session, clickToCapture: m.on });
-      return { ok: true };
+    if (m.type === "capture") {
+      const session = await readSession();
+      return sender.tab?.id === session?.tabId ? save(m.capture) : { ok: false, error: "This tab isn't being captured." };
     }
-    if (m.type === "finish") {
-      await chrome.storage.local.remove("session");
-      const conn = await get<Connection>("connection");
-      if (conn && session) {
-        const url = `${conn.server}/captures/${session.collectionId}`;
-        // Started from a Carmia page: bring that tab back to the collection (an assistant keeps its tab).
-        if (session.fromPage) await chrome.tabs.update(session.tabId, { url });
-        else await chrome.tabs.create({ url });
-      }
-      return { ok: true };
-    }
-    return null;
+    // Sessions: start, mode, pause, simulations, steps, screenshots, resize, Finish and Cancel (session.ts).
+    return (await handleSessionMessage(m, sender)) ?? null;
   })().then(reply, (e) => reply({ ok: false, error: String(e) }));
   return true; // reply asynchronously
 });
 
 // Keep the bar on the captured tab across page loads.
-chrome.tabs.onUpdated.addListener(async (tabId, info) => {
+chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
   if (info.status !== "complete") return;
   const session = await get<Session>("session");
-  if (session?.tabId === tabId) await inject(tabId);
+  if (session?.tabId === tabId) await onSessionTabLoaded(tabId, tab.url);
 });
 chrome.tabs.onRemoved.addListener(async (tabId) => {
   const session = await get<Session>("session");

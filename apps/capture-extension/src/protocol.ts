@@ -1,4 +1,5 @@
 /** Messages between the capture bar (content script), the popup and the service worker. */
+import type { CapturePolicy, StepType } from "@carmia/capture";
 
 export interface RawCapture {
   url: string;
@@ -11,16 +12,86 @@ export interface RawCapture {
   click: { cf: string; x: number; y: number } | null;
   capturedAt: string;
   elements: number;
+  /** The bar's own name for this capture until Carmia gives it an id (its thumbnail is filed under it). */
+  ref?: string;
+}
+
+/**
+ * How a session captures (chosen when it starts):
+ * - manual: the Capture button, Shift+click or Ctrl/Cmd+Shift+C;
+ * - click: every click captures the screen just before it (pause and resume on the bar);
+ * - screenshot / click-screenshot: the same, as a picture of the visible area instead of an editable page.
+ */
+export type CaptureMode = "manual" | "click" | "screenshot" | "click-screenshot";
+export const CAPTURE_MODES: { id: CaptureMode; label: string; group: "Web capture" | "Media capture" }[] = [
+  { id: "manual", label: "Manual capture", group: "Web capture" },
+  { id: "click", label: "Click to capture", group: "Web capture" },
+  { id: "screenshot", label: "Screenshot", group: "Media capture" },
+  { id: "click-screenshot", label: "Click to screenshot", group: "Media capture" },
+];
+export const isScreenshotMode = (m: CaptureMode) => m === "screenshot" || m === "click-screenshot";
+export const isClickMode = (m: CaptureMode) => m === "click" || m === "click-screenshot";
+
+/** A simulation (Navattic's "flow"): the captures after "New simulation" until the next one. */
+export interface SimGroup {
+  key: string;
+  name: string;
+}
+
+/** A capture taken in this session, as the bar's list shows it. */
+export interface SessionCapture {
+  id: string;
+  /** The bar's name for it (its thumbnail's key). */
+  ref: string;
+  position: number;
+  kind: "web" | "image";
+  groupKey: string;
+  title: string;
+  url: string;
+  stepText: string;
+  stepType: StepType;
+  /** What was clicked, in words ("button “Add user”"), for suggesting the step. */
+  clicked?: string | null;
 }
 
 export interface Session {
   tabId: number;
   collectionId: string;
   collectionName: string;
+  /** Screens in the collection (all sessions). */
   count: number;
-  clickToCapture: boolean;
+  mode: CaptureMode;
+  /** Click modes: clicks don't capture while paused. */
+  paused: boolean;
+  /** 0.2 sessions (still read): click to capture on or off. */
+  clickToCapture?: boolean;
   /** Started from a Carmia start page (Finish then returns this tab to the collection). */
   fromPage?: boolean;
+  groups: SimGroup[];
+  activeGroup: string;
+  /** Captures taken in this session, oldest first. */
+  captures: SessionCapture[];
+  /** The collection's screen size (0×0: not set yet). */
+  collectionViewport: { width: number; height: number };
+  /** "Resize to match collection?" is offered once per session. */
+  resizeOffered?: boolean;
+  /** Simulations already nudged about their length. */
+  nudged?: string[];
+  /** The hotkey hint was dismissed for this session. */
+  hintDismissed?: boolean;
+  /** Info notices dismissed for this session (by id). */
+  dismissed?: string[];
+  /** The organization's capture domain policy (from Carmia when the session started). */
+  policy: CapturePolicy | null;
+  /** Thumbnails can be taken (Chrome allows screenshots of this tab); false once one has failed. */
+  thumbs?: boolean;
+  startedAt?: string;
+}
+
+/** Popup → Settings. */
+export interface Settings {
+  hideHotkeyHints?: boolean;
+  hideInfoHints?: boolean;
 }
 
 export interface Connection {
@@ -34,7 +105,26 @@ export type ToWorker =
   | { type: "session" }
   | { type: "set-click-to-capture"; on: boolean }
   | { type: "finish" }
-  | { type: "page-start"; collectionId: string; url: string };
+  | { type: "page-start"; collectionId: string; url: string; mode?: CaptureMode }
+  | SessionMessage;
+
+/** Session messages (handled in session.ts); each answers with the updated session, or { ok: false, error }. */
+export type SessionMessage =
+  | { type: "start"; tabId: number; collectionId: string; mode: CaptureMode; fromPopup?: boolean }
+  | { type: "set-mode"; mode: CaptureMode }
+  | { type: "pause"; paused: boolean }
+  /** Take a picture of the visible tab now (the bar has hidden itself): for a screenshot capture, or a capture's thumbnail. */
+  | { type: "grab"; ref: string; full: boolean }
+  | { type: "save-screenshot"; ref: string; url: string; title: string; viewport: RawCapture["viewport"]; click: { x: number; y: number } | null }
+  | { type: "thumbs"; refs: string[] }
+  | { type: "update-capture"; id: string; stepText?: string; stepType?: StepType }
+  | { type: "delete-capture"; id: string }
+  | { type: "new-group"; name: string }
+  | { type: "rename-groups"; groups: SimGroup[] }
+  | { type: "cancel" }
+  | { type: "resize"; width: number; height: number; inner: { width: number; height: number }; screen?: { left: number; top: number; width: number; height: number } }
+  | { type: "session-flag"; flag: "resizeOffered" | "hintDismissed" | "nudged" | "dismissed"; value?: string }
+  | { type: "request-access"; all?: boolean; origins?: string[] };
 
 export type ToBar = { type: "capture-now" } | { type: "status"; session: Session | null; busy?: number; error?: string; captured?: number };
 
@@ -43,4 +133,7 @@ export interface CaptureResult {
   error?: string;
   count?: number;
   missingAssets?: number;
+  /** Sites whose files couldn't be copied because Carmia Capture has no access to them. */
+  needAccess?: string[];
+  session?: Session;
 }

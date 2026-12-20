@@ -1,10 +1,13 @@
 /**
  * The capture bar: injected into a tab while a capture session runs (and again after each page load).
  * Click to capture snapshots the page on pointerdown, before the click does anything, and records the
- * clicked element as the anchor. The bar lives in a closed shadow root and is left out of captures.
+ * clicked element as the anchor. Shift+click captures without clicking through, in every mode. The bar's
+ * interface is in bar/bar.ts (a closed shadow root, left out of captures).
  */
-import type { CaptureResult, RawCapture, Session, ToBar, ToWorker } from "./protocol";
+import type { CaptureResult, RawCapture, Session, Settings, ToBar, ToWorker } from "./protocol";
+import { isClickMode, isScreenshotMode, type SessionMessage } from "./protocol";
 import { serialize } from "./serialize";
+import { Bar } from "./bar/bar";
 
 declare global {
   interface Window {
@@ -18,61 +21,29 @@ if (!window.__carmiaCapture && window.top === window) {
 }
 
 function start() {
-  const host = document.createElement("carmia-capture-bar");
-  host.setAttribute("data-cf-ignore", "");
-  const root = host.attachShadow({ mode: "closed" });
-  root.innerHTML = `
-<style>
-  :host { all: initial; position: fixed; z-index: 2147483647; left: 50%; bottom: 16px; transform: translateX(-50%); font: 13px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; color: #fff; }
-  .bar { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 12px; background: #0b3b39; box-shadow: 0 14px 40px -12px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.08); }
-  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; white-space: nowrap; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: #ff7a59; box-shadow: 0 0 0 3px rgba(255,122,89,.3); }
-  .where { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #cfe7e3; }
-  .count { font-variant-numeric: tabular-nums; color: #cfe7e3; white-space: nowrap; }
-  label { display: flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; }
-  input { accent-color: #6cc8bb; margin: 0; }
-  button { all: unset; cursor: pointer; padding: 7px 12px; border-radius: 8px; font-weight: 600; white-space: nowrap; }
-  button:focus-visible { outline: 2px solid #6cc8bb; outline-offset: 2px; }
-  .snap { background: #1a7a72; } .snap:hover { background: #22918a; }
-  .done { background: #fff; color: #0b3b39; } .done:hover { background: #f0f5f4; }
-  .msg { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); padding: 6px 10px; border-radius: 8px; background: #0b3b39; white-space: nowrap; box-shadow: 0 8px 20px -8px rgba(0,0,0,.5); }
-  .msg[hidden] { display: none; } .msg.err { background: #b3261e; }
-  .flash { position: fixed; inset: 0; pointer-events: none; background: #fff; opacity: 0; transition: opacity .35s; }
-  .flash.on { opacity: .35; transition: none; }
-</style>
-<div class="bar" role="toolbar" aria-label="Carmia capture">
-  <span class="brand"><span class="dot" aria-hidden="true"></span>Carmia</span>
-  <span class="where"></span>
-  <span class="count" aria-live="polite"></span>
-  <label><input type="checkbox" class="click"> Click to capture</label>
-  <button type="button" class="snap" title="Capture this screen (Ctrl+Shift+C)">Capture</button>
-  <button type="button" class="done">Finish</button>
-  <div class="msg" role="status" hidden></div>
-</div>`;
-  const flash = document.createElement("div");
-  flash.className = "flash";
-  root.appendChild(flash);
-  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
-  const where = $<HTMLSpanElement>(".where"), count = $<HTMLSpanElement>(".count"), msg = $<HTMLDivElement>(".msg");
-  const clickBox = $<HTMLInputElement>(".click");
-  let session: Session | null = null;
-  let busy = 0;
-  let msgTimer = 0;
-
-  const say = (text: string, error = false) => {
-    msg.textContent = text;
-    msg.classList.toggle("err", error);
-    msg.hidden = false;
-    clearTimeout(msgTimer);
-    msgTimer = window.setTimeout(() => (msg.hidden = true), error ? 6000 : 1800);
+  const send = <R>(m: ToWorker | SessionMessage) => chrome.runtime.sendMessage(m) as Promise<R>;
+  const bar = new Bar({
+    send,
+    capture: () => void (isScreenshotMode(session()?.mode ?? "click") ? screenshot(null) : capture(null, null)),
+    closed: () => (window.__carmiaCapture = false),
+  });
+  const host = bar.host;
+  const session = () => bar.session;
+  const say = (text: string, error = false) => bar.say(text, error, error ? "Unable to capture page" : undefined);
+  const newRef = () => crypto.randomUUID().slice(0, 12);
+  /** Files from sites Carmia Capture can't reach: offer to ask for them. */
+  const offerAccess = (origins: string[] | undefined) => {
+    if (!origins?.length) return;
+    const hosts = origins.map((o) => new URL(o).host);
+    bar.notify({
+      id: "access",
+      kind: "info",
+      title: "Some files couldn't be copied",
+      text: `Carmia Capture needs access to ${hosts.slice(0, 3).join(", ")}${hosts.length > 3 ? ` and ${hosts.length - 3} more` : ""} to copy them.`,
+      actions: [{ label: "Grant site access", primary: true, run: () => void send({ type: "request-access", origins }) }],
+      close: true,
+    });
   };
-  const render = () => {
-    if (!session) return;
-    where.textContent = `→ ${session.collectionName}`;
-    count.textContent = `${session.count} screen${session.count === 1 ? "" : "s"}${busy ? ` · saving ${busy}…` : ""}`;
-    clickBox.checked = session.clickToCapture;
-  };
-  const send = <R>(m: ToWorker) => chrome.runtime.sendMessage(m) as Promise<R>;
 
   let last = 0;
   /**
@@ -92,6 +63,8 @@ function start() {
     const now = Date.now();
     if (now - last < 350) return; // a double click is one capture
     last = now;
+    const blocked = bar.blocked;
+    if (blocked) return say(blocked, true);
     let s: ReturnType<typeof serialize>;
     try {
       s = serialize(document, {
@@ -100,7 +73,7 @@ function start() {
       });
     } catch (e) {
       console.error("Carmia Capture: couldn't read this screen", e);
-      say(`Couldn't capture this screen (${e instanceof Error ? e.message.slice(0, 80) : "unknown error"}).`, true);
+      say(`Carmia Capture couldn't read this screen (${e instanceof Error ? e.message.slice(0, 80) : "unknown error"}).`, true);
       return;
     }
     let click: RawCapture["click"] = null;
@@ -108,8 +81,7 @@ function start() {
       const cf = s.idOf(el);
       if (cf && point) click = { cf, x: Math.round(point.x), y: Math.round(point.y) };
     }
-    flash.classList.add("on");
-    requestAnimationFrame(() => requestAnimationFrame(() => flash.classList.remove("on")));
+    const ref = newRef();
     const raw: RawCapture = {
       url: location.href,
       title: document.title,
@@ -120,33 +92,97 @@ function start() {
       click,
       capturedAt: new Date().toISOString(),
       elements: s.elements,
+      ref,
     };
-    busy++;
-    render();
+    // Sent before anything else is awaited: a click on a link may unload this page any moment now.
+    const saving = send<CaptureResult>({ type: "capture", capture: raw });
+    // A thumbnail for the bar's list, without the bar (Chrome allows it with all-sites access, or after the toolbar
+    // button). The page still shows the screen as captured: the click hasn't been handled yet.
+    if (session()?.thumbs !== false) void bar.hiddenWhile(() => send({ type: "grab", ref, full: false })).catch(() => {}).finally(() => bar.flash());
+    else bar.flash();
+    bar.busy++;
+    bar.renderBar();
     try {
-      const r = await send<CaptureResult>({ type: "capture", capture: raw });
+      const r = await saving;
       if (!r.ok) say(r.error ?? "That capture didn't save.", true);
       else {
-        if (session && r.count) session.count = r.count;
-        say(r.missingAssets ? `Captured (${r.missingAssets} file${r.missingAssets === 1 ? "" : "s"} couldn't be copied)` : "Captured");
+        if (r.session) bar.setSession(r.session);
+        bar.say(r.missingAssets ? `Captured (${r.missingAssets} file${r.missingAssets === 1 ? "" : "s"} couldn't be copied)` : "Captured");
+        offerAccess(r.needAccess);
       }
     } catch {
       say("Carmia Capture stopped responding. Reload the page and try again.", true);
     } finally {
-      busy--;
-      render();
+      bar.busy--;
+      bar.renderBar();
     }
   }
+
+  /** Screenshot and Click to screenshot: a picture of the visible area (without the bar), saved as an image capture. */
+  async function screenshot(point: { x: number; y: number } | null) {
+    const now = Date.now();
+    if (now - last < 350) return;
+    last = now;
+    const blocked = bar.blocked;
+    if (blocked) return say(blocked, true);
+    const ref = newRef();
+    const g = await bar.hiddenWhile(() => send<{ ok: boolean; error?: string; needAccess?: boolean }>({ type: "grab", ref, full: true })).catch(() => null);
+    if (!g?.ok) {
+      bar.notify({
+        id: "error",
+        kind: "err",
+        title: "Unable to capture page",
+        text: g?.error ?? "Carmia Capture stopped responding. Reload the page and try again.",
+        actions: g?.needAccess ? [{ label: "Allow screenshots", run: () => void send({ type: "request-access", all: true }) }] : undefined,
+        close: true,
+      });
+      return;
+    }
+    bar.flash();
+    bar.busy++;
+    bar.renderBar();
+    try {
+      const r = await send<CaptureResult>({ type: "save-screenshot", ref, url: location.href, title: document.title, viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio }, click: point && { x: Math.round(point.x), y: Math.round(point.y) } });
+      if (!r.ok) say(r.error ?? "That screenshot didn't save.", true);
+      else {
+        if (r.session) bar.setSession(r.session);
+        bar.say("Screenshot captured");
+      }
+    } catch {
+      say("Carmia Capture stopped responding. Reload the page and try again.", true);
+    } finally {
+      bar.busy--;
+      bar.renderBar();
+    }
+  }
+
+  // Shift+click captures without clicking through: the rest of that click never reaches the app.
+  let swallow = 0;
+  const eat = (e: Event) => {
+    if (Date.now() > swallow || !(e as MouseEvent).isTrusted) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.type === "click" || e.type === "auxclick") swallow = 0;
+  };
+  for (const t of ["pointerup", "mousedown", "mouseup", "click", "auxclick", "dblclick"]) window.addEventListener(t, eat, { capture: true });
 
   // Click to capture: snapshot on pointerdown, before the app reacts to the click.
   window.addEventListener(
     "pointerdown",
     (e) => {
-      if (!session?.clickToCapture || e.button !== 0 || !e.isTrusted) return;
+      const s = session();
+      if (!s || e.button !== 0 || !e.isTrusted) return;
       const path = e.composedPath();
       if (path.includes(host)) return;
       const t = path.find((n): n is Element => n instanceof Element) ?? null;
-      void capture(t, { x: e.clientX, y: e.clientY });
+      const point = { x: e.clientX, y: e.clientY };
+      if (e.shiftKey) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        swallow = Date.now() + 1500;
+      } else if (!isClickMode(s.mode) || s.paused) return;
+      if (isScreenshotMode(s.mode)) void screenshot(point);
+      else void capture(t, point);
     },
     { capture: true },
   );
@@ -156,7 +192,8 @@ function start() {
   const shortcut = () => {
     if (Date.now() - lastShortcut < 600) return;
     lastShortcut = Date.now();
-    void capture(null, null);
+    if (isScreenshotMode(session()?.mode ?? "click")) void screenshot(null);
+    else void capture(null, null);
   };
   // Ctrl+Shift+C (Cmd+Shift+C on a Mac) captures, in the captured tab only and only while capturing: it stands in for
   // Chrome's "inspect element" there and nowhere else. Alt+Shift+C (the extension's Chrome shortcut) works too, and
@@ -165,7 +202,7 @@ function start() {
   window.addEventListener(
     "keydown",
     (e) => {
-      if (!session || !e.isTrusted || !e.shiftKey || !isC(e)) return;
+      if (!session() || !e.isTrusted || !e.shiftKey || !isC(e) || e.composedPath().includes(host)) return;
       const ctrlShift = (e.ctrlKey || e.metaKey) && !e.altKey;
       const altShift = e.altKey && !e.ctrlKey && !e.metaKey;
       if (!ctrlShift && !altShift) return;
@@ -176,33 +213,19 @@ function start() {
     { capture: true },
   );
 
-  if (/Mac/i.test(navigator.platform)) $<HTMLButtonElement>(".snap").title = "Capture this screen (Cmd+Shift+C)";
-  $<HTMLButtonElement>(".snap").addEventListener("click", () => void capture(null, null));
-  clickBox.addEventListener("change", () => {
-    if (session) session.clickToCapture = clickBox.checked;
-    void send({ type: "set-click-to-capture", on: clickBox.checked });
-  });
-  $<HTMLButtonElement>(".done").addEventListener("click", async () => {
-    await send({ type: "finish" });
-    host.remove();
-    window.__carmiaCapture = false;
-  });
-
   chrome.runtime.onMessage.addListener((m: ToBar) => {
     if (m.type === "capture-now") shortcut();
-    else if (m.type === "status") {
-      session = m.session;
-      if (!session) {
-        host.remove();
-        window.__carmiaCapture = false;
-      } else render();
-    }
+    else if (m.type === "status") bar.setSession(m.session);
   });
 
-  void send<Session | null>({ type: "session" }).then((s) => {
-    session = s;
-    if (!s) return;
-    (document.body ?? document.documentElement).appendChild(host);
-    render();
+  // Popup → Settings (Hide hotkey hints, Hide info hints) apply right away.
+  const loadSettings = async () => bar.setSettings(((await chrome.storage.local.get("settings")).settings as Settings | undefined) ?? {});
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && "settings" in changes) void loadSettings();
+  });
+
+  void Promise.all([send<Session | null>({ type: "session" }), loadSettings()]).then(([s]) => {
+    if (!s) return void (window.__carmiaCapture = false);
+    bar.mount(s);
   });
 }
