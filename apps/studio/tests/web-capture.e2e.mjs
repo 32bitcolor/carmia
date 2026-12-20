@@ -189,10 +189,27 @@ await cp.keyboard.press("Alt+Shift+C");
 check((await waitCount(before + 2)) === before + 2, "Alt+Shift+C typed by automation captures once");
 await cp.waitForTimeout(1200);
 check((await count()) === before + 2, "no double capture from the shortcut");
+// Claude in Chrome's overlay (its frame, tag, pointer and their styles, as it injects them) is never captured.
+await cp.evaluate(() => {
+  const st = document.createElement("style");
+  st.textContent = "#claude-agent-glow-border { box-shadow: inset 0 0 0 4px #d97757; } #claude-cursor-layer #claude-cursor-ring > div { border: 3px solid #ba5b3c; }";
+  document.head.append(st);
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync("#claude-page-tag { position: fixed; top: 8px; }");
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  document.body.insertAdjacentHTML("beforeend", '<div id="claude-agent-glow-border" style="position:fixed;inset:0;pointer-events:none;z-index:2147483646"><div id="claude-agent-glow-border-inner"></div></div><div id="claude-page-tag" role="group" aria-label="Claude is working here"><span id="claude-page-tag-words">Claude is working here</span></div><div id="claude-cursor-layer"><svg id="claude-cursor"></svg></div><div id="claude-phantom-cursor"></div>');
+});
 // Ctrl+Shift+C captures too, and the page never sees it (Chrome's inspector doesn't open in the captured tab).
 await cp.evaluate(() => { window.__pageSawKey = false; window.addEventListener("keydown", (e) => { if (e.shiftKey && e.code === "KeyC") window.__pageSawKey = true; }); });
 await cp.keyboard.press("Control+Shift+C");
 check((await waitCount(before + 3)) === before + 3, "Ctrl+Shift+C captures");
+{
+  await sp.goto(`${base}/captures/${made.id}`);
+  const links = sp.locator(`ol a[href^="/captures/${made.id}/"]`);
+  const lastId = (await links.nth((await links.count()) - 1).getAttribute("href")).split("/").pop();
+  const h = await (await sp.request.get(`${base}/api/captures/${lastId}/render`)).text();
+  check(!/claude-|Claude is working here/.test(h) && /id="agree"/.test(h), "Claude in Chrome's frame, tag and pointer aren't captured");
+}
 check(!(await cp.evaluate(() => window.__pageSawKey)), "the app doesn't receive Ctrl+Shift+C while capturing");
 await cp.waitForTimeout(800);
 await cp.keyboard.press("Meta+Shift+C");

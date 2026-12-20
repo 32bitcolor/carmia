@@ -41,6 +41,17 @@ const URL_ATTRS = new Set(["src", "href", "poster", "action", "formaction", "bac
 /** Raw-text elements whose content isn't escaped. */
 const RAW = new Set(["style", "xmp", "iframe", "noembed", "noframes", "plaintext"]);
 
+/**
+ * What browser agents draw on top of the page while they work, never part of the app: Claude in Chrome's glowing
+ * frame, its "Claude is working here" tag and its pointer (all ids claude-…), and the stylesheets they bring.
+ */
+const AGENT_ID = /^claude-(agent-glow-border|page-tag|cursor|phantom-cursor)/;
+const AGENT_CSS = /#claude-(agent-glow-border|page-tag|cursor|phantom-cursor)/;
+export function isAgentOverlay(el: Element): boolean {
+  if (el.id && AGENT_ID.test(el.id)) return true;
+  return el.tagName === "STYLE" && AGENT_CSS.test(el.textContent ?? "");
+}
+
 const escText = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\u00a0/g, "&nbsp;");
 const escAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/\u00a0/g, "&nbsp;");
 
@@ -125,7 +136,11 @@ export function serialize(doc: Document, opts: SerializeOptions = {}): Serialize
   };
 
   const adopted = (root: Document | ShadowRoot, base: string) =>
-    (root.adoptedStyleSheets ?? []).map((s) => `<style data-cf-adopted>${sheetText(s, base) ?? ""}</style>`).join("");
+    (root.adoptedStyleSheets ?? [])
+      .map((s) => sheetText(s, base) ?? "")
+      .filter((css) => !AGENT_CSS.test(css))
+      .map((css) => `<style data-cf-adopted>${css}</style>`)
+      .join("");
 
   function attrs(el: Element, base: string, skip: Set<string> = new Set()): string {
     let out = "";
@@ -196,7 +211,7 @@ export function serialize(doc: Document, opts: SerializeOptions = {}): Serialize
     }
     if (n.nodeType === Node.COMMENT_NODE || n.nodeType !== Node.ELEMENT_NODE) return "";
     const el = n as Element;
-    if (opts.ignore?.(el)) return "";
+    if (opts.ignore?.(el) || isAgentOverlay(el)) return "";
     const tag = el.tagName.toLowerCase();
     const isHtml = el.namespaceURI === "http://www.w3.org/1999/xhtml";
     const name = isHtml ? tag : el.tagName; // keep SVG camelCase (foreignObject, linearGradient…)
@@ -210,7 +225,10 @@ export function serialize(doc: Document, opts: SerializeOptions = {}): Serialize
       if (/\bstylesheet\b/.test(rel)) return styleFor((el as HTMLLinkElement).sheet as CSSStyleSheet | null, base, el.getAttribute("media") ?? "", el);
       if (!/\b(icon|apple-touch-icon)\b/.test(rel)) return ""; // preload, modulepreload, manifest…: nothing to keep
     }
-    if (isHtml && tag === "style") return styleFor((el as HTMLStyleElement).sheet as CSSStyleSheet | null, base, el.getAttribute("media") ?? "", el);
+    if (isHtml && tag === "style") {
+      const out = styleFor((el as HTMLStyleElement).sheet as CSSStyleSheet | null, base, el.getAttribute("media") ?? "", el);
+      return AGENT_CSS.test(out) ? "" : out;
+    }
 
     const id = idOf(el);
     const sx = el.scrollLeft, sy = el.scrollTop;
