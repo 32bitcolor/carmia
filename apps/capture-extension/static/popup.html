@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Carmia Capture</title>
+<style>
+  :root { color-scheme: light dark; --ink: #16181d; --muted: #5c616b; --line: #d8e5e2; --accent: #1a7a72; --bg: #fff; --field: #fff; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #eceef2; --muted: #a9adb8; --line: #2d4a47; --accent: #6cc8bb; --bg: #13201f; --field: #1b2b29; } }
+  body { margin: 0; width: 340px; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  header { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); font-weight: 700; font-size: 14px; }
+  header img { width: 20px; height: 20px; }
+  main { padding: 12px 14px 14px; display: grid; gap: 10px; }
+  label { display: grid; gap: 4px; font-weight: 600; font-size: 12px; }
+  input, select { font: inherit; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); }
+  button { font: inherit; font-weight: 600; padding: 8px 12px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
+  @media (prefers-color-scheme: dark) { button { color: #0b3b39; } }
+  button.ghost { background: transparent; color: var(--accent); padding: 4px 0; }
+  .muted { color: var(--muted); font-size: 12px; margin: 0; }
+  .err { color: #b3261e; font-size: 12px; margin: 0; }
+  @media (prefers-color-scheme: dark) { .err { color: #ffb4ab; } }
+  .row { display: flex; gap: 8px; align-items: end; } .row > :first-child { flex: 1; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header><img src="icon-32.png" alt=""> Carmia Capture</header>
+<main>
+  <form id="connect" hidden>
+    <p class="muted">Connect to your Carmia. In Carmia, open <b>AI connections</b> and create a personal token, then paste it here.</p>
+    <label>Carmia address <input id="server" type="url" required placeholder="https://web.carmia.io"></label>
+    <label>Personal token <input id="token" type="password" required autocomplete="off" placeholder="cf_…"></label>
+    <button type="submit">Connect</button>
+    <p class="err" id="connect-err" role="alert"></p>
+  </form>
+  <section id="ready" hidden>
+    <p class="muted" id="who"></p>
+    <form id="start" style="display:grid;gap:10px">
+      <label>Save captures to
+        <select id="collection"></select>
+      </label>
+      <label id="new-wrap" hidden>New collection name <input id="new-name" placeholder="e.g. Password Vault setup"></label>
+      <p class="muted">Click through the app: each click captures the screen and marks what you clicked. You can also press <b>Alt+Shift+C</b>.</p>
+      <button type="submit" id="go">Start capturing this tab</button>
+      <p class="err" id="start-err" role="alert"></p>
+    </form>
+    <button class="ghost" id="disconnect" type="button">Disconnect</button>
+  </section>
+  <section id="running" hidden>
+    <p><b>Capturing</b> to <span id="running-name"></span>: <span id="running-count"></span>.</p>
+    <p class="muted">Use the bar at the bottom of the page. Finish there when you're done.</p>
+  </section>
+</main>
+<script src="popup.js"></script>
+</body>
+</html>

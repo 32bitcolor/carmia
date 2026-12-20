@@ -1,13 +1,13 @@
 "use client";
 
-import { BarChart3, Bell, BookOpen, Bot, Building2, Check, ChevronsUpDown, CircleHelp, Folder, FolderLock, Images, Library, LogOut, Menu, MessageSquareText, Palette, PanelLeftClose, PanelLeftOpen, Settings, Shield, Star, X, type LucideIcon } from "lucide-react";
+import { BarChart3, Bell, BookOpen, Bot, Building2, Check, ChevronsUpDown, CircleHelp, Folder, FolderLock, Images, MousePointerClick, Library, LogOut, Menu, MessageSquareText, Palette, PanelLeftClose, PanelLeftOpen, Settings, Shield, Star, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { logoutAction, switchOrgAction } from "@/app/actions";
 import { Logo } from "./AuthCard";
 
-export type NavSection = "courses" | "review" | "analytics" | "notifications" | "images" | "brand" | "banks" | "admin" | "account" | "connections" | "help";
+export type NavSection = "courses" | "review" | "analytics" | "notifications" | "images" | "captures" | "brand" | "banks" | "admin" | "account" | "connections" | "help";
 
 interface Props {
   active?: NavSection;
@@ -109,6 +109,7 @@ export function Sidebar({ active, collapsed: initial, user, org, orgs = [], orgI
   ];
   const library: Item[] = [
     { id: "images", href: "/images", label: "Images", icon: Images },
+    { id: "captures", href: "/captures", label: "Captures", icon: MousePointerClick },
     { id: "banks", href: "/banks", label: "Question banks", icon: Library },
     { id: "brand", href: "/brand", label: "Brand kits", icon: Palette },
   ];

@@ -16,4 +16,4 @@ export function proxy(req: NextRequest) {
   return NextResponse.next({ request: { headers: h } });
 }
 
-export const config = { matcher: ["/((?!_next/|favicon|icon|fonts/|golden/|assets/|storyline/|api/assets|api/storyline|api/brand/import|api/fonts|api/import|api/sources|api/file-reviews|pdf\\.worker\\.min\\.mjs|mcp|oauth|scim|\\.well-known|demo/).*)"] };
+export const config = { matcher: ["/((?!_next/|favicon|icon|fonts/|golden/|assets/|storyline/|api/assets|api/storyline|api/brand/import|api/fonts|api/import|api/sources|api/file-reviews|api/captures|pdf\\.worker\\.min\\.mjs|mcp|oauth|scim|\\.well-known|demo/).*)"] };

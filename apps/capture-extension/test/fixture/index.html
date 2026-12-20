@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Capture fixture</title>
+<link rel="stylesheet" href="http://localhost:__XO__/app.css">
+<style>
+  body { margin: 0; font: 15px/1.4 sans-serif; color: #16181d; background: #f4f7f6; }
+  .wrap { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+  nav { background: #0b3b39; color: #fff; padding: 16px; }
+  nav a { display: block; color: #cfe7e3; padding: 6px 8px; border-radius: 6px; text-decoration: none; }
+  nav a:hover { background: #1a7a72; }
+  nav a.active { background: #1a7a72; color: #fff; }
+  main { padding: 20px 24px; display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+  .card { background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .scroller { height: 120px; overflow: auto; border: 1px solid #d8e5e2; border-radius: 8px; }
+  .scroller li { padding: 6px 10px; border-bottom: 1px solid #eef3f2; }
+  x-pending:not(:defined) { display: none; }
+  iframe { width: 100%; height: 90px; border: 0; border-radius: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav><strong>Fixture App</strong><a href="/users">Users</a><a class="active" href="/devices">Devices</a><a href="javascript:alert(1)">Bad link</a></nav>
+  <main>
+    <section class="card"><h1 class="hero">Webfont from another origin</h1><div class="banner" role="img" aria-label="banner"></div></section>
+    <section class="card"><h2 class="cssinjs">Styled by insertRule</h2><img alt="responsive" width="200" height="100" src="http://localhost:__XO__/banner.png" srcset="http://localhost:__XO__/banner.png 1x, http://localhost:__XO__/banner@2x.png 2x"></section>
+    <section class="card"><fancy-card></fancy-card><x-pending><p>Custom element with light DOM</p></x-pending></section>
+    <section class="card"><canvas id="chart" width="300" height="120" style="width:300px;height:120px"></canvas></section>
+    <section class="card">
+      <label>Name <input id="name"></label><br>
+      <label>Secret <input id="pw" type="password" value="hunter2"></label><br>
+      <label><input type="checkbox" id="agree"> Agree</label>
+      <select id="role"><option>Viewer</option><option>Editor</option><option>Owner</option></select>
+      <textarea id="notes" rows="2"></textarea>
+      <details id="more"><summary>More</summary>Opened by script</details>
+    </section>
+    <section class="card"><ul class="scroller" id="list"></ul></section>
+    <section class="card"><iframe src="frame.html" title="frame"></iframe></section>
+    <section class="card adopted">Adopted stylesheet makes this purple.</section>
+  </main>
+</div>
+<script>
+  // CSS-in-JS: rules live only in the CSSOM.
+  const s = document.createElement("style"); document.head.appendChild(s);
+  s.sheet.insertRule(".cssinjs { color: #b8452b; letter-spacing: .04em; text-transform: uppercase; }");
+  // Adopted stylesheet.
+  const a = new CSSStyleSheet(); a.replaceSync(".adopted { background: #ede7ff; color: #4b2a99; font-weight: 700; }");
+  document.adoptedStyleSheets = [a];
+  // Web component with shadow DOM and its own styles.
+  customElements.define("fancy-card", class extends HTMLElement { connectedCallback() {
+    const r = this.attachShadow({ mode: "open" });
+    r.innerHTML = '<style>.p{padding:10px;border-radius:10px;background:#0b3b39;color:#fff} ::slotted(*){color:red}</style><div class="p">Shadow DOM content <slot></slot></div>';
+    const sh = new CSSStyleSheet(); sh.replaceSync(".p{outline:3px solid #ff7a59}"); r.adoptedStyleSheets = [sh];
+  }});
+  customElements.define("x-pending", class extends HTMLElement {});
+  // Canvas chart.
+  const c = document.getElementById("chart").getContext("2d");
+  [40, 90, 60, 110, 75].forEach((h, i) => { c.fillStyle = i % 2 ? "#1a7a72" : "#ff7a59"; c.fillRect(20 + i * 55, 120 - h, 36, h); });
+  // Form state set by script (attributes don't change).
+  document.getElementById("name").value = "Ada Lovelace";
+  document.getElementById("agree").checked = true;
+  document.getElementById("role").value = "Owner";
+  document.getElementById("notes").value = "Typed notes";
+  document.getElementById("more").open = true;
+  // A scrolled list.
+  const ul = document.getElementById("list");
+  for (let i = 1; i <= 30; i++) { const li = document.createElement("li"); li.textContent = "Row " + i; ul.appendChild(li); }
+  ul.scrollTop = 150;
+</script>
+</body>
+</html>

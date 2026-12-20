@@ -1,0 +1,105 @@
+import type { Connection, Session } from "./protocol";
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const get = async <T>(key: string) => (await chrome.storage.local.get(key))[key] as T | undefined;
+
+interface Collection {
+  id: string;
+  name: string;
+  count: number;
+}
+
+async function call<T>(conn: Connection, path: string, init: RequestInit = {}): Promise<T> {
+  const r = await fetch(conn.server + path, { ...init, headers: { authorization: `Bearer ${conn.token}`, "content-type": "application/json", ...(init.headers ?? {}) } });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((body as { error?: string }).error ?? (r.status === 401 ? "That token isn't valid." : `Carmia answered ${r.status}.`));
+  return body as T;
+}
+
+function show(id: "connect" | "ready" | "running") {
+  for (const s of ["connect", "ready", "running"]) $(s).hidden = s !== id;
+}
+
+async function ready(conn: Connection) {
+  show("ready");
+  $("who").textContent = conn.user ? `${conn.user.name} · ${conn.user.org} · ${new URL(conn.server).host}` : new URL(conn.server).host;
+  const sel = $<HTMLSelectElement>("collection");
+  sel.replaceChildren();
+  const { collections } = await call<{ collections: Collection[] }>(conn, "/api/captures/collections").catch(() => ({ collections: [] as Collection[] }));
+  const add = (value: string, label: string) => sel.add(new Option(label, value));
+  add("__new", "New collection…");
+  for (const c of collections) add(c.id, `${c.name} (${c.count})`);
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  sel.value = "__new";
+  $<HTMLInputElement>("new-name").value = tab?.title?.slice(0, 80) ?? "";
+  const sync = () => ($("new-wrap").hidden = sel.value !== "__new");
+  sel.onchange = sync;
+  sync();
+}
+
+async function main() {
+  const session = await get<Session>("session");
+  if (session) {
+    show("running");
+    $("running-name").textContent = session.collectionName;
+    $("running-count").textContent = `${session.count} screen${session.count === 1 ? "" : "s"}`;
+    return;
+  }
+  const conn = await get<Connection>("connection");
+  if (!conn) {
+    show("connect");
+    $<HTMLInputElement>("server").value = "https://web.carmia.io";
+  } else await ready(conn);
+}
+
+$<HTMLFormElement>("connect").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const err = $("connect-err");
+  err.textContent = "";
+  let server: string;
+  try {
+    server = new URL($<HTMLInputElement>("server").value.trim()).origin;
+  } catch {
+    err.textContent = "Enter your Carmia address, like https://web.carmia.io.";
+    return;
+  }
+  const conn: Connection = { server, token: $<HTMLInputElement>("token").value.trim() };
+  try {
+    const me = await call<{ name: string; email: string; org: string }>(conn, "/api/captures/session");
+    conn.user = me;
+    await chrome.storage.local.set({ connection: conn });
+    await ready(conn);
+  } catch (x) {
+    err.textContent = x instanceof Error && !/fetch/i.test(x.message) ? x.message : `Couldn't reach ${server}.`;
+  }
+});
+
+$<HTMLFormElement>("start").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const err = $("start-err");
+  err.textContent = "";
+  const conn = (await get<Connection>("connection"))!;
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.id || !/^https?:/.test(tab.url ?? "")) return void (err.textContent = "Open the web app you want to capture in this tab first.");
+  const sel = $<HTMLSelectElement>("collection");
+  try {
+    let id = sel.value, name = sel.selectedOptions[0]?.textContent?.replace(/ \(\d+\)$/, "") ?? "", count = 0;
+    if (id === "__new") {
+      name = $<HTMLInputElement>("new-name").value.trim() || "Untitled captures";
+      const made = await call<Collection>(conn, "/api/captures/collections", { method: "POST", body: JSON.stringify({ name, appUrl: tab.url, viewport: { width: tab.width ?? 0, height: tab.height ?? 0 } }) });
+      id = made.id;
+    } else count = Number(/\((\d+)\)$/.exec(sel.selectedOptions[0]?.textContent ?? "")?.[1] ?? 0);
+    const session: Session = { tabId: tab.id, collectionId: id, collectionName: name, count, clickToCapture: true };
+    await chrome.runtime.sendMessage({ type: "start", session });
+    window.close();
+  } catch (x) {
+    err.textContent = x instanceof Error ? x.message : "Couldn't start.";
+  }
+});
+
+$("disconnect").addEventListener("click", async () => {
+  await chrome.storage.local.remove(["connection", "session"]);
+  void main();
+});
+
+void main();

@@ -1,0 +1,65 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { AppShell } from "@/components/AppShell";
+import { CaptureFrame, type CaptureView } from "@/components/captures/CaptureFrame";
+import { requireUser } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+import { deleteCaptureAction } from "../../actions";
+
+export const metadata = { title: "Capture" };
+
+export default async function CapturePage({ params }: { params: Promise<{ id: string; captureId: string }> }) {
+  const { id, captureId } = await params;
+  const user = await requireUser();
+  const cap = await prisma.webCapture.findUnique({ where: { id: captureId }, include: { collection: { select: { id: true, name: true } }, versions: { orderBy: { n: "desc" }, take: 1, select: { bytes: true, createdAt: true } } } });
+  if (!cap || cap.collectionId !== id) notFound();
+  const [prev, next] = await Promise.all([
+    prisma.webCapture.findFirst({ where: { collectionId: id, position: { lt: cap.position } }, orderBy: { position: "desc" }, select: { id: true } }),
+    prisma.webCapture.findFirst({ where: { collectionId: id, position: { gt: cap.position } }, orderBy: { position: "asc" }, select: { id: true } }),
+  ]);
+  const vp = cap.viewport as { width: number; height: number };
+  const canEdit = user.role === "OWNER" || cap.createdById === user.id;
+  const nav = (to: { id: string } | null, label: string, Icon: typeof ChevronLeft) =>
+    to ? (
+      <Link href={`/captures/${id}/${to.id}`} className="btn-ghost h-9 border border-line" aria-label={label}>
+        <Icon className="size-4" aria-hidden="true" />
+      </Link>
+    ) : (
+      <span className="btn-ghost h-9 border border-line opacity-40" aria-hidden="true">
+        <Icon className="size-4" />
+      </span>
+    );
+  return (
+    <AppShell user={user} active="captures">
+      <main className="mx-auto max-w-[1400px] space-y-4 px-6 py-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[13px] text-ink-3">
+              <Link href="/captures" className="underline underline-offset-2">Captures</Link> /{" "}
+              <Link href={`/captures/${id}`} className="underline underline-offset-2">{cap.collection.name}</Link> / Screen {cap.position}
+            </p>
+            <h1 className="mt-1 truncate text-[22px] font-bold tracking-tight">{cap.name}</h1>
+            <p className="truncate text-[13px] text-ink-3">
+              {cap.url} · {vp.width}×{vp.height}
+              {cap.click ? " · the outlined element is what was clicked next" : ""}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {nav(prev, "Previous screen", ChevronLeft)}
+            {nav(next, "Next screen", ChevronRight)}
+            {canEdit && (
+              <form action={deleteCaptureAction}>
+                <input type="hidden" name="id" value={cap.id} />
+                <button className="btn-ghost h-9 border border-line text-red-700 hover:bg-red-50">Delete</button>
+              </form>
+            )}
+          </div>
+        </div>
+        <div className="overflow-hidden rounded-xl border border-line shadow-sm">
+          <CaptureFrame capture={cap as unknown as CaptureView} title={`Captured screen: ${cap.name}`} showAnchor />
+        </div>
+      </main>
+    </AppShell>
+  );
+}

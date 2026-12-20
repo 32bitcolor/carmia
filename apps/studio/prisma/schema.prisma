@@ -23,57 +23,61 @@ enum OrgStatus {
 
 /// An organization. A self-hosted install has one ("default"); web.carmia.io hosts many, all under one domain.
 model Organization {
-  id                 String              @id @default(cuid())
-  name               String
+  id                    String                 @id @default(cuid())
+  name                  String
   /// The organization's sign-in name (for single sign-on on a shared install). Never a hostname or a path prefix.
-  slug               String              @unique
-  status             OrgStatus           @default(ACTIVE)
-  suspendedAt        DateTime?
-  suspendedReason    String?
-  createdAt          DateTime            @default(now())
-  settings           OrgSettings?
-  memberships        Membership[]
-  folders            Folder[]
-  folderMembers      FolderMember[]
-  courseShares       CourseShare[]
-  shortcuts          Shortcut[]
-  courses            Course[]
-  assets             Asset[]
-  imageFolders       ImageFolder[]
-  apiTokens          ApiToken[]
-  oAuthCodes         OAuthCode[]
-  brandKits          BrandKit[]
-  reviewLinks        ReviewLink[]
-  livePackages       LivePackage[]
-  surveyResponses    SurveyResponse[]
-  answerEvents       AnswerEvent[]
-  liveSessions       LiveSession[]
-  reviewRequests     ReviewRequest[]
-  reviewVersions     ReviewVersion[]
-  comments           Comment[]
-  blockTemplates     BlockTemplate[]
-  libraryBanks       LibraryBank[]
-  auditEvents        AuditEvent[]
-  captureProfiles    CaptureProfile[]
-  captureRecipes     CaptureRecipe[]
-  captureVersions    CaptureVersion[]
-  captureRuns        CaptureRun[]
-  courseImageUpdates CourseImageUpdate[]
-  notifications      Notification[]
-  courseSnapshots    CourseSnapshot[]
-  sourceFiles        SourceFile[]
-  fileReviews        FileReview[]
-  fileReviewVersions FileReviewVersion[]
-  fileComments       FileComment[]
-  deckPresentations  DeckPresentation[]
-  checkpointAnswers  CheckpointAnswer[]
-  ltiPlatforms       LtiPlatform[]
-  ltiRegistrations   LtiRegistration[]
-  scimGroups         ScimGroup[]
-  reviewCompletions  ReviewCompletion[]
-  importBatches      ImportBatch[]
-  importJobs         ImportJob[]
-  fontFamilies       FontFamily[]
+  slug                  String                 @unique
+  status                OrgStatus              @default(ACTIVE)
+  suspendedAt           DateTime?
+  suspendedReason       String?
+  createdAt             DateTime               @default(now())
+  settings              OrgSettings?
+  memberships           Membership[]
+  folders               Folder[]
+  folderMembers         FolderMember[]
+  courseShares          CourseShare[]
+  shortcuts             Shortcut[]
+  courses               Course[]
+  assets                Asset[]
+  imageFolders          ImageFolder[]
+  apiTokens             ApiToken[]
+  oAuthCodes            OAuthCode[]
+  brandKits             BrandKit[]
+  reviewLinks           ReviewLink[]
+  livePackages          LivePackage[]
+  surveyResponses       SurveyResponse[]
+  answerEvents          AnswerEvent[]
+  liveSessions          LiveSession[]
+  reviewRequests        ReviewRequest[]
+  reviewVersions        ReviewVersion[]
+  comments              Comment[]
+  blockTemplates        BlockTemplate[]
+  libraryBanks          LibraryBank[]
+  auditEvents           AuditEvent[]
+  captureProfiles       CaptureProfile[]
+  captureRecipes        CaptureRecipe[]
+  captureVersions       CaptureVersion[]
+  captureRuns           CaptureRun[]
+  courseImageUpdates    CourseImageUpdate[]
+  notifications         Notification[]
+  courseSnapshots       CourseSnapshot[]
+  sourceFiles           SourceFile[]
+  fileReviews           FileReview[]
+  fileReviewVersions    FileReviewVersion[]
+  fileComments          FileComment[]
+  deckPresentations     DeckPresentation[]
+  checkpointAnswers     CheckpointAnswer[]
+  ltiPlatforms          LtiPlatform[]
+  webCaptureCollections WebCaptureCollection[]
+  webCaptures           WebCapture[]
+  webCaptureVersions    WebCaptureVersion[]
+  webCaptureAssets      WebCaptureAsset[]
+  ltiRegistrations      LtiRegistration[]
+  scimGroups            ScimGroup[]
+  reviewCompletions     ReviewCompletion[]
+  importBatches         ImportBatch[]
+  importJobs            ImportJob[]
+  fontFamilies          FontFamily[]
 }
 
 /// A person's place in one organization: their role there, and that organization's identity links.
@@ -98,46 +102,49 @@ model Membership {
 }
 
 model User {
-  id                 String              @id @default(cuid())
-  email              String              @unique
-  name               String
-  passwordHash       String
-  createdAt          DateTime            @default(now())
+  id                    String                 @id @default(cuid())
+  email                 String                 @unique
+  name                  String
+  passwordHash          String
+  createdAt             DateTime               @default(now())
   /// Account-wide suspension (organization owners suspend memberships instead).
-  disabledAt         DateTime?
-  memberships        Membership[]
+  disabledAt            DateTime?
+  memberships           Membership[]
   /// Set when an owner resets the password: the member must choose a new one at next sign-in.
-  mustChangePassword Boolean             @default(false)
-  lastActiveAt       DateTime?
-  scimGroups         ScimGroup[]
+  mustChangePassword    Boolean                @default(false)
+  lastActiveAt          DateTime?
+  scimGroups            ScimGroup[]
   /// Personal interface preferences (see lib/preferences.ts).
-  preferences        Json                @default("{}")
-  sessions           Session[]
-  passwordResets     PasswordReset[]
-  courses            Course[]
-  assets             Asset[]
-  apiTokens          ApiToken[]
-  brandKits          BrandKit[]
-  reviewLinks        ReviewLink[]
-  comments           Comment[]
-  fileReviews        FileReview[]
-  templates          BlockTemplate[]
-  libraryBanks       LibraryBank[]
-  snapshots          CourseSnapshot[]
-  livePackages       LivePackage[]
-  folders            Folder[]
-  folderShares       FolderMember[]
-  courseShares       CourseShare[]       @relation("SharedWith")
-  sharedByMe         CourseShare[]       @relation("SharedBy")
-  shortcuts          Shortcut[]
-  captureRuns        CaptureRun[]
-  notifications      Notification[]
-  imageReviews       CourseImageUpdate[] @relation("ImageReviewer")
-  captureProfiles    CaptureProfile[]
-  captureRecipes     CaptureRecipe[]
-  deckPresentations  DeckPresentation[]
-  fontFamilies       FontFamily[]
-  importBatches      ImportBatch[]
+  preferences           Json                   @default("{}")
+  sessions              Session[]
+  passwordResets        PasswordReset[]
+  courses               Course[]
+  assets                Asset[]
+  apiTokens             ApiToken[]
+  brandKits             BrandKit[]
+  reviewLinks           ReviewLink[]
+  comments              Comment[]
+  fileReviews           FileReview[]
+  templates             BlockTemplate[]
+  libraryBanks          LibraryBank[]
+  snapshots             CourseSnapshot[]
+  livePackages          LivePackage[]
+  folders               Folder[]
+  folderShares          FolderMember[]
+  courseShares          CourseShare[]          @relation("SharedWith")
+  sharedByMe            CourseShare[]          @relation("SharedBy")
+  shortcuts             Shortcut[]
+  captureRuns           CaptureRun[]
+  notifications         Notification[]
+  imageReviews          CourseImageUpdate[]    @relation("ImageReviewer")
+  captureProfiles       CaptureProfile[]
+  captureRecipes        CaptureRecipe[]
+  deckPresentations     DeckPresentation[]
+  fontFamilies          FontFamily[]
+  webCaptureCollections WebCaptureCollection[]
+  webCaptures           WebCapture[]
+  webCaptureVersions    WebCaptureVersion[]
+  importBatches         ImportBatch[]
 }
 
 /// Who can see a course beyond its owner, people it's shared with and team-folder members.
@@ -1351,5 +1358,95 @@ model ImportJob {
 
   @@index([batchId, position])
   @@index([status])
+  @@index([orgId])
+}
+
+/// A set of web captures (editable HTML snapshots of an app's screens), from the Carmia Capture extension.
+/// docs/capture/PLAN.md
+model WebCaptureCollection {
+  id             String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId          String       @default(dbgenerated())
+  org            Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name           String
+  /// Where capturing started (shown, and offered when capturing more).
+  appUrl         String       @default("")
+  viewportWidth  Int          @default(0)
+  viewportHeight Int          @default(0)
+  createdById    String
+  createdBy      User         @relation(fields: [createdById], references: [id])
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  captures       WebCapture[]
+
+  @@index([orgId])
+}
+
+/// One captured screen. Its content lives in versions; `version` is the current one.
+model WebCapture {
+  id           String               @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId        String               @default(dbgenerated())
+  org          Organization         @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  collectionId String
+  collection   WebCaptureCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  position     Int
+  name         String
+  url          String
+  title        String               @default("")
+  /// { width, height, dpr }
+  viewport     Json
+  /// Click to capture: { cf, x, y } of what was clicked right after the snapshot (a step's anchor), or null.
+  click        Json?
+  /// [{ cf, x, y }] scroll positions to restore.
+  scroll       Json                 @default("[]")
+  version      Int                  @default(1)
+  createdById  String
+  createdBy    User                 @relation(fields: [createdById], references: [id])
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  versions     WebCaptureVersion[]
+
+  @@index([collectionId, position])
+  @@index([orgId])
+}
+
+/// A version of a capture's document. The HTML is stored gzipped on disk under ASSET_DIR/webcapture/<htmlKey>.
+model WebCaptureVersion {
+  id          String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId       String       @default(dbgenerated())
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  captureId   String
+  capture     WebCapture   @relation(fields: [captureId], references: [id], onDelete: Cascade)
+  n           Int
+  /// sha256 of the HTML (content-addressed file name).
+  htmlKey     String
+  bytes       Int
+  /// "capture" (from the extension), "edit" or "recapture".
+  source      String       @default("capture")
+  /// The edit operations that produced this version from the previous one (Phase 1).
+  ops         Json         @default("[]")
+  createdById String
+  createdBy   User         @relation(fields: [createdById], references: [id])
+  createdAt   DateTime     @default(now())
+
+  @@unique([captureId, n])
+  @@index([orgId])
+}
+
+/// A file a capture uses (image, font, CSS background), content-addressed. The bytes are shared on disk
+/// (ASSET_DIR/webcapture/<sha256>); this row is what lets an organization use them.
+model WebCaptureAsset {
+  id        String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs).
+  orgId     String       @default(dbgenerated())
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  sha256    String
+  mime      String
+  bytes     Int
+  createdAt DateTime     @default(now())
+
+  @@unique([orgId, sha256])
   @@index([orgId])
 }

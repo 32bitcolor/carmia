@@ -12,12 +12,13 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "postinstall": "prisma generate",
-    "assets": "mkdir -p public && cp node_modules/pdfjs-dist/build/pdf.worker.min.mjs public/pdf.worker.min.mjs && rm -rf public/golden && cp -r ../player/public/golden public/golden && (test -d ../player/dist && rm -rf public/demo && cp -r ../player/dist public/demo || echo \"(player not built: preview unavailable in dev until you run pnpm --filter @carmia/player build)\")",
+    "assets": "mkdir -p public && cp node_modules/pdfjs-dist/build/pdf.worker.min.mjs public/pdf.worker.min.mjs && rm -rf public/golden && cp -r ../player/public/golden public/golden && (test -d ../player/dist && rm -rf public/demo && cp -r ../player/dist public/demo || echo \"(player not built: preview unavailable in dev until you run pnpm --filter @carmia/player build)\") && mkdir -p public/downloads && (test -f ../capture-extension/carmia-capture.zip && cp ../capture-extension/carmia-capture.zip public/downloads/carmia-capture.zip || echo \"(capture extension not built: run pnpm --filter @carmia/capture-extension build)\")",
     "test:e2e": "playwright test"
   },
   "dependencies": {
     "@carmia/blocks": "workspace:*",
     "@carmia/brand": "workspace:*",
+    "@carmia/capture": "workspace:*",
     "@carmia/collab": "workspace:*",
     "@carmia/design": "workspace:*",
     "@carmia/import": "workspace:*",

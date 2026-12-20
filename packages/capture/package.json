@@ -1,0 +1,13 @@
+{
+  "name": "@carmia/capture",
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "description": "Carmia capture format (cf-capture/1): asset URL helpers and the safe renderer shared by the extension, studio and player.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  }
+}

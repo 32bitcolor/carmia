@@ -5,7 +5,7 @@ const config: NextConfig = {
   output: "standalone",
   // Monorepo: trace workspace packages from the repo root.
   outputFileTracingRoot: fileURLToPath(new URL("../..", import.meta.url)),
-  transpilePackages: ["@carmia/schema", "@carmia/design", "@carmia/motion", "@carmia/blocks", "@carmia/collab", "@carmia/quality", "@carmia/brand", "@carmia/import"],
+  transpilePackages: ["@carmia/schema", "@carmia/design", "@carmia/motion", "@carmia/blocks", "@carmia/collab", "@carmia/quality", "@carmia/brand", "@carmia/import", "@carmia/capture"],
   // A separate build folder lets a production build run beside next dev (NEXT_DIST_DIR=.next-check).
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
@@ -24,9 +24,11 @@ const config: NextConfig = {
       // Pages can't be framed by other sites (clickjacking: the OAuth consent, admin and sharing screens).
       // Not for what live packages frame or load from inside an LMS: Storyline publishes, uploaded assets, the live API, LTI.
       {
-        source: "/:path((?!storyline/|assets/|api/live/|api/lti/|api/assets|api/file-review|_next/).*)",
+        source: "/:path((?!storyline/|assets/|api/live/|api/lti/|api/assets|api/file-review|api/captures/|_next/).*)",
         headers: [...always, { key: "X-Frame-Options", value: "SAMEORIGIN" }, { key: "Content-Security-Policy", value: "frame-ancestors 'self'" }],
       },
+      // Capture routes set their own policies (a capture renders under a no-script CSP; files are sandboxed).
+      { source: "/api/captures/:path*", headers: always },
       // LTI launches are shown inside an LMS (any domain): each response sets its own frame-ancestors.
       { source: "/api/lti/:path*", headers: always },
       // Files in review (and their JSON routes) are sandboxed too: an uploaded file can never run as a page on our origin.

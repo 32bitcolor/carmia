@@ -1,0 +1,26 @@
+{
+  "name": "@carmia/capture-extension",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "description": "Carmia Capture: a Chrome extension that captures web app screens as editable HTML for Carmia.",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "typecheck": "tsc -p .",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.64.1",
+    "@types/chrome": "^0.3.10",
+    "@types/pngjs": "^6.0.5",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.3",
+    "pngjs": "^7.0.0",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@carmia/capture": "workspace:*"
+  }
+}
