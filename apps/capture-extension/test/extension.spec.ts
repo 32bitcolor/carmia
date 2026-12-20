@@ -188,6 +188,12 @@ test("page patches, frames and states: the capture renders like the page", async
   await page.locator("body[data-ready]").waitFor({ state: "attached" });
   await page.locator("carmia-capture-bar").waitFor({ state: "attached" });
   await expect(page.locator("#sw")).toHaveText("service worker: blocked");
+  // Session-only header rules and page scripts are in place.
+  const rules = (await sw.evaluate(() => chrome.declarativeNetRequest.getSessionRules())) as { id: number }[];
+  expect(rules.map((r) => r.id).sort()).toEqual([7101, 7102]);
+  const scripts = (await sw.evaluate(() => chrome.scripting.getRegisteredContentScripts())) as { id: string; matches?: string[] }[];
+  expect(scripts.map((s) => s.id).sort()).toEqual(["carmia-bridge", "carmia-frames", "carmia-patches"]);
+  expect(scripts.find((s) => s.id === "carmia-patches")!.matches!.sort()).toEqual(["http://127.0.0.1/*", "http://localhost/*"]);
   await page.evaluate(() => document.fonts.ready);
   await page.hover("#hov");
   await page.waitForTimeout(300);
@@ -260,6 +266,9 @@ test("page patches, frames and states: the capture renders like the page", async
   expect(d.click).not.toBeNull();
   expect(d.html).toMatch(new RegExp(`data-cf=(?:&amp;)*&quot;${d.click!.cf}&quot;>Same-origin frame`));
   await finish();
+  // Ending the session removes the rules and the page scripts.
+  await expect.poll(async () => ((await sw.evaluate(() => chrome.declarativeNetRequest.getSessionRules())) as unknown[]).length).toBe(0);
+  await expect.poll(async () => ((await sw.evaluate(() => chrome.scripting.getRegisteredContentScripts())) as { id: string }[]).map((s) => s.id)).toEqual(["carmia-bridge"]);
   await page.close();
 });
 
