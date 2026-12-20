@@ -1,10 +1,10 @@
 import { Bot, Check, ShieldCheck } from "lucide-react";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/AuthCard";
-import { currentUser, switchableOrgs } from "@/lib/auth";
+import { currentUser, followToOrg, switchableOrgs } from "@/lib/auth";
 import { currentOrg } from "@/lib/org";
 import { rootPrisma } from "@/lib/db";
-import { approveAction, denyAction } from "./actions";
+import { approveAction, denyAction, switchForConsentAction } from "./actions";
 
 export const metadata = { title: "Connect an app" };
 
@@ -37,6 +37,9 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
     redirect(`/login?next=${encodeURIComponent(here)}`);
   }
 
+  const back = `/oauth/authorize?${new URLSearchParams(q as Record<string, string>).toString()}`;
+  // A gateway client belongs to the organization that added it: switch there if this person is in it.
+  if (client.orgId && client.orgId !== user.orgId) await followToOrg(user, client.orgId, back);
   if (client.orgId && client.orgId !== user.orgId) return <Problem message="This app was added by another organization’s owner, so it can only connect to that organization. Switch organizations and try again." />;
   const [org, orgs] = await Promise.all([currentOrg(), switchableOrgs(user)]);
   const hidden = ["client_id", "redirect_uri", "state", "code_challenge"].map((k) => <input key={k} type="hidden" name={k} value={q[k] ?? ""} />);
@@ -60,6 +63,24 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
         <p className="mt-2 text-sm text-ink-2">
           Approving sends you back to <strong className="break-all text-ink">{returnTo(q.redirect_uri)}</strong>. Only continue if you started this from that app.
         </p>
+        {orgs.length > 1 && !client.orgId && (
+          <form action={switchForConsentAction} className="mt-4 flex items-end gap-2">
+            <input type="hidden" name="back" value={back} />
+            <div className="min-w-0 flex-1">
+              <label className="label" htmlFor="consent-org">
+                Organization
+              </label>
+              <select className="field" id="consent-org" name="orgId" defaultValue={user.orgId}>
+                {orgs.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button className="btn-ghost h-10 border border-line">Use this one</button>
+          </form>
+        )}
         <ul className="mt-5 space-y-2 text-sm">
           {["See your courses", ...(user.role === "VIEWER" ? [] : ["Create and edit courses, lessons and blocks", "Add images and export courses"])].map((t) => (
             <li key={t} className="flex items-start gap-2">

@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/auth";
+import { requireUser, switchOrg } from "@/lib/auth";
 import { prisma, rootPrisma } from "@/lib/db";
 import { CODE_TTL_MS, newCode, sha256 } from "@/lib/oauth";
 
@@ -35,4 +35,14 @@ export async function denyAction(form: FormData) {
   await requireUser();
   const { redirectUri, state } = await validated(form);
   redirect(withParams(redirectUri, { error: "access_denied", error_description: "The user declined access.", state }));
+}
+
+/** Connect the app to another of this person's organizations: switch, then show the same consent again. */
+export async function switchForConsentAction(form: FormData) {
+  const user = await requireUser();
+  const back = String(form.get("back") ?? "");
+  if (!back.startsWith("/oauth/authorize?")) throw new Error("Invalid return address.");
+  const orgId = String(form.get("orgId") ?? "");
+  if (orgId && orgId !== user.orgId) await switchOrg(user, orgId);
+  redirect(back);
 }
