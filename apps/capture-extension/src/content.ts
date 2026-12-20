@@ -62,9 +62,10 @@ function start() {
   };
 
   async function capture(target: Element | null, point: { x: number; y: number } | null) {
+    // A double click is one capture. (Shortcuts have their own guard, so one right after a click still captures.)
     const now = Date.now();
-    if (now - last < 350) return; // a double click is one capture
-    last = now;
+    if (point && now - last < 350) return;
+    if (point) last = now;
     const blocked = bar.blocked;
     if (blocked) return say(blocked, true);
     let s: ReturnType<typeof serialize>;
@@ -131,8 +132,8 @@ function start() {
   /** Screenshot and Click to screenshot: a picture of the visible area (without the bar), saved as an image capture. */
   async function screenshot(point: { x: number; y: number } | null) {
     const now = Date.now();
-    if (now - last < 350) return;
-    last = now;
+    if (point && now - last < 350) return;
+    if (point) last = now;
     const blocked = bar.blocked;
     if (blocked) return say(blocked, true);
     const ref = newRef();

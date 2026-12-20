@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Carmia Capture",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "Capture screens of any web app as editable HTML for Carmia courses, kept up to date.",
   "minimum_chrome_version": "124",
   "action": { "default_popup": "popup.html", "default_title": "Carmia Capture", "default_icon": { "16": "icon-16.png", "32": "icon-32.png", "48": "icon-48.png", "128": "icon-128.png" } },

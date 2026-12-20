@@ -442,9 +442,9 @@ await cp.evaluate(() => document.fonts.ready);
 await cp.locator("#agree").click();
 check((await waitCount(before + 1)) === before + 1, "click to capture works in the started tab");
 await cp.keyboard.press("Alt+Shift+C");
-check((await waitCount(before + 2)) === before + 2, "Alt+Shift+C typed by automation captures once");
+{ const k = await waitCount(before + 2); check(k === before + 2, "Alt+Shift+C typed by automation captures once", `${k - before} new`); }
 await cp.waitForTimeout(1200);
-check((await count()) === before + 2, "no double capture from the shortcut");
+{ const k = await count(); check(k === before + 2, "no double capture from the shortcut", `${k - before} new`); }
 // Claude in Chrome's overlay (its frame, tag, pointer and their styles, as it injects them) is never captured.
 await cp.evaluate(() => {
   const st = document.createElement("style");
@@ -458,7 +458,7 @@ await cp.evaluate(() => {
 // Ctrl+Shift+C captures too, and the page never sees it (Chrome's inspector doesn't open in the captured tab).
 await cp.evaluate(() => { window.__pageSawKey = false; window.addEventListener("keydown", (e) => { if (e.shiftKey && e.code === "KeyC") window.__pageSawKey = true; }); });
 await cp.keyboard.press("Control+Shift+C");
-check((await waitCount(before + 3)) === before + 3, "Ctrl+Shift+C captures");
+{ const k = await waitCount(before + 3); check(k === before + 3, "Ctrl+Shift+C captures", `${k - before} new`); }
 {
   await sp.goto(`${base}/captures/${made.id}`);
   const links = sp.locator(`ol a[href^="/captures/${made.id}/"]`);
