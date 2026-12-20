@@ -119,6 +119,11 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}, backgrounds:
   const N = palettes.neutral;
   const P = palettes.primary;
 
+  // Text on the theme color (Rise's Contrast): auto lets the solver choose; light or dark asks for
+  // white or near-black text, and the brand band's color moves (lightness only) until that text passes AA.
+  const pref = brand.contrast && brand.contrast !== "auto" ? brand.contrast : null;
+  const prefText = pref === "light" ? toHex({ mode: "oklch", l: 0.99, c: 0.005, h: primary.h }) : pref === "dark" ? toHex({ mode: "oklch", l: 0.2, c: 0.02, h: primary.h }) : null;
+
   const track = (label: string, r: { hex: string; adjusted: boolean }) => {
     if (r.adjusted) adjustments.push(label);
     return r.hex;
@@ -135,7 +140,8 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}, backgrounds:
     const fgMuted = track(`${name}.fgMuted`, solve(mutedSeed, bg, 4.5));
     const accentHex = track(`${name}.accent`, solve(opts.accentSeed, bg, 4.5));
     const fill = opts.fill ?? accentHex;
-    const fillFg = onColor(fill, tint);
+    // The author's text-on-color choice wins wherever it reads (AA); elsewhere the solver picks.
+    const fillFg = prefText && contrast(prefText, fill) >= 4.5 ? prefText : onColor(fill, tint);
     const sem = (h: number, min: number) =>
       solve({ mode: "oklch", l: dark ? 0.78 : 0.5, c: 0.15, h }, bg, min).hex;
     // Built directly at the semantic hue: mixing with a tinted bg in OKLCH would drift the hue.
@@ -164,14 +170,15 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}, backgrounds:
   let surfaces: Record<Surface, SurfaceTokens>;
   if (mode === "light") {
     const page = toHex({ mode: "oklch", l: 0.993, c: Math.min(0.003, neutralTint * 0.4), h: tintH });
-    const brandFg = onColor(brandHex, primary.h);
+    const brandFg = prefText ?? onColor(brandHex, primary.h);
+    const brandBg = prefText ? track("brand.bg", solve(brandHex, prefText, 4.5)) : brandHex;
     // Buttons keep the exact brand color when its label passes AA and the button stands out (3:1).
-    const brandFill = (bg: string) => (contrast(brandFg, brandHex) >= 4.5 && contrast(brandHex, bg) >= 3 ? brandHex : undefined);
+    const brandFill = (bg: string) => (contrast(brandFg, brandBg) >= 4.5 && contrast(brandBg, bg) >= 3 ? brandBg : undefined);
     surfaces = {
       page: build("page", page, { dark: false, accentSeed: primary, fill: brandFill(page) }),
       subtle: build("subtle", N[100], { dark: false, accentSeed: primary, fill: brandFill(N[100]) }),
       raised: build("raised", "#ffffff", { dark: false, accentSeed: primary, fill: brandFill("#ffffff") }),
-      brand: build("brand", brandHex, { dark: isLight(brandFg), accentSeed: brandFg, fill: brandFg }),
+      brand: build("brand", brandBg, { dark: isLight(brandFg), accentSeed: brandFg, fill: brandFg }),
       "brand-tint": build("brand-tint", P[100], { dark: false, accentSeed: toOklch(P[700]) }),
       inverse: build("inverse", N[950], { dark: true, accentSeed: toOklch(P[300]) }),
     };
@@ -179,8 +186,9 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}, backgrounds:
     const page = toHex({ mode: "oklch", l: 0.165, c: Math.min(0.03, neutralTint * 1.4), h: tintH });
     const raised = toHex({ mode: "oklch", l: 0.215, c: Math.min(0.035, neutralTint * 1.6), h: tintH });
     const subtle = toHex({ mode: "oklch", l: 0.195, c: Math.min(0.03, neutralTint * 1.5), h: tintH });
-    const brandBg = toHex({ ...primary, l: Math.min(primary.l, 0.52) });
-    const brandFg = onColor(brandBg, primary.h);
+    const brandSeed = toHex({ ...primary, l: Math.min(primary.l, 0.52) });
+    const brandFg = prefText ?? onColor(brandSeed, primary.h);
+    const brandBg = prefText ? track("brand.bg", solve(pref === "dark" ? brandHex : brandSeed, prefText, 4.5)) : brandSeed;
     surfaces = {
       page: build("page", page, { dark: true, accentSeed: toOklch(P[300]), fill: P[400] }),
       subtle: build("subtle", subtle, { dark: true, accentSeed: toOklch(P[300]), fill: P[400] }),

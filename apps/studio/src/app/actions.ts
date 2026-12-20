@@ -201,6 +201,7 @@ export async function removeMemberAction(form: FormData) {
     prisma.course.updateMany({ where: { ownerId: id }, data: { ownerId: to } }),
     prisma.asset.updateMany({ where: { uploaderId: id }, data: { uploaderId: to } }),
     prisma.brandKit.updateMany({ where: { createdById: id }, data: { createdById: to } }),
+    prisma.fontFamily.updateMany({ where: { createdById: id }, data: { createdById: to } }),
     prisma.blockTemplate.updateMany({ where: { createdById: id }, data: { createdById: to } }),
     prisma.libraryBank.updateMany({ where: { createdById: id }, data: { createdById: to } }),
     prisma.reviewLink.updateMany({ where: { createdById: id }, data: { createdById: to } }),

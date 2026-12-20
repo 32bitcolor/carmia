@@ -42,6 +42,7 @@ model User {
   assets       Asset[]
   apiTokens    ApiToken[]
   brandKits    BrandKit[]
+  fontFamilies FontFamily[]
   reviewLinks  ReviewLink[]
   comments     Comment[]
   fileReviews  FileReview[]
@@ -289,6 +290,25 @@ model BrandKit {
   updatedAt   DateTime @updatedAt
 
   @@index([updatedAt])
+}
+
+/// An uploaded font family in the organization's font library (every weight and style it came with).
+model FontFamily {
+  id          String   @id @default(cuid())
+  /// The CSS family name courses use (renamable; courses keep the name they were given).
+  name        String
+  /// sans | serif | mono: what browsers fall back to while the files load.
+  fallback    String   @default("sans")
+  /// [{ src, weight ("400" or "100 900"), style, fileName, format, bytes, converted, fullName }]
+  faces       Json     @default("[]")
+  /// The uploader confirmed the license allows embedding these fonts in courses.
+  licenseConfirmedAt DateTime @default(now())
+  createdById String
+  createdBy   User     @relation(fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([name])
 }
 
 /// A shareable review link: a snapshot of the course that reviewers can open without an account.
@@ -608,6 +628,8 @@ model OrgSettings {
   formatPresets             Json     @default("{}")
   /// Who can change format presets: everyone (editors and owners) or owners.
   presetEditors             String   @default("everyone")
+  /// Who can create, edit and delete brand kits and the font library: everyone (editors and owners) or owners.
+  brandEditors              String   @default("everyone")
   /// Single sign-on (OpenID Connect), e.g. JumpCloud, Okta, Entra ID, Google.
   ssoEnabled                Boolean  @default(false)
   ssoIssuer                 String?

@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { KitEditor } from "@/components/brand/KitEditor";
 import { requireUser } from "@/lib/auth";
-import { canEditKit, getKit } from "@/lib/brand-kits";
+import { brandEditors, canEditKit, getKit } from "@/lib/brand-kits";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const row = await getKit((await params).id);
@@ -15,7 +15,7 @@ export default async function KitPage({ params, searchParams }: { params: Promis
   if (!row) notFound();
   return (
     <AppShell user={user} active="brand">
-      <KitEditor id={row.id} initial={row.kit} version={row.version} isDefault={row.isDefault} canEdit={canEditKit(user, row.kit)} isOwner={user.role === "OWNER"} imported={(await searchParams).imported === "1"} />
+      <KitEditor id={row.id} initial={row.kit} version={row.version} isDefault={row.isDefault} canEdit={canEditKit(user, row.kit, (await brandEditors()) === "everyone")} isOwner={user.role === "OWNER"} imported={(await searchParams).imported === "1"} />
     </AppShell>
   );
 }

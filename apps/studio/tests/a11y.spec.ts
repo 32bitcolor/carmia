@@ -148,9 +148,17 @@ test("brand kit pages have no violations", async ({ page }) => {
   await page.frameLocator('iframe[title="Brand preview"]').locator("h1").first().waitFor();
   // The player inside the iframe has its own axe gate.
   await scan(page, "kit editor", undefined, "iframe");
-  await page.getByRole("button", { name: "Change font" }).first().click();
+  const sections = page.getByRole("navigation", { name: "Brand kit sections" });
+  for (const s of ["Logo", "Style", "Voice", "Settings", "Fonts"]) {
+    await sections.getByRole("button", { name: s }).click();
+    await page.waitForTimeout(200);
+    await scan(page, `kit editor: ${s}`, undefined, "iframe");
+  }
+  await page.locator('button[aria-haspopup="dialog"]').first().click();
   await page.waitForTimeout(500);
   await scan(page, "font picker", undefined, "iframe");
+  await page.goto("/brand/fonts");
+  await scan(page, "font library");
 });
 
 test("question library pages have no violations", async ({ page }) => {

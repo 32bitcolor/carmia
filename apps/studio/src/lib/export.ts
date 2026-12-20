@@ -1,5 +1,5 @@
 import "server-only";
-import { courseBackgrounds, prepareThemes } from "@carmia/design";
+import { courseBackgrounds, prepareThemes, resolveTheme, usedFaces } from "@carmia/design";
 import type { Course } from "@carmia/schema";
 import { zipSync, type Zippable } from "fflate";
 import { readdir, readFile } from "node:fs/promises";
@@ -41,7 +41,18 @@ async function readMedia(url: string): Promise<Uint8Array | null> {
  * index.html, and exactly the media the course uses under media/. `extraHead`
  * is injected into <head> (the LMS packager adds its launch config there).
  */
-export async function webFiles(course: Course, extraHead = ""): Promise<{ files: Zippable; missing: string[] }> {
+/** Only the font files the course's heading, body and UI fonts use go into a package (a library family may carry many more). */
+export function withUsedFonts(course: Course): Course {
+  const faces = course.theme.fonts;
+  if (!faces?.length) return course;
+  const b = course.theme.brand;
+  const t = resolveTheme(course.theme, courseBackgrounds(course));
+  const used = usedFaces(faces, [b.headingFont, b.bodyFont, b.uiFont, t.fonts.heading.family, t.fonts.body.family, t.fonts.ui?.family]);
+  return used.length === faces.length ? course : { ...course, theme: { ...course.theme, fonts: used } };
+}
+
+export async function webFiles(full: Course, extraHead = ""): Promise<{ files: Zippable; missing: string[] }> {
+  const course = withUsedFonts(full);
   const all = [...mediaUrls(course)];
   const urls = all.filter((u) => !STORYLINE.test(u));
   const map = new Map(urls.map((u) => [u, `media/${basename(u)}`]));

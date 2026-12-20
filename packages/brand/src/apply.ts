@@ -26,12 +26,24 @@ export function kitToTheme(kit: BrandKit, ref: KitRef): ThemeSettings {
       bodyFallback: body.fallback,
       ...(heading.weight && { headingWeight: heading.weight }),
       shape: kit.shape,
+      ...(kit.colors.contrast && kit.colors.contrast !== "auto" && { contrast: kit.colors.contrast }),
     },
+    ...(kitSwatches(kit).length && { swatches: kitSwatches(kit) }),
     fonts: [...(embeddable(heading) ? heading.faces : []), ...(embeddable(body) && body.family !== heading.family ? body.faces : [])],
     // Text size belongs to the course, not the kit: replaceTheme keeps the course's.
     textSize: "standard",
     kit: { id: ref.id, name: kit.name, version: ref.version, locks: kit.locks },
   };
+}
+
+/** The kit's colors as #rrggbb, for color pickers: the four roles, then the palette (no repeats, at most 24). */
+export function kitSwatches(kit: BrandKit): string[] {
+  const out: string[] = [];
+  for (const c of [kit.colors.primary, kit.colors.secondary, kit.colors.accent, kit.colors.neutral, ...kit.colors.palette.map((p) => p.value)]) {
+    const hex = c?.trim().toLowerCase();
+    if (hex && /^#[0-9a-f]{6}$/.test(hex) && !out.includes(hex)) out.push(hex);
+  }
+  return out.slice(0, 24);
 }
 
 /** The logo for a cover in this mode (on-dark variant for dark themes when there is one). */
@@ -47,7 +59,7 @@ export function applyKit(course: Course, kit: BrandKit, ref: KitRef): Pick<Cours
 
 /** Which parts of a theme a lock protects. */
 const LOCKED_FIELDS: Record<KitLock, string[]> = {
-  colors: ["brand.primary", "brand.secondary", "brand.accent", "brand.neutral", "preset"],
+  colors: ["brand.primary", "brand.secondary", "brand.accent", "brand.neutral", "brand.contrast", "preset"],
   typography: ["brand.headingFont", "brand.bodyFont", "brand.headingFallback", "brand.bodyFallback", "brand.headingWeight", "fonts"],
   shape: ["brand.shape"],
   mode: ["mode"],

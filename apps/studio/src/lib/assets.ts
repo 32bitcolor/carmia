@@ -64,15 +64,7 @@ const TYPES: Record<string, string> = {
   odt: "application/vnd.oasis.opendocument.text", ods: "application/vnd.oasis.opendocument.spreadsheet", odp: "application/vnd.oasis.opendocument.presentation",
 };
 
-/** The font format from its magic bytes (never trust the extension), or null if it isn't a font. */
-export function fontFormat(buf: Uint8Array): "woff2" | "woff" | "ttf" | "otf" | null {
-  const tag = String.fromCharCode(...buf.subarray(0, 4));
-  if (tag === "wOF2") return "woff2";
-  if (tag === "wOFF") return "woff";
-  if (tag === "OTTO") return "otf";
-  if (tag === "true" || (buf[0] === 0 && buf[1] === 1 && buf[2] === 0 && buf[3] === 0)) return "ttf";
-  return null;
-}
+export { fontFormat } from "./font-file";
 export const contentType = (key: string) => TYPES[key.split(".").pop()!] ?? "application/octet-stream";
 const path = (key: string) => join(/* turbopackIgnore: true */ ASSET_DIR, key);
 

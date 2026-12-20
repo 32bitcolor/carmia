@@ -22,13 +22,16 @@ export type AuditAction =
   | "template.saved" | "template.deleted"
   | "storyline.uploaded"
   | "library-bank.created" | "library-bank.updated" | "library-bank.deleted"
-  | "brand-kit.saved" | "brand-kit.deleted"
+  | "brand-kit.saved" | "brand-kit.deleted" | "brand.fonts.uploaded" | "brand.fonts.renamed" | "brand.fonts.deleted"
   | "capture.profile-saved" | "capture.profile-deleted" | "capture.taken" | "capture.pages-found" | "capture.crawl-started" | "images.deleted" | "images.folder-deleted" | "course.images-signed-off"
   | "settings.changed" | "account.updated"
   | "auth.sso-failed" | "sso.settings-changed" | "scim.token-created" | "scim.token-revoked" | "oauth-client.created" | "oauth-client.deleted";
 
 export const AUDIT_LABELS: Record<AuditAction, string> = {
   "storyline.uploaded": "Uploaded Storyline content",
+  "brand.fonts.uploaded": "Uploaded fonts to the font library",
+  "brand.fonts.renamed": "Renamed a font family",
+  "brand.fonts.deleted": "Deleted a font family",
   "capture.profile-saved": "Saved a capture profile",
   "capture.profile-deleted": "Deleted a capture profile",
   "capture.taken": "Captured a screenshot",

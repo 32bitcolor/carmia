@@ -11,7 +11,7 @@ import { courseBackgrounds, resolveTheme, themeToCss } from "@carmia/design";
 import { MotionProvider } from "@carmia/motion";
 import { BLOCK_CATALOG, starterBlock, withKind, type Block, type BlockInput, type BlockType, type Course } from "@carmia/schema";
 import { HocuspocusProvider } from "@hocuspocus/provider";
-import { ArrowLeft, CircleHelp, Download, Eye, Presentation, ListChecks, SquareCheckBig, Lock, MessagesSquare, MoreHorizontal, Paintbrush, History, FileStack, PanelLeft, Redo2, Replace, Share2, Undo2, Users } from "lucide-react";
+import { ArrowLeft, Palette, CircleHelp, Download, Eye, Presentation, ListChecks, SquareCheckBig, Lock, MessagesSquare, MoreHorizontal, Paintbrush, History, FileStack, PanelLeft, Redo2, Replace, Share2, Undo2, Users } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -23,6 +23,8 @@ import { LessonOutline, outlineOf, type OutlineActions } from "./editor/LessonOu
 import { PreviewOverlay } from "./editor/PreviewOverlay";
 import { ThemePicker, type KitOption } from "./editor/ThemePicker";
 import { DesignPanel } from "./editor/DesignPanel";
+import { SwatchesContext } from "./editor/swatches";
+import { CourseThemeMode } from "./theme/CourseThemeMode";
 import { ImageReviewPanel } from "./editor/ImageReviewPanel";
 import { imageReviewsAction, type ImageUpdateView } from "@/app/capture-actions";
 import { BanksEditor, QuizEditor, type BankLibrary } from "./editor/QuizEditor";
@@ -204,6 +206,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   }, [comments]);
   const [inspector, setInspector] = useState(prefs.openSettingsOnSelect);
   const [designOpen, setDesignOpen] = useState(false);
+  const [themeMode, setThemeMode] = useState(false);
   // Narrow windows (below 1024px): the lesson list is a drawer and side panels slide over the canvas.
   const wide = useWide();
   const [outlineOpen, setOutlineOpen] = useState(false);
@@ -243,6 +246,9 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   const backgrounds = course ? courseBackgrounds(course).sort().join(",") : "";
   const theme = useMemo(() => (course ? resolveTheme(course.theme, backgrounds ? backgrounds.split(",") : []) : null), [course?.theme, backgrounds]); // eslint-disable-line react-hooks/exhaustive-deps
   const css = useMemo(() => (theme ? themeToCss(theme) : ""), [theme]);
+  // Brand colors for every color picker: the course's swatches (a kit's palette), else its brand colors.
+  const swatchKey = course ? [...(course.theme.swatches ?? []), course.theme.brand.primary, course.theme.brand.secondary, course.theme.brand.accent].join(",") : "";
+  const swatches = useMemo(() => [...new Set(swatchKey.split(",").map((c) => c.trim().toLowerCase()).filter((c) => /^#[0-9a-f]{6}$/.test(c)))], [swatchKey]);
 
   const openSettings = useCallback(() => setInspector(true), []);
   const fail = useCallback((e: unknown) => {
@@ -715,6 +721,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
 
   return (
     <MotionConfig reducedMotion={prefs.reduceMotion === "always" ? "always" : "user"}>
+    <SwatchesContext.Provider value={swatches}>
     <RichRefsContext.Provider value={richRefs}>
     <div className="grid h-dvh grid-rows-[56px_1fr]">
       {/* ------------------------------------------------------------ top bar */}
@@ -756,6 +763,11 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
           {/* Narrow windows keep the dot; the word stays for screen readers. */}
           <span className="max-lg:sr-only">{status === "connected" ? "Saved" : status === "connecting" ? "Connecting" : "Offline"}</span>
         </span>
+        {!readOnly && (
+          <button className="btn-ghost h-8 shrink-0 max-sm:hidden max-2xl:px-2" aria-label="Theme" title="Theme: themes and brand kits, colors, fonts, cover and menu, with a live preview" onClick={() => setThemeMode(true)}>
+            <Palette size={16} /> <span className="max-2xl:hidden">Theme</span>
+          </button>
+        )}
         <div className="shrink-0 max-sm:hidden">
           <ThemePicker doc={doc} theme={course.theme} kits={kits} readOnly={readOnly} onError={fail} />
         </div>
@@ -807,6 +819,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
                   { label: "Redo", icon: <Redo2 size={15} />, onSelect: () => undo?.redo(), disabled: !stack.redo, className: "sm:hidden" },
                 ]
               : []),
+            ...(!readOnly ? [{ label: "Theme", icon: <Palette size={15} />, onSelect: () => setThemeMode(true) }] : []),
             ...(!readOnly ? [{ label: "Theme and design", icon: <Paintbrush size={15} />, onSelect: () => (setDesignOpen((o) => !o), setCheckOpen(false), setCommentsOpen(false)) }] : []),
             { label: checkOpen ? "Hide check" : "Check", icon: <ListChecks size={15} />, onSelect: () => (setCheckOpen((o) => !o), setCommentsOpen(false)) },
             { label: openComments > 0 ? `Comments (${openComments} open)` : "Comments", icon: <MessagesSquare size={15} />, onSelect: () => (setCommentsOpen((o) => !o), setCheckOpen(false)) },
@@ -1026,7 +1039,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
             }}
           />
         )}
-        {showDesign && <DesignPanel course={course} theme={theme} set={(patch) => step(safe(setCourseFields))(doc, patch)} setBlockDefaults={(d, applyTo) => step(safe(setBlockDefaults))(doc, d, applyTo)} onClose={() => setDesignOpen(false)} onPreview={() => setPreview(true)} themePicker={<ThemePicker doc={doc} theme={course.theme} kits={kits} readOnly={readOnly} onError={fail} />} />}
+        {showDesign && <DesignPanel onThemeMode={() => setThemeMode(true)} course={course} theme={theme} set={(patch) => step(safe(setCourseFields))(doc, patch)} setBlockDefaults={(d, applyTo) => step(safe(setBlockDefaults))(doc, d, applyTo)} onClose={() => setDesignOpen(false)} onPreview={() => setPreview(true)} themePicker={<ThemePicker doc={doc} theme={course.theme} kits={kits} readOnly={readOnly} onError={fail} />} />}
         {showInspector && <Inspector key={selected.id} courseId={courseId} stepped={course.navigation.blocks === "step" || course.format === "deck"} deck={course.format === "deck"} block={selected} theme={theme} ops={ops} onClose={() => setInspector(false)} lessons={course.lessons.map((l) => ({ id: l.id, title: l.title }))} banks={course.banks.map((b) => ({ id: b.id, title: b.title }))} onOpenScenario={() => setScenarioMap(true)} onOpenCanvas={() => setCanvasEditor(true)} />}
           </div>
         )}
@@ -1058,6 +1071,23 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
       <AnimatePresence>{shareLink && <ShareLinkDialog courseId={courseId} readOnly={readOnly} onClose={() => setShareLink(false)} />}</AnimatePresence>
       <AnimatePresence>{ltiLink && <LtiLinkDialog courseId={courseId} readOnly={readOnly} isOwner={user.role === "OWNER"} onClose={() => setLtiLink(false)} />}</AnimatePresence>
       <AnimatePresence>{lms && <LmsExportDialog course={course} readOnly={readOnly} onTracking={step(safe((patch: Partial<Course["tracking"]>) => setCourseFields(doc, { tracking: patch })))} onClose={() => setLms(false)} />}</AnimatePresence>
+      <AnimatePresence>
+        {themeMode && !readOnly && (
+          <CourseThemeMode
+            doc={doc}
+            course={course}
+            theme={theme}
+            kits={kits}
+            undo={undo}
+            lessonId={lesson.id}
+            set={(patch) => step(safe(setCourseFields))(doc, patch)}
+            setBlockDefaults={(d, applyTo) => step(safe(setBlockDefaults))(doc, d, applyTo)}
+            onClose={() => setThemeMode(false)}
+            onError={fail}
+            canManageKits={user.role !== "VIEWER"}
+          />
+        )}
+      </AnimatePresence>
       <AnimatePresence>{preview && <PreviewOverlay course={course} lessonId={lesson.id} onClose={() => setPreview(false)} />}</AnimatePresence>
 
       <AnimatePresence>
@@ -1075,6 +1105,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
       </AnimatePresence>
     </div>
     </RichRefsContext.Provider>
+    </SwatchesContext.Provider>
     </MotionConfig>
   );
 }

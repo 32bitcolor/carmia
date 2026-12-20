@@ -2,7 +2,9 @@ import "server-only";
 import { applyKit, BrandKit, contrastReport, type BrandFont } from "@carmia/brand";
 import { readCourse, replaceTheme } from "@carmia/collab";
 import type { SessionUser } from "./auth";
+import { audit } from "./audit";
 import { prisma } from "./db";
+import { orgSettings, updateOrgSettings } from "./org";
 import { findGoogleFont, importGoogleFont, importSiteFiles, categoryFallback } from "./fonts";
 import { withLiveDoc } from "./live-docs";
 
@@ -36,15 +38,40 @@ export async function defaultKit(): Promise<KitRow | null> {
   return r ? toRow(r) : null;
 }
 
-/** Owners manage every kit; editors manage kits that aren't locked. Viewers only look. */
-export function canEditKit(user: SessionUser, kit?: BrandKit): boolean {
+export const BRAND_EDITORS = ["everyone", "owners"] as const;
+export type BrandEditors = (typeof BRAND_EDITORS)[number];
+
+/** Who can create, edit and delete brand kits and the font library (Rise's "Manage brands"). */
+export async function brandEditors(): Promise<BrandEditors> {
+  return (await orgSettings()).brandEditors === "owners" ? "owners" : "everyone";
+}
+
+/** Owners always; editors when the organization lets everyone manage brands; viewers never. */
+export async function canManageBrands(user: SessionUser): Promise<boolean> {
   if (user.role === "OWNER") return true;
   if (user.role === "VIEWER") return false;
+  return (await brandEditors()) === "everyone";
+}
+
+export async function setBrandEditors(user: SessionUser, who: BrandEditors) {
+  if (user.role !== "OWNER") throw new Error("Only an owner can choose who manages brands.");
+  if (!BRAND_EDITORS.includes(who)) throw new Error("Choose everyone or owners.");
+  await updateOrgSettings({ brandEditors: who });
+  await audit(user, "settings.changed", { type: "settings", label: "Brand kits" }, { brandEditors: who });
+}
+
+/**
+ * Owners manage every kit; editors manage kits that aren't locked, when everyone may manage brands.
+ * Viewers only look. `everyone` is the organization's setting (brandEditors() === "everyone").
+ */
+export function canEditKit(user: SessionUser, kit?: BrandKit, everyone = true): boolean {
+  if (user.role === "OWNER") return true;
+  if (user.role === "VIEWER" || !everyone) return false;
   return !kit || kit.locks.length === 0;
 }
 
 export async function createKit(user: SessionUser, input: unknown): Promise<KitRow> {
-  if (user.role === "VIEWER") throw new Error("Viewers can't create brand kits.");
+  if (!(await canManageBrands(user))) throw new Error(user.role === "VIEWER" ? "Viewers can't create brand kits." : "Only owners can create brand kits here.");
   const kit = BrandKit.parse(input);
   if (kit.locks.length && user.role !== "OWNER") kit.locks = [];
   const first = (await prisma.brandKit.count()) === 0;
@@ -59,7 +86,8 @@ export async function createKit(user: SessionUser, input: unknown): Promise<KitR
 export async function saveKit(user: SessionUser, id: string, input: unknown, expectedVersion?: number): Promise<KitRow> {
   const current = await getKit(id);
   if (!current) throw new Error("That brand kit doesn't exist.");
-  if (!canEditKit(user, current.kit)) throw new Error("This brand kit is locked. Only an owner can change it.");
+  const everyone = (await brandEditors()) === "everyone";
+  if (!canEditKit(user, current.kit, everyone)) throw new Error(everyone ? "This brand kit is locked. Only an owner can change it." : "Only owners can change brand kits here.");
   const kit = BrandKit.parse(input);
   if (user.role !== "OWNER" && JSON.stringify(kit.locks) !== JSON.stringify(current.kit.locks)) throw new Error("Only an owner can lock or unlock a brand kit.");
   const updated = await prisma.brandKit.updateMany({
@@ -73,7 +101,7 @@ export async function saveKit(user: SessionUser, id: string, input: unknown, exp
 export async function deleteKit(user: SessionUser, id: string) {
   const current = await getKit(id);
   if (!current) return;
-  if (!canEditKit(user, current.kit) || (user.role !== "OWNER" && user.id !== current.createdById)) throw new Error("You can't delete this brand kit.");
+  if (!canEditKit(user, current.kit, (await brandEditors()) === "everyone") || (user.role !== "OWNER" && user.id !== current.createdById)) throw new Error("You can't delete this brand kit.");
   await prisma.brandKit.delete({ where: { id } });
 }
 
