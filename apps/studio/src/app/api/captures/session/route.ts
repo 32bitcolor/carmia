@@ -9,5 +9,5 @@ export async function GET(req: Request) {
   const c = await captureCaller(req, { write: true });
   if (c instanceof Response) return c;
   const org = await prisma.organization.findUnique({ where: { id: c.user.orgId }, select: { name: true } });
-  return Response.json({ name: c.user.name, email: c.user.email, org: org?.name ?? "", policy: await capturePolicy(c.user.orgId) });
+  return Response.json({ name: c.user.name, email: c.user.email, org: org?.name ?? "", policy: await c.run(() => capturePolicy(c.user.orgId)) });
 }
