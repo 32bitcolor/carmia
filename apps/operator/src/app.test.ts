@@ -75,7 +75,7 @@ describe("operator app", () => {
     const form = { name: "Acme", ownerEmail: "ann@acme.test" };
     const before = studioCalls.length;
     expect((await post("/orgs", cookie, form)).status).toBe(403);
-    expect((await post("/orgs", cookie, { ...form, csrf: csrf.slice(0, -1) + "A" })).status).toBe(403);
+    expect((await post("/orgs", cookie, { ...form, csrf: csrf.slice(0, -1) + (csrf.endsWith("A") ? "B" : "A") })).status).toBe(403);
     expect((await post("/orgs", cookie, { ...form, csrf }, { origin: "https://evil.example" })).status).toBe(403);
     expect((await post("/orgs", "", { ...form, csrf })).status).toBe(403);
     expect(studioCalls.length).toBe(before);
