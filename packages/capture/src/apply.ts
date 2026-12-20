@@ -209,7 +209,9 @@ export interface ApplyOptions {
 /** Apply ops in order to a capture document. Returns the indexes of skipped ops. */
 export function applyOpsToDocument(doc: Document, ops: CaptureOp[], opts: ApplyOptions = {}): { skipped: number[] } {
   const tree = new CaptureTree(doc);
-  const assetUrl = opts.assetUrl;
+  // A rendered capture (renderCapture marks its CSP <meta>) loads assets from Carmia's asset route: write that form there.
+  const rendered = !!doc.querySelector("meta[data-cf-render]");
+  const assetUrl = opts.assetUrl ?? (rendered ? (sha: string) => `/api/captures/assets/${sha}` : undefined);
   if (assetUrl) tree.ref = (v) => v.replace(/cf-asset:([0-9a-f]{64})/g, (_m, sha: string) => assetUrl(sha));
   const skipped: number[] = [];
   ops.forEach((op, i) => {
@@ -574,7 +576,8 @@ function findReplace(tree: CaptureTree, op: Extract<CaptureOp, { op: "FIND_REPLA
     const find = op.find.replace(/^cf-asset:/, "");
     const rep = op.replace.replace(/^cf-asset:/, "");
     if (!SHA.test(find) || !SHA.test(rep)) return "image find and replace take sha256 values";
-    const pairs = [[`cf-asset:${find}`, `cf-asset:${rep}`], [tree.ref(`cf-asset:${find}`), tree.ref(`cf-asset:${rep}`)]] as const;
+    // Match by sha in either form: stored (cf-asset:) and rendered (the asset route, or whatever assetUrl gives).
+    const pairs = [[`cf-asset:${find}`, `cf-asset:${rep}`], [tree.ref(`cf-asset:${find}`), tree.ref(`cf-asset:${rep}`)], [`/api/captures/assets/${find}`, `/api/captures/assets/${rep}`]] as const;
     const swap = (v: string) => pairs.reduce((acc, [from, to]) => acc.split(from).join(to), v);
     for (const el of tree.elements()) {
       for (const a of Array.from(el.attributes)) if (pairs.some(([f]) => a.value.includes(f))) el.setAttribute(a.name, swap(a.value));

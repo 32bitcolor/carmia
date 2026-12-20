@@ -17,7 +17,7 @@ Two entry points: `@carmia/capture` (browser and server: needs a DOM, or `DOMPar
 
 | Function | What it does |
 |---|---|
-| `applyOpsToDocument(doc: Document, ops: CaptureOp[], opts?): { skipped: number[] }` | Works on a real DOM. The UI runs it in the editor's same-origin iframe for live preview (shadow roots and srcdoc frames included). Pass `opts.assetUrl` (the same function given to `renderCapture`) so asset references written into the rendered document load; `opts.onSkip(index, reason)` says why an op was skipped |
+| `applyOpsToDocument(doc: Document, ops: CaptureOp[], opts?): { skipped: number[] }` | Works on a real DOM. The UI runs it in the editor's same-origin iframe for live preview (shadow roots and srcdoc frames included). On a rendered document (renderCapture's CSP meta carries `data-cf-render`) asset references are written as `/api/captures/assets/<sha>` automatically; pass `opts.assetUrl` to use another form. IMAGE/BACKGROUND write, and image FIND_REPLACE matches by sha in both the `cf-asset:` and the asset-route form; `opts.onSkip(index, reason)` says why an op was skipped |
 | `applyOps(html, ops, opts?): ApplyResult` (`/server`) | Server-side. Same result as above, serialized faithfully (data-cf, srcdoc, `<template shadowrootmode>`) |
 | `parseOps(input)` / `isCaptureOp(op)` | Validate ops from outside: `{ ops, errors }` |
 | `outline(source: string \| Document, opts?)` → `{ nodes, total, truncated }` | The compact outline: `{ id, parent, depth, tag, role?, name?, text?, value?, placeholder?, flags?, children }` per element. Default: meaningful elements; `all: true` for the full element tree ("Show elements"); `root` for a subtree. Flags: hidden, blurred Npx, redacted, passthrough, hover, overlay? (likely overlay), scroll, tether→id, scroll-sync→id, typing, date, embed, frame, shadow, checked, selected, disabled, expanded, current. `outlineText(o)` formats it for assistants |
@@ -43,7 +43,7 @@ The renderer adds `OP_CSS` to the main document, every srcdoc frame and every sh
 | Method and path | Body → response |
 |---|---|
 | `GET /api/captures/:id/edit` | → `{ capture: { id, name, title, url, viewport, version, collectionId, scroll }, draft: CaptureDraft \| null, versions: [{ n, source, createdAt, edits, createdBy: { name, email } }] }` (versions newest first) |
-| `PUT /api/captures/:id/draft` | `{ baseVersion, ops }` → `{ draft }`. 409 `{ error, version, draft }` if the base is stale; 400 `{ error, errors }` for malformed ops (up to 5000 ops, 8 MB) |
+| `PUT /api/captures/:id/draft` | `{ baseVersion, ops }` → `{ draft }`. 409 `{ error, current, version, draft }` if the base is stale (`current` = `version` = the capture's current version; every 409 from these routes has this body); 400 `{ error, errors }` for malformed ops (up to 5000 ops, 8 MB) |
 | `DELETE /api/captures/:id/draft` | → 204 |
 | `POST /api/captures/:id/publish` | → `{ version, skipped, published }` (applies the draft, creates the version, clears the draft; `published: false` when there was nothing to publish). 409 if the draft's base is stale |
 | `POST /api/captures/:id/versions/:n/restore` | → `{ version }` |

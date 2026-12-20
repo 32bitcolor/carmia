@@ -191,6 +191,23 @@ describe("IMAGE and BACKGROUND", () => {
     expect(el(r.html, "5")?.getAttribute("style")).toBe(`background-image: url("cf-asset:${SHA_B}"); background-position: center; background-size: cover; background-repeat: no-repeat`);
     expect(el(apply([{ op: "BACKGROUND", id: "5", sha256: null }], r.html).html, "5")?.getAttribute("style")).toBe("background-image: none");
   });
+  it("writes and finds the asset route form in a rendered document, by itself", () => {
+    const d = doc(renderCapture(PAGE, { assetUrl: (s) => `/api/captures/assets/${s}` }));
+    const r = applyOpsToDocument(d, [{ op: "IMAGE", id: "34", sha256: SHA_B, mime: "image/png" }, { op: "FIND_REPLACE", kind: "image", find: SHA_A, replace: SHA_B }, { op: "BACKGROUND", id: "5", sha256: SHA_B }]);
+    expect(r.skipped).toEqual([]);
+    const t = new CaptureTree(d);
+    expect(t.get("34")?.getAttribute("src")).toBe(`/api/captures/assets/${SHA_B}`);
+    expect(t.get("6")?.getAttribute("srcset")).toBe(`/api/captures/assets/${SHA_B} 2x`);
+    expect(t.get("5")?.getAttribute("style")).toContain(`url("/api/captures/assets/${SHA_B}")`);
+    expect(d.documentElement.outerHTML).not.toContain(SHA_A);
+  });
+  it("gives new nodes the same ids in a rendered document as on the server", () => {
+    const ops: CaptureOp[] = [{ op: "INSERT", id: "18", position: "after", html: "<p>a<b>b</b></p>" }, { op: "DUPLICATE", id: "29", newId: "29-d1" }, { op: "EMBED", id: "13", position: "after", url: "https://youtu.be/dQw4w9WgXcQ" }, { op: "HTML", id: "11", html: "<i>x</i>" }];
+    const server = new CaptureTree(doc(apply(ops).html)).elements().map((e) => e.getAttribute("data-cf")).filter(Boolean);
+    const d = doc(renderCapture(PAGE, { assetUrl: (s) => `/a/${s}` }));
+    applyOpsToDocument(d, ops);
+    expect(new CaptureTree(d).elements().map((e) => e.getAttribute("data-cf")).filter(Boolean)).toEqual(server);
+  });
   it("writes asset URLs in a rendered (live) document", () => {
     const d = doc(PAGE);
     applyOpsToDocument(d, [{ op: "IMAGE", id: "6", sha256: SHA_B, mime: "image/png" }], { assetUrl: (s) => `/api/captures/assets/${s}` });

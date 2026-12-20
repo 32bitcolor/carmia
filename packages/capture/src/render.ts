@@ -87,7 +87,7 @@ function withOpCss(html: string): string {
 export function renderCapture(stored: string, opts: RenderOptions): string {
   let html = sanitize(stored);
   html = mapHtml(html, (h) => withDocCss(withOpCss(defineAll(h))).replace(/cf-asset:([0-9a-f]{64})/g, (_m, sha: string) => opts.assetUrl(sha)));
-  const head = `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${cspFor(opts.assetOrigin)}">`;
+  const head = `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" data-cf-render content="${cspFor(opts.assetOrigin)}">`;
   const tail = opts.css ? `<style data-cf-viewer>${opts.css}</style>` : "";
   // Our meta tags first in <head>, viewer CSS last (after the page's own sheets).
   if (/<head\b[^>]*>/i.test(html)) html = html.replace(/<head\b[^>]*>/i, (m) => m + head);
