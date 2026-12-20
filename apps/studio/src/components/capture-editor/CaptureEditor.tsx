@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowLeftRight, ChevronDown, CircleHelp, Ellipsis, History, Keyboard, Loader2, MonitorSmartphone, Redo2, RefreshCw, Smartphone, Sparkles, Undo2, Check, CloudOff, Replace } from "lucide-react";
 import { findCf, OP_ATTRS, restoreScroll, type CaptureOp } from "@carmia/capture";
 import * as api from "./api";
-import { applyOps, ensureTempCss, isField } from "./engine";
+import { applyOps, isField } from "./engine";
 import { cfChildren, cfId, cfParent, describe, isImage, isTextOnly, likelyOverlay, tagOf } from "./dom";
 import { describeOp, emptyHistory, push, redo as redoH, undo as undoH, type History as Hist } from "./history";
 import { Canvas } from "./Canvas";
@@ -54,7 +54,6 @@ export function CaptureEditor({ capture, captures, initialVersions }: { capture:
   const baseRef = useRef(base);
   baseRef.current = base;
   const [stale, setStale] = useState<number | null>(null);
-  const [apiMissing, setApiMissing] = useState(false);
 
   /* ---------------------------------------------------------------- edit state */
   const hist = useRef<Hist>(emptyHistory());
@@ -110,9 +109,7 @@ export function CaptureEditor({ capture, captures, initialVersions }: { capture:
       })
       .catch((e: unknown) => {
         if (off) return;
-        // TEMP until engine merges: without the edit API the editor still opens (edits can't be saved).
-        if (e instanceof api.ApiError && e.status === 404) setApiMissing(true);
-        else say(e instanceof Error ? e.message : "Couldn't load the draft.");
+        say(e instanceof Error ? e.message : "Couldn't load the draft.");
         setLoaded(true);
       });
     return () => {
@@ -179,7 +176,6 @@ export function CaptureEditor({ capture, captures, initialVersions }: { capture:
     setHoverEl(null);
     if (preview === null) {
       pristine.current = d.documentElement.cloneNode(true) as Element;
-      ensureTempCss(d);
       restoreScroll(d, capture.scroll);
       const skipped = applyOps(d, hist.current.ops);
       if (skipped.length) say(`${skipped.length} change${skipped.length === 1 ? "" : "s"} no longer match this screen and ${skipped.length === 1 ? "was" : "were"} skipped.`);
@@ -194,7 +190,6 @@ export function CaptureEditor({ capture, captures, initialVersions }: { capture:
     const se = d.scrollingElement;
     const [sx, sy] = [se?.scrollLeft ?? 0, se?.scrollTop ?? 0];
     d.replaceChild(pristine.current.cloneNode(true), d.documentElement);
-    ensureTempCss(d);
     restoreScroll(d, capture.scroll);
     applyOps(d, hist.current.ops);
     d.scrollingElement?.scrollTo(sx, sy);
@@ -622,7 +617,6 @@ export function CaptureEditor({ capture, captures, initialVersions }: { capture:
         onUndo={undo}
         onRedo={redo}
         busy={busy}
-        apiMissing={apiMissing}
         menu={topMenu}
         setMenu={setTopMenu}
         versionsOpen={panel === "versions"}
@@ -652,12 +646,6 @@ export function CaptureEditor({ capture, captures, initialVersions }: { capture:
               <button type="button" className="btn-primary h-8" onClick={() => setPreview(null)}>
                 Back to editing
               </button>
-            </div>
-          )}
-          {apiMissing && (
-            // TEMP until engine merges: the edit API isn't on this server yet.
-            <div role="status" className="shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-2 text-[13px] text-amber-950">
-              Saving isn’t available on this server yet. You can try edits, but they aren’t kept.
             </div>
           )}
           <Canvas
@@ -835,7 +823,6 @@ function TopBar({
   onUndo,
   onRedo,
   busy,
-  apiMissing,
   menu,
   setMenu,
   versionsOpen,
@@ -858,7 +845,6 @@ function TopBar({
   onUndo: () => void;
   onRedo: () => void;
   busy: "publish" | "discard" | "restore" | null;
-  apiMissing: boolean;
   menu: "options" | "swap" | null;
   setMenu: (m: "options" | "swap" | null) => void;
   versionsOpen: boolean;
@@ -879,8 +865,7 @@ function TopBar({
   useMenu(menu === "options", close, optRef, optBtn);
   useMenu(menu === "swap", close, swapRef, swapBtn);
   const status =
-    apiMissing ? null
-    : save === "saving" ? <><Loader2 size={13} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> Saving…</>
+    save === "saving" ? <><Loader2 size={13} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> Saving…</>
     : save === "dirty" ? <><span className="size-2 rounded-full bg-amber-400" aria-hidden="true" /> Unsaved</>
     : save === "error" ? (
       <button type="button" className="flex items-center gap-1.5 text-red-700 underline-offset-2 hover:underline" onClick={onRetry}>
@@ -966,7 +951,7 @@ function TopBar({
           <span className="max-2xl:hidden">Discard changes</span>
           <span className="2xl:hidden">Discard</span>
         </button>
-        <button type="button" className="btn-primary h-8 px-3" disabled={!edits || !!busy || apiMissing} onClick={onPublish}>
+        <button type="button" className="btn-primary h-8 px-3" disabled={!edits || !!busy} onClick={onPublish}>
           {busy === "publish" ? <Loader2 size={14} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
           <span className="max-xl:hidden">Publish changes</span>
           <span className="xl:hidden">Publish</span>
