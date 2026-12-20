@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, PencilLine } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { CaptureFrame, type CaptureView } from "@/components/captures/CaptureFrame";
 import { requireUser } from "@/lib/auth";
@@ -48,6 +48,11 @@ export default async function CapturePage({ params }: { params: Promise<{ id: st
           <div className="flex items-center gap-2">
             {nav(prev, "Previous screen", ChevronLeft)}
             {nav(next, "Next screen", ChevronRight)}
+            {user.role !== "VIEWER" && (
+              <Link href={`/captures/${id}/${cap.id}/edit`} className="btn-primary h-9">
+                <PencilLine className="size-4" aria-hidden="true" /> Edit capture
+              </Link>
+            )}
             {canEdit && (
               <form action={deleteCaptureAction}>
                 <input type="hidden" name="id" value={cap.id} />
