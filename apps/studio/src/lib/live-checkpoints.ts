@@ -1,4 +1,5 @@
 import "server-only";
+import { activeOrgId, withOrg } from "./org-context";
 import { randomInt } from "node:crypto";
 import type { Course } from "@carmia/schema";
 import type { SessionUser } from "./auth";
@@ -72,7 +73,10 @@ function listen(pid: string, fn: (t: Topic) => void) {
  * changes (topics) and every 2 s anyway. Ends with the presentation, after 30 minutes (the browser reconnects
  * by itself) or when the client goes. A comment every 15 s keeps proxies from closing it.
  */
-export function stateStream(signal: AbortSignal, pid: string, topics: Topic[], read: () => Promise<{ state?: string } | null>) {
+export async function stateStream(signal: AbortSignal, pid: string, topics: Topic[], readInOrg: () => Promise<{ state?: string } | null>) {
+  // The stream outlives the request handler: pin its reads to the request's organization.
+  const orgId = await activeOrgId();
+  const read = () => withOrg(orgId, readInOrg);
   const enc = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
     async start(ctrl) {
