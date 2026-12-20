@@ -3,7 +3,7 @@ import { receive } from "@/lib/assets";
 import { currentUser } from "@/lib/auth";
 import { takeUpload } from "@/lib/chunked-upload";
 import { BULK_LIMITS } from "@/lib/import-jobs";
-import { ImportError, receiveFile, uploadFailed } from "@/lib/import-queue";
+import { assertAwaitingFile, ImportError, receiveFile, uploadFailed } from "@/lib/import-queue";
 
 /**
  * The file for one job of a bulk import, as the raw request body (streamed to disk), or a finished chunked
@@ -15,6 +15,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ jobId: 
   if (!user) return Response.json({ error: "Sign in first." }, { status: 401 });
   if (user.role === "VIEWER") return Response.json({ error: "Viewers can't create courses." }, { status: 403 });
   const { jobId } = await params;
+  // Someone else's job, or one that isn't waiting for a file: refuse before reading a byte.
+  try {
+    await assertAwaitingFile(user, jobId);
+  } catch (e) {
+    return Response.json({ error: e instanceof Error ? e.message : "That import doesn't exist." }, { status: e instanceof ImportError ? e.status : 500 });
+  }
   const uploadId = new URL(req.url).searchParams.get("upload");
   let upload: { tmp: string; bytes: number };
   try {

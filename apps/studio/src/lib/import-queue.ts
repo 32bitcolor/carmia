@@ -177,6 +177,12 @@ async function ownJob(user: Pick<SessionUser, "id">, jobId: string) {
   return job;
 }
 
+/** Before receiving a body: is this the person's job, waiting for its file? (Throws an ImportError otherwise.) */
+export async function assertAwaitingFile(user: Pick<SessionUser, "id">, jobId: string) {
+  const job = await ownJob(user, jobId);
+  if (job.status !== "uploading") throw new ImportError(job.status === "canceled" ? "That import was canceled." : "That file was already received.", 409);
+}
+
 /** A file arrived (a temp file the caller hands over): store it privately and queue the job. */
 export async function receiveFile(user: SessionUser, jobId: string, tmp: string, bytes: number): Promise<JobView> {
   try {
