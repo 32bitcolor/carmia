@@ -1,7 +1,7 @@
 /**
  * The page bridge: lets a Carmia "Start capturing" page (/captures/<id>/capture) start a capture session
  * in its own tab, so a person, or an assistant driving their Chrome (Claude in Chrome), can begin
- * capturing without the extension's popup. Registered only for the connected Carmia's /captures/ pages.
+ * capturing without the extension's popup. Registered only for the connected Carmia (any page: Carmia navigates without reloading); it acts only on the start page.
  *
  * Only a real (trusted) click on the page's start button, or Enter in its address field, counts: the page's
  * own scripts can't start a capture (their synthetic events are untrusted), and the worker checks again
@@ -10,46 +10,62 @@
 import type { ToWorker } from "./protocol";
 
 const START = /^\/captures\/([^/]+)\/capture\/?$/;
-const m = START.exec(location.pathname);
 const root = document.documentElement;
+const startPage = () => START.exec(location.pathname);
 
-if (m) {
-  const collectionId = decodeURIComponent(m[1]!);
-  // Tell the page the extension is here (it shows "ready" instead of "install the extension").
-  root.dataset.cfCaptureExtension = chrome.runtime.getManifest().version;
-
-  const start = async (form: HTMLFormElement | null) => {
-    const field = form?.querySelector<HTMLInputElement>("[data-cf-capture-url]");
-    const url = (field?.value ?? "").trim();
+/** Carmia is a single-page app: show (or clear) the "ready" marker on every navigation, not just page loads. */
+function mark() {
+  if (startPage()) root.dataset.cfCaptureExtension = chrome.runtime.getManifest().version;
+  else {
+    delete root.dataset.cfCaptureExtension;
+    delete root.dataset.cfCaptureState;
     delete root.dataset.cfCaptureError;
-    root.dataset.cfCaptureState = "starting";
-    const r = (await chrome.runtime.sendMessage({ type: "page-start", collectionId, url } satisfies ToWorker).catch(() => null)) as { ok: boolean; error?: string } | null;
-    if (!r?.ok) {
-      root.dataset.cfCaptureState = "error";
-      root.dataset.cfCaptureError = r?.error ?? "Carmia Capture didn't respond. Reload this page and try again.";
-    }
-  };
-
-  document.addEventListener(
-    "click",
-    (e) => {
-      const btn = (e.target as Element | null)?.closest?.("[data-cf-capture-start]");
-      if (!btn) return;
-      e.preventDefault();
-      if (!e.isTrusted) return;
-      void start(btn.closest("form"));
-    },
-    true,
-  );
-  document.addEventListener(
-    "keydown",
-    (e) => {
-      const field = (e.target as Element | null)?.closest?.("[data-cf-capture-url]");
-      if (!field || e.key !== "Enter") return;
-      e.preventDefault();
-      if (!e.isTrusted) return;
-      void start(field.closest("form"));
-    },
-    true,
-  );
+  }
 }
+mark();
+const nav = (window as unknown as { navigation?: EventTarget }).navigation;
+if (nav) nav.addEventListener("navigatesuccess", () => setTimeout(mark, 0));
+let lastPath = location.pathname;
+setInterval(() => {
+  if (location.pathname !== lastPath) (lastPath = location.pathname), mark();
+}, 500);
+
+async function start(form: HTMLFormElement | null) {
+  const m = startPage();
+  if (!m) return;
+  const collectionId = decodeURIComponent(m[1]!);
+  const field = form?.querySelector<HTMLInputElement>("[data-cf-capture-url]");
+  const url = (field?.value ?? "").trim();
+  delete root.dataset.cfCaptureError;
+  root.dataset.cfCaptureState = "starting";
+  const r = (await chrome.runtime.sendMessage({ type: "page-start", collectionId, url } satisfies ToWorker).catch(() => null)) as { ok: boolean; error?: string } | null;
+  if (!r?.ok) {
+    root.dataset.cfCaptureState = "error";
+    root.dataset.cfCaptureError = r?.error ?? "Carmia Capture didn't respond. Reload this page and try again.";
+  }
+}
+
+document.addEventListener(
+  "click",
+  (e) => {
+    if (!startPage()) return;
+    const btn = (e.target as Element | null)?.closest?.("[data-cf-capture-start]");
+    if (!btn) return;
+    e.preventDefault();
+    if (!e.isTrusted) return;
+    void start(btn.closest("form"));
+  },
+  true,
+);
+document.addEventListener(
+  "keydown",
+  (e) => {
+    if (!startPage()) return;
+    const field = (e.target as Element | null)?.closest?.("[data-cf-capture-url]");
+    if (!field || e.key !== "Enter") return;
+    e.preventDefault();
+    if (!e.isTrusted) return;
+    void start(field.closest("form"));
+  },
+  true,
+);

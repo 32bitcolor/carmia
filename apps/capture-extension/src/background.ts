@@ -130,13 +130,13 @@ export async function startSession(s: Session) {
   await inject(s.tabId);
 }
 
-/** The bridge runs only on the connected Carmia's /captures/ pages (re-registered whenever the connection changes). */
+/** The bridge runs only on the connected Carmia's pages (re-registered whenever the connection changes); it acts only on the start page. */
 async function syncBridge() {
   const conn = await get<Connection>("connection");
   await chrome.scripting.unregisterContentScripts({ ids: ["carmia-bridge"] }).catch(() => {});
   if (!conn) return;
   await chrome.scripting
-    .registerContentScripts([{ id: "carmia-bridge", matches: [`${conn.server}/captures/*`], js: ["bridge.js"], runAt: "document_idle", allFrames: false, persistAcrossSessions: true }])
+    .registerContentScripts([{ id: "carmia-bridge", matches: [`${conn.server}/*`], js: ["bridge.js"], runAt: "document_idle", allFrames: false, persistAcrossSessions: true }])
     .catch((e) => console.warn("Carmia Capture: couldn't watch for start pages", e));
 }
 chrome.runtime.onInstalled.addListener(() => void syncBridge());
@@ -149,7 +149,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
 async function pageStart(m: { collectionId: string; url: string }, sender: chrome.runtime.MessageSender) {
   const conn = await get<Connection>("connection");
   if (!conn) return { ok: false, error: "Carmia Capture isn't connected. Select its icon in Chrome's toolbar and connect it first." };
-  const from = sender.url ? new URL(sender.url) : null;
+  // The tab's URL, not sender.url: Carmia navigates in place (pushState), and sender.url keeps the page's first URL.
+  const href = sender.tab?.url || sender.url;
+  const from = href ? new URL(href) : null;
   const tabId = sender.tab?.id;
   if (!from || tabId === undefined || sender.frameId !== 0 || from.origin !== conn.server || !/^\/captures\/[^/]+\/capture\/?$/.test(from.pathname))
     return { ok: false, error: `Carmia Capture only starts from your connected Carmia (${conn.server}).` };

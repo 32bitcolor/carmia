@@ -75,14 +75,34 @@ function start() {
   const send = <R>(m: ToWorker) => chrome.runtime.sendMessage(m) as Promise<R>;
 
   let last = 0;
+  /**
+   * A closed shadow root (open ones serialize() finds itself). Chrome's API only takes HTML elements of this
+   * page's own realm, and throws for anything else (SVG, MathML, elements inside frames): those have none we can read.
+   */
+  const closedRoot = (el: Element): ShadowRoot | null => {
+    if (el.namespaceURI !== "http://www.w3.org/1999/xhtml" || !(el instanceof HTMLElement)) return null;
+    try {
+      return (chrome.dom?.openOrClosedShadowRoot?.(el) as ShadowRoot | null) ?? null;
+    } catch {
+      return null;
+    }
+  };
+
   async function capture(target: Element | null, point: { x: number; y: number } | null) {
     const now = Date.now();
     if (now - last < 350) return; // a double click is one capture
     last = now;
-    const s = serialize(document, {
-      ignore: (el) => el === host,
-      shadowRootOf: (el) => (chrome.dom?.openOrClosedShadowRoot?.(el as HTMLElement) as ShadowRoot | null) ?? null,
-    });
+    let s: ReturnType<typeof serialize>;
+    try {
+      s = serialize(document, {
+        ignore: (el) => el === host,
+        shadowRootOf: closedRoot,
+      });
+    } catch (e) {
+      console.error("Carmia Capture: couldn't read this screen", e);
+      say(`Couldn't capture this screen (${e instanceof Error ? e.message.slice(0, 80) : "unknown error"}).`, true);
+      return;
+    }
     let click: RawCapture["click"] = null;
     for (let el: Element | null = target; el && !click; el = el.parentElement ?? ((el.getRootNode() as ShadowRoot).host ?? null)) {
       const cf = s.idOf(el);

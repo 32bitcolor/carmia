@@ -163,7 +163,9 @@ await cp.goto(`${base}/captures/${made.id}`);
 await cp.waitForTimeout(1000);
 check(!(await cp.evaluate(() => document.documentElement.dataset.cfCaptureExtension)), "bridge stays off other Carmia pages");
 check(!(await page.evaluate(() => document.documentElement.dataset.cfCaptureExtension)), "bridge stays off other sites");
-await cp.goto(`${base}/captures/${made.id}/capture?url=${encodeURIComponent(`http://127.0.0.1:${A}/`)}`);
+// In-app navigation (no page load), as a person or agent clicking through Carmia would.
+await cp.getByRole("link", { name: "Capture more" }).click();
+await cp.waitForURL(`${base}/captures/${made.id}/capture`);
 await cp.waitForFunction(() => document.documentElement.dataset.cfCaptureExtension, null, { timeout: 10_000 });
 await cp.getByText(/Carmia Capture [\d.]+ is ready/).waitFor();
 check(true, "start page sees the extension");
@@ -171,10 +173,13 @@ if (shots) await cp.screenshot({ path: `${shots}/start-page.png` });
 // A script on the page can't start a capture (its click is untrusted).
 await cp.evaluate(() => document.querySelector("[data-cf-capture-start]").click());
 await cp.waitForTimeout(1500);
-check(cp.url().includes("/capture?") && !(await cp.evaluate(() => document.documentElement.dataset.cfCaptureState)), "a page script's click is ignored");
+check(/\/capture(\?|$)/.test(cp.url()) && !(await cp.evaluate(() => document.documentElement.dataset.cfCaptureState)), "a page script's click is ignored");
 // A real click starts it in this same tab.
 await cp.getByRole("button", { name: /Start capturing/ }).click();
-await cp.waitForURL(`http://127.0.0.1:${A}/`, { timeout: 15_000 });
+await cp.waitForURL(`http://127.0.0.1:${A}/`, { timeout: 15_000 }).catch(async (e) => {
+  console.log("start page state:", cp.url(), JSON.stringify(await cp.evaluate(() => ({ ...document.documentElement.dataset }))), await cp.locator("#cf-capture-url").inputValue().catch(() => "?"));
+  throw e;
+});
 await cp.locator("carmia-capture-bar").waitFor({ state: "attached", timeout: 10_000 });
 check(true, "start button opens the app in the same tab with the capture bar");
 await cp.evaluate(() => document.fonts.ready);
