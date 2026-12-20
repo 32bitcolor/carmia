@@ -1,12 +1,17 @@
 // Carmia Capture end to end: the built extension (apps/capture-extension/dist) loaded in headless Chromium,
 // connected with a personal token, captures the fixture app (click to capture, across a page load) into
-// the studio; then the captures are checked through the API and looked at in the studio.
+// the studio; then the captures are checked through the API and looked at in the studio. Then the capture
+// session (0.4): resize to match the collection, pause and resume, Shift+click, the capture list (step text,
+// delete), simulations (new, long-simulation nudge, review at Finish), screenshot modes, the cancel dialog,
+// the domain blocklist, and asking for site access.
+// The extension asks for sites when it needs them; Chrome's permission prompt can't be accepted headless, so the
+// test loads copies of it with the access a person would have granted ("all sites", or just Carmia's).
 // Needs the studio on :3100 (STUDIO_URL) with the owner account, and `pnpm --filter @carmia/capture-extension build`.
 // Usage: node tests/web-capture.e2e.mjs [screenshot dir]
 import { chromium } from "@playwright/test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { mkdtempSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
@@ -26,7 +31,7 @@ const listen = (handler, host) => new Promise((res) => { const s = createServer(
 const [xo, B] = await listen((req, res) => {
   try { res.writeHead(200, { "content-type": MIME[extname(req.url)] ?? "application/octet-stream", "access-control-allow-origin": "*" }).end(readFileSync(join(FIX, "xo", new URL(req.url, "http://x").pathname))); } catch { res.writeHead(404).end(); }
 }, "localhost");
-const [app, A] = await listen((req, res) => {
+const appHandler = (req, res) => {
   const p = new URL(req.url, "http://x").pathname;
   const file = p === "/" ? "index.html" : p === "/devices" ? "index.html" : p.slice(1);
   try {
@@ -34,7 +39,64 @@ const [app, A] = await listen((req, res) => {
     if (file.endsWith(".html")) body = body.toString().replaceAll("__XO__", String(B)).replace("<title>Capture fixture</title>", `<title>${p === "/devices" ? "Devices" : "Capture fixture"}</title>`);
     res.writeHead(200, { "content-type": MIME[extname(file)] ?? "application/octet-stream" }).end(body);
   } catch { res.writeHead(404).end(); }
-}, "127.0.0.1");
+};
+const [app, A] = await listen(appHandler, "127.0.0.1");
+// A site the extension hasn't been given access to (127.0.0.2 is loopback too).
+const [app2, A2] = await listen(appHandler, "127.0.0.2");
+
+/** A copy of the built extension with the site access a person would have granted. */
+const extWith = (hosts) => {
+  const dir = mkdtempSync(join(tmpdir(), "cf-ext-dist-"));
+  cpSync(EXT, dir, { recursive: true });
+  const m = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8"));
+  m.host_permissions = hosts;
+  writeFileSync(join(dir, "manifest.json"), JSON.stringify(m));
+  return dir;
+};
+const launch = (dir) =>
+  chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), "cf-ext-")), {
+    channel: "chromium",
+    headless: true,
+    viewport: null, // the window's own size, so resizing the window resizes the page
+    args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`, "--window-size=1300,900", "--screen-info={1920x1080}"],
+  });
+
+/**
+ * The bar lives in a closed shadow root: reach it through DevTools (as a screen-driven agent would find it) and run
+ * fn(root, arg) against it. Clicks this way are untrusted, which the bar accepts (only the page's clicks must be real).
+ */
+async function inBar(p, fn, arg) {
+  const cdp = await p.context().newCDPSession(p);
+  try {
+    const { root } = await cdp.send("DOM.getDocument", { depth: -1, pierce: true });
+    const find = (n) => {
+      if (n.nodeName === "CARMIA-CAPTURE-BAR") return n.shadowRoots?.[0] ?? null;
+      for (const k of [...(n.children ?? []), ...(n.shadowRoots ?? [])]) {
+        const f = find(k);
+        if (f) return f;
+      }
+      return null;
+    };
+    const sr = find(root);
+    if (!sr) return undefined;
+    const { object } = await cdp.send("DOM.resolveNode", { backendNodeId: sr.backendNodeId });
+    const r = await cdp.send("Runtime.callFunctionOn", { objectId: object.objectId, functionDeclaration: `async function(arg){ return (${fn.toString()})(this, arg); }`, arguments: [{ value: arg ?? null }], returnByValue: true, awaitPromise: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+    return r.result.value;
+  } finally {
+    await cdp.detach().catch(() => {});
+  }
+}
+const barText = (p) => inBar(p, (r) => [...r.querySelectorAll(".wrap, .scrim")].map((e) => e.textContent).join(" ").replace(/\s+/g, " "));
+const barClick = (p, sel) => inBar(p, (r, sel) => { const el = r.querySelector(sel); if (!el) throw new Error("no " + sel); el.click(); return true; }, sel);
+const waitBar = async (p, re, ms = 8000) => {
+  for (let t = 0; t < ms; t += 200) {
+    const txt = (await barText(p).catch(() => "")) ?? "";
+    if (re.test(txt)) return txt;
+    await p.waitForTimeout(200);
+  }
+  return (await barText(p).catch(() => "")) ?? "";
+};
 
 // 1. A personal token, made in the studio like a person would.
 const browser = await chromium.launch();
@@ -52,13 +114,14 @@ check(/^cf_/.test(token), "personal token created");
 const api = (path, init = {}) => fetch(base + path, { ...init, headers: { authorization: `Bearer ${token}`, ...(init.headers ?? {}) } });
 
 // 2. The extension, headless, connected.
-const ctx = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), "cf-ext-")), {
-  channel: "chromium",
-  headless: true,
-  viewport: { width: 1280, height: 800 },
-  args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
-});
+// "Allow on all sites", as granted on the site-access page.
+const ctx = await launch(extWith(["<all_urls>"]));
 const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent("serviceworker"));
+const extId = new URL(sw.url()).host;
+// Carmia Capture's own page (the popup's role): it starts sessions and ends them.
+const ep = await ctx.newPage();
+await ep.goto(`chrome-extension://${extId}/popup.html`);
+const toWorker = (m) => ep.evaluate((m) => chrome.runtime.sendMessage(m), m);
 check(/background\.js$/.test(sw.url()), "extension service worker running");
 const session = await (await api("/api/captures/session")).json();
 check(session.email === email, `token connects (${session.name}, ${session.org})`);
@@ -66,17 +129,26 @@ const made = await (await api("/api/captures/collections", { method: "POST", hea
 check(!!made.id, "collection created");
 
 const page = await ctx.newPage();
+if (process.env.DEBUG) page.on("console", (m) => console.log("  [page]", m.text()));
 await page.goto(`http://127.0.0.1:${A}/`);
 await page.evaluate(() => document.fonts.ready);
-await sw.evaluate(async ({ server, token, collectionId, url }) => {
-  await chrome.storage.local.set({ connection: { server, token } });
-  const [tab] = await chrome.tabs.query({ url });
-  await chrome.storage.local.set({ session: { tabId: tab.id, collectionId, collectionName: "E2E fixture app", count: 0, clickToCapture: true } });
-  await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] });
-}, { server: base, token, collectionId: made.id, url: `http://127.0.0.1:${A}/*` });
+await sw.evaluate(async ({ server, token }) => chrome.storage.local.set({ connection: { server, token } }), { server: base, token });
+const tabIdOf = (url) => sw.evaluate(async (url) => (await chrome.tabs.query({ url }))[0]?.id, url);
+const pageTab = await tabIdOf(`http://127.0.0.1:${A}/*`);
+await page.bringToFront();
+const started = await toWorker({ type: "start", tabId: pageTab, collectionId: made.id, mode: "click" });
+check(started?.ok, "session starts (click to capture)", JSON.stringify(started));
 await page.locator("carmia-capture-bar").waitFor({ state: "attached" });
 check(true, "capture bar injected");
 if (shots) await page.screenshot({ path: `${shots}/bar.png` });
+// The window is 1300 wide; the collection's screens are 1280 × 800.
+check(/Resize to match collection\?/.test(await waitBar(page, /Resize to match/)), "offers to resize to the collection's size");
+check(/Each click captures/.test(await barText(page)), "hotkey hint shown");
+await inBar(page, (r) => [...r.querySelectorAll('[data-note="match"] button')].find((b) => b.textContent === "Resize").click());
+await page.waitForFunction(() => innerWidth === 1280 && innerHeight === 800, null, { timeout: 8000 }).catch(() => {});
+if (process.env.DEBUG) console.log("  bar:", await barText(page), page.url());
+check(await page.evaluate(() => innerWidth === 1280 && innerHeight === 800), "Resize makes the page 1280 × 800", JSON.stringify(await page.evaluate(() => [innerWidth, innerHeight])));
+check(/1280 × 800/.test(await waitBar(page, /Resized/)), "bar shows the new size");
 
 const count = async () => (await (await api("/api/captures/collections")).json()).collections.find((c) => c.id === made.id)?.count ?? 0;
 const waitCount = async (n) => { for (let i = 0; i < 60 && (await count()) < n; i++) await page.waitForTimeout(500); return count(); };
@@ -149,15 +221,224 @@ check(moved.data?.step === 1 && moved.data?.name === "Role picker", "MCP update_
 const reordered = (await M("get_capture_collection", { collection_id: made.id })).data.screens.map((x) => x.id);
 check(reordered.join() === [steps[2].id, steps[0].id, steps[1].id].join(), "steps renumbered after the move");
 check((await M("delete_capture_collection", { collection_id: made.id, confirm_name: "wrong" })).error, "MCP delete needs the exact name");
-await client.close();
+
+// 4b. The capture session (extension 0.4), in the same session and tab (now on /devices, 3 screens).
+const screens = async () => (await M("get_capture_collection", { collection_id: made.id })).data?.screens ?? [];
+// Pause: clicks don't capture, and the bar says so.
+await barClick(page, ".pause");
+check(/Click to capture paused\. Click ▶ to resume capturing/.test(await waitBar(page, /paused/)), "Pause shows the paused notice");
+await page.locator("#agree").click();
+await page.waitForTimeout(1500);
+check((await count()) === 3, "no capture while paused");
+await barClick(page, ".pause");
+await page.locator("#agree").click();
+check((await waitCount(4)) === 4, "Resume: clicks capture again");
+// Shift+click: captures, marks the element, and the click never reaches the app (no navigation).
+await page.waitForTimeout(500);
+const pagesBefore = ctx.pages().length;
+await page.locator("nav a", { hasText: "Users" }).click({ modifiers: ["Shift"] });
+check((await waitCount(5)) === 5, "Shift+click captures");
+await page.waitForTimeout(800);
+check(/\/devices$/.test(page.url()) && ctx.pages().length === pagesBefore, "Shift+click doesn't click through", page.url());
+{
+  const sc = await screens();
+  check(/link “Users”/.test(sc.at(-1)?.clicked_next?.element ?? ""), "Shift+click marks what was clicked", JSON.stringify(sc.at(-1)?.clicked_next));
+  check(sc.at(-1)?.simulation === "Simulation 1", "captures go into the session's simulation", sc.at(-1)?.simulation);
+}
+// The capture list: grouped by simulation, with thumbnails; write a step; delete a capture.
+await barClick(page, '[data-k="list"]');
+const listInfo = await inBar(page, (r) => ({ items: r.querySelectorAll(".panel .item").length, groups: [...r.querySelectorAll(".panel .group")].map((g) => g.dataset.group), thumbs: r.querySelectorAll(".panel canvas.thumb").length }));
+check(listInfo?.items === 5 && listInfo.groups.join() === "Simulation 1", "capture list shows this session's captures by simulation", JSON.stringify(listInfo));
+await page.waitForTimeout(600);
+// Every capture has a thumbnail (one taken as a link click leaves the page may miss).
+check((await inBar(page, (r) => r.querySelectorAll(".panel canvas.thumb").length)) >= 4, "capture list has thumbnails");
+if (shots) await page.screenshot({ path: `${shots}/bar-list.png` });
+const sessionItems = await inBar(page, (r) => [...r.querySelectorAll(".panel .item")].map((b) => b.dataset.capture));
+const [firstOfSession, shiftCap] = [sessionItems[0], sessionItems.at(-1)];
+await barClick(page, `.item[data-capture="${firstOfSession}"]`);
+await inBar(page, (r) => {
+  r.querySelector("textarea").value = "Tick Agree to accept the terms.";
+  r.querySelector('input[name="cf-step-type"][value="modal"]').click();
+  r.querySelector(".save").click();
+});
+check(/Step saved/.test(await waitBar(page, /Step saved/)), "Save and continue saves the step");
+{
+  const c = (await screens()).find((x) => x.id === firstOfSession);
+  check(c?.step_text === "Tick Agree to accept the terms." && c?.step_type === "modal", "step text and type stored", JSON.stringify(c));
+}
+await barClick(page, '[data-k="list"]');
+await barClick(page, `.item[data-capture="${shiftCap}"]`);
+if (shots) await page.screenshot({ path: `${shots}/bar-step.png` });
+await barClick(page, ".del");
+check(/Capture deleted/.test(await waitBar(page, /Capture deleted/)), "Delete capture from the bar");
+check((await waitCount(0)) === 4 && !(await screens()).some((x) => x.id === shiftCap), "deleted in Carmia too");
+await barClick(page, '[data-k="list"]'); // close
+// New simulation: named, active badge, notification.
+await barClick(page, '[data-k="newsim"]');
+await inBar(page, (r) => {
+  const i = r.querySelector("#cf-sim-name");
+  i.value = "Second sim";
+  r.querySelector(".newsim-dialog").requestSubmit();
+});
+check(/New simulation started/.test(await waitBar(page, /New simulation started/)), "new simulation notification");
+check((await inBar(page, (r) => r.querySelector(".sim .name").textContent)) === "Second sim", "active simulation badge");
+await page.keyboard.press("Control+Shift+C");
+check((await waitCount(5)) === 5, "Ctrl+Shift+C captures into the new simulation");
+check((await screens()).at(-1)?.simulation === "Second sim", "stored in the new simulation");
+// The long-simulation nudge at 15 captures (13 pretend ones plus one more real capture).
+await sw.evaluate(async () => {
+  const { session } = await chrome.storage.local.get("session");
+  for (let i = 0; i < 13; i++) session.captures.push({ id: `fake${i}`, ref: `fake${i}`, position: 100 + i, kind: "web", groupKey: session.activeGroup, title: "Pretend", url: "", stepText: "", stepType: "tooltip" });
+  await chrome.storage.local.set({ session });
+});
+await page.waitForTimeout(700);
+await page.keyboard.press("Control+Shift+C");
+check((await waitCount(6)) === 6, "capture 15 of the simulation");
+check(/Many captures in this simulation.*Concise simulations \(8–15 steps\) work best/.test(await waitBar(page, /Many captures/)), "nudge at 15 captures");
+if (shots) await page.screenshot({ path: `${shots}/bar-nudge.png` });
+await sw.evaluate(async () => {
+  const { session } = await chrome.storage.local.get("session");
+  session.captures = session.captures.filter((c) => !c.id.startsWith("fake"));
+  await chrome.storage.local.set({ session });
+});
+// Screenshot mode: a picture of the visible area, saved as an image capture.
+await inBar(page, (r) => {
+  const s = r.querySelector("select.mode");
+  s.value = "screenshot";
+  s.dispatchEvent(new Event("change"));
+});
+await page.waitForTimeout(400);
+check(/Screenshot/.test(await inBar(page, (r) => r.querySelector(".snap").textContent)), "mode switch: Screenshot");
+await barClick(page, ".snap");
+check((await waitCount(7)) === 7, "Screenshot captures");
+{
+  const sc = (await screens()).at(-1);
+  check(sc?.kind === "screenshot", "stored as an image capture", JSON.stringify(sc));
+  const html = await (await sp.request.get(`${base}/api/captures/${sc.id}/render`)).text();
+  const sha = /\/api\/captures\/assets\/([0-9a-f]{64})/.exec(html)?.[1];
+  const png = sha && (await sp.request.get(`${base}/api/captures/assets/${sha}`));
+  check(png?.ok() && png.headers()["content-type"] === "image/png" && (await png.body()).length > 5000, "screenshot is a PNG in Carmia");
+  check(!(await (await sp.request.get(`${base}/api/captures/${sc.id}/render`)).text()).includes("carmia-capture-bar"), "no bar in the picture's document");
+}
+await inBar(page, (r) => {
+  const s = r.querySelector("select.mode");
+  s.value = "click-screenshot";
+  s.dispatchEvent(new Event("change"));
+});
+await page.waitForTimeout(700);
+await page.locator("#agree").click();
+check((await waitCount(8)) === 8, "Click to screenshot captures on a click");
+{
+  const sc = (await screens()).at(-1);
+  check(sc?.kind === "screenshot" && Array.isArray(sc.clicked_next?.at), "click screenshot keeps where it was clicked", JSON.stringify(sc?.clicked_next));
+}
+await sp.goto(`${base}/captures/${made.id}/${(await screens()).at(-1).id}`);
+await sp.locator("iframe").first().waitFor();
+check(await sp.getByText(/^Screenshot ·/).isVisible(), "studio viewer shows the screenshot capture");
+if (shots) await sp.screenshot({ path: `${shots}/screenshot-capture.png` });
+await inBar(page, (r) => {
+  const s = r.querySelector("select.mode");
+  s.value = "click";
+  s.dispatchEvent(new Event("change"));
+});
+// Screen size panel: aspect ratio, presets, and the "larger than recommended" notice.
+await barClick(page, '[data-k="viewport"]');
+const vp = await inBar(page, (r) => ({ ratio: r.querySelector(".vp .ratio").textContent, presets: [...r.querySelectorAll(".chip")].map((c) => c.textContent) }));
+check(vp?.ratio === "16:10" && vp.presets[0] === "Collection (1280 × 800)", "screen size panel: ratio and Collection preset", JSON.stringify(vp));
+await inBar(page, (r) => {
+  r.querySelector("#cf-vw").value = "1600";
+  r.querySelector("#cf-vh").value = "1000";
+  r.querySelector(".resize").click();
+});
+await page.waitForFunction(() => innerWidth === 1600, null, { timeout: 8000 }).catch(() => {});
+check(/Screen size larger than recommended/.test(await waitBar(page, /larger than recommended/)), "notice when larger than 1440 × 900");
+await inBar(page, (r) => r.querySelector(".chip[data-preset=collection]").click());
+await barClick(page, ".resize");
+await page.waitForFunction(() => innerWidth === 1280 && innerHeight === 800, null, { timeout: 8000 }).catch(() => {});
+check(await page.evaluate(() => innerWidth === 1280 && innerHeight === 800), "Collection preset resizes back");
+// Cancel: the dialog, then Continue capturing keeps the session.
+await barClick(page, '[data-k="cancel"]');
+const dlg = await inBar(page, (r) => r.querySelector(".cancel-dialog")?.textContent);
+check(/Cancel session\?/.test(dlg ?? "") && /We've saved the captures you've taken so far/.test(dlg ?? ""), "Cancel session? dialog");
+if (shots) await page.screenshot({ path: `${shots}/bar-cancel.png` });
+await barClick(page, ".keep");
+check(!(await inBar(page, (r) => !!r.querySelector(".cancel-dialog"))) && !!(await sw.evaluate(async () => (await chrome.storage.local.get("session")).session)), "Continue capturing keeps the session");
+// Finish: the review screen lists the simulations to rename, then Create opens the collection (signed in to Carmia in this browser).
+{
+  const lp = await ctx.newPage();
+  await lp.goto(base + "/login");
+  await lp.fill("#email", email);
+  await lp.fill("#password", password);
+  await lp.click("button:has-text('Sign in')");
+  await lp.waitForURL(base + "/");
+  await lp.close();
+  await page.bringToFront();
+}
+await barClick(page, '[data-k="finish"]');
+const review = await inBar(page, (r) => [...r.querySelectorAll(".review-dialog input")].map((i) => i.value));
+check(review?.join() === "Simulation 1,Second sim", "review screen lists the simulations", JSON.stringify(review));
+if (shots) await page.screenshot({ path: `${shots}/bar-review.png` });
+const opened = ctx.waitForEvent("page");
+await inBar(page, (r) => {
+  r.querySelector(".review-dialog input").value = "First sim";
+  r.querySelector(".create").click();
+});
+const colTab = await opened;
+await colTab.waitForURL(`${base}/captures/${made.id}`, { timeout: 15000 }).catch(() => {});
+check(colTab.url() === `${base}/captures/${made.id}`, "Create opens the collection", colTab.url());
+check(!(await sw.evaluate(async () => (await chrome.storage.local.get("session")).session)) && !(await inBar(page, () => true)), "session over, bar gone");
+await colTab.close();
+await sp.goto(`${base}/captures/${made.id}`);
+const sims = await sp.locator("section[data-simulation]").evaluateAll((els) => els.map((e) => e.dataset.simulation));
+check(sims.includes("First sim") && sims.includes("Second sim"), "collection page groups captures by simulation", JSON.stringify(sims));
+check(await sp.getByText("Tick Agree to accept the terms.").isVisible(), "collection page shows step text");
+if (shots) await sp.screenshot({ path: `${shots}/collection-grouped.png`, fullPage: true });
+// Cancel capturing ends a session and keeps what was captured.
+{
+  const n = await count();
+  await toWorker({ type: "start", tabId: pageTab, collectionId: made.id, mode: "manual" });
+  await page.locator("carmia-capture-bar").waitFor({ state: "attached", timeout: 10_000 });
+  check(/Shift\+click or Ctrl\+Shift\+C to capture/.test(await waitBar(page, /to capture/)), "manual mode hint");
+  await page.locator("#agree").click();
+  await page.waitForTimeout(1200);
+  check((await count()) === n, "manual mode: a plain click doesn't capture");
+  await barClick(page, ".snap");
+  check((await waitCount(n + 1)) === n + 1, "manual mode: Capture button");
+  await barClick(page, '[data-k="cancel"]');
+  await barClick(page, ".stop");
+  await page.locator("carmia-capture-bar").waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+  check(!(await page.locator("carmia-capture-bar").count()) && (await count()) === n + 1, "Cancel capturing ends the session and keeps the captures");
+}
+// The organization's blocklist: the bar says so and won't capture; Carmia refuses uploads too.
+const setBlocklist = async (text) => {
+  await sp.goto(`${base}/admin/settings`);
+  await sp.waitForLoadState("networkidle");
+  await sp.fill("#c-block", text);
+  await sp.locator("form", { has: sp.locator("#c-block") }).getByRole("button", { name: "Save" }).click();
+  await sp.locator("form", { has: sp.locator("#c-block") }).getByText("Saved").waitFor();
+  return (await (await api("/api/captures/session")).json()).policy;
+};
+const pol = await setBlocklist("127.0.0.1");
+check(pol?.block?.join() === "127.0.0.1", "blocklist saved in Admin > Settings and sent with the session", JSON.stringify(pol));
+{
+  const n = await count();
+  await toWorker({ type: "start", tabId: pageTab, collectionId: made.id, mode: "click" });
+  await page.locator("carmia-capture-bar").waitFor({ state: "attached", timeout: 10_000 });
+  check(/Capturing is off on this site.*doesn't allow capturing 127\.0\.0\.1/.test(await waitBar(page, /Capturing is off/)), "blocked site: the bar says so");
+  check(await inBar(page, (r) => r.querySelector(".snap").disabled), "blocked site: Capture is off");
+  await page.locator("#agree").click();
+  await page.keyboard.press("Control+Shift+C");
+  await page.waitForTimeout(1500);
+  check((await count()) === n, "blocked site: nothing captured");
+  if (shots) await page.screenshot({ path: `${shots}/bar-blocked.png` });
+  const r = await api(`/api/captures/collections/${made.id}/captures`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ format: "cf-capture/1", url: `http://127.0.0.1:${A}/`, title: "x", viewport: { width: 100, height: 100 }, html: '<html data-cf="1"></html>' }) });
+  check(r.status === 403, "blocked site: Carmia refuses the upload", String(r.status));
+  await toWorker({ type: "cancel" });
+}
+check((await setBlocklist(""))?.block?.length === 0, "blocklist cleared");
 
 // 5. Starting from Carmia's start page, as Claude in Chrome would: real clicks and keys in a signed-in tab.
-const cp = await ctx.newPage();
-await cp.goto(base + "/login");
-await cp.fill("#email", email);
-await cp.fill("#password", password);
-await cp.click("button:has-text('Sign in')");
-await cp.waitForURL(base + "/");
+const cp = await ctx.newPage(); // this browser signed in to Carmia before Finish (4b)
 const before = await count();
 await cp.goto(`${base}/captures/${made.id}`);
 await cp.waitForTimeout(1000);
@@ -234,17 +515,46 @@ const fin = findBtn(root);
 const { model } = await cdp.send("DOM.getBoxModel", { backendNodeId: fin.backendNodeId });
 const [x1, y1, , , x3, y3] = model.content;
 await cp.mouse.click((x1 + x3) / 2, (y1 + y3) / 2);
+await cp.waitForTimeout(500);
+await barClick(cp, ".create");
 await cp.waitForURL(`${base}/captures/${made.id}`, { timeout: 15_000 });
 check(true, "Finish brings the same tab back to the collection");
 await cp.close();
 
+// 6. Site access: a copy with access to Carmia only (as after connecting) asks for a new site when a session starts.
+{
+  const ctx2 = await launch(extWith(["http://localhost/*"]));
+  const sw2 = ctx2.serviceWorkers()[0] ?? (await ctx2.waitForEvent("serviceworker"));
+  const id2 = new URL(sw2.url()).host;
+  await sw2.evaluate(async ({ server, token }) => chrome.storage.local.set({ connection: { server, token } }), { server: base, token });
+  const p2 = await ctx2.newPage();
+  await p2.goto(`http://127.0.0.2:${A2}/`);
+  const tab2 = await sw2.evaluate(async (url) => (await chrome.tabs.query({ url }))[0]?.id, `http://127.0.0.2:${A2}/*`);
+  const e2 = await ctx2.newPage();
+  await e2.goto(`chrome-extension://${id2}/popup.html`);
+  const access = ctx2.waitForEvent("page", { predicate: (pg) => pg.url().includes("site-access.html"), timeout: 10_000 }).catch(() => null);
+  const r2 = await e2.evaluate((m) => chrome.runtime.sendMessage(m), { type: "start", tabId: tab2, collectionId: made.id, mode: "click" });
+  check(r2?.ok, "session starts on a new site", JSON.stringify(r2));
+  const ap = await access;
+  check(!!ap && new URL(ap.url()).searchParams.get("origin") === `http://127.0.0.2:${A2}`, "a Grant site access page opens for the site", ap?.url());
+  if (ap) {
+    await ap.waitForLoadState();
+    check(/Grant site access/.test(await ap.locator("h1").textContent()) && /127\.0\.0\.2/.test(await ap.locator("#why").textContent()), "it names the site");
+    if (shots) await ap.screenshot({ path: `${shots}/site-access.png` });
+  }
+  check(!(await p2.locator("carmia-capture-bar").count()), "no bar until access is granted");
+  await ctx2.close();
+}
+
 // Clean up: the collection and the token.
+await client.close();
 await sp.goto(`${base}/captures/${made.id}`);
 await sp.getByRole("button", { name: "Delete collection" }).click();
 await sp.waitForURL(base + "/captures");
 await ctx.close();
 await browser.close();
 app.close();
+app2.close();
 xo.close();
 console.log(errors.length ? `errors: ${JSON.stringify(errors)}` : "errors: []");
 process.exit(errors.length ? 1 : 0);
