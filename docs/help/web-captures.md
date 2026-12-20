@@ -37,7 +37,7 @@ The token lets the extension add captures for you and nothing else that you coul
 2. Select the Carmia Capture icon, choose a **collection** (or make a new one), and select **Start capturing this tab**.
 3. A bar appears at the bottom of the page. Use the app as usual:
    - With **Click to capture** on, every click saves the screen *as it was just before the click*, and marks what you clicked. That's the next step of a simulation.
-   - **Capture** (or **Alt+Shift+C**) saves the screen as it is now. Use it for screens you don't click on, such as an open menu.
+   - **Capture**, or **Ctrl+Shift+C** (**Cmd+Shift+C** on a Mac), saves the screen as it is now. Use it for screens you don't click on, such as an open menu or a hover. While you capture, this shortcut replaces Chrome's "inspect element" in that tab only. **Alt+Shift+C** works too.
 4. Select **Finish** when you're done. Carmia opens the collection.
 
 The bar is never part of a capture. Moving between pages keeps the session going.

@@ -102,4 +102,6 @@ $("disconnect").addEventListener("click", async () => {
   void main();
 });
 
+// Mac keyboards: Cmd, not Ctrl.
+if (/Mac/i.test(navigator.platform)) document.querySelectorAll(".cf-key").forEach((el) => (el.textContent = "Cmd+Shift+C"));
 void main();

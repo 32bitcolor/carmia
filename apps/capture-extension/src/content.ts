@@ -45,7 +45,7 @@ function start() {
   <span class="where"></span>
   <span class="count" aria-live="polite"></span>
   <label><input type="checkbox" class="click"> Click to capture</label>
-  <button type="button" class="snap" title="Capture this screen (Alt+Shift+C)">Capture</button>
+  <button type="button" class="snap" title="Capture this screen (Ctrl+Shift+C)">Capture</button>
   <button type="button" class="done">Finish</button>
   <div class="msg" role="status" hidden></div>
 </div>`;
@@ -158,18 +158,25 @@ function start() {
     lastShortcut = Date.now();
     void capture(null, null);
   };
-  // Alt+Shift+C on the page too: Chrome's shortcut doesn't see keys an automation tool types (Claude in Chrome).
+  // Ctrl+Shift+C (Cmd+Shift+C on a Mac) captures, in the captured tab only and only while capturing: it stands in for
+  // Chrome's "inspect element" there and nowhere else. Alt+Shift+C (the extension's Chrome shortcut) works too, and
+  // is also handled here because Chrome's shortcut doesn't see keys an automation tool types (Claude in Chrome).
+  const isC = (e: KeyboardEvent) => e.code === "KeyC" || e.key === "c" || e.key === "C";
   window.addEventListener(
     "keydown",
     (e) => {
-      if (!session || !e.isTrusted || !e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey || e.code !== "KeyC") return;
+      if (!session || !e.isTrusted || !e.shiftKey || !isC(e)) return;
+      const ctrlShift = (e.ctrlKey || e.metaKey) && !e.altKey;
+      const altShift = e.altKey && !e.ctrlKey && !e.metaKey;
+      if (!ctrlShift && !altShift) return;
       e.preventDefault();
-      e.stopPropagation();
+      e.stopImmediatePropagation();
       shortcut();
     },
     { capture: true },
   );
 
+  if (/Mac/i.test(navigator.platform)) $<HTMLButtonElement>(".snap").title = "Capture this screen (Cmd+Shift+C)";
   $<HTMLButtonElement>(".snap").addEventListener("click", () => void capture(null, null));
   clickBox.addEventListener("change", () => {
     if (session) session.clickToCapture = clickBox.checked;

@@ -189,6 +189,19 @@ await cp.keyboard.press("Alt+Shift+C");
 check((await waitCount(before + 2)) === before + 2, "Alt+Shift+C typed by automation captures once");
 await cp.waitForTimeout(1200);
 check((await count()) === before + 2, "no double capture from the shortcut");
+// Ctrl+Shift+C captures too, and the page never sees it (Chrome's inspector doesn't open in the captured tab).
+await cp.evaluate(() => { window.__pageSawKey = false; window.addEventListener("keydown", (e) => { if (e.shiftKey && e.code === "KeyC") window.__pageSawKey = true; }); });
+await cp.keyboard.press("Control+Shift+C");
+check((await waitCount(before + 3)) === before + 3, "Ctrl+Shift+C captures");
+check(!(await cp.evaluate(() => window.__pageSawKey)), "the app doesn't receive Ctrl+Shift+C while capturing");
+await cp.waitForTimeout(800);
+await cp.keyboard.press("Meta+Shift+C");
+check((await waitCount(before + 4)) === before + 4, "Cmd+Shift+C captures (Mac)");
+// Plain Ctrl+C still copies: no capture.
+await cp.waitForTimeout(800);
+await cp.keyboard.press("Control+C");
+await cp.waitForTimeout(1500);
+check((await count()) === before + 4, "plain Ctrl+C doesn't capture (copy still works)");
 // Finish: the bar lives in a closed shadow root, so find the button the way a screen-driven agent would (by its box).
 const cdp = await ctx.newCDPSession(cp);
 const { root } = await cdp.send("DOM.getDocument", { depth: -1, pierce: true });
