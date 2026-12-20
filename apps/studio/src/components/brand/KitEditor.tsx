@@ -802,7 +802,11 @@ function KitMenu({ id, canEdit, dirty }: { id: string; canEdit: boolean; dirty: 
 /** The real player, fed a sample course in this brand on every change, on a desktop, tablet or phone. */
 function KitPreview({ kit, mode, onMode }: { kit: BrandKit; mode: "light" | "dark"; onMode: (m: "light" | "dark") => void }) {
   const [page, setPage] = useState<"lesson" | "cover">("lesson");
-  const [device, setDevice] = useState<Device>(() => (typeof window !== "undefined" && window.innerWidth < 640 ? "phone" : "desktop"));
+  const [device, setDevice] = useState<Device>("desktop");
+  // On a phone, preview as a phone (after hydration: the server can't know the width).
+  useEffect(() => {
+    if (window.innerWidth < 640) setDevice("phone");
+  }, []);
   const [landscape, setLandscape] = useState(false);
   const course = useMemo(() => brandSampleCourse({ ...kit, mode }), [kit, mode]);
 
