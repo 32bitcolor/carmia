@@ -11,8 +11,8 @@ const DB = process.env.DATABASE_URL ?? "postgresql://courseforge:courseforge@loc
 async function signIn(page: Page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/login");
-  await page.fill("#email", "owner@courseforge.local");
-  await page.fill("#password", "dev-password-123");
+  await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local");
+  await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123");
   await page.click("button:has-text('Sign in')");
   await page.waitForURL("/");
 }
@@ -155,7 +155,9 @@ test("an image block can use a library image, with its saved alt text", async ({
   await picker.waitFor();
   await picker.getByRole("option", { name: /^Image\b/ }).first().click();
   const panel = page.locator('aside[aria-label="Block settings"]');
-  await panel.getByRole("button", { name: "Library" }).first().click();
+  // A new image block starts with a sample picture: swap it through Replace.
+  await panel.getByRole("button", { name: "Replace" }).click();
+  await panel.getByRole("menu").getByRole("button", { name: "Your library" }).click();
   const lib = page.getByRole("dialog", { name: "Choose from the image library" });
   await lib.getByRole("searchbox", { name: "Search the library" }).fill(`green swatch ${stamp}`);
   await expect(lib.getByRole("list", { name: "Library images" }).getByRole("listitem")).toHaveCount(1);

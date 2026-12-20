@@ -18,8 +18,8 @@ test("studio surfaces have no WCAG 2.2 AA violations", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/login");
   await scan(page, "login");
-  await page.fill("#email", "owner@courseforge.local");
-  await page.fill("#password", "dev-password-123");
+  await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local");
+  await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123");
   await page.click("button:has-text('Sign in')");
   await page.waitForURL("/");
   await scan(page, "dashboard");
@@ -83,8 +83,8 @@ test("studio surfaces have no WCAG 2.2 AA violations", async ({ page }) => {
 test("settings pages and an editor with every block type have no violations", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/login");
-  await page.fill("#email", "owner@courseforge.local");
-  await page.fill("#password", "dev-password-123");
+  await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local");
+  await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123");
   await page.click("button:has-text('Sign in')");
   await page.waitForURL("/");
   await page.goto("/settings/members");
@@ -130,8 +130,8 @@ test("settings pages and an editor with every block type have no violations", as
 test("brand kit pages have no violations", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/login");
-  await page.fill("#email", "owner@courseforge.local");
-  await page.fill("#password", "dev-password-123");
+  await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local");
+  await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123");
   await page.click("button:has-text('Sign in')");
   await page.waitForURL("/");
   // A kit from a pasted brand document (no network needed).
@@ -156,8 +156,8 @@ test("brand kit pages have no violations", async ({ page }) => {
 test("question library pages have no violations", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/login");
-  await page.fill("#email", "owner@courseforge.local");
-  await page.fill("#password", "dev-password-123");
+  await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local");
+  await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123");
   await page.click("button:has-text('Sign in')");
   await page.waitForURL("/");
   // A library bank, its editor and the list.
@@ -183,8 +183,8 @@ test("question library pages have no violations", async ({ page }) => {
 test("LMS export dialog has no violations", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/login");
-  await page.fill("#email", "owner@courseforge.local");
-  await page.fill("#password", "dev-password-123");
+  await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local");
+  await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123");
   await page.click("button:has-text('Sign in')");
   await page.waitForURL("/");
   await page.waitForLoadState("networkidle");

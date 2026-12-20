@@ -6,10 +6,11 @@
  * so every panel looks and behaves the same way.
  */
 import { BLOCK_SCHEMAS, type Block } from "@carmia/schema";
-import { ChevronDown, Copy, FolderOpen, GripVertical, ImageUp, Images, Loader2, MoreHorizontal, Plus, RefreshCw, Trash2, ArrowUp, ArrowDown, X } from "lucide-react";
+import { ChevronDown, ClipboardPaste, Copy, FolderOpen, GripVertical, ImageUp, Images, Loader2, MoreHorizontal, Plus, RefreshCw, Trash2, ArrowUp, ArrowDown, X } from "lucide-react";
 import { AnimatePresence, Reorder, useDragControls } from "motion/react";
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { z } from "zod";
+import { itemsFromLines, pasteKey } from "@/lib/form-items";
 import { keepOriginalImages, setKeepOriginalImages, uploadImage } from "@/lib/upload";
 import { LibraryPicker } from "../LibraryPicker";
 import { RichField } from "../RichField";
@@ -260,6 +261,13 @@ export function AutoAt({ at, label }: { at: Path; label?: string }) {
   return <SchemaForm schema={schema} value={parent ?? {}} path={["content", ...at.slice(0, -1)]} ops={ops} lessons={lessons} banks={banks} blockType={block.type} scenario={scenarioRefs(block)} />;
 }
 
+/** The JSON schema of the content field at `rel` (numbers step into array items). */
+function schemaAt(type: Block["type"], rel: Path): JsonSchema | undefined {
+  let node = z.toJSONSchema(BLOCK_SCHEMAS[type].shape.content, { io: "input", unrepresentable: "any" }) as JsonSchema | undefined;
+  for (const k of rel) node = typeof k === "number" ? node?.items : node?.properties?.[k];
+  return node;
+}
+
 /* -------------------------------------------------------------------- image */
 
 interface MediaValue {
@@ -347,7 +355,7 @@ export function ImagePicker({ label = "Image", path, optional = false, aspect = 
               <span className="pointer-events-none absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-white/20 shadow-[0_0_0_1px_rgb(0_0_0/0.35),0_2px_6px_rgb(0_0_0/0.3)]" style={{ left: `${focal.x * 100}%`, top: `${focal.y * 100}%` }} />
             </button>
             <div className="absolute top-2 right-2 flex gap-1 opacity-100 transition sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
-              <div className="relative">
+              <div className="relative" onKeyDown={(e) => e.key === "Escape" && menu && (e.stopPropagation(), setMenu(false))}>
                 <button type="button" className="inline-flex h-7 items-center gap-1 rounded-md bg-white/95 px-2 text-[12px] font-semibold text-ink shadow-sm ring-1 ring-black/10 hover:bg-white" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
                   {busy ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} Replace
                 </button>
@@ -368,7 +376,7 @@ export function ImagePicker({ label = "Image", path, optional = false, aspect = 
             </div>
           </div>
         ) : optional ? (
-          <div className="relative">
+          <div className="relative" onKeyDown={(e) => e.key === "Escape" && menu && (e.stopPropagation(), setMenu(false))}>
             <button type="button" className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line text-[13px] font-semibold text-ink-2 transition hover:border-accent hover:text-accent" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
               {busy ? <Loader2 size={15} className="animate-spin" /> : <ImageUp size={15} />} Add a picture
             </button>
@@ -457,7 +465,7 @@ interface ItemRowInfo {
  * reorder (or moved from its menu), opened in place to edit.
  */
 export function ItemList<T extends { id: string }>({
-  label, field, at, noun, make, describe, children, accessory, min = 0, max,
+  label, field, at, noun, make, describe, children, accessory, min: minProp, max: maxProp,
 }: {
   /** For screen readers: the list's name (the section title shows it on screen). */
   label: string;
@@ -500,7 +508,17 @@ export function ItemList<T extends { id: string }>({
       }
     });
   };
+  // Limits come from the block's schema unless the panel is stricter.
+  const listSchema = useMemo(() => schemaAt(block.type, rel), [block.type, rel.join("/")]); // eslint-disable-line react-hooks/exhaustive-deps
+  const min = Math.max(minProp ?? 0, (listSchema as { minItems?: number } | undefined)?.minItems ?? 0);
+  const max = maxProp ?? (listSchema as { maxItems?: number } | undefined)?.maxItems;
   const atMax = max !== undefined && items.length >= max;
+  // Lists of words (steps, cards, items…) also take a pasted list, one per line.
+  const itemSchema = listSchema?.items;
+  const canPaste = !!itemSchema && !!pasteKey(itemSchema as never);
+  const [pasting, setPasting] = useState(false);
+  const [pasted, setPasted] = useState("");
+  const fromLines = (t: string) => (itemSchema ? (itemsFromLines(t, items.at(-1), itemSchema as never) as T[]) : []);
   return (
     <div className="space-y-2">
       <Reorder.Group axis="y" values={order} aria-label={label} onReorder={(o) => ((dragging.current = true), setOrder(o))} className="space-y-1.5">
@@ -534,18 +552,55 @@ export function ItemList<T extends { id: string }>({
           );
         })}
       </Reorder.Group>
-      <button
-        type="button"
-        disabled={atMax}
-        className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-line text-[13px] font-semibold text-ink-2 transition hover:border-accent hover:text-accent disabled:opacity-40"
-        onClick={() => {
-          const next = make(items.at(-1));
-          ops.array(path, { insert: next });
-          setOpen(next.id);
-        }}
-      >
-        <Plus size={15} /> Add {noun}
-      </button>
+      <div className="flex gap-1.5">
+        <button
+          type="button"
+          disabled={atMax}
+          className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-dashed border-line text-[13px] font-semibold text-ink-2 transition hover:border-accent hover:text-accent disabled:opacity-40"
+          onClick={() => {
+            const next = make(items.at(-1));
+            ops.array(path, { insert: next });
+            setOpen(next.id);
+          }}
+        >
+          <Plus size={15} /> Add {noun}
+        </button>
+        {canPaste && !atMax && (
+          <button type="button" className="flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] font-semibold text-ink-3 hover:bg-black/5 hover:text-ink" aria-expanded={pasting} onClick={() => setPasting((p) => !p)}>
+            <ClipboardPaste size={14} /> Paste list
+          </button>
+        )}
+      </div>
+      {pasting && (
+        <div className="space-y-2 rounded-xl border border-line bg-white p-2.5">
+          <textarea
+            className={`${inputCls} h-28 resize-y py-2 leading-snug`}
+            aria-label={`Paste ${label.toLowerCase()}, one per line`}
+            placeholder="One per line. Bullets and numbers are removed."
+            value={pasted}
+            autoFocus
+            onChange={(e) => setPasted(e.target.value)}
+          />
+          <div className="flex justify-end gap-1.5">
+            <button type="button" className="btn-ghost h-8 px-2.5 text-[12.5px]" onClick={() => (setPasting(false), setPasted(""))}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="btn-primary h-8 px-3 text-[12.5px]"
+              disabled={!pasted.trim()}
+              onClick={() => {
+                const room = max === undefined ? Infinity : max - items.length;
+                for (const it of fromLines(pasted).slice(0, room)) ops.array(path, { insert: it });
+                setPasted("");
+                setPasting(false);
+              }}
+            >
+              Add {fromLines(pasted).length || ""} {noun === "item" ? "items" : `${noun}s`}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -576,7 +631,7 @@ function Row({ id, info, index, count, noun, open, canRemove, canAdd, onToggle, 
           </span>
         </button>
         {accessory}
-        <div className="relative">
+        <div className="relative" onKeyDown={(e) => e.key === "Escape" && menu && (e.stopPropagation(), setMenu(false))}>
           <button type="button" aria-label={`${noun} ${index + 1} actions`} aria-haspopup="menu" aria-expanded={menu} className="grid size-8 place-items-center rounded-md text-ink-3 hover:bg-black/5 hover:text-ink" onClick={() => setMenu((m) => !m)}>
             <MoreHorizontal size={15} />
           </button>

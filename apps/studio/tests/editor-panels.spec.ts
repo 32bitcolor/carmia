@@ -7,8 +7,8 @@ import { expect, test, type Page } from "@playwright/test";
 async function newCourse(page: Page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/login");
-  await page.fill("#email", "owner@courseforge.local");
-  await page.fill("#password", "dev-password-123");
+  await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local");
+  await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123");
   await page.click("button:has-text('Sign in')");
   await page.waitForURL("/");
   await page.waitForLoadState("networkidle");
@@ -50,6 +50,7 @@ test("block library docks left; the settings panel stays in its column", async (
   const settings = page.getByRole("complementary", { name: "Block settings" });
   if (!(await settings.isVisible())) await scenario.getByRole("button", { name: "Block settings" }).click();
   await expect(settings).toBeVisible();
+  await settings.getByRole("button", { name: "Scenes", exact: true }).click();
   const scenes = settings.locator("fieldset, section, div").filter({ has: page.getByText(/^Scenes \(/) }).last();
   await scenes.locator("button[aria-expanded]").first().click();
   const label = settings.getByLabel(/^Label$|Scene name|^Name$/).first();

@@ -17,8 +17,8 @@ const width = (page: Page) => page.evaluate(() => Math.max(innerWidth, document.
 async function signIn(page: Page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/login");
-  await page.fill("#email", "owner@courseforge.local");
-  await page.fill("#password", "dev-password-123");
+  await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local");
+  await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123");
   await page.click("button:has-text('Sign in')");
   await page.waitForURL("/");
 }

@@ -122,7 +122,7 @@ export function chart() {
               <tr className="bg-canvas">
                 <th scope="col" className="w-[38%] px-2 py-1.5 text-left text-[11.5px] font-semibold text-ink-3">{round ? "Slice" : v === "line" ? "Point" : "Category"}</th>
                 {series.map((s, j) => (
-                  <th key={s.id} scope="col" className="px-0.5 py-0.5">
+                  <th key={s.id} scope="col" className="min-w-[76px] px-0.5 py-0.5">
                     <div className="flex items-center">
                       <input aria-label={`Series ${j + 1} name`} className={`${cell} font-semibold`} value={s.name} placeholder={`Series ${j + 1}`} onChange={(e) => ops.set(["content", "series", j, "name"], e.target.value)} />
                       {series.length > 1 && (
@@ -371,7 +371,7 @@ export function interactiveVideo() {
         </ItemList>
         {c.endChoices.length === 0 && <p className="text-[11.5px] text-ink-3">Add choices to let learners branch when the video ends.</p>}
       </Section>
-      <Section title="Accessibility" count={c.captions.length}>
+      <Section title="Accessibility">
         <CaptionTracks at={["captions"]} />
         <RichInput label="Transcript" value={transcript} onChange={setTranscript} />
         <Switch label="No skipping ahead" hint="Chapters then only jump back." on={skip} onChange={setSkip} />

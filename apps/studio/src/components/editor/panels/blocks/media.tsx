@@ -41,7 +41,6 @@ export function video() {
   const [caption, setCaption] = useField<string | undefined>("caption");
   const [transcript, setTranscript] = useField<string | undefined>("transcript");
   const [skip, setSkip] = useField<boolean>("preventSkip");
-  const tracks = useAt<unknown[]>(["content", "captions"]) ?? [];
   const file = source === "file";
   return (
     <>
@@ -63,7 +62,7 @@ export function video() {
         <TextInput label="Title" value={title} onChange={(x) => setTitle(x ?? "")} placeholder="What the video is about" hint="Read to screen-reader users before they play it." />
         <TextInput label="Caption" value={caption} onChange={setCaption} placeholder="Optional, under the video" />
       </Section>
-      <Section title="Accessibility" count={file ? tracks.length : undefined}>
+      <Section title="Accessibility">
         {file && <CaptionTracks at={["captions"]} />}
         {!file && <p className="text-[12px] text-ink-3">YouTube and Vimeo show their own captions.</p>}
         <RichInput label="Transcript" value={transcript} onChange={setTranscript} placeholder="Everything that's said and shown" hint="Learners open it under the video." />

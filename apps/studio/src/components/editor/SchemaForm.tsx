@@ -494,6 +494,7 @@ function ArrayField({ name, schema, value, path, ops }: { name: string; schema: 
 function Node({ schema, value, path, ops, name, required }: { schema: JsonSchema; value: unknown; path: Path; ops: FormOps; name?: string; required?: boolean }) {
   const { blockType, scenario: sc, canvas: cv } = useContext(FormCtx);
   if (isMedia(schema)) return name ? <Field label={humanize(name)} help={hint(schema)}><MediaField value={value as Record<string, unknown>} path={path} ops={ops} /></Field> : <MediaField value={value as Record<string, unknown>} path={path} ops={ops} />;
+  if (name === "file" && schema.type === "object") return <DocumentField value={value as Record<string, unknown> | undefined} path={path} ops={ops} />;
   if (name === "package" && schema.type === "object" && blockType === "storyline") return <StorylineField value={value as Record<string, unknown> | undefined} path={path} ops={ops} />;
   // Optional extras (a question's video or audio) start as an "Add …" button, so forms stay short.
   if (schema.type === "object" && schema.properties && schema.collapsed && name && value === undefined)
@@ -590,7 +591,6 @@ function Node({ schema, value, path, ops, name, required }: { schema: JsonSchema
   if (name === "lessonId") return <LessonSelect value={value as string | undefined} path={path} ops={ops} />;
   if (name === "bankId") return <BankSelect value={value as string | undefined} path={path} ops={ops} />;
   if (name && CODE_FIELDS.has(name) && schema.type === "string") return <CodeField label={label} help={hint(schema)} value={value as string} path={path} ops={ops} rows={name === "latex" ? 3 : 8} />;
-  if (name === "file" && schema.type === "object") return <DocumentField value={value as Record<string, unknown> | undefined} path={path} ops={ops} />;
   if (name === "src" && schema.type === "string" && path.length === 2) {
     if (blockType === "audio")
       return (

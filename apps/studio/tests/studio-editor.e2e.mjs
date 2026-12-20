@@ -47,7 +47,7 @@ log("4 variant + surface synced:", await watcher.locator('[data-cf-block="quote"
 // 5. Insert an accordion via the bottom "Add block" button, add an item in the inspector.
 await p.click('.ed-inserter--always button'); await p.keyboard.type("accord"); await p.keyboard.press("Enter");
 await p.waitForFunction(() => document.querySelectorAll(".ed-block").length === 3);
-await p.click('aside[aria-label="Block settings"] button:has-text("Add item")');
+await p.click('aside[aria-label="Block settings"] button:has-text("Add section")');
 log("5 accordion rows:", await p.locator('[data-cf-block="accordion"] .cf-acc__row').count());
 
 // 6. Reorder with the keyboard: move the accordion up (Alt+↑).
@@ -64,9 +64,12 @@ log("7 after undo order:", await p.locator(".ed-block").evaluateAll((els) => els
 await p.evaluate(() => (document.activeElement)?.blur?.());
 await p.keyboard.press("/"); await p.keyboard.type("tabs"); await p.keyboard.press("Enter");
 await p.waitForSelector('[data-cf-block="tabs"]');
-const removes = p.locator('aside[aria-label="Block settings"] button[aria-label="Remove"]');
-await removes.first().click(); // 3 → 2
-log("8 remove buttons disabled at minimum:", await removes.first().isDisabled());
+const insp8 = p.locator('aside[aria-label="Block settings"]');
+await insp8.getByRole("button", { name: "tab 1 actions" }).click();
+await insp8.getByRole("menuitem", { name: "Delete" }).click(); // 3 → 2
+await insp8.getByRole("button", { name: "tab 1 actions" }).click();
+log("8 delete disabled at minimum:", await insp8.getByRole("menuitem", { name: "Delete" }).isDisabled());
+await p.keyboard.press("Escape");
 
 // 9. Delete the selected block with the Delete key.
 const before = await blocks(); await p.evaluate(() => (document.activeElement)?.blur?.()); await p.keyboard.press("Delete"); await p.waitForTimeout(300);
