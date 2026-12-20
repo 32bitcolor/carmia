@@ -1,9 +1,11 @@
 "use client";
 
-import { brandSampleCourse, contrastReport, normalizeColor, type BrandFont, type BrandKit } from "@carmia/brand";
+import { brandSampleCourse, contrastReport, facesFor, normalizeColor, type BrandFont, type BrandKit } from "@carmia/brand";
+import { FontSelect, type FontChoice } from "../theme/FontSelect";
+import { DeviceSwitch, PlayerPreview, type Device } from "../theme/PlayerPreview";
 import { fontFaceCss, PRESETS } from "@carmia/design";
 import type { KitLock, Media } from "@carmia/schema";
-import { AlertTriangle, Check, Download, ImageUp, Loader2, Lock, MoreHorizontal, Moon, Search, ShieldCheck, Star, Sun, Trash2, Upload, X } from "lucide-react";
+import { AlertTriangle, Check, Download, Image as ImageIcon, ImageUp, Loader2, Lock, MessageSquareText, MoreHorizontal, Moon, Palette, Plus, Settings2, Shapes, ShieldCheck, Sun, Trash2, Type, Upload, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { chooseFontAction, confirmSiteFontAction, deleteKitAction, saveKitAction, setDefaultKitAction } from "@/app/brand/actions";
@@ -26,6 +28,16 @@ const LOCKS: { id: KitLock; label: string }[] = [
 const SOURCE_LABEL: Record<BrandFont["source"], string> = { bundled: "Built in", google: "Google Fonts", upload: "Uploaded", site: "From website", system: "System font" };
 const display = (f: string) => f.replace(/ Variable$/, "");
 
+type KitSection = "colors" | "fonts" | "logo" | "style" | "voice" | "settings";
+const SECTIONS: { id: KitSection; label: string; icon: React.ReactNode }[] = [
+  { id: "colors", label: "Colors", icon: <Palette size={17} /> },
+  { id: "fonts", label: "Fonts", icon: <Type size={17} /> },
+  { id: "logo", label: "Logo", icon: <ImageIcon size={17} /> },
+  { id: "style", label: "Style", icon: <Shapes size={17} /> },
+  { id: "voice", label: "Voice", icon: <MessageSquareText size={17} /> },
+  { id: "settings", label: "Settings", icon: <Settings2 size={17} /> },
+];
+
 export interface KitEditorProps {
   id: string;
   initial: BrandKit;
@@ -47,6 +59,9 @@ export function KitEditor({ id, initial, version: v0, isDefault, canEdit, isOwne
   const [previewMode, setPreviewMode] = useState<"light" | "dark">(initial.mode);
   // Phones and narrow windows show the form or the preview, not both.
   const [pane, setPane] = useState<"form" | "preview">("form");
+  const [section, setSection] = useState<KitSection>("colors");
+  const [def, setDef] = useState(isDefault);
+  const [defBusy, setDefBusy] = useState(false);
 
   const update = useCallback((fn: (k: BrandKit) => BrandKit) => {
     setKit((k) => fn(structuredClone(k)));
@@ -89,7 +104,7 @@ export function KitEditor({ id, initial, version: v0, isDefault, canEdit, isOwne
   const lowConfidence = (field: string) => (kit.provenance.confidence[field] ?? 1) < 0.7 && kit.provenance.source !== "manual";
 
   return (
-    <div className="grid h-[calc(100dvh-56px)] grid-cols-1 grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[minmax(340px,440px)_minmax(0,1fr)] md:grid-rows-1 lg:h-dvh">
+    <div className="grid h-[calc(100dvh-56px)] grid-cols-1 grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[minmax(400px,500px)_minmax(0,1fr)] md:grid-rows-1 lg:h-dvh">
       <style>{faces}</style>
       <div role="tablist" aria-label="Brand kit view" className="flex gap-1 border-b border-line bg-white px-3 py-2 md:hidden">
         {(["form", "preview"] as const).map((p) => (
@@ -114,10 +129,23 @@ export function KitEditor({ id, initial, version: v0, isDefault, canEdit, isOwne
               {saved && !dirty ? "Saved" : "Save"}
             </button>
           )}
-          <KitMenu id={id} isDefault={isDefault} canEdit={canEdit} isOwner={isOwner} dirty={dirty} />
+          <KitMenu id={id} canEdit={canEdit} dirty={dirty} />
         </div>
 
-        <div className="min-h-0 flex-1 space-y-7 overflow-y-auto px-4 py-5">
+        <div className="grid min-h-0 flex-1 grid-cols-[88px_minmax(0,1fr)] max-md:grid-cols-1 max-md:grid-rows-[auto_minmax(0,1fr)]">
+        <nav aria-label="Brand kit sections" className="min-h-0 overflow-x-auto border-line max-md:border-b md:overflow-y-auto md:border-r">
+          <ul className="flex gap-1 p-2 md:flex-col">
+            {SECTIONS.map((x) => (
+              <li key={x.id} className="shrink-0">
+                <button type="button" aria-current={section === x.id ? "true" : undefined} onClick={() => setSection(x.id)} className={`flex w-full flex-col items-center gap-1 rounded-lg px-1.5 py-2 text-center text-[11px] leading-tight font-semibold transition max-md:flex-row max-md:px-3 max-md:text-[12.5px] ${section === x.id ? "bg-accent/10 text-accent" : "text-ink-2 hover:bg-black/[0.04] hover:text-ink"}`}>
+                  <span aria-hidden>{x.icon}</span>
+                  {x.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="min-h-0 space-y-7 overflow-y-auto px-4 py-5">
           {error && (
             <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
               {error}
@@ -157,6 +185,8 @@ export function KitEditor({ id, initial, version: v0, isDefault, canEdit, isOwne
             )}
           </AnimatePresence>
 
+          {section === "colors" && (
+          <>
           <Section title="Accessibility">
             <div className={`flex items-start gap-3 rounded-xl p-3.5 ${report.pass ? "bg-emerald-50 text-emerald-950" : "bg-red-50 text-red-900"}`}>
               {report.pass ? <ShieldCheck size={18} className="mt-0.5 shrink-0 text-emerald-700" /> : <AlertTriangle size={18} className="mt-0.5 shrink-0" />}
@@ -199,7 +229,26 @@ export function KitEditor({ id, initial, version: v0, isDefault, canEdit, isOwne
               </div>
             )}
           </Section>
+          <Section title="Text on the primary color" hint="Rise calls this Contrast. Light or dark text is kept, and the color is adjusted until it passes AA.">
+            <Segmented
+              value={kit.colors.contrast ?? "auto"}
+              disabled={!canEdit}
+              options={[
+                { id: "auto", label: "Auto" },
+                { id: "light", label: "Light text" },
+                { id: "dark", label: "Dark text" },
+              ]}
+              onChange={(v) => update((k) => ({ ...k, colors: { ...k.colors, contrast: v === "auto" ? undefined : v } }))}
+            />
+          </Section>
+          <Section title="Brand palette" hint="Every color here is offered in each color picker of courses that use this kit.">
+            <PaletteEditor palette={kit.colors.palette} disabled={!canEdit} onChange={(palette) => update((k) => ({ ...k, colors: { ...k.colors, palette } }))} />
+          </Section>
+          </>
+          )}
 
+
+          {section === "fonts" && (
           <Section title="Fonts">
             <div className="space-y-3">
               {(["heading", "body"] as const).map((role) => (
@@ -214,7 +263,9 @@ export function KitEditor({ id, initial, version: v0, isDefault, canEdit, isOwne
               ))}
             </div>
           </Section>
+          )}
 
+          {section === "logo" && (
           <Section title="Logo">
             <div className="grid grid-cols-3 gap-2">
               {(["primary", "onDark", "mark"] as const).map((slot) => (
@@ -229,7 +280,9 @@ export function KitEditor({ id, initial, version: v0, isDefault, canEdit, isOwne
               ))}
             </div>
           </Section>
+          )}
 
+          {section === "style" && (
           <Section title="Style">
             <div className="space-y-4">
               <Field label="Corners">
@@ -276,7 +329,9 @@ export function KitEditor({ id, initial, version: v0, isDefault, canEdit, isOwne
               </div>
             </div>
           </Section>
+          )}
 
+          {section === "voice" && (
           <Section title="Voice and guidance" hint="AI assistants follow this when they write courses in this brand.">
             <div className="space-y-3">
               <Field label="Voice and tone" htmlFor="kit-voice">
@@ -295,7 +350,36 @@ export function KitEditor({ id, initial, version: v0, isDefault, canEdit, isOwne
               </Field>
             </div>
           </Section>
+          )}
 
+          {section === "settings" && (
+          <>
+          <Section title="Apply by default" hint="New courses start with this kit. One kit at a time.">
+            <label className={`flex items-start justify-between gap-3 rounded-xl border border-line p-3 ${isOwner ? "cursor-pointer" : "opacity-60"}`}>
+              <span className="text-[13px]">
+                <span className="block font-semibold">Use for new courses</span>
+                <span className="block text-[12px] text-ink-3">{isOwner ? "Courses created from now on get these colors, fonts and logo." : "Only owners choose the default kit."}</span>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                className="peer sr-only"
+                checked={def}
+                disabled={!isOwner || defBusy}
+                onChange={async (e) => {
+                  const on = e.target.checked;
+                  setDefBusy(true);
+                  const r = await setDefaultKitAction(on ? id : null);
+                  setDefBusy(false);
+                  if (r.ok) setDef(on);
+                  else setError(r.error);
+                }}
+              />
+              <span aria-hidden className={`relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition peer-focus-visible:ring-4 peer-focus-visible:ring-accent/25 ${def ? "bg-accent" : "bg-black/20"}`}>
+                <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-[left] ${def ? "left-[18px]" : "left-0.5"}`} />
+              </span>
+            </label>
+          </Section>
           {isOwner && (
             <Section title="Locks" hint="Locked parts can’t be changed in courses that use this kit, by people or AI. Only owners can edit a locked kit.">
               <div className="flex flex-wrap gap-2">
@@ -317,6 +401,9 @@ export function KitEditor({ id, initial, version: v0, isDefault, canEdit, isOwne
             </Section>
           )}
           <p className="pb-4 text-[12px] text-ink-3">Version {version}. Courses keep the version they were branded with until you sync them.</p>
+          </>
+          )}
+        </div>
         </div>
       </div>
 
@@ -445,7 +532,6 @@ function PaletteChip({ color, onPick, disabled }: { color: BrandKit["colors"]["p
 }
 
 function FontCard({ role, font, check, disabled, onChange }: { role: "heading" | "body"; font: BrandFont; check: boolean; disabled: boolean; onChange: (f: BrandFont) => void }) {
-  const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState(false);
@@ -456,8 +542,13 @@ function FontCard({ role, font, check, disabled, onChange }: { role: "heading" |
     setError("");
     const r = await chooseFontAction(family, role, font.weight);
     setBusy("");
-    if (r.ok) (onChange(r.font), setPicking(false));
+    if (r.ok) onChange(r.font);
     else setError(r.error);
+  };
+  const pickFont = async (c: FontChoice) => {
+    if (c.source !== "library") return choose(c.family);
+    // From the organization's library: just the weights and styles this use needs.
+    onChange({ ...font, family: c.family, fallback: c.fallback, source: "upload", faces: facesFor(c.faces ?? [], role, font.weight ?? 700), license: "confirmed", intended: undefined, siteFiles: [] });
   };
   const importSite = async () => {
     setBusy("Importing from the website…");
@@ -536,10 +627,9 @@ function FontCard({ role, font, check, disabled, onChange }: { role: "heading" |
       )}
 
       {!disabled && (
-        <div className="mt-3 flex items-center gap-2">
-          <button className="btn-ghost h-8 border border-line text-[13px]" onClick={() => setPicking((p) => !p)} aria-expanded={picking}>
-            <Search size={14} /> Change font
-          </button>
+        <div className="mt-3 space-y-2">
+          <FontSelect label={role === "heading" ? "Heading font" : "Body font"} value={font.family} fallback={font.fallback} disabled={!!busy} onPick={(c) => (c ? pickFont(c) : undefined)} />
+          <div className="flex items-center gap-2">
           <button className="btn-ghost h-8 border border-line text-[13px]" onClick={() => files.current?.click()}>
             <Upload size={14} /> Upload files
           </button>
@@ -549,6 +639,7 @@ function FontCard({ role, font, check, disabled, onChange }: { role: "heading" |
               <Loader2 size={13} className="animate-spin" /> {busy}
             </span>
           )}
+          </div>
         </div>
       )}
       {error && (
@@ -556,38 +647,52 @@ function FontCard({ role, font, check, disabled, onChange }: { role: "heading" |
           {error}
         </p>
       )}
-      {picking && <FontPicker onPick={choose} disabled={!!busy} />}
     </div>
   );
 }
 
-function FontPicker({ onPick, disabled }: { onPick: (family: string) => void; disabled: boolean }) {
-  const [q, setQ] = useState("");
-  const [results, setResults] = useState<{ family: string; category: string; bundled?: boolean }[]>([]);
-  useEffect(() => {
-    const ctl = new AbortController();
-    const t = setTimeout(() => {
-      fetch(`/api/brand/fonts?q=${encodeURIComponent(q)}`, { signal: ctl.signal })
-        .then((r) => r.json())
-        .then((d) => setResults(d.results ?? []))
-        .catch(() => {});
-    }, 180);
-    return () => (clearTimeout(t), ctl.abort());
-  }, [q]);
+/** The kit's palette: named colors, added or removed (every one is offered in course color pickers). */
+function PaletteEditor({ palette, disabled, onChange }: { palette: BrandKit["colors"]["palette"]; disabled: boolean; onChange: (p: BrandKit["colors"]["palette"]) => void }) {
+  const [hex, setHex] = useState("#2f5bea");
+  const [name, setName] = useState("");
+  const add = () => {
+    const v = normalizeColor(hex);
+    if (!v || palette.some((c) => c.value.toLowerCase() === v.toLowerCase())) return;
+    onChange([...palette, { name: name.trim() || v, value: v }]);
+    setName("");
+  };
   return (
-    <div className="mt-2.5 rounded-lg border border-line">
-      <input autoFocus aria-label="Search fonts" className="h-9 w-full rounded-t-lg border-b border-line px-3 text-[13px] outline-none" placeholder="Search 1,900+ open fonts…" value={q} onChange={(e) => setQ(e.target.value)} />
-      <ul className="max-h-56 overflow-y-auto p-1">
-        {results.map((r) => (
-          <li key={r.family}>
-            <button disabled={disabled} onClick={() => onPick(r.family)} className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-[13.5px] hover:bg-canvas disabled:opacity-50">
-              <span>{r.family}</span>
-              <span className="text-[11.5px] text-ink-3">{r.bundled ? "Built in" : r.category}</span>
-            </button>
-          </li>
-        ))}
-        {!results.length && <li className="px-2.5 py-2 text-[13px] text-ink-3">No matches.</li>}
-      </ul>
+    <div className="space-y-2.5">
+      {palette.length > 0 ? (
+        <ul className="flex flex-wrap gap-1.5" aria-label="Palette colors">
+          {palette.map((c) => (
+            <li key={c.value} className="flex h-8 items-center gap-1.5 rounded-full border border-line bg-white pr-1 pl-1 text-[12px]">
+              <span className="size-6 rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.1)]" style={{ background: c.value }} />
+              <span className="max-w-32 truncate">{c.name !== c.value ? c.name : <span className="font-mono uppercase">{c.value}</span>}</span>
+              {!disabled && (
+                <button type="button" aria-label={`Remove ${c.name}`} className="grid size-6 place-items-center rounded-full text-ink-3 hover:bg-black/5 hover:text-ink" onClick={() => onChange(palette.filter((x) => x !== c))}>
+                  <X size={12} />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-[12.5px] text-ink-3">No extra colors yet.</p>
+      )}
+      {!disabled && palette.length < 20 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="relative size-8 shrink-0 cursor-pointer overflow-hidden rounded-md shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)]" style={{ background: normalizeColor(hex) ?? "#ffffff" }}>
+            <span className="sr-only">New palette color</span>
+            <input type="color" className="absolute inset-0 cursor-pointer opacity-0" value={normalizeColor(hex) ?? "#2f5bea"} onChange={(e) => setHex(e.target.value)} />
+          </label>
+          <input aria-label="New palette color hex" className="h-8 w-[92px] rounded-md border border-line px-2 font-mono text-[12.5px] uppercase outline-none focus:border-accent" value={hex} onChange={(e) => setHex(e.target.value)} />
+          <input aria-label="New palette color name" className="h-8 min-w-0 flex-1 rounded-md border border-line px-2 text-[13px] outline-none focus:border-accent" placeholder="Name (optional)" value={name} onChange={(e) => setName(e.target.value.slice(0, 40))} onKeyDown={(e) => e.key === "Enter" && add()} />
+          <button type="button" className="btn-ghost h-8 border border-line px-2.5 text-[12.5px]" onClick={add}>
+            <Plus size={14} /> Add
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -653,9 +758,8 @@ function ListArea({ id, value, onChange, disabled }: { id: string; value: string
   );
 }
 
-function KitMenu({ id, isDefault, canEdit, isOwner, dirty }: { id: string; isDefault: boolean; canEdit: boolean; isOwner: boolean; dirty: boolean }) {
+function KitMenu({ id, canEdit, dirty }: { id: string; canEdit: boolean; dirty: boolean }) {
   const [open, setOpen] = useState(false);
-  const [def, setDef] = useState(isDefault);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const close = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
@@ -670,12 +774,7 @@ function KitMenu({ id, isDefault, canEdit, isOwner, dirty }: { id: string; isDef
       </button>
       {open && (
         <div className="absolute top-9 right-0 z-20 w-64 rounded-xl border border-line bg-white p-1 shadow-xl">
-          {isOwner && (
-            <button className={item} onClick={async () => (await setDefaultKitAction(def ? null : id), setDef(!def), setOpen(false))}>
-              <Star size={14} /> {def ? "Stop using as default" : "Use for new courses"}
-            </button>
-          )}
-          <p className="px-2.5 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-ink-3 uppercase">Download {dirty && "(saved version)"}</p>
+          <p className="px-2.5 pt-1.5 pb-1 text-[11px] font-semibold tracking-wide text-ink-3 uppercase">Download {dirty && "(saved version)"}</p>
           {[
             ["skill", "Claude skill package (.zip)"],
             ["dtcg", "Design tokens (DTCG .json)"],
@@ -700,52 +799,38 @@ function KitMenu({ id, isDefault, canEdit, isOwner, dirty }: { id: string; isDef
   );
 }
 
-/** The real player, fed a sample course in this brand on every change. */
+/** The real player, fed a sample course in this brand on every change, on a desktop, tablet or phone. */
 function KitPreview({ kit, mode, onMode }: { kit: BrandKit; mode: "light" | "dark"; onMode: (m: "light" | "dark") => void }) {
-  const frame = useRef<HTMLIFrameElement>(null);
-  const [ready, setReady] = useState(false);
   const [page, setPage] = useState<"lesson" | "cover">("lesson");
+  const [device, setDevice] = useState<Device>(() => (typeof window !== "undefined" && window.innerWidth < 640 ? "phone" : "desktop"));
+  const [landscape, setLandscape] = useState(false);
   const course = useMemo(() => brandSampleCourse({ ...kit, mode }), [kit, mode]);
-  const src = useMemo(() => `/demo/index.html?embed=1#/${page === "cover" ? "" : "lesson/l1"}`, [page]);
-
-  // The iframe mounts only after this listener exists, or a fast player's "ready" would be missed.
-  const [listening, setListening] = useState(false);
-  useEffect(() => {
-    const onMsg = (e: MessageEvent) => e.origin === location.origin && e.data?.type === "cf:ready" && setReady(true);
-    window.addEventListener("message", onMsg);
-    setListening(true);
-    return () => window.removeEventListener("message", onMsg);
-  }, []);
-  useEffect(() => {
-    if (!ready) return;
-    const t = setTimeout(() => frame.current?.contentWindow?.postMessage({ type: "cf:course", course }, location.origin), 120);
-    return () => clearTimeout(t);
-  }, [course, ready, src]);
 
   return (
-    <div className="flex min-h-0 flex-col bg-canvas">
+    <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] bg-canvas">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-white/70 px-4 py-2.5 backdrop-blur">
         <span className="text-[13px] font-semibold">Preview</span>
-        <span className="hidden text-[12px] text-ink-3 xl:inline">A sample course in this brand, in the real player</span>
-        <div className="ml-auto flex items-center gap-2">
-          <div role="radiogroup" aria-label="Preview page" className="inline-flex rounded-lg bg-canvas p-0.5">
+        <span className="hidden text-[12px] text-ink-3 2xl:inline">A sample course in this brand, in the real player</span>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <div role="radiogroup" aria-label="Preview page" className="inline-flex rounded-lg bg-black/[0.05] p-0.5">
             {(["lesson", "cover"] as const).map((p) => (
-              <button key={p} role="radio" aria-checked={page === p} onClick={() => (setReady(false), setPage(p))} className={`h-7 rounded-md px-2.5 text-[12.5px] font-semibold ${page === p ? "bg-white shadow-sm" : "text-ink-3"}`}>
+              <button key={p} role="radio" aria-checked={page === p} onClick={() => setPage(p)} className={`h-8 rounded-md px-2.5 text-[12.5px] font-semibold ${page === p ? "bg-white shadow-sm" : "text-ink-3"}`}>
                 {p === "lesson" ? "Lesson" : "Cover"}
               </button>
             ))}
           </div>
-          <div role="radiogroup" aria-label="Preview appearance" className="inline-flex rounded-lg bg-canvas p-0.5">
+          <div role="radiogroup" aria-label="Preview appearance" className="inline-flex rounded-lg bg-black/[0.05] p-0.5">
             {(["light", "dark"] as const).map((m) => (
-              <button key={m} role="radio" aria-checked={mode === m} aria-label={m === "light" ? "Light" : "Dark"} onClick={() => onMode(m)} className={`grid h-7 w-8 place-items-center rounded-md ${mode === m ? "bg-white shadow-sm" : "text-ink-3"}`}>
+              <button key={m} role="radio" aria-checked={mode === m} aria-label={m === "light" ? "Light" : "Dark"} onClick={() => onMode(m)} className={`grid h-8 w-8 place-items-center rounded-md ${mode === m ? "bg-white shadow-sm" : "text-ink-3"}`}>
                 {m === "light" ? <Sun size={14} /> : <Moon size={14} />}
               </button>
             ))}
           </div>
+          <DeviceSwitch device={device} onDevice={setDevice} landscape={landscape} onLandscape={setLandscape} />
         </div>
       </div>
-      <div className="min-h-0 flex-1 p-2 sm:p-4">
-        {listening && <iframe key={src} ref={frame} src={src} title="Brand preview" className="h-full w-full rounded-xl bg-white shadow-[0_20px_60px_-24px_rgb(0_0_0/0.3)] ring-1 ring-black/5" />}
+      <div className="min-h-0 p-2 sm:p-4">
+        <PlayerPreview course={course} device={device} landscape={landscape} page={page} lessonId="l1" title="Brand preview" />
       </div>
     </div>
   );

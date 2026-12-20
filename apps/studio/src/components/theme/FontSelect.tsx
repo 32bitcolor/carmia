@@ -5,6 +5,7 @@ import type { FontFace } from "@carmia/schema";
 import { Check, ChevronDown, Loader2, Search } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { LibraryFamily } from "@/lib/font-library";
+import { libraryFaceCss } from "../brand/FontLibrary";
 
 export type FontFallbackName = "sans" | "serif" | "mono";
 
@@ -79,6 +80,7 @@ export function FontSelect({ label, value, fallback, onPick, disabled, allowDefa
   const s = q.trim().toLowerCase();
   const bundled = useMemo(() => BUNDLED_FONTS.filter((f) => f.toLowerCase().includes(s)), [s]);
   const lib = useMemo(() => (library ?? []).filter((f) => f.name.toLowerCase().includes(s)), [library, s]);
+  const libCss = useMemo(() => (open ? libraryFaceCss(library ?? []) : ""), [open, library]);
   const googleOnly = google.filter((g) => !lib.some((l) => l.name.toLowerCase() === g.family.toLowerCase())).slice(0, 8);
 
   const pick = async (c: FontChoice | null, name: string) => {
@@ -116,6 +118,7 @@ export function FontSelect({ label, value, fallback, onPick, disabled, allowDefa
       </button>
       {open && (
         <div role="dialog" aria-label={`Choose ${label.toLowerCase()}`} className="absolute top-full right-0 left-0 z-30 mt-1 overflow-hidden rounded-xl border border-line bg-white shadow-xl" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
+          <style>{libCss}</style>
           <div className="flex items-center gap-2 border-b border-line px-2.5">
             <Search size={14} className="text-ink-3" aria-hidden />
             <input autoFocus aria-label="Search fonts" className="h-9 min-w-0 flex-1 text-[13px] outline-none" placeholder="Search your fonts and Google Fonts" value={q} onChange={(e) => setQ(e.target.value)} />
