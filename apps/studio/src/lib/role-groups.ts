@@ -28,12 +28,13 @@ export function roleForGroups(groups: string[], map: RoleGroups): Role | null {
  */
 export async function applyProvidedRole(userId: string, role: Role | null): Promise<Role | null> {
   if (!role) return null;
-  const u = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
+  // The person's membership in the active organization.
+  const u = await prisma.membership.findFirst({ where: { userId }, select: { role: true } });
   if (!u || u.role === role) return u?.role ?? null;
   if (u.role === "OWNER") {
-    const owners = await prisma.user.count({ where: { role: "OWNER", disabledAt: null, id: { not: userId } } });
+    const owners = await prisma.membership.count({ where: { role: "OWNER", disabledAt: null, userId: { not: userId } } });
     if (owners === 0) return u.role;
   }
-  await prisma.user.update({ where: { id: userId }, data: { role } });
+  await prisma.membership.updateMany({ where: { userId }, data: { role } });
   return role;
 }

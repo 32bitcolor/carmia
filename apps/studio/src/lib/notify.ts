@@ -2,6 +2,7 @@ import "server-only";
 import nodemailer, { type Transporter } from "nodemailer";
 import { open } from "./capture";
 import { prisma } from "./db";
+import { activeOrgId } from "./org-context";
 import { publicUrl, safePostJson } from "./net";
 import { readPreferences } from "./preferences";
 import { NOTIFICATION_KINDS, type NotificationKind } from "./notification-kinds";
@@ -87,7 +88,7 @@ export async function notify(userIds: Iterable<string>, n: Notice) {
 }
 
 async function deliver(ids: string[], n: Notice) {
-  const org = await prisma.orgSettings.findUnique({ where: { id: "org" } });
+  const org = await prisma.orgSettings.findUnique({ where: { id: await activeOrgId() } });
   const jobs: Promise<unknown>[] = [];
   if (org?.emailNotifications !== false && emailConfigured().ok) {
     const people = await prisma.user.findMany({ where: { id: { in: ids }, disabledAt: null }, select: { email: true, preferences: true } });
@@ -100,5 +101,5 @@ async function deliver(ids: string[], n: Notice) {
 
 /** Active organization owners (they hear about organization-wide events). */
 export async function ownerIds() {
-  return (await prisma.user.findMany({ where: { role: "OWNER", disabledAt: null }, select: { id: true } })).map((u) => u.id);
+  return (await prisma.membership.findMany({ where: { role: "OWNER", disabledAt: null, user: { disabledAt: null } }, select: { userId: true } })).map((m) => m.userId);
 }

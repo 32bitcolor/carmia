@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import type { Role } from "@/generated/prisma/client";
 import { audit } from "@/lib/audit";
 import { requireOwner } from "@/lib/auth";
-import { prisma } from "@/lib/db";
+import { prisma, rootPrisma } from "@/lib/db";
 import { sha256, validRedirect } from "@/lib/oauth";
 import { orgSettings, updateOrgSettings } from "@/lib/org";
 import { encrypt } from "@/lib/reviews";
@@ -100,7 +100,7 @@ export async function createGatewayClientAction(_: SsoState, form: FormData): Pr
   const bad = uris.find((u) => !validRedirect(u));
   if (bad) return { error: `${bad} isn’t a valid redirect URI (use https).` };
   const secret = `cfsec_${randomBytes(30).toString("base64url")}`;
-  const client = await prisma.oAuthClient.create({ data: { name, redirectUris: uris, secretHash: sha256(secret) } });
+  const client = await rootPrisma.oAuthClient.create({ data: { name, redirectUris: uris, secretHash: sha256(secret), orgId: user.orgId } });
   await audit(user, "oauth-client.created", { type: "oauth-client", id: client.id, label: name }, { redirectUris: uris });
   revalidatePath("/admin/ai");
   return { client: { id: client.id, secret, name } };
@@ -109,10 +109,10 @@ export async function createGatewayClientAction(_: SsoState, form: FormData): Pr
 export async function deleteGatewayClientAction(form: FormData) {
   const user = await requireOwner();
   const id = String(form.get("id") ?? "");
-  const client = await prisma.oAuthClient.findFirst({ where: { id, secretHash: { not: null } } });
+  const client = await rootPrisma.oAuthClient.findFirst({ where: { id, secretHash: { not: null }, orgId: user.orgId } });
   if (!client) return;
   // Its tokens and codes go with it (cascade): everyone connected through it is disconnected.
-  await prisma.oAuthClient.delete({ where: { id } });
+  await rootPrisma.oAuthClient.delete({ where: { id } });
   await audit(user, "oauth-client.deleted", { type: "oauth-client", id, label: client.name });
   revalidatePath("/admin/ai");
 }

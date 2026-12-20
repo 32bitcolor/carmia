@@ -6,7 +6,7 @@ import { GatewayClientForm } from "@/components/admin/SsoForms";
 import { PUBLIC_URL } from "@/lib/mcp/server";
 import { deleteGatewayClientAction } from "../sso-actions";
 import { requireOwner } from "@/lib/auth";
-import { prisma } from "@/lib/db";
+import { prisma, rootPrisma } from "@/lib/db";
 import { orgSettings } from "@/lib/org";
 
 export const metadata = { title: "AI access · Admin" };
@@ -19,9 +19,9 @@ export default async function AiAdmin() {
     prisma.apiToken.findMany({
       where: { kind: { not: "REFRESH" }, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
       orderBy: [{ lastUsedAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
-      include: { user: { select: { name: true, email: true, role: true, disabledAt: true } }, client: { select: { name: true } } },
+      include: { user: { select: { name: true, email: true, disabledAt: true, memberships: { where: { orgId: user.orgId }, select: { role: true, disabledAt: true } } } }, client: { select: { name: true } } },
     }),
-    prisma.oAuthClient.findMany({ where: { secretHash: { not: null } }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, redirectUris: true, createdAt: true } }),
+    rootPrisma.oAuthClient.findMany({ where: { secretHash: { not: null }, orgId: user.orgId }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, redirectUris: true, createdAt: true } }),
   ]);
   // One row per OAuth connection (its short-lived access tokens collapse into one).
   const seen = new Set<string>();
@@ -69,8 +69,8 @@ export default async function AiAdmin() {
                   <p className="text-[12px] text-ink-3">{t.clientId ? "Connected app (OAuth)" : `Personal token ${t.prefix}…`}</p>
                 </td>
                 <td className="px-4 py-3 text-ink-2">
-                  {t.user.name} <span className="text-ink-3">· {t.user.role.toLowerCase()}</span>
-                  {t.user.disabledAt && <span className="ml-1.5 rounded-full bg-red-50 px-1.5 text-[11px] font-semibold text-red-800">suspended</span>}
+                  {t.user.name} <span className="text-ink-3">· {(t.user.memberships[0]?.role ?? "VIEWER").toLowerCase()}</span>
+                  {(t.user.disabledAt || t.user.memberships[0]?.disabledAt) && <span className="ml-1.5 rounded-full bg-red-50 px-1.5 text-[11px] font-semibold text-red-800">suspended</span>}
                 </td>
                 <td className="px-4 py-3 text-ink-2">{ago(t.createdAt)}</td>
                 <td className="px-4 py-3 text-ink-2">{ago(t.lastUsedAt)}</td>

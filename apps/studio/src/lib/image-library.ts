@@ -1,6 +1,7 @@
 import "server-only";
 import type { SessionUser } from "./auth";
 import { prisma } from "./db";
+import { activeOrgId } from "./org-context";
 import { imageUsageIndex } from "./image-usage";
 import { cleanLabels, type FolderView, type LibraryFilters, type LibraryItem } from "./image-library-types";
 
@@ -116,7 +117,7 @@ const SORT: Record<LibraryFilters["sort"], (a: LibraryItem, b: LibraryItem) => n
 };
 
 export async function loadLibrary(f: LibraryFilters) {
-  const org = await prisma.orgSettings.findUnique({ where: { id: "org" }, select: { staleAfterDays: true } });
+  const org = await prisma.orgSettings.findUnique({ where: { id: await activeOrgId() }, select: { staleAfterDays: true } });
   const staleAfterDays = org?.staleAfterDays ?? 90;
   const [items, folders, apps] = await Promise.all([allItems(staleAfterDays), prisma.imageFolder.findMany({ orderBy: { name: "asc" } }), prisma.captureProfile.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } })]);
   const now = Date.now();

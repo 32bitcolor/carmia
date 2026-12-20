@@ -4,6 +4,7 @@ import type { SessionUser } from "./auth";
 import { requireCourse } from "./access";
 import { audit } from "./audit";
 import { prisma } from "./db";
+import { activeOrgId } from "./org-context";
 import { emailConfigured, mailer } from "./notify";
 import { decrypt, encrypt, reviewUrl } from "./reviews";
 
@@ -82,7 +83,7 @@ export async function requestReview(user: SessionUser, linkId: string, input: { 
   if (valid.length > 50) throw new Error("Invite at most 50 people at once.");
   const message = input.message?.trim().slice(0, 2000) || null;
   const dueAt = dueFromDate(input.due);
-  const org = (await prisma.orgSettings.findUnique({ where: { id: "org" }, select: { name: true } }))?.name ?? "Carmia";
+  const org = (await prisma.orgSettings.findUnique({ where: { id: await activeOrgId() }, select: { name: true } }))?.name ?? "Carmia";
   const linkToken = decrypt(link.tokenEnc);
   const canEmail = emailConfigured().ok;
   const out: { email: string; url: string; emailed: boolean; error?: string }[] = [];
@@ -171,7 +172,7 @@ export async function reviewRequestTick(now = new Date()) {
     take: 100,
   });
   if (due.length && emailConfigured().ok) {
-    const org = (await prisma.orgSettings.findUnique({ where: { id: "org" }, select: { name: true } }))?.name ?? "Carmia";
+    const org = (await prisma.orgSettings.findUnique({ where: { id: await activeOrgId() }, select: { name: true } }))?.name ?? "Carmia";
     for (const r of due) {
       const claimed = await prisma.reviewRequest.updateMany({ where: { id: r.id, remindedAt: null }, data: { remindedAt: now } });
       if (claimed.count !== 1) continue;

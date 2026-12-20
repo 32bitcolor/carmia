@@ -2,9 +2,10 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { audit } from "./audit";
 import { hashPassword, revokeSessions } from "./auth";
-import { prisma } from "./db";
+import { rootPrisma } from "./db";
+import { withOrg } from "./org-context";
 import { emailConfigured, mailer } from "./notify";
-import { orgSettings } from "./org";
+import { orgSettingsFor, preSignInSettings } from "./org";
 import { passwordAllowed } from "./sso";
 
 /**
@@ -28,18 +29,21 @@ export async function requestPasswordReset(rawEmail: string, ip: string): Promis
   if (!email.includes("@")) throw new Error("Enter your email address.");
   // Limits (whether or not the account exists, so they reveal nothing): 3 links per address and 10 per network an hour.
   const hour = new Date(Date.now() - 3_600_000);
-  const [byIp, user] = await Promise.all([ip ? prisma.passwordReset.count({ where: { ip, createdAt: { gt: hour } } }) : 0, prisma.user.findUnique({ where: { email } })]);
+  const [byIp, user] = await Promise.all([ip ? rootPrisma.passwordReset.count({ where: { ip, createdAt: { gt: hour } } }) : 0, rootPrisma.user.findUnique({ where: { email } })]);
   if (byIp >= 10) throw new Error("Too many requests from your network. Try again in an hour.");
   if (!user || user.disabledAt) return;
-  const org = await orgSettings();
-  // Members who sign in with SSO only don't get a password to reset (silently, like an unknown address).
-  if (!passwordAllowed(org, user.role)) return;
-  if ((await prisma.passwordReset.count({ where: { userId: user.id, createdAt: { gt: hour } } })) >= 3) return;
+  // Members who sign in with SSO only (in every organization they belong to) don't get a password to reset
+  // (silently, like an unknown address).
+  const ms = await rootPrisma.membership.findMany({ where: { userId: user.id, disabledAt: null }, select: { orgId: true, role: true } });
+  let usable = false;
+  for (const m of ms) if (passwordAllowed(await orgSettingsFor(m.orgId), m.role)) usable = true;
+  if (!usable) return;
+  if ((await rootPrisma.passwordReset.count({ where: { userId: user.id, createdAt: { gt: hour } } })) >= 3) return;
   const token = randomBytes(32).toString("base64url");
-  await prisma.passwordReset.create({ data: { userId: user.id, tokenHash: sha(token), expiresAt: new Date(Date.now() + TTL_MS), ip } });
-  await audit({ id: user.id, name: user.name }, "auth.password-reset-requested", { type: "user", id: user.id, label: email });
+  await rootPrisma.passwordReset.create({ data: { userId: user.id, tokenHash: sha(token), expiresAt: new Date(Date.now() + TTL_MS), ip } });
+  await auditForUser(user.id, { id: user.id, name: user.name }, "auth.password-reset-requested", { type: "user", id: user.id, label: email });
   const link = resetUrl(token);
-  const name = org.name || "Carmia";
+  const name = (await preSignInSettings())?.name || "Carmia";
   await mailer()
     .sendMail({
       from: process.env.MAIL_FROM,
@@ -56,10 +60,24 @@ export async function requestPasswordReset(rawEmail: string, ip: string): Promis
     .catch((e) => console.error("[reset] email failed:", e instanceof Error ? e.message : e));
 }
 
+/** The longest minimum password length among the organizations this person belongs to (one password for all). */
+export async function minPasswordFor(userId: string): Promise<number> {
+  const ms = await rootPrisma.membership.findMany({ where: { userId }, select: { orgId: true } });
+  let min = (await preSignInSettings())?.minPasswordLength ?? 10;
+  for (const m of ms) min = Math.max(min, (await orgSettingsFor(m.orgId)).minPasswordLength);
+  return min;
+}
+
+/** Record an account event in each organization the person belongs to. */
+async function auditForUser(userId: string, ...args: Parameters<typeof audit>) {
+  const ms = await rootPrisma.membership.findMany({ where: { userId }, select: { orgId: true } });
+  for (const m of ms) await withOrg(m.orgId, () => audit(...args));
+}
+
 /** The reset a link points at, if it's still usable. */
 export async function findReset(token: string) {
   if (!/^[A-Za-z0-9_-]{30,64}$/.test(token)) return null;
-  const r = await prisma.passwordReset.findUnique({ where: { tokenHash: sha(token) }, include: { user: { select: { id: true, name: true, email: true, disabledAt: true } } } });
+  const r = await rootPrisma.passwordReset.findUnique({ where: { tokenHash: sha(token) }, include: { user: { select: { id: true, name: true, email: true, disabledAt: true } } } });
   if (!r || r.usedAt || r.expiresAt < new Date() || r.user.disabledAt) return null;
   return r;
 }
@@ -68,17 +86,17 @@ export async function findReset(token: string) {
 export async function completePasswordReset(token: string, password: string, confirm: string): Promise<{ email: string }> {
   const r = await findReset(token);
   if (!r) throw new Error("This link has expired or was already used. Ask for a new one.");
-  const min = (await orgSettings()).minPasswordLength;
+  const min = await minPasswordFor(r.userId);
   if (password.length < min) throw new Error(`Use a password of at least ${min} characters.`);
   if (password.length > 200) throw new Error("Use a password of at most 200 characters.");
   if (password !== confirm) throw new Error("The passwords don't match.");
   // Claim the link first, so two submissions can't both use it.
-  const claimed = await prisma.passwordReset.updateMany({ where: { id: r.id, usedAt: null }, data: { usedAt: new Date() } });
+  const claimed = await rootPrisma.passwordReset.updateMany({ where: { id: r.id, usedAt: null }, data: { usedAt: new Date() } });
   if (claimed.count !== 1) throw new Error("This link has expired or was already used. Ask for a new one.");
-  await prisma.user.update({ where: { id: r.userId }, data: { passwordHash: await hashPassword(password), mustChangePassword: false } });
+  await rootPrisma.user.update({ where: { id: r.userId }, data: { passwordHash: await hashPassword(password), mustChangePassword: false } });
   // Any other links still out there stop working, and every signed-in browser is signed out.
-  await prisma.passwordReset.updateMany({ where: { userId: r.userId, usedAt: null }, data: { usedAt: new Date() } });
+  await rootPrisma.passwordReset.updateMany({ where: { userId: r.userId, usedAt: null }, data: { usedAt: new Date() } });
   await revokeSessions(r.userId);
-  await audit({ id: r.user.id, name: r.user.name }, "auth.password-reset", { type: "user", id: r.user.id, label: r.user.email });
+  await auditForUser(r.userId, { id: r.user.id, name: r.user.name }, "auth.password-reset", { type: "user", id: r.user.id, label: r.user.email });
   return { email: r.user.email };
 }

@@ -7,8 +7,9 @@ import { promisify } from "node:util";
 import { cache } from "react";
 import type { Role } from "@/generated/prisma/client";
 import { clientIpFrom } from "./client-ip";
-import { prisma } from "./db";
-import { orgSettings } from "./org";
+import { rootPrisma } from "./db";
+import { setRequestOrgResolver } from "./org-context";
+import { orgSettingsFor } from "./org";
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 const COOKIE = "cf_session";
@@ -34,13 +35,58 @@ export async function verifyPassword(password: string, stored: string): Promise<
   return timingSafeEqual(actual, expected);
 }
 
-/** Start a session for this browser: a Session row (listable, revocable) whose id the cookie carries. */
-export async function startSession(userId: string) {
-  const days = Math.max(1, (await orgSettings()).sessionDays);
+type Entry = { orgId: string; role: Role; disabledAt: Date | null; org: { status: string } };
+
+/** Whether a session may work in an organization (docs/research/hosted-orgs-plan.md §5). */
+async function mayEnter(m: Entry | null | undefined, ssoOrgId: string | null): Promise<boolean> {
+  if (!m || m.disabledAt || m.org.status !== "ACTIVE") return false;
+  // A session an organization's single sign-on started stays in that organization.
+  if (ssoOrgId && ssoOrgId !== m.orgId) return false;
+  if (!ssoOrgId) {
+    // An organization that signs people in with SSO only (owners excepted) can't be entered with a password.
+    const s = await orgSettingsFor(m.orgId);
+    const sso = s.ssoEnabled && s.ssoIssuer && s.ssoClientId && s.ssoClientSecret;
+    if (sso && s.ssoPasswordSignIn === "owners" && m.role !== "OWNER") return false;
+  }
+  return true;
+}
+
+/**
+ * The organization a session should work in: the preferred one if it may, otherwise the one this person used
+ * last, otherwise their oldest membership. Null when they can't enter any.
+ */
+export async function pickOrg(userId: string, opts: { prefer?: string | null; ssoOrgId?: string | null } = {}): Promise<string | null> {
+  const ms = await rootPrisma.membership.findMany({ where: { userId }, include: { org: { select: { status: true } } }, orderBy: { createdAt: "asc" } });
+  const sso = opts.ssoOrgId ?? null;
+  const prefer = opts.prefer ?? (await rootPrisma.session.findFirst({ where: { userId, orgId: { not: null } }, orderBy: { lastSeenAt: "desc" }, select: { orgId: true } }))?.orgId;
+  const first = ms.find((m) => m.orgId === prefer);
+  if (await mayEnter(first, sso)) return first!.orgId;
+  for (const m of ms) if (await mayEnter(m, sso)) return m.orgId;
+  return null;
+}
+
+/** The organizations a person can switch to from this session. */
+export async function switchableOrgs(user: Pick<SessionUser, "id" | "ssoOrgId">) {
+  const ms = await rootPrisma.membership.findMany({ where: { userId: user.id }, include: { org: { select: { id: true, name: true, status: true } } }, orderBy: { createdAt: "asc" } });
+  const out: { id: string; name: string; role: Role }[] = [];
+  for (const m of ms) if (await mayEnter(m, user.ssoOrgId ?? null)) out.push({ id: m.org.id, name: m.org.name, role: m.role });
+  return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * Start a session for this browser: a Session row (listable, revocable) whose id the cookie carries.
+ * It works in the given organization (or the best one for this person); returns the organization, or null if they can't enter any.
+ */
+export async function startSession(userId: string, opts: { orgId?: string | null; ssoOrgId?: string | null } = {}): Promise<string | null> {
+  const orgId = await pickOrg(userId, { prefer: opts.orgId, ssoOrgId: opts.ssoOrgId });
+  if (!orgId) return null;
+  const days = Math.max(1, (await orgSettingsFor(orgId)).sessionDays);
   const h = await headers();
-  const session = await prisma.session.create({
+  const session = await rootPrisma.session.create({
     data: {
       userId,
+      orgId,
+      ssoOrgId: opts.ssoOrgId ?? null,
       userAgent: (h.get("user-agent") ?? "").slice(0, 300),
       ip: clientIpFrom(h),
       expiresAt: new Date(Date.now() + days * 86_400_000),
@@ -48,13 +94,23 @@ export async function startSession(userId: string) {
   });
   const token = await new SignJWT({ sid: session.id }).setProtectedHeader({ alg: "HS256" }).setSubject(userId).setIssuedAt().setExpirationTime(`${days * 86_400}s`).sign(key("SESSION_SECRET"));
   (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: "lax", secure: (process.env.PUBLIC_URL ?? "").startsWith("https:"), path: "/", maxAge: days * 86_400 });
-  await prisma.user.update({ where: { id: userId }, data: { lastActiveAt: new Date() } });
+  await rootPrisma.user.update({ where: { id: userId }, data: { lastActiveAt: new Date() } });
+  return orgId;
+}
+
+/** Switch this browser to another of the person's organizations. Returns false if they can't enter it. */
+export async function switchOrg(user: SessionUser, orgId: string): Promise<boolean> {
+  if (!user.sessionId) return false;
+  const m = await rootPrisma.membership.findUnique({ where: { orgId_userId: { orgId, userId: user.id } }, include: { org: { select: { status: true } } } });
+  if (!(await mayEnter(m, user.ssoOrgId ?? null))) return false;
+  await rootPrisma.session.update({ where: { id: user.sessionId }, data: { orgId } });
+  return true;
 }
 
 /** Sign this browser out (the session is revoked, not just the cookie dropped). */
 export async function endSession() {
   const u = await currentUser();
-  if (u?.sessionId) await prisma.session.updateMany({ where: { id: u.sessionId, revokedAt: null }, data: { revokedAt: new Date() } });
+  if (u?.sessionId) await rootPrisma.session.updateMany({ where: { id: u.sessionId, revokedAt: null }, data: { revokedAt: new Date() } });
   (await cookies()).delete(COOKIE);
 }
 
@@ -62,38 +118,80 @@ export interface SessionUser {
   id: string;
   email: string;
   name: string;
+  /** The person's role in the active organization. */
   role: Role;
+  /** The active organization. */
+  orgId: string;
+  /** An operator of this install (the hosted service's super-admin). */
+  operator?: boolean;
   /** Present for browser sessions (not for AI tokens). */
   sessionId?: string;
+  /** Set when an organization's single sign-on started this session (it stays in that organization). */
+  ssoOrgId?: string | null;
   mustChangePassword?: boolean;
 }
 
 const SEEN_EVERY = 5 * 60_000;
 
-/** The signed-in user, or null. Cached per request. Revoked, expired or idle sessions and suspended members are signed out. */
+/**
+ * The signed-in user in their active organization, or null. Cached per request. Revoked, expired or idle
+ * sessions, suspended accounts, and people who can no longer enter any organization are signed out.
+ */
 export const currentUser = cache(async (): Promise<SessionUser | null> => {
-  const token = (await cookies()).get(COOKIE)?.value;
+  let token: string | undefined;
+  try {
+    token = (await cookies()).get(COOKIE)?.value;
+  } catch {
+    return null; // not in a request
+  }
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, key("SESSION_SECRET"));
     if (typeof payload.sid !== "string") return null;
-    const s = await prisma.session.findUnique({ where: { id: payload.sid }, include: { user: { select: { id: true, email: true, name: true, role: true, disabledAt: true, mustChangePassword: true } } } });
+    const s = await rootPrisma.session.findUnique({ where: { id: payload.sid }, include: { user: { select: { id: true, email: true, name: true, operator: true, disabledAt: true, mustChangePassword: true } } } });
     if (!s || s.revokedAt || s.expiresAt < new Date() || s.user.disabledAt || s.userId !== payload.sub) return null;
-    const idle = (await orgSettings()).idleTimeoutHours;
+    // The active organization, or (if this person was removed from it, or it was suspended) another one.
+    let m = s.orgId ? await rootPrisma.membership.findUnique({ where: { orgId_userId: { orgId: s.orgId, userId: s.userId } }, include: { org: { select: { status: true } } } }) : null;
+    if (!(await mayEnter(m, s.ssoOrgId))) {
+      const next = await pickOrg(s.userId, { ssoOrgId: s.ssoOrgId });
+      if (!next) return null;
+      await rootPrisma.session.update({ where: { id: s.id }, data: { orgId: next } });
+      m = await rootPrisma.membership.findUnique({ where: { orgId_userId: { orgId: next, userId: s.userId } }, include: { org: { select: { status: true } } } });
+      if (!m) return null;
+    }
+    const idle = (await orgSettingsFor(m!.orgId)).idleTimeoutHours;
     if (idle > 0 && Date.now() - s.lastSeenAt.getTime() > idle * 3_600_000) {
-      await prisma.session.update({ where: { id: s.id }, data: { revokedAt: new Date() } });
+      await rootPrisma.session.update({ where: { id: s.id }, data: { revokedAt: new Date() } });
       return null;
     }
     if (Date.now() - s.lastSeenAt.getTime() > SEEN_EVERY) {
       const now = new Date();
-      await prisma.$transaction([prisma.session.update({ where: { id: s.id }, data: { lastSeenAt: now } }), prisma.user.update({ where: { id: s.userId }, data: { lastActiveAt: now } })]);
+      await rootPrisma.$transaction([rootPrisma.session.update({ where: { id: s.id }, data: { lastSeenAt: now } }), rootPrisma.user.update({ where: { id: s.userId }, data: { lastActiveAt: now } })]);
     }
     const { disabledAt: _d, ...user } = s.user;
     void _d;
-    return { ...user, sessionId: s.id };
+    return { ...user, role: m!.role, orgId: m!.orgId, sessionId: s.id, ssoOrgId: s.ssoOrgId };
   } catch {
     return null;
   }
+});
+
+// Pages, actions and routes with a browser session work in its active organization (lib/org-context.ts).
+// Memoized per request (the cookies object is per request), so a page's many queries resolve it once.
+const orgMemo = new WeakMap<object, Promise<string | null>>();
+setRequestOrgResolver(async () => {
+  let jar: object;
+  try {
+    jar = await cookies();
+  } catch {
+    return null;
+  }
+  let p = orgMemo.get(jar);
+  if (!p) {
+    p = currentUser().then((u) => u?.orgId ?? null);
+    orgMemo.set(jar, p);
+  }
+  return p;
 });
 
 export async function requireUser(): Promise<SessionUser> {
@@ -113,13 +211,20 @@ export async function requireOwner(): Promise<SessionUser> {
   return u;
 }
 
+/** An operator of this install (Admin → Organizations). */
+export async function requireOperator(): Promise<SessionUser> {
+  const u = await requireUser();
+  if (!u.operator) redirect("/");
+  return u;
+}
+
 /** Sign a member out everywhere (optionally keeping one session, e.g. the current browser). */
 export async function revokeSessions(userId: string, keep?: string) {
-  await prisma.session.updateMany({ where: { userId, revokedAt: null, ...(keep && { id: { not: keep } }) }, data: { revokedAt: new Date() } });
+  await rootPrisma.session.updateMany({ where: { userId, revokedAt: null, ...(keep && { id: { not: keep } }) }, data: { revokedAt: new Date() } });
 }
 
 /** Short-lived token the browser presents to the collab server for one course. */
-export async function mintCollabToken(user: SessionUser, courseId: string): Promise<string> {
+export async function mintCollabToken(user: Pick<SessionUser, "id" | "role" | "name">, courseId: string): Promise<string> {
   return new SignJWT({ course: courseId, role: user.role, name: user.name })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(user.id)

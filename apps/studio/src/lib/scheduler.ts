@@ -1,6 +1,8 @@
 import "server-only";
 import type { SessionUser } from "./auth";
-import { prisma } from "./db";
+import { prisma, rootPrisma } from "./db";
+import { orgSettingsFor } from "./org";
+import { withOrg } from "./org-context";
 import { screenCaptureEnabled } from "./features";
 import { isDue } from "./schedule";
 
@@ -18,26 +20,40 @@ export function startScheduler() {
   g.__cfScheduler = setInterval(() => {
     void tick().catch((e) => console.error("[scheduler]", e instanceof Error ? e.message : e));
     // Review requests: reminders the day before the due date, and a notice when it passes.
-    void import("./review-requests").then((r) => r.reviewRequestTick()).catch((e) => console.error("[review-request]", e instanceof Error ? e.message : e));
+    void import("./review-requests")
+      .then(async (r) => {
+        for (const o of await activeOrgs()) await withOrg(o.id, () => r.reviewRequestTick());
+      })
+      .catch((e) => console.error("[review-request]", e instanceof Error ? e.message : e));
   }, TICK_MS);
   g.__cfScheduler.unref?.();
 }
 
-/** Start the refresh runs that are due now; returns the run ids. */
+/** Start the refresh runs that are due now, in every active organization; returns the run ids. */
 export async function tick(now = new Date()): Promise<string[]> {
   if (!screenCaptureEnabled()) return [];
+  const started: string[] = [];
+  for (const o of await activeOrgs()) started.push(...(await withOrg(o.id, () => tickOrg(now, o.id))));
+  return started;
+}
+
+/** Every active organization (background work runs in each in turn). */
+export const activeOrgs = () => rootPrisma.organization.findMany({ where: { status: "ACTIVE" }, select: { id: true }, orderBy: { createdAt: "asc" } });
+
+async function tickOrg(now: Date, orgId: string): Promise<string[]> {
   const profiles = await prisma.captureProfile.findMany({ where: { schedule: { in: ["daily", "weekly"] } }, include: { createdBy: true, _count: { select: { recipes: true } } } });
   if (!profiles.length) return [];
-  const timezone = (await prisma.orgSettings.findUnique({ where: { id: "org" }, select: { timezone: true } }))?.timezone ?? "UTC";
+  const timezone = (await orgSettingsFor(orgId)).timezone || "UTC";
   const started: string[] = [];
   for (const p of profiles) {
     if (!isDue(now, timezone, p, p.lastScheduledAt)) continue;
     const claimed = await prisma.captureProfile.updateMany({ where: { id: p.id, lastScheduledAt: p.lastScheduledAt }, data: { lastScheduledAt: now } });
     if (claimed.count !== 1 || !p._count.recipes) continue;
     // The profile's creator runs it while they're still an active owner; otherwise any active owner.
-    const runner = p.createdBy.role === "OWNER" && !p.createdBy.disabledAt ? p.createdBy : await prisma.user.findFirst({ where: { role: "OWNER", disabledAt: null }, orderBy: { createdAt: "asc" } });
+    const owners = await prisma.membership.findMany({ where: { role: "OWNER", disabledAt: null, user: { disabledAt: null } }, include: { user: true }, orderBy: { createdAt: "asc" } });
+    const runner = owners.find((m) => m.userId === p.createdById) ?? owners[0];
     if (!runner) continue;
-    const user: SessionUser = { id: runner.id, email: runner.email, name: runner.name, role: runner.role };
+    const user: SessionUser = { id: runner.user.id, email: runner.user.email, name: runner.user.name, role: runner.role, orgId };
     const { startRefresh } = await import("./capture-refresh");
     started.push(await startRefresh(user, { profileId: p.id }, undefined, "scheduled"));
     console.log(`[scheduler] started a scheduled refresh of “${p.name}”`);

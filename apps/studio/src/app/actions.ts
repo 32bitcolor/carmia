@@ -7,9 +7,11 @@ import { audit, clientIp } from "@/lib/audit";
 import { LoginThrottle } from "@/lib/login-throttle";
 import { currentUser, endSession, hashPassword, requireUser, revokeSessions, startSession, verifyPassword } from "@/lib/auth";
 import { createCourse } from "@/lib/courses";
-import { prisma } from "@/lib/db";
+import { prisma, rootPrisma } from "@/lib/db";
+import { accountIsOnlyHere, addMembership, memberOf, ONLY_HERE, otherOwners, setRole } from "@/lib/members";
+import { withOrg } from "@/lib/org-context";
 import { TEMPLATES, type TemplateId } from "@/lib/templates";
-import { orgSettings } from "@/lib/org";
+import { orgSettings, orgSettingsFor, preSignInSettings } from "@/lib/org";
 import { passwordAllowed } from "@/lib/sso";
 import { safeNext } from "@/lib/safe-next";
 import { startingCourse } from "@/lib/format-presets";
@@ -18,7 +20,7 @@ export type FormState = { error?: string } | undefined;
 
 export async function setupAction(_: FormState, form: FormData): Promise<FormState> {
   // First-run only: the first account becomes the owner.
-  if ((await prisma.user.count()) > 0) return { error: "Setup is already complete. Sign in instead." };
+  if ((await rootPrisma.user.count()) > 0) return { error: "Setup is already complete. Sign in instead." };
   // On a public server, only someone holding SETUP_TOKEN (from the server's .env) can claim ownership.
   const required = process.env.SETUP_TOKEN;
   if (required && form.get("token") !== required) return { error: "This setup link is invalid. Use the link with the setup token." };
@@ -27,8 +29,12 @@ export async function setupAction(_: FormState, form: FormData): Promise<FormSta
   const password = String(form.get("password") ?? "");
   if (!name || !email.includes("@")) return { error: "Enter your name and a valid email." };
   if (password.length < 10) return { error: "Use a password of at least 10 characters." };
-  const user = await prisma.user.create({ data: { name, email, passwordHash: await hashPassword(password), role: "OWNER" } });
-  await startSession(user.id);
+  const user = await prisma.user.create({ data: { name, email, passwordHash: await hashPassword(password), operator: true } });
+  // The first account owns the install's organization (created by the migration) and operates the install.
+  const org = await rootPrisma.organization.findFirst({ orderBy: { createdAt: "asc" } });
+  if (!org) return { error: "This install has no organization. Run the database migrations, then try again." };
+  await rootPrisma.membership.create({ data: { orgId: org.id, userId: user.id, role: "OWNER" } });
+  await startSession(user.id, { orgId: org.id });
   await audit(user, "member.added", { type: "user", id: user.id, label: email }, { role: "OWNER", setup: true });
   redirect("/");
 }
@@ -41,12 +47,12 @@ const dummyHash = async () => (g.__cfDummyHash ??= await hashPassword("not-a-rea
 export async function loginAction(_: FormState, form: FormData): Promise<FormState> {
   const email = String(form.get("email") ?? "").trim().toLowerCase().slice(0, 320);
   const password = String(form.get("password") ?? "");
-  const limit = (await orgSettings()).lockoutAttempts;
+  const limit = (await preSignInSettings())?.lockoutAttempts ?? 10;
   const ip = await clientIp();
   const wait = throttle.blocked(email, ip, limit);
   if (wait === "ip") return { error: "Too many failed sign-ins from your network. Wait 15 minutes and try again." };
   if (wait === "email") return { error: "Too many attempts. Wait 15 minutes, or ask an owner to reset your password." };
-  const user = await prisma.user.findUnique({ where: { email } });
+  const user = await rootPrisma.user.findUnique({ where: { email } });
   // Unknown emails still cost a password check, so response time doesn't reveal who has an account.
   const valid = await verifyPassword(password, user?.passwordHash ?? (await dummyHash()));
   if (!user || !valid) {
@@ -55,10 +61,15 @@ export async function loginAction(_: FormState, form: FormData): Promise<FormSta
     return { error: "Email or password is incorrect." };
   }
   if (user.disabledAt) return { error: "This account is suspended. Ask an owner of this Carmia to reactivate it." };
-  if (!passwordAllowed(await orgSettings(), user.role)) return { error: "This Carmia uses single sign-on. Use the sign-in button above." };
   throttle.succeed(email);
-  await startSession(user.id);
-  await audit(user, "auth.sign-in", { type: "user", id: user.id, label: email });
+  const active = await startSession(user.id);
+  if (!active) {
+    // Every organization they belong to is suspended, removed them, or signs people in with SSO only.
+    const ms = await rootPrisma.membership.findMany({ where: { userId: user.id, disabledAt: null, org: { status: "ACTIVE" } }, select: { orgId: true, role: true } });
+    for (const m of ms) if (!passwordAllowed(await orgSettingsFor(m.orgId), m.role)) return { error: "Your organization uses single sign-on. Use its sign-in button instead." };
+    return { error: "Your account isn't part of an active organization. Ask an owner to add you." };
+  }
+  await withOrg(active, () => audit(user, "auth.sign-in", { type: "user", id: user.id, label: email }));
   if (user.mustChangePassword) redirect("/settings/account?tab=security&required=1");
   // Only same-site relative paths (prevents open redirects).
   redirect(safeNext(String(form.get("next") ?? "/")));
@@ -96,9 +107,8 @@ async function requireOwnerAction() {
   return user;
 }
 const temporaryPassword = async () => (await import("node:crypto")).randomBytes(12).toString("base64url");
-const otherOwners = (id: string) => prisma.user.count({ where: { role: "OWNER", disabledAt: null, id: { not: id } } });
 
-export type MemberState = { error?: string; created?: { name: string; email: string; password: string } } | undefined;
+export type MemberState = { error?: string; created?: { name: string; email: string; password: string }; joined?: { name: string; email: string } } | undefined;
 
 /** Owner adds a member; a one-time password is generated and shown once (they choose their own at first sign-in). */
 export async function addMemberAction(_: MemberState, form: FormData): Promise<MemberState> {
@@ -108,9 +118,18 @@ export async function addMemberAction(_: MemberState, form: FormData): Promise<M
   const role = String(form.get("role") ?? "EDITOR") as RoleName;
   if (!name || !email.includes("@")) return { error: "Enter a name and a valid email." };
   if (!ROLES.includes(role)) return { error: "Choose a role." };
-  if (await prisma.user.findUnique({ where: { email } })) return { error: "Someone with that email is already a member." };
+  const existing = await rootPrisma.user.findUnique({ where: { email } });
+  if (existing) {
+    // One account, many organizations: someone who already has a Carmia account joins with it.
+    if (await memberOf(existing.id)) return { error: "Someone with that email is already a member." };
+    await addMembership(existing.id, role);
+    await audit(me, "member.added", { type: "user", id: existing.id, label: email }, { role, existingAccount: true });
+    revalidatePath("/admin/members");
+    return { joined: { name: existing.name, email } };
+  }
   const password = await temporaryPassword();
-  const user = await prisma.user.create({ data: { name, email, role, passwordHash: await hashPassword(password), mustChangePassword: true } });
+  const user = await prisma.user.create({ data: { name, email, passwordHash: await hashPassword(password), mustChangePassword: true } });
+  await addMembership(user.id, role);
   await audit(me, "member.added", { type: "user", id: user.id, label: email }, { role });
   revalidatePath("/admin/members");
   return { created: { name, email, password } };
@@ -121,10 +140,10 @@ export async function changeRoleAction(form: FormData) {
   const id = String(form.get("id"));
   const role = String(form.get("role")) as RoleName;
   if (!ROLES.includes(role)) return;
-  const target = await prisma.user.findUnique({ where: { id } });
+  const target = await memberOf(id);
   if (!target || target.role === role) return;
   if (target.role === "OWNER" && (await otherOwners(id)) === 0) return; // keep at least one active owner
-  await prisma.user.update({ where: { id }, data: { role } });
+  await setRole(id, role);
   await audit(me, "member.role-changed", { type: "user", id, label: target.email }, { from: target.role, to: role });
   revalidatePath("/admin/members");
 }
@@ -135,7 +154,8 @@ export async function updateMemberAction(form: FormData) {
   const name = String(form.get("name") ?? "").trim();
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   if (!name || !email.includes("@")) return;
-  const clash = await prisma.user.findUnique({ where: { email } });
+  if (!(await memberOf(id)) || !(await accountIsOnlyHere(id))) return;
+  const clash = await rootPrisma.user.findUnique({ where: { email } });
   if (clash && clash.id !== id) return;
   const before = await prisma.user.update({ where: { id }, data: { name, email } });
   await audit(me, "member.updated", { type: "user", id, label: before.email });
@@ -147,11 +167,13 @@ export async function suspendMemberAction(form: FormData) {
   const me = await requireOwnerAction();
   const id = String(form.get("id"));
   if (id === me.id) return;
-  const target = await prisma.user.findUnique({ where: { id } });
-  if (!target || target.disabledAt) return;
+  const target = await memberOf(id);
+  if (!target || target.memberDisabledAt) return;
   if (target.role === "OWNER" && (await otherOwners(id)) === 0) return;
-  await prisma.user.update({ where: { id }, data: { disabledAt: new Date() } });
-  await revokeSessions(id);
+  // Suspended in this organization: they can't enter it and their tokens for it stop working. If it's their
+  // only organization, their sessions end too.
+  await prisma.membership.updateMany({ where: { userId: id }, data: { disabledAt: new Date() } });
+  if (await accountIsOnlyHere(id)) await revokeSessions(id);
   await audit(me, "member.suspended", { type: "user", id, label: target.email });
   revalidatePath("/admin/members");
 }
@@ -159,7 +181,9 @@ export async function suspendMemberAction(form: FormData) {
 export async function reactivateMemberAction(form: FormData) {
   const me = await requireOwnerAction();
   const id = String(form.get("id"));
-  const target = await prisma.user.update({ where: { id }, data: { disabledAt: null } });
+  const target = await memberOf(id);
+  if (!target) return;
+  await prisma.membership.updateMany({ where: { userId: id }, data: { disabledAt: null } });
   await audit(me, "member.reactivated", { type: "user", id, label: target.email });
   revalidatePath("/admin/members");
 }
@@ -171,6 +195,8 @@ export async function resetPasswordAction(_: ResetState, form: FormData): Promis
   const me = await requireOwnerAction();
   const id = String(form.get("id"));
   if (id === me.id) return { error: "Change your own password on your account page." };
+  if (!(await memberOf(id))) return { error: "No such member." };
+  if (!(await accountIsOnlyHere(id))) return { error: ONLY_HERE };
   const password = await temporaryPassword();
   const target = await prisma.user.update({ where: { id }, data: { passwordHash: await hashPassword(password), mustChangePassword: true } });
   await revokeSessions(id);
@@ -182,6 +208,7 @@ export async function signOutMemberAction(form: FormData) {
   const me = await requireOwnerAction();
   const id = String(form.get("id"));
   const target = await prisma.user.findUniqueOrThrow({ where: { id } });
+  if (id !== me.id && !(await accountIsOnlyHere(id))) return;
   await revokeSessions(id, id === me.id ? me.sessionId : undefined);
   await audit(me, "auth.sessions-revoked", { type: "user", id, label: target.email });
   revalidatePath("/admin/members");
@@ -193,9 +220,11 @@ export async function removeMemberAction(form: FormData) {
   const id = String(form.get("id"));
   if (id === me.id) return; // owners can't remove themselves
   const to = String(form.get("transferTo") || me.id);
-  const target = await prisma.user.findUnique({ where: { id } });
-  if (!target || to === id || !(await prisma.user.findUnique({ where: { id: to } }))) return;
+  const target = await memberOf(id);
+  if (!target || to === id || !(await memberOf(to))) return;
   if (target.role === "OWNER" && (await otherOwners(id)) === 0) return;
+  // Their account goes too only if this was their only organization.
+  const onlyHere = await accountIsOnlyHere(id);
   const moved = await prisma.course.count({ where: { ownerId: id } });
   await prisma.$transaction([
     prisma.course.updateMany({ where: { ownerId: id }, data: { ownerId: to } }),
@@ -204,8 +233,13 @@ export async function removeMemberAction(form: FormData) {
     prisma.blockTemplate.updateMany({ where: { createdById: id }, data: { createdById: to } }),
     prisma.libraryBank.updateMany({ where: { createdById: id }, data: { createdById: to } }),
     prisma.reviewLink.updateMany({ where: { createdById: id }, data: { createdById: to } }),
-    prisma.user.delete({ where: { id } }),
+    prisma.folderMember.deleteMany({ where: { userId: id } }),
+    prisma.courseShare.deleteMany({ where: { userId: id } }),
+    prisma.shortcut.deleteMany({ where: { userId: id } }),
+    prisma.apiToken.deleteMany({ where: { userId: id } }),
+    prisma.membership.deleteMany({ where: { userId: id } }),
   ]);
+  if (onlyHere) await rootPrisma.user.delete({ where: { id } });
   await audit(me, "member.removed", { type: "user", id, label: target.email }, { coursesMovedTo: to, courses: moved });
   revalidatePath("/admin/members");
 }

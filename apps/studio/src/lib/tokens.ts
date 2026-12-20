@@ -2,8 +2,8 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import type { TokenKind } from "@/generated/prisma/client";
 import type { SessionUser } from "./auth";
-import { prisma } from "./db";
-import { orgSettings } from "./org";
+import { prisma, rootPrisma } from "./db";
+import { orgSettingsFor } from "./org";
 
 export const hashToken = (t: string) => createHash("sha256").update(t).digest("hex");
 
@@ -31,19 +31,25 @@ export interface TokenAuth {
   tokenId: string;
 }
 
-/** Resolve an Authorization: Bearer header to a user. Refresh tokens are never accepted here. */
+/**
+ * Resolve an Authorization: Bearer header to a user in the token's organization. Refresh tokens are never
+ * accepted here. Callers run the request's work in withOrg(auth.user.orgId, …).
+ */
 export async function authenticateBearer(header: string | null): Promise<TokenAuth | null> {
   const m = header?.match(/^Bearer\s+(cf_[\w-]{20,})$/);
   if (!m) return null;
-  const row = await prisma.apiToken.findUnique({ where: { tokenHash: hashToken(m[1]!) }, include: { user: true, client: true } });
+  // Looked up across organizations: the token itself says which one it acts in.
+  const row = await rootPrisma.apiToken.findUnique({ where: { tokenHash: hashToken(m[1]!) }, include: { user: true, client: true, org: { select: { status: true } } } });
   if (!row || row.kind === "REFRESH" || (row.expiresAt && row.expiresAt < new Date())) return null;
-  // Suspended members' tokens stop working; owners can turn AI access off, or off for viewers.
-  if (row.user.disabledAt) return null;
-  const org = await orgSettings();
-  if (!org.aiEnabled || (row.user.role === "VIEWER" && !org.aiViewerAccess)) return null;
+  // Suspended accounts, members and organizations: their tokens stop working; owners can turn AI access off, or off for viewers.
+  if (row.user.disabledAt || row.org.status !== "ACTIVE") return null;
+  const member = await rootPrisma.membership.findUnique({ where: { orgId_userId: { orgId: row.orgId, userId: row.userId } } });
+  if (!member || member.disabledAt) return null;
+  const org = await orgSettingsFor(row.orgId);
+  if (!org.aiEnabled || (member.role === "VIEWER" && !org.aiViewerAccess)) return null;
   if (!row.lastUsedAt || Date.now() - row.lastUsedAt.getTime() > 5 * 60_000) {
-    await prisma.apiToken.update({ where: { id: row.id }, data: { lastUsedAt: new Date() } }).catch(() => {});
+    await rootPrisma.apiToken.update({ where: { id: row.id }, data: { lastUsedAt: new Date() } }).catch(() => {});
   }
-  const { id, email, name, role } = row.user;
-  return { user: { id, email, name, role }, agent: row.client?.name ?? row.name, tokenId: row.id };
+  const { id, email, name } = row.user;
+  return { user: { id, email, name, role: member.role, orgId: row.orgId }, agent: row.client?.name ?? row.name, tokenId: row.id };
 }

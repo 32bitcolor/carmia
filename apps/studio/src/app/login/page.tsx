@@ -3,10 +3,11 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { AuthCard } from "@/components/AuthCard";
 import { currentUser } from "@/lib/auth";
-import { prisma } from "@/lib/db";
-import { orgSettings } from "@/lib/org";
+import { rootPrisma } from "@/lib/db";
+import { SsoOrgForm } from "@/components/SsoOrgForm";
+import { soleOrg } from "@/lib/org";
 import { safeNext } from "@/lib/safe-next";
-import { ssoConfigured } from "@/lib/sso";
+import { anyOrgHasSso, ssoConfigured } from "@/lib/sso";
 import { signupEnabled } from "@/lib/tenants";
 import { loginAction } from "../actions";
 
@@ -17,16 +18,19 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { next, reset, sso_error, password } = await searchParams;
   const back = safeNext(next);
   if (await currentUser()) redirect(back);
-  if ((await prisma.user.count()) === 0) redirect("/setup");
-  const org = await orgSettings();
-  const named = org.name && org.name !== "Carmia";
-  const sso = ssoConfigured(org);
+  if ((await rootPrisma.user.count()) === 0) redirect("/setup");
+  // A self-hosted install (one organization) shows its name and SSO button. A shared install (web.carmia.io)
+  // shows plain "Sign in", and people whose organization uses SSO find it by its sign-in name.
+  const sole = await soleOrg();
+  const org = sole?.settings ?? null;
+  const named = org?.name && org.name !== "Carmia";
+  const sso = org ? ssoConfigured(org) : await anyOrgHasSso();
   // With SSO for everyone but owners, the password form is a way back in: tucked behind a link.
-  const ownersOnly = sso && org.ssoPasswordSignIn === "owners";
+  const ownersOnly = sso && org?.ssoPasswordSignIn === "owners";
   const showForm = !ownersOnly || password === "1";
   return (
     <AuthCard
-      title={named ? `Sign in to ${org.name}` : "Sign in"}
+      title={named ? `Sign in to ${org!.name}` : "Sign in"}
       subtitle={back.startsWith("/oauth/") ? "Sign in to connect an app to Carmia." : "Welcome back."}
       action={loginAction}
       submit="Sign in"
@@ -39,9 +43,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                 {sso_error.slice(0, 400)}
               </p>
             )}
-            <a href={`/auth/sso/start?next=${encodeURIComponent(back)}`} className="btn-primary h-11 w-full">
-              {org.ssoButtonLabel || "Sign in with SSO"}
-            </a>
+            {org ? (
+              <a href={`/auth/sso/start?next=${encodeURIComponent(back)}`} className="btn-primary h-11 w-full">
+                {org.ssoButtonLabel || "Sign in with SSO"}
+              </a>
+            ) : (
+              <SsoOrgForm next={back} />
+            )}
             {showForm ? (
               <p className="mt-4 flex items-center gap-3 text-[12px] text-ink-3" aria-hidden>
                 <span className="h-px flex-1 bg-line" /> or with a password <span className="h-px flex-1 bg-line" />

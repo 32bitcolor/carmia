@@ -1,5 +1,5 @@
-// Carmia studio. Single organization for now (plan §2.13); an Organization
-// model is added when multi-tenancy is needed.
+// Carmia studio. One install hosts one organization (self-hosted) or many (web.carmia.io).
+// Every per-organization model has orgId; lib/org-scope-map.ts classifies every model (docs/research/hosted-orgs-plan.md).
 
 generator client {
   provider = "prisma-client"
@@ -16,56 +16,131 @@ enum Role {
   VIEWER
 }
 
-model User {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  name         String
-  passwordHash String
-  role         Role      @default(EDITOR)
-  createdAt    DateTime  @default(now())
-  /// Suspended members can't sign in, and their sessions and AI tokens stop working.
-  disabledAt   DateTime?
-  /// Set when an owner resets the password: the member must choose a new one at next sign-in.
-  mustChangePassword Boolean @default(false)
-  lastActiveAt DateTime?
-  /// Single sign-on: the identity provider's subject ("sub") for this person, once they've signed in with SSO.
-  ssoSubject   String?   @unique
-  /// SCIM: the identity provider's id for this person (externalId), and whether SCIM manages the account.
+enum OrgStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+/// An organization. A self-hosted install has one ("default"); web.carmia.io hosts many, all under one domain.
+model Organization {
+  id                 String              @id @default(cuid())
+  name               String
+  /// The organization's sign-in name (for single sign-on on a shared install). Never a hostname or a path prefix.
+  slug               String              @unique
+  status             OrgStatus           @default(ACTIVE)
+  suspendedAt        DateTime?
+  suspendedReason    String?
+  createdAt          DateTime            @default(now())
+  settings           OrgSettings?
+  memberships        Membership[]
+  folders            Folder[]
+  folderMembers      FolderMember[]
+  courseShares       CourseShare[]
+  shortcuts          Shortcut[]
+  courses            Course[]
+  assets             Asset[]
+  imageFolders       ImageFolder[]
+  apiTokens          ApiToken[]
+  oAuthCodes         OAuthCode[]
+  brandKits          BrandKit[]
+  reviewLinks        ReviewLink[]
+  livePackages       LivePackage[]
+  surveyResponses    SurveyResponse[]
+  answerEvents       AnswerEvent[]
+  liveSessions       LiveSession[]
+  reviewRequests     ReviewRequest[]
+  reviewVersions     ReviewVersion[]
+  comments           Comment[]
+  blockTemplates     BlockTemplate[]
+  libraryBanks       LibraryBank[]
+  auditEvents        AuditEvent[]
+  captureProfiles    CaptureProfile[]
+  captureRecipes     CaptureRecipe[]
+  captureVersions    CaptureVersion[]
+  captureRuns        CaptureRun[]
+  courseImageUpdates CourseImageUpdate[]
+  notifications      Notification[]
+  courseSnapshots    CourseSnapshot[]
+  sourceFiles        SourceFile[]
+  fileReviews        FileReview[]
+  fileReviewVersions FileReviewVersion[]
+  fileComments       FileComment[]
+  deckPresentations  DeckPresentation[]
+  checkpointAnswers  CheckpointAnswer[]
+  ltiPlatforms       LtiPlatform[]
+  ltiRegistrations   LtiRegistration[]
+  scimGroups         ScimGroup[]
+  reviewCompletions  ReviewCompletion[]
+}
+
+/// A person's place in one organization: their role there, and that organization's identity links.
+model Membership {
+  orgId          String
+  org            Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           Role         @default(EDITOR)
+  /// Suspended in this organization: they can't enter it, and their tokens for it stop working.
+  disabledAt     DateTime?
+  /// Single sign-on: this organization's identity provider's subject ("sub") for this person.
+  ssoSubject     String?
+  /// SCIM: this organization's identity provider's id for this person (externalId), and whether SCIM manages the membership.
   scimExternalId String?
-  scimManaged  Boolean   @default(false)
-  scimGroups   ScimGroup[]
+  scimManaged    Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+
+  @@id([orgId, userId])
+  @@unique([orgId, ssoSubject])
+  @@index([userId])
+}
+
+model User {
+  id                 String              @id @default(cuid())
+  email              String              @unique
+  name               String
+  passwordHash       String
+  createdAt          DateTime            @default(now())
+  /// An operator of this install (the hosted service's super-admin): sees every organization, approves sign-ups, suspends orgs.
+  operator           Boolean             @default(false)
+  /// Account-wide suspension by an operator (organization owners suspend memberships instead).
+  disabledAt         DateTime?
+  memberships        Membership[]
+  /// Set when an owner resets the password: the member must choose a new one at next sign-in.
+  mustChangePassword Boolean             @default(false)
+  lastActiveAt       DateTime?
+  scimGroups         ScimGroup[]
   /// Personal interface preferences (see lib/preferences.ts).
-  preferences  Json      @default("{}")
-  sessions     Session[]
-  passwordResets PasswordReset[]
-  courses      Course[]
-  assets       Asset[]
-  apiTokens    ApiToken[]
-  brandKits    BrandKit[]
-  reviewLinks  ReviewLink[]
-  comments     Comment[]
-  fileReviews  FileReview[]
-  templates    BlockTemplate[]
-  libraryBanks LibraryBank[]
-  snapshots    CourseSnapshot[]
-  livePackages LivePackage[]
-  folders      Folder[]
-  folderShares FolderMember[]
-  courseShares CourseShare[]  @relation("SharedWith")
-  sharedByMe   CourseShare[]  @relation("SharedBy")
-  shortcuts    Shortcut[]
-  captureRuns  CaptureRun[]
-  notifications Notification[]
-  imageReviews CourseImageUpdate[] @relation("ImageReviewer")
-  captureProfiles CaptureProfile[]
-  captureRecipes  CaptureRecipe[]
-  deckPresentations DeckPresentation[]
+  preferences        Json                @default("{}")
+  sessions           Session[]
+  passwordResets     PasswordReset[]
+  courses            Course[]
+  assets             Asset[]
+  apiTokens          ApiToken[]
+  brandKits          BrandKit[]
+  reviewLinks        ReviewLink[]
+  comments           Comment[]
+  fileReviews        FileReview[]
+  templates          BlockTemplate[]
+  libraryBanks       LibraryBank[]
+  snapshots          CourseSnapshot[]
+  livePackages       LivePackage[]
+  folders            Folder[]
+  folderShares       FolderMember[]
+  courseShares       CourseShare[]       @relation("SharedWith")
+  sharedByMe         CourseShare[]       @relation("SharedBy")
+  shortcuts          Shortcut[]
+  captureRuns        CaptureRun[]
+  notifications      Notification[]
+  imageReviews       CourseImageUpdate[] @relation("ImageReviewer")
+  captureProfiles    CaptureProfile[]
+  captureRecipes     CaptureRecipe[]
+  deckPresentations  DeckPresentation[]
 }
 
 /// Who can see a course beyond its owner, people it's shared with and team-folder members.
 enum Visibility {
   PRIVATE // only the owner, people it's shared with, members of its team folder (and org owners)
-  ORG     // everyone in the organization, at their role's level
+  ORG // everyone in the organization, at their role's level
 }
 
 /// Edit or view access granted to a person (course share or team-folder member).
@@ -76,13 +151,16 @@ enum AccessLevel {
 
 enum FolderKind {
   PRIVATE // one person's folder
-  TEAM    // shared with its members
+  TEAM // shared with its members
 }
 
 /// A folder in the library. Private folders belong to one person; team folders
 /// are shared with their members (set on the top-level folder, inherited below).
 model Folder {
   id        String         @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId     String         @default(dbgenerated())
+  org       Organization   @relation(fields: [orgId], references: [id], onDelete: Cascade)
   name      String
   kind      FolderKind
   ownerId   String
@@ -100,116 +178,140 @@ model Folder {
 
   @@index([ownerId])
   @@index([parentId])
+  @@index([orgId])
 }
 
 model FolderMember {
   folderId String
-  folder   Folder      @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId    String       @default(dbgenerated())
+  org      Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  folder   Folder       @relation(fields: [folderId], references: [id], onDelete: Cascade)
   userId   String
-  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  level    AccessLevel @default(EDIT)
-  addedAt  DateTime    @default(now())
+  user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  level    AccessLevel  @default(EDIT)
+  addedAt  DateTime     @default(now())
 
   @@id([folderId, userId])
   @@index([userId])
+  @@index([orgId])
 }
 
 /// A course shared with one person.
 model CourseShare {
-  courseId  String
-  course    Course      @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  userId    String
-  user      User        @relation("SharedWith", fields: [userId], references: [id], onDelete: Cascade)
-  level     AccessLevel @default(EDIT)
+  courseId   String
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId      String       @default(dbgenerated())
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  course     Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User         @relation("SharedWith", fields: [userId], references: [id], onDelete: Cascade)
+  level      AccessLevel  @default(EDIT)
   sharedById String?
-  sharedBy  User?       @relation("SharedBy", fields: [sharedById], references: [id], onDelete: SetNull)
-  createdAt DateTime    @default(now())
+  sharedBy   User?        @relation("SharedBy", fields: [sharedById], references: [id], onDelete: SetNull)
+  createdAt  DateTime     @default(now())
 
   @@id([courseId, userId])
   @@index([userId])
+  @@index([orgId])
 }
 
 /// A personal shortcut to a course or folder (shown in the sidebar and the Shortcuts view).
 model Shortcut {
-  id        String   @id @default(cuid())
+  id        String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId     String       @default(dbgenerated())
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   courseId  String?
-  course    Course?  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  course    Course?      @relation(fields: [courseId], references: [id], onDelete: Cascade)
   folderId  String?
-  folder    Folder?  @relation(fields: [folderId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
+  folder    Folder?      @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  createdAt DateTime     @default(now())
 
   @@unique([userId, courseId])
   @@unique([userId, folderId])
   @@index([userId])
+  @@index([orgId])
 }
 
 model Course {
-  id          String   @id @default(cuid())
-  reviewLinks ReviewLink[]
-  comments    Comment[]
-  livePackages LivePackage[]
-  snapshots   CourseSnapshot[]
+  id            String             @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId         String             @default(dbgenerated())
+  org           Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  reviewLinks   ReviewLink[]
+  comments      Comment[]
+  livePackages  LivePackage[]
+  snapshots     CourseSnapshot[]
   /// Denormalized from the document for listing; the Yjs document is the source of truth.
-  title       String
+  title         String
   /// Yjs document state (Y.encodeStateAsUpdate). Written by the collab server.
-  yjsState    Bytes
-  ownerId     String
-  owner       User     @relation(fields: [ownerId], references: [id])
+  yjsState      Bytes
+  ownerId       String
+  owner         User               @relation(fields: [ownerId], references: [id])
   /// Denormalized course.locale (BCP 47), for listing translations.
-  locale      String   @default("en")
+  locale        String             @default("en")
   /// Set on a translated copy: the course it was translated from.
-  sourceId    String?
-  source      Course?  @relation("Translations", fields: [sourceId], references: [id], onDelete: SetNull)
-  translations Course[] @relation("Translations")
+  sourceId      String?
+  source        Course?            @relation("Translations", fields: [sourceId], references: [id], onDelete: SetNull)
+  translations  Course[]           @relation("Translations")
   /// New courses are private (see OrgSettings.defaultVisibility); courses from before sharing existed are ORG.
-  visibility  Visibility @default(PRIVATE)
+  visibility    Visibility         @default(PRIVATE)
   /// Where the course lives: null = the owner's "My courses"; otherwise a private or team folder.
-  folderId    String?
-  folder      Folder?  @relation(fields: [folderId], references: [id], onDelete: SetNull)
-  shares      CourseShare[]
-  shortcuts   Shortcut[]
-  sources     SourceFile[]
+  folderId      String?
+  folder        Folder?            @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  shares        CourseShare[]
+  shortcuts     Shortcut[]
+  sources       SourceFile[]
   presentations DeckPresentation[]
   /// In the Deleted tab (restorable); removed for good 30 days later.
-  deletedAt   DateTime?
-  deletedById String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  deletedAt     DateTime?
+  deletedById   String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
 
   @@index([updatedAt])
   @@index([sourceId])
   @@index([folderId])
   @@index([deletedAt])
+  @@index([orgId])
 }
 
 /// An uploaded file (images for now). Stored on disk under ASSET_DIR/<key>.
 model Asset {
-  id         String   @id @default(cuid())
-  key        String   @unique
+  id         String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId      String       @default(dbgenerated())
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  key        String       @unique
   name       String
   mime       String
   width      Int?
   height     Int?
   bytes      Int
   uploaderId String
-  uploader   User     @relation(fields: [uploaderId], references: [id])
-  createdAt  DateTime @default(now())
+  uploader   User         @relation(fields: [uploaderId], references: [id])
+  createdAt  DateTime     @default(now())
   /// Image library organization (images only; screenshots keep these on their recipe).
   folderId   String?
   folder     ImageFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
-  labels     String[] @default([])
+  labels     String[]     @default([])
   /// Default alt text when the image is placed in a course.
-  alt        String   @default("")
+  alt        String       @default("")
   archivedAt DateTime?
 
   @@index([folderId])
+  @@index([orgId])
 }
 
 /// A folder in the image library (organization-wide, nestable).
 model ImageFolder {
   id          String          @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId       String          @default(dbgenerated())
+  org         Organization    @relation(fields: [orgId], references: [id], onDelete: Cascade)
   name        String
   parentId    String?
   parent      ImageFolder?    @relation("FolderTree", fields: [parentId], references: [id], onDelete: Cascade)
@@ -221,83 +323,102 @@ model ImageFolder {
   recipes     CaptureRecipe[]
 
   @@index([parentId])
+  @@index([orgId])
 }
 
 enum TokenKind {
   PERSONAL // created by a user for Claude Code / scripts
-  OAUTH    // issued to an OAuth client (Claude.ai, ChatGPT connectors)
-  REFRESH  // OAuth refresh token
+  OAUTH // issued to an OAuth client (Claude.ai, ChatGPT connectors)
+  REFRESH // OAuth refresh token
 }
 
 /// Bearer tokens for the MCP endpoint. Only a SHA-256 hash is stored.
 model ApiToken {
-  id         String    @id @default(cuid())
+  id         String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId      String       @default(dbgenerated())
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   name       String
-  tokenHash  String    @unique
+  tokenHash  String       @unique
   /// First characters of the token, to help people recognize it ("cf_ab12…").
   prefix     String
   kind       TokenKind
   userId     String
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   clientId   String?
   client     OAuthClient? @relation(fields: [clientId], references: [id], onDelete: Cascade)
   expiresAt  DateTime?
   lastUsedAt DateTime?
-  createdAt  DateTime  @default(now())
+  createdAt  DateTime     @default(now())
 
   @@index([userId])
+  @@index([orgId])
 }
 
 /// OAuth 2.1 clients registered dynamically (RFC 7591) by MCP hosts.
 model OAuthClient {
-  id           String     @id @default(cuid())
+  id           String      @id @default(cuid())
   name         String
   redirectUris String[]
   /// Confidential clients an owner created (e.g. an MCP gateway): a hashed secret, checked at the token endpoint.
   secretHash   String?
-  createdAt    DateTime   @default(now())
+  /// Gateway clients belong to the organization whose owner created them (they only connect to it). Null: registered dynamically by an MCP host.
+  orgId        String?
+  createdAt    DateTime    @default(now())
   tokens       ApiToken[]
   codes        OAuthCode[]
 }
 
 /// Short-lived authorization codes (PKCE S256). Only a hash is stored.
 model OAuthCode {
-  codeHash      String      @id
+  codeHash      String       @id
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId         String       @default(dbgenerated())
+  org           Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   clientId      String
-  client        OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  client        OAuthClient  @relation(fields: [clientId], references: [id], onDelete: Cascade)
   userId        String
   redirectUri   String
   codeChallenge String
   expiresAt     DateTime
-  createdAt     DateTime    @default(now())
+  createdAt     DateTime     @default(now())
+
+  @@index([orgId])
 }
 
 /// An organization brand kit (packages/brand BrandKit document). Courses snapshot it when it's applied.
 model BrandKit {
-  id          String   @id @default(cuid())
+  id          String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId       String       @default(dbgenerated())
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   /// Denormalized from data.name for listing.
   name        String
   data        Json
   /// Incremented on every save, so courses can tell when their snapshot is stale.
-  version     Int      @default(1)
+  version     Int          @default(1)
   /// New courses start from the default kit.
-  isDefault   Boolean  @default(false)
+  isDefault   Boolean      @default(false)
   createdById String
-  createdBy   User     @relation(fields: [createdById], references: [id])
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdBy   User         @relation(fields: [createdById], references: [id])
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
 
   @@index([updatedAt])
+  @@index([orgId])
 }
 
 /// A shareable review link: a snapshot of the course that reviewers can open without an account.
 model ReviewLink {
-  id           String    @id @default(cuid())
+  id           String             @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId        String             @default(dbgenerated())
+  org          Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
   courseId     String
-  course       Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  course       Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
   title        String
   /// SHA-256 of the URL token (the token itself is shown once, in the link).
-  tokenHash    String    @unique
+  tokenHash    String             @unique
   /// The token, AES-256-GCM encrypted with the server secret, so studio users can copy the link again.
   tokenEnc     String
   /// The course document reviewers see (the current version; earlier ones are in ReviewVersion).
@@ -306,84 +427,96 @@ model ReviewLink {
   expiresAt    DateTime?
   revokedAt    DateTime?
   /// Reviewers can still open the link and read comments, but can't add any (Rise's "Disable comments").
-  commentsOff  Boolean   @default(false)
+  commentsOff  Boolean            @default(false)
   /// The current version's number (Review 360's versions): "Publish latest changes" adds one.
-  version      Int       @default(1)
+  version      Int                @default(1)
   versions     ReviewVersion[]
   requests     ReviewRequest[]
   completions  ReviewCompletion[]
   createdById  String
-  createdBy    User      @relation(fields: [createdById], references: [id])
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  createdBy    User               @relation(fields: [createdById], references: [id])
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
   comments     Comment[]
 
   @@index([courseId])
+  @@index([orgId])
 }
 
 /// A live LMS package: a small shim uploaded to the LMS once, which loads the published version of the course from this server at every launch.
 model LivePackage {
-  id          String    @id @default(cuid())
-  courseId    String
-  course      Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  id               String           @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId            String           @default(dbgenerated())
+  org              Organization     @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  courseId         String
+  course           Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
   /// scorm12 | scorm2004 | xapi | cmi5, or web: a share link (Rise's Quick Share) learners open at /s/<token>
-  standard    String
-  title       String
+  standard         String
+  title            String
   /// SHA-256 of the URL token baked into the package.
-  tokenHash   String    @unique
+  tokenHash        String           @unique
   /// The token, AES-256-GCM encrypted with the server secret, so the package can be downloaded again.
-  tokenEnc    String
+  tokenEnc         String
   /// The course learners get (replaced by "Publish update").
-  snapshot    Json
-  version     Int       @default(1)
-  publishedAt DateTime  @default(now())
-  revokedAt   DateTime?
-  launches    Int       @default(0)
-  lastLaunchAt DateTime?
+  snapshot         Json
+  version          Int              @default(1)
+  publishedAt      DateTime         @default(now())
+  revokedAt        DateTime?
+  launches         Int              @default(0)
+  lastLaunchAt     DateTime?
   /// Tell returning learners the course was updated since their last visit.
-  notifyUpdates Boolean @default(false)
+  notifyUpdates    Boolean          @default(false)
   /// Learners start again after an update (their earlier progress is set aside).
-  resetOnUpdate Boolean @default(false)
+  resetOnUpdate    Boolean          @default(false)
   /// Share links: ask learners who they are first. off | name | email (name and email).
-  guestbook   String    @default("off")
+  guestbook        String           @default("off")
   /// Share links: how many people are expected, for the completion rate.
   expectedAudience Int?
   /// Share links: the link stops working after this.
-  expiresAt   DateTime?
+  expiresAt        DateTime?
   /// Share links: learners enter this password first (scrypt hash; null = no password).
-  passwordHash String?
-  createdById String
-  createdBy   User      @relation(fields: [createdById], references: [id])
-  createdAt   DateTime  @default(now())
-  sessions    LiveSession[]
-  surveyResponses SurveyResponse[]
-  answerEvents  AnswerEvent[]
+  passwordHash     String?
+  createdById      String
+  createdBy        User             @relation(fields: [createdById], references: [id])
+  createdAt        DateTime         @default(now())
+  sessions         LiveSession[]
+  surveyResponses  SurveyResponse[]
+  answerEvents     AnswerEvent[]
 
   @@index([courseId])
+  @@index([orgId])
 }
 
 /// One learner's submitted survey block (Rise's Survey), from a live package. Anonymous: the launch's random session id only.
 model SurveyResponse {
-  id            String      @id @default(cuid())
+  id            String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId         String       @default(dbgenerated())
+  org           Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   livePackageId String
-  livePackage   LivePackage @relation(fields: [livePackageId], references: [id], onDelete: Cascade)
+  livePackage   LivePackage  @relation(fields: [livePackageId], references: [id], onDelete: Cascade)
   session       String
   blockId       String
   lessonId      String?
   /// [{ questionId, value }] where value is a number (scale/sentiment), choice id, choice ids, or text.
   answers       Json
-  version       Int         @default(1)
-  createdAt     DateTime    @default(now())
+  version       Int          @default(1)
+  createdAt     DateTime     @default(now())
 
   @@unique([livePackageId, session, blockId])
   @@index([livePackageId, blockId])
+  @@index([orgId])
 }
 
 /// One submitted answer to a knowledge check or quiz question, from a live package or share link (question analytics). Anonymous like survey responses.
 model AnswerEvent {
-  id            String      @id @default(cuid())
+  id            String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId         String       @default(dbgenerated())
+  org           Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   livePackageId String
-  livePackage   LivePackage @relation(fields: [livePackageId], references: [id], onDelete: Cascade)
+  livePackage   LivePackage  @relation(fields: [livePackageId], references: [id], onDelete: Cascade)
   session       String
   /// kc (knowledge check, interactive video) | quiz
   source        String
@@ -400,28 +533,32 @@ model AnswerEvent {
   /// 1 guessing, 2 fairly sure, 3 certain (questions that ask).
   confidence    Int?
   latencyMs     Int?
-  version       Int         @default(1)
-  createdAt     DateTime    @default(now())
+  version       Int          @default(1)
+  createdAt     DateTime     @default(now())
 
   @@index([livePackageId, questionId])
   @@index([livePackageId, session, questionId])
+  @@index([orgId])
 }
 
 /// One learner launch of a live package, as the player reports it. Anonymous: a random id the player makes at launch, no name, email or LMS id.
 model LiveSession {
-  id            String      @id @default(cuid())
+  id            String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId         String       @default(dbgenerated())
+  org           Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   livePackageId String
-  livePackage   LivePackage @relation(fields: [livePackageId], references: [id], onDelete: Cascade)
+  livePackage   LivePackage  @relation(fields: [livePackageId], references: [id], onDelete: Cascade)
   /// Random per launch, made in the learner's browser.
   session       String
   /// completed | passed | failed | incomplete
-  status        String      @default("incomplete")
+  status        String       @default("incomplete")
   /// 0..1, the share of lessons done.
-  progress      Float       @default(0)
+  progress      Float        @default(0)
   /// Best score of the deciding quiz, 0..100.
   score         Int?
   /// The package version this launch ran.
-  version       Int         @default(1)
+  version       Int          @default(1)
   /// Share links with a guestbook: who the learner said they are (deleted with the link).
   guestName     String?
   guestEmail    String?
@@ -433,12 +570,13 @@ model LiveSession {
   ltiScoreSent  String?
   /// LTI launches keep the learner's progress here (there's no SCORM suspend data), so it follows them between devices.
   state         Json?
-  startedAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  startedAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
   finishedAt    DateTime?
 
   @@unique([livePackageId, session])
   @@index([livePackageId, status])
+  @@index([orgId])
 }
 
 enum CommentStatus {
@@ -449,17 +587,20 @@ enum CommentStatus {
 /// A comment pinned to a block (or a lesson), from a reviewer or a studio user. Replies set parentId.
 /// A person asked to review a link (Review 360's "Request review"): emailed an invite with a message and due date.
 model ReviewRequest {
-  id                String     @id @default(cuid())
+  id                String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId             String       @default(dbgenerated())
+  org               Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   reviewLinkId      String
-  reviewLink        ReviewLink @relation(fields: [reviewLinkId], references: [id], onDelete: Cascade)
+  reviewLink        ReviewLink   @relation(fields: [reviewLinkId], references: [id], onDelete: Cascade)
   email             String
   message           String?
   dueAt             DateTime?
   /// SHA-256 of the invite token in the reviewer's link (?invite=…); the token, sealed, so the team can copy it again.
-  tokenHash         String     @unique
+  tokenHash         String       @unique
   tokenEnc          String
   createdById       String
-  createdAt         DateTime   @default(now())
+  createdAt         DateTime     @default(now())
   emailedAt         DateTime?
   openedAt          DateTime?
   doneAt            DateTime?
@@ -467,79 +608,96 @@ model ReviewRequest {
   overdueNotifiedAt DateTime?
 
   @@index([reviewLinkId])
+  @@index([orgId])
 }
 
 /// One published version of a review link (the snapshot reviewers saw). The newest is also on ReviewLink.snapshot.
 model ReviewVersion {
-  id           String     @id @default(cuid())
+  id           String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId        String       @default(dbgenerated())
+  org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   reviewLinkId String
-  reviewLink   ReviewLink @relation(fields: [reviewLinkId], references: [id], onDelete: Cascade)
+  reviewLink   ReviewLink   @relation(fields: [reviewLinkId], references: [id], onDelete: Cascade)
   number       Int
   snapshot     Json
   createdById  String?
-  createdAt    DateTime   @default(now())
+  createdAt    DateTime     @default(now())
 
   @@unique([reviewLinkId, number])
+  @@index([orgId])
 }
 
 model Comment {
-  id           String        @id @default(cuid())
-  courseId     String
-  course       Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  reviewLinkId String?
-  reviewLink   ReviewLink?   @relation(fields: [reviewLinkId], references: [id], onDelete: SetNull)
+  id            String        @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId         String        @default(dbgenerated())
+  org           Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  courseId      String
+  course        Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  reviewLinkId  String?
+  reviewLink    ReviewLink?   @relation(fields: [reviewLinkId], references: [id], onDelete: SetNull)
   /// The review version the comment was made on (null for team comments and comments from before versions).
   reviewVersion Int?
-  lessonId     String?
-  blockId      String?
+  lessonId      String?
+  blockId       String?
   /// What the block said when the comment was made (helps after edits).
-  context      String?
-  parentId     String?
-  parent       Comment?      @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
-  replies      Comment[]     @relation("Replies")
-  authorName   String
-  authorEmail  String?
-  userId       String?
-  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
-  body         String
-  status       CommentStatus @default(OPEN)
-  resolvedAt   DateTime?
-  createdAt    DateTime      @default(now())
+  context       String?
+  parentId      String?
+  parent        Comment?      @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies       Comment[]     @relation("Replies")
+  authorName    String
+  authorEmail   String?
+  userId        String?
+  user          User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  body          String
+  status        CommentStatus @default(OPEN)
+  resolvedAt    DateTime?
+  createdAt     DateTime      @default(now())
 
   @@index([courseId, status])
+  @@index([orgId])
 }
 
 /// A reusable run of blocks, shared across the organization. Inserting one gives every block a fresh id.
 model BlockTemplate {
-  id          String   @id @default(cuid())
+  id          String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId       String       @default(dbgenerated())
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   name        String
-  description String   @default("")
+  description String       @default("")
   /// Block[] (validated with the course schema on save and on insert).
   blocks      Json
   createdById String
-  createdBy   User     @relation(fields: [createdById], references: [id], onDelete: Cascade)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdBy   User         @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
 
   @@index([updatedAt])
+  @@index([orgId])
 }
 
 /// A question bank shared across the organization. A course adds a linked copy (so players, exports and
 /// LMS packages never depend on the library) and can update it when `version` moves on.
 model LibraryBank {
-  id          String   @id @default(cuid())
+  id          String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId       String       @default(dbgenerated())
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   title       String
-  description String   @default("")
+  description String       @default("")
   /// Question[] (validated with the question schema on save).
   questions   Json
   /// Bumped on every change to the questions or title, so courses can tell their copy is behind.
-  version     Int      @default(1)
+  version     Int          @default(1)
   createdById String
-  createdBy   User     @relation(fields: [createdById], references: [id], onDelete: Cascade)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdBy   User         @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
 
   @@index([updatedAt])
+  @@index([orgId])
 }
 
 /// A signed-in browser. The session cookie carries its id, so it can be listed and revoked.
@@ -553,16 +711,23 @@ model Session {
   lastSeenAt DateTime  @default(now())
   expiresAt  DateTime
   revokedAt  DateTime?
+  /// The organization this browser is working in (switchable).
+  orgId      String?
+  /// Set when an organization's single sign-on started this session: it stays in that organization.
+  ssoOrgId   String?
 
   @@index([userId])
 }
 
 /// Who did what, for owners (lib/audit.ts). Actor and target names are copied so entries survive deletions.
 model AuditEvent {
-  id          String   @id @default(cuid())
-  at          DateTime @default(now())
+  id          String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId       String       @default(dbgenerated())
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  at          DateTime     @default(now())
   actorId     String?
-  actorName   String   @default("")
+  actorName   String       @default("")
   action      String
   targetType  String?
   targetId    String?
@@ -572,102 +737,113 @@ model AuditEvent {
 
   @@index([at])
   @@index([action])
+  @@index([orgId])
 }
 
 /// Organization-wide settings and policies (a single row, id "org").
 model OrgSettings {
-  id                        String   @id @default("org")
-  name                      String   @default("Carmia")
+  /// The organization's id.
+  id                        String       @id
+  org                       Organization @relation(fields: [id], references: [id], onDelete: Cascade)
+  name                      String       @default("Carmia")
   logoSrc                   String?
   /// Who can see a new course: PRIVATE (Rise-style: the author, plus sharing and team folders) or ORG (everyone).
-  defaultVisibility         Visibility @default(PRIVATE)
+  defaultVisibility         Visibility   @default(PRIVATE)
   /// Security
-  minPasswordLength         Int      @default(10)
-  sessionDays               Int      @default(30)
-  idleTimeoutHours          Int      @default(0)
-  lockoutAttempts           Int      @default(10)
+  minPasswordLength         Int          @default(10)
+  sessionDays               Int          @default(30)
+  idleTimeoutHours          Int          @default(0)
+  lockoutAttempts           Int          @default(10)
   /// Review links
-  reviewLinksEnabled        Boolean  @default(true)
-  reviewLinkRequirePassword Boolean  @default(false)
-  reviewLinkMaxDays         Int      @default(0)
+  reviewLinksEnabled        Boolean      @default(true)
+  reviewLinkRequirePassword Boolean      @default(false)
+  reviewLinkMaxDays         Int          @default(0)
   /// AI assistants (MCP)
-  aiEnabled                 Boolean  @default(true)
-  aiViewerAccess            Boolean  @default(true)
+  aiEnabled                 Boolean      @default(true)
+  aiViewerAccess            Boolean      @default(true)
   /// IANA time zone for schedules (screenshot refresh runs), e.g. "America/Chicago".
-  timezone                  String   @default("UTC")
+  timezone                  String       @default("UTC")
   /// Notifications: email (needs SMTP_URL and MAIL_FROM in the server environment) and Slack.
-  emailNotifications        Boolean  @default(true)
+  emailNotifications        Boolean      @default(true)
   /// Encrypted Slack incoming-webhook URL (write-only in the studio).
   slackWebhook              Bytes?
   /// Which notification kinds go to Slack (empty: none).
-  slackEvents               String[] @default([])
+  slackEvents               String[]     @default([])
   /// Image library: images not updated (screenshots: not checked) for this many days are flagged as stale.
-  staleAfterDays            Int      @default(90)
+  staleAfterDays            Int          @default(90)
   /// Format presets (Rise's): per format (course, microlearning, deck), the settings new content starts with.
-  formatPresets             Json     @default("{}")
+  formatPresets             Json         @default("{}")
   /// Who can change format presets: everyone (editors and owners) or owners.
-  presetEditors             String   @default("everyone")
+  presetEditors             String       @default("everyone")
   /// Single sign-on (OpenID Connect), e.g. JumpCloud, Okta, Entra ID, Google.
-  ssoEnabled                Boolean  @default(false)
+  ssoEnabled                Boolean      @default(false)
   ssoIssuer                 String?
   ssoClientId               String?
   /// Encrypted client secret (write-only in the studio).
   ssoClientSecret           String?
   /// How the secret is sent to the token endpoint: client_secret_post (JumpCloud) or client_secret_basic.
-  ssoAuthMethod             String   @default("client_secret_post")
-  ssoScopes                 String   @default("openid email profile")
-  ssoButtonLabel            String   @default("Sign in with SSO")
+  ssoAuthMethod             String       @default("client_secret_post")
+  ssoScopes                 String       @default("openid email profile")
+  ssoButtonLabel            String       @default("Sign in with SSO")
   /// Create an account the first time someone signs in with SSO (just-in-time), with ssoDefaultRole.
-  ssoAutoCreate             Boolean  @default(true)
-  ssoDefaultRole            Role     @default(EDITOR)
+  ssoAutoCreate             Boolean      @default(true)
+  ssoDefaultRole            Role         @default(EDITOR)
   /// Who may still sign in with a password once SSO is on: everyone, or owners only (a way back in if the provider is down).
-  ssoPasswordSignIn         String   @default("everyone")
+  ssoPasswordSignIn         String       @default("everyone")
   /// Roles from the provider's groups (OIDC groups claim or SCIM groups): group names per role, highest role wins.
-  ssoGroupsClaim            String   @default("groups")
-  roleGroups                Json     @default("{}")
+  ssoGroupsClaim            String       @default("groups")
+  roleGroups                Json         @default("{}")
   /// SCIM 2.0 provisioning: hashed bearer token.
   scimTokenHash             String?
   scimTokenPrefix           String?
   scimTokenCreatedAt        DateTime?
-  updatedAt                 DateTime @updatedAt
+  updatedAt                 DateTime     @updatedAt
 }
 
 /// A web app Carmia can screenshot (e.g. a demo tenant's admin portal). Owners only.
 model CaptureProfile {
-  id           String          @id @default(cuid())
-  name         String
-  startUrl     String
+  id              String          @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId           String          @default(dbgenerated())
+  org             Organization    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name            String
+  startUrl        String
   /// Hosts captures may navigate to (subresources from other public hosts still load).
-  allowedHosts String[]
+  allowedHosts    String[]
   /// auto: fill the first email/username, password and one-time-code fields; steps: loginSteps; none.
-  loginMode    String          @default("auto")
-  loginSteps   Json?
+  loginMode       String          @default("auto")
+  loginSteps      Json?
   /// Encrypted { username, password, totp } (AES-256-GCM, key derived from SESSION_SECRET).
-  credentials  Bytes?
+  credentials     Bytes?
   /// Encrypted Playwright storage state, so captures reuse the signed-in session.
-  session      Bytes?
-  sessionAt    DateTime?
+  session         Bytes?
+  sessionAt       DateTime?
   /// Before each screenshot: hide in-app messaging, toasts, cookie notices, trial/upgrade banners and pop-ups.
-  cleanup         Boolean   @default(true)
+  cleanup         Boolean         @default(true)
   /// CSS selectors always hidden in this app's screenshots.
-  hideSelectors   String[]  @default([])
+  hideSelectors   String[]        @default([])
   /// Also hide banners and pop-ups mentioning these words or phrases.
-  hideWords       String[]  @default([])
+  hideWords       String[]        @default([])
   /// Scheduled refresh runs: off | daily | weekly, at scheduleHour (0–23) in the organization's time zone; weekly on scheduleDay (0 = Sunday).
-  schedule        String    @default("off")
-  scheduleHour    Int       @default(6)
-  scheduleDay     Int       @default(1)
+  schedule        String          @default("off")
+  scheduleHour    Int             @default(6)
+  scheduleDay     Int             @default(1)
   lastScheduledAt DateTime?
-  createdById  String
-  createdBy    User            @relation(fields: [createdById], references: [id])
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
-  recipes      CaptureRecipe[]
+  createdById     String
+  createdBy       User            @relation(fields: [createdById], references: [id])
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  recipes         CaptureRecipe[]
+
+  @@index([orgId])
 }
 
 /// How to take one screenshot: where to go, what to do, what to frame, mark and hide.
 model CaptureRecipe {
   id          String           @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId       String           @default(dbgenerated())
+  org         Organization     @relation(fields: [orgId], references: [id], onDelete: Cascade)
   profileId   String
   profile     CaptureProfile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
   name        String
@@ -695,28 +871,37 @@ model CaptureRecipe {
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
   versions    CaptureVersion[]
+
+  @@index([orgId])
 }
 
 /// One captured image of a recipe. The newest is current; older ones stay for comparison.
 model CaptureVersion {
-  id        String        @id @default(cuid())
-  recipeId  String
-  recipe    CaptureRecipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
-  version   Int
-  assetKey  String        @unique
+  id          String        @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId       String        @default(dbgenerated())
+  org         Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  recipeId    String
+  recipe      CaptureRecipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  version     Int
+  assetKey    String        @unique
   /// Share of pixels that differ from the previous version (0–1), outside ignore regions.
-  diff      Float?
-  runId     String?
+  diff        Float?
+  runId       String?
   /// Ignore regions in this image (image pixels), for the next comparison.
-  ignoreRects Json        @default("[]")
-  createdAt DateTime      @default(now())
+  ignoreRects Json          @default("[]")
+  createdAt   DateTime      @default(now())
 
   @@unique([recipeId, version])
+  @@index([orgId])
 }
 
 /// A refresh run: re-capture screenshots, keep the ones that changed, update the courses that use them.
 model CaptureRun {
   id          String              @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId       String              @default(dbgenerated())
+  org         Organization        @relation(fields: [orgId], references: [id], onDelete: Cascade)
   startedById String
   startedBy   User                @relation(fields: [startedById], references: [id])
   /// running | done | failed
@@ -734,82 +919,100 @@ model CaptureRun {
   startedAt   DateTime            @default(now())
   finishedAt  DateTime?
   updates     CourseImageUpdate[]
+
+  @@index([orgId])
 }
 
 /// One course whose image was updated by a refresh run, waiting for (or after) review.
 model CourseImageUpdate {
-  id           String     @id @default(cuid())
+  id           String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId        String       @default(dbgenerated())
+  org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   runId        String
-  run          CaptureRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  run          CaptureRun   @relation(fields: [runId], references: [id], onDelete: Cascade)
   courseId     String
   recipeId     String
   recipeName   String
   fromSrc      String
   toSrc        String
   /// Where in the course: [{ lessonId?, lessonTitle?, blockId?, path }].
-  places       Json       @default("[]")
+  places       Json         @default("[]")
   /// pending | kept | reverted
-  status       String     @default("pending")
+  status       String       @default("pending")
   reviewedById String?
-  reviewedBy   User?      @relation("ImageReviewer", fields: [reviewedById], references: [id])
+  reviewedBy   User?        @relation("ImageReviewer", fields: [reviewedById], references: [id])
   reviewedAt   DateTime?
-  createdAt    DateTime   @default(now())
+  createdAt    DateTime     @default(now())
 
   @@index([courseId, status])
+  @@index([orgId])
 }
 
 /// An in-app notification (the bell). Email and Slack can later send the same events.
 model Notification {
-  id        String    @id @default(cuid())
+  id        String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId     String       @default(dbgenerated())
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   userId    String
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// e.g. "image-review"
   kind      String
   title     String
-  body      String    @default("")
+  body      String       @default("")
   href      String?
   readAt    DateTime?
-  createdAt DateTime  @default(now())
+  createdAt DateTime     @default(now())
 
   @@index([userId, readAt])
+  @@index([orgId])
 }
 
 /// A saved version of a course (Rise's snapshots): named by a person, or automatic before a restore.
 model CourseSnapshot {
-  id          String   @id @default(cuid())
+  id          String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId       String       @default(dbgenerated())
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   courseId    String
-  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
   name        String
   /// true = made automatically (before a restore)
-  auto        Boolean  @default(false)
+  auto        Boolean      @default(false)
   /// The whole course document (Course JSON).
   content     Json
-  lessons     Int      @default(0)
-  blocks      Int      @default(0)
+  lessons     Int          @default(0)
+  blocks      Int          @default(0)
   createdById String?
-  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt   DateTime @default(now())
+  createdBy   User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
 
   @@index([courseId, createdAt])
+  @@index([orgId])
 }
 
 /// Course source content (Rise's Source content): reference files the team and AI agents build the course
 /// from. The file is kept privately (data/sources, never under /assets); its text is extracted on upload.
 model SourceFile {
-  id          String   @id @default(cuid())
+  id          String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId       String       @default(dbgenerated())
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   courseId    String
-  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
   name        String
   size        Int
   /// The stored original (data/sources/<key>); null for text added directly (MCP add_source_content).
   key         String?
-  text        String   @db.Text
+  text        String       @db.Text
   /// Why there's no text, or what was left out (e.g. "Audio: no text to extract").
   note        String?
   createdById String
-  createdAt   DateTime @default(now())
+  createdAt   DateTime     @default(now())
 
   @@index([courseId])
+  @@index([orgId])
 }
 
 enum TenantStatus {
@@ -872,48 +1075,60 @@ model PasswordReset {
 
 /// An uploaded file (video, PDF or image) shared for review on its own, not as part of a course (Review 360's file review).
 model FileReview {
-  id           String    @id @default(cuid())
+  id           String              @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId        String              @default(dbgenerated())
+  org          Organization        @relation(fields: [orgId], references: [id], onDelete: Cascade)
   title        String
   /// video | pdf | image
   kind         String
   /// SHA-256 of the URL token; the token itself, sealed, so the team can copy the link again.
-  tokenHash    String    @unique
+  tokenHash    String              @unique
   tokenEnc     String
   passwordHash String?
   expiresAt    DateTime?
   /// Turned off: reviewers can't open it.
   revokedAt    DateTime?
-  commentsOff  Boolean   @default(false)
+  commentsOff  Boolean             @default(false)
   /// The current version's number: uploading a new file adds one.
-  version      Int       @default(1)
+  version      Int                 @default(1)
   versions     FileReviewVersion[]
   comments     FileComment[]
   ownerId      String
-  owner        User      @relation(fields: [ownerId], references: [id])
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  owner        User                @relation(fields: [ownerId], references: [id])
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
   deletedAt    DateTime?
+
+  @@index([orgId])
 }
 
 /// One uploaded file of a file review. Stored at data/assets/review/<key>, never under /assets/ (served only through the review).
 model FileReviewVersion {
-  id           String     @id @default(cuid())
+  id           String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId        String       @default(dbgenerated())
+  org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   fileReviewId String
-  fileReview   FileReview @relation(fields: [fileReviewId], references: [id], onDelete: Cascade)
+  fileReview   FileReview   @relation(fields: [fileReviewId], references: [id], onDelete: Cascade)
   number       Int
-  key          String     @unique
+  key          String       @unique
   name         String
   mime         String
   bytes        Int
   createdById  String?
-  createdAt    DateTime   @default(now())
+  createdAt    DateTime     @default(now())
 
   @@unique([fileReviewId, number])
+  @@index([orgId])
 }
 
 /// A comment on a file review, anchored to a moment (video), a page (PDF) and/or a point (x, y as 0–1 of the page or image).
 model FileComment {
   id           String        @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId        String        @default(dbgenerated())
+  org          Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
   fileReviewId String
   fileReview   FileReview    @relation(fields: [fileReviewId], references: [id], onDelete: Cascade)
   version      Int
@@ -933,41 +1148,49 @@ model FileComment {
   createdAt    DateTime      @default(now())
 
   @@index([fileReviewId, status])
+  @@index([orgId])
 }
 
 /// A Training Deck presented live from the studio (Present), like Rise's "Presented in live sessions".
 /// The presenting player reports a heartbeat with the slide on show; slides seen and the presenter view are kept.
 model DeckPresentation {
-  id            String   @id @default(cuid())
+  id            String             @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId         String             @default(dbgenerated())
+  org           Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
   courseId      String
-  course        Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  course        Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
   userId        String?
-  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user          User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
   /// Slides in the deck when it was presented.
-  slides        Int      @default(0)
+  slides        Int                @default(0)
   /// Slide numbers (1-based) that were on screen.
-  seen          Int[]    @default([])
+  seen          Int[]              @default([])
   /// The presenter view (notes, next slide, timer) was opened.
-  presenterView Boolean  @default(false)
-  startedAt     DateTime @default(now())
-  lastSeenAt    DateTime @default(now())
+  presenterView Boolean            @default(false)
+  startedAt     DateTime           @default(now())
+  lastSeenAt    DateTime           @default(now())
   /// Live checkpoints: the code the audience joins with (/join/<code>), made when the first one opens.
-  code          String?  @unique
+  code          String?            @unique
   /// The knowledge check open to the audience now (null: none), and whether its answer is showing.
   liveBlockId   String?
-  liveRevealed  Boolean  @default(false)
+  liveRevealed  Boolean            @default(false)
   /// Each checkpoint's question as it was asked: { [blockId]: { prompt, multiple, choices: [{ id, text, correct }], openedAt } }.
-  checkpoints   Json     @default("{}")
+  checkpoints   Json               @default("{}")
   /// Presenting stopped (the tab closed); the code no longer works.
   endedAt       DateTime?
   answers       CheckpointAnswer[]
 
   @@index([courseId, startedAt])
+  @@index([orgId])
 }
 
 /// An audience member's answer to a live checkpoint (no account: a random id their phone keeps).
 model CheckpointAnswer {
   id             String           @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId          String           @default(dbgenerated())
+  org            Organization     @relation(fields: [orgId], references: [id], onDelete: Cascade)
   presentationId String
   presentation   DeckPresentation @relation(fields: [presentationId], references: [id], onDelete: Cascade)
   blockId        String
@@ -979,28 +1202,33 @@ model CheckpointAnswer {
 
   @@unique([presentationId, blockId, voter])
   @@index([presentationId, blockId])
+  @@index([orgId])
 }
 
 /// An LMS connected over LTI 1.3 (Moodle, Canvas, Blackboard, Brightspace…): launches courses published for LTI and takes grades back.
 model LtiPlatform {
-  id            String    @id @default(cuid())
+  id            String        @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId         String        @default(dbgenerated())
+  org           Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
   name          String
   /// The platform's issuer (iss) and the client id it gave Carmia.
   issuer        String
   clientId      String
   /// Deployments allowed to launch. Empty: the first launch's deployment is remembered.
-  deploymentIds String[]  @default([])
+  deploymentIds String[]      @default([])
   authLoginUrl  String
   authTokenUrl  String
   jwksUrl       String
   /// dynamic (registered from the LMS with a registration link) | manual
-  source        String    @default("manual")
-  createdAt     DateTime  @default(now())
+  source        String        @default("manual")
+  createdAt     DateTime      @default(now())
   lastLaunchAt  DateTime?
-  launches      Int       @default(0)
+  launches      Int           @default(0)
   sessions      LiveSession[]
 
   @@unique([issuer, clientId])
+  @@index([orgId])
 }
 
 /// Carmia's own LTI signing key (RS256): the public half is served at /api/lti/jwks.
@@ -1014,10 +1242,10 @@ model LtiKey {
 
 /// The OIDC login's state and nonce, checked once at launch (10 minutes).
 model LtiState {
-  state      String   @id
+  state      String    @id
   nonce      String
   platformId String
-  createdAt  DateTime @default(now())
+  createdAt  DateTime  @default(now())
   usedAt     DateTime?
 
   @@index([createdAt])
@@ -1025,38 +1253,52 @@ model LtiState {
 
 /// A one-time link an owner gives an LMS admin to register Carmia (LTI Dynamic Registration).
 model LtiRegistration {
-  tokenHash   String    @id
+  tokenHash   String       @id
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId       String       @default(dbgenerated())
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   createdById String
   expiresAt   DateTime
   usedAt      DateTime?
   platformId  String?
-  createdAt   DateTime  @default(now())
+  createdAt   DateTime     @default(now())
+
+  @@index([orgId])
 }
 
 /// A group pushed by SCIM (e.g. a JumpCloud user group). Members' roles follow OrgSettings.roleGroups.
 model ScimGroup {
-  id          String   @id @default(cuid())
+  id          String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId       String       @default(dbgenerated())
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   displayName String
   externalId  String?
   members     User[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([orgId])
 }
 
 /// A reviewer on a review link (invited or not) said they're done: the course owner and the link's creator are told.
 /// One row per reviewer session (the `sid` in their review cookie); reopening clears doneAt.
 model ReviewCompletion {
-  id           String     @id @default(cuid())
+  id           String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId        String       @default(dbgenerated())
+  org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   reviewLinkId String
-  reviewLink   ReviewLink @relation(fields: [reviewLinkId], references: [id], onDelete: Cascade)
+  reviewLink   ReviewLink   @relation(fields: [reviewLinkId], references: [id], onDelete: Cascade)
   session      String
   name         String
   email        String?
   /// The version of the link they reviewed.
   version      Int
   doneAt       DateTime?
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
 
   @@unique([reviewLinkId, session])
+  @@index([orgId])
 }

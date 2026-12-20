@@ -1,6 +1,7 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { PUBLIC_URL, buildMcpServer } from "@/lib/mcp/server";
-import { authenticateBearer } from "@/lib/tokens";
+import { authenticateBearer, type TokenAuth } from "@/lib/tokens";
+import { withOrg } from "@/lib/org-context";
 
 /**
  * The MCP endpoint (Streamable HTTP, stateless). Auth: Bearer token, either a
@@ -16,6 +17,11 @@ async function handle(req: Request) {
       headers: { "content-type": "application/json", "www-authenticate": `Bearer resource_metadata="${PUBLIC_URL}/.well-known/oauth-protected-resource/mcp"` },
     });
   }
+  // Every tool runs in the token's organization.
+  return withOrg(auth.user.orgId, () => serve(req, auth));
+}
+
+async function serve(req: Request, auth: TokenAuth) {
   const server = buildMcpServer(auth);
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);

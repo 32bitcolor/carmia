@@ -1,7 +1,9 @@
 import "server-only";
 import { headers } from "next/headers";
 import { clientIpFrom } from "./client-ip";
-import { prisma } from "./db";
+import { prisma, rootPrisma } from "./db";
+import { activeOrgId, explicitOrgId } from "./org-context";
+import { soleOrg } from "./org";
 
 /** Things owners can see in the audit log. */
 export type AuditAction =
@@ -138,8 +140,17 @@ export async function audit(
   detail?: Record<string, unknown>,
 ) {
   try {
-    await prisma.auditEvent.create({
-      data: { actorId: actor?.id, actorName: actor?.name ?? "", action, targetType: target?.type, targetId: target?.id, targetLabel: target?.label?.slice(0, 200), detail: detail as object | undefined, ip: await clientIp() },
+    // Events before anyone is in an organization (a failed sign-in) go to the install's only organization, if it
+    // has just one (self-hosted); on a shared install they're logged to the server console instead.
+    let orgId = explicitOrgId();
+    if (!orgId) orgId = await activeOrgId().catch(async () => (await soleOrg())?.org.id ?? null);
+    if (!orgId) {
+      console.info(`[audit] ${action}`, actor?.id ?? "-", target?.label ?? "");
+      return;
+    }
+    await rootPrisma.auditEvent.create({
+      data: {
+        orgId, actorId: actor?.id, actorName: actor?.name ?? "", action, targetType: target?.type, targetId: target?.id, targetLabel: target?.label?.slice(0, 200), detail: detail as object | undefined, ip: await clientIp() },
     });
   } catch (e) {
     console.error("audit failed", e);

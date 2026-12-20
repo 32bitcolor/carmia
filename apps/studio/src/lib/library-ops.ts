@@ -5,6 +5,7 @@ import { audit } from "./audit";
 import type { SessionUser } from "./auth";
 import { createCourse } from "./courses";
 import { prisma } from "./db";
+import { activeOrgId } from "./org-context";
 import { readLiveCourse } from "./live-docs";
 
 /**
@@ -179,7 +180,7 @@ export async function courseSharing(user: Actor, courseId: string): Promise<Cour
   });
   const root = rootOf(await loadFolders(), c.folderId);
   const folder = root?.kind === "TEAM" ? await prisma.folder.findUnique({ where: { id: root.id }, select: { id: true, name: true, everyone: true, _count: { select: { members: true } } } }) : null;
-  const org = await prisma.orgSettings.findUnique({ where: { id: "org" }, select: { name: true } });
+  const org = await prisma.orgSettings.findUnique({ where: { id: await activeOrgId() }, select: { name: true } });
   return {
     title: c.title,
     owner: c.owner,
@@ -227,7 +228,8 @@ export async function setVisibility(user: Actor, courseId: string, visibility: "
 
 /** Active members, for the share pickers. */
 export async function listMembers() {
-  return prisma.user.findMany({ where: { disabledAt: null }, select: { id: true, name: true, email: true, role: true }, orderBy: { name: "asc" } });
+  const ms = await prisma.membership.findMany({ where: { disabledAt: null, user: { disabledAt: null } }, select: { role: true, user: { select: { id: true, name: true, email: true } } } });
+  return ms.map((m) => ({ ...m.user, role: m.role })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /**

@@ -1,8 +1,9 @@
 import { Bot, Check, ShieldCheck } from "lucide-react";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/AuthCard";
-import { currentUser } from "@/lib/auth";
-import { prisma } from "@/lib/db";
+import { currentUser, switchableOrgs } from "@/lib/auth";
+import { currentOrg } from "@/lib/org";
+import { rootPrisma } from "@/lib/db";
 import { approveAction, denyAction } from "./actions";
 
 export const metadata = { title: "Connect an app" };
@@ -23,7 +24,7 @@ function Problem({ message }: { message: string }) {
 /** OAuth consent: an MCP host (Claude, ChatGPT…) asks to act as the signed-in user. */
 export default async function AuthorizePage({ searchParams }: { searchParams: Promise<Q> }) {
   const q = await searchParams;
-  const client = q.client_id ? await prisma.oAuthClient.findUnique({ where: { id: q.client_id } }) : null;
+  const client = q.client_id ? await rootPrisma.oAuthClient.findUnique({ where: { id: q.client_id } }) : null;
   if (!client) return <Problem message="This app isn’t registered with Carmia. Try connecting again from the app." />;
   if (!q.redirect_uri || !client.redirectUris.includes(q.redirect_uri)) return <Problem message="The app’s return address doesn’t match its registration." />;
   if (q.response_type !== "code") return <Problem message="Unsupported response_type (expected “code”)." />;
@@ -36,6 +37,8 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
     redirect(`/login?next=${encodeURIComponent(here)}`);
   }
 
+  if (client.orgId && client.orgId !== user.orgId) return <Problem message="This app was added by another organization’s owner, so it can only connect to that organization. Switch organizations and try again." />;
+  const [org, orgs] = await Promise.all([currentOrg(), switchableOrgs(user)]);
   const hidden = ["client_id", "redirect_uri", "state", "code_challenge"].map((k) => <input key={k} type="hidden" name={k} value={q[k] ?? ""} />);
   return (
     <main className="grid min-h-dvh place-items-center px-4">
@@ -51,7 +54,7 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
           {client.name} wants to access your Carmia
         </h1>
         <p className="mt-1.5 text-sm text-ink-2">
-          Signed in as {user.name} ({user.email}). It will act as you, with your <strong>{user.role.toLowerCase()}</strong> role.
+          Signed in as {user.name} ({user.email}). It will act as you in <strong>{org.name}</strong>, with your <strong>{user.role.toLowerCase()}</strong> role there.
         </p>
         {/* The name is whatever the app registered with; where it sends you back to is what identifies it. */}
         <p className="mt-2 text-sm text-ink-2">

@@ -16,8 +16,8 @@ export default async function SsoAdmin() {
   const org = await orgSettings();
   const g = roleGroups(org);
   const [ssoMembers, scimMembers, groups] = await Promise.all([
-    prisma.user.count({ where: { ssoSubject: { not: null } } }),
-    prisma.user.count({ where: { scimManaged: true } }),
+    prisma.membership.count({ where: { ssoSubject: { not: null } } }),
+    prisma.membership.count({ where: { scimManaged: true } }),
     prisma.scimGroup.findMany({ orderBy: { displayName: "asc" }, select: { id: true, displayName: true, _count: { select: { members: true } } } }),
   ]);
   const on = ssoConfigured(org);

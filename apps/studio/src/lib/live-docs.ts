@@ -106,9 +106,9 @@ export async function readLiveCourse(courseId: string, user?: SessionUser) {
   const { prisma } = await import("./db");
   const { readCourse } = await import("@carmia/collab");
   // Not the stored Yjs state (the largest column): it is only needed if the collab server can't be reached.
-  const row = await prisma.course.findUnique({ where: { id: courseId }, select: { owner: { select: { id: true, email: true, name: true, role: true } } } });
+  const row = await prisma.course.findUnique({ where: { id: courseId }, select: { orgId: true, owner: { select: { id: true, email: true, name: true, memberships: { select: { orgId: true, role: true } } } } } });
   if (!row) return null;
-  const reader = user ?? { id: row.owner.id, email: row.owner.email, name: row.owner.name, role: row.owner.role };
+  const reader: SessionUser = user ?? { id: row.owner.id, email: row.owner.email, name: row.owner.name, orgId: row.orgId, role: row.owner.memberships.find((m) => m.orgId === row.orgId)?.role ?? "VIEWER" };
   try {
     return await withLiveDoc(courseId, reader, "system:export", (doc) => readCourse(doc));
   } catch (e) {

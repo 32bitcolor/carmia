@@ -2,7 +2,8 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
 import type { OrgSettings, User } from "@/generated/prisma/client";
-import { prisma } from "./db";
+import { rootPrisma } from "./db";
+import { withOrg } from "./org-context";
 import { PUBLIC_URL } from "./mcp/server";
 import { decrypt, encrypt } from "./reviews";
 import { applyProvidedRole, roleForGroups, roleGroups } from "./role-groups";
@@ -60,12 +61,12 @@ export async function discover(issuer: string): Promise<Cached> {
   return entry;
 }
 
-type Pending = { state: string; nonce: string; verifier: string; next: string; at: number };
+type Pending = { state: string; nonce: string; verifier: string; next: string; at: number; orgId: string };
 
 /** Where to send the browser to sign in, and the sealed cookie that remembers this attempt. */
-export async function beginSignIn(c: SsoConfig, next: string): Promise<{ url: string; cookie: string }> {
+export async function beginSignIn(c: SsoConfig, next: string, orgId: string): Promise<{ url: string; cookie: string }> {
   const { doc } = await discover(c.issuer);
-  const p: Pending = { state: randomBytes(18).toString("base64url"), nonce: randomBytes(18).toString("base64url"), verifier: randomBytes(32).toString("base64url"), next, at: Date.now() };
+  const p: Pending = { state: randomBytes(18).toString("base64url"), nonce: randomBytes(18).toString("base64url"), verifier: randomBytes(32).toString("base64url"), next, at: Date.now(), orgId };
   const u = new URL(doc.authorization_endpoint);
   const q = { response_type: "code", client_id: c.clientId, redirect_uri: SSO_CALLBACK, scope: c.scopes, state: p.state, nonce: p.nonce, code_challenge: createHash("sha256").update(p.verifier).digest("base64url"), code_challenge_method: "S256" };
   for (const [k, v] of Object.entries(q)) u.searchParams.set(k, v);
@@ -124,31 +125,57 @@ export async function finishSignIn(c: SsoConfig, code: string, p: Pending): Prom
   return { sub: String(payload.sub), email, name: name.slice(0, 120), groups, emailVerified: ev === undefined ? null : ev === true || ev === "true" };
 }
 
-/** The member this identity signs in as: linked before, matched by email, or created (just in time) when allowed. */
-export async function accountFor(id: Identity, c: SsoConfig, org: OrgSettings): Promise<User> {
+/**
+ * The member this identity signs in as, in the organization whose provider vouched for it: linked before (by
+ * this organization's subject), matched by email, or created just in time when allowed. The session it starts
+ * is pinned to this organization (Session.ssoOrgId), so an organization's provider can never reach another's data.
+ */
+export async function accountFor(id: Identity, c: SsoConfig, orgId: string, org: OrgSettings): Promise<User> {
   const subject = `${c.issuer.replace(/\/+$/, "")}|${id.sub}`;
-  let user = await prisma.user.findUnique({ where: { ssoSubject: subject } });
-  if (!user) {
-    const byEmail = await prisma.user.findFirst({ where: { email: { equals: id.email, mode: "insensitive" } } });
+  const linked = await rootPrisma.membership.findUnique({ where: { orgId_ssoSubject: { orgId, ssoSubject: subject } }, include: { user: true } });
+  let user: User;
+  let member = linked;
+  if (linked) user = linked.user;
+  else {
+    const byEmail = await rootPrisma.user.findFirst({ where: { email: { equals: id.email, mode: "insensitive" } } });
     if (byEmail) {
-      if (byEmail.ssoSubject && byEmail.ssoSubject !== subject) throw new SignInRefused(`${id.email} is already linked to a different single sign-on identity. Ask an owner of this Carmia for help.`);
+      const here = await rootPrisma.membership.findUnique({ where: { orgId_userId: { orgId, userId: byEmail.id } } });
+      if (here?.ssoSubject && here.ssoSubject !== subject) throw new SignInRefused(`${id.email} is already linked to a different single sign-on identity. Ask an owner of your organization for help.`);
       // Linking an existing account by email needs a provider that vouches for the address.
       if (id.emailVerified === false) throw new SignInRefused(`Your provider hasn’t verified ${id.email}, so it can’t be linked to the existing Carmia account.`);
-      user = await prisma.user.update({ where: { id: byEmail.id }, data: { ssoSubject: subject } });
-    } else {
-      if (!org.ssoAutoCreate) throw new SignInRefused(`There’s no Carmia account for ${id.email}. Ask an owner of this Carmia to add you.`);
+      if (!here && !org.ssoAutoCreate) throw new SignInRefused(`${id.email} isn’t a member of this organization. Ask one of its owners to add you.`);
       const mapped = id.groups ? roleForGroups(id.groups, roleGroups(org)) : null;
-      user = await prisma.user.create({ data: { email: id.email, name: id.name, passwordHash: "", role: mapped ?? org.ssoDefaultRole, ssoSubject: subject } });
+      member = await rootPrisma.membership.upsert({
+        where: { orgId_userId: { orgId, userId: byEmail.id } },
+        create: { orgId, userId: byEmail.id, role: mapped ?? org.ssoDefaultRole, ssoSubject: subject },
+        update: { ssoSubject: subject },
+        include: { user: true },
+      });
+      user = byEmail;
+    } else {
+      if (!org.ssoAutoCreate) throw new SignInRefused(`There’s no Carmia account for ${id.email}. Ask an owner of your organization to add you.`);
+      const mapped = id.groups ? roleForGroups(id.groups, roleGroups(org)) : null;
+      user = await rootPrisma.user.create({ data: { email: id.email, name: id.name, passwordHash: "" } });
+      await rootPrisma.membership.create({ data: { orgId, userId: user.id, role: mapped ?? org.ssoDefaultRole, ssoSubject: subject } });
       return user;
     }
   }
-  if (user.disabledAt) throw new SignInRefused("This account is suspended. Ask an owner of this Carmia to reactivate it.");
+  if (user.disabledAt || member?.disabledAt) throw new SignInRefused("This account is suspended. Ask an owner of your organization to reactivate it.");
   // Roles follow the provider's groups when the owner mapped any (Admin → Single sign-on).
-  if (id.groups) {
-    const role = await applyProvidedRole(user.id, roleForGroups(id.groups, roleGroups(org)));
-    if (role && role !== user.role) user = { ...user, role };
-  }
+  if (id.groups) await withOrg(orgId, () => applyProvidedRole(user.id, roleForGroups(id.groups!, roleGroups(org))));
   return user;
+}
+
+/** The organization a sign-in name ("acme") points at, when it's active and has single sign-on set up. */
+export async function ssoOrgBySlug(slug: string): Promise<{ id: string; settings: OrgSettings } | null> {
+  const o = await rootPrisma.organization.findUnique({ where: { slug: slug.trim().toLowerCase() }, include: { settings: true } });
+  if (!o || o.status !== "ACTIVE" || !o.settings || !ssoConfigured(o.settings)) return null;
+  return { id: o.id, settings: o.settings };
+}
+
+/** Whether any organization on this install signs people in with SSO (the shared sign-in page offers it then). */
+export async function anyOrgHasSso(): Promise<boolean> {
+  return (await rootPrisma.orgSettings.count({ where: { ssoEnabled: true, ssoIssuer: { not: null }, ssoClientId: { not: null }, ssoClientSecret: { not: null }, org: { status: "ACTIVE" } } })) > 0;
 }
 
 /** Whether this person may sign in with a password while SSO is on. */

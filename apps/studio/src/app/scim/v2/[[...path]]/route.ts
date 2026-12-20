@@ -1,14 +1,21 @@
 import { prisma } from "@/lib/db";
+import { withOrg } from "@/lib/org-context";
 import {
   ScimError, createGroup, createUser, deleteGroup, deleteUser, getGroup, getUser, groupResource, groupWhere, listResponse, parseFilter, patchGroup, patchUser,
-  replaceGroup, replaceUser, resourceTypes, schemas, scimAuthorized, scimError, scimJson, serviceProviderConfig, userResource, userWhere,
+  replaceGroup, replaceUser, resourceTypes, schemas, scimOrg, scimError, userInclude, asRow, scimJson, serviceProviderConfig, userResource, userWhere,
 } from "@/lib/scim";
 
 // SCIM 2.0 endpoint: /scim/v2/{Users,Groups}[/id], ServiceProviderConfig, ResourceTypes, Schemas (lib/scim.ts).
 type Ctx = { params: Promise<{ path?: string[] }> };
 
 async function handle(req: Request, ctx: Ctx): Promise<Response> {
-  if (!(await scimAuthorized(req.headers.get("authorization")))) return scimError(new ScimError(401, "Send the SCIM token from Admin → Single sign-on as a Bearer token."));
+  // Each organization has its own SCIM token; the request runs in that organization.
+  const orgId = await scimOrg(req.headers.get("authorization"));
+  if (!orgId) return scimError(new ScimError(401, "Send the SCIM token from Admin → Single sign-on as a Bearer token."));
+  return withOrg(orgId, () => serve(req, ctx, orgId));
+}
+
+async function serve(req: Request, ctx: Ctx, orgId: string): Promise<Response> {
   const [kind, id, ...rest] = (await ctx.params).path ?? [];
   const method = req.method;
   const url = new URL(req.url);
@@ -26,9 +33,9 @@ async function handle(req: Request, ctx: Ctx): Promise<Response> {
 
   if (kind === "Users") {
     if (!id && method === "GET") {
-      const where = userWhere(parseFilter(url.searchParams.get("filter")));
-      const [total, rows] = await Promise.all([prisma.user.count({ where }), prisma.user.findMany({ where, orderBy: { createdAt: "asc" }, skip: startIndex - 1, take: count, include: { scimGroups: { select: { id: true, displayName: true } } } })]);
-      return scimJson(listResponse(rows.map(userResource), total, startIndex));
+      const where = userWhere(parseFilter(url.searchParams.get("filter")), orgId);
+      const [total, rows] = await Promise.all([prisma.user.count({ where }), prisma.user.findMany({ where, orderBy: { createdAt: "asc" }, skip: startIndex - 1, take: count, include: userInclude(orgId) })]);
+      return scimJson(listResponse(rows.map((u) => userResource(asRow(u))), total, startIndex));
     }
     if (!id && method === "POST") {
       const { user, created } = await createUser(body!);

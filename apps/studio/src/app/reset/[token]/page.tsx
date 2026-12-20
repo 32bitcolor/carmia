@@ -2,8 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { AuthCard } from "@/components/AuthCard";
 import { PasswordPair } from "@/components/SlugField";
-import { orgSettings } from "@/lib/org";
-import { findReset } from "@/lib/password-reset";
+import { findReset, minPasswordFor } from "@/lib/password-reset";
 import { resetAction } from "../../forgot/actions";
 
 export const metadata = { title: "Choose a new password", robots: { index: false } };
@@ -24,7 +23,7 @@ export default async function ResetPage({ params }: { params: Promise<{ token: s
         </div>
       </main>
     );
-  const min = (await orgSettings()).minPasswordLength;
+  const min = await minPasswordFor(reset.user.id);
   return (
     <AuthCard title="Choose a new password" subtitle={`For ${reset.user.email}. You'll be signed out everywhere else.`} action={resetAction} submit="Save new password">
       <input type="hidden" name="token" value={token} />

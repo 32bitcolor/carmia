@@ -1,11 +1,13 @@
 import "server-only";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import type { Prisma, ScimGroup, User } from "@/generated/prisma/client";
+import type { Prisma, Role, ScimGroup, User } from "@/generated/prisma/client";
 import { audit } from "./audit";
 import { revokeSessions } from "./auth";
-import { prisma } from "./db";
+import { prisma, rootPrisma } from "./db";
+import { accountIsOnlyHere, addMembership, memberOf, otherOwners } from "./members";
+import { activeOrgId } from "./org-context";
 import { PUBLIC_URL } from "./mcp/server";
-import { orgSettings } from "./org";
+import { orgSettings, updateOrgSettings } from "./org";
 import { applyProvidedRole, hasRoleGroups, roleForGroups, roleGroups } from "./role-groups";
 
 /**
@@ -39,21 +41,28 @@ const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
 export async function newScimToken(): Promise<string> {
   const token = `cfscim_${randomBytes(30).toString("base64url")}`;
-  await prisma.orgSettings.upsert({ where: { id: "org" }, create: { id: "org", scimTokenHash: sha(token), scimTokenPrefix: token.slice(0, 12), scimTokenCreatedAt: new Date() }, update: { scimTokenHash: sha(token), scimTokenPrefix: token.slice(0, 12), scimTokenCreatedAt: new Date() } });
+  await updateOrgSettings({ scimTokenHash: sha(token), scimTokenPrefix: token.slice(0, 12), scimTokenCreatedAt: new Date() });
   return token;
 }
 
-export async function scimAuthorized(header: string | null): Promise<boolean> {
+/**
+ * The organization a SCIM bearer token belongs to (each organization has its own token), or null.
+ * The route runs the request in that organization (withOrg).
+ */
+export async function scimOrg(header: string | null): Promise<string | null> {
   const token = /^Bearer\s+(.+)$/i.exec(header ?? "")?.[1]?.trim();
-  const org = await prisma.orgSettings.findUnique({ where: { id: "org" }, select: { scimTokenHash: true } });
-  if (!token || !org?.scimTokenHash) return false;
-  const a = Buffer.from(sha(token)), b = Buffer.from(org.scimTokenHash);
-  return a.length === b.length && timingSafeEqual(a, b);
+  if (!token) return null;
+  const hash = sha(token);
+  const row = await rootPrisma.orgSettings.findFirst({ where: { scimTokenHash: hash, org: { status: "ACTIVE" } }, select: { id: true, scimTokenHash: true } });
+  if (!row?.scimTokenHash) return null;
+  const a = Buffer.from(hash), b = Buffer.from(row.scimTokenHash);
+  return a.length === b.length && timingSafeEqual(a, b) ? row.id : null;
 }
 
 // ── Resources ────────────────────────────────────────────────────────────────────────────────────────
 
-type UserRow = User & { scimGroups?: Pick<ScimGroup, "id" | "displayName">[] };
+/** A person as SCIM sees them: the account plus their membership in this organization. */
+type UserRow = User & { role: Role; scimExternalId: string | null; scimManaged: boolean; scimGroups?: Pick<ScimGroup, "id" | "displayName">[] };
 type GroupRow = ScimGroup & { members?: Pick<User, "id" | "email">[] };
 
 function splitName(name: string) {
@@ -104,13 +113,13 @@ export function parseFilter(filter: string | null): Clause[] {
   });
 }
 
-export function userWhere(clauses: Clause[]): Prisma.UserWhereInput {
+export function userWhere(clauses: Clause[], orgId: string): Prisma.UserWhereInput {
   const and: Prisma.UserWhereInput[] = [];
   for (const { attr, value } of clauses) {
     if (attr === "username" || /^emails(\[type eq "?work"?\])?(\.value)?$/.test(attr)) and.push({ email: { equals: value, mode: "insensitive" } });
-    else if (attr === "externalid") and.push({ scimExternalId: value });
+    else if (attr === "externalid") and.push({ memberships: { some: { orgId, scimExternalId: value } } });
     else if (attr === "id") and.push({ id: value });
-    else if (attr === "active") and.push(value === "true" ? { disabledAt: null } : { disabledAt: { not: null } });
+    else if (attr === "active") and.push({ memberships: { some: { orgId, disabledAt: value === "true" ? null : { not: null } } } });
     else throw new ScimError(400, `Can't filter users by ${attr}.`, "invalidFilter");
   }
   return { AND: and };
@@ -147,12 +156,30 @@ function nameOf(body: ScimUserInput, fallback: string): string {
   return (str(n.formatted) || [str(n.givenName), str(n.familyName)].filter(Boolean).join(" ") || str(body.displayName) || fallback).slice(0, 120);
 }
 
-const withGroups = { scimGroups: { select: { id: true, displayName: true } } } as const;
+/** Users with their membership here and this organization's groups. */
+export const userInclude = (orgId: string) => ({ scimGroups: { where: { orgId }, select: { id: true, displayName: true } }, memberships: { where: { orgId } } }) as const;
 
-export async function getUser(id: string) {
-  const u = await prisma.user.findUnique({ where: { id }, include: withGroups });
+/** Flatten a user and their membership in this organization into the row SCIM reports. */
+export function asRow(u: User & { scimGroups: Pick<ScimGroup, "id" | "displayName">[]; memberships: { role: Role; disabledAt: Date | null; scimExternalId: string | null; scimManaged: boolean }[] }): UserRow {
+  const m = u.memberships[0];
+  const { memberships: _m, ...rest } = u;
+  void _m;
+  return { ...rest, role: m?.role ?? "VIEWER", disabledAt: u.disabledAt ?? m?.disabledAt ?? null, scimExternalId: m?.scimExternalId ?? null, scimManaged: m?.scimManaged ?? false };
+}
+
+export async function getUser(id: string): Promise<UserRow> {
+  const orgId = await activeOrgId();
+  const u = await prisma.user.findUnique({ where: { id }, include: userInclude(orgId) });
   if (!u) throw new ScimError(404, "No such user.");
-  return u;
+  return asRow(u);
+}
+
+/** Change this organization's SCIM link for a member. */
+const setLink = (userId: string, data: { scimManaged?: boolean; scimExternalId?: string | null }) => prisma.membership.updateMany({ where: { userId }, data });
+
+/** Name and email are the person's own account: an organization's provider may change them only if they belong to no other organization. */
+async function mayEditAccount(userId: string) {
+  return accountIsOnlyHere(userId);
 }
 
 export async function createUser(body: ScimUserInput) {
@@ -160,37 +187,45 @@ export async function createUser(body: ScimUserInput) {
   if (!email.includes("@")) throw new ScimError(400, "userName (or a primary email) must be an email address.", "invalidValue");
   const externalId = str(body.externalId) || null;
   const active = bool(body.active) ?? true;
-  const existing = await prisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" } } });
-  if (existing) {
-    if (existing.scimManaged && existing.scimExternalId && externalId && existing.scimExternalId !== externalId) throw new ScimError(409, `${email} is already provisioned for another identity.`, "uniqueness");
-    // An existing member (e.g. added by hand before provisioning was set up) is taken over rather than refused.
-    const u = await prisma.user.update({ where: { id: existing.id }, data: { scimManaged: true, scimExternalId: externalId ?? existing.scimExternalId, name: nameOf(body, existing.name) }, include: withGroups });
-    await setActive(u, active);
-    return { user: await getUser(u.id), created: false };
-  }
+  // One account per email across the install: an existing account joins this organization.
+  const account = await rootPrisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" } } });
   const org = await orgSettings();
-  const u = await prisma.user.create({ data: { email, name: nameOf(body, email.split("@")[0]!), passwordHash: "", role: org.ssoDefaultRole, scimManaged: true, scimExternalId: externalId, disabledAt: active ? null : new Date() } });
-  await audit(ACTOR, "member.added", { type: "user", id: u.id, label: email }, { via: "scim", role: u.role });
+  if (account) {
+    const here = await memberOf(account.id);
+    if (here?.membership.scimManaged && here.membership.scimExternalId && externalId && here.membership.scimExternalId !== externalId) throw new ScimError(409, `${email} is already provisioned for another identity.`, "uniqueness");
+    // An existing member (e.g. added by hand before provisioning was set up) is taken over rather than refused.
+    if (!here) await addMembership(account.id, org.ssoDefaultRole, { scimManaged: true, scimExternalId: externalId });
+    else await setLink(account.id, { scimManaged: true, scimExternalId: externalId ?? here.membership.scimExternalId });
+    if (await mayEditAccount(account.id)) await prisma.user.update({ where: { id: account.id }, data: { name: nameOf(body, account.name) } });
+    await setActive(await getUser(account.id), active);
+    if (!here) await audit(ACTOR, "member.added", { type: "user", id: account.id, label: email }, { via: "scim", role: org.ssoDefaultRole, existingAccount: true });
+    return { user: await getUser(account.id), created: !here };
+  }
+  const u = await prisma.user.create({ data: { email, name: nameOf(body, email.split("@")[0]!), passwordHash: "" } });
+  await rootPrisma.membership.create({ data: { orgId: await activeOrgId(), userId: u.id, role: org.ssoDefaultRole, scimManaged: true, scimExternalId: externalId, disabledAt: active ? null : new Date() } });
+  await audit(ACTOR, "member.added", { type: "user", id: u.id, label: email }, { via: "scim", role: org.ssoDefaultRole });
   return { user: await getUser(u.id), created: true };
 }
 
-async function setActive(u: User, active: boolean) {
+/** Deactivating suspends the membership in this organization (never the person's whole account). */
+async function setActive(u: UserRow, active: boolean) {
   if (active && u.disabledAt) {
-    await prisma.user.update({ where: { id: u.id }, data: { disabledAt: null } });
+    await prisma.membership.updateMany({ where: { userId: u.id }, data: { disabledAt: null } });
     await audit(ACTOR, "member.reactivated", { type: "user", id: u.id, label: u.email }, { via: "scim" });
   } else if (!active && !u.disabledAt) {
-    if (u.role === "OWNER" && (await prisma.user.count({ where: { role: "OWNER", disabledAt: null, id: { not: u.id } } })) === 0)
-      throw new ScimError(400, `${u.email} is the last active owner of this Carmia, so it can't be deactivated. Make someone else an owner first.`, "mutability");
-    await prisma.user.update({ where: { id: u.id }, data: { disabledAt: new Date() } });
-    await revokeSessions(u.id);
+    if (u.role === "OWNER" && (await otherOwners(u.id)) === 0)
+      throw new ScimError(400, `${u.email} is the last active owner of this organization, so it can't be deactivated. Make someone else an owner first.`, "mutability");
+    await prisma.membership.updateMany({ where: { userId: u.id }, data: { disabledAt: new Date() } });
+    if (await accountIsOnlyHere(u.id)) await revokeSessions(u.id);
     await audit(ACTOR, "member.suspended", { type: "user", id: u.id, label: u.email }, { via: "scim" });
   }
 }
 
-async function changeEmail(u: User, email: string) {
+async function changeEmail(u: UserRow, email: string) {
   if (!email || email === u.email) return;
   if (!email.includes("@")) throw new ScimError(400, "userName must be an email address.", "invalidValue");
-  const clash = await prisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" }, id: { not: u.id } } });
+  if (!(await mayEditAccount(u.id))) return; // their account is shared with another organization: leave it
+  const clash = await rootPrisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" }, id: { not: u.id } } });
   if (clash) throw new ScimError(409, `${email} already belongs to another member.`, "uniqueness");
   await prisma.user.update({ where: { id: u.id }, data: { email } });
 }
@@ -198,7 +233,8 @@ async function changeEmail(u: User, email: string) {
 export async function replaceUser(id: string, body: ScimUserInput) {
   const u = await getUser(id);
   await changeEmail(u, emailOf(body));
-  await prisma.user.update({ where: { id }, data: { name: nameOf(body, u.name), scimManaged: true, ...(body.externalId !== undefined && { scimExternalId: str(body.externalId) || null }) } });
+  if (await mayEditAccount(id)) await prisma.user.update({ where: { id }, data: { name: nameOf(body, u.name) } });
+  await setLink(id, { scimManaged: true, ...(body.externalId !== undefined && { scimExternalId: str(body.externalId) || null }) });
   const active = bool(body.active);
   if (active !== undefined) await setActive(u, active);
   await audit(ACTOR, "member.updated", { type: "user", id, label: u.email }, { via: "scim" });
@@ -242,7 +278,8 @@ export async function patchUser(id: string, body: { schemas?: unknown; Operation
   }
   if (email) await changeEmail(u, email);
   const name = nameTouched ? nameOf(next, u.name) : displayName || undefined;
-  await prisma.user.update({ where: { id }, data: { scimManaged: true, ...(name && { name }), ...(externalId !== undefined && { scimExternalId: externalId }) } });
+  if (name && (await mayEditAccount(id))) await prisma.user.update({ where: { id }, data: { name } });
+  await setLink(id, { scimManaged: true, ...(externalId !== undefined && { scimExternalId: externalId }) });
   if (active !== undefined) await setActive(u, active);
   if (email || name || externalId !== undefined) await audit(ACTOR, "member.updated", { type: "user", id, label: email ?? u.email }, { via: "scim" });
   return getUser(id);
@@ -252,7 +289,8 @@ export async function patchUser(id: string, body: { schemas?: unknown; Operation
 export async function deleteUser(id: string) {
   const u = await getUser(id);
   await setActive(u, false);
-  await prisma.user.update({ where: { id }, data: { scimGroups: { set: [] } } });
+  // Out of this organization's groups (its groups only).
+  for (const g of await prisma.scimGroup.findMany({ where: { members: { some: { id } } }, select: { id: true } })) await prisma.scimGroup.update({ where: { id: g.id }, data: { members: { disconnect: { id } } } });
 }
 
 // ── Groups ───────────────────────────────────────────────────────────────────────────────────────────
@@ -341,7 +379,9 @@ export async function syncRoles(userIds: string[]) {
   if (!userIds.length) return;
   const map = roleGroups(await orgSettings());
   if (!hasRoleGroups(map)) return;
-  const users = await prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, email: true, role: true, scimGroups: { select: { displayName: true } } } });
+  const orgId = await activeOrgId();
+  const found = await prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, email: true, memberships: { where: { orgId }, select: { role: true } }, scimGroups: { where: { orgId }, select: { displayName: true } } } });
+  const users = found.map((u) => ({ ...u, role: u.memberships[0]?.role }));
   for (const u of users) {
     const role = await applyProvidedRole(u.id, roleForGroups(u.scimGroups.map((g) => g.displayName), map));
     if (role && role !== u.role) await audit(ACTOR, "member.role-changed", { type: "user", id: u.id, label: u.email }, { via: "scim", from: u.role, to: role });

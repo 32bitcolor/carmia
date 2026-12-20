@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AdminShell, ago, bytes } from "@/components/admin/AdminShell";
 import { AUDIT_LABELS, type AuditAction } from "@/lib/audit";
 import { requireOwner } from "@/lib/auth";
-import { prisma } from "@/lib/db";
+import { prisma, rootPrisma } from "@/lib/db";
 import { orgSettings } from "@/lib/org";
 
 export const metadata = { title: "Admin" };
@@ -11,14 +11,14 @@ export default async function AdminOverview() {
   const user = await requireOwner();
   const now = new Date();
   const [members, suspended, owners, courses, assets, links, tokens, sessions, recent, failed, org] = await Promise.all([
-    prisma.user.count(),
-    prisma.user.count({ where: { disabledAt: { not: null } } }),
-    prisma.user.count({ where: { role: "OWNER", disabledAt: null } }),
+    prisma.membership.count(),
+    prisma.membership.count({ where: { disabledAt: { not: null } } }),
+    prisma.membership.count({ where: { role: "OWNER", disabledAt: null } }),
     prisma.course.count({ where: { deletedAt: null } }),
     prisma.asset.aggregate({ _sum: { bytes: true }, _count: true }),
     prisma.reviewLink.count({ where: { revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] } }),
     prisma.apiToken.count({ where: { kind: { not: "REFRESH" }, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] } }),
-    prisma.session.count({ where: { revokedAt: null, expiresAt: { gt: now }, lastSeenAt: { gt: new Date(Date.now() - 86_400_000) } } }),
+    rootPrisma.session.count({ where: { orgId: user.orgId, revokedAt: null, expiresAt: { gt: now }, lastSeenAt: { gt: new Date(Date.now() - 86_400_000) } } }),
     prisma.auditEvent.findMany({ orderBy: { at: "desc" }, take: 8 }),
     prisma.auditEvent.count({ where: { action: { in: ["auth.sign-in-failed", "auth.locked"] }, at: { gt: new Date(Date.now() - 86_400_000) } } }),
     orgSettings(),
