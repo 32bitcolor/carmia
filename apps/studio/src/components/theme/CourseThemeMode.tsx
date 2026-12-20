@@ -121,7 +121,6 @@ export function CourseThemeMode({ doc, course, theme, kits, undo, lessonId, set,
             <Seg label="Motion" value={course.theme.motion ?? theme.preset.motion} onChange={(v) => !locks.includes("motion") && d.at(["theme", "motion"], v)} options={[{ id: "calm", label: "Calm" }, { id: "crisp", label: "Crisp" }, { id: "playful", label: "Playful" }, { id: "cinematic", label: "Cinematic" }]} />
             <div className="space-y-2 border-t border-line pt-4">
               <h3 className="text-[13px] font-bold">Block defaults</h3>
-              <p className="text-[12px] leading-snug text-ink-3">How new blocks of a type start: their variant, background, width and spacing.</p>
               <BlockDefaultsSettings d={d} />
             </div>
           </div>
