@@ -236,6 +236,29 @@ await page.getByText("restored as version 3").waitFor({ timeout: 10_000 });
 await page.waitForTimeout(500);
 check((await frame.locator(`[data-cf="${TITLE}"]`).textContent()) === "Users" && (await frame.locator(`[data-cf="${PROMO}"]`).isVisible()), "restoring version 1 makes version 3 with its content");
 
+/* ------------------------------------------------------------------ a stale draft (409) */
+// Someone restores a version elsewhere while this editor has a draft: the next save is refused, and the
+// editor offers to move the changes onto the new version.
+await frame.locator(`[data-cf="${PROMO}"]`).click();
+await page.getByRole("button", { name: "More" }).click();
+await page.getByRole("menuitem", { name: "Hide" }).click();
+await page.getByText("Draft saved").waitFor({ timeout: 10_000 });
+const elsewhere = await page.evaluate(async (u) => (await fetch(u, { method: "POST" })).json(), `/api/captures/${capId}/versions/2/restore`);
+check(elsewhere.version === 4, "a restore elsewhere made version 4", JSON.stringify(elsewhere));
+await frame.locator(`[data-cf="${TITLE}"]`).click();
+await page.getByRole("button", { name: "More" }).click();
+await page.getByRole("menuitem", { name: "Blur" }).click().catch(() => {});
+if (await page.getByRole("button", { name: "Blur anyway" }).isVisible()) await page.getByRole("button", { name: "Blur anyway" }).click();
+await page.getByLabel("Amount").fill("4");
+await page.getByRole("heading", { name: "This capture has a newer version" }).waitFor({ timeout: 10_000 });
+check(true, "a stale draft is caught (409)");
+await shot(page, "stale");
+await page.getByRole("button", { name: "Apply my changes to version 4" }).click();
+await page.getByText("Draft saved").waitFor({ timeout: 10_000 });
+await page.waitForTimeout(400);
+check((await frame.locator(`[data-cf="${TITLE}"]`).textContent()) === "Team members" && !(await frame.locator(`[data-cf="${PROMO}"]`).isVisible()), "the changes now sit on version 4");
+await page.getByRole("button", { name: "Close Blur" }).click().catch(() => {});
+
 /* ------------------------------------------------------------------ more edits (live preview; not published) */
 const cell = frame.locator("tbody tr").first().locator("td").nth(1);
 await cell.click();

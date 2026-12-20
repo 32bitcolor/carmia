@@ -4,8 +4,12 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Minus, Plus, X } from "lucide-react";
 
 /** Keyboard behavior for a popup menu: focus the first item, arrows move, Esc closes, a click outside closes. */
-export function useMenu(open: boolean, close: () => void, ref: React.RefObject<HTMLElement | null>, opener?: React.RefObject<HTMLElement | null>) {
+export function useMenu(open: boolean, onClose: () => void, ref: React.RefObject<HTMLElement | null>, opener?: React.RefObject<HTMLElement | null>) {
+  // The latest close, without re-running the effect (which would move focus back to the first item).
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
+    const close = () => closeRef.current();
     if (!open) return;
     const items = () => [...(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled]),[role="menuitemcheckbox"]:not([disabled])') ?? [])];
     items()[0]?.focus();
@@ -31,7 +35,7 @@ export function useMenu(open: boolean, close: () => void, ref: React.RefObject<H
     window.addEventListener("mousedown", down);
     window.addEventListener("keydown", key, true);
     return () => (window.removeEventListener("mousedown", down), window.removeEventListener("keydown", key, true));
-  }, [open, close, ref, opener]);
+  }, [open, ref, opener]);
 }
 
 export const menuBox = "z-50 min-w-56 rounded-xl border border-line bg-white p-1.5 text-left shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)]";
