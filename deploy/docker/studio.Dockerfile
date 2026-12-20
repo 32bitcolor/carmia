@@ -36,8 +36,9 @@ COPY --chown=node:node docs/help ./help
 ENV HELP_DIR=/app/help
 # Uploaded images live on a volume mounted here.
 # Source content (course reference files) lives apart from the public assets.
-RUN mkdir -p /data/assets /data/sources && chown node:node /data/assets /data/sources
-ENV ASSET_DIR=/data/assets SOURCE_DIR=/data/sources
+# Bulk-import files wait here (never served) until their import finishes.
+RUN mkdir -p /data/assets /data/sources /data/imports && chown node:node /data/assets /data/sources /data/imports
+ENV ASSET_DIR=/data/assets SOURCE_DIR=/data/sources IMPORT_DIR=/data/imports
 USER node
 ARG GIT_SHA=dev
 ENV GIT_SHA=${GIT_SHA}

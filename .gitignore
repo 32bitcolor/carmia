@@ -16,3 +16,4 @@ dist-tour/
 /apps/studio/*.png
 /apps/studio/*.pdf
 __pycache__/
+.claude/
