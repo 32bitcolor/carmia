@@ -60,6 +60,7 @@ model User {
   captureProfiles CaptureProfile[]
   captureRecipes  CaptureRecipe[]
   deckPresentations DeckPresentation[]
+  importBatches ImportBatch[]
 }
 
 /// Who can see a course beyond its owner, people it's shared with and team-folder members.
@@ -1059,4 +1060,61 @@ model ReviewCompletion {
   updatedAt    DateTime   @updatedAt
 
   @@unique([reviewLinkId, session])
+}
+
+/// A bulk import: several files (documents, Rise exports) turned into courses by the server-side queue.
+/// Kept until the person dismisses it from the import status panel, so a refresh never loses the status.
+model ImportBatch {
+  id          String      @id @default(cuid())
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Where the new courses go (null: the library root). Checked against folder access when the batch starts.
+  folderId    String?
+  /// A brand kit applied to every imported course (null: the organization's default kit, documents only).
+  brandKitId  String?
+  /// { notes?: boolean, deck?: boolean } for PowerPoint files.
+  options     Json        @default("{}")
+  /// Things about the whole batch, e.g. files in a chosen folder that weren't course files: [{ text, files? }].
+  notes       Json        @default("[]")
+  dismissedAt DateTime?
+  createdAt   DateTime    @default(now())
+  jobs        ImportJob[]
+
+  @@index([userId, dismissedAt])
+}
+
+/// One file of a bulk import. status: uploading | queued | reading | converting | saving | done | failed | canceled.
+model ImportJob {
+  id         String      @id @default(cuid())
+  batchId    String
+  batch      ImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  /// Display order within the batch.
+  position   Int         @default(0)
+  name       String
+  size       Int         @default(0)
+  status     String      @default("uploading")
+  /// Upload progress 0–1 (reported by the browser while it sends the file).
+  uploaded   Float       @default(0)
+  /// The received file, private under data/imports (kept for retries until the batch is dismissed).
+  fileKey    String?
+  /// The zip this file came out of (a bulk zip of several exports).
+  parentId   String?
+  attempts   Int         @default(0)
+  courseId   String?
+  title      String?
+  /// Which importer read the file: rise, docx, pptx, pdf, markdown, html (or "bundle" for a zip of files).
+  format     String?
+  lessons    Int         @default(0)
+  blocks     Int         @default(0)
+  images     Int         @default(0)
+  /// Plain-language warnings: [{ kind, level, text, count? }] (see lib/import-warnings.ts).
+  warnings   Json        @default("[]")
+  error      String?
+  startedAt  DateTime?
+  finishedAt DateTime?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  @@index([batchId, position])
+  @@index([status])
 }

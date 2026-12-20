@@ -1,22 +1,73 @@
 ---
 title: Importing documents and Rise courses
-summary: Turn a Word document, PowerPoint deck, PDF, Markdown file or Rise 360 export into a course.
+summary: Turn Word documents, PowerPoint decks, PDFs, Markdown files or Rise 360 exports into courses, one at a time or many at once.
 section: Getting started
 order: 4
 ---
 
-You don't have to start from a blank page. Carmia can turn a document you already have into a first draft of a course, with lessons, text, pictures and tables in place.
+You don't have to start from a blank page. Carmia can turn a document you already have into a first draft of a course, with lessons, text, pictures and tables in place. Moving over from Rise? Import your whole library in one go.
 
-![The Import a course dialog after importing a PowerPoint deck: 3 lessons, 7 blocks, 1 picture, with a hidden slide left out and a reminder about alt text](/help/import-dialog.png)
+![The Import courses dialog after importing a PowerPoint deck: 3 lessons, 7 blocks, 1 picture, with a hidden slide left out and a reminder about alt text](/help/import-dialog.png)
 
 ## Import a file
 
-1. On the **Courses** page, select **Import**.
-2. Drop a file on the dialog, or click to choose one (up to 100 MB).
-3. Select **Import**. When it's done, the dialog lists what was converted, anything that wasn't, and anything worth checking.
-4. Select **Open the course** to start editing.
+1. On the **Courses** page (or inside a folder), select **Import**.
+2. Drop a file on the dialog, or select **Choose files**.
+3. Choose where the course goes and, if you like, a brand kit (see below).
+4. Select **Import**. The dialog shows the file uploading and converting. When it's done, it lists what was converted, anything that wasn't, and anything worth checking.
+5. Select **Open the course** to start editing.
 
-The new course uses your organization's default brand kit. Rise courses keep their own accent color.
+You can close the dialog while a file is importing: the import carries on, and the status panel shows how it went.
+
+## Import many courses at once
+
+Choose as many files as you like (up to 100 at a time, each up to 600 MB), in any mix of formats:
+
+- **Several files:** select them together in **Choose files**, or drop them on the dialog.
+- **A folder:** select **Choose a folder**, or drop a folder. Carmia looks through it, including folders inside it. Word, PowerPoint, PDF, Markdown, HTML and zip files are imported; an unzipped Rise export (a folder with an index.html) becomes one course; a Markdown file brings the pictures in its folder. Anything else (spreadsheets, read-me files) is skipped, and the status panel lists what was skipped.
+- **A zip of several exports:** a zip holding several Rise export zips, Word or PowerPoint files, or unzipped Rise exports is unpacked, and each becomes its own course. A zip with a single Rise export, or a Markdown file and its pictures, is one course, as before.
+
+Then pick the options that apply to every file:
+
+- **Put the courses in:** My courses, or any folder you can add courses to.
+- **Brand kit:** **Automatic** gives documents your organization's default brand kit and lets Rise courses keep their own colors and fonts. Pick a kit to give every imported course, Rise ones too, that kit's colors, fonts and logo.
+- **PowerPoint options** (when you've chosen PowerPoint files): import them as Training Decks, or include speaker notes as text.
+
+Select **Import N files**. The dialog closes and the import status panel opens, so you can carry on working while the files import.
+
+## The import status panel
+
+The panel sits in the corner of the studio (at the bottom of the screen on a phone) and follows you from page to page, including into the editor. It shows:
+
+- **Overall progress**, and how many files are done or failed.
+- **Each file's stage:** uploading (with a percentage), waiting, reading, converting, saving pictures and media, then imported or failed. A few files import at the same time; very large exports take turns.
+- **What was imported:** the course title, its format, and how many lessons, blocks and pictures it has.
+- **Warnings and errors, in plain language.** Select the arrow on a file to see them, grouped as:
+  - **Not imported:** content with no Carmia equivalent yet, such as a Rise block type that doesn't convert.
+  - **Missing media:** pictures, videos or other files the content needed that weren't in the upload or couldn't be read.
+  - **Converted with changes:** content that came across, but not exactly as it was (for example, a scenario trimmed to 60 slides, or a Rise microlearning imported as a course).
+  - **Duplicate title:** you already have a course with the same name. The new one is still imported; rename one of them.
+  - **Worth checking:** nothing was lost, but you'll want a look (alt text, an empty lesson).
+
+  Nothing is left out without a mention: if the converter had to drop or approximate something, it's listed here.
+
+For each file you can:
+
+- **Open** the new course.
+- **Retry** a file that failed. Carmia keeps the uploaded file until you dismiss the import, so a retry doesn't upload it again. If the upload itself didn't finish (for example, you closed the page), you're asked to choose the file again.
+- **Cancel** a file that's still uploading or waiting its turn.
+
+When everything is done, **Open all** lists the new courses together in the course library, and **Dismiss** clears the import from the panel (the courses stay, of course).
+
+Select the arrow at the top to minimize the panel to a small progress bar, or press **Esc** while it has focus; select the bar to open it again. Screen readers hear when each file finishes or fails, and when the whole import is done.
+
+The status is kept on the server, so refreshing the page or signing in on another computer doesn't lose it. If the server restarts in the middle of an import, the files it was working on are picked up again automatically.
+
+### Limits and safety
+
+- Up to 100 files at a time, 600 MB each and 5 GB altogether. Files over 95 MB upload in parts, and a dropped connection resumes where it left off.
+- Zips are checked before they're opened: a zip that would unpack to far more than its size (a "zip bomb"), more than 1.5 GB in total, or more than 20,000 files is refused with a message.
+- Imports follow the same rules as importing one file: viewers can't import, and courses only go into folders you can add courses to.
 
 ## What each format gives you
 
@@ -59,7 +110,7 @@ An import gives you raw material, not a finished course. Typically you'll want t
 
 ## What isn't imported
 
-The dialog lists everything that was left out. Most often:
+The dialog (or the status panel, for several files) lists everything that was left out. Most often:
 
 - Charts, SmartArt, equations and embedded objects in Office files (recreate them with a chart, process or image block).
 - Videos and embeds (add a video or embed block).

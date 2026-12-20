@@ -6,6 +6,7 @@ import "@carmia/blocks/styles.css";
 import "./canvas.css";
 import { notFound } from "next/navigation";
 import { CourseWorkspace } from "@/components/CourseWorkspace";
+import { ImportPanel } from "@/components/import/ImportPanel";
 import { courseAccess } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
 import { listKits } from "@/lib/brand-kits";
@@ -28,5 +29,11 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
   const kits = (await listKits()).map((k) => ({ id: k.id, name: k.name, version: k.version }));
   const prefs = readPreferences((await prisma.user.findUnique({ where: { id: user.id }, select: { preferences: true } }))?.preferences);
   const sp = await searchParams;
-  return <CourseWorkspace courseId={id} collabUrl={process.env.COLLAB_PUBLIC_URL ?? "ws://localhost:3200"} user={{ id: user.id, name: user.name, role: level === "view" ? "VIEWER" : user.role }} access={level} kits={kits} prefs={prefs} startWithComments={sp.comments === "1"} startWithShare={sp.share === "1"} startAt={sp.lesson ? { lessonId: sp.lesson, blockId: sp.block } : undefined} />;
+  return (
+    <>
+      <CourseWorkspace courseId={id} collabUrl={process.env.COLLAB_PUBLIC_URL ?? "ws://localhost:3200"} user={{ id: user.id, name: user.name, role: level === "view" ? "VIEWER" : user.role }} access={level} kits={kits} prefs={prefs} startWithComments={sp.comments === "1"} startWithShare={sp.share === "1"} startAt={sp.lesson ? { lessonId: sp.lesson, blockId: sp.block } : undefined} />
+      {/* Bulk imports keep reporting while you edit one of the new courses. */}
+      <ImportPanel />
+    </>
+  );
 }
