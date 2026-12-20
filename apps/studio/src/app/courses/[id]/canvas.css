@@ -11,7 +11,7 @@
 
 /* ------------------------------------------------------------ editor chrome */
 /* Chrome colors are fixed (not theme tokens) so they read on any course theme. */
-.ed-canvas { --ed-accent: #3d5afe; position: relative; }
+.ed-canvas { --ed-accent: #1a7a72; position: relative; }
 .ed-blocks { position: relative; }
 .ed-block { position: relative; outline: 0 solid transparent; transition: outline-color 120ms; background: var(--cf-bg); }
 .ed-block::before {
