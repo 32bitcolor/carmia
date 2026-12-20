@@ -26,7 +26,7 @@ export type AuditAction =
   | "storyline.uploaded"
   | "library-bank.created" | "library-bank.updated" | "library-bank.deleted"
   | "brand-kit.saved" | "brand-kit.deleted" | "brand.fonts.uploaded" | "brand.fonts.renamed" | "brand.fonts.deleted"
-  | "capture.profile-saved" | "capture.profile-deleted" | "capture.taken" | "capture.pages-found" | "capture.crawl-started" | "images.deleted" | "images.folder-deleted" | "course.images-signed-off"
+  | "capture.profile-saved" | "capture.profile-deleted" | "capture.taken" | "capture.pages-found" | "capture.crawl-started" | "webcapture.collection-created" | "webcapture.deleted" | "webcapture.collection-deleted" | "images.deleted" | "images.folder-deleted" | "course.images-signed-off"
   | "settings.changed" | "account.updated"
   | "auth.sso-failed" | "sso.settings-changed" | "scim.token-created" | "scim.token-revoked" | "oauth-client.created" | "oauth-client.deleted";
 
@@ -40,6 +40,9 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "capture.taken": "Captured a screenshot",
   "capture.pages-found": "Found an app's pages",
   "capture.crawl-started": "Started capturing every page of an app",
+  "webcapture.collection-created": "Started a capture collection",
+  "webcapture.deleted": "Deleted a captured screen",
+  "webcapture.collection-deleted": "Deleted a capture collection",
   "images.deleted": "Deleted images from the library",
   "images.folder-deleted": "Deleted an image folder",
   "course.images-signed-off": "Signed off updated images",

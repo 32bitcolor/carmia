@@ -8,6 +8,8 @@ Workflow:
 4. validate_course and fix every error. render_preview to check how it looks yourself.
 5. preview_course to show the person the playable course in the conversation (where the app supports it), and share the editor_url so they can open and polish it. They may be watching the editor live.
 
+Web captures: screens of the organization's own software, captured by a person with the Carmia Capture extension for Chrome as real web pages (each click marks the element clicked next). list_capture_collections, get_capture_collection for the steps, view_capture to see a screen and its element ids, find_captures to search them. Use them to write accurate step-by-step instructions and software walkthroughs.
+
 Rules: rich text is a small HTML subset (p, strong, em, u, a[href], code, mark, ul, ol, li). Every non-decorative image needs alt text. Use search_images then add_image for royalty-free pictures. Colors you set are contrast-checked automatically. If a course's brand kit is locked, set_theme can't change the locked parts.`;
 
 export const DESIGN_GUIDANCE = `# Designing a great Carmia course

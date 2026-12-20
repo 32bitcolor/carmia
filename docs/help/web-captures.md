@@ -64,6 +64,8 @@ Use a **demo or training account** where you can. A capture holds everything on 
 
 **Captures** in the sidebar lists your collections. Open one to see its screens in order, and open a screen to look at it full size. The outlined element is what you clicked next. Hover works, but nothing in a capture navigates or submits.
 
+Your AI assistant can work with captures too, through **AI connections**: list your collections, look at any screen, read the steps ("step 3: click the **Add user** button"), search every screen's words, and rename or reorder screens. It can't take captures; you do that in Chrome.
+
 Editing captures (changing text, replacing images, removing what shouldn't be there) and turning them into guided simulations in a course are coming next.
 
 ## Troubleshooting

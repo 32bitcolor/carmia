@@ -6,12 +6,14 @@
 //   POST /inspect { profile, recipe, points, texts } → element chains under points, where texts appear, frames
 //   GET /progress?id=<jobId> → a discovery's progress { phase, found, queued, checking }
 //   POST /discover { profile, maxPages, maxDepth, budgetMs, exclude, jobId } → { pages: [{ url, route, title, heading, depth }], truncated, skipped, session }
+//   POST /snapshot { html, viewport, scroll, mark } → { image (base64 JPEG), outline, marked } (a Carmia Capture screen; see snapshot.mjs)
 //   POST /capture { profile, recipe } → { image (base64 PNG), session, url, title, ignore } (see capture.mjs)
 import { createServer } from "node:http";
 import { chromium } from "playwright-core";
 import { scrape } from "./scrape.mjs";
 import { capture, discover, discoveryProgress, inspect } from "./capture.mjs";
 import { guardProxy } from "./guard-proxy.mjs";
+import { snapshot } from "./snapshot.mjs";
 
 const PORT = Number(process.env.PORT ?? 3300);
 const PLAYER_URL = process.env.PLAYER_URL ?? "http://localhost:3100/demo/index.html";
@@ -151,12 +153,12 @@ createServer(async (req, res) => {
     res.writeHead(200, { "content-type": "application/json" });
     return res.end(JSON.stringify(discoveryProgress.get(id) ?? null));
   }
-  if (req.method !== "POST" || !["/render", "/scrape", "/pdf", "/capture", "/discover", "/inspect"].includes(req.url)) return (res.statusCode = 404), res.end();
+  if (req.method !== "POST" || !["/render", "/scrape", "/pdf", "/capture", "/discover", "/inspect", "/snapshot"].includes(req.url)) return (res.statusCode = 404), res.end();
   if (!SECRET || req.headers["x-internal-secret"] !== SECRET) return (res.statusCode = 403), res.end("forbidden");
   let body = "";
   for await (const chunk of req) {
     body += chunk;
-    if (body.length > 20_000_000) return (res.statusCode = 413), res.end("too large");
+    if (body.length > 40_000_000) return (res.statusCode = 413), res.end("too large");
   }
   if (req.url === "/pdf") {
     try {
@@ -175,6 +177,16 @@ createServer(async (req, res) => {
       return res.end(JSON.stringify({ ...r, image: r.image.toString("base64") }));
     } catch (e) {
       return failed(res, e);
+    }
+  }
+  if (req.url === "/snapshot") {
+    try {
+      const r = await snapshot(getBrowser, JSON.parse(body));
+      res.writeHead(200, { "content-type": "application/json" });
+      return res.end(JSON.stringify({ ...r, image: r.image.toString("base64") }));
+    } catch (e) {
+      res.statusCode = 422;
+      return res.end(String(e?.message ?? e).slice(0, 300));
     }
   }
   if (req.url === "/inspect") {

@@ -11,12 +11,15 @@ import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { renderCapture } from "@carmia/capture";
+import { parseDocument, DomUtils } from "htmlparser2";
+import type { ChildNode, Element } from "domhandler";
 import { ASSET_DIR } from "./assets";
 import { currentUser, type SessionUser } from "./auth";
 import { prisma } from "./db";
 import { withOrg } from "./org-context";
 import { authenticateBearer } from "./tokens";
 
+const { findOne, textContent } = DomUtils;
 const DIR = join(/* turbopackIgnore: true */ ASSET_DIR, "webcapture");
 const SHA = /^[0-9a-f]{64}$/;
 export const isSha = (s: string) => SHA.test(s);
@@ -103,4 +106,74 @@ export async function readBody(req: Request, max: number): Promise<string> {
   if (!gz && raw.length > max) throw new Error("TOO_LARGE");
   const text = gz ? gunzipSync(raw, { maxOutputLength: max }).toString("utf8") : raw.toString("utf8");
   return text;
+}
+
+/* ------------------------------------------------------------------ for assistants (MCP) */
+
+/** A capture's stored document (latest version, or version n). */
+export async function captureHtml(captureId: string, n?: number): Promise<string | null> {
+  const cap = await prisma.webCapture.findUnique({ where: { id: captureId }, select: { version: true } });
+  if (!cap) return null;
+  const v = await prisma.webCaptureVersion.findUnique({ where: { captureId_n: { captureId, n: n ?? cap.version } }, select: { htmlKey: true } });
+  return v ? getHtml(v.htmlKey) : null;
+}
+
+/**
+ * The document with this organization's files inlined as data: URLs, for the renderer (which has no network).
+ * Smallest files first within a budget, so a page with a huge video still gets its fonts and pictures.
+ */
+export async function inlinedCapture(html: string, budget = 30 * 1024 * 1024): Promise<string> {
+  const shas = [...new Set(html.match(/cf-asset:[0-9a-f]{64}/g)?.map((m) => m.slice(9)) ?? [])];
+  const rows = await prisma.webCaptureAsset.findMany({ where: { sha256: { in: shas } }, select: { sha256: true, mime: true, bytes: true }, orderBy: { bytes: "asc" } });
+  const urls = new Map<string, string>();
+  let used = 0;
+  for (const r of rows) {
+    if (used + r.bytes > budget) break;
+    const f = assetFile(r.sha256);
+    const data = f && (await readFile(f).catch(() => null));
+    if (!data) continue;
+    used += data.length;
+    const mime = /^[\w.+-]+\/[\w.+-]+$/.test(r.mime) ? r.mime : "application/octet-stream";
+    urls.set(r.sha256, `data:${mime};base64,${data.toString("base64")}`);
+  }
+  return renderCapture(html, { assetUrl: (sha) => urls.get(sha) ?? "data:,", assetOrigin: "data:" });
+}
+
+/** How a person would name an element of a capture: "button “Add user”", "link “Devices”", "checkbox “Agree”". */
+export function describeElement(html: string, cf: string): string | null {
+  // Find the element by data-cf; gather its text and labeling attributes (htmlparser2: no DOM needed).
+  const doc = parseDocument(html);
+  const el = findOne((e) => e.attribs?.["data-cf"] === cf, doc.children, true);
+  if (!el) return null;
+  const a = el.attribs;
+  const text = textContent(el).replace(/\s+/g, " ").trim();
+  // Form fields are named by their label: aria-labelledby, <label for=id>, or a wrapping <label>.
+  const labelOf = () => {
+    const by = a["aria-labelledby"]?.split(/\s+/).map((id) => findOne((e) => e.attribs?.id === id, doc.children, true)).filter((e): e is Element => !!e);
+    if (by?.length) return by.map((e) => textContent(e)).join(" ");
+    const forId = a.id && findOne((e) => e.name === "label" && e.attribs?.for === a.id, doc.children, true);
+    if (forId) return textContent(forId);
+    for (let p = el.parent as Element | null; p && "name" in p; p = p.parent as Element | null) if (p.name === "label") return textContent(p);
+    return "";
+  };
+  const field = /^(input|select|textarea|meter|progress)$/.test(el.name);
+  const label = field ? labelOf().replace(/\s+/g, " ").trim() : "";
+  const name = a["aria-label"] || label || (field ? "" : text) || a.title || a.alt || a.placeholder || (a.type === "submit" || a.type === "button" ? a.value : "") || a.name || "";
+  const role = a.role || (el.name === "a" ? "link" : el.name === "input" ? (a.type === "checkbox" || a.type === "radio" ? a.type : a.type === "submit" || a.type === "button" ? "button" : "text field") : el.name === "select" ? "dropdown" : el.name === "textarea" ? "text box" : el.name === "img" ? "image" : el.name === "summary" ? "disclosure" : el.name);
+  return name ? `${role} “${name.slice(0, 120)}”` : role;
+}
+
+/** The plain words of a capture, for searching and summaries. */
+export function captureWords(html: string, max = 4000): string {
+  const doc = parseDocument(html);
+  const skip = (e: Element) => /^(style|script|template|head|title|svg)$/.test(e.name);
+  const parts: string[] = [];
+  const walk = (nodes: ChildNode[]) => {
+    for (const n of nodes) {
+      if (n.type === "text") parts.push((n as unknown as { data: string }).data);
+      else if ("children" in n && !(n.type === "tag" && skip(n as Element))) walk((n as Element).children);
+    }
+  };
+  walk(doc.children);
+  return parts.join(" ").replace(/\s+/g, " ").trim().slice(0, max);
 }
