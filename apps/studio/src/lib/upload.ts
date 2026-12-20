@@ -43,10 +43,13 @@ export const DIRECT_MAX = 95 * 1024 * 1024;
 type Sent = Record<string, unknown> & { error?: string; received?: number };
 
 /** Send a body with XHR, reporting progress (fetch can't report upload progress). Rejects with the JSON error; a 409 resolves. */
-export function sendWithProgress(method: string, url: string, body: Blob | null, onProgress: (p: number) => void, type = "application/octet-stream"): Promise<Sent> {
+export function sendWithProgress(method: string, url: string, body: Blob | null, onProgress: (p: number) => void, type = "application/octet-stream", signal?: AbortSignal): Promise<Sent> {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(canceled());
     const x = new XMLHttpRequest();
     x.open(method, url);
+    signal?.addEventListener("abort", () => x.abort(), { once: true });
+    x.onabort = () => reject(canceled());
     if (body) x.setRequestHeader("content-type", type);
     x.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
     x.onload = () => {
@@ -66,14 +69,16 @@ export function sendWithProgress(method: string, url: string, body: Blob | null,
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** The error an aborted upload rejects with (status -1, never retried). */
+const canceled = () => Object.assign(new Error("The upload was canceled."), { status: -1, canceled: true });
 
 /**
  * Upload a file to `url` (which takes ?name=…). Up to 95 MB it's the raw body; bigger files go in chunks to
  * `chunks` (start → PUT each chunk), resuming after a dropped connection from what the server has, then `url`
  * takes them with ?upload=<id>. `type` is sent as the final request's content type.
  */
-export async function uploadInParts(url: string, chunks: string, file: File, onProgress: (p: number) => void, type = file.type || "application/octet-stream"): Promise<Sent> {
-  if (file.size <= DIRECT_MAX) return sendWithProgress("POST", url, file, onProgress, type);
+export async function uploadInParts(url: string, chunks: string, file: File, onProgress: (p: number) => void, type = file.type || "application/octet-stream", signal?: AbortSignal): Promise<Sent> {
+  if (file.size <= DIRECT_MAX) return sendWithProgress("POST", url, file, onProgress, type, signal);
   const r = await fetch(chunks, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: file.name, size: file.size }) });
   const start = (await r.json().catch(() => ({}))) as { id?: string; chunkBytes?: number; error?: string };
   if (!r.ok || !start.id || !start.chunkBytes) throw new Error(start.error ?? "The upload couldn't start.");
@@ -84,7 +89,7 @@ export async function uploadInParts(url: string, chunks: string, file: File, onP
     const end = Math.min(offset + chunkBytes, file.size);
     const at = offset;
     try {
-      const d = await sendWithProgress("PUT", `${chunks}/${id}?offset=${at}`, file.slice(at, end), (p) => onProgress((at + p * (end - at)) / file.size));
+      const d = await sendWithProgress("PUT", `${chunks}/${id}?offset=${at}`, file.slice(at, end), (p) => onProgress((at + p * (end - at)) / file.size), undefined, signal);
       if (typeof d.received !== "number") throw new Error(d.error ?? "The upload failed.");
       offset = d.received;
       tries = 0;
@@ -101,6 +106,7 @@ export async function uploadInParts(url: string, chunks: string, file: File, onP
   // The final request has no body, but it says what the file is (the route decides the kind from it).
   return new Promise((resolve, reject) => {
     const x = new XMLHttpRequest();
+    if (signal?.aborted) return reject(canceled());
     x.open("POST", `${url}${url.includes("?") ? "&" : "?"}upload=${id}`);
     x.setRequestHeader("content-type", type);
     x.onload = () => {
