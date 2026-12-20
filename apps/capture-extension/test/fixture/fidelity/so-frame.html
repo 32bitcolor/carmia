@@ -1,0 +1,4 @@
+<!doctype html><html><head><style>body{margin:0;font:14px sans-serif;background:#fff7f2;padding:8px}</style></head>
+<body><b>Same-origin frame</b><shadow-in-frame></shadow-in-frame>
+<script>customElements.define("shadow-in-frame", class extends HTMLElement { constructor() { super();
+  this.attachShadow({ mode: "closed" }).innerHTML = '<i style="color:rgb(0,90,200)">Closed root in a frame</i>'; } });</script></body></html>

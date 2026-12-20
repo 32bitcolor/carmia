@@ -43,12 +43,12 @@ export interface SerializeOptions {
   frameKey?: (frame: HTMLIFrameElement | HTMLFrameElement) => string | undefined;
   /** Mark what the pointer is over with data-cf-hover (captures taken without a click). */
   markHover?: boolean;
-  /** Extra CSS for the top document's <head> (fonts added from script). */
-  headCss?: string;
+  /** Extra CSS for a document's <head> (fonts added from script). */
+  headCss?: (doc: Document) => string;
 }
 
 /**
- * How the browser shows the top layer, for elements that were in it. In the lowest layer, so the page's
+ * How the browser shows the top layer (and focus rings), for elements that were in it. In the lowest layer, so the page's
  * own CSS wins exactly as it does over the browser's defaults; the stacking is !important, as the top layer
  * is above everything.
  */
@@ -57,6 +57,7 @@ const UA_CSS =
   "[data-cf-modal]{position:fixed;inset-block:0;max-width:calc(100% - 6px - 2em);max-height:calc(100% - 6px - 2em);overflow:auto;z-index:2147483647!important}" +
   "[data-cf-popover-open]{display:block;position:fixed;inset:0;width:fit-content;height:fit-content;margin:auto;border:solid;padding:.25em;overflow:auto;color:CanvasText;background-color:Canvas;z-index:2147483647!important}" +
   "[data-cf-backdrop]{position:fixed;inset:0;z-index:2147483647!important;pointer-events:none}" +
+  "[data-cf-focus-visible]{outline:auto 1px -webkit-focus-ring-color}" +
   "}";
 
 const matches = (el: Element, sel: string) => {
@@ -375,7 +376,7 @@ export function serialize(doc: Document, opts: SerializeOptions = {}): Serialize
       if (focusWithin.has(el)) {
         extra += " data-cf-focus-within";
         if (matches(el, ":focus")) extra += " data-cf-focus";
-        if (matches(el, ":focus-visible")) extra += " data-cf-focus-visible";
+        if (matches(el, ":focus-visible")) topLayer.add(el.ownerDocument), (extra += " data-cf-focus-visible");
       }
       const modal = tag === "dialog" && matches(el, ":modal");
       const popover = el.hasAttribute("popover") && matches(el, ":popover-open");
@@ -416,6 +417,16 @@ export function serialize(doc: Document, opts: SerializeOptions = {}): Serialize
     return open + inner + `</${name}>`;
   }
 
+  function fontsCss(d: Document): string {
+    let css = "";
+    try {
+      css = opts.headCss?.(d) ?? "";
+    } catch {
+      css = "";
+    }
+    return css ? `<style data-cf-fonts>${css.replace(/<\/style/gi, "<\\/style")}</style>` : "";
+  }
+
   function documentHtml(d: Document): string {
     const base = d.baseURI;
     const root = d.documentElement;
@@ -424,7 +435,7 @@ export function serialize(doc: Document, opts: SerializeOptions = {}): Serialize
     const dt = d.doctype ? "<!doctype html>" : "";
     // Adopted sheets apply after every other sheet: put them at the end of <head>.
     let html = node(root, base);
-    const extra = adopted(d, base) + (d === doc && opts.headCss ? `<style data-cf-fonts>${opts.headCss}</style>` : "");
+    const extra = adopted(d, base) + fontsCss(d);
     if (extra) html = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, () => extra + "</head>") : html.replace(/<body\b/i, (m) => extra + m);
     // The browser's top-layer look, first in <head> so it's the lowest layer.
     if (topLayer.has(d)) html = /<head\b[^>]*>/i.test(html) ? html.replace(/<head\b[^>]*>/i, (m) => m + `<style data-cf-ua>${UA_CSS}</style>`) : html.replace(/<html\b[^>]*>/i, (m) => m + `<style data-cf-ua>${UA_CSS}</style>`);

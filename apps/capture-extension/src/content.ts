@@ -4,6 +4,7 @@
  * clicked element as the anchor. The bar lives in a closed shadow root and is left out of captures.
  */
 import type { CaptureResult, RawCapture, Session, ToBar, ToWorker } from "./protocol";
+import { blobFiles, fidelity, patchStats, resolveFrameClick } from "./page";
 import { serialize } from "./serialize";
 
 declare global {
@@ -93,10 +94,13 @@ function start() {
     if (now - last < 350) return; // a double click is one capture
     last = now;
     let s: ReturnType<typeof serialize>;
+    // Hover state is kept for captures taken without a click (Ctrl+Shift+C over an open hover menu).
+    const fid = fidelity(point === null && !host.matches(":hover"));
     try {
       s = serialize(document, {
         ignore: (el) => el === host,
         shadowRootOf: closedRoot,
+        ...fid.options,
       });
     } catch (e) {
       console.error("Carmia Capture: couldn't read this screen", e);
@@ -120,10 +124,13 @@ function start() {
       click,
       capturedAt: new Date().toISOString(),
       elements: s.elements,
+      frames: fid.boxes,
+      stats: patchStats(),
     };
     busy++;
     render();
     try {
+      raw.blobs = await blobFiles(raw.html).catch(() => ({}));
       const r = await send<CaptureResult>({ type: "capture", capture: raw });
       if (!r.ok) say(r.error ?? "That capture didn't save.", true);
       else {
@@ -189,7 +196,11 @@ function start() {
   });
 
   chrome.runtime.onMessage.addListener((m: ToBar) => {
-    if (m.type === "capture-now") shortcut();
+    if (m.type === "capture-now" && m.frame) {
+      // A click inside a frame (frames.ts): anchor it here when the frame is same-origin.
+      const r = resolveFrameClick(m.frame);
+      void capture(r?.target ?? null, r?.point ?? { x: m.frame.x, y: m.frame.y });
+    } else if (m.type === "capture-now") shortcut();
     else if (m.type === "status") {
       session = m.session;
       if (!session) {

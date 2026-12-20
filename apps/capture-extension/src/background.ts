@@ -6,9 +6,20 @@
  */
 import { assetUrls, fillSheets, replaceUrls } from "@carmia/capture";
 import type { CaptureResult, Connection, RawCapture, Session, ToBar, ToWorker } from "./protocol";
+import { rewriteStates } from "./css-states";
+import { CaptureLog, writeDebugBundle } from "./debug";
+import { dataUrlBytes, forgetTab, onFidelityMessage, stitchFrames, type StitchLog } from "./fidelity";
+import { returnFromPopup, watchPopups } from "./follow";
+import { getFile, mentionedResources, watchResources } from "./resources";
 import { absoluteCssUrls } from "./serialize";
+import { injectFidelity, syncSessionScripts, watchSessionScripts } from "./session-scripts";
+import { getSettings } from "./settings";
 
-const MAX_FILE = 20 * 1024 * 1024;
+const sessionTab = async () => (await get<Session>("session"))?.tabId;
+// Capture fidelity: the captured tab's files, page scripts for its sites, following its popups.
+watchResources(sessionTab);
+watchSessionScripts(sessionTab);
+watchPopups();
 const VERSION = chrome.runtime.getManifest().version;
 
 const get = async <T>(key: string) => (await chrome.storage.local.get(key))[key] as T | undefined;
@@ -24,20 +35,6 @@ export async function api<T>(conn: Connection, path: string, init: RequestInit =
 async function sha256(buf: ArrayBuffer) {
   const d = await crypto.subtle.digest("SHA-256", buf);
   return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-async function fetchFile(url: string): Promise<{ buf: ArrayBuffer; mime: string } | null> {
-  try {
-    const r = await fetch(url, { credentials: "include", cache: "force-cache" });
-    if (!r.ok) return null;
-    const len = Number(r.headers.get("content-length") ?? 0);
-    if (len > MAX_FILE) return null;
-    const buf = await r.arrayBuffer();
-    if (buf.byteLength > MAX_FILE) return null;
-    return { buf, mime: (r.headers.get("content-type") ?? "application/octet-stream").split(";")[0]!.trim() };
-  } catch {
-    return null;
-  }
 }
 
 /** Run fn over items, n at a time. */
@@ -58,35 +55,59 @@ async function gzip(text: string): Promise<Blob> {
   return new Response(s).blob();
 }
 
-async function save(raw: RawCapture): Promise<CaptureResult> {
+async function save(raw: RawCapture, tabId: number): Promise<CaptureResult> {
   const conn = await get<Connection>("connection");
   const session = await get<Session>("session");
   if (!conn || !session) return { ok: false, error: "Connect to Carmia and start a capture session first." };
+  const settings = await getSettings();
+  const log = new CaptureLog();
+  const fetchOpts = { corsCompat: settings.corsRedirectCompat };
+
+  // 0. Cross-origin frames: their own captures, stitched in.
+  const frames: StitchLog = { stitched: 0, timedOut: [], unknown: [] };
+  await stitchFrames(tabId, raw, frames);
+  log.add("frames", frames);
+  log.add("page patches", raw.stats ?? []);
+  const rawHtml = raw.html;
 
   // 1. Cross-origin stylesheets, read here instead.
   let html = raw.html;
   if (raw.sheets.length) {
     const texts = new Map<string, string>();
     await pool(raw.sheets, 6, async (href) => {
-      const f = await fetchFile(href);
-      if (f) texts.set(href, absoluteCssUrls(new TextDecoder().decode(f.buf), href));
+      const { file, via } = await getFile(href, fetchOpts);
+      log.add("stylesheet", { href, via });
+      if (file) texts.set(href, rewriteStates(absoluteCssUrls(new TextDecoder().decode(file.buf), href)));
     });
     html = fillSheets(html, texts);
   }
 
   // 2. Files: hash, keep the ones Carmia hasn't got, refer to them as cf-asset:<sha>.
-  const urls = [...assetUrls(html)];
   const files = new Map<string, { sha: string; mime: string; buf: ArrayBuffer }>();
+  // blob: URLs only work inside the page: their bytes came with the capture.
+  for (const [url, data] of Object.entries(raw.blobs ?? {})) {
+    const f = dataUrlBytes(data);
+    if (f) files.set(url, { sha: await sha256(f.buf), mime: f.mime, buf: f.buf });
+  }
+  const known = assetUrls(html);
+  const urls = [...known, ...mentionedResources(html, known)];
   let missing = 0;
   await pool(urls, 6, async (url) => {
     let f: { buf: ArrayBuffer; mime: string } | null;
     if (url.startsWith("data:")) {
       if (url.length < 2048) return; // small inline icons stay inline
-      f = await fetch(url).then(async (r) => ({ buf: await r.arrayBuffer(), mime: r.headers.get("content-type") ?? "application/octet-stream" })).catch(() => null);
-    } else f = await fetchFile(url);
+      f = dataUrlBytes(url);
+    } else {
+      const r = await getFile(url, fetchOpts);
+      log.add("file", { url: url.slice(0, 300), via: r.via, bytes: r.file?.buf.byteLength });
+      f = r.file;
+    }
     if (!f) return void missing++;
     files.set(url, { sha: await sha256(f.buf), mime: f.mime, buf: f.buf });
   });
+  const lost = (html.match(/blob:https?:\/\/[^"'\s)<>&]+/g) ?? []).filter((u) => !files.has(u));
+  missing += new Set(lost).size;
+  log.add("files", { found: files.size, missing });
   const shas = [...new Set([...files.values()].map((f) => f.sha))];
   try {
     const { missing: need } = shas.length ? await api<{ missing: string[] }>(conn, "/api/captures/assets/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sha256: shas }) }) : { missing: [] };
@@ -115,18 +136,24 @@ async function save(raw: RawCapture): Promise<CaptureResult> {
     });
     session.count = r.count;
     await set("session", session);
+    log.add("saved", { count: r.count });
+    if (settings.verbose) await writeDebugBundle(tabId, rawHtml, log).catch((e) => console.warn("Carmia Capture: debug bundle", e));
     return { ok: true, count: r.count, missingAssets: missing };
   } catch (e) {
+    log.add("failed", String(e));
+    if (settings.verbose) await writeDebugBundle(tabId, rawHtml, log).catch(() => {});
     return { ok: false, error: e instanceof Error ? e.message : "That capture didn't save." };
   }
 }
 
 async function inject(tabId: number) {
+  await injectFidelity(tabId);
   await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] }).catch(() => {});
 }
 
 export async function startSession(s: Session) {
   await set("session", s);
+  await syncSessionScripts();
   await inject(s.tabId);
 }
 
@@ -175,12 +202,15 @@ async function pageStart(m: { collectionId: string; url: string }, sender: chrom
 }
 
 chrome.runtime.onMessage.addListener((m: ToWorker | { type: "start"; session: Session }, sender, reply) => {
+  const fid = onFidelityMessage(m, sender, sessionTab);
+  if (fid !== undefined) return fid;
+  if ((m as { target?: string }).target === "carmia-offscreen") return false;
   (async () => {
     const session = await get<Session>("session");
     if (m.type === "start") return sender.tab ? { ok: false } : startSession(m.session).then(() => ({ ok: true }));
     if (m.type === "page-start") return pageStart(m, sender);
     if (m.type === "session") return sender.tab?.id === session?.tabId ? session : null;
-    if (m.type === "capture") return sender.tab?.id === session?.tabId ? save(m.capture) : { ok: false, error: "This tab isn't being captured." };
+    if (m.type === "capture") return sender.tab?.id === session?.tabId ? save(m.capture, sender.tab!.id!) : { ok: false, error: "This tab isn't being captured." };
     if (m.type === "set-click-to-capture") {
       if (session) await set("session", { ...session, clickToCapture: m.on });
       return { ok: true };
@@ -208,6 +238,8 @@ chrome.tabs.onUpdated.addListener(async (tabId, info) => {
   if (session?.tabId === tabId) await inject(tabId);
 });
 chrome.tabs.onRemoved.addListener(async (tabId) => {
+  void forgetTab(tabId);
+  if (await returnFromPopup(tabId)) return; // a popup the app opened closed: back to its opener
   const session = await get<Session>("session");
   if (session?.tabId === tabId) await chrome.storage.local.remove("session");
 });
