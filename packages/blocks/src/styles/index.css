@@ -829,7 +829,15 @@
 }
 /* Reduced motion: no 3D flip, the faces swap in place (so the back must not be turned away). */
 .cf-card > .cf-card__face { transform: none; backface-visibility: visible; -webkit-backface-visibility: visible; }
-.cf-card__img { width: calc(100% + 2 * clamp(18px, 2.4vw, 26px)); margin: calc(-1 * clamp(18px, 2.4vw, 26px)) calc(-1 * clamp(18px, 2.4vw, 26px)) 0; aspect-ratio: 16 / 10; object-fit: cover; flex: none; }
+/* The picture above the text bleeds to the card's edges: max-width would cap it at the padded width
+   (leaving a gap on the right), and the 3D flip can defeat the face's corner clipping, so round it here. */
+.cf-card__img { display: block; width: calc(100% + 2 * clamp(18px, 2.4vw, 26px)); max-width: none; margin: calc(-1 * clamp(18px, 2.4vw, 26px)) calc(-1 * clamp(18px, 2.4vw, 26px)) 0; aspect-ratio: 16 / 9; object-fit: cover; flex: none; border-radius: var(--cf-radius-lg) var(--cf-radius-lg) 0 0; }
+.cf-card__face:has(> .cf-card__img) { justify-content: flex-start; }
+/* Under a picture the prompt steps down a size, so a sentence fits without scrolling. */
+.cf-card__face:has(> .cf-card__img) .cf-card__prompt { font-size: var(--cf-step-lead); }
+/* A centered picture: the text under it is centered too. */
+.cf-card__face:has(> .cf-card__centerimg) { text-align: center; align-items: center; }
+.cf-card__face:has(> .cf-card__centerimg) .cf-card__prompt { font-size: var(--cf-step-lead); }
 /* The card keeps its size; text longer than the card scrolls inside it, with a fade at the bottom while there's more. */
 .cf-card__text {
   display: block;
@@ -2500,7 +2508,7 @@ html[data-cf-stepped] :is(.cf-lesson-header, .cf-step, .cf-lesson-footer, .cf-co
 }
 
 /* Flashcard sides (Rise: Text, Centered image, Full card image). */
-.cf-card__centerimg { display: block; max-width: 72%; max-height: 55%; margin: 0 auto; object-fit: contain; border-radius: var(--cf-radius-md); flex: 0 1 auto; min-height: 0; }
+.cf-card__centerimg { display: block; max-width: 82%; max-height: 58%; margin: 0 auto; object-fit: contain; border-radius: var(--cf-radius-md); flex: 0 1 auto; min-height: 0; }
 .cf-card__fullimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 .cf-card__fullimg ~ .cf-card__hint { position: relative; z-index: 1; margin-top: auto; align-self: flex-start; padding: 0.3em 0.7em; border-radius: 999px; background: var(--cf-bg); color: var(--cf-fg); }
 
