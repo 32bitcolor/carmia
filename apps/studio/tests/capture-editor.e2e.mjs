@@ -236,6 +236,42 @@ await page.getByText("restored as version 3").waitFor({ timeout: 10_000 });
 await page.waitForTimeout(500);
 check((await frame.locator(`[data-cf="${TITLE}"]`).textContent()) === "Users" && (await frame.locator(`[data-cf="${PROMO}"]`).isVisible()), "restoring version 1 makes version 3 with its content");
 
+/* ------------------------------------------------------------------ more edits (live preview; not published) */
+const cell = frame.locator("tbody tr").first().locator("td").nth(1);
+await cell.click();
+await page.getByRole("button", { name: "More" }).click();
+await page.getByRole("menuitem", { name: "Redact" }).click();
+check(/^█+$/.test(((await cell.textContent()) ?? "").replace(/[.@]/g, "█")), "Redact replaces the text with blocks");
+await page.getByRole("button", { name: "Undo" }).first().click();
+check((await cell.textContent()) === "jane.doe@acme.example", "the toast's Undo brings it back");
+await frame.locator(`[data-cf="${cfOf('id="add"')}"]`).click();
+await page.getByRole("button", { name: "More" }).click();
+await page.getByRole("menuitem", { name: "Duplicate" }).click();
+check((await frame.locator("button", { hasText: "Add user" }).count()) === 2, "Duplicate copies the element");
+await page.getByRole("button", { name: "More" }).click();
+await page.getByRole("menuitem", { name: "Delete element" }).click();
+check((await frame.locator("button", { hasText: "Add user" }).count()) === 1, "Delete element removes it");
+await page.keyboard.press("Escape");
+
+// Overlay drilling: a transparent layer over the whole screen takes every click until it's opened.
+const veil = html.replace("</main></div>", `</main></div><div id="veil" style="position:fixed;inset:0;background:rgba(0,0,0,.02)"></div>`).replace(/(<div id="veil")/, `$1 data-cf="9999"`);
+const up2 = await page.request.post(`${base}/api/captures/collections/${made.id}/captures`, {
+  data: { format: "cf-capture/1", url: "https://admin.acme.example/users", title: "Users (veiled)", viewport: { width: 1280, height: 800, dpr: 1 }, html: veil, scroll: [], click: null, assets: [], capturedAt: new Date().toISOString(), extension: "e2e" },
+});
+const cap2 = (await up2.json()).id;
+await page.goto(`${base}/captures/${made.id}/${cap2}/edit`);
+await frame.locator(`[data-cf="${TITLE}"]`).waitFor();
+await page.waitForTimeout(500);
+await frame.locator(`[data-cf="${TITLE}"]`).click({ force: true });
+check((await page.locator("header code").textContent()) === "div" && (await page.getByText("This element is likely an overlay").isVisible()), "a full-screen layer is flagged as an overlay");
+await shot(page, "overlay");
+await page.getByRole("button", { name: "Open overlay editor" }).click();
+await frame.locator(`[data-cf="${TITLE}"]`).click();
+check((await page.locator("header code").textContent()) === "h1", "after opening it, what's behind can be selected");
+await page.getByRole("button", { name: "Discard", exact: false }).first().click();
+await page.getByRole("button", { name: /^Discard \d+ change/ }).click();
+await page.waitForTimeout(300);
+
 /* ------------------------------------------------------------------ clean up */
 await page.request.delete(`${base}/api/captures/collections/${made.id}`).catch(() => {});
 await browser.close();

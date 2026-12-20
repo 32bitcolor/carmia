@@ -80,7 +80,7 @@ export function Toolbar({
   return (
     <div className="relative">
       {overlayHint && (
-        <div className={`absolute left-0 ${flip ? "top-full mt-2" : "bottom-full mb-2"} flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 py-1 pr-1 pl-2.5 text-[12.5px] whitespace-nowrap text-amber-950 shadow`}>
+        <div className={`absolute left-0 ${flip ? "bottom-full mb-2" : "top-full mt-2"} flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 py-1 pr-1 pl-2.5 text-[12.5px] whitespace-nowrap text-amber-950 shadow`}>
           <Layers size={13} aria-hidden="true" /> This element is likely an overlay
           <button type="button" className="h-6 rounded-md bg-amber-900 px-2 text-[12px] font-semibold text-white hover:bg-amber-950" onClick={onOpenOverlay}>
             Open overlay editor

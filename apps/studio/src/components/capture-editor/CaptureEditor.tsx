@@ -66,7 +66,7 @@ export function CaptureEditor({ capture, captures, initialVersions }: { capture:
   const bump = () => setRev((r) => r + 1);
   const [selId, setSelId] = useState<string | null>(null);
   const [hoverEl, setHoverEl] = useState<HTMLElement | null>(null);
-  const [editing, setEditing] = useState<{ id: string; el: HTMLElement; snapshot: string; plain: boolean; text: string } | null>(null);
+  const [editing, setEditing] = useState<{ id: string; el: HTMLElement; snapshot: string; plain: boolean; text: string; outline: [string, string] } | null>(null);
   const [panel, setPanel] = useState<PanelKind | null>(null);
   const [menu, setMenu] = useState<"more" | "advanced" | null>(null);
   const [topMenu, setTopMenu] = useState<"options" | "swap" | null>(null);
@@ -285,8 +285,10 @@ export function CaptureEditor({ capture, captures, initialVersions }: { capture:
     if (isImage(el)) return imageInput.current?.click();
     if (!(el.textContent ?? "").trim()) return say("This element has no text. Use Edit HTML to add some.");
     const plain = isTextOnly(el);
-    setEditing({ id: cfId(el)!, el, snapshot: el.innerHTML, plain, text: el.textContent ?? "" });
+    setEditing({ id: cfId(el)!, el, snapshot: el.innerHTML, plain, text: el.textContent ?? "", outline: [el.style.getPropertyValue("outline"), el.style.getPropertyPriority("outline")] });
     setMenu(null);
+    // The editor draws its own (dashed) outline; the capture's focus ring would double it while typing.
+    el.style.setProperty("outline", "none", "important");
     el.setAttribute("contenteditable", plain ? "plaintext-only" : "true");
     el.focus({ preventScroll: true });
     const sel = d.getSelection();
@@ -294,12 +296,20 @@ export function CaptureEditor({ capture, captures, initialVersions }: { capture:
     setAnnounce("Editing text. Enter or Done to finish, Escape to cancel.");
   };
 
+  /** Leave inline editing: no contenteditable, the element's own outline back. */
+  const unedit = (e: NonNullable<typeof editing>) => {
+    e.el.removeAttribute("contenteditable");
+    if (e.outline[0]) e.el.style.setProperty("outline", e.outline[0], e.outline[1]);
+    else e.el.style.removeProperty("outline");
+    if (!e.el.getAttribute("style")) e.el.removeAttribute("style");
+  };
+
   const finishEdit = () => {
     const e = editing;
     if (!e) return;
     setEditing(null);
     const el = e.el;
-    el.removeAttribute("contenteditable");
+    unedit(e);
     if (e.plain) {
       const text = el.textContent ?? "";
       el.innerHTML = e.snapshot;
@@ -316,7 +326,7 @@ export function CaptureEditor({ capture, captures, initialVersions }: { capture:
     const e = editing;
     if (!e) return;
     setEditing(null);
-    e.el.removeAttribute("contenteditable");
+    unedit(e);
     e.el.innerHTML = e.snapshot;
     bump();
     canvasEl()?.focus({ preventScroll: true });
@@ -528,14 +538,14 @@ export function CaptureEditor({ capture, captures, initialVersions }: { capture:
     : null;
 
   const toolbar =
-    !selEl || readOnly || picking ? null : editing && textStyle ? (
+    !selEl || readOnly || picking ? null : editing && textStyle ? () => (
       <TextBar
         style={textStyle}
         onStyle={(property, value) => commit({ op: "STYLE", id: editing.id, set: [{ property, value }] })}
         onHtml={() => (finishEdit(), setPanel("html"))}
         onDone={finishEdit}
       />
-    ) : (
+    ) : (flip: boolean) => (
       <Toolbar
         el={selEl}
         isImage={isImage(selEl)}
@@ -553,7 +563,7 @@ export function CaptureEditor({ capture, captures, initialVersions }: { capture:
         onParent={() => parent && select(parent, { scroll: true })}
         onChild={() => child && select(child, { scroll: true })}
         onOpenOverlay={openOverlay}
-        flip={false}
+        flip={flip}
       />
     );
 
@@ -600,7 +610,7 @@ export function CaptureEditor({ capture, captures, initialVersions }: { capture:
     ) : null;
 
   return (
-    <div className="grid h-dvh grid-rows-[56px_minmax(0,1fr)] overflow-hidden bg-canvas text-ink">
+    <div className="grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[56px_minmax(0,1fr)] overflow-hidden bg-canvas text-ink">
       <TopBar
         capture={capture}
         selected={selEl}
@@ -626,7 +636,7 @@ export function CaptureEditor({ capture, captures, initialVersions }: { capture:
         onRetry={() => void flush()}
       />
 
-      <div className="relative flex min-h-0">
+      <main className="relative flex min-h-0">
         <div className="flex min-w-0 flex-1 flex-col">
           {preview !== null && (
             <div role="status" className="flex shrink-0 items-center gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2 text-[13px] text-amber-950">
@@ -674,7 +684,7 @@ export function CaptureEditor({ capture, captures, initialVersions }: { capture:
           <BottomBar selected={selEl} onSelect={(el) => select(el, { scroll: true })} onHover={(el) => setHoverEl(el)} onFind={() => setPanel("find")} treeOpen={tree} onToggleTree={() => setTree((t) => !t)} mod={mod} />
         </div>
         {sidePanel && <div className="flex w-[340px] shrink-0 flex-col max-lg:w-0">{sidePanel}</div>}
-      </div>
+      </main>
 
       <input
         ref={imageInput}
@@ -937,8 +947,8 @@ function TopBar({
           <Sparkles size={15} aria-hidden="true" /> <span className="max-2xl:hidden">AI edit</span>
         </button>
         <div className="relative">
-          <button ref={swapBtn} type="button" className="btn-ghost h-8 gap-1 px-2.5 max-2xl:px-2" aria-haspopup="menu" aria-expanded={menu === "swap"} onClick={() => setMenu(menu === "swap" ? null : "swap")} aria-label="Swap capture" title="Swap capture">
-            <ArrowLeftRight size={15} aria-hidden="true" /> <span className="max-2xl:hidden">Swap capture</span> <ChevronDown size={14} aria-hidden="true" />
+          <button ref={swapBtn} type="button" className="btn-ghost h-8 gap-1 px-2.5 max-xl:px-2" aria-haspopup="menu" aria-expanded={menu === "swap"} onClick={() => setMenu(menu === "swap" ? null : "swap")} aria-label="Swap capture" title="Swap capture">
+            <ArrowLeftRight size={15} aria-hidden="true" /> <span className="max-xl:hidden">Swap capture</span> <ChevronDown size={14} aria-hidden="true" />
           </button>
           {menu === "swap" && (
             <div ref={swapRef} role="menu" aria-label="Swap capture" className={`absolute top-10 right-0 w-60 ${menuBox}`}>
@@ -958,8 +968,8 @@ function TopBar({
         </button>
         <button type="button" className="btn-primary h-8 px-3" disabled={!edits || !!busy || apiMissing} onClick={onPublish}>
           {busy === "publish" ? <Loader2 size={14} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
-          <span className="max-lg:hidden">Publish changes</span>
-          <span className="lg:hidden">Publish</span>
+          <span className="max-xl:hidden">Publish changes</span>
+          <span className="xl:hidden">Publish</span>
           {edits > 0 && <span className="rounded-full bg-white/20 px-1.5 text-[11.5px]">{edits}</span>}
         </button>
       </div>

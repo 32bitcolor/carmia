@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { MousePointerClick } from "lucide-react";
-import { cfFromEvent, tagOf } from "./dom";
+import { cfFromEvent } from "./dom";
 
 export interface Box {
   left: number;
@@ -50,8 +50,8 @@ export function Canvas({
   onHover: (el: HTMLElement | null) => void;
   onPick: (el: HTMLElement) => void;
   onFrameKey: (e: KeyboardEvent) => void;
-  /** The floating toolbar for the selection (positioned here). */
-  toolbar: ReactNode;
+  /** The floating toolbar for the selection (positioned here). `flip`: it sits low, so its menus open upward. */
+  toolbar: ((flip: boolean) => ReactNode) | null;
   label: string;
 }) {
   const area = useRef<HTMLDivElement>(null);
@@ -191,7 +191,8 @@ export function Canvas({
       aria-roledescription="capture canvas"
       aria-label={label}
       data-canvas=""
-      className="relative min-h-0 flex-1 overflow-hidden bg-canvas outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40"
+      data-selected={selected ? "" : undefined}
+      className="relative min-h-0 flex-1 overflow-hidden bg-canvas outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40 data-selected:focus-visible:ring-0"
       style={{ backgroundImage: "radial-gradient(rgb(0 0 0 / 0.07) 1px, transparent 1px)", backgroundSize: "16px 16px" }}
     >
       {scale > 0 && (
@@ -211,13 +212,7 @@ export function Canvas({
           <div className="pointer-events-none absolute inset-0" aria-hidden="true">
             {hovBox && <div className={`absolute rounded-[3px] border ${picking ? "border-2 border-amber-500 bg-amber-400/10" : "border-[#2f6fed] bg-[#2f6fed]/[0.06]"}`} style={hovBox} />}
             {selBox && !ghost && (
-              <div className="absolute rounded-[3px] outline-2 outline-offset-1 outline-[#2f6fed]" style={{ ...selBox, outlineStyle: editing ? "dashed" : "solid" }}>
-                {selected && !editing && (
-                  <span className="absolute -top-[22px] left-[-3px] rounded-t-[4px] bg-[#2f6fed] px-1.5 py-[3px] font-mono text-[10.5px] leading-none text-white" style={selBox.top < 22 ? { top: "100%", borderRadius: "0 0 4px 4px", marginTop: 3 } : undefined}>
-                    {tagOf(selected)}
-                  </span>
-                )}
-              </div>
+              <div className="absolute rounded-[3px] outline-2 outline-offset-1 outline-[#2f6fed]" style={{ ...selBox, outlineStyle: editing ? "dashed" : "solid", outlineOffset: selBox.left <= 1 || selBox.top <= 1 || selBox.left + selBox.width >= fw - 1 || selBox.top + selBox.height >= fh - 1 ? -2 : 1 }} />
             )}
           </div>
         </div>
@@ -234,7 +229,7 @@ export function Canvas({
       )}
       {toolbar && (
         <div ref={bar} className="absolute z-20" style={barPos ? { left: barPos.left, top: barPos.top } : { left: -9999, top: 0, visibility: "hidden" }}>
-          {toolbar}
+          {toolbar(!!barPos && barPos.top > size.h / 2)}
         </div>
       )}
     </div>

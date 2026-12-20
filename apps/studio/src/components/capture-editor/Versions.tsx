@@ -23,7 +23,7 @@ export function VersionsPanel({ versions, current, draftEdits, preview, busy, on
               <input type="radio" name="cf-version" data-autofocus={chosen === "draft" || undefined} className="mt-1 accent-[var(--color-accent)]" checked={chosen === "draft"} onChange={() => onPreview(null)} />
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2 text-[13.5px] font-semibold">
-                  {draftEdits ? "Draft" : `Version ${current}`}
+                  Draft
                   <span className="rounded-full bg-emerald-100 px-1.5 py-px text-[11px] font-semibold text-emerald-900">Editing</span>
                 </span>
                 <span className="block text-[12.5px] text-ink-3">{draftEdits ? `${draftEdits} unpublished change${draftEdits === 1 ? "" : "s"} on version ${current}` : "No unpublished changes"}</span>
