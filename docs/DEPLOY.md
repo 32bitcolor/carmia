@@ -2,13 +2,14 @@
 
 This page is about our own dev and prod servers. Self-hosters use the one-line installer in `deploy/selfhost/` (see `docs/help/self-hosting.md`); its images are published by `.github/workflows/release-images.yml` on version tags.
 
-One Proxmox VM on the homelab host (10.0.1.65), set up like Tavoro's (the dev VM 112 was retired on 2026-12-09; test locally, then promote):
+Two servers on the homelab host (10.0.1.65). Test tracks `main` (`git push test main`); prod runs what `deploy/promote.sh` promotes:
 
 | Env | VM | IP | Tracks | Public URL |
 |---|---|---|---|---|
 | prod | 113 `courseforge` | 10.0.1.39 | `prod` | web.carmia.io (courseforge.lanternbay.net redirects here) |
+| test | LXC 111 `carmia-test` | 10.0.1.60 | `main` | test.carmia.io |
 
-It runs Ubuntu 24.04 (cloud image, 4 vCPU / 8 GB / 40 GB) with Docker, ufw (SSH and HTTP from 10.0.1.0/24 only), unattended upgrades and the QEMU guest agent. SSH: `ssh ladmin@10.0.1.38` with the m18 key. One-time setup: `deploy/provision-vm.sh`.
+Prod runs Ubuntu 24.04 (cloud image, 4 vCPU / 8 GB / 40 GB) with Docker, ufw (SSH and HTTP from 10.0.1.0/24 only), unattended upgrades and the QEMU guest agent. SSH: `ssh ladmin@10.0.1.39` with the m18 key. Test is an unprivileged Debian 13 LXC (4 cores / 8 GB / 40 GB, nesting+keyctl for Docker, Docker CE from download.docker.com), `ssh ladmin@10.0.1.60`; its `.env` has its own secrets, no SMTP and no hosted sign-up. One-time setup: `deploy/provision-vm.sh`.
 
 ## Stack (docker compose)
 
@@ -33,6 +34,7 @@ The servers hold **no GitHub credentials**. Each has a bare repo (`~/courseforge
 
 ```bash
 git push origin main                          # record it on GitHub
+git push test main                            # deploy main to test.carmia.io
 deploy/promote.sh                             # promote main (or a given commit) to prod; also records origin/prod
 curl https://web.carmia.io/api/health         # which commit is live
 ```
@@ -47,6 +49,7 @@ Each server logs deploys to `~/deploys.log`.
 # on root@10.0.1.65 (carmia.io has no wildcard: create the CNAME first)
 cf-expose web.carmia.io 10.0.1.39:80
 cf-expose courseforge.lanternbay.net 10.0.1.39:80   # old name; the edge redirects it to web.carmia.io
+cf-expose test.carmia.io 10.0.1.60:80               # test environment
 ```
 
 `carmia.io` and `www.carmia.io` are reserved for the public product website (not the app).
