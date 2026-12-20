@@ -27,10 +27,28 @@
   .opt input { margin: 2px 0 0; padding: 0; accent-color: var(--accent); }
   .opt b { font-weight: 600; } .opt span { grid-column: 2; color: var(--muted); }
   .sub { padding-left: 22px; display: grid; gap: 6px; }
+  header .grow { flex: 1; }
+  header button.icon { background: transparent; color: var(--muted); padding: 4px; border-radius: 6px; font-weight: 400; }
+  header button.icon:hover { color: var(--ink); }
+  header button.icon svg { width: 18px; height: 18px; display: block; fill: none; stroke: currentColor; stroke-width: 2; }
+  fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }
+  legend { font-weight: 600; font-size: 12px; margin-bottom: 4px; padding: 0; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .modes .grp { grid-column: 1 / -1; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-top: 2px; }
+  .mode { display: flex; gap: 6px; align-items: flex-start; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; font-weight: 600; font-size: 12.5px; cursor: pointer; }
+  .mode:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .mode input { margin: 2px 0 0; accent-color: var(--accent); }
+  .mode.off { opacity: .55; cursor: default; }
+  .check { display: flex; grid-template-columns: none; gap: 8px; align-items: flex-start; font-weight: 600; font-size: 13px; }
+  .check input { margin-top: 3px; accent-color: var(--accent); }
+  .check small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 4px 0 0; }
 </style>
 </head>
 <body>
-<header><img src="icon-32.png" alt=""> Carmia Capture</header>
+<header><img src="icon-32.png" alt=""> <span class="grow">Carmia Capture</span>
+  <button type="button" class="icon" id="open-settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
 <main>
   <form id="connect" hidden>
     <p class="muted">Connect to your Carmia. In Carmia, open <b>AI connections</b> and create a personal token, then paste it here.</p>
@@ -46,17 +64,29 @@
         <select id="collection"></select>
       </label>
       <label id="new-wrap" hidden>New collection name <input id="new-name" placeholder="e.g. Password Vault setup"></label>
-      <p class="muted">Click through the app: each click captures the screen and marks what you clicked. Press <b class="cf-key">Ctrl+Shift+C</b> to capture without clicking (an open menu, a hover).</p>
+      <fieldset>
+        <legend>How to capture</legend>
+        <div class="modes">
+          <span class="grp">Web capture (editable pages)</span>
+          <label class="mode"><input type="radio" name="mode" value="click" checked> Click to capture</label>
+          <label class="mode"><input type="radio" name="mode" value="manual"> Manual capture</label>
+          <span class="grp">Media capture (pictures)</span>
+          <label class="mode"><input type="radio" name="mode" value="screenshot"> Screenshot</label>
+          <label class="mode"><input type="radio" name="mode" value="click-screenshot"> Click to screenshot</label>
+          <label class="mode off" title="Coming later"><input type="radio" name="mode" value="video" disabled> Video (later)</label>
+        </div>
+      </fieldset>
+      <p class="muted" id="mode-help"></p>
       <button type="submit" id="go">Start capturing this tab</button>
       <p class="err" id="start-err" role="alert"></p>
     </form>
     <button class="ghost" id="disconnect" type="button">Disconnect</button>
   </section>
-  <section id="running" hidden>
-    <p><b>Capturing</b> to <span id="running-name"></span>: <span id="running-count"></span>.</p>
-    <p class="muted">Use the bar at the bottom of the page. Finish there when you're done.</p>
-  </section>
-  <details class="adv" id="advanced">
+  <section id="settings" hidden>
+    <h2>General</h2>
+    <label class="check"><input type="checkbox" id="hideHotkeyHints"><span>Hide hotkey hints<small>The "Shift+click or Ctrl+Shift+C" reminder on the capture bar.</small></span></label>
+    <label class="check"><input type="checkbox" id="hideInfoHints"><span>Hide info hints<small>Suggestions such as screen size and long simulations.</small></span></label>
+    <details class="adv" id="advanced">
     <summary>Advanced</summary>
     <div class="opts">
       <p class="muted">Try these if an app doesn't load while you capture, or captures don't look right. Changes apply from the app's next page load.</p>
@@ -67,7 +97,14 @@
       <label class="opt"><input type="checkbox" data-setting="popupCompat"><b>Popup window compatibility</b><span>Popup windows the app opens open as tabs instead, so they're captured at full size.</span></label>
       <label class="opt"><input type="checkbox" data-setting="verbose"><b>Verbose logging</b><span>After your next capture, downloads a debug bundle (the page, the capture and a log) to send to your Carmia administrator, then turns itself off. It holds the captured screen.</span></label>
     </div>
-  </details>
+    </details>
+    <button type="button" class="ghost" id="close-settings">Done</button>
+  </section>
+  <section id="running" hidden>
+    <p><b>Capturing</b> to <span id="running-name"></span>: <span id="running-count"></span>.</p>
+    <p class="muted">Use the bar at the bottom of the page. Finish there when you're done.</p>
+    <button class="ghost" id="end-session" type="button">End this session</button>
+  </section>
 </main>
 <script src="popup.js"></script>
 </body>

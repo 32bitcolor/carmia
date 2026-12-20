@@ -99,7 +99,8 @@ function install() {
   window.addEventListener(
     "pointerdown",
     (e) => {
-      if (!session?.clickToCapture || e.button !== 0 || !e.isTrusted) return;
+      // Web click to capture only (a screenshot mode pictures the whole tab from the top frame), never while paused.
+      if (session?.mode !== "click" || session.paused || e.button !== 0 || !e.isTrusted) return;
       const now = Date.now();
       if (now - last < 350) return;
       last = now;

@@ -9,6 +9,14 @@ import { CircleAlert, CircleCheck, Download, Loader2 } from "lucide-react";
  * click (a person's, or Claude in Chrome's) starts a session in this tab: it opens the app with the capture bar.
  * The extension reports itself and any error on <html> data attributes; this component just reflects them.
  */
+/** Capture modes (as in the extension's popup). Screenshots are pictures of the visible area, not editable pages. */
+const MODES = [
+  { id: "click", label: "Click to capture", help: "Each click captures the screen just before it and marks what you clicked." },
+  { id: "manual", label: "Manual capture", help: "Capture with the bar's button, Shift+click or Ctrl+Shift+C." },
+  { id: "screenshot", label: "Screenshot", help: "A picture of the visible area, with the bar's button or Ctrl+Shift+C." },
+  { id: "click-screenshot", label: "Click to screenshot", help: "A picture of the visible area on each click." },
+] as const;
+
 export function StartCapture({ collectionName, defaultUrl }: { collectionName: string; defaultUrl: string }) {
   const [ext, setExt] = useState<string | null>(null);
   const [state, setState] = useState<string | null>(null);
@@ -37,8 +45,24 @@ export function StartCapture({ collectionName, defaultUrl }: { collectionName: s
           Web app to capture
         </label>
         <input id="cf-capture-url" data-cf-capture-url="" type="url" required defaultValue={defaultUrl} placeholder="https://app.example.com" className="field" autoComplete="url" />
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-semibold">How to capture</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {MODES.map((m) => (
+              <label key={m.id} className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line p-3 text-sm has-[:checked]:border-accent has-[:checked]:ring-1 has-[:checked]:ring-accent">
+                <input type="radio" name="cf-capture-mode" value={m.id} data-cf-capture-mode="" defaultChecked={m.id === "click"} className="mt-0.5" />
+                <span>
+                  <span className="font-medium">{m.label}</span>
+                  {m.id === "click" && <span className="ml-1.5 text-[12px] text-ink-3">(recommended)</span>}
+                  <span className="block text-[12.5px] text-ink-2">{m.help}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <p className="text-[12.5px] text-ink-3">Video recording is coming later.</p>
+        </fieldset>
         <p className="text-[13px] text-ink-3">
-          Opens in this tab with the capture bar. Each click captures the screen and marks what was clicked; select <strong>Finish</strong> on the bar to come back here.
+          Opens in this tab with the capture bar. Select <strong>Finish</strong> on the bar to come back here.
         </p>
         <button type="submit" data-cf-capture-start="" className="btn-primary" disabled={!ext || starting} aria-describedby="cf-capture-status">
           {starting && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}

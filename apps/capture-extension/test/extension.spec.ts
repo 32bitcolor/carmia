@@ -8,7 +8,7 @@
  * Run `node build.mjs` first (the `test` script does).
  */
 import { chromium, expect, test, type BrowserContext, type Page, type Worker } from "@playwright/test";
-import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
@@ -16,7 +16,16 @@ import { gunzipSync } from "node:zlib";
 import { PNG } from "pngjs";
 import { renderCapture } from "@carmia/capture";
 
-const EXT = new URL("../dist/", import.meta.url).pathname;
+const DIST = new URL("../dist/", import.meta.url).pathname;
+/** The built extension with the all-sites access a person grants on its site-access page (optional by default). */
+const EXT = (() => {
+  const dir = mkdtempSync(join(tmpdir(), "cf-ext-dist-"));
+  cpSync(DIST, dir, { recursive: true });
+  const m = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8"));
+  m.host_permissions = ["<all_urls>"];
+  writeFileSync(join(dir, "manifest.json"), JSON.stringify(m));
+  return dir;
+})();
 const FIX = new URL("./fixture/", import.meta.url).pathname;
 const OUT = new URL("../test-results/extension/", import.meta.url).pathname;
 const MIME: Record<string, string> = { ".html": "text/html", ".css": "text/css", ".png": "image/png", ".ttf": "font/ttf", ".js": "text/javascript" };
@@ -73,6 +82,7 @@ test.beforeAll(async () => {
     const u = new URL(req.url!, "http://x");
     const json = (o: unknown): [number, Record<string, string>, string] => [200, { "content-type": "application/json" }, JSON.stringify(o)];
     if (u.pathname === "/api/captures/session") return json({ name: "Test", email: "t@example.com", org: "Org" });
+    if (u.pathname === "/api/captures/collections/col1") return json({ id: "col1", name: "Fixture", count: uploads.length, viewport: { width: 1280, height: 800 }, groups: [] });
     if (u.pathname === "/api/captures/collections") return json({ collections: [{ id: "col1", name: "Fixture", count: uploads.length }] });
     if (u.pathname === "/api/captures/assets/check") return json({ missing: (JSON.parse(body.toString()) as { sha256: string[] }).sha256.filter((s) => !assets.has(s)) });
     if (u.pathname.startsWith("/api/captures/assets/")) {
@@ -81,7 +91,7 @@ test.beforeAll(async () => {
     }
     if (u.pathname === "/api/captures/collections/col1/captures") {
       uploads.push(JSON.parse(gunzipSync(body).toString()) as Upload);
-      return json({ count: uploads.length });
+      return json({ id: `cap${uploads.length}`, position: uploads.length, count: uploads.length });
     }
     if (u.pathname.startsWith("/__asset/")) {
       const a = assets.get(u.pathname.slice(9));
@@ -400,6 +410,7 @@ test("the popup's Advanced settings", async () => {
   const p = await ctx.newPage();
   await p.setViewportSize({ width: 340, height: 900 });
   await p.goto(sw.url().replace("background.js", "popup.html"));
+  await p.click("#open-settings");
   await p.click("#advanced summary");
   await p.check('[data-setting="allowServiceWorkers"]');
   await p.uncheck('[data-patch="webgl"]');

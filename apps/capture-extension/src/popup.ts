@@ -1,4 +1,4 @@
-import type { Connection, Session } from "./protocol";
+import type { CaptureMode, Connection, Session, Settings } from "./protocol";
 import { mountAdvanced } from "./settings-ui";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -17,9 +17,23 @@ async function call<T>(conn: Connection, path: string, init: RequestInit = {}): 
   return body as T;
 }
 
-function show(id: "connect" | "ready" | "running") {
-  for (const s of ["connect", "ready", "running"]) $(s).hidden = s !== id;
+type View = "connect" | "ready" | "running" | "settings";
+let view: View = "connect";
+function show(id: View) {
+  if (id !== "settings") view = id;
+  for (const s of ["connect", "ready", "running", "settings"]) $(s).hidden = s !== id;
 }
+
+const KEY = /Mac/i.test(navigator.platform) ? "Cmd+Shift+C" : "Ctrl+Shift+C";
+const MODE_HELP: Record<string, string> = {
+  click: `Each click captures the screen just before it and marks what you clicked. Shift+click or ${KEY} captures without clicking through (an open menu, a hover).`,
+  manual: `Capture with the bar's Capture button, Shift+click (marks what you clicked, without clicking it) or ${KEY}.`,
+  screenshot: `A picture of the visible area, with the bar's button, Shift+click or ${KEY}. Pictures can't be edited like captured pages.`,
+  "click-screenshot": "A picture of the visible area on each click.",
+};
+const modeHelp = () => ($("mode-help").textContent = MODE_HELP[document.querySelector<HTMLInputElement>('input[name="mode"]:checked')?.value ?? "click"] ?? "");
+document.querySelectorAll<HTMLInputElement>('input[name="mode"]').forEach((r) => r.addEventListener("change", modeHelp));
+modeHelp();
 
 async function ready(conn: Connection) {
   show("ready");
@@ -64,10 +78,13 @@ $<HTMLFormElement>("connect").addEventListener("submit", async (e) => {
     err.textContent = "Enter your Carmia address, like https://web.carmia.io.";
     return;
   }
+  // Carmia Capture asks for no sites at install: it asks for your Carmia's now (web.carmia.io is built in).
+  const granted = await chrome.permissions.request({ origins: [`${server}/*`] }).catch(() => false);
+  if (!granted) return void (err.textContent = `Carmia Capture needs access to ${new URL(server).host} to connect. Select Connect again and allow it.`);
   const conn: Connection = { server, token: $<HTMLInputElement>("token").value.trim() };
   try {
     const me = await call<{ name: string; email: string; org: string }>(conn, "/api/captures/session");
-    conn.user = me;
+    conn.user = { name: me.name, email: me.email, org: me.org };
     await chrome.storage.local.set({ connection: conn });
     await ready(conn);
   } catch (x) {
@@ -84,24 +101,48 @@ $<HTMLFormElement>("start").addEventListener("submit", async (e) => {
   if (!tab?.id || !/^https?:/.test(tab.url ?? "")) return void (err.textContent = "Open the web app you want to capture in this tab first.");
   const sel = $<HTMLSelectElement>("collection");
   try {
-    let id = sel.value, name = sel.selectedOptions[0]?.textContent?.replace(/ \(\d+\)$/, "") ?? "", count = 0;
+    let id = sel.value, name = "";
     if (id === "__new") {
       name = $<HTMLInputElement>("new-name").value.trim() || "Untitled captures";
       const made = await call<Collection>(conn, "/api/captures/collections", { method: "POST", body: JSON.stringify({ name, appUrl: tab.url, viewport: { width: tab.width ?? 0, height: tab.height ?? 0 } }) });
       id = made.id;
-    } else count = Number(/\((\d+)\)$/.exec(sel.selectedOptions[0]?.textContent ?? "")?.[1] ?? 0);
-    const session: Session = { tabId: tab.id, collectionId: id, collectionName: name, count, clickToCapture: true };
-    await chrome.runtime.sendMessage({ type: "start", session });
+    }
+    const mode = (document.querySelector<HTMLInputElement>('input[name="mode"]:checked')?.value ?? "click") as CaptureMode;
+    // The worker asks for access to this site if it doesn't have it yet (a "Grant site access" tab).
+    const r = (await chrome.runtime.sendMessage({ type: "start", tabId: tab.id, collectionId: id, mode, fromPopup: true })) as { ok: boolean; error?: string };
+    if (!r?.ok) return void (err.textContent = r?.error ?? "Couldn't start.");
     window.close();
   } catch (x) {
     err.textContent = x instanceof Error ? x.message : "Couldn't start.";
   }
 });
 
+// Settings (General; the Advanced slot is filled by the capture-fidelity settings).
+async function loadSettings() {
+  const st = ((await chrome.storage.local.get("settings")).settings as Settings | undefined) ?? {};
+  for (const k of ["hideHotkeyHints", "hideInfoHints"] as const) {
+    const box = $<HTMLInputElement>(k);
+    box.checked = !!st[k];
+    box.onchange = async () => {
+      const cur = ((await chrome.storage.local.get("settings")).settings as Settings | undefined) ?? {};
+      await chrome.storage.local.set({ settings: { ...cur, [k]: box.checked } });
+    };
+  }
+}
+$("open-settings").addEventListener("click", () => {
+  if (!$("settings").hidden) return show(view);
+  void loadSettings();
+  show("settings");
+});
+$("close-settings").addEventListener("click", () => show(view));
+$("end-session").addEventListener("click", async () => {
+  await chrome.runtime.sendMessage({ type: "cancel" }).catch(() => {});
+  void main();
+});
+
 $("disconnect").addEventListener("click", async () => {
   await chrome.storage.local.remove(["connection", "session"]);
   void main();
-void mountAdvanced();
 });
 
 // Mac keyboards: Cmd, not Ctrl.

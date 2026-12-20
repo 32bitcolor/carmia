@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { renderCapture } from "@carmia/capture";
+import { renderCapture, STEP_TYPES, type CapturePolicy } from "@carmia/capture";
 import { parseDocument, DomUtils } from "htmlparser2";
 import type { ChildNode, Element } from "domhandler";
 import { ASSET_DIR } from "./assets";
@@ -201,4 +201,40 @@ export function captureWords(html: string, max = 4000): string {
   };
   walk(doc.children);
   return parts.join(" ").replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+/* ------------------------------------------------------------------ capture sessions (extension 0.4) */
+
+/** The organization's capture domain policy (the extension fetches it with the session; uploads are checked too). */
+export async function capturePolicy(orgId: string): Promise<CapturePolicy> {
+  const s = await prisma.orgSettings.findUnique({ where: { id: orgId }, select: { captureAllowDomains: true, captureBlockDomains: true } });
+  return { allow: s?.captureAllowDomains ?? [], block: s?.captureBlockDomains ?? [] };
+}
+
+/** A screenshot capture's stored document: the one image, at the screen's width (every viewer and MCP then shows it). */
+export function imageCaptureHtml(sha: string, title: string): string {
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+  return `<!DOCTYPE html><html data-cf="0"><head data-cf="1"><meta charset="utf-8" data-cf="2"><title data-cf="3">${esc(title)}</title><style data-cf="4">html,body{margin:0;background:#fff}img{display:block;width:100%;height:auto}</style></head><body data-cf="5"><img data-cf="6" alt="${esc(title || "Screenshot")}" src="cf-asset:${sha}"></body></html>`;
+}
+
+/** Simulations (groups) in a collection, in the order they were first captured, with their screen counts. */
+export async function collectionGroups(collectionId: string): Promise<{ key: string; name: string; count: number }[]> {
+  const rows = await prisma.webCapture.findMany({ where: { collectionId }, orderBy: { position: "asc" }, select: { groupKey: true, groupName: true } });
+  const groups = new Map<string, { key: string; name: string; count: number }>();
+  for (const r of rows) {
+    const g = groups.get(r.groupKey) ?? { key: r.groupKey, name: r.groupName, count: 0 };
+    g.count++;
+    groups.set(r.groupKey, g);
+  }
+  return [...groups.values()];
+}
+
+/** Clean step fields from a request: text up to 2,000 characters, a known type. */
+export function stepFields(body: { stepText?: unknown; stepType?: unknown; groupKey?: unknown; groupName?: unknown }) {
+  const out: { stepText?: string; stepType?: string; groupKey?: string; groupName?: string } = {};
+  if (typeof body.stepText === "string") out.stepText = body.stepText.trim().slice(0, 2000);
+  if (typeof body.stepType === "string" && (STEP_TYPES as readonly string[]).includes(body.stepType)) out.stepType = body.stepType;
+  if (typeof body.groupKey === "string" && /^[\w-]{0,64}$/.test(body.groupKey)) out.groupKey = body.groupKey;
+  if (typeof body.groupName === "string") out.groupName = body.groupName.trim().slice(0, 120);
+  return out;
 }

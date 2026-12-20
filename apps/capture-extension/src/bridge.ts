@@ -7,7 +7,7 @@
  * own scripts can't start a capture (their synthetic events are untrusted), and the worker checks again
  * that the message came from the top frame of the connected Carmia's start page.
  */
-import type { ToWorker } from "./protocol";
+import type { CaptureMode, ToWorker } from "./protocol";
 
 const START = /^\/captures\/([^/]+)\/capture\/?$/;
 const root = document.documentElement;
@@ -36,9 +36,11 @@ async function start(form: HTMLFormElement | null) {
   const collectionId = decodeURIComponent(m[1]!);
   const field = form?.querySelector<HTMLInputElement>("[data-cf-capture-url]");
   const url = (field?.value ?? "").trim();
+  // The capture mode the page offers (radio buttons marked data-cf-capture-mode); click to capture if none.
+  const mode = form?.querySelector<HTMLInputElement>("[data-cf-capture-mode]:checked")?.value as CaptureMode | undefined;
   delete root.dataset.cfCaptureError;
   root.dataset.cfCaptureState = "starting";
-  const r = (await chrome.runtime.sendMessage({ type: "page-start", collectionId, url } satisfies ToWorker).catch(() => null)) as { ok: boolean; error?: string } | null;
+  const r = (await chrome.runtime.sendMessage({ type: "page-start", collectionId, url, mode } satisfies ToWorker).catch(() => null)) as { ok: boolean; error?: string } | null;
   if (!r?.ok) {
     root.dataset.cfCaptureState = "error";
     root.dataset.cfCaptureError = r?.error ?? "Carmia Capture didn't respond. Reload this page and try again.";

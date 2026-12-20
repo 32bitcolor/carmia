@@ -1348,7 +1348,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
   const noViewers = () => (user.role === "VIEWER" ? fail("Your role is Viewer: you can look at captures but not change them.") : null);
   const captureUrl = (collectionId: string, captureId?: string) => `${PUBLIC_URL}/captures/${collectionId}${captureId ? `/${captureId}` : ""}`;
   const CAPTURES_HELP =
-    "Screens are captured in the person's own Chrome with the Carmia Capture extension (help: /help/web-captures); this server can't take them. If you can operate their Chrome (Claude in Chrome) and the extension is installed and connected, open the collection's capture_link, select \"Start capturing\" (the tab opens the app with a capture bar at the bottom), then use the app: every click captures the screen before it and marks what was clicked; Ctrl+Shift+C (or Alt+Shift+C) captures without clicking (an open menu); select Finish on the bar when done. Otherwise give the person the capture_link.";
+    "Screens are captured in the person's own Chrome with the Carmia Capture extension (help: /help/web-captures); this server can't take them. If you can operate their Chrome (Claude in Chrome) and the extension is installed and connected, open the collection's capture_link, select \"Start capturing\" (the tab opens the app with a capture bar at the bottom), then use the app: every click captures the screen before it and marks what was clicked; Ctrl+Shift+C (or Alt+Shift+C) captures without clicking (an open menu), and Shift+click captures and marks an element without clicking it; \"New simulation\" on the bar starts the next task's group; select Finish on the bar when done, then Create on the review screen. The first time a site is captured, Chrome may ask the person to grant Carmia Capture access to it (a \"Grant site access\" tab): they must allow it themselves. Otherwise give the person the capture_link.";
   const captureLink = (collectionId: string) => `${PUBLIC_URL}/captures/${collectionId}/capture`;
 
   tool(
@@ -1364,14 +1364,15 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "get_capture_collection",
     { title: "Get capture collection", description: "A collection's screens in order: each screen's page, and what the person clicked next (the walkthrough's steps). Look at a screen with view_capture. capture_link starts capturing more into it.", inputSchema: { collection_id: z.string() }, annotations: { readOnlyHint: true } },
     async ({ collection_id }: { collection_id: string }) => {
-      const col = await prisma.webCaptureCollection.findUnique({ where: { id: collection_id }, include: { createdBy: { select: { name: true } }, captures: { orderBy: { position: "asc" }, select: { id: true, position: true, name: true, url: true, title: true, click: true, version: true, viewport: true } } } });
+      const col = await prisma.webCaptureCollection.findUnique({ where: { id: collection_id }, include: { createdBy: { select: { name: true } }, captures: { orderBy: { position: "asc" }, select: { id: true, position: true, name: true, url: true, title: true, click: true, version: true, viewport: true, kind: true, groupName: true, stepText: true, stepType: true } } } });
       if (!col) return fail(`No capture collection with id ${collection_id}. Use list_capture_collections.`);
       const { captureHtml, describeElement } = await import("../web-captures");
       const screens = await Promise.all(
         col.captures.map(async (c) => {
-          const click = c.click as { cf: string } | null;
-          const html = click ? await captureHtml(c.id) : null;
-          return { id: c.id, step: c.position, name: c.name, page_url: c.url, page_title: c.title || undefined, viewport: c.viewport, clicked_next: click ? { element: (html && describeElement(html, click.cf)) ?? "an element", cf: click.cf } : null, version: c.version, url: captureUrl(col.id, c.id) };
+          const click = c.click as { cf: string; x: number; y: number } | null;
+          const html = click?.cf ? await captureHtml(c.id) : null;
+          const clicked_next = !click ? null : click.cf ? { element: (html && describeElement(html, click.cf)) ?? "an element", cf: click.cf } : { element: "a point on the screenshot", at: [click.x, click.y] };
+          return { id: c.id, step: c.position, name: c.name, kind: c.kind === "image" ? "screenshot" : "web", simulation: c.groupName || undefined, step_text: c.stepText || undefined, step_type: c.stepText ? c.stepType : undefined, page_url: c.url, page_title: c.title || undefined, viewport: c.viewport, clicked_next, version: c.version, url: captureUrl(col.id, c.id) };
         }),
       );
       return ok({ id: col.id, name: col.name, app_url: col.appUrl || undefined, captured_by: col.createdBy.name, screens, url: captureUrl(col.id), capture_link: captureLink(col.id) });
@@ -1401,9 +1402,9 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       const { forSnapshot } = await import("@carmia/capture/server");
       const view = forSnapshot(html);
       const scroll = [...(Array.isArray(cap.scroll) ? (cap.scroll as { cf: string; x: number; y: number }[]) : []), ...view.scroll];
-      const shot = await snapshotCapture({ html: await inlinedCapture(view.html), viewport: vp, scroll, mark: show_click && click ? click.cf : null });
+      const shot = await snapshotCapture({ html: await inlinedCapture(view.html), viewport: vp, scroll, mark: show_click && click?.cf ? click.cf : null });
       const lines = shot.outline.slice(0, 300).map((o) => `#${o.cf} ${o.kind} “${o.text}” [${o.box.join(", ")}]`);
-      const clicked = click ? describeElement(html, click.cf) : null;
+      const clicked = click?.cf ? describeElement(html, click.cf) : null;
       const head = [
         `Step ${cap.position} of "${cap.collection.name}": ${cap.name} (version ${version ?? cap.version}${staged ? ` + draft of ${staged.draft!.ops.length} edits${staged.skipped.length ? `, ${staged.skipped.length} skipped` : ""}` : ""})`,
         `Page: ${cap.url} (${vp.width}×${vp.height})`,

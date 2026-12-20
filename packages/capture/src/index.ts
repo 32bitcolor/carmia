@@ -7,6 +7,7 @@ export { formatDate, parseDate, shiftDate, freshenDates, type DateSpec, type Dat
 export { attachCapturePlayer, applyScrollOffsets, scrollerFor, type CapturePlayer, type PlayerOptions } from "./player";
 export { CaptureTree, serialize, parseHtml, setHtmlParser } from "./dom";
 export { normalizeColor, parseColor } from "./css";
+export * from "./policy";
 
 /** A capture as the extension sends it (cf-capture/1). */
 export interface CaptureUpload {

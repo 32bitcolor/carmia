@@ -6,7 +6,7 @@ mkdirSync(out, { recursive: true });
 cpSync(new URL("./static/", import.meta.url).pathname, out, { recursive: true });
 const opts = {
   entryPoints: {
-    background: "src/background.ts", content: "src/content.ts", popup: "src/popup.ts", bridge: "src/bridge.ts",
+    background: "src/background.ts", content: "src/content.ts", popup: "src/popup.ts", bridge: "src/bridge.ts", "site-access": "src/site-access.ts",
     frames: "src/frames.ts", offscreen: "src/offscreen.ts", debug: "src/debug-page.ts",
     // Page patches: one file each, so each can be left out on its own (src/patches/index.ts).
     ...Object.fromEntries(["blobs", "fonts", "cssom", "shadow", "webgl", "service-workers", "popups"].map((p) => [`patches/${p}`, `src/patches/${p}.ts`])),

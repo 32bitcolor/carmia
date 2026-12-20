@@ -1,6 +1,6 @@
 ---
 title: Capture your app with Carmia Capture
-summary: Capture screens of any web app as real, editable web pages with the Carmia Capture extension for Chrome. Each click marks what to click next.
+summary: Capture screens of any web app as real, editable web pages with the Carmia Capture extension for Chrome. Each click marks what to click next; write the steps and group them into simulations while you capture.
 section: Building courses
 order: 15.4
 ---
@@ -28,29 +28,94 @@ The extension also works in Microsoft Edge and Brave (load it the same way from 
 
 1. In Carmia, open **AI connections** and create a **personal token** (name it "Carmia Capture").
 2. Select the Carmia Capture icon in Chrome. Enter your Carmia address (such as `https://web.carmia.io`) and paste the token.
+3. If your Carmia isn't web.carmia.io, Chrome asks you to let Carmia Capture reach it. Allow it.
 
 The token lets the extension add captures for you and nothing else that you couldn't do yourself. Delete it in **AI connections** to disconnect the extension everywhere.
+
+## Site access
+
+Carmia Capture doesn't ask to read every website when you install it. The first time you capture a site, a **Grant site access** page opens next to your tab:
+
+- **Allow on this site** lets it capture that site (Chrome asks you to confirm). Your tab then gets the capture bar.
+- **Allow on all sites** works everywhere from then on. It's also what lets Carmia Capture take **screenshots** in any tab, and copy pictures and fonts a page loads from other sites. (Chrome only lets an extension take pictures of a tab when it has access to all sites, or just after you've selected its toolbar icon.)
+
+If a page loads pictures or fonts from a site Carmia Capture can't reach, the bar says so and offers **Grant site access** for those sites. While your tab is on a site without access, the extension's icon shows a red **!**. You can remove access any time in Chrome's extension settings.
 
 ## Capture
 
 1. Open the app you want to capture, in the tab where you'll work.
-2. Select the Carmia Capture icon, choose a **collection** (or make a new one), and select **Start capturing this tab**.
-3. A bar appears at the bottom of the page. Use the app as usual:
-   - With **Click to capture** on, every click saves the screen *as it was just before the click*, and marks what you clicked. That's the next step of a simulation.
-   - **Capture**, or **Ctrl+Shift+C** (**Cmd+Shift+C** on a Mac), saves the screen as it is now. Use it for screens you don't click on, such as an open menu or a hover. While you capture, this shortcut replaces Chrome's "inspect element" in that tab only. **Alt+Shift+C** works too.
-4. Select **Finish** when you're done. Carmia opens the collection.
+2. Select the Carmia Capture icon, choose a **collection** (or make a new one) and **how to capture**, then select **Start capturing this tab**.
+3. A bar appears at the bottom of the page. Use the app as usual. Select **Finish** when you're done.
 
 The bar is never part of a capture. Moving between pages keeps the session going, and so does a new tab or popup window the app opens: the bar moves there, and comes back when you close it.
 
 With **Click to capture**, clicks inside frames (embedded pages, even from other sites) are captured and marked too.
 
+### Ways to capture
+
+Choose one when you start; you can switch on the bar at any time.
+
+| Mode | What it does |
+|---|---|
+| **Click to capture** (recommended) | Every click saves the screen *as it was just before the click*, and marks what you clicked. That's the next step of a simulation. Select **⏸** on the bar to pause (the bar says "Click to capture paused. Click ▶ to resume capturing"), and **▶** to resume. |
+| **Manual capture** | Nothing is captured until you ask: the bar's **Capture** button, **Shift+click** or **Ctrl+Shift+C**. |
+| **Screenshot** | A picture of the visible part of the page (without the bar), with the bar's **Screenshot** button, Shift+click or Ctrl+Shift+C. |
+| **Click to screenshot** | A picture on every click. |
+
+Screenshots are pictures: you can't edit their words the way you can a captured page. Use them for things a web capture can't hold, such as a video playing or a remote desktop. (Recording video is coming later.)
+
+In every mode:
+- **Shift+click** captures and marks what you clicked, *without clicking it*: the app never sees that click. Use it to capture a step without moving on, or to capture a link without leaving the page.
+- **Ctrl+Shift+C** (**Cmd+Shift+C** on a Mac) captures the screen as it is now. Use it for screens you don't click on, such as an open menu or a hover. While you capture, this shortcut replaces Chrome's "inspect element" in that tab only. **Alt+Shift+C** works too.
+
+A hint on the bar reminds you of the shortcuts; select **×** to hide it, or turn it off for good in the extension's **Settings**.
+
+### Simulations
+
+A collection can hold several **simulations**, one per task (Navattic calls them flows). A session starts a new one, named "Simulation 1", "Simulation 2" and so on. The bar's badge shows the active simulation and how many captures it has.
+
+- Select **New simulation** to start the next task: name it, and the captures that follow go into it.
+- When a simulation reaches 15 captures, the bar suggests starting a new one: concise simulations (8–15 steps) work best.
+
+### Write the steps while you capture
+
+Select the captures button (**▦**) on the bar to see this session's captures, grouped by simulation, with thumbnails. Open one to:
+- choose its **step type**: **Tooltip** (next to what was clicked), **Modal** (centered), or **Capture only** (the screen, without a step);
+- write its **step text** (the bar suggests one from what you clicked);
+- select **Save and continue**, or **Delete capture** if you didn't mean to take it.
+
+### Screen size
+
+The size of the page decides the size of every capture, so the screens of one collection should match. The screen-size button on the bar (it shows the page's size, such as **1280 × 800**) opens a panel where you can enter a width (320–3840) and height (240–2160), see the aspect ratio, pick the **Collection** size or a common one, and select **Resize**: Carmia Capture resizes the window so the page is exactly that size.
+
+When a session starts in a tab whose size differs from the collection's, the bar asks **Resize to match collection?** once. Pages larger than 1440 × 900 get a "Screen size larger than recommended" notice: large captures look small in a course. A collection's screen size is set by its first capture; change it on the collection's page in Carmia (**Screen size**).
+
+### Finish or cancel
+
+- **Finish** opens a review of the session's simulations. Rename them if you like, then select **Create**. Carmia opens the collection, with its screens grouped by simulation.
+- **×** (Cancel session) asks "Cancel session?". The captures you've taken so far are kept either way: **Continue capturing** goes back, **Cancel capturing** ends the session where you are.
+
+### Settings
+
+Select the gear in the extension's popup:
+- **Hide hotkey hints**: no shortcut reminder on the bar.
+- **Hide info hints**: no suggestions (screen size, long simulations).
+
 ### Start from Carmia
 
-You can also start from Carmia instead of the extension's icon. Open a collection, select **Capture more**, check the app's address and select **Start capturing**. The app opens in the same tab with the capture bar, and **Finish** brings you back to the collection.
+You can also start from Carmia instead of the extension's icon. Open a collection, select **Capture more**, check the app's address, choose how to capture and select **Start capturing**. The app opens in the same tab with the capture bar, and **Finish** brings you back to the collection.
 
 This is also how an AI assistant that can use your Chrome (such as Claude in Chrome) captures for you. Ask it to capture a task in your app: it opens the start page, starts the capture, and clicks through while you watch. The capture bar stays on screen the whole time, and you can select **Finish** yourself at any point.
 
 Only Carmia's own start page can start a capture, and only with a real click. Other websites, and scripts on any page, can't start one.
+
+## Which sites can be captured (owners)
+
+In **Admin → Settings → Carmia Capture**, owners can list:
+- **Only these sites**: if you fill it in, people can capture only these sites;
+- **Never these sites**: sites nobody can capture, such as email or banking.
+
+Enter host names, one per line. A name covers its subdomains: `example.com` covers `app.example.com`. Carmia Capture applies the lists when a session starts (the bar says "Capturing is off on this site" and won't capture there), and Carmia refuses captures from those sites whatever sends them.
 
 ## What's captured, and what isn't
 
@@ -74,7 +139,7 @@ Use a **demo or training account** where you can. A capture holds everything on 
 
 ## Your captures
 
-**Captures** in the sidebar lists your collections. Open one to see its screens in order, and open a screen to look at it full size. The outlined element is what you clicked next. Hover works, but nothing in a capture navigates or submits.
+**Captures** in the sidebar lists your collections. Open one to see its screens in order, grouped by simulation, with the steps you wrote. Open a screen to look at it full size. The outlined element is what you clicked next (on a screenshot, a ring marks where you clicked). Hover works, but nothing in a capture navigates or submits.
 
 Your AI assistant can work with captures too, through **AI connections**: list your collections, look at any screen, read the steps ("step 3: click the **Add user** button"), search every screen's words, and rename or reorder screens. It can't take captures; you do that in Chrome.
 
@@ -103,7 +168,13 @@ Select the Carmia Capture icon and open **Advanced**. Try these if an app doesn'
 
 **"That token isn't valid any more."** Personal tokens stop working when they're deleted, when your account is suspended, or when an owner turns off **AI access** for the organization (or for viewers). Viewers can't capture.
 
-**A picture or font is missing.** The extension copies every file the page uses, signed in as you. A file it couldn't copy (for example, an expired link) is counted in the "couldn't be copied" message on the bar. Capture the screen again once it loads.
+**A picture or font is missing.** The extension copies every file the page uses, signed in as you. A file it couldn't copy (for example, an expired link) is counted in the "couldn't be copied" message on the bar. If the files come from a site Carmia Capture has no access to, the bar offers **Grant site access** for it. Capture the screen again once it loads.
+
+**No capture bar appears.** Carmia Capture needs access to the site: look for the **Grant site access** tab, or the red **!** on the extension's icon, and allow it.
+
+**"Screenshots need access to all sites."** Chrome only lets an extension take pictures of a tab when it can access all sites, or just after you select its toolbar icon. Select **Allow screenshots** on the bar, then **Allow on all sites**. (Without it, the capture list shows step numbers instead of thumbnails.)
+
+**"Resize" doesn't make the exact size.** Chrome can't make a window larger than your screen, and page zoom changes the size a page sees. Reset the zoom (Ctrl+0) or choose a smaller size.
 
 **A frame is an empty box.** Frames are captured by asking each one for its own copy. A frame that doesn't answer within a few seconds (it was still loading, or the page blocks extensions in it) stays empty. Wait for it to load and capture again.
 
