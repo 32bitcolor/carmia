@@ -121,7 +121,7 @@ describe("drafts and versions", () => {
     const ops = [{ op: "TEXT" as const, id: "4", text: "Members" }];
     const d = await edits.saveDraft(user, "cap1", 1, ops);
     expect(d).toMatchObject({ baseVersion: 1, ops });
-    await expect(edits.saveDraft(user, "cap1", 0, ops)).rejects.toMatchObject({ status: 409, data: { version: 1 } });
+    await expect(edits.saveDraft(user, "cap1", 0, ops)).rejects.toMatchObject({ status: 409, data: { current: 1, version: 1 } });
     const r = await edits.publishDraft(user, "cap1");
     expect(r).toEqual({ version: 2, skipped: [], published: true });
     expect(await versionHtml(2)).toContain(`<h1 data-cf="4">Members</h1>`);
