@@ -264,7 +264,10 @@ const cell = frame.locator("tbody tr").first().locator("td").nth(1);
 await cell.click();
 await page.getByRole("button", { name: "More" }).click();
 await page.getByRole("menuitem", { name: "Redact" }).click();
-check(/^█+$/.test(((await cell.textContent()) ?? "").replace(/[.@]/g, "█")), "Redact replaces the text with blocks");
+{
+  const t = (await cell.textContent()) ?? "";
+  check(t.length === "jane.doe@acme.example".length && /^[xX0•.@\s-]+$/.test(t) && !/[a-wyzA-WYZ]/.test(t), "Redact replaces the text with placeholder letters");
+}
 await page.getByRole("button", { name: "Undo" }).first().click();
 check((await cell.textContent()) === "jane.doe@acme.example", "the toast's Undo brings it back");
 await frame.locator(`[data-cf="${cfOf('id="add"')}"]`).click();

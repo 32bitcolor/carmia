@@ -41,7 +41,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ sha: string }> 
     if (!row || !f || !(await hasAssetFile(sha))) return new Response("Not found", { status: 404 });
     const type = SAFE.test(row.mime) ? row.mime : "application/octet-stream";
     return new Response(Readable.toWeb(createReadStream(f)) as ReadableStream, {
-      headers: { "content-type": type, "content-length": String(row.bytes), "cache-control": "private, max-age=31536000, immutable", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox" },
+      headers: { "content-type": type, "content-length": String(row.bytes), "cache-control": "private, max-age=31536000, immutable, no-transform", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox" },
     });
   });
 }

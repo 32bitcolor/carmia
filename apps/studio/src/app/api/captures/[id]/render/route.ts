@@ -22,7 +22,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
       "content-security-policy": `${cspFor("'self'")}; frame-ancestors 'self'`,
       "x-frame-options": "SAMEORIGIN",
       "x-content-type-options": "nosniff",
-      "cache-control": "private, no-cache",
+      // no-transform: stops proxies (Cloudflare Email Obfuscation, Rocket Loader) rewriting the capture.
+      "cache-control": "private, no-cache, no-transform",
       "referrer-policy": "no-referrer",
     },
   });
