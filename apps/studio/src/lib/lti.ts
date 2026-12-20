@@ -5,7 +5,8 @@ import { requireCourse } from "./access";
 import type { SessionUser } from "./auth";
 import { audit } from "./audit";
 import { open, seal } from "./capture";
-import { prisma } from "./db";
+import { prisma, rootPrisma } from "./db";
+import { withOrg } from "./org-context";
 import { liveStats, recordAnswers, recordSurveyResponse } from "./live-packages";
 import { readLiveCourse } from "./live-docs";
 import { decrypt, encrypt } from "./reviews";
@@ -142,8 +143,13 @@ type PlatformConfig = {
 
 /** The LMS opened our registration link: read its configuration, register Carmia with it, remember it. */
 export async function dynamicRegister(token: string, openidConfiguration: string, registrationToken?: string) {
-  const reg = await prisma.ltiRegistration.findUnique({ where: { tokenHash: sha(token) } });
+  // The registration link names the organization that made it; the LMS is connected to that organization.
+  const reg = await rootPrisma.ltiRegistration.findFirst({ where: { tokenHash: sha(token), org: { status: "ACTIVE" } } });
   if (!reg || reg.usedAt || reg.expiresAt < new Date()) throw new Error("This registration link has expired or was already used. Ask a Carmia owner for a new one.");
+  return withOrg(reg.orgId, () => registerWith(reg, openidConfiguration, registrationToken));
+}
+
+async function registerWith(reg: { tokenHash: string; createdById: string }, openidConfiguration: string, registrationToken?: string) {
   const cfgUrl = httpUrl(openidConfiguration, "openid_configuration");
   const cfg = (await fetch(cfgUrl, { headers: { accept: "application/json", ...(registrationToken && { authorization: `Bearer ${registrationToken}` }) }, signal: AbortSignal.timeout(15_000) }).then((r) => {
     if (!r.ok) throw new Error(`The LMS's configuration couldn't be read (${r.status}).`);
@@ -202,7 +208,8 @@ export async function loginRedirect(p: URLSearchParams): Promise<string> {
   const clientId = p.get("client_id");
   const loginHint = p.get("login_hint");
   if (!iss || !loginHint) throw new Error("The LMS's login request is missing iss or login_hint.");
-  const platforms = await prisma.ltiPlatform.findMany({ where: { issuer: iss, ...(clientId && { clientId }) } });
+  // Issuer + client id are unique across the install, so the LMS names its organization.
+  const platforms = await rootPrisma.ltiPlatform.findMany({ where: { issuer: iss, ...(clientId && { clientId }), org: { status: "ACTIVE" } } });
   if (platforms.length !== 1) throw new Error(platforms.length ? "More than one connection matches this LMS: it must send its client_id." : "This LMS isn't connected to Carmia. Ask a Carmia owner to connect it (Admin → LMS connections).");
   const platform = platforms[0]!;
   const state = randomBytes(24).toString("base64url");
@@ -219,7 +226,7 @@ export async function loginRedirect(p: URLSearchParams): Promise<string> {
 /* ---------------------------------------------------------------- launch */
 
 export type LaunchClaims = JWTPayload & Record<string, unknown>;
-type Platform = Awaited<ReturnType<typeof prisma.ltiPlatform.findUniqueOrThrow>>;
+type Platform = Awaited<ReturnType<typeof rootPrisma.ltiPlatform.findUniqueOrThrow>>;
 const jwkSets = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 
 /** Check the LMS's signed launch (state, signature, issuer, audience, nonce, deployment) and return its claims. */
@@ -227,7 +234,7 @@ export async function verifyLaunch(idToken: string, state: string): Promise<{ pl
   const st = await prisma.ltiState.findUnique({ where: { state } });
   if (!st || st.usedAt || Date.now() - st.createdAt.getTime() > STATE_MINUTES * 60_000) throw new Error("This launch has expired. Go back to your course and open the activity again.");
   await prisma.ltiState.update({ where: { state }, data: { usedAt: new Date() } });
-  const platform = await prisma.ltiPlatform.findUnique({ where: { id: st.platformId } });
+  const platform = await rootPrisma.ltiPlatform.findFirst({ where: { id: st.platformId, org: { status: "ACTIVE" } } });
   if (!platform) throw new Error("This LMS is no longer connected to Carmia.");
   let set = jwkSets.get(platform.jwksUrl);
   if (!set) jwkSets.set(platform.jwksUrl, (set = createRemoteJWKSet(new URL(platform.jwksUrl))));
@@ -242,7 +249,7 @@ export async function verifyLaunch(idToken: string, state: string): Promise<{ pl
   if (!deployment) throw new Error("The launch has no deployment id.");
   const deploymentIds = platform.deploymentIds.length ? platform.deploymentIds : [deployment];
   if (!deploymentIds.includes(deployment)) throw new Error("This deployment of Carmia isn't registered. Ask a Carmia owner to add it.");
-  await prisma.ltiPlatform.update({ where: { id: platform.id }, data: { deploymentIds, lastLaunchAt: new Date(), launches: { increment: 1 } } });
+  await rootPrisma.ltiPlatform.update({ where: { id: platform.id }, data: { deploymentIds, lastLaunchAt: new Date(), launches: { increment: 1 } } });
   return { platform, claims };
 }
 
@@ -251,6 +258,11 @@ const isInstructor = (c: LaunchClaims) => ((c[`${C}roles`] as string[] | undefin
 
 /** A learner's launch of a course: their session (progress and grade column), and what the player needs. */
 export async function startLearnerLaunch(platform: Platform, c: LaunchClaims) {
+  // Everything a launch touches is in the LMS connection's organization.
+  return withOrg(platform.orgId, () => learnerLaunch(platform, c));
+}
+
+async function learnerLaunch(platform: Platform, c: LaunchClaims) {
   const custom = (c[`${C}custom`] ?? {}) as Record<string, unknown>;
   const packageId = String(custom.cf_package ?? custom.courseforge_package ?? "");
   const row = packageId ? await prisma.livePackage.findUnique({ where: { id: packageId }, include: { course: { select: { deletedAt: true } } } }) : null;
@@ -280,6 +292,10 @@ export type DeepLinkContext = { pid: string; dep: string; ret: string; data?: st
 
 /** An instructor adding Carmia to their course: what the picker needs. */
 export async function startDeepLink(platform: Platform, c: LaunchClaims) {
+  return withOrg(platform.orgId, () => deepLink(platform, c));
+}
+
+async function deepLink(platform: Platform, c: LaunchClaims) {
   const s = (c[`${DL}deep_linking_settings`] ?? {}) as { deep_link_return_url?: string; data?: string; accept_types?: string[] };
   if (!s.deep_link_return_url) throw new Error("The LMS didn't say where to return the chosen course.");
   if (s.accept_types && !s.accept_types.includes("ltiResourceLink")) throw new Error("This LMS placement doesn't accept links to courses.");
@@ -292,9 +308,9 @@ export async function startDeepLink(platform: Platform, c: LaunchClaims) {
 export async function deepLinkResponse(token: string, packageId: string | null) {
   const ctx = await verifyLocal<DeepLinkContext>(token, "lti-deeplink");
   if (!ctx) throw new Error("This page has expired. Start again from your LMS.");
-  const platform = await prisma.ltiPlatform.findUnique({ where: { id: ctx.pid } });
+  const platform = await rootPrisma.ltiPlatform.findFirst({ where: { id: ctx.pid, org: { status: "ACTIVE" } } });
   if (!platform) throw new Error("This LMS is no longer connected to Carmia.");
-  const pkg = packageId ? await prisma.livePackage.findUnique({ where: { id: packageId }, select: { id: true, title: true, standard: true, revokedAt: true } }) : null;
+  const pkg = packageId ? await withOrg(platform.orgId, () => prisma.livePackage.findUnique({ where: { id: packageId }, select: { id: true, title: true, standard: true, revokedAt: true } })) : null;
   if (packageId && (!pkg || pkg.standard !== "lti" || pkg.revokedAt)) throw new Error("That course isn't available to LMSs any more.");
   const items = pkg ? [{ type: "ltiResourceLink", title: pkg.title, url: LTI_URLS.launch, custom: { cf_package: pkg.id }, lineItem: { scoreMaximum: 100, label: pkg.title, resourceId: pkg.id } }] : [];
   const jwt = await toolJwt({
@@ -319,6 +335,17 @@ export async function recordLtiEvent(body: unknown): Promise<{ status: number }>
   const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
   const claims = typeof b.t === "string" ? await verifyLocal<{ sid: string }>(b.t, "lti-session") : null;
   if (!claims) return { status: 401 };
+  const orgId = await orgOfSession(claims.sid);
+  if (!orgId) return { status: 404 };
+  return withOrg(orgId, () => ltiEvent(b, claims));
+}
+
+/** The organization a learner's LTI session belongs to (its signed token carries the session id). */
+async function orgOfSession(sid: string) {
+  return (await rootPrisma.liveSession.findFirst({ where: { id: sid, org: { status: "ACTIVE" } }, select: { orgId: true } }))?.orgId ?? null;
+}
+
+async function ltiEvent(b: Record<string, unknown>, claims: { sid: string }): Promise<{ status: number }> {
   const status = STATUSES.find((s) => s === b.status);
   const progress = typeof b.progress === "number" && Number.isFinite(b.progress) ? Math.min(1, Math.max(0, b.progress)) : null;
   const score = typeof b.score === "number" && Number.isFinite(b.score) ? Math.round(Math.min(100, Math.max(0, b.score))) : null;
@@ -410,20 +437,20 @@ export async function createLtiLink(user: SessionUser, courseId: string, title?:
 /** Survey answers from a learner's LTI launch (the player posts them next to /events). */
 export async function recordLtiSurvey(body: unknown): Promise<{ status: number }> {
   const s = await ltiSession(body);
-  return "status" in s ? s : recordSurveyResponse(s, body);
+  return "status" in s ? s : withOrg(s.orgId, () => recordSurveyResponse(s, body));
 }
 
 /** Knowledge-check and quiz answers from a learner's LTI launch (question analytics). */
 export async function recordLtiAnswers(body: unknown): Promise<{ status: number }> {
   const s = await ltiSession(body);
-  return "status" in s ? s : recordAnswers(s, body);
+  return "status" in s ? s : withOrg(s.orgId, () => recordAnswers(s, body));
 }
 
 /** The launch a player report belongs to, from the signed session token in its body. */
-async function ltiSession(body: unknown): Promise<{ packageId: string; session: string } | { status: number }> {
+async function ltiSession(body: unknown): Promise<{ packageId: string; session: string; orgId: string } | { status: number }> {
   const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
   const claims = typeof b.t === "string" ? await verifyLocal<{ sid: string }>(b.t, "lti-session") : null;
   if (!claims) return { status: 401 };
-  const s = await prisma.liveSession.findUnique({ where: { id: claims.sid }, select: { livePackageId: true, session: true } });
-  return s ? { packageId: s.livePackageId, session: s.session } : { status: 404 };
+  const s = await rootPrisma.liveSession.findFirst({ where: { id: claims.sid, org: { status: "ACTIVE" } }, select: { livePackageId: true, session: true, orgId: true } });
+  return s ? { packageId: s.livePackageId, session: s.session, orgId: s.orgId } : { status: 404 };
 }

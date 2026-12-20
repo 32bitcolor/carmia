@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { audit, clientIp } from "@/lib/audit";
 import { LoginThrottle } from "@/lib/login-throttle";
-import { currentUser, endSession, hashPassword, requireUser, revokeSessions, startSession, verifyPassword } from "@/lib/auth";
+import { currentUser, endSession, switchOrg, hashPassword, requireUser, revokeSessions, startSession, verifyPassword } from "@/lib/auth";
 import { createCourse } from "@/lib/courses";
 import { prisma, rootPrisma } from "@/lib/db";
 import { accountIsOnlyHere, addMembership, memberOf, ONLY_HERE, otherOwners, setRole } from "@/lib/members";
@@ -36,7 +36,6 @@ export async function setupAction(_: FormState, form: FormData): Promise<FormSta
   await rootPrisma.membership.create({ data: { orgId: org.id, userId: user.id, role: "OWNER" } });
   await startSession(user.id, { orgId: org.id });
   await audit(user, "member.added", { type: "user", id: user.id, label: email }, { role: "OWNER", setup: true });
-  redirect("/");
 }
 
 // Failed sign-ins, per email and per client IP (see LoginThrottle). On globalThis: one instance per server.
@@ -80,6 +79,13 @@ export async function logoutAction() {
   if (u) await audit(u, "auth.sign-out", { type: "user", id: u.id, label: u.email });
   await endSession();
   redirect("/login");
+}
+
+/** Switch this browser to another of your organizations (the account menu's switcher). */
+export async function switchOrgAction(form: FormData) {
+  const user = await requireUser();
+  const orgId = String(form.get("orgId") ?? "");
+  if (orgId && orgId !== user.orgId && (await switchOrg(user, orgId))) redirect("/");
 }
 
 export async function createCourseAction(form: FormData) {

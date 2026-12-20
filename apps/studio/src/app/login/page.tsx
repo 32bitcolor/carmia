@@ -8,7 +8,7 @@ import { SsoOrgForm } from "@/components/SsoOrgForm";
 import { soleOrg } from "@/lib/org";
 import { safeNext } from "@/lib/safe-next";
 import { anyOrgHasSso, ssoConfigured } from "@/lib/sso";
-import { signupEnabled } from "@/lib/tenants";
+import { signupEnabled } from "@/lib/orgs";
 import { loginAction } from "../actions";
 
 export const metadata = { title: "Sign in" };
@@ -66,13 +66,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         )
       }
       after={
-        // Hosted sign-up (TENANT_SIGNUP=1): not while connecting an app, where it would only distract.
+        // Organization sign-up (ORG_SIGNUP=1): not while connecting an app, where it would only distract.
         signupEnabled() &&
         !back.startsWith("/oauth/") && (
           <p className="mt-6 text-center text-[13px] text-ink-3">
-            Want a Carmia of your own?{" "}
+            New to Carmia?{" "}
             <Link href="/signup" className="font-semibold text-ink underline underline-offset-2">
-              Sign up
+              Start an organization
             </Link>
           </p>
         )

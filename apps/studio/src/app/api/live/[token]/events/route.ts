@@ -1,4 +1,5 @@
 import { recordLiveEvent } from "@/lib/live-packages";
+import { linkRoute } from "@/lib/org-links";
 
 /*
  * Public, called from the player inside an LMS (another origin) as a learner works through a
@@ -7,7 +8,7 @@ import { recordLiveEvent } from "@/lib/live-packages";
  */
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type", "access-control-max-age": "86400" };
 
-export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
+async function POST_handler(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   if (!/^[\w-]{16,64}$/.test(token)) return new Response(null, { status: 404, headers: CORS });
   const text = await req.text();
@@ -30,3 +31,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
 export function OPTIONS() {
   return new Response(null, { status: 204, headers: CORS });
 }
+
+// Runs in the organization the link belongs to (lib/org-links.ts).
+export const POST = linkRoute("live", "token", POST_handler);

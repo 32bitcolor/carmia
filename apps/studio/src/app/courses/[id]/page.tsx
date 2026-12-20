@@ -7,7 +7,8 @@ import "./canvas.css";
 import { notFound } from "next/navigation";
 import { CourseWorkspace } from "@/components/CourseWorkspace";
 import { courseAccess } from "@/lib/access";
-import { requireUser } from "@/lib/auth";
+import { followToOrg, requireUser } from "@/lib/auth";
+import { orgOfCourse } from "@/lib/org-links";
 import { listKits } from "@/lib/brand-kits";
 import { prisma } from "@/lib/db";
 import { readPreferences } from "@/lib/preferences";
@@ -24,7 +25,11 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
   const user = await requireUser();
   const { id } = await params;
   const level = await courseAccess(user, id);
-  if (level === "none") notFound();
+  if (level === "none") {
+    // A link to a course in another of your organizations switches to it (and you land on the course).
+    await followToOrg(user, await orgOfCourse(id), `/courses/${id}`);
+    notFound();
+  }
   const kits = (await listKits()).map((k) => ({ id: k.id, name: k.name, version: k.version }));
   const prefs = readPreferences((await prisma.user.findUnique({ where: { id: user.id }, select: { preferences: true } }))?.preferences);
   const sp = await searchParams;

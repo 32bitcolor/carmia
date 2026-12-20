@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
-import type { SessionUser } from "@/lib/auth";
+import { switchableOrgs, type SessionUser } from "@/lib/auth";
 import { courseAccess, listedCourseIds, loadFolders } from "@/lib/access";
 import { folderLevel } from "@/lib/access-rules";
 import { prisma } from "@/lib/db";
@@ -15,7 +15,7 @@ export const NAV_COOKIE = "cf_nav";
  * full-width layout and doesn't use this.
  */
 export async function AppShell({ user, active, children }: { user: SessionUser; active?: NavSection; children: ReactNode }) {
-  const [org, jar, openComments, starred, folders, unread] = await Promise.all([
+  const [org, jar, openComments, starred, folders, unread, orgs] = await Promise.all([
     orgSettings(),
     cookies(),
     listedCourseIds(user)
@@ -24,6 +24,7 @@ export async function AppShell({ user, active, children }: { user: SessionUser; 
     prisma.shortcut.findMany({ where: { userId: user.id }, orderBy: { createdAt: "asc" }, take: 30, include: { course: { select: { id: true, title: true } }, folder: { select: { id: true, name: true, kind: true } } } }).catch(() => []),
     loadFolders(),
     prisma.notification.count({ where: { userId: user.id, readAt: null } }).catch(() => 0),
+    switchableOrgs(user).catch(() => []),
   ]);
   // Only shortcuts to things this person can still open.
   const shortcuts: { href: string; label: string; kind: "course" | "folder" | "team" }[] = [];
@@ -40,6 +41,8 @@ export async function AppShell({ user, active, children }: { user: SessionUser; 
         collapsed={collapsed}
         user={{ name: user.name, email: user.email, role: user.role }}
         org={{ name: org.name || "Carmia", logoSrc: org.logoSrc ?? null }}
+        orgs={orgs}
+        orgId={user.orgId}
         badges={{ review: openComments, notifications: unread }}
         shortcuts={shortcuts}
       />

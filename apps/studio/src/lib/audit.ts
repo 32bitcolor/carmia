@@ -16,6 +16,7 @@ export type AuditAction =
   | "folder.created" | "folder.renamed" | "folder.deleted" | "folder.shared"
   | "review-link.created" | "review-link.revoked" | "review-link.comments-off" | "review-link.comments-on" | "review-link.requested" | "file-review.created" | "file-review.version" | "file-review.updated" | "file-review.revoked" | "file-review.deleted" | "source.added" | "source.removed"
   | "tenant.requested" | "tenant.approved" | "tenant.rejected" | "tenant.retried" | "tenant.removed" | "tenant.ready"
+  | "org.requested" | "org.created" | "org.suspended" | "org.reactivated"
   | "backup.completed" | "backup.failed"
   | "live-package.created" | "live-package.published" | "live-package.revoked"
   | "share-link.created" | "share-link.deleted" | "share-link.password-set" | "share-link.password-removed"
@@ -89,6 +90,10 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "tenant.retried": "Retried setting up a Carmia",
   "tenant.removed": "Removed a hosted Carmia",
   "tenant.ready": "A hosted Carmia is ready",
+  "org.requested": "Someone asked for an organization",
+  "org.created": "Created the organization",
+  "org.suspended": "Suspended the organization",
+  "org.reactivated": "Reactivated the organization",
   "backup.completed": "Nightly backup completed",
   "backup.failed": "Nightly backup had problems",
   "live-package.created": "Created a live package",

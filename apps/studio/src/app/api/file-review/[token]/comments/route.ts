@@ -1,4 +1,5 @@
 import { addFileComment, currentFileReviewer, fileReviewByToken, listFileComments, type Anchor } from "@/lib/file-reviews";
+import { linkRoute } from "@/lib/org-links";
 
 async function session(token: string) {
   const r = await fileReviewByToken(token);
@@ -9,14 +10,14 @@ async function session(token: string) {
 }
 
 /** Every thread on this file (every reviewer on the link sees them). */
-export async function GET(_req: Request, { params }: { params: Promise<{ token: string }> }) {
+async function GET_handler(_req: Request, { params }: { params: Promise<{ token: string }> }) {
   const s = await session((await params).token);
   if ("error" in s) return s.error;
   return Response.json({ comments: await listFileComments(s.review.id) });
 }
 
 /** { body, parentId?, version?, anchor? } */
-export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
+async function POST_handler(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const s = await session((await params).token);
   if ("error" in s) return s.error;
   const b = (await req.json().catch(() => ({}))) as { body?: string; parentId?: string; version?: number; anchor?: Anchor };
@@ -26,3 +27,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
     return Response.json({ error: e instanceof Error ? e.message : "Couldn't post the comment." }, { status: 400 });
   }
 }
+
+// Runs in the organization the link belongs to (lib/org-links.ts).
+export const GET = linkRoute("file-review", "token", GET_handler);
+export const POST = linkRoute("file-review", "token", POST_handler);

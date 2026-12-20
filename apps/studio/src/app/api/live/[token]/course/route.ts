@@ -1,4 +1,5 @@
 import { liveLaunch } from "@/lib/live-packages";
+import { linkRoute } from "@/lib/org-links";
 
 /*
  * Public, called from inside an LMS (another origin) by a live package's shim.
@@ -7,7 +8,7 @@ import { liveLaunch } from "@/lib/live-packages";
  */
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, OPTIONS", "access-control-max-age": "86400" };
 
-export async function GET(req: Request, { params }: { params: Promise<{ token: string }> }) {
+async function GET_handler(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   if (!/^[\w-]{16,64}$/.test(token)) return Response.json({ error: "This course link doesn't exist. Ask your training team for help." }, { status: 404, headers: CORS });
   try {
@@ -22,3 +23,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
 export function OPTIONS() {
   return new Response(null, { status: 204, headers: CORS });
 }
+
+// Runs in the organization the link belongs to (lib/org-links.ts).
+export const GET = linkRoute("live", "token", GET_handler);

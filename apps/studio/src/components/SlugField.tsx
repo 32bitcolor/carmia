@@ -6,8 +6,8 @@ import { checkSlugAction } from "@/app/signup/actions";
 const suggest = (s: string) =>
   s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30).replace(/-+$/, "");
 
-/** The organization name and the address it suggests (editable), checked as you type. */
-export function OrgAndSlug({ domain }: { domain: string }) {
+/** The organization name and the sign-in name it suggests (editable), checked as you type. */
+export function OrgAndSlug({ autoFocus = true }: { autoFocus?: boolean } = {}) {
   const [org, setOrg] = useState("");
   const [slug, setSlug] = useState("");
   const [edited, setEdited] = useState(false);
@@ -29,30 +29,27 @@ export function OrgAndSlug({ domain }: { domain: string }) {
         <label className="label" htmlFor="orgName">
           Organization
         </label>
-        <input className="field" id="orgName" name="orgName" autoComplete="organization" required maxLength={80} value={org} onChange={(e) => setOrg(e.target.value)} autoFocus />
+        <input className="field" id="orgName" name="orgName" autoComplete="organization" required maxLength={80} value={org} onChange={(e) => setOrg(e.target.value)} autoFocus={autoFocus} />
       </div>
       <div>
         <label className="label" htmlFor="slug">
-          Your address
+          Sign-in name
         </label>
-        <div className="flex items-stretch overflow-hidden rounded-lg border border-line bg-white focus-within:ring-2 focus-within:ring-accent">
-          <input
-            className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none"
-            id="slug"
-            name="slug"
-            required
-            maxLength={30}
-            value={value}
-            onChange={(e) => (setEdited(true), setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "")))}
-            aria-describedby="slug-help"
-            aria-invalid={problem ? true : undefined}
-            autoCapitalize="none"
-            spellCheck={false}
-          />
-          <span className="grid place-items-center border-l border-line bg-canvas px-2.5 text-[13px] text-ink-3">.{domain}</span>
-        </div>
+        <input
+          className="field"
+          id="slug"
+          name="slug"
+          required
+          maxLength={30}
+          value={value}
+          onChange={(e) => (setEdited(true), setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "")))}
+          aria-describedby="slug-help"
+          aria-invalid={problem ? true : undefined}
+          autoCapitalize="none"
+          spellCheck={false}
+        />
         <p id="slug-help" className={`mt-1 text-[12px] ${problem ? "text-red-700" : "text-ink-3"}`} aria-live="polite">
-          {problem ?? (value ? `Your Carmia will be at ${value}.${domain}` : "Lowercase letters, numbers and hyphens.")}
+          {problem ?? "A short name for your organization: your team types it to sign in with single sign-on. Lowercase letters, numbers and hyphens."}
         </p>
       </div>
     </>

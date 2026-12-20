@@ -1,5 +1,6 @@
 import { clientIp } from "@/lib/audit";
 import { shareHtml, sharePage, signGuestbook, unlockShareLink } from "@/lib/share-links";
+import { linkRoute } from "@/lib/org-links";
 
 /*
  * A share link (Rise's Quick Share): /s/<token>. Public: the token is the credential, plus the link's password
@@ -84,7 +85,7 @@ function closed(title: string, state: "off" | "expired" | "missing") {
   return page(title || text[0]!, `<h1>${text[0]}</h1><p>${text[1]}</p>`, state === "missing" ? 404 : 410);
 }
 
-export async function GET(req: Request, { params }: { params: Promise<{ token: string }> }) {
+async function GET_handler(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const cookie = req.headers.get("cookie");
   const first = await sharePage(token, undefined, cookie);
@@ -99,7 +100,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
   return new Response(shareHtml(p.title, token, p.session), { headers: HEADERS });
 }
 
-export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
+async function POST_handler(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const form = await req.formData().catch(() => null);
   const cookie = req.headers.get("cookie");
@@ -133,3 +134,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
     return guestbookForm(p.title, p.guestbook, e instanceof Error ? e.message : "Something went wrong. Try again.", { name, email });
   }
 }
+
+// Runs in the organization the link belongs to (lib/org-links.ts).
+export const GET = linkRoute("live", "token", GET_handler);
+export const POST = linkRoute("live", "token", POST_handler);

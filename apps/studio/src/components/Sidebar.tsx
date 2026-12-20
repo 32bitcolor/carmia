@@ -1,10 +1,10 @@
 "use client";
 
-import { BarChart3, Bell, BookOpen, Bot, ChevronsUpDown, CircleHelp, Folder, FolderLock, Images, Library, LogOut, Menu, MessageSquareText, Palette, PanelLeftClose, PanelLeftOpen, Settings, Shield, Star, X, type LucideIcon } from "lucide-react";
+import { BarChart3, Bell, BookOpen, Bot, Building2, Check, ChevronsUpDown, CircleHelp, Folder, FolderLock, Images, Library, LogOut, Menu, MessageSquareText, Palette, PanelLeftClose, PanelLeftOpen, Settings, Shield, Star, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { logoutAction } from "@/app/actions";
+import { logoutAction, switchOrgAction } from "@/app/actions";
 import { Logo } from "./AuthCard";
 
 export type NavSection = "courses" | "review" | "analytics" | "notifications" | "images" | "brand" | "banks" | "admin" | "account" | "connections" | "help";
@@ -14,6 +14,9 @@ interface Props {
   collapsed: boolean;
   user: { name: string; email: string; role: string };
   org: { name: string; logoSrc: string | null };
+  /** The organizations this person can switch to (the switcher shows when there's more than one). */
+  orgs?: { id: string; name: string; role: string }[];
+  orgId?: string;
   badges: { review: number; notifications?: number };
   shortcuts: {
     href: string;
@@ -35,7 +38,7 @@ const initials = (name: string) =>
  * icons (remembered in a cookie). Small screens: a top bar with a menu button
  * that opens the same navigation as a drawer.
  */
-export function Sidebar({ active, collapsed: initial, user, org, badges, shortcuts }: Props) {
+export function Sidebar({ active, collapsed: initial, user, org, orgs = [], orgId, badges, shortcuts }: Props) {
   const [collapsed, setCollapsed] = useState(initial);
   const [open, setOpen] = useState(false);
   const drawer = useRef<HTMLDivElement>(null);
@@ -214,7 +217,7 @@ export function Sidebar({ active, collapsed: initial, user, org, badges, shortcu
           <ul aria-label="Settings and help" className="space-y-0.5">
             {settings.map((i) => link(i, narrow))}
           </ul>
-          <AccountMenu narrow={narrow} beside={!drawer} user={user} active={active === "account"} />
+          <AccountMenu narrow={narrow} beside={!drawer} user={user} org={org.name} orgs={orgs} orgId={orgId} active={active === "account"} />
         </div>
       </nav>
     </div>
@@ -265,7 +268,7 @@ export function Sidebar({ active, collapsed: initial, user, org, badges, shortcu
 
 /** The person's avatar at the foot of the sidebar: opens their account settings and sign-out. */
 /** `beside`: the menu opens to the right of the sidebar (covering none of it); in the drawer it opens above. */
-function AccountMenu({ narrow, beside, user, active }: { narrow: boolean; beside: boolean; user: Props["user"]; active: boolean }) {
+function AccountMenu({ narrow, beside, user, org, orgs, orgId, active }: { narrow: boolean; beside: boolean; user: Props["user"]; org: string; orgs: NonNullable<Props["orgs"]>; orgId?: string; active: boolean }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -313,9 +316,29 @@ function AccountMenu({ narrow, beside, user, active }: { narrow: boolean; beside
           <div className="px-2.5 pb-2 pt-1.5">
             <p className="truncate text-[13.5px] font-semibold text-ink">{user.name}</p>
             <p className="truncate text-[12px] text-ink-3">{user.email}</p>
-            <p className="mt-1 text-[11.5px] font-semibold text-ink-3">{role}</p>
+            <p className="mt-1 truncate text-[11.5px] font-semibold text-ink-3">{orgs.length > 1 ? `${role} in ${org}` : role}</p>
           </div>
           <div className="my-1 h-px bg-line" aria-hidden />
+          {orgs.length > 1 && (
+            <>
+              <p className="px-2.5 pb-1 pt-1 text-[11px] font-semibold tracking-wide text-ink-3" id="cf-orgs-label">
+                ORGANIZATIONS
+              </p>
+              <div role="group" aria-labelledby="cf-orgs-label">
+                {orgs.map((o) => (
+                  <form key={o.id} action={switchOrgAction}>
+                    <input type="hidden" name="orgId" value={o.id} />
+                    <button role="menuitemradio" aria-checked={o.id === orgId} className={item}>
+                      <Building2 size={16} aria-hidden className="shrink-0" />
+                      <span className="min-w-0 flex-1 truncate text-left">{o.name}</span>
+                      {o.id === orgId && <Check size={15} aria-hidden className="shrink-0 text-accent" />}
+                    </button>
+                  </form>
+                ))}
+              </div>
+              <div className="my-1 h-px bg-line" aria-hidden />
+            </>
+          )}
           <Link role="menuitem" href="/settings/account" className={item} onClick={() => setOpen(false)}>
             <Settings size={16} aria-hidden className="shrink-0" /> Account settings
           </Link>

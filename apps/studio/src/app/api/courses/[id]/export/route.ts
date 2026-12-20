@@ -7,6 +7,8 @@ import { prisma } from "@/lib/db";
 import { renderPdf } from "@/lib/renderer";
 import { buildWebExport } from "@/lib/export";
 import { buildLmsPackage, LMS_STANDARDS, type LmsStandard } from "@/lib/lms-export";
+import { NO_ORG, orgOfCourse } from "@/lib/org-links";
+import { withOrg } from "@/lib/org-context";
 
 /**
  * Download the course:
@@ -15,7 +17,7 @@ import { buildLmsPackage, LMS_STANDARDS, type LmsStandard } from "@/lib/lms-expo
  *   ?format=scorm12|scorm2004|xapi|cmi5   an LMS package (.zip)
  *   ?format=pdf             the whole course as a printable PDF (&paper=Letter for US letter)
  */
-export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+async function handle(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   // Either a signed-in user, or a signed 1-hour link minted by the MCP export_course tool.
   const sig = new URL(req.url).searchParams.get("sig");
@@ -68,4 +70,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   return new Response(JSON.stringify(course, null, 2), {
     headers: { "content-type": "application/json", "content-disposition": `attachment; filename="${slug}.carmia.json"` },
   });
+}
+
+/** A signed link (no session) runs in the course's organization; everything else in the session's. */
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const params = await ctx.params;
+  const run = () => handle(req, { params: Promise.resolve(params) });
+  if (!new URL(req.url).searchParams.has("sig")) return run();
+  const orgId = await orgOfCourse(params.id);
+  return withOrg(orgId ?? NO_ORG, run);
 }

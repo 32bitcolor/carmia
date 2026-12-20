@@ -4,10 +4,11 @@ import { Logo } from "@/components/AuthCard";
 import { ReviewGate, ReviewRoom } from "@/components/review/ReviewRoom";
 import { prisma } from "@/lib/db";
 import { currentReviewer, linkByToken, listReviewVersions, reviewVersionSnapshot, reviewDone } from "@/lib/reviews";
+import { inLinkOrg } from "@/lib/org-links";
 
 export const metadata = { title: "Course review", robots: { index: false } };
 
-export default async function ReviewPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ v?: string; invite?: string }> }) {
+async function ReviewPageInner({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ v?: string; invite?: string }> }) {
   await connection();
   const { token } = await params;
   const r = await linkByToken(token);
@@ -58,4 +59,9 @@ export default async function ReviewPage({ params, searchParams }: { params: Pro
       dueAt={mine?.dueAt?.toISOString() ?? null}
     />
   );
+}
+
+/** Renders in the organization the link belongs to (lib/org-links.ts). */
+export default async function ReviewPage(props: { params: Promise<{ token: string }>; searchParams: Promise<{ v?: string; invite?: string }> }) {
+  return inLinkOrg("review", (await props.params).token, () => ReviewPageInner(props));
 }

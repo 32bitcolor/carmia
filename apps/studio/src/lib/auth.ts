@@ -107,6 +107,15 @@ export async function switchOrg(user: SessionUser, orgId: string): Promise<boole
   return true;
 }
 
+/**
+ * Deep links: when something a person opened lives in another of their organizations, switch this browser to it
+ * and reload the same address. Does nothing (and reveals nothing) if they can't enter that organization.
+ */
+export async function followToOrg(user: SessionUser, orgId: string | null, path: string) {
+  if (!orgId || orgId === user.orgId) return;
+  if (await switchOrg(user, orgId)) redirect(path);
+}
+
 /** Sign this browser out (the session is revoked, not just the cookie dropped). */
 export async function endSession() {
   const u = await currentUser();

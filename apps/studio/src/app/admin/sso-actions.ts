@@ -7,7 +7,8 @@ import { audit } from "@/lib/audit";
 import { requireOwner } from "@/lib/auth";
 import { prisma, rootPrisma } from "@/lib/db";
 import { sha256, validRedirect } from "@/lib/oauth";
-import { orgSettings, updateOrgSettings } from "@/lib/org";
+import { currentOrg, orgSettings, updateOrgSettings } from "@/lib/org";
+import { slugProblem } from "@/lib/orgs";
 import { encrypt } from "@/lib/reviews";
 import { newScimToken, syncRoles } from "@/lib/scim";
 import { discover, ssoConfigured } from "@/lib/sso";
@@ -115,4 +116,20 @@ export async function deleteGatewayClientAction(form: FormData) {
   await rootPrisma.oAuthClient.delete({ where: { id } });
   await audit(user, "oauth-client.deleted", { type: "oauth-client", id, label: client.name });
   revalidatePath("/admin/ai");
+}
+
+export type SlugState = { error?: string; ok?: boolean } | undefined;
+
+/** The organization's sign-in name: people type it on the shared sign-in page to use single sign-on. */
+export async function setSignInNameAction(_: SlugState, form: FormData): Promise<SlugState> {
+  const user = await requireOwner();
+  const slug = String(form.get("slug") ?? "").trim().toLowerCase();
+  const org = await currentOrg();
+  if (slug === org.slug) return { ok: true };
+  const problem = await slugProblem(slug);
+  if (problem) return { error: problem };
+  await rootPrisma.organization.update({ where: { id: org.id }, data: { slug } });
+  await audit(user, "settings.changed", { type: "org", id: org.id, label: org.name }, { signInName: { from: org.slug, to: slug } });
+  revalidatePath("/admin/sso");
+  return { ok: true };
 }

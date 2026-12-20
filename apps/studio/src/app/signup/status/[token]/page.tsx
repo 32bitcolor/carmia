@@ -2,9 +2,9 @@ import { Check, Clock, Loader2 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Logo } from "@/components/AuthCard";
-import { requestByToken, signupEnabled } from "@/lib/tenants";
+import { requestByToken, signupEnabled } from "@/lib/orgs";
 
-export const metadata = { title: "Your Carmia request", robots: { index: false } };
+export const metadata = { title: "Your organization request", robots: { index: false } };
 
 const STEPS = [
   { id: "asked", label: "Request received" },
@@ -18,7 +18,7 @@ export default async function StatusPage({ params, searchParams }: { params: Pro
   const r = await requestByToken((await params).token);
   if (!r) notFound();
   const fresh = (await searchParams).new === "1";
-  const reached = r.status === "READY" ? 3 : ["APPROVED", "PROVISIONING", "FAILED"].includes(r.status) ? 2 : 1;
+  const reached = r.status === "READY" ? 3 : r.status === "APPROVED" ? 2 : 1;
   const declined = r.status === "REJECTED";
   const gone = r.status === "REMOVED" || r.status === "REMOVING";
   return (
@@ -28,9 +28,9 @@ export default async function StatusPage({ params, searchParams }: { params: Pro
           <Logo />
           <span className="text-[15px] font-bold tracking-tight">Carmia</span>
         </div>
-        <h1 className="text-2xl font-bold tracking-tight">{declined ? "We can't set this one up" : r.status === "READY" ? "Your Carmia is ready" : "Your Carmia request"}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{declined ? "We can't set this one up" : r.status === "READY" ? "Your organization is ready" : "Your organization request"}</h1>
         <p className="mt-1.5 text-sm text-ink-3">
-          {r.orgName} · <span className="font-semibold text-ink-2">{r.host}</span>
+          {r.orgName} · sign-in name <span className="font-semibold text-ink-2">{r.slug}</span>
         </p>
         {fresh && !declined && r.status === "PENDING" && (
           <p role="status" className="mt-5 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
@@ -43,7 +43,7 @@ export default async function StatusPage({ params, searchParams }: { params: Pro
             {r.reason && <p className="rounded-lg bg-canvas px-3 py-2">{r.reason}</p>}
           </div>
         ) : gone ? (
-          <p className="mt-6 text-sm text-ink-2">This Carmia has been removed.</p>
+          <p className="mt-6 text-sm text-ink-2">This organization has been removed.</p>
         ) : (
           <>
             <ol className="mt-7 space-y-3" aria-label="Progress">
@@ -67,14 +67,12 @@ export default async function StatusPage({ params, searchParams }: { params: Pro
               {r.status === "PENDING"
                 ? "We review each request by hand, usually within a day. You'll get an email when it's approved."
                 : r.status === "READY"
-                  ? `Sign in with ${r.email} and the password you chose. You're the owner: invite your team from Admin → Members.`
-                  : r.status === "FAILED"
-                    ? "Setting it up hit a problem. We've been told and will sort it out; there's nothing you need to do."
-                    : "It's approved and being set up. This usually takes a few minutes: we'll email you when it's ready."}
+                  ? `Sign in with ${r.email}. You're the owner: invite your team from Admin → Members.`
+                  : "It's approved and being set up. We'll email you when it's ready."}
             </p>
             {r.status === "READY" && (
               <a href={r.signInUrl} className="btn-primary mt-5 w-full justify-center">
-                Sign in at {r.host}
+                Sign in
               </a>
             )}
           </>

@@ -2,9 +2,11 @@ import { atLeast, courseAccess } from "@/lib/access";
 import { currentUser } from "@/lib/auth";
 import { buildLivePackage } from "@/lib/live-packages";
 import { jwtVerify } from "jose";
+import { NO_ORG, orgOfCourse } from "@/lib/org-links";
+import { withOrg } from "@/lib/org-context";
 
 /** Download a live package's zip (again): a signed-in user, or a signed 1-hour link from the MCP tools. */
-export async function GET(req: Request, { params }: { params: Promise<{ id: string; pkg: string }> }) {
+async function handle(req: Request, { params }: { params: Promise<{ id: string; pkg: string }> }) {
   const { id, pkg } = await params;
   const sig = new URL(req.url).searchParams.get("sig");
   const signed = sig ? await jwtVerify(sig, new TextEncoder().encode(process.env.SESSION_SECRET ?? ""), { audience: "live-package" }).then((r) => r.payload.pkg === pkg, () => false) : false;
@@ -18,4 +20,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   } catch (e) {
     return Response.json({ error: e instanceof Error ? e.message : "Not found" }, { status: 404 });
   }
+}
+
+/** A signed link (no session) runs in the course's organization; everything else in the session's. */
+export async function GET(req: Request, ctx: { params: Promise<{ id: string; pkg: string }> }) {
+  const params = await ctx.params;
+  const run = () => handle(req, { params: Promise.resolve(params) });
+  if (!new URL(req.url).searchParams.has("sig")) return run();
+  const orgId = await orgOfCourse(params.id);
+  return withOrg(orgId ?? NO_ORG, run);
 }

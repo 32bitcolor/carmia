@@ -4,10 +4,10 @@ import { connection } from "next/server";
 import { AuthCard } from "@/components/AuthCard";
 import { OrgAndSlug, PasswordPair } from "@/components/SlugField";
 import { currentUser } from "@/lib/auth";
-import { signupEnabled, TENANT_DOMAIN } from "@/lib/tenants";
+import { signupEnabled } from "@/lib/orgs";
 import { signupAction } from "./actions";
 
-export const metadata = { title: "Get your own Carmia" };
+export const metadata = { title: "Start an organization" };
 
 export default async function SignupPage() {
   await connection();
@@ -15,10 +15,10 @@ export default async function SignupPage() {
   if (await currentUser()) redirect("/");
   return (
     <AuthCard
-      title="Get your own Carmia"
-      subtitle="Get a Carmia of your own, with your own address, team and courses. We approve each request by hand and email you when it's ready. Then sign in with the email and password you set here."
+      title="Start your organization"
+      subtitle="Your own space on Carmia for your team, courses and brand. We approve each request by hand and email you when it's ready. Then sign in with the email and password you set here."
       action={signupAction}
-      submit="Request my Carmia"
+      submit="Send my request"
       after={
         <p className="mt-6 text-center text-[13px] text-ink-3">
           Already have an account here?{" "}
@@ -28,7 +28,7 @@ export default async function SignupPage() {
         </p>
       }
     >
-      <OrgAndSlug domain={TENANT_DOMAIN} />
+      <OrgAndSlug />
       <div>
         <label className="label" htmlFor="name">
           Your name

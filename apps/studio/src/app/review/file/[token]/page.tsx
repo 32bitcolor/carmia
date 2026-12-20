@@ -4,11 +4,12 @@ import { FileReviewRoom } from "@/components/review/FileReviewRoom";
 import { ReviewGate } from "@/components/review/ReviewRoom";
 import { currentFileReviewer, fileReviewByToken } from "@/lib/file-reviews";
 import { prisma } from "@/lib/db";
+import { inLinkOrg } from "@/lib/org-links";
 
 export const metadata = { title: "File review", robots: { index: false } };
 
 /** A reviewer's view of a shared file: name (and password) first, then the file beside the conversation. */
-export default async function ReviewFilePage({ params }: { params: Promise<{ token: string }> }) {
+async function ReviewFilePageInner({ params }: { params: Promise<{ token: string }> }) {
   await connection();
   const { token } = await params;
   const r = await fileReviewByToken(token);
@@ -47,4 +48,9 @@ export default async function ReviewFilePage({ params }: { params: Promise<{ tok
       </div>
     </div>
   );
+}
+
+/** Renders in the organization the link belongs to (lib/org-links.ts). */
+export default async function ReviewFilePage(props: { params: Promise<{ token: string }> }) {
+  return inLinkOrg("file-review", (await props.params).token, () => ReviewFilePageInner(props));
 }

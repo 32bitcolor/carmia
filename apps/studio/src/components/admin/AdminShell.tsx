@@ -1,5 +1,5 @@
 import { ShowActiveTab } from "@/components/ShowActiveTab";
-import { Bot, BookOpen, Camera, GraduationCap, KeyRound, LayoutDashboard, ScrollText, Server, Settings2, Users } from "lucide-react";
+import { Bot, BookOpen, Building2, Camera, GraduationCap, KeyRound, LayoutDashboard, ScrollText, Settings2, Users } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/AppShell";
@@ -16,8 +16,8 @@ const NAV = [
   { id: "capture", href: "/admin/capture", label: "Screen capture", icon: Camera },
   { id: "audit", href: "/admin/audit", label: "Audit log", icon: ScrollText },
   { id: "settings", href: "/admin/settings", label: "Settings", icon: Settings2 },
-  // Only when hosted sign-up is on (TENANT_SIGNUP=1).
-  { id: "tenants", href: "/admin/tenants", label: "Hosted Carmias", icon: Server },
+  // Only for operators of this install (the hosted service).
+  { id: "orgs", href: "/admin/orgs", label: "Organizations", icon: Building2 },
 ] as const;
 export type AdminSection = (typeof NAV)[number]["id"];
 
@@ -28,7 +28,7 @@ export function AdminShell({ user, active, title, intro, children, actions }: { 
       <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-5 px-4 py-6 sm:px-6 md:grid-cols-[200px_minmax(0,1fr)] md:gap-8 md:py-8">
         <nav aria-label="Administration" className="-mx-4 flex gap-1 relative overflow-x-auto px-4 text-sm md:mx-0 md:block md:space-y-0.5 md:overflow-visible md:px-0">
           <p className="hidden px-2.5 pb-2 text-[11px] font-semibold tracking-wide text-ink-3 md:block">ADMINISTRATION</p>
-          {NAV.filter((n) => (n.id !== "tenants" || process.env.TENANT_SIGNUP === "1") && (n.id !== "capture" || screenCaptureEnabled())).map((n) => (
+          {NAV.filter((n) => (n.id !== "orgs" || user.operator) && (n.id !== "capture" || screenCaptureEnabled())).map((n) => (
             <Link key={n.id} href={n.href} aria-current={active === n.id ? "page" : undefined} className={`btn-ghost h-9 shrink-0 justify-start whitespace-nowrap px-2.5 md:w-full ${active === n.id ? "bg-black/[0.05] text-ink" : "text-ink-2"}`}>
               <n.icon size={15} /> {n.label}
             </Link>

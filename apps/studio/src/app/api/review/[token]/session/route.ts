@@ -1,7 +1,8 @@
 import { startReview } from "@/lib/reviews";
+import { linkRoute } from "@/lib/org-links";
 
 /** Start reviewing: name (and the link's password, if it has one). Sets the reviewer cookie. */
-export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
+async function POST_handler(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const body = (await req.json().catch(() => ({}))) as { name?: string; email?: string; password?: string; invite?: string };
   try {
@@ -11,3 +12,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
     return Response.json({ error: e instanceof Error ? e.message : "Couldn't start the review." }, { status: 400 });
   }
 }
+
+// Runs in the organization the link belongs to (lib/org-links.ts).
+export const POST = linkRoute("review", "token", POST_handler);

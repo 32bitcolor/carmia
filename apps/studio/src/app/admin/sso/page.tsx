@@ -3,7 +3,8 @@ import { LtiUrl } from "@/components/admin/LtiForms";
 import { PasswordSignInSwitch, ScimTokenButton, SsoSettingsForm } from "@/components/admin/SsoForms";
 import { requireOwner } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { orgSettings } from "@/lib/org";
+import { currentOrg, orgSettings } from "@/lib/org";
+import { SignInNameForm } from "@/components/admin/SignInNameForm";
 import { roleGroups } from "@/lib/role-groups";
 import { SCIM_BASE } from "@/lib/scim";
 import { SSO_CALLBACK, SSO_START, ssoConfigured } from "@/lib/sso";
@@ -13,7 +14,7 @@ export const metadata = { title: "Single sign-on · Admin" };
 
 export default async function SsoAdmin() {
   const user = await requireOwner();
-  const org = await orgSettings();
+  const [org, current] = await Promise.all([orgSettings(), currentOrg()]);
   const g = roleGroups(org);
   const [ssoMembers, scimMembers, groups] = await Promise.all([
     prisma.membership.count({ where: { ssoSubject: { not: null } } }),
@@ -42,9 +43,10 @@ export default async function SsoAdmin() {
         <p className="mt-1 text-sm text-ink-2">In JumpCloud’s OIDC app: the redirect URI goes in <b>Redirect URIs</b>, the login URL in <b>Login URL</b> (so the app’s tile in the User Portal signs people in), and the grant type is Authorization Code.</p>
         <div className="mt-3">
           <LtiUrl label="Redirect URI" value={SSO_CALLBACK} />
-          <LtiUrl label="Login URL (app tile)" value={SSO_START} />
+          <LtiUrl label="Login URL (app tile)" value={`${SSO_START}?org=${current.slug}`} />
         </div>
       </div>
+      <SignInNameForm slug={current.slug} />
       <SsoSettingsForm
         v={{
           ssoEnabled: org.ssoEnabled,
