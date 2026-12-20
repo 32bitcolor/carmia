@@ -2,7 +2,7 @@
 
 import { replaceTheme, type Y } from "@carmia/collab";
 import { PRESETS } from "@carmia/design";
-import type { ThemeSettings } from "@carmia/schema";
+import type { FontFace, ThemeSettings } from "@carmia/schema";
 import { Loader2, Lock, RefreshCw } from "lucide-react";
 import { useState, memo } from "react";
 
@@ -10,20 +10,23 @@ export interface KitOption {
   id: string;
   name: string;
   version: number;
+  /** New courses start with it. */
+  isDefault?: boolean;
+  /** Logo for light backgrounds (or any logo), for kit cards. */
+  logo?: string;
+  /** Primary, secondary, accent, neutral (those it has). */
+  colors?: string[];
+  heading?: { family: string; weight?: number; fallback: string };
+  body?: { family: string; fallback: string };
+  /** Font files of the kit's heading and body fonts (to draw its card in them). */
+  faces?: FontFace[];
+  mode?: "light" | "dark";
+  locked?: boolean;
 }
 
-/**
- * Starter themes and the organization's brand kits in one menu. Picking a kit
- * snapshots it into the course (live for everyone); a locked kit can't be
- * swapped out here, only synced to its newest version.
- */
-/** Memoized: its props (the theme included, via structural sharing) don't change while typing. */
-export const ThemePicker = memo(function ThemePicker({ doc, theme, kits, readOnly, onError }: { doc: Y.Doc; theme: ThemeSettings; kits: KitOption[]; readOnly: boolean; onError: (e: unknown) => void }) {
+/** Apply a starter theme or a brand kit to the course (live for everyone). Keeps the course's own swatches. */
+export function useThemeChoice(doc: Y.Doc, onError: (e: unknown) => void) {
   const [busy, setBusy] = useState(false);
-  const locked = (theme.kit?.locks.length ?? 0) > 0;
-  const latest = kits.find((k) => k.id === theme.kit?.id);
-  const stale = !!(latest && theme.kit && latest.version > theme.kit.version);
-
   const applyKit = async (id: string) => {
     setBusy(true);
     try {
@@ -36,14 +39,31 @@ export const ThemePicker = memo(function ThemePicker({ doc, theme, kits, readOnl
     }
     setBusy(false);
   };
-
-  const onChange = (value: string) => {
-    if (value.startsWith("kit:")) return void applyKit(value.slice(4));
+  const applyPreset = (preset: string, keep?: Pick<ThemeSettings, "swatches">) => {
     try {
-      replaceTheme(doc, { preset: value, brand: {}, fonts: [] });
+      replaceTheme(doc, { preset, brand: {}, fonts: [], ...(keep?.swatches?.length && { swatches: keep.swatches }) });
     } catch (e) {
       onError(e);
     }
+  };
+  return { busy, applyKit, applyPreset };
+}
+
+/**
+ * Starter themes and the organization's brand kits in one menu. Picking a kit
+ * snapshots it into the course (live for everyone); a locked kit can't be
+ * swapped out here, only synced to its newest version.
+ */
+/** Memoized: its props (the theme included, via structural sharing) don't change while typing. */
+export const ThemePicker = memo(function ThemePicker({ doc, theme, kits, readOnly, onError }: { doc: Y.Doc; theme: ThemeSettings; kits: KitOption[]; readOnly: boolean; onError: (e: unknown) => void }) {
+  const { busy, applyKit, applyPreset } = useThemeChoice(doc, onError);
+  const locked = (theme.kit?.locks.length ?? 0) > 0;
+  const latest = kits.find((k) => k.id === theme.kit?.id);
+  const stale = !!(latest && theme.kit && latest.version > theme.kit.version);
+
+  const onChange = (value: string) => {
+    if (value.startsWith("kit:")) return void applyKit(value.slice(4));
+    applyPreset(value, theme);
   };
 
   return (
