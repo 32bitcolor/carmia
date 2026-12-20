@@ -13,11 +13,11 @@ import pg from "pg";
  * Org A is the install's first organization (the dev account, an operator). The operator creates org B from
  * Admin → Organizations; B's owner (Bob) then tries to reach A's things through every way in: pages, API routes,
  * MCP tools, review links, SCIM, LTI, and the database itself. Then org switching, deep links that switch, and
- * suspension. Needs the studio and the database it uses (DATABASE_URL, default courseforge_orgs) with the
+ * suspension. Needs the studio and the database it uses (DATABASE_URL) with the
  * hosted-orgs migration applied.
  */
 
-const DB = process.env.DATABASE_URL ?? "postgresql://courseforge:courseforge@localhost:5433/courseforge_orgs";
+const DB = process.env.DATABASE_URL ?? "postgresql://courseforge:courseforge@localhost:5433/courseforge";
 const OPERATOR = { email: process.env.STUDIO_EMAIL ?? "owner@courseforge.local", password: process.env.STUDIO_PASSWORD ?? "dev-password-123" };
 const stamp = `${Date.now().toString(36)}${randomBytes(2).toString("hex")}`;
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");

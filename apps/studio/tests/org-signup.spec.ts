@@ -10,7 +10,7 @@ import pg from "pg";
  * sign-in names. Needs the studio started with ORG_SIGNUP=1 (or TENANT_SIGNUP=1) and its database (DATABASE_URL).
  */
 
-const DB = process.env.DATABASE_URL ?? "postgresql://courseforge:courseforge@localhost:5433/courseforge_orgs";
+const DB = process.env.DATABASE_URL ?? "postgresql://courseforge:courseforge@localhost:5433/courseforge";
 const OPERATOR = { email: process.env.STUDIO_EMAIL ?? "owner@courseforge.local", password: process.env.STUDIO_PASSWORD ?? "dev-password-123" };
 const stamp = `${Date.now().toString(36)}${randomBytes(2).toString("hex")}`;
 const db = new pg.Client({ connectionString: DB });

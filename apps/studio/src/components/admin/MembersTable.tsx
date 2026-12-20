@@ -17,6 +17,8 @@ export interface MemberRow {
   sessions: number;
   lastActive: string;
   added: string;
+  /** How many other organizations on this Carmia they're in: their account (name, email, password) is theirs. */
+  otherOrgs?: number;
 }
 
 const ROLE_HELP = { OWNER: "Everything, including administration", EDITOR: "Create and edit courses", VIEWER: "View courses and comment" } as const;
@@ -133,6 +135,7 @@ function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; othe
             {me && <span className="ml-2 rounded bg-black/[0.05] px-1.5 py-0.5 text-[11px] font-semibold text-ink-2">You</span>}
           </p>
           <p className="break-all text-[12.5px] text-ink-2">{m.email}</p>
+          {!me && !!m.otherOrgs && <p className="text-[11.5px] text-ink-3">Also in {m.otherOrgs} other organization{m.otherOrgs === 1 ? "" : "s"}: their account is their own</p>}
           <p className="mt-1 md:hidden">
             <StatusBadge m={m} />
           </p>
@@ -163,21 +166,25 @@ function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; othe
           </button>
           {menu && (
             <div ref={box} role="menu" style={pos} className="fixed z-50 max-h-[70vh] w-60 overflow-y-auto rounded-xl border border-line bg-white p-1.5 text-left shadow-lg" onKeyDown={(e) => e.key === "Escape" && setMenu(false)}>
-              <button role="menuitem" className={item} onClick={() => (setMenu(false), setOpen("edit"))}>
-                <Pencil size={14} /> Edit name or email
-              </button>
-              {!me && (
+              {(me || !m.otherOrgs) && (
+                <button role="menuitem" className={item} onClick={() => (setMenu(false), setOpen("edit"))}>
+                  <Pencil size={14} /> Edit name or email
+                </button>
+              )}
+              {!me && !m.otherOrgs && (
                 <button role="menuitem" className={item} onClick={() => (setMenu(false), setOpen("reset"))}>
                   <KeyRound size={14} /> Reset password
                 </button>
               )}
               {/* Close the menu from the action, not onClick: unmounting the form in onClick cancels its submit. */}
-              <form action={async (f) => (setMenu(false), await signOutMemberAction(f))}>
-                <input type="hidden" name="id" value={m.id} />
-                <button role="menuitem" className={item}>
-                  <LogOut size={14} /> {me ? "Sign out my other browsers" : "Sign out everywhere"}
-                </button>
-              </form>
+              {(me || !m.otherOrgs) && (
+                <form action={async (f) => (setMenu(false), await signOutMemberAction(f))}>
+                  <input type="hidden" name="id" value={m.id} />
+                  <button role="menuitem" className={item}>
+                    <LogOut size={14} /> {me ? "Sign out my other browsers" : "Sign out everywhere"}
+                  </button>
+                </form>
+              )}
               {!me && (
                 <form action={async (f) => (setMenu(false), await (m.suspended ? reactivateMemberAction : suspendMemberAction)(f))}>
                   <input type="hidden" name="id" value={m.id} />
@@ -188,7 +195,7 @@ function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; othe
               )}
               {!me && (
                 <button role="menuitem" className={`${item} text-red-700 hover:bg-red-50`} onClick={() => (setMenu(false), setOpen("remove"))}>
-                  <Trash2 size={14} /> Remove…
+                  <Trash2 size={14} /> {m.otherOrgs ? "Remove from this organization…" : "Remove…"}
                 </button>
               )}
             </div>
@@ -284,6 +291,7 @@ function RemovePanel({ m, others, onDone }: { m: MemberRow; others: MemberRow[];
         <input type="hidden" name="id" value={m.id} />
         <p className="text-sm text-ink-2">
           They lose access immediately. Their {m.courses} course{m.courses === 1 ? "" : "s"}, uploads, brand kits and templates move to the member you choose. Consider <strong>Suspend</strong> instead if they might come back.
+          {!!m.otherOrgs && " Their Carmia account stays, for the other organizations they're in."}
         </p>
         <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <div>
