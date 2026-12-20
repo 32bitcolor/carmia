@@ -12,7 +12,7 @@ const log = (...a) => console.log(...a);
 // next dev's own overlay (dev-only "insight" popups) can cover the page: keep it out of the way.
 await p.addInitScript(() => new MutationObserver(() => document.querySelectorAll("nextjs-portal").forEach((e) => e.remove())).observe(document, { childList: true, subtree: true }));
 const fail = (m) => { console.error("FAIL:", m); process.exitCode = 1; };
-await p.goto(base + "/login"); await p.fill("#email", "owner@courseforge.local"); await p.fill("#password", "dev-password-123"); await p.click("button:has-text('Sign in')");
+await p.goto(base + "/login"); await p.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await p.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await p.click("button:has-text('Sign in')");
 await p.waitForURL(base + "/"); await p.waitForLoadState("networkidle");
 await p.getByRole("button", { name: "New course" }).click();
 await p.fill("#title", "Parity e2e"); await p.locator("label:has(input[name=template][value=blank])").click(); await p.click("button:has-text('Create course')");

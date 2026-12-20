@@ -6,7 +6,7 @@ import { chromium } from "@playwright/test";
 import { writeFileSync } from "node:fs";
 const base = process.env.STUDIO_URL ?? "http://localhost:3100"; const out = process.argv[2] ?? ".";
 const b = await chromium.launch(); const p = await (await b.newContext()).newPage();
-await p.goto(base + "/login"); await p.fill("#email", "owner@courseforge.local"); await p.fill("#password", "dev-password-123"); await p.click("button:has-text('Sign in')"); await p.waitForURL(base + "/");
+await p.goto(base + "/login"); await p.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await p.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await p.click("button:has-text('Sign in')"); await p.waitForURL(base + "/");
 await p.goto(base + "/settings/connections"); await p.fill("#t-name", "Demo agent"); await p.click("button:has-text('Create token')");
 const token = await p.locator('[role="status"] code').first().textContent(); await b.close();
 const c = new Client({ name: "demo-agent", version: "1" });

@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 const base = "http://localhost:3100"; const out = mkdtempSync(join(process.argv[2], "export-"));
 const b = await chromium.launch(); const ctx = await b.newContext(); const p = await ctx.newPage();
-await p.goto(base + "/login"); await p.fill("#email", "owner@courseforge.local"); await p.fill("#password", "dev-password-123"); await p.click("button:has-text('Sign in')"); await p.waitForURL(base + "/");
+await p.goto(base + "/login"); await p.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await p.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await p.click("button:has-text('Sign in')"); await p.waitForURL(base + "/");
 await p.waitForLoadState("networkidle");
   await p.getByRole("button", { name: "New course" }).click();
   await p.fill("#title", "Export test"); await p.locator("label:has(input[name=template][value=sample])").click(); await p.click("button:has-text('Create course')"); await p.waitForURL(/\/courses\//);
