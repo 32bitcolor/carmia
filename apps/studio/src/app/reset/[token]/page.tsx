@@ -14,7 +14,7 @@ export default async function ResetPage({ params }: { params: Promise<{ token: s
   const reset = await findReset(token);
   if (!reset)
     return (
-      <main className="grid min-h-screen place-items-center px-4">
+      <main className="grid min-h-dvh place-items-center px-4">
         <div className="w-full max-w-sm">
           <h1 className="text-2xl font-bold tracking-tight">This link has expired</h1>
           <p className="mt-1.5 text-sm text-ink-2">Reset links work once, for an hour. Ask for a new one.</p>

@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { Logo } from "@/components/AuthCard";
 import { ReviewGate, ReviewRoom } from "@/components/review/ReviewRoom";
 import { prisma } from "@/lib/db";
-import { currentReviewer, linkByToken, listReviewVersions, reviewVersionSnapshot } from "@/lib/reviews";
+import { currentReviewer, linkByToken, listReviewVersions, reviewVersionSnapshot, reviewDone } from "@/lib/reviews";
 
 export const metadata = { title: "Course review", robots: { index: false } };
 
@@ -13,7 +13,7 @@ export default async function ReviewPage({ params, searchParams }: { params: Pro
   const r = await linkByToken(token);
   if ("error" in r)
     return (
-      <main className="grid min-h-screen place-items-center p-6">
+      <main className="grid min-h-dvh place-items-center p-6">
         <div className="card max-w-sm p-6 text-center">
           <Logo />
           <h1 className="mt-3 text-lg font-bold">Review unavailable</h1>
@@ -54,7 +54,8 @@ export default async function ReviewPage({ params, searchParams }: { params: Pro
       version={older ? asked : r.link.version}
       currentVersion={r.link.version}
       versions={versions}
-      invited={mine ? { done: !!mine.doneAt, dueAt: mine.dueAt?.toISOString() ?? null } : undefined}
+      done={mine ? !!mine.doneAt : await reviewDone(reviewer, r.link.version)}
+      dueAt={mine?.dueAt?.toISOString() ?? null}
     />
   );
 }

@@ -223,7 +223,7 @@ export function Sidebar({ active, collapsed: initial, user, org, badges, shortcu
   return (
     <>
       {/* Wide screens: the sidebar. */}
-      <aside className={`sticky top-0 z-30 hidden h-screen shrink-0 flex-col border-r border-line bg-white transition-[width] duration-200 lg:flex ${collapsed ? "w-[68px]" : "w-[248px]"}`}>
+      <aside className={`sticky top-0 z-30 hidden h-dvh shrink-0 flex-col border-r border-line bg-white transition-[width] duration-200 lg:flex ${collapsed ? "w-[68px]" : "w-[248px]"}`}>
         {nav(collapsed)}
         <button
           type="button"

@@ -41,6 +41,10 @@
   transition: opacity 140ms ease, transform 160ms cubic-bezier(.2,.8,.2,1);
 }
 .ed-block:hover > .ed-toolbar, .ed-block[data-selected] > .ed-toolbar, .ed-toolbar:focus-within { opacity: 1; transform: none; pointer-events: auto; }
+/* With comments open, a block's comment pin keeps the top-right corner and the toolbar sits to its left,
+   so hovering a block never covers its (yellow) comment bubble. */
+.ed-block .cf-commentpin { inset-inline-end: 10px; }
+.ed-block:has(.cf-commentpin) > .ed-toolbar { right: 68px; }
 .ed-toolbar__label { display: inline-flex; align-items: center; gap: 5px; padding: 0 8px 0 2px; color: #16181d; letter-spacing: 0.01em; }
 .ed-tool { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: #4a4f59; cursor: pointer; transition: background 120ms, color 120ms; }
 .ed-tool:hover:not(:disabled) { background: #f0f1f4; color: #16181d; }
@@ -107,6 +111,7 @@ kbd { font: 600 10.5px/1 ui-monospace, monospace; padding: 2px 5px; border: 1px 
     display: flex; position: sticky; top: 6px; margin: 6px 6px 0 auto; width: max-content; max-width: calc(100% - 12px);
     overflow-x: auto; opacity: 1; transform: none; pointer-events: auto;
   }
+  .ed-block:has(.cf-commentpin) > .ed-toolbar { margin-right: 60px; }
 }
 
 /* Manage blocks: each block is a checkbox. */

@@ -71,7 +71,7 @@ export default async function ShareResultsPage({ params }: { params: Promise<{ i
           {r.rows.length === 0 ? (
             <p className="px-4 py-8 text-center text-sm text-ink-3">Nobody has opened this link yet. Results appear as learners work through the course.</p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-[13px]">
                 <thead className="bg-canvas text-left text-[12px] text-ink-2">
                   <tr>

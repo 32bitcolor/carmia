@@ -137,6 +137,8 @@ export interface Reviewer {
   name: string;
   email?: string;
   link: string;
+  /** Identifies this reviewer's session on the link (their "review complete" state). */
+  session: string;
   /** The review request they came from (an emailed invite), if any. */
   invite?: string;
 }
@@ -153,7 +155,7 @@ export async function startReview(token: string, input: { name: string; email?: 
   const request = await requestByInvite(r.link.id, input.invite);
   const email = request?.email ?? (input.email?.trim().slice(0, 200) || undefined);
   if (request) await markOpened(request.id);
-  const jwt = await new SignJWT({ name, email, link: r.link.id, ...(request && { invite: request.id }) }).setProtectedHeader({ alg: "HS256" }).setAudience("review").setIssuedAt().setExpirationTime("30d").sign(new TextEncoder().encode(secret()));
+  const jwt = await new SignJWT({ name, email, link: r.link.id, sid: randomBytes(12).toString("base64url"), ...(request && { invite: request.id }) }).setProtectedHeader({ alg: "HS256" }).setAudience("review").setIssuedAt().setExpirationTime("30d").sign(new TextEncoder().encode(secret()));
   (await cookies()).set(COOKIE, jwt, { httpOnly: true, sameSite: "lax", secure: PUBLIC_URL.startsWith("https"), path: "/", maxAge: 30 * 86_400 });
 }
 
@@ -162,7 +164,10 @@ export async function currentReviewer(linkId: string): Promise<Reviewer | null> 
   if (!jwt) return null;
   try {
     const { payload } = await jwtVerify(jwt, new TextEncoder().encode(secret()), { audience: "review" });
-    return payload.link === linkId ? { name: String(payload.name), email: payload.email ? String(payload.email) : undefined, link: linkId, ...(typeof payload.invite === "string" && { invite: payload.invite }) } : null;
+    if (payload.link !== linkId) return null;
+    // Cookies from before sessions had an id: their name and start time stand in for one.
+    const session = typeof payload.sid === "string" ? payload.sid : createHash("sha256").update(`${payload.name}:${payload.iat}`).digest("base64url").slice(0, 16);
+    return { name: String(payload.name), email: payload.email ? String(payload.email) : undefined, link: linkId, session, ...(typeof payload.invite === "string" && { invite: payload.invite }) };
   } catch {
     return null;
   }
@@ -299,4 +304,45 @@ export async function commentsCsv(courseId: string, course: Course, status?: "OP
     for (const r of t.replies) rows.push(row("Reply", r));
   });
   return "\uFEFF" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+}
+
+/* ------------------------------------------------------------ review complete */
+
+/** Whether this reviewer has said they're done with the link's current version. */
+export async function reviewDone(reviewer: Reviewer, version: number) {
+  const row = await prisma.reviewCompletion.findUnique({ where: { reviewLinkId_session: { reviewLinkId: reviewer.link, session: reviewer.session } }, select: { doneAt: true, version: true } });
+  return !!row?.doneAt && row.version === version;
+}
+
+/**
+ * A reviewer says they've finished reviewing (or takes it back). The course owner and whoever made
+ * the link are notified when a review is completed; an emailed invite is marked done as well.
+ */
+export async function completeReview(reviewer: Reviewer, done: boolean) {
+  const link = await prisma.reviewLink.findUniqueOrThrow({ where: { id: reviewer.link }, include: { course: { select: { id: true, title: true, ownerId: true } } } });
+  const at = done ? new Date() : null;
+  const key = { reviewLinkId_session: { reviewLinkId: link.id, session: reviewer.session } };
+  const before = await prisma.reviewCompletion.findUnique({ where: key, select: { doneAt: true, version: true } });
+  await prisma.reviewCompletion.upsert({
+    where: key,
+    create: { reviewLinkId: link.id, session: reviewer.session, name: reviewer.name, email: reviewer.email, version: link.version, doneAt: at },
+    update: { name: reviewer.name, email: reviewer.email, version: link.version, doneAt: at },
+  });
+  if (reviewer.invite) {
+    const { markDone } = await import("./review-requests");
+    const request = await prisma.reviewRequest.findUnique({ where: { id: reviewer.invite }, select: { reviewLinkId: true } });
+    // markDone notifies on its own for invites.
+    if (request?.reviewLinkId === link.id) return void (await markDone(reviewer.invite, done));
+  }
+  // Tell people once per version: undoing and redoing doesn't notify again.
+  if (!done || (before?.doneAt && before.version === link.version)) return;
+  const comments = await prisma.comment.count({ where: { reviewLinkId: link.id, authorName: reviewer.name, userId: null } });
+  const c = link.course;
+  const { notify } = await import("./notify");
+  await notify([c.ownerId, link.createdById], {
+    kind: "review-progress",
+    title: `${reviewer.name} finished reviewing “${c.title}”`,
+    body: `On ${link.title}${link.version > 1 ? ` (version ${link.version})` : ""}. ${comments === 0 ? "No comments." : comments === 1 ? "1 comment." : `${comments} comments.`}`,
+    href: `/courses/${c.id}?comments=1`,
+  }).catch((e) => console.error("[notify] review complete:", e instanceof Error ? e.message : e));
 }

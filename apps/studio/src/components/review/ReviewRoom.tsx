@@ -1,7 +1,7 @@
 "use client";
 
 import type { Course } from "@carmia/schema";
-import { MessageSquarePlus, MessagesSquare, X } from "lucide-react";
+import { CheckCircle2, MessageSquarePlus, MessagesSquare, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Logo } from "@/components/AuthCard";
@@ -15,7 +15,7 @@ export function ReviewGate({ token, title, courseTitle, needsPassword, invite, e
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   return (
-    <main className="grid min-h-screen place-items-center p-6">
+    <main className="grid min-h-dvh place-items-center p-6">
       <form
         className="card w-full max-w-sm space-y-4 p-6"
         onSubmit={async (e) => {
@@ -71,7 +71,7 @@ export function ReviewGate({ token, title, courseTitle, needsPassword, invite, e
 }
 
 /** The course in the real player, with comment pins, beside the conversation. */
-export function ReviewRoom({ token, title, course, reviewer, commentsOff = false, version = 1, currentVersion = 1, versions = [], invited }: {
+export function ReviewRoom({ token, title, course, reviewer, commentsOff = false, version = 1, currentVersion = 1, versions = [], done: done0 = false, dueAt = null }: {
   token: string;
   title: string;
   course: Course;
@@ -82,12 +82,15 @@ export function ReviewRoom({ token, title, course, reviewer, commentsOff = false
   currentVersion?: number;
   versions?: { number: number; createdAt: string }[];
   /** Set when they came from an emailed invite: whether they've said they're done, and the due date. */
-  invited?: { done: boolean; dueAt: string | null };
+  /** This reviewer already said they're done with this version. */
+  done?: boolean;
+  /** From an emailed invite: when the team asked for the review by. */
+  dueAt?: string | null;
 }) {
   const router = useRouter();
   const older = version < currentVersion;
   const readOnly = commentsOff || older;
-  const [done, setDone] = useState(invited?.done ?? false);
+  const [done, setDone] = useState(done0);
   const [doneError, setDoneError] = useState("");
   const toggleDone = async () => {
     setDoneError("");
@@ -104,6 +107,14 @@ export function ReviewRoom({ token, title, course, reviewer, commentsOff = false
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
   const [scope, setScope] = useState<"lesson" | "all">("lesson");
+  // Below 1024px the comments live in a bottom sheet over the course; a block's pin opens it.
+  const [sheet, setSheet] = useState(false);
+  useEffect(() => {
+    if (!sheet) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSheet(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sheet]);
   const box = useRef<HTMLTextAreaElement>(null);
 
   const load = useCallback(async () => {
@@ -134,6 +145,7 @@ export function ReviewRoom({ token, title, course, reviewer, commentsOff = false
       if (e.data?.type === "cf:route") setLessonId(e.data.lessonId);
       if (e.data?.type === "cf:comment" && !readOnly) {
         setTarget({ blockId: e.data.blockId, lessonId: e.data.lessonId });
+        setSheet(true);
         setTimeout(() => box.current?.focus(), 50);
       }
     };
@@ -170,14 +182,15 @@ export function ReviewRoom({ token, title, course, reviewer, commentsOff = false
     if (c.blockId) {
       setTarget({ blockId: c.blockId, lessonId: c.lessonId ?? undefined });
       frame.current?.contentWindow?.postMessage({ type: "cf:focus", blockId: c.blockId }, location.origin);
+      setSheet(false); // on narrow screens, get the sheet out of the way of the block
     }
   };
 
   return (
-    <div className="grid h-screen grid-rows-[52px_1fr] bg-canvas">
-      <header className="flex items-center gap-3 border-b border-line bg-white px-4">
+    <div className="grid h-dvh grid-rows-[auto_minmax(0,1fr)] bg-canvas">
+      <header className="flex min-h-[52px] flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-white px-4 py-2">
         <Logo />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1 basis-32 lg:flex-none">
           <p className="truncate text-sm font-semibold">{title}</p>
         </div>
         {versions.length > 1 && (
@@ -194,29 +207,55 @@ export function ReviewRoom({ token, title, course, reviewer, commentsOff = false
             </select>
           </>
         )}
-        {invited && (
-          <div className="ml-auto flex items-center gap-2">
-            {invited.dueAt && !done && <span className="text-[12.5px] text-ink-3">Due {dueLabel(invited.dueAt)}</span>}
-            <button type="button" className={done ? "btn-ghost h-8 border border-line text-[12.5px]" : "btn-primary h-8 text-[12.5px]"} onClick={toggleDone}>
-              {done ? "Done: reopen my review" : "I’m done reviewing"}
-            </button>
-            <span role="status" className="sr-only">
-              {done ? "Marked as done. The course team has been told." : ""}
-            </span>
-            {doneError && (
-              <span role="alert" className="text-[12px] text-red-700">
-                {doneError}
+        <div className="ml-auto flex items-center gap-2">
+          {dueAt && !done && <span className="hidden text-[12.5px] text-ink-3 sm:inline">Due {dueLabel(dueAt)}</span>}
+          <p className="hidden text-[12.5px] text-ink-3 xl:block">
+            Commenting as <strong className="text-ink-2">{reviewer}</strong>
+          </p>
+          {done ? (
+            <>
+              <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-emerald-800">
+                <CheckCircle2 size={16} aria-hidden="true" /> Review complete
               </span>
-            )}
-          </div>
-        )}
-        <p className={`${invited ? "" : "ml-auto "}text-[12.5px] text-ink-3`}>
-          Commenting as <strong className="text-ink-2">{reviewer}</strong>
-        </p>
+              <button type="button" className="btn-ghost h-8 border border-line px-2.5 text-[12.5px]" onClick={toggleDone}>
+                Reopen
+              </button>
+            </>
+          ) : (
+            <button type="button" className="btn-primary h-8 px-3 text-[12.5px]" onClick={toggleDone} title="Tell the course team you've finished reviewing">
+              <CheckCircle2 size={15} aria-hidden="true" /> Review complete
+            </button>
+          )}
+          <span role="status" className="sr-only">
+            {done ? "Review marked complete. The course team has been told." : ""}
+          </span>
+          {doneError && (
+            <span role="alert" className="text-[12px] text-red-700">
+              {doneError}
+            </span>
+          )}
+        </div>
       </header>
-      <div className="grid min-h-0 grid-cols-[1fr_380px]">
-        <div className="min-h-0 p-3">{listening && <iframe ref={frame} src="/demo/index.html?embed=1&comments=1" title="Course" className="h-full w-full rounded-xl bg-white shadow-sm ring-1 ring-black/5" />}</div>
-        <aside className="flex min-h-0 flex-col border-l border-line bg-white" aria-label="Comments">
+      <div className="grid min-h-0 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-h-0 p-0 sm:p-3">{listening && <iframe ref={frame} src="/demo/index.html?embed=1&comments=1" title="Course" className="h-full w-full bg-white shadow-sm ring-1 ring-black/5 sm:rounded-xl" />}</div>
+        {!sheet && (
+          <button type="button" className="btn-primary fixed bottom-4 left-1/2 z-30 h-12 -translate-x-1/2 rounded-full px-5 text-[15px] shadow-lg lg:hidden" onClick={() => setSheet(true)} aria-haspopup="dialog">
+            <MessagesSquare size={18} /> Comments{comments.length > 0 && ` (${comments.length})`}
+          </button>
+        )}
+        {sheet && <div className="fixed inset-0 z-30 bg-black/30 lg:hidden" aria-hidden="true" onClick={() => setSheet(false)} />}
+        <aside
+          className={`min-h-0 flex-col bg-white lg:static lg:flex lg:max-h-none lg:rounded-none lg:border-t-0 lg:border-l lg:border-line lg:shadow-none ${sheet ? "fixed inset-x-0 bottom-0 z-40 flex max-h-[82dvh] rounded-t-2xl border-t border-line shadow-2xl" : "hidden"}`}
+          aria-label="Comments"
+        >
+          <div className="flex items-center justify-between border-b border-line py-1.5 pr-1.5 pl-4 lg:hidden">
+            <p className="text-[13px] text-ink-3">
+              Commenting as <strong className="text-ink-2">{reviewer}</strong>
+            </p>
+            <button type="button" className="btn-ghost h-10 w-10 justify-center" aria-label="Close comments" onClick={() => setSheet(false)}>
+              <X size={18} />
+            </button>
+          </div>
           <div className="border-b border-line p-3">
             {older ? (
               <p role="status" className="text-[13px] text-ink-2">
@@ -264,7 +303,7 @@ export function ReviewRoom({ token, title, course, reviewer, commentsOff = false
               </form>
             ) : (
               <p className="flex items-center gap-2 text-[13px] text-ink-2">
-                <MessageSquarePlus size={16} className="text-ink-3" /> Hover a block in the course and click its comment pin.
+                <MessageSquarePlus size={16} className="shrink-0 text-ink-3" /> Select the comment pin on any block in the course.
               </p>
             )}
           </div>

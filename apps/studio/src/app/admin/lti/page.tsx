@@ -17,7 +17,7 @@ export default async function LtiAdmin() {
       intro="LMSs connected over LTI 1.3 (Moodle, Canvas, Blackboard, Brightspace and others). Instructors add Carmia courses straight from the LMS, learners open them there, and their results go to the LMS gradebook. Courses are offered to LMSs from Export → LMS link (LTI) in the course."
     >
       <RegistrationLink />
-      <div className="card overflow-x-auto">
+      <div className="card relative overflow-x-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">Connected LMSs</caption>
           <thead className="border-b border-line bg-canvas text-left text-[12px] font-semibold text-ink-2">

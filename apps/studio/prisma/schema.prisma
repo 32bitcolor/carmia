@@ -311,6 +311,7 @@ model ReviewLink {
   version      Int       @default(1)
   versions     ReviewVersion[]
   requests     ReviewRequest[]
+  completions  ReviewCompletion[]
   createdById  String
   createdBy    User      @relation(fields: [createdById], references: [id])
   createdAt    DateTime  @default(now())
@@ -1040,4 +1041,22 @@ model ScimGroup {
   members     User[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+/// A reviewer on a review link (invited or not) said they're done: the course owner and the link's creator are told.
+/// One row per reviewer session (the `sid` in their review cookie); reopening clears doneAt.
+model ReviewCompletion {
+  id           String     @id @default(cuid())
+  reviewLinkId String
+  reviewLink   ReviewLink @relation(fields: [reviewLinkId], references: [id], onDelete: Cascade)
+  session      String
+  name         String
+  email        String?
+  /// The version of the link they reviewed.
+  version      Int
+  doneAt       DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([reviewLinkId, session])
 }

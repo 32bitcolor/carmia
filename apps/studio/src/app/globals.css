@@ -68,3 +68,11 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 
 /* Indeterminate progress bars (screenshot runs while signing in and finding pages). */
 @keyframes cf-indeterminate { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+
+/* iOS Safari zooms the whole page into any field whose text is under 16px, and stays zoomed.
+   On touch screens, form fields get at least 16px (unlayered, so this beats the size utilities). */
+@media (pointer: coarse) {
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea) {
+    font-size: max(16px, 1em);
+  }
+}

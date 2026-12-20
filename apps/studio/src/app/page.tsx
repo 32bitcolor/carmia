@@ -1,3 +1,4 @@
+import { ShowActiveTab } from "@/components/ShowActiveTab";
 import { BookOpen, Building2, ChevronRight, Folder, FolderLock, Languages, Lock, MessageSquareText, Radio, SearchX, Users } from "lucide-react";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
@@ -179,7 +180,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </div>
 
         <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-b border-line">
-          <nav aria-label="Library" className="-mb-px flex gap-1 overflow-x-auto">
+          <nav aria-label="Library" className="-mb-px flex gap-1 relative overflow-x-auto">
             {TABS.map((t) => {
               const on = activeTab === t.id;
               return (
@@ -193,6 +194,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 </Link>
               );
             })}
+            <ShowActiveTab />
           </nav>
           <div className="mb-2 flex flex-wrap gap-2">
             {folder ? (
@@ -221,7 +223,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         )}
 
         {tab === "deleted" && !folder && courses.length > 0 ? (
-          <div className="card mt-6 overflow-x-auto">
+          <div className="card mt-6 relative overflow-x-auto">
             <table className="w-full text-left text-[13.5px]">
               <caption className="sr-only">Deleted courses</caption>
               <thead className="border-b border-line text-[12px] font-semibold text-ink-3">
@@ -269,7 +271,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             )}
           </div>
         ) : courses.length === 0 ? null : layout === "list" ? (
-          <div className="card mt-6 overflow-x-auto">
+          <div className="card mt-6 relative overflow-x-auto">
             <table className="w-full text-left text-[13.5px]">
               <caption className="sr-only">Courses</caption>
               <thead className="border-b border-line text-[12px] font-semibold text-ink-3">

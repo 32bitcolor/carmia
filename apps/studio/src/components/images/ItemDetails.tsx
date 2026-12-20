@@ -195,7 +195,7 @@ export function ItemDetails({
               <h3 className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold">
                 <History size={14} aria-hidden /> Versions
               </h3>
-              <ol className="flex gap-2 overflow-x-auto pb-1">
+              <ol className="flex gap-2 relative overflow-x-auto pb-1">
                 {recipe.versions.map((v) => (
                   <li key={v.version} className="w-32 shrink-0 text-[11.5px] text-ink-3">
                     <a href={v.src} target="_blank" rel="noopener" className="block overflow-hidden rounded-md border border-line">

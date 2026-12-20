@@ -98,14 +98,14 @@ check(sam?.status === "opened" && sam.comments === 1 && sam.emailed, `list_revie
 await axe(rev, "review room (invited)", 'iframe[title="Course"]');
 
 // Sam is done: the team hears.
-await rev.getByRole("button", { name: "I’m done reviewing" }).click();
-await rev.getByRole("button", { name: "Done: reopen my review" }).waitFor();
+await rev.getByRole("button", { name: "Review complete" }).click();
+await rev.getByRole("button", { name: "Reopen" }).waitFor();
 reqs = await call("list_review_requests", { course_id: course.id, link_id: link.id });
 check(reqs.find((r) => r.email === "sam@example.test")?.status === "done", "Sam's request is done");
 const doneNote = await waitFor(async () => (await db.query(`select n.title from "Notification" n join "User" u on u.id = n."userId" where u.email = 'owner@courseforge.local' and n.kind = 'review-progress' and n.title like '%finished reviewing “Requests e2e”%'`)).rows[0]);
 check(!!doneNote, `the owner is told: ${doneNote?.title}`);
 const forged = await (await browser.newContext()).request.post(`${link.url.replace("/review/", "/api/review/")}/done`, { data: { done: true } });
-check(forged.status() === 403, `only invited reviewers can mark a review done (${forged.status()})`);
+check(forged.status() === 403, `a review can't be marked done without a reviewer session (${forged.status()})`);
 
 // Reminder the day before the due date, then the overdue notice (the scheduler ticks every 5 s here).
 await db.query(`update "ReviewRequest" set "dueAt" = now() + interval '2 hours' where email = 'ana@example.test' and "reviewLinkId" = $1`, [link.id]);

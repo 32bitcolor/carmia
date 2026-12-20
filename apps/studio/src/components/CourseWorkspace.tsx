@@ -693,7 +693,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
 
   if (!synced || !course || !lesson || !theme || !actions || !outline) {
     return (
-      <div className="grid min-h-screen place-items-center text-sm text-ink-3" role="status">
+      <div className="grid min-h-dvh place-items-center text-sm text-ink-3" role="status">
         {status === "disconnected" ? "Can't reach the collaboration server. Retrying…" : "Opening course…"}
       </div>
     );
@@ -716,7 +716,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   return (
     <MotionConfig reducedMotion={prefs.reduceMotion === "always" ? "always" : "user"}>
     <RichRefsContext.Provider value={richRefs}>
-    <div className="grid h-screen grid-rows-[56px_1fr]">
+    <div className="grid h-dvh grid-rows-[56px_1fr]">
       {/* ------------------------------------------------------------ top bar */}
       <header className="flex min-w-0 items-center gap-2 border-b border-line bg-white px-3 max-sm:gap-1 max-sm:px-1.5 xl:gap-3">
         <Link href="/" className="btn-ghost shrink-0 px-2" aria-label="All courses">

@@ -45,6 +45,8 @@ export function KitEditor({ id, initial, version: v0, isDefault, canEdit, isOwne
   const [error, setError] = useState("");
   const [showNotes, setShowNotes] = useState(imported || initial.provenance.notes.length > 0);
   const [previewMode, setPreviewMode] = useState<"light" | "dark">(initial.mode);
+  // Phones and narrow windows show the form or the preview, not both.
+  const [pane, setPane] = useState<"form" | "preview">("form");
 
   const update = useCallback((fn: (k: BrandKit) => BrandKit) => {
     setKit((k) => fn(structuredClone(k)));
@@ -87,10 +89,17 @@ export function KitEditor({ id, initial, version: v0, isDefault, canEdit, isOwne
   const lowConfidence = (field: string) => (kit.provenance.confidence[field] ?? 1) < 0.7 && kit.provenance.source !== "manual";
 
   return (
-    <div className="grid h-[calc(100vh-56px)] grid-cols-[minmax(380px,460px)_1fr] lg:h-screen">
+    <div className="grid h-[calc(100dvh-56px)] grid-cols-1 grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[minmax(340px,440px)_minmax(0,1fr)] md:grid-rows-1 lg:h-dvh">
       <style>{faces}</style>
+      <div role="tablist" aria-label="Brand kit view" className="flex gap-1 border-b border-line bg-white px-3 py-2 md:hidden">
+        {(["form", "preview"] as const).map((p) => (
+          <button key={p} type="button" role="tab" aria-selected={pane === p} aria-controls={`kit-${p}`} onClick={() => setPane(p)} className={`h-9 flex-1 rounded-lg text-[14px] font-semibold ${pane === p ? "bg-accent text-white" : "text-ink-2 hover:bg-black/[0.04]"}`}>
+            {p === "form" ? "Edit" : "Preview"}
+          </button>
+        ))}
+      </div>
       {/* ------------------------------------------------------------ form */}
-      <div className="flex min-h-0 flex-col border-r border-line bg-white">
+      <div id="kit-form" className={`min-h-0 min-w-0 flex-col border-line bg-white md:flex md:border-r ${pane === "form" ? "flex" : "hidden"}`}>
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
           <input
             aria-label="Brand name"
@@ -312,7 +321,9 @@ export function KitEditor({ id, initial, version: v0, isDefault, canEdit, isOwne
       </div>
 
       {/* --------------------------------------------------------- preview */}
-      <KitPreview kit={kit} mode={previewMode} onMode={setPreviewMode} />
+      <div id="kit-preview" className={`min-h-0 min-w-0 md:grid ${pane === "preview" ? "grid" : "hidden"}`}>
+        <KitPreview kit={kit} mode={previewMode} onMode={setPreviewMode} />
+      </div>
     </div>
   );
 }
@@ -713,9 +724,9 @@ function KitPreview({ kit, mode, onMode }: { kit: BrandKit; mode: "light" | "dar
 
   return (
     <div className="flex min-h-0 flex-col bg-canvas">
-      <div className="flex items-center gap-3 border-b border-line bg-white/70 px-4 py-2.5 backdrop-blur">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-white/70 px-4 py-2.5 backdrop-blur">
         <span className="text-[13px] font-semibold">Preview</span>
-        <span className="text-[12px] text-ink-3">A sample course in this brand, in the real player</span>
+        <span className="hidden text-[12px] text-ink-3 xl:inline">A sample course in this brand, in the real player</span>
         <div className="ml-auto flex items-center gap-2">
           <div role="radiogroup" aria-label="Preview page" className="inline-flex rounded-lg bg-canvas p-0.5">
             {(["lesson", "cover"] as const).map((p) => (
@@ -733,7 +744,7 @@ function KitPreview({ kit, mode, onMode }: { kit: BrandKit; mode: "light" | "dar
           </div>
         </div>
       </div>
-      <div className="min-h-0 flex-1 p-4">
+      <div className="min-h-0 flex-1 p-2 sm:p-4">
         {listening && <iframe key={src} ref={frame} src={src} title="Brand preview" className="h-full w-full rounded-xl bg-white shadow-[0_20px_60px_-24px_rgb(0_0_0/0.3)] ring-1 ring-black/5" />}
       </div>
     </div>

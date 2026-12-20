@@ -12,7 +12,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
   const { token } = await searchParams;
   if (process.env.SETUP_TOKEN && token !== process.env.SETUP_TOKEN) {
     return (
-      <main className="grid min-h-screen place-items-center px-4 text-center">
+      <main className="grid min-h-dvh place-items-center px-4 text-center">
         <div className="max-w-sm">
           <h1 className="text-xl font-bold tracking-tight">Setup link required</h1>
           <p className="mt-2 text-sm text-ink-3">This server is waiting for its owner. Open the setup link that includes the setup token.</p>

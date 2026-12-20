@@ -22,7 +22,7 @@ export default async function StatusPage({ params, searchParams }: { params: Pro
   const declined = r.status === "REJECTED";
   const gone = r.status === "REMOVED" || r.status === "REMOVING";
   return (
-    <main className="grid min-h-screen place-items-center px-4 py-10">
+    <main className="grid min-h-dvh place-items-center px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-8 flex items-center gap-2.5">
           <Logo />

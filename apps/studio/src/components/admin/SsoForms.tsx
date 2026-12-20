@@ -211,7 +211,7 @@ export function GatewayClientForm() {
         <div>
           <label className="label" htmlFor="gw-uris">Redirect URIs (one per line)</label>
           <textarea className="field min-h-20 py-2 font-mono text-[12.5px]" id="gw-uris" name="redirectUris" defaultValue={JUMPCLOUD.US} required />
-          <p className="mt-1 text-[12.5px] text-ink-3">JumpCloud’s callback for US accounts is filled in. EU: {JUMPCLOUD.EU} · India: {JUMPCLOUD.IN}</p>
+          <p className="mt-1 text-[12.5px] text-ink-3 [overflow-wrap:anywhere]">JumpCloud’s callback for US accounts is filled in. EU: {JUMPCLOUD.EU} · India: {JUMPCLOUD.IN}</p>
         </div>
         <div>
           <button className="btn-primary h-9" disabled={pending}>

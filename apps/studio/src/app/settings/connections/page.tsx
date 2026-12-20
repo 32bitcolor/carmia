@@ -50,7 +50,7 @@ export default async function ConnectionsPage() {
 
         <TokenForm mcpUrl={mcpUrl} />
 
-        <div className="card overflow-x-auto">
+        <div className="card relative overflow-x-auto">
           <table className="w-full text-sm">
             <caption className="sr-only">Your connections</caption>
             <thead className="border-b border-line bg-canvas text-left text-[12px] font-semibold text-ink-2">

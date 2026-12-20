@@ -649,7 +649,7 @@ export function Library(p: LibraryProps) {
               ))}
             </ul>
           ) : (
-            <div className="card overflow-x-auto">
+            <div className="card relative overflow-x-auto">
               <table className="w-full text-[13px]">
                 <caption className="sr-only">Images</caption>
                 <thead className="border-b border-line bg-canvas text-left text-[12px] font-semibold text-ink-2">

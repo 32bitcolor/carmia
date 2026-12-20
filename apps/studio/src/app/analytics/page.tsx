@@ -43,7 +43,7 @@ export default async function AnalyticsPage() {
               Nothing to show yet. Share a course with <b>Export → Share link</b>, or publish it as a live LMS package, and results appear here as learners work through it.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-[13px]">
                 <thead className="bg-canvas text-left text-[12px] text-ink-2">
                   <tr>
@@ -118,7 +118,7 @@ export default async function AnalyticsPage() {
               No live sessions yet. Open a Training Deck and choose <b>Present</b>; sessions of a minute or more appear here.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-[13px]">
                 <thead className="bg-canvas text-left text-[12px] text-ink-2">
                   <tr>

@@ -14,7 +14,7 @@ export default async function ReviewFilePage({ params }: { params: Promise<{ tok
   const r = await fileReviewByToken(token);
   if ("error" in r)
     return (
-      <main className="grid min-h-screen place-items-center p-6">
+      <main className="grid min-h-dvh place-items-center p-6">
         <div className="card max-w-sm p-6 text-center">
           <Logo />
           <h1 className="mt-3 text-lg font-bold">Review unavailable</h1>

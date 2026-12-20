@@ -11,7 +11,7 @@ type Q = Record<string, string | undefined>;
 
 function Problem({ message }: { message: string }) {
   return (
-    <main className="grid min-h-screen place-items-center px-4 text-center">
+    <main className="grid min-h-dvh place-items-center px-4 text-center">
       <div className="max-w-sm">
         <h1 className="text-xl font-bold tracking-tight">Can’t connect this app</h1>
         <p className="mt-2 text-sm text-ink-2">{message}</p>
@@ -38,7 +38,7 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
 
   const hidden = ["client_id", "redirect_uri", "state", "code_challenge"].map((k) => <input key={k} type="hidden" name={k} value={q[k] ?? ""} />);
   return (
-    <main className="grid min-h-screen place-items-center px-4">
+    <main className="grid min-h-dvh place-items-center px-4">
       <div className="card w-full max-w-md p-7">
         <div className="flex items-center gap-3">
           <Logo size={34} />

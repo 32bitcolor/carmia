@@ -47,7 +47,7 @@ export default async function AiAdmin() {
           Change in Settings
         </Link>
       </div>
-      <div className="card overflow-x-auto">
+      <div className="card relative overflow-x-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">AI connections and tokens</caption>
           <thead className="border-b border-line bg-canvas text-left text-[12px] font-semibold text-ink-2">

@@ -213,7 +213,7 @@ export function FileReviewRoom({ api, kind, versions, currentVersion, canComment
             <div className="mx-auto w-fit max-w-full">
               <div className={`relative ${writable ? "cursor-crosshair" : ""}`} onClick={(e) => writable && pick(pointOf(e))}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img key={version.src} src={version.src} alt={version.name} className="block max-h-[calc(100vh-180px)] max-w-full rounded-lg shadow-sm" draggable={false} />
+                <img key={version.src} src={version.src} alt={version.name} className="block max-h-[calc(100dvh-180px)] max-w-full rounded-lg shadow-sm" draggable={false} />
                 {pinButtons()}
                 {pendingPin()}
               </div>

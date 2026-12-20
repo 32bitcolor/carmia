@@ -34,7 +34,7 @@ export async function AppShell({ user, active, children }: { user: SessionUser; 
   }
   const collapsed = jar.get(NAV_COOKIE)?.value === "collapsed";
   return (
-    <div className="cf-shell min-h-screen lg:grid lg:grid-cols-[auto_1fr]" data-collapsed={collapsed || undefined}>
+    <div className="cf-shell min-h-dvh lg:grid lg:grid-cols-[auto_1fr]" data-collapsed={collapsed || undefined}>
       <Sidebar
         active={active}
         collapsed={collapsed}

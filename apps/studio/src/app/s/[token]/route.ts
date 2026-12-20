@@ -25,7 +25,7 @@ function page(title: string, body: string, status = 200) {
       :root { color-scheme: light dark; --ink: #1c1d22; --muted: #5c5f6a; --line: #d6d8de; --accent: #1f4fd8; --bg: #f6f7f9; --card: #fff; }
       @media (prefers-color-scheme: dark) { :root { --ink: #eceef2; --muted: #a9adb8; --line: #3a3d45; --accent: #7fa2ff; --bg: #16181d; --card: #1f2228; } }
       * { box-sizing: border-box; }
-      body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; font: 1rem/1.5 system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+      body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 1.5rem; font: 1rem/1.5 system-ui, sans-serif; color: var(--ink); background: var(--bg); }
       main { width: 100%; max-width: 26rem; background: var(--card); border: 1px solid var(--line); border-radius: 0.875rem; padding: 1.75rem; }
       h1 { font-size: 1.375rem; line-height: 1.25; margin: 0 0 0.375rem; }
       p { margin: 0 0 1rem; color: var(--muted); }

@@ -120,7 +120,7 @@ check(blocked.status() === 400 && /turned off/.test((await blocked.json()).error
 await axe(rev, "review room (comments off)", 'iframe[title="Course"]');
 await call("set_review_comments", { course_id: course.id, link_id: link.id, on: true });
 await rev.reload();
-await rev.getByText("Hover a block in the course").waitFor();
+await rev.getByText("Select the comment pin on any block").waitFor();
 check(true, "comments back on");
 
 // Wrong password is refused.

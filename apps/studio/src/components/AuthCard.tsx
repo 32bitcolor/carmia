@@ -6,7 +6,7 @@ import type { FormState } from "@/app/actions";
 export function AuthCard({ title, subtitle, action, submit, children, before, after, hideForm }: { title: string; subtitle: string; action: (s: FormState, f: FormData) => Promise<FormState>; submit: string; children: ReactNode; before?: ReactNode; after?: ReactNode; hideForm?: boolean }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   return (
-    <main className="grid min-h-screen place-items-center px-4">
+    <main className="grid min-h-dvh place-items-center px-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex items-center gap-2.5">
           <Logo />

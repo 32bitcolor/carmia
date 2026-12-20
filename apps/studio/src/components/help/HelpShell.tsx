@@ -43,7 +43,7 @@ export async function HelpShell({ articles, active, children }: { articles: Help
       </AppShell>
     );
   return (
-    <div className="min-h-screen">
+    <div className="min-h-dvh">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
           <Link href="/help" className="flex items-center gap-2.5">
