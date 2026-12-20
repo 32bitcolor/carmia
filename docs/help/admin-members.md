@@ -26,6 +26,10 @@ Change a role with the drop-down in the member's row. There must always be at le
 
 Enter a name, an email and a role, then **Add**. Carmia shows a **one-time password** once; send it to them privately. They choose their own password the first time they sign in.
 
+If the email already belongs to a Carmia account (someone in another organization on the same Carmia), they **join with that account** instead: no one-time password, and their password doesn't change. They'll find your organization in the menu under their name. See [Organizations](/help/organizations).
+
+Someone who's also in another organization keeps control of their own account: here you can change their role, suspend them or remove them from this organization, but not change their name, email or password, or sign them out everywhere.
+
 ## Member actions
 
 Open **⋯** on a member's row:

@@ -26,13 +26,13 @@ export default async function OrgsAdmin() {
           <OrgRequests rows={requests.map((r) => ({ ...r, createdAt: r.createdAt.toISOString(), readyAt: r.readyAt?.toISOString() ?? null }))} />
         </section>
       )}
+      <CreateOrgForm />
       <section aria-labelledby="orgs-h" className="space-y-3">
         <h2 id="orgs-h" className="text-[15px] font-semibold">
           All organizations <span className="font-normal text-ink-3">({orgs.length})</span>
         </h2>
         <OrgsTable rows={orgs.map((o) => ({ ...o, createdAt: o.createdAt.toISOString() }))} currentOrgId={user.orgId} />
       </section>
-      <CreateOrgForm />
     </AdminShell>
   );
 }

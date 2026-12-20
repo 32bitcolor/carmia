@@ -13,13 +13,13 @@ Owners set this up in **Admin → Single sign-on**. Carmia speaks the standards,
 2. On the app's **SSO** tab:
    - **Redirect URIs**: the *Redirect URI* from Admin → Single sign-on (`https://<your Carmia>/auth/sso/callback`).
    - **Client Authentication Type**: *Client Secret Post*.
-   - **Login URL**: the *Login URL (app tile)* (`https://<your Carmia>/auth/sso/start`). With it, the app's tile in the JumpCloud User Portal signs people straight in.
+   - **Login URL**: the *Login URL (app tile)* (`https://<your Carmia>/auth/sso/start?org=<sign-in name>`). With it, the app's tile in the JumpCloud User Portal signs people straight in.
    - Under **Attribute Mapping**, keep *email* and *profile*. To set roles from groups, turn on **Include Group Attribute** and change its name from `memberOf` to `groups`.
 3. Save, and copy the **Client ID** and **Client Secret** JumpCloud shows once.
 4. On the app's **User Groups** tab, pick who may use Carmia.
 5. In Carmia, fill in **Issuer URL** `https://oauth.id.jumpcloud.com/`, the client ID and secret, tick **Single sign-on is on**, and **Save**. Carmia checks the provider answers before saving.
 
-The sign-in page now has a **Sign in with SSO** button (you can relabel it, e.g. *Sign in with JumpCloud*).
+The sign-in page now has a **Sign in with SSO** button (you can relabel it, e.g. *Sign in with JumpCloud*). On a Carmia that hosts several organizations (such as web.carmia.io), the sign-in page instead asks for your organization's **sign-in name**, set in the *Sign-in name* box on this page. See [Organizations](/help/organizations).
 
 - **New people**: with *Create an account the first time someone signs in* ticked, anyone your provider lets through gets an account, as an editor or viewer (your choice). Untick it to allow only people already added, by hand or by SCIM.
 - **Existing members** are matched by email on their first SSO sign-in, and from then on by their provider identity. A provider that says an address isn't verified can't take over an existing account.

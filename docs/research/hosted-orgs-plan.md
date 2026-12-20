@@ -139,7 +139,7 @@ trigger covers its write.
   org name, your name, email and password. The request waits for an operator. **Approving it creates the
   organization in this install** (Organization + OrgSettings + owner membership; a new user, or the existing
   account if the email is already registered, in which case the chosen password is ignored), then emails the
-  requester a sign-in link to `web.carmia.io/login`. No subdomain, no host agent.
+  requester a sign-in link to `web.carmia.io/login`. No subdomain, and the host agent isn't involved.
 - **Operators can also create an org directly** from Admin → Organizations.
 - **Invites** (Admin → Members) add a membership. If the email has no account, one is created as today (temporary
   password or email invite). If it does, the person is added to the org and told; their password is unchanged.
@@ -194,11 +194,15 @@ pages beyond what an operator sees).
 
 ## 9. The old per-subdomain tenant agent
 
-Retired from the hosted path. `deploy/tenants/` is removed from the repo (it only ever ran on the hosting
-server; the coordinator stops its systemd unit when deploying). `TenantRequest` is kept as the org-request table
-(the provisioning columns, `port` and `setupTokenEnc`, are no longer used and can be dropped in a later
-migration once the hosting server has no in-flight requests). `/api/internal/tenants` is removed. Self-hosting
-stays `deploy/selfhost/install.sh` with its own domain.
+Retired from the hosted path, but **kept for nightly backups** (decided while building). Its provisioning half
+has nothing to do any more: `/api/internal/tenants` now answers every poll with `{ "work": [] }` (same agent
+secret), so the agent idles. Its backup half (`pg_dump` of the main database, which now holds every org, plus any
+older per-address installs still under `~/tenants`, optional NAS copy, `POST /api/internal/backups`) runs as
+before; failures notify the install's operators and are audited in its first organization. `TenantRequest` is
+kept as the org-request table (the provisioning columns, `port` and `setupTokenEnc`, are no longer written and
+can be dropped in a later migration). Installs already created by the old agent, if any, keep running untouched;
+folding one into an organization on the main install is a manual export/import and isn't built.
+Self-hosting stays `deploy/selfhost/install.sh` with its own domain.
 
 ## 10. Rollout and rollback
 
@@ -207,7 +211,7 @@ Rollout (test first, then prod):
 1. `pg_dump` the database.
 2. Deploy the branch to test (`git push test main`): the migration runs; check the default org owns everything,
    existing users sign in, MCP tokens and live packages keep working, the isolation spec passes against it.
-3. Stop the tenant agent's systemd unit on the hosting server (there are no live tenant installs today).
+3. Leave the agent's systemd unit running (backups); it idles on provisioning.
 4. Promote to prod. Sign-up stays off until `ORG_SIGNUP=1` is set deliberately.
 
 Rollback: restore the pre-migration dump and redeploy the previous commit. (A down-migration that folds every
@@ -217,7 +221,8 @@ Before a second org exists, rolling back by dump loses nothing.
 ## 11. Admin UI
 
 - **Org switcher**: in the account menu, only for people in more than one org.
-- **Org settings** (Admin → Settings): the org name now renames the organization; the sign-in name (slug) for SSO.
+- **Org settings** (Admin → Settings): the org name now renames the organization. The sign-in name (slug) for
+  SSO is edited in Admin → Single sign-on, beside the login URL it changes.
 - **Members** (Admin → Members): per-org roles; add an existing account by email; suspend/remove from this org
   (not from Carmia).
 - **Organizations** (Admin → Organizations, operators only): every org with member and course counts; create an
@@ -234,3 +239,13 @@ file-review files, brand kits, templates and banks, members, MCP tools (with an 
 links (via org-A tokens, viewed while signed in to B: they must show org A's content and never B's), LTI
 (platform lookup per org), SCIM (org-B SCIM token can't see or change org-A users). Every attempt must fail.
 Unit tests cover the scoping extension and the scoping map's completeness.
+
+As built: LTI is exercised end to end with a stand-in LMS (its own JWKS, signed launches): A's LMS opens A's
+course, B's LMS naming A's package is refused, B's deep-linking picker lists none of A's courses and posting A's
+package back is refused. The database guard is tested directly (cross-org reference, org move, root row without
+an org). Org switching, links that switch orgs, and suspension (sessions, tokens, links, SCIM, sign-in) are
+covered too. A mutation check (reads unscoped in `lib/db.ts`) makes the suite fail.
+
+Uploaded assets at `/assets/<key>` stay public-by-URL (unguessable 96-bit keys), as before: live packages and
+exports load them from LMSs without a session. That's a capability, not an org check; the library listing,
+search and metadata are org-scoped and tested.

@@ -38,10 +38,10 @@ export function OrgsTable({ rows, currentOrgId }: { rows: OrgRow[]; currentOrgId
         {rows.map((o) => (
           <li key={o.id} className="space-y-2 px-4 py-3">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <p className="flex min-w-0 flex-1 items-center gap-2">
+              <p className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
                 <Building2 size={15} className="shrink-0 text-ink-3" aria-hidden />
-                <span className="truncate font-semibold">{o.name}</span>
-                <span className="text-[13px] text-ink-3">{o.slug}</span>
+                <span className="min-w-0 break-words font-semibold">{o.name}</span>
+                <span className="whitespace-nowrap text-[13px] text-ink-3">{o.slug}</span>
                 {o.id === currentOrgId && <span className="rounded bg-canvas px-1.5 py-0.5 text-[11.5px] font-semibold text-ink-2">You’re here</span>}
               </p>
               <span className={`rounded px-1.5 py-0.5 text-[11.5px] font-semibold ${o.status === "ACTIVE" ? "bg-emerald-100 text-emerald-900" : "bg-red-100 text-red-800"}`}>{o.status === "ACTIVE" ? "Active" : "Suspended"}</span>
