@@ -39,7 +39,8 @@ export const BrandKit = z.object({
     secondary: z.string().optional(),
     accent: z.string().optional(),
     neutral: z.string().optional().describe("A brand gray: its hue tints every neutral"),
-    palette: z.array(BrandColor).default([]).describe("Every brand color, for reference and exports"),
+    palette: z.array(BrandColor).default([]).describe("Every brand color: offered in every color picker of courses in this brand, and in exports"),
+    contrast: z.enum(["auto", "light", "dark"]).optional().describe("Text on the primary color: auto, light (white) or dark (near-black); the color is adjusted until it passes AA"),
   }),
   typography: z.object({
     heading: BrandFont.default({ family: "Manrope Variable", fallback: "sans", weight: 750, source: "bundled", faces: [], license: "open", siteFiles: [] }),

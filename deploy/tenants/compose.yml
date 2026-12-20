@@ -46,7 +46,7 @@ services:
       RENDERER_URL: http://renderer:3300
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-}
-    volumes: ["assets:/data/assets", "sources:/data/sources"]
+    volumes: ["assets:/data/assets", "sources:/data/sources", "imports:/data/imports"]
     depends_on: { migrate: { condition: service_completed_successfully } }
     mem_limit: 768m
 
@@ -78,3 +78,4 @@ volumes:
   pgdata:
   assets:
   sources:
+  imports:

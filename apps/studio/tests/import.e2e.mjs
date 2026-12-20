@@ -38,7 +38,7 @@ await page.goto(base + "/");
 const openDialog = async () => {
   await page.waitForLoadState("networkidle"); // hydrated: the Import button works
   await page.getByRole("button", { name: "Import", exact: true }).click();
-  const d = page.getByRole("dialog", { name: "Import a course" });
+  const d = page.getByRole("dialog", { name: "Import courses" });
   await d.waitFor();
   return d;
 };
@@ -101,7 +101,7 @@ const pptx = makePptx(
 );
 r = await upload("calls.pptx", pptx, { notes: true });
 c = await getCourse(r.id);
-check(/From PowerPoint: 2 lessons/.test(r.text) && /hidden slide/.test(r.text), `PowerPoint: lessons per slide; hidden slide reported (${r.text.replace(/\s+/g, " ").slice(0, 160)})`);
+check(/From PowerPoint: 2 lessons/.test(r.text) && /hidden slide/i.test(r.text), `PowerPoint: lessons per slide; hidden slide reported (${r.text.replace(/\s+/g, " ").slice(0, 160)})`);
 check(c.lessons[0].blocks[0].content.body.includes("<p>Smile when you talk.</p>"), "PowerPoint: speaker notes included when asked");
 await close();
 
@@ -126,7 +126,7 @@ const rise = {
 };
 r = await upload("rise-export.zip", makeRiseZip(rise, { "pic.png": PNG }));
 c = await getCourse(r.id);
-check(/From Rise 360: 1 lesson, 2 blocks, 1 picture/.test(r.text) && /multimedia \/ embed/.test(r.text), `Rise: converted, picture stored, unsupported block reported`);
+check(/From Rise 360: 1 lesson, 2 blocks, 1 picture/.test(r.text) && /multimedia \/ embed/i.test(r.text), `Rise: converted, picture stored, unsupported block reported`);
 check(c.theme.brand.primary === "#ff631e" && /^\/assets\//.test(c.lessons[0].blocks[1].content.image.src), "Rise: keeps its color; picture in the asset library");
 await close();
 

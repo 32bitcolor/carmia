@@ -50,7 +50,7 @@ test("every page fits an iPhone screen", async ({ page }) => {
   const bank = await page.locator('a[href^="/banks/c"]').first().getAttribute("href");
 
   const pages = [
-    "/", "/review", "/analytics", "/notifications", "/images", "/banks", "/brand", "/brand/presets", "/help", "/help/admin-settings",
+    "/", "/review", "/analytics", "/notifications", "/images", "/banks", "/brand", "/brand/fonts", "/brand/presets", "/help", "/help/admin-settings",
     "/settings/account", "/settings/connections", "/settings/members",
     "/admin", "/admin/ai", "/admin/audit", "/admin/courses", "/admin/lti", "/admin/members", "/admin/settings", "/admin/sso",
     course, `${course}/questions`, `${course}/surveys`,

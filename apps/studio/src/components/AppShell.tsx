@@ -5,6 +5,7 @@ import { courseAccess, listedCourseIds, loadFolders } from "@/lib/access";
 import { folderLevel } from "@/lib/access-rules";
 import { prisma } from "@/lib/db";
 import { orgSettings } from "@/lib/org";
+import { ImportPanel } from "./import/ImportPanel";
 import { Sidebar, type NavSection } from "./Sidebar";
 
 export const NAV_COOKIE = "cf_nav";
@@ -47,6 +48,7 @@ export async function AppShell({ user, active, children }: { user: SessionUser; 
         shortcuts={shortcuts}
       />
       <div className="min-w-0">{children}</div>
+      <ImportPanel />
     </div>
   );
 }

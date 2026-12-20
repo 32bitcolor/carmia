@@ -249,3 +249,14 @@ covered too. A mutation check (reads unscoped in `lib/db.ts`) makes the suite fa
 Uploaded assets at `/assets/<key>` stay public-by-URL (unguessable 96-bit keys), as before: live packages and
 exports load them from LMSs without a session. That's a capability, not an org check; the library listing,
 search and metadata are org-scoped and tested.
+
+**Merged with main (bulk import, font library).** `ImportBatch`, `ImportJob` and `FontFamily` are per-org
+("org" in `ORG_SCOPE`); migration `20261220130000_hosted_orgs_imports_fonts` adds their `orgId` (existing rows
+to `default`, jobs to their batch's org) and guard triggers (batch → folder/brand kit; job → batch/parent
+job/course). `OrgSettings.brandEditors` needed nothing: OrgSettings is already one row per org. The import
+queue is one queue for the install: it claims jobs and sweeps with `rootPrisma` (skipping suspended orgs), and
+runs each job inside `withOrg(job.orgId)` as the uploader's membership role there (a disabled membership fails
+the job). The isolation spec covers B against A's batches and jobs (list, read, dismiss, cancel, retry,
+progress, upload) and fonts (API list, picker list, library page), plus the same person's batch not following
+them into their other org.
+

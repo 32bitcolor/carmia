@@ -58,7 +58,7 @@ services:
       TENANT_DOMAIN: ${TENANT_DOMAIN:-}
       TENANT_MAX: ${TENANT_MAX:-}
       TENANT_AGENT_SECRET: ${TENANT_AGENT_SECRET:-}
-    volumes: ["assets:/data/assets", "sources:/data/sources"]
+    volumes: ["assets:/data/assets", "sources:/data/sources", "imports:/data/imports"]
     depends_on: { migrate: { condition: service_completed_successfully } }
 
   collab:
@@ -89,3 +89,4 @@ volumes:
   pgdata:
   assets:
   sources:
+  imports:

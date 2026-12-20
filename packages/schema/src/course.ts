@@ -45,10 +45,19 @@ export const ThemeSettings = z
         shape: z.enum(["sharp", "soft", "round"]).optional(),
         uiFont: z.string().optional().describe("Font for buttons, menus and labels (default: the body font)"),
         uiFallback: FontFallback.optional(),
+        contrast: z
+          .enum(["auto", "light", "dark"])
+          .optional()
+          .describe("Text on the theme color (buttons, brand bands): auto picks whichever reads best; light or dark asks for white or near-black text, and the theme color is adjusted until it passes WCAG AA"),
       })
       .default({})
       .describe("Brand overrides on top of the preset"),
     fonts: z.array(FontFace).default([]).describe("Self-hosted font files for brand fonts"),
+    swatches: z
+      .array(HexColor)
+      .max(24)
+      .optional()
+      .describe("Brand colors offered in every color picker of this course (a brand kit's palette, plus colors the author adds)"),
     textSize: z
       .enum(["standard", "compact", "large"])
       .default("standard")

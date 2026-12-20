@@ -132,7 +132,7 @@ export function starterBlock(type: BlockType): Omit<BlockInput, "id"> {
     case "list":
       return { type, variant: "bulleted", content: { items: [1, 2, 3].map((n) => ({ id: uid(), text: `<p>Point ${n}</p>` })) } };
     case "image":
-      return { type, variant: "centered", content: { image: PLACEHOLDER_IMAGE, caption: "Add a caption" } };
+      return { type, variant: "centered", content: { image: PLACEHOLDER_IMAGE } };
     case "divider":
       return { type, variant: "line", content: {} };
     case "continue":
@@ -162,7 +162,7 @@ export function starterBlock(type: BlockType): Omit<BlockInput, "id"> {
     case "button":
       return { type, variant: "single", content: { items: [{ id: uid(), label: "Open the resource", action: { kind: "url", url: "https://example.com" } }] } };
     case "video":
-      return { type, variant: "default", content: { source: "embed", src: "", title: "", caption: "Paste a YouTube or Vimeo link, or upload a video, in the block settings." } };
+      return { type, variant: "default", content: { source: "embed", src: "", title: "" } };
     case "knowledge-check":
       return {
         type,
@@ -185,11 +185,11 @@ export function starterBlock(type: BlockType): Omit<BlockInput, "id"> {
         content: { caption: "How the plans compare", header: true, sortable: false, rows: [["Plan", "Users", "Support"], ["Starter", "Up to 10", "Email"], ["Team", "Up to 100", "Chat and email"], ["Enterprise", "Unlimited", "Dedicated manager"]].map((cells) => ({ id: uid(), cells: cells.map((c) => `<p>${c}</p>`) })) },
       };
     case "audio":
-      return { type, variant: "default", content: { src: "", title: "", caption: "Upload an audio file in the block settings." } };
+      return { type, variant: "default", content: { src: "", title: "" } };
     case "embed":
-      return { type, variant: "default", content: { url: "", title: "", aspect: "16:9", height: 480, caption: "Paste the address of the page to embed in the block settings." } };
+      return { type, variant: "default", content: { url: "", title: "", aspect: "16:9", height: 480 } };
     case "storyline":
-      return { type, variant: "default", content: { package: { src: "", name: "" }, title: "", aspect: "16:9", height: 600, caption: "Upload the Storyline web publish (.zip) in the block settings." } };
+      return { type, variant: "default", content: { package: { src: "", name: "" }, title: "", aspect: "16:9", height: 600 } };
     case "attachment":
       return { type, variant: "default", content: { file: { src: "", name: "" }, title: "Download the job aid", description: "<p>Keep this one-page summary handy.</p>" } };
     case "code-snippet":

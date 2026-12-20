@@ -71,6 +71,9 @@ model Organization {
   ltiRegistrations   LtiRegistration[]
   scimGroups         ScimGroup[]
   reviewCompletions  ReviewCompletion[]
+  importBatches      ImportBatch[]
+  importJobs         ImportJob[]
+  fontFamilies       FontFamily[]
 }
 
 /// A person's place in one organization: their role there, and that organization's identity links.
@@ -135,6 +138,8 @@ model User {
   captureProfiles    CaptureProfile[]
   captureRecipes     CaptureRecipe[]
   deckPresentations  DeckPresentation[]
+  fontFamilies       FontFamily[]
+  importBatches      ImportBatch[]
 }
 
 /// Who can see a course beyond its owner, people it's shared with and team-folder members.
@@ -405,6 +410,29 @@ model BrandKit {
   updatedAt   DateTime     @updatedAt
 
   @@index([updatedAt])
+  @@index([orgId])
+}
+
+/// An uploaded font family in the organization's font library (every weight and style it came with).
+model FontFamily {
+  id                 String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId              String       @default(dbgenerated())
+  org                Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  /// The CSS family name courses use (renamable; courses keep the name they were given).
+  name               String
+  /// sans | serif | mono: what browsers fall back to while the files load.
+  fallback           String       @default("sans")
+  /// [{ src, weight ("400" or "100 900"), style, fileName, format, bytes, converted, fullName }]
+  faces              Json         @default("[]")
+  /// The uploader confirmed the license allows embedding these fonts in courses.
+  licenseConfirmedAt DateTime     @default(now())
+  createdById        String
+  createdBy          User         @relation(fields: [createdById], references: [id])
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  @@index([name])
   @@index([orgId])
 }
 
@@ -775,6 +803,8 @@ model OrgSettings {
   formatPresets             Json         @default("{}")
   /// Who can change format presets: everyone (editors and owners) or owners.
   presetEditors             String       @default("everyone")
+  /// Who can create, edit and delete brand kits and the font library: everyone (editors and owners) or owners.
+  brandEditors              String       @default("everyone")
   /// Single sign-on (OpenID Connect), e.g. JumpCloud, Okta, Entra ID, Google.
   ssoEnabled                Boolean      @default(false)
   ssoIssuer                 String?
@@ -1300,5 +1330,70 @@ model ReviewCompletion {
   updatedAt    DateTime     @updatedAt
 
   @@unique([reviewLinkId, session])
+  @@index([orgId])
+}
+
+/// A bulk import: several files (documents, Rise exports) turned into courses by the server-side queue.
+/// Kept until the person dismisses it from the import status panel, so a refresh never loses the status.
+model ImportBatch {
+  id          String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId       String       @default(dbgenerated())
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Where the new courses go (null: the library root). Checked against folder access when the batch starts.
+  folderId    String?
+  /// A brand kit applied to every imported course (null: the organization's default kit, documents only).
+  brandKitId  String?
+  /// { notes?: boolean, deck?: boolean } for PowerPoint files.
+  options     Json         @default("{}")
+  /// Things about the whole batch, e.g. files in a chosen folder that weren't course files: [{ text, files? }].
+  notes       Json         @default("[]")
+  dismissedAt DateTime?
+  createdAt   DateTime     @default(now())
+  jobs        ImportJob[]
+
+  @@index([userId, dismissedAt])
+  @@index([orgId])
+}
+
+/// One file of a bulk import. status: uploading | queued | reading | converting | saving | done | failed | canceled.
+model ImportJob {
+  id         String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId      String       @default(dbgenerated())
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  batchId    String
+  batch      ImportBatch  @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  /// Display order within the batch.
+  position   Int          @default(0)
+  name       String
+  size       Int          @default(0)
+  status     String       @default("uploading")
+  /// Upload progress 0–1 (reported by the browser while it sends the file).
+  uploaded   Float        @default(0)
+  /// The received file, private under data/imports (kept for retries until the batch is dismissed).
+  fileKey    String?
+  /// The zip this file came out of (a bulk zip of several exports).
+  parentId   String?
+  attempts   Int          @default(0)
+  courseId   String?
+  title      String?
+  /// Which importer read the file: rise, docx, pptx, pdf, markdown, html (or "bundle" for a zip of files).
+  format     String?
+  lessons    Int          @default(0)
+  blocks     Int          @default(0)
+  images     Int          @default(0)
+  /// Plain-language warnings: [{ kind, level, text, count? }] (see lib/import-warnings.ts).
+  warnings   Json         @default("[]")
+  error      String?
+  startedAt  DateTime?
+  finishedAt DateTime?
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@index([batchId, position])
+  @@index([status])
   @@index([orgId])
 }

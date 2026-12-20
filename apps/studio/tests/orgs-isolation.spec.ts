@@ -281,6 +281,45 @@ test("files: B can't reach A's file reviews or image library", async () => {
   await q(`DELETE FROM "FileReview" WHERE id=$1`, [fr]);
 });
 
+test("bulk import and fonts: B can't see, retry, cancel or upload to A's imports, or list A's fonts", async () => {
+  // A's operator starts a two-file import; one file stays waiting for its upload.
+  const made = await S.operator.request.post("/api/import/batches", { data: { files: [{ name: `a-${stamp}.md`, size: 40 }, { name: `b-${stamp}.md`, size: 40 }] } });
+  expect(made.ok(), await made.text()).toBe(true);
+  const { batch } = (await made.json()) as { batch: { id: string; jobs: { id: string }[] } };
+  const [jobA] = batch.jobs;
+  expect((await q<{ orgId: string }>(`SELECT "orgId" FROM "ImportJob" WHERE id=$1`, [jobA!.id]))[0]!.orgId).toBe(S.A.id);
+  const req = S.bob.request;
+  expect(JSON.stringify(await (await req.get("/api/import/batches")).json())).not.toContain(batch.id);
+  expect((await req.get(`/api/import/batches/${batch.id}`)).status()).toBeGreaterThanOrEqual(400);
+  expect((await req.delete(`/api/import/batches/${batch.id}`)).status()).toBeGreaterThanOrEqual(400);
+  for (const action of ["cancel", "retry", "progress", "failed"]) {
+    const r = await req.post(`/api/import/jobs/${jobA!.id}`, { data: { action, uploaded: 1, error: "x" } });
+    expect(r.status() === 204 || r.status() >= 400, `${action}: ${r.status()}`).toBe(true);
+  }
+  const up = await req.post(`/api/import/jobs/${jobA!.id}/file`, { data: Buffer.from("# Taken over\n\nNot yours."), headers: { "content-type": "application/octet-stream" } });
+  expect(up.status()).toBeGreaterThanOrEqual(400);
+  // Nothing changed on A's job (progress/failed are silent no-ops for someone else's job).
+  const [row] = await q<{ status: string; uploaded: number; fileKey: string | null }>(`SELECT status, uploaded, "fileKey" FROM "ImportJob" WHERE id=$1`, [jobA!.id]);
+  expect(row).toEqual({ status: "uploading", uploaded: 0, fileKey: null });
+  // The database refuses a job in B under A's batch.
+  await expect(q(`INSERT INTO "ImportJob" (id, "orgId", "batchId", name, "updatedAt") VALUES ($1,$2,$3,'x',now())`, [id(), S.B.id, batch.id])).rejects.toThrow(/another organization/i);
+  await S.operator.request.delete(`/api/import/batches/${batch.id}`);
+  await q(`DELETE FROM "ImportBatch" WHERE id=$1`, [batch.id]);
+
+  // Fonts: a family in A's library isn't listed (or offered in font pickers) in B.
+  const fam = id();
+  await q(`INSERT INTO "FontFamily" (id, "orgId", name, faces, "createdById", "updatedAt") VALUES ($1,$2,$3,'[]',$4,now())`, [fam, S.A.id, `Iso Font ${stamp}`, S.operatorId]);
+  expect(JSON.stringify(await (await S.operator.request.get("/api/fonts")).json())).toContain(`Iso Font ${stamp}`);
+  expect(JSON.stringify(await (await req.get("/api/fonts")).json())).not.toContain(`Iso Font ${stamp}`);
+  await S.bob.goto("/brand/fonts");
+  await expect(S.bob.locator("main")).not.toContainText(`Iso Font ${stamp}`);
+  // B's uploads land in B, under its own library limit and names.
+  const own = await req.post(`/api/fonts?license=1&name=not-a-font-${stamp}.ttf`, { data: Buffer.from("not a font"), headers: { "content-type": "application/octet-stream" } });
+  expect(own.status()).toBeGreaterThanOrEqual(400);
+  expect((await q(`SELECT 1 FROM "FontFamily" WHERE "orgId"=$1`, [S.B.id])).length).toBe(0);
+  await q(`DELETE FROM "FontFamily" WHERE id=$1`, [fam]);
+});
+
 test("review links: a link shows only its own course, and can't reach another org's comments", async ({ request }) => {
   // A review link is a capability: whoever holds it sees that course, signed in anywhere or not at all.
   await S.bob.goto(`/review/${S.reviewA}`);
@@ -390,6 +429,25 @@ test("switching: someone in both organizations switches from the account menu, a
   // B's owner can't change or sign out an account that also belongs to A.
   await b.goto("/admin/members");
   await expect(b.locator("main")).toContainText(S.bobEmail);
+  // The same person's import, started while working in A, isn't there when they work in B.
+  const b2 = S.bob;
+  // (The link above switched him to B: switch back to A first, and wait until he's there.)
+  await b2.goto("/");
+  await b2.getByRole("button", { name: /Bob Bee/ }).first().click();
+  await b2.getByRole("menu", { name: "Account" }).getByRole("menuitemradio", { name: S.A.name }).click();
+  await expect(b2.locator("body")).not.toContainText(`Iso B ${stamp}`);
+  await b2.getByRole("button", { name: /Bob Bee/ }).first().click();
+  await expect(b2.getByRole("menu", { name: "Account" }).getByRole("menuitemradio", { name: S.A.name })).toHaveAttribute("aria-checked", "true");
+  await b2.keyboard.press("Escape");
+  const mine = await b2.request.post("/api/import/batches", { data: { files: [{ name: `mine-${stamp}.md`, size: 40 }] } });
+  expect(mine.ok(), await mine.text()).toBe(true);
+  const mineId = ((await mine.json()) as { batch: { id: string } }).batch.id;
+  expect(JSON.stringify(await (await b2.request.get("/api/import/batches")).json())).toContain(mineId);
+  await b2.goto(`/courses/${S.courseB}`);
+  await b2.waitForSelector(".ed-block");
+  expect(JSON.stringify(await (await b2.request.get("/api/import/batches")).json())).not.toContain(mineId);
+  expect((await b2.request.get(`/api/import/batches/${mineId}`)).status()).toBeGreaterThanOrEqual(400);
+  await q(`DELETE FROM "ImportBatch" WHERE id=$1`, [mineId]);
   // Leave A again.
   await q(`DELETE FROM "Membership" WHERE "userId"=$1 AND "orgId"=$2`, [S.bobId, S.A.id]);
 });

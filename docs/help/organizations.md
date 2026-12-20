@@ -5,7 +5,7 @@ section: Administration
 order: 49
 ---
 
-A Carmia install can hold **many organizations**. Each one has its own members, courses, folders, brand kits, image library, review and share links, LMS connections, single sign-on, AI access, audit log and settings. People in one organization can't see or reach anything in another, and links (review, share, live session) only ever open what they were made for.
+A Carmia install can hold **many organizations**. Each one has its own members, courses, folders, brand kits, font library, image library, bulk imports, review and share links, LMS connections, single sign-on, AI access, audit log and settings. People in one organization can't see or reach anything in another, and links (review, share, live session) only ever open what they were made for.
 
 Every organization lives at the same address: there's no separate web address per organization. On web.carmia.io you sign in at web.carmia.io, whichever organization you work in. A self-hosted Carmia starts with one organization and works exactly as before: nothing to set up.
 

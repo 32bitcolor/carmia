@@ -102,3 +102,46 @@ export const PRESETS: Record<string, ThemePreset> = {
     cardStyle: "shadow",
   },
 };
+
+/** Named theme colors for the Colors section (any of them, or a custom color, becomes the primary). */
+export const COLOR_PRESETS = [
+  { id: "cobalt", name: "Cobalt", hex: "#2f5bea" },
+  { id: "lagoon", name: "Lagoon", hex: "#0e7c86" },
+  { id: "forest", name: "Forest", hex: "#2f855a" },
+  { id: "violet", name: "Violet", hex: "#7c3aed" },
+  { id: "ruby", name: "Ruby", hex: "#d03050" },
+  { id: "ember", name: "Ember", hex: "#e0622c" },
+  { id: "marigold", name: "Marigold", hex: "#e0a526" },
+  { id: "slate", name: "Slate", hex: "#475569" },
+] as const;
+
+export interface FontPairing {
+  id: string;
+  name: string;
+  /** What it suits, in a few words. */
+  mood: string;
+  heading: { family: string; weight: number; fallback: "sans" | "serif" };
+  body: { family: string; fallback: "sans" | "serif" };
+}
+
+/** Heading + body pairings from the bundled families (they need no font files, so they work offline and in every export). */
+export const FONT_PAIRINGS: FontPairing[] = [
+  { id: "modern", name: "Modern", mood: "Clean and confident", heading: { family: "Manrope Variable", weight: 750, fallback: "sans" }, body: { family: "Inter Variable", fallback: "sans" } },
+  { id: "editorial", name: "Editorial", mood: "Warm storytelling", heading: { family: "Fraunces Variable", weight: 560, fallback: "serif" }, body: { family: "Inter Variable", fallback: "sans" } },
+  { id: "technical", name: "Technical", mood: "Product and engineering", heading: { family: "Space Grotesk Variable", weight: 650, fallback: "sans" }, body: { family: "Inter Variable", fallback: "sans" } },
+  { id: "friendly", name: "Friendly", mood: "Onboarding and people topics", heading: { family: "DM Sans Variable", weight: 700, fallback: "sans" }, body: { family: "DM Sans Variable", fallback: "sans" } },
+  { id: "classic", name: "Classic", mood: "Leadership and policy", heading: { family: "Fraunces Variable", weight: 650, fallback: "serif" }, body: { family: "Manrope Variable", fallback: "sans" } },
+  { id: "neutral", name: "Neutral", mood: "Quiet and readable", heading: { family: "Inter Variable", weight: 700, fallback: "sans" }, body: { family: "Inter Variable", fallback: "sans" } },
+  { id: "bold", name: "Bold", mood: "Launches and campaigns", heading: { family: "Space Grotesk Variable", weight: 700, fallback: "sans" }, body: { family: "DM Sans Variable", fallback: "sans" } },
+  { id: "rounded", name: "Geometric", mood: "Friendly but polished", heading: { family: "Manrope Variable", weight: 800, fallback: "sans" }, body: { family: "DM Sans Variable", fallback: "sans" } },
+];
+
+/**
+ * The font files a theme needs: faces of the heading, body and interface families only. A family picked
+ * and then replaced leaves its files behind otherwise, and exports would carry them.
+ */
+export function usedFaces<T extends { family: string }>(faces: T[], families: (string | undefined)[]): T[] {
+  const norm = (f: string) => f.trim().toLowerCase().replace(/\s+variable$/, "");
+  const want = new Set(families.filter((f): f is string => !!f).map(norm));
+  return faces.filter((f) => want.has(norm(f.family)));
+}

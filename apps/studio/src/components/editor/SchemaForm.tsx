@@ -9,6 +9,7 @@ import { freshItem, itemsFromLines, pasteKey } from "@/lib/form-items";
 import { keepOriginalImages, setKeepOriginalImages, uploadFile, uploadImage, uploadStoryline } from "@/lib/upload";
 import { RegionsField } from "./RegionsField";
 import { RichField } from "./RichField";
+import { SwatchRow } from "./swatches";
 
 /**
  * A form generated from a block's JSON Schema, so every field of every block
@@ -689,6 +690,7 @@ export function ColorField({ label, help, value, path, ops, placeholder = "Theme
           </button>
         )}
       </div>
+      <SwatchRow value={value} label={label} onPick={(hex) => ops.set(path, hex)} />
     </Field>
   );
 }

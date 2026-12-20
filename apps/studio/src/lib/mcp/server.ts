@@ -84,7 +84,8 @@ const ThemeArg = z
     mode: z.enum(["light", "dark"]).optional(),
     motion: z.enum(["calm", "crisp", "playful", "cinematic"]).optional(),
     textSize: z.enum(["standard", "compact", "large"]).optional().describe("Text sizes: standard, compact (Rise's sizes) or large"),
-    brand: z.object({ primary: z.string().optional(), secondary: z.string().optional(), accent: z.string().optional(), headingFont: z.string().optional(), bodyFont: z.string().optional(), shape: z.enum(["sharp", "soft", "round"]).optional() }).optional(),
+    brand: z.object({ primary: z.string().optional(), secondary: z.string().optional(), accent: z.string().optional(), headingFont: z.string().optional(), bodyFont: z.string().optional(), shape: z.enum(["sharp", "soft", "round"]).optional(), contrast: z.enum(["auto", "light", "dark"]).optional().describe("Text on the primary color: auto, or keep light or dark text (the color is adjusted until it passes AA)") }).optional(),
+    swatches: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).max(24).optional().describe("Brand colors offered in every color picker of this course (#rrggbb)"),
   })
   .describe("Look and feel. Brand colors are contrast-checked automatically.");
 

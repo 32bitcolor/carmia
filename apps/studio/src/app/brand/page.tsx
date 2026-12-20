@@ -3,13 +3,14 @@ import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { ImportKitDialog } from "@/components/brand/ImportKitDialog";
 import { requireUser } from "@/lib/auth";
-import { listKits } from "@/lib/brand-kits";
+import { BrandEditorsSetting } from "@/components/brand/BrandEditorsSetting";
+import { brandEditors, canManageBrands, listKits } from "@/lib/brand-kits";
 
 export const metadata = { title: "Brand kits" };
 
 export default async function BrandPage() {
   const user = await requireUser();
-  const kits = await listKits();
+  const [kits, editors, canManage] = await Promise.all([listKits(), brandEditors(), canManageBrands(user)]);
   return (
     <AppShell user={user} active="brand">
       <main className="mx-auto max-w-6xl space-y-6 px-6 py-8 lg:py-10">
@@ -21,10 +22,13 @@ export default async function BrandPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <Link href="/brand/fonts" className="btn-ghost h-9 border border-line bg-white px-3 text-[13.5px]">
+              Font library
+            </Link>
             <Link href="/brand/presets" className="btn-ghost h-9 border border-line bg-white px-3 text-[13.5px]">
               Format presets
             </Link>
-            {user.role !== "VIEWER" && <ImportKitDialog />}
+            {canManage && <ImportKitDialog />}
           </div>
         </div>
 
@@ -60,8 +64,8 @@ export default async function BrandPage() {
                       <p className="flex items-center gap-2 text-[15px] font-semibold">
                         {kit.name}
                         {isDefault && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
-                            <Star size={11} /> Default
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900" title="New courses start with this kit">
+                            <Star size={11} /> Applied by default
                           </span>
                         )}
                         {kit.locks.length > 0 && <Lock size={13} className="text-ink-3" aria-label="Locked" />}
@@ -77,6 +81,7 @@ export default async function BrandPage() {
             })}
           </ul>
         )}
+        {user.role === "OWNER" && <BrandEditorsSetting initial={editors} />}
       </main>
     </AppShell>
   );

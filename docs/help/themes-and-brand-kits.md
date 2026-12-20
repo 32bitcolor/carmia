@@ -7,7 +7,7 @@ order: 16
 
 ## Themes
 
-Every course has a theme: fonts, colors, corner shapes, light or dark, and a motion personality (calm, crisp, playful or cinematic). Pick one from the theme menu at the top of the editor: **Starter themes** or your **Brand kits**.
+Every course has a theme: fonts, colors, corner shapes, light or dark, and a motion personality (calm, crisp, playful or cinematic). Pick one from the theme menu at the top of the editor: **Starter themes** or your **Brand kits**. To change everything about the look with a live preview, open [Theme mode](/help/theme-mode).
 
 Whatever colors you choose, Carmia solves text and button colors on every background so they meet WCAG AA contrast.
 
@@ -26,15 +26,27 @@ A brand kit is your organization's theme plus its voice: colors, fonts, logo, sh
 - **Paste**: brand guidelines in Markdown, a `SKILL.md`, token JSON or CSS.
 - **Start blank**: set it up yourself.
 
-Check the result against the preview and adjust: **Colors** (primary, secondary, accent, neutral), **Headings** and **Body text** fonts (1,900+ open fonts, self-hosted), **Corners**, **Motion**, **Default appearance**, and the **Voice and guidance**.
+Check the result against the preview and adjust it. The kit's sections are down the left; the preview shows a sample course in the real player, on a desktop, tablet or phone, in light or dark.
+
+- **Colors**: primary, secondary, accent and neutral; **Text on the primary color** (Auto, Light text or Dark text, like Rise's Contrast); and the **Brand palette**, extra named colors offered in every color picker of courses that use the kit.
+- **Fonts**: **Headings** and **Body text**, from your organization's [font library](/help/font-library) or 1,900+ open fonts, self-hosted.
+- **Logo**, **Style** (corners, motion, default appearance), **Voice** (guidance for writers and AI assistants) and **Settings**.
 
 ### Fonts and licenses
 
-Open fonts (Google Fonts) are copied into Carmia and served with your courses. A font found on your website that isn't open is only used if you confirm your organization's license allows embedding; otherwise a close open stand-in is suggested.
+Open fonts (Google Fonts) are copied into Carmia and served with your courses. A font found on your website that isn't open is only used if you confirm your organization's license allows embedding; otherwise a close open stand-in is suggested. For a licensed family with many weights, upload it once to the [font library](/help/font-library) and choose it in any kit.
 
-### Use for new courses
+### Apply by default
 
-**Use for new courses** makes a kit the default: new courses start in it.
+In a kit's **Settings**, owners can turn on **Use for new courses**: new courses start in that kit. One kit at a time is the default; it's marked **Applied by default** on the Brand kits page.
+
+### Who can manage brands
+
+On the Brand kits page, owners choose **Who can manage brands**: **Owners and editors** (the default) or **Owners only**. It covers creating, editing and deleting kits and the font library. Everyone can still apply a kit to the courses they edit.
+
+### Brand colors in color pickers
+
+Every color picker in a course (block backgrounds, text highlights, header colors and so on) offers the course's brand colors, one click away. They come from the kit's colors and palette, and you can change them in [Theme mode](/help/theme-mode) under **Colors**.
 
 ### Locks
 

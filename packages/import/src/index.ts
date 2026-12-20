@@ -12,6 +12,7 @@ import { markdownToCourse } from "./markdown.ts";
 import { pdfToCourse } from "./pdf.ts";
 import { pptxToCourse } from "./pptx.ts";
 import { convertRise, extractRiseData } from "./rise.ts";
+import { checkZip, listZip, unpackZip } from "./zip.ts";
 import { mimeOf, Report, type ImportFormat, type ImportMedia, type ImportResult } from "./types.ts";
 
 export { htmlToCourse } from "./html.ts";
@@ -21,6 +22,7 @@ export { pptxToCourse } from "./pptx.ts";
 export { pdfToCourse } from "./pdf.ts";
 export { cleanHtml, convertRise, extractRiseData, type RiseData } from "./rise.ts";
 export * from "./types.ts";
+export { checkZip, isJunk, listZip, mightBeBundle, safeEntryName, splitBundle, unpackZip, ZIP_LIMITS, type Bundle, type BundleFile, type ZipEntry } from "./zip.ts";
 
 export interface ImportFileOptions {
   /** PowerPoint: include speaker notes. */
@@ -148,7 +150,7 @@ function riseResult(data: ReturnType<typeof extractRiseData>, asset: (file: stri
     }
     if (out.cover?.image?.src.startsWith("riseasset:")) delete out.cover.image;
     r.converted -= dropped;
-    r.note(`${missing} picture${missing === 1 ? " wasn't" : "s weren't"} in the upload${dropped ? `; ${dropped} block${dropped === 1 ? "" : "s"} that needed ${dropped === 1 ? "it were" : "them were"} left out` : ""}. Upload the whole export zip to bring pictures along.`);
+    r.note(`${missing} picture${missing === 1 ? " wasn't" : "s weren't"} in the upload${dropped ? `; ${dropped} block${dropped === 1 ? "" : "s"} that needed ${missing === 1 ? "it" : "them"} ${dropped === 1 ? "was" : "were"} left out` : ""}. Upload the whole export zip to bring pictures along.`);
   }
   r.note("Rise doesn't export alt text for pictures. Add it in the editor (the Check panel lists them).");
   return { course: out, report: r.done("rise"), media };
@@ -182,6 +184,8 @@ function documentFromZip(files: Record<string, Uint8Array>, name: string): Impor
 
 /** Import any supported file. Throws an Error with a reader-friendly message if it can't. */
 export async function importFile(name: string, data: Uint8Array, opts: ImportFileOptions = {}): Promise<ImportResult> {
+  // Word, PowerPoint and zips are zip files: refuse zip bombs before anything unpacks them.
+  if (starts(data, 0x50, 0x4b)) checkZip(listZip(data));
   const format = detectFormat(name, data);
   const fileName = name.split(/[\\/]/).pop() ?? name;
   let result: ImportResult;
@@ -207,17 +211,14 @@ export async function importFile(name: string, data: Uint8Array, opts: ImportFil
       result = await pdfToCourse(data, { fileName });
       break;
     case "zip": {
-      let files: Record<string, Uint8Array>;
-      try {
-        files = unzipSync(data, { filter: (f) => !f.name.endsWith("/") && f.originalSize < 200 * 1024 * 1024 });
-      } catch {
-        throw new Error("That zip file couldn't be opened.");
-      }
+      // Untrusted: checked for zip bombs first; entries too large to unpack are reported, not silently dropped.
+      const { files, tooBig } = unpackZip(data);
       const names = Object.keys(files);
       const hasRise = names.some((f) => RISE_FILE.test(f) && RISE.test(strFromU8(files[f]!.subarray(0, 4_000_000))));
       if (!hasRise && names.some((f) => /(^|\/)(imsmanifest\.xml|tincan\.xml|cmi5\.xml)$/.test(f)))
         throw new Error("This is a SCORM, xAPI or cmi5 package, but not one Carmia can read. Rise 360 exports are supported (Web, SCORM or xAPI); packages from other tools can't be converted back into editable courses.");
       result = hasRise ? riseFromFiles(files) : documentFromZip(files, fileName);
+      if (tooBig.length) result.report.notes.push(`${tooBig.length === 1 ? "A file" : `${tooBig.length} files`} in the zip ${tooBig.length === 1 ? "was" : "were"} too large to unpack (over 400 MB) and left out: ${tooBig.slice(0, 5).map((n) => n.split("/").pop()).join(", ")}${tooBig.length > 5 ? "…" : ""}.`);
       break;
     }
     default:

@@ -52,6 +52,7 @@ describe("organization scoping map", () => {
       "src/lib/scim.ts", // a SCIM token names its organization
       "src/lib/lti.ts", // an LMS (issuer + client id) names its organization
       "src/lib/scheduler.ts", // background work loops over organizations
+      "src/lib/import-queue.ts", // one import queue for the install; each job runs in its own organization
       "src/app/actions.ts", // sign-in and first-run setup
       "src/app/login/page.tsx", // before sign-in
       "src/app/auth/sso/callback/route.ts", // before sign-in

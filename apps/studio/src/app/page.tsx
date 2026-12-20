@@ -6,14 +6,31 @@ import { CourseFilters } from "@/components/CourseFilters";
 import { ImportCourseDialog } from "@/components/ImportCourseDialog";
 import { NewCourseButton } from "@/components/library/NewCourseDialog";
 import { CourseMenu, DeletedCourseActions, FolderToolbar, NewFolderButton, ShortcutButton } from "@/components/library/LibraryControls";
-import { requireUser } from "@/lib/auth";
+import { atLeast, loadFolders } from "@/lib/access";
+import { folderLevel } from "@/lib/access-rules";
+import { requireUser, type SessionUser } from "@/lib/auth";
 import { listLibrary, relative, TRASH_DAYS, type LibraryCourse, type LibraryFolder, type LibraryQuery, type LibraryView } from "@/lib/course-library";
 import { prisma } from "@/lib/db";
 import { TEMPLATES } from "@/lib/templates";
 
 export const metadata = { title: "Courses" };
 
-type Search = { tab?: string; folder?: string; q?: string; owner?: string; status?: string; type?: string; sort?: string; view?: string; n?: string };
+type Search = { tab?: string; folder?: string; q?: string; owner?: string; status?: string; type?: string; sort?: string; view?: string; n?: string; import?: string };
+
+/** Folders a person can add courses to, by path ("Team / Onboarding"), for the import dialog. */
+async function importTargets(user: SessionUser) {
+  const [rows, nodes] = await Promise.all([prisma.folder.findMany({ select: { id: true, name: true, parentId: true } }), loadFolders()]);
+  const byId = new Map(rows.map((f) => [f.id, f]));
+  const path = (id: string) => {
+    const parts: string[] = [];
+    for (let f = byId.get(id), i = 0; f && i < 32; f = f.parentId ? byId.get(f.parentId) : undefined, i++) parts.unshift(f.name);
+    return parts.join(" / ");
+  };
+  return rows
+    .filter((f) => atLeast(folderLevel(user, nodes, f.id), "edit"))
+    .map((f) => ({ id: f.id, name: path(f.id) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
 
 /** Courses rendered per page: the rest come with "Show more" (a library of hundreds was a multi-megabyte page). */
 const PAGE = 48;
@@ -104,11 +121,19 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     type: sp.type === "course" || sp.type === "microlearning" || sp.type === "deck" ? sp.type : undefined,
     sort: SORTS.find((s) => s === sp.sort),
   };
-  const [lib, members] = await Promise.all([
-    listLibrary(user, query),
+  const importId = typeof sp.import === "string" ? sp.import.slice(0, 40) : undefined;
+  const [lib, members, targets, kits, imported] = await Promise.all([
+    listLibrary(user, importId ? { view: "all" } : query),
     prisma.user.findMany({ where: { courses: { some: { orgId: user.orgId } }, NOT: { id: user.id } }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    user.role === "VIEWER" ? [] : importTargets(user),
+    user.role === "VIEWER" ? [] : prisma.brandKit.findMany({ select: { id: true, name: true, isDefault: true }, orderBy: [{ isDefault: "desc" }, { name: "asc" }] }),
+    // "Open all" in the import status panel: the courses one bulk import made.
+    importId ? prisma.importJob.findMany({ where: { batchId: importId, batch: { userId: user.id }, courseId: { not: null } }, select: { courseId: true } }) : null,
   ]);
-  const { all, courses, folders, folder, path } = lib;
+  const { all, folder, path } = lib;
+  const importedIds = imported ? new Set(imported.map((j) => j.courseId)) : null;
+  const courses = importedIds ? lib.courses.filter((c) => importedIds.has(c.id)) : lib.courses;
+  const folders = importedIds ? [] : lib.folders;
   const shown = Math.min(courses.length, Math.max(PAGE, Math.ceil((Number(sp.n) || PAGE) / PAGE) * PAGE));
   const page = courses.slice(0, shown);
   const layout = sp.view === "list" ? "list" : "grid";
@@ -156,11 +181,26 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   <span className="truncate">{folder.name}</span>
                 </h1>
               </>
+            ) : importedIds ? (
+              <>
+                <nav aria-label="Folder path" className="mb-1 flex flex-wrap items-center gap-1 text-[13px] text-ink-3">
+                  <Link href="/" className="hover:text-ink hover:underline">
+                    Courses
+                  </Link>
+                  <ChevronRight size={13} aria-hidden />
+                  <span aria-current="page" className="text-ink-2">
+                    Import
+                  </span>
+                </nav>
+                <h1 className="text-[28px] font-bold tracking-tight">Imported courses</h1>
+              </>
             ) : (
               <h1 className="text-[28px] font-bold tracking-tight">Courses</h1>
             )}
             <p className="mt-1 text-sm text-ink-2" aria-live="polite">
-              {all === 0 && !folder
+              {importedIds
+                ? `${courses.length} course${courses.length === 1 ? "" : "s"} from your import`
+                : all === 0 && !folder
                 ? "Create your first course to get started."
                 : folder
                   ? `${courses.length} course${courses.length === 1 ? "" : "s"}${folders.length ? `, ${folders.length} folder${folders.length === 1 ? "" : "s"}` : ""}${folder.kind === "TEAM" ? (folder.everyone ? " · shared with everyone" : ` · shared with ${folder.members + 1} member${folder.members === 0 ? "" : "s"}`) : " · private"}`
@@ -173,7 +213,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </div>
           {user.role !== "VIEWER" && canAdd && (
             <div className="flex items-center gap-2">
-              {!folder && <ImportCourseDialog />}
+              <ImportCourseDialog folder={folder ? { id: folder.id, name: targets.find((t) => t.id === folder.id)?.name ?? folder.name } : undefined} folders={targets} kits={kits} />
               <NewCourseButton templates={Object.entries(TEMPLATES).map(([id, t]) => ({ id, label: t.label, description: t.description }))} folder={folder ? { id: folder.id, name: folder.name } : undefined} />
             </div>
           )}

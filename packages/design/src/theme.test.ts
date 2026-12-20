@@ -125,3 +125,52 @@ describe("text size", () => {
     expect(px(css("large"), "body")).toBe(21);
   });
 });
+
+describe("text on the theme color (contrast choice)", () => {
+  const hex = (c: string) => toOklch(c);
+  for (const pref of ["light", "dark"] as const) {
+    for (const mode of ["light", "dark"] as const) {
+      it(`${pref} text in ${mode} mode: brand band and buttons pass AA for every brand color`, () => {
+        const failures: string[] = [];
+        for (const primary of brandColors) {
+          const t = resolveTheme({ preset: "meridian", mode, brand: { primary, contrast: pref } });
+          const b = t.surfaces.brand;
+          // The band's text is the requested tone (light text is light, dark text is dark).
+          if (pref === "light" ? hex(b.fgHeading).l < 0.6 && hex(b.fill).l < 0.6 : false) failures.push(`${primary}: band text not light`);
+          for (const s of SURFACES) {
+            const v = t.surfaces[s];
+            if (contrast(v.fg, v.bg) < 4.5) failures.push(`${primary} ${s}.fg`);
+            if (contrast(v.fillFg, v.fill) < 4.5) failures.push(`${primary} ${s}.fillFg`);
+          }
+          if (contrast(b.fill, b.bg) < 4.5) failures.push(`${primary} brand text`);
+        }
+        expect(failures.slice(0, 10)).toEqual([]);
+      });
+    }
+  }
+  it("light asks for white text: a pale brand color is darkened until white passes", () => {
+    const t = resolveTheme({ preset: "meridian", brand: { primary: "#ffd166", contrast: "light" } });
+    expect(toOklch(t.surfaces.brand.fill).l).toBeGreaterThan(0.9);
+    expect(contrast(t.surfaces.brand.fill, t.surfaces.brand.bg)).toBeGreaterThanOrEqual(4.5);
+    expect(t.adjustments).toContain("brand.bg");
+  });
+  it("dark asks for near-black text: a deep brand color is lightened", () => {
+    const t = resolveTheme({ preset: "meridian", brand: { primary: "#1e3a8a", contrast: "dark" } });
+    expect(toOklch(t.surfaces.brand.fill).l).toBeLessThan(0.3);
+    expect(toOklch(t.surfaces.brand.bg).l).toBeGreaterThan(toOklch("#1e3a8a").l);
+  });
+  it("auto (or unset) leaves themes exactly as before", () => {
+    for (const primary of ["#2f5bea", "#ffd166", "#1e3a8a"]) {
+      const a = themeToCss(resolveTheme({ preset: "meridian", brand: { primary } }));
+      expect(themeToCss(resolveTheme({ preset: "meridian", brand: { primary, contrast: "auto" } }))).toBe(a);
+    }
+  });
+});
+
+describe("usedFaces", () => {
+  it("keeps only the files of families the theme uses", async () => {
+    const { usedFaces } = await import("./presets.ts");
+    const faces = [{ family: "Acme Sans", src: "a" }, { family: "Old Pick", src: "b" }, { family: "inter", src: "c" }];
+    expect(usedFaces(faces, ["Acme Sans", undefined, "Inter Variable"]).map((f) => f.src)).toEqual(["a", "c"]);
+  });
+});

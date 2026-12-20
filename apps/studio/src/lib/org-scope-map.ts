@@ -61,6 +61,9 @@ export const ORG_SCOPE: Record<Prisma.ModelName, Scope> = {
   LtiRegistration: "org",
   ScimGroup: "org",
   ReviewCompletion: "org",
+  ImportBatch: "org",
+  ImportJob: "org",
+  FontFamily: "org",
 };
 
 const READS = new Set(["findUnique", "findUniqueOrThrow", "findFirst", "findFirstOrThrow", "findMany", "count", "aggregate", "groupBy"]);
