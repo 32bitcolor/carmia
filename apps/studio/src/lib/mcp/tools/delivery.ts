@@ -37,10 +37,16 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
       title: "Get text to translate",
       description:
         "Every piece of learner-facing text in the course as translation units { id, kind: plain|rich, text }, plus the player's own interface text (ids labels.*), with the existing translation into target_language where there is one. Translate each text (rich text: keep the HTML tags and href values exactly, translate only the words; labels: keep {placeholders} and ICU plural syntax {n, plural, one {…} other {…}}, adding the plural categories the language needs) and send them back with apply_translation. Use only_untranslated to continue a partial translation.",
-      inputSchema: { course_id: z.string(), target_language: z.string().describe("BCP 47 tag: fr, de, es-MX, ar, ja…"), only_untranslated: z.boolean().default(false), include_labels: z.boolean().default(true) },
+      inputSchema: {
+        course_id: z.string(),
+        target_language: z.string().describe("BCP 47 tag: fr, de, es-MX, ar, ja…"),
+        only_untranslated: z.boolean().default(false),
+        include_labels: z.boolean().default(true),
+        glossary_id: z.string().optional().describe("A translation glossary (list_translation_glossaries) to follow: returns the terms this course uses with their approved translations, and the ones to keep as they are"),
+      },
       annotations: { readOnlyHint: true },
     },
-    async ({ course_id, target_language, only_untranslated, include_labels }: { course_id: string; target_language: string; only_untranslated: boolean; include_labels: boolean }) => {
+    async ({ course_id, target_language, only_untranslated, include_labels, glossary_id }: { course_id: string; target_language: string; only_untranslated: boolean; include_labels: boolean; glossary_id?: string }) => {
       await assertCourse(course_id);
       const { translationUnits } = await import("../../translations");
       const r = await translationUnits(user, course_id, target_language);
@@ -48,7 +54,16 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
         .filter((u) => include_labels || !u.id.startsWith("labels."))
         .filter((u) => !only_untranslated || !r.targets.has(u.id))
         .map((u) => ({ id: u.id, kind: u.kind, text: u.text, ...(r.targets.has(u.id) && { translation: r.targets.get(u.id) }) }));
-      return ok({ source_language: r.course.locale || "en", target_language: r.trg, existing_translation_id: r.existingId ?? null, count: units.length, units });
+      let glossary: unknown;
+      if (glossary_id) {
+        const { getGlossary, termsForCourse } = await import("../../translation-glossaries");
+        const g = await getGlossary(glossary_id);
+        glossary = { id: g.id, name: g.name, terms: termsForCourse(g.entries, r.units, r.trg) };
+      }
+      return ok(
+        { source_language: r.course.locale || "en", target_language: r.trg, existing_translation_id: r.existingId ?? null, count: units.length, units, ...(glossary !== undefined && { glossary }) },
+        glossary_id ? "Use each glossary term's translation wherever the term appears; keep do_not_translate terms exactly as written. Terms with translation null have no approved translation yet in this language." : undefined,
+      );
     },
   );
 
@@ -58,13 +73,17 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
       title: "Apply translation",
       description:
         "Create or update the course's translation into target_language from translated text by unit id (from get_translation_units). The translation is its own course, linked to this one, with the language set (right to left for Arabic, Hebrew…). It's rebuilt from this course's current content, so new blocks come along; units you leave out keep an earlier translation, or else the source text. Send large courses in several calls: each call adds to what's there.",
-      inputSchema: { course_id: z.string(), target_language: z.string(), texts: z.record(z.string(), z.string()).describe("{ unit id: translated text }") },
+      inputSchema: { course_id: z.string(), target_language: z.string(), texts: z.record(z.string(), z.string()).describe("{ unit id: translated text }"), glossary_id: z.string().optional().describe("Check the translation against this glossary: glossary.mismatches lists text that doesn't use an approved term") },
     },
-    async ({ course_id, target_language, texts }: { course_id: string; target_language: string; texts: Record<string, string> }) => {
+    async ({ course_id, target_language, texts, glossary_id }: { course_id: string; target_language: string; texts: Record<string, string>; glossary_id?: string }) => {
       await assertCourse(course_id, "edit");
       const { applyTranslation } = await import("../../translations");
-      const r = await applyTranslation(user, course_id, target_language, new Map(Object.entries(texts)));
-      return ok({ ...r, editor_url: `${PUBLIC_URL}/courses/${r.courseId}` }, r.untranslated ? `${r.untranslated} units are still in the source language: call get_translation_units with only_untranslated to finish.` : "Every unit is translated. validate_course on the translation, then render_preview to check it.");
+      const r = await applyTranslation(user, course_id, target_language, new Map(Object.entries(texts)), undefined, glossary_id);
+      const notes = [
+        r.untranslated ? `${r.untranslated} units are still in the source language: call get_translation_units with only_untranslated to finish.` : "Every unit is translated. validate_course on the translation, then render_preview to check it.",
+        r.glossary?.mismatches ? `${r.glossary.mismatches} places don't use the glossary's approved terms (glossary.examples): fix them and apply again.` : "",
+      ].filter(Boolean);
+      return ok({ ...r, editor_url: `${PUBLIC_URL}/courses/${r.courseId}` }, notes.join(" "));
     },
   );
 
@@ -75,6 +94,85 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
       await assertCourse(course_id);
       const { listTranslations } = await import("../../translations");
       return ok(await listTranslations(course_id));
+    },
+  );
+
+  /* ------------------------------------------------- translation glossaries */
+
+  const glossaryOut = (g: Awaited<ReturnType<typeof import("../../translation-glossaries").getGlossary>>, withEntries = false) => ({
+    id: g.id,
+    name: g.name,
+    source_language: g.sourceLocale,
+    languages: g.locales,
+    terms: g.entries.length,
+    updated_at: g.updatedAt,
+    ...(withEntries && { entries: g.entries.map((e) => ({ term: e.term, translations: e.translations, ...(e.dnt && { do_not_translate: true }), ...(e.note && { note: e.note }) })) }),
+  });
+  const GlossaryEntryArg = z.object({
+    term: z.string().describe("The term as written in the source language"),
+    translations: z.record(z.string(), z.string()).default({}).describe("{ language tag: approved translation }"),
+    do_not_translate: z.boolean().optional().describe("Keep the term as it is in every language (product and brand names)"),
+    note: z.string().optional().describe("Context for translators"),
+  });
+  const toEntries = (list?: z.infer<typeof GlossaryEntryArg>[]) => list?.map((e) => ({ term: e.term, translations: e.translations, dnt: e.do_not_translate, note: e.note }));
+
+  tool(
+    "list_translation_glossaries",
+    { title: "List translation glossaries", description: "The organization's translation glossaries (Settings → Translation glossaries): approved translations of its terms per language, and terms never to translate. Pass one's id as glossary_id to get_translation_units and apply_translation when translating.", inputSchema: {}, annotations: { readOnlyHint: true } },
+    async () => {
+      const { listGlossaries } = await import("../../translation-glossaries");
+      return ok((await listGlossaries()).map((g) => glossaryOut(g)));
+    },
+  );
+
+  tool(
+    "get_translation_glossary",
+    { title: "Get translation glossary", description: "A translation glossary's terms: each term, its approved translations by language, do_not_translate and a note.", inputSchema: { glossary_id: z.string() }, annotations: { readOnlyHint: true } },
+    async ({ glossary_id }: { glossary_id: string }) => {
+      const { getGlossary } = await import("../../translation-glossaries");
+      return ok(glossaryOut(await getGlossary(glossary_id), true));
+    },
+  );
+
+  tool(
+    "save_translation_glossary",
+    {
+      title: "Create or update translation glossary",
+      description:
+        "Create a translation glossary (no glossary_id) or change one. entries replaces every term; upsert adds or changes terms (matched by term, any case) and keeps the rest; remove deletes terms; csv imports the CSV layout of the glossary page (header: source language tag, then one column per language tag, optional \"do not translate\" and \"note\") and replaces the terms. Editors and owners only.",
+      inputSchema: {
+        glossary_id: z.string().optional(),
+        name: z.string().max(120).optional().describe("Required when creating"),
+        source_language: z.string().optional().describe("The language the terms are written in (default en)"),
+        entries: z.array(GlossaryEntryArg).max(5000).optional(),
+        upsert: z.array(GlossaryEntryArg).max(5000).optional(),
+        remove: z.array(z.string()).max(5000).optional(),
+        csv: z.string().max(2_000_000).optional(),
+      },
+    },
+    async (a: { glossary_id?: string; name?: string; source_language?: string; entries?: z.infer<typeof GlossaryEntryArg>[]; upsert?: z.infer<typeof GlossaryEntryArg>[]; remove?: string[]; csv?: string }) => {
+      const { saveGlossary } = await import("../../translation-glossaries");
+      let entries: unknown = toEntries(a.entries);
+      let source = a.source_language;
+      if (a.csv) {
+        const { glossaryFromCsv } = await import("../../glossary-terms");
+        const parsed = glossaryFromCsv(a.csv);
+        entries = parsed.entries;
+        source ??= parsed.sourceLocale;
+      }
+      const g = await saveGlossary(user, a.glossary_id ?? null, { name: a.name, sourceLocale: source, entries, upsert: toEntries(a.upsert), remove: a.remove });
+      return ok(glossaryOut(g), `${a.glossary_id ? "Saved" : "Created"} "${g.name}" with ${g.entries.length} terms.`);
+    },
+  );
+
+  tool(
+    "delete_translation_glossary",
+    { title: "Delete translation glossary", description: "Delete a translation glossary for everyone in the organization. Translations already made aren't changed. Confirm with the user first.", inputSchema: { glossary_id: z.string(), confirm_name: z.string().describe("The glossary's exact name, as a safety check") } },
+    async ({ glossary_id, confirm_name }: { glossary_id: string; confirm_name: string }) => {
+      const { deleteGlossary, getGlossary } = await import("../../translation-glossaries");
+      if ((await getGlossary(glossary_id)).name !== confirm_name) throw new Error("confirm_name doesn't match the glossary's name.");
+      await deleteGlossary(user, glossary_id);
+      return ok({ deleted: glossary_id });
     },
   );
 

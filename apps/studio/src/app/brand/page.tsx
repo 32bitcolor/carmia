@@ -28,6 +28,9 @@ export default async function BrandPage() {
             <Link href="/brand/presets" className="btn-ghost h-9 border border-line bg-white px-3 text-[13.5px]">
               Format presets
             </Link>
+            <Link href="/brand/glossaries" className="btn-ghost h-9 border border-line bg-white px-3 text-[13.5px]">
+              Translation glossaries
+            </Link>
             {canManage && <ImportKitDialog />}
           </div>
         </div>

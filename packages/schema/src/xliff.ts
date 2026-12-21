@@ -15,6 +15,7 @@ import type { TextKind, TextUnit } from "./translate.ts";
  */
 
 const NS = "urn:oasis:names:tc:xliff:document:2.0";
+const GLS = "urn:oasis:names:tc:xliff:glossary:2.0";
 const BLOCK = new Set(["p", "ul", "ol", "li", "h1", "h2", "h3", "h4", "blockquote", "div"]);
 const VOID = new Set(["br", "hr", "img"]);
 
@@ -142,19 +143,30 @@ export interface XliffOptions {
   targets?: Map<string, string>;
   /** Shown to translators as the file's note. */
   title?: string;
+  /**
+   * Glossary terms a unit uses (XLIFF 2.0 Glossary module, which translation tools show beside the segment):
+   * the approved translation, if any, and a note (e.g. "Don't translate").
+   */
+  glossary?: (unit: TextUnit) => { term: string; translation?: string; note?: string }[];
 }
 
 /** An XLIFF 2.0 document for these units. */
 export function buildXliff(units: TextUnit[], o: XliffOptions): string {
   const lines: string[] = [];
   lines.push(`<?xml version="1.0" encoding="UTF-8"?>`);
-  lines.push(`<xliff xmlns="${NS}" version="2.0" srcLang="${attrEscape(o.srcLang)}" trgLang="${attrEscape(o.trgLang)}">`);
+  lines.push(`<xliff xmlns="${NS}"${o.glossary ? ` xmlns:gls="${GLS}"` : ""} version="2.0" srcLang="${attrEscape(o.srcLang)}" trgLang="${attrEscape(o.trgLang)}">`);
   lines.push(`  <file id="f1" original="${attrEscape(o.original)}">`);
   if (o.title) lines.push(`    <notes><note category="title">${xmlEscape(o.title)}</note></notes>`);
   units.forEach((u, i) => {
     const target = o.targets?.get(u.id);
     const isLabel = u.id.startsWith("labels.");
     lines.push(`    <unit id="u${i + 1}" name="${attrEscape(u.id)}">`);
+    // Module elements come first in a unit (before notes and originalData).
+    const gloss = o.glossary?.(u) ?? [];
+    if (gloss.length)
+      lines.push(
+        `      <gls:glossary>${gloss.map((g) => `<gls:glossEntry><gls:term source="source">${xmlEscape(g.term)}</gls:term>${g.translation ? `<gls:translation>${xmlEscape(g.translation)}</gls:translation>` : ""}${g.note ? `<gls:definition>${xmlEscape(g.note)}</gls:definition>` : ""}</gls:glossEntry>`).join("")}</gls:glossary>`,
+      );
     const notes = [isLabel ? "Player interface text. Keep {placeholders} and ICU plural syntax ({n, plural, one {…} other {…}}) as they are." : "", /\{\{[^}]+\}\}/.test(u.text) ? "Keep {{variable}} names as they are." : ""].filter(Boolean);
     if (notes.length) lines.push(`      <notes>${notes.map((n) => `<note>${xmlEscape(n)}</note>`).join("")}</notes>`);
     if (u.kind === "plain") {

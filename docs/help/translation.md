@@ -23,7 +23,7 @@ Open it from **Export → Language and translations…**.
 
 XLIFF is the standard file format of translation tools such as Trados, memoQ, Phrase, Crowdin and Weblate.
 
-1. Under **Export for translation**, choose the language to translate into and select **Download XLIFF**.
+1. Under **Export for translation**, choose the language to translate into and, if your organization has one, a [translation glossary](/help/translation-glossaries). Then select **Download XLIFF**.
 2. Send the `.xlf` file to your translators. It holds every piece of text learners see: titles, body text, choices and feedback, alt text, glossary terms, footnotes, and the player's own buttons and messages. Formatting and links travel as protected tags, so translators can move them but not break them. File names, links and code stay out of the file.
 3. When the translated file comes back, choose **Import a translation**. Carmia creates the translation as a new course, or updates it if it already exists, and tells you how much was translated.
 
@@ -39,7 +39,7 @@ A translation is always rebuilt from the original course's current content plus 
 
 ## With an AI assistant
 
-Ask your assistant to "translate this course into German". It uses `get_translation_units` to read the text and `apply_translation` to create or update the translation. It can work through a long course in several passes. The same rules apply as for XLIFF imports.
+Ask your assistant to "translate this course into German". It uses `get_translation_units` to read the text and `apply_translation` to create or update the translation. It can work through a long course in several passes. The same rules apply as for XLIFF imports. Mention your glossary ("use the Product terms glossary") and the assistant follows its approved terms and checks its work against them.
 
 ## Things to know
 

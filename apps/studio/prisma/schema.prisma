@@ -73,6 +73,7 @@ model Organization {
   webCaptureVersions    WebCaptureVersion[]
   webCaptureAssets      WebCaptureAsset[]
   ltiRegistrations      LtiRegistration[]
+  translationGlossaries TranslationGlossary[]
   scimGroups            ScimGroup[]
   reviewCompletions     ReviewCompletion[]
   importBatches         ImportBatch[]
@@ -146,6 +147,7 @@ model User {
   webCaptureDrafts      WebCapture[]           @relation("WebCaptureDraftBy")
   webCaptureVersions    WebCaptureVersion[]
   importBatches         ImportBatch[]
+  translationGlossaries TranslationGlossary[]
 }
 
 /// Who can see a course beyond its owner, people it's shared with and team-folder members.
@@ -1478,5 +1480,25 @@ model WebCaptureAsset {
   createdAt DateTime     @default(now())
 
   @@unique([orgId, sha256])
+  @@index([orgId])
+}
+
+/// Translation glossaries (Rise's Settings → Glossaries): an organization's approved translations of its
+/// terms per language, and terms never to translate. Authors pick one when they translate (XLIFF, MCP).
+model TranslationGlossary {
+  id           String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId        String       @default(dbgenerated())
+  org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name         String
+  /// The language the terms are written in (the original courses' language), BCP 47.
+  sourceLocale String       @default("en")
+  /// [{ term, translations: { [language]: text }, dnt?, note? }] (lib/glossary-terms.ts).
+  entries      Json         @default("[]")
+  createdById  String
+  createdBy    User         @relation(fields: [createdById], references: [id])
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
   @@index([orgId])
 }
