@@ -1,6 +1,6 @@
 import "@carmia/schema/labels/print";
 import type { LabelKey } from "@carmia/schema/labels";
-import { readingOrder, type Block, type BlockOf, type BlockType, type Lesson } from "@carmia/schema";
+import { canvasReadingOrder, type Block, type BlockOf, type BlockType, type Lesson } from "@carmia/schema";
 import type { ComponentType } from "react";
 import { Frame, Rich, useT, type BlockProps } from "./core.tsx";
 import { GalleryBlock } from "./more-blocks.tsx";
@@ -299,7 +299,7 @@ const Canvas = ({ block }: BlockProps<BlockOf<"canvas">>) => {
         <p>
           <strong>{t("printInteractive")}</strong> {c.title || t("interactiveCanvas")} {t("printFullyOnline")}
         </p>
-        {readingOrder(c.elements).map((e) => {
+        {canvasReadingOrder(c).map((e) => {
           const note = e.hidden ? <p className="cf-print__note">{t("printRevealed")}</p> : null;
           if (e.kind === "image" && e.image) return <figure key={e.id}>{note}<img src={e.image.src} alt={e.image.decorative ? "" : e.image.alt} /></figure>;
           if (e.kind === "button") return <p key={e.id} className="cf-print__note">{t("printButton")} {plain(e.text) || e.label}</p>;

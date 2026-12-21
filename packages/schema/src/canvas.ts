@@ -145,7 +145,7 @@ const PHONE_SHAPES = ["1:1", "4:5", "3:4", "2:3", "9:16"] as const;
  * a single column, each about as tall as its content needs at phone text sizes.
  * Decorative lines are hidden. Picks the squarest phone shape that fits.
  */
-export function stackedPhoneLayout(c: Pick<CanvasContent, "aspect" | "elements">): { aspect: (typeof PHONE_SHAPES)[number]; frames: Record<string, { frame?: CanvasElement["frame"]; hide?: boolean }> } {
+export function stackedPhoneLayout(c: Pick<CanvasContent, "aspect" | "elements"> & Partial<Pick<CanvasContent, "triggers" | "focusOrder">>): { aspect: (typeof PHONE_SHAPES)[number]; frames: Record<string, { frame?: CanvasElement["frame"]; hide?: boolean }> } {
   const ratio = CANVAS_RATIOS[c.aspect]!;
   const margin = 0.05;
   const gap = 0.03;
@@ -170,7 +170,7 @@ export function stackedPhoneLayout(c: Pick<CanvasContent, "aspect" | "elements">
   const frames: Record<string, { frame?: CanvasElement["frame"]; hide?: boolean }> = {};
   const placed: { id: string; y: number; h: number }[] = [];
   let y = margin;
-  const order = readingOrder(c.elements);
+  const order = canvasReadingOrder(c);
   for (const e of order) {
     if (e.kind === "line") frames[e.id] = { hide: true };
     if (e.kind === "line" || e.hidden) continue;
@@ -205,9 +205,106 @@ export function stackedPhoneLayout(c: Pick<CanvasContent, "aspect" | "elements">
 /** The clickable elements a learner has to visit for 'visit-all' completion. */
 export const clickTargets = (c: Pick<CanvasContent, "triggers">) => [...new Set(c.triggers.filter((t) => t.on === "click" && t.element).map((t) => t.element!))];
 
-/** Reading order: top to bottom, then left to right (elements within 3% of each other's top count as one row). */
+/** Visual (positional) reading order: top to bottom, then left to right (elements within 3% of each other's top count as one row). */
 export function readingOrder<E extends Pick<CanvasElement, "frame">>(elements: readonly E[]): E[] {
   return [...elements].sort((a, b) => (Math.abs(a.frame.y - b.frame.y) < 3 ? a.frame.x - b.frame.x : a.frame.y - b.frame.y));
+}
+
+type OrderSource = Pick<CanvasContent, "elements"> & Partial<Pick<CanvasContent, "triggers" | "focusOrder">>;
+
+/**
+ * Decorative: nothing for a screen reader to read (unlabeled lines and icons,
+ * decorative or missing pictures, shapes and text boxes without text, media
+ * without a file). Clickable elements never are. Decorative elements stay out
+ * of the reading order list and keep their place next to their neighbors.
+ */
+export function isDecorative(e: CanvasElement, interactive: boolean): boolean {
+  if (interactive) return false;
+  switch (e.kind) {
+    case "line":
+    case "icon":
+      return !e.label?.trim();
+    case "image":
+      return !e.image || e.image.decorative;
+    case "shape":
+    case "text":
+      return !plain(e.text) && !Object.values(e.states ?? {}).some((l) => !!l?.text && !!plain(l.text));
+    case "audio":
+      return !e.audio;
+    case "video":
+      return !e.video;
+    default:
+      return false;
+  }
+}
+
+/**
+ * The order screen readers read the canvas and Tab moves through it (the DOM
+ * order; layers and positions don't change). Without a focusOrder it's the
+ * visual order. With one: the listed elements in that order (unknown and
+ * repeated ids are ignored), then elements it doesn't list yet (new ones) in
+ * visual order. Unlisted decorative elements stay right after the element
+ * that comes before them visually, so phone stacking keeps them in place.
+ */
+export function canvasReadingOrder<C extends OrderSource>(c: C): C["elements"][number][] {
+  const pos = readingOrder(c.elements);
+  if (!c.focusOrder?.length) return pos;
+  const rank = new Map<string, number>();
+  const ids = new Set(c.elements.map((e) => e.id));
+  for (const id of c.focusOrder) if (ids.has(id) && !rank.has(id)) rank.set(id, rank.size);
+  const interactive = interactiveIds({ elements: c.elements, triggers: c.triggers ?? [] });
+  const deco = (e: CanvasElement) => isDecorative(e, interactive.has(e.id));
+  const out = [...pos.filter((e) => rank.has(e.id)).sort((a, b) => rank.get(a.id)! - rank.get(b.id)!), ...pos.filter((e) => !rank.has(e.id) && !deco(e))];
+  pos.forEach((e, i) => {
+    if (rank.has(e.id) || !deco(e)) return;
+    out.splice(i ? out.indexOf(pos[i - 1]!) + 1 : 0, 0, e);
+  });
+  return out;
+}
+
+export interface ReadingOrderInfo {
+  /** The author set an order (focusOrder has at least one id). */
+  custom: boolean;
+  /** The elements screen readers reach, in reading order (decorative ones left out). */
+  items: { element: CanvasElement; layer: number; fresh: boolean }[];
+  /** Ids of readable elements a custom order doesn't list yet (added since): they come last. */
+  fresh: string[];
+  /** Ids the order lists that aren't on the canvas any more (or are repeated). */
+  stale: string[];
+  /** The custom order is the same as the visual one. */
+  matchesVisual: boolean;
+}
+
+/** What the editor's Reading order panel and the MCP tools show. */
+export function readingOrderInfo(c: OrderSource): ReadingOrderInfo {
+  const interactive = interactiveIds({ elements: c.elements, triggers: c.triggers ?? [] });
+  const layer = new Map(c.elements.map((e, i) => [e.id, i]));
+  const listed = new Set<string>();
+  const stale: string[] = [];
+  for (const id of c.focusOrder ?? []) (layer.has(id) && !listed.has(id) ? listed.add(id) : stale.push(id));
+  const custom = !!c.focusOrder?.length;
+  const readable = (list: readonly CanvasElement[]) => list.filter((e) => !isDecorative(e, interactive.has(e.id)) || listed.has(e.id));
+  const items = readable(canvasReadingOrder(c)).map((e) => ({ element: e, layer: layer.get(e.id)!, fresh: custom && !listed.has(e.id) }));
+  const visual = readable(readingOrder(c.elements)).map((e) => e.id);
+  return { custom, items, fresh: items.filter((x) => x.fresh).map((x) => x.element.id), stale, matchesVisual: items.every((x, i) => x.element.id === visual[i]) };
+}
+
+/** A clean focusOrder: known ids only, each once. Undefined when nothing is left (the visual order). */
+export function cleanFocusOrder(order: readonly string[] | undefined, elements: readonly Pick<CanvasElement, "id">[]): string[] | undefined {
+  if (!order) return undefined;
+  const ids = new Set(elements.map((e) => e.id));
+  const out = [...new Set(order.filter((id) => ids.has(id)))];
+  return out.length ? out : undefined;
+}
+
+/** The focusOrder after moving an element to a 0-based place in the reading order list (every readable element gets listed). */
+export function moveInReadingOrder(c: OrderSource, id: string, to: number): string[] {
+  const ids = readingOrderInfo(c).items.map((x) => x.element.id);
+  const from = ids.indexOf(id);
+  if (from < 0) return ids;
+  ids.splice(from, 1);
+  ids.splice(Math.max(0, Math.min(to, ids.length)), 0, id);
+  return ids;
 }
 
 /** {{Variable name}} → its current value. */
@@ -259,6 +356,11 @@ export function analyzeCanvas(c: CanvasContent): CanvasProblem[] {
       if (a.do === "open-url" && !/^https?:\/\//i.test(a.url ?? "")) out.push({ severity: "error", code: "canvas-action-url", message: `${label} opens a web page without a valid address.`, trigger: t.id });
     }
   });
+  if (c.focusOrder?.length)
+    for (const id of readingOrderInfo(c).fresh) {
+      const i = els.get(id)!.i;
+      out.push({ severity: "warning", code: "canvas-reading-order-new", message: `"${elementName(c.elements[i]!, i)}" isn't in the custom reading order yet, so screen readers reach it last. Place it in the reading order (or reset to the visual order).`, element: id });
+    }
   const shown = new Set(c.triggers.flatMap((t) => t.actions.filter((a) => a.do === "show" || a.do === "toggle").map((a) => a.target)));
   for (const [id, { e, i }] of els) {
     const n = `"${elementName(e, i)}"`;

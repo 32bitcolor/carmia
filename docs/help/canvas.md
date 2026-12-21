@@ -39,6 +39,7 @@ Select a canvas block and choose **Open canvas editor** in its settings.
 - **Drag** an element to move it, and drag a corner or edge handle to resize it. Elements snap to the grid; hold **Alt** to place them freely, or turn **Snap to grid** off.
 - With an element selected, the **arrow keys** nudge it (**Shift** for a grid step), **Alt + arrows** resize it, **[** and **]** change its layer, and **Delete** removes it. **Position and size** in the side panel take exact numbers.
 - **Layers** lists everything, top layer first. The eye button sets whether an element **starts hidden**, and the arrows move it forward or back. Elements that start hidden are shown faded in the editor.
+- **Reading order**, the tab next to **Layers**, sets the order screen readers read the canvas and the **Tab** key moves through it (below).
 - **Preview** runs the real canvas, so you can click through it; **Restart** plays it again from the beginning.
 - The header lists **problems**: triggers pointing at elements that no longer exist, clickable elements with no label, hidden elements that nothing ever shows, and text sitting on a picture with no background.
 
@@ -71,10 +72,26 @@ Variables are numbers your triggers change and test, such as a score, how many t
 
 Under **Entrance**, choose how an element appears (fade, rise, slide, scale, blur) and when: seconds after the canvas comes into view. Learners who prefer reduced motion see everything straight away, without movement.
 
+## Reading order
+
+Layers decide what sits on top of what. The **reading order** decides what screen readers read first and where **Tab** goes next. By default it's the visual order: top to bottom, then left to right. When that isn't the order the canvas makes sense in (a caption that sits above its picture, a sidebar that should be read last, steps laid out in a zigzag), set it yourself:
+
+1. In the canvas editor, open the **Reading order** tab next to **Layers**. The list is numbered, first read first, and the same numbers appear on the canvas while the tab is open.
+2. Drag a row to a new place, or use its **Move earlier** and **Move later** arrows. With the keyboard, select a row and press **Alt + Up** or **Alt + Down**; the new position is announced.
+3. **Reset to visual order** goes back to top to bottom, left to right.
+
+How the canvas looks doesn't change: elements keep their positions and layers. Things to know:
+
+- **New elements** go to the end of a custom order. The panel marks them **New** and offers to keep them last, and **Check** lists them until you place them. A duplicate is read right after the original. Deleting an element takes it out of the order.
+- **Decorative elements** aren't in the list, because screen readers skip them: lines and icons without a label, images marked decorative, and shapes or text boxes with no text. Give one a label or text and it joins the list.
+- Elements that **start hidden** are in the list where they'll be read once a trigger shows them.
+- On phones without a phone layout, **Stack** lists the elements in reading order, so a custom order also sets the stacking order. A new phone layout also starts in reading order. Print and PDF follow it too.
+- AI assistants set it with `update_canvas` and `reading_order`: a list of element ids, or `visual` to reset it. The tool also returns the current order.
+
 ## Completion and small screens
 
 - The block counts as complete when a trigger says **complete**. With no such trigger it's complete once every clickable element has been clicked, or, with nothing to click, as soon as it's seen. A **Continue** block can wait for it.
-- On phones, **Stack** (the default) lists the elements top to bottom at normal text sizes. Decorative lines are left out and drawn outlines become plain boxes, because their positions no longer mean anything. **Scale** shrinks the whole canvas instead: use it only for diagrams that make no sense stacked. For full control, give the canvas a phone layout (below).
+- On phones, **Stack** (the default) lists the elements in reading order at normal text sizes. Decorative lines are left out and drawn outlines become plain boxes, because their positions no longer mean anything. **Scale** shrinks the whole canvas instead: use it only for diagrams that make no sense stacked. For full control, give the canvas a phone layout (below).
 
 ## Tablet and phone layouts
 
@@ -87,10 +104,10 @@ A canvas can have its own layout for tablets (screens 560 to 1024 pixels wide) a
 5. Change the layout's **Shape** above the canvas, or **Remove the phone layout** to go back to stacking or scaling.
 
 Text is larger on tablets and phones than the same canvas on a desktop, so it stays readable. **Preview** plays the layout for the device you've chosen, and **Check** warns about elements that stick out of the canvas in any layout. Triggers, states and the timeline are shared by every layout.
-- In print and PDF, every element is listed in reading order, including the ones learners reveal.
+- In print and PDF, every element is listed in reading order (yours, if you set one), including the ones learners reveal.
 
 ## Tips
 
-- Screen readers read the canvas top to bottom, left to right, so lay it out in that order.
+- Screen readers read the canvas top to bottom, left to right unless you set a **reading order**, so lay it out in that order or set one.
 - When something appears, it's announced to screen-reader users: keep revealed text short and self-contained.
 - AI assistants can build and edit canvases too, with the `update_canvas` tool.

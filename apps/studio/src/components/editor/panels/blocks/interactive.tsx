@@ -433,7 +433,7 @@ export function scenario() {
 
 export function canvas() {
   const { block } = usePanel();
-  const c = block.content as { elements: unknown[]; triggers: unknown[]; variables: unknown[] };
+  const c = block.content as { elements: unknown[]; triggers: unknown[]; variables: unknown[]; focusOrder?: string[] };
   const [title, setTitle] = useField<string>("title");
   const [aspect, setAspect] = useField<"16:9" | "3:2" | "4:3" | "1:1" | "4:5">("aspect");
   const [small, setSmall] = useField<"stack" | "scale">("small");
@@ -443,6 +443,9 @@ export function canvas() {
         <TextInput label="Title" value={title} onChange={(v) => setTitle(v ?? "")} hint="What the canvas is, for screen-reader users." />
         <p className="text-[12px] text-ink-3">
           {c.elements.length} elements · {c.triggers.length} triggers · {c.variables.length} variables. Design them in the canvas editor.
+        </p>
+        <p className="text-[12px] text-ink-3">
+          Reading order: {c.focusOrder?.length ? "custom" : "top to bottom, left to right"}. Change it on the canvas editor&rsquo;s Reading order tab.
         </p>
       </Section>
       <Section title="Size">

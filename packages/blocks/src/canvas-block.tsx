@@ -1,6 +1,6 @@
 import "@carmia/schema/labels/blocks";
 import {
-  accessibleName, canvasRatio, canvasText, clickElement, frameOn, hiddenOn, type CanvasDevice, clickTargets, completionRule, initialCanvasState, interactiveIds, readingOrder, runTriggers,
+  accessibleName, canvasRatio, canvasText, clickElement, frameOn, hiddenOn, type CanvasDevice, clickTargets, completionRule, canvasReadingOrder, initialCanvasState, interactiveIds, runTriggers,
   type BlockOf, type CanvasEffect, type CanvasElement, type CanvasState, type CanvasTrigger,
 } from "@carmia/schema";
 import { useMotionTokens } from "@carmia/motion";
@@ -261,7 +261,11 @@ export function CanvasStage({
   const dev = device ?? forced;
   const ratio = RATIO[c.aspect];
   const interactive = useMemo(() => interactiveIds(c), [c]);
-  const ordered = useMemo(() => readingOrder(c.elements.map((e, i) => ({ e, layer: i, frame: e.frame }))), [c.elements]);
+  // DOM order is the reading order (the author's, or top to bottom, left to right); z-index keeps the layer order.
+  const ordered = useMemo(() => {
+    const layer = new Map(c.elements.map((e, i) => [e.id, i]));
+    return canvasReadingOrder(c).map((e) => ({ e, layer: layer.get(e.id)! }));
+  }, [c]);
   return (
     <div
       className="cf-cv"

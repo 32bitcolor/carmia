@@ -25,3 +25,14 @@ describe("template sources", () => {
     expect(new Set(out.map((x) => x.id)).size).toBe(2);
   });
 });
+
+describe("canvas reading order", () => {
+  it("the focusOrder list follows its elements' fresh ids (other string lists don't change)", () => {
+    const src = [{ id: "c", type: "canvas", content: { elements: [{ id: "e1" }, { id: "e2" }], focusOrder: ["e2", "e1"], tags: ["e1"] } }];
+    const [c] = instantiate(src) as unknown as [{ content: { elements: { id: string }[]; focusOrder: string[]; tags: string[] } }];
+    const [e1, e2] = c.content.elements.map((e) => e.id);
+    expect(e1).not.toBe("e1");
+    expect(c.content.focusOrder).toEqual([e2, e1]);
+    expect(c.content.tags).toEqual(["e1"]);
+  });
+});

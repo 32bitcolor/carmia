@@ -1,6 +1,6 @@
 import { replaceInCourse, addBlock, addLesson, deleteBlock, findBlock, deleteLesson, duplicateBlock, moveBlock, moveLesson, readCourse, setBlockField, updateBlock, updateLesson, copyBlocks, deleteBlocks, duplicateBlocks, duplicateLesson, moveBlocks, styleBlocks, blocksToClipboard, pasteBlocks } from "@carmia/collab";
 import { deleteTemplate, listTemplates, saveTemplate, templateBlocks, templateWithBlocks } from "../../block-templates";
-import { BLOCK_SCHEMAS, Block, analyzeCanvas, stackedPhoneLayout } from "@carmia/schema";
+import { BLOCK_SCHEMAS, Block, analyzeCanvas, elementName, readingOrderInfo, stackedPhoneLayout } from "@carmia/schema";
 import { z } from "zod";
 import { readLiveCourse } from "../../live-docs";
 import { BlockArg, LessonArg, type LessonArgs, type ToolContext, defined, explain, ok, prepBlock, withIds } from "../shared";
@@ -245,7 +245,7 @@ export function registerContentTools({ user, tool, live, assertCourse }: ToolCon
     {
       title: "Update a custom canvas",
       description:
-        "Edit a 'canvas' block piece by piece instead of resending it whole. Operations run in this order: settings, variables, remove, add, update, then device layouts. Elements and triggers you add keep the ids you give them (give elements ids so triggers can point at them). update_* entries are { id, ...fields } and merge shallowly (a nested object such as frame, states, entrance or devices is replaced whole). Device layouts: a canvas can have a tablet layout (screens 560-1024 px) and a phone layout (under 560 px) where each element has its own frame (devices.tablet.frame / devices.phone.frame, in % of that layout's canvas) or is hidden (devices.phone.hide). Use phone_layout: 'auto' to start one as a single stacked column, then adjust frames with update_elements. Returns the canvas's problems (broken references, missing labels, elements nothing shows, elements off a layout's canvas).",
+        "Edit a 'canvas' block piece by piece instead of resending it whole. Operations run in this order: settings, variables, remove, add, update, then device layouts. Elements and triggers you add keep the ids you give them (give elements ids so triggers can point at them). update_* entries are { id, ...fields } and merge shallowly (a nested object such as frame, states, entrance or devices is replaced whole). Device layouts: a canvas can have a tablet layout (screens 560-1024 px) and a phone layout (under 560 px) where each element has its own frame (devices.tablet.frame / devices.phone.frame, in % of that layout's canvas) or is hidden (devices.phone.hide). Use phone_layout: 'auto' to start one as a single stacked column, then adjust frames with update_elements. Reading order (what screen readers read and Tab reaches, in order; layers and positions don't change): reading_order takes element ids in the order they should be read (applied after add and remove, so new ids work; elements you leave out are read after them), or 'visual' to go back to top to bottom, left to right. Removed elements leave the order by themselves. Returns the canvas's reading order (custom or visual, decorative elements left out, 'new' marks elements a custom order doesn't list yet) and its problems (broken references, missing labels, elements nothing shows, elements off a layout's canvas, new elements missing from a custom reading order). Call it with only course_id and block_id to read the reading order without changing anything.",
       inputSchema: {
         course_id: z.string(),
         block_id: z.string(),
@@ -262,15 +262,21 @@ export function registerContentTools({ user, tool, live, assertCourse }: ToolCon
         add_triggers: z.array(z.record(z.string(), z.unknown())).optional(),
         update_triggers: z.array(z.record(z.string(), z.unknown())).optional(),
         remove_triggers: z.array(z.string()).optional(),
+        reading_order: z
+          .union([z.array(z.string()).max(40), z.literal("visual")])
+          .optional()
+          .describe("Element ids in screen-reader and Tab order (a custom reading order), or 'visual' for top to bottom, left to right. Decorative elements needn't be listed"),
       },
     },
     async (args: {
       course_id: string; block_id: string; settings?: Record<string, unknown>; variables?: Record<string, unknown>[];
       add_elements?: Record<string, unknown>[]; update_elements?: Record<string, unknown>[]; remove_elements?: string[];
       add_triggers?: Record<string, unknown>[]; update_triggers?: Record<string, unknown>[]; remove_triggers?: string[];
-      tablet_layout?: { aspect: string } | "remove"; phone_layout?: "auto" | { aspect: string } | "remove";
+      tablet_layout?: { aspect: string } | "remove"; phone_layout?: "auto" | { aspect: string } | "remove"; reading_order?: string[] | "visual";
     }) => {
-      const problems = await live(
+      // Called with nothing to change, it only reads (the reading order and the problems).
+      const changes = Object.entries(args).some(([k, v]) => k !== "course_id" && k !== "block_id" && v !== undefined);
+      const { problems, order } = await live(
         args.course_id,
         (doc) => {
           const block = readCourse(doc).lessons.flatMap((l) => l.blocks).find((b) => b.id === args.block_id);
@@ -291,6 +297,15 @@ export function registerContentTools({ user, tool, live, assertCourse }: ToolCon
           c.triggers = c.triggers.filter((t) => !dropT.has(t.id as string));
           c.elements.push(...withIds(args.add_elements ?? []));
           c.triggers.push(...withIds(args.add_triggers ?? []));
+          // Reading order: removed elements leave it; a new one replaces it (after adds, so new ids can be placed).
+          const known = new Set(c.elements.map((e) => e.id as string));
+          if (args.reading_order === "visual") delete c.focusOrder;
+          else if (args.reading_order) {
+            const unknown = args.reading_order.filter((id) => !known.has(id));
+            if (unknown.length) throw new Error(`reading_order lists ids that aren't on this canvas: ${unknown.join(", ")}.`);
+            c.focusOrder = [...new Set(args.reading_order)];
+          } else if (Array.isArray(c.focusOrder)) c.focusOrder = (c.focusOrder as string[]).filter((id) => known.has(id));
+          if (Array.isArray(c.focusOrder) && !c.focusOrder.length) delete c.focusOrder;
           const patch = (list: Record<string, unknown>[], updates: Record<string, unknown>[] | undefined, what: string) => {
             for (const u of updates ?? []) {
               const i = list.findIndex((x) => x.id === u.id);
@@ -316,13 +331,19 @@ export function registerContentTools({ user, tool, live, assertCourse }: ToolCon
             for (const e of c.elements) e.devices = { ...(e.devices as Record<string, unknown> | undefined), phone: auto.frames[e.id as string] ?? {} };
           } else if (args.phone_layout) devices.phone = { aspect: args.phone_layout.aspect };
           c.devices = devices;
-          setBlockField(doc, args.block_id, ["content"], c);
+          if (changes) setBlockField(doc, args.block_id, ["content"], c);
           const after = readCourse(doc).lessons.flatMap((l) => l.blocks).find((b) => b.id === args.block_id);
-          return after?.type === "canvas" ? analyzeCanvas(after.content) : [];
+          if (after?.type !== "canvas") return { problems: [], order: undefined };
+          const info = readingOrderInfo(after.content);
+          return {
+            problems: analyzeCanvas(after.content),
+            order: { mode: info.custom ? "custom" : "visual", elements: info.items.map((x) => ({ id: x.element.id, name: elementName(x.element, x.layer), ...(x.fresh && { new: true }) })) },
+          };
         },
-        true,
+        changes,
       );
-      return ok({ updated: args.block_id, problems }, problems.length ? "Saved. Fix these problems next:" : "Saved. No problems found.");
+      const said = changes ? "Saved." : "Nothing changed.";
+      return ok({ ...(changes ? { updated: args.block_id } : { block_id: args.block_id }), reading_order: order, problems }, problems.length ? `${said} Fix these problems next:` : `${said} No problems found.`);
     },
   );
 

@@ -4,12 +4,13 @@ import { CanvasBlock, CanvasDeviceContext, CanvasStage } from "@carmia/blocks/ca
 import { RuntimeProvider } from "@carmia/blocks";
 import type { ThemeTokens } from "@carmia/design";
 import { MotionProvider } from "@carmia/motion";
-import { analyzeCanvas, canvasRatio, elementName, frameOn, hiddenOn, initialCanvasState, stackedPhoneLayout, type BlockOf, type CanvasDevice, type CanvasElement } from "@carmia/schema";
+import { analyzeCanvas, canvasRatio, cleanFocusOrder, elementName, frameOn, hiddenOn, initialCanvasState, readingOrderInfo, stackedPhoneLayout, type BlockOf, type CanvasDevice, type CanvasElement } from "@carmia/schema";
 import { AlertTriangle, Grid3x3, Pause, Play, RotateCcw, Shapes, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { SchemaForm, type CanvasRefs, type FormOps } from "./SchemaForm";
 import { canvasFormSchemas, clamp, DEVICE_ICON, DEVICE_LABEL, DEVICE_WIDTH, KIND_ICON, KIND_LABEL, newElement, round, summarizeTriggerItem, tidy, uid, type Content, type Frame, type Handle, type Kind, type StateName } from "./canvas/canvas-model";
-import { btn, CanvasLayers, DeviceLayoutBar, ElementPanel } from "./canvas/CanvasPanels";
+import { btn, DeviceLayoutBar, ElementPanel } from "./canvas/CanvasPanels";
+import { CanvasSidePanel, type SideTab } from "./canvas/CanvasReadingOrder";
 
 /**
  * The custom canvas editor: the real canvas renderer with selection boxes on
@@ -31,6 +32,7 @@ export function CanvasEditor({
   const [showProblems, setShowProblems] = useState(false);
   const [draft, setDraft] = useState<{ id: string; frame: Frame } | null>(null);
   const [device, setDevice] = useState<CanvasDevice>("desktop");
+  const [sideTab, setSideTab] = useState<SideTab>("layers");
   const overlay = useRef<HTMLDivElement>(null);
   // A device without its own layout shows what learners get there today, and offers to make one.
   const hasLayout = device === "desktop" || !!content.devices?.[device];
@@ -68,6 +70,8 @@ export function CanvasEditor({
     return i < 0 ? "(no element)" : `“${elementName(content.elements[i]!, i)}”`;
   }, [content.elements]);
   const problems = useMemo(() => analyzeCanvas(content), [content]);
+  /** Reading-order numbers, shown on the stage while the Reading order tab is open. */
+  const readNumber = useMemo(() => (sideTab === "order" ? new Map(readingOrderInfo(content).items.map((x, i) => [x.element.id, i + 1])) : null), [content, sideTab]);
   /** Row titles in the triggers list: triggers, their actions and their conditions. */
   const summarize = useCallback((item: unknown) => summarizeTriggerItem(item, nameOf, content.variables), [content.variables, nameOf]);
 
@@ -90,6 +94,8 @@ export function CanvasEditor({
       .map((t) => ({ ...t, actions: t.actions.filter((a) => a.target !== id) }))
       .filter((t) => t.actions.length > 0);
     if (triggers.length !== content.triggers.length || triggers.some((t, i) => t.actions.length !== content.triggers[i]?.actions.length)) ops.set(["content", "triggers"], triggers);
+    // A custom reading order forgets it too.
+    if (content.focusOrder?.includes(id)) ops.set(["content", "focusOrder"], cleanFocusOrder(content.focusOrder.filter((x) => x !== id), content.elements));
     if (selected === id) setSelected(null);
   };
   const duplicate = (id: string) => {
@@ -104,6 +110,12 @@ export function CanvasEditor({
     writeElements((els) => {
       els.splice(els.findIndex((e) => e.id === id) + 1, 0, copy);
     });
+    // In a custom reading order the copy is read right after the original.
+    if (content.focusOrder?.length) {
+      const order = readingOrderInfo(content).items.map((x) => x.element.id);
+      const at = order.indexOf(id);
+      if (at >= 0) ops.set(["content", "focusOrder"], [...order.slice(0, at + 1), copy.id, ...order.slice(at + 1)]);
+    }
     setSelected(copy.id);
   };
   /** Layer order: +1 forward, -1 back, Infinity to the front, -Infinity to the back. */
@@ -320,7 +332,7 @@ export function CanvasEditor({
 
       <div className="grid min-h-0 grid-cols-[230px_1fr_380px]">
         {/* ------------------------------------------------------------ layers */}
-        <CanvasLayers content={content} device={device} selected={selected} readOnly={readOnly} ops={ops} onSelect={(id) => (setSelected(id), setTab("element"), setPreview(false))} restack={restack} />
+        <CanvasSidePanel tab={sideTab} setTab={setSideTab} content={content} device={device} selected={selected} readOnly={readOnly} ops={ops} onSelect={(id) => (setSelected(id), setTab("element"), setPreview(false))} restack={restack} />
 
         {/* ------------------------------------------------------------- stage */}
         <div className="min-h-0 overflow-auto bg-canvas px-8 py-8" onPointerDown={(e) => e.target === e.currentTarget && setSelected(null)}>
@@ -367,6 +379,11 @@ export function CanvasEditor({
                             handles.map((h) => (
                               <span key={h} aria-hidden data-handle={h} className={`absolute size-3 rounded-sm border-2 border-white bg-accent shadow ${handlePos[h]}`} onPointerDown={(ev) => startDrag(ev, e.id, h)} />
                             ))}
+                          {readNumber?.has(e.id) && (
+                            <span aria-hidden data-read-number className="pointer-events-none absolute -left-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-[10.5px] font-bold tabular-nums text-white shadow">
+                              {readNumber.get(e.id)}
+                            </span>
+                          )}
                           {on && draft && <span className="pointer-events-none absolute -top-6 left-0 whitespace-nowrap rounded bg-ink px-1.5 py-0.5 text-[11px] font-semibold text-white">{`${Math.round(f.x)}, ${Math.round(f.y)} · ${Math.round(f.w)} × ${Math.round(f.h)}`}</span>}
                         </div>
                       );

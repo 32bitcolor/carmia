@@ -9,11 +9,11 @@ import { canvasFormSchemas, clamp, describeTrigger, DEVICE_LABEL, KIND_ICON, STA
 export const btn = "btn-ghost h-8 border border-line px-2.5 text-[12.5px]";
 const icon = "grid size-7 place-items-center rounded text-ink-3 hover:bg-black/5 disabled:opacity-30";
 
-/** Layers, top first: select, starts hidden, forward and back. */
+/** Layers, top first: select, starts hidden, forward and back (inside the side panel's Layers tab). */
 export function CanvasLayers({ content, device, selected, readOnly, ops, onSelect, restack }: { content: Content; device: CanvasDevice; selected: string | null; readOnly: boolean; ops: FormOps; onSelect: (id: string) => void; restack: (id: string, by: number) => void }) {
   const layers = [...content.elements].map((e, i) => ({ e, i })).reverse();
   return (
-    <aside aria-label="Layers" className="flex min-h-0 flex-col border-r border-line">
+    <div className="flex min-h-0 flex-1 flex-col">
       <h3 className="px-3 pb-1 pt-3 text-[11px] font-semibold tracking-wide text-ink-3">LAYERS · TOP FIRST</h3>
       <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-1.5 pb-3">
         {layers.map(({ e, i }) => {
@@ -44,7 +44,7 @@ export function CanvasLayers({ content, device, selected, readOnly, ops, onSelec
         })}
         {content.elements.length === 0 && <li className="px-2 py-6 text-center text-[12.5px] text-ink-3">Nothing here yet: add an element from the toolbar.</li>}
       </ul>
-    </aside>
+    </div>
   );
 }
 
