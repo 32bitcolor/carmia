@@ -16,25 +16,35 @@ Upload `carmia-capture-<version>.zip`. The manifest's version must be higher tha
 
 **Description:**
 
-> Carmia Capture takes screenshots of web apps for your Carmia courses, and keeps them up to date when the app changes.
+> Screenshots in software training go stale every release. Carmia Capture keeps them current.
 >
-> Instead of a flat image, each capture is the real screen saved as HTML. In Carmia you can change any word on it, hide or blur personal details, and turn it into an image for your course.
+> Carmia Capture saves the screens of any web app as real web pages, not flat pictures. They stay sharp at any size. You can change any word without retaking the screenshot, and recapture the screen when the app changes.
 >
-> When the app changes, recapture the screen. Carmia carries your edits over and shows the old and new screens before and after, so you choose what to keep. Every course that uses the screen is updated.
+> CAPTURE AS YOU CLICK
+> • Use the app as usual: every click saves the screen just before the click, and marks what you clicked.
+> • Prefer to choose? Capture with the bar's button, Shift+click, or Alt+Shift+C (handy for open menus).
+> • Sessions follow you across pages, new tabs and pop-up windows. The capture bar is never in the capture.
+> • Need a plain picture instead (a video or a remote desktop)? Switch to screenshot mode at any time.
 >
-> HOW IT WORKS
-> • Connect the extension to your own Carmia server with an access token from AI connections.
-> • Open the app you're documenting and start a capture session from the toolbar icon.
-> • Click through the app: each click captures the screen. Shift+click captures without clicking through, and Alt+Shift+C captures the screen you're on.
-> • Finish, and the screens are in your Carmia library, ready to edit and use.
+> EDIT WITHOUT RETAKING
+> In Carmia, change any text on a captured screen, hide or blur personal details, replace images, and keep dates current. Then save the screen as a high-resolution image for your course.
+>
+> RECAPTURE WHEN THE APP CHANGES
+> Take a screen, or a whole collection, again. Carmia carries your edits over to the new screen and lists any it can't place. Compare the old and new screens with a before-and-after slider, then keep or discard the new one.
 >
 > PRIVATE BY DESIGN
-> • Captures go only to the Carmia server you connect, which you or your organization run.
-> • The extension asks for access to a site only when you capture it, and only after you allow it.
+> • Captures go only to the Carmia server you connect: one you or your organization run.
+> • The extension asks for access to a site only when you first capture it, and only with your OK.
 > • No analytics, no ads, no tracking.
 >
-> Carmia Capture requires a Carmia server. Carmia is free, open-source course authoring that you host yourself: https://www.carmia.io
-> Source code: https://github.com/32bitcolor/carmia (MIT)
+> GETTING STARTED
+> 1. In Carmia, open AI connections and create a personal token.
+> 2. Select the Carmia Capture icon, enter your Carmia address and paste the token.
+> 3. Open the app you're documenting, select the icon, choose a collection, and start capturing.
+>
+> Carmia Capture needs a Carmia server. Carmia is free, open-source course authoring that you host yourself: https://www.carmia.io
+> Help: https://web.carmia.io/help/web-captures
+> Source code: https://github.com/32bitcolor/carmia
 
 **Category:** Productivity → Workflow & Planning (or "Tools")
 **Language:** English (United States)
