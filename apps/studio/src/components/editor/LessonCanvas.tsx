@@ -8,6 +8,8 @@ import { ArrowDown, ArrowUp, BookmarkPlus, Check, Copy, GripVertical, Link2, Plu
 import { Reorder, useDragControls } from "motion/react";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { BLOCK_ICONS, BlockPicker } from "./BlockPicker";
+import { BlockMoreMenu } from "./BlockMoreMenu";
+import type { BlockClipboardActions } from "./workspace/use-block-clipboard";
 
 export interface CanvasActions {
   insert: (type: BlockType, index: number) => void;
@@ -99,7 +101,7 @@ export interface ManageState {
  * block only (unchanged blocks keep the same object, see structural sharing in editor/CourseWorkspace).
  */
 const EditableBlock = memo(function EditableBlock({
-  block, index, count, selected, onSelect, actions, onOpenSettings, onDragStart, onDragEnd, pickerOpen, setPickerAt, manage, slide, fileOver, upload,
+  block, index, count, selected, onSelect, actions, onOpenSettings, onDragStart, onDragEnd, pickerOpen, setPickerAt, manage, slide, fileOver, upload, clipboard,
 }: {
   block: Block; index: number; count: number; selected: boolean; onSelect: (id: string) => void; actions: CanvasActions; onOpenSettings: () => void;
   onDragStart: (id: string) => void; onDragEnd: (id: string) => void; pickerOpen: boolean; setPickerAt: (i: number | null) => void; manage?: ManageState;
@@ -109,6 +111,8 @@ const EditableBlock = memo(function EditableBlock({
   fileOver?: boolean;
   /** Its file is uploading (dropped onto the lesson or onto the block). */
   upload?: Upload;
+  /** Copy, cut and paste blocks (the toolbar's More menu). */
+  clipboard?: BlockClipboardActions;
 }) {
   const select = () => onSelect(block.id);
   const controls = useDragControls();
@@ -194,6 +198,7 @@ const EditableBlock = memo(function EditableBlock({
         <button type="button" className="ed-tool" aria-label="Save as template" title="Save as template" onClick={() => actions.saveTemplate(block.id)}>
           <BookmarkPlus size={14} />
         </button>
+        {clipboard && <BlockMoreMenu blockId={block.id} label={meta.label} clipboard={clipboard} />}
         <button type="button" className="ed-tool ed-tool--danger" aria-label="Delete" onClick={() => actions.remove(block.id)}>
           <Trash2 size={14} />
         </button>
@@ -219,7 +224,7 @@ const EditableBlock = memo(function EditableBlock({
  * toolbar, drag-to-reorder (by the grip) and inserters between blocks.
  */
 export function LessonCanvas({
-  blocks, selectedId, onSelect, actions, onOpenSettings, pickerAt, setPickerAt, manage, firstSlide, uploads = {},
+  blocks, selectedId, onSelect, actions, onOpenSettings, pickerAt, setPickerAt, manage, firstSlide, uploads = {}, clipboard,
 }: {
   blocks: Block[]; selectedId: string | null; onSelect: (id: string) => void; actions: CanvasActions; onOpenSettings: () => void;
   pickerAt: number | null; setPickerAt: (i: number | null) => void; manage?: ManageState;
@@ -227,6 +232,8 @@ export function LessonCanvas({
   uploads?: Record<string, Upload>;
   /** Training Decks: the number of this lesson's first slide (blocks are labeled with the slide they start). */
   firstSlide?: number;
+  /** Copy, cut and paste blocks. */
+  clipboard?: BlockClipboardActions;
 }) {
   // Local order while dragging; committed to the document on drop.
   const ids = blocks.map((b) => b.id);
@@ -313,6 +320,7 @@ export function LessonCanvas({
             slide={slides.get(id)}
             fileOver={!!drop && "replace" in drop && drop.replace === id}
             upload={uploads[id]}
+            clipboard={clipboard}
           />
         ))}
       </Reorder.Group>

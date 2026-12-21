@@ -111,9 +111,9 @@ export function clipboardText(c: BlockClipboard): string {
     .map((b) => {
       parts.length = 0;
       walk(b.content);
-      return parts.join("\n");
+      // A block with no words (an image, a divider) still shows up, so the text never comes out empty.
+      return parts.join("\n") || `[${BLOCK_CATALOG[b.type as keyof typeof BLOCK_CATALOG]?.label ?? b.type}]`;
     })
-    .filter(Boolean)
     .join("\n\n");
 }
 

@@ -22,7 +22,7 @@ Group lessons under headings in the course menu, as Rise's sections do. Select *
 
 ## Working with blocks
 
-Click a block to select it. Its toolbar lets you drag it (grip), open its settings, move it up or down, duplicate it, **save it as a template**, or delete it.
+Click a block to select it. Its toolbar lets you drag it (grip), open its settings, move it up or down, duplicate it, **save it as a template**, or delete it. Its **⋯ More block actions** menu has **Copy**, **Cut** and **Paste after this block** (see [Copy and paste blocks](#copy-and-paste-blocks)).
 
 - **Layout** switches the block's design (for example a statement's *bold*, *rule*, *band* or *marker*) without losing content.
 - **Content** holds every field, including ones you can't type on the canvas (image alt text, quiz answers, links).
@@ -36,17 +36,41 @@ To replace a file instead, drag one file onto the middle of a block of the same 
 
 **Undo** takes back a whole drop at once. Large video (up to 1 GB) and audio (up to 300 MB) is sent in parts, so a dropped connection picks up where it stopped: keep the page open until it finishes.
 
+## Copy and paste blocks
+
+Copy blocks and paste them into another lesson, another course, or a course open in another browser tab, as you would in Rise.
+
+1. Select a block (or tick several in [Manage blocks](#manage-blocks)). If you're typing in it, press <kbd>Esc</kbd> first: that leaves the text and keeps the block selected.
+2. Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to copy, or <kbd>Ctrl</kbd>+<kbd>X</kbd> to cut. The block menu (**⋯** on the block toolbar) has **Copy** and **Cut** too.
+3. Open the lesson to paste into, in this course or any other, and select the block the copies should follow. Press <kbd>Ctrl</kbd>+<kbd>V</kbd>, or choose **Paste after this block** in its menu. With no block selected, they go at the end of the lesson.
+
+The pasted blocks are new copies with their own ids, and the first one is selected. A paste (or a cut) is one undo step: <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes it back.
+
+What comes along:
+
+- **Images, video, audio and files** keep working: they stay where they were uploaded, and every course on this Carmia can use them.
+- **Question banks** a knowledge check draws from are added to the course, unless it already has them.
+- **Glossary terms and footnotes** the text links to are added too. If the course already defines the same term, the pasted text links to that entry instead of adding it twice.
+- **Links to lessons** (buttons, triggers, text links) still point at the lessons of the course you copied from. When you paste into another course, a message says so, and **Check** lists the links to point at a lesson here.
+
+A message also tells you when something doesn't fit where you pasted. For example, **Continue** buttons don't show in a [Training Deck](/help/training-decks), and blocks copied from another Carmia server, or a newer version, can't be pasted. Copy that course's blocks by exporting it and importing it instead.
+
+The copied blocks also go on your computer's clipboard as text. Pasting into an email or a document gives you their words. While you're typing in a block or a field, <kbd>Ctrl</kbd>+<kbd>C</kbd> and <kbd>Ctrl</kbd>+<kbd>V</kbd> copy and paste text as usual, and so does copying text you've highlighted with the mouse.
+
+AI assistants copy blocks between courses with `copy_blocks` (see the [MCP tool reference](/help/mcp-reference)).
+
 ## Manage blocks
 
 To work on several blocks at once, choose **Manage blocks** above the lesson. Every block becomes a checkbox: click blocks to tick them, or Shift-click to tick a run of them. Then:
 
+- **Copy**, **Cut** and **Paste**: the [block clipboard](#copy-and-paste-blocks). Paste puts the blocks after the last ticked block (or at the end of the lesson), and the pasted blocks become the selection. Use it to copy blocks into another course.
 - **Duplicate**: copies of the ticked blocks go after the last one (and become the selection).
 - **Move to…** or **Copy to…** another lesson: the blocks go to the end of it, in order.
 - **Style**: give them all the same background surface and top and bottom spacing.
 - **Save as template**: reuse them in this or any other course.
 - **Delete**.
 
-Each action is a single undo step. <kbd>Ctrl</kbd>+<kbd>A</kbd> ticks every block, <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicates the ticked ones, <kbd>Delete</kbd> deletes them, and <kbd>Esc</kbd> or **Done** leaves the mode.
+Each action is a single undo step. <kbd>Ctrl</kbd>+<kbd>A</kbd> ticks every block, <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>X</kbd> and <kbd>V</kbd> copy, cut and paste, <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicates the ticked ones, <kbd>Delete</kbd> deletes them, and <kbd>Esc</kbd> or **Done** leaves the mode.
 
 ## Lists you can paste
 
@@ -79,14 +103,17 @@ Several people can edit a course at once. Their avatars appear in the header, an
 | <kbd>/</kbd> | Insert a block below the selected one |
 | <kbd>↑</kbd> <kbd>↓</kbd> | Select the previous or next block |
 | <kbd>Alt</kbd> + <kbd>↑</kbd> <kbd>↓</kbd> | Move the selected block |
+| <kbd>Ctrl</kbd> + <kbd>C</kbd> | Copy the selected block (or the ticked blocks in Manage blocks) |
+| <kbd>Ctrl</kbd> + <kbd>X</kbd> | Cut the selected block (or the ticked blocks) |
+| <kbd>Ctrl</kbd> + <kbd>V</kbd> | Paste copied blocks after the selected block, or at the end of the lesson |
 | <kbd>Ctrl</kbd> + <kbd>D</kbd> | Duplicate the selected block |
 | <kbd>Delete</kbd> | Delete the selected block |
 | <kbd>Ctrl</kbd> + <kbd>Z</kbd> | Undo |
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> or <kbd>Ctrl</kbd> + <kbd>Y</kbd> | Redo |
 | <kbd>Ctrl</kbd> + <kbd>H</kbd> or <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd> | Find and replace |
-| <kbd>Esc</kbd> | Deselect |
+| <kbd>Esc</kbd> | Stop typing in a block (it stays selected); press again to deselect |
 
-On a Mac, use <kbd>⌘</kbd> for <kbd>Ctrl</kbd>. Block shortcuts don't fire while you're typing in a text field. You can hide the hints under the lesson in [your preferences](/help/your-account).
+On a Mac, use <kbd>⌘</kbd> for <kbd>Ctrl</kbd>. Block shortcuts don't fire while you're typing in a text field: there, <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>X</kbd> and <kbd>V</kbd> work on text. You can hide the hints under the lesson in [your preferences](/help/your-account).
 
 ## Preview
 
