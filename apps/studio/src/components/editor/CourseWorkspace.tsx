@@ -33,6 +33,8 @@ import { EditorTopBar } from "./workspace/EditorTopBar";
 import { LessonPage, ManageBlocksControl, PendingImagesBanner, ShortcutHints } from "./workspace/LessonPane";
 import { SidePanelsHost, visiblePanels } from "./workspace/SidePanelsHost";
 import { WorkspaceDialogs } from "./workspace/WorkspaceDialogs";
+import { useDeckEditor } from "./deck/use-deck-editor";
+import { DeckEditor, DeckViewToggle } from "./deck/DeckEditor";
 
 export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = DEFAULT_PREFERENCES, startWithComments = false, startWithShare = false, startAt, access = "edit" }: { courseId: string; startAt?: { lessonId: string; blockId?: string }; collabUrl: string; user: { id: string; name: string; role: string }; kits?: KitOption[]; prefs?: Preferences; startWithComments?: boolean; startWithShare?: boolean; access?: "view" | "edit" | "manage" }) {
   const { doc, course, status, synced, peers, provider, undo, stack } = useCourseDoc(courseId, collabUrl, user);
@@ -73,6 +75,24 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   const { managed, setManaged, manageState, manageActions } = useManageBlocks({ doc, course, lesson, safe, step, notify, saveTemplate });
   const { show: showDialog } = dialogs;
   const openFind = useCallback(() => showDialog("find"), [showDialog]);
+  // Training Decks: one slide at a time (or the stacked lesson), with the notes underneath.
+  const deck = useDeckEditor({
+    doc,
+    course,
+    lesson,
+    userId: user.id,
+    active: course?.format === "deck" && view === "lesson" && !!lesson && lesson.type !== "quiz",
+    readOnly,
+    overlayOpen: dialogs.is("preview") || dialogs.is("scenarioMap") || dialogs.is("canvasEditor"),
+    selectedId,
+    setSelectedId,
+    setLessonId,
+    setPickerAt,
+    base: actions,
+    safe,
+    step,
+    notify,
+  });
   useEditorShortcuts({
     undo,
     actions,
@@ -119,7 +139,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
 
         {/* ------------------------------------------------------------- canvas */}
         <main
-          className="min-h-0 overflow-y-auto bg-canvas px-6 py-6 max-md:px-3 max-md:py-4 max-sm:px-1.5"
+          className={deck.slideView ? "min-h-0 overflow-hidden bg-canvas" : "min-h-0 overflow-y-auto bg-canvas px-6 py-6 max-md:px-3 max-md:py-4 max-sm:px-1.5"}
           aria-label="Lesson canvas"
           onPointerDown={(e) => e.target === e.currentTarget && setSelectedId(null)}
         >
@@ -136,9 +156,31 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
               bankOps={bankOps}
               library={library}
             />
+          ) : deck.slideView ? (
+            <>
+              <style>{peerHighlightCss(peers)}</style>
+              <DeckEditor
+                deck={deck}
+                course={course}
+                lesson={lesson}
+                theme={theme}
+                readOnly={readOnly}
+                bridge={bridge}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+                onOpenSettings={panels.openSettings}
+                pickerAt={pickerAt}
+                setPickerAt={setPickerAt}
+                uploads={uploads}
+                comments={panels.commentsOpen ? { counts: commentCounts, active: commentTarget ?? undefined, onComment: (id) => (setCommentTarget(id), setSelectedId(id)) } : null}
+                peers={peers}
+                updateLesson={(patch) => safe(updateLesson)(doc, lesson.id, patch)}
+              />
+            </>
           ) : (
             <>
               <style>{peerHighlightCss(peers)}</style>
+              {course.format === "deck" && lesson.type !== "quiz" && <div className="mx-auto mb-2 flex max-w-[1180px]"><DeckViewToggle view={deck.view} onChange={deck.setView} /></div>}
               {!readOnly && lesson.type !== "quiz" && lesson.blocks.length > 0 && (
                 <ManageBlocksControl course={course} lesson={lesson} managed={managed} actions={manageActions} setManaged={setManaged} onStart={() => (setManaged(new Set()), setSelectedId(null), panels.setInspector(false))} />
               )}

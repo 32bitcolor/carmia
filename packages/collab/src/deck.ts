@@ -120,7 +120,7 @@ export function duplicateSlide(doc: Y.Doc, slideBlockId: string): string {
     closeBefore(blocks, slide.end + 1);
     const ids = json.map((b, i) => addBlock(doc, lessonId, { ...b, id: undefined }, slide.end + 1 + i));
     joinAll(blockList(findLesson(doc, lessonId)), ids);
-    first = ids.find((id, i) => json[i]!.type !== "continue") ?? ids[0]!;
+    first = ids.find((_, i) => json[i]!.type !== "continue") ?? ids[0]!;
   });
   return first;
 }

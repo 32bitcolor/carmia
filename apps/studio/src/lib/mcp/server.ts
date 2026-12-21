@@ -10,6 +10,7 @@ import { registerFolderTools } from "./tools/folders";
 import { registerBrandTools } from "./tools/brand";
 import { registerQuizTools } from "./tools/quizzes";
 import { registerContentTools } from "./tools/content";
+import { registerDeckTools } from "./tools/deck";
 import { registerMediaTools } from "./tools/media";
 import { registerCaptureTools } from "./tools/captures";
 import { registerCaptureEditingTools } from "./tools/capture-editing";
@@ -32,6 +33,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
   registerBrandTools(ctx);
   registerQuizTools(ctx);
   registerContentTools(ctx);
+  registerDeckTools(ctx);
   registerMediaTools(ctx);
   registerCaptureTools(ctx);
   registerCaptureEditingTools(ctx);
