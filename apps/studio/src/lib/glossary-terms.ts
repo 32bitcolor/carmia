@@ -17,6 +17,8 @@ export interface GlossaryEntry {
 }
 
 export const MAX_ENTRIES = 5000;
+/** Languages one term can have translations in. */
+export const MAX_LANGUAGES = 200;
 const MAX_TEXT = 300;
 
 const clean = (s: unknown, max = MAX_TEXT) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -44,6 +46,7 @@ export function normalizeEntries(raw: unknown): GlossaryEntry[] {
         if (!tag) throw new Error(`"${k}" isn't a language tag (try fr, de, es-MX…).`);
         if (text) translations[tag] = text;
       }
+    if (Object.keys(translations).length > MAX_LANGUAGES) throw new Error(`A term can have translations in up to ${MAX_LANGUAGES} languages.`);
     const key = term.toLocaleLowerCase();
     const prev = byTerm.get(key);
     const note = clean(x.note, 500);
@@ -122,16 +125,18 @@ export function glossaryFromCsv(text: string): { sourceLocale: string; entries: 
     let dnt = false;
     let note = "";
     for (const c of cols) {
-      const v = (r[c.i] ?? "").trim();
+      const v = unguard((r[c.i] ?? "").trim());
       if (c.kind === "dnt") dnt = YES.test(v);
       else if (c.kind === "note") note = v;
       else if (v) translations[c.tag] = v;
     }
-    return { term: r[0] ?? "", translations, dnt, note };
+    return { term: unguard(r[0] ?? ""), translations, dnt, note };
   });
   return { sourceLocale, entries: normalizeEntries(entries) };
 }
 
+/** Undo the export's spreadsheet-formula guard (a ' before =, +, -, @ or a tab), so a download imports back unchanged. */
+const unguard = (v: string) => (/^'[=+\-@\t]/.test(v) ? v.slice(1) : v);
 const csvCell = (v: string) => (/[",\r\n]/.test(v) || /^[=+\-@\t]/.test(v) ? `"${(/^[=+\-@\t]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"` : v);
 
 /** The glossary as CSV (the same layout it's imported from). */

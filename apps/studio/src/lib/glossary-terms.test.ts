@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { upsertEntries, glossaryFromCsv, glossaryMismatches, glossaryToCsv, normalizeEntries, parseCsv, termIn, termsIn, usesTerm } from "./glossary-terms";
+import { MAX_LANGUAGES, upsertEntries, glossaryFromCsv, glossaryMismatches, glossaryToCsv, normalizeEntries, parseCsv, termIn, termsIn, usesTerm } from "./glossary-terms";
 
 describe("glossary CSV", () => {
   it("reads the template layout: source column, language columns, do not translate, note", () => {
@@ -22,6 +22,9 @@ describe("glossary CSV", () => {
   it("quotes cells and neutralizes spreadsheet formulas", () => {
     expect(glossaryToCsv("en", [{ term: "=SUM(A1)", translations: { fr: "a,b" } }])).toBe("en,fr,do not translate,note\r\n\"'=SUM(A1)\",\"a,b\",,\r\n");
     expect(parseCsv('a,"b\nc"\n')).toEqual([["a", "b\nc"]]);
+    // The formula guard doesn't survive a round trip into the terms.
+    const risky = [{ term: "-ize", translations: { fr: "=x", de: "+1 Support" }, note: "@mention" }];
+    expect(glossaryFromCsv(glossaryToCsv("en", risky)).entries).toEqual(risky);
   });
   it("merges duplicate terms and checks language tags", () => {
     expect(normalizeEntries([{ term: "Hat", translations: { fr: "chapeau" } }, { term: "hat ", translations: { de: "Hut" } }])).toEqual([{ term: "Hat", translations: { fr: "chapeau", de: "Hut" } }]);
@@ -72,5 +75,10 @@ describe("upsertEntries", () => {
       { term: "password", translations: { fr: "mot de passe", es: "contraseña" } },
       { term: "vault", translations: { fr: "coffre-fort" } },
     ]);
+  });
+
+  it("caps the languages one term can carry", () => {
+    const many = Object.fromEntries(Array.from({ length: MAX_LANGUAGES + 1 }, (_, i) => [`en-x-l${i}`, "t"]));
+    expect(() => normalizeEntries([{ term: "a", translations: many }])).toThrow(/up to 200 languages/);
   });
 });
