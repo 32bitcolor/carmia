@@ -157,6 +157,9 @@ try {
   await tools.getByRole("button", { name: "More block actions" }).click();
   const menu = tabB.getByRole("menu");
   await menu.waitFor();
+  // Opened right after selecting the block: the Settings panel opening (and the canvas scrolling) must not close it.
+  await tabB.waitForTimeout(800);
+  check((await menu.count()) === 1 && (await tabB.evaluate(() => document.activeElement?.getAttribute("role"))) === "menuitem", "the menu stays open (and focused) while the Settings panel opens");
   const ax = await new AxeBuilder({ page: tabB }).include('[role="menu"]').withTags(TAGS).analyze();
   check(ax.violations.length === 0, `block menu: axe ${ax.violations.map((v) => v.id).join(", ") || "0 violations"}`);
   if (out) await tabB.screenshot({ path: `${out}/block-menu.png` });

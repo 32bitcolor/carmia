@@ -17,16 +17,39 @@ export function BlockMoreMenu({ blockId, label, clipboard }: { blockId: string; 
   const key = (k: string) => (mac ? `⌘${k}` : `Ctrl+${k}`);
 
   // Floating editor UI renders into document.body (canvas blocks are stacking contexts that would clip it).
+  const place = () => {
+    const r = button.current?.getBoundingClientRect();
+    if (!r) return null;
+    return { top: r.bottom + 6, left: Math.max(8, Math.min(r.right - MENU_WIDTH, window.innerWidth - MENU_WIDTH - 8)) };
+  };
   useLayoutEffect(() => {
-    if (!open || !button.current) return;
-    const r = button.current.getBoundingClientRect();
-    setAt({ top: r.bottom + 6, left: Math.max(8, Math.min(r.right - MENU_WIDTH, window.innerWidth - MENU_WIDTH - 8)) });
+    if (open) setAt(place());
+  }, [open]);
+  // The menu follows its button while open: selecting a block opens the Settings panel a moment later, which
+  // narrows and scrolls the canvas, and the canvas can be scrolled with the menu open. It closes only once its
+  // button is gone or out of sight.
+  useEffect(() => {
+    if (!open) return;
+    let frame = requestAnimationFrame(function follow() {
+      const b = button.current;
+      const r = b?.getBoundingClientRect();
+      if (!b?.isConnected || !r || r.bottom < 0 || r.top > window.innerHeight || (r.width === 0 && r.height === 0)) {
+        setOpen(false);
+        setAt(null);
+        return;
+      }
+      const next = place();
+      if (next) setAt((cur) => (cur && cur.top === next.top && cur.left === next.left ? cur : next));
+      frame = requestAnimationFrame(follow);
+    });
+    return () => cancelAnimationFrame(frame);
   }, [open]);
 
   // The menu is in the DOM once it has a position: focus its first item then.
+  const shown = open && !!at;
   useEffect(() => {
-    if (open && at) menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-  }, [open, at]);
+    if (shown) menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true });
+  }, [shown]);
 
   useEffect(() => {
     if (!open) return;
@@ -47,16 +70,11 @@ export function BlockMoreMenu({ blockId, label, clipboard }: { blockId: string; 
       else if (e.key === "Home") go(0);
       else if (e.key === "End") go(items.length - 1);
     };
-    const scroll = () => close(false);
     window.addEventListener("pointerdown", down, true);
     window.addEventListener("keydown", keys, true);
-    window.addEventListener("resize", scroll);
-    document.addEventListener("scroll", scroll, true);
     return () => {
       window.removeEventListener("pointerdown", down, true);
       window.removeEventListener("keydown", keys, true);
-      window.removeEventListener("resize", scroll);
-      document.removeEventListener("scroll", scroll, true);
     };
   }, [open]);
 
