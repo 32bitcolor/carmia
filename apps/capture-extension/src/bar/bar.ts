@@ -45,7 +45,6 @@ const mac = /Mac/i.test(navigator.platform);
 /** The capture shortcut shown on the bar: Chrome's, as set at chrome://extensions/shortcuts (setCaptureKey). */
 export let CAPTURE_KEY = mac ? "Option+Shift+C" : "Alt+Shift+C";
 export const setCaptureKey = (k: string) => void (CAPTURE_KEY = k);
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 interface Notice {
   id: string;
@@ -198,9 +197,6 @@ export class Bar {
     this.renderNotes();
   }
 
-  private get mode(): CaptureMode {
-    return this.session?.mode ?? "click";
-  }
   /** Why this page can't be captured (the organization's policy), or null. */
   get blocked(): string | null {
     return captureBlockedReason(location.href, this.session?.policy);

@@ -17,7 +17,7 @@ import { importUrlImage, importUrlMedia } from "../asset-import";
 import { importCourse } from "../course-import";
 import { safeFetch } from "../net";
 import { importBrand } from "../brand-import";
-import { applyKitToCourse, canEditKit, createKit, defaultKit, fontFromGoogle, getKit, kitStart, listKits, saveKit, type KitRow } from "../brand-kits";
+import { applyKitToCourse, canEditKit, createKit, defaultKit, fontFromGoogle, getKit, listKits, saveKit, type KitRow } from "../brand-kits";
 import { createCourse } from "../courses";
 import * as library from "../library-ops";
 import { prisma } from "../db";

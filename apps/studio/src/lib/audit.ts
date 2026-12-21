@@ -1,7 +1,7 @@
 import "server-only";
 import { headers } from "next/headers";
 import { clientIpFrom } from "./client-ip";
-import { prisma, rootPrisma } from "./db";
+import { rootPrisma } from "./db";
 import { activeOrgId, explicitOrgId } from "./org-context";
 import { soleOrg } from "./org";
 

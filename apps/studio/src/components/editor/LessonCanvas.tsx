@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { BlockRenderer, ContinueButton } from "@carmia/blocks";
 import { BLOCK_CATALOG, type Block, type BlockType } from "@carmia/schema";
 import { ArrowDown, ArrowUp, BookmarkPlus, Check, Copy, GripVertical, Link2, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
-import { AnimatePresence, Reorder, useDragControls } from "motion/react";
+import { Reorder, useDragControls } from "motion/react";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { BLOCK_ICONS, BlockPicker } from "./BlockPicker";
 

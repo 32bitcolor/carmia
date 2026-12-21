@@ -14,7 +14,6 @@ import { SECURE } from "./public-url";
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 const COOKIE = "cf_session";
-const MAX_AGE = 60 * 60 * 24 * 30;
 
 function key(name: "SESSION_SECRET" | "COLLAB_SECRET") {
   const v = process.env[name] ?? "";

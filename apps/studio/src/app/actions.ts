@@ -1,6 +1,6 @@
 "use server";
 
-import { atLeast, courseAccess, folderAccess } from "@/lib/access";
+import { atLeast, folderAccess } from "@/lib/access";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { audit, clientIp } from "@/lib/audit";

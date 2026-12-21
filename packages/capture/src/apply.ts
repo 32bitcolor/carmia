@@ -13,7 +13,7 @@
  */
 import { safeCssValue, CSS_PROPERTY, hoverRewrite, mapDeclBlocks, parseColor, replaceColorInDecls, setDecls } from "./css";
 import { parseDate, type DateSpec } from "./dates";
-import { CaptureTree, cloneDeep, isElement, isRootish, isText, kids, NON_TEXT, parseFragment, tagOf, childHost, TEXT, ELEMENT } from "./dom";
+import { CaptureTree, cloneDeep, isElement, isRootish, isText, kids, NON_TEXT, parseFragment, tagOf, childHost } from "./dom";
 import { OP_ATTRS, type CaptureOp } from "./ops";
 import { sanitize } from "./render";
 

@@ -209,7 +209,7 @@ export function table() {
   const [align, setAlign] = useField<"start" | "center">("align");
   const [sortable, setSortable] = useField<boolean>("sortable");
   const [paste, setPaste] = useState("");
-  const addCol = () => rows.forEach((r, i) => ops.array(["content", "rows", i, "cells"], { insert: "" }));
+  const addCol = () => rows.forEach((_, i) => ops.array(["content", "rows", i, "cells"], { insert: "" }));
   const removeCol = (c: number) => rows.forEach((r, i) => c < r.cells.length && ops.array(["content", "rows", i, "cells"], { remove: c }));
   const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const replace = () => {

@@ -3,7 +3,7 @@
 import { useRef, type ReactNode } from "react";
 import { ArrowDownUp, Bold, CalendarClock, ChevronDown, ChevronUp, CodeXml, Copy, Droplets, Ellipsis, Eraser, Eye, EyeOff, Film, Image as ImageIcon, ImageUp, Italic, Layers, Link2, MousePointer2, MoveVertical, Replace, Sparkles, Table2, Trash2, Type, Underline, WandSparkles, Check } from "lucide-react";
 import { OP_ATTRS } from "@carmia/capture";
-import { MenuItem, menuBox, menuHeading, useMenu } from "./ui";
+import { MenuItem, menuBox, useMenu } from "./ui";
 
 const tb = "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-ink-2 transition hover:bg-black/[0.06] hover:text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 disabled:hover:bg-transparent aria-expanded:bg-black/[0.06] aria-pressed:bg-[#2f6fed]/12 aria-pressed:text-[#1d4fd0]";
 const sep = <span className="mx-0.5 h-5 w-px bg-line" aria-hidden="true" />;

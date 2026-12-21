@@ -8,7 +8,7 @@
  */
 import { syncSessionScripts } from "./session-scripts";
 import { captureBlockedReason, isSafeImage, VIEWPORT_LIMITS } from "@carmia/capture";
-import type { CaptureMode, CaptureResult, Connection, RawCapture, RecaptureItem, Session, SessionCapture, SessionMessage, ToBar } from "./protocol";
+import type { CaptureMode, CaptureResult, Connection, RecaptureItem, Session, SessionCapture, SessionMessage, ToBar } from "./protocol";
 import { isScreenshotMode } from "./protocol";
 import { checkForUpdate } from "./update";
 import { accessGranted, badge, hasAccess, hasAllSites, originOf, requestAccess } from "./siteAccess";
@@ -23,8 +23,6 @@ async function api<T>(conn: Connection, path: string, init: RequestInit = {}): P
   return body as T;
 }
 const json = (method: string, body: unknown): RequestInit => ({ method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-
-const newKey = () => crypto.randomUUID().slice(0, 12);
 
 /** Fill in what older or hand-made sessions lack. */
 export function normalize(s: Session | undefined | null): Session | null {

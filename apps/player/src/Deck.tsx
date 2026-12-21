@@ -269,7 +269,7 @@ function useClampedGo(count: number, setI: (f: (i: number) => number) => void) {
 const slideHash = (n: number) => `#/slide/${n + 1}`;
 const isDeckMessage = (d: unknown, id: string): d is { type: "cf-deck"; course: string; n?: number; hello?: boolean } => !!d && typeof d === "object" && (d as { type?: unknown }).type === "cf-deck" && (d as { course?: unknown }).course === id;
 
-function indexFromHash(course: Course, slides: Slide[]): number | null {
+function indexFromHash(slides: Slide[]): number | null {
   const m = location.hash.match(/^#\/(?:slide|presenter)\/(\d+)$/);
   if (m) return Math.max(0, Math.min(slides.length - 1, Number(m[1]) - 1));
   const l = location.hash.match(/^#\/lesson\/([^/]+)(?:\/([^/]+))?$/);
@@ -297,7 +297,7 @@ function Deck({ course, tracker, prefs, notice }: { course: Course; tracker: Tra
   const slides = useMemo(() => deckSlides(course), [course]);
   const progress = useSyncExternalStore(tracker.subscribe, tracker.getState);
   const [i, setI] = useState(() => {
-    const fromHash = indexFromHash(course, slides);
+    const fromHash = indexFromHash(slides);
     if (fromHash !== null) return fromHash;
     // Resume at the lesson the learner was in (unless they've finished the deck, then from the start).
     const finished = course.lessons.every((l) => progress.done.includes(l.id));
@@ -323,7 +323,7 @@ function Deck({ course, tracker, prefs, notice }: { course: Course; tracker: Tra
   // Links to a lesson or block (button blocks, lesson links) go to its slide.
   useEffect(() => {
     const on = () => {
-      const n = indexFromHash(course, slides);
+      const n = indexFromHash(slides);
       if (n !== null) setI(n);
     };
     addEventListener("hashchange", on);
@@ -632,7 +632,7 @@ const elapsed = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}:${pad(Math.
 function PresenterView({ course }: { course: Course }) {
   const t = useT();
   const slides = useMemo(() => deckSlides(course), [course]);
-  const [i, setI] = useState(() => indexFromHash(course, slides) ?? 0);
+  const [i, setI] = useState(() => indexFromHash(slides) ?? 0);
   const go = useClampedGo(slides.length, setI);
   const index = Math.min(i, slides.length - 1);
   const slide = slides[index]!;

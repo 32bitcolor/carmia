@@ -737,7 +737,7 @@ function Authors({ course, lesson }: { course: Course; lesson?: Lesson }) {
 }
 
 /** The course's lesson header style (course.lessonHeader), unless the lesson has a band or image of its own. */
-function LessonHeader({ course, lesson, index, micro = false }: { course: Course; lesson: Lesson; index: number; micro?: boolean }) {
+function LessonHeader({ course, lesson, micro = false }: { course: Course; lesson: Lesson; micro?: boolean }) {
   const t = useT();
   const { tokens, reduced } = useMotionTokens();
   const own = lesson.header;
@@ -825,7 +825,7 @@ function LessonView({ course, lesson, index, onDone, done, onMarkDone, onNext, o
   return (
     <article className="cf-lesson" style={{ viewTransitionName: "lesson" }}>
       <ScrollProgress />
-      <LessonHeader course={course} lesson={lesson} index={index} micro={micro} />
+      <LessonHeader course={course} lesson={lesson} micro={micro} />
       <LessonBlocks blocks={lesson.blocks} lessonId={lesson.id} onFullyRevealed={setRevealed} onEnd={!isQuiz && !manual && !micro && onNext ? () => (onDone(), onNext()) : undefined} stepped={course.navigation.blocks === "step"} indicator={course.navigation.stepIndicator} />
       {/* In an LMS's review mode a quiz result isn't recorded: say so where it matters. */}
       {isQuiz && revealed && notice && (

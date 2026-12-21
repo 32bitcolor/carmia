@@ -12,7 +12,7 @@ import { dataUrlBytes, forgetTab, onFidelityMessage, stitchFrames, type StitchLo
 import { returnFromPopup, watchPopups } from "./follow";
 import { getFile, mentionedResources, watchResources } from "./resources";
 import { absoluteCssUrls } from "./serialize";
-import { injectFidelity, syncSessionScripts, watchSessionScripts } from "./session-scripts";
+import { injectFidelity, watchSessionScripts } from "./session-scripts";
 import { getSettings } from "./settings";
 import { blockedReason, configureSession, handleSessionMessage, onSessionTabLoaded, readSession, recordCapture, uploadCapture, uploadTarget } from "./session";
 import { originsWithoutAccess } from "./siteAccess";
@@ -25,7 +25,6 @@ watchPopups();
 const VERSION = chrome.runtime.getManifest().version;
 
 const get = async <T>(key: string) => (await chrome.storage.local.get(key))[key] as T | undefined;
-const set = (key: string, value: unknown) => chrome.storage.local.set({ [key]: value });
 
 export async function api<T>(conn: Connection, path: string, init: RequestInit = {}): Promise<T> {
   const r = await fetch(conn.server + path, { ...init, headers: { authorization: `Bearer ${conn.token}`, ...(init.headers ?? {}) } });

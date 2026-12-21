@@ -130,7 +130,7 @@ export function useDesign(course: Course, theme: ThemeTokens, set: (patch: Recor
 }
 
 export function FormatSettings({ d }: { d: Design }) {
-  const { course, theme, at, ops, authorOps, c, n, h, micro, deck, fontsLocked, swatch, setBlockDefaults } = d;
+  const { course, at, n, micro, deck } = d;
   return (
     <>
           <Seg
@@ -166,7 +166,7 @@ export function FormatSettings({ d }: { d: Design }) {
 }
 
 export function TitleSlideSettings({ d }: { d: Design }) {
-  const { course, theme, at, ops, authorOps, c, n, h, micro, deck, fontsLocked, swatch, setBlockDefaults } = d;
+  const { course, at, ops, c, n } = d;
   return (
     <>
             <Toggle label="Show a title slide" help="The course title, description, image and logo, before the first slide." on={c.enabled} onChange={(v) => at(["cover", "enabled"], v)} />
@@ -192,7 +192,7 @@ export function TitleSlideSettings({ d }: { d: Design }) {
 }
 
 export function MicroLearnerSettings({ d }: { d: Design }) {
-  const { course, theme, at, ops, authorOps, c, n, h, micro, deck, fontsLocked, swatch, setBlockDefaults } = d;
+  const { course, at, c, n } = d;
   return (
     <>
             <Toggle label="Learners mark it complete" help="It completes when the learner says so, not when they reach the end." on={n.learnerMarkComplete} onChange={(v) => at(["navigation", "learnerMarkComplete"], v)} />
@@ -203,7 +203,7 @@ export function MicroLearnerSettings({ d }: { d: Design }) {
 }
 
 export function CoverSettings({ d }: { d: Design }) {
-  const { course, theme, at, ops, authorOps, c, n, h, micro, deck, fontsLocked, swatch, setBlockDefaults } = d;
+  const { course, theme, at, ops, c } = d;
   return (
     <>
           <Toggle label="Show a cover page" help="Off: the course opens on the first lesson." on={c.enabled} onChange={(v) => at(["cover", "enabled"], v)} />
@@ -269,7 +269,7 @@ export function CoverSettings({ d }: { d: Design }) {
 }
 
 export function NavigationSettings({ d }: { d: Design }) {
-  const { course, theme, at, ops, authorOps, c, n, h, micro, deck, fontsLocked, swatch, setBlockDefaults } = d;
+  const { theme, at, ops, n } = d;
   return (
     <>
           <Cards
@@ -342,7 +342,7 @@ export function NavigationSettings({ d }: { d: Design }) {
 }
 
 export function HeaderSettings({ d }: { d: Design }) {
-  const { course, theme, at, ops, authorOps, c, n, h, micro, deck, fontsLocked, swatch, setBlockDefaults } = d;
+  const { theme, at, ops, h, micro, swatch } = d;
   return (
     <>
           <Toggle label="Show lesson headers" help="Off: lessons start with their first block (the title stays for screen readers)." on={h.show} onChange={(v) => at(["lessonHeader", "show"], v)} />
@@ -389,7 +389,7 @@ export function HeaderSettings({ d }: { d: Design }) {
 }
 
 export function AuthorSettings({ d }: { d: Design }) {
-  const { course, theme, at, ops, authorOps, c, n, h, micro, deck, fontsLocked, swatch, setBlockDefaults } = d;
+  const { course, at, ops, authorOps } = d;
   return (
     <>
           <label className="block space-y-1.5">
@@ -444,7 +444,7 @@ export function AuthorSettings({ d }: { d: Design }) {
 }
 
 export function FontSettings({ d }: { d: Design }) {
-  const { course, theme, at, ops, authorOps, c, n, h, micro, deck, fontsLocked, swatch, setBlockDefaults } = d;
+  const { course, theme, at, fontsLocked } = d;
   return (
     <>
           <p className="text-[12px] leading-snug text-ink-3">Heading and body fonts come from the theme or brand kit (top bar). The interface font is used for buttons, menus and labels.</p>
@@ -475,7 +475,7 @@ export function FontSettings({ d }: { d: Design }) {
 }
 
 export function AnimationSettings({ d }: { d: Design }) {
-  const { course, theme, at, ops, authorOps, c, n, h, micro, deck, fontsLocked, swatch, setBlockDefaults } = d;
+  const { course, at } = d;
   return (
     <>
           <Toggle label="Entrance animations" help="Blocks animate in as learners scroll. Learners who prefer reduced motion never see them." on={course.animateBlocks} onChange={(v) => at(["animateBlocks"], v)} />
@@ -484,7 +484,7 @@ export function AnimationSettings({ d }: { d: Design }) {
 }
 
 export function BlockDefaultsSettings({ d }: { d: Design }) {
-  const { course, theme, at, ops, authorOps, c, n, h, micro, deck, fontsLocked, swatch, setBlockDefaults } = d;
+  const { course, setBlockDefaults } = d;
   return (
     <>
           <p className="text-[12px] leading-snug text-ink-3">How new blocks of a type start: their variant, background, width and spacing.</p>

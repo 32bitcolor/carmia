@@ -72,7 +72,7 @@ export function PrintCourse({ course, themes }: { course: Course; themes: Prepar
                 ))}
               </ol>
             </section>
-            {course.lessons.map((l, i) => (
+            {course.lessons.map((l) => (
               <article key={l.id} className="cf-print__lesson" data-section-start={l.section ? "" : undefined}>
                 {l.section && <p className="cf-print__section">{l.section}</p>}
                 <header className="cf-lesson-header" data-surface="page">
