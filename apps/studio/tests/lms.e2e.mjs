@@ -262,7 +262,7 @@ try {
     const files = await getPackage("xapi");
     const tincan = new TextDecoder().decode(files["tincan.xml"]);
     const activityId = tincan.match(/activity id="([^"]+)"/)[1];
-    check(/<launch lang="en-US">index.html<\/launch>/.test(tincan), `tincan.xml: activity ${activityId}`);
+    check(/<launch lang="en[^"]*">index.html<\/launch>/.test(tincan), `tincan.xml: activity ${activityId}`);
     const registration = randomUUID();
     const actor = { mbox: ["mailto:ada@example.com"], name: ["Ada Lovelace"], objectType: "Agent" };
     const q = new URLSearchParams({ endpoint: "http://lms.test/lrs/xapi/", auth: LRS_AUTH, actor: JSON.stringify(actor), registration, activity_id: activityId });

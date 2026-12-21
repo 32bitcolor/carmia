@@ -97,14 +97,17 @@ ${fileList(files)}
 `;
 }
 
+/** The original's language tag (the course's own locale; translations carry theirs). */
+const lang = (course: Course) => xml(course.locale || "en");
+
 function tincanXml(course: Course, languages: LanguageEdition[] = []) {
   return `<?xml version="1.0" encoding="utf-8" ?>
 <tincan xmlns="http://projecttincan.com/tincan.xsd">
   <activities>
     <activity id="${xml(activityIri(course))}" type="http://adlnet.gov/expapi/activities/course">
-      <name>${xml(course.title)}</name>${languages.map((l) => `\n      <name lang="${xml(l.locale)}">${xml(l.course.title)}</name>`).join("")}
-      <description lang="en-US">${xml(plain(course.description) || course.title)}</description>${languages.map((l) => `\n      <description lang="${xml(l.locale)}">${xml(plain(l.course.description) || l.course.title)}</description>`).join("")}
-      <launch lang="en-US">index.html</launch>
+      <name lang="${lang(course)}">${xml(course.title)}</name>${languages.map((l) => `\n      <name lang="${xml(l.locale)}">${xml(l.course.title)}</name>`).join("")}
+      <description lang="${lang(course)}">${xml(plain(course.description) || course.title)}</description>${languages.map((l) => `\n      <description lang="${xml(l.locale)}">${xml(plain(l.course.description) || l.course.title)}</description>`).join("")}
+      <launch lang="${lang(course)}">index.html</launch>
     </activity>
   </activities>
 </tincan>
@@ -118,8 +121,8 @@ function cmi5Xml(course: Course, languages: LanguageEdition[] = []) {
   const quiz = decidingQuiz(course);
   const moveOn = quiz ? "Passed" : "Completed";
   const describe = (c: Course) => plain(c.description) || c.title;
-  const desc = `<langstring lang="en-US">${xml(describe(course))}</langstring>${moreLangs(languages, describe)}`;
-  const t = `<langstring lang="en-US">${xml(course.title)}</langstring>${moreLangs(languages, (c) => c.title)}`;
+  const desc = `<langstring lang="${lang(course)}">${xml(describe(course))}</langstring>${moreLangs(languages, describe)}`;
+  const t = `<langstring lang="${lang(course)}">${xml(course.title)}</langstring>${moreLangs(languages, (c) => c.title)}`;
   return `<?xml version="1.0" encoding="utf-8"?>
 <courseStructure xmlns="https://w3id.org/xapi/profiles/cmi5/v1/CourseStructure.xsd">
   <course id="${xml(activityIri(course))}">
