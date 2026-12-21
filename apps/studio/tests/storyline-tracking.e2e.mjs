@@ -2,7 +2,7 @@
 // looks for a SCORM API like Storyline's scormdriver: its own window first, then its parents) is uploaded,
 // the course is set to finish by it, exported as SCORM 1.2 and 2004, and run in the strict test LMS
 // (tests/lms/scorm-lms.js). The Storyline content's result must become the course's result.
-// Needs: studio :3100, collab :3200, a built player (pnpm --filter @carmia/player build).
+// Needs: the studio (STUDIO_URL, default :3100) with its collaboration server, a built player (pnpm --filter @carmia/player build).
 // Usage: node tests/storyline-tracking.e2e.mjs
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -12,6 +12,9 @@ import { readFileSync } from "node:fs";
 
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 let failures = 0;
+const stamp = Date.now().toString(36);
+const TITLE = `Storyline tracking e2e ${stamp}`;
+const TOKEN = `Storyline tracking e2e ${stamp}`;
 const check = (ok, msg) => (console.log(`${ok ? "✓" : "✗"} ${msg}`), ok || failures++);
 
 // --- A stand-in Storyline 360 LMS publish.
@@ -45,12 +48,12 @@ const zipFor = (version) => zipSync({
 const browser = await chromium.launch();
 const page = await (await browser.newContext()).newPage();
 await page.goto(base + "/login");
-await page.fill("#email", "owner@courseforge.local");
-await page.fill("#password", "dev-password-123");
+await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local");
+await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123");
 await page.click("button:has-text('Sign in')");
 await page.waitForURL(base + "/");
 await page.goto(base + "/settings/connections");
-await page.fill("#t-name", "Storyline tracking e2e");
+await page.fill("#t-name", TOKEN);
 await page.click("button:has-text('Create token')");
 const token = await page.locator('[role="status"] code').first().textContent();
 const mcp = new Client({ name: "storyline-tracking-e2e", version: "1.0.0" });
@@ -74,7 +77,7 @@ const js = await page.request.get(base + pkg.src.replace("index_lms.html", "lms/
 check(!(await js.text()).includes("cf-storyline-bridge"), "other files are served untouched");
 
 const course = await call("create_course", {
-  title: "Storyline tracking e2e",
+  title: TITLE,
   lessons: [
     { title: "Intro", blocks: [{ type: "text", variant: "heading-paragraph", content: { heading: "Before", body: "<p>Read this first.</p>" } }] },
     { title: "Practice", blocks: [{ type: "storyline", content: { title: "Simulation", package: { src: pkg.src, name: "sim.zip" }, aspect: "fixed", height: 320 } }] },
@@ -158,8 +161,11 @@ async function run(format, flavor, src) {
 await run("scorm12", "1.2", pkg.src);
 await run("scorm2004", "2004", pkg2004.src);
 
-await call("delete_course", { course_id: course.id, confirm_title: "Storyline tracking e2e" });
+await call("delete_course", { course_id: course.id, confirm_title: TITLE });
 await mcp.close();
+await page.goto(base + "/settings/connections");
+await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).click();
+await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).waitFor({ state: "detached" });
 await browser.close();
 void blockId;
 console.log(failures ? `${failures} check(s) failed` : "all checks passed");
