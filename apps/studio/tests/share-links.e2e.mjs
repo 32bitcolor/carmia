@@ -4,13 +4,17 @@
 // shows them on the results page and in the CSV (formulas neutralized). Expiry and turning off close the
 // link (and its events); delete removes what it collected. Then the studio: Export → Share link…, the
 // results page, /analytics, signed-out access, and axe on each.
-// Needs studio :3100 + collab :3200 and the player built. Usage: node tests/share-links.e2e.mjs
+// Needs studio :3100 + collab :3200 and the player built, or a hosted studio (STUDIO_URL, STUDIO_EMAIL,
+// STUDIO_PASSWORD). Usage: node tests/share-links.e2e.mjs
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import AxeBuilder from "@axe-core/playwright";
 import { chromium } from "@playwright/test";
 
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
+const email = process.env.STUDIO_EMAIL ?? "owner@courseforge.local";
+const password = process.env.STUDIO_PASSWORD ?? "dev-password-123";
+const stamp = Date.now().toString(36);
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) process.exitCode = 1; };
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -23,8 +27,9 @@ const axe = async (p, include) => {
 const browser = await chromium.launch();
 const page = await (await browser.newContext({ viewport: { width: 1400, height: 950 } })).newPage();
 page.on("pageerror", (e) => console.log("page error:", String(e)));
-await page.goto(base + "/login"); await page.fill("#email", "owner@courseforge.local"); await page.fill("#password", "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
-await page.goto(base + "/settings/connections"); await page.fill("#t-name", "Share e2e"); await page.click("button:has-text('Create token')");
+await page.goto(base + "/login"); await page.fill("#email", email); await page.fill("#password", password); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
+await page.goto(base + "/settings/connections"); const TOKEN_NAME = `Share e2e ${stamp}`;
+await page.fill("#t-name", TOKEN_NAME); await page.click("button:has-text('Create token')");
 const token = await page.locator('[role="status"] code').first().textContent();
 const mcp = new Client({ name: "share-e2e", version: "1.0.0" });
 await mcp.connect(new StreamableHTTPClientTransport(new URL(base + "/mcp"), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
@@ -36,7 +41,7 @@ const call = async (name, args = {}) => {
 };
 const callErr = async (name, args) => { try { await call(name, args); return null; } catch (e) { return String(e.message); } };
 
-const TITLE = "Share link e2e";
+const TITLE = `Share link e2e ${stamp}`;
 const text = (heading, body) => ({ type: "text", variant: "heading-paragraph", content: { heading, body: `<p>${body}</p>` } });
 const course = await call("create_course", { title: TITLE, lessons: [{ title: "One", blocks: [text("First lesson", "Read this.")] }, { title: "Two", blocks: [text("Second lesson", "And this.")] }] });
 
@@ -202,6 +207,10 @@ try {
   check((await fetch(`${base}/s/not-a-real-token-123456`)).status === 404, "an unknown link is 404");
 } finally {
   await call("delete_course", { course_id: course.id, confirm_title: TITLE }).catch((e) => console.log("cleanup:", e.message));
-  await browser.close();
   await mcp.close();
+  // Revoke the token this run made.
+  await page.goto(base + "/settings/connections");
+  await page.getByRole("button", { name: `Revoke ${TOKEN_NAME}`, exact: true }).click().catch((e) => console.log("cleanup:", e.message));
+  await page.waitForTimeout(500);
+  await browser.close();
 }
