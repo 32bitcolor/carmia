@@ -96,6 +96,7 @@ try {
   await page.waitForFunction(() => document.querySelector("[data-deck-editor] .ed-deck__section input")?.value === "Section two");
   check((await count()).includes("Slide 5"), "Page Down past the section's last slide opens the next section");
   await page.keyboard.press("PageUp");
+  await page.waitForFunction(() => /Slide 4\b/.test(document.querySelector("[data-deck-editor] .ed-deck__count")?.textContent ?? ""), null, { timeout: 5000 }).catch(() => {});
   check((await count()).includes("Slide 4") && (await page.locator(".ed-deck__section input").inputValue()) === "Section one", "Page Up goes back into the previous section's last slide");
   await page.keyboard.press("Home");
   check((await count()).includes("Slide 2"), "Home goes to the section's first slide");
