@@ -27,6 +27,12 @@ export const SLIDE_H = 720;
 /** The player shrinks a tall slide down to 60% before it scrolls. */
 const MIN_FIT = 0.6;
 const THUMB_W = 152;
+/** Short editors (a laptop with the Settings panel open) get smaller thumbnails, so the slide keeps its room. */
+const THUMB_W_COMPACT = 112;
+const COMPACT_BELOW = 720;
+/** The least height the slide's stage keeps when the notes grow. */
+const MIN_STAGE = 280;
+const HANDLE_H = 10;
 
 /** Slides and stacked blocks: the deck's two ways to edit. */
 export function DeckViewToggle({ view, onChange, className = "" }: { view: DeckView; onChange: (v: DeckView) => void; className?: string }) {
@@ -55,19 +61,28 @@ function SlideProviders({ course, comments, children }: { course: Course; commen
   );
 }
 
-/** How big a box is, kept up to date. */
-function useBox<T extends HTMLElement>() {
+/** How big a box is, kept up to date: its content box (room for what's inside), or with `outer` its border box (the room it takes). */
+function useBox<T extends HTMLElement>(outer = false) {
   const ref = useRef<T>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const r = el.getBoundingClientRect();
-    setSize({ w: r.width, h: r.height });
-    const ro = new ResizeObserver(([e]) => setSize({ w: e!.contentRect.width, h: e!.contentRect.height }));
-    ro.observe(el);
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      if (outer) return { w: r.width, h: r.height };
+      const cs = getComputedStyle(el);
+      const px = (v: string) => parseFloat(v) || 0;
+      return { w: el.clientWidth - px(cs.paddingLeft) - px(cs.paddingRight), h: el.clientHeight - px(cs.paddingTop) - px(cs.paddingBottom) };
+    };
+    setSize(measure());
+    const ro = new ResizeObserver(() => setSize((was) => {
+      const now = measure();
+      return Math.abs(now.w - was.w) < 0.5 && Math.abs(now.h - was.h) < 0.5 ? was : now;
+    }));
+    ro.observe(el, { box: outer ? "border-box" : "content-box" });
     return () => ro.disconnect();
-  }, []);
+  }, [outer]);
   return [ref, size] as const;
 }
 
@@ -75,7 +90,7 @@ function useBox<T extends HTMLElement>() {
  * One slide in the strip: a button over the slide drawn small by the same renderer (inert, still, and only once it
  * scrolls into the strip). Memoized: typing on one slide redraws that slide's thumbnail only.
  */
-const SlideThumb = memo(function SlideThumb({ id, blocks, theme, course, number, current, notes, peers, onPick }: { id: string; blocks: Block[]; theme: ThemeTokens; course: Course; number: number; current: boolean; notes: boolean; peers: Peer[]; onPick: (id: string) => void }) {
+const SlideThumb = memo(function SlideThumb({ id, blocks, theme, course, number, current, notes, peers, onPick, width }: { width: number; id: string; blocks: Block[]; theme: ThemeTokens; course: Course; number: number; current: boolean; notes: boolean; peers: Peer[]; onPick: (id: string) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [seen, setSeen] = useState(false);
   useEffect(() => {
@@ -100,7 +115,7 @@ const SlideThumb = memo(function SlideThumb({ id, blocks, theme, course, number,
       </span>
       <div className="ed-thumb__frame" aria-hidden inert>
         {seen && (
-          <div className="cf-theme ed-thumb__slide" data-mode={theme.mode} data-surface="page" lang={course.locale} dir={textDirection(course.locale)} style={{ zoom: THUMB_W / SLIDE_W }}>
+          <div className="cf-theme ed-thumb__slide" data-mode={theme.mode} data-surface="page" lang={course.locale} dir={textDirection(course.locale)} style={{ zoom: width / SLIDE_W }}>
             <MotionProvider tokens={theme.motion} still>
               <div className="ed-thumb__content">
                 {blocks.map((b) => (
@@ -121,7 +136,7 @@ const SlideThumb = memo(function SlideThumb({ id, blocks, theme, course, number,
       )}
     </div>
   );
-}, (a, b) => a.id === b.id && a.number === b.number && a.current === b.current && a.notes === b.notes && a.theme === b.theme && a.course.locale === b.course.locale && a.blocks.length === b.blocks.length && a.blocks.every((x, i) => x === b.blocks[i]) && a.peers.map((p) => p.clientId).join() === b.peers.map((p) => p.clientId).join() && a.onPick === b.onPick);
+}, (a, b) => a.width === b.width && a.id === b.id && a.number === b.number && a.current === b.current && a.notes === b.notes && a.theme === b.theme && a.course.locale === b.course.locale && a.blocks.length === b.blocks.length && a.blocks.every((x, i) => x === b.blocks[i]) && a.peers.map((p) => p.clientId).join() === b.peers.map((p) => p.clientId).join() && a.onPick === b.onPick);
 
 /** The "Add slide" button and its block library (the new slide starts with the block picked). */
 function AddSlide({ onPick, className, children, where }: { onPick: (t: Parameters<DeckEditorState["slideOps"]["add"]>[0]) => void; className: string; children: ReactNode; where: string }) {
@@ -243,11 +258,16 @@ export function DeckEditor({
   updateLesson: (patch: { title?: string }) => void;
 }) {
   const { slides, slide, index, firstNumber, total, slideOps, canvasActions } = deck;
-  const [root, rootSize] = useBox<HTMLElement>();
+  const [root, rootSize] = useBox<HTMLElement>(true);
   const [stage, stageSize] = useBox<HTMLDivElement>();
   const zoom = stageSize.w && stageSize.h ? Math.min(stageSize.w / SLIDE_W, stageSize.h / SLIDE_H) : 0;
   // The notes may take up to 45% of the editor's height, so the slide stays usable.
-  const notesMax = Math.max(NOTES_MIN, Math.round(rootSize.h * 0.45));
+  const [bar, barSize] = useBox<HTMLDivElement>(true);
+  const [stripRef, stripSize] = useBox<HTMLDivElement>(true);
+  const compact = rootSize.h > 0 && rootSize.h < COMPACT_BELOW;
+  const thumbW = compact ? THUMB_W_COMPACT : THUMB_W;
+  // The notes take at most 45% of the editor, and never the slide's last MIN_STAGE pixels.
+  const notesMax = Math.max(NOTES_MIN, Math.min(Math.round(rootSize.h * 0.45), Math.round(rootSize.h - barSize.h - stripSize.h - HANDLE_H - MIN_STAGE)));
   const notesHeight = Math.min(deck.notesHeight, notesMax);
 
   // Content taller than the slide: it shrinks to fit when presented (to 60%), then scrolls.
@@ -275,7 +295,6 @@ export function DeckEditor({
   }, [key, dragging]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keep the current slide's thumbnail in view.
-  const stripRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     stripRef.current?.querySelector("[data-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [slide?.id]);
@@ -294,9 +313,9 @@ export function DeckEditor({
 
   return (
     <SlideProviders course={course} comments={comments}>
-      <section className="ed-deck" ref={root} data-deck-editor aria-label="Slide editor">
+      <section className="ed-deck" ref={root} data-compact={compact || undefined} style={{ ["--ed-thumb-w" as string]: `${thumbW}px` }} data-deck-editor aria-label="Slide editor">
         {/* -------------------------------------------------------------- bar */}
-        <div className="ed-deck__bar">
+        <div className="ed-deck__bar" ref={bar}>
           <DeckViewToggle view="slides" onChange={deck.setView} />
           <div className="ed-deck__section">
             <input value={lesson.title} readOnly={readOnly} onChange={(e) => updateLesson({ title: e.target.value })} aria-label="Section title" />
@@ -372,6 +391,7 @@ export function DeckEditor({
                       notes={s.ids.some((x) => lesson.blocks.find((b) => b.id === x)?.notes?.trim())}
                       peers={peersOn(s)}
                       onPick={pickSlide}
+                      width={thumbW}
                     />
                   </Reorder.Item>
                 );
