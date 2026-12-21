@@ -14,7 +14,7 @@
 #   --dir PATH       Where Carmia keeps its settings and backups (default /opt/courseforge).
 #   --version TAG    Image version (default latest).
 #   --source PATH    Build the images from a Carmia checkout instead of downloading them.
-#   --backups        Back up every night at 02:30 (keeps 7). --no-backups to skip. Default: ask (yes).
+#   --backups        Back up every night at 02:30 (keeps 7). --no-backups to skip. Default: ask; yes when unattended.
 #   --yes, -y        Don't ask anything: use the options given and the defaults, and install Docker if needed.
 #
 # Run it again to upgrade: settings and data are kept. Afterwards, `carmia help` lists the everyday commands.
@@ -283,7 +283,7 @@ step "Backups"
 if [ -z "$BACKUPS" ]; then
   if [ -f /etc/cron.d/carmia ]; then BACKUPS=keep
   elif [ -n "$ASK" ]; then yes_no "Back up Carmia every night at 02:30 to $DIR/backups (keeping the last 7)?" Y && BACKUPS=yes || BACKUPS=no
-  else BACKUPS=no; fi
+  else BACKUPS=yes; fi  # unattended (--yes, or no terminal): the default, nightly backups
 fi
 case "$BACKUPS" in
   yes) printf '# Carmia: nightly backup (carmia backup). Remove this file to stop.\n30 2 * * * root %s/carmia backup --keep 7 >>%s/backups/backup.log 2>&1\n' "$DIR" "$DIR" > /etc/cron.d/carmia

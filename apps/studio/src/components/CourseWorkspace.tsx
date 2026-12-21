@@ -1,20 +1,15 @@
 "use client";
 
-import { BlockRenderer, CommentContext, EditingProvider, LabelsProvider, RuntimeProvider, type EditBridge } from "@carmia/blocks";
+import { CommentContext, EditingProvider, LabelsProvider, RuntimeProvider, type EditBridge } from "@carmia/blocks";
 import { textDirection } from "@carmia/schema/labels";
-import {
-  Y, addBlock, addLesson, deleteBlock, deleteLesson, duplicateBlock, duplicateLesson, editBlockArray, moveBlock, moveLesson, setBlockDefaults, setBlockField, setCourseFields,
-  tryReadCourse, updateLesson, setLessonField, editLessonArray, addBank, deleteBank, setBankField, editBankArray, setCourseField, editCourseArray,
-  copyBlocks, deleteBlocks, duplicateBlocks, moveBlocks, styleBlocks,
-} from "@carmia/collab";
+import { addBlock, addLesson, deleteBlock, deleteLesson, duplicateBlock, duplicateLesson, editBlockArray, moveBlock, moveLesson, setBlockDefaults, setBlockField, setCourseFields, updateLesson, setLessonField, editLessonArray, addBank, deleteBank, setBankField, editBankArray, setCourseField, editCourseArray, copyBlocks, deleteBlocks, duplicateBlocks, moveBlocks, styleBlocks } from "@carmia/collab";
 import { courseBackgrounds, resolveTheme, themeToCss } from "@carmia/design";
 import { MotionProvider } from "@carmia/motion";
 import { BLOCK_CATALOG, starterBlock, withKind, type Block, type BlockInput, type BlockType, type Course } from "@carmia/schema";
-import { HocuspocusProvider } from "@hocuspocus/provider";
-import { ArrowLeft, Palette, CircleHelp, Download, Eye, Presentation, ListChecks, SquareCheckBig, Lock, MessagesSquare, MoreHorizontal, Paintbrush, History, FileStack, PanelLeft, Redo2, Replace, Share2, Undo2, Users } from "lucide-react";
+import { ArrowLeft, Palette, CircleHelp, Eye, Presentation, ListChecks, SquareCheckBig, Lock, MessagesSquare, Paintbrush, History, FileStack, PanelLeft, Redo2, Replace, Share2, Undo2, Users } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { share } from "@/lib/structural-share";
 import { Inspector } from "./editor/Inspector";
 import { LessonCanvas, type CanvasActions, type ManageState, type Upload } from "./editor/LessonCanvas";
@@ -50,109 +45,9 @@ import { RichField } from "./editor/RichField";
 import type { FormOps } from "./editor/SchemaForm";
 import { mediaKind, uploadMedia, type MediaKind } from "@/lib/upload";
 
-type Status = "connecting" | "connected" | "disconnected";
-interface Peer {
-  clientId: number;
-  name: string;
-  color: string;
-  blockId?: string;
-}
-
-const PEER_COLORS = ["#e5484d", "#f76b15", "#ffb224", "#30a46c", "#0090ff", "#8e4ec6", "#d6409f", "#12a594"];
-
-/** One connection per course: Yjs doc + Hocuspocus provider + derived course JSON + undo. */
-function useCourseDoc(courseId: string, collabUrl: string, user: { id: string; name: string }) {
-  const [doc] = useState(() => new Y.Doc());
-  const [course, setCourse] = useState<Course | null>(null);
-  const [status, setStatus] = useState<Status>("connecting");
-  const [synced, setSynced] = useState(false);
-  const [peers, setPeers] = useState<Peer[]>([]);
-  const [provider, setProvider] = useState<HocuspocusProvider | null>(null);
-  const [undo, setUndo] = useState<Y.UndoManager | null>(null);
-  const [stack, setStack] = useState({ undo: 0, redo: 0 });
-
-  useEffect(() => {
-    const p = new HocuspocusProvider({
-      url: collabUrl,
-      name: courseId,
-      document: doc,
-      token: async () => {
-        const r = await fetch(`/api/courses/${courseId}/token`);
-        if (!r.ok) throw new Error("token");
-        return (await r.json()).token as string;
-      },
-      onStatus: ({ status }) => setStatus(status as Status),
-      onSynced: ({ state }) => setSynced(state),
-    });
-    setProvider(p);
-    const color = PEER_COLORS[[...user.id].reduce((n, c) => n + c.charCodeAt(0), 0) % PEER_COLORS.length]!;
-    p.setAwarenessField("user", { name: user.name, color });
-    const onAwareness = () => {
-      const states = p.awareness?.getStates() ?? new Map();
-      setPeers(
-        [...states.entries()]
-          .filter(([id, s]) => id !== doc.clientID && s.user)
-          .map(([clientId, s]) => ({ clientId, name: s.user.name, color: s.user.color, blockId: s.blockId })),
-      );
-    };
-    p.awareness?.on("change", onAwareness);
-    const root = doc.getMap("course");
-    // Unchanged lessons, blocks and theme stay the same objects (structural sharing), so a keystroke
-    // re-renders only what it changed, not every lesson row and panel.
-    const onChange = () => setCourse((prev) => {
-      const next = tryReadCourse(doc);
-      return next && prev ? share(prev, next) : next;
-    });
-    root.observeDeep(onChange);
-    // Only local changes are tracked, so undo never reverts a co-editor's work.
-    const um = new Y.UndoManager(root, { captureTimeout: 600 });
-    const onStack = () => setStack({ undo: um.undoStack.length, redo: um.redoStack.length });
-    um.on("stack-item-added", onStack);
-    um.on("stack-item-popped", onStack);
-    setUndo(um);
-    return () => {
-      root.unobserveDeep(onChange);
-      p.awareness?.off("change", onAwareness);
-      um.destroy();
-      p.destroy();
-    };
-  }, [doc, courseId, collabUrl, user.id, user.name]);
-
-  return { doc, course, status, synced, peers, provider, undo, stack };
-}
-
-const isTextTarget = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
-
-/** True on windows 1024px and wider (Tailwind's lg): the editor's three-column layout. */
-const WIDE = "(min-width: 1024px)";
-function useWide() {
-  return useSyncExternalStore(
-    (cb) => {
-      const m = matchMedia(WIDE);
-      m.addEventListener("change", cb);
-      return () => m.removeEventListener("change", cb);
-    },
-    () => matchMedia(WIDE).matches,
-    () => true,
-  );
-}
-
-/** The picture a new image block starts with (a dropped file replaces it, and its alt text). */
-const STARTER_IMAGE_SRC = (starterBlock("image") as { content: { image: { src: string } } }).content.image.src;
-
-/** "team-meeting_v2.mp4" → "Team meeting v2": a first title for a dropped video or audio file. */
-const titleFromName = (name: string) => {
-  const t = name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
-  return t ? t[0]!.toUpperCase() + t.slice(1) : "";
-};
-
-/** The block a dropped file makes, before its upload finishes (the course's defaults for the type still apply). */
-function droppedBlock(kind: MediaKind, name: string): BlockInput {
-  const base = starterBlock(kind) as BlockInput & { content: Record<string, unknown> };
-  if (kind === "image") return { ...base, content: { ...base.content, caption: "" } } as BlockInput;
-  if (kind === "video") return { ...base, content: { ...base.content, source: "file", src: "", title: titleFromName(name), caption: "" } } as BlockInput;
-  return { ...base, content: { ...base.content, src: "", title: titleFromName(name), caption: "" } } as BlockInput;
-}
+import { isTextTarget, useCourseDoc, useWide } from "./editor/use-course-doc";
+import { droppedBlock, STARTER_IMAGE_SRC } from "./editor/dropped-media";
+import { ExportMenu, LessonCanvasReadOnly, MoreMenu } from "./editor/EditorMenus";
 
 export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = DEFAULT_PREFERENCES, startWithComments = false, startWithShare = false, startAt, access = "edit" }: { courseId: string; startAt?: { lessonId: string; blockId?: string }; collabUrl: string; user: { id: string; name: string; role: string }; kits?: KitOption[]; prefs?: Preferences; startWithComments?: boolean; startWithShare?: boolean; access?: "view" | "edit" | "manage" }) {
   const { doc, course, status, synced, peers, provider, undo, stack } = useCourseDoc(courseId, collabUrl, user);
@@ -1107,129 +1002,5 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
     </RichRefsContext.Provider>
     </SwatchesContext.Provider>
     </MotionConfig>
-  );
-}
-
-function ExportMenu({ courseId, onLms, onShareLink, onLti, onTranslate }: { courseId: string; onLms: () => void; onShareLink: () => void; onLti: () => void; onTranslate: () => void }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const down = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("mousedown", down);
-    window.addEventListener("keydown", key);
-    return () => {
-      window.removeEventListener("mousedown", down);
-      window.removeEventListener("keydown", key);
-    };
-  }, [open]);
-  const item = "flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left hover:bg-black/[0.05]";
-  return (
-    <div ref={ref} className="relative">
-      <button className="btn-ghost shrink-0 max-xl:px-2" aria-haspopup="menu" aria-expanded={open} aria-label="Export" title="Export" onClick={() => setOpen((o) => !o)}>
-        <Download size={15} /> <span className="max-xl:hidden">Export</span>
-      </button>
-      {open && (
-        <div role="menu" className="absolute right-0 top-10 z-40 w-72 rounded-xl border border-line bg-white p-1.5 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)]">
-          <button role="menuitem" className={item} onClick={() => (setOpen(false), onShareLink())}>
-            <span>
-              <span className="block text-sm font-semibold">Share link…</span>
-              <span className="block text-xs text-ink-2">A public web link, with an optional guestbook and results</span>
-            </span>
-          </button>
-          <a role="menuitem" className={item} href={`/api/courses/${courseId}/export?format=web`} onClick={() => setOpen(false)}>
-            <span>
-              <span className="block text-sm font-semibold">Website (.zip)</span>
-              <span className="block text-xs text-ink-2">Self-contained; opens offline or on any web host</span>
-            </span>
-          </a>
-          <a role="menuitem" className={item} href={`/api/courses/${courseId}/export?format=pdf`} onClick={() => setOpen(false)}>
-            <span>
-              <span className="block text-sm font-semibold">PDF</span>
-              <span className="block text-xs text-ink-2">Printable handout with every interaction expanded</span>
-            </span>
-          </a>
-          <a role="menuitem" className={item} href={`/api/courses/${courseId}/export?format=json`} onClick={() => setOpen(false)}>
-            <span>
-              <span className="block text-sm font-semibold">Course file (.json)</span>
-              <span className="block text-xs text-ink-2">For backups, version control and AI tools</span>
-            </span>
-          </a>
-          <button role="menuitem" className={item} onClick={() => (setOpen(false), onLti())}>
-            <span>
-              <span className="block text-sm font-semibold">LMS link (LTI)…</span>
-              <span className="block text-xs text-ink-2">Add it from Moodle, Canvas and others without a package; grades go back</span>
-            </span>
-          </button>
-          <button role="menuitem" className={item} onClick={() => (setOpen(false), onLms())}>
-            <span>
-              <span className="block text-sm font-semibold">LMS package…</span>
-              <span className="block text-xs text-ink-2">SCORM 1.2, SCORM 2004, cmi5 or xAPI, with tracking options</span>
-            </span>
-          </button>
-          <button role="menuitem" className={item} onClick={() => (setOpen(false), onTranslate())}>
-            <span>
-              <span className="block text-sm font-semibold">Language and translations…</span>
-              <span className="block text-xs text-ink-2">Course language, XLIFF for translators, translated copies</span>
-            </span>
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function LessonCanvasReadOnly({ blocks }: { blocks: Course["lessons"][number]["blocks"] }) {
-  return (
-    <>
-      {blocks.map((b) => (b.type === "continue" ? null : <BlockRenderer key={b.id} block={b} />))}
-    </>
-  );
-}
-
-/** The editor bar's "More" menu on narrow windows (actions that don't fit). */
-function MoreMenu({ items, className = "" }: { items: { label: string; icon: React.ReactNode; onSelect?: () => void; href?: string; disabled?: boolean; className?: string }[]; className?: string }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    [...(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])') ?? [])].find((e) => e.offsetParent !== null)?.focus();
-    const down = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") (setOpen(false), ref.current?.querySelector<HTMLElement>("button")?.focus());
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        const els = [...(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])') ?? [])].filter((e) => e.offsetParent !== null);
-        const i = els.indexOf(document.activeElement as HTMLElement);
-        els[(i + (e.key === "ArrowDown" ? 1 : -1) + els.length) % els.length]?.focus();
-      }
-    };
-    window.addEventListener("mousedown", down);
-    window.addEventListener("keydown", key);
-    return () => (window.removeEventListener("mousedown", down), window.removeEventListener("keydown", key));
-  }, [open]);
-  const item = "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] text-ink-2 hover:bg-black/[0.04] hover:text-ink focus:bg-black/[0.04] focus:outline-none";
-  return (
-    <div ref={ref} className={`relative shrink-0 ${className}`}>
-      <button className="btn-ghost px-2" aria-haspopup="menu" aria-expanded={open} aria-label="More" title="More" onClick={() => setOpen((o) => !o)}>
-        <MoreHorizontal size={17} />
-      </button>
-      {open && (
-        <div role="menu" aria-label="More" className="absolute right-0 top-10 z-40 w-56 rounded-xl border border-line bg-white p-1.5 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)]">
-          {items.map((it) =>
-            it.href ? (
-              <a key={it.label} role="menuitem" href={it.href} target="_blank" rel="noopener" className={item} onClick={() => setOpen(false)}>
-                {it.icon} {it.label}
-              </a>
-            ) : (
-              <button key={it.label} role="menuitem" type="button" disabled={it.disabled} className={`${item} disabled:opacity-50 ${it.className ?? ""}`} onClick={() => (setOpen(false), it.onSelect?.())}>
-                {it.icon} {it.label}
-              </button>
-            ),
-          )}
-        </div>
-      )}
-    </div>
   );
 }

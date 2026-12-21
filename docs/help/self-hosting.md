@@ -46,7 +46,7 @@ curl -fsSL https://raw.githubusercontent.com/32bitcolor/carmia/main/deploy/selfh
 | `--domain NAME` | Serve `https://NAME` with a free, automatically renewed certificate. |
 | `--url URL` | Serve at this address instead, such as `http://192.168.1.20` or `http://courses.lan:8080`. |
 | `--port N` | The local HTTP port when not using `--domain` (default 80). |
-| `--backups`, `--no-backups` | Turn nightly backups on or off. |
+| `--backups`, `--no-backups` | Turn nightly backups on or off (on by default, asked when run in a terminal). |
 | `--yes` | Ask nothing: use the options and defaults, and install Docker if it's missing. |
 | `--dir PATH` | Where to keep the settings and backups (default `/opt/courseforge`). |
 | `--version TAG` | A specific release instead of the latest. |
