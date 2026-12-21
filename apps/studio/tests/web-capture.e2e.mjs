@@ -368,7 +368,9 @@ if (shots) await sp.screenshot({ path: `${shots}/collection.png`, fullPage: true
   const n = await count();
   await toWorker({ type: "start", tabId: pageTab, collectionId: made.id, mode: "manual" });
   await page.locator("carmia-capture-bar").waitFor({ state: "attached", timeout: 10_000 });
-  check(/Shift\+click or Ctrl\+Shift\+C to capture/.test(await waitBar(page, /to capture/)), "manual mode hint");
+  const hint = await waitBar(page, /to capture/);
+  // The shortcut is Chrome's (Alt+Shift+C, or none in a test browser); never Ctrl+Shift+C, which opens DevTools.
+  check(/Shift\+click( or (Alt|⌥|Option)\S*C)? to capture/.test(hint) && !/Ctrl\+Shift\+C/.test(hint), "manual mode hint", hint);
   await page.locator("#agree").click();
   await page.waitForTimeout(1200);
   check((await count()) === n, "manual mode: a plain click doesn't capture");
