@@ -56,7 +56,8 @@ Upload `carmia-capture-<version>.zip`. The manifest's version must be higher tha
   2. `screenshot-2-capture-editor.png`: changing the words on a capture
   3. `screenshot-3-recapture-compare.png`: comparing a recaptured screen before and after
 - Small promo tile (440×280): `promo-small-440x280.png`
-- Marquee (1400×560): optional, not made
+- Marquee promo tile (1400×560): `promo-marquee-1400x560.png`
+- Every screenshot and promo image is 24-bit PNG with no alpha, as the Store asks (only the icon is transparent)
 
 **Additional fields:**
 - Official URL: https://www.carmia.io (after the site is verified in Search Console)
