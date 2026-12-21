@@ -282,6 +282,7 @@ fi
 step "Backups"
 if [ -z "$BACKUPS" ]; then
   if [ -f /etc/cron.d/carmia ]; then BACKUPS=keep
+  elif [ -n "$UPGRADE" ]; then BACKUPS=off  # an upgrade keeps an earlier "no"; --backups turns them on
   elif [ -n "$ASK" ]; then yes_no "Back up Carmia every night at 02:30 to $DIR/backups (keeping the last 7)?" Y && BACKUPS=yes || BACKUPS=no
   else BACKUPS=yes; fi  # unattended (--yes, or no terminal): the default, nightly backups
 fi
@@ -289,7 +290,7 @@ case "$BACKUPS" in
   yes) printf '# Carmia: nightly backup (carmia backup). Remove this file to stop.\n30 2 * * * root %s/carmia backup --keep 7 >>%s/backups/backup.log 2>&1\n' "$DIR" "$DIR" > /etc/cron.d/carmia
        mkdir -p "$DIR/backups"; chmod 700 "$DIR/backups"; ok "Nightly backups at 02:30 to $DIR/backups (the last 7 kept)" ;;
   keep) ok "Nightly backups stay on ($DIR/backups)" ;;
-  *) rm -f /etc/cron.d/carmia; info "No automatic backups. Back up any time with: carmia backup" ;;
+  *) rm -f /etc/cron.d/carmia; info "No automatic backups. Back up any time with: carmia backup  (nightly: carmia upgrade --backups)" ;;
 esac
 
 # --- Done -----------------------------------------------------------------------

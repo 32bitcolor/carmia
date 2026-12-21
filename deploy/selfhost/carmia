@@ -50,7 +50,7 @@ ${B}carmia${N}: manage this Carmia server ($PUBLIC_URL)
   ${B}carmia status${N}               What's running, the version, disk and backups
   ${B}carmia doctor${N}               Check everything (containers, address, DNS, HTTPS, email, disk, backups)
   ${B}carmia setup-link${N}           The one-time link that creates the owner account
-  ${B}carmia upgrade${N} [VERSION]    Back up, then update to the latest release (or VERSION)
+  ${B}carmia upgrade${N} [VERSION]    Back up, then update to the latest release (or VERSION); --backups turns on nightly backups
   ${B}carmia backup${N} [--keep N]    Back up the database, uploads and settings to $BACKUPS
   ${B}carmia backups${N}              List the backups
   ${B}carmia restore${N} FILE [--yes]  Put a backup back (replaces the current data; --yes skips the question)
@@ -144,11 +144,16 @@ cmd_restore() {
 }
 
 cmd_upgrade() {
-  local version="${1:-}"
+  local args=(--dir "$DIR" --yes) a
+  for a in "$@"; do
+    case "$a" in
+      --backups|--no-backups) args+=("$a") ;;
+      -*) die "Unknown option: $a (carmia upgrade [VERSION] [--backups|--no-backups])" ;;
+      *) args+=(--version "$a") ;;
+    esac
+  done
   echo "Backing up first…"
   cmd_backup --label before-upgrade
-  local args=(--dir "$DIR" --yes)
-  [ -n "$version" ] && args+=(--version "$version")
   if [ -n "${CF_SOURCE:-}" ] && [ -d "$CF_SOURCE" ]; then
     bash "$CF_SOURCE/deploy/selfhost/install.sh" "${args[@]}" --source "$CF_SOURCE"
   else

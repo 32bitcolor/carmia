@@ -71,7 +71,7 @@ Lost the setup link? Run `sudo carmia setup-link`. It works until an owner accou
 |---|---|
 | `carmia status` | What's running, the version, free disk and the last backup |
 | `carmia doctor` | Checks the containers, the address, DNS, the HTTPS certificate, email, disk, memory and backups, and says what to fix |
-| `carmia upgrade [VERSION]` | Backs up, then updates to the latest release (or `VERSION`), keeping settings and data |
+| `carmia upgrade [VERSION]` | Backs up, then updates to the latest release (or `VERSION`), keeping settings and data. Add `--backups` or `--no-backups` to change nightly backups |
 | `carmia backup [--keep N]` | Backs up the database, uploads and settings to `/opt/courseforge/backups` |
 | `carmia backups` | Lists the backups |
 | `carmia restore FILE` | Puts a backup back, after backing up what's there now (`--yes` skips the question, for scripts) |
