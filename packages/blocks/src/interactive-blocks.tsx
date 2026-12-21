@@ -117,7 +117,13 @@ export function TabsBlock({ block }: BlockProps<BlockOf<"tabs">>) {
     seen.current.add(i);
     if (seen.current.size === items.length) markComplete(block.id);
     if (focus) tabs.current[i]?.focus();
-    tabs.current[i]?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: reduced ? "auto" : "smooth" });
+    const el = list.current;
+    const behavior = reduced ? "auto" : "smooth";
+    if (el && (i === 0 || i === items.length - 1)) {
+      // The first and last tabs take the row all the way to its edge, so no fade is left over them.
+      const end = (el.scrollWidth - el.clientWidth) * (getComputedStyle(el).direction === "rtl" ? -1 : 1);
+      el.scrollTo({ left: i === 0 ? 0 : end, behavior });
+    } else tabs.current[i]?.scrollIntoView({ block: "nearest", inline: "nearest", behavior });
   };
   const onKey = (e: KeyboardEvent) => {
     const last = items.length - 1;
