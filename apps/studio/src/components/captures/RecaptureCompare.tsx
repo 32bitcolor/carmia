@@ -80,10 +80,10 @@ export function RecaptureCompare({ current, next, captureHref }: { current: Capt
             <div className="absolute inset-0" style={{ clipPath: "inset(0 calc(100% - var(--ba)) 0 0)" }} aria-hidden="true">
               <CaptureFrame capture={current} title={`Current screen: ${current.name}`} thumb />
             </div>
-            <span className="pointer-events-none absolute top-3.5 left-3.5 rounded-full bg-[rgb(10_12_18/0.72)] px-3 py-1 text-[13px] font-bold leading-tight text-white" aria-hidden="true">
+            <span className="pointer-events-none absolute bottom-3.5 left-3.5 rounded-full bg-[rgb(10_12_18/0.72)] px-3 py-1 text-[13px] font-bold leading-tight text-white" aria-hidden="true">
               Before
             </span>
-            <span className="pointer-events-none absolute top-3.5 right-3.5 rounded-full bg-[rgb(10_12_18/0.72)] px-3 py-1 text-[13px] font-bold leading-tight text-white" aria-hidden="true">
+            <span className="pointer-events-none absolute right-3.5 bottom-3.5 rounded-full bg-[rgb(10_12_18/0.72)] px-3 py-1 text-[13px] font-bold leading-tight text-white" aria-hidden="true">
               After
             </span>
             <span className="pointer-events-none absolute inset-y-0 -ml-[1.5px] w-[3px] bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.25)]" style={{ left: "var(--ba)" }} aria-hidden="true">
