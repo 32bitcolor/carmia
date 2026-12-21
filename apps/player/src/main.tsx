@@ -10,7 +10,8 @@ import type { PreparedThemes } from "@carmia/design";
 import type { Course } from "@carmia/schema";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./App.tsx";
+import { PlayerRoot } from "./Root.tsx";
+import type { LanguageEdition } from "./languages.ts";
 import { CORE_LABELS } from "@carmia/schema/labels";
 import { blockedOutsideLms, startTracker } from "./lms/load.ts";
 import type { LiveInfo } from "./lms/tracker.ts";
@@ -23,26 +24,34 @@ const params = new URLSearchParams(location.search);
  * (load another course) and `?theme=` (try another preset) pull in the schema
  * and theme engine, as lazy chunks.
  */
-async function load(): Promise<{ course: Course; themes: PreparedThemes; live?: LiveInfo }> {
+type Loaded = { course: Course; themes: PreparedThemes; live?: LiveInfo; languages?: LanguageEdition[] };
+
+async function load(): Promise<Loaded> {
   // Exported courses embed the (already validated) course and its themes in index.html.
   const embedded = document.getElementById("cf-course");
-  // Live packages add { live: { version, notify, reset } }.
-  if (embedded?.textContent) return JSON.parse(embedded.textContent) as { course: Course; themes: PreparedThemes; live?: LiveInfo };
+  // Live packages add { live: { version, notify, reset } }; multi-language packages add { languages: [{ locale, course }] }.
+  if (embedded?.textContent) return JSON.parse(embedded.textContent) as Loaded;
   const src = params.get("src");
   const preset = params.get("theme");
   // The bundled sample course is data, not code: loaded on demand so it doesn't count against the JS budget.
   const prepared = (await import("virtual:cf-course")).default;
   if (!src && !preset) return prepared;
   const [{ Course }, { prepareThemes, courseBackgrounds }] = await Promise.all([import("@carmia/schema"), import("@carmia/design")]);
-  const course = src ? Course.parse(await (await fetch(src)).json()) : structuredClone(prepared.course);
+  // ?src= takes a course, or a multi-language bundle: { course, languages: [{ locale, course }] }.
+  const raw = src ? ((await (await fetch(src)).json()) as { course?: unknown; languages?: { locale: string; course: unknown }[] }) : null;
+  const bundle = raw && Array.isArray(raw.languages) ? raw : null;
+  const course = raw ? Course.parse(bundle ? bundle.course : raw) : structuredClone(prepared.course);
   if (preset) course.theme = { ...course.theme, preset, mode: undefined };
-  return { course, themes: prepareThemes(course.theme, courseBackgrounds(course)) };
+  const languages = bundle?.languages?.map((l) => ({ locale: l.locale, course: Course.parse(l.course) }));
+  return { course, themes: prepareThemes(course.theme, courseBackgrounds(course)), ...(languages && { languages }) };
 }
 
 // Embed mode (studio preview, PDF renderer) loads its own module; learners never download it.
 if (params.has("embed")) void import("./embed.tsx").then((m) => m.embed());
 else
-  load().then(async ({ course, themes, live }) => {
+  load().then(async ({ course, themes, live, languages: packaged }) => {
+    // Live packages and share links carry their languages inside `live` (LMS packages already uploaded copy only that).
+    const languages = packaged ?? live?.languages;
     document.title = course.title;
     // A Training Deck's presenter view (a second window): never a second LMS session or another learner.
     const presenting = course.format === "deck" && location.hash.startsWith("#/presenter");
@@ -58,7 +67,7 @@ else
     const t = presenting ? await import("./lms/tracker.ts").then(({ Tracker, localAdapter }) => new Tracker(course, localAdapter(`presenter:${course.id}`), { state: null, mode: "browse" })) : await startTracker(course, live);
     createRoot(document.getElementById("root")!).render(
       <StrictMode>
-        <App course={course} themes={themes} tracker={t} />
+        <PlayerRoot editions={languages?.length ? [course, ...languages.map((l) => l.course)] : [course]} themes={themes} tracker={t} />
       </StrictMode>,
     );
   });

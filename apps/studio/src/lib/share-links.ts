@@ -5,7 +5,8 @@ import { requireCourse } from "./access";
 import { hashPassword, type SessionUser } from "./auth";
 import { audit } from "./audit";
 import { prisma } from "./db";
-import { liveCourseUrl, liveEventsUrl, liveStats, type LiveStats } from "./live-packages";
+import { liveCourseUrl, liveEventsUrl, liveStats, packageEditions, type LiveStats } from "./live-packages";
+import type { LanguageSelection } from "./multilang";
 import { readLiveCourse } from "./live-docs";
 import { decrypt, encrypt } from "./reviews";
 import { passCookieName, passOk, unlock } from "./share-pass";
@@ -74,6 +75,8 @@ export type ShareLinkRow = {
   resetOnUpdate: boolean;
   /** Learners enter a password first. */
   hasPassword: boolean;
+  /** Translations published with the course (learners choose at launch); empty: the course's own language only. */
+  languages: string[];
   stats: LiveStats | null;
   createdAt: Date;
 };
@@ -96,6 +99,7 @@ export async function listShareLinks(courseId: string): Promise<ShareLinkRow[]> 
     notifyUpdates: r.notifyUpdates,
     resetOnUpdate: r.resetOnUpdate,
     hasPassword: !!r.passwordHash,
+    languages: r.languages,
     stats: stats.get(r.id) ?? null,
     createdAt: r.createdAt,
   }));
@@ -109,18 +113,22 @@ async function shareRow(user: SessionUser, id: string, need: "view" | "edit") {
   return row;
 }
 
-export async function createShareLink(user: SessionUser, courseId: string, opts: ShareOptions = {}) {
+/** `languages`: translations to publish with the course (multi-language share link): "all" or language tags. */
+export async function createShareLink(user: SessionUser, courseId: string, opts: ShareOptions & { languages?: LanguageSelection } = {}) {
   assertEditor(user);
   await requireCourse(user, courseId, "edit");
   await (await import("./image-review")).assertNoPendingImages(courseId);
   const o = await cleanOptions(opts);
   const course = await readLiveCourse(courseId, user);
   if (!course) throw new Error("That course doesn't exist.");
+  const ml = await packageEditions(user, course, opts.languages);
   const token = randomBytes(18).toString("base64url");
   const row = await prisma.livePackage.create({
     data: {
       courseId,
       standard: "web",
+      languages: ml.languages,
+      editions: (ml.editions as object[] | null) ?? undefined,
       title: o.title ?? `${course.title} (share link)`.slice(0, 120),
       tokenHash: sha(token),
       tokenEnc: encrypt(token),
@@ -132,8 +140,8 @@ export async function createShareLink(user: SessionUser, courseId: string, opts:
       createdById: user.id,
     },
   });
-  await audit(user, "share-link.created", { type: "course", id: courseId, label: course.title }, { title: row.title, guestbook: row.guestbook, password: !!row.passwordHash });
-  return { id: row.id, title: row.title, url: shareUrl(token) };
+  await audit(user, "share-link.created", { type: "course", id: courseId, label: course.title }, { title: row.title, guestbook: row.guestbook, password: !!row.passwordHash, ...(ml.languages.length && { languages: ml.languages }) });
+  return { id: row.id, title: row.title, url: shareUrl(token), languages: ml.languages };
 }
 
 export async function updateShareLink(user: SessionUser, id: string, opts: ShareOptions) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, CornerDownRight, RotateCcw } from "lucide-react";
+import { Check, CheckCircle2, CornerDownRight, RotateCcw, WandSparkles } from "lucide-react";
 import { useState } from "react";
 import { timeAgo } from "@/lib/format";
 
@@ -18,6 +18,70 @@ export interface ThreadComment {
   /** The review version it was made on. */
   version?: number | null;
   replies?: ThreadComment[];
+  /** A reviewer's suggested wording for one of the block's texts (HTML for rich text). */
+  suggestion?: { unit: string; from: string; to: string };
+  appliedAt?: string | null;
+}
+
+const lines = (html: string) =>
+  html
+    .replace(/<\/(p|li|h[1-6]|blockquote)>/g, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&")
+    .trim();
+
+/** Current and suggested text, and (for the team) Apply. */
+function Suggestion({ c, onApply }: { c: ThreadComment; onApply?: (force: boolean) => Promise<string | undefined> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const s = c.suggestion!;
+  const apply = async (force: boolean) => {
+    setBusy(true);
+    setError((await onApply!(force).finally(() => setBusy(false))) ?? "");
+  };
+  return (
+    <div className="mt-2 space-y-1.5 rounded-lg border border-line p-2 text-[13px]">
+      <p className="flex items-center gap-1 text-[11.5px] font-semibold text-ink-3">
+        <WandSparkles size={13} aria-hidden /> Suggested text
+      </p>
+      <p className="whitespace-pre-wrap text-ink-3">
+        <span className="sr-only">Current: </span>
+        <del>{lines(s.from)}</del>
+      </p>
+      <p className="whitespace-pre-wrap font-medium text-ink">
+        <span className="sr-only">Suggested: </span>
+        <ins className="no-underline">{lines(s.to)}</ins>
+      </p>
+      {c.appliedAt ? (
+        <p className="flex items-center gap-1 text-[12px] font-semibold text-emerald-800">
+          <Check size={13} aria-hidden /> Applied
+        </p>
+      ) : (
+        onApply && (
+          <div className="flex flex-wrap items-center gap-1">
+            <button type="button" className="btn-primary h-7 px-2.5 text-[12px]" disabled={busy} onClick={() => apply(false)}>
+              {busy ? "Applying…" : "Apply suggestion"}
+            </button>
+            {/changed since/.test(error) && (
+              <button type="button" className="btn-ghost h-7 border border-line px-2.5 text-[12px]" disabled={busy} onClick={() => apply(true)}>
+                Apply anyway
+              </button>
+            )}
+          </div>
+        )
+      )}
+      {error && (
+        <p role="alert" className="text-[12px] text-red-700">
+          {error}
+        </p>
+      )}
+    </div>
+  );
 }
 
 export const ago = (iso: string) => timeAgo(iso);
@@ -37,7 +101,7 @@ function Line({ c }: { c: ThreadComment }) {
 }
 
 /** One comment thread: the comment, replies, a reply box, and (for the team) resolve/reopen. */
-export function Thread({ c, onReply, onStatus, onShow, active }: { c: ThreadComment; onReply?: (body: string) => Promise<void>; onStatus?: (s: "OPEN" | "RESOLVED") => void; onShow?: () => void; active?: boolean }) {
+export function Thread({ c, onReply, onStatus, onShow, onApply, active }: { c: ThreadComment; onReply?: (body: string) => Promise<void>; onStatus?: (s: "OPEN" | "RESOLVED") => void; onShow?: () => void; /** Apply the suggested text; resolves to an error message, if any. */ onApply?: (force: boolean) => Promise<string | undefined>; active?: boolean }) {
   const [reply, setReply] = useState("");
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -50,6 +114,7 @@ export function Thread({ c, onReply, onStatus, onShow, active }: { c: ThreadComm
         </button>
       )}
       <Line c={c} />
+      {c.suggestion && <Suggestion c={c} onApply={onApply} />}
       {c.replies?.map((r) => (
         <div key={r.id} className="mt-2.5 border-l-2 border-line pl-2.5">
           <Line c={r} />

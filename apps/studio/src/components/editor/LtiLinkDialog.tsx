@@ -5,14 +5,18 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { createLtiLinkAction, ltiLinksAction, publishLtiLinkAction, turnOffLtiLinkAction } from "@/app/courses/lti-actions";
+import { PackageLanguages, PublishLanguages, useTranslations } from "./PublishLanguages";
 
-type Row = { id: string; title: string; version: number; publishedAt: Date; off: boolean; launches: number; lastLaunchAt: Date | null; stats: { sessions: number; completed: number; passed: number; failed: number } | null };
+type Row = { id: string; title: string; version: number; publishedAt: Date; off: boolean; launches: number; lastLaunchAt: Date | null; languages: string[]; stats: { sessions: number; completed: number; passed: number; failed: number } | null };
 
 /** Offer the course to connected LMSs (LTI 1.3): instructors then add it from their LMS; results go to its gradebook. */
-export function LtiLinkDialog({ courseId, readOnly, isOwner, onClose }: { courseId: string; readOnly: boolean; isOwner: boolean; onClose: () => void }) {
+export function LtiLinkDialog({ courseId, courseLocale = "en", readOnly, isOwner, onClose }: { courseId: string; courseLocale?: string; readOnly: boolean; isOwner: boolean; onClose: () => void }) {
   const [data, setData] = useState<{ links: Row[]; platforms: number } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<{ text: string; error?: boolean } | null>(null);
+  // Multi-language publishing: translations offered with the course (learners choose at launch).
+  const translations = useTranslations(courseId);
+  const [langs, setLangs] = useState<string[]>([]);
   const reload = useCallback(async () => {
     const r = await ltiLinksAction(courseId);
     if (r.ok) setData(r.data ?? null);
@@ -71,9 +75,12 @@ export function LtiLinkDialog({ courseId, readOnly, isOwner, onClose }: { course
             </p>
           )}
           {data && !readOnly && live.length === 0 && (
-            <button className="btn-primary h-9" disabled={busy !== null} onClick={() => run("new", () => createLtiLinkAction(courseId), "The course is now offered to your LMSs.")}>
-              <GraduationCap size={15} /> {busy === "new" ? "Publishing…" : "Offer to LMSs"}
-            </button>
+            <div className="space-y-3">
+              <PublishLanguages courseLocale={courseLocale} value={langs} onChange={setLangs} translations={translations} />
+              <button className="btn-primary h-9" disabled={busy !== null} onClick={() => run("new", () => createLtiLinkAction(courseId, langs), "The course is now offered to your LMSs.")}>
+                <GraduationCap size={15} /> {busy === "new" ? "Publishing…" : "Offer to LMSs"}
+              </button>
+            </div>
           )}
           {note && (
             <p role={note.error ? "alert" : "status"} className={`rounded-lg px-3 py-2 ${note.error ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-900"}`}>
@@ -87,6 +94,7 @@ export function LtiLinkDialog({ courseId, readOnly, isOwner, onClose }: { course
                   <p className="font-semibold">
                     {l.title} {l.off && <span className="text-[12px] font-normal text-ink-3">(turned off)</span>}
                   </p>
+                  {!readOnly && !l.off && <PackageLanguages courseLocale={courseLocale} languages={l.languages} translations={translations} busy={busy !== null} onPublish={(x) => run(`p${l.id}`, () => publishLtiLinkAction(l.id, x), "Update published: learners get it at their next launch.")} />}
                   <p className="text-[12.5px] text-ink-3">
                     Version {l.version} · {l.launches} launches · {l.stats?.sessions ?? 0} learners · {(l.stats?.completed ?? 0) + (l.stats?.passed ?? 0)} finished
                   </p>

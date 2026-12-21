@@ -10,6 +10,8 @@ export interface LiveInfo {
   version: number;
   notify: boolean;
   reset: boolean;
+  /** Multi-language live packages and share links: the published translations. */
+  languages?: import("../languages.ts").LanguageEdition[];
 }
 import type { SurveyEvent } from "./survey.ts";
 
@@ -60,7 +62,8 @@ export class Tracker {
   analytics?: import("./load.ts").ShareAnalytics;
 
   constructor(
-    readonly course: Course,
+    /** The course as the learner sees it: in a multi-language package, the chosen language's edition (same structure in every language). */
+    public course: Course,
     readonly adapter: LmsAdapter,
     launch: LaunchInfo,
     live?: LiveInfo,
@@ -112,6 +115,12 @@ export class Tracker {
     this.set({ ...this.state, done: [...this.state.done, lessonId] }, true);
     const l = this.course.lessons.find((x) => x.id === lessonId);
     if (l && this.recording) this.adapter.lessonCompleted?.(lessonId, l.title);
+  }
+
+  /** Multi-language packages: show `course` (the edition in `lang`) and remember the choice with the progress. */
+  setLanguage(lang: string, course?: Course) {
+    if (course) this.course = course;
+    if (this.state.lang !== lang) this.set({ ...this.state, lang }, true);
   }
 
   setLocation(lessonId: string | undefined) {
@@ -172,7 +181,8 @@ export function startState(course: Course, saved: ProgressState | null | undefin
   const updated = !!live && saved?.version !== undefined && saved.version < live.version;
   // "Reset progress after updates": the LMS keeps any completion it already recorded.
   const reset = updated && live!.reset;
-  let state = course.tracking.resetOnRelaunch || !saved || reset ? emptyState() : saved;
+  // Starting again keeps the learner's language (multi-language packages): it's a preference, not progress.
+  let state = course.tracking.resetOnRelaunch || !saved || reset ? { ...emptyState(), ...(saved?.lang && { lang: saved.lang }) } : saved;
   if (live) state = { ...state, version: live.version };
   return { state, update: updated && (live!.notify || reset) ? (reset ? "reset" : "notify") : null };
 }

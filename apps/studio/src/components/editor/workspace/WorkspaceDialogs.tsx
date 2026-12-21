@@ -74,8 +74,8 @@ export function WorkspaceDialogs({
       <AnimatePresence>{is("sources") && <SourceContentDialog courseId={courseId} readOnly={readOnly} onClose={() => hide("sources")} />}</AnimatePresence>
       <AnimatePresence>{is("find") && <FindReplaceDialog doc={doc} course={course} readOnly={readOnly} onClose={() => hide("find")} onShow={(h) => (onShowHit(h), hide("find"))} />}</AnimatePresence>
       <AnimatePresence>{is("translate") && <TranslationsDialog course={course} readOnly={readOnly} onClose={() => hide("translate")} />}</AnimatePresence>
-      <AnimatePresence>{is("shareLink") && <ShareLinkDialog courseId={courseId} readOnly={readOnly} onClose={() => hide("shareLink")} />}</AnimatePresence>
-      <AnimatePresence>{is("lti") && <LtiLinkDialog courseId={courseId} readOnly={readOnly} isOwner={role === "OWNER"} onClose={() => hide("lti")} />}</AnimatePresence>
+      <AnimatePresence>{is("shareLink") && <ShareLinkDialog courseId={courseId} courseLocale={course.locale || "en"} readOnly={readOnly} onClose={() => hide("shareLink")} />}</AnimatePresence>
+      <AnimatePresence>{is("lti") && <LtiLinkDialog courseId={courseId} courseLocale={course.locale || "en"} readOnly={readOnly} isOwner={role === "OWNER"} onClose={() => hide("lti")} />}</AnimatePresence>
       <AnimatePresence>{is("lms") && <LmsExportDialog course={course} readOnly={readOnly} onTracking={setTracking} onClose={() => hide("lms")} />}</AnimatePresence>
       <AnimatePresence>
         {is("themeMode") && !readOnly && (

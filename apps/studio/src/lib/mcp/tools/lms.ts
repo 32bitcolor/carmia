@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type ToolContext, ok } from "../shared";
+import { LanguagesArg, type ToolContext, ok } from "../shared";
 
 export function registerLmsTools({ user, tool, assertCourse }: ToolContext) {
   /* LMS links (LTI 1.3): the course offered to connected LMSs; instructors add it from the LMS, grades go back. */
@@ -17,8 +17,10 @@ export function registerLmsTools({ user, tool, assertCourse }: ToolContext) {
     published_at: l.publishedAt,
     launches: l.launches,
     last_launch_at: l.lastLaunchAt,
+    languages: l.languages,
     results: l.stats ? { learners: l.stats.sessions, finished: l.stats.completed + l.stats.passed + l.stats.failed, passed: l.stats.passed, failed: l.stats.failed, average_score: l.stats.avgScore } : null,
   });
+  const checkLanguages = async (course_id: string, languages: string[]) => (await import("../../multilang")).checkLanguages(course_id, languages, (id) => assertCourse(id));
   const lmsConnections = async () => (await import("../../lti")).listPlatforms().then((ps) => ps.map((p) => ({ name: p.name, issuer: p.issuer, launches: p.launches, last_launch_at: p.lastLaunchAt })));
 
   tool(
@@ -44,14 +46,14 @@ export function registerLmsTools({ user, tool, assertCourse }: ToolContext) {
       title: "Offer course to LMSs (LTI)",
       description:
         "Offer the course, as it is now, to every connected LMS over LTI 1.3. Instructors then add it from the LMS (an external tool activity, then Select content); learners open it there, their progress is kept here and their grade (score out of 100) goes to the LMS gradebook. Later changes reach every LMS at once with publish_lms_link. A course needs only one live LMS link. Confirm with the user before offering a course.",
-      inputSchema: { course_id: z.string(), title: z.string().max(120).optional() },
+      inputSchema: { course_id: z.string(), title: z.string().max(120).optional(), languages: LanguagesArg },
     },
-    async ({ course_id, title }: { course_id: string; title?: string }) => {
+    async ({ course_id, title, languages }: { course_id: string; title?: string; languages?: string[] }) => {
       await assertCourse(course_id, "edit");
       const { createLtiLink, listLtiLinks } = await import("../../lti");
       const live = (await listLtiLinks(course_id)).find((l) => !l.off);
-      if (live) return ok(lmsOut(live), "This course is already offered to LMSs. Call publish_lms_link to send them your latest changes.");
-      const l = await createLtiLink(user, course_id, title);
+      if (live) return ok(lmsOut(live), "This course is already offered to LMSs. Call publish_lms_link to send them your latest changes (its languages argument changes the languages).");
+      const l = await createLtiLink(user, course_id, title, languages?.length ? await checkLanguages(course_id, languages) : undefined);
       const connected = await lmsConnections();
       return ok(
         lmsOut(await lmsOf(course_id, l.id)),
@@ -93,13 +95,13 @@ export function registerLmsTools({ user, tool, assertCourse }: ToolContext) {
 
   tool(
     "publish_lms_link",
-    { title: "Publish LMS link update", description: "Publish the course as it is now to an LMS link: learners in every connected LMS get it at their next launch, keeping their progress. Validate the course first.", inputSchema: { course_id: z.string(), link_id: z.string() } },
-    async ({ course_id, link_id }: { course_id: string; link_id: string }) => {
+    { title: "Publish LMS link update", description: "Publish the course as it is now to an LMS link: learners in every connected LMS get it at their next launch, keeping their progress. Translations published with it are updated from their current text too; languages changes which ones ([] for this course's language only). Validate the course first.", inputSchema: { course_id: z.string(), link_id: z.string(), languages: LanguagesArg } },
+    async ({ course_id, link_id, languages }: { course_id: string; link_id: string; languages?: string[] }) => {
       await assertCourse(course_id, "edit");
       if ((await lmsOf(course_id, link_id)).off) throw new Error("That LMS link is turned off. Offer the course again with offer_course_to_lms.");
       const { publishLivePackage } = await import("../../live-packages");
-      const r = await publishLivePackage(user, link_id);
-      return ok({ version: r.version }, `Published version ${r.version}.`);
+      const r = await publishLivePackage(user, link_id, languages ? await checkLanguages(course_id, languages) : undefined);
+      return ok({ version: r.version, languages: r.languages }, `Published version ${r.version}.`);
     },
   );
 

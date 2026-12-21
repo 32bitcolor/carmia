@@ -1,13 +1,15 @@
 import "server-only";
 import { requireCourse } from "./access";
-import type { Course } from "@carmia/schema";
+import { initDoc, readCourse } from "@carmia/collab";
+import { applyText, extractText, type Course } from "@carmia/schema";
+import { applyEditable, blockTexts, suggestionSummary, type TextSuggestion } from "./text-suggestions";
 import { createCipheriv, createDecipheriv, createHash, randomBytes, scryptSync } from "node:crypto";
 import { jwtVerify, SignJWT } from "jose";
 import { cookies } from "next/headers";
 import type { SessionUser } from "./auth";
 import { hashPassword, verifyPassword } from "./auth";
 import { prisma } from "./db";
-import { readLiveCourse } from "./live-docs";
+import { readLiveCourse, withLiveDoc } from "./live-docs";
 import { orgSettings } from "./org";
 import { audit } from "./audit";
 import { PUBLIC_URL } from "./public-url";
@@ -192,7 +194,16 @@ export async function listComments(where: { courseId: string; linkId?: string; s
     createdAt: c.createdAt.toISOString(),
     version: c.reviewVersion,
   });
-  return rows.map((c) => ({ ...shape(c), lessonId: c.lessonId, blockId: c.blockId, context: c.context, status: c.status, link: c.reviewLink?.title, replies: c.replies.map(shape) }));
+  return rows.map((c) => ({
+    ...shape(c),
+    lessonId: c.lessonId,
+    blockId: c.blockId,
+    context: c.context,
+    status: c.status,
+    link: c.reviewLink?.title,
+    replies: c.replies.map(shape),
+    ...(c.suggestion && { suggestion: c.suggestion as unknown as TextSuggestion, appliedAt: c.appliedAt?.toISOString() ?? null }),
+  }));
 }
 
 const g = globalThis as typeof globalThis & { __cfCommentRate?: Map<string, number[]> };
@@ -229,8 +240,20 @@ export async function addComment(input: {
   snapshot?: Course;
   /** The review version the reviewer was looking at. */
   version?: number;
+  /** Suggested wording for one of the block's texts: the unit and the reviewer's edit (lines, see lib/text-suggestions). */
+  suggest?: { unit: string; text: string };
 }) {
-  const body = input.body.trim().slice(0, 4000);
+  let suggestion: TextSuggestion | undefined;
+  if (input.suggest) {
+    if (!input.blockId || !input.snapshot || input.parentId) throw new Error("Suggest an edit from a block's comment.");
+    const t = blockTexts(input.snapshot, input.blockId).find((x) => x.unit === input.suggest!.unit);
+    if (!t) throw new Error("That text isn't in this block.");
+    if (t.editable === null) throw new Error("That text has formatting, so it can't be edited here. Describe the change in a comment instead.");
+    const to = applyEditable(t, input.suggest.text.slice(0, 8000));
+    if (to === t.text) throw new Error("The suggested text is the same as the current text.");
+    suggestion = { unit: t.unit, from: t.text, to };
+  }
+  const body = (input.body.trim() || (suggestion ? suggestionSummary(suggestion) : "")).slice(0, 4000);
   if (!body) throw new Error("Write a comment first.");
   if (!input.author.userId) {
     if (input.linkId && (await prisma.reviewLink.findUnique({ where: { id: input.linkId }, select: { commentsOff: true } }))?.commentsOff) throw new Error("Comments are turned off for this review.");
@@ -250,6 +273,7 @@ export async function addComment(input: {
       reviewVersion: input.version,
       context: input.snapshot ? blockContext(input.snapshot, input.blockId) : undefined,
       body,
+      ...(suggestion && { suggestion: suggestion as object }),
       authorName: input.author.name.slice(0, 80),
       authorEmail: input.author.email,
       userId: input.author.userId,
@@ -266,6 +290,41 @@ export async function setCommentStatus(user: SessionUser, commentId: string, sta
   const c = await prisma.comment.findUniqueOrThrow({ where: { id: commentId } });
   await requireCourse(user, c.courseId, "edit");
   await prisma.comment.update({ where: { id: c.parentId ?? c.id }, data: { status, resolvedAt: status === "RESOLVED" ? new Date() : null } });
+}
+
+/**
+ * Apply a reviewer's suggested text with a click. On a translation, it goes in like an XLIFF import (the
+ * translation is rebuilt from the original plus its translated text); on any other course, the text is
+ * replaced in the live course. If the text changed since the suggestion, `force` is needed.
+ */
+export async function applySuggestion(user: SessionUser, commentId: string, opts: { force?: boolean } = {}) {
+  if (user.role === "VIEWER") throw new Error("Viewers can't apply suggestions.");
+  const c = await prisma.comment.findUnique({ where: { id: commentId } });
+  if (!c?.suggestion) throw new Error("That comment has no suggested text.");
+  await requireCourse(user, c.courseId, "edit");
+  if (c.appliedAt) throw new Error("That suggestion was already applied.");
+  const s = c.suggestion as unknown as TextSuggestion;
+  const row = await prisma.course.findUniqueOrThrow({ where: { id: c.courseId }, select: { sourceId: true, locale: true, title: true } });
+  let current: string | undefined;
+  if (row.sourceId) {
+    const { translationUnits } = await import("./translations");
+    const r = await translationUnits(user, row.sourceId, row.locale || "");
+    current = r.targets.get(s.unit) ?? r.units.find((u) => u.id === s.unit)?.text;
+  } else current = extractText((await readLiveCourse(c.courseId, user)) ?? (() => { throw new Error("That course is empty."); })(), { labels: false }).find((u) => u.id === s.unit)?.text;
+  if (current === undefined) throw new Error("That text is no longer in the course (its block was removed).");
+  if (current === s.to) {
+    // Someone already made the same change.
+  } else if (current !== s.from && !opts.force) throw new Error("The text changed since the reviewer suggested this. Check the block, then apply anyway or resolve the comment.");
+  else if (row.sourceId) {
+    const { applyTranslation } = await import("./translations");
+    await applyTranslation(user, row.sourceId, row.locale || "", new Map([[s.unit, s.to]]));
+  } else {
+    await withLiveDoc(c.courseId, user, "system:suggestion", (d) => initDoc(d, applyText(readCourse(d), new Map([[s.unit, s.to]]))), { write: true });
+  }
+  await prisma.comment.update({ where: { id: c.id }, data: { appliedAt: new Date(), status: "RESOLVED", resolvedAt: new Date() } });
+  await prisma.comment.create({ data: { courseId: c.courseId, parentId: c.id, body: "Applied the suggested text.", authorName: user.name.slice(0, 80), userId: user.id } });
+  await audit(user, "course.suggestion-applied", { type: "course", id: c.courseId, label: row.title }, { comment: c.id, unit: s.unit });
+  return { unit: s.unit, text: s.to };
 }
 
 /** Tell the course's owner, and members earlier in the conversation, about a new comment (not the person who wrote it). */
@@ -300,7 +359,8 @@ export async function commentsCsv(courseId: string, course: Course, status?: "OP
   threads.forEach((t, i) => {
     type Entry = { authorName: string; fromStudio: boolean; createdAt: string; body: string; version: number | null };
     const row = (type: string, e: Entry) => [String(i + 1), type, t.status, lesson(t.lessonId), t.context ?? "", e.authorName, e.fromStudio ? "Team" : "Reviewer", t.link ?? "", e.version ? String(e.version) : "", e.createdAt, e.body];
-    rows.push(row("Comment", t));
+    const summary = t.suggestion ? suggestionSummary(t.suggestion) : "";
+    rows.push(row("Comment", { ...t, body: summary && !t.body.includes(summary) ? `${t.body}\n${summary}${t.appliedAt ? " (applied)" : ""}` : t.body }));
     for (const r of t.replies) rows.push(row("Reply", r));
   });
   return "\uFEFF" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";

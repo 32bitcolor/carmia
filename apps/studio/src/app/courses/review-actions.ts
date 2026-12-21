@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { readLiveCourse } from "@/lib/live-docs";
 import { cancelReviewRequest, listReviewRequests, requestReview } from "@/lib/review-requests";
 import { prisma } from "@/lib/db";
-import { addComment, createReviewLink, listReviewLinks, refreshReviewLink, revokeReviewLink, setCommentStatus, setReviewComments } from "@/lib/reviews";
+import { addComment, createReviewLink, listReviewLinks, refreshReviewLink, revokeReviewLink, setCommentStatus, setReviewComments, applySuggestion } from "@/lib/reviews";
 
 type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
 const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof Error ? e.message : "Something went wrong." });
@@ -77,6 +77,17 @@ export async function commentStatusAction(commentId: string, status: "OPEN" | "R
   const user = await requireUser();
   try {
     await setCommentStatus(user, commentId, status);
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Apply a reviewer's suggested text (force: even though the text changed since). */
+export async function applySuggestionAction(commentId: string, force = false): Promise<Result> {
+  const user = await requireUser();
+  try {
+    await applySuggestion(user, commentId, { force });
     return { ok: true };
   } catch (e) {
     return fail(e);

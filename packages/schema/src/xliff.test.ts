@@ -67,3 +67,14 @@ describe("XLIFF 2.0", () => {
     expect(JSON.stringify(extractText(same))).toBe(JSON.stringify(all));
   });
 });
+
+describe("XLIFF glossary module", () => {
+  it("lists the unit's glossary terms before its segments, and import ignores them", () => {
+    const xml = buildXliff(units, { srcLang: "en", trgLang: "fr", original: "c", glossary: (u) => (u.id === "title" ? [{ term: "Safety", translation: "Sécurité" }, { term: "Acme", translation: "Acme", note: "Don't translate" }] : []) });
+    expect(xml).toContain('xmlns:gls="urn:oasis:names:tc:xliff:glossary:2.0"');
+    expect(xml).toMatch(/<unit id="u1" name="title">\n {6}<gls:glossary><gls:glossEntry><gls:term source="source">Safety<\/gls:term><gls:translation>Sécurité<\/gls:translation><\/gls:glossEntry><gls:glossEntry><gls:term source="source">Acme<\/gls:term><gls:translation>Acme<\/gls:translation><gls:definition>Don&apos;t translate|Don't translate<\/gls:definition>/);
+    expect(xml.match(/<gls:glossary>/g)).toHaveLength(1);
+    const back = parseXliff(xml, kindOf);
+    expect(back.sources.get("title")).toBe("Safety & you <basics>");
+  });
+});

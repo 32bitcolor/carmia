@@ -5,6 +5,7 @@ import { zipSync, type Zippable } from "fflate";
 import { readdir, readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { ASSET_DIR } from "./assets";
+import type { LanguageEdition } from "./multilang";
 import { packageFiles } from "./storyline";
 
 // Runtime paths (turbopackIgnore keeps the bundler from tracing the whole repo).
@@ -51,9 +52,10 @@ export function withUsedFonts(course: Course): Course {
   return used.length === faces.length ? course : { ...course, theme: { ...course.theme, fonts: used } };
 }
 
-export async function webFiles(full: Course, extraHead = ""): Promise<{ files: Zippable; missing: string[] }> {
+export async function webFiles(full: Course, extraHead = "", languages: LanguageEdition[] = []): Promise<{ files: Zippable; missing: string[] }> {
   const course = withUsedFonts(full);
-  const all = [...mediaUrls(course)];
+  // Multi-language packages: every language's media (the same structure, so mostly the same files).
+  const all = [...mediaUrls([course, ...languages.map((l) => l.course)])];
   const urls = all.filter((u) => !STORYLINE.test(u));
   const map = new Map(urls.map((u) => [u, `media/${basename(u)}`]));
   // A Storyline package is a whole folder: bundle it under media/storyline/<id>/ and point the block at its entry page.
@@ -66,7 +68,9 @@ export async function webFiles(full: Course, extraHead = ""): Promise<{ files: Z
     }
   }
   const exported = rewrite(course, map);
-  const payload = JSON.stringify({ course: exported, themes: prepareThemes(exported.theme, courseBackgrounds(exported)) }).replace(/</g, "\\u003c");
+  // Each language carries the original's (used) fonts and theme: they share one look.
+  const editions = languages.map((l) => ({ locale: l.locale, course: rewrite({ ...l.course, theme: course.theme }, map) }));
+  const payload = JSON.stringify({ course: exported, themes: prepareThemes(exported.theme, courseBackgrounds(exported)), ...(editions.length && { languages: editions }) }).replace(/</g, "\\u003c");
 
   const indexHtml = await readFile(join(/* turbopackIgnore: true */ PLAYER_DIR, "index.html"), "utf8").catch(() => {
     throw new Error("The export player isn't built. Run: pnpm --filter @carmia/player build:export");
@@ -97,7 +101,7 @@ export async function webFiles(full: Course, extraHead = ""): Promise<{ files: Z
   return { files, missing };
 }
 
-export async function buildWebExport(course: Course): Promise<{ zip: Uint8Array; missing: string[] }> {
-  const { files, missing } = await webFiles(course);
+export async function buildWebExport(course: Course, languages: LanguageEdition[] = []): Promise<{ zip: Uint8Array; missing: string[] }> {
+  const { files, missing } = await webFiles(course, "", languages);
   return { zip: zipSync(files), missing };
 }

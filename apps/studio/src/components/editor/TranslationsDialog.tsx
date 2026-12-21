@@ -5,12 +5,14 @@ import { Download, ExternalLink, Languages, Upload, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { setLocaleAction, translationsAction } from "@/app/courses/translation-actions";
+import { glossariesAction } from "@/app/brand/glossaries/actions";
+import { PublishLanguages } from "./PublishLanguages";
 
 /** Common course languages (any BCP 47 tag works; "Other" takes one). */
 const LANGS = ["en", "en-GB", "fr", "fr-CA", "de", "es", "es-MX", "pt-BR", "pt-PT", "it", "nl", "sv", "da", "nb", "fi", "pl", "cs", "hu", "ro", "el", "tr", "ru", "uk", "ar", "he", "fa", "ur", "hi", "bn", "th", "vi", "id", "ms", "fil", "zh-Hans", "zh-Hant", "ja", "ko", "sw"];
 
 type Info = { isTranslation: boolean; source: { id: string; title: string; locale: string } | null; translations: { id: string; title: string; locale: string; updatedAt: Date }[] };
-type ImportResult = { courseId: string; title: string; locale: string; created: boolean; translated: number; untranslated: number; changed: number; unknown: number };
+type ImportResult = { courseId: string; title: string; locale: string; created: boolean; translated: number; untranslated: number; changed: number; unknown: number; glossary?: { mismatches: number; examples: { unit: string; term: string; expected: string }[] } };
 
 /** The course's language, its translations, and XLIFF export / import for translators. */
 export function TranslationsDialog({ course, readOnly, onClose }: { course: Course; readOnly: boolean; onClose: () => void }) {
@@ -28,6 +30,20 @@ export function TranslationsDialog({ course, readOnly, onClose }: { course: Cour
   const [note, setNote] = useState<{ text: string; error?: boolean; link?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  // Publish together: every translation, unless the author unticks some.
+  const [together, setTogether] = useState<string[] | null>(null);
+  const chosen = together ?? info?.translations.map((t) => t.locale) ?? [];
+  // Translation glossary: its terms go into the XLIFF file, and imports are checked against it.
+  const [glossaries, setGlossaries] = useState<{ id: string; name: string; terms: number }[]>([]);
+  const [glossary, setGlossary] = useState("");
+  useEffect(() => {
+    void glossariesAction().then((r) => {
+      if (!r.ok || !r.data) return;
+      setGlossaries(r.data.map((g) => ({ id: g.id, name: g.name, terms: g.entries.length })));
+      if (r.data.length === 1) setGlossary(r.data[0]!.id);
+    });
+  }, []);
+  const gq = glossary ? `&glossary=${encodeURIComponent(glossary)}` : "";
 
   const reload = useCallback(async () => {
     const r = await translationsAction(course.id);
@@ -49,7 +65,7 @@ export function TranslationsDialog({ course, readOnly, onClose }: { course: Cour
   async function importFile(f: File) {
     setBusy(true);
     setNote(null);
-    const res = await fetch(`/api/courses/${course.id}/xliff`, { method: "POST", body: await f.text(), headers: { "content-type": "application/xliff+xml" } });
+    const res = await fetch(`/api/courses/${course.id}/xliff${gq.replace("&", "?")}`, { method: "POST", body: await f.text(), headers: { "content-type": "application/xliff+xml" } });
     const r = (await res.json()) as ImportResult & { error?: string };
     setBusy(false);
     if (file.current) file.current.value = "";
@@ -57,6 +73,10 @@ export function TranslationsDialog({ course, readOnly, onClose }: { course: Cour
     const parts = [`${r.created ? "Created" : "Updated"} the ${name(r.locale)} translation: ${r.translated} texts translated`];
     if (r.untranslated) parts.push(`${r.untranslated} still in the course's language`);
     if (r.changed) parts.push(`${r.changed} changed in the course since the file was exported (check them)`);
+    if (r.glossary?.mismatches) {
+      const ex = r.glossary.examples.slice(0, 3).map((m) => `"${m.term}" → "${m.expected}"`).join(", ");
+      parts.push(`${r.glossary.mismatches} place${r.glossary.mismatches === 1 ? " doesn't" : "s don't"} use the glossary's terms (${ex}${r.glossary.mismatches > 3 ? ", …" : ""})`);
+    } else if (r.glossary) parts.push("every glossary term is used");
     setNote({ text: parts.join("; ") + ".", link: `/courses/${r.courseId}` });
     await reload();
   }
@@ -140,6 +160,22 @@ export function TranslationsDialog({ course, readOnly, onClose }: { course: Cour
                 )}
               </section>
 
+              {info && info.translations.length > 0 && (
+                <section aria-labelledby="tr-together" className="space-y-2 rounded-xl border border-line p-4">
+                  <h3 id="tr-together" className="text-[14px] font-semibold">
+                    Publish every language together
+                  </h3>
+                  <p className="text-xs text-ink-2">One website, LMS package, share link or LMS link can hold this course and its translations. Learners choose their language when they open it and can switch from the menu, keeping their progress. The LMS sees one course.</p>
+                  <PublishLanguages courseLocale={locale} value={chosen} onChange={setTogether} translations={info} />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <a className="btn-ghost h-9 border border-line px-3" href={`/api/courses/${course.id}/export?format=web${chosen.length ? `&languages=${encodeURIComponent(chosen.join(","))}` : ""}`} download>
+                      <Download size={15} aria-hidden /> Download website (.zip)
+                    </a>
+                    <span className="text-xs text-ink-3">For an LMS package, live package, share link or LMS link, choose the languages in that dialog (Export menu).</span>
+                  </div>
+                </section>
+              )}
+
               <section aria-labelledby="tr-export" className="space-y-2">
                 <h3 id="tr-export" className={label}>
                   Export for translation (XLIFF 2.0)
@@ -157,11 +193,30 @@ export function TranslationsDialog({ course, readOnly, onClose }: { course: Cour
                       ))}
                     </select>
                   </div>
-                  <a className="btn-ghost h-9 border border-line px-3" href={`/api/courses/${course.id}/xliff?lang=${encodeURIComponent(target)}`} download>
+                  {glossaries.length > 0 && (
+                    <div className="min-w-[180px]">
+                      <label className="mb-1 block text-xs text-ink-2" htmlFor="tr-glossary">
+                        Glossary
+                      </label>
+                      <select id="tr-glossary" className="field h-9" value={glossary} onChange={(e) => setGlossary(e.target.value)}>
+                        <option value="">None</option>
+                        {glossaries.map((g) => (
+                          <option key={g.id} value={g.id}>
+                            {g.name} ({g.terms} terms)
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  <a className="btn-ghost h-9 border border-line px-3" href={`/api/courses/${course.id}/xliff?lang=${encodeURIComponent(target)}${gq}`} download>
                     <Download size={15} aria-hidden /> Download XLIFF
                   </a>
                 </div>
-                <p className="text-xs text-ink-3">Works with Trados, memoQ, Phrase, Crowdin, Weblate and other translation tools. Formatting and links travel as protected tags. If a translation already exists, its text is filled in.</p>
+                <p className="text-xs text-ink-3">Works with Trados, memoQ, Phrase, Crowdin, Weblate and other translation tools. Formatting and links travel as protected tags. If a translation already exists, its text is filled in. With a glossary, each text carries the approved terms it uses, and the imported file is checked against them.{" "}
+                  <a href="/brand/glossaries" className="underline underline-offset-2">
+                    Manage glossaries
+                  </a>
+                </p>
               </section>
 
               <section aria-labelledby="tr-import" className="space-y-2">

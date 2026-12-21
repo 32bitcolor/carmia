@@ -37,3 +37,15 @@ If your Carmia can't send email (no mail server is set up), requests are still c
 **Comments** in the editor header opens every comment on the course. Comments are pinned to blocks; open a thread to reply, **Resolve** it when it's done, or **Reopen** it. While the panel is open, pins on the canvas show how many open comments each block has. A reply from a reviewer reopens a resolved thread. The download button at the top of the panel exports every comment and reply as a CSV spreadsheet, with its lesson, block, author, review link, status and date.
 
 Viewers can comment too, so a viewer role is a good fit for subject-matter experts inside your organization.
+
+## Suggested wording
+
+Reviewers can propose new wording instead of describing it. This is especially useful for **translations**: send a review link for the translated course to a native speaker, and they fix the text in place.
+
+1. The reviewer selects a block's comment pin, then **Suggest new wording**.
+2. If the block has several texts (a heading and body, or tabs), they choose one under **Text**. The current wording is filled in, and they edit it. Paragraphs and list items are one line each. Texts with bold, italic or links can't be edited this way (they say "has formatting"), so reviewers describe those changes in a comment.
+3. They can add a reason under **Why (optional)**, then **Post suggestion**.
+
+In the editor's **Comments** panel, the suggestion shows the current text crossed out above the suggested text. Select **Apply suggestion** and the text changes in the course. The thread is resolved with a reply saying it was applied, so the reviewer sees it was taken. On a translation, the text goes in the same way as an XLIFF import, so it survives the next import of the translation, too. Republish the review link to show reviewers the change.
+
+If the text has changed since the reviewer made the suggestion, Carmia says so and doesn't apply it; check the block, then select **Apply anyway** or resolve the thread. Suggestions are included in the comments CSV export. AI assistants see them in `list_review_comments` and apply them with `apply_review_suggestion`.

@@ -7,6 +7,8 @@ import { audit } from "./audit";
 import { createCourse } from "./courses";
 import { prisma } from "./db";
 import { readLiveCourse, withLiveDoc } from "./live-docs";
+import { translatedTexts } from "./multilang";
+import { glossaryMismatches, type GlossaryMismatch } from "./glossary-terms";
 
 /*
  * Translations are courses of their own, linked to the course they were
@@ -48,19 +50,17 @@ export async function translationUnits(user: SessionUser, courseId: string, targ
   let targets = new Map<string, string>();
   if (existing) {
     const copy = await readLiveCourse(existing.id, user);
-    if (copy) {
-      // Only text that was actually translated (a copy keeps source text where none was given).
-      const src = new Map(units.map((u) => [u.id, u.text]));
-      targets = new Map(extractText(copy).filter((u) => src.get(u.id) !== undefined && src.get(u.id) !== u.text).map((u) => [u.id, u.text]));
-    }
+    // Only text that was actually translated (a copy keeps source text where none was given).
+    if (copy) targets = translatedTexts(course, copy);
   }
   return { course, units, targets, trg, existingId: existing?.id };
 }
 
-/** The XLIFF 2.0 file for translating a course into `targetLocale`. */
-export async function exportXliff(user: SessionUser, courseId: string, targetLocale: string) {
+/** The XLIFF 2.0 file for translating a course into `targetLocale`, with a glossary's terms beside the units that use them. */
+export async function exportXliff(user: SessionUser, courseId: string, targetLocale: string, glossaryId?: string | null) {
   const { course, units, targets, trg } = await translationUnits(user, courseId, targetLocale);
-  const xml = buildXliff(units, { srcLang: course.locale || "en", trgLang: trg, original: course.id, targets, title: course.title });
+  const glossary = glossaryId ? await import("./translation-glossaries").then(async (g) => g.xliffGlossary((await g.getGlossary(glossaryId)).entries, trg)) : undefined;
+  const xml = buildXliff(units, { srcLang: course.locale || "en", trgLang: trg, original: course.id, targets, title: course.title, glossary });
   return { xml, filename: `${slug(course.title)}.${course.locale || "en"}-${trg}.xlf`, units: units.length };
 }
 
@@ -75,10 +75,12 @@ export interface ImportResult {
   changed: number;
   /** Units in the file that no longer exist in the course. */
   unknown: number;
+  /** With a glossary: translated text that doesn't use its approved terms (count, and the first few). */
+  glossary?: { mismatches: number; examples: GlossaryMismatch[] };
 }
 
 /** Create or update the translation of `sourceId` from translated text by unit id. */
-export async function applyTranslation(user: SessionUser, sourceId: string, targetLocale: string, texts: Map<string, string>, fileSources?: Map<string, string>): Promise<ImportResult> {
+export async function applyTranslation(user: SessionUser, sourceId: string, targetLocale: string, texts: Map<string, string>, fileSources?: Map<string, string>, glossaryId?: string | null): Promise<ImportResult> {
   if (user.role === "VIEWER") throw new Error("Viewers can't import translations.");
   const src = await prisma.course.findUnique({ where: { id: sourceId }, select: { sourceId: true } });
   if (!src) throw new Error("That course doesn't exist.");
@@ -114,18 +116,25 @@ export async function applyTranslation(user: SessionUser, sourceId: string, targ
     await prisma.course.update({ where: { id }, data: { sourceId, locale: trg } });
   }
   await audit(user, "course.translated", { type: "course", id: sourceId, label: course.title }, { locale: trg, translated, untranslated: units.length - translated });
-  return { courseId: id, title: copy.title, locale: trg, created: !existingId, translated, untranslated: units.length - translated, changed, unknown };
+  // Checked against the glossary the author chose: approved translations, and terms kept as they are.
+  let glossary: ImportResult["glossary"];
+  if (glossaryId) {
+    const { getGlossary } = await import("./translation-glossaries");
+    const all = glossaryMismatches(units, merged, (await getGlossary(glossaryId)).entries, trg);
+    glossary = { mismatches: all.length, examples: all.slice(0, 20) };
+  }
+  return { courseId: id, title: copy.title, locale: trg, created: !existingId, translated, untranslated: units.length - translated, changed, unknown, ...(glossary && { glossary }) };
 }
 
-/** Import a translated XLIFF 2.0 file for `sourceId`. */
-export async function importXliff(user: SessionUser, sourceId: string, xml: string): Promise<ImportResult> {
+/** Import a translated XLIFF 2.0 file for `sourceId` (checked against a glossary when one is given). */
+export async function importXliff(user: SessionUser, sourceId: string, xml: string, glossaryId?: string | null): Promise<ImportResult> {
   const course = await readLiveCourse(sourceId, user);
   if (!course) throw new Error("That course doesn't exist.");
   const kinds = new Map(extractText(course).map((u) => [u.id, u.kind]));
   const parsed = parseXliff(xml, (id) => kinds.get(id));
   if (parsed.original && parsed.original !== sourceId) throw new Error("This file was exported from a different course. Import it into that course.");
   if (!parsed.trgLang) throw new Error("The file doesn't say which language it's in (trgLang).");
-  return applyTranslation(user, sourceId, parsed.trgLang, parsed.targets, parsed.sources);
+  return applyTranslation(user, sourceId, parsed.trgLang, parsed.targets, parsed.sources, glossaryId);
 }
 
 /** Set a course's language (document and listing). */

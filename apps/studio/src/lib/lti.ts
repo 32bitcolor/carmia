@@ -416,22 +416,24 @@ export async function sendGrade(sessionId: string) {
 export async function listLtiLinks(courseId: string) {
   const rows = await prisma.livePackage.findMany({ where: { courseId, standard: "lti" }, orderBy: { createdAt: "desc" } });
   const stats = await liveStats(rows.map((r) => r.id));
-  return rows.map((r) => ({ id: r.id, title: r.title, version: r.version, publishedAt: r.publishedAt, off: !!r.revokedAt, launches: r.launches, lastLaunchAt: r.lastLaunchAt, stats: stats.get(r.id) ?? null, createdAt: r.createdAt }));
+  return rows.map((r) => ({ id: r.id, title: r.title, version: r.version, publishedAt: r.publishedAt, off: !!r.revokedAt, launches: r.launches, lastLaunchAt: r.lastLaunchAt, languages: r.languages, stats: stats.get(r.id) ?? null, createdAt: r.createdAt }));
 }
 
 /** Offer a course to connected LMSs: instructors can then pick it when they add Carmia to a course. */
-export async function createLtiLink(user: SessionUser, courseId: string, title?: string) {
+/** `languages`: translations to publish with the course (learners choose at launch): "all" or language tags. */
+export async function createLtiLink(user: SessionUser, courseId: string, title?: string, languages?: import("./multilang").LanguageSelection) {
   if (user.role === "VIEWER") throw new Error("Viewers can't publish courses.");
   await requireCourse(user, courseId, "edit");
   await (await import("./image-review")).assertNoPendingImages(courseId);
   const course = await readLiveCourse(courseId, user);
   if (!course) throw new Error("That course doesn't exist.");
+  const ml = await (await import("./live-packages")).packageEditions(user, course, languages);
   const token = randomBytes(18).toString("base64url");
   const row = await prisma.livePackage.create({
-    data: { courseId, standard: "lti", title: (title?.trim() || course.title).slice(0, 120), tokenHash: sha(token), tokenEnc: encrypt(token), snapshot: course as object, createdById: user.id },
+    data: { courseId, standard: "lti", title: (title?.trim() || course.title).slice(0, 120), tokenHash: sha(token), tokenEnc: encrypt(token), snapshot: course as object, languages: ml.languages, editions: (ml.editions as object[] | null) ?? undefined, createdById: user.id },
   });
-  await audit(user, "lti.link-created", { type: "course", id: courseId, label: course.title }, { title: row.title });
-  return { id: row.id, title: row.title };
+  await audit(user, "lti.link-created", { type: "course", id: courseId, label: course.title }, { title: row.title, ...(ml.languages.length && { languages: ml.languages }) });
+  return { id: row.id, title: row.title, languages: ml.languages };
 }
 
 /** Survey answers from a learner's LTI launch (the player posts them next to /events). */

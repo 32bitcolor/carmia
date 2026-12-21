@@ -2,6 +2,7 @@ import "server-only";
 import type { Course } from "@carmia/schema";
 import { zipSync, type Zippable } from "fflate";
 import { webFiles } from "./export";
+import type { LanguageEdition } from "./multilang";
 import { PUBLIC_URL } from "./public-url";
 
 export type LmsStandard = "scorm12" | "scorm2004" | "xapi" | "cmi5";
@@ -96,13 +97,13 @@ ${fileList(files)}
 `;
 }
 
-function tincanXml(course: Course) {
+function tincanXml(course: Course, languages: LanguageEdition[] = []) {
   return `<?xml version="1.0" encoding="utf-8" ?>
 <tincan xmlns="http://projecttincan.com/tincan.xsd">
   <activities>
     <activity id="${xml(activityIri(course))}" type="http://adlnet.gov/expapi/activities/course">
-      <name>${xml(course.title)}</name>
-      <description lang="en-US">${xml(plain(course.description) || course.title)}</description>
+      <name>${xml(course.title)}</name>${languages.map((l) => `\n      <name lang="${xml(l.locale)}">${xml(l.course.title)}</name>`).join("")}
+      <description lang="en-US">${xml(plain(course.description) || course.title)}</description>${languages.map((l) => `\n      <description lang="${xml(l.locale)}">${xml(plain(l.course.description) || l.course.title)}</description>`).join("")}
       <launch lang="en-US">index.html</launch>
     </activity>
   </activities>
@@ -110,20 +111,24 @@ function tincanXml(course: Course) {
 `;
 }
 
-function cmi5Xml(course: Course) {
+/** Multi-language packages: the title and description in each extra language, as more langstrings. */
+const moreLangs = (languages: LanguageEdition[], pick: (c: Course) => string) => languages.map((l) => `<langstring lang="${xml(l.locale)}">${xml(pick(l.course))}</langstring>`).join("");
+
+function cmi5Xml(course: Course, languages: LanguageEdition[] = []) {
   const quiz = decidingQuiz(course);
   const moveOn = quiz ? "Passed" : "Completed";
-  const desc = xml(plain(course.description) || course.title);
-  const t = xml(course.title);
+  const describe = (c: Course) => plain(c.description) || c.title;
+  const desc = `<langstring lang="en-US">${xml(describe(course))}</langstring>${moreLangs(languages, describe)}`;
+  const t = `<langstring lang="en-US">${xml(course.title)}</langstring>${moreLangs(languages, (c) => c.title)}`;
   return `<?xml version="1.0" encoding="utf-8"?>
 <courseStructure xmlns="https://w3id.org/xapi/profiles/cmi5/v1/CourseStructure.xsd">
   <course id="${xml(activityIri(course))}">
-    <title><langstring lang="en-US">${t}</langstring></title>
-    <description><langstring lang="en-US">${desc}</langstring></description>
+    <title>${t}</title>
+    <description>${desc}</description>
   </course>
   <au id="${xml(activityIri(course))}/au" moveOn="${moveOn}"${quiz?.quiz ? ` masteryScore="${(quiz.quiz.passingScore / 100).toFixed(2)}"` : ""} launchMethod="AnyWindow">
-    <title><langstring lang="en-US">${t}</langstring></title>
-    <description><langstring lang="en-US">${desc}</langstring></description>
+    <title>${t}</title>
+    <description>${desc}</description>
     <url>index.html</url>
   </au>
 </courseStructure>
@@ -131,21 +136,23 @@ function cmi5Xml(course: Course) {
 }
 
 /** An LMS package: the web export plus the standard's manifest and the player's launch config. */
-export async function buildLmsPackage(course: Course, standard: LmsStandard): Promise<{ zip: Uint8Array; missing: string[] }> {
+export async function buildLmsPackage(course: Course, standard: LmsStandard, languages: LanguageEdition[] = []): Promise<{ zip: Uint8Array; missing: string[] }> {
   // Stamp the package so a newer upload can tell progress saved against an older one ("reset progress after updates").
   course = { ...course, tracking: { ...course.tracking, packageVersion: Math.floor(Date.now() / 1000) } };
   const config = JSON.stringify({ standard, activityId: activityIri(course) }).replace(/</g, "\\u003c");
-  const { files, missing } = await webFiles(course, `  <script id="cf-lms" type="application/json">${config}</script>\n`);
+  // Every language reports as this one course (one activity id, one result), whichever the learner picks.
+  const stamped = languages.map((l) => ({ ...l, course: { ...l.course, tracking: course.tracking } }));
+  const { files, missing } = await webFiles(course, `  <script id="cf-lms" type="application/json">${config}</script>\n`, stamped);
   delete files["README.txt"];
-  const m = buildManifest(course, standard, files);
+  const m = buildManifest(course, standard, files, stamped);
   files[m.name] = [new TextEncoder().encode(m.xml), { level: 6 }];
   return { zip: zipSync(files), missing };
 }
 
 /** The standard's manifest for a package holding `files` (full packages and live packages). */
-export function buildManifest(course: Course, standard: LmsStandard, files: Zippable): { name: string; xml: string } {
+export function buildManifest(course: Course, standard: LmsStandard, files: Zippable, languages: LanguageEdition[] = []): { name: string; xml: string } {
   if (standard === "scorm12") return { name: "imsmanifest.xml", xml: scorm12Manifest(course, files) };
   if (standard === "scorm2004") return { name: "imsmanifest.xml", xml: scorm2004Manifest(course, files) };
-  if (standard === "xapi") return { name: "tincan.xml", xml: tincanXml(course) };
-  return { name: "cmi5.xml", xml: cmi5Xml(course) };
+  if (standard === "xapi") return { name: "tincan.xml", xml: tincanXml(course, languages) };
+  return { name: "cmi5.xml", xml: cmi5Xml(course, languages) };
 }

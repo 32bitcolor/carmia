@@ -18,13 +18,28 @@ export function registerReviewTools({ user, agent, tool, live, assertCourse }: T
 
   tool(
     "list_review_comments",
-    { title: "List review comments", description: "Comment threads on a course (from review links and the team), with the block each is pinned to. Use them to revise the course, then resolve_comment. format 'csv' returns every comment and reply as CSV text instead (Rise's Export comments), e.g. to hand to someone as a spreadsheet.", inputSchema: { course_id: z.string(), status: z.enum(["OPEN", "RESOLVED", "ALL"]).default("OPEN"), format: z.enum(["json", "csv"]).default("json") }, annotations: { readOnlyHint: true } },
+    { title: "List review comments", description: "Comment threads on a course (from review links and the team), with the block each is pinned to. Use them to revise the course, then resolve_comment. A reviewer's suggested wording comes as suggestion (text_id, current, suggested): apply it with apply_review_suggestion. format 'csv' returns every comment and reply as CSV text instead (Rise's Export comments), e.g. to hand to someone as a spreadsheet.", inputSchema: { course_id: z.string(), status: z.enum(["OPEN", "RESOLVED", "ALL"]).default("OPEN"), format: z.enum(["json", "csv"]).default("json") }, annotations: { readOnlyHint: true } },
     async ({ course_id, status, format }: { course_id: string; status: "OPEN" | "RESOLVED" | "ALL"; format?: "json" | "csv" }) => {
       await assertCourse(course_id);
       const { listComments, commentsCsv } = await import("../../reviews");
       if (format === "csv") return { content: [{ type: "text" as const, text: await commentsCsv(course_id, await live(course_id, (doc) => readCourse(doc)), status === "ALL" ? undefined : status) }] };
       const list = await listComments({ courseId: course_id, ...(status !== "ALL" && { status }) });
-      return ok(list.map((c) => ({ id: c.id, status: c.status, block_id: c.blockId, lesson_id: c.lessonId, on: c.context, author: c.authorName, from_team: c.fromStudio, version: c.version, body: c.body, replies: c.replies.map((r) => ({ author: r.authorName, body: r.body })), via: c.link })));
+      return ok(list.map((c) => ({ id: c.id, status: c.status, block_id: c.blockId, lesson_id: c.lessonId, on: c.context, author: c.authorName, from_team: c.fromStudio, version: c.version, body: c.body, ...(c.suggestion && { suggestion: { text_id: c.suggestion.unit, current: c.suggestion.from, suggested: c.suggestion.to, applied: !!c.appliedAt } }), replies: c.replies.map((r) => ({ author: r.authorName, body: r.body })), via: c.link })));
+    },
+  );
+
+  tool(
+    "apply_review_suggestion",
+    {
+      title: "Apply review suggestion",
+      description:
+        "Apply a reviewer's suggested text (a comment with suggestion, from list_review_comments) to the course, the same as the Apply button in the editor's comments. On a translation it updates the translated text; on any other course it replaces the text in the block. The comment is resolved with a reply. If the text changed since the suggestion, the call fails unless force is true.",
+      inputSchema: { comment_id: z.string(), force: z.boolean().default(false) },
+    },
+    async ({ comment_id, force }: { comment_id: string; force: boolean }) => {
+      const { applySuggestion } = await import("../../reviews");
+      const r = await applySuggestion(user, comment_id, { force });
+      return ok({ applied: true, text_id: r.unit, text: r.text }, "Publish the change to the review link (update_review_link) so reviewers see it.");
     },
   );
 

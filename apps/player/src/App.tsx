@@ -10,6 +10,7 @@ import { Suspense, lazy, type CSSProperties, useCallback, useEffect, useMemo, us
 import type { Tracker } from "./lms/tracker.ts";
 import { lmsConfig, type ShareAnalytics } from "./lms/load.ts";
 import { flushSync } from "react-dom";
+import { LanguageButton, LanguageLayer } from "./Languages.tsx";
 // The review toolbar recomputes themes, so it (and the theme engine) loads only with ?review.
 // Quizzes load with the first quiz lesson.
 import { counts, lessonNumber, progressOf } from "./counting.ts";
@@ -91,6 +92,7 @@ export function App({ course, themes, tracker }: { course: Course; themes: Prepa
         <div className="cf-theme cf-app" data-mode={theme.mode} data-surface="page">
           {tracker.update && <UpdateBanner reset={tracker.update === "reset"} />}
           {tracker.analytics?.notice && <AnalyticsNotice analytics={tracker.analytics} />}
+          <LanguageLayer />
           <Player
             course={course}
             tracker={tracker}
@@ -465,6 +467,7 @@ function Cover({ course, done, locked, onOpen, onStart, learnerName, onExit, not
                 <LogOut size="1em" aria-hidden /> {t("exitCourse")}
               </button>
             )}
+            <LanguageButton className="cf-pref cf-cover__lang" />
             {notice && <p className="cf-cover__notice">{notice}</p>}
           </motion.div>
           {/* The outline doubles as navigation: every unlocked lesson opens from here. */}
@@ -583,6 +586,7 @@ function MicroPrefs({ dark, onToggleDark, reduceMotion, onToggleReduce, onExit }
             <span className="cf-switch" data-on={reduceMotion || undefined} aria-hidden />
             {t("reduceMotion")}
           </button>
+          <LanguageButton />
           {onExit && (
             <button className="cf-pref" onClick={onExit}>
               <LogOut size="1em" aria-hidden /> {t("exitCourse")}
@@ -720,6 +724,7 @@ function Sidebar(p: SidebarProps) {
             <span className="cf-switch" data-on={p.reduceMotion || undefined} aria-hidden />
             {t("reduceMotion")}
           </button>
+          <LanguageButton />
           {p.onExit && (
             <button className="cf-pref" onClick={p.onExit}>
               <LogOut size="1em" aria-hidden /> {t("exitCourse")}

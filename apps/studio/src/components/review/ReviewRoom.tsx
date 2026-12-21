@@ -2,11 +2,12 @@
 import { shortDate, useHydrated } from "@/lib/use-hydrated";
 
 import type { Course } from "@carmia/schema";
-import { CheckCircle2, MessageSquarePlus, MessagesSquare, X } from "lucide-react";
+import { CheckCircle2, MessageSquarePlus, MessagesSquare, WandSparkles, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Logo } from "@/components/AuthCard";
 import { Thread, type ThreadComment } from "./Thread";
+import { blockTexts } from "@/lib/text-suggestions";
 
 /** Name (and password) before reviewing. */
 const dueLabel = (iso: string) => new Date(iso).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
@@ -118,6 +119,19 @@ export function ReviewRoom({ token, title, course, reviewer, commentsOff = false
     return () => window.removeEventListener("keydown", onKey);
   }, [sheet]);
   const box = useRef<HTMLTextAreaElement>(null);
+  // Suggest new wording for one of the block's texts (applied by the team with a click).
+  const [suggesting, setSuggesting] = useState(false);
+  const [unit, setUnit] = useState("");
+  const [proposal, setProposal] = useState("");
+  const texts = useMemo(() => (target ? blockTexts(course, target.blockId) : []), [course, target]);
+  const editable = texts.filter((t) => t.editable !== null);
+  const chosen = texts.find((t) => t.unit === unit);
+  useEffect(() => {
+    setSuggesting(false);
+    const first = target ? blockTexts(course, target.blockId).find((t) => t.editable !== null) : undefined;
+    setUnit(first?.unit ?? "");
+    setProposal(first?.editable ?? "");
+  }, [target, course]);
 
   const load = useCallback(async () => {
     const r = await fetch(`/api/review/${token}/comments`);
@@ -168,12 +182,12 @@ export function ReviewRoom({ token, title, course, reviewer, commentsOff = false
     if (ready) frame.current?.contentWindow?.postMessage({ type: "cf:comments", counts, active: target?.blockId }, location.origin);
   }, [ready, counts, target]);
 
-  const post = async (body: string, parentId?: string) => {
+  const post = async (body: string, parentId?: string, suggest?: { unit: string; text: string }) => {
     setError("");
     const r = await fetch(`/api/review/${token}/comments`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ body, parentId, ...(parentId ? {} : { blockId: target?.blockId, lessonId: target?.lessonId ?? lessonId ?? undefined }) }),
+      body: JSON.stringify({ body, parentId, ...(parentId ? {} : { blockId: target?.blockId, lessonId: target?.lessonId ?? lessonId ?? undefined }), ...(suggest && { suggest }) }),
     });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error ?? "Couldn't post.");
@@ -274,7 +288,7 @@ export function ReviewRoom({ token, title, course, reviewer, commentsOff = false
                 onSubmit={async (e) => {
                   e.preventDefault();
                   try {
-                    await post(draft);
+                    await post(draft, undefined, suggesting && unit ? { unit, text: proposal } : undefined);
                     setDraft("");
                     setTarget(null);
                   } catch (err) {
@@ -288,18 +302,61 @@ export function ReviewRoom({ token, title, course, reviewer, commentsOff = false
                     <X size={14} />
                   </button>
                 </div>
-                <label htmlFor="r-draft" className="sr-only">
-                  Your comment
+                {editable.length > 0 && (
+                  <button type="button" className="btn-ghost h-7 px-2 text-[12px]" aria-pressed={suggesting} onClick={() => setSuggesting(!suggesting)}>
+                    <WandSparkles size={13} aria-hidden /> {suggesting ? "Comment only" : "Suggest new wording"}
+                  </button>
+                )}
+                {suggesting && (
+                  <div className="space-y-2 rounded-lg border border-line p-2">
+                    {texts.length > 1 && (
+                      <div>
+                        <label htmlFor="r-unit" className="mb-1 block text-[12px] font-semibold text-ink-2">
+                          Text
+                        </label>
+                        <select
+                          id="r-unit"
+                          className="field h-8 py-0 text-[12.5px]"
+                          value={unit}
+                          onChange={(e) => {
+                            setUnit(e.target.value);
+                            setProposal(texts.find((t) => t.unit === e.target.value)?.editable ?? "");
+                          }}
+                        >
+                          {texts.map((t) => (
+                            <option key={t.unit} value={t.unit} disabled={t.editable === null}>
+                              {t.name}
+                              {t.editable === null ? " (has formatting: describe the change instead)" : ""}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                    <div>
+                      <label htmlFor="r-proposal" className="mb-1 block text-[12px] font-semibold text-ink-2">
+                        Suggested text
+                      </label>
+                      <textarea id="r-proposal" rows={Math.min(8, Math.max(2, proposal.split("\n").length + 1))} className="field h-auto resize-y py-2 text-[13.5px]" value={proposal} onChange={(e) => setProposal(e.target.value)} aria-describedby={chosen?.kind === "rich" ? "r-proposal-hint" : undefined} />
+                      {chosen?.kind === "rich" && (
+                        <p id="r-proposal-hint" className="mt-1 text-[11.5px] text-ink-3">
+                          One line for each paragraph or list item.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+                <label htmlFor="r-draft" className={suggesting ? "block text-[12px] font-semibold text-ink-2" : "sr-only"}>
+                  {suggesting ? "Why (optional)" : "Your comment"}
                 </label>
-                <textarea id="r-draft" ref={box} rows={3} className="field h-auto resize-y py-2 text-[13.5px]" placeholder="What should change, and why?" value={draft} onChange={(e) => setDraft(e.target.value)} />
+                <textarea id="r-draft" ref={box} rows={suggesting ? 2 : 3} className="field h-auto resize-y py-2 text-[13.5px]" placeholder={suggesting ? "" : "What should change, and why?"} value={draft} onChange={(e) => setDraft(e.target.value)} />
                 {error && (
                   <p role="alert" className="text-[12.5px] text-red-700">
                     {error}
                   </p>
                 )}
                 <div className="flex justify-end">
-                  <button className="btn-primary h-8" disabled={!draft.trim()}>
-                    Post comment
+                  <button className="btn-primary h-8" disabled={suggesting ? !proposal.trim() || proposal === chosen?.editable : !draft.trim()}>
+                    {suggesting ? "Post suggestion" : "Post comment"}
                   </button>
                 </div>
               </form>
