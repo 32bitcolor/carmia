@@ -18,9 +18,10 @@
 
 ## Contents
 
-- [Why Carmia](#why-courseforge)
+- [Why Carmia](#why-carmia)
 - [The learner experience](#the-learner-experience)
 - [The editor](#the-editor)
+- [Carmia Capture: screenshots that stay current](#carmia-capture-screenshots-that-stay-current)
 - [Blocks](#blocks)
 - [Questions, quizzes and scenarios](#questions-quizzes-and-scenarios)
 - [Training decks](#training-decks)
@@ -83,6 +84,20 @@ A lesson is a vertical stack of blocks that you edit in place, on the real rende
 - **Narration.** Add an audio track and a transcript to any block, or to individual tabs, steps and markers. [More](docs/help/narration.md)
 - **Glossary and footnotes.** Link terms and add footnotes from the text toolbar. Learners see them inline and in a glossary panel.
 - **Snapshots, undo and find-and-replace.** Save named versions and restore any of them; undo and redo cover every kind of edit; find and replace works across the whole course.
+
+## Carmia Capture: screenshots that stay current
+
+Software training is full of screenshots, and they go stale every release. **Carmia Capture** is a Chrome extension (it also works in Edge and Brave) that captures the screens of any web app as real web pages, not pictures, so they stay sharp at any size and you can change them without retaking them.
+
+<p align="center">
+  <img src="apps/studio/public/help/recapture-compare.png" alt="Comparing a recaptured screen: the old Users page on the left of a divider, the new one with an Invite user button and a Last sign-in column on the right, and 3 of 3 edits carried over." width="100%">
+</p>
+
+- **Capture as you click.** Start from a collection in Carmia and use the app as usual: every click captures the screen first. **Ctrl+Shift+C** captures an open menu without clicking. Captures wait for the page to finish loading. [More](docs/help/web-captures.md)
+- **Edit without retaking.** Change any word, replace images, blur or redact private data, keep dates current, force hover states, and publish changes as versions you can restore. [More](docs/help/capture-editor.md)
+- **Recapture when the app changes.** Take a screen (or a whole collection) again, and your edits carry over: Carmia finds each edited element on the new screen, and lists any it can't find rather than guessing. Compare the two with a before/after slider, then keep or discard the new one. [More](docs/help/web-captures.md#keep-screens-up-to-date-recapture)
+- **Into your courses.** **Save as image** puts a screen, with its edits, into the image library at 2× resolution, linked back to its screen. [More](docs/help/web-captures.md#use-a-screen-in-a-course-save-as-image)
+- **For AI assistants too.** Assistants can list and view captures, edit them, recapture them and save them as images through the MCP server, and drive the extension with Claude in Chrome.
 
 ## Blocks
 
@@ -186,6 +201,7 @@ Carmia has a full [Model Context Protocol](https://modelcontextprotocol.io) serv
 - Create whole courses in one call, or refine them block by block. They can also import documents, apply brand kits, search for and place images, write narration, and validate courses and fix what the check finds.
 - Render a lesson to see how it looks, and show you a **playable preview inline in the chat** (MCP Apps).
 - Manage quizzes, banks, templates, snapshots, review links, translations, live LMS packages and screen captures.
+- Edit Carmia Capture screens (text, images, blur and redaction, dates kept current), check and keep recaptures, and save screens as course images.
 
 Assistants act as you, with your role and permissions. Their edits go through the same validation as the editor, and they appear live in any open editor, labeled with the assistant's name. Sign-in is OAuth 2.1 with dynamic client registration, or a personal token for scripts. Organizations can also put Carmia behind an MCP gateway such as JumpCloud's AI Gateway, so people connect once through their identity provider ([Setting up JumpCloud](docs/help/jumpcloud.md)). See [Using AI assistants](docs/help/ai-assistants.md) and the [tool reference](docs/help/mcp-reference.md).
 

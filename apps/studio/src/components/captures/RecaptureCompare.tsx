@@ -72,6 +72,14 @@ export function RecaptureCompare({ current, next, captureHref }: { current: Capt
         </div>
       ) : (
         <div className="space-y-2">
+          <div className="flex items-center justify-between text-[13px] font-semibold" aria-hidden="true">
+            <span className="flex items-center gap-1.5 text-ink-2">
+              <ChevronLeft size={14} /> Before (current)
+            </span>
+            <span className="flex items-center gap-1.5 text-ink-2">
+              After (recaptured) <ChevronRight size={14} />
+            </span>
+          </div>
           {/* The new screen underneath, the current one on top clipped at the divider: drag, click or use the arrow keys. */}
           <div className="relative overflow-hidden rounded-xl border border-line leading-none shadow-sm" style={{ "--ba": `${split}%` } as CSSProperties}>
             <div aria-hidden="true">
@@ -80,12 +88,6 @@ export function RecaptureCompare({ current, next, captureHref }: { current: Capt
             <div className="absolute inset-0" style={{ clipPath: "inset(0 calc(100% - var(--ba)) 0 0)" }} aria-hidden="true">
               <CaptureFrame capture={current} title={`Current screen: ${current.name}`} thumb />
             </div>
-            <span className="pointer-events-none absolute bottom-3.5 left-3.5 rounded-full bg-[rgb(10_12_18/0.72)] px-3 py-1 text-[13px] font-bold leading-tight text-white" aria-hidden="true">
-              Before
-            </span>
-            <span className="pointer-events-none absolute right-3.5 bottom-3.5 rounded-full bg-[rgb(10_12_18/0.72)] px-3 py-1 text-[13px] font-bold leading-tight text-white" aria-hidden="true">
-              After
-            </span>
             <span className="pointer-events-none absolute inset-y-0 -ml-[1.5px] w-[3px] bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.25)]" style={{ left: "var(--ba)" }} aria-hidden="true">
               <span className="ba-handle absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 rounded-full bg-white px-2 py-2 text-[#111] shadow-[0_4px_14px_rgb(0_0_0/0.3)] transition-transform">
                 <ChevronLeft size={16} />
