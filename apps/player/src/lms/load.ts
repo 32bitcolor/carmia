@@ -182,6 +182,41 @@ export async function blockedOutsideLms(course: Course): Promise<boolean> {
   return !p.get("endpoint") || (cfg.standard === "cmi5" && !p.get("fetch"));
 }
 
+/**
+ * Share links without a guestbook: learners may turn off the anonymous reports (Rise's analytics notice).
+ * "ask" until they choose; a browser sending Global Privacy Control starts out of it. The choice is kept per
+ * link in this browser. Guestbook links skip this: learners there sign in to be recorded.
+ */
+export interface ShareAnalytics {
+  /** What the notice shows: ask, or confirm that this visit isn't recorded. null = no notice. */
+  readonly notice: "ask" | "off" | null;
+  recording(): boolean;
+  choose(record: boolean): void;
+}
+function shareAnalytics(url: string): ShareAnalytics {
+  const key = `cf-share-analytics:${url}`;
+  let stored: string | null = null;
+  try {
+    stored = localStorage.getItem(key);
+  } catch {
+    /* storage blocked: ask every visit */
+  }
+  const gpc = (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
+  let on = stored === "on" || (stored !== "off" && !gpc);
+  return {
+    notice: stored === "on" ? null : on ? "ask" : "off",
+    recording: () => on,
+    choose(record) {
+      on = record;
+      try {
+        localStorage.setItem(key, record ? "on" : "off");
+      } catch {
+        /* the choice holds for this visit */
+      }
+    },
+  };
+}
+
 /** Pick the adapter for this launch (LMS code loads only in packaged courses) and start the session. */
 export async function startTracker(course: Course, live?: LiveInfo): Promise<Tracker> {
   const cfg = lmsConfig();
@@ -191,11 +226,15 @@ export async function startTracker(course: Course, live?: LiveInfo): Promise<Tra
   else if (cfg?.standard === "cmi5") adapter = (await import("./cmi5.ts")).cmi5Adapter(course);
   else if (cfg?.standard === "lti" && cfg.lti && cfg.events) adapter = ltiAdapter(cfg);
   let counts = true;
+  let analytics: ShareAnalytics | undefined;
   if (cfg?.standard !== "lti" && cfg?.events && /^https?:\/\//.test(cfg.events)) {
-    const session = cfg.standard === "web" ? (cfg.session && /^[a-f0-9]{32}$/.test(cfg.session) ? cfg.session : browserId(cfg.events)) : undefined;
+    const guestbook = !!(cfg.session && /^[a-f0-9]{32}$/.test(cfg.session));
+    const session = cfg.standard === "web" ? (guestbook ? cfg.session : browserId(cfg.events)) : undefined;
     // Share links keep progress per learner, so two guestbook entries on one browser don't share it.
     if (session) adapter = localAdapter(`${course.id}:${session}`);
-    adapter = withProgressReports(adapter, cfg.events, () => counts, session);
+    if (cfg.standard === "web" && !guestbook) analytics = shareAnalytics(cfg.events);
+    const a = analytics;
+    adapter = withProgressReports(adapter, cfg.events, () => counts && (!a || a.recording()), session);
   }
   const launch = await adapter.init(course).catch((e: unknown) => {
     console.error("Carmia: LMS launch failed", e);
@@ -203,5 +242,7 @@ export async function startTracker(course: Course, live?: LiveInfo): Promise<Tra
   });
   counts = launch.mode === "normal" && !("ended" in launch && launch.ended);
   // Standard packages are stamped when exported: progress saved against an older upload resets if the author chose that.
-  return new Tracker(course, adapter, launch, live ?? packageUpdate(course, cfg?.standard));
+  const tracker = new Tracker(course, adapter, launch, live ?? packageUpdate(course, cfg?.standard));
+  tracker.analytics = analytics;
+  return tracker;
 }

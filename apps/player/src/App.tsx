@@ -8,7 +8,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BookOpen, Check, CheckCircle
 import { useScroll, useSpring } from "motion/react";
 import { Suspense, lazy, type CSSProperties, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import type { Tracker } from "./lms/tracker.ts";
-import { lmsConfig } from "./lms/load.ts";
+import { lmsConfig, type ShareAnalytics } from "./lms/load.ts";
 import { flushSync } from "react-dom";
 // The review toolbar recomputes themes, so it (and the theme engine) loads only with ?review.
 // Quizzes load with the first quiz lesson.
@@ -90,6 +90,7 @@ export function App({ course, themes, tracker }: { course: Course; themes: Prepa
         <style>{theme.css}</style>
         <div className="cf-theme cf-app" data-mode={theme.mode} data-surface="page">
           {tracker.update && <UpdateBanner reset={tracker.update === "reset"} />}
+          {tracker.analytics?.notice && <AnalyticsNotice analytics={tracker.analytics} />}
           <Player
             course={course}
             tracker={tracker}
@@ -498,6 +499,36 @@ function UpdateBanner({ reset }: { reset: boolean }) {
       <button type="button" className="cf-update__close" aria-label={t("dismiss")} onClick={() => setOpen(false)}>
         <X size="1em" aria-hidden />
       </button>
+    </div>
+  );
+}
+
+/** Share links: what's recorded, and a way out of it (Rise's analytics notice). */
+function AnalyticsNotice({ analytics }: { analytics: ShareAnalytics }) {
+  const t = useT();
+  const [shown, setShown] = useState<"ask" | "off" | null>(analytics.notice);
+  if (!shown) return null;
+  const choose = (record: boolean) => {
+    analytics.choose(record);
+    setShown(record ? null : "off");
+  };
+  return (
+    <div className="cf-update cf-analytics" data-surface="raised" role="status">
+      <p>{t(shown === "ask" ? "analyticsNotice" : "analyticsOff")}</p>
+      {shown === "ask" ? (
+        <>
+          <button type="button" className="cf-btn cf-btn--ghost cf-analytics__btn" onClick={() => choose(false)}>
+            {t("analyticsDecline")}
+          </button>
+          <button type="button" className="cf-btn cf-analytics__btn" onClick={() => choose(true)}>
+            {t("analyticsAccept")}
+          </button>
+        </>
+      ) : (
+        <button type="button" className="cf-update__close" aria-label={t("dismiss")} onClick={() => setShown(null)}>
+          <X size="1em" aria-hidden />
+        </button>
+      )}
     </div>
   );
 }

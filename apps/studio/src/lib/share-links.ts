@@ -36,7 +36,7 @@ async function cleanOptions(o: ShareOptions) {
   const out: { title?: string; guestbook?: Guestbook; expectedAudience?: number | null; expiresAt?: Date | null; passwordHash?: string | null } = {};
   if (o.password !== undefined) {
     const pw = o.password ?? "";
-    if (pw && (pw.length < 4 || pw.length > 200)) throw new Error("A link password is 4 to 200 characters.");
+    if (pw && (pw.length < 8 || pw.length > 200)) throw new Error("A link password is 8 to 200 characters.");
     out.passwordHash = pw ? await hashPassword(pw) : null;
   }
   if (o.title !== undefined) out.title = o.title.trim().slice(0, 120) || undefined;

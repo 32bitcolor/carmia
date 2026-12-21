@@ -130,9 +130,9 @@ export function ShareLinkDialog({ courseId, readOnly, onClose }: { courseId: str
                   <span className={label}>
                     Password <span className="font-normal text-ink-3">(optional)</span>
                   </span>
-                  <input className="field" id="share-password" type="text" autoComplete="off" spellCheck={false} minLength={4} maxLength={200} value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby="share-password-help" />
+                  <input className="field" id="share-password" type="text" autoComplete="off" spellCheck={false} minLength={8} maxLength={200} value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby="share-password-help" />
                   <span id="share-password-help" className="mt-1 block text-[12px] text-ink-3">
-                    Learners enter it before the course opens. Send it separately from the link.
+                    At least 8 characters. Learners enter it before the course opens. Send it separately from the link.
                   </span>
                 </label>
               </div>
@@ -290,9 +290,9 @@ function ShareSettings({ link, busy, onSave }: { link: ShareLinkRow; busy: boole
         <label className="block" htmlFor={id("pw")}>
           <span className="mb-1 block font-semibold text-ink-2">{link.hasPassword ? "New password" : "Password"}</span>
         </label>
-        <input className="field h-9" id={id("pw")} type="text" autoComplete="off" spellCheck={false} minLength={4} maxLength={200} disabled={removePw} value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby={id("pw-help")} />
+        <input className="field h-9" id={id("pw")} type="text" autoComplete="off" spellCheck={false} minLength={8} maxLength={200} disabled={removePw} value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby={id("pw-help")} />
         <span id={id("pw-help")} className="mt-1 block text-[12px] text-ink-3">
-          {link.hasPassword ? "This link has a password. Leave this empty to keep it. Changing it signs out everyone who entered the old one." : "Optional: learners enter it before the course opens."}
+          {link.hasPassword ? "This link has a password. Leave this empty to keep it. A new one is at least 8 characters, and changing it signs out everyone who entered the old one." : "Optional, at least 8 characters: learners enter it before the course opens."}
         </span>
         {link.hasPassword && (
           <label className="mt-1.5 flex items-center gap-2">

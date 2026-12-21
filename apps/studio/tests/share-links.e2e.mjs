@@ -78,6 +78,47 @@ try {
   check(errors.length === 0, `no page errors${errors.length ? `: ${errors[0]}` : ""}`);
   await learner.close();
 
+  /* ------------------------------------------------------------ analytics notice and opt-out (Rise) */
+  const learnersNow = async () => (await call("list_share_links", { course_id: course.id })).find((l) => l.id === open.id).results.learners;
+  const before = await learnersNow();
+  const shy = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const sp = await shy.newPage();
+  const posts = [];
+  sp.on("request", (r) => r.method() === "POST" && /\/(events|answers|survey)$/.test(new URL(r.url()).pathname) && posts.push(r.url()));
+  await sp.goto(open.url);
+  const notice = sp.locator(".cf-analytics");
+  await notice.waitFor();
+  check((await notice.textContent()).includes("anonymously"), "a share link says what it records");
+  check((await axe(sp)).length === 0, "the analytics notice has no axe violations");
+  await notice.getByRole("button", { name: "Don't record my visit" }).click();
+  check((await notice.textContent()).includes("isn't being recorded"), "declining confirms the visit isn't recorded");
+  await sp.getByRole("button", { name: /Start course/ }).click();
+  await sp.getByRole("heading", { name: "First lesson" }).waitFor();
+  await sp.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await sp.locator(".cf-lesson-link[aria-current] .cf-ring__check").waitFor();
+  await sleep(1500);
+  check(posts.length === 0 && (await learnersNow()) === before, `a learner who declines sends no reports (${posts.length} sent)`);
+  await sp.goto(open.url);
+  await sp.locator(".cf-analytics").waitFor();
+  check((await sp.locator(".cf-analytics").textContent()).includes("isn't being recorded"), "the choice is remembered, and said, on the next visit");
+  await shy.close();
+  const gpcCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await gpcCtx.addInitScript(() => Object.defineProperty(Navigator.prototype, "globalPrivacyControl", { get: () => true }));
+  const gpcPage = await gpcCtx.newPage();
+  await gpcPage.goto(open.url);
+  await gpcPage.locator(".cf-analytics").waitFor();
+  check((await gpcPage.locator(".cf-analytics").textContent()).includes("isn't being recorded"), "a browser sending Global Privacy Control starts opted out");
+  await gpcCtx.close();
+  const okCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const okPage = await okCtx.newPage();
+  await okPage.goto(open.url);
+  await okPage.locator(".cf-analytics").getByRole("button", { name: "OK" }).click();
+  check(await okPage.locator(".cf-analytics").count() === 0, "accepting closes the notice");
+  await okPage.reload();
+  await okPage.getByRole("button", { name: /Start course/ }).waitFor();
+  check(await okPage.locator(".cf-analytics").count() === 0, "after accepting, the notice doesn't come back");
+  await okCtx.close();
+
   // Two more learners report straight to the events endpoint: one passes, one fails.
   const ev = html.match(/"events":"([^"]+)"/)[1];
   for (const [session, status, score] of [["a".repeat(32), "passed", 90], ["b".repeat(32), "failed", 50]]) await fetch(ev, { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ session, status, progress: 1, score }) });
@@ -158,6 +199,7 @@ try {
   await page.keyboard.press("Escape");
 
   /* ------------------------------------------------------------ password */
+  check((await callErr("create_share_link", { course_id: course.id, password: "seven77" })) !== null, "a password shorter than 8 characters is refused (as in Rise)");
   const locked = await call("create_share_link", { course_id: course.id, password: "open sesame" });
   check(locked.has_password === true, "create_share_link takes a password");
   const gate = await fetch(locked.url);

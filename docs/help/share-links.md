@@ -17,7 +17,7 @@ Use a share link for a quick pilot, a review with people outside your team, or a
    - **Ask for a name:** learners type their name before they start.
    - **Ask for a name and email:** for following up. Emails are shown only to organization owners and whoever created the link.
 3. Optionally, set the **expected audience** (how many people you're sending it to; the completion rate is counted against this) and an **expiry date** (the link stops working at the end of that day).
-4. Optionally, set a **password** (at least 4 characters). Learners enter it before the course opens; send it separately from the link.
+4. Optionally, set a **password** (at least 8 characters). Learners enter it before the course opens; send it separately from the link.
 5. Choose **Create share link**. The link is copied, ready to paste into an email or chat.
 
 You can have several links for one course, for example one for each team you send it to, each with its own results.
@@ -56,3 +56,9 @@ Assistants connected over MCP can do all of this with `create_share_link`, `list
 ## Privacy
 
 Share links aren't listed by search engines. Names and emails are visible only to people who can see the course (emails only to owners and the link's creator), and are deleted when the link is deleted. Tell learners why you're asking for their email.
+
+### What learners are told
+
+On a link without a guestbook, learners see a short notice the first time they open it: the course records their progress and answers anonymously so its authors can improve it. They can choose **Don't record my visit**, and then nothing about their visit is sent: they don't appear in Results, Question results or Survey results. The choice is remembered in their browser for that link, and the notice reminds them on later visits that they aren't being recorded. Browsers that send Global Privacy Control start out not recorded. The link's view count still goes up; it's a plain count with nothing about who viewed.
+
+Guestbook links don't show the notice: learners there enter their name or email so that they are recorded.

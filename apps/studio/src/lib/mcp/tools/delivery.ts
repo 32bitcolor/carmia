@@ -177,8 +177,8 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
     {
       title: "Create share link",
       description:
-        "Share the course as a public web link (Rise's Quick Share): anyone with the URL can take it in a browser, with no LMS. It shows the course as it is now; later changes reach learners with publish_share_link. guestbook: off (anonymous), name, or email (name and email; emails are shown only to owners and the link's creator). expected_audience sets the completion rate's denominator; expires_at (ISO date-time) ends the link. password (4–200 characters) makes learners enter it before the course opens; give it to them separately from the link. Confirm with the user before sharing a course publicly.",
-      inputSchema: { course_id: z.string(), guestbook: z.enum(["off", "name", "email"]).default("off"), expected_audience: z.number().int().min(1).optional(), expires_at: z.string().optional(), title: z.string().optional(), password: z.string().min(4).max(200).optional() },
+        "Share the course as a public web link (Rise's Quick Share): anyone with the URL can take it in a browser, with no LMS. It shows the course as it is now; later changes reach learners with publish_share_link. guestbook: off (anonymous), name, or email (name and email; emails are shown only to owners and the link's creator). expected_audience sets the completion rate's denominator; expires_at (ISO date-time) ends the link. password (8–200 characters) makes learners enter it before the course opens; give it to them separately from the link. Confirm with the user before sharing a course publicly.",
+      inputSchema: { course_id: z.string(), guestbook: z.enum(["off", "name", "email"]).default("off"), expected_audience: z.number().int().min(1).optional(), expires_at: z.string().optional(), title: z.string().optional(), password: z.string().min(8).max(200).optional() },
     },
     async ({ course_id, guestbook, expected_audience, expires_at, title, password }: { course_id: string; guestbook: "off" | "name" | "email"; expected_audience?: number; expires_at?: string; title?: string; password?: string }) => {
       await assertCourse(course_id, "edit");
@@ -236,7 +236,7 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
     {
       title: "Update share link",
       description: "Change a share link's settings: guestbook (off, name, email), expected_audience (null clears it), expires_at (ISO date-time; null clears it), notify_updates and reset_on_update (what returning learners get after publish_share_link), password (sets or changes it, 4–200 characters; null removes it; changing or removing it signs out everyone who entered the old one).",
-      inputSchema: { course_id: z.string(), share_id: z.string(), guestbook: z.enum(["off", "name", "email"]).optional(), expected_audience: z.number().int().min(1).nullable().optional(), expires_at: z.string().nullable().optional(), notify_updates: z.boolean().optional(), reset_on_update: z.boolean().optional(), password: z.string().min(4).max(200).nullable().optional() },
+      inputSchema: { course_id: z.string(), share_id: z.string(), guestbook: z.enum(["off", "name", "email"]).optional(), expected_audience: z.number().int().min(1).nullable().optional(), expires_at: z.string().nullable().optional(), notify_updates: z.boolean().optional(), reset_on_update: z.boolean().optional(), password: z.string().min(8).max(200).nullable().optional() },
     },
     async (a: { course_id: string; share_id: string; guestbook?: "off" | "name" | "email"; expected_audience?: number | null; expires_at?: string | null; notify_updates?: boolean; reset_on_update?: boolean; password?: string | null }) => {
       await assertCourse(a.course_id, "edit");

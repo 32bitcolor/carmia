@@ -56,6 +56,8 @@ export class Tracker {
 
   /** Live packages: set when the course was republished since this learner's last visit. */
   readonly update: "notify" | "reset" | null = null;
+  /** Share links: the learner's choice about anonymous reports (see load.ts). */
+  analytics?: import("./load.ts").ShareAnalytics;
 
   constructor(
     readonly course: Course,
