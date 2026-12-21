@@ -96,7 +96,7 @@ export interface ManageState {
 
 /**
  * One block on the canvas. Memoized with stable, id-taking callbacks: typing in a block re-renders that
- * block only (unchanged blocks keep the same object, see structural sharing in CourseWorkspace).
+ * block only (unchanged blocks keep the same object, see structural sharing in editor/CourseWorkspace).
  */
 const EditableBlock = memo(function EditableBlock({
   block, index, count, selected, onSelect, actions, onOpenSettings, onDragStart, onDragEnd, pickerOpen, setPickerAt, manage, slide, fileOver, upload,
