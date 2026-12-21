@@ -88,6 +88,8 @@ Upload `carmia-capture-<version>.zip`. The manifest's version must be higher tha
 
 **Data usage:** check these, and only these:
 - **Authentication information:** the access token for the user's own Carmia server.
+- **Web history:** each capture records its page's address, title and time (captured pages only).
+- **User activity:** Click to capture records which element was clicked, and where.
 - **Website content:** the screens the user chooses to capture.
 
 Certify all three:
