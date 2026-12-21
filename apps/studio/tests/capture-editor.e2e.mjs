@@ -212,8 +212,15 @@ await page.getByText("Draft saved").waitFor({ timeout: 10_000 });
 check(true, "autosaved (Draft saved)");
 await page.reload();
 await frame.locator(`[data-cf="${TITLE}"]`).waitFor();
-await page.waitForTimeout(600);
-check((await frame.locator(`[data-cf="${TITLE}"]`).textContent()) === "Team members" && !(await frame.locator(`[data-cf="${PROMO}"]`).isVisible()), "the draft is back after a reload");
+// The draft is applied once it loads (slower from far away): wait for it rather than a fixed pause.
+const draftBack = await (async () => {
+  for (let i = 0; i < 40; i++) {
+    if ((await frame.locator(`[data-cf="${TITLE}"]`).textContent()) === "Team members" && !(await frame.locator(`[data-cf="${PROMO}"]`).isVisible())) return true;
+    await page.waitForTimeout(250);
+  }
+  return false;
+})();
+check(draftBack, "the draft is back after a reload");
 check(await page.getByRole("button", { name: /Publish changes/ }).isEnabled(), "Publish is offered");
 
 // Publish.
