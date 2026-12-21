@@ -66,11 +66,22 @@ try {
   await studio.getByRole("button", { name: "Export" }).click();
   await studio.getByRole("menuitem", { name: /LMS link \(LTI\)/ }).click();
   const dialog = studio.getByRole("dialog", { name: /LMS link/ });
-  await dialog.getByRole("button", { name: "Offer to LMSs" }).click();
-  await dialog.getByText("The course is now offered to your LMSs.").waitFor();
-  const row = (await dialog.locator(".rounded-xl").first().innerText()).replace(/\s+/g, " ");
-  check(/Version 1 · 0 launches/.test(row), `Export → LMS link (LTI) offers the course to LMSs: "${row}"`);
-  await studio.keyboard.press("Escape");
+  const offer = dialog.getByRole("button", { name: "Offer to LMSs" });
+  const empty = dialog.getByText("No LMS is connected yet");
+  await offer.or(empty).first().waitFor();
+  if (await empty.isVisible()) {
+    // No LMS connected in this organization (the shared test server): the dialog says so instead of offering.
+    check(!(await offer.isVisible()) && (await dialog.getByRole("link", { name: "How to connect an LMS" }).count()) === 1, "with no LMS connected, the LMS link dialog explains how to connect one and offers nothing");
+    await studio.keyboard.press("Escape");
+    await call("offer_course_to_lms", { course_id: course.id });
+    console.log("- offered through MCP instead (no LMS connected here)");
+  } else {
+    await offer.click();
+    await dialog.getByText("The course is now offered to your LMSs.").waitFor();
+    const row = (await dialog.locator(".rounded-xl").first().innerText()).replace(/\s+/g, " ");
+    check(/Version 1 · 0 launches/.test(row), `Export → LMS link (LTI) offers the course to LMSs: "${row}"`);
+    await studio.keyboard.press("Escape");
+  }
 
   // The lab Moodle is on the LAN (and usually shut down): only a local run drives it.
   if (!local) {
