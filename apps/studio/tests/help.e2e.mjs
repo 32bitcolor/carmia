@@ -38,7 +38,8 @@ for (const href of slugs) {
   if (broken.length) {
     // Lazy images below the fold: scroll them in and re-check.
     for (const img of await page.locator(".help-prose img").all()) await img.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(500);
+    // Wait until they've finished loading (a broken image completes too, with no width), not a fixed time.
+    await page.waitForFunction(() => [...document.querySelectorAll(".help-prose img")].every((i) => i.complete), null, { timeout: 10_000 }).catch(() => {});
   }
   const still = await page.locator(".help-prose img").evaluateAll((imgs) => imgs.filter((i) => i.naturalWidth === 0).map((i) => i.getAttribute("src")));
   check(still.length === 0, `${href}: images load${still.length ? ` (broken: ${still.join(", ")})` : ""}`);
