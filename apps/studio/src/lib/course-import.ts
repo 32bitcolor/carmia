@@ -106,10 +106,13 @@ export async function importCourse(user: SessionUser, name: string, data: Uint8A
   }
   // Linked web pictures → assets (best effort; on failure the link is kept).
   const remote = new Map<string, { src: string; width: number; height: number } | null>();
+  // A video, audio or embed block's own link (a Vimeo or YouTube player) is not a picture: leave it be.
+  const players = new Set<string>();
+  for (const l of course.lessons ?? []) for (const b of (l as { blocks?: { type?: string; content?: { src?: unknown } }[] }).blocks ?? []) if (["video", "audio", "embed"].includes(b.type ?? "") && typeof b.content?.src === "string") players.add(b.content.src);
   eachMedia(course, (m) => {
-    if (/^https:\/\//.test(m.src) && remote.size < MAX_REMOTE) remote.set(m.src, null);
+    if (/^https:\/\//.test(m.src) && !players.has(m.src) && remote.size < MAX_REMOTE) remote.set(m.src, null);
   });
-  // A video or web page link (a Vimeo or YouTube embed) also has a src: it isn't a picture, so it isn't a failure.
+  // Any other link that turns out not to be a picture isn't a failed picture either.
   const notPictures = new Set<string>();
   await Promise.all(
     [...remote.keys()].map(async (src) => {
