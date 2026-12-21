@@ -152,6 +152,8 @@ When the app changes, take its screens again without redoing your edits.
 2. Select **Start recapturing**. The screen's page opens with the capture bar, which says which screen you're on ("Recapturing screen 3 (1 of 5)"). **Manual capture** is chosen for you, so nothing is captured until you're ready.
 3. Make the page look the way the screen did: open the same menu, select the same row. Then select **Recapture** on the bar (or press **Ctrl+Shift+C**). The bar says how many of the screen's edits carried over, then moves on to the next screen. **Go to its page** opens the next screen's page; **Skip** leaves a screen as it is.
 4. Select **Finish**. Carmia opens the comparison: the screen now and the recaptured one, **Side by side** or with a **Slider** over each other.
+
+   ![Comparing a recaptured screen: the current Users page left of the divider, the recaptured one with an Invite user button and a Last sign-in column on the right, and 3 of 3 edits carried over](/help/recapture-compare.png "Before / after")
 5. Select **Keep new screen**, or **Discard new screen**. After **Recapture all**, **Review recaptures** lists every screen waiting, with **Keep all**.
 
 Your edits carry over: changed text, hidden, blurred and redacted parts, replaced images, inserted content and the rest. Carmia finds each edited element again on the new screen, by its text, attributes and place. An edit whose element isn't on the new screen any more is listed as **not carried over** (it's never moved onto a different element), so you can redo it in the editor. Unpublished editor changes carry over too.
