@@ -1,17 +1,24 @@
 // Manual end-to-end check of Phase 1 step 4: lessons, preview, uploads, stock images.
 // Usage (studio on :3100 with player built into public/demo, collab on :3200): node tests/studio-step4.e2e.mjs <dir>
 import { chromium } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import sharp from "sharp";
 const S = process.argv[2] ?? "."; const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const b = await chromium.launch(); const errs = [];
 const ctx = await b.newContext({ viewport: { width: 1600, height: 1000 } }); const p = await ctx.newPage();
 p.on("pageerror", (e) => errs.push(String(e))); p.on("console", (m) => m.type() === "error" && !m.text().includes("404") && errs.push(m.text().slice(0, 200)));
 const log = (...a) => console.log(...a);
+// The image to upload: UPLOAD_FILE, or a generated JPEG.
+const upload = process.env.UPLOAD_FILE ?? join(tmpdir(), `step4-${Date.now()}.jpg`);
+if (!process.env.UPLOAD_FILE) writeFileSync(upload, await sharp({ create: { width: 1200, height: 800, channels: 3, background: "#2f6f8f" } }).jpeg().toBuffer());
+const courseTitle = `Step 4 test ${Date.now()}`;
 await p.goto(base + "/login"); await p.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await p.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await p.click("button:has-text('Sign in')");
 await p.waitForURL(base + "/");
 await p.waitForLoadState("networkidle");
   await p.getByRole("button", { name: "New course" }).click();
-  await p.fill("#title", "Step 4 test"); await p.locator("label:has(input[name=template][value=sample])").click(); await p.click("button:has-text('Create course')");
+  await p.fill("#title", courseTitle); await p.locator("label:has(input[name=template][value=sample])").click(); await p.click("button:has-text('Create course')");
 await p.waitForURL(/\/courses\//); await p.waitForSelector(".ed-block");
 const lessonTitles = () => p.locator('nav[aria-label="Lessons"] li button[aria-current], nav[aria-label="Lessons"] li > div > button:not([aria-label])').allTextContents();
 const titles = async () => (await p.locator('nav[aria-label="Lessons"] li').allTextContents()).map((t) => t.replace(/\d+ blocks?$/, "").replace(/^\d+/, "").trim());
@@ -36,7 +43,7 @@ await p.keyboard.press("Control+z"); await p.waitForTimeout(300);
 await p.locator('nav[aria-label="Lessons"] li').nth(0).locator("button").filter({ hasText: "Why it matters" }).click();
 const imgBlock = p.locator('.ed-block:has([data-cf-block="image"][data-variant="image-text"])');
 await imgBlock.click({ position: { x: 30, y: 30 } });
-await p.locator('aside[aria-label="Block settings"] input[type="file"][accept^="image/"]').first().setInputFiles(process.env.UPLOAD_FILE);
+await p.locator('aside[aria-label="Block settings"] input[type="file"][accept^="image/"]').first().setInputFiles(upload);
 await p.waitForFunction(() => document.querySelector('[data-cf-block="image"][data-variant="image-text"] img')?.getAttribute("src")?.startsWith("/assets/"), null, { timeout: 15000 });
 const up = await imgBlock.locator("img").first().getAttribute("src");
 const upRes = await p.request.get(base + up);
@@ -57,7 +64,7 @@ log("stock picked: src", await imgBlock.locator("img").first().getAttribute("src
 
 // Drop an image file onto the hero image block on the canvas.
 const hero = p.locator('.ed-block:has([data-cf-block="image"][data-variant="hero"])');
-const bytes = readFileSync(process.env.UPLOAD_FILE).toString("base64");
+const bytes = readFileSync(upload).toString("base64");
 await hero.evaluate((el, b64) => {
   const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
   const dt = new DataTransfer(); dt.items.add(new File([bin], "drop.jpg", { type: "image/jpeg" }));
@@ -81,4 +88,12 @@ await p.keyboard.press("Escape");
 await p.locator(".ed-block h2.cf-editable").first().waitFor();
 await p.click('button:has-text("Preview")'); await frame.locator("h1").first().waitFor();
 log("errors:", JSON.stringify(errs.slice(0, 5)));
+// Clean up: this run's course goes to the trash.
+await p.keyboard.press("Escape");
+await p.goto(`${base}/?q=${encodeURIComponent(courseTitle)}`); await p.waitForLoadState("networkidle");
+await p.getByRole("button", { name: `Actions for ${courseTitle}`, exact: true }).click();
+await p.getByRole("button", { name: "Delete…" }).click();
+await p.getByRole("dialog").getByRole("button", { name: "Delete course" }).click();
+await p.getByRole("button", { name: `Actions for ${courseTitle}`, exact: true }).waitFor({ state: "detached" });
 await b.close();
+if (errs.length) process.exitCode = 1;

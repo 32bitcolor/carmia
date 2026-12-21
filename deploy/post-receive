@@ -13,7 +13,7 @@ while read -r old new ref; do
   echo "building $BRANCH@$GIT_SHA ..."
   docker compose up -d --build --remove-orphans 2>&1 | tail -3
   # The edge bind-mounts its nginx config, so a changed file needs a restart to take effect.
-  if [[ "$old" =~ ^0+$ ]] || ! git --git-dir="$HOME/courseforge.git" diff --quiet "$old" "$new" -- deploy/edge.nginx.conf deploy/edge.asset-types.conf; then
+  if [[ "$old" =~ ^0+$ ]] || ! git --git-dir="$HOME/courseforge.git" diff --quiet "$old" "$new" -- deploy/edge.nginx.conf deploy/edge.asset-types.conf deploy/edge.storyline-types.conf; then
     docker compose restart edge 2>&1 | tail -1
   fi
   docker image prune -f >/dev/null

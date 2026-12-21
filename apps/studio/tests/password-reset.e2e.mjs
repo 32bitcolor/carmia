@@ -1,3 +1,4 @@
+// Local only: reads the studio's database and needs tests/mock-notify.mjs; against a hosted STUDIO_URL it exits 0.
 // "Forgot password?" end to end: login links to /forgot → an unknown address gets the same answer and no email →
 // a member's address gets a one-hour, one-time link → the reset page checks the confirmation and the org's
 // minimum length → the new password works, the old one doesn't, and every other browser is signed out → the
@@ -10,6 +11,10 @@ import { randomBytes, scryptSync } from "node:crypto";
 import pg from "pg";
 
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
+if (!/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/.test(base)) {
+  console.log("- password-reset e2e skipped (local only): it reads the database and needs the mock mail server");
+  process.exit(0);
+}
 const MOCK = "http://127.0.0.1:4626";
 const out = process.argv[2] ?? ".";
 const db = new pg.Client({ connectionString: process.env.DATABASE_URL ?? "postgresql://courseforge:courseforge@localhost:5433/courseforge" });

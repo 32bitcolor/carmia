@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     ports: ["80:80"]
     # The assets volume, read-only: the edge serves uploaded files itself (see deploy/edge.nginx.conf).
-    volumes: ["./deploy/edge.nginx.conf:/etc/nginx/conf.d/default.conf:ro", "./deploy/edge.asset-types.conf:/etc/nginx/carmia-asset-types.conf:ro", "assets:/srv/assets:ro"]
+    volumes: ["./deploy/edge.nginx.conf:/etc/nginx/conf.d/default.conf:ro", "./deploy/edge.asset-types.conf:/etc/nginx/carmia-asset-types.conf:ro", "./deploy/edge.storyline-types.conf:/etc/nginx/carmia-storyline-types.conf:ro", "assets:/srv/assets:ro"]
     depends_on: [studio, collab, player]
 
   db:

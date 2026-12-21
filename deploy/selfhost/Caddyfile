@@ -78,6 +78,56 @@
 		header @doc Content-Security-Policy sandbox
 		file_server
 	}
+	# Storyline package files (not its pages, which get the studio's bridge injected), for the same reason, with
+	# the headers of the studio's storyline route. Missing files fall through to the studio.
+	@storyline {
+		path_regexp ^/storyline/[0-9a-f]{24}/.+$
+		not path_regexp (?i)\.html?$
+		file {
+			root /srv/assets
+		}
+	}
+	handle @storyline {
+		map {path} {storyline_type} {
+			~(?i)\.(js|mjs)$ "text/javascript; charset=utf-8"
+			~(?i)\.css$ "text/css; charset=utf-8"
+			~(?i)\.json$ application/json
+			~(?i)\.xml$ application/xml
+			~(?i)\.txt$ "text/plain; charset=utf-8"
+			~(?i)\.svg$ image/svg+xml
+			~(?i)\.wasm$ application/wasm
+			~(?i)\.png$ image/png
+			~(?i)\.(jpg|jpeg)$ image/jpeg
+			~(?i)\.gif$ image/gif
+			~(?i)\.webp$ image/webp
+			~(?i)\.ico$ image/x-icon
+			~(?i)\.avif$ image/avif
+			~(?i)\.bmp$ image/bmp
+			~(?i)\.woff$ font/woff
+			~(?i)\.woff2$ font/woff2
+			~(?i)\.ttf$ font/ttf
+			~(?i)\.otf$ font/otf
+			~(?i)\.eot$ application/vnd.ms-fontobject
+			~(?i)\.mp3$ audio/mpeg
+			~(?i)\.m4a$ audio/mp4
+			~(?i)\.ogg$ audio/ogg
+			~(?i)\.wav$ audio/wav
+			~(?i)\.mp4$ video/mp4
+			~(?i)\.webm$ video/webm
+			~(?i)\.vtt$ "text/vtt; charset=utf-8"
+			~(?i)\.pdf$ application/pdf
+			default application/octet-stream
+		}
+		root * /srv/assets
+		header Content-Type {storyline_type}
+		header Cache-Control "public, max-age=3600"
+		header X-Content-Type-Options nosniff
+		header Access-Control-Allow-Origin *
+		header Content-Security-Policy "sandbox allow-scripts allow-forms allow-popups allow-downloads allow-presentation"
+		header Cross-Origin-Resource-Policy cross-origin
+		header Referrer-Policy no-referrer
+		file_server
+	}
 	handle {
 		reverse_proxy studio:3000
 	}

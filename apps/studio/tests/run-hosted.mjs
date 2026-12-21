@@ -52,7 +52,7 @@ async function run(name) {
       const passed = lines.filter((l) => l.startsWith("✓")).length;
       const failed = lines.filter((l) => l.startsWith("✗"));
       const skipped = lines.filter((l) => /^- .*skipped/.test(l)).length;
-      const localOnly = /Local only:/.test(log) && code === 0 && passed === 0;
+      const localOnly = /local only/i.test(log) && code === 0 && passed === 0;
       resolve({ name, code, passed, failed, skipped, localOnly, seconds: Math.round((Date.now() - started) / 1000) });
     });
   });
