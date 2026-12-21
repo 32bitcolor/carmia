@@ -1,3 +1,5 @@
+// Local only: needs the Moodle lab (LXC 114 on the LAN, usually shut down) and builds the packages from a local
+// studio; against a hosted STUDIO_URL it exits 0 with this message.
 // Real-LMS check against Moodle (Phase 5 step 6): the lab Moodle on Proxmox
 // (LXC 114, http://10.0.1.237, see docs/DEVELOPING.md). For each package
 // (SCORM 1.2, SCORM 2004, live SCORM 1.2) the teacher adds a SCORM activity
@@ -13,6 +15,10 @@ import { chromium } from "@playwright/test";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
+if (!/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/.test(base)) {
+  console.log("- moodle e2e skipped (local only): it needs the Moodle lab (LXC 114) and a local studio");
+  process.exit(0);
+}
 const MOODLE = (process.env.MOODLE_URL ?? "http://10.0.1.237").replace(/\/$/, "");
 const KEY = process.env.MOODLE_LAB_KEY;
 const COURSE = process.env.MOODLE_COURSE ?? "2";
