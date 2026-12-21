@@ -27,17 +27,36 @@ export interface LanguageState {
 
 export const LanguageContext = createContext<LanguageState | null>(null);
 
+/**
+ * Built-in wording for the language switch, for translations made before it existed (they carry no
+ * labels.language yet, so they'd show the English word). A translation's own label always wins. Keyed by
+ * language (and zh-hant for Traditional Chinese).
+ */
+const LANGUAGE_WORD: Record<string, string> = {
+  fr: "Langue", de: "Sprache", es: "Idioma", it: "Lingua", pt: "Idioma", nl: "Taal", sv: "Språk", da: "Sprog", nb: "Språk", no: "Språk", nn: "Språk",
+  fi: "Kieli", pl: "Język", cs: "Jazyk", ru: "Язык", uk: "Мова", tr: "Dil", ar: "اللغة", he: "שפה", ja: "言語", zh: "语言", "zh-hant": "語言",
+  ko: "언어", hi: "भाषा", id: "Bahasa", vi: "Ngôn ngữ", th: "ภาษา",
+};
+
+/** A built-in entry for a locale: the exact tag, Traditional Chinese, else the base language. */
+export function builtinFor<T>(table: Record<string, T>, locale: string): T | undefined {
+  const l = locale.toLowerCase();
+  const base = l.split("-")[0]!;
+  return table[l] ?? (base === "zh" && /-(hant|tw|hk|mo)\b/.test(l) ? table["zh-hant"] : undefined) ?? table[base];
+}
+
 /** The "Language" entry in the course menu and display settings (multi-language packages only). */
 export function LanguageButton({ className = "cf-pref" }: { className?: string }) {
   const t = useT();
   const ctx = useContext(LanguageContext);
   if (!ctx) return null;
   const now = ctx.options.find((o) => o.locale === ctx.current);
+  const word = now?.course.labels?.language ? t("language") : (builtinFor(LANGUAGE_WORD, ctx.current) ?? t("language"));
   return (
     <button className={className} onClick={ctx.open} data-cf-language="" aria-haspopup="dialog">
       <Globe size="1em" aria-hidden />
       <span>
-        {t("language")}: <bdi lang={now?.locale}>{now?.name}</bdi>
+        {word}: <bdi lang={now?.locale}>{now?.name}</bdi>
       </span>
     </button>
   );

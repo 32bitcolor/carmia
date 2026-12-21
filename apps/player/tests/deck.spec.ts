@@ -104,6 +104,33 @@ test("presenter view: notes, the next slide and a timer, in step with the deck b
   expect((await new AxeBuilder({ page: presenter }).withTags(TAGS).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
 });
 
+test("presenter view of a multi-language package: the deck's language, no picker, and it follows a switch", async ({ page, context }) => {
+  type B = { notes?: string };
+  const french = { ...fixture, locale: "fr", title: "Animer un point quotidien", lessons: fixture.lessons.map((l: { blocks?: B[] }) => ({ ...l, ...(l.blocks && { blocks: l.blocks.map((b) => (b.notes ? { ...b, notes: `FR: ${b.notes}` } : b)) }) })) };
+  await context.route((u) => u.pathname === "/_test/deck-multi.json", (r) => r.fulfill({ json: { course: { ...fixture, locale: "en" }, languages: [{ locale: "fr", course: french }] } }));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // The learner (here, the presenter) picks English at launch: it's saved with the progress, not in the address.
+  await page.goto("/?src=/_test/deck-multi.json#/slide/2");
+  await page.getByRole("dialog").getByRole("button", { name: /English/ }).click();
+  await expect(page.locator(".cf-deck")).toBeVisible();
+  const [presenter] = await Promise.all([context.waitForEvent("page"), page.getByRole("button", { name: "Presenter view" }).click()]);
+  await presenter.waitForLoadState();
+  await expect(presenter.locator(".cf-presenter")).toBeVisible();
+  expect(new URL(presenter.url()).searchParams.get("lang")).toBe("en");
+  await expect(presenter.getByText(/^Open with a question/)).toBeVisible();
+  await expect(presenter.getByRole("dialog")).toHaveCount(0);
+  // The presenter switches the deck to French: the presenter view follows, still in step.
+  await page.getByRole("button", { name: "Display settings" }).click();
+  await page.getByRole("button", { name: /^Language/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /Français/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+  await expect(presenter.getByText(/^FR: Open with a question/)).toBeVisible();
+  await expect(presenter.locator("html")).toHaveAttribute("lang", "fr");
+  await expect(presenter.getByRole("dialog")).toHaveCount(0);
+  await page.keyboard.press("ArrowRight");
+  await expect(presenter.getByText(/^FR: These are from our pilot/)).toBeVisible();
+});
+
 test("phones reflow the slide and swipe between slides", async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();

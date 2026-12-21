@@ -4,7 +4,37 @@ import { textDirection } from "@carmia/schema/labels";
 import { Check, Globe, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { progressNotIn } from "./languages.ts";
-import type { LanguageOption } from "./Languages.tsx";
+import { builtinFor, type LanguageOption } from "./Languages.tsx";
+
+/** Built-in wording for translations made before the picker existed (see LANGUAGE_WORD in Languages.tsx). */
+const PICKER: Record<string, { chooseLanguage: string; languageProgressDiffers: string }> = {
+  fr: { chooseLanguage: "Choisissez votre langue", languageProgressDiffers: "Certaines leçons que vous avez terminées ne sont pas dans cette langue." },
+  de: { chooseLanguage: "Wählen Sie Ihre Sprache", languageProgressDiffers: "Einige Lektionen, die Sie abgeschlossen haben, gibt es in dieser Sprache nicht." },
+  es: { chooseLanguage: "Elige tu idioma", languageProgressDiffers: "Algunas lecciones que terminaste no están en este idioma." },
+  it: { chooseLanguage: "Scegli la tua lingua", languageProgressDiffers: "Alcune lezioni che hai completato non sono disponibili in questa lingua." },
+  pt: { chooseLanguage: "Escolha seu idioma", languageProgressDiffers: "Algumas lições que você concluiu não estão neste idioma." },
+  nl: { chooseLanguage: "Kies je taal", languageProgressDiffers: "Sommige lessen die je hebt afgerond, zijn niet in deze taal beschikbaar." },
+  sv: { chooseLanguage: "Välj språk", languageProgressDiffers: "Vissa lektioner som du har slutfört finns inte på det här språket." },
+  da: { chooseLanguage: "Vælg dit sprog", languageProgressDiffers: "Nogle lektioner, du har gennemført, findes ikke på dette sprog." },
+  nb: { chooseLanguage: "Velg språk", languageProgressDiffers: "Noen leksjoner du har fullført, finnes ikke på dette språket." },
+  fi: { chooseLanguage: "Valitse kieli", languageProgressDiffers: "Osa suorittamistasi oppitunneista ei ole saatavilla tällä kielellä." },
+  pl: { chooseLanguage: "Wybierz język", languageProgressDiffers: "Niektóre ukończone lekcje nie są dostępne w tym języku." },
+  cs: { chooseLanguage: "Vyberte jazyk", languageProgressDiffers: "Některé lekce, které jste dokončili, v tomto jazyce nejsou." },
+  ru: { chooseLanguage: "Выберите язык", languageProgressDiffers: "Некоторых пройденных вами уроков нет на этом языке." },
+  uk: { chooseLanguage: "Виберіть мову", languageProgressDiffers: "Деяких пройдених вами уроків немає цією мовою." },
+  tr: { chooseLanguage: "Dilinizi seçin", languageProgressDiffers: "Tamamladığınız bazı dersler bu dilde mevcut değil." },
+  ar: { chooseLanguage: "اختر لغتك", languageProgressDiffers: "بعض الدروس التي أكملتها غير متوفرة بهذه اللغة." },
+  he: { chooseLanguage: "בחרו שפה", languageProgressDiffers: "חלק מהשיעורים שסיימתם אינם זמינים בשפה זו." },
+  ja: { chooseLanguage: "言語を選択してください", languageProgressDiffers: "修了したレッスンの一部は、この言語では利用できません。" },
+  zh: { chooseLanguage: "选择语言", languageProgressDiffers: "你已完成的部分课程没有此语言版本。" },
+  "zh-hant": { chooseLanguage: "選擇語言", languageProgressDiffers: "你已完成的部分課程沒有此語言版本。" },
+  ko: { chooseLanguage: "언어를 선택하세요", languageProgressDiffers: "완료한 레슨 중 일부는 이 언어로 제공되지 않습니다." },
+  hi: { chooseLanguage: "अपनी भाषा चुनें", languageProgressDiffers: "आपके पूरे किए गए कुछ पाठ इस भाषा में उपलब्ध नहीं हैं।" },
+  id: { chooseLanguage: "Pilih bahasa Anda", languageProgressDiffers: "Beberapa pelajaran yang sudah Anda selesaikan tidak tersedia dalam bahasa ini." },
+  vi: { chooseLanguage: "Chọn ngôn ngữ của bạn", languageProgressDiffers: "Một số bài học bạn đã hoàn thành không có bằng ngôn ngữ này." },
+  th: { chooseLanguage: "เลือกภาษาของคุณ", languageProgressDiffers: "บทเรียนบางบทที่คุณเรียนจบแล้วไม่มีในภาษานี้" },
+};
+PICKER.no = PICKER.nn = PICKER.nb!;
 
 /**
  * The language picker of a multi-language package: at first launch (the browser's language preselected,
@@ -15,6 +45,10 @@ export function LanguageDialog({ options, current, launch, done, onChoose, onClo
   const t = useT();
   const { tokens, reduced } = useMotionTokens();
   const box = useRef<HTMLDivElement>(null);
+  // The course's own labels win; else the built-in wording for its language; else English.
+  const own = options.find((o) => o.locale === current)?.course.labels;
+  const builtin = builtinFor(PICKER, current);
+  const label = (k: "chooseLanguage" | "languageProgressDiffers") => (own?.[k] ? t(k) : (builtin?.[k] ?? t(k)));
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -58,7 +92,7 @@ export function LanguageDialog({ options, current, launch, done, onChoose, onClo
       >
         <div className="cf-langs__head">
           <Globe size="1.15em" aria-hidden />
-          <h2 id="cf-langs-title">{t("chooseLanguage")}</h2>
+          <h2 id="cf-langs-title">{label("chooseLanguage")}</h2>
           {!launch && (
             <button className="cf-iconbtn" onClick={onClose} aria-label={t("dismiss")}>
               <X size="1.1em" />
@@ -73,7 +107,12 @@ export function LanguageDialog({ options, current, launch, done, onChoose, onClo
                 <button aria-current={o.locale === current ? "true" : undefined} onClick={() => onChoose(o.locale)} lang={o.locale} dir={textDirection(o.locale)}>
                   <span className="cf-langs__name">{o.name}</span>
                   <span className="cf-langs__title">{o.course.title}</span>
-                  {missing > 0 && <span className="cf-langs__note">{t("languageProgressDiffers")}</span>}
+                  {missing > 0 && (
+                    // In the language the learner is reading now, not the button's.
+                    <span className="cf-langs__note" lang={current} dir={textDirection(current)}>
+                      {label("languageProgressDiffers")}
+                    </span>
+                  )}
                   {o.locale === current && <Check size="1.1em" className="cf-langs__check" aria-hidden />}
                 </button>
               </li>

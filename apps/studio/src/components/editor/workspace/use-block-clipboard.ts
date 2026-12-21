@@ -52,6 +52,12 @@ function remembered(): { text: string; data: BlockClipboard } | null {
   }
 }
 
+/**
+ * Whether clipboard text is what we copied. Line endings can change on the way through the system clipboard
+ * (Windows stores CRLF), and some browsers trim trailing whitespace.
+ */
+const sameText = (a: string, b: string) => a.replace(/\r\n?/g, "\n").trim() === b.replace(/\r\n?/g, "\n").trim();
+
 /** Blocks from a paste event: our own type, else plain text that is what we last copied (the type was dropped). */
 function fromEvent(e: ClipboardEvent): BlockClipboard | null {
   const dt = e.clipboardData;
@@ -59,7 +65,7 @@ function fromEvent(e: ClipboardEvent): BlockClipboard | null {
   const own = parseBlockClipboard(dt.getData(BLOCK_CLIPBOARD_TYPE));
   if (own) return own;
   const last = remembered();
-  return last && dt.getData("text/plain") === last.text ? last.data : null;
+  return last && sameText(dt.getData("text/plain"), last.text) ? last.data : null;
 }
 
 /** Blocks from the async clipboard (menu Paste); the stored copy when the browser won't let us read it. */
@@ -76,7 +82,7 @@ async function fromSystem(): Promise<BlockClipboard | null | "other"> {
           const text = await (await item.getType("text/plain")).text();
           const own = parseBlockClipboard(text);
           if (own) return own;
-          if (last && text === last.text) return last.data;
+          if (last && sameText(text, last.text)) return last.data;
           return last ? "other" : null;
         }
       }

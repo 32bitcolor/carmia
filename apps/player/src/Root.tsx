@@ -21,7 +21,9 @@ export function PlayerRoot({ editions, themes, tracker }: { editions: Course[]; 
     ),
   );
   const [locale, setLocale] = useState(first);
-  const [picking, setPicking] = useState<LanguageState["picking"]>(ask ? "launch" : null);
+  // A deck's presenter view (a second window) opens in the deck's language and follows it: it never asks.
+  const presenting = editions[0]?.format === "deck" && location.hash.startsWith("#/presenter");
+  const [picking, setPicking] = useState<LanguageState["picking"]>(ask && !presenting ? "launch" : null);
   const edition = options.find((o) => o.locale === locale) ?? options[0]!;
   // The tracker reports lesson titles in the learner's language.
   if (tracker.course !== edition.course) tracker.course = edition.course;

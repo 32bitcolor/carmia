@@ -41,7 +41,7 @@ To see every block of a section in one list (to use **Manage blocks**, say), swi
 
 ## Speaker notes
 
-In the slide editor, the **Speaker notes** panel is always open under the slide: type what you'll say while it's up. Drag the bar between the slide and the notes (or select it and press **↑** or **↓**) to make the notes taller or shorter; the editor remembers the height in this browser. Notes show in the presenter view, never on the slide. Leave a blank line between paragraphs.
+In the slide editor, the **Speaker notes** panel is always open under the slide: type what you'll say while it's up. Drag the bar between the slide and the notes (or select it and press **↑** or **↓**) to make the notes taller or shorter; the editor remembers the height in this browser. Notes show in the presenter view, never on the slide. Leave a blank line between paragraphs. The notes belong to the whole slide, so in this view a block's **Settings** has no notes box of its own: its **Edit the slide's notes** button takes you to the panel.
 
 In the stacked view, select a block and type in **Speaker notes**, under its content in **Settings**. A slide made of several blocks has one set of notes: the presenter view shows them all, one after another, and editing them in the notes panel keeps them together on the slide's first block.
 
@@ -52,7 +52,7 @@ Keep slides short (a heading and a few points, a statement, an image, a few numb
 Choose **Present** in the editor's toolbar. The deck opens in its own tab. Then:
 
 - **Full screen** is in the toolbar at the bottom.
-- **Presenter view** opens a second window with the current slide, the next one, your notes, a timer and the time. Put it on your own screen and the deck on the shared one. Moving in either window moves both. If nothing opens, allow pop-ups for the page.
+- **Presenter view** opens a second window with the current slide, the next one, your notes, a timer and the time. Put it on your own screen and the deck on the shared one. Moving in either window moves both. If nothing opens, allow pop-ups for the page. In a package published in several languages, the presenter view opens in the language the deck is showing (it doesn't ask), and switches when you change the deck's **Language**.
 - Move with the arrow keys, Page Up/Down, Space, or the buttons; Home and End go to the first and last slide. **All slides** lists every slide by section, to jump anywhere.
 
 Each time you present for a minute or more (or ask the room a question), **Analytics → Presented live** records who presented, when, for how long, how many of the slides were shown, and whether the presenter view was open. Only the **Present** button records sessions. Share links, exports and the preview don't.
@@ -66,6 +66,8 @@ While you present, a slide with a **multiple-choice knowledge check** (one answe
 3. The bars fill in as people answer. They can change their answer until you show it.
 4. Choose **Show the answer** to mark the right one, on the screen and on every phone. Answering stops then. **Hide the answer** takes it off again.
 5. Close the panel, or move to another slide, to end the question. Phones wait for the next one. One code lasts the whole presentation, and it stops working when you close the deck.
+
+The question and its answers appear on phones in the deck's language, the same words that are on the screen. To run a session in another language, open that translation of the course and present it.
 
 Knowledge checks drawn from a question bank, and other question types (fill in the blank, matching and so on), can't be asked live.
 

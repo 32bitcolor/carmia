@@ -214,6 +214,11 @@ export const normalizeCode = (code: string) => code.toUpperCase().replace(/[^A-Z
 export interface AudienceState {
   state: "waiting" | "open" | "revealed" | "ended";
   title: string;
+  /**
+   * The language of the deck being presented (BCP 47). The room answers in the language on the screen: to run a
+   * session in another language, present that translation of the deck.
+   */
+  lang: string;
   question?: { blockId: string; prompt: string; multiple: boolean; choices: { id: string; text: string }[] };
   /** Once the presenter shows the answer. */
   correctIds?: string[];
@@ -226,21 +231,22 @@ export interface AudienceState {
 export async function findByCode(code: string) {
   const c = normalizeCode(code);
   if (c.length !== 6) return null;
-  return prisma.deckPresentation.findUnique({ where: { code: c }, select: { id: true, liveBlockId: true, liveRevealed: true, checkpoints: true, endedAt: true, lastSeenAt: true, startedAt: true, course: { select: { title: true } } } });
+  return prisma.deckPresentation.findUnique({ where: { code: c }, select: { id: true, liveBlockId: true, liveRevealed: true, checkpoints: true, endedAt: true, lastSeenAt: true, startedAt: true, course: { select: { title: true, locale: true } } } });
 }
 
 /** What an audience member's phone shows. Answers stay hidden until the presenter shows them. */
 export async function audienceState(code: string, voter?: string): Promise<AudienceState | null> {
   const p = await findByCode(code);
   if (!p) return null;
-  if (isOver(p)) return { state: "ended", title: p.course.title };
+  const lang = p.course.locale || "en";
+  if (isOver(p)) return { state: "ended", title: p.course.title, lang };
   const q = p.liveBlockId ? (p.checkpoints as unknown as Checkpoints)[p.liveBlockId] : undefined;
-  if (!q || !p.liveBlockId) return { state: "waiting", title: p.course.title };
+  if (!q || !p.liveBlockId) return { state: "waiting", title: p.course.title, lang };
   const question = { blockId: p.liveBlockId, prompt: q.prompt, multiple: q.multiple, choices: q.choices.map(({ id, text }) => ({ id, text })) };
   const mine = voter ? (await prisma.checkpointAnswer.findUnique({ where: { presentationId_blockId_voter: { presentationId: p.id, blockId: p.liveBlockId, voter } }, select: { choiceIds: true } }))?.choiceIds : undefined;
-  if (!p.liveRevealed) return { state: "open", title: p.course.title, question, ...(mine && { mine }) };
+  if (!p.liveRevealed) return { state: "open", title: p.course.title, lang, question, ...(mine && { mine }) };
   const c = await counts(p.id, p.liveBlockId);
-  return { state: "revealed", title: p.course.title, question, correctIds: q.choices.filter((x) => x.correct).map((x) => x.id), counts: c.counts, total: c.total, ...(mine && { mine }) };
+  return { state: "revealed", title: p.course.title, lang, question, correctIds: q.choices.filter((x) => x.correct).map((x) => x.id), counts: c.counts, total: c.total, ...(mine && { mine }) };
 }
 
 export const validVoter = (v: unknown): v is string => typeof v === "string" && /^[a-f0-9]{32}$/.test(v);

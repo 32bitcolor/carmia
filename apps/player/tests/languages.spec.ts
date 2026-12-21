@@ -48,6 +48,8 @@ test.describe("first launch", () => {
     await expect(ar).toBeFocused();
     await expect(en).toHaveAttribute("lang", "en");
     await expect(en).toHaveAttribute("dir", "ltr");
+    // A translation made before the picker existed has no wording for it: the built-in Arabic is used.
+    await expect(dialog.getByRole("heading")).toHaveText("اختر لغتك");
     // No way out without a language: no close button, and clicking outside does nothing.
     await expect(dialog.getByRole("button")).toHaveCount(2);
     // The course behind the modal is covered by its backdrop: check the picker itself here, the cover below.
@@ -111,6 +113,7 @@ test("switching from the menu keeps the lesson and the progress", async ({ page 
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator(".cf-lesson-link[aria-current] .cf-lesson-link__title")).toHaveText(arabic.lessons[1].title);
   await expect(page.locator(".cf-sidebar [data-cf-language]")).toBeFocused();
+  await expect(page.locator(".cf-sidebar [data-cf-language]")).toContainText("اللغة: العربية"); // built-in wording
   expect(JSON.parse((await page.evaluate(() => localStorage.getItem("cf:rtl:progress")))!)).toMatchObject({ done: ["l1"], lang: "ar" });
   // The menu's picker can be closed without changing anything.
   await page.locator(".cf-sidebar [data-cf-language]").click();

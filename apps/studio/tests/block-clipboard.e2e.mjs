@@ -1,7 +1,8 @@
 // Block clipboard (Rise's copy and paste of blocks): MCP copy_blocks between courses (fresh ids, banks and glossary
 // terms come along, notes about lesson links, cut), then the editor: Ctrl+C in one course and Ctrl+V in another
 // tab, undo, Ctrl+X, the block menu's Copy / Paste (axe on the open menu), Manage blocks' Copy, and text copy and
-// paste inside a block left alone.
+// paste inside a block left alone, and the fallbacks Safari and Firefox rely on (no clipboard events outside
+// editable content, the async clipboard refused).
 // Needs the studio (STUDIO_URL, default :3100) with its collaboration server. Usage: node tests/block-clipboard.e2e.mjs [outDir]
 import AxeBuilder from "@axe-core/playwright";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -195,6 +196,44 @@ try {
   const ids = A.lessons[0].blocks.map((x) => x.id);
   check(new Set(ids).size === ids.length, "every pasted block has its own id");
   if (out) await tabA.screenshot({ path: `${out}/pasted.png` });
+
+  // Safari-like browser: no copy, cut or paste events outside editable content, and the async clipboard refused
+  // (as in Safari, or Firefox when the paste prompt is dismissed). The keyboard and menu fall back to this
+  // browser's own last copy.
+  const strict = await b.newContext({ viewport: { width: 1440, height: 900 }, storageState: await ctx.storageState() });
+  await strict.addInitScript(() => {
+    const editable = (t) => t instanceof Element && t.closest("[contenteditable=true], input, textarea");
+    for (const type of ["copy", "cut", "paste"]) window.addEventListener(type, (e) => editable(e.target) || e.stopImmediatePropagation(), true);
+    const no = () => Promise.reject(new DOMException("Not allowed", "NotAllowedError"));
+    Object.defineProperty(navigator, "clipboard", { value: { read: no, write: no, writeText: no, readText: no } });
+  });
+  const tabS = await strict.newPage();
+  await open(tabS, bId);
+  const nS = await count(tabS);
+  await pick(tabS, 0);
+  await tabS.keyboard.press("Control+C");
+  await toast(tabS).filter({ hasText: "Copied 1 block" }).waitFor();
+  await tabS.keyboard.press("Control+V");
+  await tabS.waitForFunction((n) => document.querySelectorAll(".ed-blocks > .ed-block").length === n, nS + 1);
+  check(true, "without clipboard events (Safari), Ctrl+C and Ctrl+V still copy and paste a block");
+  await pick(tabS, 1);
+  await tabS.keyboard.press("Control+X");
+  await tabS.waitForFunction((n) => document.querySelectorAll(".ed-blocks > .ed-block").length === n, nS);
+  check(true, "…and Ctrl+X cuts");
+  await toast(tabS).filter({ hasText: "Cut 1 block" }).waitFor();
+  await pick(tabS, 0);
+  await tabS.waitForTimeout(800); // the block's Settings open once the selection settles (it takes focus)
+  const toolsS = tabS.locator(".ed-blocks > .ed-block").first().getByRole("toolbar");
+  await toolsS.getByRole("button", { name: "More block actions" }).click();
+  await tabS.getByRole("menu").waitFor();
+  await tabS.getByRole("menuitem", { name: /^Copy/ }).click();
+  await toast(tabS).filter({ hasText: "Copied 1 block" }).waitFor();
+  await toolsS.getByRole("button", { name: "More block actions" }).click();
+  await tabS.getByRole("menu").waitFor();
+  await tabS.getByRole("menuitem", { name: /Paste after this block/ }).click();
+  await tabS.waitForFunction((n) => document.querySelectorAll(".ed-blocks > .ed-block").length === n, nS + 1);
+  check(true, "with the async clipboard refused, the menu's Copy and Paste use this browser's copy");
+  await strict.close();
 } finally {
   for (const [id, title] of made) await call("delete_course", { course_id: id, confirm_title: title }).catch((e) => console.log("cleanup:", e.message));
   await client.close();

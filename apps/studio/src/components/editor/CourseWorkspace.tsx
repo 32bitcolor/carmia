@@ -249,6 +249,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
           themePicker={<ThemePicker doc={doc} theme={course.theme} kits={kits} readOnly={readOnly} onError={fail} />}
           showIssue={showIssue}
           showComment={showComment}
+          deckSlideView={deck.slideView}
         />
       </div>
       <WorkspaceDialogs

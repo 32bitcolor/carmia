@@ -13,7 +13,7 @@ import { MotionProvider } from "@carmia/motion";
 import type { Block, Course, Lesson } from "@carmia/schema";
 import { textDirection } from "@carmia/schema/labels";
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Copy, Plus, Trash2 } from "lucide-react";
-import { Reorder } from "motion/react";
+import { MotionConfig, Reorder } from "motion/react";
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { BlockPicker } from "../BlockPicker";
@@ -261,6 +261,9 @@ export function DeckEditor({
   const [root, rootSize] = useBox<HTMLElement>(true);
   const [stage, stageSize] = useBox<HTMLDivElement>();
   const zoom = stageSize.w && stageSize.h ? Math.min(stageSize.w / SLIDE_W, stageSize.h / SLIDE_H) : 0;
+  // The slide is drawn with CSS zoom, so Motion's page points (pointer and measured boxes) are scaled back into the
+  // slide's own pixels: a block dragged by its grip then follows the pointer exactly, and reorders where it looks.
+  const toSlidePoint = useCallback((p: { x: number; y: number }) => (zoom > 0 ? { x: p.x / zoom, y: p.y / zoom } : p), [zoom]);
   // The notes may take up to 45% of the editor's height, so the slide stays usable.
   const [bar, barSize] = useBox<HTMLDivElement>(true);
   const [stripRef, stripSize] = useBox<HTMLDivElement>(true);
@@ -431,7 +434,9 @@ export function DeckEditor({
                       ) : (
                         canvasActions && (
                           <EditingProvider bridge={bridge}>
-                            <LessonCanvas key={`${lesson.id}:${slide.id}`} blocks={slideBlocks} selectedId={selectedId} onSelect={onSelect} actions={canvasActions} onOpenSettings={onOpenSettings} pickerAt={pickerAt} setPickerAt={setPickerAt} uploads={uploads} />
+                            <MotionConfig transformPagePoint={toSlidePoint}>
+                              <LessonCanvas key={`${lesson.id}:${slide.id}`} blocks={slideBlocks} selectedId={selectedId} onSelect={onSelect} actions={canvasActions} onOpenSettings={onOpenSettings} pickerAt={pickerAt} setPickerAt={setPickerAt} uploads={uploads} />
+                            </MotionConfig>
                           </EditingProvider>
                         )
                       )}

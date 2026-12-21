@@ -1,11 +1,13 @@
 "use client";
 
 import { Check, X } from "lucide-react";
+import { textDirection } from "@carmia/schema/labels";
 import { useEffect, useRef, useState } from "react";
 
 interface State {
   state: "waiting" | "open" | "revealed" | "ended";
   title: string;
+  lang: string;
   question?: { blockId: string; prompt: string; multiple: boolean; choices: { id: string; text: string }[] };
   correctIds?: string[];
   counts?: Record<string, number>;
@@ -28,7 +30,7 @@ function voterId(): string {
 }
 
 /** An audience member's phone: the presenter's question when one is open, then how the room answered. */
-export function JoinSession({ code, title }: { code: string; title: string }) {
+export function JoinSession({ code, title, lang: initialLang }: { code: string; title: string; lang: string }) {
   const [voter] = useState(voterId);
   const [s, setS] = useState<State | null>(null);
   const [lost, setLost] = useState(false);
@@ -59,6 +61,9 @@ export function JoinSession({ code, title }: { code: string; title: string }) {
   }, [code, voter]);
 
   const q = s?.question;
+  // The deck's title and questions are in the language it's presented in; this page's own words are the app's.
+  const lang = s?.lang ?? initialLang;
+  const content = { lang, dir: textDirection(lang) } as const;
   const submit = async () => {
     if (!q || !picked.length) return;
     setBusy(true);
@@ -76,7 +81,9 @@ export function JoinSession({ code, title }: { code: string; title: string }) {
     <main className="mx-auto min-h-dvh max-w-md space-y-5 px-5 py-8">
       <header>
         <p className="text-[12.5px] font-semibold uppercase tracking-wide text-ink-3">Live · {code}</p>
-        <h1 className="text-[17px] font-semibold">{s?.title ?? title}</h1>
+        <h1 className="text-[17px] font-semibold" {...content}>
+          {s?.title ?? title}
+        </h1>
       </header>
       {lost && (
         <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-[13.5px] text-amber-900">
@@ -98,7 +105,7 @@ export function JoinSession({ code, title }: { code: string; title: string }) {
         </section>
       ) : (
         <section className="space-y-4" aria-labelledby="q">
-          <h2 id="q" className="text-[21px] font-bold leading-snug">
+          <h2 id="q" className="text-[21px] font-bold leading-snug" {...content}>
             {q.prompt}
           </h2>
           {s.state === "open" ? (
@@ -110,7 +117,7 @@ export function JoinSession({ code, title }: { code: string; title: string }) {
                   return (
                     <label key={c.id} className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 px-4 py-3 text-[16px] transition ${on ? "border-accent bg-accent/5" : "border-line bg-white"}`}>
                       <input type={q.multiple ? "checkbox" : "radio"} name="choice" className="size-5 accent-[var(--color-accent)]" checked={on} onChange={() => toggle(c.id)} />
-                      {c.text}
+                      <span {...content}>{c.text}</span>
                     </label>
                   );
                 })}
@@ -140,7 +147,7 @@ export function JoinSession({ code, title }: { code: string; title: string }) {
                     <span className="relative flex items-center gap-2 text-[15.5px]">
                       {right ? <Check size={18} className="shrink-0 text-emerald-700" aria-label="Correct answer" /> : <X size={18} className="shrink-0 text-ink-3" aria-hidden />}
                       <span className="flex-1">
-                        {c.text}
+                        <span {...content}>{c.text}</span>
                         {mine && <span className="ml-1.5 text-[12.5px] font-semibold text-ink-2">(your answer)</span>}
                       </span>
                       <span className="tabular-nums font-semibold">{pct}%</span>
