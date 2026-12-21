@@ -280,6 +280,27 @@ describe("Rise block format settings", async () => {
   });
 });
 
+describe("Rise progress indicator style (a course's menu)", async () => {
+  // Values from Rise's own theme save: Circular Fill, Incomplete/Complete, None.
+  for (const [rise, carmia] of [["CIRCULAR_FILL", "ring"], ["INCOMPLETE_COMPLETE", "check"], ["NONE", "none"]] as const) {
+    it(`${rise} becomes ${carmia}`, async () => {
+      const data = structuredClone(riseInteractive) as { course: { theme: Record<string, unknown> } };
+      data.course.theme.progressIndicatorStyle = rise;
+      const r = await importFile("rise-progress.zip", riseZip("scorm12", data));
+      const c = Course.parse({ ...r.course, id: "x" });
+      expect(c.navigation.progressStyle).toBe(carmia);
+      // A course's NONE hides the menu rings, not a stepped lesson's dots.
+      expect(c.navigation.stepIndicator).toBe("dots");
+    });
+  }
+  it("the theme default stays the default (ring)", async () => {
+    const data = structuredClone(riseInteractive) as { course: { theme: Record<string, unknown> } };
+    delete data.course.theme.progressIndicatorStyle;
+    const r = await importFile("rise-progress.zip", riseZip("scorm12", data));
+    expect(Course.parse({ ...r.course, id: "x" }).navigation.progressStyle).toBe("ring");
+  });
+});
+
 describe("Rise microlearning", async () => {
   const data = structuredClone(riseInteractive) as { course: Record<string, unknown> & { theme: Record<string, unknown>; lessons: unknown[] } };
   data.course.type = "microlearning";

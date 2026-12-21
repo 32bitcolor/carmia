@@ -142,7 +142,11 @@ interface RiseTheme {
   hideLessonHeaders?: boolean;
   /** Microlearning pacing: STEPPED shows one block per screen. */
   blockNavigationType?: string;
-  /** Stepped indicator: DOTS, NUMBERS or NONE. */
+  /**
+   * Rise's "Progress Indicator Style". In a course it's the menu's lesson progress: CIRCULAR_FILL,
+   * INCOMPLETE_COMPLETE or NONE (seen in Rise's theme save, 2026-12-21). In a microlearning (stepped) it's the
+   * step indicator: DOTS, NUMBERS or NONE. Missing = the theme default.
+   */
   progressIndicatorStyle?: string;
   /** Microlearning cover overlay tone: DARK or LIGHT. */
   coverImageColor?: string;
@@ -884,7 +888,17 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     learnerMarkComplete: !!t.markLessonsComplete,
     videoSpeed: t.enableVideoPlaybackSpeed ?? true,
     blocks: (t.blockNavigationType ?? "").toUpperCase() === "STEPPED" ? "step" : "scroll",
-    stepIndicator: (({ NUMBERS: "numbers", NONE: "none" }) as Record<string, string>)[(t.progressIndicatorStyle ?? "").toUpperCase()] ?? "dots",
+    ...(() => {
+      // One Rise field, two meanings (see progressIndicatorStyle): the step indicator for one-page stepped
+      // microlearning, the menu's lesson progress for a course.
+      const style = (t.progressIndicatorStyle ?? "").toUpperCase();
+      if (c.type === "microlearning") return { stepIndicator: ({ NUMBERS: "numbers", NONE: "none" } as Record<string, string>)[style] ?? "dots" };
+      const progressStyle = ({ CIRCULAR_FILL: "ring", INCOMPLETE_COMPLETE: "check", NONE: "none" } as Record<string, string>)[style];
+      return {
+        stepIndicator: ({ NUMBERS: "numbers" } as Record<string, string>)[style] ?? "dots",
+        ...(progressStyle && { progressStyle }),
+      };
+    })(),
     lessonButtons: {
       show: t.showNavigationButtons ?? true,
       style: (t.buttonNavigationStyle ?? "FULL").toUpperCase() === "FULL" ? "bar" : "card",
