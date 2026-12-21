@@ -882,7 +882,14 @@ export const CanvasBlock = block(
       )
       .max(40)
       .default([])
-      .describe("Everything on the canvas. Later elements sit on top (layer order); screen readers read top-to-bottom, left-to-right"),
+      .describe("Everything on the canvas. Later elements sit on top (layer order); screen readers read top-to-bottom, left-to-right unless focusOrder says otherwise"),
+    focusOrder: z
+      .array(CanvasElRef)
+      .max(40)
+      .optional()
+      .describe(
+        "Reading order: the element ids in the order screen readers read them and Tab reaches them (layer order and positions are unchanged). Left out: top to bottom, then left to right. Elements not listed (new ones) follow the listed ones in that positional order; unknown ids are ignored. Decorative elements (unlabeled lines and icons, decorative images, empty shapes) needn't be listed",
+      ),
     triggers: z
       .array(
         z.object({

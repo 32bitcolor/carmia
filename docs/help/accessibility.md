@@ -24,6 +24,7 @@ Carmia targets **WCAG 2.2 AA**, for the editor and for every course.
 4. **Plain language**: short sentences, one idea per paragraph, terms in the [glossary](/help/glossary-footnotes).
 5. **Hotspot regions**, **embeds** and **code blocks** need clear labels or titles.
 6. Don't rely on color alone, for example "the items in red".
+7. **Custom canvases** are read top to bottom, left to right. If that isn't the order they make sense in, set a [reading order](/help/canvas#reading-order) in the canvas editor.
 
 ## The Check panel
 

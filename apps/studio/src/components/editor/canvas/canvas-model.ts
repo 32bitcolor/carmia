@@ -62,8 +62,10 @@ export function describeTrigger(t: CanvasTrigger, name: (id?: string) => string)
 /** The canvas block's content schema split into the editor's forms: element, a state's look, entrance, triggers and canvas settings. */
 export function canvasFormSchemas() {
   const s = z.toJSONSchema(BLOCK_SCHEMAS.canvas.shape.content, { io: "input", unrepresentable: "any" }) as JsonSchema;
-  const { elements, triggers, devices: _devices, ...rest } = s.properties!;
+  // The reading order has its own panel (next to Layers).
+  const { elements, triggers, devices: _devices, focusOrder: _order, ...rest } = s.properties!;
   void _devices;
+  void _order;
   const el = elements!.items!;
   const { frame: _f, states, entrance, id: _i, devices: _d, ...props } = el.properties!;
   void _f;

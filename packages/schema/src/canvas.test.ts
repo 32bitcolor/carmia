@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CanvasBlock } from "./blocks.ts";
-import { analyzeCanvas, canvasRatio, frameOn, hiddenOn, stackedPhoneLayout, canvasText, clickElement, completionRule, initialCanvasState, interactiveIds, readingOrder, runTriggers } from "./canvas.ts";
+import { analyzeCanvas, canvasReadingOrder, canvasRatio, cleanFocusOrder, frameOn, isDecorative, moveInReadingOrder, readingOrderInfo, hiddenOn, stackedPhoneLayout, canvasText, clickElement, completionRule, initialCanvasState, interactiveIds, readingOrder, runTriggers } from "./canvas.ts";
 import { starterBlock } from "./starters.ts";
 
 const make = (content: unknown) => CanvasBlock.parse({ id: "b", type: "canvas", content }).content;
@@ -142,5 +142,96 @@ describe("canvas device layouts", () => {
     const auto = stackedPhoneLayout(long);
     expect(auto.aspect).toBe("9:16");
     for (const v of Object.values(auto.frames)) expect(v.frame!.y + v.frame!.h).toBeLessThanOrEqual(100.01);
+  });
+});
+
+describe("reading order", () => {
+  // Visually: title (top), photo (left) and caption (right) in one row, a decorative line, then a button at the bottom.
+  const base = {
+    elements: [
+      { id: "photo", kind: "image", image: { src: "p.jpg", alt: "A harbor" }, frame: f(0, 30) },
+      { id: "caption", kind: "text", text: "<p>Caption</p>", frame: f(50, 30) },
+      { id: "title", kind: "text", text: "<p>Title</p>", frame: f(0, 0) },
+      { id: "rule", kind: "line", frame: f(0, 60) },
+      { id: "go", kind: "button", text: "Go", frame: f(0, 80) },
+    ],
+  };
+  const ids = (list: { id: string }[]) => list.map((e) => e.id);
+
+  it("defaults to the visual order (no focusOrder, or an empty one)", () => {
+    expect(ids(canvasReadingOrder(make(base)))).toEqual(["title", "photo", "caption", "rule", "go"]);
+    expect(ids(canvasReadingOrder(make({ ...base, focusOrder: [] })))).toEqual(["title", "photo", "caption", "rule", "go"]);
+    const info = readingOrderInfo(make(base));
+    expect(info.custom).toBe(false);
+    // The unlabeled line is decorative: not in the list.
+    expect(info.items.map((x) => x.element.id)).toEqual(["title", "photo", "caption", "go"]);
+    expect(info.matchesVisual).toBe(true);
+  });
+
+  it("follows a custom order; decorative elements stay right after their visual predecessor", () => {
+    const c = make({ ...base, focusOrder: ["title", "caption", "photo", "go"] });
+    expect(ids(canvasReadingOrder(c))).toEqual(["title", "caption", "rule", "photo", "go"]);
+    const info = readingOrderInfo(c);
+    expect(info.custom).toBe(true);
+    expect(info.matchesVisual).toBe(false);
+    expect(info.fresh).toEqual([]);
+    expect(analyzeCanvas(c).some((p) => p.code === "canvas-reading-order-new")).toBe(false);
+  });
+
+  it("puts new (unlisted) elements last, flags them, and ignores stale and repeated ids", () => {
+    const c = make({ ...base, focusOrder: ["go", "gone", "title", "go"] });
+    // go and title as listed; photo and caption are new (visual order); the line follows the caption.
+    expect(ids(canvasReadingOrder(c))).toEqual(["go", "title", "photo", "caption", "rule"]);
+    const info = readingOrderInfo(c);
+    expect(info.fresh).toEqual(["photo", "caption"]);
+    expect(info.stale).toEqual(["gone", "go"]);
+    expect(info.items.filter((x) => x.fresh).map((x) => x.element.id)).toEqual(["photo", "caption"]);
+    const warn = analyzeCanvas(c).filter((p) => p.code === "canvas-reading-order-new");
+    expect(warn.map((p) => p.element)).toEqual(["photo", "caption"]);
+    expect(warn.every((p) => p.severity === "warning")).toBe(true);
+  });
+
+  it("an order whose ids are all gone falls back to the visual order", () => {
+    expect(ids(canvasReadingOrder(make({ ...base, focusOrder: ["x", "y"] })))).toEqual(["title", "photo", "caption", "rule", "go"]);
+    expect(cleanFocusOrder(["x", "y"], base.elements)).toBeUndefined();
+    expect(cleanFocusOrder(["go", "x", "go", "title"], base.elements)).toEqual(["go", "title"]);
+    expect(cleanFocusOrder(undefined, base.elements)).toBeUndefined();
+  });
+
+  it("decorative: unlabeled lines and icons, decorative images, empty shapes; never clickable ones", () => {
+    const e = (o: object) => make({ elements: [{ id: "x", frame: f(0, 0), ...o }] }).elements[0]!;
+    expect(isDecorative(e({ kind: "line" }), false)).toBe(true);
+    expect(isDecorative(e({ kind: "line", label: "Leads to" }), false)).toBe(false);
+    expect(isDecorative(e({ kind: "icon", icon: "star" }), false)).toBe(true);
+    expect(isDecorative(e({ kind: "image", image: { src: "a.jpg", decorative: true } }), false)).toBe(true);
+    expect(isDecorative(e({ kind: "image", image: { src: "a.jpg", alt: "A" } }), false)).toBe(false);
+    expect(isDecorative(e({ kind: "shape" }), false)).toBe(true);
+    expect(isDecorative(e({ kind: "shape", states: { selected: { text: "<p>Shown later</p>" } } }), false)).toBe(false);
+    expect(isDecorative(e({ kind: "shape" }), true)).toBe(false);
+    expect(isDecorative(e({ kind: "button", text: "" }), false)).toBe(false);
+  });
+
+  it("moving an element lists every readable element; a listed element that turns decorative stays put", () => {
+    const c = make(base);
+    expect(moveInReadingOrder(c, "go", 0)).toEqual(["go", "title", "photo", "caption"]);
+    expect(moveInReadingOrder(c, "title", 99)).toEqual(["photo", "caption", "go", "title"]);
+    expect(moveInReadingOrder(c, "nope", 0)).toEqual(["title", "photo", "caption", "go"]);
+    const moved = make({ ...base, focusOrder: moveInReadingOrder(c, "caption", 1) });
+    expect(ids(canvasReadingOrder(moved))).toEqual(["title", "caption", "rule", "photo", "go"]);
+    // The caption loses its text: still read where the author put it.
+    const emptied = make({ ...moved, elements: moved.elements.map((x) => (x.id === "caption" ? { ...x, text: "" } : x)) });
+    expect(readingOrderInfo(emptied).items.map((x) => x.element.id)).toEqual(["title", "caption", "photo", "go"]);
+  });
+
+  it("a phone layout starts in the custom reading order", () => {
+    const c = make({ ...base, focusOrder: ["go", "title", "caption", "photo"] });
+    const y = (id: string) => stackedPhoneLayout(c).frames[id]!.frame!.y;
+    expect(y("go")).toBeLessThan(y("title"));
+    expect(y("caption")).toBeLessThan(y("photo"));
+  });
+
+  it("the schema keeps focusOrder optional (old canvases parse unchanged)", () => {
+    expect(make(base).focusOrder).toBeUndefined();
+    expect(make({ ...base, focusOrder: ["go"] }).focusOrder).toEqual(["go"]);
   });
 });
