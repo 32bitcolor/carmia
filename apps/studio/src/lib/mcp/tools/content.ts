@@ -1,4 +1,4 @@
-import { replaceInCourse, addBlock, addLesson, deleteBlock, findBlock, deleteLesson, duplicateBlock, moveBlock, moveLesson, readCourse, setBlockField, updateBlock, updateLesson, copyBlocks, deleteBlocks, duplicateBlocks, duplicateLesson, moveBlocks, styleBlocks } from "@carmia/collab";
+import { replaceInCourse, addBlock, addLesson, deleteBlock, findBlock, deleteLesson, duplicateBlock, moveBlock, moveLesson, readCourse, setBlockField, updateBlock, updateLesson, copyBlocks, deleteBlocks, duplicateBlocks, duplicateLesson, moveBlocks, styleBlocks, blocksToClipboard, pasteBlocks } from "@carmia/collab";
 import { deleteTemplate, listTemplates, saveTemplate, templateBlocks, templateWithBlocks } from "../../block-templates";
 import { BLOCK_SCHEMAS, Block, analyzeCanvas, stackedPhoneLayout } from "@carmia/schema";
 import { z } from "zod";
@@ -383,6 +383,53 @@ export function registerContentTools({ user, tool, live, assertCourse }: ToolCon
         true,
       );
       return ok(r);
+    },
+  );
+
+  tool(
+    "copy_blocks",
+    {
+      title: "Copy blocks to another course",
+      description:
+        "Copy blocks from one course into a lesson of another (or the same) course: the editor's Copy and Paste (Ctrl/Cmd+C, V). Blocks keep their course order and get fresh ids; images and media keep working (same server). Question banks the knowledge checks draw from, and glossary terms and footnotes the text links to, come along unless the target already has them (a glossary term the target already defines is linked instead). Pastes after after_block_id, else at position (0-based), else at the end. remove_from_source: true moves them instead (Cut and Paste). Returns the new block ids and notes, e.g. links to lessons that only exist in the source course.",
+      inputSchema: {
+        source_course_id: z.string(),
+        block_ids: z.array(z.string()).min(1).max(100).describe("Blocks to copy, from get_course(detail=\"outline\") of the source course"),
+        target_course_id: z.string().describe("The course to paste into (can be the source course)"),
+        target_lesson_id: z.string(),
+        after_block_id: z.string().optional().describe("Paste right after this block of the target lesson"),
+        position: z.number().int().min(0).optional().describe("Or: the 0-based position in the target lesson"),
+        remove_from_source: z.boolean().default(false).describe("Cut instead of copy: delete the blocks from the source once pasted"),
+      },
+    },
+    async ({ source_course_id, block_ids, target_course_id, target_lesson_id, after_block_id, position, remove_from_source }: { source_course_id: string; block_ids: string[]; target_course_id: string; target_lesson_id: string; after_block_id?: string; position?: number; remove_from_source: boolean }) => {
+      await assertCourse(source_course_id, remove_from_source ? "edit" : "view");
+      await assertCourse(target_course_id, "edit");
+      const clip = await live(source_course_id, (doc) => {
+        const course = readCourse(doc);
+        const known = new Set(course.lessons.flatMap((l) => l.blocks.map((b) => b.id)));
+        const missing = block_ids.filter((id) => !known.has(id));
+        if (missing.length) throw new Error(`No block ${missing.join(", ")} in course ${source_course_id}. Use get_course(detail="outline").`);
+        return blocksToClipboard(course, block_ids);
+      });
+      const r = await live(
+        target_course_id,
+        (doc) => {
+          const lesson = readCourse(doc).lessons.find((l) => l.id === target_lesson_id);
+          if (!lesson) throw new Error(`No lesson ${target_lesson_id} in course ${target_course_id}. Use get_course(detail="outline").`);
+          let at = position;
+          if (after_block_id) {
+            const i = lesson.blocks.findIndex((b) => b.id === after_block_id);
+            if (i < 0) throw new Error(`No block ${after_block_id} in lesson ${target_lesson_id}.`);
+            at = i + 1;
+          }
+          return pasteBlocks(doc, clip, target_lesson_id, at);
+        },
+        true,
+      );
+      // Cut: remove the originals only once the paste is in (in the same course, the copies have fresh ids).
+      if (remove_from_source) await live(source_course_id, (doc) => void deleteBlocks(doc, block_ids), true);
+      return ok({ block_ids: r.ids, ...(remove_from_source && { removed_from_source: block_ids.length }), ...(r.notes.length && { notes: r.notes }) });
     },
   );
 

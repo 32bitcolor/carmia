@@ -1,6 +1,6 @@
 "use client";
 
-import { BookmarkPlus, Copy, Paintbrush, Trash2, X } from "lucide-react";
+import { BookmarkPlus, ClipboardCopy, ClipboardPaste, Copy, Paintbrush, Scissors, Trash2, X } from "lucide-react";
 import { useState } from "react";
 
 export interface ManageBlockActions {
@@ -10,6 +10,13 @@ export interface ManageBlockActions {
   copyTo: (lessonId: string) => void;
   style: (style: Record<string, unknown>) => void;
   saveTemplate: () => void;
+}
+
+/** The block clipboard for the ticked blocks: paste goes after the last ticked one (or at the end of the lesson). */
+export interface ManageClipboard {
+  copy: () => void;
+  cut: () => void;
+  paste: () => void;
 }
 
 const SURFACES = [
@@ -28,9 +35,10 @@ const PADDING = ["none", "S", "M", "L", "XL"] as const;
  * one undo step.
  */
 export function ManageBlocksBar({
-  count, total, lessons, onSelectAll, onSelectNone, onDone, actions,
+  count, total, lessons, onSelectAll, onSelectNone, onDone, actions, clipboard,
 }: {
   count: number; total: number; lessons: { id: string; title: string }[]; onSelectAll: () => void; onSelectNone: () => void; onDone: () => void; actions: ManageBlockActions;
+  clipboard?: ManageClipboard;
 }) {
   const [styleOpen, setStyleOpen] = useState(false);
   const [surface, setSurface] = useState("");
@@ -48,6 +56,19 @@ export function ManageBlocksBar({
         {count === total ? "Select none" : "Select all"}
       </button>
       <span className="mx-1 h-5 w-px bg-line" aria-hidden />
+      {clipboard && (
+        <>
+          <button type="button" className={btn} disabled={none} onClick={clipboard.copy} aria-keyshortcuts="Control+C Meta+C" title="Copy to paste into any lesson or course (Ctrl+C)">
+            <ClipboardCopy size={14} /> Copy
+          </button>
+          <button type="button" className={btn} disabled={none} onClick={clipboard.cut} aria-keyshortcuts="Control+X Meta+X" title="Cut (Ctrl+X)">
+            <Scissors size={14} /> Cut
+          </button>
+          <button type="button" className={btn} onClick={clipboard.paste} aria-keyshortcuts="Control+V Meta+V" title="Paste after the last selected block, or at the end of the lesson (Ctrl+V)">
+            <ClipboardPaste size={14} /> Paste
+          </button>
+        </>
+      )}
       <button type="button" className={btn} disabled={none} onClick={actions.duplicate}>
         <Copy size={14} /> Duplicate
       </button>

@@ -9,6 +9,7 @@ import { textDirection } from "@carmia/schema/labels";
 import { SquareCheckBig } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { ManageBlocksBar, type ManageBlockActions } from "../ManageBlocksBar";
+import type { BlockClipboardActions } from "./use-block-clipboard";
 import { lessonEyebrow } from "./derive";
 
 /** The lesson as learners see it (themed, localized), with editable header fields; the canvas goes in `children`. */
@@ -92,6 +93,7 @@ export function ManageBlocksControl({
   actions,
   setManaged,
   onStart,
+  clipboard,
 }: {
   course: Course;
   lesson: Lesson;
@@ -99,7 +101,10 @@ export function ManageBlocksControl({
   actions: ManageBlockActions | null;
   setManaged: (ids: Set<string> | null) => void;
   onStart: () => void;
+  clipboard?: BlockClipboardActions | null;
 }) {
+  // The ticked blocks in lesson order.
+  const ticked = managed ? lesson.blocks.filter((b) => managed.has(b.id)).map((b) => b.id) : [];
   if (managed && actions)
     return (
       <ManageBlocksBar
@@ -110,6 +115,7 @@ export function ManageBlocksControl({
         onSelectNone={() => setManaged(new Set())}
         onDone={() => setManaged(null)}
         actions={actions}
+        clipboard={clipboard ? { copy: () => clipboard.copy(ticked), cut: () => clipboard.cut(ticked), paste: () => clipboard.paste(ticked.at(-1) ?? null) } : undefined}
       />
     );
   return (
@@ -143,7 +149,7 @@ export function ShortcutHints() {
     <p className="mx-auto mt-4 max-w-[1180px] text-center text-xs text-ink-3">
       <kbd>/</kbd> insert · <kbd>↑</kbd>
       <kbd>↓</kbd> select · <kbd>Alt</kbd>+<kbd>↑</kbd>
-      <kbd>↓</kbd> move · <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate · <kbd>Del</kbd> delete · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo
+      <kbd>↓</kbd> move · <kbd>Ctrl</kbd>+<kbd>C</kbd> <kbd>X</kbd> <kbd>V</kbd> copy, cut, paste · <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate · <kbd>Del</kbd> delete · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo
     </p>
   );
 }

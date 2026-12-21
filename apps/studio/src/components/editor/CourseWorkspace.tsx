@@ -29,6 +29,7 @@ import { useFormOps, useRichRefsValue } from "./workspace/use-form-ops";
 import { useManageBlocks } from "./workspace/use-manage-blocks";
 import { useBankLibrary } from "./workspace/use-bank-library";
 import { useEditorShortcuts } from "./workspace/use-editor-shortcuts";
+import { useBlockClipboard } from "./workspace/use-block-clipboard";
 import { EditorTopBar } from "./workspace/EditorTopBar";
 import { LessonPage, ManageBlocksControl, PendingImagesBanner, ShortcutHints } from "./workspace/LessonPane";
 import { SidePanelsHost, visiblePanels } from "./workspace/SidePanelsHost";
@@ -73,13 +74,15 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   const { managed, setManaged, manageState, manageActions } = useManageBlocks({ doc, course, lesson, safe, step, notify, saveTemplate });
   const { show: showDialog } = dialogs;
   const openFind = useCallback(() => showDialog("find"), [showDialog]);
+  const overlayOpen = dialogs.is("preview") || dialogs.is("scenarioMap") || dialogs.is("canvasEditor");
+  const clipboard = useBlockClipboard({ doc, liveCourse, lesson, selectedId, managed, enabled: !readOnly && !overlayOpen && view === "lesson", safe, step, notify, fail, select: setSelectedId, setManaged });
   useEditorShortcuts({
     undo,
     actions,
     lesson,
     selectedId,
     readOnly,
-    overlayOpen: dialogs.is("preview") || dialogs.is("scenarioMap") || dialogs.is("canvasEditor"),
+    overlayOpen,
     managed,
     manageActions,
     onFind: openFind,
@@ -140,7 +143,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
             <>
               <style>{peerHighlightCss(peers)}</style>
               {!readOnly && lesson.type !== "quiz" && lesson.blocks.length > 0 && (
-                <ManageBlocksControl course={course} lesson={lesson} managed={managed} actions={manageActions} setManaged={setManaged} onStart={() => (setManaged(new Set()), setSelectedId(null), panels.setInspector(false))} />
+                <ManageBlocksControl course={course} lesson={lesson} managed={managed} actions={manageActions} setManaged={setManaged} clipboard={clipboard} onStart={() => (setManaged(new Set()), setSelectedId(null), panels.setInspector(false))} />
               )}
               <LessonPage
                 course={course}
@@ -167,6 +170,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
                       manage={manageState}
                       firstSlide={deckFirstSlide(course, lesson)}
                       uploads={uploads}
+                      clipboard={clipboard ?? undefined}
                     />
                   </EditingProvider>
                 )}
