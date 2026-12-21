@@ -42,11 +42,15 @@ export async function captureCourseStatus(captureId: string): Promise<CaptureCou
     select: { key: true, name: true, captureVersion: true },
     orderBy: { createdAt: "asc" },
   });
-  const usage = await findImageUsage(assets.map((a) => `/assets/${a.key}`));
+  const srcs = assets.map((a) => `/assets/${a.key}`);
+  const usage = await findImageUsage(srcs);
+  // A course already updated from an image (and not reverted) may not be saved yet: the open document saves a
+  // moment later, so the stored copy can still show the old image for a while. Those courses are done.
+  const updated = new Set((await prisma.courseImageUpdate.findMany({ where: { captureId, fromSrc: { in: srcs }, status: { not: "reverted" }, createdAt: { gt: new Date(Date.now() - 10 * 60_000) } }, select: { courseId: true, fromSrc: true } })).map((u) => `${u.courseId} ${u.fromSrc}`));
   const courses = new Map<string, string>();
   const outdated: OutdatedImage[] = [];
   for (const a of assets) {
-    const uses = usage.get(`/assets/${a.key}`) ?? [];
+    const uses = (usage.get(`/assets/${a.key}`) ?? []).filter((u) => !updated.has(`${u.courseId} /assets/${a.key}`));
     if (!uses.length) continue;
     const byCourse = new Map<string, { id: string; title: string; places: number }>();
     for (const u of uses) {

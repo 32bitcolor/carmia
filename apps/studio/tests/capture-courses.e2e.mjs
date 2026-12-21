@@ -94,7 +94,7 @@ try {
   check(await page.getByRole("link", { name: /Review in “/ }).isVisible(), "links to the course's review");
   await shot(page, "2-updated");
 
-  const doc = await call("get_course", { course_id: courseId });
+  const doc = await call("get_course", { course_id: courseId, detail: "full" });
   const src = doc.lessons[0].blocks[0].content.image.src;
   check(src !== img.src && /^\/assets\//.test(src), `the course now uses a new image (${src})`);
   status = await call("get_capture_courses", { capture_id: capId });
