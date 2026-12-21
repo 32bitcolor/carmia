@@ -4,6 +4,7 @@ import { Course } from "./course.ts";
 import { formatMessage, makeT, textDirection } from "./labels.ts";
 import { LABEL_KEYS } from "./labels-all.ts";
 import { applyText, extractText } from "./translate.ts";
+import { buildXliff, parseXliff } from "./xliff.ts";
 
 const golden = Course.parse(goldenJson);
 
@@ -69,5 +70,29 @@ describe("labels", () => {
   it("knows which languages are written right to left", () => {
     expect(["ar", "he", "fa-IR", "ur", "ku-Arab"].map(textDirection)).toEqual(["rtl", "rtl", "rtl", "rtl", "rtl"]);
     expect(["en", "fr-CA", "zh-Hans", undefined].map(textDirection)).toEqual(["ltr", "ltr", "ltr", "ltr"]);
+  });
+});
+
+describe("the language picker's labels", () => {
+  const KEYS = ["language", "chooseLanguage", "languageProgressDiffers"] as const;
+  const units = extractText(golden);
+
+  it("are translation units (get_translation_units, XLIFF, apply_translation)", () => {
+    for (const k of KEYS) expect(units.find((u) => u.id === `labels.${k}`)).toMatchObject({ kind: "plain" });
+  });
+
+  it("a translation made before they existed reports them as untranslated, and an XLIFF round trip fills them in", () => {
+    const old = applyText(golden, { "labels.startCourse": "Commencer" });
+    const ids = new Set(units.map((u) => u.id));
+    // What a translation already has: only text that differs from the source.
+    const have = new Map(extractText(old).filter((u) => ids.has(u.id) && units.find((x) => x.id === u.id)!.text !== u.text).map((u) => [u.id, u.text]));
+    for (const k of KEYS) expect(have.has(`labels.${k}`)).toBe(false);
+    const xml = buildXliff(units, { srcLang: "en", trgLang: "fr", original: golden.id, title: golden.title, targets: new Map([...have, ["labels.language", "Langue"], ["labels.chooseLanguage", "Choisissez votre langue"]]) });
+    const back = parseXliff(xml, (id) => units.find((u) => u.id === id)?.kind);
+    const fr = applyText(old, back.targets);
+    expect(fr.labels?.language).toBe("Langue");
+    expect(fr.labels?.chooseLanguage).toBe("Choisissez votre langue");
+    expect(fr.labels?.startCourse).toBe("Commencer");
+    expect(back.untranslated).toContain("labels.languageProgressDiffers");
   });
 });
