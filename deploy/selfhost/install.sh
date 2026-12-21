@@ -20,6 +20,10 @@
 # Run it again to upgrade: settings and data are kept. Afterwards, `carmia help` lists the everyday commands.
 set -euo pipefail
 
+# Everything runs inside main(), called on the last line: piped into bash, the whole script is read before any of it
+# runs, so a command that reads standard input can't swallow the rest, and a cut-off download runs nothing.
+main() {
+
 DOMAIN="" URL="" PORT="" DIR="/opt/courseforge" VERSION="latest" SOURCE="" BACKUPS="" YES=""
 BASE_URL="${CF_BASE_URL:-https://raw.githubusercontent.com/32bitcolor/carmia/main/deploy/selfhost}"
 while [ $# -gt 0 ]; do
@@ -84,7 +88,9 @@ case "$ARCH" in
   *) die "Unsupported processor: $ARCH." "Carmia runs on x86-64 (and ARM64 when built from source)." ;;
 esac
 MEM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0)
-if [ "$MEM_MB" -ge 3500 ]; then ok "Memory: $((MEM_MB / 1024)) GB"; else warn "Memory: ${MEM_MB} MB. Carmia needs about 4 GB (8 GB is comfortable for a team); it may be slow or stop."; fi
+if [ "$MEM_MB" -ge 3500 ]; then ok "Memory: $(((MEM_MB + 512) / 1024)) GB"; else warn "Memory: ${MEM_MB} MB. Carmia needs about 4 GB (8 GB is comfortable for a team); it may be slow or stop."; fi
+# Building the images here (--source) takes far more memory than running them.
+if [ -n "${SOURCE:-}" ] && [ "$MEM_MB" -lt 7000 ]; then warn "Building from source needs about 8 GB of memory; with ${MEM_MB} MB the build may fail. The prebuilt images (leave out --source) need only 4 GB."; fi
 mkdir -p "$DIR"
 FREE_GB=$(df -Pk "$DIR" | awk 'NR==2 {print int($4/1048576)}')
 if [ "$FREE_GB" -ge 10 ]; then ok "Disk: $FREE_GB GB free in $DIR"; else warn "Disk: only $FREE_GB GB free in $DIR. Carmia needs about 5 GB, plus room for uploads and backups."; fi
@@ -237,7 +243,7 @@ if [ -n "$SOURCE" ]; then
   ok "Built"
 else
   step "Downloading Carmia ($( [ "${CF_VERSION:-latest}" = latest ] && echo "latest release" || echo "version $CF_VERSION"))"
-  "${COMPOSE[@]}" pull --quiet 2>/tmp/carmia-pull.log || die "Couldn't download the images." "See /tmp/carmia-pull.log. Check the internet connection, or the version (--version)."
+  "${COMPOSE[@]}" pull --quiet >/tmp/carmia-pull.log 2>&1 || die "Couldn't download the images." "See /tmp/carmia-pull.log. Check the internet connection, or the version (--version)."
   ok "Downloaded"
 fi
 
@@ -246,12 +252,12 @@ step "Starting Carmia"
 "${COMPOSE[@]}" up -d --remove-orphans >/tmp/carmia-up.log 2>&1 || die "Carmia didn't start." "See /tmp/carmia-up.log, and: carmia logs"
 printf '  Waiting for it to answer'
 for _ in $(seq 1 120); do
-  if "${COMPOSE[@]}" exec -T studio wget -qO- http://127.0.0.1:3000/api/health >/dev/null 2>&1; then READY=1; break; fi
+  if "${COMPOSE[@]}" exec -T studio wget -qO- http://127.0.0.1:3000/api/health </dev/null >/dev/null 2>&1; then READY=1; break; fi
   printf '.'; sleep 2
 done
 echo
 [ "${READY:-}" = 1 ] || die "Carmia didn't come up in 4 minutes." "See what happened: carmia logs studio   (and: carmia doctor)"
-ok "Carmia is running ($("${COMPOSE[@]}" exec -T studio wget -qO- http://127.0.0.1:3000/api/health 2>/dev/null | sed -n 's/.*"sha":"\([^"]*\)".*/version \1/p'))"
+ok "Carmia is running ($("${COMPOSE[@]}" exec -T studio wget -qO- http://127.0.0.1:3000/api/health </dev/null 2>/dev/null | sed -n 's/.*"sha":"\([0-9a-f]\{7\}\)[^"]*".*/version \1/p'))"
 if [ "$CF_SITE" != ":80" ]; then
   printf '  Getting the HTTPS certificate'
   for _ in $(seq 1 30); do curl -fsS -m 5 "https://$CF_SITE/api/health" >/dev/null 2>&1 && { CERT=1; break; }; printf '.'; sleep 3; done
@@ -276,7 +282,7 @@ esac
 # --- Done -----------------------------------------------------------------------
 echo
 printf '%s✓ Carmia is ready at %s%s\n\n' "$G$B" "$PUBLIC_URL" "$N"
-if "${COMPOSE[@]}" exec -T db psql -U courseforge -tAc 'select 1 from "User" limit 1' 2>/dev/null | grep 1 >/dev/null; then
+if "${COMPOSE[@]}" exec -T db psql -U courseforge -tAc 'select 1 from "User" limit 1' </dev/null 2>/dev/null | grep 1 >/dev/null; then
   echo "  Sign in as before."
 else
   printf '  %sNext:%s open this link to create your owner account and set up your organization:\n\n' "$B" "$N"
@@ -289,4 +295,7 @@ echo "    carmia status      what's running, the version, disk and backups"
 echo "    carmia upgrade     update to the latest release (settings and data kept)"
 echo "    carmia backup      back up now          carmia logs    see what's happening"
 echo "    carmia doctor      check DNS, HTTPS, email and disk if something's wrong"
-echo "  Settings: $DIR/.env (then carmia restart)"
+echo "  Settings live in $DIR/.env: change one with  carmia set NAME VALUE"
+}
+
+main "$@"

@@ -20,9 +20,9 @@ set -a; . ./.env; set +a
 COMPOSE=(docker compose)
 if [ -n "${CF_SOURCE:-}" ] && [ -f compose.build.yml ]; then COMPOSE=(docker compose -f compose.yml -f compose.build.yml); fi
 dc() { "${COMPOSE[@]}" "$@"; }
-health() { dc exec -T studio wget -qO- http://127.0.0.1:3000/api/health 2>/dev/null || true; }
-version() { health | sed -n 's/.*"sha":"\([^"]*\)".*/\1/p'; }
-has_owner() { dc exec -T db psql -U courseforge -tAc 'select 1 from "User" limit 1' 2>/dev/null | grep 1 >/dev/null; }
+health() { dc exec -T studio wget -qO- http://127.0.0.1:3000/api/health </dev/null 2>/dev/null || true; }
+version() { health | sed -n 's/.*"sha":"\([0-9a-f]\{7\}\)[^"]*".*/\1/p'; }
+has_owner() { dc exec -T db psql -U courseforge -tAc 'select 1 from "User" limit 1' </dev/null 2>/dev/null | grep 1 >/dev/null; }
 human() { numfmt --to=iec --suffix=B "$1" 2>/dev/null || echo "${1} bytes"; }
 BACKUPS="$DIR/backups"
 # Temporary folders, removed however the command ends.
@@ -77,10 +77,10 @@ cmd_backup() {
   local name; name="carmia-$(date +%Y-%m-%d-%H%M)$label"
   local work; work=$(mktemp -d "$BACKUPS/.$name.XXXX"); TMPS+=("$work")
   echo "Backing up to $BACKUPS/$name.tar…"
-  dc exec -T db pg_dump -U courseforge -Fc courseforge > "$work/database.dump" || die "The database backup failed."
+  dc exec -T db pg_dump -U courseforge -Fc courseforge </dev/null > "$work/database.dump" || die "The database backup failed."
   local vol
   for vol in assets sources; do
-    docker run --rm -v "courseforge_$vol:/data:ro" -v "$work:/backup" alpine tar czf "/backup/$vol.tgz" -C /data . || die "Backing up the $vol volume failed."
+    docker run --rm --quiet -v "courseforge_$vol:/data:ro" -v "$work:/backup" alpine tar czf "/backup/$vol.tgz" -C /data . || die "Backing up the $vol volume failed."
   done
   cp .env "$work/settings.env"
   printf 'carmia-backup 1\ndate %s\nversion %s\nurl %s\n' "$(date -Is)" "$(version)" "$PUBLIC_URL" > "$work/manifest"
@@ -115,7 +115,7 @@ cmd_restore() {
   dc exec -T db pg_restore -U courseforge -d courseforge --clean --if-exists --no-owner < "$work/database.dump" || warn "pg_restore reported problems (often harmless notices). Check: carmia doctor"
   local vol
   for vol in assets sources; do
-    docker run --rm -v "courseforge_$vol:/data" -v "$work:/backup:ro" alpine sh -c "rm -rf /data/* /data/..?* /data/.[!.]* 2>/dev/null; tar xzf /backup/$vol.tgz -C /data"
+    docker run --rm --quiet -v "courseforge_$vol:/data" -v "$work:/backup:ro" alpine sh -c "rm -rf /data/* /data/..?* /data/.[!.]* 2>/dev/null; tar xzf /backup/$vol.tgz -C /data"
   done
   # The secrets that signed sessions, review links and live packages come back too; the address and the
   # database password stay this server's.
@@ -165,7 +165,7 @@ cmd_doctor() {
     fi
   fi
   if [ -n "${SMTP_URL:-}" ] && [ -n "${MAIL_FROM:-}" ]; then ok "Email is set up (send a test from Admin → Settings → Notifications)"
-  else warn "Email isn't set up: invites and password resets can't be emailed. Set SMTP_URL and MAIL_FROM (carmia edit)."; fi
+  else warn "Email isn't set up: invites and password resets can't be emailed. Set it up with: carmia set SMTP_URL 'smtps://USER:PASSWORD@smtp.example.com:465' and carmia set MAIL_FROM 'Carmia <carmia@yourcompany.com>'"; fi
   local free; free=$(df -Pk "$DIR" | awk 'NR==2 {print int($4/1048576)}')
   [ "$free" -ge 5 ] && ok "Disk: $free GB free" || bad "Disk: only $free GB free"
   local mem; mem=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)
@@ -176,7 +176,7 @@ cmd_doctor() {
   else ok "Recent backup: $(basename "$last")"; fi
   has_owner && ok "An owner account exists" || warn "No owner account yet: carmia setup-link"
   echo
-  [ "$PROBLEMS" = 0 ] && printf '%sEverything looks good.%s\n' "$G" "$N" || printf '%s%s thing(s) to look at above.%s\n' "$Y" "$PROBLEMS" "$N"
+  [ "$PROBLEMS" = 0 ] && printf '%sEverything looks good.%s\n' "$G" "$N" || printf '%s%s to look at above.%s\n' "$Y" "$([ "$PROBLEMS" = 1 ] && echo "1 thing" || echo "$PROBLEMS things")" "$N"
 }
 
 cmd_set() {
