@@ -638,6 +638,55 @@ html:has(.cf-print), body:has(.cf-print) { background: #fff; }
 /* The theme's UI font (theme.brand.uiFont; default the body font) for the player's own controls. */
 :is(.cf-sidebar, .cf-topbar, .cf-btn, .cf-pref, .cf-progress, .cf-compactnav, .cf-search, .cf-markdone, .cf-lessonbar, .cf-prev, .cf-cover__meta, .cf-cover__eyebrow, .cf-lesson-header__eyebrow, .cf-next__label) { font-family: var(--cf-font-ui); }
 .cf-search__bar input::-webkit-search-cancel-button { display: none; }
+/* ------------------------------------------------------ language picker */
+/* Multi-language packages: the first-launch picker and the menu's language switch. Same backdrop as search. */
+.cf-langs {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  display: grid;
+  place-items: center;
+  padding: var(--cf-gutter);
+  background: rgb(10 12 18 / 0.45);
+}
+.cf-langs__box {
+  width: min(100%, 460px);
+  max-height: min(86vh, 640px);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--cf-radius-lg);
+  background: var(--cf-bg);
+  color: var(--cf-fg);
+  box-shadow: var(--cf-shadow-3);
+  overflow: hidden;
+  font-family: var(--cf-font-ui);
+}
+.cf-langs__head { display: flex; align-items: center; gap: 0.6em; padding: 0.9em 0.75em 0.9em 1.25em; border-bottom: 1px solid var(--cf-border); color: var(--cf-accent); }
+.cf-langs__head h2 { flex: 1; margin: 0; font-family: var(--cf-font-heading); font-weight: var(--cf-heading-weight); font-size: var(--cf-step-h3); color: var(--cf-fg-heading); }
+.cf-langs__list { list-style: none; margin: 0; padding: 0.5em; overflow-y: auto; display: grid; gap: 2px; }
+.cf-langs__list button {
+  position: relative;
+  display: grid;
+  gap: 0.2em;
+  width: 100%;
+  padding-block: 0.75em;
+  padding-inline: 0.9em 2.75em;
+  border: 1px solid transparent;
+  border-radius: var(--cf-radius-md);
+  background: none;
+  text-align: start;
+  font: inherit;
+  color: var(--cf-fg);
+  cursor: pointer;
+}
+.cf-langs__list button:hover { background: var(--cf-hover); }
+.cf-langs__list button[aria-current] { border-color: var(--cf-accent); }
+.cf-langs__name { font-weight: 700; font-size: 1.05rem; color: var(--cf-fg-heading); }
+.cf-langs__title { font-size: var(--cf-step-small); color: var(--cf-fg-muted); }
+.cf-langs__note { font-size: var(--cf-step-small); color: var(--cf-fg-muted); font-style: italic; }
+.cf-langs__check { position: absolute; inset-inline-end: 0.9em; top: 50%; translate: 0 -50%; color: var(--cf-accent); }
+.cf-cover__lang { margin-top: 0.75em; }
+
 
 /* ------------------------------------------------------------ microlearning */
 /* One focused page (course.format "microlearning"): no cover, menu or lesson buttons. */

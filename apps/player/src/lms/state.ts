@@ -13,6 +13,8 @@ export interface ProgressState {
   version?: number;
   /** The deciding Storyline block's best result so far (tracking.completeBy "storyline"). */
   storyline?: StorylineResult;
+  /** Multi-language packages: the language the learner chose (a BCP 47 tag from the package). */
+  lang?: string;
 }
 
 export interface StorylineResult {
@@ -112,6 +114,8 @@ interface Packed {
   pv?: number;
   /** The deciding Storyline block's result: [block key, completed 0/1, passed 1 / failed 0 / unknown -1, score or -1]. */
   sl?: [string, number, number, number];
+  /** Multi-language packages: the learner's language. */
+  lg?: string;
 }
 
 /** A short, stable key for a lesson id (FNV-1a, base 36). */
@@ -142,6 +146,7 @@ export function encodeState(course: Course, s: ProgressState, limit = Infinity):
     ),
     ...(s.location && idx.has(s.location) && { l: idx.get(s.location) }),
     ...(s.version !== undefined && { pv: s.version }),
+    ...(s.lang && { lg: s.lang.slice(0, 35) }),
     ...(s.storyline && { sl: [lessonKey(s.storyline.blockId), s.storyline.completed ? 1 : 0, s.storyline.passed === undefined ? -1 : s.storyline.passed ? 1 : 0, s.storyline.score ?? -1] as Packed["sl"] }),
   });
   let out = JSON.stringify(pack(true));
@@ -174,7 +179,7 @@ export function decodeState(course: Course, raw: string | null | undefined): Pro
     const storyline: StorylineResult | undefined = slBlock
       ? { blockId: slBlock.id, completed: p.sl![1] === 1, ...(p.sl![2] !== -1 && { passed: p.sl![2] === 1 }), ...(p.sl![3] >= 0 && { score: p.sl![3] }) }
       : undefined;
-    return { done: (p.d ?? []).map(at).filter((x): x is string => !!x), quizzes, location: p.l !== undefined ? at(p.l) : undefined, ...(typeof p.pv === "number" && { version: p.pv }), ...(storyline && { storyline }) };
+    return { done: (p.d ?? []).map(at).filter((x): x is string => !!x), quizzes, location: p.l !== undefined ? at(p.l) : undefined, ...(typeof p.pv === "number" && { version: p.pv }), ...(storyline && { storyline }), ...(typeof p.lg === "string" && p.lg && { lang: p.lg }) };
   } catch {
     return null;
   }
