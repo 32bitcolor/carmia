@@ -33,7 +33,7 @@ This has a few consequences:
 
 - **Content that isn't translated yet** shows in the original's language in that translation, just as it does in the translation course itself. Finish the translation (with XLIFF or an AI assistant), then publish again.
 - **Structure comes from the original.** Lessons or blocks added only to a translation aren't published. Add them to the original, then update the translation.
-- **If a learner's progress doesn't fit a language,** the picker says so under that language: "Some lessons you finished aren't in this language." This can happen when they come back to an older package. Their progress is kept and comes back when they switch again.
+- **Progress is never thrown away.** Should a learner's saved progress ever include lessons that a language doesn't have, the picker says so under that language ("Some lessons you finished aren't in this language"). That progress is kept and counts again when they switch back.
 
 ## Updating
 
