@@ -720,6 +720,12 @@
   transition: color var(--cf-dur-fast);
 }
 .cf-tabs__tab:hover, .cf-tabs__tab[aria-selected="true"] { color: var(--cf-fg-heading); }
+/* More tabs than fit: the side with hidden tabs fades out (data-more is set by the block as the row scrolls). */
+.cf-tabs__list[data-more="end"] { mask-image: linear-gradient(to right, #000 calc(100% - 3em), transparent); }
+.cf-tabs__list[data-more="start"] { mask-image: linear-gradient(to left, #000 calc(100% - 3em), transparent); }
+.cf-tabs__list[data-more="start end"] { mask-image: linear-gradient(to right, transparent, #000 3em, #000 calc(100% - 3em), transparent); }
+.cf-tabs__list[data-more="end"]:dir(rtl) { mask-image: linear-gradient(to left, #000 calc(100% - 3em), transparent); }
+.cf-tabs__list[data-more="start"]:dir(rtl) { mask-image: linear-gradient(to right, #000 calc(100% - 3em), transparent); }
 .cf-tabs__label { position: relative; z-index: 1; }
 .cf-tabs__indicator {
   position: absolute;

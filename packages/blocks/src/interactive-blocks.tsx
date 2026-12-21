@@ -91,6 +91,24 @@ export function TabsBlock({ block }: BlockProps<BlockOf<"tabs">>) {
   const [dir, setDir] = useState(1);
   const seen = useRef(new Set<number>([0]));
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const list = useRef<HTMLDivElement>(null);
+  // Tabs that don't fit scroll sideways; the edge with more tabs fades, so nobody misses them on a phone.
+  const [more, setMore] = useState("");
+  const measure = () => {
+    const el = list.current;
+    if (!el) return;
+    const at = Math.abs(el.scrollLeft); // negative in right-to-left
+    const next = [at > 1 && "start", at + el.clientWidth < el.scrollWidth - 1 && "end"].filter(Boolean).join(" ");
+    setMore((m) => (m === next ? m : next));
+  };
+  useEffect(() => {
+    const el = list.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [items.length]);
   const uid = useId();
 
   const select = (i: number, focus = false) => {
@@ -99,6 +117,7 @@ export function TabsBlock({ block }: BlockProps<BlockOf<"tabs">>) {
     seen.current.add(i);
     if (seen.current.size === items.length) markComplete(block.id);
     if (focus) tabs.current[i]?.focus();
+    tabs.current[i]?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: reduced ? "auto" : "smooth" });
   };
   const onKey = (e: KeyboardEvent) => {
     const last = items.length - 1;
@@ -116,7 +135,7 @@ export function TabsBlock({ block }: BlockProps<BlockOf<"tabs">>) {
     <Frame block={block}>
       <BlockHeading field={["content", "heading"]}>{heading}</BlockHeading>
       <div className="cf-tabs">
-        <div className="cf-tabs__list" role="tablist" onKeyDown={onKey}>
+        <div ref={list} className="cf-tabs__list" role="tablist" onKeyDown={onKey} onScroll={measure} data-more={more || undefined}>
           {items.map((t, i) => (
             <button
               key={t.id}
