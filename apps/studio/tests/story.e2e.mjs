@@ -1,17 +1,20 @@
 // Phase 5 step 2 in the studio and over MCP: block templates (built-in and
 // saved), the glossary and footnotes, and the new storytelling blocks.
-// Needs studio :3100 + collab :3200. Usage: node tests/story.e2e.mjs [outDir]
+// Needs the studio (STUDIO_URL, default :3100) with its collaboration server. Usage: node tests/story.e2e.mjs [outDir]
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { chromium } from "@playwright/test";
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const out = process.argv[2] ?? ".";
+const run = Date.now().toString(36);
+const TITLE = `Story e2e ${run}`;
+const TOKEN = `Story e2e ${run}`;
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) process.exitCode = 1; };
 
 const b = await chromium.launch();
 const page = await (await b.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
-await page.goto(base + "/login"); await page.fill("#email", "owner@courseforge.local"); await page.fill("#password", "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
-await page.goto(base + "/settings/connections"); await page.fill("#t-name", "Story e2e"); await page.click("button:has-text('Create token')");
+await page.goto(base + "/login"); await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
+await page.goto(base + "/settings/connections"); await page.fill("#t-name", TOKEN); await page.click("button:has-text('Create token')");
 const token = await page.locator('[role="status"] code').first().textContent();
 const client = new Client({ name: "story-e2e", version: "1.0.0" });
 await client.connect(new StreamableHTTPClientTransport(new URL(base + "/mcp"), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
@@ -25,7 +28,7 @@ const call = async (name, args = {}) => {
 // Templates over MCP.
 const { templates } = await call("list_templates");
 check(templates.filter((t) => t.builtIn).length >= 5, `built-in templates listed (${templates.map((t) => t.name).join(", ")})`);
-const course = await call("create_course", { title: "Story e2e", lessons: [{ title: "Opening", blocks: [] }, { title: "Second", blocks: [{ type: "text", content: { body: "<p>Hi</p>" } }] }] });
+const course = await call("create_course", { title: TITLE, lessons: [{ title: "Opening", blocks: [] }, { title: "Second", blocks: [{ type: "text", content: { body: "<p>Hi</p>" } }] }] });
 const lessonId = course.lessons[0].id;
 const inserted = await call("insert_template", { course_id: course.id, lesson_id: lessonId, template_id: "builtin:opener" });
 let full = await call("get_course", { course_id: course.id, detail: "full" });
@@ -51,7 +54,7 @@ v = await call("validate_course", { course_id: course.id });
 check(v.issues.some((i) => i.code === "term-missing"), "a link to a missing glossary term is an error");
 
 // Save blocks as a template; it's listed and course-specific links are stripped.
-const saved = await call("save_template", { course_id: course.id, block_ids: [full.lessons[0].blocks[0].id, (await call("get_course", { course_id: course.id, detail: "full" })).lessons[0].blocks[4].id], name: "Story e2e opener" });
+const saved = await call("save_template", { course_id: course.id, block_ids: [full.lessons[0].blocks[0].id, (await call("get_course", { course_id: course.id, detail: "full" })).lessons[0].blocks[4].id], name: `Story e2e opener ${run}` });
 const after = (await call("list_templates")).templates;
 check(after.some((t) => t.id === saved.id && t.blockTypes.join() === "hero,text"), "save_template: listed with its block types");
 const tblocks = (await (await page.request.get(`${base}/api/templates/${saved.id}`)).json()).blocks;
@@ -102,6 +105,9 @@ const del = await page.request.delete(`${base}/api/templates/${saved.id}`);
 check(del.ok(), "saved template deleted by its author");
 const builtin = await page.request.delete(`${base}/api/templates/builtin:opener`);
 check(builtin.status() === 400, "built-in templates can't be deleted");
-await call("delete_course", { course_id: course.id, confirm_title: "Story e2e" });
+await call("delete_course", { course_id: course.id, confirm_title: TITLE });
 await client.close();
+await page.goto(base + "/settings/connections");
+await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).click();
+await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).waitFor({ state: "detached" });
 await b.close();
