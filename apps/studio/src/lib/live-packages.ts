@@ -10,7 +10,7 @@ import { join } from "node:path";
 import type { SessionUser } from "./auth";
 import { audit } from "./audit";
 import { prisma } from "./db";
-import { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "../generated/prisma/client";
 import { mediaUrls, PLAYER_DIR, rewrite } from "./export";
 import { activityIri, buildManifest, LMS_STANDARDS, type LmsStandard } from "./lms-export";
 import { readLiveCourse } from "./live-docs";

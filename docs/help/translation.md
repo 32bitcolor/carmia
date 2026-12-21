@@ -45,4 +45,5 @@ Ask your assistant to "translate this course into German". It uses `get_translat
 
 - Translations are listed only on the original course. A translation's dialog links back to its original.
 - Text that's identical in both languages (names, product terms) counts as untranslated in the summary. That's harmless: it reads the same either way.
-- Live LMS packages and review links work for translations too: create them from the translated course.
+- To publish the course and its translations **in one package** (learners choose their language at launch), see [Multi-language courses](/help/multi-language-publishing).
+- Review links work for translations too: create them from the translated course. So do one-language packages and share links.

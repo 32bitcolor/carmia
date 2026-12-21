@@ -37,7 +37,7 @@ export function LanguageButton({ className = "cf-pref" }: { className?: string }
     <button className={className} onClick={ctx.open} data-cf-language="" aria-haspopup="dialog">
       <Globe size="1em" aria-hidden />
       <span>
-        {t("language")}: <span lang={now?.locale}>{now?.name}</span>
+        {t("language")}: <bdi lang={now?.locale}>{now?.name}</bdi>
       </span>
     </button>
   );

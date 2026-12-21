@@ -5,7 +5,7 @@ section: Sharing and publishing
 order: 22
 ---
 
-**Export → LMS package…** builds a package your learning platform can import, with tracking. To update a course without re-uploading it, use a [live package](/help/live-packages).
+**Export → LMS package…** builds a package your learning platform can import, with tracking. To update a course without re-uploading it, use a [live package](/help/live-packages). A course with translations can go into one package in every language: see [Multi-language courses](/help/multi-language-publishing).
 
 ![Export for an LMS: the standard and the tracking settings.](/help/lms-dialog.png "LMS package")
 
