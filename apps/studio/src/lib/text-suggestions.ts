@@ -72,3 +72,14 @@ function fieldName(path: string) {
 
 /** The suggestion as plain text, for comment bodies, CSV and notifications. */
 export const suggestionSummary = (s: TextSuggestion) => `Suggested text: “${decode(s.to.replace(/<\/(p|li|h[1-6])>/g, "\n").replace(/<[^>]+>/g, "")).trim().replace(/\n+/g, " / ")}”`;
+
+/**
+ * The string fields that differ between two versions of the same value (paths of keys and array indexes), so a
+ * change can be written to a live document field by field instead of replacing the whole document.
+ */
+export function changedStrings(a: unknown, b: unknown, path: (string | number)[] = []): { path: (string | number)[]; value: string }[] {
+  if (typeof b === "string") return a === b ? [] : [{ path, value: b }];
+  if (Array.isArray(a) && Array.isArray(b)) return b.flatMap((x, i) => changedStrings(a[i], x, [...path, i]));
+  if (a && b && typeof a === "object" && typeof b === "object") return Object.entries(b as Record<string, unknown>).flatMap(([k, x]) => changedStrings((a as Record<string, unknown>)[k], x, [...path, k]));
+  return [];
+}

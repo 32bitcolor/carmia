@@ -1,8 +1,8 @@
 import "server-only";
 import { requireCourse } from "./access";
-import { initDoc, readCourse } from "@carmia/collab";
+import { readCourse, setBlockField } from "@carmia/collab";
 import { applyText, extractText, type Course } from "@carmia/schema";
-import { applyEditable, blockTexts, suggestionSummary, type TextSuggestion } from "./text-suggestions";
+import { applyEditable, blockTexts, changedStrings, suggestionSummary, type TextSuggestion } from "./text-suggestions";
 import { createCipheriv, createDecipheriv, createHash, randomBytes, scryptSync } from "node:crypto";
 import { jwtVerify, SignJWT } from "jose";
 import { cookies } from "next/headers";
@@ -319,7 +319,21 @@ export async function applySuggestion(user: SessionUser, commentId: string, opts
     const { applyTranslation } = await import("./translations");
     await applyTranslation(user, row.sourceId, row.locale || "", new Map([[s.unit, s.to]]));
   } else {
-    await withLiveDoc(c.courseId, user, "system:suggestion", (d) => initDoc(d, applyText(readCourse(d), new Map([[s.unit, s.to]]))), { write: true });
+    // Only the suggested field changes (never the whole document: that would drop edits others are making).
+    await withLiveDoc(
+      c.courseId,
+      user,
+      "system:suggestion",
+      (d) => {
+        const before = readCourse(d);
+        const after = applyText(before, new Map([[s.unit, s.to]]));
+        const blocks = (x: Course) => x.lessons.flatMap((l) => l.blocks);
+        const changed = blocks(after).flatMap((b, i) => changedStrings(blocks(before)[i], b).map((f) => ({ id: b.id, ...f })));
+        if (!changed.length) throw new Error("That text is no longer in the course (its block was removed).");
+        for (const f of changed) setBlockField(d, f.id, f.path, f.value);
+      },
+      { write: true },
+    );
   }
   await prisma.comment.update({ where: { id: c.id }, data: { appliedAt: new Date(), status: "RESOLVED", resolvedAt: new Date() } });
   await prisma.comment.create({ data: { courseId: c.courseId, parentId: c.id, body: "Applied the suggested text.", authorName: user.name.slice(0, 80), userId: user.id } });
