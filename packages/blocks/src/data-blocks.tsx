@@ -333,32 +333,35 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
           <summary>
             <Table2 size="1em" aria-hidden /> {t("dataTable")}
           </summary>
-          <table className="cf-datatable">
-            <thead>
-              <tr>
-                <th scope="col">
-                  <span className="cf-sr">{t("category")}</span>
-                </th>
-                {series.map((s) => (
-                  <th key={s.id} scope="col">
-                    {s.name}
+          {/* Like the table block: a wide table scrolls inside its own focusable region, never the page. */}
+          <div className="cf-table__scroll" role="region" aria-label={title ? `${title}: ${t("dataTable")}` : t("dataTable")} tabIndex={0}>
+            <table className="cf-datatable">
+              <thead>
+                <tr>
+                  <th scope="col">
+                    <span className="cf-sr">{t("category")}</span>
                   </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {labels.map((l, i) => (
-                <tr key={l + i}>
-                  <th scope="row">{l}</th>
                   {series.map((s) => (
-                    <td key={s.id} data-numeric>
-                      {fmt(s.values[i] ?? 0, unit)}
-                    </td>
+                    <th key={s.id} scope="col" data-numeric>
+                      {s.name}
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {labels.map((l, i) => (
+                  <tr key={l + i}>
+                    <th scope="row">{l}</th>
+                    {series.map((s) => (
+                      <td key={s.id} data-numeric>
+                        {fmt(s.values[i] ?? 0, unit)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </details>
         {(source || editing) && <Txt as="p" className="cf-chart__source" value={source} field={["content", "source"]} placeholder="Source (optional)" />}
       </figure>
