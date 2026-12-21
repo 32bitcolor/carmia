@@ -259,9 +259,8 @@ await barClick(page, `.item[data-capture="${firstOfSession}"]`);
   // A screen's details: its preview and Delete; no demo-tour step type or step text.
   const d = await inBar(page, (r) => ({ text: r.querySelector(".detail-panel")?.textContent ?? "", fields: r.querySelectorAll(".detail-panel textarea, .detail-panel input[type=radio]").length }));
   check(d.fields === 0 && !/Step type|Step text|Tooltip|Modal/.test(d.text) && /Delete capture/.test(d.text), "screen details have no step type or step text", JSON.stringify(d));
-  await inBar(page, (r) => r.querySelector(".detail-panel .back").click());
+  await inBar(page, (r) => r.querySelector(".detail-panel .back").click()); // back to the list, still open
 }
-await barClick(page, '[data-k="list"]');
 await barClick(page, `.item[data-capture="${shiftCap}"]`);
 if (shots) await page.screenshot({ path: `${shots}/bar-step.png` });
 await barClick(page, ".del");
@@ -357,7 +356,7 @@ check(!(await sw.evaluate(async () => (await chrome.storage.local.get("session")
 await colTab.close();
 await sp.goto(`${base}/captures/${made.id}`);
 check(!(await sp.locator("section[data-simulation]").count()) && !(await sp.getByText(/Simulation \d/).count()), "collection page lists screens without simulations");
-check(await sp.getByText("Tick Agree to accept the terms.").isVisible(), "collection page shows step text");
+check(!(await sp.getByText(/Tooltip:|Modal:|Capture only:/).count()), "collection page shows no step text or step type");
 if (shots) await sp.screenshot({ path: `${shots}/collection.png`, fullPage: true });
 // Cancel capturing ends a session and keeps what was captured.
 {
