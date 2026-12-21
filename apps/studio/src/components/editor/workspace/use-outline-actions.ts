@@ -29,7 +29,7 @@ export function useOutlineActions({
   safe: Guard;
   step: Guard;
   fail: (e: unknown) => void;
-  saveTemplate: (blocks: Block[]) => void;
+  saveTemplate: (blocks: Block[], lessonTitle?: string) => void;
   setLessonId: (id: string) => void;
   setSelectedId: (id: string | null) => void;
   setView: (view: WorkspaceView) => void;
@@ -71,7 +71,7 @@ export function useOutlineActions({
       openGlossary: () => (setView("glossary"), setSelectedId(null)),
       saveTemplate: (id: string) => {
         const l = cur().course.lessons.find((x) => x.id === id);
-        if (l && l.blocks.length) saveTemplate(l.blocks);
+        if (l && l.blocks.length) saveTemplate(l.blocks, l.title);
         else fail(new Error("That lesson has no blocks to save."));
       },
       rename: step(safe((id: string, title: string) => updateLesson(doc, id, { title }))),

@@ -14,8 +14,8 @@ type LiveLesson = RefObject<Lesson | undefined>;
 /** Save blocks as an organization-wide template (asks for a name). */
 export function useSaveTemplate(liveLesson: LiveLesson, show: (text: string, ms?: number) => void, fail: (e: unknown) => void) {
   return useCallback(
-    (blocks: Block[]) => {
-      const name = window.prompt("Template name", blocks.length === 1 ? BLOCK_CATALOG[blocks[0]!.type].label : liveLesson.current?.title ?? "");
+    (blocks: Block[], lessonTitle?: string) => {
+      const name = window.prompt("Template name", blocks.length === 1 ? BLOCK_CATALOG[blocks[0]!.type].label : (lessonTitle ?? liveLesson.current?.title ?? ""));
       if (!name?.trim()) return;
       fetch("/api/templates", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, blocks }) })
         .then(async (r) => {
@@ -49,7 +49,7 @@ export function useBlockActions({
   fail: (e: unknown) => void;
   show: (text: string, ms?: number) => void;
   select: (id: string | null) => void;
-  saveTemplate: (blocks: Block[]) => void;
+  saveTemplate: (blocks: Block[], lessonTitle?: string) => void;
 }) {
   /** Files uploading into blocks (dropped onto the lesson or onto a media block), by block id. */
   const [uploads, setUploads] = useState<Record<string, Upload>>({});
