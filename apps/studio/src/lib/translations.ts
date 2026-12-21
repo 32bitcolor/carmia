@@ -1,6 +1,6 @@
 import "server-only";
 import { atLeast, folderAccess } from "./access";
-import { initDoc } from "@carmia/collab";
+import { reconcileDoc } from "@carmia/collab";
 import { applyText, buildXliff, Course, extractText, parseXliff, type CourseInput, type TextUnit } from "@carmia/schema";
 import type { SessionUser } from "./auth";
 import { audit } from "./audit";
@@ -105,7 +105,8 @@ export async function applyTranslation(user: SessionUser, sourceId: string, targ
 
   let id = existingId;
   if (id) {
-    await withLiveDoc(id, user, "system:translation", (d) => initDoc(d, { ...doc, id: id! }), { write: true });
+    // Only what the import changes is written, in one transaction, so co-editors keep their in-progress edits.
+    await withLiveDoc(id, user, "system:translation", (d) => reconcileDoc(d, { ...doc, id: id! }), { write: true });
     await prisma.course.update({ where: { id }, data: { title: copy.title } });
   } else {
     const { id: _drop, ...rest } = doc;

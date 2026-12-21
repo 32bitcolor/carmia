@@ -422,3 +422,4 @@ export * from "./find-replace.ts";
 export * from "./manage-blocks.ts";
 export * from "./block-clipboard.ts";
 export * from "./deck.ts";
+export * from "./reconcile.ts";

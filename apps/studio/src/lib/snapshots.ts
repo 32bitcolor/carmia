@@ -1,5 +1,5 @@
 import "server-only";
-import { initDoc, readCourse } from "@carmia/collab";
+import { readCourse, reconcileDoc } from "@carmia/collab";
 import type { Course, CourseInput } from "@carmia/schema";
 import { requireCourse } from "./access";
 import { audit } from "./audit";
@@ -52,8 +52,10 @@ export async function restoreSnapshot(user: SessionUser, snapshotId: string): Pr
   const content = snap.content as unknown as CourseInput;
   const now = await withLiveDoc(snap.courseId, user, "system:snapshot", (d) => readCourse(d));
   await save(user, snap.courseId, now, `Before restoring “${snap.name}”`, true);
-  // The course keeps its own id.
-  await withLiveDoc(snap.courseId, user, "system:snapshot", (d) => initDoc(d, { ...content, id: now.id }), { write: true });
+  // The course keeps its own id. Applied as a diff in one transaction: lessons and blocks the snapshot didn't
+  // change stay the same objects, so co-editors' edits to them survive (a full replacement is the fallback,
+  // and open editors re-read the course either way).
+  await withLiveDoc(snap.courseId, user, "system:snapshot", (d) => reconcileDoc(d, { ...content, id: now.id }), { write: true });
   await audit(user, "course.snapshot-restored", { type: "course", id: snap.courseId, label: snap.name }, { snapshot: snap.id });
 }
 
