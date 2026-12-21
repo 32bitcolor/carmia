@@ -10,7 +10,7 @@ const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!o
 const browser = await chromium.launch();
 const ctx = await browser.newContext();
 const page = await ctx.newPage();
-await page.goto(base + "/login"); await page.fill("#email", "owner@courseforge.local"); await page.fill("#password", "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
+await page.goto(base + "/login"); await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
 const post = (name, type, data, keep) => ctx.request.post(`${base}/api/assets?name=${name}${keep ? "&keep=1" : ""}`, { headers: { "content-type": type }, data });
 
 try {
