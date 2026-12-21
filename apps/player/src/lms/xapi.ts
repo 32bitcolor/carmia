@@ -3,6 +3,7 @@ import { interactionType, isoDuration, isUnscored } from "./interactions.ts";
 import { xapiSurveyStatement } from "./survey.ts";
 import { decodeState, encodeState, type ProgressState, type Summary } from "./state.ts";
 import type { AnswerEvent, LmsAdapter } from "./tracker.ts";
+import { contentLanguage, langMap, xapiTag } from "./lang.ts";
 
 export type Statement = Record<string, unknown>;
 export const VERBS = {
@@ -146,17 +147,17 @@ export function interactionActivity(e: AnswerEvent, base: string) {
   const type = interactionType(e.kind);
   const def: Record<string, unknown> = {
     type: "http://adlnet.gov/expapi/activities/cmi.interaction",
-    name: { "en-US": plain(e.text) || "Question" },
+    name: langMap(plain(e.text) || "Question"),
     interactionType: type,
   };
   // Likert and reflection have no right answer, so no correct-responses pattern.
   if (!isUnscored(e.kind)) def.correctResponsesPattern = [e.kind === "numeric" ? numericXapiPattern(e) : xapiResponse(e, e.correctAnswer)];
-  if (type === "choice") def.choices = (e.choices ?? []).map((c) => ({ id: c.id, description: { "en-US": plain(c.text) } }));
-  if (type === "likert") def.scale = (e.choices ?? []).map((c) => ({ id: c.id, description: { "en-US": plain(c.text) } }));
-  if (type === "sequencing") def.choices = ids.map((id) => ({ id, description: { "en-US": id } }));
+  if (type === "choice") def.choices = (e.choices ?? []).map((c) => ({ id: c.id, description: langMap(plain(c.text)) }));
+  if (type === "likert") def.scale = (e.choices ?? []).map((c) => ({ id: c.id, description: langMap(plain(c.text)) }));
+  if (type === "sequencing") def.choices = ids.map((id) => ({ id, description: langMap(id) }));
   if (type === "matching") {
-    def.source = ids.map((id) => ({ id, description: { "en-US": id } }));
-    def.target = ids.map((id) => ({ id, description: { "en-US": id } }));
+    def.source = ids.map((id) => ({ id, description: langMap(id) }));
+    def.target = ids.map((id) => ({ id, description: langMap(id) }));
   }
   return { objectType: "Activity", id: `${base}/questions/${encodeURIComponent(e.questionId)}`, definition: def };
 }
@@ -190,7 +191,7 @@ export function xapiResponse(e: AnswerEvent, a: AnswerEvent["answer"]): string {
 export const lessonActivity = (base: string, id: string, title: string) => ({
   objectType: "Activity",
   id: `${base}/lessons/${encodeURIComponent(id)}`,
-  definition: { type: "http://adlnet.gov/expapi/activities/lesson", name: { "en-US": title } },
+  definition: { type: "http://adlnet.gov/expapi/activities/lesson", name: langMap(title) },
 });
 
 /** Progress plus what has already been reported (so each result is sent once). */
@@ -209,12 +210,13 @@ export function xapiAdapter(course: Course, cfg: { activityId: string }): LmsAda
   const auth = p.get("auth");
   let lrs: Lrs | null = null;
   const activityId = p.get("activity_id") || cfg.activityId;
-  const courseActivity = { objectType: "Activity", id: activityId, definition: { type: "http://adlnet.gov/expapi/activities/course", name: { "en-US": course.title } } };
+  const courseActivity = { objectType: "Activity", id: activityId, definition: { type: "http://adlnet.gov/expapi/activities/course", name: langMap(course.title, xapiTag(course.locale)) } };
   const reported: StoredState["reported"] = {};
   const started = Date.now();
 
   const context = (parent = true) => ({
     ...(lrs?.registration && { registration: lrs.registration }),
+    language: contentLanguage(),
     ...(parent && { contextActivities: { parent: [{ id: activityId, objectType: "Activity" }] } }),
   });
   const save = (state: ProgressState, keepalive = false) => lrs?.saveState(activityId, "cf-progress", { progress: encodeState(course, state), reported } satisfies StoredState, keepalive);
@@ -279,7 +281,7 @@ export function xapiAdapter(course: Course, cfg: { activityId: string }): LmsAda
     },
     quiz(e) {
       const lesson = course.lessons.find((l) => l.id === e.lessonId);
-      lrs?.send({ verb: verb(e.passed ? "passed" : "failed"), object: { ...lessonActivity(activityId, e.lessonId, lesson?.title ?? "Quiz"), definition: { type: "http://adlnet.gov/expapi/activities/assessment", name: { "en-US": lesson?.title ?? "Quiz" } } }, result: { score: { scaled: e.score / 100, raw: e.score, min: 0, max: 100 }, success: e.passed, completion: true }, context: context() });
+      lrs?.send({ verb: verb(e.passed ? "passed" : "failed"), object: { ...lessonActivity(activityId, e.lessonId, lesson?.title ?? "Quiz"), definition: { type: "http://adlnet.gov/expapi/activities/assessment", name: langMap(lesson?.title ?? "Quiz", xapiTag(course.locale)) } }, result: { score: { scaled: e.score / 100, raw: e.score, min: 0, max: 100 }, success: e.passed, completion: true }, context: context() });
     },
     terminate(state, s) {
       if (!lrs) return;

@@ -14,6 +14,7 @@ export interface LiveInfo {
   languages?: import("../languages.ts").LanguageEdition[];
 }
 import type { SurveyEvent } from "./survey.ts";
+import { setContentLanguage } from "./lang.ts";
 
 /** What a launch gives the player: saved progress and how to behave. */
 export interface LaunchInfo {
@@ -69,6 +70,7 @@ export class Tracker {
     live?: LiveInfo,
   ) {
     this.launch = launch;
+    setContentLanguage(course.locale);
     const r = startState(course, launch.state, live);
     this.state = r.state;
     this.update = r.update;
@@ -120,6 +122,7 @@ export class Tracker {
   /** Multi-language packages: show `course` (the edition in `lang`) and remember the choice with the progress. */
   setLanguage(lang: string, course?: Course) {
     if (course) this.course = course;
+    setContentLanguage(course?.locale ?? lang);
     if (this.state.lang !== lang) this.set({ ...this.state, lang }, true);
   }
 

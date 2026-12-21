@@ -1,3 +1,4 @@
+import { langMap } from "./lang.ts";
 import type { TrackEvent } from "@carmia/blocks";
 import { timespan12, timestamp2004 } from "./interactions.ts";
 
@@ -28,8 +29,8 @@ export function scormSurveyInteraction(r: Response, blockId: string, is12: boole
 export function xapiSurveyStatement(r: Response, base: string) {
   const scale = r.kind === "scale" || r.kind === "sentiment";
   const interactionType = scale ? "likert" : r.kind === "choice" || r.kind === "multi" ? "choice" : r.kind === "long" ? "long-fill-in" : "fill-in";
-  const definition: Record<string, unknown> = { type: "http://adlnet.gov/expapi/activities/cmi.interaction", name: { "en-US": r.prompt || "Survey question" }, interactionType };
-  if (interactionType === "choice") definition.choices = (r.choices ?? []).map((c) => ({ id: c.id, description: { "en-US": c.text } }));
+  const definition: Record<string, unknown> = { type: "http://adlnet.gov/expapi/activities/cmi.interaction", name: langMap(r.prompt || "Survey question"), interactionType };
+  if (interactionType === "choice") definition.choices = (r.choices ?? []).map((c) => ({ id: c.id, description: langMap(c.text) }));
   const response = Array.isArray(r.value) ? r.value.join("[,]") : String(r.value);
   return { object: { objectType: "Activity", id: `${base}/survey/${encodeURIComponent(r.questionId)}`, definition }, result: { response } };
 }

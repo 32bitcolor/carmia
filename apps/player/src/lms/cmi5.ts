@@ -2,6 +2,7 @@ import type { Course } from "@carmia/schema";
 import { isoDuration } from "./interactions.ts";
 import { decodeState, encodeState, type ProgressState, type Summary } from "./state.ts";
 import type { LmsAdapter } from "./tracker.ts";
+import { contentLanguage } from "./lang.ts";
 import { answerResult, interactionActivity, lessonActivity, Lrs, verb, type StoredState } from "./xapi.ts";
 import { xapiSurveyStatement } from "./survey.ts";
 
@@ -47,7 +48,7 @@ export function cmi5Adapter(course: Course): LmsAdapter {
     const t = launch?.contextTemplate ?? {};
     const acts = { ...(t.contextActivities ?? {}) } as Record<string, unknown[]>;
     if (defined) acts.category = [...((acts.category as unknown[]) ?? []), CAT_CMI5, ...(moveOn ? [CAT_MOVEON] : [])];
-    return { ...t, registration, contextActivities: acts };
+    return { ...t, registration, language: contentLanguage(), contextActivities: acts };
   };
   const au = () => ({ objectType: "Activity", id: activityId });
   const normal = () => launch?.launchMode === "Normal";

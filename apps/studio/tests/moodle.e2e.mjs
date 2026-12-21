@@ -1,5 +1,6 @@
-// Local only: needs the Moodle lab (LXC 114 on the LAN, usually shut down) and builds the packages from a local
-// studio; against a hosted STUDIO_URL it exits 0 with this message.
+// Needs the Moodle lab (LXC 114 on the LAN, usually shut down: `pct start 114`). Without MOODLE_LAB_KEY against a
+// hosted STUDIO_URL it exits 0 with that reason. Hosted (STUDIO_URL, STUDIO_EMAIL, STUDIO_PASSWORD, e.g. test.carmia.io)
+// it builds the packages there, with its own course and token, both removed afterwards.
 // Real-LMS check against Moodle (Phase 5 step 6): the lab Moodle on Proxmox
 // (LXC 114, http://10.0.1.237, see docs/DEVELOPING.md). For each package
 // (SCORM 1.2, SCORM 2004, live SCORM 1.2) the teacher adds a SCORM activity
@@ -14,9 +15,12 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { chromium } from "@playwright/test";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 
-const base = process.env.STUDIO_URL ?? "http://localhost:3100";
-if (!/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/.test(base)) {
-  console.log("- moodle e2e skipped (local only): it needs the Moodle lab (LXC 114) and a local studio");
+const base = (process.env.STUDIO_URL ?? "http://localhost:3100").replace(/\/$/, "");
+const local = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/.test(base);
+const email = process.env.STUDIO_EMAIL ?? "owner@courseforge.local";
+const password = process.env.STUDIO_PASSWORD ?? "dev-password-123";
+if (!local && !process.env.MOODLE_LAB_KEY) {
+  console.log("- moodle e2e skipped: set MOODLE_LAB_KEY (the lab's /var/moodledata/cflab.key) with the lab running");
   process.exit(0);
 }
 const MOODLE = (process.env.MOODLE_URL ?? "http://10.0.1.237").replace(/\/$/, "");
@@ -30,8 +34,9 @@ const stamp = new Date().toISOString().slice(5, 16).replace("T", " ");
 
 const browser = await chromium.launch();
 const studio = await (await browser.newContext()).newPage();
-await studio.goto(base + "/login"); await studio.fill("#email", "owner@courseforge.local"); await studio.fill("#password", "dev-password-123"); await studio.click("button:has-text('Sign in')"); await studio.waitForURL(base + "/");
-await studio.goto(base + "/settings/connections"); await studio.fill("#t-name", "Moodle e2e"); await studio.click("button:has-text('Create token')");
+await studio.goto(base + "/login"); await studio.fill("#email", email); await studio.fill("#password", password); await studio.click("button:has-text('Sign in')"); await studio.waitForURL(base + "/");
+const TOKEN_NAME = `Moodle e2e ${Date.now().toString(36)}`;
+await studio.goto(base + "/settings/connections"); await studio.fill("#t-name", TOKEN_NAME); await studio.click("button:has-text('Create token')");
 const token = await studio.locator('[role="status"] code').first().textContent();
 const mcp = new Client({ name: "moodle-e2e", version: "1.0.0" });
 await mcp.connect(new StreamableHTTPClientTransport(new URL(base + "/mcp"), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
@@ -42,8 +47,9 @@ const call = async (name, args) => {
   try { return JSON.parse(text.slice(text.search(/[[{]/))); } catch { return text; }
 };
 
+const TITLE = `Moodle check ${stamp}`;
 const course = await call("create_course", {
-  title: "Moodle check",
+  title: TITLE,
   lessons: [
     { title: "One", blocks: [{ type: "text", variant: "heading-paragraph", content: { heading: "First", body: "<p>Read this.</p>" } }] },
     { title: "Two", blocks: [{ type: "text", variant: "heading-paragraph", content: { heading: "Second", body: "<p>And this.</p>" } }] },
@@ -55,10 +61,11 @@ const course = await call("create_course", {
 });
 await call("update_course", { course_id: course.id, tracking: { completeBy: "quiz", report: "passed-failed" } });
 
-// The studio stands in as http://cf.test for live packages: Chrome won't let the LMS page (a private address)
-// call localhost (Local Network Access). Production studios are public https origins.
+// A local studio stands in as http://cf.test for live packages: Chrome won't let the LMS page (a private address)
+// call localhost (Local Network Access). Hosted studios are public https origins and need no stand-in.
 const STAND_IN = "http://cf.test";
 async function routeStandIn(ctx) {
+  if (!local) return;
   await ctx.route(`${STAND_IN}/**`, async (route) => {
     const u = new URL(route.request().url());
     try {
@@ -79,6 +86,7 @@ async function packageFor(kind) {
     livePackageId = live.id;
     const r = await studio.request.get(live.download_url);
     const files = unzipSync(new Uint8Array(await r.body()));
+    if (!local) return new Uint8Array(await r.body());
     files["index.html"] = strToU8(strFromU8(files["index.html"]).split(base).join(STAND_IN));
     return zipSync(files);
   }
@@ -313,7 +321,10 @@ for (const kind of ["scorm12", "scorm2004", "live"]) {
   }
 }
 
-await call("delete_course", { course_id: course.id, confirm_title: "Moodle check" });
-await browser.close();
+await call("delete_course", { course_id: course.id, confirm_title: TITLE }).catch((e) => console.log("cleanup:", e.message));
 await mcp.close();
+await studio.goto(base + "/settings/connections");
+await studio.getByRole("button", { name: `Revoke ${TOKEN_NAME}`, exact: true }).click().catch((e) => console.log("cleanup:", e.message));
+await studio.waitForTimeout(500);
+await browser.close();
 if (failures) process.exitCode = 1;
