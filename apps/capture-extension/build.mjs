@@ -23,4 +23,11 @@ else {
   const { version } = JSON.parse(readFileSync(out + "manifest.json", "utf8"));
   writeFileSync(new URL("./carmia-capture.json", import.meta.url).pathname, JSON.stringify({ version }) + "\n");
   console.log("carmia-capture.zip");
+  // --store: the Chrome Web Store package (manifest.json at the zip's root, no debug-only source maps).
+  if (process.argv.includes("--store")) {
+    const store = Object.fromEntries(Object.entries(files).filter(([f]) => !f.endsWith(".map")).map(([f, b]) => [f.replace(/^carmia-capture\//, ""), b]));
+    const name = `store/carmia-capture-${version}.zip`;
+    writeFileSync(new URL(`./${name}`, import.meta.url).pathname, zipSync(store, { level: 9 }));
+    console.log(name);
+  }
 }

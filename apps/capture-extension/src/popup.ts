@@ -1,6 +1,6 @@
 import type { CaptureMode, Connection, Session, Settings } from "./protocol";
 import { mountAdvanced } from "./settings-ui";
-import { checkForUpdate, compareVersions, currentVersion, type UpdateInfo } from "./update";
+import { checkForUpdate, compareVersions, currentVersion, storeInstall, type UpdateInfo } from "./update";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const get = async <T>(key: string) => (await chrome.storage.local.get(key))[key] as T | undefined;
@@ -178,6 +178,11 @@ async function updates(force = false) {
   }
 }
 $("version").textContent = currentVersion();
+if (storeInstall()) {
+  // Chrome Web Store installs update themselves.
+  $("check-update").hidden = true;
+  $("version").textContent = `${currentVersion()} (updates automatically)`;
+}
 $("check-update").addEventListener("click", () => void updates(true));
 void get<string>("justUpdated").then((v) => {
   if (v !== currentVersion()) return;

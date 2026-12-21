@@ -22,6 +22,12 @@ export interface UpdateInfo {
 
 export const currentVersion = () => chrome.runtime.getManifest().version;
 
+/**
+ * Installed from the Chrome Web Store: Chrome updates it on its own, so none of the download-and-reload steps
+ * apply. Chrome adds update_url to the manifest of every store install (an unpacked copy has none).
+ */
+export const storeInstall = () => "update_url" in chrome.runtime.getManifest();
+
 /** -1, 0 or 1: dotted versions compared number by number ("0.10.0" is newer than "0.9.3"). */
 export function compareVersions(a: string, b: string) {
   const pa = a.split(".").map((n) => parseInt(n, 10) || 0);
@@ -40,6 +46,7 @@ async function server() {
 
 /** What your Carmia offers (from the six-hour cache unless `force`), or null when it can't be reached. */
 export async function checkForUpdate(force = false): Promise<UpdateInfo | null> {
+  if (storeInstall()) return null;
   const base = await server();
   const cached = (await chrome.storage.local.get(KEY))[KEY] as (UpdateInfo & { server?: string }) | undefined;
   if (!force && cached && cached.server === base && Date.now() - cached.checked < EVERY) return cached;
@@ -58,6 +65,7 @@ export async function checkForUpdate(force = false): Promise<UpdateInfo | null> 
 
 /** The newer version your Carmia offers, if there is one (cached answer only: no network). */
 export async function pendingUpdate(): Promise<UpdateInfo | null> {
+  if (storeInstall()) return null;
   const cached = (await chrome.storage.local.get(KEY))[KEY] as UpdateInfo | undefined;
   return cached && compareVersions(cached.latest, currentVersion()) > 0 ? cached : null;
 }

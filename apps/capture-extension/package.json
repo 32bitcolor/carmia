@@ -7,6 +7,7 @@
   "description": "Carmia Capture: a Chrome extension that captures web app screens as editable HTML for Carmia.",
   "scripts": {
     "build": "node build.mjs",
+    "store": "node build.mjs --store",
     "watch": "node build.mjs --watch",
     "typecheck": "tsc -p .",
     "test": "node build.mjs && playwright test"
