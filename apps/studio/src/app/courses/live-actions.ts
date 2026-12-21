@@ -18,19 +18,20 @@ export async function livePackagesAction(courseId: string): Promise<Result<Await
   }
 }
 
-export async function createLivePackageAction(courseId: string, standard: LmsStandard): Promise<Result<{ id: string }>> {
+export async function createLivePackageAction(courseId: string, standard: LmsStandard, languages?: string[]): Promise<Result<{ id: string }>> {
   const user = await requireUser();
   try {
-    return { ok: true, data: await createLivePackage(user, courseId, standard) };
+    return { ok: true, data: await createLivePackage(user, courseId, standard, undefined, languages) };
   } catch (e) {
     return fail(e);
   }
 }
 
-export async function publishLivePackageAction(id: string): Promise<Result<{ version: number }>> {
+/** `languages`: change the translations published with the package (omit to keep them). */
+export async function publishLivePackageAction(id: string, languages?: string[]): Promise<Result<{ version: number }>> {
   const user = await requireUser();
   try {
-    return { ok: true, data: await publishLivePackage(user, id) };
+    return { ok: true, data: await publishLivePackage(user, id, languages) };
   } catch (e) {
     return fail(e);
   }

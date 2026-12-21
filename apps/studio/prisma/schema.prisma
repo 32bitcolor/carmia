@@ -516,6 +516,10 @@ model LivePackage {
   expiresAt        DateTime?
   /// Share links: learners enter this password first (scrypt hash; null = no password).
   passwordHash     String?
+  /// Multi-language publishing: the translations (language tags) published with the course, learners choose at launch.
+  languages        String[]         @default([])
+  /// Those languages as published: [{ locale, course }] (each built from the snapshot's structure; replaced by "Publish update").
+  editions         Json?
   createdById      String
   createdBy        User             @relation(fields: [createdById], references: [id])
   createdAt        DateTime         @default(now())

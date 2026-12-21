@@ -25,7 +25,7 @@ export async function shareLinksAction(courseId: string): Promise<Result<Awaited
   }
 }
 
-export async function createShareLinkAction(courseId: string, opts: ShareOptions): Promise<Result<{ id: string; url: string }>> {
+export async function createShareLinkAction(courseId: string, opts: ShareOptions & { languages?: string[] }): Promise<Result<{ id: string; url: string }>> {
   const user = await requireUser();
   try {
     return { ok: true, data: await createShareLink(user, courseId, opts) };
@@ -46,11 +46,12 @@ export async function updateShareLinkAction(id: string, opts: ShareOptions & { n
   }
 }
 
-export async function publishShareLinkAction(id: string): Promise<Result<{ version: number }>> {
+/** `languages`: change the translations published with the link (omit to keep them). */
+export async function publishShareLinkAction(id: string, languages?: string[]): Promise<Result<{ version: number }>> {
   const user = await requireUser();
   try {
     await assertShare(id);
-    return { ok: true, data: await publishLivePackage(user, id) };
+    return { ok: true, data: await publishLivePackage(user, id, languages) };
   } catch (e) {
     return fail(e);
   }

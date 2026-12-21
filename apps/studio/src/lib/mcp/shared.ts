@@ -36,6 +36,12 @@ export function withIds<T>(value: T): T {
 export const defined = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
 export const prepBlock = (b: Record<string, unknown>) => ({ ...b, content: withIds(b.content ?? {}) });
 export const editorUrl = (id: string) => `${PUBLIC_URL}/courses/${id}`;
+/** Multi-language publishing: which of the course's translations go into one package with it. */
+export const LanguagesArg = z
+  .array(z.string())
+  .max(60)
+  .optional()
+  .describe('Multi-language publishing: translations to publish together with this course in one package, as language tags (["fr", "de"]) or ["all"]. Learners choose their language at launch and can switch from the menu, keeping their progress; the LMS sees one course. Omit for this course\'s language only. See list_translations.');
 
 /** A block from an agent: any object with type/variant/style/content; validated against the real schema. */
 export const BlockArg = z

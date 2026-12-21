@@ -1,23 +1,31 @@
 import { SignJWT } from "jose";
 import { z } from "zod";
 import { PUBLIC_URL } from "../../public-url";
-import { type ToolContext, ok } from "../shared";
+import { LanguagesArg, type ToolContext, ok } from "../shared";
 
 export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext) {
   /* ----------------------------------------------------------------- ship */
+
+  /** The translations a languages argument names, each one the caller may open (throws a message otherwise). */
+  const checkLanguages = async (course_id: string, languages: string[]) => (await import("../../multilang")).checkLanguages(course_id, languages, (id) => assertCourse(id));
 
   tool(
     "export_course",
     {
       title: "Export course",
-      description: "Get a download link (valid 1 hour): an LMS package (scorm12, scorm2004 in the edition set by tracking.scormEdition, xapi, cmi5), a self-contained website (web, opens offline), a printable PDF (pdf) or the course file (json). LMS packages report progress, quiz scores and question-level answers as set by the course's tracking settings (update_course tracking).",
-      inputSchema: { course_id: z.string(), format: z.enum(["web", "json", "scorm12", "scorm2004", "xapi", "cmi5", "pdf"]).default("web") },
+      description: "Get a download link (valid 1 hour): an LMS package (scorm12, scorm2004 in the edition set by tracking.scormEdition, xapi, cmi5), a self-contained website (web, opens offline), a printable PDF (pdf) or the course file (json). LMS packages report progress, quiz scores and question-level answers as set by the course's tracking settings (update_course tracking). Websites and LMS packages can hold the course's translations too (languages): one multi-language package.",
+      inputSchema: { course_id: z.string(), format: z.enum(["web", "json", "scorm12", "scorm2004", "xapi", "cmi5", "pdf"]).default("web"), languages: LanguagesArg },
       annotations: { readOnlyHint: true },
     },
-    async ({ course_id, format }: { course_id: string; format: string }) => {
+    async ({ course_id, format, languages }: { course_id: string; format: string; languages?: string[] }) => {
       await assertCourse(course_id);
-      const sig = await new SignJWT({ course: course_id, format }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("1h").setAudience("export").sign(new TextEncoder().encode(process.env.SESSION_SECRET ?? ""));
-      return ok({ url: `${PUBLIC_URL}/api/courses/${course_id}/export?format=${format}&sig=${sig}`, expires_in_minutes: 60 });
+      let langs: string[] = [];
+      if (languages?.length) {
+        if (format !== "web" && !["scorm12", "scorm2004", "xapi", "cmi5"].includes(format)) throw new Error("Only websites (web) and LMS packages hold several languages. Export each translation's PDF or course file from that translation.");
+        langs = await checkLanguages(course_id, languages);
+      }
+      const sig = await new SignJWT({ course: course_id, format, ...(langs.length && { languages: langs }) }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("1h").setAudience("export").sign(new TextEncoder().encode(process.env.SESSION_SECRET ?? ""));
+      return ok({ url: `${PUBLIC_URL}/api/courses/${course_id}/export?format=${format}${langs.length ? `&languages=${encodeURIComponent(langs.join(","))}` : ""}&sig=${sig}`, expires_in_minutes: 60, ...(langs.length && { languages: langs }) });
     },
   );
 
@@ -82,35 +90,35 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
     {
       title: "Create live package",
       description: "Create a live LMS package: a small zip uploaded to the LMS once that loads the published version of the course from this server at every launch. Later changes reach learners with publish_live_package, with no re-upload. Learners need a connection to this server; use export_course for an offline package. Returns a download link (valid 1 hour).",
-      inputSchema: { course_id: z.string(), standard: z.enum(["scorm12", "scorm2004", "xapi", "cmi5"]).default("scorm12"), title: z.string().optional() },
+      inputSchema: { course_id: z.string(), standard: z.enum(["scorm12", "scorm2004", "xapi", "cmi5"]).default("scorm12"), title: z.string().optional(), languages: LanguagesArg },
     },
-    async ({ course_id, standard, title }: { course_id: string; standard: "scorm12" | "scorm2004" | "xapi" | "cmi5"; title?: string }) => {
+    async ({ course_id, standard, title, languages }: { course_id: string; standard: "scorm12" | "scorm2004" | "xapi" | "cmi5"; title?: string; languages?: string[] }) => {
       await assertCourse(course_id, "edit");
       const { createLivePackage } = await import("../../live-packages");
-      const p = await createLivePackage(user, course_id, standard, title);
+      const p = await createLivePackage(user, course_id, standard, title, languages?.length ? await checkLanguages(course_id, languages) : undefined);
       return ok({ id: p.id, title: p.title, version: 1, download_url: await liveDownload(course_id, p.id), expires_in_minutes: 60 }, "Upload the zip to the LMS once. After changing the course, call publish_live_package so learners get the changes at their next launch.");
     },
   );
 
   tool(
     "list_live_packages",
-    { title: "List live packages", description: "The course's live LMS packages: standard, published version and date, launches, whether each is turned off, its update options (notify_updates, reset_on_update), and anonymous results the players reported (finished includes passed and failed; average score).", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
+    { title: "List live packages", description: "The course's live LMS packages: standard, published version and date, launches, whether each is turned off, its update options (notify_updates, reset_on_update), the translations published with it (languages), and anonymous results the players reported (finished includes passed and failed; average score).", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
     async ({ course_id }: { course_id: string }) => {
       await assertCourse(course_id);
       const { listLivePackages } = await import("../../live-packages");
-      return ok((await listLivePackages(course_id)).map((p) => ({ id: p.id, title: p.title, standard: p.standard, version: p.version, published_at: p.publishedAt, launches: p.launches, turned_off: p.revoked, notify_updates: p.notifyUpdates, reset_on_update: p.resetOnUpdate, results: p.stats ? { launches_reported: p.stats.sessions, finished: p.stats.completed + p.stats.passed + p.stats.failed, passed: p.stats.passed, failed: p.stats.failed, average_score: p.stats.avgScore } : null })));
+      return ok((await listLivePackages(course_id)).map((p) => ({ id: p.id, title: p.title, standard: p.standard, version: p.version, published_at: p.publishedAt, launches: p.launches, turned_off: p.revoked, notify_updates: p.notifyUpdates, reset_on_update: p.resetOnUpdate, languages: p.languages, results: p.stats ? { launches_reported: p.stats.sessions, finished: p.stats.completed + p.stats.passed + p.stats.failed, passed: p.stats.passed, failed: p.stats.failed, average_score: p.stats.avgScore } : null })));
     },
   );
 
   tool(
     "publish_live_package",
-    { title: "Publish live package update", description: "Publish the course as it is now to a live package: learners get it at their next launch. Their progress carries over (lessons are matched by id, so added or reordered lessons are fine). Validate the course first.", inputSchema: { course_id: z.string(), package_id: z.string() } },
-    async ({ course_id, package_id }: { course_id: string; package_id: string }) => {
+    { title: "Publish live package update", description: "Publish the course as it is now to a live package: learners get it at their next launch. Their progress carries over (lessons are matched by id, so added or reordered lessons are fine). Translations published with it are updated from their current text too; languages changes which ones ([] for this course's language only). Validate the course first.", inputSchema: { course_id: z.string(), package_id: z.string(), languages: LanguagesArg } },
+    async ({ course_id, package_id, languages }: { course_id: string; package_id: string; languages?: string[] }) => {
       await assertCourse(course_id, "edit");
       const { listLivePackages, publishLivePackage } = await import("../../live-packages");
       if (!(await listLivePackages(course_id)).some((p) => p.id === package_id)) throw new Error("That live package doesn't belong to this course.");
-      const r = await publishLivePackage(user, package_id);
-      return ok({ version: r.version }, `Published version ${r.version}.`);
+      const r = await publishLivePackage(user, package_id, languages ? await checkLanguages(course_id, languages) : undefined);
+      return ok({ version: r.version, languages: r.languages }, `Published version ${r.version}.`);
     },
   );
 
@@ -169,6 +177,7 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
     notify_updates: l.notifyUpdates,
     reset_on_update: l.resetOnUpdate,
     has_password: l.hasPassword,
+    languages: l.languages,
     results: l.stats ? { learners: l.stats.sessions, finished: l.stats.completed + l.stats.passed + l.stats.failed, passed: l.stats.passed, failed: l.stats.failed, average_score: l.stats.avgScore } : null,
   });
 
@@ -177,14 +186,14 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
     {
       title: "Create share link",
       description:
-        "Share the course as a public web link (Rise's Quick Share): anyone with the URL can take it in a browser, with no LMS. It shows the course as it is now; later changes reach learners with publish_share_link. guestbook: off (anonymous), name, or email (name and email; emails are shown only to owners and the link's creator). expected_audience sets the completion rate's denominator; expires_at (ISO date-time) ends the link. password (8–200 characters) makes learners enter it before the course opens; give it to them separately from the link. Confirm with the user before sharing a course publicly.",
-      inputSchema: { course_id: z.string(), guestbook: z.enum(["off", "name", "email"]).default("off"), expected_audience: z.number().int().min(1).optional(), expires_at: z.string().optional(), title: z.string().optional(), password: z.string().min(8).max(200).optional() },
+        "Share the course as a public web link (Rise's Quick Share): anyone with the URL can take it in a browser, with no LMS. It shows the course as it is now; later changes reach learners with publish_share_link. guestbook: off (anonymous), name, or email (name and email; emails are shown only to owners and the link's creator). expected_audience sets the completion rate's denominator; expires_at (ISO date-time) ends the link. password (8–200 characters) makes learners enter it before the course opens; give it to them separately from the link. languages publishes translations on the same link (learners choose at launch; add ?lang=fr to the URL to open one directly). Confirm with the user before sharing a course publicly.",
+      inputSchema: { course_id: z.string(), guestbook: z.enum(["off", "name", "email"]).default("off"), expected_audience: z.number().int().min(1).optional(), expires_at: z.string().optional(), title: z.string().optional(), password: z.string().min(8).max(200).optional(), languages: LanguagesArg },
     },
-    async ({ course_id, guestbook, expected_audience, expires_at, title, password }: { course_id: string; guestbook: "off" | "name" | "email"; expected_audience?: number; expires_at?: string; title?: string; password?: string }) => {
+    async ({ course_id, guestbook, expected_audience, expires_at, title, password, languages }: { course_id: string; guestbook: "off" | "name" | "email"; expected_audience?: number; expires_at?: string; title?: string; password?: string; languages?: string[] }) => {
       await assertCourse(course_id, "edit");
       const { createShareLink } = await import("../../share-links");
-      const l = await createShareLink(user, course_id, { guestbook, expectedAudience: expected_audience ?? null, expiresAt: expires_at ?? null, title, password });
-      return ok({ id: l.id, url: l.url, guestbook, has_password: !!password }, "Send the URL to learners. After changing the course, call publish_share_link so they get the changes.");
+      const l = await createShareLink(user, course_id, { guestbook, expectedAudience: expected_audience ?? null, expiresAt: expires_at ?? null, title, password, languages: languages?.length ? await checkLanguages(course_id, languages) : undefined });
+      return ok({ id: l.id, url: l.url, guestbook, has_password: !!password, languages: l.languages }, "Send the URL to learners. After changing the course, call publish_share_link so they get the changes.");
     },
   );
 
@@ -251,13 +260,13 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
 
   tool(
     "publish_share_link",
-    { title: "Publish share link update", description: "Publish the course as it is now to a share link: learners get it the next time they open the link, keeping their progress. Validate the course first.", inputSchema: { course_id: z.string(), share_id: z.string() } },
-    async ({ course_id, share_id }: { course_id: string; share_id: string }) => {
+    { title: "Publish share link update", description: "Publish the course as it is now to a share link: learners get it the next time they open the link, keeping their progress. Translations published with it are updated from their current text too; languages changes which ones ([] for this course's language only). Validate the course first.", inputSchema: { course_id: z.string(), share_id: z.string(), languages: LanguagesArg } },
+    async ({ course_id, share_id, languages }: { course_id: string; share_id: string; languages?: string[] }) => {
       await assertCourse(course_id, "edit");
       await shareOf(course_id, share_id);
       const { publishLivePackage } = await import("../../live-packages");
-      const r = await publishLivePackage(user, share_id);
-      return ok({ version: r.version }, `Published version ${r.version}.`);
+      const r = await publishLivePackage(user, share_id, languages ? await checkLanguages(course_id, languages) : undefined);
+      return ok({ version: r.version, languages: r.languages }, `Published version ${r.version}.`);
     },
   );
 

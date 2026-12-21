@@ -7,6 +7,7 @@ import { audit } from "./audit";
 import { createCourse } from "./courses";
 import { prisma } from "./db";
 import { readLiveCourse, withLiveDoc } from "./live-docs";
+import { translatedTexts } from "./multilang";
 
 /*
  * Translations are courses of their own, linked to the course they were
@@ -48,11 +49,8 @@ export async function translationUnits(user: SessionUser, courseId: string, targ
   let targets = new Map<string, string>();
   if (existing) {
     const copy = await readLiveCourse(existing.id, user);
-    if (copy) {
-      // Only text that was actually translated (a copy keeps source text where none was given).
-      const src = new Map(units.map((u) => [u.id, u.text]));
-      targets = new Map(extractText(copy).filter((u) => src.get(u.id) !== undefined && src.get(u.id) !== u.text).map((u) => [u.id, u.text]));
-    }
+    // Only text that was actually translated (a copy keeps source text where none was given).
+    if (copy) targets = translatedTexts(course, copy);
   }
   return { course, units, targets, trg, existingId: existing?.id };
 }

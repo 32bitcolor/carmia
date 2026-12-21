@@ -10,9 +10,11 @@ import { join } from "node:path";
 import type { SessionUser } from "./auth";
 import { audit } from "./audit";
 import { prisma } from "./db";
+import { Prisma } from "@/generated/prisma/client";
 import { mediaUrls, PLAYER_DIR, rewrite } from "./export";
 import { activityIri, buildManifest, LMS_STANDARDS, type LmsStandard } from "./lms-export";
 import { readLiveCourse } from "./live-docs";
+import { languageEditions, publishableLanguages, type LanguageEdition, type LanguageSelection } from "./multilang";
 import { decrypt, encrypt } from "./reviews";
 import { PUBLIC_URL } from "./public-url";
 
@@ -48,27 +50,46 @@ export async function listLivePackages(courseId: string) {
     lastLaunchAt: r.lastLaunchAt,
     notifyUpdates: r.notifyUpdates,
     resetOnUpdate: r.resetOnUpdate,
+    /** Translations published with the course (multi-language package); empty: the course's own language only. */
+    languages: r.languages,
     stats: stats.get(r.id) ?? null,
   }));
 }
 
-export async function createLivePackage(user: SessionUser, courseId: string, standard: LmsStandard, title?: string) {
+/**
+ * The language editions for a live package, share link or LMS link (multi-language publishing), and their tags.
+ * `select` undefined on a republish: the package's languages so far, leaving out translations deleted since.
+ */
+export async function packageEditions(user: SessionUser, course: Course, select: LanguageSelection, keep?: readonly string[]): Promise<{ languages: string[]; editions: LanguageEdition[] | null }> {
+  if (select === undefined && keep?.length) {
+    const still = new Set((await publishableLanguages(course.id)).map((t) => t.locale));
+    select = keep.filter((l) => still.has(l));
+  }
+  const editions = await languageEditions(user, course, select);
+  return { languages: editions.map((e) => e.locale), editions: editions.length ? editions : null };
+}
+
+export async function createLivePackage(user: SessionUser, courseId: string, standard: LmsStandard, title?: string, languages?: LanguageSelection) {
   assertEditor(user);
   if (!(standard in LMS_STANDARDS)) throw new Error("Choose SCORM 1.2, SCORM 2004, xAPI or cmi5.");
   await requireCourse(user, courseId, "edit");
   await (await import("./image-review")).assertNoPendingImages(courseId);
   const course = await readLiveCourse(courseId, user);
   if (!course) throw new Error("That course doesn't exist.");
+  const ml = await packageEditions(user, course, languages);
   const token = randomBytes(18).toString("base64url");
   const row = await prisma.livePackage.create({
-    data: { courseId, standard, title: (title?.trim() || `${course.title} (${LMS_STANDARDS[standard]})`).slice(0, 120), tokenHash: sha(token), tokenEnc: encrypt(token), snapshot: course as object, createdById: user.id },
+    data: { courseId, standard, title: (title?.trim() || `${course.title} (${LMS_STANDARDS[standard]})`).slice(0, 120), tokenHash: sha(token), tokenEnc: encrypt(token), snapshot: course as object, languages: ml.languages, editions: (ml.editions as object[] | null) ?? undefined, createdById: user.id },
   });
-  await audit(user, "live-package.created", { type: "course", id: courseId, label: course.title }, { standard, title: row.title });
+  await audit(user, "live-package.created", { type: "course", id: courseId, label: course.title }, { standard, title: row.title, ...(ml.languages.length && { languages: ml.languages }) });
   return { id: row.id, title: row.title };
 }
 
-/** Learners get the course as it is now, from their next launch. */
-export async function publishLivePackage(user: SessionUser, id: string) {
+/**
+ * Learners get the course as it is now, from their next launch. Translations published with it are rebuilt
+ * from their current text too; `languages` changes which ones (undefined keeps them, [] publishes the original only).
+ */
+export async function publishLivePackage(user: SessionUser, id: string, languages?: LanguageSelection) {
   assertEditor(user);
   const row = await prisma.livePackage.findUniqueOrThrow({ where: { id } });
   await requireCourse(user, row.courseId, "edit");
@@ -76,9 +97,10 @@ export async function publishLivePackage(user: SessionUser, id: string) {
   await (await import("./image-review")).assertNoPendingImages(row.courseId);
   const course = await readLiveCourse(row.courseId, user);
   if (!course) throw new Error("That course doesn't exist.");
-  const updated = await prisma.livePackage.update({ where: { id }, data: { snapshot: course as object, version: { increment: 1 }, publishedAt: new Date() } });
-  await audit(user, "live-package.published", { type: "live-package", id, label: row.title }, { version: updated.version });
-  return { version: updated.version };
+  const ml = await packageEditions(user, course, languages, row.languages);
+  const updated = await prisma.livePackage.update({ where: { id }, data: { snapshot: course as object, languages: ml.languages, editions: (ml.editions as object[] | null) ?? Prisma.DbNull, version: { increment: 1 }, publishedAt: new Date() } });
+  await audit(user, "live-package.published", { type: "live-package", id, label: row.title }, { version: updated.version, ...(ml.languages.length && { languages: ml.languages }) });
+  return { version: updated.version, languages: ml.languages };
 }
 
 export async function revokeLivePackage(user: SessionUser, id: string) {
@@ -115,10 +137,14 @@ export async function liveLaunch(token: string, cookie?: string | null): Promise
   if (row.revokedAt || row.course.deletedAt) return { status: 410, body: { error: "This course has been withdrawn. Ask your training team for help." } };
   if (row.expiresAt && row.expiresAt < new Date()) return { status: 410, body: { error: "This link has expired. Ask whoever shared it for a new one." } };
   const snapshot = row.snapshot as unknown as Course;
-  const map = new Map([...mediaUrls(snapshot)].map((u) => [u, PUBLIC_URL + u]));
+  const editions = Array.isArray(row.editions) ? (row.editions as unknown as LanguageEdition[]) : [];
+  const map = new Map([...mediaUrls([snapshot, ...editions.map((e) => e.course)])].map((u) => [u, PUBLIC_URL + u]));
   const course = rewrite(snapshot, map);
+  // Multi-language: every language, in the original's theme; learners choose at launch.
+  const languages = editions.map((e) => ({ locale: e.locale, course: rewrite({ ...e.course, theme: snapshot.theme, tracking: snapshot.tracking }, map) }));
   await prisma.livePackage.update({ where: { id: row.id }, data: { launches: { increment: 1 }, lastLaunchAt: new Date() } });
-  return { status: 200, body: { version: row.version, live: { version: row.version, notify: row.notifyUpdates, reset: row.resetOnUpdate }, course, themes: prepareThemes(course.theme, courseBackgrounds(course)), player: await playerFiles() } };
+  // The languages ride inside `live`: packages already in an LMS copy only course, themes and live into the player.
+  return { status: 200, body: { version: row.version, live: { version: row.version, notify: row.notifyUpdates, reset: row.resetOnUpdate, ...(languages.length && { languages }) }, course, themes: prepareThemes(course.theme, courseBackgrounds(course)), player: await playerFiles() } };
 }
 
 export type LiveStats = {
@@ -353,7 +379,8 @@ export async function buildLivePackage(id: string) {
   const standard = row.standard as LmsStandard;
   const enc = new TextEncoder();
   const files: Zippable = { "index.html": [enc.encode(shimHtml(course, standard, decrypt(row.tokenEnc))), { level: 6 }] };
-  const manifest = buildManifest(course, standard, files);
+  const editions = Array.isArray(row.editions) ? (row.editions as unknown as LanguageEdition[]) : [];
+  const manifest = buildManifest(course, standard, files, editions);
   files[manifest.name] = [enc.encode(manifest.xml), { level: 6 }];
   return { zip: zipSync(files), filename: `${slug(course.title)}-${standard}-live.zip`, courseId: row.courseId };
 }

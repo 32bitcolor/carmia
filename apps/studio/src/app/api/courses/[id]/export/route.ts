@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { renderPdf } from "@/lib/renderer";
 import { buildWebExport } from "@/lib/export";
 import { buildLmsPackage, LMS_STANDARDS, type LmsStandard } from "@/lib/lms-export";
+import { languageEditions, parseLanguages } from "@/lib/multilang";
 import { NO_ORG, orgOfCourse } from "@/lib/org-links";
 import { withOrg } from "@/lib/org-context";
 
@@ -16,14 +17,15 @@ import { withOrg } from "@/lib/org-context";
  *   ?format=web             a self-contained website (.zip) that opens offline
  *   ?format=scorm12|scorm2004|xapi|cmi5   an LMS package (.zip)
  *   ?format=pdf             the whole course as a printable PDF (&paper=Letter for US letter)
+ * Websites and LMS packages take &languages=all or &languages=fr,de: the course's translations go in the
+ * same package, and learners choose their language at launch (multi-language publishing).
  */
 async function handle(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   // Either a signed-in user, or a signed 1-hour link minted by the MCP export_course tool.
   const sig = new URL(req.url).searchParams.get("sig");
-  const signed = sig
-    ? await jwtVerify(sig, new TextEncoder().encode(process.env.SESSION_SECRET ?? ""), { audience: "export" }).then((r) => r.payload.course === id, () => false)
-    : false;
+  const claims = sig ? await jwtVerify(sig, new TextEncoder().encode(process.env.SESSION_SECRET ?? ""), { audience: "export" }).then((r) => r.payload, () => null) : null;
+  const signed = claims?.course === id;
   const user = signed ? null : await currentUser();
   if (!signed && !user) return new Response("Unauthorized", { status: 401 });
   // A signed-in person needs view access; a signed link was minted after the same check (MCP export_course).
@@ -38,12 +40,23 @@ async function handle(req: Request, { params }: { params: Promise<{ id: string }
     const { PUBLISH_BLOCKED } = await import("@/lib/image-review");
     if (await prisma.courseImageUpdate.count({ where: { courseId: id, status: "pending" } })) return Response.json({ error: PUBLISH_BLOCKED }, { status: 409 });
   }
-  if (course && format && format !== "json") await audit(who ? { id: who.id, name: who.name } : { id: "", name: "Signed link (AI assistant)" }, "course.exported", { type: "course", id, label: course.title }, { format });
+  // Multi-language publishing: the chosen translations, each built on this course's structure.
+  let languages: Awaited<ReturnType<typeof languageEditions>> = [];
+  if (format === "web" || (format && format in LMS_STANDARDS)) {
+    try {
+      // A signed link carries the languages its tool call checked (the reader there is the course's owner).
+      const wanted = signed ? (Array.isArray(claims?.languages) ? (claims.languages as string[]) : undefined) : new URL(req.url).searchParams.get("languages");
+      languages = await languageEditions(user ?? undefined, course, parseLanguages(wanted));
+    } catch (e) {
+      return Response.json({ error: e instanceof Error ? e.message : "Those languages can't be published." }, { status: 400 });
+    }
+  }
+  if (course && format && format !== "json") await audit(who ? { id: who.id, name: who.name } : { id: "", name: "Signed link (AI assistant)" }, "course.exported", { type: "course", id, label: course.title }, { format, ...(languages.length && { languages: languages.map((l) => l.locale) }) });
   if (format && format in LMS_STANDARDS) {
     try {
-      const { zip, missing } = await buildLmsPackage(course, format as LmsStandard);
+      const { zip, missing } = await buildLmsPackage(course, format as LmsStandard, languages);
       return new Response(new Uint8Array(zip), {
-        headers: { "content-type": "application/zip", "content-disposition": `attachment; filename="${slug}-${format}.zip"`, ...(missing.length ? { "x-courseforge-missing": String(missing.length) } : {}) },
+        headers: { "content-type": "application/zip", "content-disposition": `attachment; filename="${slug}${languages.length ? "-multilanguage" : ""}-${format}.zip"`, ...(missing.length ? { "x-courseforge-missing": String(missing.length) } : {}) },
       });
     } catch (e) {
       return Response.json({ error: e instanceof Error ? e.message : "Export failed." }, { status: 500 });
@@ -59,9 +72,9 @@ async function handle(req: Request, { params }: { params: Promise<{ id: string }
   }
   if (format === "web") {
     try {
-      const { zip, missing } = await buildWebExport(course);
+      const { zip, missing } = await buildWebExport(course, languages);
       return new Response(new Uint8Array(zip), {
-        headers: { "content-type": "application/zip", "content-disposition": `attachment; filename="${slug}-website.zip"`, ...(missing.length ? { "x-courseforge-missing": String(missing.length) } : {}) },
+        headers: { "content-type": "application/zip", "content-disposition": `attachment; filename="${slug}${languages.length ? "-multilanguage" : ""}-website.zip"`, ...(missing.length ? { "x-courseforge-missing": String(missing.length) } : {}) },
       });
     } catch (e) {
       return Response.json({ error: e instanceof Error ? e.message : "Export failed." }, { status: 500 });

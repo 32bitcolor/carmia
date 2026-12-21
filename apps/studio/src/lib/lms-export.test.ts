@@ -24,3 +24,17 @@ describe("SCORM 2004 editions", () => {
     expect(buildManifest(course("2nd"), "scorm12", {}).xml).toContain("<schemaversion>1.2</schemaversion>");
   });
 });
+
+describe("multi-language packages", () => {
+  const fr = { locale: "fr", course: { ...course(), title: "Test des éditions", locale: "fr" } as Course };
+  it("cmi5 names the course in every language, as one course and one AU", () => {
+    const xml = buildManifest(course(), "cmi5", {}, [fr]).xml;
+    expect(xml).toContain('<title><langstring lang="en-US">Edition test</langstring><langstring lang="fr">Test des éditions</langstring></title>');
+    expect(xml.match(/<au /g)).toHaveLength(1);
+  });
+  it("xAPI adds a name per language to the one activity", () => {
+    const xml = buildManifest(course(), "xapi", {}, [fr]).xml;
+    expect(xml).toContain('<name lang="fr">Test des éditions</name>');
+    expect(xml.match(/<activity /g)).toHaveLength(1);
+  });
+});

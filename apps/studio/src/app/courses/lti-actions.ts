@@ -24,19 +24,19 @@ export async function ltiLinksAction(courseId: string): Promise<Result<{ links: 
   }
 }
 
-export async function createLtiLinkAction(courseId: string): Promise<Result> {
+export async function createLtiLinkAction(courseId: string, languages?: string[]): Promise<Result> {
   try {
-    await createLtiLink(await requireUser(), courseId);
+    await createLtiLink(await requireUser(), courseId, undefined, languages);
     return { ok: true };
   } catch (e) {
     return fail(e);
   }
 }
 
-export async function publishLtiLinkAction(id: string): Promise<Result> {
+export async function publishLtiLinkAction(id: string, languages?: string[]): Promise<Result> {
   try {
     await assertLti(id);
-    await publishLivePackage(await requireUser(), id);
+    await publishLivePackage(await requireUser(), id, languages);
     return { ok: true };
   } catch (e) {
     return fail(e);
