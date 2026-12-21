@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Image as ImageIcon, MousePointerClick } from "lucide-react";
+import { Image as ImageIcon, MousePointerClick, RefreshCw } from "lucide-react";
 import {
   STEP_TYPE_LABELS,
   VIEWPORT_LIMITS,
@@ -47,12 +47,14 @@ export default async function CollectionPage({
           kind: true,
           stepText: true,
           stepType: true,
+          recapture: true,
         },
       },
     },
   });
   if (!col) notFound();
   const canEdit = user.role === "OWNER" || col.createdById === user.id;
+  const waiting = col.captures.filter((c) => c.recapture !== null).length;
   const host = (u: string) => {
     try {
       return new URL(u).host + new URL(u).pathname.replace(/\/$/, "");
@@ -109,6 +111,16 @@ export default async function CollectionPage({
               </p>
             </div>
             <div className="flex items-center gap-2">
+              {waiting > 0 && (
+                <Link href={`/captures/${col.id}/recapture`} className="btn-ghost h-9 border border-accent/50 font-semibold">
+                  Review {waiting} recapture{waiting === 1 ? "" : "s"}
+                </Link>
+              )}
+              {user.role !== "VIEWER" && col.captures.length > 0 && (
+                <Link href={`/captures/${col.id}/capture?recapture=all`} className="btn-ghost h-9 border border-line" title="Take every screen again, keeping their edits">
+                  <RefreshCw className="size-4" aria-hidden="true" /> Recapture all
+                </Link>
+              )}
               {user.role !== "VIEWER" && (
                 <Link
                   href={`/captures/${col.id}/capture`}
@@ -204,6 +216,11 @@ export default async function CollectionPage({
                       title={`Screen ${c.position}: ${c.name}`}
                       thumb
                     />
+                    {c.recapture !== null && (
+                      <span className="absolute right-2 top-2 flex items-center gap-1 rounded-md bg-accent px-1.5 py-0.5 text-[11.5px] font-semibold text-white shadow-sm">
+                        <RefreshCw className="size-3.5" aria-hidden="true" /> Recapture waiting
+                      </span>
+                    )}
                     {c.kind === "image" && (
                       <span className="absolute left-2 top-2 flex items-center gap-1 rounded-md bg-white px-1.5 py-0.5 text-[11.5px] font-semibold text-ink-2 shadow-sm">
                         <ImageIcon className="size-3.5" aria-hidden="true" />{" "}

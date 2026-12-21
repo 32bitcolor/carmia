@@ -116,6 +116,7 @@ export class Bar {
     (document.body ?? document.documentElement).appendChild(this.host);
     this.setSession(session);
     this.renderNotes();
+    this.recaptureIntro();
     this.offerResize();
     this.checkSize();
   }
@@ -123,6 +124,63 @@ export class Bar {
   unmount() {
     this.host.remove();
     this.deps.closed();
+  }
+
+  /* ------------------------------------------------------------------ recapture */
+
+  /** The screen the next capture replaces, or null (not recapturing, or all done). */
+  private get recaptureItem() {
+    const r = this.session?.recapture;
+    return r ? (r.items[r.index] ?? null) : null;
+  }
+
+  /** On each page of a recapture session: which screen this is, and what to do. */
+  private recaptureIntro() {
+    const r = this.session?.recapture;
+    if (!r) return;
+    const item = this.recaptureItem;
+    if (!item) return this.recaptureDone();
+    this.notify({
+      id: "recapture",
+      kind: "info",
+      title: `Recapturing screen ${item.position}${r.items.length > 1 ? ` (${r.index + 1} of ${r.items.length})` : ""}`,
+      text: `“${item.name}”. Make the page look the way it did (open the same menu, select the same row), then select Recapture. Its edits carry over.`,
+      actions: [
+        ...(location.href !== item.url ? [{ label: "Go to its page", run: () => void this.deps.send({ type: "recapture-goto" }) }] : []),
+        ...(r.items.length > 1 ? [{ label: "Skip", run: () => void this.skipRecapture() }] : []),
+      ],
+      close: true,
+    });
+  }
+
+  private recaptureDone() {
+    const r = this.session?.recapture;
+    if (!r) return;
+    const n = r.done.length;
+    this.notify({
+      id: "recapture",
+      kind: "info",
+      title: n ? `${n === 1 ? "Screen" : `${n} screens`} recaptured` : "Nothing recaptured",
+      text: n ? `Select Finish to compare ${n === 1 ? "it" : "them"} with the old ${n === 1 ? "screen" : "screens"} in Carmia, then keep or discard each.` : "Select Finish to go back to Carmia.",
+      actions: [{ label: "Finish", primary: true, run: () => void this.finish() }],
+      close: true,
+    });
+  }
+
+  private async skipRecapture() {
+    const r = await this.deps.send<Session | { ok: false; error: string }>({ type: "recapture-skip" });
+    if (r && "tabId" in r) {
+      this.setSession(r);
+      this.recaptureIntro();
+    }
+  }
+
+  /** A recapture saved: how its edits fared, then the next screen (or Finish). */
+  recaptured(x: { position: number; carried: number; total: number; lost: number }, missingFiles: number) {
+    const edits = x.total ? `${x.carried} of ${x.total} edit${x.total === 1 ? "" : "s"} carried over${x.lost ? `; ${x.lost} couldn't be (you'll see which in Carmia)` : ""}.` : "It had no edits to carry over.";
+    const files = missingFiles ? ` ${missingFiles} file${missingFiles === 1 ? "" : "s"} couldn't be copied.` : "";
+    this.notify({ id: "say", kind: "note", title: `Screen ${x.position} recaptured`, text: edits + files, ttl: 5000 });
+    this.recaptureIntro();
   }
 
   setSession(s: Session | null) {
@@ -223,6 +281,12 @@ export class Bar {
     this.barEl.replaceChildren(
       ...([
       h("span", { class: "brand" }, h("span", { class: `dot${blocked ? " blocked" : clickMode && s.paused ? " paused" : ""}`, "aria-hidden": "true" }), "Carmia"),
+      s.recapture &&
+        h(
+          "span",
+          { class: "recap", "data-k": "recap", title: "Recapturing" },
+          this.recaptureItem ? `Screen ${this.recaptureItem.position}${s.recapture.items.length > 1 ? ` · ${s.recapture.index + 1} of ${s.recapture.items.length}` : ""}` : "All done",
+        ),
       modeSel,
       clickMode &&
         h(
@@ -234,7 +298,7 @@ export class Bar {
         "button",
         { type: "button", class: "snap", "data-k": "snap", disabled: blocked, title: `${shot ? "Take a screenshot" : "Capture this screen"} (${CAPTURE_KEY})`, onclick: () => this.deps.capture() },
         icon("camera"),
-        shot ? "Screenshot" : "Capture",
+        s.recapture ? "Recapture" : shot ? "Screenshot" : "Capture",
       ),
       h("span", { class: "sep", "aria-hidden": "true" }),
       h(

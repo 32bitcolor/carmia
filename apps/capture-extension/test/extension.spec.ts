@@ -40,6 +40,9 @@ interface Upload {
 
 const assets = new Map<string, { buf: Buffer; mime: string }>();
 const uploads: Upload[] = [];
+/** Recaptures received: which screen, and the new page. */
+const recaptures: { id: string; upload: Upload }[] = [];
+const RECAPTURE = (app: string) => [1, 2, 3].map((i) => ({ id: `cap${i}`, position: i + 2, name: `Screen ${i}`, url: app, viewport: { width: 1280, height: 800 }, kind: "web" }));
 const servers: Server[] = [];
 let A = 0, B = 0, C = 0;
 let ctx: BrowserContext;
@@ -82,7 +85,16 @@ test.beforeAll(async () => {
     const u = new URL(req.url!, "http://x");
     const json = (o: unknown): [number, Record<string, string>, string] => [200, { "content-type": "application/json" }, JSON.stringify(o)];
     if (u.pathname === "/api/captures/session") return json({ name: "Test", email: "t@example.com", org: "Org" });
-    if (u.pathname === "/api/captures/collections/col1") return json({ id: "col1", name: "Fixture", count: uploads.length, viewport: { width: 1280, height: 800 }, groups: [] });
+    if (u.pathname === "/api/captures/collections/col1") {
+      const want = u.searchParams.get("recapture");
+      const items = RECAPTURE(`http://127.0.0.1:${A}/fidelity/slow.html`).filter((x) => want === "all" || want?.split(",").includes(x.id));
+      return json({ id: "col1", name: "Fixture", count: uploads.length, viewport: { width: 1280, height: 800 }, ...(want ? { recapture: items } : {}) });
+    }
+    const re = /^\/api\/captures\/(cap\d)\/recapture$/.exec(u.pathname);
+    if (re && req.method === "POST") {
+      recaptures.push({ id: re[1]!, upload: JSON.parse(gunzipSync(body).toString()) as Upload });
+      return json({ id: re[1], position: Number(re[1]!.slice(3)) + 2, waiting: true, edits: { total: 2, carried: 1, lost: [{ edit: 2 }] } });
+    }
     if (u.pathname === "/api/captures/collections") return json({ collections: [{ id: "col1", name: "Fixture", count: uploads.length }] });
     if (u.pathname === "/api/captures/assets/check") return json({ missing: (JSON.parse(body.toString()) as { sha256: string[] }).sha256.filter((s) => !assets.has(s)) });
     if (u.pathname.startsWith("/api/captures/assets/")) {
@@ -97,7 +109,11 @@ test.beforeAll(async () => {
       const a = assets.get(u.pathname.slice(9));
       return a ? [200, { "content-type": a.mime }, a.buf] : [404, {}, ""];
     }
-    if (u.pathname === "/captures/col1/capture") return [200, { "content-type": "text/html" }, `<!doctype html><title>Start</title><form><input data-cf-capture-url><button type="button" data-cf-capture-start>Start capturing</button></form>`];
+    if (/^\/captures\/col1(\/[\w]+)?\/recapture$/.test(u.pathname)) return [200, { "content-type": "text/html" }, "<!doctype html><title>Compare</title>"];
+    if (u.pathname === "/captures/col1/capture") {
+      const again = u.searchParams.get("recapture");
+      return [200, { "content-type": "text/html" }, `<!doctype html><title>Start</title><form>${again ? `<input type="hidden" data-cf-recapture value="${again}">` : ""}<input data-cf-capture-url><button type="button" data-cf-capture-start>Start capturing</button></form>`];
+    }
     if (u.pathname === "/__viewer") return [200, { "content-type": "text/html" }, `<!doctype html><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%;display:block}</style><iframe sandbox="allow-same-origin" title="capture"></iframe>`];
     return [404, {}, ""];
   }, "127.0.0.1");
@@ -302,6 +318,75 @@ test("a click on a page that's still loading waits for it, captures the loaded s
   await expect(page.locator("#count")).toHaveText("1"); // then the click went through, once
   expect(b.click).not.toBeNull();
   await finish();
+  await page.close();
+});
+
+/** Run a function in the capture bar's closed shadow root (through the DevTools protocol, which can reach it). */
+async function inBar<T>(page: Page, fn: string): Promise<T> {
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const { root } = (await cdp.send("DOM.getDocument", { depth: -1, pierce: true })) as { root: { nodeName: string; children?: unknown[]; shadowRoots?: unknown[]; backendNodeId: number } };
+    type N = typeof root;
+    const find = (n: N): N | null => {
+      if (n.nodeName === "CARMIA-CAPTURE-BAR") return (n.shadowRoots?.[0] as N) ?? null;
+      for (const k of [...((n.children ?? []) as N[]), ...((n.shadowRoots ?? []) as N[])]) {
+        const f = find(k);
+        if (f) return f;
+      }
+      return null;
+    };
+    const sr = find(root);
+    if (!sr) throw new Error("no capture bar");
+    const { object } = (await cdp.send("DOM.resolveNode", { backendNodeId: sr.backendNodeId })) as { object: { objectId: string } };
+    const r = (await cdp.send("Runtime.callFunctionOn", { objectId: object.objectId, functionDeclaration: `function(){ return (${fn})(this); }`, returnByValue: true })) as { result: { value: T } };
+    return r.result.value;
+  } finally {
+    await cdp.detach().catch(() => {});
+  }
+}
+const barText = (page: Page) => inBar<string>(page, `(r) => [...r.querySelectorAll(".wrap, .scrim")].map((e) => e.textContent).join(" ").replace(/\\s+/g, " ")`);
+const readRun = () => sw.evaluate(async () => ((await chrome.storage.local.get("session")).session as { recapture?: { index: number; done: { id: string }[]; skipped: string[] } } | undefined)?.recapture);
+
+test("recapture: each screen is taken again in order (or skipped), then Finish opens the comparison", async () => {
+  await settings({});
+  const page = await ctx.newPage();
+  const app = `http://127.0.0.1:${A}/fidelity/slow.html`;
+  await page.goto(`http://127.0.0.1:${C}/captures/col1/capture?recapture=cap1,cap2,cap3`);
+  await page.locator("html[data-cf-capture-extension]").waitFor({ state: "attached" });
+  await page.fill("[data-cf-capture-url]", app);
+  await page.click("[data-cf-capture-start]");
+  await page.waitForURL(app);
+  await page.locator("carmia-capture-bar").waitFor({ state: "attached" });
+  expect(await readRun()).toMatchObject({ index: 0, done: [], skipped: [] });
+  await expect.poll(() => barText(page)).toMatch(/Recapturing screen 3 \(1 of 3\)/);
+  expect(await inBar<string>(page, `(r) => r.querySelector(".snap").textContent`)).toBe("Recapture");
+  const n = uploads.length;
+  await page.waitForTimeout(700);
+  await page.keyboard.press("Control+Shift+C");
+  await expect.poll(() => recaptures.length).toBe(1);
+  expect(recaptures[0]!.id).toBe("cap1");
+  expect(recaptures[0]!.upload.html).toContain("Load the report");
+  expect(uploads.length).toBe(n); // not a new screen
+  await expect.poll(() => barText(page)).toMatch(/Screen 3 recaptured.*1 of 2 edits carried over; 1 couldn't be/);
+  await expect.poll(() => barText(page)).toMatch(/Recapturing screen 4 \(2 of 3\)/);
+  // Skip screen 4: on to screen 5 (its page opens).
+  await inBar(page, `(r) => [...r.querySelectorAll("button")].find((b) => b.textContent === "Skip").click()`);
+  await expect.poll(async () => (await readRun())?.index).toBe(2);
+  await page.locator("carmia-capture-bar").waitFor({ state: "attached" });
+  await expect.poll(() => barText(page).catch(() => "")).toMatch(/Recapturing screen 5 \(3 of 3\)/);
+  await page.waitForTimeout(700);
+  await page.keyboard.press("Control+Shift+C");
+  await expect.poll(() => recaptures.map((r) => r.id).join()).toBe("cap1,cap3");
+  expect(await readRun()).toMatchObject({ index: 3, skipped: ["cap2"], done: [{ id: "cap1" }, { id: "cap3" }] });
+  await expect.poll(() => barText(page)).toMatch(/2 screens recaptured.*Select Finish to compare them/);
+  // Nothing left: another capture is refused, not added.
+  await page.waitForTimeout(700);
+  await page.keyboard.press("Control+Shift+C");
+  await expect.poll(() => barText(page)).toMatch(/Every screen is done/);
+  expect(recaptures).toHaveLength(2);
+  // Finish: back to Carmia, on the collection's recapture review.
+  await inBar(page, `(r) => r.querySelector('[data-k="finish"]').click()`);
+  await page.waitForURL(`http://127.0.0.1:${C}/captures/col1/recapture`);
   await page.close();
 });
 

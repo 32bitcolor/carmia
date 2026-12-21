@@ -38,9 +38,11 @@ async function start(form: HTMLFormElement | null) {
   const url = (field?.value ?? "").trim();
   // The capture mode the page offers (radio buttons marked data-cf-capture-mode); click to capture if none.
   const mode = form?.querySelector<HTMLInputElement>("[data-cf-capture-mode]:checked")?.value as CaptureMode | undefined;
+  // Recapture: the screens to take again ("all", or capture ids), from the page's form.
+  const recapture = form?.querySelector<HTMLInputElement>("[data-cf-recapture]")?.value || undefined;
   delete root.dataset.cfCaptureError;
   root.dataset.cfCaptureState = "starting";
-  const r = (await chrome.runtime.sendMessage({ type: "page-start", collectionId, url, mode } satisfies ToWorker).catch(() => null)) as { ok: boolean; error?: string } | null;
+  const r = (await chrome.runtime.sendMessage({ type: "page-start", collectionId, url, mode, recapture } satisfies ToWorker).catch(() => null)) as { ok: boolean; error?: string } | null;
   if (!r?.ok) {
     root.dataset.cfCaptureState = "error";
     root.dataset.cfCaptureError = r?.error ?? "Carmia Capture didn't respond. Reload this page and try again.";

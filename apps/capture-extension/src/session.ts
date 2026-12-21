@@ -8,7 +8,7 @@
  */
 import { syncSessionScripts } from "./session-scripts";
 import { captureBlockedReason, isSafeImage, VIEWPORT_LIMITS } from "@carmia/capture";
-import type { CaptureMode, Connection, RawCapture, Session, SessionCapture, SessionMessage, ToBar } from "./protocol";
+import type { CaptureMode, CaptureResult, Connection, RawCapture, RecaptureItem, Session, SessionCapture, SessionMessage, ToBar } from "./protocol";
 import { isScreenshotMode } from "./protocol";
 import { accessGranted, badge, hasAccess, hasAllSites, originOf, requestAccess } from "./siteAccess";
 
@@ -114,20 +114,23 @@ interface CollectionInfo {
   name: string;
   count: number;
   viewport: { width: number; height: number };
-
+  /** Asked for with ?recapture=: the screens to take again. */
+  recapture?: RecaptureItem[];
 }
 
 /** Start capturing a tab into a collection: the collection's size and the organization's policy. */
-export async function beginSession(opts: { tabId: number; collectionId: string; mode: CaptureMode; fromPage?: boolean; navigateTo?: string }): Promise<{ ok: boolean; error?: string }> {
+export async function beginSession(opts: { tabId: number; collectionId: string; mode: CaptureMode; fromPage?: boolean; navigateTo?: string; recapture?: string }): Promise<{ ok: boolean; error?: string }> {
   const conn = await get<Connection>("connection");
   if (!conn) return { ok: false, error: "Carmia Capture isn't connected. Select its icon in Chrome's toolbar and connect it first." };
   let col: CollectionInfo, me: { policy?: Session["policy"] };
   try {
-    [col, me] = await Promise.all([api<CollectionInfo>(conn, `/api/captures/collections/${encodeURIComponent(opts.collectionId)}`), api<{ policy?: Session["policy"] }>(conn, "/api/captures/session")]);
+    [col, me] = await Promise.all([api<CollectionInfo>(conn, `/api/captures/collections/${encodeURIComponent(opts.collectionId)}${opts.recapture ? `?recapture=${encodeURIComponent(opts.recapture)}` : ""}`), api<{ policy?: Session["policy"] }>(conn, "/api/captures/session")]);
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Couldn't reach Carmia." };
   }
   const policy = me.policy ?? null;
+  const items = opts.recapture ? (col.recapture ?? []) : null;
+  if (items && !items.length) return { ok: false, error: "Those screens aren't in this collection any more." };
   if (opts.navigateTo) {
     const blocked = captureBlockedReason(opts.navigateTo, policy);
     if (blocked) return { ok: false, error: blocked };
@@ -141,8 +144,10 @@ export async function beginSession(opts: { tabId: number; collectionId: string; 
     paused: false,
     fromPage: opts.fromPage,
     captures: [],
-    collectionViewport: col.viewport,
+    // Recapturing: offer each screen's own size, so the new screen matches the old one.
+    collectionViewport: items ? items[0]!.viewport : col.viewport,
     policy,
+    ...(items ? { recapture: { items, index: 0, done: [], skipped: [] } } : {}),
     startedAt: new Date().toISOString(),
   };
   await chrome.storage.session.remove(["askedOrigins"]);
@@ -159,7 +164,7 @@ export async function beginSession(opts: { tabId: number; collectionId: string; 
 }
 
 /** A Carmia start page asked to capture: check it really is one, then turn that tab into the capture session. */
-export async function pageStart(m: { collectionId: string; url: string; mode?: CaptureMode }, sender: chrome.runtime.MessageSender) {
+export async function pageStart(m: { collectionId: string; url: string; mode?: CaptureMode; recapture?: string }, sender: chrome.runtime.MessageSender) {
   const conn = await get<Connection>("connection");
   if (!conn) return { ok: false, error: "Carmia Capture isn't connected. Select its icon in Chrome's toolbar and connect it first." };
   // The tab's URL, not sender.url: Carmia navigates in place (pushState), and sender.url keeps the page's first URL.
@@ -176,12 +181,52 @@ export async function pageStart(m: { collectionId: string; url: string; mode?: C
     return { ok: false, error: "Enter the address of the web app to capture, starting with https://." };
   }
   const mode: CaptureMode = m.mode && ["manual", "click", "screenshot", "click-screenshot"].includes(m.mode) ? m.mode : "click";
-  const r = await beginSession({ tabId, collectionId: m.collectionId, mode, fromPage: true, navigateTo: target.href });
+  const recapture = typeof m.recapture === "string" && /^[\w,-]{1,4000}$/.test(m.recapture) ? m.recapture : undefined;
+  const r = await beginSession({ tabId, collectionId: m.collectionId, mode, fromPage: true, navigateTo: target.href, recapture });
   if (!r.ok && /doesn't exist/.test(r.error ?? "")) return { ok: false, error: `This collection isn't in the Carmia account Carmia Capture is connected to (${conn.user?.email ?? conn.server}).` };
   return r;
 }
 
 /* ----------------------------------------------------------------------------- saving captures */
+
+/** Recapture upload's answer. */
+interface RecaptureAnswer {
+  id: string;
+  position: number;
+  edits: { total: number; carried: number; lost: unknown[] };
+}
+
+/** Where the next capture goes: a new screen in the collection, or the screen being recaptured. */
+export function uploadTarget(s: Session): { path: string; item: RecaptureItem | null } | { error: string } {
+  const r = s.recapture;
+  if (!r) return { path: `/api/captures/collections/${s.collectionId}/captures`, item: null };
+  const item = r.items[r.index];
+  if (!item) return { error: r.items.length === 1 ? "This screen is recaptured. Select Finish to compare it in Carmia." : "Every screen is done. Select Finish to compare them in Carmia." };
+  return { path: `/api/captures/${encodeURIComponent(item.id)}/recapture`, item };
+}
+
+/** A recapture was saved: move on to the next screen (and its size). */
+export async function recordRecapture(item: RecaptureItem, a: RecaptureAnswer): Promise<{ session: Session | null; recaptured: NonNullable<CaptureResult["recaptured"]> }> {
+  const recaptured = { position: item.position, carried: a.edits.carried, total: a.edits.total, lost: a.edits.lost.length };
+  const session = await mutate((s) => {
+    const r = s.recapture;
+    if (!r || r.items[r.index]?.id !== item.id) return;
+    r.done = [...r.done.filter((d) => d.id !== item.id), { id: item.id, ...recaptured }];
+    r.index++;
+    const next = r.items[r.index];
+    if (next) s.collectionViewport = next.viewport;
+  });
+  return { session, recaptured };
+}
+
+/** Save to wherever the session sends captures: a new screen, or the one being recaptured. */
+export async function uploadCapture(conn: Connection, s: Session, init: RequestInit) {
+  const t = uploadTarget(s);
+  if ("error" in t) throw new Error(t.error);
+  if (!t.item) return { kind: "new" as const, r: await api<{ id: string; position: number; count: number; kind?: "web" | "image"; clicked?: string | null }>(conn, t.path, init) };
+  const a = await api<RecaptureAnswer>(conn, t.path, init);
+  return { kind: "recapture" as const, ...(await recordRecapture(t.item, a)) };
+}
 
 /** Why this page can't be captured under the organization's policy, or null. */
 export const blockedReason = (s: Session, url: string) => captureBlockedReason(url, s.policy);
@@ -268,12 +313,19 @@ async function saveScreenshot(m: Extract<SessionMessage, { type: "save-screensho
     const { missing } = await api<{ missing: string[] }>(conn, "/api/captures/assets/check", json("POST", { sha256: [sha] }));
     if (missing.includes(sha)) await api(conn, `/api/captures/assets/${sha}`, { method: "PUT", headers: { "content-type": mime }, body: buf });
     const body = { format: "cf-capture/1", kind: "image", image: { sha256: sha, mime }, url: m.url, title: m.title, viewport: m.viewport, click: m.click, capturedAt: new Date().toISOString(), extension: VERSION };
-    const r = await api<{ id: string; position: number; count: number }>(conn, `/api/captures/collections/${s.collectionId}/captures`, json("POST", body));
-    const session = await recordCapture({ ...r, kind: "image" }, { ref: m.ref, url: m.url, title: m.title });
-    return { ok: true, count: r.count, session };
+    const up = await uploadCapture(conn, s, json("POST", body));
+    if (up.kind === "recapture") return { ok: true, session: up.session ?? undefined, recaptured: up.recaptured };
+    const session = await recordCapture({ ...up.r, kind: "image" }, { ref: m.ref, url: m.url, title: m.title });
+    return { ok: true, count: up.r.count, session };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "That screenshot didn't save." };
   }
+}
+
+/** Open a screen's page in the captured tab (recapture), if the organization allows that site. */
+async function goTo(s: Session, url: string) {
+  if (!/^https?:/.test(url) || captureBlockedReason(url, s.policy)) return;
+  await chrome.tabs.update(s.tabId, { url }).catch(() => {});
 }
 
 /* ----------------------------------------------------------------------------- ending */
@@ -284,7 +336,9 @@ async function end(s: Session, opts: { toCollection: boolean }) {
   await badge(s.tabId, false);
   const conn = await get<Connection>("connection");
   if (!conn || !opts.toCollection) return;
-  const url = `${conn.server}/captures/${s.collectionId}`;
+  // A recapture session ends where its new screens are compared: one screen's compare page, or the collection's list.
+  const done = s.recapture?.done ?? [];
+  const url = `${conn.server}/captures/${s.collectionId}${done.length === 1 ? `/${done[0]!.id}/recapture` : done.length ? "/recapture" : ""}`;
   // Started from a Carmia page: bring that tab back to the collection (an assistant keeps its tab).
   if (s.fromPage) await chrome.tabs.update(s.tabId, { url });
   else await chrome.tabs.create({ url, index: (await chrome.tabs.get(s.tabId).catch(() => null))?.index });
@@ -300,7 +354,7 @@ const fail = (error: string) => ({ ok: false, error });
  * handles those), and checks that bar messages come from the session's own tab.
  */
 export async function handleSessionMessage(m: { type: string }, sender: Sender): Promise<unknown> {
-  const msg = m as SessionMessage | { type: "session" } | { type: "set-click-to-capture"; on: boolean } | { type: "finish" } | { type: "page-start"; collectionId: string; url: string; mode?: CaptureMode };
+  const msg = m as SessionMessage | { type: "session" } | { type: "set-click-to-capture"; on: boolean } | { type: "finish" } | { type: "page-start"; collectionId: string; url: string; mode?: CaptureMode; recapture?: string };
   if (msg.type === "page-start") return pageStart(msg, sender);
   if (msg.type === "start") {
     // Only Carmia Capture's own pages (the popup) start sessions this way; web pages use page-start.
@@ -312,7 +366,7 @@ export async function handleSessionMessage(m: { type: string }, sender: Sender):
   const fromTab = sender.tab?.id;
   // Carmia Capture's own pages (the popup) may act on the session too; web pages only from the captured tab.
   if (msg.type === "session") return fromTab !== undefined && fromTab === s?.tabId ? s : null;
-  const known = ["set-click-to-capture", "finish", "set-mode", "pause", "grab", "save-screenshot", "thumbs", "update-capture", "delete-capture", "cancel", "resize", "session-flag", "request-access"];
+  const known = ["set-click-to-capture", "finish", "set-mode", "pause", "grab", "save-screenshot", "thumbs", "update-capture", "delete-capture", "cancel", "resize", "session-flag", "request-access", "recapture-skip", "recapture-goto"];
   if (!known.includes(msg.type)) return undefined;
   if (!s) return fail("No capture session is running.");
   const ownPage = !!sender.url?.startsWith(chrome.runtime.getURL(""));
@@ -327,6 +381,26 @@ export async function handleSessionMessage(m: { type: string }, sender: Sender):
         x.mode = msg.mode;
         x.paused = false;
       });
+    case "recapture-skip": {
+      const after = await mutate((x) => {
+        const r = x.recapture;
+        const item = r?.items[r.index];
+        if (!r || !item) return;
+        r.skipped = [...new Set([...r.skipped, item.id])];
+        r.index++;
+        const next = r.items[r.index];
+        if (next) x.collectionViewport = next.viewport;
+      });
+      const next = after?.recapture?.items[after.recapture.index];
+      if (next) await goTo(after!, next.url);
+      return after;
+    }
+    case "recapture-goto": {
+      const item = s.recapture?.items[s.recapture.index];
+      if (!item) return fail("There's no screen left to recapture.");
+      await goTo(s, item.url);
+      return s;
+    }
     case "pause":
       return mutate((x) => void (x.paused = msg.paused));
     case "grab":

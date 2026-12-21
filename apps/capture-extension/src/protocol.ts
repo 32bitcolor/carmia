@@ -38,6 +38,25 @@ export const CAPTURE_MODES: { id: CaptureMode; label: string; group: "Web captur
 export const isScreenshotMode = (m: CaptureMode) => m === "screenshot" || m === "click-screenshot";
 export const isClickMode = (m: CaptureMode) => m === "click" || m === "click-screenshot";
 
+/** A screen to take again (Recapture): its page, and the size it was taken at. */
+export interface RecaptureItem {
+  id: string;
+  position: number;
+  name: string;
+  url: string;
+  viewport: { width: number; height: number };
+  kind: "web" | "image";
+}
+
+/** A recapture session: the screens to take again, in order, and how far it got. */
+export interface RecaptureRun {
+  items: RecaptureItem[];
+  /** The screen the next capture replaces (items.length: all done). */
+  index: number;
+  done: { id: string; position: number; carried: number; total: number; lost: number }[];
+  skipped: string[];
+}
+
 /** A capture taken in this session, as the bar's list shows it. */
 export interface SessionCapture {
   id: string;
@@ -93,6 +112,8 @@ export interface Session {
   clickToCapture?: boolean;
   /** Started from a Carmia start page (Finish then returns this tab to the collection). */
   fromPage?: boolean;
+  /** Recapturing screens instead of adding new ones. */
+  recapture?: RecaptureRun;
   /** Captures taken in this session, oldest first. */
   captures: SessionCapture[];
   /** The collection's screen size (0×0: not set yet). */
@@ -127,7 +148,7 @@ export type ToWorker =
   | { type: "session" }
   | { type: "set-click-to-capture"; on: boolean }
   | { type: "finish" }
-  | { type: "page-start"; collectionId: string; url: string; mode?: CaptureMode }
+  | { type: "page-start"; collectionId: string; url: string; mode?: CaptureMode; recapture?: string }
   | SessionMessage;
 
 /** Session messages (handled in session.ts); each answers with the updated session, or { ok: false, error }. */
@@ -135,6 +156,9 @@ export type SessionMessage =
   | { type: "start"; tabId: number; collectionId: string; mode: CaptureMode; fromPopup?: boolean }
   | { type: "set-mode"; mode: CaptureMode }
   | { type: "pause"; paused: boolean }
+  /** Recapture: skip the current screen (and go to the next one's page), or go to the current one's page. */
+  | { type: "recapture-skip" }
+  | { type: "recapture-goto" }
   /** Take a picture of the visible tab now (the bar has hidden itself): for a screenshot capture, or a capture's thumbnail. */
   | { type: "grab"; ref: string; full: boolean }
   | { type: "save-screenshot"; ref: string; url: string; title: string; viewport: RawCapture["viewport"]; click: { x: number; y: number } | null }
@@ -156,4 +180,6 @@ export interface CaptureResult {
   /** Sites whose files couldn't be copied because Carmia Capture has no access to them. */
   needAccess?: string[];
   session?: Session;
+  /** A recapture was saved: which screen, and how many of its edits carried over. */
+  recaptured?: { position: number; carried: number; total: number; lost: number };
 }

@@ -16,7 +16,8 @@ export interface CaptureView {
  * iframe sandboxed without allow-scripts (nothing in it runs); allow-same-origin only lets this
  * component restore scroll positions, block navigation and find the anchor. Hover still works.
  */
-export function CaptureFrame({ capture, title, thumb = false, showAnchor = false, className = "" }: { capture: CaptureView; title: string; thumb?: boolean; showAnchor?: boolean; className?: string }) {
+/** `src`: another document of this capture to show (say, the recapture waiting: `/api/captures/<id>/render?recapture=1`). */
+export function CaptureFrame({ capture, title, thumb = false, showAnchor = false, className = "", src }: { capture: CaptureView; title: string; thumb?: boolean; showAnchor?: boolean; className?: string; src?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const [scale, setScale] = useState(0);
@@ -53,7 +54,7 @@ export function CaptureFrame({ capture, title, thumb = false, showAnchor = false
         <iframe
           ref={frame}
           title={title}
-          src={`/api/captures/${capture.id}/render?v=${capture.version}`}
+          src={src ?? `/api/captures/${capture.id}/render?v=${capture.version}`}
           sandbox="allow-same-origin"
           loading="lazy"
           tabIndex={thumb ? -1 : undefined}

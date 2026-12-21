@@ -24,6 +24,7 @@ select.mode { all: unset; cursor: pointer; padding: 7px 26px 7px 9px; border-rad
 select.mode option, select.mode optgroup { color: #16181d; background: #fff; }
 .snap { padding: 7px 12px; background: #1a7a72; color: #fff; } .snap:hover { background: #22918a; }
 .count { font-variant-numeric: tabular-nums; }
+.recap { padding: 5px 9px; border-radius: 999px; background: #134f4b; color: #e6f3f1; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .done { padding: 7px 12px; background: #fff; color: #0b3b39; } .done:hover { background: #f0f5f4; }
 .x { padding: 7px; color: #cfe7e3; } .x:hover { background: rgba(255,255,255,.1); }
 

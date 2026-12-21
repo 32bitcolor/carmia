@@ -1348,7 +1348,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
   const noViewers = () => (user.role === "VIEWER" ? fail("Your role is Viewer: you can look at captures but not change them.") : null);
   const captureUrl = (collectionId: string, captureId?: string) => `${PUBLIC_URL}/captures/${collectionId}${captureId ? `/${captureId}` : ""}`;
   const CAPTURES_HELP =
-    "Screens are captured in the person's own Chrome with the Carmia Capture extension (help: /help/web-captures); this server can't take them. If you can operate their Chrome (Claude in Chrome) and the extension is installed and connected, open the collection's capture_link, select \"Start capturing\" (the tab opens the app with a capture bar at the bottom), then use the app: every click captures the screen before it and marks what was clicked; Ctrl+Shift+C (or Alt+Shift+C) captures without clicking (an open menu), and Shift+click captures and marks an element without clicking it; select Finish on the bar when done (the captures are already saved). If the page is still loading when you click, the bar holds the click until it has loaded, captures, then hands the click on. The first time a site is captured, Chrome may ask the person to grant Carmia Capture access to it (a \"Grant site access\" tab): they must allow it themselves. Otherwise give the person the capture_link.";
+    "Screens are captured in the person's own Chrome with the Carmia Capture extension (help: /help/web-captures); this server can't take them. If you can operate their Chrome (Claude in Chrome) and the extension is installed and connected, open the collection's capture_link, select \"Start capturing\" (the tab opens the app with a capture bar at the bottom), then use the app: every click captures the screen before it and marks what was clicked; Ctrl+Shift+C (or Alt+Shift+C) captures without clicking (an open menu), and Shift+click captures and marks an element without clicking it; select Finish on the bar when done (the captures are already saved). If the page is still loading when you click, the bar holds the click until it has loaded, captures, then hands the click on. The first time a site is captured, Chrome may ask the person to grant Carmia Capture access to it (a \"Grant site access\" tab): they must allow it themselves. Otherwise give the person the capture_link. To keep screens current when the app changes, recapture them: open a screen's recapture_link (or the collection's recapture_all_link), select \"Start recapturing\", make the page look the way the screen did, select Recapture on the bar (or Ctrl+Shift+C), then Finish. Each new screen keeps the old one's edits where their elements are found again, and waits to be compared: check it with get_recapture, then keep_recapture or discard_recapture (or let the person compare in Carmia).";
   const captureLink = (collectionId: string) => `${PUBLIC_URL}/captures/${collectionId}/capture`;
 
   tool(
@@ -1364,7 +1364,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "get_capture_collection",
     { title: "Get capture collection", description: "A collection's screens in order: each screen's page, and what the person clicked next (the walkthrough's steps). Look at a screen with view_capture. capture_link starts capturing more into it.", inputSchema: { collection_id: z.string() }, annotations: { readOnlyHint: true } },
     async ({ collection_id }: { collection_id: string }) => {
-      const col = await prisma.webCaptureCollection.findUnique({ where: { id: collection_id }, include: { createdBy: { select: { name: true } }, captures: { orderBy: { position: "asc" }, select: { id: true, position: true, name: true, url: true, title: true, click: true, version: true, viewport: true, kind: true, stepText: true, stepType: true } } } });
+      const col = await prisma.webCaptureCollection.findUnique({ where: { id: collection_id }, include: { createdBy: { select: { name: true } }, captures: { orderBy: { position: "asc" }, select: { id: true, position: true, name: true, url: true, title: true, click: true, version: true, viewport: true, kind: true, stepText: true, stepType: true, recapture: true } } } });
       if (!col) return fail(`No capture collection with id ${collection_id}. Use list_capture_collections.`);
       const { captureHtml, describeElement } = await import("../web-captures");
       const screens = await Promise.all(
@@ -1372,10 +1372,10 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
           const click = c.click as { cf: string; x: number; y: number } | null;
           const html = click?.cf ? await captureHtml(c.id) : null;
           const clicked_next = !click ? null : click.cf ? { element: (html && describeElement(html, click.cf)) ?? "an element", cf: click.cf } : { element: "a point on the screenshot", at: [click.x, click.y] };
-          return { id: c.id, step: c.position, name: c.name, kind: c.kind === "image" ? "screenshot" : "web", step_text: c.stepText || undefined, step_type: c.stepText ? c.stepType : undefined, page_url: c.url, page_title: c.title || undefined, viewport: c.viewport, clicked_next, version: c.version, url: captureUrl(col.id, c.id) };
+          return { id: c.id, step: c.position, name: c.name, kind: c.kind === "image" ? "screenshot" : "web", step_text: c.stepText || undefined, step_type: c.stepText ? c.stepType : undefined, page_url: c.url, page_title: c.title || undefined, viewport: c.viewport, clicked_next, version: c.version, url: captureUrl(col.id, c.id), recapture_link: `${captureLink(col.id)}?recapture=${c.id}`, recapture_waiting: c.recapture !== null || undefined };
         }),
       );
-      return ok({ id: col.id, name: col.name, app_url: col.appUrl || undefined, captured_by: col.createdBy.name, screens, url: captureUrl(col.id), capture_link: captureLink(col.id) });
+      return ok({ id: col.id, name: col.name, app_url: col.appUrl || undefined, captured_by: col.createdBy.name, screens, url: captureUrl(col.id), capture_link: captureLink(col.id), recapture_all_link: `${captureLink(col.id)}?recapture=all` });
     },
   );
 
@@ -1384,29 +1384,32 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     {
       title: "View capture",
       description: "Look at a captured screen as the person saw it: an image (the element clicked next outlined in coral, unless show_click is false) and an outline of what's visible, one line per element: its data-cf id, kind, text and box [x, y, width, height] in the screen's pixels. The ids name elements exactly, for describing steps and for edits. After editing, look again to check the result: draft true shows the staged (unpublished) edits, version an earlier version. Dates kept up to date show today's dates and scroll settings are applied, as viewers see them.",
-      inputSchema: { capture_id: z.string(), show_click: z.boolean().default(true), version: z.number().int().positive().optional().describe("An earlier version (default: the latest)"), draft: z.boolean().default(false).describe("Show the draft: the latest version with the staged edits applied") },
+      inputSchema: { capture_id: z.string(), show_click: z.boolean().default(true), version: z.number().int().positive().optional().describe("An earlier version (default: the latest)"), draft: z.boolean().default(false).describe("Show the draft: the latest version with the staged edits applied"), recapture: z.boolean().default(false).describe("Show the recapture waiting to be kept (with its carried-over edits)") },
       annotations: { readOnlyHint: true },
     },
-    async ({ capture_id, show_click, version, draft }: { capture_id: string; show_click: boolean; version?: number; draft: boolean }) => {
+    async ({ capture_id, show_click, version, draft, recapture }: { capture_id: string; show_click: boolean; version?: number; draft: boolean; recapture: boolean }) => {
       const cap = await prisma.webCapture.findUnique({ where: { id: capture_id }, include: { collection: { select: { id: true, name: true } } } });
       if (!cap) return fail(`No capture with id ${capture_id}. Use get_capture_collection to find screen ids.`);
       const { captureHtml, describeElement, inlinedCapture } = await import("../web-captures");
       const { snapshotCapture } = await import("../renderer");
-      if (draft && version) return fail("Pass either draft or version, not both.");
+      if ([draft, !!version, recapture].filter(Boolean).length > 1) return fail("Pass only one of draft, version and recapture.");
+      const waiting = recapture ? (await import("../capture-recapture")).pendingOf(cap.recapture) : null;
+      if (recapture && !waiting) return fail("Nothing is waiting for this screen. Recapture it first (its recapture_link from get_capture_collection).");
       const staged = draft ? await (await import("../capture-edits")).draftHtml(capture_id) : null;
       if (draft && !staged?.draft?.ops.length) return fail("This capture has no draft. Stage edits with save_capture_draft.");
-      const html = staged ? staged.html : await captureHtml(capture_id, version);
+      const html = waiting ? await (await import("../web-captures")).getHtml(waiting.key) : staged ? staged.html : await captureHtml(capture_id, version);
       if (!html) return fail(version ? `This capture has no version ${version} (latest is ${cap.version}).` : "This capture's page is missing.");
-      const click = cap.click as { cf: string } | null;
-      const vp = cap.viewport as { width: number; height: number };
+      const click = (waiting ? waiting.click : cap.click) as { cf: string } | null;
+      const vp = (waiting ? waiting.viewport : cap.viewport) as { width: number; height: number };
       const { forSnapshot } = await import("@carmia/capture/server");
       const view = forSnapshot(html);
-      const scroll = [...(Array.isArray(cap.scroll) ? (cap.scroll as { cf: string; x: number; y: number }[]) : []), ...view.scroll];
+      const baseScroll = waiting ? waiting.scroll : cap.scroll;
+      const scroll = [...(Array.isArray(baseScroll) ? (baseScroll as { cf: string; x: number; y: number }[]) : []), ...view.scroll];
       const shot = await snapshotCapture({ html: await inlinedCapture(view.html), viewport: vp, scroll, mark: show_click && click?.cf ? click.cf : null });
       const lines = shot.outline.slice(0, 300).map((o) => `#${o.cf} ${o.kind} “${o.text}” [${o.box.join(", ")}]`);
       const clicked = click?.cf ? describeElement(html, click.cf) : null;
       const head = [
-        `Step ${cap.position} of "${cap.collection.name}": ${cap.name} (version ${version ?? cap.version}${staged ? ` + draft of ${staged.draft!.ops.length} edits${staged.skipped.length ? `, ${staged.skipped.length} skipped` : ""}` : ""})`,
+        `Step ${cap.position} of "${cap.collection.name}": ${cap.name} (${waiting ? `recapture waiting, ${waiting.ops.length} of ${waiting.total} edits carried over` : `version ${version ?? cap.version}`}${staged ? ` + draft of ${staged.draft!.ops.length} edits${staged.skipped.length ? `, ${staged.skipped.length} skipped` : ""}` : ""})`,
         `Page: ${cap.url} (${vp.width}×${vp.height})`,
         clicked ? `Clicked next: ${clicked} (#${click!.cf})${shot.marked ? `, at [${shot.marked.join(", ")}]` : " (not on screen)"}` : "No click recorded for this screen (captured with the Capture button).",
         `Open in Carmia: ${captureUrl(cap.collection.id, cap.id)}`,
@@ -1712,6 +1715,55 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       } catch (err) {
         return editFail(err);
       }
+    },
+  );
+
+  tool(
+    "get_recapture",
+    {
+      title: "Get a capture's waiting recapture",
+      description: "The recapture waiting on a screen (taken with its recapture_link): when and by whom, how many of its edits carried over to the new screen, and which didn't (their element is gone). Look at it with view_capture(capture_id, recapture: true); compare_url opens the side-by-side compare in Carmia. Then keep_recapture or discard_recapture.",
+      inputSchema: { capture_id: z.string() },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ capture_id }: { capture_id: string }) => {
+      const cap = await findCapture(capture_id);
+      const { pendingOf, recaptureSummary } = await import("../capture-recapture");
+      const row = await prisma.webCapture.findUnique({ where: { id: capture_id }, select: { recapture: true, collectionId: true, version: true } });
+      const p = pendingOf(row?.recapture);
+      if (!p) return ok({ waiting: false, recapture_link: `${captureLink(cap.collectionId)}?recapture=${capture_id}` }, "Nothing is waiting. Recapture the screen with its recapture_link.");
+      return ok({ ...recaptureSummary(p), stale: p.base !== row!.version || undefined, compare_url: `${PUBLIC_URL}/captures/${cap.collectionId}/${capture_id}/recapture` });
+    },
+  );
+
+  tool(
+    "keep_recapture",
+    { title: "Keep a recapture", description: "Make the screen's waiting recapture (with its carried-over edits) the current version. The old version stays in the history (restore_capture_version undoes this).", inputSchema: { capture_id: z.string() } },
+    async ({ capture_id }: { capture_id: string }) => {
+      const denied = noViewers();
+      if (denied) return denied;
+      const cap = await findCapture(capture_id);
+      try {
+        const { keepRecapture } = await import("../capture-recapture");
+        const r = await keepRecapture(user, capture_id);
+        await audit(user, "webcapture.recapture-kept", { type: "capture", id: capture_id, label: cap.name }, { via: agent, version: r.version });
+        return ok({ version: r.version }, `Kept the recapture as version ${r.version}.`);
+      } catch (err) {
+        return editFail(err);
+      }
+    },
+  );
+
+  tool(
+    "discard_recapture",
+    { title: "Discard a recapture", description: "Throw away the screen's waiting recapture; the screen stays as it is.", inputSchema: { capture_id: z.string() } },
+    async ({ capture_id }: { capture_id: string }) => {
+      const denied = noViewers();
+      if (denied) return denied;
+      await findCapture(capture_id);
+      const { discardRecapture } = await import("../capture-recapture");
+      const gone = await discardRecapture(capture_id);
+      return ok({ discarded: gone }, gone ? "Discarded the recapture." : "Nothing was waiting.");
     },
   );
 

@@ -65,3 +65,4 @@ export function findCf(doc: Document | ShadowRoot, cf: string): Element | null {
   }
   return null;
 }
+export * from "./reanchor";

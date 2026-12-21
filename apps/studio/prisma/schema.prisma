@@ -1410,6 +1410,8 @@ model WebCapture {
   stepText     String               @default("")
   stepType     String               @default("tooltip")
   version      Int                  @default(1)
+  /// A recapture waiting to be kept or discarded (lib/capture-recapture.ts `PendingRecapture`). Null = none.
+  recapture    Json?
   /// The capture editor's autosaved draft (docs/capture/EDITOR-CONTRACT.md): ops on top of version draftBase. Null = no draft.
   draftOps       Json?
   draftBase      Int?
@@ -1440,8 +1442,11 @@ model WebCaptureVersion {
   bytes       Int
   /// "capture" (from the extension), "edit" (the editor or an assistant), "restore" (a copy of an earlier version) or "recapture".
   source      String       @default("capture")
-  /// The edit operations that produced this version from the previous one (Phase 1).
+  /// The edit operations that produced this version from the previous one (Phase 1). For "recapture": every
+  /// edit carried over, applied to the new capture `baseKey`.
   ops         Json         @default("[]")
+  /// "recapture" only: the new capture as taken, before the edits (what the next recapture matches against).
+  baseKey     String?
   createdById String
   createdBy   User         @relation(fields: [createdById], references: [id])
   createdAt   DateTime     @default(now())

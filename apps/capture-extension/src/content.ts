@@ -118,7 +118,8 @@ function start() {
       if (!r.ok) say(r.error ?? "That capture didn't save.", true);
       else {
         if (r.session) bar.setSession(r.session);
-        bar.say(r.missingAssets ? `Captured (${r.missingAssets} file${r.missingAssets === 1 ? "" : "s"} couldn't be copied)` : "Captured");
+        if (r.recaptured) bar.recaptured(r.recaptured, r.missingAssets ?? 0);
+        else bar.say(r.missingAssets ? `Captured (${r.missingAssets} file${r.missingAssets === 1 ? "" : "s"} couldn't be copied)` : "Captured");
         offerAccess(r.needAccess);
       }
     } catch {
@@ -157,7 +158,8 @@ function start() {
       if (!r.ok) say(r.error ?? "That screenshot didn't save.", true);
       else {
         if (r.session) bar.setSession(r.session);
-        bar.say("Screenshot captured");
+        if (r.recaptured) bar.recaptured(r.recaptured, 0);
+        else bar.say("Screenshot captured");
       }
     } catch {
       say("Carmia Capture stopped responding. Reload the page and try again.", true);

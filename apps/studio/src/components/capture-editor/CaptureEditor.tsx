@@ -624,6 +624,7 @@ export function CaptureEditor({ capture, captures, initialVersions }: { capture:
         onVersions={() => setPanel(panel === "versions" ? null : "versions")}
         onShortcuts={() => setConfirm({ kind: "shortcuts" })}
         onReselect={() => setConfirm({ kind: "reselect" })}
+        onRecapture={() => leave(`/captures/${capture.collectionId}/capture?recapture=${id}`)}
         onManage={() => leave(`/captures/${capture.collectionId}`)}
         onPublish={publishNow}
         onDiscard={() => setConfirm({ kind: "discard" })}
@@ -830,6 +831,7 @@ function TopBar({
   onVersions,
   onShortcuts,
   onReselect,
+  onRecapture,
   onManage,
   onPublish,
   onDiscard,
@@ -852,6 +854,7 @@ function TopBar({
   onVersions: () => void;
   onShortcuts: () => void;
   onReselect: () => void;
+  onRecapture: () => void;
   onManage: () => void;
   onPublish: () => void;
   onDiscard: () => void;
@@ -938,7 +941,7 @@ function TopBar({
           {menu === "swap" && (
             <div ref={swapRef} role="menu" aria-label="Swap capture" className={`absolute top-10 right-0 w-60 ${menuBox}`}>
               <MenuItem icon={<Replace size={15} />} label="Reselect capture" onSelect={() => (setMenu(null), onReselect())} />
-              <MenuItem icon={<RefreshCw size={15} />} label="Recapture" hint="Soon" disabled />
+              <MenuItem icon={<RefreshCw size={15} />} label="Recapture" title="Take this screen again; its edits carry over" onSelect={() => (setMenu(null), onRecapture())} />
               <MenuItem icon={<ArrowLeftRight size={15} />} label="Manage all captures" onSelect={() => (setMenu(null), onManage())} />
             </div>
           )}

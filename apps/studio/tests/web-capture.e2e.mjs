@@ -496,6 +496,50 @@ await cp.waitForURL(`${base}/captures/${made.id}`, { timeout: 15_000 });
 check(true, "Finish brings the same tab back to the collection");
 await cp.close();
 
+// 5b. Recapture: a screen with edits is taken again; its edits carry over to the new screen; compare, then keep.
+{
+  const target = (await screens()).find((x) => x.kind === "web" && x.page_url === `http://127.0.0.1:${A}/`);
+  check(!!target && target.recapture_link?.endsWith(`/captures/${made.id}/capture?recapture=${target?.id}`), "each screen has a recapture_link", JSON.stringify(target));
+  const h = await (await api(`/api/captures/${target.id}/render`)).text();
+  const h1 = /<h1[^>]*\bdata-cf="(\d+)"/.exec(h)?.[1];
+  const h2 = /<h2[^>]*\bdata-cf="(\d+)"/.exec(h)?.[1];
+  const json = (method, body) => ({ method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  await api(`/api/captures/${target.id}/draft`, json("PUT", { baseVersion: target.version, ops: [{ op: "TEXT", id: h1, text: "Recaptured heading" }, { op: "HIDE", id: h2, hidden: true }] }));
+  const pub = await (await api(`/api/captures/${target.id}/publish`, { method: "POST" })).json();
+  check(pub.version === target.version + 1, "two edits published on the screen", JSON.stringify(pub));
+  const before = await count();
+  await cp.goto(`${base}/captures/${made.id}/capture?recapture=${target.id}`);
+  await cp.getByText(/Carmia Capture [\d.]+ is ready/).waitFor();
+  check(/Recapture screen \d+/.test(await cp.locator("h1").textContent()) && (await cp.locator('input[data-cf-capture-mode][value="manual"]').isChecked()), "recapture start page: the screen, manual capture");
+  if (shots) await cp.screenshot({ path: `${shots}/recapture-start.png` });
+  await cp.getByRole("button", { name: /Start recapturing/ }).click();
+  await cp.waitForURL(`http://127.0.0.1:${A}/`, { timeout: 15_000 });
+  await cp.locator("carmia-capture-bar").waitFor({ state: "attached", timeout: 10_000 });
+  check(/Recapturing screen \d+/.test(await waitBar(cp, /Recapturing screen/)), "the bar says which screen is being recaptured");
+  if (shots) await cp.screenshot({ path: `${shots}/recapture-bar.png` });
+  await cp.waitForTimeout(800);
+  await barClick(cp, ".snap");
+  check(/recaptured.*2 of 2 edits carried over/.test(await waitBar(cp, /edits carried over/, 20_000)), "Recapture: both edits carried over");
+  const st = await (await api(`/api/captures/${target.id}/recapture`)).json();
+  check(st.waiting && st.edits?.carried === 2 && st.edits.total === 2 && !st.edits.lost.length, "a recapture waits, with its edits", JSON.stringify(st));
+  check((await count()) === before, "recapture doesn't add a screen");
+  const ph = await (await api(`/api/captures/${target.id}/render?recapture=1`)).text();
+  check(ph.includes("Recaptured heading") && /<h2[^>]*data-cf-hidden/.test(ph), "the new screen carries the edits");
+  await barClick(cp, '[data-k="finish"]');
+  await cp.waitForURL(`${base}/captures/${made.id}/${target.id}/recapture`, { timeout: 15_000 }).catch(() => {});
+  check(cp.url() === `${base}/captures/${made.id}/${target.id}/recapture`, "Finish opens the comparison", cp.url());
+  check(await cp.getByText("2 of 2 edits carried over.").isVisible(), "the comparison lists the edits");
+  await cp.getByRole("radio", { name: "Slider" }).click();
+  await cp.waitForTimeout(1500);
+  if (shots) await cp.screenshot({ path: `${shots}/recapture-compare.png`, fullPage: true });
+  await cp.getByRole("radio", { name: "Side by side" }).click();
+  await cp.getByRole("button", { name: "Keep new screen" }).click();
+  await cp.waitForURL(`${base}/captures/${made.id}/${target.id}`, { timeout: 15_000 }).catch(() => {});
+  const es = await (await api(`/api/captures/${target.id}/edit`)).json();
+  check(es.capture?.version === target.version + 2 && es.versions?.[0]?.source === "recapture", "Keep makes it a new version (source recapture)", JSON.stringify({ v: es.capture?.version, s: es.versions?.[0]?.source }));
+  const kept = await (await api(`/api/captures/${target.id}/render`)).text();
+  check(kept.includes("Recaptured heading") && !(await (await api(`/api/captures/${target.id}/recapture`)).json()).waiting, "the kept screen has the edits; nothing waits");
+}
 // 6. Site access: a copy with access to Carmia only (as after connecting) asks for a new site when a session starts.
 {
   const ctx2 = await launch(extWith([`${new URL(base).origin}/*`]));

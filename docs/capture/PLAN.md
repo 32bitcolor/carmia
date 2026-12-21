@@ -158,13 +158,14 @@ The editor is full-screen, modeled on Navattic's.
 - unit tests for every op (apply and idempotence);
 - an editor e2e that selects, edits, undoes, reloads and restores a version.
 
-### Phase 2: keep screenshots current (next)
+### Phase 2: keep screenshots current (Recapture built 2026-12-20, extension 0.5.0)
 
 - **Recapture** one capture: the extension opens the capture's URL in a tab with the bar; Capture replaces it as a new version.
   - The capture's edits (text, hide, blur, redact, images…) are re-applied to the new version; edits whose elements are gone are listed, not silently dropped.
   - A **Compare** view (old and new side by side) before keeping it; Undo restores the previous version.
 - **Recapture all** in a collection: walk its screens in order, one recapture each, with Skip.
-- Later: captures placed in courses, so a recapture updates every course that shows it.
+- Built: start page `?recapture=<id|all>`, bar progress/Skip/Go to its page, `POST /api/captures/:id/recapture` (pending on `WebCapture.recapture`), `reanchorOps` (packages/capture/src/reanchor.ts), compare page (side by side, slider), Review recaptures with Keep all, editor Swap capture → Recapture, MCP get/keep/discard_recapture and view_capture `recapture: true`.
+- Next: captures placed in courses, so a recapture updates every course that shows it.
 
 ### Phase 3: collection-wide and AI (not scheduled)
 

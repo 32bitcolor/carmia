@@ -14,7 +14,7 @@ import { getFile, mentionedResources, watchResources } from "./resources";
 import { absoluteCssUrls } from "./serialize";
 import { injectFidelity, syncSessionScripts, watchSessionScripts } from "./session-scripts";
 import { getSettings } from "./settings";
-import { blockedReason, configureSession, handleSessionMessage, onSessionTabLoaded, readSession, recordCapture } from "./session";
+import { blockedReason, configureSession, handleSessionMessage, onSessionTabLoaded, readSession, recordCapture, uploadCapture, uploadTarget } from "./session";
 import { originsWithoutAccess } from "./siteAccess";
 
 const sessionTab = async () => (await get<Session>("session"))?.tabId;
@@ -63,6 +63,8 @@ async function save(raw: RawCapture, tabId: number): Promise<CaptureResult> {
   if (!conn || !session) return { ok: false, error: "Connect to Carmia and start a capture session first." };
   const blocked = blockedReason(session, raw.url);
   if (blocked) return { ok: false, error: blocked };
+  const target = uploadTarget(session);
+  if ("error" in target) return { ok: false, error: target.error };
 
   const settings = await getSettings();
   const log = new CaptureLog();
@@ -136,15 +138,19 @@ async function save(raw: RawCapture, tabId: number): Promise<CaptureResult> {
       capturedAt: raw.capturedAt,
       extension: VERSION,
     };
-    const r = await api<{ id: string; position: number; count: number; kind?: "web"; clicked?: string | null }>(conn, `/api/captures/collections/${session.collectionId}/captures`, {
+    const up = await uploadCapture(conn, session, {
       method: "POST",
       headers: { "content-type": "application/json", "content-encoding-cf": "gzip" },
       body: await gzip(JSON.stringify(body)),
     });
-    const after = await recordCapture(r, raw);
-    log.add("saved", { count: r.count });
     if (settings.verbose) await writeDebugBundle(tabId, rawHtml, log).catch((e) => console.warn("Carmia Capture: debug bundle", e));
-    return { ok: true, count: r.count, missingAssets: missing, needAccess, session: after ?? undefined };
+    if (up.kind === "recapture") {
+      log.add("recaptured", up.recaptured);
+      return { ok: true, missingAssets: missing, needAccess, session: up.session ?? undefined, recaptured: up.recaptured };
+    }
+    const after = await recordCapture(up.r, raw);
+    log.add("saved", { count: up.r.count });
+    return { ok: true, count: up.r.count, missingAssets: missing, needAccess, session: after ?? undefined };
   } catch (e) {
     log.add("failed", String(e));
     if (settings.verbose) await writeDebugBundle(tabId, rawHtml, log).catch(() => {});

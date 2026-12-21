@@ -17,7 +17,10 @@ const MODES = [
   { id: "click-screenshot", label: "Click to screenshot", help: "A picture of the visible area on each click." },
 ] as const;
 
-export function StartCapture({ collectionName, defaultUrl }: { collectionName: string; defaultUrl: string }) {
+/** Recapture needs Carmia Capture 0.5 or later. */
+const recaptureReady = (v: string | null) => !!v && Number(v.split(".")[0]) * 1000 + Number(v.split(".")[1]) >= 5;
+
+export function StartCapture({ collectionName, defaultUrl, recapture }: { collectionName: string; defaultUrl: string; recapture?: { value: string; label: string; kind: string } }) {
   const [ext, setExt] = useState<string | null>(null);
   const [state, setState] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -38,11 +41,15 @@ export function StartCapture({ collectionName, defaultUrl }: { collectionName: s
   }, []);
 
   const starting = state === "starting";
+  const old = !!recapture && !!ext && !recaptureReady(ext);
+  // Recapturing: set the page up the way it was, then capture (a click would capture before you're there).
+  const defaultMode = recapture ? (recapture.kind === "image" ? "screenshot" : "manual") : "click";
   return (
     <div className="space-y-5">
       <form onSubmit={(e) => e.preventDefault()} className="space-y-3 rounded-2xl border border-line bg-white p-5 shadow-sm">
+        {recapture && <input type="hidden" data-cf-recapture="" value={recapture.value} />}
         <label htmlFor="cf-capture-url" className="block text-sm font-semibold">
-          Web app to capture
+          {recapture ? "Page to open first" : "Web app to capture"}
         </label>
         <input id="cf-capture-url" data-cf-capture-url="" type="url" required defaultValue={defaultUrl} placeholder="https://app.example.com" className="field" autoComplete="url" />
         <fieldset className="space-y-2">
@@ -50,10 +57,10 @@ export function StartCapture({ collectionName, defaultUrl }: { collectionName: s
           <div className="grid gap-2 sm:grid-cols-2">
             {MODES.map((m) => (
               <label key={m.id} className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line p-3 text-sm has-[:checked]:border-accent has-[:checked]:ring-1 has-[:checked]:ring-accent">
-                <input type="radio" name="cf-capture-mode" value={m.id} data-cf-capture-mode="" defaultChecked={m.id === "click"} className="mt-0.5" />
+                <input type="radio" name="cf-capture-mode" value={m.id} data-cf-capture-mode="" defaultChecked={m.id === defaultMode} className="mt-0.5" />
                 <span>
                   <span className="font-medium">{m.label}</span>
-                  {m.id === "click" && <span className="ml-1.5 text-[12px] text-ink-3">(recommended)</span>}
+                  {m.id === defaultMode && <span className="ml-1.5 text-[12px] text-ink-3">(recommended)</span>}
                   <span className="block text-[12.5px] text-ink-2">{m.help}</span>
                 </span>
               </label>
@@ -62,11 +69,19 @@ export function StartCapture({ collectionName, defaultUrl }: { collectionName: s
           <p className="text-[12.5px] text-ink-3">Video recording is coming later.</p>
         </fieldset>
         <p className="text-[13px] text-ink-3">
-          Opens in this tab with the capture bar. Select <strong>Finish</strong> on the bar to come back here.
+          {recapture ? (
+            <>
+              Opens in this tab with the capture bar. Make each screen look the way it did, then select <strong>Recapture</strong> on the bar. Select <strong>Finish</strong> to compare the new screens with the old ones.
+            </>
+          ) : (
+            <>
+              Opens in this tab with the capture bar. Select <strong>Finish</strong> on the bar to come back here.
+            </>
+          )}
         </p>
-        <button type="submit" data-cf-capture-start="" className="btn-primary" disabled={!ext || starting} aria-describedby="cf-capture-status">
+        <button type="submit" data-cf-capture-start="" className="btn-primary" disabled={!ext || starting || old} aria-describedby="cf-capture-status">
           {starting && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-          Start capturing into “{collectionName}”
+          {recapture ? `Start recapturing ${recapture.label}` : `Start capturing into “${collectionName}”`}
         </button>
       </form>
       <div id="cf-capture-status" role="status" aria-live="polite" className="text-sm">
@@ -74,6 +89,11 @@ export function StartCapture({ collectionName, defaultUrl }: { collectionName: s
           <p className="flex items-start gap-2 text-red-700">
             <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             {error}
+          </p>
+        ) : old ? (
+          <p className="flex items-start gap-2 text-red-700">
+            <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            Carmia Capture {ext} can’t recapture. Download the latest version, unzip it over the old one, and reload it in chrome://extensions.
           </p>
         ) : ext ? (
           <p className="flex items-center gap-2 text-ink-2">

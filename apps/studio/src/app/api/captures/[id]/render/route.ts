@@ -1,12 +1,15 @@
 import { cspFor } from "@carmia/capture";
 import { draftHtml } from "@/lib/capture-edits";
-import { captureCaller, renderedCapture, renderStored } from "@/lib/web-captures";
+import { pendingOf } from "@/lib/capture-recapture";
+import { prisma } from "@/lib/db";
+import { captureCaller, getHtml, renderedCapture, renderStored } from "@/lib/web-captures";
 
 /**
  * A capture's document for viewers (the studio's capture pages). Loaded in an iframe sandboxed without
  * allow-scripts; the CSP below (and the <meta> one inside) allows no script and no outside request.
  *   GET /api/captures/<id>/render[?v=<version>]   a version (default: the current one)
  *   GET /api/captures/<id>/render?draft=1          the current version with the editor's draft applied
+ *   GET /api/captures/<id>/render?recapture=1      the recapture waiting to be kept (with its edits carried over)
  */
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
@@ -14,7 +17,14 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   if (c instanceof Response) return new Response("Not found", { status: 404 });
   const q = new URL(req.url).searchParams;
   const v = Number(q.get("v") ?? "") || undefined;
-  const html = await c.run(async () => (q.get("draft") === "1" ? renderStored((await draftHtml(id).catch(() => null))?.html ?? null) : renderedCapture(id, v)));
+  const html = await c.run(async () => {
+    if (q.get("draft") === "1") return renderStored((await draftHtml(id).catch(() => null))?.html ?? null);
+    if (q.get("recapture") === "1") {
+      const p = pendingOf((await prisma.webCapture.findUnique({ where: { id }, select: { recapture: true } }))?.recapture);
+      return renderStored(p && (await getHtml(p.key)));
+    }
+    return renderedCapture(id, v);
+  });
   if (!html) return new Response("Not found", { status: 404 });
   return new Response(html, {
     headers: {
