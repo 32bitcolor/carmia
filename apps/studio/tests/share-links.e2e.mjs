@@ -79,13 +79,15 @@ try {
   await learner.close();
 
   /* ------------------------------------------------------------ analytics notice and opt-out (Rise) */
-  const learnersNow = async () => (await call("list_share_links", { course_id: course.id })).find((l) => l.id === open.id).results.learners;
+  // Its own link, so these visits don't change the counts checked below.
+  const noticeLink = await call("create_share_link", { course_id: course.id, title: `Notice ${Date.now()}` });
+  const learnersNow = async () => (await call("list_share_links", { course_id: course.id })).find((l) => l.id === noticeLink.id).results?.learners ?? 0;
   const before = await learnersNow();
   const shy = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const sp = await shy.newPage();
   const posts = [];
   sp.on("request", (r) => r.method() === "POST" && /\/(events|answers|survey)$/.test(new URL(r.url()).pathname) && posts.push(r.url()));
-  await sp.goto(open.url);
+  await sp.goto(noticeLink.url);
   const notice = sp.locator(".cf-analytics");
   await notice.waitFor();
   check((await notice.textContent()).includes("anonymously"), "a share link says what it records");
@@ -98,26 +100,27 @@ try {
   await sp.locator(".cf-lesson-link[aria-current] .cf-ring__check").waitFor();
   await sleep(1500);
   check(posts.length === 0 && (await learnersNow()) === before, `a learner who declines sends no reports (${posts.length} sent)`);
-  await sp.goto(open.url);
+  await sp.goto(noticeLink.url);
   await sp.locator(".cf-analytics").waitFor();
   check((await sp.locator(".cf-analytics").textContent()).includes("isn't being recorded"), "the choice is remembered, and said, on the next visit");
   await shy.close();
   const gpcCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   await gpcCtx.addInitScript(() => Object.defineProperty(Navigator.prototype, "globalPrivacyControl", { get: () => true }));
   const gpcPage = await gpcCtx.newPage();
-  await gpcPage.goto(open.url);
+  await gpcPage.goto(noticeLink.url);
   await gpcPage.locator(".cf-analytics").waitFor();
   check((await gpcPage.locator(".cf-analytics").textContent()).includes("isn't being recorded"), "a browser sending Global Privacy Control starts opted out");
   await gpcCtx.close();
   const okCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const okPage = await okCtx.newPage();
-  await okPage.goto(open.url);
+  await okPage.goto(noticeLink.url);
   await okPage.locator(".cf-analytics").getByRole("button", { name: "OK" }).click();
   check(await okPage.locator(".cf-analytics").count() === 0, "accepting closes the notice");
   await okPage.reload();
   await okPage.getByRole("button", { name: /Start course/ }).waitFor();
   check(await okPage.locator(".cf-analytics").count() === 0, "after accepting, the notice doesn't come back");
   await okCtx.close();
+  await call("turn_off_share_link", { course_id: course.id, share_id: noticeLink.id, delete: true });
 
   // Two more learners report straight to the events endpoint: one passes, one fails.
   const ev = html.match(/"events":"([^"]+)"/)[1];
@@ -165,7 +168,7 @@ try {
   check(csv.includes("ada@example.test") && csv.includes(`'=HYPERLINK`) && !/(^|,)"?=HYPERLINK/m.test(csv), "the CSV has the guest, with the formula neutralized");
   const anon = await fetch(`${base}/api/courses/${course.id}/shares/${book.id}`, { redirect: "manual" });
   check(anon.status === 401 || (anon.status >= 300 && anon.status < 400), `the CSV needs a sign-in (${anon.status})`);
-  check((await fetch(`${base}/api/courses/${course.id}/shares/${open.id.replace(/.$/, "x")}`, { headers: { cookie: (await page.context().cookies()).map((c) => `${c.name}=${c.value}`).join("; ") } })).status === 404, "an unknown share id is 404");
+  check((await fetch(`${base}/api/courses/${course.id}/shares/${open.id.replace(/.$/, (c) => (c === "x" ? "y" : "x"))}`, { headers: { cookie: (await page.context().cookies()).map((c) => `${c.name}=${c.value}`).join("; ") } })).status === 404, "an unknown share id is 404");
 
   await page.goto(`${base}/analytics`);
   await page.getByRole("heading", { name: "Analytics", level: 1 }).waitFor();
