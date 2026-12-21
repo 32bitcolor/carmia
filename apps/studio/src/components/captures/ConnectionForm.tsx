@@ -87,7 +87,8 @@ export function CheckNow({ id }: { id: string }) {
           start(async () => {
             setMsg("");
             const r = await checkConnectionAction(id);
-            setMsg(r.error ?? (r.status === "connected" ? "Still signed in." : r.note || "Not signed in."));
+            // The reason shows in the status above (the page refreshes); here, just the answer.
+            setMsg(r.error ?? (r.status === "connected" ? (r.note ? r.note : "Still signed in.") : "Signed out."));
           })
         }
       >
