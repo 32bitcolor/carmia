@@ -6,7 +6,7 @@ set -euo pipefail
 SELF=$(readlink -f "${BASH_SOURCE[0]}")
 DIR=${CARMIA_DIR:-$(dirname "$SELF")}
 BASE_URL="${CF_BASE_URL:-https://raw.githubusercontent.com/32bitcolor/carmia/main/deploy/selfhost}"
-if [ -t 1 ]; then B=$'\033[1m' D=$'\033[2m' G=$'\033[32m' Y=$'\033[33m' R=$'\033[31m' T=$'\033[36m' N=$'\033[0m'; else B="" D="" G="" Y="" R="" T="" N=""; fi
+if [ -t 1 ]; then B=$'\033[1m' D=$'\033[2m' G=$'\033[32m' Y=$'\033[33m' R=$'\033[31m' N=$'\033[0m'; else B="" D="" G="" Y="" R="" N=""; fi
 ok() { printf '  %s✓%s %s\n' "$G" "$N" "$*"; }
 warn() { printf '  %s!%s %s\n' "$Y" "$N" "$*"; PROBLEMS=$((${PROBLEMS:-0} + 1)); }
 bad() { printf '  %s✗%s %s\n' "$R" "$N" "$*"; PROBLEMS=$((${PROBLEMS:-0} + 1)); }
@@ -16,12 +16,26 @@ die() { printf '%s✗ %s%s\n' "$R" "$*" "$N" >&2; exit 1; }
 [ -f "$DIR/.env" ] || die "No Carmia installation in $DIR (no .env). Set CARMIA_DIR, or install: https://github.com/32bitcolor/carmia/blob/main/docs/help/self-hosting.md"
 [ "$(id -u)" = 0 ] || docker info >/dev/null 2>&1 || die "Run carmia as root (sudo carmia …)."
 cd "$DIR"
-set -a; . ./.env; set +a
+# Read .env the way Docker Compose does (NAME=value, the value taken literally; matching outer quotes removed),
+# never by running it as a script: a value like  MAIL_FROM=Carmia <carmia@example.com>  is valid there.
+load_env() {
+  local line key val
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in ''|'#'*) continue ;; esac
+    key=${line%%=*}; val=${line#*=}
+    [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+    if [[ "$val" =~ ^\"(.*)\"$ || "$val" =~ ^\'(.*)\'$ ]]; then val=${BASH_REMATCH[1]}; fi
+    export "$key=$val"
+  done < "$1"
+}
+load_env ./.env
 COMPOSE=(docker compose)
 if [ -n "${CF_SOURCE:-}" ] && [ -f compose.build.yml ]; then COMPOSE=(docker compose -f compose.yml -f compose.build.yml); fi
 dc() { "${COMPOSE[@]}" "$@"; }
 health() { dc exec -T studio wget -qO- http://127.0.0.1:3000/api/health </dev/null 2>/dev/null || true; }
 version() { health | sed -n 's/.*"sha":"\([0-9a-f]\{7\}\)[^"]*".*/\1/p'; }
+# Where this version came from: a release channel or tag, or a build from a checkout.
+channel() { if [ -n "${CF_SOURCE:-}" ]; then echo "built from $CF_SOURCE"; else echo "${CF_VERSION:-latest}"; fi; }
 has_owner() { dc exec -T db psql -U courseforge -tAc 'select 1 from "User" limit 1' </dev/null 2>/dev/null | grep 1 >/dev/null; }
 human() { numfmt --to=iec --suffix=B "$1" 2>/dev/null || echo "${1} bytes"; }
 BACKUPS="$DIR/backups"
@@ -39,7 +53,7 @@ ${B}carmia${N}: manage this Carmia server ($PUBLIC_URL)
   ${B}carmia upgrade${N} [VERSION]    Back up, then update to the latest release (or VERSION)
   ${B}carmia backup${N} [--keep N]    Back up the database, uploads and settings to $BACKUPS
   ${B}carmia backups${N}              List the backups
-  ${B}carmia restore${N} FILE         Put a backup back (replaces the current data)
+  ${B}carmia restore${N} FILE [--yes]  Put a backup back (replaces the current data; --yes skips the question)
   ${B}carmia logs${N} [SERVICE]       Follow the logs (studio, collab, db, edge, renderer, player)
   ${B}carmia restart${N} | stop | start
   ${B}carmia edit${N}                 Edit the settings (.env), then restart
@@ -52,7 +66,7 @@ EOF
 cmd_status() {
   printf '%sCarmia%s at %s\n' "$B" "$N" "$PUBLIC_URL"
   local v; v=$(version)
-  [ -n "$v" ] && ok "Running, version $v (${CF_VERSION:-latest})" || bad "Not answering. Try: carmia doctor"
+  [ -n "$v" ] && ok "Running, version $v ($(channel))" || bad "Not answering. Try: carmia doctor"
   dc ps --format '{{.Service}}\t{{.State}}\t{{.Status}}' 2>/dev/null | while IFS=$'\t' read -r svc state status; do
     [ "$svc" = migrate ] && continue
     if [ "$state" = running ]; then info "$(printf '%-9s %s' "$svc" "$status")"; else printf '  %s%-9s %s%s\n' "$R" "$svc" "$state" "$N"; fi
@@ -106,12 +120,13 @@ cmd_restore() {
   printf '%sThis replaces everything on this server%s (courses, members, uploads) with the backup:\n' "$B" "$N"
   tar xOf "$file" manifest | sed -n 's/^date /  taken /p; s/^url /  from /p'
   local answer=""
-  if [ -t 0 ]; then printf 'Type %srestore%s to continue: ' "$B" "$N"; read -r answer; fi
+  if [ "${2:-}" = --yes ]; then answer=restore
+  elif [ -t 0 ]; then printf 'Type %srestore%s to continue: ' "$B" "$N"; read -r answer; fi
   [ "$answer" = restore ] || die "Nothing changed."
   cmd_backup --label before-restore
   local work; work=$(mktemp -d); TMPS+=("$work")
   tar xf "$file" -C "$work"
-  dc stop studio collab >/dev/null
+  dc stop studio collab >/dev/null 2>&1
   dc exec -T db pg_restore -U courseforge -d courseforge --clean --if-exists --no-owner < "$work/database.dump" || warn "pg_restore reported problems (often harmless notices). Check: carmia doctor"
   local vol
   for vol in assets sources; do
@@ -124,7 +139,7 @@ cmd_restore() {
     v=$(sed -n "s/^$k=//p" "$work/settings.env" | tail -1)
     [ -n "$v" ] && sed -i "s|^$k=.*|$k=$v|" .env
   done
-  dc up -d >/dev/null
+  dc up -d >/dev/null 2>&1
   ok "Restored $(basename "$file"). The data from before is in the before-restore backup."
 }
 
@@ -186,7 +201,7 @@ cmd_set() {
   local tmp; tmp=$(mktemp "$DIR/.env.XXXX")
   awk -v k="$k" -v v="$v" 'BEGIN{done=0} $0 ~ "^"k"=" {print k"="v; done=1; next} {print} END{if(!done) print k"="v}' .env > "$tmp"
   chmod 600 "$tmp"; mv "$tmp" .env
-  ok "Set $k. Restarting…"; dc up -d >/dev/null; ok "Done"
+  ok "Set $k. Restarting…"; dc up -d >/dev/null 2>&1; ok "Done"
 }
 
 case "${1:-help}" in
@@ -198,12 +213,12 @@ case "${1:-help}" in
   backups) cmd_backups ;;
   restore) shift; cmd_restore "$@" ;;
   logs) shift; dc logs -f --tail 200 "$@" ;;
-  restart) dc up -d >/dev/null && dc restart studio collab edge >/dev/null && ok "Restarted" ;;
-  stop) dc stop >/dev/null && ok "Stopped (start again: carmia start)" ;;
-  start) dc up -d >/dev/null && ok "Started" ;;
-  edit) "${EDITOR:-nano}" .env && dc up -d >/dev/null && ok "Saved and applied" ;;
+  restart) dc up -d >/dev/null 2>&1 && dc restart studio collab edge >/dev/null 2>&1 && ok "Restarted" ;;
+  stop) dc stop >/dev/null 2>&1 && ok "Stopped (start again: carmia start)" ;;
+  start) dc up -d >/dev/null 2>&1 && ok "Started" ;;
+  edit) "${EDITOR:-nano}" .env && dc up -d >/dev/null 2>&1 && ok "Saved and applied" ;;
   set) shift; cmd_set "$@" ;;
-  version) echo "$(version) (${CF_VERSION:-latest})" ;;
+  version) v=$(version); echo "${v:-unknown, the studio is not answering (carmia doctor)} ($(channel))" ;;
   help|-h|--help) usage ;;
   *) echo "Unknown command: $1"; echo; usage; exit 2 ;;
 esac

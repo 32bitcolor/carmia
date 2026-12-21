@@ -23,6 +23,19 @@ set -euo pipefail
 # Everything runs inside main(), called on the last line: piped into bash, the whole script is read before any of it
 # runs, so a command that reads standard input can't swallow the rest, and a cut-off download runs nothing.
 main() {
+  # Read .env the way Docker Compose does (NAME=value, the value taken literally; matching outer quotes removed),
+  # never by running it as a script: a value like  MAIL_FROM=Carmia <carmia@example.com>  is valid there.
+  load_env() {
+    local line key val
+    while IFS= read -r line || [ -n "$line" ]; do
+      case "$line" in ''|'#'*) continue ;; esac
+      key=${line%%=*}; val=${line#*=}
+      [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+      if [[ "$val" =~ ^\"(.*)\"$ || "$val" =~ ^\'(.*)\'$ ]]; then val=${BASH_REMATCH[1]}; fi
+      export "$key=$val"
+    done < "$1"
+  }
+
 
 DOMAIN="" URL="" PORT="" DIR="/opt/courseforge" VERSION="latest" SOURCE="" BACKUPS="" YES=""
 BASE_URL="${CF_BASE_URL:-https://raw.githubusercontent.com/32bitcolor/carmia/main/deploy/selfhost}"
@@ -126,7 +139,7 @@ port_busy() { # port_busy N → 0 if something other than Carmia listens on it
   return 0
 }
 if [ -n "$UPGRADE" ]; then
-  set -a; . "$DIR/.env"; set +a
+  load_env "$DIR/.env"
   ok "Upgrading the installation in $DIR (settings and data kept)"
   ok "Address: $PUBLIC_URL"
 else
@@ -221,7 +234,7 @@ SMTP_URL=
 MAIL_FROM=
 EOF
   umask 022
-  set -a; . ./.env; set +a
+  load_env ./.env
   ok "Generated secrets in $DIR/.env (readable only by root)"
 else
   ok "Kept $DIR/.env"
