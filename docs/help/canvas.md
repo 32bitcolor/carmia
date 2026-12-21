@@ -80,6 +80,8 @@ Layers decide what sits on top of what. The **reading order** decides what scree
 2. Drag a row to a new place, or use its **Move earlier** and **Move later** arrows. With the keyboard, select a row and press **Alt + Up** or **Alt + Down**; the new position is announced.
 3. **Reset to visual order** goes back to top to bottom, left to right.
 
+![The canvas editor's Reading order tab: a numbered list of the elements, first read first, with the same numbers on the canvas.](/help/canvas-reading-order.png "Reading order")
+
 How the canvas looks doesn't change: elements keep their positions and layers. Things to know:
 
 - **New elements** go to the end of a custom order. The panel marks them **New** and offers to keep them last, and **Check** lists them until you place them. A duplicate is read right after the original. Deleting an element takes it out of the order.

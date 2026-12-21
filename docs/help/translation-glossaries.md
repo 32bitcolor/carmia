@@ -14,6 +14,8 @@ A translation glossary is your organization's list of terms with their approved 
 3. Add terms. For each one, enter the approved translation in each language. Select **Add a language** to add a column. Check **Don't translate** for names that stay as they are in every language. Add a **Note** to give translators context ("the button label, not the verb").
 4. Select **Save**.
 
+![A translation glossary: each term with its German, Spanish and French translations, a product name marked Don't translate, and notes for translators.](/help/translation-glossaries.png "Translation glossaries")
+
 Everyone in your organization can see and use glossaries. Editors and owners create and change them.
 
 ### Import and export as CSV

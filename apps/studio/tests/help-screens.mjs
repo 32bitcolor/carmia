@@ -1,7 +1,7 @@
 // Screenshots for the help center (docs/help → /help/*.png in apps/studio/public/help).
 // Builds what it photographs (a sample course, a quiz, a scenario, a glossary, a canvas,
 // narration, a translation, live packages, an import), then deletes it. Every image the
-// help articles use comes from here. Needs studio :3100 + collab :3200 + renderer.
+// help articles use comes from here or from help-screens-hosted.mjs (newer features). Needs studio :3100 + collab :3200 + renderer.
 // Usage: node tests/help-screens.mjs
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";

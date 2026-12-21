@@ -292,7 +292,7 @@ export function CanvasEditor({
             })}
           </div>
           {!preview && (
-            <button type="button" className={btn} aria-pressed={grid} onClick={() => setGrid((g) => !g)}>
+            <button type="button" className={`${btn} whitespace-nowrap`} aria-pressed={grid} onClick={() => setGrid((g) => !g)}>
               <Grid3x3 size={14} /> Snap to grid
             </button>
           )}
@@ -305,7 +305,7 @@ export function CanvasEditor({
             </button>
           )}
           <div className="relative">
-            <button type="button" className={`${btn} ${problems.length ? "border-red-300 text-red-700" : "text-emerald-700"}`} aria-expanded={showProblems} onClick={() => setShowProblems((v) => !v)}>
+            <button type="button" className={`${btn} whitespace-nowrap ${problems.length ? "border-red-300 text-red-700" : "text-emerald-700"}`} aria-expanded={showProblems} onClick={() => setShowProblems((v) => !v)}>
               <AlertTriangle size={14} /> {problems.length ? `${problems.length} problem${problems.length === 1 ? "" : "s"}` : "No problems"}
             </button>
             {showProblems && problems.length > 0 && (

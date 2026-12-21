@@ -30,7 +30,7 @@ See `docs/DEPLOY.md`. `git push dev main` ships to dev (10.0.1.38); `deploy/prom
 - If `next dev` reloads every page in a loop ("HMR hash mismatch" on the HMR socket), stop it and `rm -rf apps/studio/.next`.
 - Don't close a menu in a button's `onClick` when the button submits a form inside that menu: React unmounts the form before the submit. Close it from the form's action.
 - `pkill -f <pattern>` also kills the shell whose command line contains the pattern; kill by PID.
-- Help articles live in `docs/help/*.md` (front matter: title, summary, section, order); screenshots in `apps/studio/public/help/` from `node apps/studio/tests/help-screens.mjs`.
+- Help articles live in `docs/help/*.md` (front matter: title, summary, section, order); screenshots in `apps/studio/public/help/` from `node apps/studio/tests/help-screens.mjs` (local owner account) and `help-screens-hosted.mjs` (decks, block clipboard, reading order, languages, glossaries, suggestions; an editor account, so it also runs against test).
 - The renderer's CSS resets live in `@layer cf-reset`; unlayered CSS beats Tailwind's layered utilities.
 - Uploads bypass `proxy.ts` (it buffers bodies, 10 MB cap) and stream to disk; auth is checked in the route.
 - Next route handlers can get separate module instances: put shared in-memory caches on `globalThis`.

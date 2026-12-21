@@ -46,6 +46,10 @@ Reviewers can propose new wording instead of describing it. This is especially u
 2. If the block has several texts (a heading and body, or tabs), they choose one under **Text**. The current wording is filled in, and they edit it. Paragraphs and list items are one line each. Texts with bold, italic or links can't be edited this way (they say "has formatting"), so reviewers describe those changes in a comment.
 3. They can add a reason under **Why (optional)**, then **Post suggestion**.
 
+![The review room: a reviewer suggests new wording for a block's body text in a French translation, with a reason.](/help/review-suggestion.png "Suggest new wording")
+
 In the editor's **Comments** panel, the suggestion shows the current text crossed out above the suggested text. Select **Apply suggestion** and the text changes in the course. The thread is resolved with a reply saying it was applied, so the reviewer sees it was taken. On a translation, the text goes in the same way as an XLIFF import, so it survives the next import of the translation, too. Republish the review link to show reviewers the change.
+
+![A suggestion in the editor's Comments panel: the current text crossed out, the suggested text below it, and Apply suggestion.](/help/apply-suggestion.png "Apply suggestion")
 
 If the text has changed since the reviewer made the suggestion, Carmia says so and doesn't apply it; check the block, then select **Apply anyway** or resolve the thread. Suggestions are included in the comments CSV export. AI assistants see them in `list_review_comments` and apply them with `apply_review_suggestion`.

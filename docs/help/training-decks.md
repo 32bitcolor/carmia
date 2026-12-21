@@ -19,7 +19,7 @@ You build a deck with the same blocks as a course. The player shows them one sli
 
 A deck opens in the **slide editor**: one slide at a time at 16:9, as it will look when you present, with its speaker notes underneath. Above the slide, a strip shows every slide in the section.
 
-<!-- Screenshot: /help/deck-slide-editor.png, made by apps/studio/tests/help-screens.mjs ("deck-slide-editor"). Add it here as ![The slide editor: the section's slides in a strip, the current slide at 16:9 and its speaker notes underneath.](/help/deck-slide-editor.png "Slide editor") once it has been generated. -->
+![The slide editor: the section's slides in a strip, the current slide at 16:9 and its speaker notes underneath.](/help/deck-slide-editor.png "Slide editor")
 
 - **Edit in place.** Select text on the slide and type, or select a block for its toolbar and **Settings**, as in a lesson. The slide is shown smaller to fit your window; the block toolbars stay full size.
 - **Move between slides** with the arrows next to the slide number, by choosing a slide in the strip, or with the keyboard (when you're not typing): **←** and **→**, or **Page Up** and **Page Down**. **Home** and **End** go to the first and last slide of the section. Going past the end of a section opens the next one.
