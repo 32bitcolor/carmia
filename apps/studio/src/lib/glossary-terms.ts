@@ -169,11 +169,25 @@ export function usesTerm(text: string, term: string): boolean {
   return termRe(term).test(plainOf(text));
 }
 
+/** Entries longest term first, with their cased forms: worked out once per glossary, not once per text. */
+const PREPARED = new WeakMap<readonly GlossaryEntry[], { e: GlossaryEntry; tl: string; tu: string }[]>();
+function prepared(entries: readonly GlossaryEntry[]) {
+  let p = PREPARED.get(entries);
+  if (!p) PREPARED.set(entries, (p = [...entries].sort((a, b) => b.term.length - a.term.length).map((e) => ({ e, tl: e.term.toLowerCase(), tu: e.term.toUpperCase() }))));
+  return p;
+}
+
 /** The glossary entries a text uses, longest terms first. A term inside a longer one ("Acme" in "Acme Cloud") doesn't count there. */
 export function termsIn(text: string, entries: GlossaryEntry[]): GlossaryEntry[] {
   let rest = plainOf(text);
+  // A cheap substring check first: building a regular expression per term per text took ~15 ms a text with a
+  // full glossary (seconds for a course, blocking the server). Lower and upper case both, so case folding the
+  // two disagree on (rare letters) still reaches the real test.
+  const lower = rest.toLowerCase();
+  const upper = rest.toUpperCase();
   const out: GlossaryEntry[] = [];
-  for (const e of [...entries].sort((a, b) => b.term.length - a.term.length)) {
+  for (const { e, tl, tu } of prepared(entries)) {
+    if (!lower.includes(tl) && !upper.includes(tu)) continue;
     const re = termRe(e.term);
     if (!re.test(rest)) continue;
     out.push(e);

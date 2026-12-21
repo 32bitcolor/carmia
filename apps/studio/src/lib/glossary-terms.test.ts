@@ -81,4 +81,14 @@ describe("upsertEntries", () => {
     const many = Object.fromEntries(Array.from({ length: MAX_LANGUAGES + 1 }, (_, i) => [`en-x-l${i}`, "t"]));
     expect(() => normalizeEntries([{ term: "a", translations: many }])).toThrow(/up to 200 languages/);
   });
+
+  it("finds terms in any case, and stays fast with a full glossary over a whole course", () => {
+    expect(termsIn("<p>ÄRGER und Straße</p>", [{ term: "Ärger", translations: {} }, { term: "STRASSE", translations: {} }]).map((e) => e.term)).toEqual(["Ärger"]);
+    const entries = Array.from({ length: 5000 }, (_, i) => ({ term: `term number ${i}`, translations: {} }));
+    const text = "<p>" + "Lorem ipsum dolor sit amet term number 42 consectetur ".repeat(4) + "</p>";
+    const t = performance.now();
+    for (let u = 0; u < 1000; u++) expect(termsIn(text, entries)).toHaveLength(1);
+    // Was ~15 s (a regular expression per term per text).
+    expect(performance.now() - t).toBeLessThan(5000);
+  });
 });
