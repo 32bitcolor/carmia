@@ -52,7 +52,6 @@ export function CanvasLayers({ content, device, selected, readOnly, ops, onSelec
 export function DeviceLayoutBar({ content, device, hasLayout, readOnly, ops, makeLayout, removeLayout }: { content: Content; device: "tablet" | "phone"; hasLayout: boolean; readOnly: boolean; ops: FormOps; makeLayout: () => void; removeLayout: () => void }) {
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-[12.5px] text-ink-2">
-      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-[12.5px] text-ink-2">
         {hasLayout ? (
           <>
             <span className="font-semibold text-ink">{DEVICE_LABEL[device]} layout</span>
@@ -93,7 +92,6 @@ export function DeviceLayoutBar({ content, device, hasLayout, readOnly, ops, mak
             )}
           </>
         )}
-      </div>
     </div>
   );
 }

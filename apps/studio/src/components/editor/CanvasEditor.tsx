@@ -5,12 +5,13 @@ import { RuntimeProvider } from "@carmia/blocks";
 import type { ThemeTokens } from "@carmia/design";
 import { MotionProvider } from "@carmia/motion";
 import { analyzeCanvas, canvasRatio, cleanFocusOrder, elementName, frameOn, hiddenOn, initialCanvasState, readingOrderInfo, stackedPhoneLayout, type BlockOf, type CanvasDevice, type CanvasElement } from "@carmia/schema";
-import { AlertTriangle, Grid3x3, Pause, Play, RotateCcw, Shapes, X } from "lucide-react";
+import { AlertTriangle, ChevronLeft, ChevronRight, Grid3x3, Layers, Pause, Play, RotateCcw, Settings2, Shapes, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { SchemaForm, type CanvasRefs, type FormOps } from "./SchemaForm";
 import { canvasFormSchemas, clamp, DEVICE_ICON, DEVICE_LABEL, DEVICE_WIDTH, KIND_ICON, KIND_LABEL, newElement, round, summarizeTriggerItem, tidy, uid, type Content, type Frame, type Handle, type Kind, type StateName } from "./canvas/canvas-model";
 import { btn, DeviceLayoutBar, ElementPanel } from "./canvas/CanvasPanels";
 import { CanvasSidePanel, type SideTab } from "./canvas/CanvasReadingOrder";
+import { WIDE } from "./use-course-doc";
 
 /**
  * The custom canvas editor: the real canvas renderer with selection boxes on
@@ -33,7 +34,10 @@ export function CanvasEditor({
   const [draft, setDraft] = useState<{ id: string; frame: Frame } | null>(null);
   const [device, setDevice] = useState<CanvasDevice>("desktop");
   const [sideTab, setSideTab] = useState<SideTab>("layers");
+  /** Under 1024 px the side panels are sheets over the canvas, opened one at a time. */
+  const [sheet, setSheet] = useState<"layers" | "settings" | null>(null);
   const overlay = useRef<HTMLDivElement>(null);
+  const toolbar = useToolbarScroll();
   // A device without its own layout shows what learners get there today, and offers to make one.
   const hasLayout = device === "desktop" || !!content.devices?.[device];
   const ratio = canvasRatio(content, hasLayout ? device : "desktop");
@@ -244,98 +248,140 @@ export function CanvasEditor({
       if (e.key !== "Escape") return;
       const t = e.target as HTMLElement | null;
       if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+      if (sheet && !matchMedia(WIDE).matches) {
+        setSheet(null);
+        document.querySelector<HTMLElement>(`[data-sheet-toggle="${sheet}"]`)?.focus();
+        return;
+      }
       onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, sheet]);
+  // An opened sheet takes focus (its close button), so keyboard and screen reader users land in it.
+  useEffect(() => {
+    if (sheet) document.querySelector<HTMLElement>(`[data-canvas-sheet="${sheet}"] [data-sheet-close]`)?.focus({ preventScroll: true });
+  }, [sheet]);
 
   const tabBtn = (on: boolean) => `-mb-px border-b-2 px-2 pb-2 text-[13px] font-semibold ${on ? "border-accent text-ink" : "border-transparent text-ink-3"}`;
   const handles: Handle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
   const handlePos: Record<Handle, string> = { move: "", nw: "-left-1.5 -top-1.5 cursor-nwse-resize", n: "left-1/2 -top-1.5 -translate-x-1/2 cursor-ns-resize", ne: "-right-1.5 -top-1.5 cursor-nesw-resize", e: "-right-1.5 top-1/2 -translate-y-1/2 cursor-ew-resize", se: "-right-1.5 -bottom-1.5 cursor-nwse-resize", s: "left-1/2 -bottom-1.5 -translate-x-1/2 cursor-ns-resize", sw: "-left-1.5 -bottom-1.5 cursor-nesw-resize", w: "-left-1.5 top-1/2 -translate-y-1/2 cursor-ew-resize" };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Canvas editor" className="fixed inset-0 z-40 grid grid-rows-[52px_1fr] bg-white">
-      <header className="flex items-center gap-2 border-b border-line px-3">
-        <Shapes size={17} className="text-ink-3" />
-        <h2 className="mr-2 truncate text-[14px] font-bold">{content.title || "Custom canvas"}</h2>
-        {!readOnly && !preview && (
-          <div role="group" aria-label="Add an element" className="flex gap-1">
-            {(Object.keys(KIND_LABEL) as Kind[]).map((k) => {
-              const I = KIND_ICON[k];
-              return (
-                <button key={k} type="button" className={btn} onClick={() => add(k)} disabled={content.elements.length >= 40}>
-                  <I size={14} /> {KIND_LABEL[k]}
-                </button>
-              );
-            })}
-          </div>
-        )}
-        <div className="ml-auto flex items-center gap-1.5">
-          <div role="group" aria-label="Device layout" className="flex rounded-lg bg-black/[0.05] p-0.5">
-            {(["desktop", "tablet", "phone"] as const).map((d) => {
-              const I = DEVICE_ICON[d];
-              const own = d === "desktop" || !!content.devices?.[d];
-              return (
-                <button
-                  key={d}
-                  type="button"
-                  aria-pressed={device === d}
-                  title={own ? `${DEVICE_LABEL[d]} layout` : `${DEVICE_LABEL[d]}: no layout of its own yet`}
-                  className={`flex h-7 items-center gap-1 rounded-md px-2 text-[12.5px] font-semibold ${device === d ? "bg-white text-ink shadow-sm" : "text-ink-2 hover:text-ink"}`}
-                  onClick={() => (setDevice(d), setDraft(null))}
-                >
-                  <I size={14} /> {DEVICE_LABEL[d]}
-                  {d !== "desktop" && own && <span aria-hidden className="size-1.5 rounded-full bg-accent" />}
-                </button>
-              );
-            })}
-          </div>
-          {!preview && (
-            <button type="button" className={`${btn} whitespace-nowrap`} aria-pressed={grid} onClick={() => setGrid((g) => !g)}>
-              <Grid3x3 size={14} /> Snap to grid
+    <div role="dialog" aria-modal="true" aria-label="Canvas editor" className="fixed inset-0 z-40 grid grid-rows-[52px_auto_1fr] bg-white lg:grid-rows-[52px_1fr]">
+      <header className="relative flex min-w-0 items-center gap-2 border-b border-line pl-3 pr-2 lg:pr-3">
+        <Shapes size={17} className="shrink-0 text-ink-3 max-sm:hidden" />
+        <h2 className="mr-1 min-w-0 max-w-[34%] shrink-0 truncate text-[14px] font-bold lg:mr-2 lg:max-w-[40%]">{content.title || "Custom canvas"}</h2>
+        {/* The toolbar scrolls sideways when it doesn't fit (phones, narrow windows), with fades and arrows that show there's more. */}
+        <div className="relative flex min-w-0 flex-1 items-center self-stretch">
+          {toolbar.left && (
+            <button type="button" tabIndex={-1} aria-hidden className="absolute inset-y-0 left-0 z-10 flex w-9 items-center justify-start bg-gradient-to-r from-white from-40% to-transparent text-ink-2" onClick={() => toolbar.by(-1)}>
+              <ChevronLeft size={16} />
             </button>
           )}
-          <button type="button" className={`${btn} ${preview ? "border-accent text-accent" : ""}`} aria-pressed={preview} onClick={() => (setPreview((p) => !p), setReplay((n) => n + 1))}>
-            {preview ? <Pause size={14} /> : <Play size={14} />} {preview ? "Back to editing" : "Preview"}
-          </button>
-          {preview && (
-            <button type="button" className={btn} onClick={() => setReplay((n) => n + 1)}>
-              <RotateCcw size={14} /> Restart
-            </button>
-          )}
-          <div className="relative">
-            <button type="button" className={`${btn} whitespace-nowrap ${problems.length ? "border-red-300 text-red-700" : "text-emerald-700"}`} aria-expanded={showProblems} onClick={() => setShowProblems((v) => !v)}>
-              <AlertTriangle size={14} /> {problems.length ? `${problems.length} problem${problems.length === 1 ? "" : "s"}` : "No problems"}
-            </button>
-            {showProblems && problems.length > 0 && (
-              <ul className="absolute right-0 top-10 z-10 w-[360px] space-y-0.5 rounded-xl border border-line bg-white p-1.5 shadow-lg">
-                {problems.map((p, i) => (
-                  <li key={i}>
-                    <button
-                      type="button"
-                      className={`w-full rounded-md px-2 py-1.5 text-left text-[12.5px] ${p.severity === "error" ? "hover:bg-red-50" : "hover:bg-amber-50"}`}
-                      onClick={() => (p.element ? (setSelected(p.element), setTab("element")) : setTab("triggers"), setPreview(false), setShowProblems(false), setDevice(p.device ?? "desktop"))}
-                    >
-                      {p.message}
+          <div ref={toolbar.ref} data-toolbar-scroll className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto overscroll-x-contain py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {!readOnly && !preview && (
+              <div role="group" aria-label="Add an element" className="flex shrink-0 gap-1">
+                {(Object.keys(KIND_LABEL) as Kind[]).map((k) => {
+                  const I = KIND_ICON[k];
+                  return (
+                    <button key={k} type="button" className={`${btn} shrink-0`} title={`Add ${KIND_LABEL[k].toLowerCase()}`} onClick={() => add(k)} disabled={content.elements.length >= 40}>
+                      <I size={14} /> <span className="max-lg:sr-only">{KIND_LABEL[k]}</span>
                     </button>
-                  </li>
-                ))}
-              </ul>
+                  );
+                })}
+              </div>
             )}
+            <div className="ml-auto flex shrink-0 items-center gap-1.5 pl-1.5">
+              <div role="group" aria-label="Device layout" className="flex shrink-0 rounded-lg bg-black/[0.05] p-0.5">
+                {(["desktop", "tablet", "phone"] as const).map((d) => {
+                  const I = DEVICE_ICON[d];
+                  const own = d === "desktop" || !!content.devices?.[d];
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      aria-pressed={device === d}
+                      title={own ? `${DEVICE_LABEL[d]} layout` : `${DEVICE_LABEL[d]}: no layout of its own yet`}
+                      className={`flex h-7 items-center gap-1 rounded-md px-2 text-[12.5px] font-semibold ${device === d ? "bg-white text-ink shadow-sm" : "text-ink-2 hover:text-ink"}`}
+                      onClick={() => (setDevice(d), setDraft(null))}
+                    >
+                      <I size={14} /> <span className="max-lg:sr-only">{DEVICE_LABEL[d]}</span>
+                      {d !== "desktop" && own && <span aria-hidden className="size-1.5 rounded-full bg-accent" />}
+                    </button>
+                  );
+                })}
+              </div>
+              {!preview && (
+                <button type="button" className={`${btn} shrink-0 whitespace-nowrap`} aria-pressed={grid} onClick={() => setGrid((g) => !g)}>
+                  <Grid3x3 size={14} /> Snap to grid
+                </button>
+              )}
+              <button type="button" className={`${btn} shrink-0 whitespace-nowrap ${preview ? "border-accent text-accent" : ""}`} aria-pressed={preview} onClick={() => (setPreview((p) => !p), setReplay((n) => n + 1))}>
+                {preview ? <Pause size={14} /> : <Play size={14} />} {preview ? "Back to editing" : "Preview"}
+              </button>
+              {preview && (
+                <button type="button" className={`${btn} shrink-0`} onClick={() => setReplay((n) => n + 1)}>
+                  <RotateCcw size={14} /> Restart
+                </button>
+              )}
+              <button type="button" className={`${btn} shrink-0 whitespace-nowrap ${problems.length ? "border-red-300 text-red-700" : "text-emerald-700"}`} aria-expanded={showProblems} onClick={() => setShowProblems((v) => !v)}>
+                <AlertTriangle size={14} /> {problems.length ? `${problems.length} problem${problems.length === 1 ? "" : "s"}` : "No problems"}
+              </button>
+            </div>
           </div>
-          <button type="button" className="btn-ghost h-8 px-2" aria-label="Close canvas editor" onClick={onClose}>
-            <X size={17} />
-          </button>
+          {toolbar.right && (
+            <button type="button" tabIndex={-1} aria-hidden className="absolute inset-y-0 right-0 z-10 flex w-9 items-center justify-end bg-gradient-to-l from-white from-40% to-transparent text-ink-2" onClick={() => toolbar.by(1)}>
+              <ChevronRight size={16} />
+            </button>
+          )}
         </div>
+        {/* Outside the scrolling toolbar, so it isn't clipped by it. */}
+        {showProblems && problems.length > 0 && (
+          <ul className="absolute right-2 top-full z-30 mt-1 w-[min(360px,calc(100vw-16px))] space-y-0.5 rounded-xl border border-line bg-white p-1.5 shadow-lg">
+            {problems.map((p, i) => (
+              <li key={i}>
+                <button
+                  type="button"
+                  className={`w-full rounded-md px-2 py-1.5 text-left text-[12.5px] ${p.severity === "error" ? "hover:bg-red-50" : "hover:bg-amber-50"}`}
+                  onClick={() => (p.element ? (setSelected(p.element), setTab("element")) : setTab("triggers"), setPreview(false), setShowProblems(false), setDevice(p.device ?? "desktop"))}
+                >
+                  {p.message}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <button type="button" className="btn-ghost h-8 shrink-0 px-2" aria-label="Close canvas editor" onClick={onClose}>
+          <X size={17} />
+        </button>
       </header>
 
-      <div className="grid min-h-0 grid-cols-[230px_1fr_380px]">
+      {/* Under 1024 px: the side panels open as sheets from here. */}
+      <div className="flex items-center gap-2 border-b border-line px-3 py-1.5 lg:hidden">
+        <button type="button" data-sheet-toggle="layers" className={btn} aria-expanded={sheet === "layers"} aria-controls="canvas-sheet-layers" onClick={() => setSheet((v) => (v === "layers" ? null : "layers"))}>
+          <Layers size={14} /> Layers
+        </button>
+        <button type="button" data-sheet-toggle="settings" className={`${btn} min-w-0`} aria-expanded={sheet === "settings"} aria-controls="canvas-sheet-settings" onClick={() => setSheet((v) => (v === "settings" ? null : "settings"))}>
+          <Settings2 size={14} className="shrink-0" /> <span className="truncate">{el ? `Settings: ${elementName(el, index)}` : "Settings"}</span>
+        </button>
+      </div>
+
+      <div className="grid min-h-0 grid-cols-1 lg:grid-cols-[230px_1fr_380px]">
+        {sheet && <div aria-hidden className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setSheet(null)} />}
         {/* ------------------------------------------------------------ layers */}
-        <CanvasSidePanel tab={sideTab} setTab={setSideTab} content={content} device={device} selected={selected} readOnly={readOnly} ops={ops} onSelect={(id) => (setSelected(id), setTab("element"), setPreview(false))} restack={restack} />
+        <div id="canvas-sheet-layers" data-canvas-sheet="layers" className={`flex min-h-0 flex-col *:min-h-0 *:flex-1 max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:w-[min(320px,86vw)] max-lg:bg-white max-lg:shadow-2xl ${sheet === "layers" ? "" : "max-lg:hidden"}`}>
+          <div className="flex flex-none! items-center justify-between border-b border-line py-1 pl-3 pr-1.5 lg:hidden">
+            <span className="text-[13px] font-semibold">Layers and reading order</span>
+            <button type="button" data-sheet-close className="btn-ghost h-8 w-8 p-0" aria-label="Close layers" onClick={() => setSheet(null)}>
+              <X size={16} />
+            </button>
+          </div>
+          <CanvasSidePanel tab={sideTab} setTab={setSideTab} content={content} device={device} selected={selected} readOnly={readOnly} ops={ops} onSelect={(id) => (setSelected(id), setTab("element"), setPreview(false), setSheet(null))} restack={restack} />
+        </div>
 
         {/* ------------------------------------------------------------- stage */}
-        <div className="min-h-0 overflow-auto bg-canvas px-8 py-8" onPointerDown={(e) => e.target === e.currentTarget && setSelected(null)}>
+        <div className="isolate min-h-0 overflow-auto bg-canvas px-3 py-4 sm:px-8 sm:py-8" onPointerDown={(e) => e.target === e.currentTarget && setSelected(null)}>
           <div className="mx-auto w-full" style={{ maxWidth: DEVICE_WIDTH[device] }}>
             {device !== "desktop" && <DeviceLayoutBar content={content} device={device} hasLayout={hasLayout} readOnly={readOnly} ops={ops} makeLayout={() => makeLayout(device)} removeLayout={() => (removeLayout(device), setPreview(false))} />}
             <div className="cf-theme overflow-hidden rounded-xl shadow-[0_1px_3px_rgb(0_0_0/0.06),0_20px_50px_-20px_rgb(0_0_0/0.18)]" data-mode={theme.mode} data-surface={block.style.surface}>
@@ -370,14 +416,14 @@ export function CanvasEditor({
                             data-canvas-box={e.id}
                             aria-label={`${elementName(e, i)} (${KIND_LABEL[e.kind].toLowerCase()})`}
                             aria-pressed={on}
-                            className={`absolute inset-0 rounded-[3px] outline-none ${on ? "ring-2 ring-accent" : "hover:ring-1 hover:ring-accent/60 focus-visible:ring-2 focus-visible:ring-accent/70"} ${readOnly ? "cursor-default" : "cursor-move"}`}
+                            className={`absolute inset-0 rounded-[3px] outline-none ${on ? "touch-none ring-2 ring-accent" : "hover:ring-1 hover:ring-accent/60 focus-visible:ring-2 focus-visible:ring-accent/70"} ${readOnly ? "cursor-default" : "cursor-move"}`}
                             onPointerDown={(ev) => startDrag(ev, e.id, "move")}
                             onClick={() => (setSelected(e.id), setTab("element"))}
                             onKeyDown={(ev) => onBoxKey(ev, e.id)}
                           />
                           {on && !readOnly &&
                             handles.map((h) => (
-                              <span key={h} aria-hidden data-handle={h} className={`absolute size-3 rounded-sm border-2 border-white bg-accent shadow ${handlePos[h]}`} onPointerDown={(ev) => startDrag(ev, e.id, h)} />
+                              <span key={h} aria-hidden data-handle={h} className={`absolute size-3 touch-none rounded-sm border-2 border-white bg-accent shadow before:absolute before:-inset-2 before:content-[''] ${handlePos[h]}`} onPointerDown={(ev) => startDrag(ev, e.id, h)} />
                             ))}
                           {readNumber?.has(e.id) && (
                             // Just outside the element's corner so it doesn't cover its first words; inside it at the stage's edge, where outside would be cut off.
@@ -394,7 +440,10 @@ export function CanvasEditor({
               )}
             </div>
             {!preview && hasLayout && (
-              <p className="mt-3 text-center text-xs text-ink-3">
+              <p className="mt-3 text-center text-xs text-ink-3 lg:hidden">Tap an element to select it, then drag it or its corners. Its settings are under Settings.</p>
+            )}
+            {!preview && hasLayout && (
+              <p className="mt-3 text-center text-xs text-ink-3 max-lg:hidden">
                 Drag to move · drag a corner to resize · <kbd>Alt</kbd> ignores the grid · arrows nudge (<kbd>Shift</kbd> a grid step, <kbd>Alt</kbd> resizes) · <kbd>[</kbd> <kbd>]</kbd> layer order · <kbd>Del</kbd> delete
               </p>
             )}
@@ -402,13 +451,21 @@ export function CanvasEditor({
         </div>
 
         {/* -------------------------------------------------------- properties */}
-        <aside aria-label="Canvas settings" className="flex min-h-0 flex-col border-l border-line">
-          <div className="flex gap-1 border-b border-line px-4 pt-2" role="tablist">
+        <aside
+          id="canvas-sheet-settings"
+          data-canvas-sheet="settings"
+          aria-label="Canvas settings"
+          className={`flex min-h-0 flex-col border-l border-line max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-50 max-lg:max-h-[72dvh] max-lg:min-h-[45dvh] max-lg:rounded-t-2xl max-lg:border-l-0 max-lg:bg-white max-lg:shadow-[0_-20px_50px_-12px_rgb(0_0_0/0.3)] ${sheet === "settings" ? "" : "max-lg:hidden"}`}
+        >
+          <div className="flex items-center gap-1 border-b border-line pl-4 pr-1.5 pt-2" role="tablist">
             {(["element", "triggers", "canvas"] as const).map((t) => (
               <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={tabBtn(tab === t)}>
                 {t === "element" ? "Element" : t === "triggers" ? `Triggers (${content.triggers.length})` : "Canvas"}
               </button>
             ))}
+            <button type="button" data-sheet-close className="btn-ghost -mt-1.5 ml-auto h-8 w-8 p-0 lg:hidden" aria-label="Close settings" onClick={() => setSheet(null)}>
+              <X size={16} />
+            </button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
             <fieldset disabled={readOnly} className="min-w-0 space-y-4">
@@ -453,4 +510,27 @@ export function CanvasEditor({
       </div>
     </div>
   );
+}
+
+/** A sideways-scrolling toolbar: whether there's more to either side, and a way to scroll there. */
+function useToolbarScroll() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState({ left: false, right: false });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const check = () => setMore((m) => {
+      const left = el.scrollLeft > 2;
+      const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+      return m.left === left && m.right === right ? m : { left, right };
+    });
+    check();
+    el.addEventListener("scroll", check, { passive: true });
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    for (const c of el.children) ro.observe(c);
+    return () => (el.removeEventListener("scroll", check), ro.disconnect());
+  }, []);
+  const by = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.7, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  return { ref, ...more, by };
 }
