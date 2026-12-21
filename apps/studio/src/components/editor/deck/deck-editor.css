@@ -2,7 +2,10 @@
 
 .ed-deck {
   display: grid;
+  /* One column no wider than the editor: the bar's tools must never widen the slide or the notes. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  container-type: inline-size;
   height: 100%;
   min-height: 420px;
   background: var(--color-canvas, #f4f4f6);
@@ -37,6 +40,16 @@
   font: 600 13px/1 var(--font-sans, system-ui, sans-serif); cursor: pointer;
 }
 .ed-deck__add:hover { filter: brightness(1.1); }
+
+/* A phone, or a narrow editor: the tools take their own row and Add slide keeps only its icon
+   (the strip's Add slide tile is still there with its label). */
+@container (max-width: 560px) {
+  .ed-deck__tools { flex: 1 1 100%; }
+  .ed-deck__count { flex: 1; min-width: 0; padding: 0 4px; }
+  .ed-deck__sep { margin: 0 2px; }
+  .ed-deck__add { position: relative; width: 32px; margin-left: 4px; padding: 0; justify-content: center; }
+  .ed-deck__add-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 
 /* Slides / Stacked. */
 .ed-deck-toggle { display: inline-flex; padding: 2px; border-radius: 8px; background: #eceef1; }

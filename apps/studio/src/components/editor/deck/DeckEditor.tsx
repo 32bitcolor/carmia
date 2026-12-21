@@ -143,7 +143,7 @@ function AddSlide({ onPick, className, children, where }: { onPick: (t: Paramete
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className={className} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button type="button" className={className} title="Add slide" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         {children}
       </button>
       {open &&
@@ -352,7 +352,7 @@ export function DeckEditor({
                   <Trash2 size={15} />
                 </button>
                 <AddSlide className="ed-deck__add" onPick={slideOps.add} where={where}>
-                  <Plus size={15} strokeWidth={2.5} /> Add slide
+                  <Plus size={15} strokeWidth={2.5} aria-hidden /> <span className="ed-deck__add-label">Add slide</span>
                 </AddSlide>
               </>
             )}

@@ -39,7 +39,8 @@ export function applyEditable(u: Pick<TextUnit, "kind" | "text">, edited: string
   const text = edited.replace(/\r\n?/g, "\n");
   if (u.kind === "plain") {
     if (!text.trim()) throw new Error("The suggested text is empty.");
-    return text.trim();
+    // A one-line text (a title, a heading, a button) stays on one line.
+    return u.text.includes("\n") ? text.trim() : text.trim().replace(/\s*\n\s*/g, " ");
   }
   const count = [...u.text.matchAll(LINE)].length;
   const lines = text.split("\n").map((l) => l.trim());

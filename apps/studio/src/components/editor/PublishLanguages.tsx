@@ -84,9 +84,9 @@ export function PublishLanguages({ courseLocale, value, onChange, disabled, tran
         {translations.translations.map((t) => (
           <label key={t.id} className="flex items-start gap-2 text-[13px] text-ink-2">
             <input type="checkbox" className="mt-0.5" checked={value.includes(t.locale)} onChange={(e) => toggle(t.locale, e.target.checked)} />
-            <span>
+            <span className="min-w-0">
               {languageName(t.locale)}
-              <span className="block truncate text-xs text-ink-3" lang={t.locale}>
+              <span className="block truncate text-xs text-ink-3" lang={t.locale} dir="auto">
                 {t.title}
               </span>
             </span>

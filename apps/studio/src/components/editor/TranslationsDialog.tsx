@@ -165,7 +165,7 @@ export function TranslationsDialog({ course, readOnly, onClose }: { course: Cour
                   <h3 id="tr-together" className="text-[14px] font-semibold">
                     Publish every language together
                   </h3>
-                  <p className="text-xs text-ink-2">One website, LMS package, share link or LMS link can hold this course and its translations. Learners choose their language when they open it and can switch from the menu, keeping their progress. The LMS sees one course.</p>
+                  <p className="text-xs text-ink-2">One website, LMS package, share link or LMS link can hold this course and its translations. The LMS sees one course.</p>
                   <PublishLanguages courseLocale={locale} value={chosen} onChange={setTogether} translations={info} />
                   <div className="flex flex-wrap items-center gap-2">
                     <a className="btn-ghost h-9 border border-line px-3" href={`/api/courses/${course.id}/export?format=web${chosen.length ? `&languages=${encodeURIComponent(chosen.join(","))}` : ""}`} download>

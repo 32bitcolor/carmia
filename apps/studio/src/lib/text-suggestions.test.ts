@@ -6,6 +6,8 @@ describe("reviewer text suggestions", () => {
     expect(editableText({ kind: "plain", text: "Bienvenue" })).toBe("Bienvenue");
     expect(applyEditable({ kind: "plain", text: "Bienvenue" }, "  Bienvenue à tous ")).toBe("Bienvenue à tous");
     expect(() => applyEditable({ kind: "plain", text: "x" }, "  ")).toThrow(/empty/);
+    expect(applyEditable({ kind: "plain", text: "Pourquoi" }, "Pourquoi\n c'est important")).toBe("Pourquoi c'est important");
+    expect(applyEditable({ kind: "plain", text: "Un\nDeux" }, "Un\nTrois")).toBe("Un\nTrois");
   });
   it("edits rich text line by line, keeping its structure", () => {
     const u = { kind: "rich" as const, text: '<p class="lead">Bonjour &amp; bienvenue.</p><ul><li>Un</li><li>Deux</li></ul>' };

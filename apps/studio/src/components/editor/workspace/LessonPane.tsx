@@ -144,9 +144,10 @@ export function PendingImagesBanner({ count, canReview, onReview }: { count: num
   );
 }
 
+/** Keyboard shortcuts under the lesson; not on phones (no keyboard), where they'd wrap into a wall of keys. */
 export function ShortcutHints() {
   return (
-    <p className="mx-auto mt-4 max-w-[1180px] text-center text-xs text-ink-3">
+    <p className="mx-auto mt-4 max-w-[1180px] text-center text-xs text-ink-3 max-sm:hidden">
       <kbd>/</kbd> insert · <kbd>↑</kbd>
       <kbd>↓</kbd> select · <kbd>Alt</kbd>+<kbd>↑</kbd>
       <kbd>↓</kbd> move · <kbd>Ctrl</kbd>+<kbd>C</kbd> <kbd>X</kbd> <kbd>V</kbd> copy, cut, paste · <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate · <kbd>Del</kbd> delete · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo
