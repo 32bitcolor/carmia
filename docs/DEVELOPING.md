@@ -51,6 +51,7 @@ Stop the servers afterwards with the pids in `$CI_LOGS/pids`.
 | Real Moodle (lab LXC 114 at http://10.0.1.237: SCORM 1.2, 2004 and live packages uploaded through Moodle's form; resume, retry, review mode, new attempt, grades) | `MOODLE_LAB_KEY=… node apps/studio/tests/moodle.e2e.mjs [scorm12\|scorm2004\|live]` (the key is in the lab's `/var/moodledata/cflab.key`) |
 | LTI 1.3 against the same Moodle (dynamic registration, deep linking, launch, resume on another device, gradebook 50 then 100, results, security). Run the studio on the LAN address so Moodle can reach it: `PUBLIC_URL=http://<LAN IP>:3100 pnpm --filter @carmia/studio dev`. The lab allows outbound calls to 10.x and port 3100 (`curlsecurityblockedhosts` without 10.0.0.0/8, `curlsecurityallowedport` plus 3100); a stock Moodle refuses them | `MOODLE_LAB_KEY=… [MOODLE_TOOL_ID=1] node apps/studio/tests/lti.e2e.mjs` |
 | Self-hosted install (run `deploy/selfhost/install.sh` on a fresh Docker machine, then: setup, collab, uploads, renderer, exports, import, MCP, /demo, docs) | `STUDIO_URL=… SETUP_TOKEN=… node apps/studio/tests/selfhost-smoke.e2e.mjs` |
+| First-run setup on a fresh install (owner account, then /welcome: organization and brand, email, invites with links, sample course, MCP address; axe at 1440 and 390; an invited member signs in) | `SETUP_LINK=… node apps/studio/tests/first-run.e2e.mjs [screenshots dir]` |
 | Rebuild the showcase demo course (`examples/showcase/meetings-that-matter.json`, served at `/demo/tour/`) | `node apps/studio/scripts/build-showcase.mjs` (fails if the course checker finds errors) |
 | File review (video, PDF and image review outside a course: anchors, pins, versions, link rules, CSV, MCP tools; needs internet for the MCP part) | `node apps/studio/tests/file-review.e2e.mjs <dir with clip.mp4 clip2.mp4 doc.pdf mock.png fake.pdf>` |
 | Live packages (MCP, strict SCORM LMS on another origin, publish, resume, turn off) | `node apps/studio/tests/live.e2e.mjs` (needs `pnpm --filter @carmia/player build:export`) |
@@ -58,6 +59,15 @@ Stop the servers afterwards with the pids in `$CI_LOGS/pids`.
 | LMS conformance (SCORM 1.2/2004 strict runtime; xAPI and cmi5 against a real LRS) | Start the LRS once: `podman run -d --name cf-lrs -p 127.0.0.1:8090:8080 -e LRSQL_API_KEY_DEFAULT=cfkey -e LRSQL_API_SECRET_DEFAULT=cfsecret -e LRSQL_ADMIN_USER_DEFAULT=admin -e LRSQL_ADMIN_PASS_DEFAULT=admin-pass-123 -e LRSQL_ALLOW_ALL_ORIGINS=true docker.io/yetanalytics/lrsql:latest`, build the export player (`pnpm --filter @carmia/player build:export`), then `node apps/studio/tests/lms.e2e.mjs [scorm12\|scorm2004\|xapi\|cmi5]` |
 
 Update visual baselines only on purpose: `npx playwright test visual --update-snapshots`, after checking the diffs.
+
+## Adding an MCP tool
+
+The MCP server is `apps/studio/src/lib/mcp/`: `server.ts` builds it and registers each area's tools in a fixed order
+(the order clients list them in); the tools themselves are in `tools/<area>.ts` (courses, preview, folders, brand,
+quizzes, content, media, captures, capture-editing, screenshots, delivery, lms, reviews, file-reviews), and the
+helpers they share (`ok`, `fail`, the zod argument schemas, `toolContext`) are in `shared.ts`. Add a tool to its
+area's `register…Tools` with `tool(name, config, run)`: errors become MCP errors, and access checks go through
+`assertCourse` so MCP obeys the editor's rules. Add it to `docs/help/mcp-reference.md` too.
 
 ## Adding a block
 

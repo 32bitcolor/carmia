@@ -25,8 +25,13 @@ page.on("pageerror", (e) => console.log("page error:", String(e)));
 await page.goto(`${base}/setup?token=${token}`);
 await page.fill("#name", "Smoke Owner");
 await page.fill("#email", "owner@selfhost.test");
-await page.fill("#password", randomBytes(12).toString("hex"));
+const password = randomBytes(12).toString("hex");
+await page.fill("#password", password);
+await page.fill("#confirm", password);
 await page.locator("form button[type=submit], form button").last().click();
+// The owner lands on the first-run steps (tests/first-run.e2e.mjs covers them); skip them here.
+await page.waitForURL(base + "/welcome", { timeout: 30_000 });
+await page.getByRole("button", { name: "Skip setup" }).click();
 await page.waitForURL(base + "/", { timeout: 30_000 });
 check(true, "setup: the owner account was created and signed in");
 const again = await page.request.get(`${base}/setup?token=${token}`, { maxRedirects: 0 });

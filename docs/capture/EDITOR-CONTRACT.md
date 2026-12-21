@@ -55,7 +55,7 @@ Restore and an assistant's apply keep an open draft: it moves onto the new versi
 
 ## MCP (engine owner)
 
-The editor is fully usable through MCP (`apps/studio/src/lib/mcp/server.ts`); the ops are a zod union with a description per op.
+The editor is fully usable through MCP (`apps/studio/src/lib/mcp/tools/capture-editing.ts`); the ops are a zod union with a description per op.
 
 - `get_capture_outline({ capture_id, draft?, root?, all?, max_nodes? })` → the outline text, plus `version` and `draft_edits` (structured).
 - `resolve_capture_anchor({ capture_id, intent, draft?, limit? })` → ranked candidate ids, matched on the outline's text and roles.
