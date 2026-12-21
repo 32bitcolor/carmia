@@ -35,7 +35,7 @@ export async function renderPdf(course: Course, format: "A4" | "Letter" = "A4"):
 }
 
 export interface CaptureSnapshot {
-  /** base64 JPEG of the viewport as captured. */
+  /** base64 JPEG (or PNG, when asked) of the viewport as captured. */
   image: string;
   /** What's visible: data-cf id, kind (tag or role), text, box [x, y, w, h] in viewport pixels. */
   outline: { cf: string; kind: string; text: string; box: [number, number, number, number] }[];
@@ -44,7 +44,7 @@ export interface CaptureSnapshot {
 }
 
 /** A Carmia Capture screen as the person saw it (inlined document → renderer, no network). */
-export async function snapshotCapture(input: { html: string; viewport: { width: number; height: number }; scroll: unknown; mark?: string | null }): Promise<CaptureSnapshot> {
+export async function snapshotCapture(input: { html: string; viewport: { width: number; height: number }; scroll: unknown; mark?: string | null; /** A lossless PNG (else JPEG). */ png?: boolean; /** Pixel density, 1–2. */ scale?: number }): Promise<CaptureSnapshot> {
   const r = await fetch(`${RENDERER_URL}/snapshot`, {
     method: "POST",
     headers: { "content-type": "application/json", "x-internal-secret": process.env.INTERNAL_SECRET ?? "" },

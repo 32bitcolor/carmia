@@ -28,6 +28,8 @@ export interface LibraryItem {
   recipeId?: string;
   versions?: number;
   url?: string;
+  /** An image saved from a Carmia Capture screen: the screen, the version saved and the screen's latest. */
+  capture?: { href: string; name: string; version: number; latest: number };
 }
 
 export interface FolderView {

@@ -189,7 +189,7 @@ export function slideGroups(blocks: Block[]): Block[][] {
 // The step navigator (indicator, arrows, restart) loads only for stepped lessons.
 const StepNav = lazy(() => import("./stepper.tsx"));
 
-export function LessonBlocks({ blocks, lessonId, onFullyRevealed, stepped: steppedProp = false, indicator = "dots" }: { blocks: Block[]; lessonId: string; onFullyRevealed?: (revealed: boolean) => void; stepped?: boolean; indicator?: "dots" | "numbers" | "none" }) {
+export function LessonBlocks({ blocks, lessonId, onFullyRevealed, onEnd, stepped: steppedProp = false, indicator = "dots" }: { blocks: Block[]; lessonId: string; onFullyRevealed?: (revealed: boolean) => void; /** A Continue that ends the lesson (nothing after it) goes on to the next lesson with this. */ onEnd?: () => void; stepped?: boolean; indicator?: "dots" | "numbers" | "none" }) {
   const print = usePrint();
   const editing = useEditing();
   // Step pacing (Rise's Stepped): one screen per block, snapping as the learner scrolls.
@@ -241,7 +241,15 @@ export function LessonBlocks({ blocks, lessonId, onFullyRevealed, stepped: stepp
               ))
             : seg.blocks.map((b) => <BlockRenderer key={b.id} block={b} />)}
           {seg.gate && i === unlocked && i < segments.length - 1 && (
-            <ContinueGate gate={seg.gate} previous={seg.blocks.at(-1)} onContinue={() => setUnlocked(i + 1)} />
+            <ContinueGate
+              gate={seg.gate}
+              previous={seg.blocks.at(-1)}
+              onContinue={() => {
+                setUnlocked(i + 1);
+                // The lesson's last block: Continue takes the learner to the next lesson.
+                if (onEnd && i === segments.length - 2 && !segments[i + 1]!.blocks.length) onEnd();
+              }}
+            />
           )}
         </div>
       ))}

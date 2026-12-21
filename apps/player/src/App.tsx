@@ -826,7 +826,7 @@ function LessonView({ course, lesson, index, onDone, done, onMarkDone, onNext, o
     <article className="cf-lesson" style={{ viewTransitionName: "lesson" }}>
       <ScrollProgress />
       <LessonHeader course={course} lesson={lesson} index={index} micro={micro} />
-      <LessonBlocks blocks={lesson.blocks} lessonId={lesson.id} onFullyRevealed={setRevealed} stepped={course.navigation.blocks === "step"} indicator={course.navigation.stepIndicator} />
+      <LessonBlocks blocks={lesson.blocks} lessonId={lesson.id} onFullyRevealed={setRevealed} onEnd={!isQuiz && !manual && !micro && onNext ? () => (onDone(), onNext()) : undefined} stepped={course.navigation.blocks === "step"} indicator={course.navigation.stepIndicator} />
       {/* In an LMS's review mode a quiz result isn't recorded: say so where it matters. */}
       {isQuiz && revealed && notice && (
         <p className="cf-lesson-notice" role="note">

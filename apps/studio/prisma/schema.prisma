@@ -312,9 +312,14 @@ model Asset {
   /// Default alt text when the image is placed in a course.
   alt        String       @default("")
   archivedAt DateTime?
+  /// An image saved from a Carmia Capture screen (Save as image): the screen and the version it shows.
+  captureId      String?
+  capture        WebCapture? @relation(fields: [captureId], references: [id], onDelete: SetNull)
+  captureVersion Int?
 
   @@index([folderId])
   @@index([orgId])
+  @@index([captureId])
 }
 
 /// A folder in the image library (organization-wide, nestable).
@@ -1389,6 +1394,8 @@ model WebCaptureCollection {
 /// One captured screen. Its content lives in versions; `version` is the current one.
 model WebCapture {
   id           String               @id @default(cuid())
+  /// Images saved from this screen into the image library.
+  images       Asset[]
   /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
   orgId        String               @default(dbgenerated())
   org          Organization         @relation(fields: [orgId], references: [id], onDelete: Cascade)

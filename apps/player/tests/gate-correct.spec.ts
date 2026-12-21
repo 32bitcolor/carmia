@@ -100,7 +100,7 @@ test("requireCompletion alone still unlocks on any answer, as in Rise", async ({
   await expect(page.getByText("Unlocked by any answer.")).toBeVisible();
 });
 
-test("a Continue that ends a lesson is shown, and opening it reveals the next-lesson footer", async ({ page }) => {
+test("a Continue that ends a lesson is shown, and opening it goes on to the next lesson", async ({ page }) => {
   await open(page, "l3");
   const cont = page.locator(".cf-btn--continue");
   const footer = page.locator(".cf-lesson-footer");
@@ -110,7 +110,7 @@ test("a Continue that ends a lesson is shown, and opening it reveals the next-le
   await expect(cont).toBeEnabled();
   await expect(footer).toBeHidden();
   await cont.click();
-  await expect(cont).toHaveCount(0);
-  await expect(footer).toBeVisible();
-  await expect(footer).toContainText("After the gate");
+  await expect(page).toHaveURL(/#\/lesson\/l4$/);
+  await expect(page.locator(".cf-lesson-header__title")).toHaveText("After the gate");
+  await expect(page.getByText("Next lesson.")).toBeVisible();
 });

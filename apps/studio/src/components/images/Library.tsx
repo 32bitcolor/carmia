@@ -139,7 +139,8 @@ export function Library(p: LibraryProps) {
   const params = useSearchParams();
   const [query, setQuery] = useState(f.q);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [details, setDetails] = useState<LibraryItem | null>(null);
+  // ?open=<item id> opens an item's details (e.g. an image just saved from a capture).
+  const [details, setDetails] = useState<LibraryItem | null>(() => p.items.find((i) => i.id === params.get("open")) ?? null);
   // Below 1024px the folder list folds away behind a toggle so the pictures come first.
   const [foldersOpen, setFoldersOpen] = useState(false);
   const [editing, setEditing] = useState<RecipeView | "new" | null>(null);

@@ -21,7 +21,7 @@ async function allItems(staleAfterDays: number): Promise<LibraryItem[]> {
     imageUsageIndex(),
   ]);
   const captured = new Set(versionKeys.map((v) => v.assetKey));
-  const assets = await prisma.asset.findMany({ where: { mime: { startsWith: "image/" } }, select: { key: true, name: true, width: true, height: true, bytes: true, alt: true, labels: true, folderId: true, archivedAt: true, createdAt: true, uploader: { select: { name: true } } } });
+  const assets = await prisma.asset.findMany({ where: { mime: { startsWith: "image/" } }, select: { key: true, name: true, width: true, height: true, bytes: true, alt: true, labels: true, folderId: true, archivedAt: true, createdAt: true, uploader: { select: { name: true } }, captureVersion: true, capture: { select: { id: true, name: true, position: true, version: true, collection: { select: { id: true, name: true } } } } } });
   const meta = new Map(assets.map((a) => [a.key, a]));
   const items: LibraryItem[] = [];
   for (const r of recipes) {
@@ -79,6 +79,9 @@ async function allItems(staleAfterDays: number): Promise<LibraryItem[]> {
       ageDays,
       stale: ageDays > staleAfterDays,
       courses: usage.get(`/assets/${a.key}`)?.size ?? 0,
+      ...(a.capture && {
+        capture: { href: `/captures/${a.capture.collection.id}/${a.capture.id}`, name: `${a.capture.collection.name} · Screen ${a.capture.position}: ${a.capture.name}`, version: a.captureVersion ?? a.capture.version, latest: a.capture.version },
+      }),
     });
   }
   return items;

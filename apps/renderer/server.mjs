@@ -6,7 +6,7 @@
 //   POST /inspect { profile, recipe, points, texts } → element chains under points, where texts appear, frames
 //   GET /progress?id=<jobId> → a discovery's progress { phase, found, queued, checking }
 //   POST /discover { profile, maxPages, maxDepth, budgetMs, exclude, jobId } → { pages: [{ url, route, title, heading, depth }], truncated, skipped, session }
-//   POST /snapshot { html, viewport, scroll, mark } → { image (base64 JPEG), outline, marked } (a Carmia Capture screen; see snapshot.mjs)
+//   POST /snapshot { html, viewport, scroll, mark, png?, scale? } → { image (base64 JPEG, or PNG with png), outline, marked } (a Carmia Capture screen; see snapshot.mjs)
 //   POST /capture { profile, recipe } → { image (base64 PNG), session, url, title, ignore } (see capture.mjs)
 import { createServer } from "node:http";
 import { chromium } from "playwright-core";

@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, PencilLine, RefreshCw } from "lucide-react";
 import { STEP_TYPE_LABELS, type StepType } from "@carmia/capture";
 import { AppShell } from "@/components/AppShell";
 import { CaptureFrame, type CaptureView } from "@/components/captures/CaptureFrame";
+import { SaveAsImage } from "@/components/captures/SaveAsImage";
 import { requireUser } from "@/lib/auth";
 import { pendingOf } from "@/lib/capture-recapture";
 import { prisma } from "@/lib/db";
@@ -21,6 +22,13 @@ export default async function CapturePage({ params }: { params: Promise<{ id: st
     prisma.webCapture.findFirst({ where: { collectionId: id, position: { gt: cap.position } }, orderBy: { position: "asc" }, select: { id: true } }),
   ]);
   const vp = cap.viewport as { width: number; height: number };
+  // Image library folders as an indented list, for Save as image.
+  const all = user.role !== "VIEWER" ? await prisma.imageFolder.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, parentId: true } }) : [];
+  const folders: { id: string; label: string; depth: number }[] = [];
+  const walk = (parent: string | null, depth: number) => {
+    for (const f of all.filter((x) => x.parentId === parent)) (folders.push({ id: f.id, label: f.name, depth }), walk(f.id, depth + 1));
+  };
+  walk(null, 0);
   const canEdit = user.role === "OWNER" || cap.createdById === user.id;
   const waiting = pendingOf(cap.recapture);
   const nav = (to: { id: string } | null, label: string, Icon: typeof ChevronLeft) =>
@@ -57,6 +65,7 @@ export default async function CapturePage({ params }: { params: Promise<{ id: st
           <div className="flex items-center gap-2">
             {nav(prev, "Previous screen", ChevronLeft)}
             {nav(next, "Next screen", ChevronRight)}
+            {user.role !== "VIEWER" && <SaveAsImage captureId={cap.id} name={`${cap.collection.name} – ${cap.name}`} alt={cap.title || cap.name} folders={folders} hasClick={!!(cap.click as { cf?: string } | null)?.cf} />}
             {user.role !== "VIEWER" && (
               <Link href={`/captures/${id}/capture?recapture=${cap.id}`} className="btn-ghost h-9 border border-line" title="Take this screen again, keeping its edits">
                 <RefreshCw className="size-4" aria-hidden="true" /> Recapture

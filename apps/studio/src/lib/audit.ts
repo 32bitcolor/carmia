@@ -26,7 +26,7 @@ export type AuditAction =
   | "storyline.uploaded"
   | "library-bank.created" | "library-bank.updated" | "library-bank.deleted"
   | "brand-kit.saved" | "brand-kit.deleted" | "brand.fonts.uploaded" | "brand.fonts.renamed" | "brand.fonts.deleted"
-  | "capture.profile-saved" | "capture.profile-deleted" | "capture.taken" | "capture.pages-found" | "capture.crawl-started" | "webcapture.collection-created" | "webcapture.deleted" | "webcapture.collection-deleted" | "webcapture.edited" | "webcapture.restored" | "webcapture.draft-discarded" | "webcapture.draft-saved" | "webcapture.recaptured" | "webcapture.recapture-kept" | "images.deleted" | "images.folder-deleted" | "course.images-signed-off"
+  | "capture.profile-saved" | "capture.profile-deleted" | "capture.taken" | "capture.pages-found" | "capture.crawl-started" | "webcapture.collection-created" | "webcapture.deleted" | "webcapture.collection-deleted" | "webcapture.edited" | "webcapture.restored" | "webcapture.draft-discarded" | "webcapture.draft-saved" | "webcapture.recaptured" | "webcapture.recapture-kept" | "webcapture.saved-as-image" | "images.deleted" | "images.folder-deleted" | "course.images-signed-off"
   | "settings.changed" | "account.updated"
   | "auth.sso-failed" | "sso.settings-changed" | "scim.token-created" | "scim.token-revoked" | "oauth-client.created" | "oauth-client.deleted";
 
@@ -46,6 +46,7 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "webcapture.edited": "Edited a captured screen (new version)",
   "webcapture.recaptured": "Recaptured a screen (waiting to be kept)",
   "webcapture.recapture-kept": "Kept a recaptured screen (new version)",
+  "webcapture.saved-as-image": "Saved a captured screen to the image library",
   "webcapture.restored": "Restored an earlier version of a captured screen",
   "webcapture.draft-discarded": "Discarded a captured screen's unpublished edits",
   "webcapture.draft-saved": "Staged edits to a captured screen for review",

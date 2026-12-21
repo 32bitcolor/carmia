@@ -138,6 +138,12 @@ Your AI assistant can work with captures too, through **AI connections**: list y
 
 To change a capture (its words, images, or anything that shouldn't be shown), open it and select **Edit capture**.
 
+## Use a screen in a course: Save as image
+
+Open a screen and select **Save as image**. Name it, give it alt text, pick a folder in the image library if you like, and select **Save image**. Carmia saves the screen as people see it (with your edits) at high resolution. It's then in the **Image library**, where designers add it to courses like any other image. **Open in image library** shows it there, with a link back to its screen.
+
+The image shows the version of the screen it was saved from. After you edit or recapture the screen, the image library says a newer version exists; save it as an image again to get it.
+
 ## Keep screens up to date: Recapture
 
 When the app changes, take its screens again without redoing your edits.

@@ -1348,7 +1348,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
   const noViewers = () => (user.role === "VIEWER" ? fail("Your role is Viewer: you can look at captures but not change them.") : null);
   const captureUrl = (collectionId: string, captureId?: string) => `${PUBLIC_URL}/captures/${collectionId}${captureId ? `/${captureId}` : ""}`;
   const CAPTURES_HELP =
-    "Screens are captured in the person's own Chrome with the Carmia Capture extension (help: /help/web-captures); this server can't take them. If you can operate their Chrome (Claude in Chrome) and the extension is installed and connected, open the collection's capture_link, select \"Start capturing\" (the tab opens the app with a capture bar at the bottom), then use the app: every click captures the screen before it and marks what was clicked; Ctrl+Shift+C (or Alt+Shift+C) captures without clicking (an open menu), and Shift+click captures and marks an element without clicking it; select Finish on the bar when done (the captures are already saved). If the page is still loading when you click, the bar holds the click until it has loaded, captures, then hands the click on. The first time a site is captured, Chrome may ask the person to grant Carmia Capture access to it (a \"Grant site access\" tab): they must allow it themselves. Otherwise give the person the capture_link. To keep screens current when the app changes, recapture them: open a screen's recapture_link (or the collection's recapture_all_link), select \"Start recapturing\", make the page look the way the screen did, select Recapture on the bar (or Ctrl+Shift+C), then Finish. Each new screen keeps the old one's edits where their elements are found again, and waits to be compared: check it with get_recapture, then keep_recapture or discard_recapture (or let the person compare in Carmia).";
+    "Screens are captured in the person's own Chrome with the Carmia Capture extension (help: /help/web-captures); this server can't take them. If you can operate their Chrome (Claude in Chrome) and the extension is installed and connected, open the collection's capture_link, select \"Start capturing\" (the tab opens the app with a capture bar at the bottom), then use the app: every click captures the screen before it and marks what was clicked; Ctrl+Shift+C (or Alt+Shift+C) captures without clicking (an open menu), and Shift+click captures and marks an element without clicking it; select Finish on the bar when done (the captures are already saved). If the page is still loading when you click, the bar holds the click until it has loaded, captures, then hands the click on. The first time a site is captured, Chrome may ask the person to grant Carmia Capture access to it (a \"Grant site access\" tab): they must allow it themselves. Otherwise give the person the capture_link. To keep screens current when the app changes, recapture them: open a screen's recapture_link (or the collection's recapture_all_link), select \"Start recapturing\", make the page look the way the screen did, select Recapture on the bar (or Ctrl+Shift+C), then Finish. Each new screen keeps the old one's edits where their elements are found again, and waits to be compared: check it with get_recapture, then keep_recapture or discard_recapture (or let the person compare in Carmia). To use a screen in a course, save_capture_as_image puts it in the image library and returns a Media object for a block's image.";
   const captureLink = (collectionId: string) => `${PUBLIC_URL}/captures/${collectionId}/capture`;
 
   tool(
@@ -1750,6 +1750,34 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
         return ok({ version: r.version }, `Kept the recapture as version ${r.version}.`);
       } catch (err) {
         return editFail(err);
+      }
+    },
+  );
+
+  tool(
+    "save_capture_as_image",
+    {
+      title: "Save a capture as an image",
+      description: "Add a captured screen's current (published) version to the image library as a high-resolution image (lossless WebP, edits applied, as people see it), so designers can place it in courses like any image. Returns a Media object (src, alt, width, height) to put in a block, e.g. content.image. It stays linked to the screen; after the screen changes (an edit or a kept recapture), save it again for the latest.",
+      inputSchema: {
+        capture_id: z.string(),
+        name: z.string().max(180).optional().describe("Library name (default: '<collection> – <screen>')"),
+        alt: z.string().max(500).optional().describe("Default alt text (default: the page title or screen name)"),
+        folder_id: z.string().optional().describe("An image library folder"),
+        show_click: z.boolean().default(false).describe("Outline the element clicked next"),
+      },
+    },
+    async ({ capture_id, name, alt, folder_id, show_click }: { capture_id: string; name?: string; alt?: string; folder_id?: string; show_click: boolean }) => {
+      const denied = noViewers();
+      if (denied) return denied;
+      const cap = await findCapture(capture_id);
+      const { saveCaptureAsImage, CaptureImageError } = await import("../capture-image");
+      try {
+        const r = await saveCaptureAsImage(user, capture_id, { name, alt, folderId: folder_id ?? null, showClick: show_click });
+        await audit(user, "webcapture.saved-as-image", { type: "capture", id: capture_id, label: cap.name }, { via: agent, key: r.key, version: r.version });
+        return ok({ ...r, library_url: `${PUBLIC_URL}/images?open=i:${r.key}` }, `Saved "${r.name}" (${r.width}×${r.height}) to the image library.`);
+      } catch (err) {
+        return fail(err instanceof CaptureImageError || err instanceof Error ? err.message : String(err));
       }
     },
   );

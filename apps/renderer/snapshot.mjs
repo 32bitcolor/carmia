@@ -5,10 +5,11 @@
 // document carries a script-src 'none' CSP and has had every script removed before it gets here.
 
 /** @param {() => Promise<import("playwright-core").Browser>} getBrowser */
-export async function snapshot(getBrowser, { html, viewport, scroll = [], mark = null }) {
+/** png + scale (1–2): a lossless, high-density image (Save as image); otherwise a JPEG for an assistant to look at. */
+export async function snapshot(getBrowser, { html, viewport, scroll = [], mark = null, png = false, scale = 1 }) {
   const width = Math.max(320, Math.min(2560, Math.round(viewport?.width ?? 1280)));
   const height = Math.max(240, Math.min(2560, Math.round(viewport?.height ?? 800)));
-  const ctx = await (await getBrowser()).newContext({ viewport: { width, height }, deviceScaleFactor: 1, reducedMotion: "reduce", serviceWorkers: "block" });
+  const ctx = await (await getBrowser()).newContext({ viewport: { width, height }, deviceScaleFactor: Math.max(1, Math.min(2, Number(scale) || 1)), reducedMotion: "reduce", serviceWorkers: "block" });
   try {
     await ctx.route("**/*", (r) => r.abort());
     const page = await ctx.newPage();
@@ -76,7 +77,7 @@ export async function snapshot(getBrowser, { html, viewport, scroll = [], mark =
         return { outline, marked, title: document.title };
       },
       { scroll, mark },
-    ).then(async (info) => ({ ...info, image: await page.screenshot({ type: "jpeg", quality: 75 }) }));
+    ).then(async (info) => ({ ...info, image: await page.screenshot(png ? { type: "png" } : { type: "jpeg", quality: 75 }) }));
   } finally {
     await ctx.close();
   }

@@ -115,7 +115,7 @@ export function ItemDetails({
   };
   const shot = item.kind === "screenshot";
   const facts: [string, React.ReactNode][] = [
-    ["Type", shot ? `Screenshot of ${item.app?.name}` : "Uploaded or imported image"],
+    ["Type", shot ? `Screenshot of ${item.app?.name}` : item.capture ? "Saved from a capture" : "Uploaded or imported image"],
     ["Added", `${fmtDate(item.addedAt)} by ${item.addedBy}`],
     ...(shot ? ([["Image updated", `${fmtDate(item.updatedAt)} (version ${item.versions})`]] as [string, string][]) : []),
     [
@@ -126,6 +126,23 @@ export function ItemDetails({
       </span>,
     ],
     ["Size", `${item.width} × ${item.height} px · ${fmtBytes(item.bytes)}`],
+    ...(item.capture
+      ? ([
+          [
+            "Capture",
+            <span key="c">
+              <a href={item.capture.href} className="text-accent underline underline-offset-2">
+                {item.capture.name}
+              </a>
+              {item.capture.latest > item.capture.version ? (
+                <span className="block font-semibold text-amber-800">Shows version {item.capture.version}; the screen is at version {item.capture.latest}. Save it as an image again for the latest.</span>
+              ) : (
+                <span className="block text-ink-3">Version {item.capture.version} (the latest)</span>
+              )}
+            </span>,
+          ],
+        ] as [string, React.ReactNode][])
+      : []),
     ...(shot && item.url ? ([["Page", <code key="u" className="break-all font-mono text-[12px]">{item.url}</code>]] as [string, React.ReactNode][]) : []),
   ];
 
