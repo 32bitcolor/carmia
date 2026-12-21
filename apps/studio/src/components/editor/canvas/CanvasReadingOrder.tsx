@@ -35,7 +35,7 @@ export function CanvasSidePanel({
     <aside aria-label="Layers and reading order" className="flex min-h-0 flex-col border-r border-line">
       <div role="tablist" aria-label="Element order" className="flex gap-2 border-b border-line px-3 pt-2" onKeyDown={onTabKey}>
         {tabs.map(([t, label]) => (
-          <button key={t} id={`cv-side-tab-${t}`} type="button" role="tab" aria-selected={tab === t} aria-controls={`cv-side-panel-${t}`} tabIndex={tab === t ? 0 : -1} className={tabBtn(tab === t)} onClick={() => setTab(t)}>
+          <button key={t} id={`cv-side-tab-${t}`} type="button" role="tab" aria-selected={tab === t} aria-controls={tab === t ? `cv-side-panel-${t}` : undefined} tabIndex={tab === t ? 0 : -1} className={tabBtn(tab === t)} onClick={() => setTab(t)}>
             {label}
           </button>
         ))}
