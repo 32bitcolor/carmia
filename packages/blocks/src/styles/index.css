@@ -2077,7 +2077,8 @@ a.cf-btn[aria-disabled] { opacity: 0.45; pointer-events: none; }
 .cf-footnotes__title { font-weight: 700; color: var(--cf-fg-heading); padding-top: 1em; border-top: 1px solid var(--cf-border); margin-bottom: 0.6em; }
 .cf-footnotes ol { margin: 0; padding-inline-start: 1.4em; display: grid; gap: 0.5em; }
 .cf-footnotes li p { display: inline; margin: 0; }
-.cf-footnotes__back { position: relative; margin-inline-start: 0.4em; text-decoration: underline; text-underline-offset: 0.2em; }
+.cf-footnotes__back { position: relative; margin-inline-start: 0.4em; color: var(--cf-accent); text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--cf-accent) 45%, transparent); text-underline-offset: 0.2em; }
+.cf-footnotes__back:hover { text-decoration-color: var(--cf-accent); }
 .cf-footnotes li:target { background: var(--cf-hover); border-radius: var(--cf-radius-sm); }
 /* Narrow screens lay a stat out in a row (value | label); an icon takes its own row above. */
 @media (max-width: 560px) { .cf-stat__icon { grid-column: 1 / -1; margin-bottom: 0; } }
