@@ -81,6 +81,15 @@ try {
   }
 } finally {
   if (id) {
+    // Dismiss this import from the imports tray, so it doesn't sit over other tests' panels.
+    await page.goto(`${base}/`).catch(() => {});
+    await page
+      .locator(`a[href$="/courses/${id}"]`)
+      .first()
+      .locator("xpath=ancestor::*[.//button[normalize-space()='Dismiss']][1]")
+      .getByRole("button", { name: "Dismiss", exact: true })
+      .click({ timeout: 10_000 })
+      .catch(() => console.log("couldn't dismiss the import from the tray"));
     const r = await mcp.callTool({ name: "delete_course", arguments: { course_id: id, confirm_title: title } }).catch((e) => ({ isError: true, e }));
     console.log(r.isError ? `couldn't delete course ${id}` : "cleaned up the imported course");
   }
