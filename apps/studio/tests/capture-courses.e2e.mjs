@@ -53,7 +53,7 @@ const call = async (name, args) => {
   try { return JSON.parse(text.slice(text.search(/[[{]/))); } catch { return text; }
 };
 
-let collectionId, courseId;
+let collectionId, courseId, courseTitle;
 try {
   /* ---------------------------------------------------------------- a screen, saved as an image, in a course */
   const made = await (await page.request.post(`${base}/api/captures/collections`, { data: { name: `Courses e2e ${Date.now().toString(36)}`, appUrl: "https://admin.acme.example/", viewport: { width: 1280, height: 800 } } })).json();
@@ -66,8 +66,9 @@ try {
   const img = await (await page.request.post(`${base}/api/captures/${capId}/image`, { data: { name: "Users screen", alt: "The Users page", showClick: false } })).json();
   check(/^\/assets\//.test(img.src ?? "") && img.version === 1, `saved as an image from version 1 (${img.src})`);
 
+  courseTitle = `Screen update e2e ${Date.now().toString(36)}`;
   const course = await call("create_course", {
-    title: `Screen update e2e ${Date.now().toString(36)}`,
+    title: courseTitle,
     lessons: [{ title: "Users", blocks: [{ type: "image", variant: "centered", content: { image: { src: img.src, alt: img.alt, width: img.width, height: img.height } } }] }],
   });
   courseId = course.id;
@@ -139,7 +140,7 @@ try {
   failures++;
   console.log("  ✗", e.message);
 } finally {
-  if (courseId) await call("delete_course", { course_id: courseId }).catch(() => {});
+  if (courseId) await call("delete_course", { course_id: courseId, confirm_title: courseTitle }).catch((e) => console.log("cleanup:", e.message));
   if (collectionId) await page.request.delete(`${base}/api/captures/collections/${collectionId}`).catch(() => {});
   await page.goto(base + "/settings/connections");
   const row = page.locator("li, tr").filter({ hasText: TOKEN_NAME }).first();

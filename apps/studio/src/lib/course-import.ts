@@ -109,13 +109,21 @@ export async function importCourse(user: SessionUser, name: string, data: Uint8A
   eachMedia(course, (m) => {
     if (/^https:\/\//.test(m.src) && remote.size < MAX_REMOTE) remote.set(m.src, null);
   });
+  // A video or web page link (a Vimeo or YouTube embed) also has a src: it isn't a picture, so it isn't a failure.
+  const notPictures = new Set<string>();
   await Promise.all(
     [...remote.keys()].map(async (src) => {
-      remote.set(src, await importUrlImage(src, user.id).catch(() => null));
+      remote.set(
+        src,
+        await importUrlImage(src, user.id).catch((e: unknown) => {
+          if (e instanceof Error && /didn't return an image/.test(e.message)) notPictures.add(src);
+          return null;
+        }),
+      );
     }),
   );
 
-  const remoteFailed = [...remote.values()].filter((v) => !v).length;
+  const remoteFailed = [...remote].filter(([src, v]) => !v && !notPictures.has(src)).length;
   if (remoteFailed) report.notes.push(`${remoteFailed} web picture${remoteFailed === 1 ? "" : "s"} couldn't be copied into your media library, so ${remoteFailed === 1 ? "it still loads" : "they still load"} from the original website. If that site changes, ${remoteFailed === 1 ? "it" : "they"} will break.`);
   if (remote.size >= MAX_REMOTE) report.notes.push(`Only the first ${MAX_REMOTE} web pictures were copied into your media library; the rest still load from their websites.`);
 
