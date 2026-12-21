@@ -5,7 +5,7 @@ section: Sharing and publishing
 order: 23
 ---
 
-These notes come from testing Carmia packages in a LearnUpon portal (October 2026).
+These notes come from testing Carmia packages in a LearnUpon portal (October 2026; live packages December 2026).
 
 ## Which package?
 
@@ -14,6 +14,7 @@ These notes come from testing Carmia packages in a LearnUpon portal (October 202
 | **SCORM 1.2** | **Recommended.** Status, score, resume and question-by-question answers all work. |
 | **SCORM 2004** | Works, but LearnUpon's question report doesn't cover SCORM 2004. |
 | **xAPI (Tin Can)** | Works: status, pass/fail and resume. LearnUpon's question report covers SCORM 1.2 only. |
+| **Live package (SCORM 1.2)** | Works the same as SCORM 1.2, and you publish updates from Carmia instead of replacing the module. |
 | **cmi5** | Not supported. LearnUpon rejects the upload: it only reads `imsmanifest.xml` or `tincan.xml`. |
 
 ## Uploading
@@ -23,6 +24,8 @@ These notes come from testing Carmia packages in a LearnUpon portal (October 202
 3. Open the module's settings (below), then publish the course.
 
 To update a course later, use **Start replace process** on the module and upload the new ZIP. LearnUpon keeps learners' progress unless you tick *Don't want to retain this data*.
+
+With a [live package](/help/live-packages) you upload once and never replace the module: publish updates from Carmia instead. In LearnUpon, a learner who finished a lesson before an update still has it finished afterward, a lesson added at the start shows up unfinished, and **Tell learners about updates** shows its notice inside LearnUpon's player. Passing the quiz after an update completes the course as usual.
 
 ## Module settings that matter
 
