@@ -54,9 +54,9 @@
 }
 .ed-deck__thumbs { display: flex; gap: 10px; }
 .ed-deck__thumbitem { flex: none; touch-action: pan-y; }
-.ed-thumb { position: relative; width: 152px; padding-top: 2px; }
+.ed-thumb { position: relative; width: var(--ed-thumb-w, 152px); padding-top: 2px; }
 .ed-thumb__frame {
-  position: relative; width: 152px; height: 85.5px; overflow: hidden; border-radius: 6px;
+  position: relative; width: var(--ed-thumb-w, 152px); height: calc(var(--ed-thumb-w, 152px) * 9 / 16); overflow: hidden; border-radius: 6px;
   box-shadow: 0 0 0 1px var(--color-line, #e6e7ea), 0 1px 2px rgb(0 0 0 / 0.06); background: #fff; pointer-events: none;
 }
 .ed-thumb__slide { display: flex; flex-direction: column; width: 1280px; height: 720px; overflow: hidden; background: var(--cf-bg); color: var(--cf-fg); }
@@ -72,7 +72,7 @@
 .ed-thumb__notes { padding: 2px 5px; border-radius: 4px; background: rgb(22 24 29 / 0.78); color: #fff; font: 600 9.5px/1.1 var(--font-sans, system-ui, sans-serif); }
 .ed-thumb__peer { width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 0 1.5px #fff; }
 .ed-deck__addthumb {
-  flex: none; display: grid; place-items: center; align-content: center; gap: 4px; width: 104px; height: 85.5px;
+  flex: none; display: grid; place-items: center; align-content: center; gap: 4px; width: 104px; height: calc(var(--ed-thumb-w, 152px) * 9 / 16);
   margin-top: 2px; border: 1.5px dashed #c5c8cf; border-radius: 6px; background: transparent;
   color: var(--color-ink-2, #3c4049); font: 600 12px/1 var(--font-sans, system-ui, sans-serif); cursor: pointer;
 }
@@ -110,7 +110,7 @@
 .ed-deck__handle span { position: absolute; left: 50%; top: 3px; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: #c5c8cf; }
 .ed-deck__handle:hover span, .ed-deck__handle:focus-visible span { background: var(--color-accent, #1a7a72); }
 .ed-deck__handle:focus-visible { outline: 2px solid var(--color-accent, #1a7a72); outline-offset: -2px; }
-.ed-deck__notes { display: flex; flex-direction: column; min-height: 0; padding: 2px 16px 12px; background: #fff; }
+.ed-deck__notes { box-sizing: border-box; display: flex; flex-direction: column; min-height: 0; padding: 2px 16px 12px; background: #fff; }
 .ed-deck__notes-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding-bottom: 6px; }
 .ed-deck__notes-head label { font: 700 12.5px/1.2 var(--font-sans, system-ui, sans-serif); color: var(--color-ink, #16181d); }
 .ed-deck__notes-head span { font: 400 12px/1.2 var(--font-sans, system-ui, sans-serif); color: var(--color-ink-3, #5c616b); }
@@ -120,3 +120,11 @@
 }
 .ed-deck__notes-field:focus-visible { outline: 2px solid var(--color-accent, #1a7a72); outline-offset: -1px; border-color: transparent; }
 .ed-deck__notes-field:disabled { background: #f7f7f8; }
+
+/* A short editor (a laptop window, the Settings panel open): tighter chrome, so the slide keeps its room. */
+.ed-deck[data-compact] .ed-deck__bar { padding: 6px 12px; gap: 6px 10px; }
+.ed-deck[data-compact] .ed-deck__strip { padding: 6px 12px; gap: 8px; }
+.ed-deck[data-compact] .ed-deck__thumbs { gap: 8px; }
+.ed-deck[data-compact] .ed-deck__stage { padding: 10px 12px 26px; }
+.ed-deck[data-compact] .ed-deck__section { flex-basis: 96px; }
+.ed-deck[data-compact] .ed-deck__count { min-width: 0; padding: 0 4px; }
