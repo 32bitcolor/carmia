@@ -35,6 +35,7 @@ import { LessonPage, ManageBlocksControl, PendingImagesBanner, ShortcutHints } f
 import { SidePanelsHost, visiblePanels } from "./workspace/SidePanelsHost";
 import { WorkspaceDialogs } from "./workspace/WorkspaceDialogs";
 import { useDeckEditor } from "./deck/use-deck-editor";
+import { useSettled } from "./workspace/use-settled";
 import { DeckEditor, DeckViewToggle } from "./deck/DeckEditor";
 
 export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = DEFAULT_PREFERENCES, startWithComments = false, startWithShare = false, startAt, access = "edit" }: { courseId: string; startAt?: { lessonId: string; blockId?: string }; collabUrl: string; user: { id: string; name: string; role: string }; kits?: KitOption[]; prefs?: Preferences; startWithComments?: boolean; startWithShare?: boolean; access?: "view" | "edit" | "manage" }) {
@@ -45,6 +46,8 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   const { lessonId, setLessonId, selectedId, setSelectedId, view, setView, showIssue, showComment, showHit } = useWorkspaceNav(course, provider, startAt);
   // Narrow windows (below 1024px): the lesson list is a drawer and side panels slide over the canvas.
   const wide = useWide();
+  // The Settings panel opens for a new selection once the pointer is released (the click isn't lost under it).
+  const settledSelection = useSettled(selectedId);
   const panels = useSidePanels({ openSettingsOnSelect: prefs.openSettingsOnSelect, startWithComments, wide, selectedId, lessonId, view });
   const dialogs = useDialogs({ review: startWithShare && access !== "view" });
   const [commentTarget, setCommentTarget] = useState<string | null>(null);
@@ -119,7 +122,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
     );
   }
 
-  const visible = visiblePanels(panels, { hasImageReview: !!imageReview, hasSelection: !!selected && !!ops, readOnly });
+  const visible = visiblePanels(panels, { hasImageReview: !!imageReview, hasSelection: !!selected && !!ops && settledSelection !== null, readOnly });
   const setCourseTitle = (title: string) => safe(setCourseFields)(doc, { title });
   const setCourse = (patch: Record<string, unknown>) => step(safe(setCourseFields))(doc, patch);
   const setDefaults = (d: BlockDefaults, applyTo?: string[]) => step(safe(setBlockDefaults))(doc, d, applyTo);

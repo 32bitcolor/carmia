@@ -97,22 +97,24 @@ export function useDeckEditor({
   const slides = useMemo(() => (blocks ? lessonSlides(blocks) : []), [blocks]);
   const [slideKey, setSlideKey] = useState<string | null>(null);
   const lastIndex = useRef(0);
-  let index = slideKey ? slides.findIndex((s) => s.id === slideKey || s.ids.includes(slideKey)) : -1;
+  // Another lesson: start at its first slide, or its last when arriving backwards (Page Up, ←). Worked out while
+  // rendering, so the new section never shows (or announces) the wrong slide first.
+  const lessonKey = lesson?.id;
+  const [seenLesson, setSeenLesson] = useState(lessonKey);
+  const [entry, setEntry] = useState<{ lessonId: string; at: "first" | "last" } | null>(null);
+  let key = slideKey;
+  if (lessonKey !== seenLesson) {
+    const last = entry?.lessonId === lessonKey && entry?.at === "last";
+    key = (last ? slides.at(-1) : slides[0])?.id ?? null;
+    lastIndex.current = last ? Math.max(0, slides.length - 1) : 0;
+    setSeenLesson(lessonKey);
+    setSlideKey(key);
+  }
+  let index = key ? slides.findIndex((s) => s.id === key || s.ids.includes(key)) : -1;
   // Its slide went (deleted, or its first block moved): stay at the same place.
   if (index < 0) index = Math.min(lastIndex.current, slides.length - 1);
   lastIndex.current = Math.max(0, index);
   const slide: SlideRange | null = slides[index] ?? null;
-
-  // Another lesson: start at its first slide, or its last when arriving backwards.
-  const enterAt = useRef<"first" | "last">("first");
-  const lessonKey = lesson?.id;
-  useEffect(() => {
-    const all = blocks ? lessonSlides(blocks) : [];
-    const target = enterAt.current === "last" ? all.at(-1) : all[0];
-    lastIndex.current = enterAt.current === "last" ? Math.max(0, all.length - 1) : 0;
-    enterAt.current = "first";
-    setSlideKey(target?.id ?? null);
-  }, [lessonKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const slideView = active && view === "slides";
 
@@ -139,7 +141,7 @@ export function useDeckEditor({
         const i = c.lessons.findIndex((x) => x.id === l.id);
         const next = c.lessons[to < 0 ? i - 1 : i + 1];
         if (!next) return;
-        enterAt.current = to < 0 ? "last" : "first";
+        setEntry({ lessonId: next.id, at: to < 0 ? "last" : "first" });
         setSelectedId(null);
         setLessonId(next.id);
         return;
