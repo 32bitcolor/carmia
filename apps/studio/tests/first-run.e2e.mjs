@@ -79,7 +79,7 @@ await page.getByRole("button", { name: emailOn ? "Send invites" : "Create invite
 await page.getByText("alex@example.test").waitFor();
 let alexLink = null;
 if (!emailOn) {
-  alexLink = await page.getByLabel("Invite link for alex@example.test").inputValue();
+  alexLink = await page.getByRole("textbox", { name: "Invite link for alex@example.test" }).inputValue();
   check(/\/reset\/[\w-]{20,}$/.test(alexLink), "invite link shown", alexLink);
   // Copy works on plain HTTP too (no Clipboard API there): the button falls back to execCommand.
   await page.getByRole("button", { name: "Copy invite link for alex@example.test" }).click();

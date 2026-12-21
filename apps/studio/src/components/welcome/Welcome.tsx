@@ -67,15 +67,14 @@ export function Welcome({ state, me, initialStep }: { state: WelcomeState; me: {
                     type="button"
                     onClick={() => go(s.id, false)}
                     aria-current={current ? "step" : undefined}
-                    className={`group flex w-full flex-col gap-2 rounded-lg text-left text-[13px] font-semibold transition ${current ? "text-ink" : "text-ink-3 hover:text-ink-2"}`}
+                    aria-label={`Step ${i + 1}: ${s.label}${complete ? " (done)" : ""}`}
+                    className={`group flex min-h-6 w-full flex-col justify-center gap-2 rounded-lg text-left text-[13px] font-semibold transition sm:min-h-0 sm:justify-start ${current ? "text-ink" : "text-ink-3 hover:text-ink-2"}`}
                   >
                     <span className={`h-1 w-full rounded-full ${current || complete || i < index ? "bg-accent" : "bg-line"}`} />
-                    <span className="flex items-center gap-1.5">
+                    <span className="hidden items-center gap-1.5 sm:flex">
                       {complete ? <Check size={14} className="text-accent" aria-hidden /> : <s.icon size={14} aria-hidden />}
                       <span>
-                        <span className="sr-only">Step {i + 1}: </span>
                         {s.label}
-                        {complete && <span className="sr-only"> (done)</span>}
                       </span>
                     </span>
                   </button>
@@ -83,6 +82,9 @@ export function Welcome({ state, me, initialStep }: { state: WelcomeState; me: {
               );
             })}
           </ol>
+          <p className="mt-2 text-[13px] font-semibold sm:hidden" aria-hidden>
+            Step {index + 1} of {STEPS.length}: {STEPS[index]!.label}
+          </p>
         </nav>
 
         <div className="mt-6">
@@ -440,8 +442,9 @@ function TeamStep({ state, onDone }: { state: WelcomeState; onDone: () => void }
                   ))}
                 </select>
               </div>
-              <button type="button" className="btn-ghost h-10 px-2.5" aria-label={`Remove ${p.email || `row ${i + 1}`}`} onClick={() => setPeople((x) => (x.length > 1 ? x.filter((_, j) => j !== i) : [blank()]))}>
+              <button type="button" className="btn-ghost h-10 justify-self-end px-2.5" aria-label={`Remove ${p.email || `row ${i + 1}`}`} onClick={() => setPeople((x) => (x.length > 1 ? x.filter((_, j) => j !== i) : [blank()]))}>
                 <Trash2 size={16} aria-hidden />
+                <span className="text-[13px] sm:hidden">Remove</span>
               </button>
             </div>
           ))}
