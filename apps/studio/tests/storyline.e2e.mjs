@@ -66,12 +66,8 @@ for (const bad of [`/storyline/${id}/..%2f..%2fpackage.json`, `/storyline/${id}/
   check(`404 for ${bad.replace(id, "<id>")}`, (await anonReq.get(base + bad)).status() === 404);
 }
 const rng = await anonReq.get(`${base}/storyline/${id}/story_content/clip.bin`, { headers: { range: "bytes=10-19" } });
-// A CDN cache in front of a hosted studio (Cloudflare) may answer a range request with the whole file; the studio itself honors ranges.
-if (rng.status() === 200 && rng.headers()["cf-cache-status"]) console.log("- byte range checks skipped: the Cloudflare cache in front of the studio answers range requests with the whole file");
-else {
-  check("byte range", rng.status() === 206 && rng.headers()["content-range"] === "bytes 10-19/1000" && (await rng.body()).length === 10);
-  check("unsatisfiable range", (await anonReq.get(`${base}/storyline/${id}/story_content/clip.bin`, { headers: { range: "bytes=5000-6000" } })).status() === 416);
-}
+check("byte range", rng.status() === 206 && rng.headers()["content-range"] === "bytes 10-19/1000" && (await rng.body()).length === 10);
+check("unsatisfiable range", (await anonReq.get(`${base}/storyline/${id}/story_content/clip.bin`, { headers: { range: "bytes=5000-6000" } })).status() === 416);
 
 const norm = await anonReq.get(`${base}/storyline/${id}/%2e%2e/%2e%2e/%2e%2e/etc/passwd`);
 check("dot-dot via %2e%2e never reads outside the package", !(await norm.text()).includes("root:"));
