@@ -216,8 +216,8 @@ check(/Webfont from another origin/.test(seen.text) && /Clicked next: checkbox/.
 if (shots && img) writeFileSync(`${shots}/mcp-view.jpg`, Buffer.from(img.data, "base64"));
 const found = await M("find_captures", { query: "Styled by insertRule" });
 check(found.data?.length >= 1 && found.data[0].collection_id === made.id, "MCP find_captures searches the words on screens");
-const moved = await M("update_capture", { capture_id: steps[2].id, name: "Role picker", step: 1 });
-check(moved.data?.step === 1 && moved.data?.name === "Role picker", "MCP update_capture renames and reorders");
+const moved = await M("update_capture", { capture_id: steps[2].id, name: "Role picker", screen: 1 });
+check(moved.data?.screen === 1 && moved.data?.name === "Role picker", "MCP update_capture renames and reorders");
 const reordered = (await M("get_capture_collection", { collection_id: made.id })).data.screens.map((x) => x.id);
 check(reordered.join() === [steps[2].id, steps[0].id, steps[1].id].join(), "steps renumbered after the move");
 check((await M("delete_capture_collection", { collection_id: made.id, confirm_name: "wrong" })).error, "MCP delete needs the exact name");
@@ -255,15 +255,11 @@ if (shots) await page.screenshot({ path: `${shots}/bar-list.png` });
 const sessionItems = await inBar(page, (r) => [...r.querySelectorAll(".panel .item")].map((b) => b.dataset.capture));
 const [firstOfSession, shiftCap] = [sessionItems[0], sessionItems.at(-1)];
 await barClick(page, `.item[data-capture="${firstOfSession}"]`);
-await inBar(page, (r) => {
-  r.querySelector("textarea").value = "Tick Agree to accept the terms.";
-  r.querySelector('input[name="cf-step-type"][value="modal"]').click();
-  r.querySelector(".save").click();
-});
-check(/Step saved/.test(await waitBar(page, /Step saved/)), "Save and continue saves the step");
 {
-  const c = (await screens()).find((x) => x.id === firstOfSession);
-  check(c?.step_text === "Tick Agree to accept the terms." && c?.step_type === "modal", "step text and type stored", JSON.stringify(c));
+  // A screen's details: its preview and Delete; no demo-tour step type or step text.
+  const d = await inBar(page, (r) => ({ text: r.querySelector(".detail-panel")?.textContent ?? "", fields: r.querySelectorAll(".detail-panel textarea, .detail-panel input[type=radio]").length }));
+  check(d.fields === 0 && !/Step type|Step text|Tooltip|Modal/.test(d.text) && /Delete capture/.test(d.text), "screen details have no step type or step text", JSON.stringify(d));
+  await inBar(page, (r) => r.querySelector(".detail-panel .back").click());
 }
 await barClick(page, '[data-k="list"]');
 await barClick(page, `.item[data-capture="${shiftCap}"]`);

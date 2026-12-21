@@ -1,6 +1,6 @@
 ---
 title: Capture your app with Carmia Capture
-summary: Capture screens of any web app as real, editable web pages with the Carmia Capture extension for Chrome. Captures wait for the page to finish loading, and you can write a step for each screen while you capture.
+summary: Capture screens of any web app as real, editable web pages with the Carmia Capture extension for Chrome. Captures wait for the page to finish loading, and you recapture them when the app changes: your edits carry over.
 section: Building courses
 order: 15.4
 ---
@@ -65,17 +65,14 @@ Choose one when you start; you can switch on the bar at any time.
 Screenshots are pictures: you can't edit their words the way you can a captured page. Use them for things a web capture can't hold, such as a video playing or a remote desktop. (Recording video is coming later.)
 
 In every mode:
-- **Shift+click** captures and marks what you clicked, *without clicking it*: the app never sees that click. Use it to capture a step without moving on, or to capture a link without leaving the page.
+- **Shift+click** captures and marks what you clicked, *without clicking it*: the app never sees that click. Use it to capture a screen without moving on, or to capture a link without leaving the page.
 - **Alt+Shift+C** (**Option+Shift+C** on a Mac) captures the screen as it is now. Use it for screens you don't click on, such as an open menu or a hover. To use different keys, open `chrome://extensions/shortcuts` and change **Capture this screen** under Carmia Capture. (Ctrl+Shift+C isn't used: Chrome keeps it for opening DevTools.)
 
 A hint on the bar reminds you of the shortcuts; select **×** to hide it, or turn it off for good in the extension's **Settings**.
 
-### Write the steps while you capture
+### This session's captures
 
-Select the captures button (**▦**) on the bar to see this session's captures, with thumbnails. Open one to:
-- choose its **step type**: **Tooltip** (next to what was clicked), **Modal** (centered), or **Capture only** (the screen, without a step);
-- write its **step text** (the bar suggests one from what you clicked);
-- select **Save and continue**, or **Delete capture** if you didn't mean to take it.
+Select the captures button (**▦**) on the bar to see this session's captures, with thumbnails and what you clicked on each. Open one to see it larger, or **Delete capture** if you didn't mean to take it.
 
 ### Screen size
 
@@ -132,9 +129,9 @@ Use a **demo or training account** where you can. A capture holds everything on 
 
 ## Your captures
 
-**Captures** in the sidebar lists your collections. Open one to see its screens in order, with the steps you wrote. Open a screen to look at it full size. The outlined element is what you clicked next (on a screenshot, a ring marks where you clicked). Hover works, but nothing in a capture navigates or submits.
+**Captures** in the sidebar lists your collections. Open one to see its screens in order. Open a screen to look at it full size. The outlined element is what you clicked next (on a screenshot, a ring marks where you clicked). Hover works, but nothing in a capture navigates or submits.
 
-Your AI assistant can work with captures too, through **AI connections**: list your collections, look at any screen, read the steps ("step 3: click the **Add user** button"), search every screen's words, and rename or reorder screens. It can't take captures; you do that in Chrome.
+Your AI assistant can work with captures too, through **AI connections**: list your collections, look at any screen, see what was clicked on each ("screen 3: the **Add user** button"), search every screen's words, and rename or reorder screens. It can't take captures; you do that in Chrome.
 
 To change a capture (its words, images, or anything that shouldn't be shown), open it and select **Edit capture**.
 

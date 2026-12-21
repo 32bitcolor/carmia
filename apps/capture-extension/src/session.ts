@@ -1,6 +1,6 @@
 /**
  * Capture sessions (service worker side): starting one (from the popup or a Carmia start page), the mode, pause,
- * the captures taken so far with their step text, screenshots and thumbnails, resizing the
+ * the captures taken so far, screenshots and thumbnails, resizing the
  * window, the organization's domain policy, site access, and ending (Finish or Cancel).
  *
  * The session lives in chrome.storage.local ("session"); every change goes through `mutate`, one at a time, so
@@ -235,7 +235,7 @@ export const blockedReason = (s: Session, url: string) => captureBlockedReason(u
 export async function recordCapture(r: { id: string; position: number; count: number; kind?: "web" | "image"; clicked?: string | null }, raw: { ref?: string; url: string; title: string }) {
   return mutate((s) => {
     s.count = r.count;
-    s.captures.push({ id: r.id, ref: raw.ref ?? r.id, position: r.position, kind: r.kind ?? "web", title: raw.title, url: raw.url, stepText: "", stepType: "tooltip", clicked: r.clicked ?? null } satisfies SessionCapture);
+    s.captures.push({ id: r.id, ref: raw.ref ?? r.id, position: r.position, kind: r.kind ?? "web", title: raw.title, url: raw.url, clicked: r.clicked ?? null } satisfies SessionCapture);
   });
 }
 
@@ -376,7 +376,7 @@ export async function handleSessionMessage(m: { type: string }, sender: Sender):
   // Carmia Capture's own pages (the popup) may act on the session too; web pages only from the captured tab.
   if ((m as { type: string }).type === "shortcut") return captureShortcut();
   if (msg.type === "session") return fromTab !== undefined && fromTab === s?.tabId ? s : null;
-  const known = ["set-click-to-capture", "finish", "set-mode", "pause", "grab", "save-screenshot", "thumbs", "update-capture", "delete-capture", "cancel", "resize", "session-flag", "request-access", "recapture-skip", "recapture-goto"];
+  const known = ["set-click-to-capture", "finish", "set-mode", "pause", "grab", "save-screenshot", "thumbs", "delete-capture", "cancel", "resize", "session-flag", "request-access", "recapture-skip", "recapture-goto"];
   if (!known.includes(msg.type)) return undefined;
   if (!s) return fail("No capture session is running.");
   const ownPage = !!sender.url?.startsWith(chrome.runtime.getURL(""));
@@ -421,21 +421,6 @@ export async function handleSessionMessage(m: { type: string }, sender: Sender):
       const keys = msg.refs.slice(0, 400).map((r) => `${THUMBS}:${r}`);
       const got = await chrome.storage.session.get(keys);
       return Object.fromEntries(Object.entries(got).map(([k, v]) => [k.slice(THUMBS.length + 1), v]));
-    }
-    case "update-capture": {
-      if (!conn) return fail("Carmia Capture isn't connected.");
-      const patch: Record<string, string> = {};
-      if (typeof msg.stepText === "string") patch.stepText = msg.stepText.slice(0, 2000);
-      if (msg.stepType) patch.stepType = msg.stepType;
-      try {
-        await api(conn, `/api/captures/${encodeURIComponent(msg.id)}`, json("PATCH", patch));
-      } catch (e) {
-        return fail(e instanceof Error ? e.message : "That step didn't save.");
-      }
-      return mutate((x) => {
-        const c = x.captures.find((c) => c.id === msg.id);
-        if (c) Object.assign(c, patch);
-      });
     }
     case "delete-capture": {
       if (!conn) return fail("Carmia Capture isn't connected.");

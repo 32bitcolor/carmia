@@ -14,7 +14,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (c instanceof Response) return c;
   const u = await parseUpload(req);
   if (u instanceof Response) return u;
-  const { url, title, viewport, click, clickCf, scroll, step } = u;
+  const { url, title, viewport, click, clickCf, scroll } = u;
   const image = u.kind === "image";
 
   return c.run(async () => {
@@ -29,7 +29,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       const last = await tx.webCapture.findFirst({ where: { collectionId: id }, orderBy: { position: "desc" }, select: { position: true } });
       const position = (last?.position ?? 0) + 1;
       const cap = await tx.webCapture.create({
-        data: { collectionId: id, position, name: title || `Screen ${position}`, url, title, viewport, click: click ?? undefined, scroll, kind: image ? "image" : "web", ...step, createdById: c.user.id },
+        data: { collectionId: id, position, name: title || `Screen ${position}`, url, title, viewport, click: click ?? undefined, scroll, kind: image ? "image" : "web", createdById: c.user.id },
       });
       await tx.webCaptureVersion.create({ data: { captureId: cap.id, n: 1, htmlKey: key, bytes, source: "capture", createdById: c.user.id } });
       // A collection made without a screen size takes its first capture's.
@@ -38,7 +38,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       const count = await tx.webCapture.count({ where: { collectionId: id } });
       return { id: cap.id, position, count };
     });
-    // What was clicked, in words, so the bar can suggest the step ("Select the button “Add user”").
+    // What was clicked, in words ("button “Add user”"), for the bar's captures list.
     const clicked = clickCf ? describeElement(html, clickCf) : null;
     return Response.json({ ...result, kind: image ? "image" : "web", clicked }, { status: 201 });
   });

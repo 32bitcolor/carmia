@@ -1,5 +1,5 @@
 /** Messages between the capture bar (content script), the popup and the service worker. */
-import type { CapturePolicy, StepType } from "@carmia/capture";
+import type { CapturePolicy } from "@carmia/capture";
 
 export interface RawCapture {
   url: string;
@@ -8,7 +8,7 @@ export interface RawCapture {
   html: string;
   scroll: { cf: string; x: number; y: number }[];
   sheets: string[];
-  /** Click to capture: the element clicked right after the snapshot (the step's anchor). */
+  /** Click to capture: the element clicked right after the snapshot (marked on the screen). */
   click: { cf: string; x: number; y: number } | null;
   capturedAt: string;
   elements: number;
@@ -66,9 +66,7 @@ export interface SessionCapture {
   kind: "web" | "image";
   title: string;
   url: string;
-  stepText: string;
-  stepType: StepType;
-  /** What was clicked, in words ("button “Add user”"), for suggesting the step. */
+  /** What was clicked, in words ("button “Add user”"), shown in the captures list. */
   clicked?: string | null;
 }
 
@@ -165,7 +163,6 @@ export type SessionMessage =
   | { type: "grab"; ref: string; full: boolean }
   | { type: "save-screenshot"; ref: string; url: string; title: string; viewport: RawCapture["viewport"]; click: { x: number; y: number } | null }
   | { type: "thumbs"; refs: string[] }
-  | { type: "update-capture"; id: string; stepText?: string; stepType?: StepType }
   | { type: "delete-capture"; id: string }
   | { type: "cancel" }
   | { type: "resize"; width: number; height: number; inner: { width: number; height: number }; screen?: { left: number; top: number; width: number; height: number } }

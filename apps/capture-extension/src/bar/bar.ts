@@ -1,11 +1,11 @@
 /**
  * The capture bar's interface: the bar itself, notices and hints above it, the capture list (each capture with its
- * step), the screen-size panel, and the Cancel dialog.
+ * preview), the screen-size panel, and the Cancel dialog.
  *
  * It lives in a closed shadow root (content.ts makes the host). Capturing itself happens in content.ts, which calls
  * `capture` here for the Capture button; everything else the bar does through the service worker (`send`).
  */
-import { aspectRatio, RECOMMENDED_VIEWPORT, STEP_TYPE_LABELS, STEP_TYPES, VIEWPORT_LIMITS, captureBlockedReason, type StepType } from "@carmia/capture";
+import { aspectRatio, RECOMMENDED_VIEWPORT, VIEWPORT_LIMITS, captureBlockedReason } from "@carmia/capture";
 import { CAPTURE_MODES, isClickMode, isScreenshotMode, type CaptureMode, type Session, type SessionCapture, type SessionMessage, type Settings } from "../protocol";
 import { BAR_CSS } from "./styles";
 
@@ -400,9 +400,9 @@ export class Bar {
                 {},
                 h(
                   "button",
-                  { type: "button", class: "item", "data-capture": c.id, "aria-label": `Screen ${c.position}: ${c.title || "Untitled"}. ${c.stepText ? `Step: ${c.stepText}` : "No step text yet"}`, onclick: () => this.openDetail(c.id) },
+                  { type: "button", class: "item", "data-capture": c.id, "aria-label": `Screen ${c.position}: ${c.title || "Untitled"}`, onclick: () => this.openDetail(c.id) },
                   this.thumb(c),
-                  h("span", { class: "meta" }, h("span", { class: "t" }, `${c.position}. ${c.title || "Untitled"}`), h("span", { class: "s" }, c.stepText || (c.kind === "image" ? "Screenshot · no step text" : "No step text"))),
+                  h("span", { class: "meta" }, h("span", { class: "t" }, `${c.position}. ${c.title || "Untitled"}`), h("span", { class: "s" }, c.kind === "image" ? "Screenshot" : c.clicked ? `Clicked ${c.clicked}` : "Web capture")),
                 ),
               ),
             ),
@@ -417,7 +417,7 @@ export class Bar {
   private openDetail(id: string) {
     this.detail = id;
     this.renderPanel();
-    this.panelEl?.querySelector<HTMLElement>("textarea")?.focus();
+    this.panelEl?.querySelector<HTMLElement>(".back")?.focus();
   }
 
   private captureDetail(id: string) {
@@ -426,19 +426,6 @@ export class Bar {
       this.detail = null;
       return this.captureList();
     }
-    const area = h("textarea", { id: "cf-step", placeholder: c.clicked ? `e.g. Select the ${c.clicked}` : "What should the learner do or notice here?" });
-    area.value = c.stepText;
-    const seg = h("div", { class: "seg", role: "radiogroup", "aria-label": "Step type" });
-    for (const t of STEP_TYPES) seg.append(h("label", {}, h("input", { type: "radio", name: "cf-step-type", value: t, checked: c.stepType === t }), STEP_TYPE_LABELS[t]));
-    const save = async () => {
-      const stepType = (seg.querySelector<HTMLInputElement>("input:checked")?.value ?? "tooltip") as StepType;
-      const r = await this.deps.send<Session | { ok: false; error: string }>({ type: "update-capture", id, stepText: area.value, stepType });
-      if (r && "tabId" in r) {
-        this.closePanel();
-        this.setSession(r);
-        this.say("Step saved");
-      } else this.say((r as { error?: string })?.error ?? "That step didn't save.", true);
-    };
     const del = async () => {
       const r = await this.deps.send<Session | { ok: false; error: string }>({ type: "delete-capture", id });
       if (r && "tabId" in r) {
@@ -447,6 +434,7 @@ export class Bar {
         this.say("Capture deleted");
       } else this.say((r as { error?: string })?.error ?? "That capture wasn't deleted.", true);
     };
+    const back = () => ((this.detail = null), this.renderPanel());
     const big = this.thumb(c, true);
     return h(
       "div",
@@ -454,7 +442,7 @@ export class Bar {
       h(
         "header",
         {},
-        h("button", { type: "button", class: "ib", "aria-label": "Back to captures", onclick: () => ((this.detail = null), this.renderPanel()) }, icon("back")),
+        h("button", { type: "button", class: "ib", "aria-label": "Back to captures", onclick: back }, icon("back")),
         h("span", { class: "grow" }, `Screen ${c.position}`, h("span", { class: "muted" }, ` · ${c.title || "Untitled"}`)),
         h("button", { type: "button", class: "ib", "aria-label": "Close captures", onclick: () => this.closePanel() }, icon("x")),
       ),
@@ -462,14 +450,14 @@ export class Bar {
         "div",
         { class: "detail" },
         big,
-        h("fieldset", {}, h("legend", {}, "Step type"), seg),
-        h("div", { style: "display:grid;gap:4px" }, h("label", { class: "lbl", for: "cf-step" }, "Step text"), area),
-        h("div", { class: "row" }, h("button", { type: "button", class: "btn danger del", onclick: del }, "Delete capture"), h("span", { class: "spacer" }), h("button", { type: "button", class: "btn primary save", onclick: save }, "Save and continue")),
+        h("p", { class: "facts" }, c.kind === "image" ? "Screenshot" : "Web capture", c.clicked ? ` · clicked ${c.clicked}` : ""),
+        h("div", { class: "row" }, h("button", { type: "button", class: "btn danger del", onclick: del }, "Delete capture"), h("span", { class: "spacer" }), h("button", { type: "button", class: "btn primary back", onclick: back }, "Back to captures")),
       ),
     );
   }
 
-  /** A capture's thumbnail (a canvas: page CSP can't block it), or its step number when there's none. */
+
+  /** A capture's thumbnail (a canvas: page CSP can't block it), or its screen number when there's none. */
   private thumb(c: SessionCapture, big = false) {
     const bmp = this.thumbs.get(c.ref);
     if (!bmp) return h("span", { class: `thumb ph${big ? " big" : ""}`, "data-ref": c.ref, "aria-hidden": "true" }, String(c.position));

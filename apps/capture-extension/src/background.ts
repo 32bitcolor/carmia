@@ -191,7 +191,7 @@ chrome.runtime.onMessage.addListener((m: ToWorker, sender, reply) => {
       const session = await readSession();
       return sender.tab?.id === session?.tabId ? save(m.capture, sender.tab!.id!) : { ok: false, error: "This tab isn't being captured." };
     }
-    // Sessions: start, mode, pause, steps, screenshots, resize, Finish and Cancel (session.ts).
+    // Sessions: start, mode, pause, screenshots, resize, Finish and Cancel (session.ts).
     return (await handleSessionMessage(m, sender)) ?? null;
   })().then(reply, (e) => reply({ ok: false, error: String(e) }));
   return true; // reply asynchronously

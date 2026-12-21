@@ -1353,7 +1353,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "list_capture_collections",
-    { title: "List capture collections", description: `Collections of web captures: screens of a web app captured as real, editable web pages with the Carmia Capture extension, each click marking the element clicked next (one step of a walkthrough). ${CAPTURES_HELP}`, annotations: { readOnlyHint: true } },
+    { title: "List capture collections", description: `Collections of web captures: screens of a web app captured as real, editable web pages with the Carmia Capture extension, each click marking the element clicked next. ${CAPTURES_HELP}`, annotations: { readOnlyHint: true } },
     async () => {
       const rows = await prisma.webCaptureCollection.findMany({ orderBy: { updatedAt: "desc" }, take: 200, include: { _count: { select: { captures: true } }, createdBy: { select: { name: true } } } });
       return ok(rows.map((r) => ({ id: r.id, name: r.name, screens: r._count.captures, app_url: r.appUrl || undefined, captured_by: r.createdBy.name, updated_at: r.updatedAt.toISOString(), url: captureUrl(r.id), capture_link: captureLink(r.id) })));
@@ -1362,9 +1362,9 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "get_capture_collection",
-    { title: "Get capture collection", description: "A collection's screens in order: each screen's page, and what the person clicked next (the walkthrough's steps). Look at a screen with view_capture. capture_link starts capturing more into it.", inputSchema: { collection_id: z.string() }, annotations: { readOnlyHint: true } },
+    { title: "Get capture collection", description: "A collection's screens in order: each screen's page, and what the person clicked next. Look at a screen with view_capture. capture_link starts capturing more into it.", inputSchema: { collection_id: z.string() }, annotations: { readOnlyHint: true } },
     async ({ collection_id }: { collection_id: string }) => {
-      const col = await prisma.webCaptureCollection.findUnique({ where: { id: collection_id }, include: { createdBy: { select: { name: true } }, captures: { orderBy: { position: "asc" }, select: { id: true, position: true, name: true, url: true, title: true, click: true, version: true, viewport: true, kind: true, stepText: true, stepType: true, recapture: true } } } });
+      const col = await prisma.webCaptureCollection.findUnique({ where: { id: collection_id }, include: { createdBy: { select: { name: true } }, captures: { orderBy: { position: "asc" }, select: { id: true, position: true, name: true, url: true, title: true, click: true, version: true, viewport: true, kind: true, recapture: true } } } });
       if (!col) return fail(`No capture collection with id ${collection_id}. Use list_capture_collections.`);
       const { captureHtml, describeElement } = await import("../web-captures");
       const screens = await Promise.all(
@@ -1372,7 +1372,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
           const click = c.click as { cf: string; x: number; y: number } | null;
           const html = click?.cf ? await captureHtml(c.id) : null;
           const clicked_next = !click ? null : click.cf ? { element: (html && describeElement(html, click.cf)) ?? "an element", cf: click.cf } : { element: "a point on the screenshot", at: [click.x, click.y] };
-          return { id: c.id, step: c.position, name: c.name, kind: c.kind === "image" ? "screenshot" : "web", step_text: c.stepText || undefined, step_type: c.stepText ? c.stepType : undefined, page_url: c.url, page_title: c.title || undefined, viewport: c.viewport, clicked_next, version: c.version, url: captureUrl(col.id, c.id), recapture_link: `${captureLink(col.id)}?recapture=${c.id}`, recapture_waiting: c.recapture !== null || undefined };
+          return { id: c.id, screen: c.position, name: c.name, kind: c.kind === "image" ? "screenshot" : "web", page_url: c.url, page_title: c.title || undefined, viewport: c.viewport, clicked_next, version: c.version, url: captureUrl(col.id, c.id), recapture_link: `${captureLink(col.id)}?recapture=${c.id}`, recapture_waiting: c.recapture !== null || undefined };
         }),
       );
       return ok({ id: col.id, name: col.name, app_url: col.appUrl || undefined, captured_by: col.createdBy.name, screens, url: captureUrl(col.id), capture_link: captureLink(col.id), recapture_all_link: `${captureLink(col.id)}?recapture=all` });
@@ -1409,7 +1409,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       const lines = shot.outline.slice(0, 300).map((o) => `#${o.cf} ${o.kind} “${o.text}” [${o.box.join(", ")}]`);
       const clicked = click?.cf ? describeElement(html, click.cf) : null;
       const head = [
-        `Step ${cap.position} of "${cap.collection.name}": ${cap.name} (${waiting ? `recapture waiting, ${waiting.ops.length} of ${waiting.total} edits carried over` : `version ${version ?? cap.version}`}${staged ? ` + draft of ${staged.draft!.ops.length} edits${staged.skipped.length ? `, ${staged.skipped.length} skipped` : ""}` : ""})`,
+        `Screen ${cap.position} of "${cap.collection.name}": ${cap.name} (${waiting ? `recapture waiting, ${waiting.ops.length} of ${waiting.total} edits carried over` : `version ${version ?? cap.version}`}${staged ? ` + draft of ${staged.draft!.ops.length} edits${staged.skipped.length ? `, ${staged.skipped.length} skipped` : ""}` : ""})`,
         `Page: ${cap.url} (${vp.width}×${vp.height})`,
         clicked ? `Clicked next: ${clicked} (#${click!.cf})${shot.marked ? `, at [${shot.marked.join(", ")}]` : " (not on screen)"}` : "No click recorded for this screen (captured with the Capture button).",
         `Open in Carmia: ${captureUrl(cap.collection.id, cap.id)}`,
@@ -1436,7 +1436,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
         const words = meta.includes(q) ? "" : captureWords((await captureHtml(c.id)) ?? "", 50_000);
         const at = words.toLowerCase().indexOf(q);
         if (!meta.includes(q) && at < 0) continue;
-        hits.push({ capture_id: c.id, collection: c.collection.name, collection_id: c.collection.id, step: c.position, name: c.name, page_url: c.url, ...(at >= 0 && { context: `…${words.slice(Math.max(0, at - 60), at + q.length + 60)}…` }), url: captureUrl(c.collection.id, c.id) });
+        hits.push({ capture_id: c.id, collection: c.collection.name, collection_id: c.collection.id, screen: c.position, name: c.name, page_url: c.url, ...(at >= 0 && { context: `…${words.slice(Math.max(0, at - 60), at + q.length + 60)}…` }), url: captureUrl(c.collection.id, c.id) });
         if (hits.length >= 30) break;
       }
       return ok(hits, hits.length ? undefined : `Nothing captured mentions "${query}".`);
@@ -1471,21 +1471,21 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
 
   tool(
     "update_capture",
-    { title: "Rename or move a captured screen", description: "Give a screen a clearer name (e.g. 'Add user dialog') and/or move it to another step number in its collection.", inputSchema: { capture_id: z.string(), name: z.string().min(1).max(200).optional(), step: z.number().int().positive().optional().describe("New position, 1 = first") } },
-    async ({ capture_id, name, step }: { capture_id: string; name?: string; step?: number }) => {
+    { title: "Rename or move a captured screen", description: "Give a screen a clearer name (e.g. 'Add user dialog') and/or move it to another position in its collection.", inputSchema: { capture_id: z.string(), name: z.string().min(1).max(200).optional(), screen: z.number().int().positive().optional().describe("New position, 1 = first") } },
+    async ({ capture_id, name, screen }: { capture_id: string; name?: string; screen?: number }) => {
       const denied = noViewers();
       if (denied) return denied;
       const cap = await prisma.webCapture.findUnique({ where: { id: capture_id }, select: { id: true, collectionId: true } });
       if (!cap) return fail(`No capture with id ${capture_id}.`);
       if (name) await prisma.webCapture.update({ where: { id: capture_id }, data: { name: name.trim() } });
-      if (step) {
+      if (screen) {
         const ids = (await prisma.webCapture.findMany({ where: { collectionId: cap.collectionId }, orderBy: { position: "asc" }, select: { id: true } })).map((r) => r.id).filter((id) => id !== capture_id);
-        ids.splice(Math.min(step, ids.length + 1) - 1, 0, capture_id);
+        ids.splice(Math.min(screen, ids.length + 1) - 1, 0, capture_id);
         // Two passes so the new numbers never collide mid-way.
         await prisma.$transaction([...ids.map((id, i) => prisma.webCapture.update({ where: { id }, data: { position: 10_000 + i } })), ...ids.map((id, i) => prisma.webCapture.update({ where: { id }, data: { position: i + 1 } }))]);
       }
       const now = await prisma.webCapture.findUnique({ where: { id: capture_id }, select: { name: true, position: true } });
-      return ok({ id: capture_id, name: now?.name, step: now?.position });
+      return ok({ id: capture_id, name: now?.name, screen: now?.position });
     },
   );
 
@@ -1498,7 +1498,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
       if (!mayDelete(cap.createdById)) return fail("Only an owner or the person who captured it can delete this screen.");
       await prisma.webCapture.delete({ where: { id: capture_id } });
       await audit(user, "webcapture.deleted", { type: "capture", id: capture_id, label: cap.name }, { via: agent });
-      return ok({ deleted: capture_id }, `Deleted step ${cap.position}, "${cap.name}".`);
+      return ok({ deleted: capture_id }, `Deleted screen ${cap.position}, "${cap.name}".`);
     },
   );
 

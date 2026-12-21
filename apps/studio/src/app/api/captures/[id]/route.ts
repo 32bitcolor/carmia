@@ -1,9 +1,9 @@
 import { prisma } from "@/lib/db";
-import { captureCaller, stepFields } from "@/lib/web-captures";
+import { captureCaller } from "@/lib/web-captures";
 
 /**
  * One capture, from the capture bar while capturing:
- *   PATCH { stepText?, stepType?, name? }: write its step (anyone but a viewer);
+ *   PATCH { name }: rename it (anyone but a viewer);
  *   DELETE: remove it (owners, or whoever captured it), renumbering the screens after it.
  */
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -12,12 +12,12 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   if (c instanceof Response) return c;
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return Response.json({ error: "Send the changes as JSON." }, { status: 400 });
-  const data: Record<string, string> = stepFields(body);
+  const data: Record<string, string> = {};
   if (typeof body.name === "string" && body.name.trim()) data.name = body.name.trim().slice(0, 200);
   return c.run(async () => {
     const cap = await prisma.webCapture.findUnique({ where: { id }, select: { id: true } });
     if (!cap) return Response.json({ error: "That capture doesn't exist any more." }, { status: 404 });
-    const row = await prisma.webCapture.update({ where: { id }, data, select: { id: true, position: true, name: true, stepText: true, stepType: true } });
+    const row = await prisma.webCapture.update({ where: { id }, data, select: { id: true, position: true, name: true } });
     return Response.json(row);
   });
 }

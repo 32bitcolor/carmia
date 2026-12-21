@@ -105,7 +105,7 @@ The research behind this phase is `docs/research/navattic-capture-deep-dive.md`.
 
 - **Modes:** Manual (button, Shift+click, Alt+Shift+C), Click to capture (with **Pause** and **Resume**), Screenshot and Click to screenshot (stored as image captures). Video recording comes later.
 - **"Cancel session?"** dialog: captures so far are kept; Continue or Cancel.
-- **Capture list in the bar.** Open a capture, delete it, or write its step text and choose its type (Tooltip, Modal, Capture only) while capturing.
+- **Capture list in the bar.** Open a capture or delete it while capturing. (Step text and step types were removed 2026-12-21: Carmia Capture is for course screenshots, not demo tours.)
 - **Finish** ends the session and opens the collection. (Simulation grouping was built, then removed in 0.4.2: out of scope.)
 - **Loaded screens only (0.4.1):** a click on a page that's still loading is held until it settles (up to 5 s), captured, then handed on.
 - **Viewport panel:** width × height (320–3840 × 240–2160), the aspect ratio, a "Collection" preset, and **Resize to match collection?**.

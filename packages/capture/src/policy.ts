@@ -44,10 +44,6 @@ export function captureBlockedReason(url: string, policy: CapturePolicy | null |
   return null;
 }
 
-/** How a step shows: a tooltip by the element, a modal, or the screen alone (Navattic's "Capture only"). */
-export const STEP_TYPES = ["tooltip", "modal", "none"] as const;
-export type StepType = (typeof STEP_TYPES)[number];
-export const STEP_TYPE_LABELS: Record<StepType, string> = { tooltip: "Tooltip", modal: "Modal", none: "Capture only" };
 
 /** The viewport sizes a session can resize to. */
 export const VIEWPORT_LIMITS = { minWidth: 320, maxWidth: 3840, minHeight: 240, maxHeight: 2160 } as const;

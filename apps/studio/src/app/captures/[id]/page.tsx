@@ -2,10 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Image as ImageIcon, MousePointerClick, RefreshCw } from "lucide-react";
 import {
-  STEP_TYPE_LABELS,
   VIEWPORT_LIMITS,
   aspectRatio,
-  type StepType,
 } from "@carmia/capture";
 import { AppShell } from "@/components/AppShell";
 import {
@@ -45,8 +43,6 @@ export default async function CollectionPage({
           version: true,
           position: true,
           kind: true,
-          stepText: true,
-          stepType: true,
           recapture: true,
         },
       },
@@ -236,20 +232,9 @@ export default async function CollectionPage({
                       <h3 className="truncate text-[14px] font-semibold">
                         {c.name}
                       </h3>
-                      {c.stepText ? (
-                        <p className="line-clamp-2 text-[12.5px] text-ink-2">
-                          <span className="font-medium">
-                            {STEP_TYPE_LABELS[c.stepType as StepType] ??
-                              "Tooltip"}
-                            :
-                          </span>{" "}
-                          {c.stepText}
-                        </p>
-                      ) : (
-                        <p className="truncate text-[12.5px] text-ink-3">
-                          {host(c.url)}
-                        </p>
-                      )}
+                      <p className="truncate text-[12.5px] text-ink-3">
+                        {host(c.url)}
+                      </p>
                     </div>
                   </div>
                 </Link>

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, ChevronRight, PencilLine, RefreshCw } from "lucide-react";
-import { STEP_TYPE_LABELS, type StepType } from "@carmia/capture";
 import { AppShell } from "@/components/AppShell";
 import { CaptureFrame, type CaptureView } from "@/components/captures/CaptureFrame";
 import { SaveAsImage } from "@/components/captures/SaveAsImage";
@@ -56,11 +55,6 @@ export default async function CapturePage({ params }: { params: Promise<{ id: st
               {cap.url} · {vp.width}×{vp.height}
               {cap.click ? (cap.kind === "image" ? " · the ring marks where you clicked" : " · the outlined element is what was clicked next") : ""}
             </p>
-            {cap.stepText && (
-              <p className="mt-1.5 max-w-3xl text-sm text-ink-2">
-                <span className="font-semibold">{STEP_TYPE_LABELS[cap.stepType as StepType] ?? "Tooltip"}:</span> {cap.stepText}
-              </p>
-            )}
           </div>
           <div className="flex items-center gap-2">
             {nav(prev, "Previous screen", ChevronLeft)}

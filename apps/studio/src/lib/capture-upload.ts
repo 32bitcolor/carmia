@@ -5,18 +5,16 @@
  */
 import { CAPTURE_LIMITS, type CaptureUpload, isSafeImage, sanitize } from "@carmia/capture";
 import { prisma } from "@/lib/db";
-import { imageCaptureHtml, isSha, readBody, stepFields } from "@/lib/web-captures";
+import { imageCaptureHtml, isSha, readBody } from "@/lib/web-captures";
 
 const num = (v: unknown, lo: number, hi: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo);
 const cfId = (v: unknown) => (typeof v === "string" && /^\d{1,9}$/.test(v) ? v : null);
 
-/** What the extension sends besides the capture itself (0.4): the kind and the step. */
+/** What the extension sends besides the capture itself: the kind (web page or screenshot). */
 type Upload = Partial<CaptureUpload> & {
   kind?: "web" | "image";
   /** A screenshot: the PNG or JPEG, uploaded first like any capture file. */
   image?: { sha256?: unknown; mime?: unknown };
-  stepText?: unknown;
-  stepType?: unknown;
 };
 
 export interface ParsedUpload {
@@ -30,7 +28,6 @@ export interface ParsedUpload {
   click: { cf: string; x: number; y: number } | null;
   clickCf: string | null;
   scroll: { cf: string; x: number; y: number }[];
-  step: ReturnType<typeof stepFields>;
 }
 
 const notCapture = () => Response.json({ error: "That isn't a capture from Carmia Capture. Update the extension." }, { status: 400 });
@@ -67,7 +64,6 @@ export async function parseUpload(req: Request): Promise<ParsedUpload | Response
           const cf = cfId(s?.cf);
           return cf ? [{ cf, x: Math.round(num(s.x, 0, 1e6)), y: Math.round(num(s.y, 0, 1e6)) }] : [];
         }),
-    step: stepFields(body),
   };
 }
 

@@ -1407,15 +1407,12 @@ model WebCapture {
   title        String               @default("")
   /// { width, height, dpr }
   viewport     Json
-  /// Click to capture: { cf, x, y } of what was clicked right after the snapshot (a step's anchor), or null.
+  /// Click to capture: { cf, x, y } of what was clicked right after the snapshot (marked on the screen), or null.
   click        Json?
   /// [{ cf, x, y }] scroll positions to restore.
   scroll       Json                 @default("[]")
   /// "web" (an HTML capture) or "image" (a screenshot, stored as a one-image document so every viewer shows it).
   kind         String               @default("web")
-  /// Written while capturing: the step's text, and how it shows: "tooltip", "modal" or "none" (capture only).
-  stepText     String               @default("")
-  stepType     String               @default("tooltip")
   version      Int                  @default(1)
   /// A recapture waiting to be kept or discarded (lib/capture-recapture.ts `PendingRecapture`). Null = none.
   recapture    Json?

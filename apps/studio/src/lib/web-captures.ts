@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { renderCapture, STEP_TYPES, type CapturePolicy } from "@carmia/capture";
+import { renderCapture, type CapturePolicy } from "@carmia/capture";
 import { parseDocument, DomUtils } from "htmlparser2";
 import type { ChildNode, Element } from "domhandler";
 import { ASSET_DIR } from "./assets";
@@ -217,10 +217,3 @@ export function imageCaptureHtml(sha: string, title: string): string {
   return `<!DOCTYPE html><html data-cf="0"><head data-cf="1"><meta charset="utf-8" data-cf="2"><title data-cf="3">${esc(title)}</title><style data-cf="4">html,body{margin:0;background:#fff}img{display:block;width:100%;height:auto}</style></head><body data-cf="5"><img data-cf="6" alt="${esc(title || "Screenshot")}" src="cf-asset:${sha}"></body></html>`;
 }
 
-/** Clean step fields from a request: text up to 2,000 characters, a known type. */
-export function stepFields(body: { stepText?: unknown; stepType?: unknown }) {
-  const out: { stepText?: string; stepType?: string } = {};
-  if (typeof body.stepText === "string") out.stepText = body.stepText.trim().slice(0, 2000);
-  if (typeof body.stepType === "string" && (STEP_TYPES as readonly string[]).includes(body.stepType)) out.stepType = body.stepType;
-  return out;
-}
