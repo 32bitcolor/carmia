@@ -24,6 +24,16 @@ You capture in your own browser, signed in as you normally are. Carmia never nee
 
 The extension also works in Microsoft Edge and Brave (load it the same way from their extensions pages).
 
+### Update it
+
+Carmia Capture checks your Carmia for a newer version when you open it from the toolbar and when you start capturing. When there is one, its popup shows **Carmia Capture X is available**, and the capture bar mentions it once a session. To update:
+
+1. Select **Download** in the popup.
+2. Unzip the download, and replace the files in your Carmia Capture folder (the one you chose with **Load unpacked**) with the new ones.
+3. Select **Reload** in the popup. The popup then says **Updated to X**.
+
+Reload waits while you're capturing: it would end the session, so finish first. To check now, select **Check for updates** at the bottom of the popup, next to the version you have. (Chrome doesn't let an extension loaded this way replace its own files, so the unzip step is yours.)
+
 ## Connect it to Carmia
 
 1. In Carmia, open **AI connections** and create a **personal token** (name it "Carmia Capture").

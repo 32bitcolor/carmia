@@ -19,5 +19,8 @@ else {
   // The zip the studio offers for download (Load unpacked, until it's in the Chrome Web Store).
   const files = Object.fromEntries(readdirSync(out, { recursive: true }).map(String).filter((f) => !f.endsWith(".zip") && statSync(out + f).isFile()).map((f) => [`carmia-capture/${f}`, readFileSync(out + f)]));
   writeFileSync(new URL("./carmia-capture.zip", import.meta.url).pathname, zipSync(files, { level: 9 }));
+  // The version the zip holds: the extension's update check reads it from /downloads/carmia-capture.json.
+  const { version } = JSON.parse(readFileSync(out + "manifest.json", "utf8"));
+  writeFileSync(new URL("./carmia-capture.json", import.meta.url).pathname, JSON.stringify({ version }) + "\n");
   console.log("carmia-capture.zip");
 }

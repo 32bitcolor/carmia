@@ -10,6 +10,7 @@ import { syncSessionScripts } from "./session-scripts";
 import { captureBlockedReason, isSafeImage, VIEWPORT_LIMITS } from "@carmia/capture";
 import type { CaptureMode, CaptureResult, Connection, RawCapture, RecaptureItem, Session, SessionCapture, SessionMessage, ToBar } from "./protocol";
 import { isScreenshotMode } from "./protocol";
+import { checkForUpdate } from "./update";
 import { accessGranted, badge, hasAccess, hasAllSites, originOf, requestAccess } from "./siteAccess";
 
 const VERSION = chrome.runtime.getManifest().version;
@@ -120,6 +121,7 @@ interface CollectionInfo {
 
 /** Start capturing a tab into a collection: the collection's size and the organization's policy. */
 export async function beginSession(opts: { tabId: number; collectionId: string; mode: CaptureMode; fromPage?: boolean; navigateTo?: string; recapture?: string }): Promise<{ ok: boolean; error?: string }> {
+  void checkForUpdate(); // the six-hour cache keeps this cheap; the bar reads the answer
   const conn = await get<Connection>("connection");
   if (!conn) return { ok: false, error: "Carmia Capture isn't connected. Select its icon in Chrome's toolbar and connect it first." };
   let col: CollectionInfo, me: { policy?: Session["policy"] };

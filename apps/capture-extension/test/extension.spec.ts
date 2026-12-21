@@ -45,6 +45,9 @@ const recaptures: { id: string; upload: Upload }[] = [];
 const RECAPTURE = (app: string) => [1, 2, 3].map((i) => ({ id: `cap${i}`, position: i + 2, name: `Screen ${i}`, url: app, viewport: { width: 1280, height: 800 }, kind: "web" }));
 const servers: Server[] = [];
 let A = 0, B = 0, C = 0;
+/** The extension version the stand-in Carmia offers (older than ours unless a test says otherwise). */
+let offered = "0.0.1";
+let zipHits = 0;
 let ctx: BrowserContext;
 let sw: Worker;
 let profile = "";
@@ -85,6 +88,8 @@ test.beforeAll(async () => {
     const u = new URL(req.url!, "http://x");
     const json = (o: unknown): [number, Record<string, string>, string] => [200, { "content-type": "application/json" }, JSON.stringify(o)];
     if (u.pathname === "/api/captures/session") return json({ name: "Test", email: "t@example.com", org: "Org" });
+    if (u.pathname === "/downloads/carmia-capture.json") return json({ version: offered });
+    if (u.pathname === "/downloads/carmia-capture.zip") return (zipHits++, [200, { "content-type": "application/zip", "content-disposition": 'attachment; filename="carmia-capture.zip"' }, Buffer.from("PK\x05\x06" + "\0".repeat(18), "binary")]);
     if (u.pathname === "/api/captures/collections/col1") {
       const want = u.searchParams.get("recapture");
       const items = RECAPTURE(`http://127.0.0.1:${A}/fidelity/slow.html`).filter((x) => want === "all" || want?.split(",").includes(x.id));
@@ -529,4 +534,40 @@ test("the popup's Advanced settings", async () => {
   expect(s.settings).toMatchObject({ allowServiceWorkers: true, disablePatches: true, patchesOff: ["webgl"], verbose: false });
   await p.close();
   await settings({});
+});
+
+test("updates: the popup offers a newer version from your Carmia, and the bar mentions it", async () => {
+  offered = "9.9.9";
+  await sw.evaluate(() => chrome.storage.local.remove("update"));
+  const p = await ctx.newPage();
+  await p.setViewportSize({ width: 340, height: 700 });
+  await p.goto(sw.url().replace("background.js", "popup.html"));
+  await expect(p.locator("#update")).toBeVisible();
+  await expect(p.locator("#update-latest")).toHaveText("9.9.9");
+  const mine = await sw.evaluate(() => chrome.runtime.getManifest().version);
+  await expect(p.locator("#update-current")).toHaveText(mine);
+  await expect(p.locator("#version")).toHaveText(mine);
+  await expect(p.locator("#update-reload")).toBeEnabled();
+  await p.screenshot({ path: OUT + "popup-update.png", fullPage: true });
+  // Download opens your Carmia's zip (in a background tab Chrome turns into a download).
+  const hits = zipHits;
+  await p.click("#update-download");
+  await expect.poll(() => zipHits, { timeout: 10_000 }).toBe(hits + 1);
+  // While capturing, the bar says so once, and Reload waits (it would end the session).
+  const page = await ctx.newPage();
+  await startSession(page, `http://127.0.0.1:${A}/`);
+  await expect.poll(() => barText(page), { timeout: 10_000 }).toContain("Carmia Capture 9.9.9 is available");
+  await p.reload();
+  await expect(p.locator("#update-reload")).toBeDisabled();
+  await expect(p.locator("#update-busy")).toBeVisible();
+  await finish();
+  await page.close();
+  // Up to date: Check for updates says so, and the banner goes.
+  offered = mine;
+  await p.reload();
+  await p.click("#check-update");
+  await expect(p.locator("#check-result")).toHaveText("You have the latest version.");
+  await expect(p.locator("#update")).toBeHidden();
+  await p.close();
+  offered = "0.0.1";
 });

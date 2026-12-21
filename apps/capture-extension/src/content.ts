@@ -9,6 +9,7 @@ import { isClickMode, isScreenshotMode, type SessionMessage } from "./protocol";
 import { blobFiles, fidelity, patchStats, resolveFrameClick } from "./page";
 import { serialize } from "./serialize";
 import { Bar, setCaptureKey } from "./bar/bar";
+import { pendingUpdate } from "./update";
 import { watchSettle } from "./settle";
 
 declare global {
@@ -287,5 +288,7 @@ function start() {
   void Promise.all([send<Session | null>({ type: "session" }), loadSettings(), send<string>({ type: "shortcut" }).then((k) => typeof k === "string" && setCaptureKey(k)).catch(() => {})]).then(([s]) => {
     if (!s) return void (window.__carmiaCapture = false);
     bar.mount(s);
+    // A newer version on your Carmia: say so once a session (updating now would end it).
+    void pendingUpdate().then((u) => u && bar.info("update", "Update available", `Carmia Capture ${u.latest} is available. Update it from its toolbar icon when you finish.`));
   });
 }

@@ -1,5 +1,6 @@
 import type { CaptureMode, Connection, Session, Settings } from "./protocol";
 import { mountAdvanced } from "./settings-ui";
+import { checkForUpdate, compareVersions, currentVersion, type UpdateInfo } from "./update";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const get = async <T>(key: string) => (await chrome.storage.local.get(key))[key] as T | undefined;
@@ -153,5 +154,38 @@ void chrome.commands.getAll().then((all) => {
   document.querySelectorAll(".cf-key").forEach((el) => (el.textContent = KEY || "no shortcut"));
   if (document.querySelector('input[name="mode"]:checked')) modeHelp();
 });
+// Updates: your Carmia offers the newest version; Download, unzip over the folder, then Reload.
+function showUpdate(info: UpdateInfo | null, busy: boolean) {
+  const newer = !!info && compareVersions(info.latest, currentVersion()) > 0;
+  $("update").hidden = !newer;
+  if (!newer) return false;
+  $("update-latest").textContent = info.latest;
+  $("update-current").textContent = currentVersion();
+  $("update-download").onclick = () => void chrome.tabs.create({ url: info.download, active: false });
+  $<HTMLButtonElement>("update-reload").disabled = busy;
+  $("update-busy").hidden = !busy;
+  return true;
+}
+$("update-reload").addEventListener("click", () => chrome.runtime.reload());
+async function updates(force = false) {
+  const busy = !!(await get<Session>("session"));
+  const info = await checkForUpdate(force);
+  const newer = showUpdate(info, busy);
+  if (force) {
+    const out = $("check-result");
+    out.hidden = false;
+    out.textContent = newer ? `Version ${info!.latest} is available.` : info ? "You have the latest version." : "Couldn't reach your Carmia to check.";
+  }
+}
+$("version").textContent = currentVersion();
+$("check-update").addEventListener("click", () => void updates(true));
+void get<string>("justUpdated").then((v) => {
+  if (v !== currentVersion()) return;
+  $("updated").hidden = false;
+  $("updated").textContent = `Updated to ${v}.`;
+  void chrome.storage.local.remove("justUpdated");
+});
+void updates();
+
 void main();
 void mountAdvanced();

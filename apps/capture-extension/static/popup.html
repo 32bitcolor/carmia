@@ -42,6 +42,18 @@
   .check { display: flex; grid-template-columns: none; gap: 8px; align-items: flex-start; font-weight: 600; font-size: 13px; }
   .check input { margin-top: 3px; accent-color: var(--accent); }
   .check small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+  .update { border: 1px solid var(--accent); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; background: color-mix(in srgb, var(--accent) 7%, var(--bg)); }
+  .update p { margin: 0; }
+  .update ol { margin: 0; padding-left: 18px; display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+  .update ol b { color: var(--ink); font-weight: 600; }
+  .update .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .update .acts button { padding: 6px 10px; }
+  button.secondary { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  .updated { color: var(--accent); font-weight: 600; font-size: 12px; margin: 0; }
+  footer { display: flex; gap: 6px; align-items: center; padding: 8px 14px 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+  footer .grow { flex: 1; }
+  footer button.ghost { padding: 0; font-size: 12px; }
   h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 4px 0 0; }
 </style>
 </head>
@@ -50,6 +62,20 @@
   <button type="button" class="icon" id="open-settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 <main>
+  <p class="updated" id="updated" role="status" hidden></p>
+  <section class="update" id="update" hidden aria-labelledby="update-title">
+    <p id="update-title"><b>Carmia Capture <span id="update-latest"></span> is available.</b> You have <span id="update-current"></span>.</p>
+    <ol>
+      <li><b>Download</b> the update.</li>
+      <li>Unzip it, and replace the files in your Carmia Capture folder with the new ones.</li>
+      <li><b>Reload</b> to start using it.</li>
+    </ol>
+    <div class="acts">
+      <button type="button" id="update-download">Download</button>
+      <button type="button" class="secondary" id="update-reload">Reload</button>
+    </div>
+    <p class="muted" id="update-busy" hidden>Finish or end your capture session before you reload: reloading ends it.</p>
+  </section>
   <form id="connect" hidden>
     <p class="muted">Connect to your Carmia. In Carmia, open <b>AI connections</b> and create a personal token, then paste it here.</p>
     <label>Carmia address <input id="server" type="url" required placeholder="https://web.carmia.io"></label>
@@ -106,6 +132,8 @@
     <button class="ghost" id="end-session" type="button">End this session</button>
   </section>
 </main>
+<footer><span class="grow">Version <span id="version"></span></span><button type="button" class="ghost" id="check-update">Check for updates</button></footer>
+<p class="muted" id="check-result" role="status" style="padding:0 14px 10px" hidden></p>
 <script src="popup.js"></script>
 </body>
 </html>

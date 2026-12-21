@@ -174,7 +174,11 @@ async function syncBridge() {
     .registerContentScripts([{ id: "carmia-bridge", matches: [`${conn.server}/*`], js: ["bridge.js"], runAt: "document_idle", allFrames: false, persistAcrossSessions: true }])
     .catch((e) => console.warn("Carmia Capture: couldn't watch for start pages", e));
 }
-chrome.runtime.onInstalled.addListener(() => void syncBridge());
+chrome.runtime.onInstalled.addListener((d) => {
+  void syncBridge();
+  // After an update (unzip + Reload), the popup says so once.
+  if (d.reason === "update" && d.previousVersion !== chrome.runtime.getManifest().version) void chrome.storage.local.set({ justUpdated: chrome.runtime.getManifest().version });
+});
 chrome.runtime.onStartup.addListener(() => void syncBridge());
 // Self-hosted Carmia: its site is granted when connecting (popup), after which the bridge can be registered.
 chrome.permissions.onAdded.addListener(() => void syncBridge());
