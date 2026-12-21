@@ -64,6 +64,8 @@ export async function saveSettingsAction(_: SettingsState, form: FormData): Prom
     patch = { defaultVisibility: form.get("newCoursesPrivate") === "on" ? "PRIVATE" : "ORG" };
   } else if (section === "ai") {
     patch = { aiEnabled: form.get("aiEnabled") === "on", aiViewerAccess: form.get("aiViewerAccess") === "on" };
+  } else if (section === "recapture") {
+    patch = { serverRecapture: form.get("serverRecapture") === "on" };
   } else if (section === "images") {
     patch = { staleAfterDays: int(form, "staleAfterDays", 7, 1095, 90) };
   } else if (section === "capture") {

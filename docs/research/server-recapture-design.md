@@ -29,7 +29,8 @@ Status: approved direction (maintainer, 2026-12-21). Replaces the screenshot-rec
 ### 1. Switch (Admin → Settings → Server recapture)
 
 `OrgSettings.serverRecapture` (boolean, default off). Only owners change it; it's audited. With it off, nothing
-below is shown or runs. The operator's env switch still overrides it.
+below is shown or runs. The operator's kill switch is its own variable, `SERVER_RECAPTURE=off` (not
+`FEATURE_SCREEN_CAPTURE`, which stays off on hosted servers while the old recipe screenshots are pulled).
 
 ### 2. App connections: live sign-in
 
@@ -105,7 +106,9 @@ in the review.
 ## Phases
 
 1. Switch, app connections with live sign-in, session health and Reconnect. Testable alone: connect to an app,
-   see "Signed in" or "Reconnect".
+   see "Signed in" or "Reconnect". **Built 2026-12-21**: `apps/renderer/live.mjs` (screencast, input, finish,
+   session check; `test/live.test.mjs`), `lib/app-connections.ts` (+ tests), Captures → App connections,
+   `tests/server-recapture.e2e.mjs` against the `/e2e/portal` stand-in (`E2E_FIXTURES=1`, test servers only).
 2. Server capture of a screen by URL into the recapture review (serializer injection, assets, carried edits).
 3. Paths: replay recorded clicks with re-anchoring; extension records steps.
 4. Runs, schedule, report, notifications; remove the old recipe screenshot system once nothing uses it.

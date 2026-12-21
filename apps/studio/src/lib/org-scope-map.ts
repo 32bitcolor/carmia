@@ -64,6 +64,7 @@ export const ORG_SCOPE: Record<Prisma.ModelName, Scope> = {
   ImportJob: "org",
   FontFamily: "org",
   WebCaptureCollection: "org",
+  AppConnection: "org",
   TranslationGlossary: "org",
   WebCapture: "org",
   WebCaptureVersion: "org",

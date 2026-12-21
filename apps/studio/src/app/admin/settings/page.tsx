@@ -1,6 +1,7 @@
 import { AdminShell } from "@/components/admin/AdminShell";
 import { NumberSetting, SettingsForm, ToggleSetting } from "@/components/admin/SettingsForm";
 import { NotificationTest } from "@/components/admin/NotificationTest";
+import { serverRecaptureAvailable } from "@/lib/app-connections";
 import { requireOwner } from "@/lib/auth";
 import { KIND_IDS, NOTIFICATION_KINDS } from "@/lib/notification-kinds";
 import { emailConfigured } from "@/lib/notify";
@@ -89,6 +90,21 @@ export default async function SettingsAdmin() {
           </div>
         </div>
       </SettingsForm>
+
+      {serverRecaptureAvailable() && (
+        <SettingsForm
+          section="recapture"
+          title="Server recapture"
+          intro="Lets Carmia's server browser recapture screens for you. Someone signs in to each app once, themselves, in a live view inside Carmia (single sign-on, password, push or code all work); Carmia keeps only the signed-in session, encrypted, never a password. The sites rules above apply. Recaptures wait for review before anything changes in a course."
+        >
+          <ToggleSetting
+            name="serverRecapture"
+            label="Turn on server recapture"
+            help="Editors can then add app connections in Captures. Turning it off stops every check and recapture at once; saved sessions are kept until you delete the connections."
+            value={s.serverRecapture}
+          />
+        </SettingsForm>
+      )}
 
       <SettingsForm section="notifications" title="Notifications" intro="Everything appears in each person's Notifications in the app. Email and Slack send the same notices; each member picks which emails they get in their account settings.">
         <ToggleSetting

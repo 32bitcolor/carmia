@@ -53,3 +53,14 @@ export async function setRecaptureReminderAction(form: FormData) {
   await prisma.webCaptureCollection.update({ where: { id }, data: { recaptureEveryDays: every, recaptureRemindedAt: null } });
   redirect(`/captures/${id}`);
 }
+
+/** The app connection server recapture signs in with for this collection (empty: none). */
+export async function setCollectionConnectionAction(form: FormData) {
+  const user = await requireUser();
+  const id = String(form.get("id") ?? "");
+  if (user.role === "VIEWER") redirect(`/captures/${id}`);
+  const connection = String(form.get("connection") ?? "");
+  const c = connection ? await prisma.appConnection.findUnique({ where: { id: connection }, select: { id: true } }) : null;
+  await prisma.webCaptureCollection.update({ where: { id }, data: { appConnectionId: c?.id ?? null } });
+  redirect(`/captures/${id}`);
+}

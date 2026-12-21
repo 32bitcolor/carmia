@@ -10,6 +10,7 @@ import {
   CaptureFrame,
   type CaptureView,
 } from "@/components/captures/CaptureFrame";
+import { connectionState, serverRecaptureOn } from "@/lib/app-connections";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import {
@@ -17,6 +18,7 @@ import {
   renameCollectionAction,
   setCollectionSizeAction,
   setRecaptureReminderAction,
+  setCollectionConnectionAction,
 } from "../actions";
 
 export const metadata = { title: "Captures" };
@@ -32,6 +34,7 @@ export default async function CollectionPage({
     where: { id },
     include: {
       createdBy: { select: { name: true } },
+      appConnection: { select: { id: true, name: true, status: true } },
       captures: {
         orderBy: { position: "asc" },
         select: {
@@ -50,6 +53,8 @@ export default async function CollectionPage({
     },
   });
   if (!col) notFound();
+  const server = user.role !== "VIEWER" && (await serverRecaptureOn());
+  const connections = server ? await prisma.appConnection.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }) : [];
   const canEdit = user.role === "OWNER" || col.createdById === user.id;
   const waiting = col.captures.filter((c) => c.recapture !== null).length;
   const host = (u: string) => {
@@ -183,6 +188,47 @@ export default async function CollectionPage({
             <button className="btn-ghost h-8 border border-line px-2.5 text-[13px]">
               Save size
             </button>
+          </form>
+        )}
+        {server && (
+          <form action={setCollectionConnectionAction} className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-white px-4 py-3" aria-labelledby="col-server">
+            <input type="hidden" name="id" value={col.id} />
+            <div className="mr-auto min-w-48">
+              <h2 id="col-server" className="text-sm font-semibold">
+                Server recapture
+              </h2>
+              <p className="text-[12.5px] text-ink-3">
+                {col.appConnection ? (
+                  <>
+                    Carmia&apos;s server browser signs in to this app as{" "}
+                    <Link href={`/captures/connections/${col.appConnection.id}`} className="underline underline-offset-2">
+                      {col.appConnection.name}
+                    </Link>{" "}
+                    ({connectionState(col.appConnection).label.toLowerCase()}).
+                  </>
+                ) : (
+                  <>
+                    Choose the app these screens come from, so Carmia&apos;s server can recapture them.{" "}
+                    <Link href="/captures/connections" className="underline underline-offset-2">
+                      Add an app
+                    </Link>
+                    .
+                  </>
+                )}
+              </p>
+            </div>
+            <label className="text-[12.5px] font-medium">
+              App
+              <select name="connection" className="field mt-0.5 h-8 w-56" defaultValue={col.appConnection?.id ?? ""}>
+                <option value="">None (Chrome only)</option>
+                {connections.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="btn-ghost h-8 border border-line px-2.5 text-[13px]">Save app</button>
           </form>
         )}
         {user.role !== "VIEWER" && (

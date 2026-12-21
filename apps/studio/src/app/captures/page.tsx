@@ -2,6 +2,7 @@ import Link from "next/link";
 import { MousePointerClick } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { CaptureFrame, type CaptureView } from "@/components/captures/CaptureFrame";
+import { serverRecaptureOn } from "@/lib/app-connections";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
@@ -9,6 +10,7 @@ export const metadata = { title: "Captures" };
 
 export default async function CapturesPage() {
   const user = await requireUser();
+  const server = user.role !== "VIEWER" && (await serverRecaptureOn());
   const cols = await prisma.webCaptureCollection.findMany({
     orderBy: { updatedAt: "desc" },
     include: {
@@ -31,6 +33,11 @@ export default async function CapturesPage() {
             {cols.length > 0 && (
               <Link href="/captures/report" className="btn-ghost border border-line">
                 Screens by age
+              </Link>
+            )}
+            {server && (
+              <Link href="/captures/connections" className="btn-ghost border border-line">
+                App connections
               </Link>
             )}
             <Link href="/help/web-captures" className="btn-ghost border border-line">

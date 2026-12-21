@@ -1,0 +1,61 @@
+---
+title: Server recapture and app connections
+summary: Let Carmia's server sign in to your app, once, so it can recapture screens for you. You sign in yourself in a live view (single sign-on, password, push or a code); Carmia keeps only the signed-in session.
+section: Building courses
+order: 15.5
+---
+
+**Server recapture** lets Carmia's own browser, on the server, open your app and recapture screens without you clicking through it in Chrome. It's off until an owner turns it on.
+
+This is being built in stages. Today you can **connect apps**: sign Carmia's server in to each app, see whether the session is still signed in, and get a notice when it isn't. Recapturing screens from the server comes next. Until then, recapture in Chrome with [Carmia Capture](/help/web-captures).
+
+## Turn it on
+
+An owner goes to **Admin → Settings → Server recapture** and turns on **Turn on server recapture**. Turning it off stops every check at once. Saved sessions are kept until someone deletes the connections. Whoever runs the server can also turn the feature off for every organization (`SERVER_RECAPTURE=off`).
+
+The **Carmia Capture** site rules in the same Settings page apply to app connections too. An app on a blocked site, or outside the allowed list, can't be added.
+
+## Add an app
+
+1. In **Captures**, choose **App connections**.
+2. Under **Add an app**, give it a name and its **start page**. Choose a page that needs signing in, such as the app's home page.
+3. Optional: under **More options**, list **the app's sites** (for example `console.example.com` or `*.example.com`) and the screen size. With no sites listed, the start page's site is used.
+4. Choose **Add and sign in**.
+
+## Sign in
+
+A live view of the app opens in Carmia. It's a real browser on the server: click into it and sign in as you normally would.
+
+- **Single sign-on** works, including identity providers on other sites. Only the app's own sites' session is kept.
+- **Passwords and codes**: type them into the view. Carmia sends what you type straight to the app and doesn't store or log it.
+- **Push approval** on your phone works too.
+- **Passkeys and security keys** can't reach a browser on another machine. Use push approval or a code for the account you connect.
+- Paste works. **Back** and **Reload** are above the view. Every key goes to the app while the view has focus, Tab included. Press **Shift+Escape** to leave the view with the keyboard.
+
+When the app shows its signed-in page, choose **I'm signed in**. If the view still looks like a sign-in page, Carmia says so and keeps the view open; you can finish signing in, or choose **Save anyway**. Carmia saves only the app's session (its cookies and storage), encrypted, and closes the view. A view left alone for 10 minutes closes by itself.
+
+Use a dedicated training or demo account where you can. Carmia's server browser acts as whoever signs in.
+
+## Signed in, signed out and Reconnect
+
+Each app's page shows its state:
+
+- **Signed in**: the session works.
+- **Signed out**: the app ended the session.
+- **Not signed in yet**.
+
+Carmia checks each signed-in app about once a day. It opens the start page with the saved session, without clicking anything. Apps whose sessions last while they're used stay signed in longer this way. **Check now** checks straight away.
+
+When a check finds the app signed out, whoever added the app, whoever signed it in, and the owners get a **Reconnect to …** notification. It opens the sign-in view directly. Turn email or Slack delivery on or off under **Settings → Notifications** ("Apps to reconnect").
+
+## Collections and apps
+
+On a capture collection's page, **Server recapture** chooses the app its screens come from. Choose **None (Chrome only)** to keep recapturing in Chrome only.
+
+## Who can do what
+
+- **Editors** can add apps, and sign in, change and delete the ones they added.
+- **Owners** can do this for every app.
+- **Viewers** don't see app connections.
+
+Changing an app's site or sites signs it out, because the saved session belonged to the old ones. Deleting a connection deletes its session at once. The audit log records apps added, changed, signed in and deleted.

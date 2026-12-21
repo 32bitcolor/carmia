@@ -14,7 +14,7 @@ const ALLOW_PRIVATE = process.env.CAPTURE_ALLOW_PRIVATE === "1";
 const STEP_TIMEOUT = 15_000;
 
 const publicHost = new Map();
-async function isPublic(host) {
+export async function isPublic(host) {
   if (ALLOW_PRIVATE) return true;
   if (publicHost.has(host)) return publicHost.get(host);
   let ok;
@@ -28,7 +28,7 @@ async function isPublic(host) {
   return ok;
 }
 /** "console.example.com" or "*.example.com" (any subdomain, and the domain itself). */
-const hostMatches = (host, patterns) =>
+export const hostMatches = (host, patterns) =>
   patterns.some((p) => {
     const pat = String(p).toLowerCase().trim();
     if (pat.startsWith("*.")) return host === pat.slice(2) || host.endsWith(pat.slice(1));
@@ -58,7 +58,7 @@ const USER = 'input[type=email]:visible, input[autocomplete=username]:visible, i
 const PASS = "input[type=password]:visible";
 const OTP = 'input[autocomplete=one-time-code]:visible, input[name*=otp i]:visible, input[name*=totp i]:visible, input[id*=otp i]:visible, input[name*=code i][inputmode=numeric]:visible';
 
-async function settle(page) {
+export async function settle(page) {
   await page.waitForLoadState("domcontentloaded", { timeout: STEP_TIMEOUT }).catch(() => {});
   await page.waitForLoadState("networkidle", { timeout: 8_000 }).catch(() => {});
 }
@@ -94,7 +94,7 @@ async function nextScreen(page, before) {
 const screenState = (page) => page.evaluate(() => ({ url: location.href, fields: [...document.querySelectorAll("input:not([type=hidden])")].filter((i) => i.getClientRects().length).map((i) => i.type + i.name).join() }));
 
 /** A sign-in screen right now: a password or code field, or an email/username field on a sign-in address. */
-async function onSignInScreen(page) {
+export async function onSignInScreen(page) {
   const here = new URL(page.url());
   const signInPage = isLoginUrl(here) || (await barePage(page));
   if (!signInPage) return false;

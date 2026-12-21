@@ -1,0 +1,70 @@
+import { randomBytes } from "node:crypto";
+
+/**
+ * A stand-in admin portal for end-to-end tests of server recapture, served only when E2E_FIXTURES=1 (test servers).
+ * Sign-in like a real SaaS console, on separate pages: email, then password, then a six-box code. Not a real app:
+ * fixed test values (tests/server-recapture.e2e.mjs). GET /e2e/portal/__signout-all signs every session out, to
+ * test Reconnect.
+ */
+const EMAIL = "fixture@carmia.test";
+const PASSWORD = "fixture-password";
+const CODE = "246810";
+const g = globalThis as { __cfFixtureSessions?: Map<string, "password" | "code" | "in"> };
+const sessions = (g.__cfFixtureSessions ??= new Map());
+const BASE = "/e2e/portal";
+
+const page = (title: string, body: string, script = "") =>
+  new Response(
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title} · Fixture Console</title><style>body{margin:0;font:15px system-ui,sans-serif;color:#1d2433;background:#f4f6fa}header{background:#0a2540;color:#fff;padding:14px 24px;font-weight:700}nav{position:fixed;top:48px;bottom:0;width:200px;background:#fff;border-right:1px solid #e3e7ef;padding:12px}nav a{display:block;padding:9px 12px;color:#1d2433;text-decoration:none}main{margin-left:225px;padding:24px}.card{background:#fff;border:1px solid #e3e7ef;border-radius:12px;padding:28px;width:340px;margin:80px auto}input{display:block;width:100%;box-sizing:border-box;padding:10px;margin:8px 0 14px;border:1px solid #c9d1e0;border-radius:8px}#digits input{width:36px;display:inline-block;margin:4px}button{background:#1462ff;color:#fff;border:0;padding:9px 16px;border-radius:8px;font-weight:600}</style></head><body>${body}${script}</body></html>`,
+    { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
+  );
+const sid = (req: Request) => /(?:^|;\s*)fx_sid=([a-f0-9]+)/.exec(req.headers.get("cookie") ?? "")?.[1];
+const go = (to: string, cookie?: string) => new Response(null, { status: 303, headers: { location: to, ...(cookie && { "set-cookie": cookie }) } });
+
+function enabled() {
+  return process.env.E2E_FIXTURES === "1";
+}
+
+export async function GET(req: Request, { params }: { params: Promise<{ path?: string[] }> }) {
+  if (!enabled()) return new Response("Not found", { status: 404 });
+  const path = (await params).path?.join("/") ?? "";
+  const s = sid(req);
+  const stage = s ? sessions.get(s) : undefined;
+  if (path === "__signout-all") {
+    sessions.clear();
+    return new Response("signed out", { headers: { "content-type": "text/plain" } });
+  }
+  if (path === "login") {
+    if (stage === "in") return go(`${BASE}/app`);
+    if (stage === "code")
+      return page(
+        "Verify",
+        `<form class="card" method="post" action="${BASE}/login"><h2>Enter your code</h2><div id="digits">${[1, 2, 3, 4, 5, 6].map((i) => `<input maxlength="1" inputmode="numeric" aria-label="Digit ${i}">`).join("")}</div><input type="hidden" name="code"><button>Verify</button></form>`,
+        `<script>const b=[...document.querySelectorAll('#digits input')];b[0].focus();b.forEach((i,n)=>i.addEventListener('input',()=>{if(i.value&&b[n+1])b[n+1].focus()}));document.querySelector('form').addEventListener('submit',()=>{document.querySelector('[name=code]').value=b.map(i=>i.value).join('')})</script>`,
+      );
+    if (stage === "password") return page("Password", `<form class="card" method="post" action="${BASE}/login"><h2>Password</h2><label>Password<input type="password" name="password" autofocus></label><button>Continue</button></form>`);
+    return page("Sign in", `<form class="card" method="post" action="${BASE}/login"><h2>Sign in</h2><label>Email<input type="email" name="email" autofocus></label><button>Continue</button></form>`);
+  }
+  if (stage !== "in") return go(`${BASE}/login`);
+  const view = path.replace(/^app\/?/, "") || "home";
+  const title = { home: "Home", users: "Users", devices: "Devices" }[view] ?? "Not found";
+  return page(title, `<header>Fixture Console</header><nav><a href="${BASE}/app">Home</a><a href="${BASE}/app/users">Users</a><a href="${BASE}/app/devices">Devices</a></nav><main><h1>${title}</h1><p>Signed in as ${EMAIL}.</p></main>`);
+}
+
+export async function POST(req: Request, { params }: { params: Promise<{ path?: string[] }> }) {
+  if (!enabled()) return new Response("Not found", { status: 404 });
+  if ((await params).path?.join("/") !== "login") return new Response("Not found", { status: 404 });
+  const f = new URLSearchParams(await req.text());
+  let s = sid(req);
+  let cookie: string | undefined;
+  if (!s || !sessions.has(s)) {
+    s = randomBytes(12).toString("hex");
+    cookie = `fx_sid=${s}; Path=${BASE}; HttpOnly; Secure; SameSite=Lax`;
+  }
+  const stage = sessions.get(s);
+  if (!stage && f.get("email") === EMAIL) sessions.set(s, "password");
+  else if (stage === "password" && f.get("password") === PASSWORD) sessions.set(s, "code");
+  else if (stage === "code" && f.get("code") === CODE) sessions.set(s, "in");
+  else if (!stage) return go(`${BASE}/login`, cookie);
+  return go(sessions.get(s) === "in" ? `${BASE}/app` : `${BASE}/login`, cookie);
+}

@@ -33,6 +33,12 @@ export function startScheduler() {
           for (const o of await activeOrgs()) await withOrg(o.id, () => r.recaptureReminderTick());
         })
         .catch((e) => console.error("[recapture-reminder]", e instanceof Error ? e.message : e));
+      // Server recapture: check signed-in app connections' sessions about once a day; notify when one signs out.
+      void import("./app-connections")
+        .then(async (r) => {
+          for (const o of await activeOrgs()) await withOrg(o.id, () => r.connectionHealthTick());
+        })
+        .catch((e) => console.error("[connection-check]", e instanceof Error ? e.message : e));
     }
   }, TICK_MS);
   g.__cfScheduler.unref?.();

@@ -58,6 +58,7 @@ model Organization {
   captureRecipes        CaptureRecipe[]
   captureVersions       CaptureVersion[]
   captureRuns           CaptureRun[]
+  appConnections        AppConnection[]
   courseImageUpdates    CourseImageUpdate[]
   notifications         Notification[]
   courseSnapshots       CourseSnapshot[]
@@ -143,6 +144,7 @@ model User {
   deckPresentations     DeckPresentation[]
   fontFamilies          FontFamily[]
   webCaptureCollections WebCaptureCollection[]
+  appConnections        AppConnection[]
   webCaptures           WebCapture[]
   webCaptureDrafts      WebCapture[]           @relation("WebCaptureDraftBy")
   webCaptureVersions    WebCaptureVersion[]
@@ -811,6 +813,8 @@ model OrgSettings {
   reviewLinksEnabled        Boolean      @default(true)
   reviewLinkRequirePassword Boolean      @default(false)
   reviewLinkMaxDays         Int          @default(0)
+  /// Server recapture: Carmia's server browser signs in to your apps (you sign in live; only the session is kept) and recaptures screens. Off until an owner turns it on.
+  serverRecapture           Boolean      @default(false)
   /// AI assistants (MCP)
   aiEnabled                 Boolean      @default(true)
   aiViewerAccess            Boolean      @default(true)
@@ -1411,6 +1415,9 @@ model WebCaptureCollection {
   recaptureEveryDays  Int?
   /// When the last reminder went out (one per period).
   recaptureRemindedAt DateTime?
+  /// The app connection server recapture signs in with (null: recapture in Chrome only).
+  appConnectionId     String?
+  appConnection       AppConnection? @relation(fields: [appConnectionId], references: [id], onDelete: SetNull)
 
   @@index([orgId])
 }
@@ -1515,6 +1522,40 @@ model TranslationGlossary {
   createdBy    User         @relation(fields: [createdById], references: [id])
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
+
+  @@index([orgId])
+}
+
+/// An app Carmia's server browser can sign in to for server recapture. The person signs in themselves through a live
+/// view (any SSO, password or MFA); Carmia keeps only the resulting session (cookies and storage of the allowed hosts),
+/// sealed. Never a password or an authenticator secret.
+model AppConnection {
+  id             String                 @id @default(cuid())
+  orgId          String                 @default(dbgenerated())
+  org            Organization           @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name           String
+  /// Where sign-in starts and where the session is checked (a page that needs signing in).
+  startUrl       String
+  /// Hosts the session belongs to and recaptures may open, e.g. console.jumpcloud.com or *.example.com.
+  allowedHosts   String[]               @default([])
+  viewportWidth  Int                    @default(1280)
+  viewportHeight Int                    @default(800)
+  /// The sealed session (Playwright storage state, allowed hosts only). Null: never connected, or disconnected.
+  session        Bytes?
+  /// new (never connected), connected, or expired (signed out: reconnect).
+  status         String                 @default("new")
+  connectedAt    DateTime?
+  connectedById  String?
+  /// The last session check, and what it found (shown when it fails).
+  checkedAt      DateTime?
+  checkNote      String                 @default("")
+  /// When the last "Reconnect" notification went out (one per expiry).
+  remindedAt     DateTime?
+  createdById    String
+  createdBy      User                   @relation(fields: [createdById], references: [id])
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  collections    WebCaptureCollection[]
 
   @@index([orgId])
 }

@@ -8,12 +8,16 @@
 //   POST /discover { profile, maxPages, maxDepth, budgetMs, exclude, jobId } → { pages: [{ url, route, title, heading, depth }], truncated, skipped, session }
 //   POST /snapshot { html, viewport, scroll, mark, png?, scale? } → { image (base64 JPEG, or PNG with png), outline, marked } (a Carmia Capture screen; see snapshot.mjs)
 //   POST /capture { profile, recipe } → { image (base64 PNG), session, url, title, ignore } (see capture.mjs)
+//   POST /live/start, /live/frame, /live/input, /live/finish, /live/close, /session/check → live sign-in for server recapture (see live.mjs)
 import { createServer } from "node:http";
 import { chromium } from "playwright-core";
 import { scrape } from "./scrape.mjs";
 import { capture, discover, discoveryProgress, inspect } from "./capture.mjs";
 import { guardProxy } from "./guard-proxy.mjs";
 import { snapshot } from "./snapshot.mjs";
+import { liveClose, liveFinish, liveFrame, liveInput, liveStart, sessionCheck } from "./live.mjs";
+
+const LIVE = { "/live/start": (b) => liveStart(getBrowser, b), "/live/frame": liveFrame, "/live/input": liveInput, "/live/finish": liveFinish, "/live/close": liveClose, "/session/check": (b) => sessionCheck(getBrowser, b) };
 
 const PORT = Number(process.env.PORT ?? 3300);
 const PLAYER_URL = process.env.PLAYER_URL ?? "http://localhost:3100/demo/index.html";
@@ -153,12 +157,22 @@ createServer(async (req, res) => {
     res.writeHead(200, { "content-type": "application/json" });
     return res.end(JSON.stringify(discoveryProgress.get(id) ?? null));
   }
-  if (req.method !== "POST" || !["/render", "/scrape", "/pdf", "/capture", "/discover", "/inspect", "/snapshot"].includes(req.url)) return (res.statusCode = 404), res.end();
+  if (req.method !== "POST" || !(["/render", "/scrape", "/pdf", "/capture", "/discover", "/inspect", "/snapshot"].includes(req.url) || req.url in LIVE)) return (res.statusCode = 404), res.end();
   if (!SECRET || req.headers["x-internal-secret"] !== SECRET) return (res.statusCode = 403), res.end("forbidden");
   let body = "";
   for await (const chunk of req) {
     body += chunk;
     if (body.length > 40_000_000) return (res.statusCode = 413), res.end("too large");
+  }
+  if (req.url in LIVE) {
+    try {
+      const r = await LIVE[req.url](JSON.parse(body || "{}"));
+      res.writeHead(200, { "content-type": "application/json" });
+      return res.end(JSON.stringify(r));
+    } catch (e) {
+      res.statusCode = e?.status ?? 422;
+      return res.end(String(e?.message ?? e).split("\n")[0].slice(0, 400));
+    }
   }
   if (req.url === "/pdf") {
     try {
