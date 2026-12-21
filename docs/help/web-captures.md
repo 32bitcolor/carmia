@@ -149,7 +149,19 @@ To change a capture (its words, images, or anything that shouldn't be shown), op
 
 Open a screen and select **Save as image**. Name it, give it alt text, pick a folder in the image library if you like, and select **Save image**. Carmia saves the screen as people see it (with your edits) at high resolution. It's then in the **Image library**, where designers add it to courses like any other image. **Open in image library** shows it there, with a link back to its screen.
 
-The image shows the version of the screen it was saved from. After you edit or recapture the screen, the image library says a newer version exists; save it as an image again to get it.
+The image shows the version of the screen it was saved from. After you edit or recapture the screen, the image library says a newer version exists.
+
+### Update the courses that use it
+
+When courses use an image saved from an older version of a screen, the screen's page says so: "3 courses show an older version of this screen." Select **Update courses**. Carmia saves the screen's current version as a new image (same name, alt text, folder and click outline) and puts it in place of the old one everywhere those courses use it.
+
+Each course shows the new image straight away, and its owner reviews it before the course goes out again:
+
+1. The course's owner gets a notification. In the editor, **Image updates** shows each change before and after, with **Keep** and **Revert**.
+2. **Sign off** keeps everything still waiting. Until then the course can't be published to an LMS, a share link or a live package, so learners never see an unreviewed screen.
+3. If the course has [live packages](/help/live-packages), the panel then offers **Publish to live packages**. Learners get the new screens at their next launch, with no new upload, and their progress carries over.
+
+Courses you can't edit are left as they were and listed, so you can ask their owners. Your AI assistant can do the same with `update_capture_courses`.
 
 ## Keep screens up to date: Recapture
 

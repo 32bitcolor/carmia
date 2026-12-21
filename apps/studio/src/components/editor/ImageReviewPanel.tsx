@@ -1,13 +1,14 @@
 "use client";
 
-import { Check, Loader2, RotateCcw, ShieldCheck, X } from "lucide-react";
+import { Check, Loader2, RotateCcw, Send, ShieldCheck, X } from "lucide-react";
 import { useState } from "react";
 import { keepImageAction, revertImageAction, signOffImagesAction, type ImageUpdateView } from "@/app/capture-actions";
+import { livePackagesAction, publishLivePackageAction } from "@/app/courses/live-actions";
 
 const STATUS: Record<string, string> = { kept: "Kept", reverted: "Reverted" };
 
 /**
- * Image updates from screenshot refresh runs: before and after for each, keep or revert, then
+ * Image updates (newer versions of Carmia Capture screens, or screenshot refresh runs): before and after for each, keep or revert, then
  * sign off so the course can be published to an LMS again. Course owners and organization
  * owners review; others see the list.
  */
@@ -15,6 +16,8 @@ export function ImageReviewPanel({ courseId, updates, canReview, onChanged, onCl
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
+  // After sign-off: the course's live packages, to publish the update to (learners get it at their next launch).
+  const [live, setLive] = useState<{ id: string; title: string }[]>([]);
   const pending = updates.filter((u) => u.status === "pending");
   const act = async (key: string, fn: () => Promise<{ ok: boolean; error?: string }>, msg?: string) => {
     setBusy(key);
@@ -36,7 +39,7 @@ export function ImageReviewPanel({ courseId, updates, canReview, onChanged, onCl
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
         <p className="text-[13px] leading-snug text-ink-2">
           {pending.length
-            ? `A screenshot refresh found ${pending.length === 1 ? "a change" : `${pending.length} changes`} in the app and updated this course. Check each one, then sign off to publish the course to your LMS again.`
+            ? `${pending.length === 1 ? "A newer screenshot was" : `${pending.length} newer screenshots were`} brought into this course. Check each one, then sign off to publish the course to your LMS again.`
             : "Nothing waiting for review. The course can be published."}
         </p>
         <ul className="space-y-4">
@@ -81,10 +84,48 @@ export function ImageReviewPanel({ courseId, updates, canReview, onChanged, onCl
         <p role="status" className="text-[12.5px] text-emerald-800">
           {done}
         </p>
+        {live.length > 0 && canReview && (
+          <div className="space-y-2 rounded-lg border border-line p-3">
+            <p className="text-[12.5px] leading-snug text-ink-2">
+              This course has {live.length === 1 ? "a live package" : `${live.length} live packages`}. Publish the update so learners get the new {updates.length === 1 ? "image" : "images"} at their next launch, with no new upload.
+            </p>
+            <button
+              type="button"
+              className="btn-ghost h-8 w-full border border-line bg-white px-2 text-[12.5px]"
+              disabled={!!busy}
+              onClick={() =>
+                act("live", async () => {
+                  for (const p of live) {
+                    const r = await publishLivePackageAction(p.id);
+                    if (!r.ok) return r;
+                  }
+                  setLive([]);
+                  return { ok: true };
+                }, `Published to ${live.length === 1 ? "the live package" : `${live.length} live packages`}.`)
+              }
+            >
+              {busy === "live" ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />} Publish to {live.length === 1 ? "live package" : `${live.length} live packages`}
+            </button>
+          </div>
+        )}
       </div>
       {canReview && pending.length > 0 && (
         <div className="shrink-0 border-t border-line p-4">
-          <button type="button" className="btn-primary h-9 w-full text-[13.5px]" disabled={!!busy} onClick={() => act("signoff", () => signOffImagesAction(courseId), "Signed off. The course can be published again.")}>
+          <button
+            type="button"
+            className="btn-primary h-9 w-full text-[13.5px]"
+            disabled={!!busy}
+            onClick={() =>
+              act("signoff", async () => {
+                const r = await signOffImagesAction(courseId);
+                if (r.ok) {
+                  const lp = await livePackagesAction(courseId);
+                  setLive(lp.ok && lp.data ? lp.data.filter((p) => !p.revoked).map((p) => ({ id: p.id, title: p.title })) : []);
+                }
+                return r;
+              }, "Signed off. The course can be published again.")
+            }
+          >
             {busy === "signoff" ? <Loader2 size={15} className="animate-spin" /> : <ShieldCheck size={15} />} Sign off{pending.length > 1 ? ` (keep the other ${pending.length})` : ""}
           </button>
           <p className="mt-1.5 text-[11.5px] text-ink-3">Signing off keeps every image still waiting, and is recorded in the audit log.</p>

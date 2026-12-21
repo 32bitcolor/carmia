@@ -69,6 +69,7 @@ export async function saveCaptureAsImage(user: { id: string }, captureId: string
       folderId: o.folderId ?? null,
       captureId: cap.id,
       captureVersion: cap.version,
+      captureClick: !!o.showClick,
     },
   });
   return { key: asset.key, src: `/assets/${asset.key}`, alt: asset.alt, name, width: info.width, height: info.height, bytes: data.length, version: cap.version };

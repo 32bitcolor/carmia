@@ -247,10 +247,38 @@ export function registerCaptureEditingTools({ user, agent, tool }: ToolContext) 
   );
 
   tool(
+    "get_capture_courses",
+    { title: "Courses showing an older screen", description: "Which courses still show an older version of a captured screen (images saved from it with save_capture_as_image before the screen was edited or recaptured), and the screen's current version. Bring them up to date with update_capture_courses.", inputSchema: { capture_id: z.string() }, annotations: { readOnlyHint: true } },
+    async ({ capture_id }: { capture_id: string }) => {
+      await findCapture(capture_id);
+      const { captureCourseStatus } = await import("../../capture-course-updates");
+      return ok(await captureCourseStatus(capture_id));
+    },
+  );
+
+  tool(
+    "update_capture_courses",
+    {
+      title: "Update courses to a screen's latest version",
+      description:
+        "After a screen is edited or a recapture is kept: render its current version once per saved image (same name, alt text, folder and click outline) and point every course that used the older image at the new one. Each changed course gets a pending image update that its owner reviews and signs off (the course can't be published to an LMS or a live package until then); after sign-off, publish_live_package sends it to learners. Courses you can't edit are skipped and listed.",
+      inputSchema: { capture_id: z.string() },
+    },
+    async ({ capture_id }: { capture_id: string }) => {
+      const denied = noViewers();
+      if (denied) return denied;
+      await findCapture(capture_id);
+      const { updateCaptureCourses } = await import("../../capture-course-updates");
+      const r = await updateCaptureCourses(user, capture_id);
+      return ok(r, r.courses.length ? `Updated ${r.courses.length} course(s) to version ${r.version}; each waits for its owner's sign-off.` : "No course needed updating.");
+    },
+  );
+
+  tool(
     "save_capture_as_image",
     {
       title: "Save a capture as an image",
-      description: "Add a captured screen's current (published) version to the image library as a high-resolution image (lossless WebP, edits applied, as people see it), so designers can place it in courses like any image. Returns a Media object (src, alt, width, height) to put in a block, e.g. content.image. It stays linked to the screen; after the screen changes (an edit or a kept recapture), save it again for the latest.",
+      description: "Add a captured screen's current (published) version to the image library as a high-resolution image (lossless WebP, edits applied, as people see it), so designers can place it in courses like any image. Returns a Media object (src, alt, width, height) to put in a block, e.g. content.image. It stays linked to the screen; after the screen changes (an edit or a kept recapture), update_capture_courses brings the courses using it up to date.",
       inputSchema: {
         capture_id: z.string(),
         name: z.string().max(180).optional().describe("Library name (default: '<collection> – <screen>')"),

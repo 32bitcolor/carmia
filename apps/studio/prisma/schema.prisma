@@ -318,6 +318,8 @@ model Asset {
   captureId      String?
   capture        WebCapture? @relation(fields: [captureId], references: [id], onDelete: SetNull)
   captureVersion Int?
+  /// Saved with the clicked element outlined (kept when the image is updated to a newer version).
+  captureClick   Boolean     @default(false)
 
   @@index([folderId])
   @@index([orgId])
@@ -985,10 +987,15 @@ model CourseImageUpdate {
   /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
   orgId        String       @default(dbgenerated())
   org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  runId        String
-  run          CaptureRun   @relation(fields: [runId], references: [id], onDelete: Cascade)
+  /// The screenshot refresh run that made it (screenshot recipes), or null for a Carmia Capture screen update.
+  runId        String?
+  run          CaptureRun?  @relation(fields: [runId], references: [id], onDelete: Cascade)
   courseId     String
-  recipeId     String
+  /// The screenshot recipe (refresh runs) or, with captureId, empty.
+  recipeId     String       @default("")
+  /// The Carmia Capture screen whose newer version this is (Update courses after a recapture or edit).
+  captureId    String?
+  /// Screen or screenshot name, shown in the review.
   recipeName   String
   fromSrc      String
   toSrc        String
@@ -1002,6 +1009,7 @@ model CourseImageUpdate {
   createdAt    DateTime     @default(now())
 
   @@index([courseId, status])
+  @@index([captureId])
   @@index([orgId])
 }
 
