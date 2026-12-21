@@ -25,6 +25,19 @@ const page = await ctx.newPage();
 const pageErrors = [];
 page.on("pageerror", (e) => pageErrors.push(e.message));
 let connectionUrl = "";
+// After an action in the view: wait for the picture to change, then to stay the same for a moment (page loaded).
+const IMG = "section[aria-label^='Sign in to'] img";
+async function settled(prev) {
+  await page.waitForFunction(([sel, p]) => document.querySelector(sel)?.src !== p, [IMG, prev], { timeout: 20_000 }).catch(() => {});
+  let last = "", same = 0;
+  for (let i = 0; i < 40 && same < 3; i++) {
+    const src = await page.locator(IMG).getAttribute("src").catch(() => "");
+    same = src === last ? same + 1 : 0;
+    last = src;
+    await page.waitForTimeout(250);
+  }
+}
+const src = () => page.locator(IMG).getAttribute("src");
 
 try {
   const fx = await fetch(`${portal}/__signout-all`);
@@ -85,14 +98,15 @@ try {
   await page.keyboard.type("fixture@carmia.test", { delay: 15 });
   await page.waitForTimeout(400);
   const r = await img.boundingBox();
+  let before = await src();
   await page.mouse.click(r.x + (cont.x * r.width) / 1280, r.y + (cont.y * r.height) / 800);
-  await page.waitForFunction(() => document.querySelector("section[aria-label^='Sign in to'] img") && document.title, null);
-  await page.waitForTimeout(1500);
+  await settled(before);
   // Password: type, Enter. Code: six boxes, focus moves on by itself; Enter.
   await view.focus();
   await page.keyboard.type("fixture-password", { delay: 15 });
+  before = await src();
   await page.keyboard.press("Enter");
-  await page.waitForTimeout(1500);
+  await settled(before);
   await view.focus();
   await page.keyboard.type("246810", { delay: 40 });
   await page.keyboard.press("Enter");
@@ -130,10 +144,12 @@ try {
   await page.getByRole("application").locator("img").waitFor({ timeout: 30_000 });
   await page.waitForFunction(() => /\/e2e\/portal\/login/.test(document.querySelector("section[aria-label^='Sign in to'] p.font-mono")?.textContent ?? ""), null, { timeout: 30_000 });
   await page.getByRole("application").focus();
-  for (const [text, wait] of [["fixture@carmia.test", 1500], ["fixture-password", 1500], ["246810", 0]]) {
+  await settled("");
+  for (const text of ["fixture@carmia.test", "fixture-password", "246810"]) {
     await page.keyboard.type(text, { delay: 15 });
+    const prev = await src();
     await page.keyboard.press("Enter");
-    if (wait) await page.waitForTimeout(wait);
+    await settled(prev);
   }
   await page.waitForFunction(() => /\/e2e\/portal\/app/.test(document.querySelector("section[aria-label^='Sign in to'] p.font-mono")?.textContent ?? ""), null, { timeout: 30_000 });
   await page.click("button:has-text(\"I'm signed in\")");

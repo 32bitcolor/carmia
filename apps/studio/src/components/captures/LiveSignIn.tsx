@@ -87,13 +87,8 @@ export function LiveSignIn({ connectionId, appName, autoStart = false, reconnect
   }, []);
   const send = useCallback(
     (...e: Ev[]) => {
-      const q = queue.current;
-      for (const ev of e) {
-        // Typing: join consecutive text into one event.
-        const last = q.at(-1);
-        if (ev.t === "text" && last?.t === "text") last.text = String(last.text) + String(ev.text);
-        else q.push(ev);
-      }
+      // Each typed character stays its own event, like real typing: per-digit code boxes move focus between them.
+      queue.current.push(...e);
       setTimeout(flush, 0);
     },
     [flush],
@@ -229,7 +224,9 @@ export function LiveSignIn({ connectionId, appName, autoStart = false, reconnect
         onPaste={(e) => {
           e.preventDefault();
           const text = e.clipboardData.getData("text/plain");
-          if (text) send({ t: "text", text });
+          // A short paste (a code) goes in a character at a time, so per-digit boxes fill in turn; longer text at once.
+          if (text.length <= 12) send(...[...text].map((c) => ({ t: "text", text: c })));
+          else if (text) send({ t: "text", text });
         }}
         onContextMenu={(e) => e.preventDefault()}
       >
