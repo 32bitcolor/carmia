@@ -20,11 +20,12 @@ async function GET_handler(_req: Request, { params }: { params: Promise<{ token:
 async function POST_handler(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const s = await session((await params).token);
   if ("error" in s) return s.error;
-  const b = (await req.json().catch(() => ({}))) as { lessonId?: string; blockId?: string; parentId?: string; body?: string };
+  const b = (await req.json().catch(() => ({}))) as { lessonId?: string; blockId?: string; parentId?: string; body?: string; suggest?: { unit?: unknown; text?: unknown } };
+  const suggest = b.suggest && typeof b.suggest.unit === "string" && typeof b.suggest.text === "string" ? { unit: b.suggest.unit, text: b.suggest.text } : undefined;
   const snapshot = s.link.snapshot as unknown as Course;
   if (b.blockId && !snapshot.lessons.some((l) => l.blocks.some((x) => x.id === b.blockId))) return Response.json({ error: "That block isn't in this review." }, { status: 400 });
   try {
-    const id = await addComment({ courseId: s.link.courseId, linkId: s.link.id, lessonId: b.lessonId, blockId: b.blockId, parentId: b.parentId, body: b.body ?? "", author: { name: s.reviewer.name, email: s.reviewer.email }, snapshot, version: s.link.version });
+    const id = await addComment({ courseId: s.link.courseId, linkId: s.link.id, lessonId: b.lessonId, blockId: b.blockId, parentId: b.parentId, body: b.body ?? "", author: { name: s.reviewer.name, email: s.reviewer.email }, snapshot, version: s.link.version, suggest });
     return Response.json({ id });
   } catch (e) {
     return Response.json({ error: e instanceof Error ? e.message : "Couldn't post the comment." }, { status: 400 });

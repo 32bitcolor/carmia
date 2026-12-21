@@ -696,6 +696,10 @@ model Comment {
   userId        String?
   user          User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
   body          String
+  /// A reviewer's suggested wording for one text of the block: { unit, from, to } (lib/text-suggestions.ts).
+  suggestion    Json?
+  /// When the team applied the suggestion.
+  appliedAt     DateTime?
   status        CommentStatus @default(OPEN)
   resolvedAt    DateTime?
   createdAt     DateTime      @default(now())

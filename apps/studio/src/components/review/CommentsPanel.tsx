@@ -3,7 +3,7 @@
 import type { Course } from "@carmia/schema";
 import { Download, MessagesSquare, X } from "lucide-react";
 import { useState } from "react";
-import { commentStatusAction, teamCommentAction } from "@/app/courses/review-actions";
+import { applySuggestionAction, commentStatusAction, teamCommentAction } from "@/app/courses/review-actions";
 import { Thread, type ThreadComment } from "./Thread";
 
 /** The editor's comments sidebar: every thread on the course, with reply, resolve and "show me the block". */
@@ -100,6 +100,15 @@ export function CommentsPanel({ courseId, course, comments, reload, target, onTa
                   onShow={c.blockId ? () => onShow(c) : undefined}
                   onReply={(body) => act(() => teamCommentAction(courseId, { body, parentId: c.id }))}
                   onStatus={readOnly ? undefined : (s) => act(() => commentStatusAction(c.id, s))}
+                  onApply={
+                    readOnly
+                      ? undefined
+                      : async (force) => {
+                          const r = await applySuggestionAction(c.id, force);
+                          if (r.ok) await reload();
+                          return r.ok ? undefined : r.error;
+                        }
+                  }
                 />
               ))}
             </div>

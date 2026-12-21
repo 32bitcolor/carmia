@@ -25,7 +25,7 @@ export type AuditAction =
   | "template.saved" | "template.deleted"
   | "storyline.uploaded"
   | "library-bank.created" | "library-bank.updated" | "library-bank.deleted"
-  | "glossary.saved" | "glossary.deleted"
+  | "glossary.saved" | "glossary.deleted" | "course.suggestion-applied"
   | "brand-kit.saved" | "brand-kit.deleted" | "brand.fonts.uploaded" | "brand.fonts.renamed" | "brand.fonts.deleted"
   | "capture.profile-saved" | "capture.profile-deleted" | "capture.taken" | "capture.pages-found" | "capture.crawl-started" | "webcapture.collection-created" | "webcapture.deleted" | "webcapture.collection-deleted" | "webcapture.edited" | "webcapture.restored" | "webcapture.draft-discarded" | "webcapture.draft-saved" | "webcapture.recaptured" | "webcapture.recapture-kept" | "webcapture.saved-as-image" | "images.deleted" | "images.folder-deleted" | "course.images-signed-off"
   | "settings.changed" | "account.updated"
@@ -76,6 +76,7 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "course.translated": "Imported a translation",
   "glossary.saved": "Saved a translation glossary",
   "glossary.deleted": "Deleted a translation glossary",
+  "course.suggestion-applied": "Applied a reviewer's suggested text",
   "course.imported": "Imported a course from a file",
   "course.duplicated": "Duplicated a course",
   "course.restored": "Restored a deleted course",
