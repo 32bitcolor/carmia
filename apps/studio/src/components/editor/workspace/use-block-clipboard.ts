@@ -248,8 +248,11 @@ export function useBlockClipboard({
     };
     const key = (e: KeyboardEvent) => {
       // Esc in a block's text leaves the text with the block still selected, ready for Ctrl/Cmd+C, X or V.
-      if (e.key === "Escape" && !e.defaultPrevented && live.current.enabled && e.target instanceof HTMLElement && e.target.isContentEditable) {
-        const block = e.target.closest<HTMLElement>(".ed-block");
+      // ProseMirror marks every Esc as handled (prosemirror-view's captureKeyDown), so defaultPrevented only means
+      // "someone else used it" outside a rich-text field. Popovers inside one stop Esc before it gets here.
+      const t = e.target instanceof HTMLElement ? e.target : null;
+      if (e.key === "Escape" && t?.isContentEditable && live.current.enabled && (!e.defaultPrevented || t.closest(".ProseMirror"))) {
+        const block = t.closest<HTMLElement>(".ed-block");
         if (block) return void block.focus({ preventScroll: true });
       }
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
