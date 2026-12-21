@@ -4,7 +4,7 @@
 // prefills it; re-import after the source changed updates it. An agent
 // translates into German over MCP (get_translation_units / apply_translation).
 // Wrong-course and XLIFF 1.2 files are refused. Axe on the dialog.
-// Needs studio :3100 + collab :3200. Usage: node tests/translations.e2e.mjs
+// Needs the studio (STUDIO_URL, default :3100) with its collaboration server. Usage: node tests/translations.e2e.mjs
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import AxeBuilder from "@axe-core/playwright";
@@ -14,12 +14,13 @@ import { readFileSync } from "node:fs";
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) process.exitCode = 1; };
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+const TOKEN = `Translation e2e ${Date.now().toString(36)}`;
 
 const browser = await chromium.launch();
 const page = await (await browser.newContext({ viewport: { width: 1400, height: 950 }, acceptDownloads: true })).newPage();
 page.on("pageerror", (e) => console.log("page error:", String(e)));
-await page.goto(base + "/login"); await page.fill("#email", "owner@courseforge.local"); await page.fill("#password", "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
-await page.goto(base + "/settings/connections"); await page.fill("#t-name", "Translation e2e"); await page.click("button:has-text('Create token')");
+await page.goto(base + "/login"); await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
+await page.goto(base + "/settings/connections"); await page.fill("#t-name", TOKEN); await page.click("button:has-text('Create token')");
 const token = await page.locator('[role="status"] code').first().textContent();
 const mcp = new Client({ name: "translation-e2e", version: "1.0.0" });
 await mcp.connect(new StreamableHTTPClientTransport(new URL(base + "/mcp"), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
@@ -137,5 +138,8 @@ const still = await call("get_translation_units", { course_id: course.id, target
 check(still.count === 0, "only_untranslated is empty after a complete translation");
 
 for (const [id, title] of [[arId, ar2.title], [applied.courseId, de.title], [other.id, "Other course"], [course.id, TITLE]]) await call("delete_course", { course_id: id, confirm_title: title });
-await browser.close();
 await mcp.close();
+await page.goto(base + "/settings/connections");
+await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).click();
+await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).waitFor({ state: "detached" });
+await browser.close();
