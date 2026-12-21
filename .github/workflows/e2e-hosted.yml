@@ -1,0 +1,69 @@
+# Every night, runs all of the studio's end-to-end scripts against the hosted test server (test.carmia.io), as the
+# test account (an editor: owner-only checks are skipped and say so). Also runs on demand from the Actions tab.
+# Needs three repository secrets: STUDIO_URL, STUDIO_EMAIL and STUDIO_PASSWORD (the test account, never an owner's).
+name: E2E against test
+
+on:
+  schedule:
+    - cron: "17 8 * * *" # 08:17 UTC, after the evening's pushes to test have settled
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Only these scripts (comma-separated names, e.g. help,canvas); empty runs all"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-hosted
+  cancel-in-progress: false
+
+jobs:
+  hosted:
+    name: Studio e2e on test
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    # Forks don't have the secrets.
+    if: github.repository == '32bitcolor/carmia'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium and ffmpeg
+        working-directory: apps/studio
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Build what the scripts load (capture extension, export player)
+        run: |
+          pnpm --filter @carmia/capture-extension build
+          pnpm --filter @carmia/player build
+      - name: Run every script against test
+        working-directory: apps/studio
+        env:
+          STUDIO_URL: ${{ secrets.STUDIO_URL }}
+          STUDIO_EMAIL: ${{ secrets.STUDIO_EMAIL }}
+          STUDIO_PASSWORD: ${{ secrets.STUDIO_PASSWORD }}
+          ONLY: ${{ inputs.only }}
+        run: node tests/run-hosted.mjs --out "$RUNNER_TEMP/e2e" ${ONLY:+--only "$ONLY"}
+      # The repository is public, so its artifacts are too: only the text logs, with the account's address removed
+      # (screenshots can show account pages).
+      - name: Scrub logs
+        if: always()
+        env:
+          STUDIO_EMAIL: ${{ secrets.STUDIO_EMAIL }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/logs"
+          for f in "$RUNNER_TEMP"/e2e/*.log; do [ -f "$f" ] && STUDIO_EMAIL="$STUDIO_EMAIL" perl -pe 's/\Q$ENV{STUDIO_EMAIL}\E/<test account>/g' "$f" > "$RUNNER_TEMP/logs/$(basename "$f")"; done; true
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-hosted-logs-${{ github.run_id }}
+          path: ${{ runner.temp }}/logs
+          retention-days: 14

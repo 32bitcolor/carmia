@@ -7,6 +7,7 @@
 import { spawn } from "node:child_process";
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { makeFileReviewFixtures } from "./make-file-review-fixtures.mjs";
 
 const here = new URL(".", import.meta.url).pathname;
 // Need a server with no accounts yet (they run their own fresh install): not for a shared test server.
@@ -30,11 +31,12 @@ const scripts = readdirSync(here)
   .sort();
 mkdirSync(out, { recursive: true });
 
-function run(name) {
-  return new Promise((resolve) => {
+async function run(name) {
+  return new Promise(async (resolve) => {
     const started = Date.now();
     const dir = join(out, name);
     mkdirSync(dir, { recursive: true });
+    if (name === "file-review") await makeFileReviewFixtures(dir);
     const child = spawn(process.execPath, [join(here, `${name}.e2e.mjs`), dir], { cwd: join(here, ".."), env: process.env, stdio: ["ignore", "pipe", "pipe"] });
     let log = "";
     child.stdout.on("data", (d) => (log += d));
