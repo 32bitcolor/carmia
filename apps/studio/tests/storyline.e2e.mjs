@@ -1,5 +1,5 @@
 // Storyline block: upload (+ hostile zips), sandboxed serving, validation, web export, and the rendered iframe.
-// Needs the local stack (studio :3100, collab :3200) and a built export player. Usage: node tests/storyline.e2e.mjs
+// Needs the studio (STUDIO_URL, default :3100) with its collaboration server, and a built export player. Usage: node tests/storyline.e2e.mjs
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { chromium } from "@playwright/test";
@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const stamp = Date.now().toString(36);
+const TOKEN = `Storyline ${stamp}`;
 let pass = 0, failN = 0;
 const check = (name, cond, extra = "") => { (cond ? pass++ : failN++); console.log(`${cond ? "ok  " : "FAIL"} ${name}${cond ? "" : " " + extra}`); };
 
@@ -38,7 +39,7 @@ const manifestOnly = zipSync({
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext(); const page = await ctx.newPage();
-await page.goto(base + "/login"); await page.fill("#email", "owner@courseforge.local"); await page.fill("#password", "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
+await page.goto(base + "/login"); await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
 const upload = (body, name = "story.zip") => page.request.post(`${base}/api/storyline?name=${encodeURIComponent(name)}`, { data: Buffer.from(body), headers: { "content-type": "application/zip" } });
 
 // --- upload
@@ -74,7 +75,7 @@ const enc = await anonReq.get(`${base}/storyline/${id}/..%5c..%5cpackage.json`);
 check("backslash traversal blocked", enc.status() === 404);
 
 // --- course with the block, validation, export
-await page.goto(base + "/settings/connections"); await page.fill("#t-name", `Storyline ${stamp}`); await page.click("button:has-text('Create token')");
+await page.goto(base + "/settings/connections"); await page.fill("#t-name", TOKEN); await page.click("button:has-text('Create token')");
 const token = await page.locator('[role="status"] code').first().textContent();
 const client = new Client({ name: "sl", version: "1" });
 await client.connect(new StreamableHTTPClientTransport(new URL(base + "/mcp"), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
@@ -140,7 +141,7 @@ check("no page errors", errs.length === 0, errs.join("|"));
 
 // --- the editor: block card on the canvas, Inspector upload
 const ed = await (await browser.newContext({ viewport: { width: 1500, height: 950 } })).newPage();
-await ed.goto(base + "/login"); await ed.fill("#email", "owner@courseforge.local"); await ed.fill("#password", "dev-password-123"); await ed.click("button:has-text('Sign in')"); await ed.waitForURL(base + "/");
+await ed.goto(base + "/login"); await ed.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await ed.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await ed.click("button:has-text('Sign in')"); await ed.waitForURL(base + "/");
 await ed.goto(`${base}/courses/${cid}`);
 const card = ed.getByText("Stand-in interaction · story.zip").first();
 await card.waitFor({ timeout: 30000 });
@@ -160,6 +161,10 @@ check("a bad zip shows a helpful error", true);
 
 // --- cleanup
 await call("delete_course", { course_id: cid, confirm_title: `Storyline course ${stamp}` });
+await client.close();
+await page.goto(base + "/settings/connections");
+await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).click();
+await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).waitFor({ state: "detached" });
 console.log(`\n${pass} passed, ${failN} failed`);
 await browser.close();
 process.exit(failN ? 1 : 0);

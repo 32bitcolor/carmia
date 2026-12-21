@@ -4,7 +4,7 @@
 // it on screen and on every phone, and closes answering. Moving on closes the question; a multiple-answer
 // check works the same way; closing the deck ends the session on every phone. Then the results on Analytics,
 // refusals (bad code, bad answer, signed out), and axe on the phone pages and the overlay.
-// Needs studio :3100 + collab :3200 with the player built into public/demo. Usage: node tests/deck-checkpoints.e2e.mjs
+// Needs the studio (STUDIO_URL, default :3100) with its collaboration server and the player built into public/demo. Usage: node tests/deck-checkpoints.e2e.mjs
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import AxeBuilder from "@axe-core/playwright";
@@ -14,6 +14,8 @@ const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) process.exitCode = 1; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+const TITLE = `Checkpoints e2e ${Date.now().toString(36)}`;
+const TOKEN = TITLE;
 const axe = async (p, include) => {
   let b = new AxeBuilder({ page: p }).withTags(TAGS);
   if (include) b = b.include(include);
@@ -26,8 +28,8 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await ctx.newPage();
 page.on("pageerror", (e) => console.log("page error:", String(e)));
-await page.goto(base + "/login"); await page.fill("#email", "owner@courseforge.local"); await page.fill("#password", "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
-await page.goto(base + "/settings/connections"); await page.fill("#t-name", "Checkpoints e2e"); await page.click("button:has-text('Create token')");
+await page.goto(base + "/login"); await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
+await page.goto(base + "/settings/connections"); await page.fill("#t-name", TOKEN); await page.click("button:has-text('Create token')");
 const token = await page.locator('[role="status"] code').first().textContent();
 const mcp = new Client({ name: "checkpoints-e2e", version: "1.0.0" });
 await mcp.connect(new StreamableHTTPClientTransport(new URL(base + "/mcp"), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
@@ -38,7 +40,6 @@ const call = async (name, args = {}) => {
   try { return JSON.parse(text.slice(text.search(/[[{]/))); } catch { return text; }
 };
 
-const TITLE = "Checkpoints e2e";
 const ch = (id, text, correct) => ({ id, text: `<p>${text}</p>`, ...(correct && { correct: true }) });
 const course = await call("create_course", {
   title: TITLE,
@@ -176,6 +177,9 @@ try {
 } finally {
   for (const p of phones) await p.context().close().catch(() => {});
   await call("delete_course", { course_id: course.id, confirm_title: TITLE }).catch((e) => console.log("cleanup:", e.message));
-  await browser.close();
   await mcp.close();
+  await page.goto(base + "/settings/connections");
+  await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).click();
+  await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).waitFor({ state: "detached" });
+  await browser.close();
 }

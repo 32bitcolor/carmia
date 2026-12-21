@@ -3,7 +3,7 @@
 // update_canvas; an author opens the canvas editor, drags and resizes with
 // the mouse (snapping to the grid), nudges with the keyboard, adds and deletes
 // elements, toggles "starts hidden", reads the triggers, and runs the preview.
-// Needs studio :3100 + collab :3200. Usage: node tests/canvas.e2e.mjs [outDir]
+// Needs the studio (STUDIO_URL, default :3100) with its collaboration server. Usage: node tests/canvas.e2e.mjs [outDir]
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import AxeBuilder from "@axe-core/playwright";
@@ -12,12 +12,15 @@ const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const out = process.argv[2] ?? ".";
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) process.exitCode = 1; };
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+const run = Date.now().toString(36);
+const TITLE = `Canvas e2e ${run}`;
+const TOKEN = `Canvas e2e ${run}`;
 
 const b = await chromium.launch();
 const page = await (await b.newContext({ viewport: { width: 1500, height: 950 } })).newPage();
 page.on("pageerror", (e) => console.log("page error:", String(e)));
-await page.goto(base + "/login"); await page.fill("#email", "owner@courseforge.local"); await page.fill("#password", "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
-await page.goto(base + "/settings/connections"); await page.fill("#t-name", "Canvas e2e"); await page.click("button:has-text('Create token')");
+await page.goto(base + "/login"); await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
+await page.goto(base + "/settings/connections"); await page.fill("#t-name", TOKEN); await page.click("button:has-text('Create token')");
 const token = await page.locator('[role="status"] code').first().textContent();
 const client = new Client({ name: "canvas-e2e", version: "1.0.0" });
 await client.connect(new StreamableHTTPClientTransport(new URL(base + "/mcp"), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
@@ -48,7 +51,7 @@ const canvas = {
     triggers: [{ id: "t1", on: "click", element: "btn", actions: [{ do: "show", target: "cardd" }, { do: "complete" }] }],
   },
 };
-const course = await call("create_course", { title: "Canvas e2e", lessons: [{ title: "Desk", blocks: [canvas] }, { title: "Next", blocks: [{ type: "text", content: { body: "<p>Next lesson.</p>" } }] }] });
+const course = await call("create_course", { title: TITLE, lessons: [{ title: "Desk", blocks: [canvas] }, { title: "Next", blocks: [{ type: "text", content: { body: "<p>Next lesson.</p>" } }] }] });
 const full = async () => (await call("get_course", { course_id: course.id, detail: "full" }));
 const blockId = (await full()).lessons[0].blocks[0].id;
 const v = await call("validate_course", { course_id: course.id });
@@ -265,8 +268,11 @@ check(!!cv.devices?.phone && cv.elements.filter((e) => e.devices?.phone?.frame).
 lr = await call("update_canvas", { course_id: course.id, block_id: blockId, update_elements: [{ id: "q", devices: { phone: { frame: { x: 60, y: 10, w: 60, h: 10 } } } }] });
 check(lr.problems.some((p) => p.code === "canvas-outside" && p.device === "phone"), "an element off the phone canvas is reported");
 
-// Clean up (this run's course, and any left by an interrupted run).
-for (const c of await call("list_courses")) if (c.title === "Canvas e2e") await call("delete_course", { course_id: c.id, confirm_title: "Canvas e2e" });
+// Clean up: this run's course and token.
+await call("delete_course", { course_id: course.id, confirm_title: TITLE });
 await client.close();
+await page.goto(base + "/settings/connections");
+await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).click();
+await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).waitFor({ state: "detached" });
 await b.close();
 console.log(process.exitCode ? "SOME CHECKS FAILED" : "all checks passed");

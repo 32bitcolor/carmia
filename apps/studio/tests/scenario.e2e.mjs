@@ -2,19 +2,22 @@
 // scenario with a cast, variables and a decision scene over MCP; an author
 // opens the map, connects and creates scenes by dragging, arranges, fixes the
 // problems the map flags, and edits a scene in the side panel.
-// Needs studio :3100 + collab :3200. Usage: node tests/scenario.e2e.mjs [outDir]
+// Needs the studio (STUDIO_URL, default :3100) with its collaboration server. Usage: node tests/scenario.e2e.mjs [outDir]
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import AxeBuilder from "@axe-core/playwright";
 import { chromium } from "@playwright/test";
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const out = process.argv[2] ?? ".";
+const run = Date.now().toString(36);
+const TITLE = `Scenario e2e ${run}`;
+const TOKEN = `Scenario e2e ${run}`;
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) process.exitCode = 1; };
 
 const b = await chromium.launch();
 const page = await (await b.newContext({ viewport: { width: 1500, height: 950 } })).newPage();
-await page.goto(base + "/login"); await page.fill("#email", "owner@courseforge.local"); await page.fill("#password", "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
-await page.goto(base + "/settings/connections"); await page.fill("#t-name", "Scenario e2e"); await page.click("button:has-text('Create token')");
+await page.goto(base + "/login"); await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
+await page.goto(base + "/settings/connections"); await page.fill("#t-name", TOKEN); await page.click("button:has-text('Create token')");
 const token = await page.locator('[role="status"] code').first().textContent();
 const client = new Client({ name: "scenario-e2e", version: "1.0.0" });
 await client.connect(new StreamableHTTPClientTransport(new URL(base + "/mcp"), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
@@ -40,7 +43,7 @@ const scenario = {
     ],
   },
 };
-const course = await call("create_course", { title: "Scenario e2e", lessons: [{ title: "Talk", blocks: [scenario] }] });
+const course = await call("create_course", { title: TITLE, lessons: [{ title: "Talk", blocks: [scenario] }] });
 const blockId = course.lessons[0].blocks?.[0]?.id ?? (await call("get_course", { course_id: course.id, detail: "full" })).lessons[0].blocks[0].id;
 const v = await call("validate_course", { course_id: course.id });
 check(v.issues.some((i) => i.code === "scenario-unreachable" && /Orphan/.test(i.message)) && !v.issues.some((i) => i.severity === "error"), `validator: the orphan scene is flagged, nothing else is an error (${v.issues.filter((i) => i.code.startsWith("scenario")).map((i) => i.code).join(", ")})`);
@@ -112,7 +115,10 @@ await page.waitForTimeout(300);
 check((await page.getByRole("dialog", { name: "Scenario map" }).count()) === 0, "Escape closes the map");
 check((await page.locator(".cf-scenario__stage").count()) === 1, "the scenario block is still there (Delete in the map never deletes the block)");
 
-await call("delete_course", { course_id: course.id, confirm_title: "Scenario e2e" });
+await call("delete_course", { course_id: course.id, confirm_title: TITLE });
 void blockId;
 await client.close();
+await page.goto(base + "/settings/connections");
+await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).click();
+await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).waitFor({ state: "detached" });
 await b.close();

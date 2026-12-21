@@ -1,7 +1,9 @@
 // Manual end-to-end check of the studio + collab server: two browsers edit one course live.
-// Usage (studio on :3100, collab on :3200): node tests/studio-collab.e2e.mjs <screenshot-dir>
+// Usage (STUDIO_URL, default :3100, with its collaboration server): node tests/studio-collab.e2e.mjs <screenshot-dir>
 import { chromium } from "@playwright/test";
 const S = process.argv[2] ?? "."; const base = process.env.STUDIO_URL ?? "http://localhost:3100";
+const run = Date.now().toString(36);
+const renamed = `Renamed live by A ${run}`;
 const b = await chromium.launch();
 const errs = [];
 const a = await b.newContext({ viewport: { width: 1440, height: 900 } }); const pa = await a.newPage();
@@ -11,11 +13,11 @@ console.log("landed:", pa.url());
 if (pa.url().includes("/setup")) {
   await pa.fill("#name", "AJ Funk"); await pa.fill("#email", "owner@courseforge.local"); await pa.fill("#password", "dev-password-123");
   await pa.click("button:has-text('Create account')");
-} else { await pa.fill("#email", "owner@courseforge.local"); await pa.fill("#password", "dev-password-123"); await pa.click("button:has-text('Sign in')"); }
+} else { await pa.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await pa.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await pa.click("button:has-text('Sign in')"); }
 await pa.waitForURL(base + "/");
 await pa.waitForLoadState("networkidle");
   await pa.getByRole("button", { name: "New course" }).click();
-  await pa.fill("#title", "Feedback (studio test)"); await pa.locator("label:has(input[name=template][value=sample])").click(); await pa.click("button:has-text('Create course')");
+  await pa.fill("#title", `Feedback (studio test ${run})`); await pa.locator("label:has(input[name=template][value=sample])").click(); await pa.click("button:has-text('Create course')");
 await pa.waitForURL(/\/courses\//); const url = pa.url();
 await pa.waitForSelector("[data-cf-block]", { timeout: 20000 });
 console.log("A blocks on lesson 1:", await pa.locator("[data-cf-block]").count());
@@ -26,9 +28,9 @@ await pb.goto(url); await pb.waitForSelector("[data-cf-block]", { timeout: 20000
 await pa.waitForTimeout(800);
 console.log("presence avatars A sees:", await pa.locator('[aria-label$="editor"], [aria-label$="editors"]').locator("span").count());
 // A edits the title and theme; B should see both without reloading.
-await pa.fill('input[aria-label="Course title"]', "Renamed live by A");
+await pa.fill('input[aria-label="Course title"]', renamed);
 await pa.selectOption('select[aria-label="Theme"]', "nocturne");
-await pb.waitForFunction(() => document.querySelector('input[aria-label="Course title"]')?.value === "Renamed live by A", null, { timeout: 5000 });
+await pb.waitForFunction((t) => document.querySelector('input[aria-label="Course title"]')?.value === t, renamed, { timeout: 5000 });
 console.log("B sees title:", await pb.inputValue('input[aria-label="Course title"]'), "| B canvas mode:", await pb.locator(".cf-theme").getAttribute("data-mode"));
 // B adds a lesson; A sees it.
 const lessonsBefore = await pa.locator('nav[aria-label="Lessons"] li').count();
@@ -44,5 +46,12 @@ console.log("after reload title:", await pc.inputValue('input[aria-label="Course
 await pc.goto(base + "/"); await pc.waitForTimeout(800); await pc.screenshot({ path: S + "/studio-dashboard.png" });
 const exp = await pc.request.get(url.replace("/courses/", "/api/courses/") + "/export");
 const j = await exp.json(); console.log("export:", exp.status(), j.title, j.theme.preset, j.lessons.length, "lessons");
+// Clean up: delete this run's course from the library.
+await pc.goto(`${base}/?q=${run}`); await pc.waitForLoadState("networkidle");
+await pc.getByRole("button", { name: `Actions for ${renamed}`, exact: true }).click();
+await pc.getByRole("button", { name: "Delete…" }).click();
+await pc.getByRole("dialog").getByRole("button", { name: "Delete course" }).click();
+await pc.getByRole("button", { name: `Actions for ${renamed}`, exact: true }).waitFor({ state: "detached" });
 console.log("errors:", JSON.stringify(errs));
+if (errs.length) process.exitCode = 1;
 await b.close();

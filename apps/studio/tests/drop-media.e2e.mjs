@@ -3,7 +3,7 @@
 // are skipped with a note), filling in as its upload finishes. One file over the middle of a block of its own
 // kind replaces that block's file instead. Undo takes the whole drop back. A file the server refuses takes its
 // block away again. Video over one request's worth (95 MB) goes up in resumable chunks with progress.
-// Needs studio :3100 + collab :3200. Usage: node tests/drop-media.e2e.mjs
+// Needs the studio (STUDIO_URL, default :3100) with its collaboration server. Usage: node tests/drop-media.e2e.mjs
 import { readFileSync } from "node:fs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -14,14 +14,16 @@ import sharp from "sharp";
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) process.exitCode = 1; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const TITLE = `Drop media e2e ${Date.now().toString(36)}`;
+const TOKEN = TITLE;
 const golden = new URL("../../player/public/golden/", import.meta.url);
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1400, height: 950 } });
 const page = await ctx.newPage();
 page.on("pageerror", (e) => console.log("page error:", String(e)));
-await page.goto(base + "/login"); await page.fill("#email", "owner@courseforge.local"); await page.fill("#password", "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
-await page.goto(base + "/settings/connections"); await page.fill("#t-name", "Drop e2e"); await page.click("button:has-text('Create token')");
+await page.goto(base + "/login"); await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
+await page.goto(base + "/settings/connections"); await page.fill("#t-name", TOKEN); await page.click("button:has-text('Create token')");
 const token = await page.locator('[role="status"] code').first().textContent();
 const mcp = new Client({ name: "drop-e2e", version: "1.0.0" });
 await mcp.connect(new StreamableHTTPClientTransport(new URL(base + "/mcp"), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
@@ -32,7 +34,6 @@ const call = async (name, args = {}) => {
   try { return JSON.parse(text.slice(text.search(/[[{]/))); } catch { return text; }
 };
 
-const TITLE = "Drop media e2e";
 const course = await call("create_course", {
   title: TITLE,
   lessons: [{ title: "Drops", blocks: [
@@ -179,5 +180,8 @@ try {
 } finally {
   await call("delete_course", { course_id: course.id, confirm_title: TITLE }).catch((e) => console.log("cleanup:", e.message));
   await mcp.close();
+  await page.goto(base + "/settings/connections");
+  await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).click();
+  await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).waitFor({ state: "detached" });
   await browser.close();
 }
