@@ -261,7 +261,7 @@ export const PANEL_META: Partial<Record<BlockType, PanelMeta>> = {
     covers: ["src", "title", "poster", "captions", "transcript", "chapters", "preventSkip", "questions", "hotspots", "endChoices"],
   },
   canvas: {
-    covers: ["title", "aspect", "small", "devices", "variables", "elements", "triggers"],
+    covers: ["title", "aspect", "small", "devices", "variables", "elements", "triggers", "focusOrder"],
   },
   survey: {
     covers: ["title", "intro", "questions", "submitLabel", "thanks"],

@@ -183,3 +183,53 @@ test("device layouts (C6): tablets and phones use their own frames, shapes and h
   await expect(el(page, byName("Card: The desk").id)).toBeVisible();
   await axe(page, "canvas phone layout");
 });
+
+test("reading order: DOM, screen-reader and Tab order follow the author's order; the layout doesn't move", async ({ page }) => {
+  const course = structuredClone(fixture);
+  const cv = course.lessons[0].blocks.find((b: { type: string }) => b.type === "canvas").content;
+  const id = (n: string) => cv.elements.find((e: { name: string }) => e.name === n).id as string;
+  const [desk, light, plants, heading, photo] = ["Button: The desk", "Button: The light", "Button: The plants", "Heading", "Photo"].map(id) as [string, string, string, string, string];
+  const boxes = async () => Promise.all([desk, light, plants, heading].map(async (x) => (await el(page, x).boundingBox())!));
+
+  await open(page, "l1", { course });
+  const before = await boxes();
+  const domOrder = () => page.locator(".cf-cv__stage").first().evaluate((s) => [...s.querySelectorAll(":scope > .cf-cv__el")].map((e) => (e as HTMLElement).dataset.el));
+  const mine = (list: (string | undefined)[]) => list.filter((x) => [photo, heading, desk, light, plants].includes(x!));
+  // No order set: top to bottom, then left to right.
+  expect(mine(await domOrder())).toEqual([photo, heading, desk, light, plants]);
+
+  // The buttons read bottom-up, then the heading; everything else follows in visual order.
+  cv.focusOrder = [plants, light, desk, heading, "deleted-element"];
+  await open(page, "l1", { course });
+  const order = await domOrder();
+  expect(order.slice(0, 4)).toEqual([plants, light, desk, heading]);
+  expect(order).toContain(photo);
+  // Positions and layers are unchanged.
+  const after = await boxes();
+  for (const [i, b] of after.entries()) {
+    expect(b.x).toBeCloseTo(before[i]!.x, 0);
+    expect(b.y).toBeCloseTo(before[i]!.y, 0);
+  }
+  expect(await el(page, desk).evaluate((e) => getComputedStyle(e).zIndex)).toBe(String(cv.elements.findIndex((e: { id: string }) => e.id === desk) + 1));
+  // Tab follows the reading order.
+  const stage = page.getByRole("group", { name: "Explore the workspace" });
+  await stage.getByRole("button", { name: "The plants" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(stage.getByRole("button", { name: "The light" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(stage.getByRole("button", { name: "The desk" })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(stage.getByRole("button", { name: "The light" })).toBeFocused();
+  // The accessibility tree reads in the same order.
+  const tree = await stage.ariaSnapshot();
+  expect(tree.indexOf("The plants")).toBeLessThan(tree.indexOf("The light"));
+  expect(tree.indexOf("The light")).toBeLessThan(tree.indexOf("The desk"));
+  expect(tree.indexOf("The desk")).toBeLessThan(tree.lastIndexOf("Explore the workspace"));
+  await axe(page, "canvas custom reading order");
+
+  // Phones without a layout stack in reading order.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "l1", { course });
+  const tops = await Promise.all([plants, light, desk].map(async (x) => (await el(page, x).boundingBox())!.y));
+  expect(tops).toEqual([...tops].sort((a, b) => a - b));
+});
