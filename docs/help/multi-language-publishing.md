@@ -22,6 +22,7 @@ The Languages field appears only when the course has translations. Open a transl
 
 - **A language picker at first launch.** It lists each language in its own words (English, Français, العربية…) with the course title in that language. The learner's browser language is selected to begin with if the package has it. Otherwise the original's language is.
 - **Language in the menu.** The course menu (or the display settings button in microlearning and Training Decks) has a **Language** entry. The cover page has one too. The choice is saved with the learner's progress, so they aren't asked again.
+- **Training Decks.** A presenter picks the language in the deck; its presenter view opens in that language and follows any change. Live questions (**Ask the room**) are presented from the editor, so they use the language of the course you present: present a translation to ask the room in its language. See [Training Decks](/help/training-decks).
 - **Everything follows the language.** That includes the content, the player's own buttons and messages, number formats, and text direction. An Arabic or Hebrew translation is laid out right to left, and switching back to English lays it out left to right again.
 - **A direct link to one language.** Add `?lang=` and a language tag to a share link, for example `…/s/abc123?lang=fr`. It opens in that language without asking.
 

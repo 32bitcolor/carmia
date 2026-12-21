@@ -10,7 +10,7 @@ async function JoinCodePageInner({ params }: { params: Promise<{ code: string }>
   const code = normalizeCode((await params).code);
   const p = await findByCode(code);
   if (!p) redirect(`/join?missing=${encodeURIComponent(code)}`);
-  return <JoinSession code={code} title={p.course.title} />;
+  return <JoinSession code={code} title={p.course.title} lang={p.course.locale || "en"} />;
 }
 
 /** Renders in the organization the link belongs to (lib/org-links.ts). */

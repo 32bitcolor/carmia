@@ -5,7 +5,8 @@ import type { QuizAttempt } from "@carmia/blocks/quiz";
 import { motion, useMotionTokens } from "@carmia/motion";
 import type { Block, Course, Lesson } from "@carmia/schema";
 import { ChevronLeft, ChevronRight, LayoutGrid, Maximize, Minimize, Minus, Pause, Play, Plus, Presentation, RadioTower, RotateCcw, X } from "lucide-react";
-import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Suspense, lazy, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { LanguageContext } from "./Languages.tsx";
 import type { Tracker } from "./lms/tracker.ts";
 
 const Checkpoint = lazy(() => import("./Checkpoint.tsx"));
@@ -267,7 +268,13 @@ function useClampedGo(count: number, setI: (f: (i: number) => number) => void) {
 /* ------------------------------------------------------------------- deck */
 
 const slideHash = (n: number) => `#/slide/${n + 1}`;
-const isDeckMessage = (d: unknown, id: string): d is { type: "cf-deck"; course: string; n?: number; hello?: boolean } => !!d && typeof d === "object" && (d as { type?: unknown }).type === "cf-deck" && (d as { course?: unknown }).course === id;
+const isDeckMessage = (d: unknown, id: string): d is { type: "cf-deck"; course: string; n?: number; hello?: boolean; lang?: string } => !!d && typeof d === "object" && (d as { type?: unknown }).type === "cf-deck" && (d as { course?: unknown }).course === id;
+
+/**
+ * Each deck's open presenter window. Kept outside the component: switching language re-renders the deck from
+ * scratch, and the presenter window must keep following it (and switch language with it).
+ */
+const presenterWindows = new Map<string, Window>();
 
 function indexFromHash(slides: Slide[]): number | null {
   const m = location.hash.match(/^#\/(?:slide|presenter)\/(\d+)$/);
@@ -312,7 +319,10 @@ function Deck({ course, tracker, prefs, notice }: { course: Course; tracker: Tra
   const [overview, setOverview] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [live, setLive] = useState("");
-  const presenterWin = useRef<Window | null>(null);
+  const presenterWin = useRef<Window | null>(presenterWindows.get(course.id) ?? null);
+  // Multi-language packages: the presenter window shows the language the deck is presented in.
+  const multilingual = !!useContext(LanguageContext);
+  const lang = multilingual ? course.locale || "en" : undefined;
   const first = useRef(true);
   const stage = useRef<HTMLDivElement>(null);
 
@@ -351,8 +361,8 @@ function Deck({ course, tracker, prefs, notice }: { course: Course; tracker: Tra
   // The presenter window follows the deck, and can drive it.
   useEffect(() => {
     const w = presenterWin.current;
-    if (w && !w.closed) w.postMessage({ type: "cf-deck", course: course.id, n: index }, "*");
-  }, [index, course.id]);
+    if (w && !w.closed) w.postMessage({ type: "cf-deck", course: course.id, n: index, lang }, "*");
+  }, [index, course.id, lang]);
   useEffect(() => {
     const on = (e: MessageEvent) => {
       const w = presenterWin.current;
@@ -360,12 +370,12 @@ function Deck({ course, tracker, prefs, notice }: { course: Course; tracker: Tra
       // The studio preview's presenter window gets the course from here (it has no studio to ask).
       if (e.data?.type === "cf:ready" && e.origin === location.origin) w.postMessage({ type: "cf:course", course }, location.origin);
       if (!isDeckMessage(e.data, course.id)) return;
-      if (e.data.hello) w.postMessage({ type: "cf-deck", course: course.id, n: index }, "*");
+      if (e.data.hello) w.postMessage({ type: "cf-deck", course: course.id, n: index, lang }, "*");
       else if (typeof e.data.n === "number") go(e.data.n);
     };
     addEventListener("message", on);
     return () => removeEventListener("message", on);
-  }, [course, index, go]);
+  }, [course, index, go, lang]);
 
   useDeckKeys(go, !overview);
   const presentationId = usePresentationReport(course.id, index, slides.length, presenterWin);
@@ -396,10 +406,14 @@ function Deck({ course, tracker, prefs, notice }: { course: Course; tracker: Tra
   const canFull = typeof document !== "undefined" && document.fullscreenEnabled;
 
   const openPresenter = () => {
-    const base = location.href.replace(/#.*$/, "");
-    const w = window.open(`${base}#/presenter/${index + 1}`, `cf-presenter-${course.id}`, "popup,width=1280,height=800");
+    const url = new URL(location.href);
+    url.hash = `#/presenter/${index + 1}`;
+    // In the deck's current language (it opens without asking; it follows later changes by message).
+    if (lang) url.searchParams.set("lang", lang);
+    const w = window.open(url.href, `cf-presenter-${course.id}`, "popup,width=1280,height=800");
     if (!w) return setMessage(t("deckPresenterBlocked"));
     presenterWin.current = w;
+    presenterWindows.set(course.id, w);
     setMessage(null);
   };
 
@@ -643,6 +657,7 @@ function PresenterView({ course }: { course: Course }) {
   const [now, setNow] = useState(() => new Date());
   const [size, setSize] = useState(() => Number(localStorage.getItem("cf:deck:notes-size")) || 22);
   const [live, setLive] = useState("");
+  const languages = useContext(LanguageContext);
 
   useEffect(() => {
     document.title = `${t("deckPresenter")}: ${course.title}`;
@@ -673,11 +688,13 @@ function PresenterView({ course }: { course: Course }) {
       if (e.source !== window.opener || !isDeckMessage(e.data, course.id) || typeof e.data.n !== "number") return;
       fromAudience.current = true;
       setI(e.data.n);
+      // The presenter switched the deck's language: the notes and next slide follow (a fresh render, which says hello again).
+      if (languages && e.data.lang && e.data.lang !== languages.current) languages.choose(e.data.lang);
     };
     addEventListener("message", on);
     window.opener?.postMessage({ type: "cf-deck", course: course.id, hello: true }, "*");
     return () => removeEventListener("message", on);
-  }, [course.id]);
+  }, [course.id, languages]);
   useDeckKeys(go);
 
   const notes = slideNotes(slide);
