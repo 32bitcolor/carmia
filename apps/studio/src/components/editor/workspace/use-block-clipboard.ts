@@ -25,6 +25,13 @@ export interface BlockClipboardActions {
   paste: (afterId: string | null) => void;
 }
 
+const hostOf = (origin: string) => {
+  try {
+    return new URL(origin).host;
+  } catch {
+    return origin.slice(0, 80);
+  }
+};
 const n = (k: number) => `${k} block${k === 1 ? "" : "s"}`;
 const mod = () => (typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+");
 
@@ -162,7 +169,7 @@ export function useBlockClipboard({
       const L = live.current.lesson;
       if (!L) return;
       if (clip.source.origin && clip.source.origin !== location.origin)
-        return fail(new Error(`These blocks were copied from another Carmia (${new URL(clip.source.origin).host}), so their images and links wouldn't work here. Export that course as JSON and import it instead.`));
+        return fail(new Error(`These blocks were copied from another Carmia (${hostOf(clip.source.origin)}), so their images and links wouldn't work here. Export that course as JSON and import it instead.`));
       const i = afterId ? L.blocks.findIndex((b) => b.id === afterId) : -1;
       const at = i >= 0 ? i + 1 : L.blocks.length;
       let result: ReturnType<typeof pasteBlocks> | null = null;

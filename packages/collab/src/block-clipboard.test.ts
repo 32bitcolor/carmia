@@ -126,4 +126,34 @@ describe("block clipboard", () => {
     const pasted = readCourse(doc).lessons[0]!.blocks.slice(1);
     expect(pasted.map((b) => b.type)).toEqual(c.blocks.map((b) => b.type));
   });
+
+  it("never lets a hostile clipboard break the course: bad banks, terms and footnotes are skipped, not written", () => {
+    const text = JSON.stringify({
+      carmia: "blocks",
+      v: 1,
+      source: { courseId: "elsewhere", courseTitle: 7, origin: 3 },
+      blocks: [null, { type: "divider", content: {} }, { type: "text", content: { body: "<p>Hi</p>" }, __proto__: { polluted: true } }],
+      banks: [{ bogus: 1 }, "x"],
+      glossary: [{ id: "g1", term: 5 }, { id: "g2", term: "Ok", definition: "<p>Fine</p>" }],
+      footnotes: [{ id: "f1" }],
+      lessons: [null, { id: 3 }],
+    });
+    const c = parseBlockClipboard(text)!;
+    expect(c.blocks).toHaveLength(2);
+    expect(c.source.courseTitle).toBe("");
+    expect(c.lessons).toEqual([]);
+    const doc = load(target);
+    const r = pasteBlocks(doc, c, "t1");
+    expect(r.ids).toHaveLength(2);
+    expect(r.notes.join(" ")).toMatch(/4 question banks, glossary terms or footnotes on the clipboard couldn't be added/);
+    const after = readCourse(doc);
+    expect(after.glossary.map((g) => g.id)).toEqual(["mine", "g2"]);
+    expect(after.banks).toEqual([]);
+    expect(after.footnotes).toEqual([]);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
+  it("refuses clipboard text over the size limit", () => {
+    expect(parseBlockClipboard(" ".repeat(20_000_001))).toBeNull();
+  });
 });

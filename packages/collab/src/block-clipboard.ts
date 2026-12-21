@@ -1,4 +1,4 @@
-import { BLOCK_CATALOG, Block, type BlockInput, type Course, type QuestionBank } from "@carmia/schema";
+import { BLOCK_CATALOG, Block, Course as CourseSchema, QuestionBank, type BlockInput, type Course } from "@carmia/schema";
 import * as Y from "yjs";
 import { addBlock, findLesson, root, toY } from "./index.ts";
 
@@ -69,13 +69,26 @@ export function blocksToClipboard(course: Course, ids: Iterable<string>, origin?
   };
 }
 
+/** The most clipboard text read back (any web page can put text on the clipboard). */
+export const MAX_CLIPBOARD_CHARS = 20_000_000;
+
 /** Read clipboard JSON back. Null if it isn't a Carmia block clipboard. */
 export function parseBlockClipboard(text: string | null | undefined): BlockClipboard | null {
-  if (!text) return null;
+  if (!text || text.length > MAX_CLIPBOARD_CHARS) return null;
   try {
     const c = JSON.parse(text) as Partial<BlockClipboard>;
-    if (c?.carmia !== "blocks" || c.v !== 1 || !Array.isArray(c.blocks) || !c.source || typeof c.source.courseId !== "string") return null;
-    return { banks: [], glossary: [], footnotes: [], lessons: [], ...c } as BlockClipboard;
+    if (c?.carmia !== "blocks" || c.v !== 1 || !Array.isArray(c.blocks) || !c.source || typeof c.source !== "object" || typeof c.source.courseId !== "string") return null;
+    const list = <T,>(v: unknown) => (Array.isArray(v) ? (v as T[]) : []);
+    // Whatever else came along is checked when it's pasted (pasteBlocks validates every part).
+    return {
+      ...c,
+      blocks: c.blocks.filter((b) => b && typeof b === "object" && !Array.isArray(b)),
+      source: { ...c.source, courseTitle: typeof c.source.courseTitle === "string" ? c.source.courseTitle : "", ...(typeof c.source.origin !== "string" && { origin: undefined }) },
+      banks: list(c.banks),
+      glossary: list(c.glossary),
+      footnotes: list(c.footnotes),
+      lessons: list<{ id: string; title: string }>(c.lessons).filter((l) => l && typeof l.id === "string").map((l) => ({ id: l.id, title: typeof l.title === "string" ? l.title : "" })),
+    } as BlockClipboard;
   } catch {
     return null;
   }
@@ -138,18 +151,46 @@ export function pasteBlocks(doc: Y.Doc, c: BlockClipboard, lessonId: string, ind
   const now = course.toJSON() as Course;
   const notes: string[] = [];
   const sameCourse = c.source.courseId === now.id;
+  // The clipboard is untrusted (any page can write it): everything that goes into the course is validated first,
+  // as one bad entry would make the whole course unreadable (and a transaction can't be rolled back).
+  let skipped = 0;
+  const valid = <T,>(list: readonly unknown[], parse: (x: unknown) => { success: boolean; data?: T }): T[] =>
+    list.flatMap((x) => {
+      const r = parse(x);
+      if (r.success) return [r.data as T];
+      skipped++;
+      return [];
+    });
+  const glossaryOf = (x: unknown) => {
+    const r = CourseSchema.shape.glossary.safeParse([x]);
+    return r.success ? { success: true, data: r.data[0]! } : { success: false };
+  };
+  const footnoteOf = (x: unknown) => {
+    const r = CourseSchema.shape.footnotes.safeParse([x]);
+    return r.success ? { success: true, data: r.data[0]! } : { success: false };
+  };
+  const clipBanks = valid<QuestionBank>(c.banks, (x) => QuestionBank.safeParse(x));
+  const clipGlossary = valid<Course["glossary"][number]>(c.glossary, glossaryOf);
+  const clipFootnotes = valid<Course["footnotes"][number]>(c.footnotes, footnoteOf);
 
   // Glossary terms: reuse this course's entry for the same term, else bring the entry along.
   const termIds = new Map<string, string>();
   const newTerms: Course["glossary"] = [];
-  for (const g of c.glossary) {
-    if (now.glossary.some((x) => x.id === g.id)) continue;
+  for (const g of clipGlossary) {
+    if (now.glossary.some((x) => x.id === g.id) || newTerms.some((x) => x.id === g.id)) continue;
     const same = now.glossary.find((x) => x.term.trim().toLowerCase() === g.term.trim().toLowerCase());
     if (same) termIds.set(g.id, same.id);
     else newTerms.push(g);
   }
-  const newNotes = c.footnotes.filter((f) => !now.footnotes.some((x) => x.id === f.id));
-  const newBanks = c.banks.filter((b) => !now.banks.some((x) => x.id === b.id));
+  const newNotes = clipFootnotes.filter((f, i) => !now.footnotes.some((x) => x.id === f.id) && clipFootnotes.findIndex((x) => x.id === f.id) === i);
+  const newBanks = clipBanks.filter((b, i) => !now.banks.some((x) => x.id === b.id) && clipBanks.findIndex((x) => x.id === b.id) === i);
+  // A course holds up to 500 glossary terms and 500 footnotes.
+  const room = (have: number, list: unknown[]) => {
+    const fit = Math.max(0, 500 - have);
+    if (list.length > fit) (skipped += list.length - fit), list.splice(fit);
+  };
+  room(now.glossary.length, newTerms);
+  room(now.footnotes.length, newNotes);
 
   const remap = (b: BlockInput): BlockInput => (termIds.size ? JSON.parse(JSON.stringify(b).replace(/#term:([A-Za-z0-9_-]+)/g, (m, id: string) => (termIds.has(id) ? `#term:${termIds.get(id)}` : m))) : b);
   const blocks: BlockInput[] = [];
@@ -161,12 +202,13 @@ export function pasteBlocks(doc: Y.Doc, c: BlockClipboard, lessonId: string, ind
     if (r.success) blocks.push({ ...b, id: undefined } as unknown as BlockInput);
     else {
       invalid++;
-      const type = String((raw as { type?: unknown }).type ?? "");
+      const type = String((raw as { type?: unknown } | null)?.type ?? "");
       reason ||= type && !(type in BLOCK_CATALOG) ? `this version of Carmia has no “${type}” block` : "they don't match this version of Carmia";
     }
   }
   if (invalid) notes.push(`${plural(invalid, "block")} couldn't be pasted: ${reason}.`);
   if (!blocks.length) throw new Error(notes[0] ?? "There are no blocks to paste.");
+  if (skipped) notes.push(`${plural(skipped, "question bank, glossary term or footnote", "question banks, glossary terms or footnotes")} on the clipboard couldn't be added: they don't match this version of Carmia, or the course is full.`);
 
   const ids: string[] = [];
   doc.transact(() => {

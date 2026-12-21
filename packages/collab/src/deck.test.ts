@@ -110,4 +110,16 @@ describe("deck slides", () => {
     expect(slides(doc)[0]).toEqual([n, b[0]]);
     expect(slides(doc)[1]).toEqual([b[2]]);
   });
+
+  it("moving a slide to a lesson that doesn't exist (or a quiz) changes nothing", () => {
+    const doc = load();
+    const b = ids(doc);
+    expect(() => moveSlide(doc, b[0]!, 0, "no-such-lesson")).toThrow();
+    expect(ids(doc)).toEqual(b);
+    const quiz = readCourse(doc).lessons.find((l) => l.type === "quiz");
+    if (quiz) {
+      expect(() => moveSlide(doc, b[0]!, 0, quiz.id)).toThrow(/quiz/);
+      expect(ids(doc)).toEqual(b);
+    }
+  });
 });

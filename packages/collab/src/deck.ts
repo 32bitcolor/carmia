@@ -102,8 +102,10 @@ export function moveSlide(doc: Y.Doc, slideBlockId: string, toPosition: number, 
     const target = toLessonId ?? lessonId;
     const json = blocks.slice(slide.start, slide.end + 1).map((m) => m.toJSON());
     if (target === lessonId && toPosition === index) return;
-    blocks.delete(slide.start, slide.end - slide.start + 1);
+    // Find the target first: a transaction isn't rolled back on a throw, so an unknown lesson must fail before the delete.
     const into = blockList(findLesson(doc, target));
+    if (!(into instanceof Y.Array)) throw new Error("A quiz lesson is one slide; move slides to another lesson.");
+    blocks.delete(slide.start, slide.end - slide.start + 1);
     const at = slideStart(into, toPosition);
     closeBefore(into, at);
     into.insert(at, json.map((j) => toY(j) as Y.Map<unknown>));
