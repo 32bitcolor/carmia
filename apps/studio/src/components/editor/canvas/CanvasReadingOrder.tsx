@@ -167,7 +167,6 @@ export function CanvasReadingOrder({ content, device, selected, readOnly, ops, o
                 type="button"
                 data-order-row
                 aria-pressed={on}
-                aria-label={`${i + 1}. ${name} (${KIND_LABEL[e.kind].toLowerCase()})${e.hidden ? ", starts hidden" : ""}${fresh ? ", new" : ""}`}
                 aria-keyshortcuts={readOnly ? undefined : "Alt+ArrowUp Alt+ArrowDown"}
                 className="flex min-w-0 flex-1 items-center gap-1.5 px-1 py-1.5 text-left text-[12.5px]"
                 onClick={() => onSelect(e.id)}
@@ -175,7 +174,9 @@ export function CanvasReadingOrder({ content, device, selected, readOnly, ops, o
               >
                 <span aria-hidden className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-ink px-1 text-[10.5px] font-bold tabular-nums text-white">{i + 1}</span>
                 <I size={13} aria-hidden className="shrink-0 text-ink-3" />
+                {/* The name comes from the visible text (label in name); the list already says "n of N". */}
                 <span className={`truncate ${e.hidden || off ? "text-ink-3 italic" : ""}`}>{name}</span>
+                <span className="sr-only">{`, ${KIND_LABEL[e.kind].toLowerCase()}${e.hidden ? ", starts hidden" : ""}`}</span>
                 {fresh && <span className="ml-auto shrink-0 rounded bg-amber-100 px-1 text-[10.5px] font-semibold text-amber-900">New</span>}
                 {!fresh && off && <span className="ml-auto shrink-0 text-[10.5px] text-ink-3">not on {device}</span>}
               </button>

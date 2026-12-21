@@ -91,7 +91,7 @@ try {
   const list = dlg.getByRole("list", { name: /Reading order/ });
   await list.waitFor();
   const rows = list.locator("[data-order-row]");
-  const names = async () => (await rows.allTextContents()).map((t) => t.replace(/^\d+/, "").replace(/New$/, "").trim());
+  const names = async () => (await rows.allTextContents()).map((t) => t.replace(/^\d+/, "").replace(/,.*$/, "").trim());
   check((await rows.count()) === 5, `the panel lists the 5 readable elements, not the decorative arrow (${await rows.count()})`);
   check((await dlg.locator("[data-read-number]").count()) === 5, "the stage shows reading-order numbers while the tab is open");
   check(await dlg.locator("[data-reading-order-hint]").isVisible(), "a hint says the new element is read last");
