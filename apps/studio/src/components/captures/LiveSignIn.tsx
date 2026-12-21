@@ -11,7 +11,7 @@ type Ev = Record<string, unknown> & { t: string };
  * Sign in to an app in Carmia's server browser: its page streams here as pictures, and clicks, scrolling and typing
  * go back to it. Typed text is sent as text (not stored or logged); only the session the app sets is kept.
  */
-export function LiveSignIn({ connectionId, appName, autoStart = false, reconnect = false }: { connectionId: string; appName: string; autoStart?: boolean; reconnect?: boolean }) {
+export function LiveSignIn({ connectionId, appName, autoStart = false, reconnect = false, signedIn = false }: { connectionId: string; appName: string; autoStart?: boolean; reconnect?: boolean; signedIn?: boolean }) {
   const router = useRouter();
   const [live, setLive] = useState<{ id: string; width: number; height: number } | null>(null);
   const [frame, setFrame] = useState<{ src: string; url: string; popup: boolean } | null>(null);
@@ -52,6 +52,7 @@ export function LiveSignIn({ connectionId, appName, autoStart = false, reconnect
     if (!live) return;
     let stop = false;
     let seq = 0;
+    let url = "";
     (async () => {
       while (!stop) {
         const r = await fetch(`/api/captures/live/${live.id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ after: seq }) }).catch(() => null);
@@ -67,6 +68,9 @@ export function LiveSignIn({ connectionId, appName, autoStart = false, reconnect
         const f = (await r.json()) as { seq: number; image: string | null; url: string; popup: boolean };
         if (f.image && f.seq > seq) {
           seq = f.seq;
+          // The page moved on: drop "still looks like a sign-in page".
+          if (url && f.url !== url) setState((st) => (st === "notyet" ? "live" : st));
+          url = f.url;
           setFrame({ src: `data:image/jpeg;base64,${f.image}`, url: f.url, popup: f.popup });
         }
       }
@@ -89,6 +93,8 @@ export function LiveSignIn({ connectionId, appName, autoStart = false, reconnect
     (...e: Ev[]) => {
       // Each typed character stays its own event, like real typing: per-digit code boxes move focus between them.
       queue.current.push(...e);
+      // Carrying on with the sign-in hides "still looks like a sign-in page".
+      setState((st) => (st === "notyet" ? "live" : st));
       setTimeout(flush, 0);
     },
     [flush],
@@ -170,7 +176,7 @@ export function LiveSignIn({ connectionId, appName, autoStart = false, reconnect
             {error}
           </p>
         )}
-        <button type="button" className="btn-primary" onClick={start} disabled={state === "starting"}>
+        <button type="button" className={signedIn ? "btn-ghost border border-line" : "btn-primary"} onClick={start} disabled={state === "starting"}>
           {state === "starting" && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           {state === "starting" ? `Opening ${appName}…` : reconnect ? `Sign in to ${appName} again` : `Sign in to ${appName}`}
         </button>

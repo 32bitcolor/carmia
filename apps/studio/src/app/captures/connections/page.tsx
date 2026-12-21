@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ago } from "@/components/admin/AdminShell";
 import { AppShell } from "@/components/AppShell";
 import { ConnectionForm } from "@/components/captures/ConnectionForm";
 import { connectionState, mayManage, serverRecaptureOn } from "@/lib/app-connections";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { timeAgo } from "@/lib/format";
 
 export const metadata = { title: "App connections · Captures" };
 
@@ -42,7 +42,7 @@ export default async function ConnectionsPage() {
                     </Link>
                     <p className="truncate text-[13px] text-ink-3">
                       {new URL(c.startUrl).host} · added by {c.createdBy.name} · {c._count.collections} collection{c._count.collections === 1 ? "" : "s"}
-                      {c.checkedAt && ` · checked ${ago(c.checkedAt)}`}
+                      {c.checkedAt && ` · checked ${timeAgo(c.checkedAt)}`}
                     </p>
                   </div>
                   <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${TONE[st.tone]}`}>{st.label}</span>

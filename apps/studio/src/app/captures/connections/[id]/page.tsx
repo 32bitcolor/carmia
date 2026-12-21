@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ago } from "@/components/admin/AdminShell";
 import { AppShell } from "@/components/AppShell";
 import { CheckNow, ConnectionForm } from "@/components/captures/ConnectionForm";
 import { LiveSignIn } from "@/components/captures/LiveSignIn";
 import { connectionState, mayManage, serverRecaptureOn } from "@/lib/app-connections";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { timeAgo } from "@/lib/format";
 import { deleteConnectionAction } from "../actions";
 
 export const metadata = { title: "App connection · Captures" };
@@ -47,8 +47,8 @@ export default async function ConnectionPage({ params, searchParams }: { params:
               </h2>
               <p className="text-[13px] text-ink-2">
                 {c.status === "new" && "Sign in once so Carmia's server browser can open this app."}
-                {c.status !== "new" && c.connectedAt && `Signed in ${ago(c.connectedAt)}${by ? ` by ${by.name}` : ""}.`}
-                {c.checkedAt && ` Checked ${ago(c.checkedAt)}.`}
+                {c.status !== "new" && c.connectedAt && `Signed in ${timeAgo(c.connectedAt)}${by ? ` by ${by.name}` : ""}.`}
+                {c.checkedAt && ` Checked ${timeAgo(c.checkedAt)}.`}
                 {c.checkNote && ` ${c.checkNote}`}
               </p>
               {sp.saved && c.status === "connected" && (
@@ -60,7 +60,7 @@ export default async function ConnectionPage({ params, searchParams }: { params:
             {c.status !== "new" && manage && <CheckNow id={c.id} />}
           </div>
           {manage ? (
-            <LiveSignIn key={c.connectedAt?.toISOString() ?? "new"} connectionId={c.id} appName={c.name} autoStart={sp.connect === "1"} reconnect={c.status !== "new"} />
+            <LiveSignIn key={c.connectedAt?.toISOString() ?? "new"} connectionId={c.id} appName={c.name} autoStart={sp.connect === "1"} reconnect={c.status !== "new"} signedIn={c.status === "connected"} />
           ) : (
             <p className="text-[13px] text-ink-2">Only an owner or {c.createdBy.name} can sign this app in.</p>
           )}
