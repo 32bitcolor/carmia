@@ -5,7 +5,7 @@ import { useAnimate } from "motion/react";
 import { CircleCheck, CircleX, MessageSquareText, RotateCcw } from "lucide-react";
 import { useContext, useRef, useState } from "react";
 import { Frame, LessonIdContext, MustPassContext, Rich, useRuntime, useT, type BlockProps } from "./core.tsx";
-import { ConfidencePicker, promptHint, QuestionInput, QuestionMedia, type Confidence } from "./question-ui.tsx";
+import { ConfidencePicker, promptHint, QuestionInput, QuestionMedia, type Confidence, useFeedbackInView } from "./question-ui.tsx";
 import { choiceList, numericRange, correctAnswer, describeAnswer, feedbackFor, itemIds, gradeQuestion, initialAnswer, isAnswered, isScored, questionText, type Answer, type QuestionData } from "./questions.ts";
 
 type KC = BlockOf<"knowledge-check">;
@@ -51,6 +51,8 @@ function Check({ q, id, blockId, allowRetry: authorRetry }: { q: QuestionData; i
   const [scope, animate] = useAnimate<HTMLDivElement>();
   const started = useRef(Date.now());
   const submitted = result !== null;
+  const actions = useRef<HTMLDivElement>(null);
+  useFeedbackInView(submitted, actions);
   const scored = isScored(q);
   const askConfidence = scored && !!q.confidence;
 
@@ -111,7 +113,7 @@ function Check({ q, id, blockId, allowRetry: authorRetry }: { q: QuestionData; i
         )}
       </AnimatePresence>
 
-      <div className="cf-kc__actions">
+      <div ref={actions} className="cf-kc__actions">
         {!submitted ? (
           <button className="cf-btn" onClick={submit} disabled={!isAnswered(q, answer) || (askConfidence && !confidence)}>
             {t("submit")}

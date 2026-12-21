@@ -5,7 +5,7 @@ import { animate, useAnimate } from "motion/react";
 import { ArrowRight, CircleCheck, CircleX, Clock, ListChecks, MessageSquareText, RotateCcw, Trophy } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Rich, useLocale, useRuntime, useT } from "./core.tsx";
-import { ConfidencePicker, promptHint, QuestionInput, QuestionMedia, type Confidence } from "./question-ui.tsx";
+import { ConfidencePicker, promptHint, QuestionInput, QuestionMedia, useFeedbackInView, type Confidence } from "./question-ui.tsx";
 import { choiceList, numericRange, correctAnswer, describeAnswer, feedbackFor, itemIds, gradeQuestion, initialAnswer, isAnswered, isScored, questionText, shuffled, type Answer } from "./questions.ts";
 
 /** One finished attempt (what the player stores and reports to the LMS). */
@@ -353,6 +353,8 @@ function QuestionStep(p: {
   const { tokens, reduced } = useMotionTokens();
   const [scope, shake] = useAnimate<HTMLDivElement>();
   const submitted = result !== undefined;
+  const actions = useRef<HTMLDivElement>(null);
+  useFeedbackInView(submitted && p.showFeedback, actions);
   useEffect(() => {
     if (submitted && !result && !reduced && scope.current && p.showFeedback) shake(scope.current, { x: [0, -6, 6, -5, 5, 0] }, { duration: 0.42 });
   }, [submitted]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -417,7 +419,7 @@ function QuestionStep(p: {
             </motion.div>
           )}
         </AnimatePresence>
-        <div className="cf-kc__actions">
+        <div ref={actions} className="cf-kc__actions">
           {!submitted || !p.showFeedback ? (
             <button className="cf-btn" onClick={p.onSubmit} disabled={!isAnswered(q, p.answer) || submitted || (askConfidence && !p.confidence)}>
               {p.showFeedback ? t("submit") : p.last ? t("finishQuiz") : t("nextQuestion")}

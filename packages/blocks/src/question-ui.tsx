@@ -2,10 +2,23 @@ import "@carmia/schema/labels/questions";
 import { AnimatePresence, motion, useMotionTokens } from "@carmia/motion";
 import { ArrowDown, ArrowUp, Check, GripVertical, X } from "lucide-react";
 import { Reorder, useDragControls } from "motion/react";
-import { Suspense, lazy, useId, useMemo, useState, type CSSProperties } from "react";
+import { Suspense, lazy, useEffect, useId, useMemo, useState, type CSSProperties, type RefObject } from "react";
 import type { LabelKey, T } from "@carmia/schema/labels";
 import { NarrationSlot, Rich, useT } from "./core.tsx";
 import { numericOf, scaleOf, shuffled, wordCount, type Answer, type QuestionData } from "./questions.ts";
+
+/**
+ * Once a question's feedback has opened, bring the row under it (Next, Try again) into view, so the feedback above
+ * it is on screen too: on a laptop it otherwise opens below the fold, with only its first line showing.
+ */
+export function useFeedbackInView(open: boolean, actions: RefObject<HTMLElement | null>) {
+  const { tokens, reduced } = useMotionTokens();
+  useEffect(() => {
+    if (!open) return;
+    const t = setTimeout(() => actions.current?.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" }), reduced ? 0 : tokens.durationBase * 1000 + 40);
+    return () => clearTimeout(t);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+}
 
 export interface QuestionInputProps {
   q: QuestionData;
