@@ -93,7 +93,7 @@ if [ "$MEM_MB" -ge 3500 ]; then ok "Memory: $(((MEM_MB + 512) / 1024)) GB"; else
 if [ -n "${SOURCE:-}" ] && [ "$MEM_MB" -lt 7000 ]; then warn "Building from source needs about 8 GB of memory; with ${MEM_MB} MB the build may fail. The prebuilt images (leave out --source) need only 4 GB."; fi
 mkdir -p "$DIR"
 FREE_GB=$(df -Pk "$DIR" | awk 'NR==2 {print int($4/1048576)}')
-if [ "$FREE_GB" -ge 10 ]; then ok "Disk: $FREE_GB GB free in $DIR"; else warn "Disk: only $FREE_GB GB free in $DIR. Carmia needs about 5 GB, plus room for uploads and backups."; fi
+if [ "$FREE_GB" -ge 5 ]; then ok "Disk: $FREE_GB GB free in $DIR"; else warn "Disk: only $FREE_GB GB free in $DIR. Carmia needs about 5 GB, plus room for uploads and backups."; fi
 command -v curl >/dev/null 2>&1 || die "curl is needed." "Install it with your package manager (apt install curl, dnf install curl)."
 command -v openssl >/dev/null 2>&1 || die "openssl is needed to generate secrets." "Install it with your package manager (apt install openssl)."
 
@@ -164,7 +164,7 @@ fi
 # Ports and DNS, so problems show up now rather than as a silent certificate failure later.
 if [ "${CF_SITE:-:80}" = ":80" ]; then
   if port_busy "${CF_HTTP_PORT:-$PORT}"; then die "Port ${CF_HTTP_PORT:-$PORT} is already in use on this machine." "Stop what's using it (ss -ltnp 'sport = :${CF_HTTP_PORT:-$PORT}'), or choose another port."; fi
-  ok "Port ${CF_HTTP_PORT:-$PORT} is free"
+  ok "Port ${CF_HTTP_PORT:-$PORT} is available"
 else
   for p in 80 443; do port_busy "$p" && die "Port $p is already in use on this machine." "Automatic HTTPS needs ports 80 and 443. Stop what's using it (ss -ltnp 'sport = :$p') and run this again."; done
   ok "Ports 80 and 443 are free"

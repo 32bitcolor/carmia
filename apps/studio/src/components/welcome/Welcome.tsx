@@ -338,10 +338,10 @@ function EmailStep({ state, me, onDone }: { state: WelcomeState; me: { email: st
 
 /* ------------------------------------------------------------------- 3. team */
 
-const ROLES: { id: Invitee["role"]; label: string; help: string }[] = [
-  { id: "EDITOR", label: "Editor", help: "creates and edits courses" },
-  { id: "VIEWER", label: "Viewer", help: "views and comments" },
-  { id: "OWNER", label: "Owner", help: "everything, including Admin" },
+const ROLES: { id: Invitee["role"]; label: string }[] = [
+  { id: "EDITOR", label: "Editor" },
+  { id: "VIEWER", label: "Viewer" },
+  { id: "OWNER", label: "Owner" },
 ];
 
 function TeamStep({ state, onDone }: { state: WelcomeState; onDone: () => void }) {
@@ -400,7 +400,18 @@ function TeamStep({ state, onDone }: { state: WelcomeState; onDone: () => void }
                     <Check size={14} aria-hidden /> Invite emailed
                   </span>
                 ) : (
-                  i.link && <CopyButton text={i.link} label={`invite link for ${i.email}`} className="!h-8" />
+                  i.link && (
+                    <span className="flex w-full items-center gap-2 sm:w-auto sm:min-w-[22rem]">
+                      <input
+                        readOnly
+                        value={i.link}
+                        aria-label={`Invite link for ${i.email}`}
+                        onFocus={(e) => e.currentTarget.select()}
+                        className="field h-8 min-w-0 flex-1 font-mono text-[12px] text-ink-2"
+                      />
+                      <CopyButton text={i.link} label={`invite link for ${i.email}`} />
+                    </span>
+                  )
                 )}
               </li>
             ))}
@@ -437,7 +448,7 @@ function TeamStep({ state, onDone }: { state: WelcomeState; onDone: () => void }
           <button type="button" className="btn-ghost text-[13px]" onClick={() => setPeople((x) => [...x, blank()])}>
             <Plus size={15} aria-hidden /> Add another person
           </button>
-          <p className="text-[12.5px] text-ink-3">{ROLES.map((r) => `${r.label}s ${r.help}`).join(". ")}.</p>
+          <p className="text-[12.5px] text-ink-3">Editors create and edit courses. Viewers view and comment. Owners can do everything, including Admin.</p>
         </div>
       )}
       {error && <Note tone="error">{error}</Note>}
