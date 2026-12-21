@@ -42,7 +42,9 @@ function icon(name: keyof typeof ICON) {
 }
 
 const mac = /Mac/i.test(navigator.platform);
-export const CAPTURE_KEY = mac ? "Cmd+Shift+C" : "Ctrl+Shift+C";
+/** The capture shortcut shown on the bar: Chrome's, as set at chrome://extensions/shortcuts (setCaptureKey). */
+export let CAPTURE_KEY = mac ? "Option+Shift+C" : "Alt+Shift+C";
+export const setCaptureKey = (k: string) => void (CAPTURE_KEY = k);
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 interface Notice {
@@ -233,17 +235,19 @@ export class Bar {
     const blocked = this.blocked;
     if (blocked) list.push({ id: "blocked", kind: "err", title: "Capturing is off on this site", text: blocked });
     else if (isClickMode(s.mode) && s.paused) list.push({ id: "paused", kind: "note", text: `${s.mode === "click" ? "Click to capture" : "Click to screenshot"} paused. Click ▶ to resume capturing.` });
-    else if (!this.settings.hideHotkeyHints && !s.hintDismissed) {
+    // Newest three notices; the shortcut hint goes last, as a quiet footer.
+    list.push(...[...this.notices.values()].slice(-3));
+    if (!blocked && !(isClickMode(s.mode) && s.paused) && !this.settings.hideHotkeyHints && !s.hintDismissed) {
       const what = isScreenshotMode(s.mode) ? "screenshot" : "capture";
-      const text = isClickMode(s.mode) ? `Each click captures. Shift+click or ${CAPTURE_KEY} to ${what} without clicking through` : `Shift+click or ${CAPTURE_KEY} to ${what}`;
+      const keys = CAPTURE_KEY ? `Shift+click or ${CAPTURE_KEY}` : "Shift+click";
+      const text = isClickMode(s.mode) ? `Each click captures. ${keys} to ${what} without clicking through` : `${keys} to ${what}`;
       list.push({ id: "hint", kind: "hint", text, close: true, onClose: () => void this.deps.send({ type: "session-flag", flag: "hintDismissed" }) });
     }
-    list.push(...this.notices.values());
     this.notesEl.replaceChildren(
       ...list.map((n) =>
         h(
           "div",
-          { class: `note ${n.kind}`, role: n.kind === "err" ? "alert" : "status", "data-note": n.id },
+          { class: `note k-${n.kind}`, role: n.kind === "err" ? "alert" : "status", "data-note": n.id },
           h("div", { class: "body" }, n.title && h("span", { class: "title" }, n.title), n.text),
           (n.actions?.length || n.close) &&
             h(
@@ -296,7 +300,7 @@ export class Bar {
         ),
       h(
         "button",
-        { type: "button", class: "snap", "data-k": "snap", disabled: blocked, title: `${shot ? "Take a screenshot" : "Capture this screen"} (${CAPTURE_KEY})`, onclick: () => this.deps.capture() },
+        { type: "button", class: "snap", "data-k": "snap", disabled: blocked, title: `${shot ? "Take a screenshot" : "Capture this screen"}${CAPTURE_KEY ? ` (${CAPTURE_KEY})` : ""}`, onclick: () => this.deps.capture() },
         icon("camera"),
         s.recapture ? "Recapture" : shot ? "Screenshot" : "Capture",
       ),
@@ -365,6 +369,8 @@ export class Bar {
   private renderPanel() {
     this.panelEl?.remove();
     this.panelEl = null;
+    // An open panel takes the space above the bar: the notices step aside until it closes.
+    this.notesEl.hidden = !!this.panel && !!this.session;
     if (!this.panel || !this.session) return;
     const el = this.panel === "list" ? (this.detail ? this.captureDetail(this.detail) : this.captureList()) : this.viewportPanel();
     if (!el) return;

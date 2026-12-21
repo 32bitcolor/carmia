@@ -24,7 +24,7 @@ export interface RawCapture {
 
 /**
  * How a session captures (chosen when it starts):
- * - manual: the Capture button, Shift+click or Ctrl/Cmd+Shift+C;
+ * - manual: the Capture button, Shift+click or the shortcut (Alt+Shift+C);
  * - click: every click captures the screen just before it (pause and resume on the bar);
  * - screenshot / click-screenshot: the same, as a picture of the visible area instead of an editable page.
  */
@@ -146,6 +146,8 @@ export interface Connection {
 export type ToWorker =
   | { type: "capture"; capture: RawCapture }
   | { type: "session" }
+  /** The capture shortcut as set at chrome://extensions/shortcuts ("" when none). */
+  | { type: "shortcut" }
   | { type: "set-click-to-capture"; on: boolean }
   | { type: "finish" }
   | { type: "page-start"; collectionId: string; url: string; mode?: CaptureMode; recapture?: string }

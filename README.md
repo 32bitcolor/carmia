@@ -93,7 +93,7 @@ Software training is full of screenshots, and they go stale every release. **Car
   <img src="apps/studio/public/help/recapture-compare.png" alt="Comparing a recaptured screen: the old Users page on the left of a divider, the new one with an Invite user button and a Last sign-in column on the right, and 3 of 3 edits carried over." width="100%">
 </p>
 
-- **Capture as you click.** Start from a collection in Carmia and use the app as usual: every click captures the screen first. **Ctrl+Shift+C** captures an open menu without clicking. Captures wait for the page to finish loading. [More](docs/help/web-captures.md)
+- **Capture as you click.** Start from a collection in Carmia and use the app as usual: every click captures the screen first. **Alt+Shift+C** captures an open menu without clicking. Captures wait for the page to finish loading. [More](docs/help/web-captures.md)
 - **Edit without retaking.** Change any word, replace images, blur or redact private data, keep dates current, force hover states, and publish changes as versions you can restore. [More](docs/help/capture-editor.md)
 - **Recapture when the app changes.** Take a screen (or a whole collection) again, and your edits carry over: Carmia finds each edited element on the new screen, and lists any it can't find rather than guessing. Compare the two with a before/after slider, then keep or discard the new one. [More](docs/help/web-captures.md#keep-screens-up-to-date-recapture)
 - **Into your courses.** **Save as image** puts a screen, with its edits, into the image library at 2× resolution, linked back to its screen. [More](docs/help/web-captures.md#use-a-screen-in-a-course-save-as-image)

@@ -24,14 +24,16 @@ function show(id: View) {
   for (const s of ["connect", "ready", "running", "settings"]) $(s).hidden = s !== id;
 }
 
-const KEY = /Mac/i.test(navigator.platform) ? "Cmd+Shift+C" : "Ctrl+Shift+C";
-const MODE_HELP: Record<string, string> = {
-  click: `Each click captures the screen just before it and marks what you clicked. Shift+click or ${KEY} captures without clicking through (an open menu, a hover).`,
-  manual: `Capture with the bar's Capture button, Shift+click (marks what you clicked, without clicking it) or ${KEY}.`,
-  screenshot: `A picture of the visible area, with the bar's button, Shift+click or ${KEY}. Pictures can't be edited like captured pages.`,
+/** The capture shortcut, as set at chrome://extensions/shortcuts (Alt+Shift+C unless changed; read in main()). */
+let KEY = /Mac/i.test(navigator.platform) ? "Option+Shift+C" : "Alt+Shift+C";
+const keys = () => (KEY ? `Shift+click or ${KEY}` : "Shift+click");
+const MODE_HELP = (): Record<string, string> => ({
+  click: `Each click captures the screen just before it and marks what you clicked. ${keys()} captures without clicking through (an open menu, a hover).`,
+  manual: KEY ? `Capture with the bar's Capture button, Shift+click (marks what you clicked, without clicking it) or ${KEY}.` : "Capture with the bar's Capture button or Shift+click (marks what you clicked, without clicking it).",
+  screenshot: `A picture of the visible area, with the bar's button or ${keys()}. Pictures can't be edited like captured pages.`,
   "click-screenshot": "A picture of the visible area on each click.",
-};
-const modeHelp = () => ($("mode-help").textContent = MODE_HELP[document.querySelector<HTMLInputElement>('input[name="mode"]:checked')?.value ?? "click"] ?? "");
+});
+const modeHelp = () => ($("mode-help").textContent = MODE_HELP()[document.querySelector<HTMLInputElement>('input[name="mode"]:checked')?.value ?? "click"] ?? "");
 document.querySelectorAll<HTMLInputElement>('input[name="mode"]').forEach((r) => r.addEventListener("change", modeHelp));
 modeHelp();
 
@@ -145,7 +147,11 @@ $("disconnect").addEventListener("click", async () => {
   void main();
 });
 
-// Mac keyboards: Cmd, not Ctrl.
-if (/Mac/i.test(navigator.platform)) document.querySelectorAll(".cf-key").forEach((el) => (el.textContent = "Cmd+Shift+C"));
+// The shortcut people actually have (they can change it at chrome://extensions/shortcuts).
+void chrome.commands.getAll().then((all) => {
+  KEY = all.find((c) => c.name === "capture")?.shortcut ?? "";
+  document.querySelectorAll(".cf-key").forEach((el) => (el.textContent = KEY || "no shortcut"));
+  if (document.querySelector('input[name="mode"]:checked')) modeHelp();
+});
 void main();
 void mountAdvanced();

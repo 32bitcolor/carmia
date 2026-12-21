@@ -225,7 +225,7 @@ test("page patches, frames and states: the capture renders like the page", async
   await page.waitForTimeout(300);
   const original = await shot(page);
   const n = uploads.length;
-  await page.keyboard.press("Control+Shift+C");
+  await page.keyboard.press("Alt+Shift+C");
   const u = await waitUpload(n + 1);
   writeFileSync(OUT + "fidelity.html", u.html);
 
@@ -362,7 +362,7 @@ test("recapture: each screen is taken again in order (or skipped), then Finish o
   expect(await inBar<string>(page, `(r) => r.querySelector(".snap").textContent`)).toBe("Recapture");
   const n = uploads.length;
   await page.waitForTimeout(700);
-  await page.keyboard.press("Control+Shift+C");
+  await page.keyboard.press("Alt+Shift+C");
   await expect.poll(() => recaptures.length).toBe(1);
   expect(recaptures[0]!.id).toBe("cap1");
   expect(recaptures[0]!.upload.html).toContain("Load the report");
@@ -375,13 +375,13 @@ test("recapture: each screen is taken again in order (or skipped), then Finish o
   await page.locator("carmia-capture-bar").waitFor({ state: "attached" });
   await expect.poll(() => barText(page).catch(() => "")).toMatch(/Recapturing screen 5 \(3 of 3\)/);
   await page.waitForTimeout(700);
-  await page.keyboard.press("Control+Shift+C");
+  await page.keyboard.press("Alt+Shift+C");
   await expect.poll(() => recaptures.map((r) => r.id).join()).toBe("cap1,cap3");
   expect(await readRun()).toMatchObject({ index: 3, skipped: ["cap2"], done: [{ id: "cap1" }, { id: "cap3" }] });
   await expect.poll(() => barText(page)).toMatch(/2 screens recaptured.*Select Finish to compare them/);
   // Nothing left: another capture is refused, not added.
   await page.waitForTimeout(700);
-  await page.keyboard.press("Control+Shift+C");
+  await page.keyboard.press("Alt+Shift+C");
   await expect.poll(() => barText(page)).toMatch(/Every screen is done/);
   expect(recaptures).toHaveLength(2);
   // Finish: back to Carmia, on the collection's recapture review.
@@ -396,7 +396,7 @@ test("the top layer: a modal dialog and an open popover", async () => {
   await page.mouse.move(5, 795);
   const original = await shot(page);
   const n = uploads.length;
-  await page.keyboard.press("Control+Shift+C");
+  await page.keyboard.press("Alt+Shift+C");
   const u = await waitUpload(n + 1);
   expect(u.html).toMatch(/<dialog[^>]* open[^>]* data-cf-modal/);
   expect(u.html).toMatch(/data-cf-backdrop/);
@@ -418,7 +418,7 @@ test("a tab the app opens is followed, and closing it comes back", async () => {
   await tab.locator("carmia-capture-bar").waitFor({ state: "attached", timeout: 10_000 });
   await expect(page.locator("carmia-capture-bar")).toHaveCount(0);
   const n = uploads.length;
-  await tab.keyboard.press("Control+Shift+C");
+  await tab.keyboard.press("Alt+Shift+C");
   const u = await waitUpload(n + 1);
   expect(u.url).toContain("/fidelity/popup.html");
   expect(u.html).toContain("A tab the app opened");
@@ -498,7 +498,7 @@ test("verbose logging downloads a debug bundle after the next capture, then turn
     p.on("download", (d) => names.push(d.suggestedFilename()));
   };
   ctx.on("page", onPage);
-  await page.keyboard.press("Control+Shift+C");
+  await page.keyboard.press("Alt+Shift+C");
   await waitUpload(n + 1);
   await expect.poll(() => names.length, { timeout: 10_000 }).toBe(1);
   ctx.off("page", onPage);

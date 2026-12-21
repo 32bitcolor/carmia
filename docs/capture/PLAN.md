@@ -70,7 +70,7 @@ All endpoints accept a session cookie or a personal API token (`Authorization: B
 
 - [x] `apps/capture-extension`: Manifest V3, TypeScript, built with esbuild. Its contents:
   - **Popup:** connect to a server (URL plus a personal token); choose or create a collection.
-  - **Capture bar** (shadow-DOM isolated) over the page. Click to Capture on by default, plus a Capture button and Ctrl/Cmd+Shift+C. A thumbnail strip, Finish.
+  - **Capture bar** (shadow-DOM isolated) over the page. Click to Capture on by default, plus a Capture button and Alt+Shift+C. A thumbnail strip, Finish.
   - Serializer (`src/serialize.ts`) and an asset collector in the service worker.
 - [x] Studio: models, migration, API above, Captures library (`/captures`), a collection page with thumbnails, and the sandboxed viewer.
 - [x] Tests:
@@ -103,7 +103,7 @@ The research behind this phase is `docs/research/navattic-capture-deep-dive.md`.
 
 #### 1B. Extension session (0.4)
 
-- **Modes:** Manual (button, Shift+click, Ctrl/Cmd+Shift+C), Click to capture (with **Pause** and **Resume**), Screenshot and Click to screenshot (stored as image captures). Video recording comes later.
+- **Modes:** Manual (button, Shift+click, Alt+Shift+C), Click to capture (with **Pause** and **Resume**), Screenshot and Click to screenshot (stored as image captures). Video recording comes later.
 - **"Cancel session?"** dialog: captures so far are kept; Continue or Cancel.
 - **Capture list in the bar.** Open a capture, delete it, or write its step text and choose its type (Tooltip, Modal, Capture only) while capturing.
 - **Finish** ends the session and opens the collection. (Simulation grouping was built, then removed in 0.4.2: out of scope.)

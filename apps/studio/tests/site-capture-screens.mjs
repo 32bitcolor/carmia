@@ -182,6 +182,8 @@ await cp.waitForURL(APP, { timeout: 15_000 });
 await cp.locator("carmia-capture-bar").waitFor({ state: "attached" });
 await waitBar(cp, /Recapturing screen/);
 await cp.waitForTimeout(800);
+await cp.screenshot({ path: `${out}/recapture-bar.png` });
+console.log("✓ recapture-bar");
 await inBar(cp, (r) => r.querySelector(".snap").click());
 await waitBar(cp, /edits carried over/);
 console.log("bar:", (await barText(cp)).slice(0, 160));

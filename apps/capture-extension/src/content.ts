@@ -8,7 +8,7 @@ import type { CaptureResult, RawCapture, Session, Settings, ToBar, ToWorker } fr
 import { isClickMode, isScreenshotMode, type SessionMessage } from "./protocol";
 import { blobFiles, fidelity, patchStats, resolveFrameClick } from "./page";
 import { serialize } from "./serialize";
-import { Bar } from "./bar/bar";
+import { Bar, setCaptureKey } from "./bar/bar";
 import { watchSettle } from "./settle";
 
 declare global {
@@ -69,7 +69,7 @@ function start() {
     const blocked = bar.blocked;
     if (blocked) return say(blocked, true);
     let s: ReturnType<typeof serialize>;
-    // Hover state is kept for captures taken without a click (Ctrl+Shift+C over an open hover menu).
+    // Hover state is kept for captures taken without a click (the shortcut over an open hover menu).
     const fid = fidelity(point === null && !host.matches(":hover"));
     try {
       s = serialize(document, {
@@ -250,9 +250,10 @@ function start() {
     if (isScreenshotMode(session()?.mode ?? "click")) void screenshot(null);
     else void capture(null, null);
   };
-  // Ctrl+Shift+C (Cmd+Shift+C on a Mac) captures, in the captured tab only and only while capturing: it stands in for
-  // Chrome's "inspect element" there and nowhere else. Alt+Shift+C (the extension's Chrome shortcut) works too, and
-  // is also handled here because Chrome's shortcut doesn't see keys an automation tool types (Claude in Chrome).
+  // Alt+Shift+C (Option+Shift+C on a Mac) is the extension's Chrome shortcut (chrome://extensions/shortcuts); it's
+  // also handled here because Chrome's shortcut doesn't see keys an automation tool types (Claude in Chrome).
+  // Ctrl/Cmd+Shift+C is still taken when the page gets it, but Chrome normally keeps it for DevTools' element picker,
+  // so it isn't offered anywhere.
   const isC = (e: KeyboardEvent) => e.code === "KeyC" || e.key === "c" || e.key === "C";
   window.addEventListener(
     "keydown",
@@ -283,7 +284,7 @@ function start() {
     if (area === "local" && "settings" in changes) void loadSettings();
   });
 
-  void Promise.all([send<Session | null>({ type: "session" }), loadSettings()]).then(([s]) => {
+  void Promise.all([send<Session | null>({ type: "session" }), loadSettings(), send<string>({ type: "shortcut" }).then((k) => typeof k === "string" && setCaptureKey(k)).catch(() => {})]).then(([s]) => {
     if (!s) return void (window.__carmiaCapture = false);
     bar.mount(s);
   });

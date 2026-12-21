@@ -28,17 +28,19 @@ select.mode option, select.mode optgroup { color: #16181d; background: #fff; }
 .done { padding: 7px 12px; background: #fff; color: #0b3b39; } .done:hover { background: #f0f5f4; }
 .x { padding: 7px; color: #cfe7e3; } .x:hover { background: rgba(255,255,255,.1); }
 
-/* Notices above the bar */
-.notes { position: absolute; left: 0; bottom: calc(100% + 8px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: max-content; max-width: min(560px, calc(100vw - 24px)); pointer-events: none; }
-.note { pointer-events: auto; display: flex; align-items: flex-start; gap: 8px; padding: 8px 8px 8px 12px; border-radius: 10px; background: #0b3b39; color: #fff; box-shadow: 0 8px 22px -8px rgba(0,0,0,.5); }
-.note.info { background: #fff; color: #16181d; box-shadow: 0 8px 22px -8px rgba(0,0,0,.35), 0 0 0 1px #d8e5e2; }
-.note.err { background: #b3261e; }
-.note.hint { background: #134f4b; color: #e6f3f1; padding-top: 6px; padding-bottom: 6px; font-size: 12.5px; }
-.note .body { padding-top: 2px; } .note .title { font-weight: 700; display: block; }
-.note .acts { display: flex; gap: 6px; flex: none; }
-.note .act { padding: 4px 9px; background: rgba(255,255,255,.16); font-size: 12.5px; }
-.note.info .act { background: #e7f2f0; color: #0b3b39; } .note.info .act.primary { background: #1a7a72; color: #fff; }
-.note .close { padding: 3px; opacity: .8; } .note .close:hover { opacity: 1; }
+/* Notices: one tray joined to the bar, as wide as it. Newest last; at most three, the shortcut hint below them. */
+.notes { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; background: #fff; color: #16181d; box-shadow: 0 14px 36px -12px rgba(0,0,0,.45), 0 0 0 1px #d8e5e2; pointer-events: auto; }
+.notes:empty { display: none; }
+.note { display: flex; align-items: flex-start; gap: 10px; padding: 10px 10px 10px 12px; border-left: 3px solid #1a7a72; font-size: 13px; line-height: 1.4; }
+.note + .note { border-top: 1px solid #e3ecea; }
+.note.k-err { border-left-color: #b3261e; } .note.k-err .title { color: #b3261e; }
+.note.k-note { border-left-color: #e0a526; }
+.note.k-hint { border-left-color: transparent; background: #f4f8f7; color: #4a5160; font-size: 12px; padding-top: 6px; padding-bottom: 6px; }
+.note .body { flex: 1; min-width: 0; padding-top: 1px; } .note .title { font-weight: 700; display: block; color: #0b3b39; }
+.note .acts { display: flex; align-items: center; gap: 6px; flex: none; }
+.note .act { padding: 5px 10px; font-size: 12.5px; background: #e7f2f0; color: #0b3b39; } .note .act:hover { background: #d6ebe7; }
+.note .act.primary { background: #1a7a72; color: #fff; } .note .act.primary:hover { background: #22918a; }
+.note .close { padding: 4px; color: #5c616b; } .note .close:hover { background: #eef4f3; color: #16181d; }
 .note .close svg { width: 14px; height: 14px; }
 
 /* Panels (captures, screen size) above the bar, right-aligned */

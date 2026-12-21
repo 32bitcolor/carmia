@@ -353,6 +353,15 @@ const fail = (error: string) => ({ ok: false, error });
  * Session messages from the bar and the popup. Returns undefined for messages it doesn't handle (background.ts
  * handles those), and checks that bar messages come from the session's own tab.
  */
+/**
+ * The capture shortcut people actually have: Chrome's command shortcut (Alt+Shift+C unless changed at
+ * chrome://extensions/shortcuts). Ctrl+Shift+C isn't offered: Chrome keeps it for DevTools' element picker.
+ */
+export async function captureShortcut(): Promise<string> {
+  const c = (await chrome.commands.getAll().catch(() => [])).find((x) => x.name === "capture");
+  return c?.shortcut ?? "";
+}
+
 export async function handleSessionMessage(m: { type: string }, sender: Sender): Promise<unknown> {
   const msg = m as SessionMessage | { type: "session" } | { type: "set-click-to-capture"; on: boolean } | { type: "finish" } | { type: "page-start"; collectionId: string; url: string; mode?: CaptureMode; recapture?: string };
   if (msg.type === "page-start") return pageStart(msg, sender);
@@ -365,6 +374,7 @@ export async function handleSessionMessage(m: { type: string }, sender: Sender):
   const s = await readSession();
   const fromTab = sender.tab?.id;
   // Carmia Capture's own pages (the popup) may act on the session too; web pages only from the captured tab.
+  if ((m as { type: string }).type === "shortcut") return captureShortcut();
   if (msg.type === "session") return fromTab !== undefined && fromTab === s?.tabId ? s : null;
   const known = ["set-click-to-capture", "finish", "set-mode", "pause", "grab", "save-screenshot", "thumbs", "update-capture", "delete-capture", "cancel", "resize", "session-flag", "request-access", "recapture-skip", "recapture-goto"];
   if (!known.includes(msg.type)) return undefined;

@@ -58,15 +58,15 @@ Choose one when you start; you can switch on the bar at any time.
 | Mode | What it does |
 |---|---|
 | **Click to capture** (recommended) | Every click saves the screen *as it was just before the click*, and marks what you clicked. If the page is still loading when you click, the bar says "Waiting for the page to finish loading…" and holds your click (up to 5 seconds) until it has loaded, captures, then passes the click on to the app. Select **⏸** on the bar to pause (the bar says "Click to capture paused. Click ▶ to resume capturing"), and **▶** to resume. |
-| **Manual capture** | Nothing is captured until you ask: the bar's **Capture** button, **Shift+click** or **Ctrl+Shift+C**. |
-| **Screenshot** | A picture of the visible part of the page (without the bar), with the bar's **Screenshot** button, Shift+click or Ctrl+Shift+C. |
+| **Manual capture** | Nothing is captured until you ask: the bar's **Capture** button, **Shift+click** or **Alt+Shift+C**. |
+| **Screenshot** | A picture of the visible part of the page (without the bar), with the bar's **Screenshot** button, Shift+click or Alt+Shift+C. |
 | **Click to screenshot** | A picture on every click. |
 
 Screenshots are pictures: you can't edit their words the way you can a captured page. Use them for things a web capture can't hold, such as a video playing or a remote desktop. (Recording video is coming later.)
 
 In every mode:
 - **Shift+click** captures and marks what you clicked, *without clicking it*: the app never sees that click. Use it to capture a step without moving on, or to capture a link without leaving the page.
-- **Ctrl+Shift+C** (**Cmd+Shift+C** on a Mac) captures the screen as it is now. Use it for screens you don't click on, such as an open menu or a hover. While you capture, this shortcut replaces Chrome's "inspect element" in that tab only. **Alt+Shift+C** works too.
+- **Alt+Shift+C** (**Option+Shift+C** on a Mac) captures the screen as it is now. Use it for screens you don't click on, such as an open menu or a hover. To use different keys, open `chrome://extensions/shortcuts` and change **Capture this screen** under Carmia Capture. (Ctrl+Shift+C isn't used: Chrome keeps it for opening DevTools.)
 
 A hint on the bar reminds you of the shortcuts; select **×** to hide it, or turn it off for good in the extension's **Settings**.
 
@@ -150,7 +150,7 @@ When the app changes, take its screens again without redoing your edits.
 
 1. Open a screen and select **Recapture** (or **Recapture** in the editor's **Swap capture** menu). To retake a whole collection, select **Recapture all** on the collection's page.
 2. Select **Start recapturing**. The screen's page opens with the capture bar, which says which screen you're on ("Recapturing screen 3 (1 of 5)"). **Manual capture** is chosen for you, so nothing is captured until you're ready.
-3. Make the page look the way the screen did: open the same menu, select the same row. Then select **Recapture** on the bar (or press **Ctrl+Shift+C**). The bar says how many of the screen's edits carried over, then moves on to the next screen. **Go to its page** opens the next screen's page; **Skip** leaves a screen as it is.
+3. Make the page look the way the screen did: open the same menu, select the same row. Then select **Recapture** on the bar (or press **Alt+Shift+C**). The bar says how many of the screen's edits carried over, then moves on to the next screen. **Go to its page** opens the next screen's page; **Skip** leaves a screen as it is.
 4. Select **Finish**. Carmia opens the comparison: **Before / after** lays the recaptured screen over the current one, with a divider to drag (or move with the arrow keys); **Side by side** shows them next to each other.
 
    ![Comparing a recaptured screen: the current Users page left of the divider, the recaptured one with an Invite user button and a Last sign-in column on the right, and 3 of 3 edits carried over](/help/recapture-compare.png "Before / after")
