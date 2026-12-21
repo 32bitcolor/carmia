@@ -23,11 +23,16 @@ export function BlockMoreMenu({ blockId, label, clipboard }: { blockId: string; 
     setAt({ top: r.bottom + 6, left: Math.max(8, Math.min(r.right - MENU_WIDTH, window.innerWidth - MENU_WIDTH - 8)) });
   }, [open]);
 
+  // The menu is in the DOM once it has a position: focus its first item then.
+  useEffect(() => {
+    if (open && at) menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+  }, [open, at]);
+
   useEffect(() => {
     if (!open) return;
-    menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
     const close = (refocus: boolean) => {
       setOpen(false);
+      setAt(null);
       if (refocus) button.current?.focus();
     };
     const down = (e: PointerEvent) => !menu.current?.contains(e.target as Node) && !button.current?.contains(e.target as Node) && close(false);
@@ -62,7 +67,7 @@ export function BlockMoreMenu({ blockId, label, clipboard }: { blockId: string; 
   ];
   return (
     <>
-      <button ref={button} type="button" className="ed-tool" aria-label="More block actions" title="More block actions" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button ref={button} type="button" className="ed-tool" aria-label="More block actions" title="More block actions" aria-haspopup="menu" aria-expanded={open} onClick={() => (setOpen((o) => !o), setAt(null))}>
         <MoreHorizontal size={15} />
       </button>
       {open &&
@@ -85,6 +90,7 @@ export function BlockMoreMenu({ blockId, label, clipboard }: { blockId: string; 
                 className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] text-ink-2 hover:bg-black/[0.04] hover:text-ink focus:bg-black/[0.04] focus:text-ink focus:outline-none"
                 onClick={() => {
                   setOpen(false);
+                  setAt(null);
                   button.current?.focus();
                   it.run();
                 }}

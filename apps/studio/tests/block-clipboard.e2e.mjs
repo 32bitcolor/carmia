@@ -94,7 +94,8 @@ try {
 
   // ------------------------------------------------------------------ editor
   const count = (p) => p.locator(".ed-blocks > .ed-block").count();
-  const toast = (p) => p.locator('[role="alert"]').last();
+  // Not .last(): Next's route announcer is a role="alert" after the toast in the DOM.
+  const toast = (p) => p.locator('[role="alert"]:not(#__next-route-announcer__)');
   const open = async (p, id) => {
     await p.goto(`${base}/courses/${id}`);
     await p.locator(".ed-blocks > .ed-block").first().waitFor();
