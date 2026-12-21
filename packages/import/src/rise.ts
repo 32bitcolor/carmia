@@ -270,8 +270,11 @@ const STATEMENT: Record<string, string> = { a: "framed", b: "accent", c: "shaded
 const QUOTE: Record<string, string> = { a: "centered", b: "centered-large", c: "portrait", d: "shaded" };
 
 /** Rise character poses → Carmia expressions. */
-const EMOTION_FOR: Record<string, string> = { neutral: "neutral", talking: "neutral", asking: "neutral", thinking: "neutral", happy: "happy", worried: "concerned", confused: "concerned", stressed: "concerned", alarmed: "surprised", angry: "upset", disappointed: "upset", surprised: "surprised" };
-const POSE_FOR: Record<string, string[]> = { neutral: ["neutral", "talking", "asking", "thinking", "happy"], happy: ["happy"], concerned: ["worried", "confused", "stressed", "thinking"], upset: ["disappointed", "angry"], surprised: ["surprised", "alarmed"] };
+/** Rise character poses → Carmia expressions: each pose is its own expression (Carmia falls back to the closest core one). */
+const RISE_POSES = ["neutral", "talking", "asking", "thinking", "happy", "worried", "confused", "stressed", "alarmed", "angry", "disappointed", "surprised"];
+const EMOTION_FOR: Record<string, string> = Object.fromEntries(RISE_POSES.map((p) => [p, p]));
+/** Which Rise poses fill each expression's picture: its own, and for neutral (everything's last fallback) the nearest. */
+const POSE_FOR: Record<string, string[]> = { ...Object.fromEntries(RISE_POSES.map((p) => [p, [p]])), neutral: ["neutral", "talking", "asking", "thinking", "happy"] };
 
 const decode = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
 
@@ -609,7 +612,9 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
           const label = plainText(first?.title ?? "") || "Continue";
           // Rise's "complete the block above first" options become requireCompletion.
           const requireCompletion = !!(first as { type?: string } | undefined)?.type;
-          return out({ type: "continue", content: { label: label === label.toUpperCase() ? label[0] + label.slice(1).toLowerCase() : label, requireCompletion } });
+          // Rise's own locked hint, worded by the author (Carmia's default otherwise).
+          const hint = requireCompletion ? plainText((first as { completeHint?: string } | undefined)?.completeHint ?? "") : "";
+          return out({ type: "continue", content: { label: label === label.toUpperCase() ? label[0] + label.slice(1).toLowerCase() : label, requireCompletion, ...(hint && { hint }) } });
         }
         const variant = v.includes("number") ? "numbered" : v.includes("spac") ? "spacer" : "line";
         return out({ type: "divider", variant, content: {} });

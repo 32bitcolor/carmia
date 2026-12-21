@@ -7,7 +7,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { Frame, Rich, Txt, useBlockSetter, useEditing, useLocale, useRuntime, useT, type BlockProps, NarrationSlot } from "./core.tsx";
 import { shuffled } from "./questions.ts";
 import { ZoomImg } from "./media-blocks.tsx";
-import { applyEffects, initialValues, interpolate, isDecision, isEnding, routeFrom, startScene, type Values } from "@carmia/schema/scenario";
+import { applyEffects, emotionImage, initialValues, interpolate, isDecision, isEnding, routeFrom, startScene, type Values } from "@carmia/schema/scenario";
 
 /* -------------------------------------------------------- labeled graphic */
 
@@ -423,7 +423,7 @@ export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
 
   // The speaker: a cast member with this scene's expression, or a one-off character.
   const cast = characters.find((x) => x.id === scene.characterId);
-  const speaker = cast ? { name: cast.name, image: cast.images[scene.emotion] ?? cast.images.neutral } : scene.character;
+  const speaker = cast ? { name: cast.name, image: emotionImage(cast.images, scene.emotion) } : scene.character;
   const bg = scene.background ?? first.background;
   const shown = variables.filter((v) => v.show);
   const text = (html: string) => (editing ? html : interpolate(html, variables, values));

@@ -151,6 +151,7 @@ export const ContinueBlock = block(
       .boolean()
       .default(false)
       .describe("Learner must answer the knowledge check directly above correctly before continuing (they can try again until they do). Also turns on Require completion"),
+    hint: PlainText.optional().describe("What learners see under the button while it's locked (default: the course language's “Complete the activity above to continue.”)"),
   }),
   "Hides everything below it until the learner clicks continue",
 );
@@ -459,8 +460,10 @@ export const SortingBlock = block(
   "Learners sort items into categories, then check their answers",
 );
 
-export const EMOTIONS = ["neutral", "happy", "concerned", "upset", "surprised"] as const;
+/** The five core expressions, then Rise's finer character poses (each falls back to its core expression's picture). */
+export const EMOTIONS = ["neutral", "happy", "concerned", "upset", "surprised", "talking", "asking", "thinking", "worried", "confused", "stressed", "alarmed", "angry", "disappointed"] as const;
 export const Emotion = z.enum(EMOTIONS).describe("The character's expression in this scene");
+export { EMOTION_BASE, emotionImage } from "./scenario.ts";
 
 const VarRef = z.string().describe("A variable id from the scenario's variables");
 
@@ -498,9 +501,10 @@ export const ScenarioBlock = block(
           name: PlainText,
           role: PlainText.optional(),
           images: z
-            .object({ neutral: Media.optional(), happy: Media.optional(), concerned: Media.optional(), upset: Media.optional(), surprised: Media.optional() })
+            .object(Object.fromEntries(EMOTIONS.map((e, i) => [e, i < 5 ? Media.optional() : Media.optional().meta({ more: true })])) as Record<(typeof EMOTIONS)[number], z.ZodOptional<typeof Media>>)
+            .meta({ moreLabel: "More expressions" })
             .default({})
-            .describe("A picture per expression (any can be empty: the neutral one is used instead)"),
+            .describe("A picture per expression (any can be empty: a finer pose uses its core expression's picture, and any other uses the neutral one)"),
         }),
       )
       .max(8)

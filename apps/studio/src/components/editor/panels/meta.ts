@@ -105,7 +105,7 @@ export const PANEL_META: Partial<Record<BlockType, PanelMeta>> = {
     covers: ["number", "label", "color"],
   },
   continue: {
-    covers: ["label", "color", "shape", "fullWidth", "requireCompletion", "requireCorrect"],
+    covers: ["label", "color", "shape", "fullWidth", "requireCompletion", "requireCorrect", "hint"],
   },
   accordion: {
     layouts: [

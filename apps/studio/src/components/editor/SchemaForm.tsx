@@ -42,6 +42,10 @@ export interface JsonSchema {
   enumLabels?: Record<string, string>;
   /** An optional object shown as an "Add …" button until it has a value. */
   collapsed?: boolean;
+  /** Shown under the object's "more" disclosure (rarely used fields). */
+  more?: boolean;
+  /** The label of an object's disclosure for its `more` fields. */
+  moreLabel?: string;
 }
 
 function CollapsedObject({ label, help, onAdd }: { label: string; help?: string; onAdd: () => void }) {
@@ -266,15 +270,29 @@ function Node({ schema, value, path, ops, name, required }: { schema: JsonSchema
     const obj = (value ?? {}) as Record<string, unknown>;
     const visible = (s: JsonSchema) =>
       !s.showWhen || Object.entries(s.showWhen).every(([field, values]) => values.includes(obj[field] ?? schema.properties![field]?.default));
-    const body = Object.entries(schema.properties)
-      .filter(([k, s]) => k !== "id" && k !== "pos" && visible(s))
-      .map(([k, s]) =>
+    const field = ([k, s]: [string, JsonSchema]) =>
         s.widget === "regions" ? (
           <RegionsField key={k} image={obj.image as { src?: string; alt?: string } | undefined} value={(obj[k] as never[]) ?? []} path={[...path, k]} ops={ops} max={s.maxItems ?? 12} />
         ) : (
           <Node key={k} name={k} schema={s} value={(value as Record<string, unknown> | undefined)?.[k]} path={[...path, k]} ops={ops} required={schema.required?.includes(k)} />
-        ),
-      );
+        );
+    const shown = Object.entries(schema.properties).filter(([k, s]) => k !== "id" && k !== "pos" && visible(s));
+    const extra = shown.filter(([, s]) => s.more);
+    const setExtra = extra.filter(([k]) => obj[k] !== undefined).length;
+    const body = (
+      <>
+        {shown.filter(([, s]) => !s.more).map(field)}
+        {extra.length > 0 && (
+          <details className="group space-y-3" open={setExtra > 0 || undefined}>
+            <summary className="cursor-pointer text-[12px] font-medium text-ink-3 hover:text-ink">
+              {schema.moreLabel ?? "More"}
+              {setExtra > 0 && ` (${setExtra} set)`}
+            </summary>
+            <div className="mt-2 space-y-3">{extra.map(field)}</div>
+          </details>
+        )}
+      </>
+    );
     return name ? (
       <fieldset className="space-y-3 rounded-lg border border-dashed border-line p-2.5">
         <legend className="px-1 text-[12px] font-semibold text-ink-2">{schema.title ?? humanize(name)}</legend>

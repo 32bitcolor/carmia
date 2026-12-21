@@ -185,6 +185,7 @@ export function continueBlock() {
   const [full, setFull] = useField<boolean>("fullWidth");
   const [req, setReq] = useField<boolean>("requireCompletion");
   const [correct, setCorrect] = useField<boolean>("requireCorrect");
+  const [hint, setHint] = useField<string | undefined>("hint");
   return (
     <>
       <Section>
@@ -193,6 +194,7 @@ export function continueBlock() {
       <Section title="Before learners can continue">
         <Switch label="Finish the block above" hint="Every tab opened, every card flipped, the video watched…" on={req || correct} disabled={correct} onChange={setReq} />
         <Switch label="Answer the question above correctly" hint="For a knowledge check directly above. Learners can try until they get it." on={correct} onChange={setCorrect} />
+        {(req || correct) && <TextInput label="Message while locked" value={hint ?? ""} onChange={(x) => setHint(x?.trim() ? x : undefined)} placeholder={correct ? "Answer the question above correctly to continue." : "Complete the activity above to continue."} />}
       </Section>
       <Section title="Look">
         <Seg label="Corners" value={(shape ?? "theme") as "theme"} onChange={(s) => setShape(s === "theme" ? undefined : s)} options={SHAPES} />

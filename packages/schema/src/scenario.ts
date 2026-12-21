@@ -9,6 +9,15 @@ export type ScenarioContent = BlockOf<"scenario">["content"];
 export type Scene = ScenarioContent["scenes"][number];
 export type Values = Record<string, number>;
 
+/** The core expression a finer pose falls back to when the character has no picture for it. */
+export const EMOTION_BASE: Record<Scene["emotion"], "neutral" | "happy" | "concerned" | "upset" | "surprised"> = {
+  neutral: "neutral", happy: "happy", concerned: "concerned", upset: "upset", surprised: "surprised",
+  talking: "neutral", asking: "neutral", thinking: "neutral", worried: "concerned", confused: "concerned", stressed: "concerned", alarmed: "surprised", angry: "upset", disappointed: "upset",
+};
+/** A cast member's picture for an expression: its own, else its core expression's, else neutral. */
+export const emotionImage = <T>(images: Partial<Record<string, T>>, emotion: string): T | undefined =>
+  images[emotion] ?? images[EMOTION_BASE[emotion as Scene["emotion"]] ?? "neutral"] ?? images.neutral;
+
 /** A decision scene routes on variables instead of offering choices. */
 export const isDecision = (s: Pick<Scene, "choices" | "routes" | "next">) => s.choices.length === 0 && (s.routes.length > 0 || !!s.next);
 export const isEnding = (s: Pick<Scene, "choices" | "routes" | "next">) => s.choices.length === 0 && !isDecision(s);

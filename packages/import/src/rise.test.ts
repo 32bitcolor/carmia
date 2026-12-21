@@ -192,10 +192,10 @@ describe("Rise interactive blocks, in every export format", async () => {
     const [welcome, ask, end] = sc.scenes;
     expect(sc.characters).toHaveLength(1);
     expect(sc.characters[0]).toMatchObject({ name: "Sam" });
-    expect(Object.keys(sc.characters[0].images).sort()).toEqual(["concerned", "happy", "neutral", "surprised", "upset"]);
+    expect(Object.keys(sc.characters[0].images).sort()).toEqual(["disappointed", "happy", "neutral", "surprised", "worried"]);
     expect(welcome).toMatchObject({ label: "Front desk · Welcome", background: { src: "media:rise-lobby.jpg" }, emotion: "neutral", choices: [{ text: "Continue", next: ask.id }] });
     expect(welcome.text).toBe("<p><strong>Welcome</strong></p><p>A guest arrives.</p>");
-    expect(ask.emotion).toBe("concerned");
+    expect(ask.emotion).toBe("worried");
     expect(ask.choices.map((c: { text: string; next: string; feedback?: string }) => [c.text, c.next, !!c.feedback])).toEqual([
       ["Hello, how can I help?", end.id, true],
       ["Wait there.", ask.id, true],

@@ -141,7 +141,7 @@ export function ContinueButton({ gate, locked = false, correct = false, onContin
       </button>
       {locked && (
         <p id={`hint-${gate.id}`} className="cf-continue__hint">
-          {t(correct ? "continueGateCorrect" : "continueGate")}
+          {gate.content.hint || t(correct ? "continueGateCorrect" : "continueGate")}
         </p>
       )}
     </>

@@ -27,6 +27,7 @@ Create the first account at http://localhost:3100/setup. The Playwright suites e
 |---|---|
 | Types | `pnpm -r typecheck` |
 | Unit (contrast contract, collab ops, Rise import) | `pnpm test` |
+| Rise import fidelity on a real export (nothing lost, block by block; exits 1 on a loss) | `node packages/import/scripts/rise-fidelity.ts <export.zip> [--md out.md]` |
 | Player budget (≤150 KB gz initial JS) | `pnpm --filter @carmia/player build` |
 | Player: axe, keyboard, visual baselines, 60fps | `cd apps/player && npx playwright test` |
 | Studio: axe on every surface, members + two-user collaboration, sidebar + drawer navigation, library search/filters/views, sharing (private courses, people, team folders, org visibility, shortcuts, MCP obeys the same rules) | `cd apps/studio && npx playwright test` (needs the local stack) |
