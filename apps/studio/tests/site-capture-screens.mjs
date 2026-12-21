@@ -4,6 +4,9 @@
 // server: the collection and the saved image stay there.
 // Usage: STUDIO_URL=… STUDIO_EMAIL=… STUDIO_PASSWORD=… node tests/site-capture-screens.mjs <out dir>
 // Needs the extension built (apps/capture-extension: npm run build).
+// Optional, for store screenshots: APP_HOST=admin.acme.example serves the sample app at that address (a Chromium
+// host mapping, so no hosts file or port shows), DEMO_NAME="Jordan Lee" shows that name for the signed-in account
+// (restored afterwards), and NAV=collapsed collapses the studio sidebar so the account's email isn't on screen.
 import { chromium } from "@playwright/test";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -55,7 +58,20 @@ ${users.map(([n, e, s, l]) => `<tr><td>${n}</td><td>${e}</td><td><span class="pi
 };
 const server = createServer((req, res) => res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(page(release)));
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const APP = `http://127.0.0.1:${server.address().port}/users`;
+const appHost = process.env.APP_HOST;
+const APP = appHost ? `http://${appHost}/users` : `http://127.0.0.1:${server.address().port}/users`;
+const hostRule = appHost && `--host-resolver-rules=MAP ${appHost}:80 127.0.0.1:${server.address().port}`;
+const demoName = process.env.DEMO_NAME;
+let realName;
+async function setName(p, name) {
+  await p.goto(base + "/settings/account");
+  const f = p.locator("#p-name");
+  const was = await f.inputValue();
+  await f.fill(name);
+  await p.getByRole("button", { name: "Save profile" }).click();
+  await p.waitForTimeout(1500);
+  return was;
+}
 
 /* ---------------------------------------------------------------- the extension, with access to the sample app */
 const ext = mkdtempSync(join(tmpdir(), "cf-ext-site-"));
@@ -67,7 +83,7 @@ const ctx = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), "c
   channel: "chromium",
   headless: true,
   viewport: null,
-  args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, "--window-size=1440,987", "--screen-info={1920x1080}"],
+  args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, "--window-size=1440,987", "--screen-info={1920x1080}", ...(hostRule ? [hostRule] : [])],
 });
 const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent("serviceworker"));
 
@@ -92,7 +108,7 @@ async function inBar(p, fn, arg) {
     await cdp.detach().catch(() => {});
   }
 }
-const barText = (p) => inBar(p, (r) => r.textContent.replace(/\s+/g, " "));
+const barText = (p) => inBar(p, (r) => [...r.children].filter((n) => n.tagName !== "STYLE").map((n) => n.textContent).join(" ").replace(/\s+/g, " "));
 const waitBar = async (p, re, ms = 20_000) => {
   for (let t = 0; t < ms; t += 250) {
     if (re.test((await barText(p).catch(() => "")) ?? "")) return;
@@ -109,6 +125,7 @@ await cp.fill("#email", email);
 await cp.fill("#password", password);
 await cp.click("button:has-text('Sign in')");
 await cp.waitForURL(base + "/");
+if (demoName) realName = await setName(cp, demoName);
 await cp.goto(base + "/settings/connections");
 await cp.fill("#t-name", "Site screenshots");
 await cp.click("button:has-text('Create token')");
@@ -132,11 +149,13 @@ await cp.mouse.move(1200, 150);
 await cp.waitForTimeout(600);
 await cp.screenshot({ path: `${out}/capture-bar.png` });
 console.log("✓ capture-bar");
-await cp.keyboard.press("Control+Shift+C");
-await waitBar(cp, /Screen 1|captured|1 capture|\b1\b/);
-await cp.waitForTimeout(1500);
-const capId = (await (await api(`/api/captures/collections/${col.id}?recapture=all`)).json()).recapture?.[0]?.id;
-if (!capId) throw new Error("no capture");
+await inBar(cp, (r) => r.querySelector(".snap").click());
+let capId;
+for (let t = 0; t < 40 && !capId; t++) {
+  await cp.waitForTimeout(500);
+  capId = (await (await api(`/api/captures/collections/${col.id}?recapture=all`)).json()).recapture?.[0]?.id;
+}
+if (!capId) throw new Error(`no capture; bar: ${await barText(cp)}`);
 await inBar(cp, (r) => r.querySelector('[data-k="finish"]')?.click());
 await cp.waitForTimeout(2000);
 
@@ -157,6 +176,7 @@ console.log("published v", pub.version);
 
 const b = await chromium.launch();
 const sc = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+if (process.env.NAV === "collapsed") await sc.addCookies([{ name: "cf_nav", value: "collapsed", url: base }]);
 const sp = await sc.newPage();
 await sp.emulateMedia({ reducedMotion: "reduce" });
 await sp.goto(base + "/login");
@@ -215,6 +235,7 @@ await sp.screenshot({ path: `${out}/save-as-image.png` });
 console.log("✓ save-as-image");
 
 /* ---------------------------------------------------------------- clean up */
+if (realName) await setName(cp, realName);
 await b.close();
 await ctx.close();
 server.close();

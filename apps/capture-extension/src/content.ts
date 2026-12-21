@@ -33,7 +33,9 @@ function start() {
   const host = bar.host;
   const session = () => bar.session;
   const say = (text: string, error = false) => bar.say(text, error, error ? "Unable to capture page" : undefined);
-  const newRef = () => crypto.randomUUID().slice(0, 12);
+  // Not crypto.randomUUID(): content scripts share the page's secure-context status, and it's missing on plain-HTTP
+  // sites other than localhost (an intranet admin tool, say), where it threw and every capture failed silently.
+  const newRef = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, "0")).join("");
   /** Files from sites Carmia Capture can't reach: offer to ask for them. */
   const offerAccess = (origins: string[] | undefined) => {
     if (!origins?.length) return;
