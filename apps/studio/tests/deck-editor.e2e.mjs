@@ -2,7 +2,8 @@
 // delete, set_notes) keeps slides whole; the editor opens a deck one slide at a time with a strip and the notes
 // underneath (axe), moves with ←/→, Page Up/Down, Home/End and across sections, writes the slide's notes, resizes the
 // notes (remembered after a reload), adds a slide from the block library, adds a block onto a slide, duplicates,
-// moves and deletes slides, edits text in place, and switches to the stacked view and back (remembered).
+// moves and deletes slides, edits text in place, drags a block by its grip (it follows the pointer on the zoomed
+// slide), points a block's Settings to the slide's notes, and switches to the stacked view and back (remembered).
 // Needs the studio (STUDIO_URL, default :3100) with its collaboration server. Usage: node tests/deck-editor.e2e.mjs
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -186,6 +187,23 @@ try {
   await page.waitForFunction((n) => document.querySelectorAll("[data-deck-editor] .ed-slide .ed-block").length === n + 1, blocksOnSlide);
   l = await list();
   check(l[0].slides.length === before, "a block added with + joins the slide instead of starting a new one");
+
+  // Dragging a block by its grip on the zoomed slide follows the pointer exactly (not at the zoom ratio).
+  const dragged = editor.locator(".ed-slide .ed-block").first();
+  await dragged.click();
+  const grip = dragged.locator(".ed-grip");
+  await grip.waitFor();
+  await sleep(1000); // let the selection's layout settle
+  const g = await grip.boundingBox();
+  const y0 = (await dragged.boundingBox()).y;
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 6; i++) await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2 + i * 3);
+  await sleep(150);
+  const dy = (await dragged.boundingBox()).y - y0;
+  for (let i = 5; i >= 0; i--) await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2 + i * 3);
+  await page.mouse.up();
+  check(Math.abs(dy - 18) < 2, `a block dragged by its grip follows the pointer on the zoomed slide (moved ${dy.toFixed(1)} px for 18)`);
 
   // Stacked view and back; the choice is remembered.
   await page.getByRole("group", { name: "Deck view" }).getByRole("button", { name: "Stacked" }).click();
