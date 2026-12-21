@@ -124,7 +124,7 @@ The dialog (or the status panel, for several files) lists everything that was le
 
 ### How faithful is a Rise import?
 
-We check it block by block against a Rise course that uses every block, layout and quiz question type. In the latest run (December 2026), all 63 blocks and quiz questions with content came across with nothing lost: every paragraph, list item, table cell, label and caption (178 pieces of text) and every picture, video, audio file and character pose (45 files). Layouts and settings were compared side by side with Rise's own player. Developers can run the same check on any Rise export: `node packages/import/scripts/rise-fidelity.ts <export.zip>` lists each Rise block, what it became and anything lost.
+We check it block by block against a Rise course that uses every block, layout and quiz question type. In the latest run (December 2026), all 65 blocks and quiz questions came across with nothing lost: every paragraph, list item, table cell, label, caption and line of custom code (179 pieces of text) and every picture, video, audio file, attachment and character pose (46 files). Layouts and settings were compared side by side with Rise's own player. Developers can run the same check on any Rise export: `node packages/import/scripts/rise-fidelity.ts <export.zip>` lists each Rise block, what it became and anything lost.
 
 ## With an AI assistant
 
