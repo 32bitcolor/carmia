@@ -1,20 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireUser } from "@/lib/auth";
+import { ownerOrThrow } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { setDefaultKit } from "@/lib/brand-kits";
 import { emailConfigured, sendEmail } from "@/lib/notify";
 import { orgSettings, updateOrgSettings } from "@/lib/org";
 import { isTimeZone } from "@/lib/schedule";
 import { addSampleCourse, inviteTeam, type Invited, type Invitee } from "@/lib/welcome";
+import { isRole } from "@/lib/access-rules";
 
 /** First-run setup steps (/welcome). Owners only; every step can be skipped and done later in Admin. */
-async function owner() {
-  const u = await requireUser();
-  if (u.role !== "OWNER") throw new Error("Only an owner can set up the organization.");
-  return u;
-}
+const owner = () => ownerOrThrow("Only an owner can set up the organization.");
 
 export type Result = { ok: true; message?: string } | { ok: false; error: string };
 
@@ -54,7 +51,7 @@ export async function inviteTeamAction(people: Invitee[]): Promise<{ ok: true; i
   const me = await owner();
   const list = people.filter((p) => p.email.trim()).slice(0, 50);
   if (!list.length) return { ok: false, error: "Add at least one email address." };
-  if (list.some((p) => !["OWNER", "EDITOR", "VIEWER"].includes(p.role))) return { ok: false, error: "Choose a role for everyone." };
+  if (list.some((p) => !isRole(p.role))) return { ok: false, error: "Choose a role for everyone." };
   const org = await orgSettings();
   const invited = await inviteTeam(me, list, org.name);
   for (const i of invited.filter((x) => !x.error)) await audit(me, "member.added", { type: "user", label: i.email }, { role: list.find((p) => p.email.trim().toLowerCase() === i.email)?.role, via: "setup", emailed: i.emailed });

@@ -2,7 +2,7 @@
 
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import type { Role } from "@/generated/prisma/client";
+import { isRole, ROLES, type Role } from "@/lib/access-rules";
 import { audit } from "@/lib/audit";
 import { requireOwner } from "@/lib/auth";
 import { prisma, rootPrisma } from "@/lib/db";
@@ -15,7 +15,6 @@ import { discover, ssoConfigured } from "@/lib/sso";
 
 export type SsoState = { error?: string; saved?: boolean; token?: string; replaced?: boolean; client?: { id: string; secret: string; name: string } } | undefined;
 
-const ROLES: Role[] = ["OWNER", "EDITOR", "VIEWER"];
 const groupsList = (v: FormDataEntryValue | null) => [...new Set(String(v ?? "").split(/[\n,]/).map((s) => s.trim()).filter(Boolean))].slice(0, 50).map((s) => s.slice(0, 200));
 
 export async function saveSsoAction(_: SsoState, form: FormData): Promise<SsoState> {
@@ -26,7 +25,7 @@ export async function saveSsoAction(_: SsoState, form: FormData): Promise<SsoSta
   const issuer = f("ssoIssuer").replace(/\/+$/, "") || null;
   const clientId = f("ssoClientId") || null;
   const secret = f("ssoClientSecret");
-  const defaultRole = ROLES.includes(f("ssoDefaultRole") as Role) ? (f("ssoDefaultRole") as Role) : "EDITOR";
+  const defaultRole = isRole(f("ssoDefaultRole")) ? (f("ssoDefaultRole") as Role) : "EDITOR";
   if (issuer && !/^https:\/\//.test(issuer) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(issuer)) return { error: "The issuer URL must start with https://." };
   if (enabled) {
     if (!issuer || !clientId || (!secret && !org.ssoClientSecret)) return { error: "To turn single sign-on on, fill in the issuer URL, client ID and client secret." };

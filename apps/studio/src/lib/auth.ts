@@ -224,6 +224,13 @@ export async function requireOwner(): Promise<SessionUser> {
   return u;
 }
 
+/** For server actions: the signed-in owner, or an error with this message (pages use requireOwner, which redirects). */
+export async function ownerOrThrow(message = "Only an owner can do that."): Promise<SessionUser> {
+  const u = await requireUser();
+  if (u.role !== "OWNER") throw new Error(message);
+  return u;
+}
+
 /** Sign a member out everywhere (optionally keeping one session, e.g. the current browser). */
 export async function revokeSessions(userId: string, keep?: string) {
   await rootPrisma.session.updateMany({ where: { userId, revokedAt: null, ...(keep && { id: { not: keep } }) }, data: { revokedAt: new Date() } });

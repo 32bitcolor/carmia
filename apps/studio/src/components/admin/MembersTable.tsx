@@ -5,12 +5,13 @@ import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import {
   changeRoleAction, reactivateMemberAction, removeMemberAction, resetPasswordAction, signOutMemberAction, suspendMemberAction, updateMemberAction, type ResetState,
 } from "@/app/actions";
+import { isRole, ROLES, type Role } from "@/lib/access-rules";
 
 export interface MemberRow {
   id: string;
   name: string;
   email: string;
-  role: "OWNER" | "EDITOR" | "VIEWER";
+  role: Role;
   suspended: boolean;
   mustChangePassword: boolean;
   courses: number;
@@ -33,7 +34,7 @@ export function MembersTable({ members, meId }: { members: MemberRow[]; meId: st
       members.filter((m) => {
         if (filter === "active" && m.suspended) return false;
         if (filter === "suspended" && !m.suspended) return false;
-        if (["OWNER", "EDITOR", "VIEWER"].includes(filter) && m.role !== filter) return false;
+        if (isRole(filter) && m.role !== filter) return false;
         return !q.trim() || `${m.name} ${m.email}`.toLowerCase().includes(q.trim().toLowerCase());
       }),
     [members, q, filter],
@@ -144,7 +145,7 @@ function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; othe
           <form action={changeRoleAction} className="flex items-center gap-1.5">
             <input type="hidden" name="id" value={m.id} />
             <select name="role" defaultValue={m.role} aria-label={`Role for ${m.name}`} className="h-8 rounded-md border border-line bg-white px-2 text-[13px] " title={ROLE_HELP[m.role]} onChange={(e) => e.currentTarget.form?.requestSubmit()}>
-              {(["OWNER", "EDITOR", "VIEWER"] as const).map((r) => (
+              {ROLES.map((r) => (
                 <option key={r} value={r}>
                   {roleLabel(r)}
                 </option>

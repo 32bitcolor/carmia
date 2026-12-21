@@ -1,11 +1,12 @@
 import "server-only";
-import type { OrgSettings, Role } from "@/generated/prisma/client";
+import type { OrgSettings } from "@/generated/prisma/client";
+import { ROLES, type Role } from "./access-rules";
 import { prisma } from "./db";
 
 /** Group names per role, as an owner set them in Admin → Single sign-on (case-insensitive). */
 export type RoleGroups = { OWNER?: string[]; EDITOR?: string[]; VIEWER?: string[] };
 
-const RANK: Role[] = ["OWNER", "EDITOR", "VIEWER"];
+const RANK = ROLES;
 
 export function roleGroups(org: Pick<OrgSettings, "roleGroups">): RoleGroups {
   const raw = (org.roleGroups ?? {}) as Record<string, unknown>;

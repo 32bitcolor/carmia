@@ -4,6 +4,7 @@ import { KeyRound, Plus } from "lucide-react";
 import { startTransition, useActionState, useOptimistic } from "react";
 import { createGatewayClientAction, createScimTokenAction, saveSsoAction, setPasswordSignInAction, type SsoState } from "@/app/admin/sso-actions";
 import { LtiUrl } from "./LtiForms";
+import { ROLES } from "@/lib/access-rules";
 
 export type SsoValues = {
   ssoEnabled: boolean;
@@ -95,7 +96,7 @@ export function SsoSettingsForm({ v }: { v: SsoValues }) {
           Members in these provider groups get the role, the highest one winning; members in none of them keep their role. Groups come from SCIM, or from the ID token’s <code className="font-mono text-[12.5px]">{v.ssoGroupsClaim || "groups"}</code> claim at sign-in (in JumpCloud, turn on “Include group attribute” in the OIDC app). One group per line. The last owner is never demoted.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          {(["OWNER", "EDITOR", "VIEWER"] as const).map((r) => (
+          {ROLES.map((r) => (
             <div key={r}>
               <label className="label" htmlFor={`groups-${r}`}>{r.charAt(0) + r.slice(1).toLowerCase()}s</label>
               <textarea className="field min-h-20 py-2" id={`groups-${r}`} name={`groups${r}`} defaultValue={v.groups[r].join("\n")} placeholder={r === "OWNER" ? "Carmia Admins" : r === "EDITOR" ? "Instructional Design" : "Reviewers"} />

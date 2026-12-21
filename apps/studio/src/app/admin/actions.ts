@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { parseDomains } from "@carmia/capture";
 import { audit } from "@/lib/audit";
-import { requireUser } from "@/lib/auth";
+import { ownerOrThrow } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { open, seal } from "@/lib/capture";
 import { KIND_IDS } from "@/lib/notification-kinds";
@@ -11,11 +11,7 @@ import { emailConfigured, postSlack, sendEmail, vetWebhook } from "@/lib/notify"
 import { orgSettings, updateOrgSettings } from "@/lib/org";
 import { isTimeZone } from "@/lib/schedule";
 
-async function owner() {
-  const u = await requireUser();
-  if (u.role !== "OWNER") throw new Error("Only owners can do that.");
-  return u;
-}
+const owner = () => ownerOrThrow();
 
 export async function transferCourseAction(form: FormData) {
   const me = await owner();

@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { audit, clientIp } from "@/lib/audit";
 import { LoginThrottle } from "@/lib/login-throttle";
-import { currentUser, endSession, switchOrg, hashPassword, requireUser, revokeSessions, startSession, verifyPassword } from "@/lib/auth";
+import { currentUser, endSession, switchOrg, hashPassword, ownerOrThrow, requireUser, revokeSessions, startSession, verifyPassword } from "@/lib/auth";
 import { createCourse } from "@/lib/courses";
 import { prisma, rootPrisma } from "@/lib/db";
 import { accountIsOnlyHere, addMembership, memberOf, ONLY_HERE, otherOwners, setRole } from "@/lib/members";
@@ -15,6 +15,7 @@ import { orgSettings, orgSettingsFor, preSignInSettings } from "@/lib/org";
 import { passwordAllowed } from "@/lib/sso";
 import { safeNext } from "@/lib/safe-next";
 import { startingCourse } from "@/lib/format-presets";
+import { isRole, type Role } from "@/lib/access-rules";
 
 export type FormState = { error?: string } | undefined;
 
@@ -122,14 +123,8 @@ export async function createCourseAction(form: FormData) {
 
 /* ------------------------------------------------------------------ members */
 
-const ROLES = ["OWNER", "EDITOR", "VIEWER"] as const;
-type RoleName = (typeof ROLES)[number];
 
-async function requireOwnerAction() {
-  const user = await requireUser();
-  if (user.role !== "OWNER") throw new Error("Only owners can manage members.");
-  return user;
-}
+const requireOwnerAction = () => ownerOrThrow("Only owners can manage members.");
 const temporaryPassword = async () => (await import("node:crypto")).randomBytes(12).toString("base64url");
 
 export type MemberState = { error?: string; created?: { name: string; email: string; password: string }; joined?: { name: string; email: string } } | undefined;
@@ -139,9 +134,9 @@ export async function addMemberAction(_: MemberState, form: FormData): Promise<M
   const me = await requireOwnerAction();
   const name = String(form.get("name") ?? "").trim();
   const email = String(form.get("email") ?? "").trim().toLowerCase();
-  const role = String(form.get("role") ?? "EDITOR") as RoleName;
+  const role = String(form.get("role") ?? "EDITOR") as Role;
   if (!name || !email.includes("@")) return { error: "Enter a name and a valid email." };
-  if (!ROLES.includes(role)) return { error: "Choose a role." };
+  if (!isRole(role)) return { error: "Choose a role." };
   const existing = await rootPrisma.user.findUnique({ where: { email } });
   if (existing) {
     // One account, many organizations: someone who already has a Carmia account joins with it.
@@ -162,8 +157,8 @@ export async function addMemberAction(_: MemberState, form: FormData): Promise<M
 export async function changeRoleAction(form: FormData) {
   const me = await requireOwnerAction();
   const id = String(form.get("id"));
-  const role = String(form.get("role")) as RoleName;
-  if (!ROLES.includes(role)) return;
+  const role = String(form.get("role")) as Role;
+  if (!isRole(role)) return;
   const target = await memberOf(id);
   if (!target || target.role === role) return;
   if (target.role === "OWNER" && (await otherOwners(id)) === 0) return; // keep at least one active owner

@@ -10,6 +10,7 @@ import { emailConfigured, sendEmail } from "./notify";
 import { orgSettings } from "./org";
 import { issueSetupLink } from "./password-reset";
 import { PUBLIC_URL } from "./public-url";
+import type { Role } from "./access-rules";
 
 /**
  * First-run setup (/welcome): what an owner sees after creating the first account, and the steps it takes:
@@ -46,7 +47,7 @@ export async function welcomeState(): Promise<WelcomeState> {
   };
 }
 
-export type Invitee = { name: string; email: string; role: "OWNER" | "EDITOR" | "VIEWER" };
+export type Invitee = { name: string; email: string; role: Role };
 export type Invited = { name: string; email: string; link?: string; emailed: boolean; joined?: boolean; error?: string };
 
 /**

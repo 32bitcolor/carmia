@@ -13,7 +13,10 @@
  * - Private folders give access only to their owner.
  */
 export type Level = "none" | "view" | "edit" | "manage";
-export type Role = "OWNER" | "EDITOR" | "VIEWER";
+/** Organization roles, most to least access. */
+export const ROLES = ["OWNER", "EDITOR", "VIEWER"] as const;
+export type Role = (typeof ROLES)[number];
+export const isRole = (v: unknown): v is Role => (ROLES as readonly unknown[]).includes(v);
 export type AccessLevel = "EDIT" | "VIEW";
 
 const RANK: Record<Level, number> = { none: 0, view: 1, edit: 2, manage: 3 };
