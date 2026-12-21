@@ -5,7 +5,7 @@ import "@fontsource-variable/dm-sans";
 import "@carmia/blocks/styles.css";
 import "./canvas.css";
 import { notFound } from "next/navigation";
-import { CourseWorkspace } from "@/components/CourseWorkspace";
+import { CourseWorkspace } from "@/components/editor/CourseWorkspace";
 import { ImportPanel } from "@/components/import/ImportPanel";
 import { courseAccess } from "@/lib/access";
 import { followToOrg, requireUser } from "@/lib/auth";

@@ -1,0 +1,98 @@
+"use client";
+
+/**
+ * How forms and inline editors write to the course: the selected block's, the open lesson's (quiz),
+ * the course's (glossary, footnotes) and a question bank's form ops, the inline-edit bridge, and rich-text refs.
+ * Typing in a text field merges into one undo step; every other change is its own step.
+ */
+import type { EditBridge } from "@carmia/blocks";
+import { editBankArray, editBlockArray, editCourseArray, editLessonArray, setBankField, setBlockField, setCourseField, setLessonField, type Y } from "@carmia/collab";
+import { withKind, type Block, type Course, type Lesson } from "@carmia/schema";
+import { useCallback, useMemo } from "react";
+import type { OutlineLesson } from "../LessonOutline";
+import { RichField } from "../RichField";
+import type { RichRefs } from "../rich-refs";
+import type { FormOps } from "../SchemaForm";
+import type { Guard } from "./use-edit-guards";
+
+export function useFormOps({ doc, selected, lesson, safe, step }: { doc: Y.Doc; selected: Block | null; lesson: Lesson | undefined; safe: Guard; step: Guard }) {
+  const bridge: EditBridge = useMemo(
+    () => ({ setField: (blockId, path, value) => safe(setBlockField)(doc, blockId, path, value), RichEditor: RichField }),
+    [doc, safe],
+  );
+
+  const ops: FormOps | null = useMemo(
+    () =>
+      selected
+        ? {
+            // Layout/style picks are discrete steps; typing in content fields merges.
+            set: (path, value) => {
+              // Switching question kind fills the new kind's fields in the same step.
+              if (selected.type === "knowledge-check" && path.length === 2 && path[0] === "content" && path[1] === "kind")
+                return step(safe(setBlockField))(doc, selected.id, ["content"], withKind(selected.content, value as never));
+              (path[0] === "content" && typeof value === "string" ? safe(setBlockField) : step(safe(setBlockField)))(doc, selected.id, path, value);
+            },
+            array: (path, op) => step(safe(editBlockArray))(doc, selected.id, path, op),
+          }
+        : null,
+    [doc, selected, safe, step],
+  );
+
+  // Quiz settings/questions and question banks: typing merges, everything else is a discrete step.
+  const lessonOps: FormOps | null = useMemo(
+    () =>
+      lesson
+        ? {
+            set: (path, value) => (typeof value === "string" ? safe(setLessonField) : step(safe(setLessonField)))(doc, lesson.id, path, value),
+            array: (path, op) => step(safe(editLessonArray))(doc, lesson.id, path, op),
+          }
+        : null,
+    [doc, lesson, safe, step],
+  );
+
+  // Glossary and footnotes (course-level lists).
+  const courseOps: FormOps = useMemo(
+    () => ({
+      set: (path, value) => (typeof value === "string" ? safe(setCourseField) : step(safe(setCourseField)))(doc, path, value),
+      array: (path, op) => step(safe(editCourseArray))(doc, path, op),
+    }),
+    [doc, safe, step],
+  );
+
+  const bankOps = useCallback(
+    (bankId: string): FormOps => ({
+      set: (path, value) => (typeof value === "string" ? safe(setBankField) : step(safe(setBankField)))(doc, bankId, path, value),
+      array: (path, op) => step(safe(editBankArray))(doc, bankId, path, op),
+    }),
+    [doc, safe, step],
+  );
+
+  return { bridge, ops, lessonOps, courseOps, bankOps };
+}
+
+/** Glossary terms, lessons and quick-add actions for every rich-text field's link and term menus (null when read-only). */
+export function useRichRefsValue({ doc, glossary, outlineLessons, readOnly, safe, step }: { doc: Y.Doc; glossary: Course["glossary"] | undefined; outlineLessons: OutlineLesson[]; readOnly: boolean; safe: Guard; step: Guard }) {
+  return useMemo(
+    (): RichRefs | null =>
+      glossary && !readOnly
+        ? {
+            glossary: glossary.map((g) => ({ id: g.id, term: g.term })),
+            lessons: outlineLessons.map((l) => ({ id: l.id, title: l.title })),
+            addTerm: (term, definition) => {
+              const id = Math.random().toString(36).slice(2, 10);
+              let ok = false;
+              step(safe(() => (editCourseArray(doc, ["glossary"], { insert: { id, term, definition } }), (ok = true))))();
+              return ok ? id : undefined;
+            },
+            addFootnote: (text) => {
+              const id = Math.random().toString(36).slice(2, 10);
+              let ok = false;
+              step(safe(() => (editCourseArray(doc, ["footnotes"], { insert: { id, text } }), (ok = true))))();
+              return ok ? id : undefined;
+            },
+          }
+        : null,
+    // Not the whole course: this is context for every rich-text field, and it must not change on every keystroke.
+    [glossary, outlineLessons, doc, safe, step, readOnly],
+  );
+}
