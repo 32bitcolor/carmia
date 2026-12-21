@@ -6,13 +6,13 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { chromium } from "@playwright/test";
 import { strToU8, zipSync } from "fflate";
-import { writeFileSync, mkdtempSync } from "node:fs";
+import { mkdirSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeDocx, makePdf } from "../../../packages/import/src/fixtures/build.ts";
 
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
-const out = process.argv[2] ?? ".";
+const out = process.argv[2] ?? "."; mkdirSync(out, { recursive: true });
 let failures = 0;
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) failures++; };
 
@@ -34,16 +34,20 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 950 }, acceptDownloads: true });
 const page = await ctx.newPage();
 await page.emulateMedia({ reducedMotion: "reduce" });
-await page.goto(base + "/login"); await page.fill("#email", "owner@courseforge.local"); await page.fill("#password", "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
-await page.goto(base + "/settings/connections"); await page.fill("#t-name", "Sources e2e"); await page.click("button:has-text('Create token')");
+await page.goto(base + "/login"); await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
+await page.goto(base + "/settings/connections"); // Unique names: the test server is shared.
+const run = Date.now(); const tokenName = `Sources e2e ${run}`; const title = `Sources e2e ${run}`;
+await page.fill("#t-name", tokenName); await page.click("button:has-text('Create token')");
 const token = await page.locator('[role="status"] code').first().textContent();
 const mcp = new Client({ name: "sources-e2e", version: "1.0.0" });
 await mcp.connect(new StreamableHTTPClientTransport(new URL(base + "/mcp"), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
 const call = async (name, args) => { const r = await mcp.callTool({ name, arguments: args }); const t = r.content.find((c) => c.type === "text")?.text ?? ""; if (r.isError) throw new Error(`${name}: ${t}`); try { return JSON.parse(t.slice(t.search(/[[{]/))); } catch { return t; } };
 const fails = async (name, args, re) => { try { await call(name, args); return false; } catch (e) { return re.test(e.message); } };
-const course = await call("create_course", { title: "Sources e2e", lessons: [{ title: "One", blocks: [] }] });
-const other = await call("create_course", { title: "Sources e2e other", lessons: [{ title: "One", blocks: [] }] });
+const course = await call("create_course", { title, lessons: [{ title: "One", blocks: [] }] });
+const other = await call("create_course", { title: `${title} other`, lessons: [{ title: "One", blocks: [] }] });
 
+// The checks run in a try so a failure still deletes the run's courses and token (the test server is shared).
+try {
 // Upload in the editor.
 await page.goto(`${base}/courses/${course.id}`);
 await page.getByRole("button", { name: "More" }).last().click();
@@ -51,7 +55,10 @@ await page.getByRole("menuitem", { name: "Source content" }).click();
 const dialog = page.getByRole("dialog", { name: "Source content" });
 await dialog.getByText("No source content yet.").waitFor();
 await dialog.locator('input[type="file"]').setInputFiles(Object.keys(files).map((n) => join(dir, n)));
-await dialog.getByRole("status").filter({ hasText: /^Added / }).waitFor({ timeout: 60_000 });
+// The status line says "Added …" when every file is in, or names the file that was refused.
+const status = await dialog.getByRole("status").filter({ hasText: /\S/ });
+await status.waitFor({ timeout: 60_000 });
+if (!/^Added /.test(await status.innerText())) throw new Error(`upload refused: ${await status.innerText()}`);
 const list = dialog.getByRole("list", { name: "Source files" });
 check((await list.getByRole("listitem").count()) === 5, "five files listed");
 check(await list.getByRole("listitem").filter({ hasText: "Town hall.mp3" }).getByText(/no text to extract/).isVisible(), "audio: kept, with a note that it has no text");
@@ -94,9 +101,14 @@ await dialog.getByRole("status").filter({ hasText: "Removed Town hall.mp3." }).w
 check((await call("list_source_content", { course_id: course.id })).length === 5, "removed (5 left, counting the MCP notes)");
 v = (await new AxeBuilder({ page }).include('[role="dialog"]').withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze()).violations;
 check(!v.length, `dialog after removing: no axe violations ${v.map((x) => x.id)}`);
+} catch (e) {
+  check(false, `stopped early: ${String(e.message ?? e).split("\n")[0]}`);
+}
 
-for (const c of [course, other]) await call("delete_course", { course_id: c.id, confirm_title: c.id === course.id ? "Sources e2e" : "Sources e2e other" });
+for (const c of [course, other]) await call("delete_course", { course_id: c.id, confirm_title: c.id === course.id ? title : `${title} other` });
 await mcp.close();
+await page.goto(base + "/settings/connections"); await page.getByRole("button", { name: `Revoke ${tokenName}` }).click();
+await page.getByRole("button", { name: `Revoke ${tokenName}` }).waitFor({ state: "detached" });
 await browser.close();
 console.log(failures ? `${failures} check(s) failed` : "all checks passed");
 process.exitCode = failures ? 1 : 0;
