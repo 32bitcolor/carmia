@@ -7,6 +7,8 @@
 // last owner can't be), groups set roles, DELETE suspends → a gateway client with a secret (JumpCloud's AI Gateway
 // style) completes OAuth without PKCE, a wrong secret is refused, and the token works on /mcp with 2025-06-18.
 // Usage: node tests/sso.e2e.mjs (studio on :3100 with PUBLIC_URL=http://localhost:3100; DATABASE_URL as the studio's)
+// Against a hosted studio (STUDIO_URL, STUDIO_EMAIL, STUDIO_PASSWORD) only the parts that need neither the studio's
+// database nor a provider on this machine run: the login page, admin closed to non-owners, SCIM and OAuth refusals.
 import AxeBuilder from "@axe-core/playwright";
 import { chromium } from "@playwright/test";
 import { createHash, randomBytes } from "node:crypto";
@@ -16,11 +18,7 @@ import pg from "pg";
 
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const OWNER = { email: process.env.OWNER_EMAIL ?? "owner@courseforge.local", password: process.env.OWNER_PASSWORD ?? "dev-password-123" };
-const db = new pg.Client({ connectionString: process.env.DATABASE_URL ?? "postgresql://courseforge:courseforge@localhost:5433/courseforge" });
-await db.connect();
-// The organization the dev account works in (a membership: roles, SSO links and suspension are per organization).
-const ORG = (await db.query(`SELECT m."orgId" FROM "Membership" m JOIN "User" u ON u.id = m."userId" WHERE u.email=$1 ORDER BY m."createdAt" LIMIT 1`, [process.env.OWNER_EMAIL ?? "owner@courseforge.local"])).rows[0].orgId;
-const member = async (id, role) => db.query(`INSERT INTO "Membership"("orgId", "userId", role) VALUES ($1, $2, $3)`, [ORG, id, role]);
+const local = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/.test(base);
 let failures = 0;
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) failures++; };
 const axe = async (page, label) => {
@@ -28,6 +26,44 @@ const axe = async (page, label) => {
   check(v.length === 0, `${label}: no axe violations${v.length ? ` (${v.map((x) => `${x.id}: ${x.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`).join("; ")})` : ""}`);
 };
 const stamp = Date.now().toString(36).slice(-5);
+
+/* ---- a hosted studio: what can be checked from outside --------------------------------------------------- */
+if (!local) {
+  const browser = await chromium.launch();
+  const p = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.goto(`${base}/login`);
+  check((await p.locator("#password").isVisible()) || (await p.getByRole("link", { name: "Sign in with a password" }).isVisible()), "the login page offers a way to sign in");
+  await axe(p, "login");
+  await p.fill("#email", process.env.STUDIO_EMAIL ?? OWNER.email); await p.fill("#password", process.env.STUDIO_PASSWORD ?? OWNER.password); await p.click("form button:has-text('Sign in')");
+  await p.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 15_000 });
+  await p.goto(`${base}/admin/sso`);
+  const isOwner = new URL(p.url()).pathname.startsWith("/admin");
+  if (isOwner) {
+    check(await p.getByRole("heading", { name: "Single sign-on", level: 1 }).isVisible(), "Admin → Single sign-on opens");
+    check((await p.getByText(`${base}/auth/sso/callback`).count()) > 0 && (await p.getByText(`${base}/auth/sso/start`).count()) > 0, "it shows the redirect URI and login URL for the provider");
+    await axe(p, "Admin → Single sign-on");
+  } else {
+    check(new URL(p.url()).pathname === "/", `a non-owner asking for Admin → Single sign-on lands on the dashboard (${new URL(p.url()).pathname})`);
+    console.log("- Admin → Single sign-on page checks skipped: the test account is not an owner");
+  }
+  check((await fetch(`${base}/scim/v2/Users`)).status === 401 && (await fetch(`${base}/scim/v2/Users`, { headers: { authorization: "Bearer nope" } })).status === 401, "SCIM without the token gets 401");
+  const meta = await (await fetch(`${base}/.well-known/oauth-authorization-server`)).json();
+  check(["client_secret_post", "client_secret_basic", "none"].every((m) => meta.token_endpoint_auth_methods_supported.includes(m)), "OAuth metadata advertises client_secret_post and client_secret_basic");
+  const unknown = await fetch(`${base}/oauth/token`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", authorization: `Basic ${Buffer.from(`nope-${stamp}:wrong`).toString("base64")}` }, body: new URLSearchParams({ grant_type: "authorization_code", code: "x", redirect_uri: "https://example.com/cb" }) });
+  check(unknown.status === 401 && (await unknown.json()).error === "invalid_client", "an unknown gateway client is refused (invalid_client)");
+  console.log("- SSO setup, sign-ins, SCIM provisioning and gateway clients skipped: they need the studio's database and a stand-in provider the studio can reach (local only)");
+  await browser.close();
+  console.log(failures ? `\n${failures} check(s) failed` : "\nall checks passed");
+  process.exit(failures ? 1 : 0);
+}
+
+/* ---- local: the studio's database ------------------------------------------------------------------------ */
+const db = new pg.Client({ connectionString: process.env.DATABASE_URL ?? "postgresql://courseforge:courseforge@localhost:5433/courseforge" });
+await db.connect();
+// The organization the dev account works in (a membership: roles, SSO links and suspension are per organization).
+const ORG = (await db.query(`SELECT m."orgId" FROM "Membership" m JOIN "User" u ON u.id = m."userId" WHERE u.email=$1 ORDER BY m."createdAt" LIMIT 1`, [process.env.OWNER_EMAIL ?? "owner@courseforge.local"])).rows[0].orgId;
+const member = async (id, role) => db.query(`INSERT INTO "Membership"("orgId", "userId", role) VALUES ($1, $2, $3)`, [ORG, id, role]);
 
 /* ---- the stand-in provider ---------------------------------------------------------------------------- */
 const IDP_PORT = 4710;

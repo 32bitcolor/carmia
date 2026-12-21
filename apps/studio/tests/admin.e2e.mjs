@@ -2,10 +2,14 @@
 // An owner adds a member, who must choose a password; suspends, reactivates,
 // resets and signs them out; transfers a course; changes policies; turns AI off;
 // reads and exports the audit log. The member manages profile, browsers and
-// preferences. Needs studio :3100 + collab :3200. Usage: node tests/admin.e2e.mjs [outDir]
+// preferences. Needs studio :3100 + collab :3200, or a hosted studio (STUDIO_URL, STUDIO_EMAIL, STUDIO_PASSWORD).
+// Signed in as someone who isn't an owner, it checks they're kept out of administration and looks over
+// their own account pages without changing anything. Usage: node tests/admin.e2e.mjs [outDir]
 import AxeBuilder from "@axe-core/playwright";
 import { chromium } from "@playwright/test";
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
+const signInEmail = process.env.STUDIO_EMAIL ?? "owner@courseforge.local";
+const signInPassword = process.env.STUDIO_PASSWORD ?? "dev-password-123";
 const out = process.argv[2] ?? ".";
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) process.exitCode = 1; };
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -28,11 +32,36 @@ const email = `ada-${stamp}@example.com`;
 const NAME = `Ada King ${stamp}`;
 
 const owner = await (await ctx()).newPage();
-await signIn(owner, "owner@courseforge.local", "dev-password-123");
+await signIn(owner, signInEmail, signInPassword);
 await owner.waitForURL(base + "/");
+const ADMIN_PAGES = [["/admin", "admin overview"], ["/admin/members", "members"], ["/admin/courses", "courses"], ["/admin/ai", "AI access"], ["/admin/sso", "single sign-on"], ["/admin/audit", "audit log"], ["/admin/settings", "settings"]];
+
+// Not an owner (e.g. the shared test account on a hosted studio): administration is closed to them, and their
+// own account pages are looked over without changing anything (no saves, no signing other browsers out).
+await owner.goto(base + "/admin");
+if (!new URL(owner.url()).pathname.startsWith("/admin")) {
+  const you = owner;
+  for (const [path, label] of ADMIN_PAGES) {
+    await you.goto(base + path);
+    check(new URL(you.url()).pathname === "/", `a non-owner asking for ${label} (${path}) lands on the dashboard (${new URL(you.url()).pathname})`);
+  }
+  const forbidden = await you.request.get(base + "/api/admin/audit");
+  check(forbidden.status() === 403 || forbidden.status() === 401, `non-owners can't export the audit log (${forbidden.status()})`);
+  for (const [tab, label] of [["security", "password and sign-in"], ["profile", "profile"], ["preferences", "preferences"], ["data", "your data"]]) {
+    await you.goto(`${base}/settings/account?tab=${tab}`);
+    await you.locator("h1").waitFor();
+    await axe(you, `account: ${label}`);
+    if (tab === "security") check((await you.locator("text=This browser").count()) === 1, "signed-in browsers marks this one");
+  }
+  const data = await (await you.request.get(base + "/api/account/export")).json();
+  check(data.profile?.email?.toLowerCase() === signInEmail.toLowerCase() && Array.isArray(data.sessions) && !JSON.stringify(data).includes("tokenHash"), "download my data: profile and sessions, no secrets");
+  console.log("- members, policies, AI access, course transfer and audit log skipped: the test account is not an owner");
+  await b.close();
+  process.exit();
+}
 
 // Overview and every admin page are accessible.
-for (const [path, label] of [["/admin", "admin overview"], ["/admin/members", "members"], ["/admin/courses", "courses"], ["/admin/ai", "AI access"], ["/admin/sso", "single sign-on"], ["/admin/audit", "audit log"], ["/admin/settings", "settings"]]) {
+for (const [path, label] of ADMIN_PAGES) {
   await owner.goto(base + path);
   await owner.locator("h1").waitFor();
   await axe(owner, label);
