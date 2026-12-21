@@ -1,5 +1,6 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { PUBLIC_URL, buildMcpServer } from "@/lib/mcp/server";
+import { buildMcpServer } from "@/lib/mcp/server";
+import { PUBLIC_URL } from "@/lib/public-url";
 import { authenticateBearer, type TokenAuth } from "@/lib/tokens";
 import { withOrg } from "@/lib/org-context";
 

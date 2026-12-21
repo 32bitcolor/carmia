@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { PUBLIC_URL } from "./mcp/server";
+import { PUBLIC_URL } from "./public-url";
 
 export const ACCESS_TTL = 60 * 60; // 1 hour
 export const REFRESH_TTL = 60 * 60 * 24 * 30; // 30 days

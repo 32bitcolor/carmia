@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { soleOrg } from "@/lib/org";
 import { safeNext } from "@/lib/safe-next";
 import { PENDING_COOKIE, beginSignIn, ssoConfig, ssoOrgBySlug } from "@/lib/sso";
-import { PUBLIC_URL } from "@/lib/mcp/server";
+import { PUBLIC_URL } from "@/lib/public-url";
 
 // "Sign in with SSO", and the address an identity provider's app tile opens (JumpCloud's "Login URL").
 export async function GET(req: Request) {

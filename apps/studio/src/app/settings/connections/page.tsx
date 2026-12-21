@@ -1,9 +1,10 @@
 import { AppShell } from "@/components/AppShell";
 import { TerminalSetup } from "@/components/TerminalSetup";
-import { CopyButton, TokenForm } from "@/components/TokenForm";
+import { CopyButton } from "@/components/CopyButton";
+import { TokenForm } from "@/components/TokenForm";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { PUBLIC_URL } from "@/lib/mcp/server";
+import { PUBLIC_URL } from "@/lib/public-url";
 import { revokeTokenAction } from "../../actions";
 
 export const metadata = { title: "AI connections" };

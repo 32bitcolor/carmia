@@ -29,8 +29,8 @@ import { contactSheet, importStock, searchStock } from "../stock";
 import type { TokenAuth } from "../tokens";
 import { DESIGN_GUIDANCE, SERVER_INSTRUCTIONS } from "./guidance";
 import { APP_MIME, PREVIEW_URI, previewAppHtml, previewCsp, previewPayload } from "./preview-app";
+import { PUBLIC_URL } from "../public-url";
 
-export const PUBLIC_URL = (process.env.PUBLIC_URL ?? "http://localhost:3100").replace(/\/$/, "");
 const BLOCK_TYPES = Object.keys(BLOCK_CATALOG) as [BlockType, ...BlockType[]];
 
 type Result = { content: ({ type: "text"; text: string } | { type: "image"; data: string; mimeType: string })[]; isError?: boolean; structuredContent?: Record<string, unknown> };

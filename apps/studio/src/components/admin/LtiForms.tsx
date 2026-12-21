@@ -1,17 +1,9 @@
 "use client";
 
-import { Check, Copy, Link2, Plus } from "lucide-react";
-import { useActionState, useState } from "react";
+import { CopyButton } from "@/components/CopyButton";
+import { Link2, Plus } from "lucide-react";
+import { useActionState } from "react";
 import { addLtiPlatformAction, ltiRegistrationLinkAction, type LtiState } from "@/app/admin/lti-actions";
-
-function CopyButton({ text, label }: { text: string; label: string }) {
-  const [done, setDone] = useState(false);
-  return (
-    <button type="button" className="btn-ghost h-8 shrink-0 border border-line px-2.5 text-[12.5px]" aria-label={`Copy ${label}`} onClick={() => (navigator.clipboard.writeText(text), setDone(true))}>
-      {done ? <Check size={14} /> : <Copy size={14} />} {done ? "Copied" : "Copy"}
-    </button>
-  );
-}
 
 export function LtiUrl({ label, value }: { label: string; value: string }) {
   return (

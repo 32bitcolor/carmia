@@ -1,4 +1,5 @@
-import { messageType, PUBLIC_URL, startDeepLink, startLearnerLaunch, verifyLaunch } from "@/lib/lti";
+import { messageType, startDeepLink, startLearnerLaunch, verifyLaunch } from "@/lib/lti";
+import { PUBLIC_URL } from "@/lib/public-url";
 import { LTI_HEADERS, ltiError, pickerPage } from "@/lib/lti-pages";
 import { loaderHtml } from "@/lib/share-links";
 

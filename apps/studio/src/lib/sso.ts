@@ -4,7 +4,7 @@ import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
 import type { OrgSettings, User } from "@/generated/prisma/client";
 import { rootPrisma } from "./db";
 import { withOrg } from "./org-context";
-import { PUBLIC_URL } from "./mcp/server";
+import { PUBLIC_URL } from "./public-url";
 import { decrypt, encrypt } from "./reviews";
 import { applyProvidedRole, roleForGroups, roleGroups } from "./role-groups";
 

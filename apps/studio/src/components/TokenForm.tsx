@@ -1,17 +1,9 @@
 "use client";
 
-import { Check, Copy, KeyRound } from "lucide-react";
-import { useActionState, useState } from "react";
+import { CopyButton } from "@/components/CopyButton";
+import { KeyRound } from "lucide-react";
+import { useActionState } from "react";
 import { createTokenAction, type TokenState } from "@/app/actions";
-
-function CopyButton({ text }: { text: string }) {
-  const [done, setDone] = useState(false);
-  return (
-    <button type="button" className="btn-ghost h-8 shrink-0 border border-line bg-white px-2.5 text-[12.5px]" onClick={() => (navigator.clipboard.writeText(text), setDone(true))}>
-      {done ? <Check size={14} /> : <Copy size={14} />} {done ? "Copied" : "Copy"}
-    </button>
-  );
-}
 
 export function TokenForm({ mcpUrl }: { mcpUrl: string }) {
   const [state, action, pending] = useActionState<TokenState, FormData>(createTokenAction, undefined);
@@ -53,4 +45,3 @@ export function TokenForm({ mcpUrl }: { mcpUrl: string }) {
   );
 }
 
-export { CopyButton };

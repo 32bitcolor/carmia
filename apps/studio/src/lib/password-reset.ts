@@ -7,6 +7,7 @@ import { withOrg } from "./org-context";
 import { emailConfigured, mailer } from "./notify";
 import { orgSettingsFor, preSignInSettings } from "./org";
 import { passwordAllowed } from "./sso";
+import { PUBLIC_URL } from "./public-url";
 
 /**
  * "Forgot password?": a member asks for a link by email, then chooses a new password. The link works once and
@@ -17,7 +18,6 @@ import { passwordAllowed } from "./sso";
 const TTL_MS = 60 * 60_000;
 /** A new organization's first owner gets a week to choose a password. */
 const SETUP_TTL_MS = 7 * 24 * 60 * 60_000;
-const PUBLIC_URL = (process.env.PUBLIC_URL ?? "http://localhost:3100").replace(/\/$/, "");
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 export const resetUrl = (token: string) => `${PUBLIC_URL}/reset/${token}`;
 export const resetAvailable = () => emailConfigured().ok;

@@ -2,11 +2,11 @@ import "server-only";
 import type { Course } from "@carmia/schema";
 import { zipSync, type Zippable } from "fflate";
 import { webFiles } from "./export";
+import { PUBLIC_URL } from "./public-url";
 
 export type LmsStandard = "scorm12" | "scorm2004" | "xapi" | "cmi5";
 export const LMS_STANDARDS: Record<LmsStandard, string> = { scorm12: "SCORM 1.2", scorm2004: "SCORM 2004", xapi: "xAPI (Tin Can)", cmi5: "cmi5" };
 
-const PUBLIC_URL = (process.env.PUBLIC_URL ?? "http://localhost:3100").replace(/\/$/, "");
 const xml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 const plain = (html = "") => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 /** A stable IRI for the course (xAPI / cmi5 activity id). */

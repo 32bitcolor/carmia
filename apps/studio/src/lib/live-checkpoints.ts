@@ -4,6 +4,7 @@ import { randomInt } from "node:crypto";
 import type { Course } from "@carmia/schema";
 import type { SessionUser } from "./auth";
 import { prisma } from "./db";
+import { PUBLIC_URL } from "./public-url";
 
 /*
  * Live deck checkpoints (gap plan C3). While a Training Deck is presented from the studio, a knowledge
@@ -12,7 +13,6 @@ import { prisma } from "./db";
  * and its answers are kept with the presentation (Analytics → Presented live).
  */
 
-export const PUBLIC_URL = (process.env.PUBLIC_URL ?? "http://localhost:3100").replace(/\/$/, "");
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O, 1/I/L
 const MAX_HOURS = 12;
 /** The deck reports every 30 s while it's on screen; a code stops working a while after the last report. */

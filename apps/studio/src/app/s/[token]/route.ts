@@ -1,6 +1,7 @@
 import { clientIp } from "@/lib/audit";
 import { shareHtml, sharePage, signGuestbook, unlockShareLink } from "@/lib/share-links";
 import { linkRoute } from "@/lib/org-links";
+import { SECURE } from "@/lib/public-url";
 
 /*
  * A share link (Rise's Quick Share): /s/<token>. Public: the token is the credential, plus the link's password
@@ -11,7 +12,6 @@ import { linkRoute } from "@/lib/org-links";
 const HEADERS = { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer" };
 const cookieName = (packageId: string) => `cf_share_${packageId.slice(-10)}`;
 const esc = (s: string) => s.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const secure = (process.env.PUBLIC_URL ?? "").startsWith("https");
 
 function page(title: string, body: string, status = 200) {
   return new Response(
@@ -110,7 +110,7 @@ async function POST_handler(req: Request, { params }: { params: Promise<{ token:
     try {
       const c = await unlockShareLink(token, String(form.get("password") ?? ""), await clientIp());
       // Path=/: the course data and progress calls (/api/live/<token>/…) need it too.
-      return new Response(null, { status: 303, headers: { location: `/s/${token}`, "set-cookie": `${c.name}=${c.value}; Path=/; Max-Age=${30 * 86_400}; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`, "cache-control": "no-store" } });
+      return new Response(null, { status: 303, headers: { location: `/s/${token}`, "set-cookie": `${c.name}=${c.value}; Path=/; Max-Age=${30 * 86_400}; HttpOnly; SameSite=Lax${SECURE ? "; Secure" : ""}`, "cache-control": "no-store" } });
     } catch (e) {
       return passwordForm(first.title, e instanceof Error ? e.message : "Something went wrong. Try again.");
     }
@@ -126,7 +126,7 @@ async function POST_handler(req: Request, { params }: { params: Promise<{ token:
       status: 303,
       headers: {
         location: `/s/${token}`,
-        "set-cookie": `${cookieName(packageId)}=${session}; Path=/s/${token}; Max-Age=${365 * 86_400}; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`,
+        "set-cookie": `${cookieName(packageId)}=${session}; Path=/s/${token}; Max-Age=${365 * 86_400}; HttpOnly; SameSite=Lax${SECURE ? "; Secure" : ""}`,
         "cache-control": "no-store",
       },
     });

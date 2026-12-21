@@ -10,6 +10,7 @@ import { withOrg } from "./org-context";
 import { liveStats, recordAnswers, recordSurveyResponse } from "./live-packages";
 import { readLiveCourse } from "./live-docs";
 import { decrypt, encrypt } from "./reviews";
+import { PUBLIC_URL } from "./public-url";
 
 /*
  * LTI 1.3 (IMS LTI Core 1.3, Deep Linking 2.0, Assignment and Grade Services 2.0, Dynamic Registration 1.0).
@@ -20,7 +21,6 @@ import { decrypt, encrypt } from "./reviews";
  * their progress is kept here (it follows them between devices), and their result goes to the LMS gradebook.
  */
 
-export const PUBLIC_URL = (process.env.PUBLIC_URL ?? "http://localhost:3100").replace(/\/$/, "");
 export const LTI_URLS = {
   login: `${PUBLIC_URL}/api/lti/login`,
   launch: `${PUBLIC_URL}/api/lti/launch`,

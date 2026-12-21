@@ -14,6 +14,7 @@ import { mediaUrls, PLAYER_DIR, rewrite } from "./export";
 import { activityIri, buildManifest, LMS_STANDARDS, type LmsStandard } from "./lms-export";
 import { readLiveCourse } from "./live-docs";
 import { decrypt, encrypt } from "./reviews";
+import { PUBLIC_URL } from "./public-url";
 
 /*
  * Live packages (Rise calls them connected packages): the LMS gets a tiny
@@ -23,7 +24,6 @@ import { decrypt, encrypt } from "./reviews";
  * Updating the course is "Publish update"; nothing is re-uploaded to the LMS.
  */
 
-const PUBLIC_URL = (process.env.PUBLIC_URL ?? "http://localhost:3100").replace(/\/$/, "");
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 export const liveCourseUrl = (token: string) => `${PUBLIC_URL}/api/live/${token}/course`;
 export const liveEventsUrl = (token: string) => `${PUBLIC_URL}/api/live/${token}/events`;

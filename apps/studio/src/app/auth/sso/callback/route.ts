@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { audit } from "@/lib/audit";
 import { startSession } from "@/lib/auth";
-import { PUBLIC_URL } from "@/lib/mcp/server";
+import { PUBLIC_URL } from "@/lib/public-url";
 import { orgSettingsFor } from "@/lib/org";
 import { rootPrisma } from "@/lib/db";
 import { withOrg } from "@/lib/org-context";

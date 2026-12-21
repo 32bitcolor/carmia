@@ -10,8 +10,8 @@ import { prisma } from "./db";
 import { readLiveCourse } from "./live-docs";
 import { orgSettings } from "./org";
 import { audit } from "./audit";
+import { PUBLIC_URL } from "./public-url";
 
-const PUBLIC_URL = (process.env.PUBLIC_URL ?? "http://localhost:3100").replace(/\/$/, "");
 const secret = () => process.env.SESSION_SECRET ?? "";
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 const encKey = () => scryptSync(secret(), "courseforge-review-links", 32);

@@ -3,7 +3,7 @@ import { revokeTokenAction } from "@/app/actions";
 import { AdminShell, ago } from "@/components/admin/AdminShell";
 import { LtiUrl } from "@/components/admin/LtiForms";
 import { GatewayClientForm } from "@/components/admin/SsoForms";
-import { PUBLIC_URL } from "@/lib/mcp/server";
+import { PUBLIC_URL } from "@/lib/public-url";
 import { deleteGatewayClientAction } from "../sso-actions";
 import { requireOwner } from "@/lib/auth";
 import { prisma, rootPrisma } from "@/lib/db";

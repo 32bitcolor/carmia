@@ -6,7 +6,7 @@ import { revokeSessions } from "./auth";
 import { prisma, rootPrisma } from "./db";
 import { accountIsOnlyHere, addMembership, memberOf, otherOwners } from "./members";
 import { activeOrgId } from "./org-context";
-import { PUBLIC_URL } from "./mcp/server";
+import { PUBLIC_URL } from "./public-url";
 import { orgSettings, updateOrgSettings } from "./org";
 import { applyProvidedRole, hasRoleGroups, roleForGroups, roleGroups } from "./role-groups";
 

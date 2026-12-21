@@ -6,6 +6,7 @@ import { rootPrisma } from "./db";
 import { emailConfigured, mailer } from "./notify";
 import { withOrg } from "./org-context";
 import { issueSetupLink } from "./password-reset";
+import { PUBLIC_URL } from "./public-url";
 
 /**
  * Organizations on a shared install (web.carmia.io), all under one address (docs/research/hosted-orgs-plan.md).
@@ -16,7 +17,6 @@ import { issueSetupLink } from "./password-reset";
  * organizations means more servers.
  */
 
-const PUBLIC_URL = (process.env.PUBLIC_URL ?? "http://localhost:3100").replace(/\/$/, "");
 const RESERVED = new Set(
   ["default", "admin", "root", "api", "app", "www", "help", "support", "billing", "login", "signup", "auth", "sso", "carmia", "courseforge", "system", "operator", "internal", "test", ...(process.env.ORG_RESERVED ?? "").split(",").map((s) => s.trim().toLowerCase())].filter(Boolean),
 );

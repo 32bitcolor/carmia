@@ -10,6 +10,7 @@ import { clientIpFrom } from "./client-ip";
 import { rootPrisma } from "./db";
 import { setRequestOrgResolver } from "./org-context";
 import { orgSettingsFor } from "./org";
+import { SECURE } from "./public-url";
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 const COOKIE = "cf_session";
@@ -99,7 +100,7 @@ export async function startSession(userId: string, opts: { orgId?: string | null
     },
   });
   const token = await new SignJWT({ sid: session.id }).setProtectedHeader({ alg: "HS256" }).setSubject(userId).setIssuedAt().setExpirationTime(`${days * 86_400}s`).sign(key("SESSION_SECRET"));
-  (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: "lax", secure: (process.env.PUBLIC_URL ?? "").startsWith("https:"), path: "/", maxAge: days * 86_400 });
+  (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: "lax", secure: SECURE, path: "/", maxAge: days * 86_400 });
   await rootPrisma.user.update({ where: { id: userId }, data: { lastActiveAt: new Date() } });
   return orgId;
 }

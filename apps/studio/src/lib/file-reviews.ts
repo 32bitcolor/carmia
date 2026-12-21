@@ -12,6 +12,7 @@ import { hashPassword, verifyPassword } from "./auth";
 import { prisma } from "./db";
 import { orgSettings } from "./org";
 import { decrypt, encrypt } from "./reviews";
+import { PUBLIC_URL } from "./public-url";
 
 /**
  * File review (Review 360's uploaded-file review): share a video, PDF or image on its own and collect
@@ -24,7 +25,6 @@ import { decrypt, encrypt } from "./reviews";
  * Files live in data/assets/review/, outside /assets/, so they're only served through the review.
  */
 
-const PUBLIC_URL = (process.env.PUBLIC_URL ?? "http://localhost:3100").replace(/\/$/, "");
 const secret = () => process.env.SESSION_SECRET ?? "";
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 export const REVIEW_DIR = join(/* turbopackIgnore: true */ ASSET_DIR, "review");

@@ -9,6 +9,7 @@ import { liveCourseUrl, liveEventsUrl, liveStats, type LiveStats } from "./live-
 import { readLiveCourse } from "./live-docs";
 import { decrypt, encrypt } from "./reviews";
 import { passCookieName, passOk, unlock } from "./share-pass";
+import { PUBLIC_URL } from "./public-url";
 
 /*
  * Share links (Rise's Quick Share): a public web link to the published course, built on live packages
@@ -18,7 +19,6 @@ import { passCookieName, passOk, unlock } from "./share-pass";
  * they're deleted with the link.
  */
 
-const PUBLIC_URL = (process.env.PUBLIC_URL ?? "http://localhost:3100").replace(/\/$/, "");
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 export const shareUrl = (token: string) => `${PUBLIC_URL}/s/${token}`;
 export const GUESTBOOK = ["off", "name", "email"] as const;

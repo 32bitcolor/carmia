@@ -2,7 +2,7 @@
 
 import { Terminal } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { CopyButton } from "./TokenForm";
+import { CopyButton } from "./CopyButton";
 
 /** A command or config snippet with a Copy button. */
 function Snippet({ code, label }: { code: string; label: string }) {

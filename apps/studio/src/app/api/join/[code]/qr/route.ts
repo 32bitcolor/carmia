@@ -1,5 +1,6 @@
 import QRCode from "qrcode";
-import { normalizeCode, PUBLIC_URL } from "@/lib/live-checkpoints";
+import { normalizeCode } from "@/lib/live-checkpoints";
+import { PUBLIC_URL } from "@/lib/public-url";
 import { linkRoute } from "@/lib/org-links";
 
 /** Public: a QR code (SVG) for /join/<code>, shown on the presenter's screen. */
