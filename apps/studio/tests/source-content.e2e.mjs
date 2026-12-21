@@ -50,7 +50,7 @@ const other = await call("create_course", { title: `${title} other`, lessons: [{
 try {
 // Upload in the editor.
 await page.goto(`${base}/courses/${course.id}`);
-await page.getByRole("button", { name: "More" }).last().click();
+await page.getByRole("button", { name: "More", exact: true }).last().click();
 await page.getByRole("menuitem", { name: "Source content" }).click();
 const dialog = page.getByRole("dialog", { name: "Source content" });
 await dialog.getByText("No source content yet.").waitFor();

@@ -38,7 +38,7 @@ const kits = []; // made by this run, deleted at the end
 const deleteKit = async (id) => {
   await page.goto(`${base}/brand/${id}`);
   page.once("dialog", (d) => d.accept());
-  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("button", { name: "Delete kit" }).click();
   await page.waitForURL(base + "/brand");
 };

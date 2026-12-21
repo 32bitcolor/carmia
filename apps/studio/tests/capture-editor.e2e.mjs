@@ -168,7 +168,7 @@ check((await frame.locator("[contenteditable]").count()) === 0, "nothing is left
 
 // Hide via More.
 await frame.locator(`[data-cf="${PROMO}"]`).click();
-await page.getByRole("button", { name: "More" }).click();
+await page.getByRole("button", { name: "More", exact: true }).click();
 await page.getByRole("menuitem", { name: "Hide" }).click();
 check(!(await frame.locator(`[data-cf="${PROMO}"]`).isVisible()), "Hide hides the banner");
 
@@ -247,13 +247,13 @@ check((await frame.locator(`[data-cf="${TITLE}"]`).textContent()) === "Users" &&
 // Someone restores a version elsewhere while this editor has a draft: the next save is refused, and the
 // editor offers to move the changes onto the new version.
 await frame.locator(`[data-cf="${PROMO}"]`).click();
-await page.getByRole("button", { name: "More" }).click();
+await page.getByRole("button", { name: "More", exact: true }).click();
 await page.getByRole("menuitem", { name: "Hide" }).click();
 await page.getByText("Draft saved").waitFor({ timeout: 10_000 });
 const elsewhere = await page.evaluate(async (u) => (await fetch(u, { method: "POST" })).json(), `/api/captures/${capId}/versions/2/restore`);
 check(elsewhere.version === 4, "a restore elsewhere made version 4", JSON.stringify(elsewhere));
 await frame.locator(`[data-cf="${TITLE}"]`).click();
-await page.getByRole("button", { name: "More" }).click();
+await page.getByRole("button", { name: "More", exact: true }).click();
 await page.getByRole("menuitem", { name: "Blur" }).click().catch(() => {});
 if (await page.getByRole("button", { name: "Blur anyway" }).isVisible()) await page.getByRole("button", { name: "Blur anyway" }).click();
 await page.getByLabel("Amount").fill("4");
@@ -269,7 +269,7 @@ await page.getByRole("button", { name: "Close Blur" }).click().catch(() => {});
 /* ------------------------------------------------------------------ more edits (live preview; not published) */
 const cell = frame.locator("tbody tr").first().locator("td").nth(1);
 await cell.click();
-await page.getByRole("button", { name: "More" }).click();
+await page.getByRole("button", { name: "More", exact: true }).click();
 await page.getByRole("menuitem", { name: "Redact" }).click();
 {
   const t = (await cell.textContent()) ?? "";
@@ -278,10 +278,10 @@ await page.getByRole("menuitem", { name: "Redact" }).click();
 await page.getByRole("button", { name: "Undo" }).first().click();
 check((await cell.textContent()) === "jane.doe@acme.example", "the toast's Undo brings it back");
 await frame.locator(`[data-cf="${cfOf('id="add"')}"]`).click();
-await page.getByRole("button", { name: "More" }).click();
+await page.getByRole("button", { name: "More", exact: true }).click();
 await page.getByRole("menuitem", { name: "Duplicate" }).click();
 check((await frame.locator("button", { hasText: "Add user" }).count()) === 2, "Duplicate copies the element");
-await page.getByRole("button", { name: "More" }).click();
+await page.getByRole("button", { name: "More", exact: true }).click();
 await page.getByRole("menuitem", { name: "Delete element" }).click();
 check((await frame.locator("button", { hasText: "Add user" }).count()) === 1, "Delete element removes it");
 await page.keyboard.press("Escape");

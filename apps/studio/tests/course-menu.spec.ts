@@ -95,7 +95,7 @@ test("the editor's top bar fits at every width; tools and narrow-window actions 
     });
     expect(cut, `cut off at ${width}px`).toEqual([]);
     // Every action stays reachable: on the bar, or in More.
-    const more = page.getByRole("button", { name: "More" });
+    const more = page.getByRole("button", { name: "More", exact: true });
     if (width < 768) {
       await more.click();
       const menu = page.getByRole("menu", { name: "More" });
@@ -113,7 +113,7 @@ test("the editor's top bar fits at every width; tools and narrow-window actions 
     await expect(page.locator("header").getByRole("button", { name: "Preview" })).toBeVisible();
   }
   // The More menu works: Comments opens the comments panel.
-  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("menuitem", { name: "Comments" }).click();
   await expect(page.getByRole("button", { name: "Comments" }).first()).toBeAttached();
 });

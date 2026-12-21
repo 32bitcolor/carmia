@@ -105,7 +105,7 @@ test("Theme mode on a phone switches between settings and preview", async ({ pag
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await newCourse(page);
-  await page.getByRole("button", { name: "More" }).first().click();
+  await page.getByRole("button", { name: "More", exact: true }).first().click();
   await page.getByRole("menuitem", { name: "Theme", exact: true }).click();
   const dlg = page.getByRole("dialog", { name: "Theme" });
   await expect(dlg.getByRole("tab", { name: "Settings" })).toHaveAttribute("aria-selected", "true");

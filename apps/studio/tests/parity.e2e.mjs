@@ -52,7 +52,7 @@ const undone = await p.locator('[data-cf-block="list"] li').allTextContents();
 log("2 after undo:", undone.filter((t) => /talk|meeting/.test(t)).join(" | "));
 
 // 2b. Snapshots: save one, change the course, restore it (an automatic snapshot of the current version is kept).
-await p.getByRole("button", { name: "More" }).last().click();
+await p.getByRole("button", { name: "More", exact: true }).last().click();
 await p.getByRole("menuitem", { name: "Snapshots" }).click();
 const sd = p.getByRole("dialog", { name: "Snapshots" });
 await sd.getByLabel("Name this version").fill("Before replace");
@@ -70,7 +70,7 @@ await dlg.getByLabel("Replace with").fill("Changed later");
 await dlg.getByRole("button", { name: "Replace all" }).click();
 await p.keyboard.press("Escape");
 await p.locator('[data-cf-block="list"] li', { hasText: "Changed later" }).waitFor();
-await p.getByRole("button", { name: "More" }).last().click();
+await p.getByRole("button", { name: "More", exact: true }).last().click();
 await p.getByRole("menuitem", { name: "Snapshots" }).click();
 await sd.getByRole("button", { name: "Restore Before replace" }).click();
 await sd.getByRole("button", { name: "Restore", exact: true }).click();
