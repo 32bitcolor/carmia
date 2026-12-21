@@ -1,6 +1,6 @@
 ---
 title: Self-hosting Carmia
-summary: Install with one command, HTTPS, configuration, first-run setup, upgrades, backups and what runs where.
+summary: Install with one command, first-run setup, email, upgrades, backups, the carmia command, configuration and what runs where.
 section: Self-hosting
 order: 60
 ---
@@ -9,72 +9,134 @@ Carmia is self-hosted: your courses, uploads and learner-facing exports stay on 
 
 ## What you need
 
-- A Linux machine or virtual machine with **4 GB of memory** (8 GB is comfortable for a team), 2 or more CPU cores and 20 GB of disk.
-- **Docker** with the Compose plugin. If it isn't installed: [docs.docker.com/engine/install](https://docs.docker.com/engine/install/).
+- A Linux machine or virtual machine with an x86-64 (Intel or AMD) processor, **4 GB of memory** (8 GB is comfortable for a team), 2 or more CPU cores and 20 GB of disk. Ubuntu, Debian, Fedora, RHEL-family and most others work.
 - For HTTPS on the internet: a domain name pointing at the machine, with ports 80 and 443 open to it.
+
+Docker isn't needed up front: the installer offers to install it.
 
 ## Install
 
-On a server with a domain (HTTPS is set up automatically):
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/32bitcolor/carmia/main/deploy/selfhost/install.sh | sudo bash -s -- --domain courses.example.com
-```
-
-On a private network, or to try it out (plain HTTP at the machine's address):
+Run this on the server:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/32bitcolor/carmia/main/deploy/selfhost/install.sh | sudo bash
 ```
 
-The installer checks the requirements, generates the secrets, downloads and starts Carmia, and prints a one-time setup link. Everything it needs lives in `/opt/courseforge`.
+The installer:
+
+1. **Checks the machine**: processor, memory, disk, and Docker. If Docker is missing it offers to install it with Docker's official script.
+2. **Asks how people will reach Carmia**: a domain name with automatic HTTPS (a free Let's Encrypt certificate that renews itself), this machine's own address over plain HTTP (a private network, or to try it out), or behind your own HTTPS proxy. For a domain, it checks that ports 80 and 443 are free and that the domain points to this machine, before anything starts.
+3. **Writes the configuration** to `/opt/courseforge/.env`, with generated secrets, readable only by root.
+4. **Downloads and starts Carmia**, waits until it answers, and for a domain, until HTTPS works.
+5. **Offers nightly backups** (02:30, keeping the last 7).
+6. **Prints a one-time setup link.**
+
+It also installs the `carmia` command for everyday tasks (see below).
+
+### Scripted installs
+
+Pass options and `--yes` to answer nothing:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/32bitcolor/carmia/main/deploy/selfhost/install.sh | sudo bash -s -- --domain courses.example.com --backups --yes
+```
 
 | Option | What it does |
 |---|---|
-| `--domain NAME` | Serve `https://NAME` with a free, automatically renewed certificate (Let's Encrypt). |
+| `--domain NAME` | Serve `https://NAME` with a free, automatically renewed certificate. |
 | `--url URL` | Serve at this address instead, such as `http://192.168.1.20` or `http://courses.lan:8080`. |
 | `--port N` | The local HTTP port when not using `--domain` (default 80). |
-| `--dir PATH` | Where to keep the settings (default `/opt/courseforge`). |
+| `--backups`, `--no-backups` | Turn nightly backups on or off. |
+| `--yes` | Ask nothing: use the options and defaults, and install Docker if it's missing. |
+| `--dir PATH` | Where to keep the settings and backups (default `/opt/courseforge`). |
 | `--version TAG` | A specific release instead of the latest. |
-| `--source PATH` | Build from a Carmia checkout instead of downloading images. |
+| `--source PATH` | Build from a Carmia checkout instead of downloading images (also the way to run on ARM64). |
 
-**Behind your own HTTPS proxy** (a load balancer, nginx, Traefik or a Cloudflare Tunnel): pass the public address and a free local port, then point the proxy at that port. For example `--url https://courses.example.com --port 8080`. The proxy must pass websockets through for `/collab`. Carmia takes visitors' addresses from the proxy's `X-Forwarded-For`; a proxy on a private network (a cloud load balancer, a tunnel, nginx on the same machine) is trusted by default, and one with a public address needs listing in `TRUSTED_PROXIES`.
+**Behind your own HTTPS proxy** (a load balancer, nginx, Traefik or a Cloudflare Tunnel): choose option 3, or pass the public address and a free local port, such as `--url https://courses.example.com --port 8080`, then point the proxy at that port. The proxy must pass websockets through for `/collab`. Carmia takes visitors' addresses from the proxy's `X-Forwarded-For`. A proxy on a private network (a cloud load balancer, a tunnel, nginx on the same machine) is trusted by default; one with a public address needs listing in `TRUSTED_PROXIES`.
 
 ## First run
 
-Open the setup link the installer printed (`https://your-host/setup?token=…`) and create the owner account. Setup closes once an owner exists. Then invite people under **Admin → Members**, and connect AI assistants under **AI connections**.
+Open the setup link the installer printed (`https://your-host/setup?token=…`) and create your owner account. Setup then walks you through four short steps. You can skip any of them and come back from the home page, or change anything later in **Admin**.
 
-Lost the link? It's `PUBLIC_URL` plus `/setup?token=` and the `SETUP_TOKEN` from `/opt/courseforge/.env`.
+1. **Organization:** its name, logo and time zone. Optionally, your website's address: Carmia reads its colors, fonts and logo into a [brand kit](/help/themes-and-brand-kits) that new courses start from.
+2. **Email:** shows whether email is set up and sends you a test. If it isn't set up, it gives the two commands to run (see [Email](#email)).
+3. **Team:** add people by email with a role (Editor, Viewer or Owner). Each gets a link to choose their own password, valid for 7 days. The links are emailed if email is set up; otherwise copy them and send them yourself.
+4. **Get started:** add the sample course to see how a finished course is built, and connect an AI assistant (Claude, ChatGPT or Codex).
+
+Lost the setup link? Run `sudo carmia setup-link`. It works until an owner account exists.
+
+## The carmia command
+
+| Command | What it does |
+|---|---|
+| `carmia status` | What's running, the version, free disk and the last backup |
+| `carmia doctor` | Checks the containers, the address, DNS, the HTTPS certificate, email, disk, memory and backups, and says what to fix |
+| `carmia upgrade [VERSION]` | Backs up, then updates to the latest release (or `VERSION`), keeping settings and data |
+| `carmia backup [--keep N]` | Backs up the database, uploads and settings to `/opt/courseforge/backups` |
+| `carmia backups` | Lists the backups |
+| `carmia restore FILE` | Puts a backup back, after backing up what's there now |
+| `carmia logs [SERVICE]` | Follows the logs of `studio`, `collab`, `db`, `edge`, `renderer` or `player` |
+| `carmia set NAME VALUE` | Changes one setting in `.env` and applies it |
+| `carmia edit` | Opens `.env` in your editor, then applies it |
+| `carmia setup-link` | The one-time link that creates the owner account |
+| `carmia restart`, `stop`, `start` | What they say |
+
+Run it with `sudo`.
+
+## Email
+
+Carmia emails invites, password resets, review requests and notifications. Without email everything still works; you pass invite and reset links on yourself. To set it up, use your mail provider's SMTP details:
+
+```bash
+sudo carmia set SMTP_URL 'smtps://USER:PASSWORD@smtp.example.com:465'
+sudo carmia set MAIL_FROM 'Carmia <carmia@yourcompany.com>'
+```
+
+Use `smtps://…:465` for TLS, or `smtp://…:587` for STARTTLS. Write an `@` in a user name as `%40`. Some examples:
+
+- Resend: `smtps://resend:API_KEY@smtp.resend.com:465`
+- Amazon SES: `smtps://SMTP_USER:SMTP_PASSWORD@email-smtp.us-east-1.amazonaws.com:465`
+- Postmark: `smtp://SERVER_TOKEN:SERVER_TOKEN@smtp.postmarkapp.com:587`
+
+Send from an address on a domain your provider has verified. Then send yourself a test from **Admin → Settings → Notifications**, where owners also turn email notifications on or off.
 
 ## Upgrades
 
-Run the install command again. It keeps your settings and data, downloads the new version, applies database migrations and restarts. Check **Admin → Overview** afterwards. `/api/health` reports the running version.
+```bash
+sudo carmia upgrade
+```
+
+It backs up first, downloads the new version, applies database migrations and restarts; settings and data are kept. Check **Admin → Overview** afterwards. `carmia status` and `/api/health` report the running version. (Running the install command again also upgrades.)
 
 **Upgrading from CourseForge (v1.x):** Carmia was called CourseForge until v2.0.0. Run the install command above: it fetches the new `compose.yml`, which pulls the `ghcr.io/32bitcolor/carmia-*` images (the old `courseforge-*` images stop at v1.5.0). Your folder (`/opt/courseforge`), database, uploads and secrets stay exactly where they are, so nothing needs moving. If you set `CF_IMAGE_PREFIX` yourself, change it to `ghcr.io/32bitcolor/carmia`.
 
 ## Backups
 
-Back up the database and the two upload volumes, ideally every night:
+`sudo carmia backup` writes one file, `/opt/courseforge/backups/carmia-<date>.tar`, holding:
 
-```bash
-cd /opt/courseforge
-# The database: courses, members, comments, settings, audit log
-docker compose exec -T db pg_dump -U courseforge courseforge | gzip > courseforge-db-$(date +%F).sql.gz
-# Uploads: images, videos, documents, fonts
-docker run --rm -v courseforge_assets:/data -v "$PWD":/backup alpine tar czf /backup/courseforge-assets-$(date +%F).tgz -C /data .
-# Source content: the reference files attached to courses (kept apart from the public uploads)
-docker run --rm -v courseforge_sources:/data -v "$PWD":/backup alpine tar czf /backup/courseforge-sources-$(date +%F).tgz -C /data .
-```
+- the database (courses, members, comments, settings, the audit log);
+- the uploads (images, videos, documents, fonts);
+- the source content (reference files attached to courses);
+- the settings, including the secrets that sessions, review links and live packages depend on.
 
-Keep a copy of `/opt/courseforge/.env` too: it holds the secrets that sessions, review links and live packages depend on.
+Keep it private, and copy it to another machine: a backup on the same disk doesn't survive the disk. Nightly backups (turned on by the installer, or with `--backups`) keep the last 7.
 
-To restore on a fresh install: install, stop the studio (`docker compose stop studio collab`), load the database (`gunzip -c courseforge-db-….sql.gz | docker compose exec -T db psql -U courseforge courseforge`), unpack the uploads into the `courseforge_assets` and `courseforge_sources` volumes, put back your `.env` values, and run `docker compose up -d`.
+To restore, on the same server or a fresh install: copy the file over, then run `sudo carmia restore carmia-<date>.tar`. It backs up the current data first, then puts back the database, the uploads and the secrets. The server's own address and database password are kept.
 
 Individual courses can also be exported as course files (**Export → Course file**).
 
+## Troubleshooting
+
+Start with `sudo carmia doctor`: it checks everything and says what to fix. Common cases:
+
+- **HTTPS doesn't work:** the domain's DNS must point to the server (an A record), and ports 80 and 443 must reach it from the internet (check the firewall and any cloud security group). The certificate is issued automatically once they do; see `carmia logs edge`.
+- **"Setup link required":** open the full link, including `?token=…`. Run `sudo carmia setup-link` to see it.
+- **Carmia doesn't start:** see `carmia logs studio`. If the machine has less than 4 GB of memory, give it more.
+- **Out of disk:** remove old backups from `/opt/courseforge/backups` (after copying them elsewhere), and unused Docker images with `docker image prune`.
+
 ## Configuration
 
-Settings live in `/opt/courseforge/.env`. Run `docker compose up -d` in that folder after changing them.
+Settings live in `/opt/courseforge/.env`. Change one with `sudo carmia set NAME VALUE`, or edit the file with `sudo carmia edit`; both apply the change.
 
 | Setting | Meaning |
 |---|---|

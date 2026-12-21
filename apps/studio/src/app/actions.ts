@@ -29,6 +29,7 @@ export async function setupAction(_: FormState, form: FormData): Promise<FormSta
   const password = String(form.get("password") ?? "");
   if (!name || !email.includes("@")) return { error: "Enter your name and a valid email." };
   if (password.length < 10) return { error: "Use a password of at least 10 characters." };
+  if (form.has("confirm") && form.get("confirm") !== password) return { error: "The passwords don't match." };
   const user = await rootPrisma.user.create({ data: { name, email, passwordHash: await hashPassword(password) } });
   // The first account owns the install's organization (created by the migration).
   const org = await rootPrisma.organization.findFirst({ orderBy: { createdAt: "asc" } });
@@ -36,7 +37,8 @@ export async function setupAction(_: FormState, form: FormData): Promise<FormSta
   await rootPrisma.membership.create({ data: { orgId: org.id, userId: user.id, role: "OWNER" } });
   await startSession(user.id, { orgId: org.id });
   await withOrg(org.id, () => audit(user, "member.added", { type: "user", id: user.id, label: email }, { role: "OWNER", setup: true }));
-  redirect("/");
+  // Then the first-run setup: organization, email, team, and a first course.
+  redirect("/welcome");
 }
 
 // Failed sign-ins, per email and per client IP (see LoginThrottle). On globalThis: one instance per server.

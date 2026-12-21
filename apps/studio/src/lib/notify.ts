@@ -7,6 +7,7 @@ import { activeMemberWhere } from "./members";
 import { publicUrl, safePostJson } from "./net";
 import { readPreferences } from "./preferences";
 import { NOTIFICATION_KINDS, type NotificationKind } from "./notification-kinds";
+import { PUBLIC_URL } from "./public-url";
 
 /**
  * Notifications: every event is stored in the app (sidebar Notifications), emailed to each person
@@ -16,7 +17,6 @@ import { NOTIFICATION_KINDS, type NotificationKind } from "./notification-kinds"
 
 export { NOTIFICATION_KINDS, type NotificationKind };
 
-const PUBLIC_URL = (process.env.PUBLIC_URL ?? "http://localhost:3100").replace(/\/$/, "");
 export type Notice = { kind: NotificationKind; title: string; body?: string; href?: string };
 
 /** SMTP_URL (smtp://user:pass@host:587, smtps://… for TLS) and MAIL_FROM come from the server environment. */
@@ -33,18 +33,20 @@ export function mailer(): Transporter {
 const absolute = (href?: string) => (href ? (/^https?:/.test(href) ? href : `${PUBLIC_URL}${href}`) : PUBLIC_URL);
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
-export async function sendEmail(to: string, n: Omit<Notice, "kind">, orgName: string) {
+/** `action` is the button's label; `footer` replaces the line about notification settings (for invites). */
+export async function sendEmail(to: string, n: Omit<Notice, "kind">, orgName: string, opts: { action?: string; footer?: string } = {}) {
   const link = absolute(n.href);
+  const footer = opts.footer ?? "Choose which emails you get in Account settings → Notifications.";
   await mailer().sendMail({
     from: process.env.MAIL_FROM,
     to,
     subject: n.title,
-    text: `${n.body ? `${n.body}\n\n` : ""}Open it: ${link}\n\n— ${orgName} (Carmia). Choose which emails you get in Account settings → Notifications.`,
+    text: `${n.body ? `${n.body}\n\n` : ""}${opts.action ?? "Open it"}: ${link}\n\n— ${orgName} (Carmia). ${footer}`,
     html: `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.5;color:#1c1d22;max-width:560px">
 <p style="font-size:17px;font-weight:600;margin:0 0 8px">${esc(n.title)}</p>
 ${n.body ? `<p style="margin:0 0 16px">${esc(n.body)}</p>` : ""}
-<p style="margin:0 0 24px"><a href="${esc(link)}" style="display:inline-block;background:#1f4fd8;color:#fff;text-decoration:none;padding:9px 16px;border-radius:8px;font-weight:600">Open in Carmia</a></p>
-<p style="font-size:12.5px;color:#5c5f6a;margin:0">${esc(orgName)} · Choose which emails you get in Account settings → Notifications.</p></div>`,
+<p style="margin:0 0 24px"><a href="${esc(link)}" style="display:inline-block;background:#1a7a72;color:#fff;text-decoration:none;padding:9px 16px;border-radius:8px;font-weight:600">${esc(opts.action ?? "Open in Carmia")}</a></p>
+<p style="font-size:12.5px;color:#5c5f6a;margin:0">${esc(orgName)} · ${esc(footer)}</p></div>`,
   });
 }
 

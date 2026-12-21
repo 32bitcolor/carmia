@@ -285,13 +285,15 @@ Assistants act as you, with your role and permissions. Their edits go through th
 
 ## Install
 
-On a Linux server with Docker (HTTPS is set up automatically for your domain):
+On any Linux server (4 GB of memory, x86-64), run:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/32bitcolor/carmia/main/deploy/selfhost/install.sh | sudo bash -s -- --domain courses.example.com
+curl -fsSL https://raw.githubusercontent.com/32bitcolor/carmia/main/deploy/selfhost/install.sh | sudo bash
 ```
 
-Leave out `--domain` to run on the machine's address over plain HTTP. Run the same command again to upgrade. See [Self-hosting](docs/help/self-hosting.md) for options, backups and configuration.
+It checks the machine (and installs Docker if you want), asks whether to serve a domain with automatic HTTPS or the machine's own address, checks DNS and ports, starts Carmia and offers nightly backups. Then it prints a setup link. Open it to create your owner account and walk through four short steps: your organization and brand, email, your team, and a sample course or an AI assistant.
+
+Afterwards, `sudo carmia status`, `carmia upgrade`, `carmia backup` and `carmia doctor` cover everyday running. See [Self-hosting](docs/help/self-hosting.md) for scripted installs, email, backups and configuration.
 
 ## Repository
 
@@ -310,7 +312,7 @@ Leave out `--domain` to run on the machine's address over plain HTTP. Run the sa
 | `apps/collab` | Real-time collaboration server (Hocuspocus) | AGPL-3.0 |
 | `apps/renderer` | Headless Chromium: lesson screenshots, screen capture and brand scraping | AGPL-3.0 |
 | `docs/` | Help center and docs (`docs/help`), design and motion specs, research and plan, ADRs | — |
-| `deploy/selfhost` | The one-line installer, compose file and Caddy edge for self-hosting | — |
+| `deploy/selfhost` | The one-line installer, the `carmia` command, compose file and Caddy edge for self-hosting | — |
 | `examples/` | The golden sample course (visual tests) and the showcase demo course | — |
 
 Everything that ships inside an exported course is MIT, so exported courses carry no copyleft obligations into an LMS. The authoring studio and server are AGPL-3.0 (root `LICENSE`).

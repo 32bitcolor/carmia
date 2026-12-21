@@ -786,6 +786,8 @@ model OrgSettings {
   org                       Organization @relation(fields: [id], references: [id], onDelete: Cascade)
   name                      String       @default("Carmia")
   logoSrc                   String?
+  /// When the owner finished (or skipped) the first-run setup at /welcome. Null: the home page offers to finish it.
+  setupCompletedAt          DateTime?
   /// Who can see a new course: PRIVATE (Rise-style: the author, plus sharing and team folders) or ORG (everyone).
   defaultVisibility         Visibility   @default(PRIVATE)
   /// Security

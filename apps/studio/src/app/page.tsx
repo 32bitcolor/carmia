@@ -1,5 +1,5 @@
 import { ShowActiveTab } from "@/components/ShowActiveTab";
-import { BookOpen, Building2, ChevronRight, Folder, FolderLock, Languages, Lock, MessageSquareText, Radio, SearchX, Users } from "lucide-react";
+import { BookOpen, Building2, ChevronRight, Folder, FolderLock, Languages, Lock, MessageSquareText, Radio, SearchX, Sparkles, Users } from "lucide-react";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { CourseFilters } from "@/components/CourseFilters";
@@ -11,6 +11,7 @@ import { folderLevel } from "@/lib/access-rules";
 import { requireUser, type SessionUser } from "@/lib/auth";
 import { listLibrary, relative, TRASH_DAYS, type LibraryCourse, type LibraryFolder, type LibraryQuery, type LibraryView } from "@/lib/course-library";
 import { prisma } from "@/lib/db";
+import { orgSettings } from "@/lib/org";
 import { TEMPLATES } from "@/lib/templates";
 
 export const metadata = { title: "Courses" };
@@ -149,10 +150,22 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     return s ? `/?${s}` : "/";
   };
   const nothing = courses.length === 0 && folders.length === 0;
+  // Owners who haven't finished (or skipped) first-run setup are offered it.
+  const setupPending = user.role === "OWNER" && !(await orgSettings()).setupCompletedAt;
 
   return (
     <AppShell user={user} active="courses">
       <main className="mx-auto max-w-6xl px-6 py-8 lg:py-10">
+        {setupPending && (
+          <Link href="/welcome" className="card mb-6 flex items-center gap-3 px-4 py-3 text-sm transition hover:border-accent">
+            <Sparkles size={18} className="shrink-0 text-accent" aria-hidden />
+            <span className="min-w-0 flex-1">
+              <strong className="font-semibold">Finish setting up Carmia</strong>
+              <span className="text-ink-3"> · your organization&apos;s name and brand, email, and your team</span>
+            </span>
+            <ChevronRight size={16} className="shrink-0 text-ink-3" aria-hidden />
+          </Link>
+        )}
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <div className="min-w-0">
             {folder ? (

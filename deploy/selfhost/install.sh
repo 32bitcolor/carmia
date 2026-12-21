@@ -1,82 +1,202 @@
 #!/usr/bin/env bash
-# Install or upgrade Carmia with Docker.
+# Install or upgrade Carmia, self-hosted with Docker.
 #
-#   curl -fsSL https://raw.githubusercontent.com/32bitcolor/carmia/main/deploy/selfhost/install.sh | bash -s -- --domain courses.example.com
+#   curl -fsSL https://raw.githubusercontent.com/32bitcolor/carmia/main/deploy/selfhost/install.sh | sudo bash
 #
-# Options:
-#   --domain NAME    Serve https://NAME with an automatic certificate (ports 80 and 443 must reach this machine,
-#                    and NAME's DNS must point here).
-#   --url URL        Serve on a plain address instead, e.g. http://192.168.1.20 or http://courses.lan:8080
-#                    (the default is http://<this machine's IP>). Use this behind your own HTTPS proxy too:
-#                    pass the public https URL and --port for the local port.
+# Run without options in a terminal and it asks a few questions. For scripted installs, pass options:
+#
+#   --domain NAME    Serve https://NAME with an automatic certificate (NAME's DNS must point here, and
+#                    ports 80 and 443 must reach this machine).
+#   --url URL        Serve at a plain address instead, e.g. http://192.168.1.20 or http://courses.lan:8080
+#                    (default: http://<this machine's address>). Behind your own HTTPS proxy, pass the public
+#                    https URL and --port for the local port.
 #   --port N         Local HTTP port when not using --domain (default 80).
-#   --dir PATH       Where to keep Carmia's settings (default /opt/courseforge).
+#   --dir PATH       Where Carmia keeps its settings and backups (default /opt/courseforge).
 #   --version TAG    Image version (default latest).
 #   --source PATH    Build the images from a Carmia checkout instead of downloading them.
+#   --backups        Back up every night at 02:30 (keeps 7). --no-backups to skip. Default: ask (yes).
+#   --yes, -y        Don't ask anything: use the options given and the defaults, and install Docker if needed.
 #
-# Run it again to upgrade: settings and data are kept.
+# Run it again to upgrade: settings and data are kept. Afterwards, `carmia help` lists the everyday commands.
 set -euo pipefail
 
-DOMAIN="" URL="" PORT="80" DIR="/opt/courseforge" VERSION="latest" SOURCE=""
+DOMAIN="" URL="" PORT="" DIR="/opt/courseforge" VERSION="latest" SOURCE="" BACKUPS="" YES=""
 BASE_URL="${CF_BASE_URL:-https://raw.githubusercontent.com/32bitcolor/carmia/main/deploy/selfhost}"
 while [ $# -gt 0 ]; do
   case "$1" in
-    --domain) DOMAIN="$2"; shift 2 ;;
+    --domain) DOMAIN="${2,,}"; shift 2 ;;
     --url) URL="${2%/}"; shift 2 ;;
     --port) PORT="$2"; shift 2 ;;
     --dir) DIR="$2"; shift 2 ;;
     --version) VERSION="$2"; shift 2 ;;
     --source) SOURCE="$(cd "$2" && pwd)"; shift 2 ;;
-    -h|--help) sed -n '2,20p' "$0" 2>/dev/null || true; exit 0 ;;
+    --backups) BACKUPS=yes; shift ;;
+    --no-backups) BACKUPS=no; shift ;;
+    -y|--yes) YES=1; shift ;;
+    -h|--help) sed -n '2,22p' "$0" 2>/dev/null || echo "See https://github.com/32bitcolor/carmia/blob/main/docs/help/self-hosting.md"; exit 0 ;;
     *) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
   esac
 done
 
-say() { printf '\033[1m%s\033[0m\n' "$*"; }
-die() { printf '\033[31mError:\033[0m %s\n' "$*" >&2; exit 1; }
+# --- Output ----------------------------------------------------------------
+if [ -t 1 ]; then B=$'\033[1m' D=$'\033[2m' G=$'\033[32m' Y=$'\033[33m' R=$'\033[31m' T=$'\033[36m' N=$'\033[0m'; else B="" D="" G="" Y="" R="" T="" N=""; fi
+STEP=0 STEPS=6
+step() { STEP=$((STEP + 1)); printf '\n%s[%d/%d] %s%s\n' "$B" "$STEP" "$STEPS" "$*" "$N"; }
+ok() { printf '  %s✓%s %s\n' "$G" "$N" "$*"; }
+warn() { printf '  %s!%s %s\n' "$Y" "$N" "$*"; }
+info() { printf '  %s%s%s\n' "$D" "$*" "$N"; }
+die() { printf '\n%s✗ %s%s\n' "$R" "$*" "$N" >&2; [ -n "${2:-}" ] && printf '  %s\n' "$2" >&2; exit 1; }
 
-# --- Requirements ---------------------------------------------------------
-command -v docker >/dev/null 2>&1 || die "Docker isn't installed. Install it first: https://docs.docker.com/engine/install/ (or: curl -fsSL https://get.docker.com | sh)"
-docker compose version >/dev/null 2>&1 || die "Docker Compose v2 isn't available ('docker compose'). Update Docker, or install the compose plugin."
-docker info >/dev/null 2>&1 || die "Can't talk to Docker. Run this as root, or as a user in the 'docker' group."
-command -v openssl >/dev/null 2>&1 || die "openssl is needed to generate secrets."
-MEM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0)
-[ "$MEM_MB" -gt 0 ] && [ "$MEM_MB" -lt 3500 ] && echo "Note: Carmia needs about 4 GB of memory; this machine has ${MEM_MB} MB."
-
-mkdir -p "$DIR"
-cd "$DIR"
-
-# --- Files ----------------------------------------------------------------
-fetch() {
-  if [ -n "$SOURCE" ]; then cp "$SOURCE/deploy/selfhost/$1" "$1"
-  else curl -fsSL "$BASE_URL/$1" -o "$1.new" && mv "$1.new" "$1"; fi
+# Questions come from the terminal even when this script arrives through a pipe (curl … | bash).
+ASK=""
+if [ -z "$YES" ] && { [ -t 0 ] || { [ -r /dev/tty ] && (: < /dev/tty) 2>/dev/null; }; }; then ASK=1; fi
+ask() { # ask VAR "Question" default
+  local answer=""
+  printf '  %s?%s %s %s[%s]%s ' "$T" "$N" "$2" "$D" "$3" "$N"
+  read -r answer < /dev/tty || true
+  printf -v "$1" '%s' "${answer:-$3}"
 }
-say "Getting Carmia's configuration…"
-fetch compose.yml
-fetch Caddyfile
-[ -n "$SOURCE" ] && fetch compose.build.yml
+yes_no() { # yes_no "Question" Y|N → 0 for yes
+  local a; ask a "$1" "$([ "$2" = Y ] && echo Y/n || echo y/N)"
+  case "${a,,}" in y|yes) return 0 ;; n|no) return 1 ;; *) [ "$2" = Y ] ;; esac
+}
 
-# --- Settings (kept on upgrade) -------------------------------------------
-secret() { openssl rand -hex 32; }
-if [ -f .env ]; then
-  say "Upgrading the existing installation in $DIR (settings kept)."
-  set -a; . ./.env; set +a
+printf '%sCarmia%s · open-source course authoring\n' "$B" "$N"
+UPGRADE=""; [ -f "$DIR/.env" ] && UPGRADE=1
+# An installation built from source keeps building from there.
+if [ -n "$UPGRADE" ] && [ -z "$SOURCE" ]; then SOURCE=$(sed -n 's/^CF_SOURCE=//p' "$DIR/.env" | tail -1); [ -d "$SOURCE" ] || SOURCE=""; fi
+
+# --- 1. This machine ---------------------------------------------------------
+step "Checking this machine"
+[ "$(uname -s)" = Linux ] || die "Carmia's installer runs on Linux." "On macOS or Windows, run it inside a Linux virtual machine."
+if [ "$(id -u)" != 0 ]; then
+  die "Run the installer as root." "Add sudo: curl -fsSL https://raw.githubusercontent.com/32bitcolor/carmia/main/deploy/selfhost/install.sh | sudo bash"
+fi
+ARCH=$(uname -m)
+case "$ARCH" in
+  x86_64|amd64) ok "Processor: $ARCH" ;;
+  aarch64|arm64)
+    if [ -z "$SOURCE" ]; then
+      die "Carmia's published images are for x86-64 (Intel and AMD) processors; this one is $ARCH." \
+        "Build them here instead: git clone https://github.com/32bitcolor/carmia && sudo bash carmia/deploy/selfhost/install.sh --source carmia"
+    fi
+    ok "Processor: $ARCH (building from source)" ;;
+  *) die "Unsupported processor: $ARCH." "Carmia runs on x86-64 (and ARM64 when built from source)." ;;
+esac
+MEM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0)
+if [ "$MEM_MB" -ge 3500 ]; then ok "Memory: $((MEM_MB / 1024)) GB"; else warn "Memory: ${MEM_MB} MB. Carmia needs about 4 GB (8 GB is comfortable for a team); it may be slow or stop."; fi
+mkdir -p "$DIR"
+FREE_GB=$(df -Pk "$DIR" | awk 'NR==2 {print int($4/1048576)}')
+if [ "$FREE_GB" -ge 10 ]; then ok "Disk: $FREE_GB GB free in $DIR"; else warn "Disk: only $FREE_GB GB free in $DIR. Carmia needs about 5 GB, plus room for uploads and backups."; fi
+command -v curl >/dev/null 2>&1 || die "curl is needed." "Install it with your package manager (apt install curl, dnf install curl)."
+command -v openssl >/dev/null 2>&1 || die "openssl is needed to generate secrets." "Install it with your package manager (apt install openssl)."
+
+# Docker: offered when it's missing.
+if ! command -v docker >/dev/null 2>&1; then
+  warn "Docker isn't installed."
+  if [ -n "$YES" ] || { [ -n "$ASK" ] && yes_no "Install Docker now, with Docker's official script (get.docker.com)?" Y; }; then
+    [ "$(id -u)" = 0 ] || die "Installing Docker needs root." "Run the installer with sudo."
+    info "Installing Docker (a minute or two)…"
+    curl -fsSL https://get.docker.com | sh >/tmp/carmia-docker-install.log 2>&1 \
+      || die "Docker didn't install." "See /tmp/carmia-docker-install.log, or install it yourself: https://docs.docker.com/engine/install/"
+    command -v systemctl >/dev/null 2>&1 && systemctl enable --now docker >/dev/null 2>&1 || true
+    ok "Docker installed"
+  else
+    die "Docker is needed." "Install it (https://docs.docker.com/engine/install/ or: curl -fsSL https://get.docker.com | sh), then run this again."
+  fi
+fi
+docker compose version >/dev/null 2>&1 || die "Docker Compose v2 ('docker compose') isn't available." "Update Docker, or install the docker-compose-plugin package."
+docker info >/dev/null 2>&1 || die "Can't talk to Docker." "Is it running? (systemctl start docker) Run the installer as root or as a member of the 'docker' group."
+ok "Docker $(docker version --format '{{.Server.Version}}' 2>/dev/null) with Compose $(docker compose version --short 2>/dev/null)"
+
+# --- 2. Where Carmia lives ---------------------------------------------------------
+step "$([ -n "$UPGRADE" ] && echo "Your settings" || echo "Choosing Carmia's address")"
+IP=$(hostname -I 2>/dev/null | awk '{print $1}'); IP=${IP:-127.0.0.1}
+port_busy() { # port_busy N → 0 if something other than Carmia listens on it
+  command -v ss >/dev/null 2>&1 || return 1
+  ss -Hltn "sport = :$1" 2>/dev/null | grep . >/dev/null || return 1
+  # Carmia's own edge (an upgrade) is fine.
+  docker ps --format '{{.Names}} {{.Ports}}' 2>/dev/null | grep -E "^courseforge-edge" | grep ":$1->" >/dev/null && return 1
+  return 0
+}
+if [ -n "$UPGRADE" ]; then
+  set -a; . "$DIR/.env"; set +a
+  ok "Upgrading the installation in $DIR (settings and data kept)"
+  ok "Address: $PUBLIC_URL"
 else
+  if [ -z "$DOMAIN" ] && [ -z "$URL" ] && [ -n "$ASK" ]; then
+    printf '\n  How will people reach Carmia?\n'
+    printf '    %s1%s  A domain name, with HTTPS set up automatically %s(recommended on the internet)%s\n' "$B" "$N" "$D" "$N"
+    printf '    %s2%s  This machine'"'"'s address, http://%s %s(a private network, or to try it out)%s\n' "$B" "$N" "$IP" "$D" "$N"
+    printf '    %s3%s  Behind my own HTTPS proxy or tunnel\n' "$B" "$N"
+    ask CHOICE "Choose 1, 2 or 3" 1
+    case "$CHOICE" in
+      1) ask DOMAIN "Domain name (its DNS must point to this machine), e.g. courses.example.com" ""
+         DOMAIN="${DOMAIN,,}"; DOMAIN="${DOMAIN#https://}"; DOMAIN="${DOMAIN#http://}"; DOMAIN="${DOMAIN%%/*}"
+         [ -n "$DOMAIN" ] || die "A domain name is needed for option 1." ;;
+      3) ask URL "The public address people will use, e.g. https://courses.example.com" ""
+         URL="${URL%/}"; [ -n "$URL" ] || die "The public address is needed for option 3."
+         ask PORT "The local port your proxy will forward to" 8080 ;;
+      *) ask PORT "Port" 80 ;;
+    esac
+  fi
+  PORT=${PORT:-80}
   if [ -n "$DOMAIN" ]; then
-    PUBLIC_URL="https://$DOMAIN"; CF_SITE="$DOMAIN"
+    [[ "$DOMAIN" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]] || die "\"$DOMAIN\" isn't a domain name." "Give just the name, like courses.example.com."
+    PUBLIC_URL="https://$DOMAIN"; CF_SITE="$DOMAIN"; PORT=80
   else
     # A port in --url is the local port too, unless --port says otherwise.
     if [ -n "$URL" ] && [ "$PORT" = 80 ] && [[ "$URL" =~ ^http://[^/]+:([0-9]+)$ ]]; then PORT="${BASH_REMATCH[1]}"; fi
-    if [ -z "$URL" ]; then
-      IP=$(hostname -I 2>/dev/null | awk '{print $1}'); IP=${IP:-localhost}
-      URL="http://$IP$([ "$PORT" = 80 ] || echo ":$PORT")"
-    fi
+    [[ "$PORT" =~ ^[0-9]+$ ]] && [ "$PORT" -ge 1 ] && [ "$PORT" -le 65535 ] || die "\"$PORT\" isn't a port number."
+    [ -n "$URL" ] || URL="http://$IP$([ "$PORT" = 80 ] || echo ":$PORT")"
+    [[ "$URL" =~ ^https?://[^/]+$ ]] || die "\"$URL\" isn't an address like http://192.168.1.20 or https://courses.example.com."
     PUBLIC_URL="$URL"; CF_SITE=":80"
   fi
+  ok "Address: $PUBLIC_URL"
+fi
+
+# Ports and DNS, so problems show up now rather than as a silent certificate failure later.
+if [ "${CF_SITE:-:80}" = ":80" ]; then
+  if port_busy "${CF_HTTP_PORT:-$PORT}"; then die "Port ${CF_HTTP_PORT:-$PORT} is already in use on this machine." "Stop what's using it (ss -ltnp 'sport = :${CF_HTTP_PORT:-$PORT}'), or choose another port."; fi
+  ok "Port ${CF_HTTP_PORT:-$PORT} is free"
+else
+  for p in 80 443; do port_busy "$p" && die "Port $p is already in use on this machine." "Automatic HTTPS needs ports 80 and 443. Stop what's using it (ss -ltnp 'sport = :$p') and run this again."; done
+  ok "Ports 80 and 443 are free"
+  RESOLVED=$(getent ahosts "$CF_SITE" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ')
+  if [ -z "$RESOLVED" ]; then
+    warn "$CF_SITE doesn't resolve yet. Point its DNS (an A record) at this machine; HTTPS starts working once it does."
+  else
+    PUBLIC_IP=$(curl -fsS -m 5 https://checkip.amazonaws.com 2>/dev/null | tr -d '[:space:]' || true)
+    if [ -n "$PUBLIC_IP" ] && [[ " $RESOLVED " != *" $PUBLIC_IP "* ]] && ! hostname -I 2>/dev/null | tr ' ' '\n' | grep -xF "${RESOLVED%% *}" >/dev/null; then
+      warn "$CF_SITE points to ${RESOLVED% }, but this machine's public address is $PUBLIC_IP."
+      info "If that's not a proxy or load balancer of yours, fix the DNS record: the certificate can't be issued until it points here."
+    else
+      ok "$CF_SITE points here (${RESOLVED% })"
+    fi
+  fi
+fi
+
+# --- 3. Configuration ------------------------------------------------------------
+step "Writing the configuration"
+cd "$DIR"
+fetch() {
+  if [ -n "$SOURCE" ]; then cp "$SOURCE/deploy/selfhost/$1" "$1"
+  else curl -fsSL "$BASE_URL/$1" -o "$1.new" || die "Couldn't download $1." "Check this machine's internet connection, then run this again."; mv "$1.new" "$1"; fi
+}
+fetch compose.yml
+fetch Caddyfile
+fetch carmia
+[ -n "$SOURCE" ] && fetch compose.build.yml
+chmod 755 carmia
+ln -sf "$DIR/carmia" /usr/local/bin/carmia 2>/dev/null && ok "Installed the carmia command" || warn "Couldn't add carmia to /usr/local/bin; run it as $DIR/carmia"
+
+secret() { openssl rand -hex 32; }
+if [ -z "$UPGRADE" ]; then
   case "$PUBLIC_URL" in https://*) WS="wss://${PUBLIC_URL#https://}" ;; *) WS="ws://${PUBLIC_URL#http://}" ;; esac
   umask 077
   cat > .env <<EOF
 # Carmia settings. Keep this file private: it holds the secrets for this installation.
+# After changing anything here, run: carmia restart
 PUBLIC_URL=$PUBLIC_URL
 COLLAB_PUBLIC_URL=$WS/collab
 CF_SITE=$CF_SITE
@@ -88,39 +208,85 @@ SESSION_SECRET=$(secret)
 COLLAB_SECRET=$(secret)
 INTERNAL_SECRET=$(secret)
 SETUP_TOKEN=$(secret)
+
+# Optional: email (invites, password resets, notifications). Examples:
+#   SMTP_URL=smtps://user:password@smtp.example.com:465     MAIL_FROM=Carmia <carmia@example.com>
+SMTP_URL=
+MAIL_FROM=
 EOF
+  umask 022
   set -a; . ./.env; set +a
+  ok "Generated secrets in $DIR/.env (readable only by root)"
+else
+  ok "Kept $DIR/.env"
 fi
 [ "$VERSION" != "latest" ] && sed -i "s/^CF_VERSION=.*/CF_VERSION=$VERSION/" .env
 
 COMPOSE=(docker compose)
 if [ -n "$SOURCE" ]; then
   COMPOSE=(docker compose -f compose.yml -f compose.build.yml)
-  export CF_SOURCE="$SOURCE" GIT_SHA="$(git -C "$SOURCE" rev-parse --short HEAD 2>/dev/null || echo source)"
-  say "Building the images from $SOURCE (this takes a few minutes the first time)…"
-  "${COMPOSE[@]}" build
-else
-  say "Downloading the images…"
-  "${COMPOSE[@]}" pull
+  grep -q '^CF_SOURCE=' .env && sed -i "s|^CF_SOURCE=.*|CF_SOURCE=$SOURCE|" .env || echo "CF_SOURCE=$SOURCE" >> .env
+  GIT_SHA="$(git -C "$SOURCE" rev-parse --short HEAD 2>/dev/null || echo source)"
+  export CF_SOURCE="$SOURCE" GIT_SHA
 fi
 
-say "Starting Carmia…"
-"${COMPOSE[@]}" up -d --remove-orphans
+# --- 4. Images ------------------------------------------------------------------
+if [ -n "$SOURCE" ]; then
+  step "Building Carmia from $SOURCE (10 minutes or so the first time)"
+  "${COMPOSE[@]}" build >/tmp/carmia-build.log 2>&1 || die "The build failed." "See /tmp/carmia-build.log"
+  ok "Built"
+else
+  step "Downloading Carmia ($( [ "${CF_VERSION:-latest}" = latest ] && echo "latest release" || echo "version $CF_VERSION"))"
+  "${COMPOSE[@]}" pull --quiet 2>/tmp/carmia-pull.log || die "Couldn't download the images." "See /tmp/carmia-pull.log. Check the internet connection, or the version (--version)."
+  ok "Downloaded"
+fi
 
-# --- Wait until it answers ------------------------------------------------
-for _ in $(seq 1 90); do
+# --- 5. Start -------------------------------------------------------------------
+step "Starting Carmia"
+"${COMPOSE[@]}" up -d --remove-orphans >/tmp/carmia-up.log 2>&1 || die "Carmia didn't start." "See /tmp/carmia-up.log, and: carmia logs"
+printf '  Waiting for it to answer'
+for _ in $(seq 1 120); do
   if "${COMPOSE[@]}" exec -T studio wget -qO- http://127.0.0.1:3000/api/health >/dev/null 2>&1; then READY=1; break; fi
-  sleep 2
+  printf '.'; sleep 2
 done
-[ "${READY:-}" = 1 ] || die "Carmia didn't come up in 3 minutes. See: cd $DIR && ${COMPOSE[*]} logs studio"
-
 echo
-say "Carmia is running at $PUBLIC_URL"
-if "${COMPOSE[@]}" exec -T db psql -U courseforge -tAc 'select 1 from "User" limit 1' 2>/dev/null | grep -q 1; then
-  echo "Sign in as before."
+[ "${READY:-}" = 1 ] || die "Carmia didn't come up in 4 minutes." "See what happened: carmia logs studio   (and: carmia doctor)"
+ok "Carmia is running ($("${COMPOSE[@]}" exec -T studio wget -qO- http://127.0.0.1:3000/api/health 2>/dev/null | sed -n 's/.*"sha":"\([^"]*\)".*/version \1/p'))"
+if [ "$CF_SITE" != ":80" ]; then
+  printf '  Getting the HTTPS certificate'
+  for _ in $(seq 1 30); do curl -fsS -m 5 "https://$CF_SITE/api/health" >/dev/null 2>&1 && { CERT=1; break; }; printf '.'; sleep 3; done
+  echo
+  if [ "${CERT:-}" = 1 ]; then ok "HTTPS works: $PUBLIC_URL"; else warn "HTTPS isn't answering yet. It starts once $CF_SITE points here and ports 80 and 443 are reachable. Check with: carmia doctor"; fi
+fi
+
+# --- 6. Backups -----------------------------------------------------------------
+step "Backups"
+if [ -z "$BACKUPS" ]; then
+  if [ -f /etc/cron.d/carmia ]; then BACKUPS=keep
+  elif [ -n "$ASK" ]; then yes_no "Back up Carmia every night at 02:30 to $DIR/backups (keeping the last 7)?" Y && BACKUPS=yes || BACKUPS=no
+  else BACKUPS=no; fi
+fi
+case "$BACKUPS" in
+  yes) printf '# Carmia: nightly backup (carmia backup). Remove this file to stop.\n30 2 * * * root %s/carmia backup --keep 7 >>%s/backups/backup.log 2>&1\n' "$DIR" "$DIR" > /etc/cron.d/carmia
+       mkdir -p "$DIR/backups"; chmod 700 "$DIR/backups"; ok "Nightly backups at 02:30 to $DIR/backups (the last 7 kept)" ;;
+  keep) ok "Nightly backups stay on ($DIR/backups)" ;;
+  *) rm -f /etc/cron.d/carmia; info "No automatic backups. Back up any time with: carmia backup" ;;
+esac
+
+# --- Done -----------------------------------------------------------------------
+echo
+printf '%s✓ Carmia is ready at %s%s\n\n' "$G$B" "$PUBLIC_URL" "$N"
+if "${COMPOSE[@]}" exec -T db psql -U courseforge -tAc 'select 1 from "User" limit 1' 2>/dev/null | grep 1 >/dev/null; then
+  echo "  Sign in as before."
 else
-  echo "Create the owner account (only works once):"
-  echo "  $PUBLIC_URL/setup?token=$SETUP_TOKEN"
+  printf '  %sNext:%s open this link to create your owner account and set up your organization:\n\n' "$B" "$N"
+  printf '    %s%s/setup?token=%s%s\n\n' "$T" "$PUBLIC_URL" "$SETUP_TOKEN" "$N"
+  info "The link works once. Lost it? Run: carmia setup-link"
 fi
 echo
-echo "Settings: $DIR/.env   Upgrade: run this installer again   Logs: cd $DIR && ${COMPOSE[*]} logs -f"
+echo "  Everyday commands (carmia help for all):"
+echo "    carmia status      what's running, the version, disk and backups"
+echo "    carmia upgrade     update to the latest release (settings and data kept)"
+echo "    carmia backup      back up now          carmia logs    see what's happening"
+echo "    carmia doctor      check DNS, HTTPS, email and disk if something's wrong"
+echo "  Settings: $DIR/.env (then carmia restart)"

@@ -41,3 +41,6 @@ export async function addMembership(userId: string, role: Role, extra: { ssoSubj
 export async function setRole(userId: string, role: Role) {
   return prisma.membership.updateMany({ where: { userId }, data: { role } });
 }
+
+/** The account with this email, in any organization (emails are unique across the install). */
+export const accountByEmail = (email: string) => rootPrisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
