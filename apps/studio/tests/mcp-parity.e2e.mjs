@@ -12,12 +12,16 @@ const check = (ok, what) => (console.log(`${ok ? "✓" : "✗"} ${what}`), ok ||
 const b = await chromium.launch();
 const page = await (await b.newContext()).newPage();
 await page.goto(base + "/login");
-await page.fill("#email", "owner@courseforge.local");
-await page.fill("#password", "dev-password-123");
+await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local");
+await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123");
 await page.click("button:has-text('Sign in')");
 await page.waitForURL(base + "/");
 await page.goto(base + "/settings/connections");
-await page.fill("#t-name", "MCP parity e2e");
+// Unique names: the test server is shared, so nothing here may collide with someone else's.
+const run = Date.now();
+const tokenName = `MCP parity e2e ${run}`;
+const title = `MCP parity e2e ${run}`;
+await page.fill("#t-name", tokenName);
 await page.click("button:has-text('Create token')");
 const token = await page.locator('[role="status"] code').first().textContent();
 
@@ -49,7 +53,7 @@ check(NEW.every((n) => names.includes(n)), `the server lists the new tools (${NE
 
 const text = (h, body = "<p>Body.</p>") => ({ type: "text", variant: "heading-paragraph", content: { heading: h, body } });
 const created = await call("create_course", {
-  title: "MCP parity e2e",
+  title,
   lessons: [
     { title: "One", blocks: [text("A"), text("B"), text("C")] },
     { title: "Two", blocks: [text("D")] },
@@ -159,7 +163,7 @@ check(await fails("upload_media_from_url", { url: "https://127.0.0.1/a.mp3" }, /
 check(await fails("upload_media_from_url", { url: "http://example.com/a.mp3" }, /./), "upload_media_from_url refuses plain http");
 
 // delete_template
-const saved = await call("save_template", { course_id: courseId, block_ids: [a], name: "MCP parity tmp" });
+const saved = await call("save_template", { course_id: courseId, block_ids: [a], name: `MCP parity tmp ${run}` });
 await call("delete_template", { template_id: saved.id });
 check(!(await call("list_templates")).templates.some((t) => t.id === saved.id), "delete_template");
 check(await fails("delete_template", { template_id: "builtin:opener" }, /can't be deleted/), "delete_template keeps built-ins");
@@ -177,7 +181,10 @@ au = await full();
 check(!au.lessons[0].authorId, "author_id \"\" goes back to every author");
 
 // Clean up.
-await call("delete_course", { course_id: courseId, confirm_title: "MCP parity e2e" });
+await call("delete_course", { course_id: courseId, confirm_title: title });
 await client.close();
+await page.goto(base + "/settings/connections");
+await page.getByRole("button", { name: `Revoke ${tokenName}` }).click();
+await page.getByRole("button", { name: `Revoke ${tokenName}` }).waitFor({ state: "detached" });
 await b.close();
 console.log(failed ? `${failed} check(s) failed` : "all checks passed");
