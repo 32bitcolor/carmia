@@ -121,6 +121,8 @@ try {
   await pick(tabB, 0);
   await tabB.keyboard.press("Control+V");
   await toast(tabB).filter({ hasText: `Pasted 1 block from “${titleA}”` }).waitFor();
+  // The canvas shows a new block a render after the document changes (its drag order follows in an effect).
+  await tabB.waitForFunction((n) => document.querySelectorAll(".ed-blocks > .ed-block").length === n, before + 1, { timeout: 5000 }).catch(() => {});
   check((await count(tabB)) === before + 1, "Ctrl+V in another course's tab pastes it after the selected block");
   check((await tabB.locator(".ed-blocks > .ed-block").nth(1).textContent()).includes("Give SBI feedback"), "the pasted block is the copied one, right after the selection");
   await tabB.keyboard.press("Control+Z");
@@ -142,6 +144,7 @@ try {
   const n0 = await count(tabB);
   await tabB.keyboard.press("Control+X");
   await toast(tabB).filter({ hasText: "Cut 1 block" }).waitFor();
+  await tabB.waitForFunction((n) => document.querySelectorAll(".ed-blocks > .ed-block").length === n, n0 - 1, { timeout: 5000 }).catch(() => {});
   check((await count(tabB)) === n0 - 1, "Ctrl+X cuts the selected block");
   await tabB.keyboard.press("Control+Z");
   await tabB.waitForFunction((n) => document.querySelectorAll(".ed-blocks > .ed-block").length === n, n0);
