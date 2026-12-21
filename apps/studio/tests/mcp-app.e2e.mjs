@@ -18,8 +18,10 @@ const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!o
 const browser = await chromium.launch();
 const page = await (await browser.newContext({ viewport: { width: 1200, height: 1000 } })).newPage();
 page.on("pageerror", (e) => console.log("page error:", String(e)));
-await page.goto(base + "/login"); await page.fill("#email", "owner@courseforge.local"); await page.fill("#password", "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
-await page.goto(base + "/settings/connections"); await page.fill("#t-name", "MCP Apps e2e"); await page.click("button:has-text('Create token')");
+await page.goto(base + "/login"); await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
+await page.goto(base + "/settings/connections"); // Unique names: the test server is shared.
+const run = Date.now(); const tokenName = `MCP Apps e2e ${run}`; const title = `MCP Apps e2e ${run}`;
+await page.fill("#t-name", tokenName); await page.click("button:has-text('Create token')");
 const token = await page.locator('[role="status"] code').first().textContent();
 // The client says it supports MCP Apps (the extension capability from the spec).
 const mcp = new Client({ name: "mcp-apps-e2e-host", version: "1.0.0" }, { capabilities: { extensions: { "io.modelcontextprotocol/ui": { mimeTypes: ["text/html;profile=mcp-app"] } } } });
@@ -47,7 +49,7 @@ check(res.mimeType === "text/html;profile=mcp-app" && res.text.includes("ui/init
 
 /* ------------------------------------------------------------ a course to show */
 const course = await call("create_course", {
-  title: "MCP Apps e2e",
+  title,
   lessons: [
     { title: "Welcome", blocks: [
       { type: "text", variant: "heading-paragraph", content: { heading: "Hello from the preview", body: "<p>This course plays inside the chat.</p>" } },
@@ -61,7 +63,7 @@ const lesson2 = outline.lessons[1].id;
 
 // Text fallback (hosts without MCP Apps) and argument checks.
 const plain = await mcp.callTool({ name: "preview_course", arguments: { course_id: course.id } });
-check(/Showing "MCP Apps e2e" \(2 lessons\)/.test(plain.content[0].text) && plain.content[0].text.includes(`/courses/${course.id}`) && plain.structuredContent?.course_id === course.id, "text result: summary + editor link; structuredContent carries the ids only");
+check(plain.content[0].text.includes(`Showing "${title}" (2 lessons)`) && plain.content[0].text.includes(`/courses/${course.id}`) && plain.structuredContent?.course_id === course.id, "text result: summary + editor link; structuredContent carries the ids only");
 check(JSON.stringify(plain.structuredContent).length < 400, "the full course stays out of the model-visible result");
 const bad = await mcp.callTool({ name: "preview_course", arguments: { course_id: course.id, lesson_id: "nope" } });
 check(bad.isError && /No lesson nope/.test(bad.content[0].text), "an unknown lesson id is refused");
@@ -160,6 +162,8 @@ await page.evaluate(([h]) => window.start(h, { course_id: "x" }, { isError: true
 await app.getByRole("alert").filter({ hasText: "No course with id x." }).waitFor();
 check(true, "an error result is shown in the frame");
 
-await call("delete_course", { course_id: course.id, confirm_title: "MCP Apps e2e" });
-await browser.close();
+await call("delete_course", { course_id: course.id, confirm_title: title });
 await mcp.close();
+await page.goto(base + "/settings/connections"); await page.getByRole("button", { name: `Revoke ${tokenName}` }).click();
+await page.getByRole("button", { name: `Revoke ${tokenName}` }).waitFor({ state: "detached" });
+await browser.close();
