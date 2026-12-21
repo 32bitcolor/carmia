@@ -7,6 +7,7 @@ import { screenCaptureEnabled } from "./features";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cache } from "react";
+import { escapeHtml } from "./escape";
 
 /**
  * The help center: Markdown articles in docs/help (front matter: title,
@@ -66,8 +67,7 @@ const KIND_HELP: Record<string, string> = {
 /* ---------------------------------------------------- developer references */
 
 type JsonSchema = { type?: string | string[]; description?: string; properties?: Record<string, JsonSchema>; items?: JsonSchema; enum?: unknown[]; anyOf?: JsonSchema[]; required?: string[]; default?: unknown; $ref?: string };
-const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const cell = (s: string) => escHtml(s).replace(/\|/g, "\\|").replace(/\n/g, " ");
+const cell = (s: string) => escapeHtml(s).replace(/\|/g, "\\|").replace(/\n/g, " ");
 function typeOf(p: JsonSchema): string {
   if (p.enum) return p.enum.map((v) => `\`${String(v)}\``).join(" \\| ");
   if (p.anyOf) return p.anyOf.map(typeOf).filter((t) => t !== "null").join(" or ");
@@ -88,7 +88,7 @@ function courseFormat(): string {
   const blocks = (Object.keys(BLOCK_CATALOG) as BlockType[])
     .map((t) => {
       const meta = BLOCK_CATALOG[t];
-      return `### ${meta.label} (\`${t}\`)\n\n${escHtml(meta.useWhen)}\n\nVariants: ${Object.keys(meta.variants).map((v) => `\`${v}\``).join(", ")}.\n\n${fieldTable(BLOCK_SCHEMAS[t].shape.content)}`;
+      return `### ${meta.label} (\`${t}\`)\n\n${escapeHtml(meta.useWhen)}\n\nVariants: ${Object.keys(meta.variants).map((v) => `\`${v}\``).join(", ")}.\n\n${fieldTable(BLOCK_SCHEMAS[t].shape.content)}`;
     })
     .join("\n");
   return `## Course\n\n${fieldTable(Course)}\n## Lesson\n\n${fieldTable(Lesson)}\n## Blocks\n\nEvery block has \`id\`, \`type\`, \`variant\` (its layout), \`style\` (surface, spacing, width, entrance) and a \`content\` object whose fields depend on the type:\n\n${blocks}`;
@@ -105,8 +105,8 @@ function mcpTools(): string {
     .map(([name, t]) => {
       const js = t.inputSchema ? (z.toJSONSchema(t.inputSchema, { io: "input", unrepresentable: "any" }) as JsonSchema) : {};
       const req = new Set(js.required ?? []);
-      const args = Object.entries(js.properties ?? {}).map(([k, p]) => `- \`${k}\`${req.has(k) ? "" : " (optional)"}: ${typeOf(p)}${p.description ? `. ${escHtml(p.description)}` : ""}`);
-      return `### \`${name}\`\n\n${t.title ? `**${t.title}.** ` : ""}${escHtml(t.description ?? "")}\n\n${args.length ? args.join("\n") : "No inputs."}\n`;
+      const args = Object.entries(js.properties ?? {}).map(([k, p]) => `- \`${k}\`${req.has(k) ? "" : " (optional)"}: ${typeOf(p)}${p.description ? `. ${escapeHtml(p.description)}` : ""}`);
+      return `### \`${name}\`\n\n${t.title ? `**${t.title}.** ` : ""}${escapeHtml(t.description ?? "")}\n\n${args.length ? args.join("\n") : "No inputs."}\n`;
     })
     .join("\n");
   return mcpToolsCache;
@@ -127,7 +127,7 @@ function render(body: string) {
       },
       // Code can scroll sideways, so keyboard users must be able to focus it (WCAG 2.1.1).
       code({ text, lang }) {
-        const esc = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const esc = escapeHtml(text);
         return `<pre tabindex="0" aria-label="Code${lang ? ` (${lang})` : ""}"><code${lang ? ` class="language-${lang}"` : ""}>${esc}</code></pre>\n`;
       },
       image({ href, text, title }) {

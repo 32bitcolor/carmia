@@ -7,6 +7,7 @@ import { ColorInput, FileInput, useAt } from "../extras";
 import { Auto, AutoAt, Field, ImagePicker, inputCls, ItemList, More, newId, plain, RichInput, Section, Seg, Select, Slider, Switch, TextArea, TextInput, useField, usePanel } from "../kit";
 import { CaptionTracks } from "./media";
 import { QuestionEditor } from "./questions";
+import { escapeHtml } from "@/lib/escape";
 
 /* --------------------------------------------------------- labeled graphic */
 
@@ -211,12 +212,11 @@ export function table() {
   const [paste, setPaste] = useState("");
   const addCol = () => rows.forEach((_, i) => ops.array(["content", "rows", i, "cells"], { insert: "" }));
   const removeCol = (c: number) => rows.forEach((r, i) => c < r.cells.length && ops.array(["content", "rows", i, "cells"], { remove: c }));
-  const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const replace = () => {
     const lines = paste.replace(/\r/g, "").split("\n").filter((l) => l.trim()).slice(0, 60);
     const grid = lines.map((l) => l.split(l.includes("\t") ? "\t" : ",").slice(0, 8));
     const w = Math.max(1, ...grid.map((g) => g.length));
-    ops.set(["content", "rows"], grid.map((g) => ({ id: newId(), cells: Array.from({ length: w }, (_, i) => esc((g[i] ?? "").trim())) })));
+    ops.set(["content", "rows"], grid.map((g) => ({ id: newId(), cells: Array.from({ length: w }, (_, i) => escapeHtml((g[i] ?? "").trim())) })));
     setPaste("");
   };
   return (

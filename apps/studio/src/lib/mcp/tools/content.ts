@@ -4,6 +4,7 @@ import { BLOCK_SCHEMAS, Block, analyzeCanvas, stackedPhoneLayout } from "@carmia
 import { z } from "zod";
 import { readLiveCourse } from "../../live-docs";
 import { BlockArg, LessonArg, type LessonArgs, type ToolContext, defined, explain, ok, prepBlock, withIds } from "../shared";
+import { textToParagraphs } from "../../escape";
 
 export function registerContentTools({ user, tool, live, assertCourse }: ToolContext) {
   /* -------------------------------------------------------------- lessons */
@@ -233,8 +234,7 @@ export function registerContentTools({ user, tool, live, assertCourse }: ToolCon
       const script = text?.trim() || (await live(course_id, (doc) => blockScript(findBlock(doc, block_id).block.toJSON().content)));
       if (!script) throw new Error("The block has no text to read; pass text.");
       const audio = await synthesize(user.id, script, voice ?? cfg.voices[0]!);
-      const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-      const transcript = script.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
+      const transcript = textToParagraphs(script);
       await live(course_id, (doc) => updateBlock(doc, block_id, { narration: { src: audio.src, transcript, position: position ?? "bottom", source: "ai", voice: audio.voice } }), true);
       return ok({ narrated: block_id, voice: audio.voice, characters: script.length });
     },

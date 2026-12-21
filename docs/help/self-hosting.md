@@ -74,7 +74,7 @@ Lost the setup link? Run `sudo carmia setup-link`. It works until an owner accou
 | `carmia upgrade [VERSION]` | Backs up, then updates to the latest release (or `VERSION`), keeping settings and data |
 | `carmia backup [--keep N]` | Backs up the database, uploads and settings to `/opt/courseforge/backups` |
 | `carmia backups` | Lists the backups |
-| `carmia restore FILE` | Puts a backup back, after backing up what's there now |
+| `carmia restore FILE` | Puts a backup back, after backing up what's there now (`--yes` skips the question, for scripts) |
 | `carmia logs [SERVICE]` | Follows the logs of `studio`, `collab`, `db`, `edge`, `renderer` or `player` |
 | `carmia set NAME VALUE` | Changes one setting in `.env` and applies it |
 | `carmia edit` | Opens `.env` in your editor, then applies it |

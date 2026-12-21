@@ -16,6 +16,7 @@ export interface ItemSchema {
 }
 
 import { starterQuestion } from "@carmia/schema";
+import { escapeHtml } from "./escape";
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 const PLACEHOLDER_IMAGE = { src: "/golden/valley.jpg", alt: "", focal: { x: 0.5, y: 0.5 } };
@@ -79,7 +80,6 @@ export function pasteKey(schema: ItemSchema): string | null {
   return TEXT_KEYS.find((k) => p[k] && (p[k]!.type === "string" || p[k]!.type === undefined) && !p[k]!.enum) ?? null;
 }
 
-const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** One new list item per non-empty line (leading bullets and numbers removed). */
 export function itemsFromLines(text: string, template: unknown, schema: ItemSchema): unknown[] {

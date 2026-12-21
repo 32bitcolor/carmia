@@ -6,16 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { blockScript } from "@/lib/narration-script";
 import { uploadFile } from "@/lib/upload";
 import type { FormOps } from "./SchemaForm";
+import { textToParagraphs } from "@/lib/escape";
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 /** Plain text (blank lines between paragraphs) ⇄ the transcript's rich text. */
-const toHtml = (text: string) =>
-  text
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter(Boolean)
-    .map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`)
-    .join("");
+const toHtml = textToParagraphs;
 const toText = (html?: string) =>
   (html ?? "")
     .replace(/<br\s*\/?>/g, "\n")
