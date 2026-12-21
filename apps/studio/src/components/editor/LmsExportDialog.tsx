@@ -5,6 +5,7 @@ import { Download, Radio, Upload, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { createLivePackageAction, livePackagesAction, publishLivePackageAction, revokeLivePackageAction, setLivePackageOptionsAction } from "@/app/courses/live-actions";
+import { PackageLanguages, PublishLanguages, useTranslations } from "./PublishLanguages";
 
 const STANDARDS = [
   { id: "scorm12", label: "SCORM 1.2", hint: "Works in nearly every LMS. The safest choice when unsure." },
@@ -14,7 +15,7 @@ const STANDARDS = [
 ] as const;
 
 const STANDARD_LABEL: Record<string, string> = Object.fromEntries(STANDARDS.map((s) => [s.id, s.label]));
-type LivePkg = { id: string; title: string; standard: string; version: number; publishedAt: Date; revoked: boolean; launches: number; lastLaunchAt: Date | null; notifyUpdates: boolean; resetOnUpdate: boolean; stats: { sessions: number; completed: number; passed: number; failed: number; avgScore: number | null; avgProgress: number | null } | null };
+type LivePkg = { id: string; title: string; standard: string; version: number; publishedAt: Date; revoked: boolean; launches: number; lastLaunchAt: Date | null; notifyUpdates: boolean; resetOnUpdate: boolean; languages: string[]; stats: { sessions: number; completed: number; passed: number; failed: number; avgScore: number | null; avgProgress: number | null } | null };
 
 const REPORTS: { id: Tracking["report"]; label: string }[] = [
   { id: "completed-incomplete", label: "Complete / Incomplete" },
@@ -30,6 +31,9 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
   const [pkgs, setPkgs] = useState<LivePkg[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<{ text: string; error?: boolean } | null>(null);
+  // Multi-language publishing: translations that go into the same package.
+  const translations = useTranslations(course.id);
+  const [langs, setLangs] = useState<string[]>([]);
   const reload = useCallback(async () => {
     const r = await livePackagesAction(course.id);
     if (r.ok) setPkgs(r.data ?? []);
@@ -130,6 +134,8 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
               </div>
             )}
           </fieldset>
+
+          <PublishLanguages courseLocale={course.locale || "en"} value={langs} onChange={setLangs} translations={translations} />
 
           <fieldset disabled={readOnly} className="space-y-4">
             <legend className={label}>Tracking (saved with the course)</legend>
@@ -271,6 +277,9 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
                             <span className="sr-only">, from learners&rsquo; browsers, without names</span>
                           </p>
                         )}
+                        {!p.revoked && !readOnly && (
+                          <PackageLanguages courseLocale={course.locale || "en"} languages={p.languages} translations={translations} busy={busy === p.id} onPublish={(l) => run(p.id, () => publishLivePackageAction(p.id, l), `Published with ${l.length ? "the chosen languages" : "this course's language only"}. Learners get version ${p.version + 1} at their next launch.`)} />
+                        )}
                         {!p.revoked && (
                           <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-2.5 text-[12.5px] text-ink-2">
                             <label className="flex items-center gap-1.5">
@@ -318,7 +327,7 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
                   onClick={async () => {
                     setBusy("new");
                     setNote(null);
-                    const r = await createLivePackageAction(course.id, standard);
+                    const r = await createLivePackageAction(course.id, standard, langs);
                     setBusy(null);
                     if (!r.ok) return setNote({ text: r.error, error: true });
                     download(r.data!.id);
@@ -332,7 +341,7 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
             ) : (
               <>
                 <p className="text-xs text-ink-3">Quiz answers are reported question by question. Media and fonts are included, so the package needs no internet.</p>
-                <a className="btn-primary shrink-0" href={`/api/courses/${course.id}/export?format=${standard}`} download onClick={() => setTimeout(onClose, 300)}>
+                <a className="btn-primary shrink-0" href={`/api/courses/${course.id}/export?format=${standard}${langs.length ? `&languages=${encodeURIComponent(langs.join(","))}` : ""}`} download onClick={() => setTimeout(onClose, 300)}>
                   <Download size={15} /> Download
                 </a>
               </>

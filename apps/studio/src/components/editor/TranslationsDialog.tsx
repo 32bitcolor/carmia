@@ -5,6 +5,7 @@ import { Download, ExternalLink, Languages, Upload, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { setLocaleAction, translationsAction } from "@/app/courses/translation-actions";
+import { PublishLanguages } from "./PublishLanguages";
 
 /** Common course languages (any BCP 47 tag works; "Other" takes one). */
 const LANGS = ["en", "en-GB", "fr", "fr-CA", "de", "es", "es-MX", "pt-BR", "pt-PT", "it", "nl", "sv", "da", "nb", "fi", "pl", "cs", "hu", "ro", "el", "tr", "ru", "uk", "ar", "he", "fa", "ur", "hi", "bn", "th", "vi", "id", "ms", "fil", "zh-Hans", "zh-Hant", "ja", "ko", "sw"];
@@ -28,6 +29,9 @@ export function TranslationsDialog({ course, readOnly, onClose }: { course: Cour
   const [note, setNote] = useState<{ text: string; error?: boolean; link?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  // Publish together: every translation, unless the author unticks some.
+  const [together, setTogether] = useState<string[] | null>(null);
+  const chosen = together ?? info?.translations.map((t) => t.locale) ?? [];
 
   const reload = useCallback(async () => {
     const r = await translationsAction(course.id);
@@ -139,6 +143,22 @@ export function TranslationsDialog({ course, readOnly, onClose }: { course: Cour
                   </ul>
                 )}
               </section>
+
+              {info && info.translations.length > 0 && (
+                <section aria-labelledby="tr-together" className="space-y-2 rounded-xl border border-line p-4">
+                  <h3 id="tr-together" className="text-[14px] font-semibold">
+                    Publish every language together
+                  </h3>
+                  <p className="text-xs text-ink-2">One website, LMS package, share link or LMS link can hold this course and its translations. Learners choose their language when they open it and can switch from the menu, keeping their progress. The LMS sees one course.</p>
+                  <PublishLanguages courseLocale={locale} value={chosen} onChange={setTogether} translations={info} />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <a className="btn-ghost h-9 border border-line px-3" href={`/api/courses/${course.id}/export?format=web${chosen.length ? `&languages=${encodeURIComponent(chosen.join(","))}` : ""}`} download>
+                      <Download size={15} aria-hidden /> Download website (.zip)
+                    </a>
+                    <span className="text-xs text-ink-3">For an LMS package, live package, share link or LMS link, choose the languages in that dialog (Export menu).</span>
+                  </div>
+                </section>
+              )}
 
               <section aria-labelledby="tr-export" className="space-y-2">
                 <h3 id="tr-export" className={label}>

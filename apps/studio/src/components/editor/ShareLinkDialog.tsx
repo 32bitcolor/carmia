@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { createShareLinkAction, deleteShareLinkAction, publishShareLinkAction, shareLinksAction, turnOffShareLinkAction, updateShareLinkAction } from "@/app/courses/share-actions";
 import type { Guestbook, ShareLinkRow } from "@/lib/share-links";
+import { PackageLanguages, PublishLanguages, useTranslations } from "./PublishLanguages";
 
 const BOOKS: { id: Guestbook; label: string; hint: string }[] = [
   { id: "off", label: "No guestbook", hint: "Anyone with the link starts straight away. Results are anonymous." },
@@ -23,7 +24,7 @@ const endOfDay = (d: string) => new Date(`${d}T23:59:59`).toISOString();
 const pct = (n: number | null) => (n === null ? "–" : `${Math.round(n * 100)}%`);
 
 /** Rise's Quick Share: a public link to the published course, with an optional guestbook, and its results. */
-export function ShareLinkDialog({ courseId, readOnly, onClose }: { courseId: string; readOnly: boolean; onClose: () => void }) {
+export function ShareLinkDialog({ courseId, courseLocale = "en", readOnly, onClose }: { courseId: string; courseLocale?: string; readOnly: boolean; onClose: () => void }) {
   const [links, setLinks] = useState<ShareLinkRow[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<{ text: string; error?: boolean } | null>(null);
@@ -34,6 +35,9 @@ export function ShareLinkDialog({ courseId, readOnly, onClose }: { courseId: str
   const [copied, setCopied] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  // Multi-language publishing: translations on the same link (learners choose at launch).
+  const translations = useTranslations(courseId);
+  const [langs, setLangs] = useState<string[]>([]);
 
   const reload = useCallback(async () => {
     const r = await shareLinksAction(courseId);
@@ -136,11 +140,12 @@ export function ShareLinkDialog({ courseId, readOnly, onClose }: { courseId: str
                   </span>
                 </label>
               </div>
+              <PublishLanguages courseLocale={courseLocale} value={langs} onChange={setLangs} translations={translations} />
               <button
                 className="btn-primary"
                 disabled={busy === "new"}
                 onClick={async () => {
-                  const r = await createShareLinkAction(courseId, { guestbook: book, expectedAudience: audience ? Number(audience) : null, expiresAt: expires ? endOfDay(expires) : null, ...(password && { password }) });
+                  const r = await createShareLinkAction(courseId, { guestbook: book, expectedAudience: audience ? Number(audience) : null, expiresAt: expires ? endOfDay(expires) : null, ...(password && { password }), ...(langs.length && { languages: langs }) });
                   if (r.ok && r.data) {
                     await navigator.clipboard.writeText(r.data.url).catch(() => undefined);
                     setNote({ text: "Share link created and copied." });
@@ -190,6 +195,9 @@ export function ShareLinkDialog({ courseId, readOnly, onClose }: { courseId: str
                         {l.expectedAudience ? ` of ${l.expectedAudience} expected (${pct(Math.min(1, finished / l.expectedAudience))})` : ""}
                         {l.stats?.avgScore != null && ` · average score ${l.stats.avgScore}%`}
                       </p>
+                      {!readOnly && l.status !== "off" && (
+                        <PackageLanguages courseLocale={courseLocale} languages={l.languages} translations={translations} busy={busy === l.id} onPublish={(x) => run(l.id, () => publishShareLinkAction(l.id, x), `Published. Learners get version ${l.version + 1} next time they open the link.`)} />
+                      )}
                       <div className="flex flex-wrap gap-1.5">
                         <button className={small} onClick={() => copy(l)} disabled={l.status !== "live"}>
                           {copied === l.id ? <Check size={13} /> : <Copy size={13} />} Copy link
