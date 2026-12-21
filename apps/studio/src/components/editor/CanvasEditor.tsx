@@ -292,7 +292,7 @@ export function CanvasEditor({
             })}
           </div>
           {!preview && (
-            <button type="button" className={btn} aria-pressed={grid} onClick={() => setGrid((g) => !g)}>
+            <button type="button" className={`${btn} whitespace-nowrap`} aria-pressed={grid} onClick={() => setGrid((g) => !g)}>
               <Grid3x3 size={14} /> Snap to grid
             </button>
           )}
@@ -305,7 +305,7 @@ export function CanvasEditor({
             </button>
           )}
           <div className="relative">
-            <button type="button" className={`${btn} ${problems.length ? "border-red-300 text-red-700" : "text-emerald-700"}`} aria-expanded={showProblems} onClick={() => setShowProblems((v) => !v)}>
+            <button type="button" className={`${btn} whitespace-nowrap ${problems.length ? "border-red-300 text-red-700" : "text-emerald-700"}`} aria-expanded={showProblems} onClick={() => setShowProblems((v) => !v)}>
               <AlertTriangle size={14} /> {problems.length ? `${problems.length} problem${problems.length === 1 ? "" : "s"}` : "No problems"}
             </button>
             {showProblems && problems.length > 0 && (
@@ -380,7 +380,8 @@ export function CanvasEditor({
                               <span key={h} aria-hidden data-handle={h} className={`absolute size-3 rounded-sm border-2 border-white bg-accent shadow ${handlePos[h]}`} onPointerDown={(ev) => startDrag(ev, e.id, h)} />
                             ))}
                           {readNumber?.has(e.id) && (
-                            <span aria-hidden data-read-number className="pointer-events-none absolute -left-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-[10.5px] font-bold tabular-nums text-white shadow">
+                            // Just outside the element's corner so it doesn't cover its first words; inside it at the stage's edge, where outside would be cut off.
+                            <span aria-hidden data-read-number className={`pointer-events-none absolute ${f.x < 3 || f.y < 4 ? "left-1 top-1" : "-left-4 -top-4"} grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-[10.5px] font-bold tabular-nums text-white shadow`}>
                               {readNumber.get(e.id)}
                             </span>
                           )}

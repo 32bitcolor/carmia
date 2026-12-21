@@ -303,8 +303,8 @@ export function ReviewRoom({ token, title, course, reviewer, commentsOff = false
                   </button>
                 </div>
                 {editable.length > 0 && (
-                  <button type="button" className="btn-ghost h-7 px-2 text-[12px]" aria-pressed={suggesting} onClick={() => setSuggesting(!suggesting)}>
-                    <WandSparkles size={13} aria-hidden /> {suggesting ? "Comment only" : "Suggest new wording"}
+                  <button type="button" className={`btn-ghost h-7 px-2 text-[12px] ${suggesting ? "bg-accent/10 text-accent" : ""}`} aria-pressed={suggesting} onClick={() => setSuggesting(!suggesting)}>
+                    <WandSparkles size={13} aria-hidden /> Suggest new wording
                   </button>
                 )}
                 {suggesting && (

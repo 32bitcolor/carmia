@@ -44,6 +44,8 @@ Copy blocks and paste them into another lesson, another course, or a course open
 2. Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to copy, or <kbd>Ctrl</kbd>+<kbd>X</kbd> to cut. The block menu (**⋯** on the block toolbar) has **Copy** and **Cut** too.
 3. Open the lesson to paste into, in this course or any other, and select the block the copies should follow. Press <kbd>Ctrl</kbd>+<kbd>V</kbd>, or choose **Paste after this block** in its menu. With no block selected, they go at the end of the lesson.
 
+![A block's More block actions menu: Copy, Cut and Paste after this block, with their shortcuts.](/help/block-menu.png "Block menu")
+
 The pasted blocks are new copies with their own ids, and the first one is selected. A paste (or a cut) is one undo step: <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes it back.
 
 What comes along:
@@ -69,6 +71,8 @@ To work on several blocks at once, choose **Manage blocks** above the lesson. Ev
 - **Style**: give them all the same background surface and top and bottom spacing.
 - **Save as template**: reuse them in this or any other course.
 - **Delete**.
+
+![Manage blocks with two blocks ticked: the bar has Copy, Cut, Paste, Duplicate, Move to, Copy to, Style, Save as template and Delete.](/help/manage-blocks-clipboard.png "Manage blocks")
 
 Each action is a single undo step. <kbd>Ctrl</kbd>+<kbd>A</kbd> ticks every block, <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>X</kbd> and <kbd>V</kbd> copy, cut and paste, <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicates the ticked ones, <kbd>Delete</kbd> deletes them, and <kbd>Esc</kbd> or **Done** leaves the mode.
 

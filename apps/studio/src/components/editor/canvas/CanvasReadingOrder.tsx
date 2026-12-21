@@ -112,12 +112,12 @@ export function CanvasReadingOrder({ content, device, selected, readOnly, ops, o
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <p className="px-3 pb-2 pt-2.5 text-[12px] leading-snug text-ink-3">The order screen readers read the canvas and <kbd>Tab</kbd> moves through it. It doesn&rsquo;t change how the canvas looks.</p>
-      <div className="flex items-center gap-1.5 px-3 pb-2">
-        <span className="text-[11.5px] font-semibold text-ink-2" data-reading-order-mode={info.custom ? "custom" : "visual"}>
+      <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2">
+        <span className="whitespace-nowrap text-[11.5px] font-semibold text-ink-2" data-reading-order-mode={info.custom ? "custom" : "visual"}>
           {info.custom ? (info.matchesVisual ? "Custom (same as visual)" : "Custom order") : "Visual order"}
         </span>
         {!readOnly && (
-          <button type="button" className="btn-ghost ml-auto h-7 border border-line px-2 text-[11.5px]" disabled={!info.custom} onClick={reset} title="Top to bottom, then left to right">
+          <button type="button" className="btn-ghost ml-auto h-7 whitespace-nowrap border border-line px-2 text-[11.5px]" disabled={!info.custom} onClick={reset} title="Top to bottom, then left to right">
             <RotateCcw size={12} /> Reset to visual order
           </button>
         )}
@@ -175,7 +175,9 @@ export function CanvasReadingOrder({ content, device, selected, readOnly, ops, o
                 <span aria-hidden className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-ink px-1 text-[10.5px] font-bold tabular-nums text-white">{i + 1}</span>
                 <I size={13} aria-hidden className="shrink-0 text-ink-3" />
                 {/* The name comes from the visible text (label in name); the list already says "n of N". */}
-                <span className={`truncate ${e.hidden || off ? "text-ink-3 italic" : ""}`}>{name}</span>
+                <span className={`truncate ${e.hidden || off ? "text-ink-3 italic" : ""}`} title={name}>
+                  {name}
+                </span>
                 <span className="sr-only">{`, ${KIND_LABEL[e.kind].toLowerCase()}${e.hidden ? ", starts hidden" : ""}`}</span>
                 {fresh && <span className="ml-auto shrink-0 rounded bg-amber-100 px-1 text-[10.5px] font-semibold text-amber-900">New</span>}
                 {!fresh && off && <span className="ml-auto shrink-0 text-[10.5px] text-ink-3">not on {device}</span>}
@@ -196,7 +198,13 @@ export function CanvasReadingOrder({ content, device, selected, readOnly, ops, o
         {n === 0 && <li className="px-2 py-6 text-center text-[12.5px] text-ink-3">Nothing for screen readers to read yet.</li>}
       </ol>
       <div className="border-t border-line px-3 py-2 text-[11.5px] leading-snug text-ink-3">
-        {!readOnly && n > 1 && <p>Drag a row, or select it and press <kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd>.</p>}
+        {!readOnly && n > 1 && <p>
+            Drag a row, or select it and press{" "}
+            <span className="whitespace-nowrap">
+              <kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd>
+            </span>
+            .
+          </p>}
         {decorative > 0 && (
           <p>
             {decorative} decorative element{decorative === 1 ? " is" : "s are"} skipped by screen readers (unlabeled lines and icons, decorative images, empty shapes).

@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { BlockClipboardActions } from "./workspace/use-block-clipboard";
 
-const MENU_WIDTH = 232;
+const MENU_WIDTH = 260;
 
 export function BlockMoreMenu({ blockId, label, clipboard }: { blockId: string; label: string; clipboard: BlockClipboardActions }) {
   const [open, setOpen] = useState(false);
@@ -96,8 +96,8 @@ export function BlockMoreMenu({ blockId, label, clipboard }: { blockId: string; 
                 }}
               >
                 {it.icon}
-                <span className="flex-1">{it.label}</span>
-                <kbd className="font-sans text-[11.5px] text-ink-3">{it.hint}</kbd>
+                <span className="flex-1 whitespace-nowrap">{it.label}</span>
+                <kbd className="shrink-0 font-sans text-[11.5px] text-ink-3">{it.hint}</kbd>
               </button>
             ))}
           </div>,

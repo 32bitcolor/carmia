@@ -63,7 +63,8 @@ export function GlossaryManager({ initial, canEdit }: { initial: GlossaryRow[]; 
       </nav>
 
       <div className="min-w-0 space-y-3">
-        <p role="status" aria-live="polite" className={`min-h-5 text-sm ${note?.error ? "text-red-700" : "text-ink-2"}`}>
+        {/* Empty, it takes no room, so the editor lines up with the list. */}
+        <p role="status" aria-live="polite" className={`min-h-5 text-sm empty:-mb-3 empty:min-h-0 ${note?.error ? "text-red-700" : "text-ink-2"}`}>
           {note?.text}
         </p>
         {creating && canEdit ? (
@@ -185,7 +186,7 @@ function GlossaryEditor({ glossary, canEdit, onSaved, onDeleted, onNote }: { glo
   }
 
   const label = "mb-1 block text-[13px] font-semibold text-ink-2";
-  const cell = "field h-8 min-w-[9rem] px-2 text-[13px]";
+  const cell = "field h-8 min-w-[7.5rem] px-2 text-[13px]";
   return (
     <section className="card space-y-4 p-5" aria-labelledby="glossary-name-label">
       <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
@@ -226,7 +227,8 @@ function GlossaryEditor({ glossary, canEdit, onSaved, onDeleted, onNote }: { glo
         )}
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-line">
+      {/* relative: the sr-only caption is absolutely positioned and would otherwise escape the scroller and widen the page. */}
+      <div className="relative overflow-x-auto rounded-xl border border-line">
         <table className="w-full text-[13px]">
           <caption className="sr-only">Terms in {glossary.name}</caption>
           <thead className="bg-canvas text-left text-[12px] text-ink-2">

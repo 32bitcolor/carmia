@@ -16,6 +16,8 @@ Publish from the original course (the one you translated from). Wherever you pub
 - **Export → LMS link (LTI)…** to offer the course to your connected LMSs.
 - **Export → Language and translations… → Publish every language together** for a website (.zip). All translations are ticked here to begin with.
 
+![The Languages field in the Share link dialog: English (this course, always included), with Arabic and French ticked.](/help/publish-languages.png "Languages")
+
 The Languages field appears only when the course has translations. Open a translation's publish dialogs and you'll see a link back to the original instead: languages are published together from there.
 
 ## What learners see
@@ -24,6 +26,10 @@ The Languages field appears only when the course has translations. Open a transl
 - **Language in the menu.** The course menu (or the display settings button in microlearning and Training Decks) has a **Language** entry. The cover page has one too. The choice is saved with the learner's progress, so they aren't asked again.
 - **Training Decks.** A presenter picks the language in the deck; its presenter view opens in that language and follows any change. Live questions (**Ask the room**) are presented from the editor, so they use the language of the course you present: present a translation to ask the room in its language. See [Training Decks](/help/training-decks).
 - **Everything follows the language.** That includes the content, the player's own buttons and messages, number formats, and text direction. An Arabic or Hebrew translation is laid out right to left, and switching back to English lays it out left to right again. The picker's own words (**Language**, **Choose your language**, and the note about finished lessons) are translated like the rest of the player's text. A translation made before they existed shows built-in wording for about 25 common languages until you translate them yourself: export its XLIFF again, or use `get_translation_units` with `only_untranslated`, to pick them up.
+![The language picker at first launch: English, العربية and Français, each with the course title in that language. French, the browser's language, is selected.](/help/player-language-picker.png "Language picker")
+
+![The same course switched to Arabic from the menu: the lesson, the menu and the player's own labels in Arabic, laid out right to left.](/help/player-arabic.png "Arabic, right to left")
+
 - **A direct link to one language.** Add `?lang=` and a language tag to a share link, for example `…/s/abc123?lang=fr`. It opens in that language without asking.
 
 ## Progress when switching
