@@ -5,9 +5,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { chromium } from "@playwright/test";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
-const out = process.argv[2] ?? ".";
+const out = process.argv[2] ?? "."; mkdirSync(out, { recursive: true });
 let failures = 0;
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) failures++; };
 const axe = async (page, label, exclude) => {
@@ -19,8 +19,10 @@ const axe = async (page, label, exclude) => {
 
 const browser = await chromium.launch();
 const team = await (await browser.newContext({ viewport: { width: 1500, height: 950 } })).newPage();
-await team.goto(base + "/login"); await team.fill("#email", "owner@courseforge.local"); await team.fill("#password", "dev-password-123"); await team.click("button:has-text('Sign in')"); await team.waitForURL(base + "/");
-await team.goto(base + "/settings/connections"); await team.fill("#t-name", "Review e2e"); await team.click("button:has-text('Create token')");
+await team.goto(base + "/login"); await team.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await team.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await team.click("button:has-text('Sign in')"); await team.waitForURL(base + "/");
+await team.goto(base + "/settings/connections"); // Unique names: the test server is shared.
+const run = Date.now(); const tokenName = `Review e2e ${run}`; const title = `Review e2e ${run}`;
+await team.fill("#t-name", tokenName); await team.click("button:has-text('Create token')");
 const token = await team.locator('[role="status"] code').first().textContent();
 const mcp = new Client({ name: "review-e2e", version: "1.0.0" });
 await mcp.connect(new StreamableHTTPClientTransport(new URL(base + "/mcp"), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
@@ -32,7 +34,7 @@ const call = async (name, args) => {
 };
 
 const course = await call("create_course", {
-  title: "Review e2e",
+  title,
   lessons: [
     { title: "Welcome", blocks: [{ type: "text", variant: "heading-paragraph", content: { heading: "Why security matters", body: "<p>Phishing costs millions every year.</p>" } }, { type: "statement", variant: "bold", content: { text: "<p>Think before you click.</p>" } }] },
     { title: "Check", blocks: [{ type: "knowledge-check", content: { question: "<p>Is this phishing?</p>", choices: [{ text: "<p>Yes</p>", correct: true }, { text: "<p>No</p>" }] } }] },
@@ -105,7 +107,7 @@ check(true, "back to the current version");
 const csv = await call("list_review_comments", { course_id: course.id, status: "ALL", format: "csv" });
 check(typeof csv === "string" && csv.includes('"Thread","Type","Status"') && csv.includes("Rita Reviewer") && csv.includes('"Reply"') && csv.includes("Added a source line"), "list_review_comments format csv: comment and reply rows");
 const csvRes = await team.request.get(`${base}/api/courses/${course.id}/comments?format=csv`);
-check(csvRes.headers()["content-type"]?.startsWith("text/csv") && /attachment; filename="review-e2e-comments\.csv"/.test(csvRes.headers()["content-disposition"] ?? "") && (await csvRes.text()).includes("Can we cite a source"), "editor CSV download");
+check(csvRes.headers()["content-type"]?.startsWith("text/csv") && new RegExp(`attachment; filename="review-e2e-${run}-comments\\.csv"`).test(csvRes.headers()["content-disposition"] ?? "") && (await csvRes.text()).includes("Can we cite a source"), "editor CSV download");
 const anonCsv = await (await browser.newContext()).request.get(`${base}/api/courses/${course.id}/comments?format=csv`, { maxRedirects: 0 });
 check([307, 401].includes(anonCsv.status()) && !(await anonCsv.text()).includes("Can we cite"), `CSV export needs a sign-in (${anonCsv.status()})`);
 
@@ -149,8 +151,10 @@ const bytes = await pdf.body();
 writeFileSync(`${out}/review-e2e.pdf`, bytes);
 check(pdf.headers()["content-type"] === "application/pdf" && bytes.subarray(0, 5).toString() === "%PDF-", `PDF export: ${bytes.length} bytes`);
 
-await call("delete_course", { course_id: course.id, confirm_title: "Review e2e" });
+await call("delete_course", { course_id: course.id, confirm_title: title });
 await mcp.close();
+await team.goto(base + "/settings/connections"); await team.getByRole("button", { name: `Revoke ${tokenName}` }).click();
+await team.getByRole("button", { name: `Revoke ${tokenName}` }).waitFor({ state: "detached" });
 await browser.close();
 console.log(failures ? `${failures} check(s) failed` : "all checks passed");
 process.exitCode = failures ? 1 : 0;
