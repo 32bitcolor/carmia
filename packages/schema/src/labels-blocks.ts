@@ -3,6 +3,9 @@ import { registerLabels } from "./labels.ts";
 /** The lazily loaded blocks (sorting, scenario, gallery, media, code, charts…). See labels.ts for the message format. */
 export const BLOCK_LABELS = {
   close: "Close",
+  previousMarker: "Previous marker",
+  nextMarker: "Next marker",
+  markerOf: "{n} of {total}",
   opensInNewTab: "(opens in a new tab)",
   openInNewTab: "Open in a new tab",
   download: "Download",

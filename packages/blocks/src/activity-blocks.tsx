@@ -2,9 +2,9 @@ import "@carmia/schema/labels/blocks";
 import type { LabelKey } from "@carmia/schema/labels";
 import type { BlockOf } from "@carmia/schema";
 import { AnimatePresence, motion, useMotionTokens } from "@carmia/motion";
-import { ArrowRight, Check, CircleCheck, CircleQuestionMark, CircleX, Heart, Info, MapPin, MessageCircle, Plus, RotateCcw, Search, Star, X } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, ChevronRight, CircleCheck, CircleQuestionMark, CircleX, Heart, Info, MapPin, MessageCircle, Plus, RotateCcw, Search, Star, X } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { Frame, Rich, Txt, useBlockSetter, useEditing, useRuntime, useT, type BlockProps, NarrationSlot } from "./core.tsx";
+import { Frame, Rich, Txt, useBlockSetter, useEditing, useLocale, useRuntime, useT, type BlockProps, NarrationSlot } from "./core.tsx";
 import { shuffled } from "./questions.ts";
 import { ZoomImg } from "./media-blocks.tsx";
 import { applyEffects, initialValues, interpolate, isDecision, isEnding, routeFrom, startScene, type Values } from "@carmia/schema/scenario";
@@ -54,6 +54,43 @@ export function LabeledGraphicBlock({ block }: BlockProps<BlockOf<"labeled-graph
     setOpen((o) => (o === id ? null : id));
     setVisited((v) => new Set(v).add(id));
   };
+  /** Previous / next marker (Rise's arrows), wrapping round. `focus` says what gets focus afterwards. */
+  const rtl = useLocale().dir === "rtl";
+  const navFocus = useRef<"prev" | "next" | "marker" | null>(null);
+  const step = (dir: -1 | 1, focus: "prev" | "next" | "marker") => {
+    if (!markers.length) return;
+    const at = Math.max(0, markers.findIndex((m) => m.id === open));
+    const next = markers[(at + dir + markers.length) % markers.length]!;
+    navFocus.current = focus;
+    setOpen(next.id);
+    setVisited((v) => new Set(v).add(next.id));
+  };
+  // After stepping, keep focus where the person was: on the same arrow in the card, or on the new marker.
+  useEffect(() => {
+    const f = navFocus.current;
+    navFocus.current = null;
+    if (!f || !open) return;
+    if (f === "marker") return void buttons.current.get(open)?.focus();
+    // Next frame, once the card shows this marker; cancelled if the card closes or moves on first (a quick Escape).
+    const raf = requestAnimationFrame(() => document.getElementById(`${uid}-${f}`)?.focus());
+    return () => cancelAnimationFrame(raf);
+  }, [open, uid]);
+  /** Arrow keys: with a card open, ←/→ step through the markers; on a marker with none open, they move between markers. */
+  const onKey = (e: React.KeyboardEvent) => {
+    if (setField || (e.key !== "ArrowLeft" && e.key !== "ArrowRight") || e.altKey || e.ctrlKey || e.metaKey) return;
+    const el = e.target as HTMLElement;
+    if (el.closest("input, textarea, select, [contenteditable], audio, video, .cf-narration")) return;
+    const dir = ((e.key === "ArrowRight" ? 1 : -1) * (rtl ? -1 : 1)) as 1 | -1;
+    const onMarker = el.classList.contains("cf-hotspot");
+    if (open) {
+      e.preventDefault();
+      step(dir, onMarker ? "marker" : dir === 1 ? "next" : "prev");
+    } else if (onMarker) {
+      e.preventDefault();
+      const at = markers.findIndex((m) => buttons.current.get(m.id) === el);
+      buttons.current.get(markers[(at + dir + markers.length) % markers.length]!.id)?.focus();
+    }
+  };
   /** Editor: drag a marker to move it. */
   const drag = (e: React.PointerEvent, index: number) => {
     if (!setField || !stage.current) return;
@@ -77,36 +114,41 @@ export function LabeledGraphicBlock({ block }: BlockProps<BlockOf<"labeled-graph
 
   return (
     <Frame block={block} itemCount={markers.length}>
-      <div className="cf-hotspots" data-variant={block.variant} data-accent={block.content.markerColor?.toLowerCase()}>
-        <div className="cf-hotspots__stage" ref={stage}>
-          <img src={image.src} alt={image.alt} className="cf-hotspots__img" />
-          {markers.map((m, i) => (
-            <motion.button
-              key={m.id}
-              ref={(el: HTMLButtonElement | null) => {
-                if (el) buttons.current.set(m.id, el);
-              }}
-              className="cf-hotspot"
-              style={{ left: `${m.x * 100}%`, top: `${m.y * 100}%` }}
-              aria-expanded={open === m.id}
-              aria-controls={`${uid}-pop`}
-              aria-label={`${i + 1}. ${m.title}${visited.has(m.id) ? ` ${t("viewed")}` : ""}`}
-              data-open={open === m.id || undefined}
-              data-visited={visited.has(m.id) || undefined}
-              initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.4 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true }}
-              transition={{ type: "spring", stiffness: 420, damping: 22, delay: reduced ? 0 : 0.2 + i * tokens.stagger }}
-              onClick={() => toggle(m.id)}
-              onPointerDown={setField ? (e) => drag(e, i) : undefined}
-            >
-              <MarkerGlyph icon={m.icon} n={i + 1} numbered={block.variant === "numbered"} visited={visited.has(m.id)} />
-            </motion.button>
-          ))}
+      <div className="cf-hotspots" data-variant={block.variant} data-accent={block.content.markerColor?.toLowerCase()} onKeyDown={onKey}>
+        {/* The stage is exactly the picture, so markers' x/y always land on it. The card is its sibling, so on
+            phones it sits under the picture without stretching the stage (which would move the markers). */}
+        <div className="cf-hotspots__area">
+          <div className="cf-hotspots__stage" ref={stage}>
+            <img src={image.src} alt={image.alt} className="cf-hotspots__img" />
+            {markers.map((m, i) => (
+              <motion.button
+                key={m.id}
+                ref={(el: HTMLButtonElement | null) => {
+                  if (el) buttons.current.set(m.id, el);
+                }}
+                className="cf-hotspot"
+                style={{ left: `${m.x * 100}%`, top: `${m.y * 100}%` }}
+                aria-expanded={open === m.id}
+                aria-controls={`${uid}-pop`}
+                aria-label={`${i + 1}. ${m.title}${visited.has(m.id) ? ` ${t("viewed")}` : ""}`}
+                data-open={open === m.id || undefined}
+                data-visited={visited.has(m.id) || undefined}
+                initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.4 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true }}
+                transition={{ type: "spring", stiffness: 420, damping: 22, delay: reduced ? 0 : 0.2 + i * tokens.stagger }}
+                onClick={() => toggle(m.id)}
+                onPointerDown={setField ? (e) => drag(e, i) : undefined}
+              >
+                <MarkerGlyph icon={m.icon} n={i + 1} numbered={block.variant === "numbered"} visited={visited.has(m.id)} />
+              </motion.button>
+            ))}
+          </div>
           <AnimatePresence>
             {active && (
               <motion.div
-                key={active.id}
+                // One card for the whole block: stepping to another marker moves it and swaps its content.
+                key="pop"
                 id={`${uid}-pop`}
                 role="region"
                 aria-label={active.title}
@@ -127,6 +169,17 @@ export function LabeledGraphicBlock({ block }: BlockProps<BlockOf<"labeled-graph
                 <Rich html={active.body} className="cf-prose" field={["content", "markers", markers.indexOf(active), "body"]} placeholder="Describe this point" />
                 {active.media && <ZoomImg media={active.media} className="cf-hotspot__media" zoom={block.content.zoom} id={active.id} />}
                 {active.narration?.position !== "top" && <NarrationSlot key={active.id} narration={active.narration} label={active.title} />}
+                {markers.length > 1 && (
+                  <div className="cf-hotspot__nav">
+                    <button type="button" id={`${uid}-prev`} className="cf-iconbtn" aria-label={t("previousMarker")} onClick={() => step(-1, "prev")}>
+                      <ChevronLeft size="1.1em" aria-hidden />
+                    </button>
+                    <span className="cf-hotspot__count">{t("markerOf", { n: markers.indexOf(active) + 1, total: markers.length })}</span>
+                    <button type="button" id={`${uid}-next`} className="cf-iconbtn" aria-label={t("nextMarker")} onClick={() => step(1, "next")}>
+                      <ChevronRight size="1.1em" aria-hidden />
+                    </button>
+                  </div>
+                )}
               </motion.div>
             )}
           </AnimatePresence>
