@@ -20,8 +20,10 @@ const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const browser = await chromium.launch();
 const page = await (await browser.newContext({ viewport: { width: 1400, height: 950 } })).newPage();
 page.on("pageerror", (e) => console.log("page error:", String(e)));
-await page.goto(base + "/login"); await page.fill("#email", "owner@courseforge.local"); await page.fill("#password", "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
-await page.goto(base + "/settings/connections"); await page.fill("#t-name", "Live e2e"); await page.click("button:has-text('Create token')");
+await page.goto(base + "/login"); await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
+await page.goto(base + "/settings/connections"); // Unique names: the test server is shared.
+const run = Date.now(); const tokenName = `Live e2e ${run}`;
+await page.fill("#t-name", tokenName); await page.click("button:has-text('Create token')");
 const token = await page.locator('[role="status"] code').first().textContent();
 const mcp = new Client({ name: "live-e2e", version: "1.0.0" });
 await mcp.connect(new StreamableHTTPClientTransport(new URL(base + "/mcp"), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
@@ -32,7 +34,7 @@ const call = async (name, args = {}) => {
   try { return JSON.parse(text.slice(text.search(/[[{]/))); } catch { return text; }
 };
 
-const TITLE = "Live package e2e";
+const TITLE = `Live package e2e ${run}`;
 const text = (heading, body) => ({ type: "text", variant: "heading-paragraph", content: { heading, body: `<p>${body}</p>` } });
 const course = await call("create_course", {
   title: TITLE,
@@ -224,5 +226,7 @@ check(/internet connection/.test(await s.f.getByRole("alert").textContent()) && 
 await s.c.close();
 
 await call("delete_course", { course_id: course.id, confirm_title: TITLE });
-await browser.close();
 await mcp.close();
+await page.goto(base + "/settings/connections"); await page.getByRole("button", { name: `Revoke ${tokenName}` }).click();
+await page.getByRole("button", { name: `Revoke ${tokenName}` }).waitFor({ state: "detached" });
+await browser.close();

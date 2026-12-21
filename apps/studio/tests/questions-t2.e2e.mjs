@@ -5,14 +5,17 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { chromium } from "@playwright/test";
+import { mkdirSync } from "node:fs";
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
-const out = process.argv[2] ?? ".";
+const out = process.argv[2] ?? "."; mkdirSync(out, { recursive: true });
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) process.exitCode = 1; };
 
 const b = await chromium.launch();
 const page = await (await b.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
-await page.goto(base + "/login"); await page.fill("#email", "owner@courseforge.local"); await page.fill("#password", "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
-await page.goto(base + "/settings/connections"); await page.fill("#t-name", "Tier-2 e2e"); await page.click("button:has-text('Create token')");
+await page.goto(base + "/login"); await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
+await page.goto(base + "/settings/connections"); // Unique names: the test server is shared.
+const run = Date.now(); const tokenName = `Tier-2 e2e ${run}`; const title = `Tier-2 e2e ${run}`;
+await page.fill("#t-name", tokenName); await page.click("button:has-text('Create token')");
 const token = await page.locator('[role="status"] code').first().textContent();
 const client = new Client({ name: "t2-e2e", version: "1.0.0" });
 await client.connect(new StreamableHTTPClientTransport(new URL(base + "/mcp"), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
@@ -27,7 +30,7 @@ const schema = await call("get_question_schema");
 check(["hotspot", "numeric", "likert", "reflection"].every((k) => schema.examples[k]), "question schema documents the 4 new kinds with examples");
 const img = { src: "/golden/valley.jpg", alt: "Mountains above a lake at dusk" };
 const course = await call("create_course", {
-  title: "Tier-2 e2e",
+  title,
   lessons: [
     { title: "Pre-test", type: "quiz", quiz: { passingScore: 80, questions: [
       { kind: "hotspot", question: "<p>Click the peaks.</p>", image: img, regions: [{ label: "Peaks", x: 0.3, y: 0.1, w: 0.4, h: 0.3, correct: true }, { label: "Lake", x: 0.1, y: 0.6, w: 0.8, h: 0.3 }], feedback: { correct: "<p>Yes.</p>" } },
@@ -74,6 +77,8 @@ await page.getByText("Click the peaks.").first().click();
 await page.waitForTimeout(400);
 await page.screenshot({ path: `${out}/t2-quiz-editor.png`, fullPage: true });
 
-await call("delete_course", { course_id: course.id, confirm_title: "Tier-2 e2e" });
+await call("delete_course", { course_id: course.id, confirm_title: title });
 await client.close();
+await page.goto(base + "/settings/connections"); await page.getByRole("button", { name: `Revoke ${tokenName}` }).click();
+await page.getByRole("button", { name: `Revoke ${tokenName}` }).waitFor({ state: "detached" });
 await b.close();

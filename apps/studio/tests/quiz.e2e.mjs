@@ -3,15 +3,16 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { chromium } from "@playwright/test";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
-const out = process.argv[2] ?? ".";
+const out = process.argv[2] ?? "."; mkdirSync(out, { recursive: true });
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) process.exitCode = 1; };
 const b = await chromium.launch(); const page = await (await b.newContext()).newPage();
-await page.goto(base + "/login"); await page.fill("#email", "owner@courseforge.local"); await page.fill("#password", "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
-await page.goto(base + "/settings/connections"); await page.fill("#t-name", "Quiz e2e"); await page.click("button:has-text('Create token')");
+await page.goto(base + "/login"); await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
+await page.goto(base + "/settings/connections"); // Unique names: the test server is shared.
+const run = Date.now(); const tokenName = `Quiz e2e ${run}`; const title = `Quiz e2e ${run}`;
+await page.fill("#t-name", tokenName); await page.click("button:has-text('Create token')");
 const token = await page.locator('[role="status"] code').first().textContent();
-await b.close();
 const client = new Client({ name: "quiz-e2e", version: "1.0.0" });
 await client.connect(new StreamableHTTPClientTransport(new URL(base + "/mcp"), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
 const call = async (name, args = {}) => {
@@ -24,7 +25,7 @@ const call = async (name, args = {}) => {
 const schema = (await call("get_question_schema")).data;
 check(Object.keys(schema.examples).length === 9, "question schema with 9 kinds");
 const course = (await call("create_course", {
-  title: "Quiz e2e",
+  title,
   banks: [{ id: "pool", title: "Pool", questions: [
     { kind: "single", question: "<p>Which is a strong password?</p>", choices: [{ text: "<p>correct-horse-battery-staple</p>", correct: true }, { text: "<p>password1</p>" }], feedback: { correct: "<p>Long passphrases win.</p>" } },
     { kind: "fill-in", question: "<p>MFA stands for multi-factor …</p>", answers: ["authentication"], feedback: { correct: "<p>Yes.</p>" } },
@@ -45,5 +46,8 @@ const full = (await call("get_course", { course_id: course.id, detail: "full" })
 check(full.lessons[1].quiz.attempts === 2 && full.lessons[1].quiz.questions.length === 2, "quiz settings and appended question saved");
 const shot = await call("render_preview", { course_id: course.id, lesson_id: quiz.id });
 writeFileSync(`${out}/quiz-preview.jpg`, Buffer.from(shot.r.content.find((c) => c.type === "image").data, "base64"));
-await call("delete_course", { course_id: course.id, confirm_title: "Quiz e2e" });
+await call("delete_course", { course_id: course.id, confirm_title: title });
 await client.close();
+await page.goto(base + "/settings/connections"); await page.getByRole("button", { name: `Revoke ${tokenName}` }).click();
+await page.getByRole("button", { name: `Revoke ${tokenName}` }).waitFor({ state: "detached" });
+await b.close();

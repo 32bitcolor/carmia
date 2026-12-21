@@ -1,7 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { mkdir, readFile, rename, rm, stat } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import type { SessionUser } from "./auth";
 import { requireCourse } from "./access";
@@ -116,7 +116,12 @@ export async function addSourceFile(user: SessionUser, courseId: string, name: s
     const c = clip(text);
     const key = `${randomBytes(12).toString("hex")}.${ext(name) || "bin"}`;
     await mkdir(/* turbopackIgnore: true */ SOURCE_DIR, { recursive: true });
-    await rename(tmp, file(key));
+    // Temp uploads sit next to the assets, which may be another disk: copy when a rename can't (the temp file is
+    // removed below either way).
+    await rename(tmp, file(key)).catch(async (e: NodeJS.ErrnoException) => {
+      if (e.code !== "EXDEV") throw e;
+      await copyFile(tmp, file(key));
+    });
     const row = await prisma.sourceFile.create({
       data: { courseId, name: name.slice(0, 200), size: data.byteLength, key, text: c.text, note: [note, c.clipped && `Only the first ${TEXT_MAX.toLocaleString("en")} characters were kept.`].filter(Boolean).join(" ") || null, createdById: user.id },
     });

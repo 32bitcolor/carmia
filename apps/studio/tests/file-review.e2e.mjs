@@ -27,9 +27,13 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1400, height: 950 } });
 const page = await ctx.newPage();
 page.on("pageerror", (e) => console.log("studio page error:", String(e)));
-await page.goto(base + "/login"); await page.fill("#email", "owner@courseforge.local"); await page.fill("#password", "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
+await page.goto(base + "/login"); await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
 
 const created = [];
+// Unique titles: the test server is shared, so lists and notifications may hold other runs' reviews.
+const run = Date.now();
+const VIDEO = `Promo cut ${run}`, HANDOUT = `Handout ${run}`, LONG = `Long cut ${run}`, tokenName = `File review e2e ${run}`;
+let tokenMade = false;
 const api = (path, init) => page.request.fetch(base + path, init);
 const uploadVia = async (path, file, type) => api(path, { method: "POST", headers: { "content-type": type }, data: await readFile(join(dir, file)) });
 const reviewer = async (url, name = "Rita Reviewer", password) => {
@@ -44,9 +48,11 @@ const reviewer = async (url, name = "Rita Reviewer", password) => {
   await sleep(400); // the page settles after the refresh that follows sign-in
   return { c, p };
 };
+/** Wait for the request a click sends (on a hosted server, the next step can otherwise outrun it). */
+const sent = (p, method, re, click) => Promise.all([p.waitForResponse((r) => r.request().method() === method && re.test(new URL(r.url()).pathname)), click()]);
 const comment = async (p, body) => {
   await p.fill("#fr-draft", body);
-  await p.click("button:has-text('Post comment')");
+  await sent(p, "POST", /\/comments$/, () => p.click("button:has-text('Post comment')"));
   await p.getByText(body).first().waitFor();
 };
 
@@ -58,7 +64,7 @@ try {
   await sleep(600); // let the dialog finish fading in before checking contrast
   { const v = await axe(page); check(v.length === 0, `axe: share dialog ${v.join(", ")}`); }
   await page.setInputFiles("#fr-file", join(dir, "clip.mp4"));
-  await page.fill("#fr-title", "Promo cut");
+  await page.fill("#fr-title", VIDEO);
   await page.click("button:has-text('Share for review')");
   await page.waitForURL(/\/review\/files\/[^/]+$/);
   const videoId = page.url().split("/").pop();
@@ -87,14 +93,14 @@ try {
   await r1.p.fill("#fr-draft", "General: lovely pacing overall.");
   await r1.p.focus("#fr-draft");
   await r1.p.click('[aria-label="Make it a general comment"]');
-  await r1.p.click("button:has-text('Post comment')");
+  await sent(r1.p, "POST", /\/comments$/, () => r1.p.click("button:has-text('Post comment')"));
   await r1.p.getByText("General: lovely pacing overall.").waitFor();
   const list1 = (await (await api(`/api/file-reviews/${videoId}/comments`)).json()).comments;
   check(list1.length === 2 && list1[0].timecode === 4.2 && list1[1].timecode == null, `anchors stored (${list1.map((c) => c.timecode).join(", ")})`);
 
   // The owner is told.
   const notes = await (await api("/notifications")).text();
-  check(notes.includes("Rita Reviewer commented on “Promo cut”"), "the owner gets a notification");
+  check(notes.includes(`Rita Reviewer commented on “${VIDEO}”`), "the owner gets a notification");
 
   /* ---------------------------------------------- the team replies, resolves */
   await page.reload();
@@ -102,9 +108,9 @@ try {
   const thread = page.locator("article", { hasText: "The logo flashes too fast here." });
   await thread.getByRole("button", { name: "Reply" }).click();
   await thread.locator("textarea").fill("Slowed it down in v2.");
-  await thread.getByRole("button", { name: "Reply", exact: true }).last().click();
+  await sent(page, "POST", /\/comments$/, () => thread.getByRole("button", { name: "Reply", exact: true }).last().click());
   await page.getByText("Slowed it down in v2.").waitFor();
-  await thread.getByRole("button", { name: "Resolve" }).click();
+  await sent(page, "PATCH", /\/comments\/[^/]+$/, () => thread.getByRole("button", { name: "Resolve" }).click());
   let st;
   for (let i = 0; i < 40 && st !== "RESOLVED"; i++) (await sleep(250), (st = (await (await api(`/api/file-reviews/${videoId}/comments`)).json()).comments[0].status));
   check(st === "RESOLVED", "the team resolves a thread");
@@ -135,7 +141,7 @@ try {
   check(txt.status() === 422, "unsupported file types are refused");
 
   /* ------------------------------------------------------------------ PDF */
-  const pdfRes = await uploadVia(`/api/file-reviews?name=doc.pdf&title=Handout`, "doc.pdf", "application/pdf");
+  const pdfRes = await uploadVia(`/api/file-reviews?name=doc.pdf&title=${encodeURIComponent(HANDOUT)}`, "doc.pdf", "application/pdf");
   const pdf = await pdfRes.json();
   created.push(pdf.id);
   const r2 = await reviewer(pdf.url, "Pat PDF");
@@ -188,7 +194,7 @@ try {
 
   /* ------------------------------------------------------- In review list */
   await page.goto(base + "/review");
-  check(await page.getByRole("link", { name: /Promo cut/ }).isVisible() && await page.getByRole("link", { name: /Handout/ }).isVisible(), "In review lists the files");
+  check(await page.getByRole("link", { name: VIDEO }).isVisible() && await page.getByRole("link", { name: HANDOUT }).isVisible(), "In review lists the files");
   { const v = await axe(page); check(v.length === 0, `axe: In review ${v.join(", ")}`); }
 
   /* ------------------------------------------- chunked upload (over 95 MB) */
@@ -203,7 +209,11 @@ try {
     const big = await readFile(bigPath);
     const json = async (r) => r.json().catch(() => ({}));
     const direct = await api("/api/file-reviews?name=big.mp4", { method: "POST", headers: { "content-type": "video/mp4" }, data: big });
-    check(direct.status() === 413 && /in parts/.test((await json(direct)).error), "a file over 95 MB in one request is refused, pointing to an upload in parts");
+    if (direct.status() === 413 && direct.headers()["server"] === "cloudflare") {
+      // A hosted server behind Cloudflare: its 100 MB request limit answers before Carmia sees the body.
+      console.log("- the \"upload in parts\" message for a 150 MB request skipped: Cloudflare refuses the body (413) before it reaches Carmia");
+      check(true, "a file over 95 MB in one request is refused (413, by Cloudflare in front of Carmia)");
+    } else check(direct.status() === 413 && /in parts/.test((await json(direct)).error), "a file over 95 MB in one request is refused, pointing to an upload in parts");
     const huge = await api("/api/file-reviews/uploads", { method: "POST", data: { name: "huge.mp4", size: 2 * 1024 ** 3 } });
     check(huge.status() === 422 && /1 GB/.test((await json(huge)).error), "a chunked upload over the 1 GB video limit is refused before any bytes are sent");
     const exe = await api("/api/file-reviews/uploads", { method: "POST", data: { name: "setup.exe", size: 200 * 1048576 } });
@@ -220,7 +230,7 @@ try {
     let at = rj.received;
     while (at < big.length) at = (await json(await api(`/api/file-reviews/uploads/${st.id}?offset=${at}`, { method: "PUT", data: big.subarray(at, Math.min(at + st.chunkBytes, big.length)) }))).received;
     check(at === big.length, `the rest arrives chunk by chunk (${at} bytes)`);
-    const fin = await api(`/api/file-reviews?name=big.mp4&title=Long%20cut&upload=${st.id}`, { method: "POST" });
+    const fin = await api(`/api/file-reviews?name=big.mp4&title=${encodeURIComponent(LONG)}&upload=${st.id}`, { method: "POST" });
     const fr = await json(fin);
     if (fr.id) created.push(fr.id);
     check(fin.ok() && (await json(await api(`/api/file-reviews/${fr.id}`))).kind === "video", "the finished upload is shared for review by its id");
@@ -231,18 +241,19 @@ try {
     await page.goto(base + "/review");
     await page.click("button:has-text('Review a file')");
     await page.setInputFiles("#fr-file", bigPath);
-    await page.fill("#fr-title", "Long cut (dialog)");
+    await page.fill("#fr-title", `${LONG} (dialog)`);
     await page.click("button:has-text('Share for review')");
     await page.waitForURL(/\/review\/files\/[^/]+$/, { timeout: 120_000 });
     const uiId = page.url().split("/").pop();
     created.push(uiId);
     const ui = await json(await api(`/api/file-reviews/${uiId}`));
-    check(ui.kind === "video" && ui.title === "Long cut (dialog)", "Review a file uploads a 150 MB video in parts and opens its review");
+    check(ui.kind === "video" && ui.title === `${LONG} (dialog)`, "Review a file uploads a 150 MB video in parts and opens its review");
   }
 
   /* ------------------------------------------------------------------ MCP */
-  await page.goto(base + "/settings/connections"); await page.fill("#t-name", "File review e2e"); await page.click("button:has-text('Create token')");
+  await page.goto(base + "/settings/connections"); await page.fill("#t-name", tokenName); await page.click("button:has-text('Create token')");
   const tok = await page.locator('[role="status"] code').first().textContent();
+  tokenMade = true;
   const mcp = new Client({ name: "file-review-e2e", version: "1.0.0" });
   await mcp.connect(new StreamableHTTPClientTransport(new URL(base + "/mcp"), { requestInit: { headers: { Authorization: `Bearer ${tok}` } } }));
   const call = async (name, args = {}) => {
@@ -253,7 +264,7 @@ try {
   };
   const RAW = "https://raw.githubusercontent.com/32bitcolor/carmia/main";
   try {
-    const m = await call("share_file_for_review", { url: `${RAW}/apps/player/public/golden/meeting-planner.pdf`, title: "MCP handout" });
+    const m = await call("share_file_for_review", { url: `${RAW}/apps/player/public/golden/meeting-planner.pdf`, title: `MCP handout ${run}` });
     created.push(m.file_review_id);
     check(m.kind === "pdf" && m.version === 1 && m.url.includes("/review/file/"), "share_file_for_review from a URL");
     const cm = await call("add_file_comment", { file_review_id: m.file_review_id, body: "Check the dates on page 1.", page: 1, x: 0.4, y: 0.3 });
@@ -289,5 +300,9 @@ try {
     if (!r.ok()) console.log("cleanup:", id, r.status());
   }
   if (created.length) check((await api(`/api/file-reviews/${created[0]}`)).status() === 404, "delete removes the review");
+  if (tokenMade) {
+    await page.goto(base + "/settings/connections"); await page.getByRole("button", { name: `Revoke ${tokenName}` }).click();
+    await page.getByRole("button", { name: `Revoke ${tokenName}` }).waitFor({ state: "detached" });
+  }
   await browser.close();
 }

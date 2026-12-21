@@ -34,17 +34,27 @@ async function mcp(page, label) {
   };
 }
 
-const owner = await signIn("owner@courseforge.local", "dev-password-123");
+const owner = await signIn(process.env.STUDIO_EMAIL ?? "owner@courseforge.local", process.env.STUDIO_PASSWORD ?? "dev-password-123");
+// Ada, a second member, is added in Admin > Members (owner-only). Without her, the checks that need a second
+// person are skipped and the rest run as the signed-in account.
 await owner.goto(base + "/admin/members");
-await owner.fill("#m-name", `Ada ${stamp}`); await owner.fill("#m-email", `ada-${stamp}@example.com`); await owner.selectOption("#m-role", "EDITOR");
-await owner.getByRole("button", { name: "Add", exact: true }).click();
-const adaPass = await owner.locator('[role="status"] code').textContent();
-const ada = await signIn(`ada-${stamp}@example.com`, adaPass);
-const O = await mcp(owner, "owner-lib"), A = await mcp(ada, "ada-lib");
+const isOwner = (await owner.locator("#m-name").count()) > 0;
+let ada = null, A = null, adaId = null;
+if (!isOwner) console.log("- second-member checks (sharing, team folder access, Ada's copy) skipped: the test account is not an owner");
+else {
+  await owner.fill("#m-name", `Ada ${stamp}`); await owner.fill("#m-email", `ada-${stamp}@example.com`); await owner.selectOption("#m-role", "EDITOR");
+  await owner.getByRole("button", { name: "Add", exact: true }).click();
+  const adaPass = await owner.locator('[role="status"] code').textContent();
+  ada = await signIn(`ada-${stamp}@example.com`, adaPass);
+}
+const O = await mcp(owner, "owner-lib");
+if (ada) A = await mcp(ada, "ada-lib");
 
 const members = await O("list_members");
-const adaId = members.data.find((m) => m.email === `ada-${stamp}@example.com`)?.id;
-check("list_members finds the new member", !!adaId);
+if (A) {
+  adaId = members.data.find((m) => m.email === `ada-${stamp}@example.com`)?.id;
+  check("list_members finds the new member", !!adaId);
+} else check("list_members lists the organization's members", Array.isArray(members.data) && members.data.length > 0, members.text.slice(0, 200));
 
 // Course + folders
 const c = await O("create_course", { title: `Lib MCP ${stamp}`, lessons: [{ title: "One", blocks: [{ type: "text", content: { heading: "Hi", body: "<p>x</p>" } }] }] });
@@ -63,6 +73,7 @@ check("move_course to a nonexistent folder fails", (await O("move_course", { cou
 check("move_course back to My courses", !(await O("move_course", { course_id: cid, folder_id: null })).error);
 
 // Course sharing
+if (A) {
 check("Ada can't see a private course", (await A("get_course_sharing", { course_id: cid })).error);
 check("share_course edit", !(await O("share_course", { course_id: cid, user_id: adaId, level: "edit" })).error);
 const sh = await O("get_course_sharing", { course_id: cid });
@@ -75,15 +86,22 @@ check("Ada can't change visibility", (await A("set_course_visibility", { course_
 check("share_course none removes access", !(await O("share_course", { course_id: cid, user_id: adaId, level: "none" })).error && (await A("get_course_sharing", { course_id: cid })).error);
 check("set_course_visibility everyone", !(await O("set_course_visibility", { course_id: cid, visibility: "everyone" })).error && !(await A("get_course_sharing", { course_id: cid })).error);
 await O("set_course_visibility", { course_id: cid, visibility: "private" });
+} else {
+  const sh = await O("get_course_sharing", { course_id: cid });
+  check("get_course_sharing: private, shared with no one, can manage", !sh.error && sh.data.visibility === "private" && sh.data.shared_with.length === 0 && sh.data.can_manage, sh.text.slice(0, 200));
+}
 
 // Folder sharing
 const fs0 = await O("get_folder_sharing", { folder_id: sub.data.id });
 check("get_folder_sharing resolves a subfolder to its team root", fs0.data.name === `Team ${stamp}` && fs0.data.members.length === 0);
+if (A) {
 check("set_folder_sharing adds Ada", !(await O("set_folder_sharing", { folder_id: team.data.id, everyone: null, members: [{ user_id: adaId, level: "edit" }] })).error);
 check("Ada now sees the team folder", (await A("list_folders")).data.some((f) => f.id === team.data.id));
 check("Ada can't change folder sharing", (await A("set_folder_sharing", { folder_id: team.data.id, everyone: "edit", members: [] })).error);
 check("Ada can't see the owner's private folder", !(await A("list_folders")).data.some((f) => f.id === priv.data.id));
+}
 check("rename_folder", (await O("rename_folder", { folder_id: team.data.id, name: `Team2 ${stamp}` })).data?.name === `Team2 ${stamp}`);
+if (A) {
 check("Ada can't rename it", (await A("rename_folder", { folder_id: team.data.id, name: "x" })).error);
 // A course in the team folder is editable by Ada
 await O("move_course", { course_id: cid, folder_id: team.data.id });
@@ -97,6 +115,10 @@ check("the copy is Ada's and private", dsh.data?.owner.name === `Ada ${stamp}` &
 check("delete_course (existing tool) then restore_course", !(await O("delete_course", { course_id: cid, confirm_title: `Lib MCP ${stamp}` })).error && !(await O("restore_course", { course_id: cid })).error);
 check("Ada can't restore what she doesn't own", (await O("delete_course", { course_id: cid, confirm_title: `Lib MCP ${stamp}` })).error === false && (await A("restore_course", { course_id: cid })).error);
 await O("restore_course", { course_id: cid });
+} else {
+  check("delete_course (existing tool) then restore_course", !(await O("delete_course", { course_id: cid, confirm_title: `Lib MCP ${stamp}` })).error && !(await O("restore_course", { course_id: cid })).error);
+  await O("move_course", { course_id: cid, folder_id: team.data.id });
+}
 
 // Delete folder: contents move up
 const del = await O("delete_folder", { folder_id: team.data.id });
@@ -104,7 +126,14 @@ check("delete_folder keeps the course (moves it up to My courses)", !del.error &
 check("subfolder promoted to top level", (await O("list_folders")).data.find((f) => f.id === sub.data.id)?.parent_id === null);
 await O("delete_folder", { folder_id: sub.data.id }); await O("delete_folder", { folder_id: priv.data.id });
 await O("delete_course", { course_id: cid, confirm_title: `Lib MCP ${stamp}` });
-await A("delete_course", { course_id: dup.data.id, confirm_title: dup.data.title });
+if (A) await A("delete_course", { course_id: dup.data.id, confirm_title: dup.data.title });
+// Revoke the tokens made for the run.
+for (const [page, label] of [[owner, "owner-lib"], [ada, "ada-lib"]]) {
+  if (!page) continue;
+  await page.goto(base + "/settings/connections");
+  await page.getByRole("button", { name: `Revoke ${label} ${stamp}` }).click();
+  await page.getByRole("button", { name: `Revoke ${label} ${stamp}` }).waitFor({ state: "detached" });
+}
 
 console.log(`\n${pass} passed, ${failN} failed`);
 await browser.close();

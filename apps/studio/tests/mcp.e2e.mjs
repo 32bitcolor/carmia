@@ -8,8 +8,10 @@ const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const log = (...a) => console.log(...a);
 const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1500, height: 950 } }); const page = await ctx.newPage();
 const errs = []; page.on("pageerror", (e) => errs.push(String(e)));
-await page.goto(base + "/login"); await page.fill("#email", "owner@courseforge.local"); await page.fill("#password", "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
-await page.goto(base + "/settings/connections"); await page.fill("#t-name", "MCP e2e"); await page.click("button:has-text('Create token')");
+await page.goto(base + "/login"); await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
+await page.goto(base + "/settings/connections"); // Unique names: the test server is shared.
+const run = Date.now(); const tokenName = `MCP e2e ${run}`; const title = `MCP-built course ${run}`;
+await page.fill("#t-name", tokenName); await page.click("button:has-text('Create token')");
 const token = await page.locator('[role="status"] code').first().textContent();
 log("token prefix:", token.slice(0, 8));
 
@@ -31,7 +33,7 @@ catch (e) { log("1 validation error:", e.message.split("\n").slice(0, 3).join(" 
 
 // 2. Create a whole course in one call.
 const created = await call("create_course", {
-  title: "MCP-built course", theme: { preset: "grove" },
+  title, theme: { preset: "grove" },
   lessons: [
     { title: "Welcome", blocks: [
       { type: "text", variant: "heading-paragraph", content: { heading: "Why this matters", body: "<p>Short intro written by an AI agent.</p>" } },
@@ -76,4 +78,9 @@ const tampered = await fetch(ex.data.url.replace(/sig=.{8}/, "sig=AAAAAAAA")); l
 
 // 7. Viewer can't write (role enforced through MCP).
 log("errors:", JSON.stringify(errs));
-await client.close(); await b.close();
+// Clean up: the course and the token.
+await call("delete_course", { course_id: courseId, confirm_title: title });
+await client.close();
+await page.goto(base + "/settings/connections"); await page.getByRole("button", { name: `Revoke ${tokenName}` }).click();
+await page.getByRole("button", { name: `Revoke ${tokenName}` }).waitFor({ state: "detached" });
+await b.close();

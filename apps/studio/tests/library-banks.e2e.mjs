@@ -14,12 +14,13 @@ const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 } });
 const page = await ctx.newPage();
 page.on("dialog", (d) => d.accept());
 await page.goto(base + "/login");
-await page.fill("#email", "owner@courseforge.local");
-await page.fill("#password", "dev-password-123");
+await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local");
+await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123");
 await page.click("button:has-text('Sign in')");
 await page.waitForURL(base + "/");
 await page.goto(base + "/settings/connections");
-await page.fill("#t-name", "Library e2e");
+const tokenName = `Library e2e ${Date.now().toString(36)}`; // unique: the test server is shared
+await page.fill("#t-name", tokenName);
 await page.click("button:has-text('Create token')");
 const token = await page.locator('[role="status"] code').first().textContent();
 const client = new Client({ name: "lib-e2e", version: "1.0.0" });
@@ -150,6 +151,10 @@ for (const x of left.banks.filter((x) => x.title.startsWith(tag))) {
   await page.getByRole("button", { name: "Delete from library" }).click();
   await page.waitForURL(base + "/banks");
 }
+await client.close();
+await page.goto(base + "/settings/connections");
+await page.getByRole("button", { name: `Revoke ${tokenName}` }).click();
+await page.getByRole("button", { name: `Revoke ${tokenName}` }).waitFor({ state: "detached" });
 await b.close();
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
