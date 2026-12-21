@@ -93,7 +93,7 @@ try {
   await r1.p.fill("#fr-draft", "General: lovely pacing overall.");
   await r1.p.focus("#fr-draft");
   await r1.p.click('[aria-label="Make it a general comment"]');
-  await r1.p.click("button:has-text('Post comment')");
+  await sent(r1.p, "POST", /\/comments$/, () => r1.p.click("button:has-text('Post comment')"));
   await r1.p.getByText("General: lovely pacing overall.").waitFor();
   const list1 = (await (await api(`/api/file-reviews/${videoId}/comments`)).json()).comments;
   check(list1.length === 2 && list1[0].timecode === 4.2 && list1[1].timecode == null, `anchors stored (${list1.map((c) => c.timecode).join(", ")})`);
