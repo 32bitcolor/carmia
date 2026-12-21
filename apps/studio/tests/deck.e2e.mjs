@@ -2,7 +2,9 @@
 // flag a wordy slide and a Continue block; the editor labels slides, edits notes and offers Present; the
 // preview's presenter window gets the course from the preview and shows the notes; the PDF has one 16:9 page
 // per slide; Present reports a live session to Analytics → Presented live; a New course from the Training Deck template; and a PowerPoint imported as a deck.
-// Needs studio :3100 + collab :3200 + renderer :3300 and the player built (pnpm --filter @carmia/player build && pnpm --filter @carmia/studio assets).
+// Needs the studio (STUDIO_URL, default :3100) with its collaboration server and renderer, and the player built (pnpm --filter @carmia/player build && pnpm --filter @carmia/studio assets).
+// Locally it reads and back-dates the presentation row in the database; against a hosted studio (no database access) it
+// checks the same things through the deck's requests and Analytics, waiting out the minute a session needs to be listed.
 // Usage: node tests/deck.e2e.mjs
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -15,15 +17,19 @@ const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) process.exitCode = 1; };
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const local = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(base);
+const run = Date.now().toString(36);
+const TOKEN = `Deck e2e ${run}`;
+const TEMPLATE_TITLE = `Deck e2e template ${run}`;
 
 const browser = await chromium.launch();
-const db = new pg.Client({ connectionString: process.env.DATABASE_URL ?? "postgresql://courseforge:courseforge@localhost:5433/courseforge" });
-await db.connect();
+const db = local ? new pg.Client({ connectionString: process.env.DATABASE_URL ?? "postgresql://courseforge:courseforge@localhost:5433/courseforge" }) : null;
+await db?.connect();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 950 } });
 const page = await ctx.newPage();
 page.on("pageerror", (e) => console.log("page error:", String(e)));
-await page.goto(base + "/login"); await page.fill("#email", "owner@courseforge.local"); await page.fill("#password", "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
-await page.goto(base + "/settings/connections"); await page.fill("#t-name", "Deck e2e"); await page.click("button:has-text('Create token')");
+await page.goto(base + "/login"); await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
+await page.goto(base + "/settings/connections"); await page.fill("#t-name", TOKEN); await page.click("button:has-text('Create token')");
 const token = await page.locator('[role="status"] code').first().textContent();
 const mcp = new Client({ name: "deck-e2e", version: "1.0.0" });
 await mcp.connect(new StreamableHTTPClientTransport(new URL(base + "/mcp"), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
@@ -35,7 +41,7 @@ const call = async (name, args = {}) => {
 };
 const cleanup = [];
 
-const TITLE = "Deck e2e: five-minute stand-ups";
+const TITLE = `Deck e2e: five-minute stand-ups ${run}`;
 const long = Array.from({ length: 30 }, () => "Stand-ups drift when people report to the manager.").join(" ");
 try {
   /* ------------------------------------------------------------ MCP */
@@ -107,6 +113,9 @@ try {
   await page.getByRole("button", { name: "Close preview" }).click();
 
   /* ------------------------------------------------------------ the deck in its own tab + PDF */
+  // Every presentation the decks start (POST …/presentations), to tell a reporting deck from a quiet one.
+  const started = [];
+  ctx.on("request", (r) => r.method() === "POST" && r.url().endsWith(`/api/courses/${course.id}/presentations`) && started.push(r.url()));
   const tab = await ctx.newPage();
   await tab.goto(`${base}/demo/index.html?src=/api/courses/${course.id}/export#/slide/1`);
   await tab.locator(".cf-deck").waitFor();
@@ -114,30 +123,48 @@ try {
   await tab.close();
 
   /* ------------------------------------------------------------ Presented live (Analytics) */
-  const before = Number((await db.query(`select count(*) from "DeckPresentation" where "courseId" = $1`, [course.id])).rows[0].count);
+  const before = db ? Number((await db.query(`select count(*) from "DeckPresentation" where "courseId" = $1`, [course.id])).rows[0].count) : started.length;
   check(before === 0, "a deck opened without ?present (an export or share link) reports nothing");
   const show = await ctx.newPage();
+  const startedAt = Date.now();
+  const made = show.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith(`/api/courses/${course.id}/presentations`));
+  // What the deck reports as slides change (checked here when there's no database to read).
+  const reports = [];
+  show.on("request", (r) => r.method() === "POST" && /\/presentations\/[^/]+$/.test(r.url()) && reports.push(r.postDataJSON()));
   await show.goto(`${base}/demo/index.html?src=/api/courses/${course.id}/export&present=${course.id}#/slide/1`);
   await show.locator(".cf-deck").waitFor();
+  const pid = (await (await made).json()).id;
   await show.keyboard.press("ArrowRight");
   await show.keyboard.press("ArrowRight");
   await sleep(1500);
   const row = async () => (await db.query(`select id, seen, slides, "presenterView" from "DeckPresentation" where "courseId" = $1`, [course.id])).rows;
-  const r1 = await row();
-  check(r1.length === 1 && r1[0].slides === 4 && r1[0].seen.join() === "1,2,3", `Present records the slides shown (${JSON.stringify(r1)})`);
+  if (db) {
+    const r1 = await row();
+    check(r1.length === 1 && r1[0].id === pid && r1[0].slides === 4 && r1[0].seen.join() === "1,2,3", `Present records the slides shown (${JSON.stringify(r1)})`);
+  } else {
+    const seen = [...new Set(reports.map((r) => r?.slide))].sort().join();
+    check(!!pid && started.length === 1 && seen === "1,2,3" && reports.every((r) => r?.slides === 4), `Present reports the slides shown (${seen} of ${reports[0]?.slides}); Analytics checks what was stored`);
+  }
   await show.close();
-  const other = await page.request.post(`${base}/api/courses/${course.id}/presentations/${r1[0].id}`, { data: { slide: 9, slides: 4 } });
+  const other = await page.request.post(`${base}/api/courses/${course.id}/presentations/${pid}`, { data: { slide: 9, slides: 4 } });
   check(other.status() === 400, "a slide past the end is refused");
   const rival = await browser.newContext();
-  const anon = await rival.request.post(`${base}/api/courses/${course.id}/presentations/${r1[0].id}`, { data: { slide: 4, slides: 4 }, maxRedirects: 0 });
-  check([401, 307].includes(anon.status()) && (await row())[0].seen.join() === "1,2,3", `signed out, a session can't be updated (${anon.status()})`);
+  const anon = await rival.request.post(`${base}/api/courses/${course.id}/presentations/${pid}`, { data: { slide: 4, slides: 4 }, maxRedirects: 0 });
+  check([401, 307].includes(anon.status()) && (!db || (await row())[0].seen.join() === "1,2,3"), `signed out, a session can't be updated (${anon.status()})`);
   await rival.close();
-  // A session shorter than a minute was a quick check; back-date this one so it counts.
-  await db.query(`update "DeckPresentation" set "startedAt" = now() - interval '12 minutes' where id = $1`, [r1[0].id]);
+  // A session shorter than a minute was a quick check. Locally, back-date this one so it counts; hosted, keep it
+  // going past half a minute (it's listed in whole minutes, rounded) with the report a deck sends on a slide change.
+  if (db) await db.query(`update "DeckPresentation" set "startedAt" = now() - interval '12 minutes' where id = $1`, [pid]);
+  else {
+    await sleep(Math.max(0, startedAt + 40_000 - Date.now()));
+    const again = await page.request.post(`${base}/api/courses/${course.id}/presentations/${pid}`, { data: { slide: 3, slides: 4 } });
+    check(again.status() === 204, `the presenting deck's report is accepted (${again.status()})`);
+  }
+  const minutes = db ? "12 min" : "1 min";
   await page.goto(base + "/analytics");
   const live = page.locator("section", { has: page.getByRole("heading", { name: "Presented live" }) });
   const tr = live.getByRole("row", { name: new RegExp(TITLE) });
-  check((await tr.count()) === 1 && /12 min/.test(await tr.textContent()) && /3 of 4/.test(await tr.textContent()), `Analytics → Presented live lists the session (${await tr.textContent().catch(() => "none")})`);
+  check((await tr.count()) === 1 && (await tr.textContent()).includes(minutes) && /3 of 4/.test(await tr.textContent()), `Analytics → Presented live lists the session (${await tr.textContent().catch(() => "none")})`);
   { const v = (await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations.map((x) => x.id); check(v.length === 0, `axe: Analytics ${v.join(", ")}`); }
   const pdf = await page.request.get(`${base}/api/courses/${course.id}/export?format=pdf`, { timeout: 120000 });
   const buf = await pdf.body();
@@ -149,17 +176,17 @@ try {
   /* ------------------------------------------------------------ New course from the template */
   await page.goto(base + "/");
   await page.getByRole("button", { name: "New course" }).click();
-  await page.locator("#title").fill("Deck e2e template");
+  await page.locator("#title").fill(TEMPLATE_TITLE);
   await page.getByText("Training Deck", { exact: true }).click();
   await Promise.all([page.waitForURL(/\/courses\/[^/]+$/), page.getByRole("button", { name: /^Create/ }).click()]);
   const tid = page.url().split("/").pop();
   cleanup.push(tid);
   const t = await call("get_course", { course_id: tid });
   check(t.format === "deck" && JSON.stringify(t).includes("presenter view"), "the Training Deck template makes a deck with example notes");
-  await page.goto(base + "/?type=deck");
-  check(await page.getByText("Deck e2e template").count() >= 1 && await page.getByText(TITLE).count() >= 1, "the library's Training Decks filter lists decks");
-  await page.goto(base + "/?type=course");
-  check(await page.getByText("Deck e2e template").count() === 0, "…and Courses leaves them out");
+  await page.goto(`${base}/?type=deck&q=${run}`);
+  check(await page.getByText(TEMPLATE_TITLE).count() >= 1 && await page.getByText(TITLE).count() >= 1, "the library's Training Decks filter lists decks");
+  await page.goto(`${base}/?type=course&q=${run}`);
+  check(await page.getByText(TEMPLATE_TITLE).count() === 0, "…and Courses leaves them out");
 
   /* ------------------------------------------------------------ PowerPoint as a deck */
   const pptx = makePptx([{ layout: "title", title: "Quarterly kickoff", subtitle: "Plans for Q1" }, { title: "Goals", bullets: ["Ship", "Learn"], notes: "Keep it short." }, { title: "Next", text: "Questions?" }]);
@@ -173,7 +200,10 @@ try {
     const c = await call("get_course", { course_id: id }).catch(() => null);
     if (c) await call("delete_course", { course_id: id, confirm_title: c.title }).catch((e) => console.log("cleanup:", e.message));
   }
-  await browser.close();
-  await db.end();
   await mcp.close();
+  await page.goto(base + "/settings/connections");
+  await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).click();
+  await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).waitFor({ state: "detached" });
+  await browser.close();
+  await db?.end();
 }
