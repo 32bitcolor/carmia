@@ -10,6 +10,8 @@ export interface LiveInfo {
   version: number;
   notify: boolean;
   reset: boolean;
+  /** Multi-language live packages and share links: the published translations. */
+  languages?: import("../languages.ts").LanguageEdition[];
 }
 import type { SurveyEvent } from "./survey.ts";
 

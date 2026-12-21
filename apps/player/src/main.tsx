@@ -49,7 +49,9 @@ async function load(): Promise<Loaded> {
 // Embed mode (studio preview, PDF renderer) loads its own module; learners never download it.
 if (params.has("embed")) void import("./embed.tsx").then((m) => m.embed());
 else
-  load().then(async ({ course, themes, live, languages }) => {
+  load().then(async ({ course, themes, live, languages: packaged }) => {
+    // Live packages and share links carry their languages inside `live` (LMS packages already uploaded copy only that).
+    const languages = packaged ?? live?.languages;
     document.title = course.title;
     // A Training Deck's presenter view (a second window): never a second LMS session or another learner.
     const presenting = course.format === "deck" && location.hash.startsWith("#/presenter");
