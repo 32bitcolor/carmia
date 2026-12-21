@@ -1,4 +1,5 @@
 "use client";
+import { shortDate, useHydrated } from "@/lib/use-hydrated";
 
 import { Check, Copy, Download, ExternalLink, FileUp, Loader2, Settings2, Trash2, Upload, X } from "lucide-react";
 import { motion } from "motion/react";
@@ -223,6 +224,7 @@ export function FileReviewToolbar({ fr }: { fr: ManagedReview }) {
 }
 
 function SettingsDialog({ fr, onClose }: { fr: ManagedReview; onClose: () => void }) {
+  const hydrated = useHydrated();
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -274,7 +276,7 @@ function SettingsDialog({ fr, onClose }: { fr: ManagedReview; onClose: () => voi
             Link expires
           </label>
           <select id="fs-exp" name="expiresDays" className="field" defaultValue="keep">
-            <option value="keep">{fr.expiresAt ? `Keep: ${new Date(fr.expiresAt).toLocaleDateString()}` : "Keep: never"}</option>
+            <option value="keep">{fr.expiresAt ? `Keep: ${shortDate(fr.expiresAt, hydrated)}` : "Keep: never"}</option>
             {EXPIRY.map((o) => (
               <option key={o.v} value={o.v}>
                 {o.v ? `${o.label} from today` : o.label}

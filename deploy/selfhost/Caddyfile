@@ -21,6 +21,63 @@
 	handle_path /demo/* {
 		reverse_proxy player:80
 	}
+	# Uploaded files (/assets/<key>), served straight from the assets volume (mounted read-only). Next.js drops
+	# Content-Length from route-handler responses, and without it a CDN in front answers byte-range requests
+	# with the whole file, which breaks video seeking. Same headers and types as the studio's own route.
+	@asset {
+		path_regexp ^/assets/[a-z0-9]+\.(webp|png|jpg|gif|avif|mp4|webm|vtt|woff2|woff|ttf|otf|mp3|m4a|aac|ogg|oga|wav|weba|pdf|docx|xlsx|pptx|doc|xls|ppt|odt|ods|odp|csv|txt|md|zip|rtf|key|pages|numbers)$
+		# Only files that exist: anything else falls through to the studio's 404 (never cached for a year).
+		file {
+			root /srv
+		}
+	}
+	handle @asset {
+		map {path} {asset_type} {
+			~\.webp$ image/webp
+			~\.png$ image/png
+			~\.jpg$ image/jpeg
+			~\.gif$ image/gif
+			~\.avif$ image/avif
+			~\.mp4$ video/mp4
+			~\.webm$ video/webm
+			~\.vtt$ "text/vtt; charset=utf-8"
+			~\.woff2$ font/woff2
+			~\.woff$ font/woff
+			~\.ttf$ font/ttf
+			~\.otf$ font/otf
+			~\.mp3$ audio/mpeg
+			~\.m4a$ audio/mp4
+			~\.aac$ audio/aac
+			~\.(ogg|oga)$ audio/ogg
+			~\.wav$ audio/wav
+			~\.weba$ audio/webm
+			~\.pdf$ application/pdf
+			~\.csv$ "text/csv; charset=utf-8"
+			~\.(txt|md)$ "text/plain; charset=utf-8"
+			~\.zip$ application/zip
+			~\.rtf$ application/rtf
+			~\.docx$ application/vnd.openxmlformats-officedocument.wordprocessingml.document
+			~\.xlsx$ application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+			~\.pptx$ application/vnd.openxmlformats-officedocument.presentationml.presentation
+			~\.doc$ application/msword
+			~\.xls$ application/vnd.ms-excel
+			~\.ppt$ application/vnd.ms-powerpoint
+			~\.odt$ application/vnd.oasis.opendocument.text
+			~\.ods$ application/vnd.oasis.opendocument.spreadsheet
+			~\.odp$ application/vnd.oasis.opendocument.presentation
+			default application/octet-stream
+		}
+		root * /srv
+		header Content-Type {asset_type}
+		header Cache-Control "public, max-age=31536000, immutable"
+		header X-Content-Type-Options nosniff
+		header Access-Control-Allow-Origin *
+		# Documents always download, never render from this origin.
+		@doc path_regexp \.(pdf|docx|xlsx|pptx|doc|xls|ppt|odt|ods|odp|csv|txt|md|zip|rtf|key|pages|numbers)$
+		header @doc Content-Disposition attachment
+		header @doc Content-Security-Policy sandbox
+		file_server
+	}
 	handle {
 		reverse_proxy studio:3000
 	}

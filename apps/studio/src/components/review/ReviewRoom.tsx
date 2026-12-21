@@ -1,4 +1,5 @@
 "use client";
+import { shortDate, useHydrated } from "@/lib/use-hydrated";
 
 import type { Course } from "@carmia/schema";
 import { CheckCircle2, MessageSquarePlus, MessagesSquare, X } from "lucide-react";
@@ -87,6 +88,7 @@ export function ReviewRoom({ token, title, course, reviewer, commentsOff = false
   /** From an emailed invite: when the team asked for the review by. */
   dueAt?: string | null;
 }) {
+  const hydrated = useHydrated();
   const router = useRouter();
   const older = version < currentVersion;
   const readOnly = commentsOff || older;
@@ -201,7 +203,7 @@ export function ReviewRoom({ token, title, course, reviewer, commentsOff = false
             <select id="r-version" className="field h-8 w-auto py-0 text-[12.5px]" value={version} onChange={(e) => router.push(Number(e.target.value) === currentVersion ? `/review/${token}` : `/review/${token}?v=${e.target.value}`)}>
               {versions.map((v) => (
                 <option key={v.number} value={v.number}>
-                  {v.number === currentVersion ? `Current version (${v.number})` : `Version ${v.number}`} · {new Date(v.createdAt).toLocaleDateString()}
+                  {v.number === currentVersion ? `Current version (${v.number})` : `Version ${v.number}`} · {shortDate(v.createdAt, hydrated)}
                 </option>
               ))}
             </select>

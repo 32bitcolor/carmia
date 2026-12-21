@@ -1,4 +1,5 @@
 "use client";
+import { shortDate, useHydrated } from "@/lib/use-hydrated";
 
 import { MessagesSquare, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -49,6 +50,7 @@ export function FileReviewRoom({ api, kind, versions, currentVersion, canComment
   /** Extra controls at the right of the bar above the file (studio: link, settings, new version). */
   toolbar?: ReactNode;
 }) {
+  const hydrated = useHydrated();
   const [shown, setShown] = useState(currentVersion);
   useEffect(() => setShown(currentVersion), [currentVersion]);
   const version = versions.find((v) => v.number === shown) ?? versions[versions.length - 1]!;
@@ -166,7 +168,7 @@ export function FileReviewRoom({ api, kind, versions, currentVersion, canComment
               <select id="fr-version" className="field h-8 w-auto py-0 text-[12.5px]" value={shown} onChange={(e) => (setShown(Number(e.target.value)), setPending(null))}>
                 {[...versions].reverse().map((v) => (
                   <option key={v.number} value={v.number}>
-                    {v.number === currentVersion ? `Current version (${v.number})` : `Version ${v.number}`} · {new Date(v.createdAt).toLocaleDateString()}
+                    {v.number === currentVersion ? `Current version (${v.number})` : `Version ${v.number}`} · {shortDate(v.createdAt, hydrated)}
                   </option>
                 ))}
               </select>
