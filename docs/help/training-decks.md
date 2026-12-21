@@ -1,6 +1,6 @@
 ---
 title: Training Decks
-summary: Build slides to present live or share: one block per slide at 16:9, with speaker notes, a presenter view and a PDF.
+summary: Build slides one at a time at 16:9 with your speaker notes underneath, then present them live with a presenter view, share them or export a PDF.
 section: Building courses
 order: 10.7
 ---
@@ -15,18 +15,35 @@ You build a deck with the same blocks as a course. The player shows them one sli
 - **A quiz lesson is one slide.**
 - Continue buttons don't show in a deck. **Check** points them out.
 
-In the editor, a label above each block shows which slide it starts, and whether that slide has notes.
+## Edit slide by slide
+
+A deck opens in the **slide editor**: one slide at a time at 16:9, as it will look when you present, with its speaker notes underneath. Above the slide, a strip shows every slide in the section.
+
+<!-- Screenshot: /help/deck-slide-editor.png, made by apps/studio/tests/help-screens.mjs ("deck-slide-editor"). Add it here as ![The slide editor: the section's slides in a strip, the current slide at 16:9 and its speaker notes underneath.](/help/deck-slide-editor.png "Slide editor") once it has been generated. -->
+
+- **Edit in place.** Select text on the slide and type, or select a block for its toolbar and **Settings**, as in a lesson. The slide is shown smaller to fit your window; the block toolbars stay full size.
+- **Move between slides** with the arrows next to the slide number, by choosing a slide in the strip, or with the keyboard (when you're not typing): **←** and **→**, or **Page Up** and **Page Down**. **Home** and **End** go to the first and last slide of the section. Going past the end of a section opens the next one.
+- **Add a slide** with **Add slide** (in the bar or at the end of the strip) and pick the block it starts with. It goes after the current slide.
+- **Add a block to a slide** with the **+** between its blocks. Anything you add with **+** stays on that slide (it's joined to the slide for you). Files dropped between blocks and templates you insert become new slides after this one.
+- **Duplicate, delete or move a slide** with the buttons in the bar. In the strip you can also drag a slide to a new place, or select it and press **Alt+←** / **Alt+→** to move it, **Ctrl+D** (**Cmd+D** on a Mac) to duplicate it and **Delete** to delete it. Every change can be undone with **Ctrl+Z**.
+- **Rename the section** in the box next to the view switch.
+- A slide whose content is taller than 16:9 says so under the slide: it shrinks to fit when presented, and scrolls if it's much taller. Move some of it to another slide, or to the notes.
+- Co-editors show up as a colored dot on the slide they're working on, and a **Notes** tag marks slides that have speaker notes.
+
+To see every block of a section in one list (to use **Manage blocks**, say), switch the view to **Stacked** at the top left. There, a label above each block shows which slide it starts, and whether that slide has notes. The editor remembers which view you used last, in this browser.
 
 ## Create a deck
 
 - **New course → Training Deck** starts a deck with example slides and notes to replace.
 - To turn an existing course into a deck, open **Design** and choose **Format: Training Deck**. Switch back at any time: nothing is lost.
 - Importing a PowerPoint? Tick **Import as a Training Deck**. Each slide becomes one slide, and its speaker notes come with it. See [Importing](/help/importing).
-- AI assistants can build one too: ask for "a Training Deck" and they'll use `format: "deck"` with notes on each slide.
+- AI assistants can build one too: ask for "a Training Deck" and they'll use `format: "deck"` with notes on each slide. They can also work slide by slide (list, add, move, duplicate and delete slides, and write a slide's notes) with the `manage_slides` tool.
 
 ## Speaker notes
 
-Select a block and type in **Speaker notes**, under its content. Notes show in the presenter view, never on the slide. Leave a blank line between paragraphs.
+In the slide editor, the **Speaker notes** panel is always open under the slide: type what you'll say while it's up. Drag the bar between the slide and the notes (or select it and press **↑** or **↓**) to make the notes taller or shorter; the editor remembers the height in this browser. Notes show in the presenter view, never on the slide. Leave a blank line between paragraphs.
+
+In the stacked view, select a block and type in **Speaker notes**, under its content in **Settings**. A slide made of several blocks has one set of notes: the presenter view shows them all, one after another, and editing them in the notes panel keeps them together on the slide's first block.
 
 Keep slides short (a heading and a few points, a statement, an image, a few numbers) and put the detail in the notes. **Check** warns about slides with too much text to read on a shared screen; long slides shrink to fit and then scroll.
 

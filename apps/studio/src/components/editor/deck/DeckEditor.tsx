@@ -19,6 +19,7 @@ import { createPortal } from "react-dom";
 import { BlockPicker } from "../BlockPicker";
 import { LessonCanvas, type Upload } from "../LessonCanvas";
 import type { Peer } from "../use-course-doc";
+import { slideName } from "./slides";
 import { NOTES_MIN, type DeckEditorState, type DeckView } from "./use-deck-editor";
 
 export const SLIDE_W = 1280;
@@ -26,23 +27,6 @@ export const SLIDE_H = 720;
 /** The player shrinks a tall slide down to 60% before it scrolls. */
 const MIN_FIT = 0.6;
 const THUMB_W = 152;
-
-const strip = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
-
-/** A short name for a slide (its first heading or text), for its thumbnail's label. */
-export function slideName(blocks: Block[]): string {
-  for (const b of blocks) {
-    const c = b.content as Record<string, unknown>;
-    for (const k of ["heading", "title", "text", "body", "caption"]) {
-      const v = c[k];
-      if (typeof v === "string" && strip(v)) {
-        const s = strip(v);
-        return s.length > 60 ? `${s.slice(0, 59).trimEnd()}…` : s;
-      }
-    }
-  }
-  return "";
-}
 
 /** Slides and stacked blocks: the deck's two ways to edit. */
 export function DeckViewToggle({ view, onChange, className = "" }: { view: DeckView; onChange: (v: DeckView) => void; className?: string }) {
@@ -118,9 +102,11 @@ const SlideThumb = memo(function SlideThumb({ id, blocks, theme, course, number,
         {seen && (
           <div className="cf-theme ed-thumb__slide" data-mode={theme.mode} data-surface="page" lang={course.locale} dir={textDirection(course.locale)} style={{ zoom: THUMB_W / SLIDE_W }}>
             <MotionProvider tokens={theme.motion} still>
-              {blocks.map((b) => (
-                <BlockRenderer key={b.id} block={b} />
-              ))}
+              <div className="ed-thumb__content">
+                {blocks.map((b) => (
+                  <BlockRenderer key={b.id} block={b} />
+                ))}
+              </div>
             </MotionProvider>
           </div>
         )}
@@ -260,8 +246,8 @@ export function DeckEditor({
   const [root, rootSize] = useBox<HTMLElement>();
   const [stage, stageSize] = useBox<HTMLDivElement>();
   const zoom = stageSize.w && stageSize.h ? Math.min(stageSize.w / SLIDE_W, stageSize.h / SLIDE_H) : 0;
-  // The notes may take the editor's height less room for the bar, the strip and a usable slide.
-  const notesMax = Math.max(NOTES_MIN, Math.round(rootSize.h - 300));
+  // The notes may take up to 45% of the editor's height, so the slide stays usable.
+  const notesMax = Math.max(NOTES_MIN, Math.round(rootSize.h * 0.45));
   const notesHeight = Math.min(deck.notesHeight, notesMax);
 
   // Content taller than the slide: it shrinks to fit when presented (to 60%), then scrolls.
@@ -312,10 +298,9 @@ export function DeckEditor({
         {/* -------------------------------------------------------------- bar */}
         <div className="ed-deck__bar">
           <DeckViewToggle view="slides" onChange={deck.setView} />
-          <label className="ed-deck__section">
-            <span className="sr-only">Section title</span>
+          <div className="ed-deck__section">
             <input value={lesson.title} readOnly={readOnly} onChange={(e) => updateLesson({ title: e.target.value })} aria-label="Section title" />
-          </label>
+          </div>
           <div className="ed-deck__tools" role="toolbar" aria-label="Slide">
             <button type="button" className="ed-deck__btn" aria-label="Previous slide" title="Previous slide (←, Page Up)" onClick={() => deck.go(index - 1)} disabled={index <= 0 && course.lessons[0]?.id === lesson.id}>
               <ChevronLeft size={16} />

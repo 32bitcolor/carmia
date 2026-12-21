@@ -76,6 +76,10 @@ try {
 
   /* ------------------------------------------------------------ editor */
   await page.goto(`${base}/courses/${course.id}`);
+  // Decks open in the slide editor (tests/deck-editor.e2e.mjs); the stacked view labels each block's slide.
+  const stacked = page.getByRole("group", { name: "Deck view" }).getByRole("button", { name: "Stacked" });
+  await Promise.race([stacked.waitFor(), page.locator(".ed-slide-label").first().waitFor()]);
+  if (await stacked.count()) await stacked.click();
   await page.locator(".ed-slide-label").first().waitFor();
   const labels = await page.locator(".ed-slide-label").allTextContents();
   check(JSON.stringify(labels) === JSON.stringify(["Slide 2 · notes", "Slide 3", "Not shown in a Training Deck", "Slide 4"]), `the editor labels each slide (${labels.join(" | ")})`);

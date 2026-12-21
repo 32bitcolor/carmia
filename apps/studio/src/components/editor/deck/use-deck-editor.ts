@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CanvasActions } from "../LessonCanvas";
 import { isTextTarget } from "../use-course-doc";
 import type { Guard } from "../workspace/use-edit-guards";
+import { deckNumbers } from "./slides";
 
 export type DeckView = "slides" | "stacked";
 
@@ -34,17 +35,6 @@ function store(key: string, value: string) {
   } catch {
     /* private mode: not remembered */
   }
-}
-
-/** How many slides each lesson shows (a quiz or an empty lesson is one), and the deck's total, title slide included. */
-export function deckNumbers(course: Course) {
-  const first = new Map<string, number>();
-  let n = course.cover.enabled !== false ? 1 : 0;
-  for (const l of course.lessons) {
-    first.set(l.id, n + 1);
-    n += l.type === "quiz" ? 1 : Math.max(1, lessonSlides(l.blocks).length);
-  }
-  return { first, total: n };
 }
 
 /** Keys that belong to whatever has focus inside a slide (tabs, sliders, menus…), as in the player. */
