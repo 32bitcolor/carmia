@@ -107,6 +107,16 @@ try {
   l = await list();
   check(l[0].slides[0].notes === "Open with a story.", "notes typed in the panel are saved");
 
+  // A block's Settings point to the slide's notes instead of a second notes box.
+  await editor.locator(".ed-slide .ed-block").first().click();
+  const insp = page.locator('aside[aria-label="Block settings"]');
+  if (!(await insp.isVisible().catch(() => false))) await editor.locator('button[aria-label="Block settings"]').first().click();
+  await insp.waitFor();
+  check((await insp.getByLabel("Speaker notes", { exact: true }).count()) === 0, "in slide view, Settings has no per-block notes box");
+  await insp.getByRole("button", { name: "Edit the slide's notes" }).click();
+  check(await page.evaluate(() => document.activeElement?.id === "deck-notes"), "…and its button goes to the notes panel");
+  await page.evaluate(() => document.activeElement?.blur?.());
+
   // The notes panel resizes with the keyboard, and the size is remembered.
   const handle = page.getByRole("separator", { name: "Resize speaker notes" });
   const h0 = Number(await handle.getAttribute("aria-valuenow"));

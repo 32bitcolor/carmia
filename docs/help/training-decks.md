@@ -28,9 +28,10 @@ A deck opens in the **slide editor**: one slide at a time at 16:9, as it will lo
 - **Duplicate, delete or move a slide** with the buttons in the bar. In the strip you can also drag a slide to a new place, or select it and press **Alt+←** / **Alt+→** to move it, **Ctrl+D** (**Cmd+D** on a Mac) to duplicate it and **Delete** to delete it. Every change can be undone with **Ctrl+Z**.
 - **Rename the section** in the box next to the view switch.
 - A slide whose content is taller than 16:9 says so under the slide: it shrinks to fit when presented, and scrolls if it's much taller. Move some of it to another slide, or to the notes.
+- **Speaker notes belong to the slide.** Write them in the panel under the slide; a block's **Settings** point you there. If a slide has several blocks, its notes are kept on the first one.
 - Co-editors show up as a colored dot on the slide they're working on, and a **Notes** tag marks slides that have speaker notes.
 
-To see every block of a section in one list (to use **Manage blocks**, say), switch the view to **Stacked** at the top left. There, a label above each block shows which slide it starts, and whether that slide has notes. The editor remembers which view you used last, in this browser.
+To see every block of a section in one list (to use **Manage blocks**, say), switch the view to **Stacked** at the top left. There, a label above each block shows which slide it starts, and whether that slide has notes. Each block's **Settings** has its own **Speaker notes** box there; when blocks share a slide, presenter view shows their notes together. The editor remembers which view you used last, in this browser.
 
 ## Create a deck
 

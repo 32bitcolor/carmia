@@ -96,13 +96,32 @@ function SpeakerNotes({ value, onChange }: { value: string; onChange: (v: string
         }}
       />
       <span id="notes-help" className="block text-[12px] text-ink-3">
-        Shown in presenter view, not on the slide. Leave a blank line between paragraphs.
+        Shown in presenter view, not on the slide. When blocks share a slide, their notes show together. Leave a blank line between paragraphs.
       </span>
     </label>
   );
 }
 
-export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onOpenScenario, onOpenCanvas, courseId, stepped = false, deck = false }: { block: Block; theme: ThemeTokens; ops: FormOps; onClose: () => void; courseId?: string; stepped?: boolean; deck?: boolean; lessons: { id: string; title: string }[]; banks?: { id: string; title: string }[]; onOpenScenario?: () => void; onOpenCanvas?: () => void }) {
+/** In a deck's slide view the notes belong to the slide, and live in the panel under it: point there. */
+function SlideNotesPointer() {
+  return (
+    <div className="space-y-2">
+      <p className="text-[12.5px] leading-snug text-ink-2">This slide's speaker notes are in the notes panel under the slide. They cover the whole slide, not just this block.</p>
+      <button
+        type="button"
+        className="btn-ghost h-8 px-2.5 text-[12.5px]"
+        onClick={() => {
+          const field = document.getElementById("deck-notes");
+          if (field instanceof HTMLTextAreaElement && !field.disabled) field.focus();
+        }}
+      >
+        Edit the slide's notes
+      </button>
+    </div>
+  );
+}
+
+export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onOpenScenario, onOpenCanvas, courseId, stepped = false, deck }: { block: Block; theme: ThemeTokens; ops: FormOps; onClose: () => void; courseId?: string; stepped?: boolean; /** A Training Deck, edited one slide at a time or as the stacked lesson. */ deck?: "slides" | "stacked"; lessons: { id: string; title: string }[]; banks?: { id: string; title: string }[]; onOpenScenario?: () => void; onOpenCanvas?: () => void }) {
   const meta = BLOCK_CATALOG[block.type];
   const Icon = BLOCK_ICONS[block.type];
   const [tab, setTab] = useState<"content" | "style">("content");
@@ -211,7 +230,7 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onO
         {tab === "content" && deck && (
           <div className="border-t border-line">
             <Section title="Speaker notes">
-              <SpeakerNotes value={block.notes ?? ""} onChange={(v) => ops.set(["notes"], v.trim() ? v : undefined)} />
+              {deck === "slides" ? <SlideNotesPointer /> : <SpeakerNotes value={block.notes ?? ""} onChange={(v) => ops.set(["notes"], v.trim() ? v : undefined)} />}
             </Section>
           </div>
         )}

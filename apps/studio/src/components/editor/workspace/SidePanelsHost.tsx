@@ -50,6 +50,7 @@ export function SidePanelsHost({
   themePicker,
   showIssue,
   showComment,
+  deckSlideView = false,
 }: {
   wide: boolean;
   visible: VisiblePanels;
@@ -72,6 +73,8 @@ export function SidePanelsHost({
   themePicker: ReactNode;
   showIssue: (lessonId?: string, blockId?: string) => void;
   showComment: (c: ThreadComment) => void;
+  /** A Training Deck in slide view: the slide's notes are edited in the panel under the slide. */
+  deckSlideView?: boolean;
 }) {
   if (!visible.any) return null;
   return (
@@ -92,7 +95,7 @@ export function SidePanelsHost({
         />
       )}
       {visible.showDesign && <DesignPanel onThemeMode={() => dialogs.show("themeMode")} course={course} theme={theme} set={setCourse} setBlockDefaults={setDefaults} onClose={() => panels.setDesignOpen(false)} onPreview={() => dialogs.show("preview")} themePicker={themePicker} />}
-      {visible.showInspector && <Inspector key={selected!.id} courseId={courseId} stepped={course.navigation.blocks === "step" || course.format === "deck"} deck={course.format === "deck"} block={selected!} theme={theme} ops={ops!} onClose={() => panels.setInspector(false)} lessons={course.lessons.map((l) => ({ id: l.id, title: l.title }))} banks={course.banks.map((b) => ({ id: b.id, title: b.title }))} onOpenScenario={() => dialogs.show("scenarioMap")} onOpenCanvas={() => dialogs.show("canvasEditor")} />}
+      {visible.showInspector && <Inspector key={selected!.id} courseId={courseId} stepped={course.navigation.blocks === "step" || course.format === "deck"} deck={course.format === "deck" ? (deckSlideView ? "slides" : "stacked") : undefined} block={selected!} theme={theme} ops={ops!} onClose={() => panels.setInspector(false)} lessons={course.lessons.map((l) => ({ id: l.id, title: l.title }))} banks={course.banks.map((b) => ({ id: b.id, title: b.title }))} onOpenScenario={() => dialogs.show("scenarioMap")} onOpenCanvas={() => dialogs.show("canvasEditor")} />}
     </div>
   );
 }
