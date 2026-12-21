@@ -16,7 +16,7 @@ const SCRIPTS = [
   "help", "keep-original", "security", "oauth", "mcp", "mcp-app", "mcp-parity", "library-mcp", "library-banks",
   "studio-editor", "studio-collab", "authors-menu", "canvas", "drop-media", "format-presets", "import", "parity",
   "quiz", "questions-t2", "question-results", "scenario", "story", "storyline", "storyline-tracking", "translations",
-  "source-content", "review", "review-requests", "share-links", "live", "deck", "deck-checkpoints", "admin",
+  "source-content", "review", "review-requests", "share-links", "live", "deck", "deck-editor", "deck-checkpoints", "admin",
   "password-reset", "sso", "block-clipboard",
 ];
 const LIMIT_MS = 10 * 60_000;

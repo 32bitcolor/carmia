@@ -472,6 +472,32 @@ await shot("admin-audit");
   await page.request.delete(`${base}/api/file-reviews/${fr.id}`);
 }
 
+// Training Deck slide editor: one slide, the section's strip and the speaker notes (help: training-decks).
+{
+  const deck = await call("create_course", {
+    title: "Five-minute stand-ups",
+    format: "deck",
+    lessons: [
+      {
+        title: "Why stand-ups drift",
+        blocks: [
+          { type: "statement", variant: "bold", content: { text: "<p>Five minutes keeps the team pointed the same way.</p>" }, notes: "Open with a question: when did a stand-up last run long?\n\nThen make the point." },
+          { type: "text", variant: "heading", content: { heading: "Three questions" }, style: { joinNext: true } },
+          { type: "list", variant: "numbered", content: { items: [{ text: "<p>What did you finish?</p>" }, { text: "<p>What's next?</p>" }, { text: "<p>What's in your way?</p>" }] }, notes: "Stress the third question: it's the reason to meet." },
+          { type: "quote", content: { text: "<p>The stand-up is for the team, not for the manager.</p>", name: "Team lead" } },
+          { type: "stats", content: { items: [{ value: 5, label: "minutes" }, { value: 3, label: "questions" }, { value: 0, label: "status reports" }] } },
+        ],
+      },
+    ],
+  });
+  await page.goto(`${base}/courses/${deck.id}`);
+  await page.locator("[data-deck-editor]").waitFor();
+  await page.getByRole("button", { name: /^Slide 3/ }).click();
+  await page.waitForTimeout(800);
+  await shotOf("deck-slide-editor", page.locator("[data-deck-editor]"), 0);
+  await call("delete_course", { course_id: deck.id, confirm_title: "Five-minute stand-ups" });
+}
+
 if (translationId) await call("delete_course", { course_id: translationId, confirm_title: (await call("get_course", { course_id: translationId })).title });
 if (importedId) await call("delete_course", { course_id: importedId, confirm_title: "Handling customer calls" });
 await call("delete_course", { course_id: courseId, confirm_title: "The Art of Giving Feedback" });

@@ -1,0 +1,122 @@
+/* The Training Deck slide editor (studio chrome around the renderer's slide). */
+
+.ed-deck {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  height: 100%;
+  min-height: 420px;
+  background: var(--color-canvas, #f4f4f6);
+}
+
+/* Bar: view toggle, section title, slide tools. */
+.ed-deck__bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  padding: 10px 16px; border-bottom: 1px solid var(--color-line, #e6e7ea); background: #fff;
+}
+.ed-deck__section { flex: 1 1 160px; min-width: 0; }
+.ed-deck__section input {
+  width: 100%; height: 32px; padding: 0 8px; border: 1px solid transparent; border-radius: 6px;
+  background: transparent; font: 600 14px/1 var(--font-sans, system-ui, sans-serif); color: var(--color-ink, #16181d); text-overflow: ellipsis;
+}
+.ed-deck__section input:hover:not(:read-only) { border-color: var(--color-line, #e6e7ea); }
+.ed-deck__section input:focus-visible { outline: 2px solid var(--color-accent, #1a7a72); outline-offset: 0; }
+.ed-deck__tools { display: flex; align-items: center; gap: 2px; }
+.ed-deck__count { min-width: 104px; text-align: center; font: 600 12.5px/1 var(--font-sans, system-ui, sans-serif); color: var(--color-ink-2, #3c4049); font-variant-numeric: tabular-nums; }
+.ed-deck__sep { width: 1px; height: 20px; margin: 0 6px; background: var(--color-line, #e6e7ea); }
+.ed-deck__btn {
+  display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 7px;
+  background: transparent; color: var(--color-ink-2, #3c4049); cursor: pointer;
+}
+.ed-deck__btn:hover:not(:disabled) { background: #f0f1f4; color: var(--color-ink, #16181d); }
+.ed-deck__btn:disabled { opacity: 0.35; cursor: default; }
+.ed-deck__btn--danger:hover:not(:disabled) { background: #fdecec; color: #b42318; }
+.ed-deck__btn:focus-visible, .ed-deck__add:focus-visible, .ed-deck__addthumb:focus-visible { outline: 2px solid var(--color-accent, #1a7a72); outline-offset: 1px; }
+.ed-deck__add {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; margin-left: 6px; padding: 0 12px;
+  border: 0; border-radius: 8px; background: var(--color-accent, #1a7a72); color: var(--color-accent-ink, #fff);
+  font: 600 13px/1 var(--font-sans, system-ui, sans-serif); cursor: pointer;
+}
+.ed-deck__add:hover { filter: brightness(1.1); }
+
+/* Slides / Stacked. */
+.ed-deck-toggle { display: inline-flex; padding: 2px; border-radius: 8px; background: #eceef1; }
+.ed-deck-toggle button {
+  height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent;
+  font: 600 12.5px/1 var(--font-sans, system-ui, sans-serif); color: var(--color-ink-2, #3c4049); cursor: pointer;
+}
+.ed-deck-toggle button[aria-pressed="true"] { background: #fff; color: var(--color-ink, #16181d); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+.ed-deck-toggle button:focus-visible { outline: 2px solid var(--color-accent, #1a7a72); outline-offset: 1px; }
+
+/* The strip of the section's slides. */
+.ed-deck__strip {
+  display: flex; align-items: center; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain;
+  padding: 10px 16px; border-bottom: 1px solid var(--color-line, #e6e7ea); background: #fafafb; scrollbar-width: thin;
+}
+.ed-deck__thumbs { display: flex; gap: 10px; }
+.ed-deck__thumbitem { flex: none; touch-action: pan-y; }
+.ed-thumb { position: relative; width: 152px; padding-top: 2px; }
+.ed-thumb__frame {
+  position: relative; width: 152px; height: 85.5px; overflow: hidden; border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--color-line, #e6e7ea), 0 1px 2px rgb(0 0 0 / 0.06); background: #fff; pointer-events: none;
+}
+.ed-thumb__slide { display: flex; flex-direction: column; width: 1280px; height: 720px; overflow: hidden; background: var(--cf-bg); color: var(--cf-fg); }
+.ed-thumb__content { flex: none; margin-block: auto; padding-block: var(--cf-pad-S); }
+.ed-thumb[data-current] .ed-thumb__frame { box-shadow: 0 0 0 2.5px var(--color-accent, #1a7a72), 0 4px 12px -4px rgb(0 0 0 / 0.25); }
+.ed-thumb__hit { position: absolute; inset: 0; z-index: 2; border: 0; border-radius: 7px; background: transparent; cursor: pointer; }
+.ed-thumb__hit:focus-visible { outline: 2px solid var(--color-accent, #1a7a72); outline-offset: 3px; }
+.ed-thumb__n {
+  position: absolute; z-index: 1; left: 4px; top: 6px; min-width: 18px; padding: 2px 4px; border-radius: 4px;
+  background: rgb(22 24 29 / 0.78); color: #fff; font: 600 10.5px/1.1 var(--font-sans, system-ui, sans-serif); text-align: center;
+}
+.ed-thumb__marks { position: absolute; z-index: 1; right: 4px; bottom: 4px; display: flex; align-items: center; gap: 3px; }
+.ed-thumb__notes { padding: 2px 5px; border-radius: 4px; background: rgb(22 24 29 / 0.78); color: #fff; font: 600 9.5px/1.1 var(--font-sans, system-ui, sans-serif); }
+.ed-thumb__peer { width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 0 1.5px #fff; }
+.ed-deck__addthumb {
+  flex: none; display: grid; place-items: center; align-content: center; gap: 4px; width: 104px; height: 85.5px;
+  margin-top: 2px; border: 1.5px dashed #c5c8cf; border-radius: 6px; background: transparent;
+  color: var(--color-ink-2, #3c4049); font: 600 12px/1 var(--font-sans, system-ui, sans-serif); cursor: pointer;
+}
+.ed-deck__addthumb:hover { border-color: var(--color-accent, #1a7a72); color: var(--color-accent, #1a7a72); }
+
+/* The slide, 1280×720 zoomed to fit the stage. */
+.ed-deck__stage { position: relative; display: grid; place-items: center; min-height: 0; overflow: hidden; padding: 20px 24px 32px; }
+.ed-deck__slidebox { position: relative; }
+.ed-slide {
+  display: flex; flex-direction: column;
+  width: 1280px; height: 720px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  border-radius: 8px; background: var(--cf-bg); color: var(--cf-fg);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08), 0 24px 60px -24px rgb(0 0 0 / 0.28);
+}
+/* Blocks keep their own padding; a slide adds a little air at the top and bottom (as in the player). */
+/* Short content sits in the middle of the slide, as the player centers it. */
+.ed-slide__content { flex: none; margin-block: auto; padding-block: var(--cf-pad-S); }
+.ed-slide__section { display: grid; place-content: center; justify-items: center; flex: 1; padding: 64px; text-align: center; }
+.ed-slide__section h2 { margin: 0; font-family: var(--cf-font-heading); font-size: var(--cf-step-h1); font-weight: var(--cf-heading-weight); letter-spacing: var(--cf-track-h1); line-height: 1.1; color: var(--cf-fg); }
+.ed-slide__section p { margin: 20px 0 0; max-width: 640px; color: var(--cf-fg-muted); font-family: var(--cf-font-ui); }
+/* The slide is zoomed out: keep the editing chrome at its normal size. */
+.ed-slide .ed-toolbar, .ed-slide .ed-inserter__btn, .ed-slide .ed-upload { zoom: calc(1 / var(--ed-zoom, 1)); }
+/* A block added at the end goes on this slide: the bar's Add slide starts a new one. */
+.ed-slide .ed-inserter--always { display: none; }
+.ed-deck__fit {
+  position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); margin: 0;
+  padding: 4px 10px; border-radius: 6px; background: #fff7e6; color: #7a4a00; box-shadow: 0 0 0 1px #f3d9a4;
+  font: 500 12px/1.3 var(--font-sans, system-ui, sans-serif); text-align: center;
+}
+
+/* Speaker notes, under the slide; the handle resizes them. */
+.ed-deck__handle {
+  position: relative; height: 10px; cursor: row-resize; touch-action: none; border-top: 1px solid var(--color-line, #e6e7ea); background: #fff;
+}
+.ed-deck__handle span { position: absolute; left: 50%; top: 3px; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: #c5c8cf; }
+.ed-deck__handle:hover span, .ed-deck__handle:focus-visible span { background: var(--color-accent, #1a7a72); }
+.ed-deck__handle:focus-visible { outline: 2px solid var(--color-accent, #1a7a72); outline-offset: -2px; }
+.ed-deck__notes { display: flex; flex-direction: column; min-height: 0; padding: 2px 16px 12px; background: #fff; }
+.ed-deck__notes-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding-bottom: 6px; }
+.ed-deck__notes-head label { font: 700 12.5px/1.2 var(--font-sans, system-ui, sans-serif); color: var(--color-ink, #16181d); }
+.ed-deck__notes-head span { font: 400 12px/1.2 var(--font-sans, system-ui, sans-serif); color: var(--color-ink-3, #5c616b); }
+.ed-deck__notes-field {
+  box-sizing: border-box; flex: 1; min-height: 0; width: 100%; resize: none; padding: 8px 10px; border: 1px solid var(--color-line, #e6e7ea); border-radius: 8px;
+  background: #fff; font: 400 14px/1.5 var(--font-sans, system-ui, sans-serif); color: var(--color-ink, #16181d);
+}
+.ed-deck__notes-field:focus-visible { outline: 2px solid var(--color-accent, #1a7a72); outline-offset: -1px; border-color: transparent; }
+.ed-deck__notes-field:disabled { background: #f7f7f8; }
