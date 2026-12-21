@@ -8,7 +8,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { share } from "@/lib/structural-share";
 
 export type Status = "connecting" | "connected" | "disconnected";
-interface Peer {
+export interface Peer {
   clientId: number;
   name: string;
   color: string;
