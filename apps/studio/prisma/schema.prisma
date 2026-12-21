@@ -1407,6 +1407,10 @@ model WebCaptureCollection {
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   captures       WebCapture[]
+  /// Remind to recapture screens not taken in this many days (null = no reminders).
+  recaptureEveryDays  Int?
+  /// When the last reminder went out (one per period).
+  recaptureRemindedAt DateTime?
 
   @@index([orgId])
 }

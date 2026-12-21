@@ -27,9 +27,16 @@ export default async function CapturesPage() {
               Screens of your software, captured as real web pages with the Carmia Capture extension: crisp at any size, with every word editable. Change any word without retaking them, and recapture them when the software changes: your edits carry over.
             </p>
           </div>
-          <Link href="/help/web-captures" className="btn-ghost border border-line">
-            Get the extension
-          </Link>
+          <div className="flex items-center gap-2">
+            {cols.length > 0 && (
+              <Link href="/captures/report" className="btn-ghost border border-line">
+                Screens by age
+              </Link>
+            )}
+            <Link href="/help/web-captures" className="btn-ghost border border-line">
+              Get the extension
+            </Link>
+          </div>
         </div>
         {cols.length === 0 ? (
           <section className="grid place-items-center rounded-2xl border border-dashed border-line bg-white px-6 py-16 text-center">

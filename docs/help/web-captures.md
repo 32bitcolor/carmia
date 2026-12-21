@@ -163,6 +163,20 @@ Each course shows the new image straight away, and its owner reviews it before t
 
 Courses you can't edit are left as they were and listed, so you can ask their owners. Your AI assistant can do the same with `update_capture_courses`.
 
+## Find screens that need recapturing
+
+**Captures → Screens by age** lists every screen, the longest since it was taken first, with:
+
+- when it was last taken (captured or recaptured; edits don't count, because they don't check the app);
+- how many courses use it, and how many of those still show an older version;
+- how many live packages those courses feed, so you can see how many learners an outdated screen reaches.
+
+Filter by collection, by age (30, 60, 90 or 180 days or more) and to screens used in courses. Each row offers the next step: **Recapture**, **Update courses** when a course is behind, or **Compare recapture** when one is waiting.
+
+### Reminders
+
+On a collection's page, **Recapture reminders** sends you a notification when its screens haven't been recaptured for 30, 60, 90 or 180 days. The notification goes to whoever made the collection and to the organization's owners, at most once per period, and opens **Screens by age** filtered to that collection. Screens with a recapture waiting don't count. Turn email or Slack delivery on or off under **Settings → Notifications** ("Screens to recapture").
+
 ## Keep screens up to date: Recapture
 
 When the app changes, take its screens again without redoing your edits.

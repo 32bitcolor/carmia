@@ -13,7 +13,7 @@ import { isDue } from "./schedule";
  */
 
 const TICK_MS = Number(process.env.SCHEDULER_TICK_MS) || 60_000;
-const g = globalThis as { __cfScheduler?: NodeJS.Timeout };
+const g = globalThis as { __cfScheduler?: NodeJS.Timeout; __cfRecaptureCheck?: number };
 
 export function startScheduler() {
   if (g.__cfScheduler || process.env.SCHEDULER === "off") return;
@@ -25,6 +25,15 @@ export function startScheduler() {
         for (const o of await activeOrgs()) await withOrg(o.id, () => r.reviewRequestTick());
       })
       .catch((e) => console.error("[review-request]", e instanceof Error ? e.message : e));
+    // Recapture reminders for capture collections (at most hourly: the check reads every course).
+    if (Date.now() - (g.__cfRecaptureCheck ?? 0) >= 3600_000) {
+      g.__cfRecaptureCheck = Date.now();
+      void import("./capture-report")
+        .then(async (r) => {
+          for (const o of await activeOrgs()) await withOrg(o.id, () => r.recaptureReminderTick());
+        })
+        .catch((e) => console.error("[recapture-reminder]", e instanceof Error ? e.message : e));
+    }
   }, TICK_MS);
   g.__cfScheduler.unref?.();
 }

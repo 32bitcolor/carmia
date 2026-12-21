@@ -16,6 +16,7 @@ import {
   deleteCollectionAction,
   renameCollectionAction,
   setCollectionSizeAction,
+  setRecaptureReminderAction,
 } from "../actions";
 
 export const metadata = { title: "Captures" };
@@ -182,6 +183,34 @@ export default async function CollectionPage({
             <button className="btn-ghost h-8 border border-line px-2.5 text-[13px]">
               Save size
             </button>
+          </form>
+        )}
+        {user.role !== "VIEWER" && (
+          <form action={setRecaptureReminderAction} className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-white px-4 py-3" aria-labelledby="col-remind">
+            <input type="hidden" name="id" value={col.id} />
+            <div className="mr-auto min-w-48">
+              <h2 id="col-remind" className="text-sm font-semibold">
+                Recapture reminders
+              </h2>
+              <p className="text-[12.5px] text-ink-3">
+                Get a notification when screens here haven&apos;t been recaptured for a while, so courses don&apos;t drift from the app.{" "}
+                <Link href={`/captures/report?collection=${col.id}`} className="underline underline-offset-2">
+                  See this collection&apos;s screens by age
+                </Link>
+                .
+              </p>
+            </div>
+            <label className="text-[12.5px] font-medium">
+              Remind me
+              <select name="every" className="field mt-0.5 h-8 w-44" defaultValue={String(col.recaptureEveryDays ?? "")}>
+                <option value="">Off</option>
+                <option value="30">After 30 days</option>
+                <option value="60">After 60 days</option>
+                <option value="90">After 90 days</option>
+                <option value="180">After 180 days</option>
+              </select>
+            </label>
+            <button className="btn-ghost h-8 border border-line px-2.5 text-[13px]">Save reminders</button>
           </form>
         )}
         {col.captures.length === 0 ? (

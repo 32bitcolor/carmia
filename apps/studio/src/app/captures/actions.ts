@@ -42,3 +42,14 @@ export async function setCollectionSizeAction(form: FormData) {
   if (w >= L.minWidth && w <= L.maxWidth && h >= L.minHeight && h <= L.maxHeight) await prisma.webCaptureCollection.update({ where: { id }, data: { viewportWidth: w, viewportHeight: h } });
   redirect(`/captures/${id}`);
 }
+
+/** Recapture reminders for a collection: every N days (30, 60, 90 or 180), or off. */
+export async function setRecaptureReminderAction(form: FormData) {
+  const user = await requireUser();
+  const id = String(form.get("id") ?? "");
+  if (user.role === "VIEWER") redirect(`/captures/${id}`);
+  const n = Number(form.get("every"));
+  const every = [30, 60, 90, 180].includes(n) ? n : null;
+  await prisma.webCaptureCollection.update({ where: { id }, data: { recaptureEveryDays: every, recaptureRemindedAt: null } });
+  redirect(`/captures/${id}`);
+}

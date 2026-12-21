@@ -123,6 +123,17 @@ try {
   check(!lp || lp.version === 2, `live package at version 2 (${lp?.version})`);
   const served = await (await page.request.get(live.download_url.replace(/\/package\.zip.*$/, "/course.json"))).text().catch(() => "");
   if (served.startsWith("{")) check(served.includes(src), "the live package serves the new image");
+  /* ---------------------------------------------------------------- Screens by age and reminders */
+  await page.goto(`${base}/captures/report?collection=${collectionId}`);
+  const row = page.getByRole("row").filter({ hasText: "Users" });
+  check(await row.isVisible(), "Screens by age lists the screen");
+  check(/1 course/.test(await row.textContent()) && /\b1\b/.test(await row.locator("td").nth(3).textContent()), "with its course and live package");
+  await shot(page, "5-report");
+  await page.goto(`${base}/captures/${collectionId}`);
+  await page.locator('select[name="every"]').selectOption("90");
+  await page.getByRole("button", { name: "Save reminders" }).click();
+  await page.waitForLoadState("networkidle");
+  check((await page.locator('select[name="every"]').inputValue()) === "90", "recapture reminders saved (90 days)");
   check(!pageErrors.length, `no page errors (${pageErrors.join(" | ")})`);
 } catch (e) {
   failures++;

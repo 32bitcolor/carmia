@@ -1,6 +1,7 @@
 /** The kinds of notification, for settings screens. Safe to import anywhere. */
 export const NOTIFICATION_KINDS = {
-  "image-review": { label: "Images to review", help: "A screenshot refresh updated images in a course you own." },
+  "image-review": { label: "Images to review", help: "A newer screenshot was brought into a course you own (a screen update or a screenshot refresh)." },
+  "recapture-due": { label: "Screens to recapture", help: "Screens in a capture collection you look after haven't been recaptured for the time you chose." },
   "refresh-failed": { label: "Screenshot refresh problems", help: "Some screenshots couldn't be captured (for example, the sign-in stopped working)." },
   "review-comment": { label: "Review comments", help: "Someone commented on, or replied in, a course or a file in review that you own." },
   "review-progress": { label: "Review progress", help: "A reviewer you asked finished reviewing, or a review's due date passed with people still to finish." },
