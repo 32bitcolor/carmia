@@ -2,6 +2,7 @@
 
 import { CheckCircle2, CornerDownRight, RotateCcw } from "lucide-react";
 import { useState } from "react";
+import { timeAgo } from "@/lib/format";
 
 export interface ThreadComment {
   id: string;
@@ -19,13 +20,7 @@ export interface ThreadComment {
   replies?: ThreadComment[];
 }
 
-export const ago = (iso: string) => {
-  const s = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
-  return new Date(iso).toLocaleDateString();
-};
+export const ago = (iso: string) => timeAgo(iso);
 
 function Line({ c }: { c: ThreadComment }) {
   return (

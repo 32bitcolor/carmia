@@ -5,6 +5,7 @@ import { courseLevel, folderLevel, rootOf, type Level } from "./access-rules";
 import { loadFolders } from "./access";
 import type { SessionUser } from "./auth";
 import { prisma } from "./db";
+import { timeAgo } from "./format";
 
 export type CourseStatus = "draft" | "review" | "live";
 export type LibrarySort = "updated" | "created" | "title" | "title-desc";
@@ -266,10 +267,4 @@ export async function listLibrary(user: Pick<SessionUser, "id" | "role">, query:
   };
 }
 
-export const relative = (d: Date) => {
-  const s = (Date.now() - d.getTime()) / 1000;
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
-  return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-};
+export const relative = (d: Date) => timeAgo(d);

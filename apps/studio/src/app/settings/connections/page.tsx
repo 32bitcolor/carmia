@@ -6,16 +6,11 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { PUBLIC_URL } from "@/lib/public-url";
 import { revokeTokenAction } from "../../actions";
+import { timeAgo } from "@/lib/format";
 
 export const metadata = { title: "AI connections" };
 
-function ago(d: Date | null) {
-  if (!d) return "never";
-  const s = (Date.now() - d.getTime()) / 1000;
-  if (s < 3600) return `${Math.max(1, Math.floor(s / 60))} min ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
-  return d.toLocaleDateString();
-}
+const ago = (d: Date | null) => timeAgo(d);
 
 export default async function ConnectionsPage() {
   const user = await requireUser();

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { AppShell } from "@/components/AppShell";
 import type { SessionUser } from "@/lib/auth";
 import { screenCaptureEnabled } from "@/lib/features";
+import { capitalize, timeAgo } from "@/lib/format";
 
 const NAV = [
   { id: "overview", href: "/admin", label: "Overview", icon: LayoutDashboard },
@@ -48,13 +49,6 @@ export function AdminShell({ user, active, title, intro, children, actions }: { 
   );
 }
 
-export const ago = (d: Date | null | undefined) => {
-  if (!d) return "Never";
-  const s = (Date.now() - d.getTime()) / 1000;
-  if (s < 90) return "Just now";
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
-  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
-  if (s < 86400 * 30) return `${Math.round(s / 86400)} days ago`;
-  return d.toLocaleDateString();
-};
+/** For table cells: "Just now", "5 min ago", … "Never" (see timeAgo). */
+export const ago = (d: Date | null | undefined) => capitalize(timeAgo(d));
 export const bytes = (n: number) => (n < 1024 ? `${n} B` : n < 1024 ** 2 ? `${(n / 1024).toFixed(0)} KB` : n < 1024 ** 3 ? `${(n / 1024 ** 2).toFixed(1)} MB` : `${(n / 1024 ** 3).toFixed(2)} GB`);
