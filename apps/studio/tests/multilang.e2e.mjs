@@ -103,17 +103,25 @@ try {
   check((await learner.locator(".cf-cover__title").textContent()) === `FR ${TITLE}`, "French chosen: the cover is in French");
   // A learner who finished lesson 1 and is on lesson 2 (as the player stores it in the browser).
   const key = `cf:${payload.course.id}:progress`;
-  await learner.evaluate(([k, first]) => localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) ?? "{}"), done: [first], quizzes: {} })), [key, payload.course.lessons[0].id]);
-  await learner.goto(learner.url().split("#")[0] + "#/lesson/" + payload.course.lessons[1].id);
-  await learner.reload();
+  // The player saves its own state when the page goes away, so the edit is made before it starts again.
+  const siteUrl = learner.url().split("#")[0];
+  await learner.goto("about:blank");
+  await learner.addInitScript(([k, first]) => {
+    if (location.protocol !== "file:" || localStorage.getItem("e2e:seeded")) return;
+    localStorage.setItem("e2e:seeded", "1");
+    localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) ?? "{}"), done: [first], quizzes: {} }));
+  }, [key, payload.course.lessons[0].id]);
+  await learner.goto(siteUrl + "#/lesson/" + payload.course.lessons[1].id);
+  await learner.locator(".cf-lessons").waitFor();
   check((await learner.getByRole("dialog").count()) === 0 && (await learner.locator("html").getAttribute("lang")) === "fr", "the choice is remembered: no picker on the next launch");
-  check((await learner.locator(".cf-lessons li[data-done]").count()) === 1, "French: lesson 1 shows as done");
+  // (Lesson 2 is one short text block, so viewing it completes it too.)
+  check((await learner.locator(".cf-lessons > li").first().getAttribute("data-done")) === "true", "French: lesson 1 shows as done");
   await learner.locator(".cf-sidebar [data-cf-language]").click();
   await learner.getByRole("dialog").getByRole("button", { name: /العربية/ }).click();
   await learner.locator("html[dir=rtl]").waitFor({ state: "attached" });
   check((await learner.locator(".cf-lesson-link[aria-current] .cf-lesson-link__title").textContent()) === "ع Practice", "switched to Arabic from the menu: same lesson, right to left");
   const saved = JSON.parse(await learner.evaluate((k) => localStorage.getItem(k), key));
-  check((await learner.locator(".cf-lessons li[data-done]").count()) === 1 && saved.lang === "ar" && saved.done.length === 1, "progress carried over, and the new language is saved with it");
+  check((await learner.locator(".cf-lessons > li").first().getAttribute("data-done")) === "true" && saved.lang === "ar" && saved.done.includes(payload.course.lessons[0].id), "progress carried over, and the new language is saved with it");
   await ctx.close();
 
   /* ------------------------------------------------- LMS packages: one course */
@@ -154,7 +162,7 @@ try {
   const langs = dialog.getByRole("group", { name: "Languages" });
   await langs.waitFor();
   check((await langs.getByRole("checkbox").count()) === 3, "Share link dialog: Languages lists the original and both translations");
-  check(await dialog.getByText(/English, Arabic and French|English, French and Arabic/).first().isVisible(), "the link's row lists its languages");
+  check(await dialog.getByText(/English, (Arabic|French),? and (French|Arabic)/).first().waitFor({ timeout: 10_000 }).then(() => true, () => false), "the link's row lists its languages");
   await page.waitForFunction(() => { const d = document.querySelector('[role="dialog"]'); return !!d && getComputedStyle(d.parentElement).opacity === "1" && getComputedStyle(d).transform === "none"; });
   let axe = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(TAGS).analyze();
   check(axe.violations.length === 0, `axe: share link dialog with languages${axe.violations.length ? ` (${axe.violations.map((v) => v.id).join(", ")})` : ""}`);

@@ -2,7 +2,7 @@ import "server-only";
 import type { SessionUser } from "./auth";
 import { audit } from "./audit";
 import { prisma } from "./db";
-import { canonicalTag, glossaryLocales, normalizeEntries, termIn, termsIn, type GlossaryEntry } from "./glossary-terms";
+import { canonicalTag, glossaryLocales, normalizeEntries, termIn, termsIn, upsertEntries, type GlossaryEntry } from "./glossary-terms";
 
 /*
  * Translation glossaries: the organization's term lists. Everyone can read them and use them when translating;
@@ -53,9 +53,7 @@ export async function saveGlossary(user: SessionUser, id: string | null, input: 
   if (!sourceLocale) throw new Error(`"${input.sourceLocale}" isn't a language tag (en, fr, es-MX…).`);
   let entries = input.entries !== undefined ? normalizeEntries(input.entries) : (prev?.entries ?? []);
   if (input.upsert !== undefined) {
-    const add = normalizeEntries(input.upsert);
-    const keys = new Map(add.map((e) => [e.term.toLocaleLowerCase(), e]));
-    entries = normalizeEntries([...entries.map((e) => (keys.has(e.term.toLocaleLowerCase()) ? { ...e, ...keys.get(e.term.toLocaleLowerCase()), translations: { ...e.translations, ...keys.get(e.term.toLocaleLowerCase())!.translations } } : e)), ...add.filter((a) => !entries.some((e) => e.term.toLocaleLowerCase() === a.term.toLocaleLowerCase()))]);
+    entries = upsertEntries(entries, normalizeEntries(input.upsert));
   }
   if (input.remove?.length) {
     const drop = new Set(input.remove.map((t) => t.trim().toLocaleLowerCase()));

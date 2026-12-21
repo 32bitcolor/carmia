@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { glossaryFromCsv, glossaryMismatches, glossaryToCsv, normalizeEntries, parseCsv, termIn, termsIn, usesTerm } from "./glossary-terms";
+import { upsertEntries, glossaryFromCsv, glossaryMismatches, glossaryToCsv, normalizeEntries, parseCsv, termIn, termsIn, usesTerm } from "./glossary-terms";
 
 describe("glossary CSV", () => {
   it("reads the template layout: source column, language columns, do not translate, note", () => {
@@ -61,6 +61,16 @@ describe("using a glossary", () => {
     expect(glossaryMismatches(units, targets, entries, "fr")).toEqual([
       { unit: "a", term: "Acme Cloud", expected: "Acme Cloud" },
       { unit: "a", term: "sign in", expected: "se connecter" },
+    ]);
+  });
+});
+
+describe("upsertEntries", () => {
+  it("merges by term in any case, keeping the existing spelling and languages", () => {
+    const base = normalizeEntries([{ term: "password", translations: { fr: "mot de passe" } }]);
+    expect(upsertEntries(base, normalizeEntries([{ term: "Password", translations: { es: "contraseña" } }, { term: "vault", translations: { fr: "coffre-fort" } }]))).toEqual([
+      { term: "password", translations: { fr: "mot de passe", es: "contraseña" } },
+      { term: "vault", translations: { fr: "coffre-fort" } },
     ]);
   });
 });

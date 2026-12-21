@@ -25,9 +25,13 @@ interface Entry {
 // Shared across route handlers (they can get separate module instances).
 const g = globalThis as unknown as { __cfLiveDocs?: Map<string, Entry> };
 const entries = (g.__cfLiveDocs ??= new Map<string, Entry>());
+// But a document only works with the Yjs it was made with: route handlers and server actions can each bundle
+// their own copy, and inserting another copy's Y.Map fails ("Unexpected content type"). So each module
+// instance keeps its own connections in the shared map.
+const INSTANCE = Math.random().toString(36).slice(2);
 
 function open(courseId: string, user: SessionUser, agent: string): Entry {
-  const key = `${courseId}:${user.id}:${user.role}:${agent}`;
+  const key = `${INSTANCE}:${courseId}:${user.id}:${user.role}:${agent}`;
   const existing = entries.get(key);
   if (existing) return existing;
   const doc = new Y.Doc();
@@ -83,7 +87,7 @@ export async function withLiveDoc<T>(courseId: string, person: SessionUser, agen
   if (opts.write && !atLeast(level, "edit"))
     throw new AccessError(person.role === "VIEWER" ? "Your role is Viewer: you can read courses but not change them." : "You can view this course but not change it. Ask its owner for edit access.");
   const user = asLevel(person, level);
-  const key = `${courseId}:${user.id}:${user.role}:${agent}`;
+  const key = `${INSTANCE}:${courseId}:${user.id}:${user.role}:${agent}`;
   const e = open(courseId, user, agent);
   await e.ready;
   if (opts.write && e.readOnly) throw new AccessError("Your role is Viewer: you can read courses but not change them.");

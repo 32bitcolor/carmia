@@ -20,6 +20,7 @@ const axe = async (page, what, exclude) => {
   let b = new AxeBuilder({ page }).withTags(TAGS);
   if (exclude) b = b.exclude(exclude);
   const r = await b.analyze();
+  if (r.violations.length) console.log(JSON.stringify(r.violations.map((v) => v.nodes.map((n) => [n.target, n.failureSummary])), null, 1));
   check(r.violations.length === 0, `axe: ${what}${r.violations.length ? ` (${r.violations.map((v) => v.id).join(", ")})` : ""}`);
 };
 
@@ -75,6 +76,8 @@ try {
   check((await box.inputValue()) === "Bonjour et bienvenue.\nCommençons.", "the suggestion box starts from the block's text, one line per paragraph");
   await box.fill("Bonjour, et bienvenue !\nCommençons.");
   await rev.getByLabel("Why (optional)").fill("Plus naturel.");
+  // Buttons fade from their disabled look: check contrast once the fade is over.
+  await rev.waitForFunction(() => [...document.querySelectorAll("aside button")].every((b) => getComputedStyle(b).opacity === "1" || b.disabled));
   await axe(rev, "review room, suggesting new wording", 'iframe[title="Course"]');
   await rev.getByRole("button", { name: "Post suggestion" }).click();
   await rev.locator("article", { hasText: "Plus naturel." }).waitFor();
@@ -97,6 +100,9 @@ try {
   await page.getByRole("button", { name: /Comments/ }).click();
   const thread = page.locator('aside[aria-label="Comments"] article', { hasText: "Plus naturel." });
   await thread.waitFor();
+  // Blocks reveal with a fade: check contrast once they've settled.
+  await page.waitForFunction(() => [...document.querySelectorAll(".cf-block__inner")].every((el) => getComputedStyle(el).opacity === "1"));
+  await page.waitForTimeout(600);
   await axe(page, "editor comments with a suggestion");
   await thread.getByRole("button", { name: "Apply suggestion" }).click();
   await page.locator('aside[aria-label="Comments"] article', { hasText: "Plus naturel." }).waitFor({ state: "detached" }); // resolved: leaves the Open list

@@ -53,6 +53,17 @@ export function normalizeEntries(raw: unknown): GlossaryEntry[] {
   return [...byTerm.values()];
 }
 
+/** Add or change entries (matched by term, any case; the existing spelling and other languages are kept). */
+export function upsertEntries(entries: GlossaryEntry[], add: GlossaryEntry[]): GlossaryEntry[] {
+  const byKey = new Map(add.map((e) => [e.term.toLocaleLowerCase(), e]));
+  const merged = entries.map((e) => {
+    const a = byKey.get(e.term.toLocaleLowerCase());
+    return a ? { ...e, ...a, term: e.term, translations: { ...e.translations, ...a.translations } } : e;
+  });
+  const have = new Set(entries.map((e) => e.term.toLocaleLowerCase()));
+  return normalizeEntries([...merged, ...add.filter((a) => !have.has(a.term.toLocaleLowerCase()))]);
+}
+
 /** The languages a glossary covers (its translation columns). */
 export const glossaryLocales = (entries: GlossaryEntry[]) => [...new Set(entries.flatMap((e) => Object.keys(e.translations)))].sort();
 

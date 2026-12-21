@@ -83,7 +83,7 @@ try {
   await page.getByRole("button", { name: "Export" }).click();
   await page.getByRole("menuitem", { name: /Language and translations/ }).click();
   const dialog = page.getByRole("dialog", { name: "Language and translations" });
-  await dialog.getByLabel("Glossary").selectOption(g.id);
+  await dialog.getByLabel("Glossary", { exact: true }).selectOption(g.id);
   const href = await dialog.getByRole("link", { name: "Download XLIFF" }).getAttribute("href");
   check(href?.includes(`glossary=${g.id}`), "translations dialog: the chosen glossary goes into the XLIFF download");
 } catch (e) {
