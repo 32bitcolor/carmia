@@ -551,8 +551,10 @@ export class Bar {
     this.notify({
       id: "match",
       kind: "info",
-      title: "Resize to match collection?",
-      text: `This tab is ${innerWidth} × ${innerHeight}; the collection's screens are ${col.width} × ${col.height}.`,
+      title: this.recaptureItem ? "Resize to match the screen?" : "Resize to match collection?",
+      text: this.recaptureItem
+        ? `This tab is ${innerWidth} × ${innerHeight}; screen ${this.recaptureItem.position} was taken at ${col.width} × ${col.height}.`
+        : `This tab is ${innerWidth} × ${innerHeight}; the collection's screens are ${col.width} × ${col.height}.`,
       actions: [{ label: "Resize", primary: true, run: () => void this.resizeTo(col.width, col.height) }],
       close: true,
     });

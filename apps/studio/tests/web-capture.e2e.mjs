@@ -494,7 +494,6 @@ await cp.waitForTimeout(500);
 await barClick(cp, ".create");
 await cp.waitForURL(`${base}/captures/${made.id}`, { timeout: 15_000 });
 check(true, "Finish brings the same tab back to the collection");
-await cp.close();
 
 // 5b. Recapture: a screen with edits is taken again; its edits carry over to the new screen; compare, then keep.
 {
@@ -540,6 +539,8 @@ await cp.close();
   const kept = await (await api(`/api/captures/${target.id}/render`)).text();
   check(kept.includes("Recaptured heading") && !(await (await api(`/api/captures/${target.id}/recapture`)).json()).waiting, "the kept screen has the edits; nothing waits");
 }
+await cp.close();
+
 // 6. Site access: a copy with access to Carmia only (as after connecting) asks for a new site when a session starts.
 {
   const ctx2 = await launch(extWith([`${new URL(base).origin}/*`]));
