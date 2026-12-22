@@ -91,7 +91,8 @@ await p.screenshot({ path: `${S}/parity-survey-editor.png` });
 await p.click(".ed-inserter--always button");
 await p.getByRole("tab", { name: "Templates" }).click();
 await p.getByRole("textbox", { name: "Search templates" }).fill("canvas");
-await p.getByText("CANVAS LAYOUTS").waitFor({ timeout: 10000 }).catch(() => fail("canvas layouts heading"));
+// The heading exactly: the "Browse canvas layouts" button matches loosely, and is there before the list loads.
+await p.getByText("CANVAS LAYOUTS", { exact: true }).first().waitFor({ timeout: 10000 }).catch(() => fail("canvas layouts heading"));
 log("4 canvas layouts listed:", await p.getByRole("option", { name: /^Canvas · / }).count());
 await p.screenshot({ path: `${S}/parity-picker.png` });
 await p.getByRole("option", { name: /Canvas · Myth or fact/ }).click({ timeout: 8000 });

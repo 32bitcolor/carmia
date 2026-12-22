@@ -3,7 +3,7 @@
 // streamed frames and forwarded input, as a person in Carmia would do it. Then the kept session is checked: it
 // holds only the portal's cookies, it's signed in, and an empty session isn't.
 // Usage: node test/live.test.mjs (with Playwright's Chromium installed).
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { chromium } from "playwright-core";
 import { appHosts, autoLogin, hostMatches, totp } from "../capture.mjs";
 import { keepHosts } from "../live.mjs";
@@ -18,6 +18,8 @@ const check = (ok, what) => (console.log(ok ? "✓" : "✗", what), ok || failed
   const kept = keepHosts({ cookies: [{ name: "a", domain: "console.jumpcloud.com" }, { name: "b", domain: ".jumpcloud.com" }, { name: "c", domain: "evil.example" }], origins: [{ origin: "https://console.jumpcloud.com", localStorage: [] }] }, h);
   check(kept.cookies.map((c) => c.name).join() === "a,b" && kept.origins.length === 1, "the console's own cookies and storage are kept");
 }
+// Capturing from the view needs the capture scripts (generated, so not in the repository).
+execFileSync(process.execPath, ["build.mjs", "--server"], { cwd: `${R}/../capture-extension`, stdio: "ignore" });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // keepHosts: only the connection's hosts (and parent-domain cookies they receive).
