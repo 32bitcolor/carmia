@@ -59,6 +59,7 @@ model Organization {
   captureVersions       CaptureVersion[]
   captureRuns           CaptureRun[]
   appConnections        AppConnection[]
+  serverRecaptureRuns   ServerRecaptureRun[]
   courseImageUpdates    CourseImageUpdate[]
   notifications         Notification[]
   courseSnapshots       CourseSnapshot[]
@@ -124,6 +125,7 @@ model User {
   recoveryCodes         RecoveryCode[]
   signInChallenges      SignInChallenge[]
   codeAttempts          CodeAttempt[]
+  serverRecaptureRuns   ServerRecaptureRun[]
   passkeys              Passkey[]
   passkeyChallenges     PasskeyChallenge[]
   courses               Course[]
@@ -1521,8 +1523,39 @@ model WebCaptureCollection {
   /// The app connection server recapture signs in with (null: recapture in Chrome only).
   appConnectionId     String?
   appConnection       AppConnection? @relation(fields: [appConnectionId], references: [id], onDelete: SetNull)
+  /// Recapture every screen from the server by itself: off, weekly or monthly. Results wait for review.
+  serverSchedule      String         @default("off")
+  /// When the last scheduled run was started (or the schedule was turned on).
+  serverScheduledAt   DateTime?
+  serverRuns          ServerRecaptureRun[]
 
   @@index([orgId])
+}
+
+/// One go at recapturing a collection's screens from the server (lib/server-recapture-runs.ts).
+model ServerRecaptureRun {
+  id           String               @id @default(cuid())
+  orgId        String               @default(dbgenerated())
+  org          Organization         @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  collectionId String
+  collection   WebCaptureCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  /// manual or schedule
+  trigger      String               @default("manual")
+  /// running, done, stopped (the app signed Carmia out) or canceled
+  status       String               @default("running")
+  note         String               @default("")
+  /// RunItem[]: one per screen, in order, with what came of it.
+  items        Json                 @default("[]")
+  startedById  String
+  startedBy    User                 @relation(fields: [startedById], references: [id], onDelete: Cascade)
+  startedAt    DateTime             @default(now())
+  /// Refreshed while a server process works on it. A run whose process went away is picked up by another.
+  aliveAt      DateTime             @default(now())
+  finishedAt   DateTime?
+
+  @@index([orgId])
+  @@index([collectionId, startedAt])
+  @@index([status])
 }
 
 /// One captured screen. Its content lives in versions; `version` is the current one.
@@ -1550,6 +1583,8 @@ model WebCapture {
   version      Int                  @default(1)
   /// A recapture waiting to be kept or discarded (lib/capture-recapture.ts `PendingRecapture`). Null = none.
   recapture    Json?
+  /// When the server last looked at this screen in the app and found it unchanged.
+  checkedAt    DateTime?
   /// The capture editor's autosaved draft (docs/capture/EDITOR-CONTRACT.md): ops on top of version draftBase. Null = no draft.
   draftOps       Json?
   draftBase      Int?

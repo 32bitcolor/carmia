@@ -4,16 +4,18 @@
  * files are stored like an extension upload, and the screen waits in recapture review exactly like a recapture
  * taken in Chrome (edits carried over, compare, keep or discard). Nothing changes until someone keeps it.
  *
- * By address only for now: a screen reached by clicking (an open menu or dialog) comes back as the page without
- * it, which the review shows. Recorded paths are phase 3.
+ * A screen reached by clicking (an open menu or dialog) is reached the same way: each click recorded on the way is
+ * found again and repeated, if it clearly only opens something. Otherwise the result says where it stopped and why.
  */
 import { createHash } from "node:crypto";
-import { captureBlockedReason, replaceUrls } from "@carmia/capture";
+import "@carmia/capture/server";
+import { captureBlockedReason, parseHtml, pathTo, printOf, replaceUrls, type ElementPrint } from "@carmia/capture";
 import { checkConnection, ConnectionError, mayManage, remindReconnect, renderLive, savedSignInAllowed, serverRecaptureOn, type Session } from "./app-connections";
 import { audit } from "./audit";
 import type { SessionUser } from "./auth";
 import { open, seal } from "./capture";
-import { editChain } from "./capture-chain";
+import { editChain, type V } from "./capture-chain";
+import { sameScreen } from "./capture-same";
 import { createRecapture, recaptureSummary } from "./capture-recapture";
 import type { ParsedUpload } from "./capture-upload";
 import { addCapture, uploadPage } from "./capture-upload";
@@ -25,6 +27,8 @@ import { capturePolicy, getHtml, putAssetFile } from "./web-captures";
 const RENDERER_URL = process.env.RENDERER_URL ?? "http://localhost:3300";
 const FILE_MAX = 20 * 1024 * 1024;
 
+/** Where the clicks on the way to a screen stopped: the step, why, and the page as it was (base64 JPEG). */
+type Stopped = { step: number; why: string; label: string; picture: string | null };
 type Rendered =
   | { signedIn: false; url: string }
   | {
@@ -37,20 +41,23 @@ type Rendered =
       files: { url: string; mime: string; data: string }[];
       missing: number;
       session: Session;
-    };
+      stopped?: undefined;
+    }
+  | { signedIn: true; stopped: Stopped };
 
 export type ServerRecaptureResult =
-  | { ok: true; id: string; carried: number; lost: number; total: number; missing: number; compareUrl: string }
-  | { ok: false; error: string; signedOut?: boolean; connectionId?: string };
+  | { ok: true; id: string; unchanged?: boolean; carried: number; lost: number; total: number; missing: number; compareUrl: string }
+  | Failed;
 
-type Failed = { ok: false; error: string; signedOut?: boolean; connectionId?: string };
-type SignedIn = Extract<Rendered, { signedIn: true }>;
+/** `picture`: where the way there stopped, as a stored capture file. */
+type Failed = { ok: false; error: string; signedOut?: boolean; connectionId?: string; picture?: string };
+type SignedIn = Extract<Rendered, { html: string }>;
 
 /**
  * Open an address with a connection's session and capture it, signing in again with the saved sign-in if the app
  * has signed Carmia out. Keeps the refreshed session.
  */
-async function openWithSession(conn: AppConnection, target: URL, viewport: { width: number; height: number }, scroll: { x: number; y: number } | null): Promise<SignedIn | Failed> {
+async function openWithSession(conn: AppConnection, target: URL, viewport: { width: number; height: number }, scroll: { x: number; y: number } | null, way: { clicks: ElementPrint[]; expect: string[] } | null = null): Promise<SignedIn | Failed> {
   // A saved sign-in (when the organization allows them) signs the app in again by itself instead of stopping.
   const canSignIn = !!conn.credentials && (await savedSignInAllowed());
   const signInAgain = async (): Promise<string | null> => {
@@ -69,7 +76,7 @@ async function openWithSession(conn: AppConnection, target: URL, viewport: { wid
       const res = await fetch(`${RENDERER_URL}/recapture`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-internal-secret": process.env.INTERNAL_SECRET ?? "" },
-        body: JSON.stringify({ url: target.toString(), allowedHosts: conn.allowedHosts, session, viewport, scroll }),
+        body: JSON.stringify({ url: target.toString(), allowedHosts: conn.allowedHosts, session, viewport, scroll, ...(way?.clicks.length && way) }),
         signal: AbortSignal.timeout(180_000),
       });
       const text = await res.text();
@@ -103,9 +110,52 @@ async function openWithSession(conn: AppConnection, target: URL, viewport: { wid
     await remindReconnect(conn.id, new Date());
     return { ok: false, error: `${conn.name} signed Carmia out. Reconnect it, then try again.`, signedOut: true, connectionId: conn.id };
   }
+  if (r.stopped) {
+    const picture = r.stopped.picture ? await keepPicture(conn.orgId, Buffer.from(r.stopped.picture, "base64")) : undefined;
+    const n = way?.clicks.length ?? 1;
+    return { ok: false, error: `Couldn't get to this screen${n > 1 ? ` (click ${r.stopped.step + 1} of ${n})` : ""}. ${r.stopped.why} Recapture it in Chrome.`, picture };
+  }
   // A sliding session stays alive with use.
   if (r.session?.cookies?.length) await prisma.appConnection.update({ where: { id: conn.id }, data: { session: seal(r.session), checkedAt: new Date(), checkNote: "" } });
   return r;
+}
+
+/** A picture of where a recapture stopped, kept like a capture's files (so only this organization can see it). */
+async function keepPicture(orgId: string, data: Buffer): Promise<string | undefined> {
+  if (!data.length || data.length > FILE_MAX) return undefined;
+  const sha = createHash("sha256").update(data).digest("hex");
+  try {
+    await putAssetFile(sha, data);
+    await prisma.webCaptureAsset.upsert({ where: { orgId_sha256: { orgId, sha256: sha } }, create: { sha256: sha, mime: "image/jpeg", bytes: data.length }, update: {} });
+    return sha;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The clicks that led to a screen, as what to look for on the app now, and the screen's words as they were. */
+async function wayTo(cap: { id: string; collectionId: string }, page: string): Promise<{ clicks: ElementPrint[]; expect: string[] } | null> {
+  const all = await prisma.webCapture.findMany({ where: { collectionId: cap.collectionId, kind: "web" }, select: { id: true, url: true, click: true, createdAt: true, createdById: true } });
+  const click = (c: unknown) => (c && typeof c === "object" && typeof (c as { cf?: unknown }).cf === "string" ? { cf: (c as { cf: string }).cf } : null);
+  const path = pathTo(cap.id, all.map((s) => ({ id: s.id, url: s.url, click: click(s.click), at: s.createdAt.getTime(), by: s.createdById })));
+  if (!path?.clicks.length) return null;
+  const clicks: ElementPrint[] = [];
+  for (const c of path.clicks) {
+    const s = await prisma.webCapture.findUnique({ where: { id: c.screen }, select: { version: true, versions: { select: { n: true, source: true, htmlKey: true, baseKey: true, ops: true } } } });
+    const html = s && (await getHtml(editChain(s.versions as V[], s.version).baseKey));
+    const print = html ? printOf(parseHtml(html), c.cf) : null;
+    // A step that can't be followed: the address alone is the best there is.
+    if (!print) return null;
+    clicks.push(print);
+  }
+  const doc = parseHtml(page);
+  for (const el of Array.from(doc.querySelectorAll("script, style, noscript, head"))) el.remove();
+  // Text node by text node: textContent runs neighbors together ("ActionsDetails").
+  const text: string[] = [];
+  const collect = (n: Node) => (n.nodeType === 3 ? void text.push(n.nodeValue ?? "") : Array.from(n.childNodes).forEach(collect));
+  if (doc.documentElement) collect(doc.documentElement);
+  const expect = [...new Set(text.join(" ").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1))].slice(0, 4000);
+  return { clicks, expect };
 }
 
 /** Store what the browser captured: files first (as an extension upload stores them), then the page, cleaned. */
@@ -193,7 +243,7 @@ export async function captureLive(user: SessionUser, liveId: string, to: Target)
   if (user.role === "VIEWER") return { ok: false, error: "Viewers can't capture screens." };
   if (!(await serverRecaptureOn())) return { ok: false, error: "Server recapture is off for this organization." };
   const { connectionId, rendered: r } = await renderLive<Rendered>(user, liveId);
-  if (!r.signedIn) return { ok: false, error: "This looks like a sign-in page, not a screen of the app, so it wasn't captured." };
+  if (!r.signedIn || r.stopped) return { ok: false, error: "This looks like a sign-in page, not a screen of the app, so it wasn't captured." };
   const conn = await prisma.appConnection.findUnique({ where: { id: connectionId }, select: { id: true, name: true } });
   if (!conn) return { ok: false, error: "That app connection no longer exists." };
   const col = await collectionFor(conn, to.collectionId);
@@ -206,7 +256,8 @@ export async function serverRecapturable(collectionId: string) {
   return prisma.webCapture.findMany({ where: { collectionId, kind: "web" }, orderBy: { position: "asc" }, select: { id: true, name: true, position: true } });
 }
 
-export async function recaptureFromServer(user: SessionUser, captureId: string): Promise<ServerRecaptureResult> {
+/** `skipSame`: a screen that hasn't changed isn't put up for review; it's only noted that it was checked. */
+export async function recaptureFromServer(user: SessionUser, captureId: string, opts: { skipSame?: boolean } = {}): Promise<ServerRecaptureResult> {
   if (user.role === "VIEWER") return { ok: false, error: "Viewers can't recapture screens." };
   if (!(await serverRecaptureOn())) return { ok: false, error: "Server recapture is off for this organization." };
   const cap = await prisma.webCapture.findUnique({
@@ -239,14 +290,19 @@ export async function recaptureFromServer(user: SessionUser, captureId: string):
   // The page's own scroll position (recorded against its <html> element) is restored; inner panels aren't (yet).
   const vp = cap.viewport as { width?: number; height?: number };
   const chain = editChain(cap.versions, cap.version);
-  const rootCf = /<html[^>]*\sdata-cf="(\d+)"/.exec((await getHtml(chain.baseKey)) ?? "")?.[1];
+  const old = (await getHtml(chain.baseKey)) ?? "";
+  const rootCf = /<html[^>]*\sdata-cf="(\d+)"/.exec(old)?.[1];
   const rootScroll = (cap.scroll as { cf: string; x: number; y: number }[]).find((s) => s.cf === rootCf);
 
-  const r = await openWithSession(conn, target, { width: vp.width ?? conn.viewportWidth, height: vp.height ?? conn.viewportHeight }, rootScroll ?? null);
+  const r = await openWithSession(conn, target, { width: vp.width ?? conn.viewportWidth, height: vp.height ?? conn.viewportHeight }, rootScroll ?? null, await wayTo(cap, old));
   if ("ok" in r) return r;
   const stored = await store(user, r);
   if (!stored) return { ok: false, error: "That screen couldn't be saved." };
   const { u, page } = stored;
+  if (opts.skipSame && old && sameScreen(old, page)) {
+    await prisma.webCapture.update({ where: { id: cap.id }, data: { checkedAt: new Date() } });
+    return { ok: true, id: cap.id, unchanged: true, carried: 0, lost: 0, total: 0, missing: r.missing, compareUrl: `/captures/${cap.collectionId}/${cap.id}` };
+  }
   const p = await createRecapture({ id: user.id, name: user.name }, cap.id, u, page);
   await audit(user, "webcapture.recaptured", { type: "capture", id: cap.id }, { from: "server", connection: conn.name, carried: p.ops.length, lost: p.lost.length, missingFiles: r.missing });
   const s = recaptureSummary(p);

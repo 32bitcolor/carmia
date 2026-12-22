@@ -75,6 +75,7 @@ export const ORG_SCOPE: Record<Prisma.ModelName, Scope> = {
   WebCapture: "org",
   WebCaptureVersion: "org",
   WebCaptureAsset: "org",
+  ServerRecaptureRun: "org",
 };
 
 const READS = new Set(["findUnique", "findUniqueOrThrow", "findFirst", "findFirstOrThrow", "findMany", "count", "aggregate", "groupBy"]);

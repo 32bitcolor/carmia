@@ -15,7 +15,7 @@ export interface ScreenRow {
   collection: { id: string; name: string };
   url: string;
   version: number;
-  /** When the screen was last taken (captured or recaptured), ISO. */
+  /** When the screen was last taken (captured, recaptured, or checked by the server and found unchanged), ISO. */
   takenAt: string;
   days: number;
   /** A recapture is waiting to be compared. */
@@ -42,6 +42,7 @@ export async function screensReport(opts: { collectionId?: string; now?: Date } 
       version: true,
       recapture: true,
       createdAt: true,
+      checkedAt: true,
       collection: { select: { id: true, name: true } },
       versions: { where: { source: { in: ["capture", "recapture"] } }, orderBy: { n: "desc" }, take: 1, select: { createdAt: true } },
       images: { where: { archivedAt: null }, select: { key: true, captureVersion: true } },
@@ -54,7 +55,9 @@ export async function screensReport(opts: { collectionId?: string; now?: Date } 
   const lps = courseIds.size ? await prisma.livePackage.groupBy({ by: ["courseId"], where: { courseId: { in: [...courseIds] }, revokedAt: null, standard: { notIn: ["web", "lti"] } }, _count: { _all: true } }) : [];
   const lpBy = new Map(lps.map((l) => [l.courseId, l._count._all]));
   const rows = caps.map((c) => {
-    const taken = c.versions[0]?.createdAt ?? c.createdAt;
+    // Looked at by the server and found unchanged is as good as taken again.
+    const last = c.versions[0]?.createdAt ?? c.createdAt;
+    const taken = c.checkedAt && c.checkedAt > last ? c.checkedAt : last;
     const courses = new Map<string, string>();
     const behind = new Set<string>();
     for (const img of c.images) {

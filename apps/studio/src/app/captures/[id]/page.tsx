@@ -11,15 +11,18 @@ import {
   type CaptureView,
 } from "@/components/captures/CaptureFrame";
 import { connectionState, serverRecaptureOn } from "@/lib/app-connections";
-import { ServerRecapture } from "@/components/captures/ServerRecapture";
+import { StartServerRun } from "@/components/captures/StartServerRun";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { timeAgo } from "@/lib/format";
+import { countsOf, itemsOf } from "@/lib/server-recapture-runs";
 import {
   deleteCollectionAction,
   renameCollectionAction,
   setCollectionSizeAction,
   setRecaptureReminderAction,
   setCollectionConnectionAction,
+  setServerScheduleAction,
 } from "../actions";
 
 export const metadata = { title: "Captures" };
@@ -56,6 +59,7 @@ export default async function CollectionPage({
   if (!col) notFound();
   const server = user.role !== "VIEWER" && (await serverRecaptureOn());
   const connections = server ? await prisma.appConnection.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }) : [];
+  const runs = server ? await prisma.serverRecaptureRun.findMany({ where: { collectionId: id }, orderBy: { startedAt: "desc" }, take: 3, select: { id: true, status: true, startedAt: true, items: true } }) : [];
   const canEdit = user.role === "OWNER" || col.createdById === user.id;
   const waiting = col.captures.filter((c) => c.recapture !== null).length;
   const host = (u: string) => {
@@ -241,16 +245,52 @@ export default async function CollectionPage({
           </div>
         )}
         {server && col.appConnection && col.captures.length > 0 && (
-          <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-line bg-white px-4 py-3">
-            <p className="max-w-xl text-[12.5px] text-ink-3">
-              Carmia&apos;s server opens each screen&apos;s address in {col.appConnection.name} and captures it again; your edits carry over, and every screen waits for you in{" "}
-              <Link href={`/captures/${col.id}/recapture`} className="underline underline-offset-2">
-                Review recaptures
-              </Link>
-              . Screens you reached by clicking (an open menu or dialog) come back without it for now: recapture those in Chrome.
-            </p>
-            <ServerRecapture collectionId={col.id} screens={col.captures.filter((c) => c.kind === "web").map((c) => ({ id: c.id, name: c.name }))} appName={col.appConnection.name} />
-          </div>
+          <section className="space-y-3 rounded-xl border border-line bg-white px-4 py-3" aria-labelledby="col-run">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="max-w-xl">
+                <h2 id="col-run" className="text-sm font-semibold">
+                  Recapture from the server
+                </h2>
+                <p className="text-[12.5px] text-ink-3">
+                  Carmia&apos;s server opens each screen in {col.appConnection.name} and captures it again, repeating the clicks that open a menu or dialog. It never clicks anything that looks like it changes something. Changed screens wait for you in{" "}
+                  <Link href={`/captures/${col.id}/recapture`} className="underline underline-offset-2">
+                    Review recaptures
+                  </Link>
+                  .
+                </p>
+              </div>
+              <StartServerRun collectionId={col.id} screens={col.captures.filter((c) => c.kind === "web").length} running={runs[0]?.status === "running"} />
+            </div>
+            <form action={setServerScheduleAction} className="flex flex-wrap items-end gap-3 border-t border-line pt-3">
+              <input type="hidden" name="id" value={col.id} />
+              <label className="text-[12.5px] font-medium">
+                Do this by itself
+                <select name="every" className="field mt-0.5 h-8 w-44" defaultValue={col.serverSchedule}>
+                  <option value="off">Off</option>
+                  <option value="weekly">Every week</option>
+                  <option value="monthly">Every 30 days</option>
+                </select>
+              </label>
+              <button className="btn-ghost h-8 border border-line px-2.5 text-[13px]">Save schedule</button>
+              {runs.length > 0 && (
+                <p className="ml-auto text-[12.5px] text-ink-2">
+                  Last time:{" "}
+                  {runs.map((r, n) => {
+                    const c = countsOf(itemsOf(r));
+                    return (
+                      <span key={r.id}>
+                        {n > 0 && " · "}
+                        <Link href={`/captures/${col.id}/runs/${r.id}`} className="underline underline-offset-2">
+                          {timeAgo(r.startedAt)}
+                        </Link>{" "}
+                        ({r.status === "running" ? "still going" : c.changed ? `${c.changed} changed` : c.failed ? `${c.failed} not recaptured` : "no changes"})
+                      </span>
+                    );
+                  })}
+                </p>
+              )}
+            </form>
+          </section>
         )}
         {user.role !== "VIEWER" && (
           <form action={setRecaptureReminderAction} className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-white px-4 py-3" aria-labelledby="col-remind">

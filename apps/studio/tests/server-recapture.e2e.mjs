@@ -5,11 +5,13 @@
 //   the streamed view → Signed in → Check now → the portal signs everyone out → Check now finds it signed out →
 //   a "Reconnect" notification → sign in again from it.
 // Phase 2: two real captures of the portal (Carmia Capture's serializer) in a collection using the app; one edited;
-//   the app changes; "Recapture all from server" → both wait in review, the edit carried over onto the new wording;
+//   the app changes; a run recaptures them all in the background → they wait in review, the edit carried over onto the
+//   new wording; menus and dialogs are reached by the recorded clicks, never through Delete; run again, nothing changed;
 //   recapture_from_server (MCP) and keep_recapture; a signed-out app stops a recapture with Reconnect → clean up.
 // Usage: STUDIO_URL=… STUDIO_EMAIL=… STUDIO_PASSWORD=… node tests/server-recapture.e2e.mjs [screenshot dir]
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import AxeBuilder from "@axe-core/playwright";
 import { browserType, cutOff } from "./browser.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -190,21 +192,39 @@ try {
   const made = await (await page.request.post(`${base}/api/captures/collections`, { data: { name: `Server recapture e2e ${Date.now().toString(36)}`, appUrl: `${portal}/app`, viewport: { width: 1280, height: 800 } } })).json();
   collectionId = made.id;
   const screens = [];
-  for (const path of ["users", "devices"]) {
-    await app.goto(`${portal}/app/${path}`);
+  /** Capture the page as it is; `next`: what's clicked right after (captured just before the click, as the extension does). */
+  const take = async (name, next) => {
     await app.evaluate(capJs);
-    const raw = await app.evaluate(async () => {
+    const raw = await app.evaluate(async (next) => {
       const api = globalThis[Symbol.for("carmia.serverCapture")];
       const r = await api.capture();
-      return { ...r, html: api.finish(r.html, {}).html };
-    });
+      const doc = new DOMParser().parseFromString(r.html, "text/html");
+      const hit = next && [...doc.querySelectorAll("[data-cf]")].find((el) => (el.matches("button, [role=menuitem]") && el.textContent.trim() === next));
+      return { ...r, html: api.finish(r.html, {}).html, cf: hit?.getAttribute("data-cf") ?? null };
+    }, next ?? null);
     const up = await page.request.post(`${base}/api/captures/collections/${collectionId}/captures`, {
-      data: { format: "cf-capture/1", url: raw.url, title: raw.title, viewport: raw.viewport, html: raw.html, scroll: raw.scroll, click: null, assets: [], capturedAt: new Date().toISOString(), extension: "e2e" },
+      data: { format: "cf-capture/1", url: raw.url, title: name ?? raw.title, viewport: raw.viewport, html: raw.html, scroll: raw.scroll, click: raw.cf ? { cf: raw.cf, x: 5, y: 5 } : null, assets: [], capturedAt: new Date().toISOString(), extension: "e2e" },
     });
     screens.push({ id: (await up.json()).id, h1: /<h1 data-cf="(\d+)"/.exec(raw.html)?.[1] });
+    if (next) await app.locator("button, [role=menuitem]").filter({ hasText: new RegExp(`^${next}$`) }).first().click();
+  };
+  for (const path of ["users", "devices"]) {
+    await app.goto(`${portal}/app/${path}`);
+    await take();
   }
+  // Two walks by clicking: to a person's details, and to what comes after Delete.
+  await app.goto(`${portal}/app/users`);
+  await take("The list", "Actions");
+  await take("The menu", "View details");
+  await take("The details");
+  await app.goto(`${portal}/app/devices`);
+  await take("Devices again");
+  await app.goto(`${portal}/app/users`);
+  await take("The list again", "Actions");
+  await take("The menu again", "Delete");
+  await take("After deleting");
   await appCtx.close();
-  check(screens.every((x) => x.id && x.h1), "two portal screens captured into a collection");
+  check(screens.every((x) => x.id && x.h1), "nine portal screens captured into a collection, some reached by clicking");
 
   // MCP, for edits and the recapture tools.
   tokenName = `Server recapture e2e ${Date.now().toString(36)}`;
@@ -229,12 +249,43 @@ try {
   await page.getByRole("button", { name: "Save app" }).click();
   await page.waitForLoadState("networkidle");
   await fetch(`${portal}/__version?set=2`);
-  const all = page.getByRole("button", { name: "Recapture all 2 from server" });
-  await all.waitFor({ timeout: 15_000 });
-  await all.click();
-  await page.getByText("2 of 2 recaptured").waitFor({ timeout: 180_000 });
-  check(true, "Recapture all from server: 2 of 2 recaptured");
-  await shot(page, "5-recaptured");
+  const deletes = async () => Number(await (await fetch(`${portal}/__deleted`)).text());
+  const deletedBefore = await deletes(); // the capturing above did it once, for real
+  const run = async () => {
+    await page.goto(`${base}/captures/${collectionId}`);
+    await page.getByRole("button", { name: "Recapture all 9 from server" }).click();
+    await page.waitForURL(/\/runs\//, { timeout: 30_000 });
+    return page.url();
+  };
+  const runUrl = await run();
+  await page.getByText(/You can leave this page/).waitFor({ timeout: 20_000 });
+  await page.goto(`${base}/captures`); // it carries on by itself
+  await page.waitForTimeout(3000);
+  await page.goto(runUrl);
+  await page.getByRole("heading", { name: "8 screens changed" }).waitFor({ timeout: 300_000 });
+  check(true, "a run recaptures the collection in the background, and says what changed");
+  await shot(page, "5-run");
+  const row = (name) => page.getByRole("list", { name: "Screens" }).getByRole("listitem").filter({ has: page.getByRole("link", { name, exact: true }) });
+  const html = async (i) => (await page.request.get(`${base}/api/captures/${screens[i].id}/render?recapture=1`)).text();
+  check(/role="menuitem"[^>]*>View details/.test(await html(3)), "the open menu is recaptured open");
+  const details = await html(4);
+  check(/<h2[^>]*>Ada Lovelace/.test(details) && details.includes("Mathematician") && details.includes("new console"), "so is the dialog behind it, in the changed app");
+  const stop = row("After deleting");
+  check(/Not recaptured/.test(await stop.innerText()) && /“Delete” looks like it changes something/.test(await stop.innerText()), "the screen behind Delete isn't: it says why");
+  await stop.getByText("See where it stopped").click();
+  check(await stop.getByRole("img").evaluate(async (i) => (await i.decode().catch(() => {}), i.naturalWidth > 300)), "with a picture of where it stopped");
+  check(await stop.getByRole("link", { name: /in Chrome/ }).isVisible(), "and a way to do it in Chrome");
+  check((await deletes()) === deletedBefore, "and the app was never asked to delete anyone");
+  {
+    const v = (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations;
+    check(!v.length, `the report has no axe violations${v.length ? ` (${v.map((x) => `${x.id}: ${x.nodes[0].target.join(" ")}`).join("; ")})` : ""}`);
+  }
+  await page.setViewportSize({ width: 390, height: 800 });
+  check((await page.evaluate(() => document.documentElement.scrollWidth)) <= 390, "and fits a phone");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(base + "/notifications");
+  check((await page.locator("main").textContent()).includes("8 screens changed in"), "a notification says so");
+  await page.goto(`${base}/captures/${collectionId}`);
   const after = await (await page.request.get(`${base}/api/captures/${screens[0].id}/render?recapture=1`)).text();
   check(after.includes("Welcome back to the new console."), "the recapture shows the app's new wording");
   check(after.includes("Users (edited)"), "the edit carried over onto the recaptured screen");
@@ -245,11 +296,24 @@ try {
   await shot(page, "6-review");
   check((await page.locator("main").textContent()).includes("Users"), "Review recaptures lists them");
 
+  // Keep them all; then nothing has changed, and a second run says so without asking for a review.
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: /Keep all/ }).click();
+  await page.waitForFunction(() => !/Keep all/.test(document.querySelector("main")?.textContent ?? ""), null, { timeout: 60_000 });
+  await run();
+  await page.getByRole("heading", { name: "Nothing changed in the 8 screens Carmia could reach" }).waitFor({ timeout: 300_000 });
+  check(true, "run again, the screens that haven't changed are left alone");
+  await page.goto(`${base}/captures/${collectionId}`);
+  await page.getByLabel("Do this by itself").selectOption("weekly");
+  await page.getByRole("button", { name: "Save schedule" }).click();
+  await page.waitForLoadState("networkidle");
+  check((await page.getByLabel("Do this by itself").inputValue()) === "weekly", "the collection can be recaptured every week by itself");
+
   // MCP: recapture one screen, keep it.
   const viaMcp = await call("recapture_from_server", { capture_id: screens[1].id });
   check(viaMcp.waiting === true && /\/recapture$/.test(viaMcp.compare_url), "recapture_from_server (MCP) recaptures a screen");
   const kept = await call("keep_recapture", { capture_id: screens[1].id });
-  check(kept.version === 2, `keep_recapture makes it the next version (${kept.version})`);
+  check(kept.version >= 2, `keep_recapture makes it the next version (${kept.version})`);
 
   // The app signs Carmia out: a recapture stops and offers Reconnect.
   await fetch(`${portal}/__signout-all`);

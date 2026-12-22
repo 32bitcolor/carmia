@@ -7,6 +7,8 @@ process.env.SESSION_SECRET ??= "test-session-secret-0123456789abcdef";
 const state = {
   on: true,
   cap: null as Record<string, unknown> | null,
+  screens: [] as Record<string, unknown>[],
+  html: {} as Record<string, string>,
   conn: {} as Record<string, unknown>,
   assets: [] as { sha256: string; mime: string }[],
   files: new Map<string, Buffer>(),
@@ -44,7 +46,7 @@ vi.mock("./app-connections", () => ({
 vi.mock("./audit", () => ({ audit: async () => {} }));
 vi.mock("./db", () => ({
   prisma: {
-    webCapture: { findUnique: async () => state.cap },
+    webCapture: { findUnique: async ({ where }: { where: { id: string } }) => state.screens.find((s) => s.id === where.id) ?? state.cap, findMany: async () => state.screens, update: async ({ data }: { data: Record<string, unknown> }) => void Object.assign(state.cap!, data) },
     appConnection: {
       update: async ({ data }: { data: Record<string, unknown> }) => void state.updates.push(data),
       findUnique: async () => state.conn,
@@ -56,7 +58,7 @@ vi.mock("./db", () => ({
 }));
 vi.mock("./web-captures", () => ({
   capturePolicy: async () => ({ allow: [], block: [] }),
-  getHtml: async () => '<html data-cf="1"><body data-cf="2"></body></html>',
+  getHtml: async (k: string) => state.html[k] ?? '<html data-cf="1"><body data-cf="2"></body></html>',
   putAssetFile: async (sha: string, data: Buffer) => void state.files.set(sha, data),
 }));
 vi.mock("./capture-upload", () => ({
@@ -90,6 +92,8 @@ beforeEach(() => {
     versions: [{ n: 1, source: "capture", htmlKey: "k1", baseKey: null, ops: null }],
     collection: { appConnection: state.conn },
   };
+  state.screens = [];
+  state.html = {};
   state.assets = [];
   state.files.clear();
   state.updates = [];
@@ -181,6 +185,44 @@ describe("recaptureFromServer", () => {
     expect(state.recapture!.u).toMatchObject({ kind: "web", click: null, title: "Users" });
     // The refreshed session is saved.
     expect(state.updates.some((u) => u.session)).toBe(true);
+  });
+});
+
+describe("screens reached by clicking", () => {
+  const list = '<html data-cf="1"><body data-cf="2"><button data-cf="7" aria-haspopup="menu">Actions</button></body></html>';
+  const menu = '<html data-cf="1"><body data-cf="2"><button data-cf="7">Actions</button><div data-cf="8" role="menu">Details</div></body></html>';
+  const shot = { signedIn: true, url: "https://app.example.com/users", title: "Users", viewport: { width: 1440, height: 900, dpr: 1 }, scroll: [], files: [], missing: 0, session: { cookies: [], origins: [] } };
+  beforeEach(() => {
+    state.html = { list, menu };
+    state.cap!.versions = [{ n: 1, source: "capture", htmlKey: "menu", baseKey: null, ops: null }];
+    const at = Date.now();
+    state.screens = [
+      { id: "cap0", url: "https://app.example.com/users", click: { cf: "7", x: 1, y: 1 }, createdAt: new Date(at), createdById: "u1", version: 1, versions: [{ n: 1, source: "capture", htmlKey: "list", baseKey: null, ops: null }] },
+      { ...state.cap, click: null, createdAt: new Date(at + 1000), createdById: "u1" },
+    ];
+  });
+  it("sends what to click, found on the screen before, and the words to expect", async () => {
+    state.renderer = { ...shot, html: menu.replace("Details", "Edit") };
+    expect(await recaptureFromServer(user, "cap1")).toMatchObject({ ok: true });
+    expect(state.sent!.clicks).toMatchObject([{ tag: "button", own: "Actions" }]);
+    expect(state.sent!.expect).toEqual(["actions", "details"]);
+  });
+  it("says where the way there stopped, and keeps the picture", async () => {
+    state.renderer = { signedIn: true, stopped: { step: 0, why: "It isn't on the page any more.", label: "", picture: Buffer.from("jpeg").toString("base64") } };
+    const r = await recaptureFromServer(user, "cap1");
+    expect(r).toMatchObject({ ok: false, error: "Couldn't get to this screen. It isn't on the page any more. Recapture it in Chrome.", picture: expect.stringMatching(/^[0-9a-f]{64}$/) });
+    expect(state.assets[0]).toMatchObject({ mime: "image/jpeg" });
+    expect(state.recapture).toBeNull();
+  });
+  it("in a run, a screen that hasn't changed isn't put up for review", async () => {
+    // Taken again: other numbers and a made-up class, the same screen.
+    state.renderer = { ...shot, html: menu.replace(/data-cf="(\d)"/g, 'data-cf="4$1"').replace("<div ", '<div class="css-1x2y3z" id="r9" ') };
+    expect(await recaptureFromServer(user, "cap1", { skipSame: true })).toMatchObject({ ok: true, unchanged: true });
+    expect(state.recapture).toBeNull();
+    expect(state.cap!.checkedAt).toBeInstanceOf(Date);
+    state.renderer = { ...shot, html: menu.replace("Details", "Details…") };
+    expect(await recaptureFromServer(user, "cap1", { skipSame: true })).toMatchObject({ ok: true, carried: 2 });
+    expect(state.recapture).not.toBeNull();
   });
 });
 

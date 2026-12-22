@@ -28,7 +28,7 @@ export type AuditAction =
   | "library-bank.created" | "library-bank.updated" | "library-bank.deleted"
   | "glossary.saved" | "glossary.deleted" | "course.suggestion-applied"
   | "brand-kit.saved" | "brand-kit.deleted" | "brand.fonts.uploaded" | "brand.fonts.renamed" | "brand.fonts.deleted"
-  | "capture.profile-saved" | "capture.profile-deleted" | "capture.taken" | "capture.pages-found" | "capture.crawl-started" | "webcapture.collection-created" | "webcapture.deleted" | "webcapture.collection-deleted" | "webcapture.edited" | "webcapture.restored" | "webcapture.draft-discarded" | "webcapture.draft-saved" | "webcapture.server-captured" | "webcapture.recaptured" | "webcapture.recapture-kept" | "webcapture.saved-as-image" | "webcapture.courses-updated" | "connection.created" | "connection.updated" | "connection.signed-in" | "connection.deleted" | "connection.sign-in-saved" | "connection.sign-in-removed" | "connection.auto-signed-in" | "connection.sign-ins-deleted" | "images.edited" | "images.deleted" | "images.folder-deleted" | "course.images-signed-off"
+  | "capture.profile-saved" | "capture.profile-deleted" | "capture.taken" | "capture.pages-found" | "capture.crawl-started" | "webcapture.collection-created" | "webcapture.deleted" | "webcapture.collection-deleted" | "webcapture.edited" | "webcapture.restored" | "webcapture.draft-discarded" | "webcapture.draft-saved" | "webcapture.server-captured" | "webcapture.recaptured" | "webcapture.server-run" | "webcapture.server-schedule" | "webcapture.recapture-kept" | "webcapture.saved-as-image" | "webcapture.courses-updated" | "connection.created" | "connection.updated" | "connection.signed-in" | "connection.deleted" | "connection.sign-in-saved" | "connection.sign-in-removed" | "connection.auto-signed-in" | "connection.sign-ins-deleted" | "images.edited" | "images.deleted" | "images.folder-deleted" | "course.images-signed-off"
   | "settings.changed" | "account.updated"
   | "auth.sso-failed" | "sso.settings-changed" | "scim.token-created" | "scim.token-revoked" | "oauth-client.created" | "oauth-client.deleted";
 
@@ -56,6 +56,8 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "webcapture.deleted": "Deleted a captured screen",
   "webcapture.collection-deleted": "Deleted a capture collection",
   "webcapture.edited": "Edited a captured screen (new version)",
+  "webcapture.server-run": "Recaptured a collection from the server",
+  "webcapture.server-schedule": "Changed when a collection is recaptured from the server",
   "webcapture.recaptured": "Recaptured a screen (waiting to be kept)",
   "webcapture.recapture-kept": "Kept a recaptured screen (new version)",
   "webcapture.courses-updated": "Brought a newer screen version into the courses that use it",

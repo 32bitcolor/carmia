@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { VIEWPORT_LIMITS } from "@carmia/capture";
 import { requireUser } from "@/lib/auth";
@@ -77,4 +78,35 @@ export async function recaptureFromServerAction(captureId: string) {
     const { CaptureEditError } = await import("@/lib/capture-edits");
     return { ok: false as const, error: e instanceof CaptureEditError ? e.message : "That recapture didn't work. Try again; if it keeps failing, ask whoever runs this Carmia to check the server log." };
   }
+}
+
+/** Recapture every screen of a collection in the background; opens the run's page. */
+export async function startServerRunAction(_: { error?: string } | undefined, form: FormData): Promise<{ error?: string } | undefined> {
+  const user = await requireUser();
+  const id = String(form.get("id") ?? "");
+  const { startRun, RunError } = await import("@/lib/server-recapture-runs");
+  let run: string;
+  try {
+    run = await startRun(user, id);
+  } catch (e) {
+    if (e instanceof RunError) return { error: e.message };
+    throw e;
+  }
+  redirect(`/captures/${id}/runs/${run}`);
+}
+
+export async function cancelServerRunAction(form: FormData) {
+  const user = await requireUser();
+  const { cancelRun } = await import("@/lib/server-recapture-runs");
+  await cancelRun(user, String(form.get("run") ?? ""));
+  revalidatePath(`/captures/${String(form.get("id") ?? "")}`, "layout");
+}
+
+export async function setServerScheduleAction(form: FormData) {
+  const user = await requireUser();
+  const id = String(form.get("id") ?? "");
+  const every = String(form.get("every") ?? "off");
+  const { isRunSchedule, setRunSchedule } = await import("@/lib/server-recapture-runs");
+  if (user.role !== "VIEWER" && isRunSchedule(every)) await setRunSchedule(user, id, every);
+  redirect(`/captures/${id}`);
 }

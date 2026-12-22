@@ -25,6 +25,12 @@ export function startScheduler() {
         for (const o of await activeOrgs()) await withOrg(o.id, () => r.reviewRequestTick());
       })
       .catch((e) => console.error("[review-request]", e instanceof Error ? e.message : e));
+    // Server recapture: scheduled runs, and runs a restart interrupted.
+    void import("./server-recapture-runs")
+      .then(async (r) => {
+        for (const o of await activeOrgs()) await withOrg(o.id, () => r.runTick(o.id));
+      })
+      .catch((e) => console.error("[server-recapture]", e instanceof Error ? e.message : e));
     // Recapture reminders for capture collections (at most hourly: the check reads every course).
     if (Date.now() - (g.__cfRecaptureCheck ?? 0) >= 3600_000) {
       g.__cfRecaptureCheck = Date.now();
