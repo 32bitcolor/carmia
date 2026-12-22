@@ -37,6 +37,7 @@ for (const next of ["/\\evil.example", "//evil.example", "/\t/evil.example"]) {
   await page.fill("#email", email);
   await page.fill("#password", password);
   await page.click("button:has-text('Sign in')");
+  await page.waitForURL((u) => u.pathname !== "/login", { timeout: 15_000 }).catch(() => {}); // the network is also idle before the form is sent
   await page.waitForLoadState("networkidle");
   check(new URL(page.url()).origin === new URL(base).origin && new URL(page.url()).pathname === "/", `sign-in with next=${JSON.stringify(next)} stays on Carmia (${page.url()})`);
 }
