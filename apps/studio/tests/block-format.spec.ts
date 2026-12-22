@@ -51,6 +51,7 @@ test("custom padding, heading spacing and copy link to block", async ({ page }) 
   const blockId = await block.getAttribute("data-block-id");
   await block.hover();
   await block.getByRole("button", { name: "Copy link to block" }).click();
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(`#/lesson/${(await (await page.request.get(`/api/courses/${id}/export?format=json`)).json()).lessons[0].id}/${blockId}`);
+  // (WebKit lets no test read the clipboard back.)
+  if (process.env.BROWSER !== "webkit") await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(`#/lesson/${(await (await page.request.get(`/api/courses/${id}/export?format=json`)).json()).lessons[0].id}/${blockId}`);
   await expect(page.getByText(/Link copied/)).toBeVisible();
 });

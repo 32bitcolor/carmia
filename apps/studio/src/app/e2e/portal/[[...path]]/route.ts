@@ -80,7 +80,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ path?: 
   let cookie: string | undefined;
   if (!s || !sessions.has(s)) {
     s = randomBytes(12).toString("hex");
-    cookie = `fx_sid=${s}; Path=${BASE}; HttpOnly; Secure; SameSite=Lax`;
+    cookie = `fx_sid=${s}; Path=${BASE}; HttpOnly;${/^https/.test(req.headers.get("x-forwarded-proto") ?? req.url) ? " Secure;" : ""} SameSite=Lax`;
   }
   const stage = sessions.get(s);
   if (!stage && f.get("email") === EMAIL) sessions.set(s, "password");

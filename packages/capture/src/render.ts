@@ -4,7 +4,8 @@
  *
  * - `cf-asset:<sha>` references become real asset URLs.
  * - Anything executable that got in anyway is removed again (defense in depth: viewers also load
- *   captures in an iframe sandboxed without allow-scripts, under a CSP with no script source).
+ *   captures under a CSP with no script source, in an iframe sandboxed without allow-scripts except
+ *   where that breaks the browser's events: see sandbox.ts).
  * - `:defined` selectors are made to match, since no custom element is ever defined without scripts
  *   (otherwise the common `x-el:not(:defined) { display: none }` hides whole apps).
  * - A CSP <meta> limits every load to Carmia's own assets: nothing leaks to, or loads from, elsewhere.

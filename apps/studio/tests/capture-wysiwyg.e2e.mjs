@@ -2,7 +2,7 @@
 // the saved image with a screenshot of the viewport. On the screen's page and in the editor (unpublished edits
 // included); undo and publish keep things scrolled where they were.
 // Usage: node tests/capture-wysiwyg.e2e.mjs [screenshot-dir]
-import { browserType } from "./browser.mjs";
+import { browserType, cutOff } from "./browser.mjs";
 import sharp from "sharp";
 import { mkdirSync } from "node:fs";
 
@@ -22,7 +22,7 @@ const browser = await browserType.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 1100 } });
 const page = await ctx.newPage();
 const errors = [];
-page.on("pageerror", (e) => errors.push(e.message));
+page.on("pageerror", (e) => cutOff(e) || errors.push(e.message));
 await page.goto(base + "/login");
 await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local");
 await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123");

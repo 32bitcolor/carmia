@@ -1,5 +1,6 @@
 export * from "./assets";
 export * from "./render";
+export { captureSandbox } from "./sandbox";
 export * from "./ops";
 export { applyOpsToDocument, isCaptureOp, parseOps, redactText, videoEmbed, type ApplyOptions } from "./apply";
 export { outline, outlineText, findMatches, resolveAnchor, implicitRole, type Outline, type OutlineNode, type OutlineOptions, type FindMatch, type FindOptions, type AnchorCandidate } from "./outline";

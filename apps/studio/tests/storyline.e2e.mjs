@@ -137,7 +137,9 @@ const p4 = await (await browser.newContext()).newPage();
 await p4.setContent(`<iframe id=f src="${base + j.src}" sandbox="allow-scripts allow-forms allow-popups allow-downloads allow-presentation" style="width:600px;height:300px"></iframe>`);
 await p4.frameLocator("#f").locator("#out").filter({ hasText: "data:" }).waitFor({ timeout: 15000 });
 check("studio-served frame: isolated and can fetch its own data", /ready parent-blocked cookie-blocked data:1/.test(await p4.frameLocator("#f").locator("#out").textContent()));
-check("no page errors", errs.length === 0, errs.join("|"));
+// (WebKit lets no page opened from disk fetch a file beside it, the package's own included. From a server it does: below.)
+const pageErrs = errs.filter((e) => !(process.env.BROWSER === "webkit" && /Fetch API cannot load file:/.test(e)));
+check("no page errors", pageErrs.length === 0, pageErrs.join("|"));
 
 // --- the editor: block card on the canvas, Inspector upload
 const ed = await (await browser.newContext({ viewport: { width: 1500, height: 950 } })).newPage();

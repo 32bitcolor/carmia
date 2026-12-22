@@ -604,6 +604,7 @@ function usePresentationReport(courseId: string, index: number, total: number, p
     return id && id === courseId ? `/api/courses/${encodeURIComponent(id)}/presentations` : null;
   }, [courseId]);
   const pid = useRef<Promise<string | null> | null>(null);
+  const knownId = useRef<string | null>(null);
   const now = useRef({ index, total });
   now.current = { index, total };
   const body = (end = false) => JSON.stringify({ slide: now.current.index + 1, slides: now.current.total, presenter: !!presenterWin.current && !presenterWin.current.closed, ...(end && { end: true }) });
@@ -614,15 +615,18 @@ function usePresentationReport(courseId: string, index: number, total: number, p
         .then((r) => (r.ok ? r.json() : null))
         .then((j: { id?: string } | null) => j?.id ?? null)
         .catch(() => null);
-      void pid.current.then((id) => id && setPresentationId(id));
+      void pid.current.then((id) => id && ((knownId.current = id), setPresentationId(id)));
       // The last report (the tab closing) also ends the session, so its join code stops working.
       const data = body(beacon); // the slide on screen now, not when the session id arrives
-      void pid.current.then((id) => {
+      const post = (id: string | null) => {
         if (!id) return;
         const url = `${report}/${id}`;
         if (beacon && navigator.sendBeacon) navigator.sendBeacon(url, new Blob([data], { type: "application/json" }));
         else void fetch(url, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: data, keepalive: true }).catch(() => {});
-      });
+      };
+      // As the tab closes there's no "later": Safari may not get to a promise's next step.
+      if (knownId.current) post(knownId.current);
+      else void pid.current.then(post);
     },
     [report], // eslint-disable-line react-hooks/exhaustive-deps
   );

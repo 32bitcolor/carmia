@@ -2,7 +2,7 @@
 // colors, save, and compare the saved picture with the canvas; reopen it with its marks still editable; replace an
 // image that a course uses; annotate over MCP. Usage: node tests/image-editor.e2e.mjs [screenshot-dir]
 import AxeBuilder from "@axe-core/playwright";
-import { browserType } from "./browser.mjs";
+import { browserType, cutOff } from "./browser.mjs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import sharp from "sharp";
@@ -18,7 +18,7 @@ const browser = await browserType.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 950 } });
 const page = await ctx.newPage();
 const errors = [];
-page.on("pageerror", (e) => errors.push(`${new URL(page.url()).pathname}: ${e.message.slice(0, 60)}`));
+page.on("pageerror", (e) => cutOff(e) || errors.push(`${new URL(page.url()).pathname}: ${e.message.slice(0, 60)}`));
 page.on("dialog", (d) => d.accept());
 await page.goto(base + "/login");
 await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local");

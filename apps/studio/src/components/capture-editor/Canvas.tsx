@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { captureSandbox } from "@carmia/capture";
 import { MousePointerClick } from "lucide-react";
 import { cfFromEvent } from "./dom";
 
@@ -202,7 +203,7 @@ export function Canvas({
             key={src}
             title={title}
             src={src}
-            sandbox="allow-same-origin"
+            sandbox={captureSandbox()}
             onLoad={init}
             tabIndex={-1}
             className="absolute left-0 top-0 origin-top-left border-0"

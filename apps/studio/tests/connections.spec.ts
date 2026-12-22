@@ -38,7 +38,8 @@ test("terminal setup for Claude Code and Codex", async ({ page, baseURL }) => {
 
   // Copy works.
   await card.getByLabel("Codex: sign in").locator("..").getByRole("button", { name: "Copy" }).click();
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("codex mcp login carmia");
+  // (WebKit lets no test read the clipboard back.)
+  if (process.env.BROWSER !== "webkit") await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("codex mcp login carmia");
 
   await page.waitForTimeout(200);
   const axe = await settled(() => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());

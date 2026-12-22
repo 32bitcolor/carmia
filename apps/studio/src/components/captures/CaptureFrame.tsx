@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { applyScrollOffsets, findCf, readScroll, restoreScroll, setView, visibleBox } from "@carmia/capture";
+import { applyScrollOffsets, captureSandbox, findCf, readScroll, restoreScroll, setView, visibleBox } from "@carmia/capture";
 import { Crop, RotateCcw } from "lucide-react";
 
 export interface CaptureView {
@@ -14,7 +14,7 @@ export interface CaptureView {
 
 /**
  * A capture shown at its own viewport size, scaled to the width it's given. The document loads in an
- * iframe sandboxed without allow-scripts (nothing in it runs); allow-same-origin only lets this
+ * sandboxed iframe where nothing in it runs (see captureSandbox); allow-same-origin only lets this
  * component restore scroll positions, block navigation and find the anchor. Hover still works.
  */
 /** `src`: another document of this capture to show (say, the recapture waiting: `/api/captures/<id>/render?recapture=1`). */
@@ -79,7 +79,7 @@ export function CaptureFrame({ capture, title, thumb = false, showAnchor = false
           data-capture={thumb ? undefined : capture.id}
           title={title}
           src={src ?? `/api/captures/${capture.id}/render?v=${capture.version}`}
-          sandbox="allow-same-origin"
+          sandbox={captureSandbox()}
           loading="lazy"
           tabIndex={thumb ? -1 : undefined}
           aria-hidden={thumb || undefined}
