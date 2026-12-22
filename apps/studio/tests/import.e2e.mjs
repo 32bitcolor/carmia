@@ -88,6 +88,7 @@ check(c.lessons[0].blocks.some((b) => b.type === "table" && b.content.rows[1].ce
 await page.getByRole("dialog").getByRole("link", { name: "Open the course" }).click();
 await page.waitForURL(`${base}/courses/${r.id}`);
 await page.locator(".ed-canvas").waitFor();
+await page.locator(".ed-canvas").getByText("Spot them").first().waitFor().catch(() => {});
 check(await page.locator(".ed-canvas").getByText("Spot them").isVisible(), "Open the course goes to the editor");
 await page.goto(base + "/");
 

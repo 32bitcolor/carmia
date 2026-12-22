@@ -120,6 +120,10 @@ test("a reviewer comments from a phone", async ({ page, browser }) => {
   await expect(fab).toBeVisible();
   await expect(phone.getByRole("complementary", { name: "Comments" })).toBeHidden();
   expect(await width(phone)).toBeLessThanOrEqual(PHONE);
+  // …in a bar of its own: nothing sits on top of the course.
+  const [view, button] = [await phone.getByTitle("Course").boundingBox(), await fab.boundingBox()];
+  expect(view!.y + view!.height).toBeLessThanOrEqual(button!.y);
+  expect(view!.height).toBeGreaterThan(450);
 
   // A block's pin opens the sheet with the comment box ready.
   const course = phone.frameLocator('iframe[title="Course"]');

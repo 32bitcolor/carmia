@@ -10,7 +10,7 @@
 // Usage: STUDIO_URL=… STUDIO_EMAIL=… STUDIO_PASSWORD=… node tests/server-recapture.e2e.mjs [screenshot dir]
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { browserType } from "./browser.mjs";
+import { browserType, cutOff } from "./browser.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 
@@ -30,6 +30,7 @@ const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } }
 const page = await ctx.newPage();
 const pageErrors = [];
 page.on("pageerror", (e) => {
+  if (cutOff(e)) return;
   // Cloudflare's Email Address Obfuscation rewrites emails in served HTML ("[email protected]"), which makes React's
   // hydration fail (#418) on pages listing emails, such as Notifications. Not this feature's; logged, not failed.
   if (/Minified React error #418/.test(e.message) && /\/notifications/.test(page.url())) return console.log("  (note) hydration mismatch on Notifications: Cloudflare email obfuscation");

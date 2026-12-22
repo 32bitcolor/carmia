@@ -205,7 +205,7 @@ export function ReviewRoom({ token, title, course, reviewer, commentsOff = false
   };
 
   return (
-    <div className="grid h-dvh grid-rows-[auto_minmax(0,1fr)] bg-canvas">
+    <div className="grid h-dvh grid-rows-[auto_minmax(0,1fr)_auto] bg-canvas">
       <header className="flex min-h-[52px] flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-white px-4 py-2">
         <Logo />
         <div className="min-w-0 flex-1 basis-32 lg:flex-none">
@@ -230,6 +230,8 @@ export function ReviewRoom({ token, title, course, reviewer, commentsOff = false
           <p className="hidden text-[12.5px] text-ink-3 xl:block">
             Commenting as <strong className="text-ink-2">{reviewer}</strong>
           </p>
+          {/* Narrow screens have this in the bar at the bottom. */}
+          <div className="hidden items-center gap-2 lg:flex">
           {done ? (
             <>
               <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-emerald-800">
@@ -244,6 +246,7 @@ export function ReviewRoom({ token, title, course, reviewer, commentsOff = false
               <CheckCircle2 size={15} aria-hidden="true" /> Review complete
             </button>
           )}
+          </div>
           <span role="status" className="sr-only">
             {done ? "Review marked complete. The course team has been told." : ""}
           </span>
@@ -256,11 +259,6 @@ export function ReviewRoom({ token, title, course, reviewer, commentsOff = false
       </header>
       <div className="grid min-h-0 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-h-0 p-0 sm:p-3">{listening && <iframe ref={frame} src="/demo/index.html?embed=1&comments=1" title="Course" className="h-full w-full bg-white shadow-sm ring-1 ring-black/5 sm:rounded-xl" />}</div>
-        {!sheet && (
-          <button type="button" className="btn-primary fixed bottom-4 left-1/2 z-30 h-12 -translate-x-1/2 rounded-full px-5 text-[15px] shadow-lg lg:hidden" onClick={() => setSheet(true)} aria-haspopup="dialog">
-            <MessagesSquare size={18} /> Comments{comments.length > 0 && ` (${comments.length})`}
-          </button>
-        )}
         {sheet && <div className="fixed inset-0 z-30 bg-black/30 lg:hidden" aria-hidden="true" onClick={() => setSheet(false)} />}
         <aside
           className={`min-h-0 flex-col bg-white lg:static lg:flex lg:max-h-none lg:rounded-none lg:border-t-0 lg:border-l lg:border-line lg:shadow-none ${sheet ? "fixed inset-x-0 bottom-0 z-40 flex max-h-[82dvh] rounded-t-2xl border-t border-line shadow-2xl" : "hidden"}`}
@@ -387,6 +385,26 @@ export function ReviewRoom({ token, title, course, reviewer, commentsOff = false
             ))}
           </div>
         </aside>
+      </div>
+      {/* Phones and tablets: a bar of its own, so nothing sits on top of the course. */}
+      <div className="flex items-center gap-2 border-t border-line bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
+        <button type="button" className="btn-primary h-11 min-w-0 flex-1 justify-center px-3 text-[14px]" onClick={() => setSheet(true)} aria-haspopup="dialog" aria-expanded={sheet}>
+          <MessagesSquare size={17} aria-hidden="true" /> Comments{comments.length > 0 && ` (${comments.length})`}
+        </button>
+        {done ? (
+          <>
+            <span className="inline-flex shrink-0 items-center gap-1 px-1 text-[13px] font-semibold text-emerald-800">
+              <CheckCircle2 size={16} aria-hidden="true" /> Complete
+            </span>
+            <button type="button" className="btn-ghost h-11 shrink-0 border border-line px-3 text-[14px]" onClick={toggleDone}>
+              Reopen
+            </button>
+          </>
+        ) : (
+          <button type="button" className="btn-ghost h-11 min-w-0 flex-1 justify-center border border-line px-3 text-[14px]" onClick={toggleDone}>
+            <CheckCircle2 size={17} aria-hidden="true" /> Review complete
+          </button>
+        )}
       </div>
     </div>
   );

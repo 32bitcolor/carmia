@@ -127,7 +127,8 @@ body { background: #000; }
 .cf-cover[data-tone="light"]:is([data-layout="full-bleed"], [data-layout="card"]) .cf-cover__media::after { content: ""; position: absolute; inset: 0; background: rgb(250 250 252 / var(--cf-cover-wash, 0.55)); }
 .cf-theme .cf-cover[data-layout="full-bleed"][data-tone="light"] { --cf-fg: #23262d; --cf-fg-heading: #0d0f13; --cf-fg-muted: #3a3f48; --cf-accent: #0d0f13; --cf-border: rgb(0 0 0 / .18); }
 @media (max-width: 900px) {
-  .cf-cover:is([data-layout="split"], [data-layout="two-thirds"]) { grid-template-columns: 1fr; }
+  /* [data-side] so this also wins over the image-on-the-right rules above */
+  .cf-cover[data-side]:is([data-layout="split"], [data-layout="two-thirds"]) { grid-template-columns: minmax(0, 1fr); }
   .cf-cover[data-side="right"]:is([data-layout="split"], [data-layout="two-thirds"]) .cf-cover__media { order: 0; }
   .cf-cover__media { min-height: 46vh; }
 }

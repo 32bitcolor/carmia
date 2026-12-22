@@ -46,3 +46,19 @@ for (const p of PAGES)
     expect(axe.violations.map((v) => `${v.id} (${v.nodes.length}): ${v.nodes[0]?.target.join(" ")}`)).toEqual([]);
     expect(errors).toEqual([]);
   });
+
+// Every cover layout stacks on a phone: the picture across the whole screen (or behind the text), and the text at a readable width.
+const PICTURE = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="1600" height="900" fill="#0b2a45"/></svg>');
+for (const layout of ["split", "two-thirds", "full-bleed", "card", "minimal"])
+  for (const imageSide of ["left", "right"])
+    test(`phone: ${layout} cover, picture on the ${imageSide}`, async ({ page }) => {
+      const course = { id: "c", title: "Managing Devices, Users and Access Policies", description: "<p>What to do, and when.</p>", cover: { layout, imageSide, image: { src: PICTURE, alt: "Navy" } }, theme: { preset: "meridian" }, lessons: [{ id: "l1", title: "One", blocks: [{ id: "b", type: "text", content: { body: "<p>Hi</p>" } }] }] };
+      await page.route((u) => u.pathname.startsWith("/_test/"), (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify(course) }));
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("/?src=/_test/cover.json");
+      const text = page.locator(".cf-cover__panel");
+      await expect(text).toBeVisible();
+      expect((await text.boundingBox())!.width).toBe(PHONE);
+      if (layout !== "minimal") expect((await page.locator(".cf-cover__media").boundingBox())!.width).toBe(PHONE);
+      expect(await page.evaluate(() => Math.max(innerWidth, document.documentElement.scrollWidth))).toBeLessThanOrEqual(PHONE);
+    });
