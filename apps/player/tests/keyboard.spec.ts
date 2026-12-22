@@ -30,6 +30,8 @@ test("cover → start course with Enter", async ({ page }) => {
 
 test("continue gate and accordion (Enter / Space)", async ({ page }) => {
   await page.goto("/#/lesson/l1");
+  // Blocks load on their own and can redraw the gate: tabbing before that's done can lose focus under a loaded run.
+  await page.waitForLoadState("networkidle");
   await expect(page.locator(".cf-next")).toBeHidden(); // no "Up next" while content is gated
   await tabTo(page, focusedIs(page, ".cf-btn--continue"));
   await page.keyboard.press("Enter");
