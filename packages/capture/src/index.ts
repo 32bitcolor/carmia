@@ -117,3 +117,5 @@ export function findCf(doc: Document | ShadowRoot, cf: string): Element | null {
   return null;
 }
 export * from "./reanchor";
+export * from "./click-safety";
+export * from "./path";

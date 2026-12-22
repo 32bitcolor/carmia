@@ -73,8 +73,14 @@ function urlKey(v: string | null): string {
   }
 }
 
+/** How to walk a document: a stored capture (elements with data-cf), or a live page (every element, shadow roots included). */
+interface Walk {
+  els: Element[];
+  shadowOf?: (el: Element) => ShadowRoot | null;
+}
+
 /** Every element of a document with what identifies it, in document order. */
-function prints(doc: Document): { all: Print[]; byTag: Map<string, Print[]>; byCf: Map<string, Print> } {
+function prints(doc: Document, live?: Walk): { all: Print[]; byTag: Map<string, Print[]>; byCf: Map<string, Print> } {
   const all: Print[] = [];
   const own = new Map<Element, string>();
   const text = new Map<Element, string>();
@@ -82,7 +88,8 @@ function prints(doc: Document): { all: Print[]; byTag: Map<string, Print[]>; byC
   const walk = (el: Element): string => {
     let t = "";
     let o = "";
-    for (const n of Array.from(el.childNodes)) {
+    const shadow = live?.shadowOf?.(el);
+    for (const n of [...(shadow ? Array.from(shadow.childNodes) : []), ...Array.from(el.childNodes)]) {
       if (isElement(n)) {
         const tg = tagOf(n);
         if (tg === "script" || tg === "style" || tg === "template") continue;
@@ -99,7 +106,8 @@ function prints(doc: Document): { all: Print[]; byTag: Map<string, Print[]>; byC
     return s;
   };
   if (doc.documentElement) walk(doc.documentElement);
-  const els = Array.from(doc.querySelectorAll("[data-cf]"));
+  const els = live?.els ?? Array.from(doc.querySelectorAll("[data-cf]"));
+  const up = (el: Element): Element | null => el.parentElement ?? ((el.getRootNode() as Partial<ShadowRoot>).host ?? null);
   const total = Math.max(1, els.length - 1);
   els.forEach((el, i) => {
     const attrs: Record<string, string> = {};
@@ -112,14 +120,14 @@ function prints(doc: Document): { all: Print[]; byTag: Map<string, Print[]>; byC
     const src = urlKey(el.getAttribute("src"));
     if (src && !/^cf-asset:/.test(el.getAttribute("src") ?? "")) attrs.src = src;
     const path: string[] = [];
-    for (let p = el.parentElement, d = 0; p && d < 5; p = p.parentElement, d++) {
+    for (let p = up(el), d = 0; p && d < 5; p = up(p), d++) {
       const id = p.getAttribute("id");
       const cls = (p.getAttribute("class") ?? "").split(/\s+/).filter(stableClass).slice(0, 2);
       path.push([tagOf(p), stable(id) ? `#${id}` : "", ...cls.map((c) => `.${c}`)].join(""));
     }
     const tx = text.get(el) ?? "";
     let ctx = "";
-    for (let p = el.parentElement, d = 0; p && d < 4; p = p.parentElement, d++) {
+    for (let p = up(el), d = 0; p && d < 4; p = up(p), d++) {
       const pt = text.get(p) ?? "";
       if (pt.length > tx.length) {
         ctx = pt;
@@ -144,7 +152,8 @@ function prints(doc: Document): { all: Print[]; byTag: Map<string, Print[]>; byC
   const byCf = new Map<string, Print>();
   for (const p of all) {
     (byTag.get(p.tag) ?? byTag.set(p.tag, []).get(p.tag)!).push(p);
-    byCf.set(p.el.getAttribute("data-cf")!, p);
+    const cf = p.el.getAttribute("data-cf");
+    if (cf !== null) byCf.set(cf, p);
   }
   return { all, byTag, byCf };
 }
@@ -199,6 +208,38 @@ export function matchElements(oldDoc: Document, newDoc: Document, ids: string[])
     used.add(c.to);
   }
   return map;
+}
+
+/** What identifies one element, as plain data: made from a stored capture, looked for on the live page. */
+export interface ElementPrint {
+  tag: string;
+  attrs: Record<string, string>;
+  classes: string[];
+  own: string;
+  text: string;
+  context: string[];
+  path: string[];
+  order: number;
+  kids: string;
+}
+
+/** The identity of a capture's element (by data-cf id), or null when it isn't there. */
+export function printOf(doc: Document, id: string): ElementPrint | null {
+  const p = prints(doc).byCf.get(id);
+  return p ? { tag: p.tag, attrs: p.attrs, classes: [...p.classes], own: p.own, text: p.text, context: [...p.context], path: p.path, order: p.order, kids: p.kids } : null;
+}
+
+/** The element of a live page that best matches, by the same rules as edits are carried over; null when none is close enough. */
+export function findElement(print: ElementPrint, doc: Document, els: Element[], shadowOf?: (el: Element) => ShadowRoot | null): Element | null {
+  const want: Print = { ...print, el: doc.documentElement, classes: new Set(print.classes), textTokens: tokens(print.text), context: new Set(print.context) };
+  let best: Print | null = null;
+  let top = MIN_SCORE + 7;
+  for (const p of prints(doc, { els, shadowOf }).byTag.get(print.tag) ?? []) {
+    // What's around it counts for more here than where it is: every row has the same menu button, and rows move.
+    const s = score(want, p) + (want.context.size ? jaccard(want.context, p.context) * 25 : 0);
+    if (s >= top) (best = p), (top = s + 1e-9);
+  }
+  return best?.el ?? null;
 }
 
 /** The ids an op refers to. */

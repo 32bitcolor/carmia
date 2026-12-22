@@ -2,7 +2,7 @@
 FROM node:24-slim AS capture
 WORKDIR /src
 COPY apps/capture-extension/src apps/capture-extension/src
-COPY packages/capture/src/assets.ts packages/capture/src/assets.ts
+COPY packages/capture/src packages/capture/src
 RUN npx --yes esbuild@0.28.2 apps/capture-extension/src/server-capture.ts --bundle --format=iife --target=chrome124 --minify --legal-comments=none --outfile=/out/capture-page.js \
  && npx --yes esbuild@0.28.2 apps/capture-extension/src/server-patches.ts --bundle --format=iife --target=chrome124 --minify --legal-comments=none --outfile=/out/capture-patches.js
 
