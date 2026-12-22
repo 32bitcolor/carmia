@@ -11,7 +11,13 @@ const dir = new URL("./fixtures/", import.meta.url);
 type Lesson = { id: string };
 const courses = readdirSync(dir)
   .filter((f) => f.endsWith(".json"))
-  .map((f) => ({ name: f.replace(".json", ""), body: readFileSync(new URL(f, dir), "utf8") }));
+  // With titles as long as real ones: they have to give way to the buttons beside them, not the other way round.
+  .map((f) => {
+    const c = JSON.parse(readFileSync(new URL(f, dir), "utf8")) as { title: string; lessons: { title: string }[] };
+    c.title += ": Managing Devices, Users and Conditional Access Policies Across Your Whole Organization";
+    for (const l of c.lessons) l.title += ", and How to Choose the Right One for Every Team";
+    return { name: f.replace(".json", ""), body: JSON.stringify(c) };
+  });
 
 // (Firefox has no phone emulation: there it's just the size.)
 const { isMobile, ...sizeOnly } = iPhone;
@@ -41,6 +47,13 @@ for (const p of PAGES)
       return `${w}px wide: ${out.join(", ")}`;
     }, PHONE);
     expect(wide).toBeNull();
+    // What's meant to be round is: nothing squeezed into an egg. (On a canvas, authors draw ovals on purpose.)
+    const eggs = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("body *")]
+        .filter((e) => getComputedStyle(e).borderTopLeftRadius === "50%" && !e.closest(".cf-cv") && e.offsetWidth && Math.abs(e.offsetWidth - e.offsetHeight) > 1)
+        .map((e) => `${e.className}: ${e.offsetWidth}x${e.offsetHeight}`),
+    );
+    expect(eggs).toEqual([]);
     await steady(page);
     const axe = await settled(() => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).exclude("iframe").analyze());
     expect(axe.violations.map((v) => `${v.id} (${v.nodes.length}): ${v.nodes[0]?.target.join(" ")}`)).toEqual([]);
