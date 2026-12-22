@@ -34,6 +34,8 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "14.2.1",
     "@tiptap/extension-highlight": "^3.32.1",
     "@tiptap/extensions": "^3.32.1",
     "@tiptap/pm": "^3.32.1",
