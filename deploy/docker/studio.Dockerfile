@@ -17,6 +17,8 @@ RUN pnpm --filter @carmia/studio build
 
 # One-shot migration job: just the Prisma CLI and the migrations (a small image for self-hosters).
 FROM node:24-alpine AS migrate
+# Prisma's CLI otherwise asks its maker's server for updates on every start. Carmia sends nothing anywhere on its own.
+ENV CHECKPOINT_DISABLE=1
 WORKDIR /migrate
 RUN npm init -y >/dev/null && npm install --no-audit --no-fund --loglevel=error prisma@7.10.1
 COPY apps/studio/prisma ./prisma

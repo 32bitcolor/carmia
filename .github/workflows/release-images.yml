@@ -51,6 +51,9 @@ jobs:
           file: ${{ matrix.dockerfile }}
           target: ${{ matrix.target }}
           push: true
+          # Each image carries its own SBOM (system packages included) and a record of how it was built.
+          sbom: true
+          provenance: mode=max
           tags: ${{ steps.tags.outputs.list }}
           build-args: GIT_SHA=${{ github.sha }}
           labels: |
@@ -58,3 +61,23 @@ jobs:
             org.opencontainers.image.licenses=${{ matrix.name == 'player' && 'MIT' || 'AGPL-3.0-only' }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  # A software bill of materials for the release itself, attached to it: every npm package Carmia ships, with licenses.
+  sbom:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: deploy/sbom.sh "${GITHUB_REF_NAME#v}" sbom
+      - name: Attach to the release
+        run: |
+          # The release is created with its tag, or a moment after.
+          for i in $(seq 1 20); do gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 && break; sleep 15; done
+          gh release upload "$GITHUB_REF_NAME" sbom/* --clobber
