@@ -33,7 +33,7 @@ export function Modal({ title, onClose, children, footer, width = 520, busy = fa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <motion.div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
+    <motion.div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
       <motion.div
         ref={box}
         role="dialog"

@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { settled } from "./steady.ts";
 
 // Purpose-built block panels: layouts chosen by picture, items added, edited, duplicated, reordered
 // and deleted from the panel, every change reaching the canvas, and no WCAG 2.2 AA violations.
@@ -33,7 +34,7 @@ async function insert(page: Page, name: string, label: string) {
 }
 
 async function axe(page: Page) {
-  const r = await new AxeBuilder({ page }).include('[aria-label="Block settings"]').withTags(TAGS).analyze();
+  const r = await settled(() => new AxeBuilder({ page }).include('[aria-label="Block settings"]').withTags(TAGS).analyze());
   return r.violations.map((v) => `${v.id} (${v.nodes.length}) ${v.nodes[0]?.target.join(" ")}`);
 }
 

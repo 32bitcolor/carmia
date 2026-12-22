@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { settled } from "./steady.ts";
 
 // Block narration in the editor (Rise's block audio): upload, record with the microphone,
 // or create with an AI voice (needs TTS_BASE_URL; the AI test is skipped without it), then
@@ -65,7 +66,7 @@ test("upload narration, set the transcript and position, then remove it", async 
   await expect(page.locator(".ed-block").first().locator(".cf-narration")).toHaveAttribute("data-position", "top");
 
   await page.waitForTimeout(300);
-  const axe = await new AxeBuilder({ page }).include('aside[aria-label="Block settings"]').withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  const axe = await settled(() => new AxeBuilder({ page }).include('aside[aria-label="Block settings"]').withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
   expect(axe.violations.map((v) => v.id)).toEqual([]);
 
   await panel.getByRole("button", { name: "Remove" }).click();

@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { settled } from "./steady.ts";
 
 // Rise parity review (2026-12-09): zoom on click for item images, image-text image size, embed border.
 const img = { src: "/golden/desk.jpg", alt: "A desk" };
@@ -35,7 +36,7 @@ async function axe(page: Page) {
   await expect
     .poll(() => page.evaluate(() => [...document.querySelectorAll("#root *")].every((el) => ["0", "1", ""].includes(getComputedStyle(el).opacity))), { timeout: 10_000 })
     .toBe(true);
-  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  const r = await settled(() => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
   return r.violations.map((v) => `${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`);
 }
 

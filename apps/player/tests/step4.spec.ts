@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { steady } from "./steady.ts";
+import { settled, steady } from "./steady.ts";
 
 // Phase 5 step 4: scrollytelling (sticky image follows the step in view; stacks on
 // small screens) and interactive video (questions pause playback, requireCorrect,
@@ -43,7 +43,7 @@ async function axe(page: Page, label: string) {
     )
     .toBe(true);
   await steady(page);
-  const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const r = await settled(() => new AxeBuilder({ page }).withTags(TAGS).analyze());
   expect.soft(r.violations.map((v) => `${label}: ${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 }
 const setTime = (page: Page, t: number) => page.locator(".cf-ivideo video").evaluate((v: HTMLVideoElement, t) => (v.currentTime = t), t);

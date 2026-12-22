@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 import sharp from "sharp";
+import { settled } from "./steady.ts";
 
 // The image library: folders (nested), uploading into a folder, labels in bulk, editing an
 // image's details, search, stale and unused views, archive and restore, deleting unused images,
@@ -50,7 +51,7 @@ test("folders, uploads, labels, details, freshness, archive and delete", async (
   const grid = page.getByRole("list", { name: "Images" });
   await expect(grid.getByRole("listitem")).toHaveCount(2);
   await expect(folders.getByRole("button", { name: new RegExp(`^${sub}\\s*2$`) })).toBeVisible();
-  const axe = await new AxeBuilder({ page }).include("main").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  const axe = await settled(() => new AxeBuilder({ page }).include("main").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
 
   // Label both in one go; the label appears in the sidebar and filters.

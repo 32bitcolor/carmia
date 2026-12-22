@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { zipSync } from "fflate";
 import { makeDocx, makePdf, makeRiseZip, PNG } from "../../../packages/import/src/fixtures/build.ts";
+import { settled } from "./steady.ts";
 
 // Bulk import: several files at once (Word, a Rise export with problems, a zip of two more exports,
 // a PDF with no text, an old .ppt and a Markdown file) through Import on the course list. The live
@@ -58,7 +59,7 @@ async function dismissAll(page: Page) {
 }
 
 const axe = async (page: Page, selector: string) => {
-  const r = await new AxeBuilder({ page }).include(selector).withTags(TAGS).analyze();
+  const r = await settled(() => new AxeBuilder({ page }).include(selector).withTags(TAGS).analyze());
   return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
 };
 

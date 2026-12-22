@@ -1,11 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { settled } from "./steady.ts";
 
 // The studio's left navigation (sidebar on wide screens, drawer on small ones)
 // and the course library's search, filters, sort and views.
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 async function scan(page: Page, label: string) {
-  const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const r = await settled(() => new AxeBuilder({ page }).withTags(TAGS).analyze());
   expect.soft(r.violations.map((v) => `${label}: ${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 }
 async function signIn(page: Page) {

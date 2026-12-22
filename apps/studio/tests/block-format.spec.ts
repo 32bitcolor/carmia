@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { settled } from "./steady.ts";
 
 // Block format settings in the editor: exact padding (Custom, 0–200 px), heading spacing,
 // and "Copy link to block".
@@ -37,7 +38,7 @@ test("custom padding, heading spacing and copy link to block", async ({ page }) 
   expect(await block.locator("section.cf-block").evaluate((el) => getComputedStyle(el).paddingTop)).toBe("140px");
 
   await page.waitForTimeout(300);
-  const axe = await new AxeBuilder({ page }).include('aside[aria-label="Block settings"]').withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  const axe = await settled(() => new AxeBuilder({ page }).include('aside[aria-label="Block settings"]').withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
   expect(axe.violations.map((v) => v.id)).toEqual([]);
 
   // Back to a step.

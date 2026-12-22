@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { settled } from "./steady.ts";
 
 // Screen capture end to end, against the stand-in portal (apps/renderer/test/mock-portal.mjs on
 // :4600, with the renderer and studio started with CAPTURE_ALLOW_PRIVATE=1): an owner adds a
@@ -40,7 +41,7 @@ test("capture profile → screenshot → recapture", async ({ page, request }) =
   await expect(saved).toBeVisible();
   await expect(saved.getByLabel("Password", { exact: true })).toHaveAttribute("placeholder", "Saved (leave blank to keep)");
   await expect(saved.getByLabel("Password", { exact: true })).toHaveValue("");
-  const axe = await new AxeBuilder({ page }).include("main").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  const axe = await settled(() => new AxeBuilder({ page }).include("main").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
   expect(axe.violations.map((v) => v.id)).toEqual([]);
 
   // Images: capture a screenshot with a numbered highlight and a blurred column.
@@ -151,7 +152,7 @@ test("refresh run: a changed screenshot gets a new version and the course using 
     const row = page.getByRole("row", { name: new RegExp(`Refresh ${stamp}`) });
     await expect(row).toContainText("Waiting for review");
     await expect(page.getByRole("img", { name: `Devices button ${stamp}: before` })).toBeVisible();
-    const axe = await new AxeBuilder({ page }).include("main").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+    const axe = await settled(() => new AxeBuilder({ page }).include("main").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
     expect(axe.violations.map((v) => v.id)).toEqual([]);
 
     // Phase 3. The owners are notified, and publishing waits for review.
@@ -168,7 +169,7 @@ test("refresh run: a changed screenshot gets a new version and the course using 
     const panel = page.getByRole("complementary", { name: "Image updates" });
     await expect(panel.getByRole("img", { name: `Devices button ${stamp}: before` })).toBeVisible();
     await expect(panel.getByRole("img", { name: `Devices button ${stamp}: after` })).toBeVisible();
-    const axe2 = await new AxeBuilder({ page }).include('aside[aria-label="Image updates"]').withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+    const axe2 = await settled(() => new AxeBuilder({ page }).include('aside[aria-label="Image updates"]').withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
     expect(axe2.violations.map((v) => v.id)).toEqual([]);
     await panel.getByRole("button", { name: "Revert" }).click();
     await expect(panel.getByText("Reverted")).toBeVisible();

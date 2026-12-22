@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { settled } from "./steady.ts";
 
 // Questions and quiz lessons (Phase 4 step 1): every question kind grades
 // correctly, quizzes pass/fail/retry as configured, and every screen is AA.
@@ -31,7 +32,7 @@ async function axe(page: Page, label: string) {
       ),
     )
     .toBe(true);
-  const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const r = await settled(() => new AxeBuilder({ page }).withTags(TAGS).analyze());
   expect.soft(r.violations.map((v) => `${label}: ${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 }
 const card = (page: Page, i: number) => page.locator(".cf-kc").nth(i);

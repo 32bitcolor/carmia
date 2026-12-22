@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { settled } from "./steady.ts";
 
 // Rise-style access: private courses, sharing with people (edit / view), team
 // folders, organization-wide visibility, shortcuts, and the same rules for AI
@@ -11,7 +12,7 @@ const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 async function scan(page: Page, label: string, include: string) {
   await page.waitForTimeout(450); // let the dialog finish fading in
-  const r = await new AxeBuilder({ page }).withTags(TAGS).include(include).analyze();
+  const r = await settled(() => new AxeBuilder({ page }).withTags(TAGS).include(include).analyze());
   expect.soft(r.violations.map((v) => `${label}: ${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 }
 

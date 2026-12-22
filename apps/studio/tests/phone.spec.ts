@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { devices, expect, test, type Page } from "@playwright/test";
+import { settled } from "./steady.ts";
 
 // Carmia on a phone: every page fits a 390px iPhone screen (nothing wider than the screen, which
 // would make iOS zoom the whole page out), with no WCAG 2.2 AA violations, and a reviewer can
@@ -30,7 +31,7 @@ async function check(page: Page, path: string, problems: string[]) {
   await page.waitForTimeout(400);
   const w = await width(page);
   if (w > PHONE) problems.push(`${path}: ${w}px wide`);
-  const axe = await new AxeBuilder({ page }).withTags(TAGS).exclude("iframe").analyze();
+  const axe = await settled(() => new AxeBuilder({ page }).withTags(TAGS).exclude("iframe").analyze());
   for (const v of axe.violations) problems.push(`${path}: ${v.id} (${v.nodes.length}) ${v.nodes[0]?.target.join(" ")}`);
 }
 
@@ -125,7 +126,7 @@ test("a reviewer comments from a phone", async ({ page, browser }) => {
   await phone.getByLabel("Your comment").fill("Tighten this intro.");
   await phone.getByRole("button", { name: "Post comment" }).tap();
   await expect(phone.getByText("Tighten this intro.")).toBeVisible();
-  const axe = await new AxeBuilder({ page: phone }).withTags(TAGS).exclude("iframe").analyze();
+  const axe = await settled(() => new AxeBuilder({ page: phone }).withTags(TAGS).exclude("iframe").analyze());
   expect(axe.violations.map((v) => v.id)).toEqual([]);
 
   await phone.getByRole("button", { name: "Close comments" }).tap();

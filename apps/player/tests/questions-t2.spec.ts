@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { steady } from "./steady.ts";
+import { settled, steady } from "./steady.ts";
 
 // Phase 5 step 1, Tier-2 questions: hotspot, numeric (field and slider), likert,
 // reflection and confidence. Every one is answered by keyboard, is AA in light
@@ -33,7 +33,7 @@ async function axe(page: Page, label: string) {
     )
     .toBe(true);
   await steady(page);
-  const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const r = await settled(() => new AxeBuilder({ page }).withTags(TAGS).analyze());
   expect.soft(r.violations.map((v) => `${label}: ${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 }
 const card = (page: Page, i: number) => page.locator(".cf-kc").nth(i);

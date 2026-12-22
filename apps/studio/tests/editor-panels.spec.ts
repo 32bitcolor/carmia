@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { settled } from "./steady.ts";
 
 // The block library docks at the window's left edge (not under the + button), and the block
 // settings panel keeps to its column however wide its content is: a scenario whose scene has a
@@ -35,7 +36,7 @@ test("block library docks left; the settings panel stays in its column", async (
   await expect(library).toContainText("Adds to the end of the lesson");
   // Reduced motion keeps a short fade (Motion only drops movement): check contrast once it's fully shown.
   await expect.poll(() => library.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
-  const axe = await new AxeBuilder({ page }).include('[role="dialog"][aria-label="Insert block"]').withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  const axe = await settled(() => new AxeBuilder({ page }).include('[role="dialog"][aria-label="Insert block"]').withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze());
   expect(axe.violations.map((v) => v.id)).toEqual([]);
   await page.keyboard.press("Escape");
   await expect(library).toHaveCount(0);

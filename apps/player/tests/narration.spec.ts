@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { settled } from "./steady.ts";
 
 // Block narration (Rise's block audio): a compact player above or below a block, and on
 // individual accordion/tab/process items. Keyboard-operable, transcript toggles, one plays
@@ -114,6 +115,6 @@ for (const dark of [false, true])
     await page.locator("#block-t1").getByRole("button", { name: "Show transcript" }).click();
     await page.locator("#block-a1").getByRole("button", { name: "Narrated panel" }).click();
     await page.waitForTimeout(400);
-    const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    const r = await settled(() => new AxeBuilder({ page }).withTags(TAGS).analyze());
     expect(r.violations.map((v) => `${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
   });

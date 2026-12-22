@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { steady } from "./steady.ts";
+import { settled, steady } from "./steady.ts";
 
 // Course design settings (Rise's Theme panel): cover layouts and author, navigation types,
 // course search, learner-marked completion, lesson header styles and lesson buttons.
@@ -33,7 +33,7 @@ async function axe(page: Page, label: string) {
   }, null, { timeout: 10_000 });
   await page.waitForTimeout(200);
   await steady(page);
-  const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const r = await settled(() => new AxeBuilder({ page }).withTags(TAGS).analyze());
   expect.soft(r.violations.map((v) => `${label}: ${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 }
 

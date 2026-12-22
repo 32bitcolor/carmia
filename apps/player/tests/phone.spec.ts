@@ -3,7 +3,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { devices, expect, test } from "@playwright/test";
 import { readdirSync, readFileSync } from "node:fs";
-import { steady } from "./steady.ts";
+import { settled, steady } from "./steady.ts";
 
 const { defaultBrowserType: _, ...iPhone } = devices["iPhone 14"];
 const PHONE = iPhone.viewport.width;
@@ -42,7 +42,7 @@ for (const p of PAGES)
     }, PHONE);
     expect(wide).toBeNull();
     await steady(page);
-    const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).exclude("iframe").analyze();
+    const axe = await settled(() => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).exclude("iframe").analyze());
     expect(axe.violations.map((v) => `${v.id} (${v.nodes.length}): ${v.nodes[0]?.target.join(" ")}`)).toEqual([]);
     expect(errors).toEqual([]);
   });

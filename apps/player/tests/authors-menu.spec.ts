@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { settled } from "./steady.ts";
 
 // Rise parity (Tier 2): several course authors, a per-lesson author, and the full-screen menu's background picture.
 const fixture = (tone: "dark" | "light") => ({
@@ -22,7 +23,7 @@ async function open(page: Page, hash: string, tone: "dark" | "light" = "dark", d
   await page.emulateMedia({ reducedMotion: "reduce", colorScheme: dark ? "dark" : "light" });
   await page.goto(`/?src=/_test/authors-menu.json${hash}`);
 }
-const axe = async (page: Page) => (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze()).violations.map((v) => `${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`);
+const axe = async (page: Page) => (await settled(() => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze())).violations.map((v) => `${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`);
 
 test("the cover and lesson headers name every author, or the lesson's own", async ({ page }) => {
   await open(page, "");

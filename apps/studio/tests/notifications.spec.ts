@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
+import { settled } from "./steady.ts";
 
 // Notifications and scheduled refresh runs, end to end. Needs the stand-in portal
 // (apps/renderer/test/mock-portal.mjs on :4600), the stand-in mail server and Slack webhook
@@ -46,7 +47,7 @@ test("notification settings, test messages, and a scheduled refresh that reports
   await expect(section.getByLabel("Slack incoming webhook")).toHaveValue("");
   await expect(section.getByLabel("Slack incoming webhook")).toHaveAttribute("placeholder", /Saved/);
   await expect(section.getByLabel("Screenshot refresh problems")).toBeChecked();
-  const axe = await new AxeBuilder({ page }).include("main").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  const axe = await settled(() => new AxeBuilder({ page }).include("main").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
   expect(axe.violations.map((v) => v.id)).toEqual([]);
 
   // Test messages reach the mail server and Slack.

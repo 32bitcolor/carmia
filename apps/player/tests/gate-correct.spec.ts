@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { settled } from "./steady.ts";
 
 // A Continue block can require the knowledge check above it to be answered correctly:
 // a wrong answer keeps the lesson locked and offers Try again (even when the author
@@ -76,7 +77,7 @@ test("requireCorrect: wrong keeps it locked with Try again; right unlocks", asyn
   // Retries were off for this check, but the gate needs a right answer, so Try again is offered,
   // and the right answer isn't revealed.
   await expect(page.locator(".cf-choice[data-state='correct']")).toHaveCount(0);
-  const axe = await new AxeBuilder({ page }).include(".cf-continue").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  const axe = await settled(() => new AxeBuilder({ page }).include(".cf-continue").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
   expect(axe.violations.map((v) => v.id)).toEqual([]);
   await page.getByRole("button", { name: "Try again" }).click();
 

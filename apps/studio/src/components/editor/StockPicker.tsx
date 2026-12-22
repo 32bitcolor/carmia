@@ -89,7 +89,7 @@ export function StockPicker({ initialQuery = "", onPick, onClose }: { initialQue
 
   return (
     <motion.div
-      className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-6 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-6"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}

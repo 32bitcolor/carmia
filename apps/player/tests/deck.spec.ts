@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { settled } from "./steady.ts";
 
 // Training Deck (format "deck"): one slide per block at 16:9, keyboard and swipe navigation, the slide list,
 // the presenter window (notes, next slide, timer) following the deck, progress, and the print layout.
@@ -53,7 +54,7 @@ test("the slide list jumps anywhere and gives focus back; Escape closes it", asy
   const dialog = page.getByRole("dialog", { name: "All slides" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("button", { name: /^1 Running a five-minute/ })).toBeFocused();
-  expect((await new AxeBuilder({ page }).withTags(TAGS).include(".cf-deck-overview").analyze()).violations.map((v) => v.id)).toEqual([]);
+  expect((await settled(() => new AxeBuilder({ page }).withTags(TAGS).include(".cf-deck-overview").analyze())).violations.map((v) => v.id)).toEqual([]);
   await dialog.getByRole("button", { name: /When it goes wrong/ }).click();
   await expect(dialog).toBeHidden();
   await expect(count(page)).toHaveText("8 / 9");
@@ -101,7 +102,7 @@ test("presenter view: notes, the next slide and a timer, in step with the deck b
   await expect(count(page)).toHaveText("4 / 9");
   await expect(presenter.getByText("No notes for this slide.")).toBeVisible();
   await presenter.getByRole("button", { name: "Larger notes text" }).click();
-  expect((await new AxeBuilder({ page: presenter }).withTags(TAGS).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
+  expect((await settled(() => new AxeBuilder({ page: presenter }).withTags(TAGS).analyze())).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
 });
 
 test("presenter view of a multi-language package: the deck's language, no picker, and it follows a switch", async ({ page, context }) => {
@@ -153,7 +154,7 @@ for (const dark of [false, true]) {
     for (const n of [1, 3, 5, 9]) {
       await open(page, `#/slide/${n}`);
       await page.waitForTimeout(300);
-      const v = (await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations;
+      const v = (await settled(() => new AxeBuilder({ page }).withTags(TAGS).analyze())).violations;
       expect(v.map((x) => `slide ${n}: ${x.id} ${x.nodes[0]?.target}`)).toEqual([]);
     }
   });

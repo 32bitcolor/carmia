@@ -84,7 +84,7 @@ export function TranslationsDialog({ course, readOnly, onClose }: { course: Cour
   const label = "mb-1.5 block text-[13px] font-semibold text-ink-2";
   const isTranslation = info?.isTranslation;
   return (
-    <motion.div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-6 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <motion.div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <motion.div
         role="dialog"
         aria-modal="true"

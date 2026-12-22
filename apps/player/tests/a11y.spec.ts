@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { steady } from "./steady.ts";
+import { settled, steady } from "./steady.ts";
 
 // Quality gate (DESIGN-SPEC §2.1, plan §2.10): zero axe violations on every
 // golden lesson, in every starter theme, light and dark.
@@ -37,7 +37,7 @@ for (const theme of THEMES)
         await page.waitForTimeout(600);
         await revealAll(page);
         await steady(page);
-        const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+        const results = await settled(() => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze());
         const summary = results.violations.map((v) => `${v.id} (${v.nodes.length}): ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`);
         expect(summary).toEqual([]);
       });

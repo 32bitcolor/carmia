@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { settled } from "./steady.ts";
 
 // Rise parity B10: the scenario start card and the "chat" style (the character's photo beside the
 // conversation so far, the learner's replies on the right). Keyboard journey, AA in light and dark,
@@ -32,7 +33,7 @@ async function axe(page: Page, label: string) {
   await expect.poll(() => page.evaluate(() => [...document.querySelectorAll(".cf-scenario__stage *")].every((el) => ["0", "1"].includes(getComputedStyle(el).opacity)))).toBe(true);
   // The lesson header fades in too; under load axe can catch it half-transparent and report false contrast failures.
   await expect.poll(() => page.evaluate(() => [...document.querySelectorAll(".cf-lesson-header__eyebrow, .cf-lesson-header__title")].every((el) => getComputedStyle(el).opacity === "1"))).toBe(true);
-  const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const r = await settled(() => new AxeBuilder({ page }).withTags(TAGS).analyze());
   expect.soft(r.violations.map((v) => `${label}: ${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 }
 

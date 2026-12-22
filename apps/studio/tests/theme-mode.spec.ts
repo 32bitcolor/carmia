@@ -1,12 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { settled } from "./steady.ts";
 
 // Theme mode: the full-screen theme workspace beside the live player.
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 async function axe(page: Page, label: string) {
   // The player inside the preview has its own axe gate (apps/player); scan the studio UI around it.
-  const r = await new AxeBuilder({ page }).withTags(TAGS).include('[role="dialog"][aria-labelledby="theme-mode-title"]').exclude("iframe").analyze();
+  const r = await settled(() => new AxeBuilder({ page }).withTags(TAGS).include('[role="dialog"][aria-labelledby="theme-mode-title"]').exclude("iframe").analyze());
   expect.soft(r.violations.map((v) => `${label}: ${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 }
 

@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { settled } from "./steady.ts";
 
 // AI connections: terminal setup for Claude Code and Codex (browser sign-in or a personal
 // token), with this server's MCP URL in every command, and the token panel's Codex setup.
@@ -38,7 +39,7 @@ test("terminal setup for Claude Code and Codex", async ({ page, baseURL }) => {
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("codex mcp login carmia");
 
   await page.waitForTimeout(200);
-  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  const axe = await settled(() => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
   expect(axe.violations.map((v) => `${v.id} ${v.nodes[0]?.target.join(" ")}`)).toEqual([]);
 
   // A new token shows ready-made commands for both tools.

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { steady } from "./steady.ts";
+import { settled, steady } from "./steady.ts";
 
 // Phase 5 step 2: hero, cards, before/after, stat icons, glossary terms and
 // footnotes. AA in light and dark; every interaction by keyboard.
@@ -30,7 +30,7 @@ async function scrollAll(page: Page) {
 }
 async function axe(page: Page, label: string) {
   await steady(page);
-  const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const r = await settled(() => new AxeBuilder({ page }).withTags(TAGS).analyze());
   expect.soft(r.violations.map((v) => `${label}: ${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 }
 

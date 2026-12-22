@@ -24,3 +24,17 @@ export async function steady(page: Page) {
     { timeout: 10_000, polling: 100 },
   );
 }
+
+type Violations = { violations: { id: string }[] };
+/**
+ * Run axe, and again a moment later while it only finds low contrast: text that's still fading in fails for a moment,
+ * a real contrast problem goes on failing.
+ */
+export async function settled<T extends Violations>(run: () => Promise<T>): Promise<T> {
+  let r = await run();
+  for (let i = 0; i < 4 && r.violations.length && r.violations.every((v) => v.id === "color-contrast"); i++) {
+    await new Promise((done) => setTimeout(done, 700));
+    r = await run();
+  }
+  return r;
+}

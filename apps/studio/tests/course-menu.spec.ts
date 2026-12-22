@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { settled } from "./steady.ts";
 
 // The course card's ⋯ menu (Duplicate, Delete → Deleted tab → Restore / Delete
 // forever) and the editor's top bar at narrow widths (icons, then a More menu;
@@ -42,7 +43,7 @@ test("duplicate, delete, restore and delete forever from the course menu", async
   const dialog = page.getByRole("dialog", { name: `Delete “${title}”?` });
   await expect(dialog.getByText("restore it for 30 days")).toBeVisible();
   await page.waitForTimeout(450);
-  const axe = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  const axe = await settled(() => new AxeBuilder({ page }).include('[role="dialog"]').withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
   expect(axe.violations.map((v) => v.id)).toEqual([]);
   await dialog.getByRole("button", { name: "Delete course" }).click();
   await expect(card(page, title)).toHaveCount(0);

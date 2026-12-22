@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { settled } from "./steady.ts";
 
 // Labeled graphic: like Rise, an open marker's card has previous / next arrows that step through the
 // markers (wrapping round), and the arrow keys do the same; on a marker with no card open they move focus.
@@ -56,7 +57,7 @@ test("the card's arrows step through the markers, wrapping round, and count ever
   await expect(title(page)).toHaveText("The door");
   await expect(page.getByRole("button", { name: "Previous marker" })).toBeFocused();
   await expect(page.locator(".cf-hotspot").nth(2)).toHaveAttribute("aria-expanded", "true");
-  const axe = await new AxeBuilder({ page }).include(".cf-hotspots").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  const axe = await settled(() => new AxeBuilder({ page }).include(".cf-hotspots").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
   expect(axe.violations.map((v) => v.id)).toEqual([]);
 });
 

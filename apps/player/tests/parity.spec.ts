@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { steady } from "./steady.ts";
+import { settled, steady } from "./steady.ts";
 
 // Rise-parity features (Dec 2026): survey, subheadings, timeline dates, flashcard sides, marker icons
 // and media, custom accent colors on buttons/dividers/notes, lesson links, progress style.
@@ -91,7 +91,7 @@ async function axe(page: Page) {
     )
     .toBe(true);
   await steady(page);
-  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  const r = await settled(() => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
   return r.violations.map((v) => `${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ") + " " + n.html.slice(0, 160) + " " + (n.any[0]?.message ?? "").slice(0, 60)).join(" | ")}`);
 }
 
@@ -114,18 +114,9 @@ test("lesson links in text and images go to the lesson; check-style progress", a
   await expect(page).toHaveURL(/#\/lesson\/l2$/);
   await page.goBack();
   const picture = page.getByRole("button", { name: "A desk", exact: true });
-  await picture.click({ timeout: 10_000 }).catch(async (e) => {
-    // (which browsers differ on: say what's in the way)
-    const why = await picture.evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      const chain: string[] = [];
-      for (let n: Element | null = el; n && n !== document.body; n = n.parentElement) {
-        const c = getComputedStyle(n);
-        chain.push(`${n.className || n.tagName}|o=${c.opacity} v=${c.visibility} pe=${c.pointerEvents} t=${c.transform} clip=${c.clipPath}`);
-      }
-      const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return { rect: [r.left, r.top, r.width, r.height].map(Math.round), scroll: [scrollY, innerHeight, document.documentElement.scrollHeight], at: at && `${at.tagName}.${at.className}`, chain: chain.slice(0, 7) };
-    });
+  // It's far down the page, and Firefox gives a picture no height until it has been scrolled near and loaded.
+  await picture.evaluate((el) => el.scrollIntoView());
+  await picture.click();
     throw new Error(`${String(e).split("\n")[0]} ${JSON.stringify(why)}\n${String(e).slice(0, 1500)}`);
   });
   await expect(page).toHaveURL(/#\/lesson\/l2$/);

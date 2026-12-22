@@ -36,7 +36,7 @@ export function FindReplaceDialog({ doc, course, readOnly, onShow, onClose }: { 
   const field = "h-9 w-full rounded-lg border border-line px-3 text-[14px] outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
   return (
-    <motion.div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-6 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <motion.div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <motion.div
         role="dialog"
         aria-modal="true"

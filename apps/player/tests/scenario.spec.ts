@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { settled } from "./steady.ts";
 
 // Phase 5 step 3, Scenario 2.0: a cast with expressions, visible variables,
 // choice effects, a text-less decision scene that routes on a variable, and
@@ -25,7 +26,7 @@ async function open(page: Page, dark = false) {
 async function axe(page: Page, label: string) {
   // Scenes fade in (even with reduced motion): check contrast once they've settled.
   await expect.poll(() => page.locator(".cf-scenario__scene").evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
-  const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const r = await settled(() => new AxeBuilder({ page }).withTags(TAGS).analyze());
   expect.soft(r.violations.map((v) => `${label}: ${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 }
 const press = async (page: Page, name: RegExp | string) => {

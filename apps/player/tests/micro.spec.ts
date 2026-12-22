@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { settled } from "./steady.ts";
 
 // Microlearning (Rise's one-page course type) and stepped pacing (one block at a time).
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -87,6 +88,6 @@ for (const dark of [false, true])
     await page.locator(".cf-lesson-header__title").waitFor();
     await page.waitForFunction(() => [...document.querySelectorAll(".cf-lesson-header *")].every((e) => getComputedStyle(e).opacity === "1"));
     await page.getByRole("button", { name: "Display settings" }).click();
-    const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    const r = await settled(() => new AxeBuilder({ page }).withTags(TAGS).analyze());
     expect(r.violations.map((v) => `${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
   });

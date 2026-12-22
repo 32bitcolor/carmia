@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { settled } from "./steady.ts";
 
 // Lesson sections (Rise-style groups): a lesson with `section` starts a group whose heading appears
 // above it in the menu, on the cover and in print. Sections never change lesson numbering,
@@ -25,7 +26,7 @@ async function open(page: Page, hash = "", dark = false) {
   await page.goto(`/?src=/_test/sections.json${hash}`);
 }
 async function axe(page: Page, label: string) {
-  const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const r = await settled(() => new AxeBuilder({ page }).withTags(TAGS).analyze());
   expect.soft(r.violations.map((v) => `${label}: ${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 }
 

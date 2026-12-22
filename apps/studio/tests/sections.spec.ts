@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { settled } from "./steady.ts";
 
 // Lesson sections in the editor: "+ Section" adds a section (with a lesson) and names it,
 // clicking a section heading renames it, "Start a section here" groups existing lessons, and
@@ -47,7 +48,7 @@ test("add, rename and remove lesson sections", async ({ page }) => {
   await expect.poll(async () => (await lessons())[0]!.section).toBe("Introduction");
   // Scan once the lesson menu has finished its exit animation (it fades over the outline).
   await expect(page.getByRole("menu")).toHaveCount(0);
-  const axe = await new AxeBuilder({ page }).include('nav[aria-label="Lessons"]').withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  const axe = await settled(() => new AxeBuilder({ page }).include('nav[aria-label="Lessons"]').withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
   expect(axe.violations.map((v) => v.id)).toEqual([]);
 
   // Learners see the sections in the course menu.

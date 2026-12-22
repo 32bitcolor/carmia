@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { settled } from "./steady.ts";
 
 // Phase 5 step 5: the custom canvas. Triggers by keyboard (click and focus),
 // states (toggle buttons report aria-pressed), variables in text, a timed
@@ -31,7 +32,7 @@ async function axe(page: Page, label: string) {
   await expect
     .poll(() => page.evaluate(() => [...document.querySelectorAll(".cf-lesson-header__eyebrow, .cf-lesson-header__title, .cf-canvas .cf-block__inner, .cf-cv__el[data-visible='true']")].every((el) => getComputedStyle(el).opacity === "1")))
     .toBe(true);
-  const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const r = await settled(() => new AxeBuilder({ page }).withTags(TAGS).analyze());
   expect.soft(r.violations.map((v) => `${label}: ${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 }
 const el = (page: Page, id: string) => page.locator(`.cf-cv__el[data-el="${id}"]`);

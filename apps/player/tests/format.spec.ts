@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { settled } from "./steady.ts";
 
 // Block format settings (Rise's Format panel): exact padding, heading spacing, image zoom on
 // click, smooth line charts, and links to a block (#/lesson/<id>/<blockId>).
@@ -48,7 +49,7 @@ test("image zoom: a button opens the full-screen viewer; Escape returns focus; z
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText("Zoom me")).toBeVisible();
-  const r = await new AxeBuilder({ page }).include(".cf-lightbox").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  const r = await settled(() => new AxeBuilder({ page }).include(".cf-lightbox").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
   expect(r.violations.map((v) => v.id)).toEqual([]);
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);

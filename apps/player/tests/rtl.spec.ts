@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { steady } from "./steady.ts";
+import { settled as axeSettled, steady } from "./steady.ts";
 
 // Phase 5 step 6: a course in Arabic. The page gets lang="ar" dir="rtl"; the
 // layout mirrors (menu on the right, text from the right, arrows pointing the
@@ -36,7 +36,7 @@ async function scrollAll(page: Page) {
 }
 async function axe(page: Page, label: string) {
   await steady(page);
-  const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const r = await axeSettled(() => new AxeBuilder({ page }).withTags(TAGS).analyze());
   expect.soft(r.violations.map((v) => `${label}: ${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 }
 const shot = async (page: Page, name: string) => SHOTS && (await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true }));

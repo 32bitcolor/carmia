@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { settled } from "./steady.ts";
 
 // Capture every page of an app, against the stand-in portal's hash-routed console
 // (apps/renderer/test/mock-portal.mjs on :4600; renderer and studio with CAPTURE_ALLOW_PRIVATE=1):
@@ -53,7 +54,7 @@ test("find an app's pages, capture the chosen ones, then capture the rest", asyn
   await expect(list).not.toContainText("Sign out");
   await expect(list).not.toContainText("delete-organization");
   await expect(dlg).toContainText("not followed");
-  const axe = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  const axe = await settled(() => new AxeBuilder({ page }).include('[role="dialog"]').withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
   expect(axe.violations.map((v) => v.id)).toEqual([]);
 
   // Leave Devices out, capture the other six.

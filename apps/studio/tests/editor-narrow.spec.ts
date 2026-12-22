@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { settled } from "./steady.ts";
 
 // The editor on narrow windows (below 1024px): the canvas gets the width, the lesson list
 // is a drawer behind a Lessons button, and block settings slide over the canvas on request.
@@ -31,7 +32,7 @@ test("narrow windows: lessons drawer, settings sheet, nothing wider than the win
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(outline).toBeVisible();
-  const axe = await new AxeBuilder({ page }).include('nav[aria-label="Lessons"]').withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  const axe = await settled(() => new AxeBuilder({ page }).include('nav[aria-label="Lessons"]').withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
   expect(axe.violations.map((v) => v.id)).toEqual([]);
   await outline.getByText("The SBI model").click();
   await expect(outline).toBeHidden();
