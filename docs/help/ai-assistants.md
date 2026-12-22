@@ -68,6 +68,14 @@ If your organization uses an MCP gateway such as JumpCloud's AI Gateway, connect
 
 The full list, with every input, is the [MCP tool reference](/help/mcp-reference).
 
+## Questions first, then the course
+
+Ask for a new course and a good assistant won't start straight away. Carmia tells it to find out who the course is for, what they should be able to do afterwards and what's behind the request, and to say so if something simpler would work better: a one-page checklist, a live session, or fixing the process. Then it shows you a short plan.
+
+It offers its best guesses, so a quick "yes" is often enough. In a hurry? Say *"just build it"*, and it lists the assumptions it made at the end.
+
+Building from a policy or a procedure? Attach it as [source content](/help/source-content) and ask the assistant to check the course against it.
+
 ## Prompts that work
 
 - "Read this PDF and build a 5-lesson course for new managers on giving feedback. Use our brand kit, a knowledge check after each key idea, a scenario in lesson 4 and a 6-question quiz at the end. Check it and fix any issues."

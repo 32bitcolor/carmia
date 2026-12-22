@@ -70,7 +70,7 @@ export function registerMediaTools({ user, tool, live }: ToolContext) {
 
   tool(
     "validate_course",
-    { title: "Validate course", description: "Check a course for accessibility problems (missing alt text, captions), broken links and lesson jumps, empty content, and instructional-design issues. Fix errors before sharing; consider warnings and suggestions.", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
+    { title: "Validate course", description: "Check a course for accessibility problems (missing alt text, captions), broken links and lesson jumps, empty content, and instructional-design issues. Fix errors before sharing; consider warnings and suggestions. It doesn't know what the course should say: for a course built from a source, also use check_against_source.", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
     async ({ course_id }: { course_id: string }) => ok(validateCourse(await live(course_id, (doc) => readCourse(doc)))),
   );
 

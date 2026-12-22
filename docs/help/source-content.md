@@ -29,5 +29,21 @@ An assistant connected over MCP (see [Build courses with AI assistants](/help/ai
 - **list_source_content**: see what's attached, with a short preview of each.
 - **get_source_content**: read a file's text, a slice at a time for long documents.
 - **add_source_content**: keep text with the course, such as notes or a transcript you pasted into the chat.
+- **check_against_source**: list what the source requires that the course leaves out, or says differently.
 
 Try a prompt like *"Build a course from the password policy in this course's source content, with a knowledge check per section."* The assistant reads the file and keeps to its facts.
+
+## Check that nothing important was dropped
+
+When a course is built from a policy or a procedure, the details that get lost are often the ones that matter: a deadline, an exception, who to tell. Ask your assistant to *"check this course against its source"*. Carmia goes through the source for:
+
+- what people **must** do, and **must never** do
+- **deadlines**, limits and other figures
+- **who to tell**, with email addresses and phone numbers
+- **exceptions**, and what happens if a rule is broken
+
+It then looks for each one in the course, and lists what's missing, what's only partly there, and where a figure or an address is different.
+
+It compares words, not meaning, so read the list yourself. Something it can't find may be in the course in other words, and something it finds may still be explained badly. It recognizes duties in English, and figures and addresses in any language. It isn't a legal review: have someone responsible for the subject check a compliance course.
+
+This check runs on your Carmia server. It doesn't use AI, and your documents aren't sent anywhere for it.

@@ -23,10 +23,12 @@ for (const p of PAGES)
   test(`phone: ${p.name}`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    if (p.body) await page.route("**/_test/*.json", (r) => r.fulfill({ contentType: "application/json", body: p.body }));
+    if (p.body) await page.route((u) => u.pathname.startsWith("/_test/"), (r) => r.fulfill({ contentType: "application/json", body: p.body }));
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(p.url);
     await page.waitForTimeout(700);
+    // The course itself, not an error message.
+    await expect(page.locator(".cf-theme h1, .cf-theme h2, .cf-theme [data-cf-block], .cf-theme section").first()).toBeVisible();
     const h = await page.evaluate(() => document.documentElement.scrollHeight);
     for (let y = 0; y < h; y += 400) await page.evaluate((y) => window.scrollTo(0, y), y);
     await page.waitForTimeout(900);

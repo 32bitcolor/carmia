@@ -49,7 +49,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
     "build-course",
     {
       title: "Build a course",
-      description: "Turn a topic or source material into a polished, interactive Carmia course.",
+      description: "Turn a topic or source material into a polished, interactive Carmia course: questions first, then a plan, then the course.",
       argsSchema: { topic: z.string().describe("What the course teaches"), audience: z.string().optional().describe("Who it's for"), source: z.string().optional().describe("Source material to base it on (text)") },
     },
     ({ topic, audience, source }) => ({
@@ -58,7 +58,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
           role: "user",
           content: {
             type: "text",
-            text: `Build a Carmia course about: ${topic}${audience ? `\nAudience: ${audience}` : ""}\n\nFirst call get_design_guidance and list_block_types. Plan 3–5 lessons with clear outcomes, then create the course with create_course (complete lessons and blocks in one call), using a variety of blocks, knowledge checks after key ideas, and free images via search_images/add_image with meaningful alt text. Then run validate_course and fix every error, check two lessons with render_preview, and finish by sharing the editor link.${source ? `\n\nSource material:\n${source}` : ""}`,
+            text: `Build a Carmia course about: ${topic}${audience ? `\nAudience: ${audience}` : ""}\n\nFirst call get_design_guidance and list_block_types. Before building, ask me what you still need to know (at most five questions, with your best guess for each), tell me if a course isn't the best answer, and show me a short plan: what people will be able to do, the lessons, and how each is practiced. When I agree, create the course with create_course (complete lessons and blocks in one call), with practice that's about real decisions and free images via search_images/add_image with meaningful alt text.${source ? " Keep the source with the course (add_source_content), then use check_against_source and fix whatever the course drops or changes." : ""} Then run validate_course and fix every error, check two lessons with render_preview, and finish with the editor link, the assumptions you made, and anything I or an expert should confirm.${source ? `\n\nSource material:\n${source}` : ""}`,
           },
         },
       ],

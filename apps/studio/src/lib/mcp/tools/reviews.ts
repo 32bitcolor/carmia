@@ -1,6 +1,6 @@
 import { readCourse } from "@carmia/collab";
 import { z } from "zod";
-import { type ToolContext, ok } from "../shared";
+import { type ToolContext, fail, ok } from "../shared";
 
 export function registerReviewTools({ user, agent, tool, live, assertCourse }: ToolContext) {
   /* -------------------------------------------------------------- reviews */
@@ -91,6 +91,64 @@ export function registerReviewTools({ user, agent, tool, live, assertCourse }: T
     async ({ course_id, source_id, offset, max_chars }: { course_id: string; source_id: string; offset?: number; max_chars?: number }) => {
       const { readSource } = await import("../../source-content");
       return ok(await readSource(user, course_id, source_id, { offset, maxChars: max_chars }));
+    },
+  );
+
+  tool(
+    "check_against_source",
+    {
+      title: "Check a course against its source",
+      description:
+        "Finds what a source document requires (duties, prohibitions, deadlines, limits, who to tell, exceptions, consequences) and shows which of it the course leaves out, or gives a different figure, address or deadline for. Use it after writing or changing a course built from a policy, procedure or other source, and fix the course until everything left is something the person agreed to leave out. It compares words, not meaning: read each item yourself (it may be in the course in other words; and 'covered' doesn't prove it's put right). Checks every attached source, or one (source_id), or text you pass (source_text). Duties are recognized in English; figures and addresses in any language.",
+      inputSchema: {
+        course_id: z.string(),
+        source_id: z.string().optional().describe("One attached source (list_source_content); default: all of them"),
+        source_text: z.string().max(1_000_000).optional().describe("Check against this text instead of attached sources"),
+        show: z.enum(["gaps", "all"]).default("gaps").describe("gaps: what's missing or only partly there. all: also what was found, and where"),
+        offset: z.number().int().min(0).default(0),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ course_id, source_id, source_text, show, offset }: { course_id: string; source_id?: string; source_text?: string; show: "gaps" | "all"; offset: number }) => {
+      const { checkCoverage, coursePieces } = await import("@carmia/quality");
+      const { listSources, readSource } = await import("../../source-content");
+      const course = await live(course_id, (doc) => readCourse(doc));
+      const sources: { name: string; text: string; note?: string }[] = [];
+      if (source_text) sources.push({ name: "The text you passed", text: source_text });
+      else {
+        const rows = (await listSources(user, course_id)).filter((r) => !source_id || r.id === source_id);
+        if (!rows.length) return fail(source_id ? "This course has no source with that id. Use list_source_content." : "This course has no source content. Attach it (add_source_content), or pass source_text.");
+        for (const r of rows) sources.push({ name: r.name, text: r.chars ? (await readSource(user, course_id, r.id, { maxChars: 1_000_000 })).text : "", note: r.note ?? undefined });
+      }
+      const pieces = coursePieces(course);
+      const LIMIT = 60;
+      let left = LIMIT;
+      let skip = offset;
+      let more = false;
+      const out = sources.map((s) => {
+        const r = checkCoverage(s.text, pieces);
+        const items = r.items.filter((i) => show === "all" || i.status !== "covered");
+        const from = Math.min(skip, items.length);
+        skip -= from;
+        const page = items.slice(from, from + left);
+        left -= page.length;
+        if (from + page.length < items.length) more = true;
+        return {
+          source: s.name,
+          ...(s.note ? { note: s.note } : {}),
+          ...(!s.text ? { unreadable: "No text could be read from this file, so nothing in it was checked." } : {}),
+          requirements: r.total,
+          covered: r.covered,
+          partly: r.partly,
+          missing: r.missing,
+          items: page.map((i) => ({ status: i.status, statement: i.statement, kinds: i.kinds, ...(i.section && { section: i.section }), ...(i.reason && { reason: i.reason }), ...(i.closest && { closest: { lesson: i.closest.lessonTitle, lesson_id: i.closest.lessonId, block_id: i.closest.blockId, says: i.closest.text } }) })),
+        };
+      });
+      const [missing, partly, total] = [out.reduce((n, s) => n + s.missing, 0), out.reduce((n, s) => n + s.partly, 0), out.reduce((n, s) => n + s.requirements, 0)];
+      return ok(
+        { sources: out, ...(more ? { next_offset: offset + LIMIT } : {}) },
+        !total ? "No requirements were recognized in the source. That can mean it has none, or that it isn't in English: read it yourself." : missing + partly ? `${missing} of ${total} requirements aren't in the course and ${partly} are only partly there or differ. Go through each: fix the course, or ask the person before leaving it out.` : `All ${total} requirements were found. The words match; read them once to check they're put right.`,
+      );
     },
   );
 

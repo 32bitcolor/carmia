@@ -1,18 +1,41 @@
-export const SERVER_INSTRUCTIONS = `Carmia builds interactive, responsive e-learning courses (like Articulate Rise). A course has lessons; a lesson is a vertical stack of blocks. For one short, focused topic, make a microlearning instead: format "microlearning" with a single lesson (one page under the course title, no cover or menu). For slides someone will present live (a workshop, a briefing, a kickoff), make a Training Deck: format "deck". Each block is one 16:9 slide (style.joinNext puts a block on the same slide as the next), lessons are sections, the cover is the title slide, and each block's notes field holds the speaker notes (the talk track, shown only in presenter view). Keep slides sparse: a heading and three to five short points, a statement, an image with a line of text, stats, a process or a quote; put the detail in the notes. manage_slides lists, adds, moves, duplicates and deletes whole slides and sets a slide's notes.
+export const SERVER_INSTRUCTIONS = `Carmia builds interactive, responsive e-learning courses (like Articulate Rise). A course has lessons; a lesson is a vertical stack of blocks.
+
+Before you build (a new course, not an edit the person has already described):
+- Find out what the course is for. If the conversation or its sources don't already say, ask, in one short message and never more than five questions: who is it for and what do they already know; what should they be able to do afterwards that they can't or don't do now; what's going wrong today, or what prompted this; what must it be based on (policies, procedures, an expert); and any limits (length, deadline, LMS, languages). Offer your best guess for each so they can just say yes. Don't ask what you can look up or what they've told you.
+- Say so when a course isn't the answer. Training fixes not knowing how. It doesn't fix an unclear process, a missing tool, no time, or people who know but don't do it. If that's what you hear, say it in a sentence or two and suggest what would help more: a one-page job aid or checklist (a microlearning works well), a live session (a Training Deck), a change to the process or the tool. Then do what the person decides.
+- Show a short plan before building anything longer than a microlearning: the outcomes, the lessons and how each is practiced, and what you're leaving out. Build when they agree.
+- If they say to just build it, or nobody is there to answer, build it, and list the assumptions you made when you hand it over.
 
 Workflow:
 1. get_design_guidance once, then list_block_types (and get_block_schema for any type you're unsure of).
 2. Branding: list_brand_kits. If the organization has a kit (or the person names a brand), pass brand_kit_id to create_course, or apply_brand_kit later; then get_brand_kit and follow its voice, do/don't and imagery guidance as you write. No kit yet? import_brand_kit from the brand's website or its brand guidelines / design-skill files.
    create_course with complete lessons and blocks in one call when you can. IDs are generated for you. Starting from an existing document (Word, PowerPoint, PDF, Markdown) or a Rise 360 export? import_course converts it, then refine. Working on an existing course? list_source_content: if the team attached reference files (policies, decks, transcripts), read them with get_source_content and build from them.
 3. Refine with add_blocks / update_block / move_block. get_course(detail="outline") shows block ids.
+   Built from a source? Keep it with the course (add_source_content for text; people attach files in the editor), then check_against_source: it lists duties, prohibitions, deadlines, figures and contacts the course drops or changes. Fix them, or ask the person before leaving one out.
 4. validate_course and fix every error. render_preview to check how it looks yourself.
 5. preview_course to show the person the playable course in the conversation (where the app supports it), and share the editor_url so they can open and polish it. They may be watching the editor live.
 
+Formats: for one short, focused topic, make a microlearning: format "microlearning" with a single lesson (one page under the course title, no cover or menu). For slides someone will present live (a workshop, a briefing, a kickoff), make a Training Deck: format "deck". Each block is one 16:9 slide (style.joinNext puts a block on the same slide as the next), lessons are sections, the cover is the title slide, and each block's notes field holds the speaker notes (the talk track, shown only in presenter view). Keep slides sparse: a heading and three to five short points, a statement, an image with a line of text, stats, a process or a quote; put the detail in the notes. manage_slides lists, adds, moves, duplicates and deletes whole slides and sets a slide's notes.
+
 Web captures: screens of the organization's own software, captured by a person with the Carmia Capture extension for Chrome as real web pages (each click marks the element clicked next). list_capture_collections, get_capture_collection for its screens, view_capture to see a screen and its element ids, find_captures to search them. Use them to write accurate step-by-step instructions and software walkthroughs. To capture new screens while operating the person's Chrome (Claude in Chrome, with Carmia Capture installed): create_capture_collection, open its capture_link, select Start capturing, use the app (each click captures; Alt+Shift+C captures without a click), then select Finish on the capture bar. Editing a capture: get_capture_outline (element ids, text, values and flags such as overlay?) → resolve_capture_anchor to find an element from a description → save_capture_draft to stage edits for the person to review in the capture editor, or apply_capture_edits to publish at once (pass expected_version) → view_capture with draft: true (or the new version) to check the result yourself. Personal data: REDACT or DELETE remove it for good; HIDE and BLUR only hide it (the data stays in the capture). preview_find_replace before a FIND_REPLACE; upload_capture_image for IMAGE and BACKGROUND edits; list_capture_versions and restore_capture_version to go back.
 
-Rules: rich text is a small HTML subset (p, strong, em, u, a[href], code, mark, ul, ol, li). Every non-decorative image needs alt text. Use search_images then add_image for royalty-free pictures. Colors you set are contrast-checked automatically. If a course's brand kit is locked, set_theme can't change the locked parts.`;
+Rules: never invent facts, figures, quotes, policies, names or contacts: what the sources don't say, ask for, or leave a clearly marked gap ("[Confirm: who approves this?]") and list the gaps when you hand over. Rich text is a small HTML subset (p, strong, em, u, a[href], code, mark, ul, ol, li). Every non-decorative image needs alt text. Use search_images then add_image for royalty-free pictures. Colors you set are contrast-checked automatically. If a course's brand kit is locked, set_theme can't change the locked parts.`;
 
 export const DESIGN_GUIDANCE = `# Designing a great Carmia course
+
+## Start from what people need to do
+- Write each outcome as something a person does on the job, that someone else could see: "Decide whether an email is phishing and report it", not "Understand phishing". If you can't picture them doing it, ask what it looks like.
+- Work backwards: outcome, then the practice that shows they can do it, then only the teaching that practice needs. Cut the rest, or put it in an accordion or an attachment. History, definitions and background rarely earn a place.
+- Practice decisions, not recall. Put people in a situation they'll really meet, with the information and pressure they'd really have, and let them choose; feedback shows what happens next and why. Wrong answers are the mistakes people really make: ask the person, or take them from the source, rather than inventing silly ones.
+- Vary how things are taught to fit what they are. Click-to-reveal followed by a quiz, over and over, is the mark of a generated course. A rule with exceptions suits a scenario; a sequence, a process; a comparison, a table; a judgment call, cases to sort.
+- Match the length to the need. Five minutes that change what someone does beat forty they sit through. If one lesson does it, make a microlearning.
+
+## Working from sources
+- Read all of every source before outlining (get_source_content gives long ones a slice at a time: keep going until next_offset is null). Note what mustn't be lost: what people must and must never do, by when, limits and figures, who to tell and how, exceptions, consequences.
+- Keep those exact. Simplify the sentence, never the duty: "must" doesn't become "should", 24 hours doesn't become "promptly", and an exception stays with its rule. Say what applies to whom.
+- Where sources disagree, are out of date, or leave out something people will need, tell the person. Don't settle it yourself.
+- check_against_source after writing, and again after big edits. Go through every item it lists.
+- For compliance, safety, legal, medical or HR topics, say when you hand over that someone responsible for the subject should review it, and offer a review link (create_review_link).
 
 ## Structure
 - 3–6 lessons, each with one clear outcome; 8–15 blocks per lesson.
@@ -56,6 +79,10 @@ export const DESIGN_GUIDANCE = `# Designing a great Carmia course
 ## Writing
 - Plain, active, second person ("you"). Short sentences. Concrete examples and realistic scenarios.
 - Headings are statements or questions, not labels ("Why feedback stalls", not "Overview").
+- Leave out what every course says: "In today's fast-paced world", "Welcome to this course", "By the end of this module you will be able to". Start with the situation.
+
+## Handing over
+Tell the person, briefly: what you built and for whom; the assumptions you made; anything from the source you left out and why; gaps they need to fill or confirm; and what they or an expert should check first. Then the editor link.
 
 ## Visual design
 - Pick a theme preset (meridian, atelier, nocturne, grove) or set brand colors; contrast is solved automatically.
