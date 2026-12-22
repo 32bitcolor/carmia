@@ -135,7 +135,7 @@ try {
   await shot(page, "3-saved");
 
   await page.click("button:has-text('Check now')");
-  await page.getByText("Still signed in.").waitFor({ timeout: 60_000 });
+  await page.getByText("Still signed in.", { exact: true }).waitFor({ timeout: 60_000 });
   check(true, "Check now: still signed in");
 
   // The app signs everyone out: the check finds it, and a Reconnect notice goes out.
@@ -293,7 +293,7 @@ try {
     await form.getByRole("button", { name: "Replace saved sign-in" }).click();
     await page.getByText("Saved. Use Check now to try it.").waitFor();
     await page.getByRole("button", { name: "Check now" }).click();
-    await page.getByText("Still signed in.").waitFor({ timeout: 120_000 });
+    await page.getByText("Still signed in.", { exact: true }).waitFor({ timeout: 120_000 });
     await page.reload();
     const text = await page.locator("main").textContent();
     check(text.includes("by Carmia, with the saved sign-in"), "Check now signs in by itself with the saved sign-in (password + authenticator code)");
