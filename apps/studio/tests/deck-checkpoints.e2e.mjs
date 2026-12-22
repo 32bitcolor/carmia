@@ -62,7 +62,7 @@ const course = await call("create_course", {
 const phones = [];
 try {
   /* ------------------------------------------------------------ presenting */
-  // Opened from the studio's tab, as Present does: WebKit is slow to close a tab nothing opened, and so to say goodbye.
+  // Opened from the studio's tab, as Present does.
   const [present] = await Promise.all([
     ctx.waitForEvent("page"),
     page.evaluate((href) => { const a = Object.assign(document.createElement("a"), { href, target: "_blank" }); document.body.append(a); a.click(); a.remove(); }, `${base}/demo/index.html?src=/api/courses/${course.id}/export&present=${course.id}#/slide/1`),
@@ -165,7 +165,10 @@ try {
   check((await ask.count()) === 0, "a fill-in check isn't offered to the room");
 
   /* ------------------------------------------------------------ the end */
+  // (Playwright's WebKit leaves a tab open here unless something in it listens for beforeunload.)
+  await present.evaluate(() => addEventListener("beforeunload", () => {}));
   await present.close({ runBeforeUnload: true });
+  check(await until(async () => present.isClosed()), "the deck's tab closed");
   await p1.getByRole("heading", { name: "This session has ended" }).waitFor({ timeout: 10000 });
   check(true, "closing the deck ends the session on every phone");
   check((await fetch(`${base}/api/join/${code}/answer`, { method: "POST", body: JSON.stringify({ voter, blockId: "x", choiceIds: ["a"] }) })).status === 404, "…and the code stops taking answers");

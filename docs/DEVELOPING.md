@@ -104,3 +104,9 @@ Things that have bitten us:
 - Something slid or faded out of sight is still in Tab order and read out. Hide it with `visibility: hidden` once it's
   gone, or don't render it.
 - Text that's still fading in fails contrast checks. `tests/steady.ts` and `tests/settled.mjs` wait for it.
+- Preventing `pointerdown`'s default cancels a tap in WebKit. To keep focus (and a phone's keyboard) where it is while
+  a button is pressed, prevent `mousedown`'s.
+- WebKit keeps every event in an iframe sandboxed without `allow-scripts` from the page around it. Captures use
+  `captureSandbox()` (packages/capture), and `apps/studio/tests/capture-frame.spec.ts` checks nothing in them can run.
+- In Playwright's WebKit, `page.close({ runBeforeUnload: true })` doesn't close a tab that has no `beforeunload`
+  listener, so its `pagehide` never comes. Add an empty one in the test.
