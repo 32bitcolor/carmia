@@ -8,12 +8,13 @@
  */
 import { errorText, note } from "./activity-log";
 import { api, SignedOutError } from "./api";
-import { syncSessionScripts } from "./session-scripts";
+import { addSessionOrigin, syncSessionScripts } from "./session-scripts";
 import { captureBlockedReason, isSafeImage, VIEWPORT_LIMITS } from "@carmia/capture";
-import type { CaptureMode, CaptureResult, Connection, RecaptureItem, Session, SessionCapture, SessionMessage, ToBar } from "./protocol";
+import type { CaptureMode, CaptureResult, Connection, OpenTab, RecaptureItem, Session, SessionCapture, SessionMessage, ToBar } from "./protocol";
 import { isScreenshotMode } from "./protocol";
 import { checkForUpdate } from "./update";
-import { accessGranted, badge, hasAccess, hasAllSites, originOf, requestAccess } from "./siteAccess";
+import { accessGranted, badge, hasAccess, hasAllSites, offLimits, originOf, requestAccess } from "./siteAccess";
+import { rememberTab } from "./follow";
 
 const VERSION = chrome.runtime.getManifest().version;
 const get = async <T>(key: string) => (await chrome.storage.local.get(key))[key] as T | undefined;
@@ -133,8 +134,17 @@ export async function beginSession(opts: { tabId: number; collectionId: string; 
     const blocked = captureBlockedReason(opts.navigateTo, policy);
     if (blocked) return { ok: false, error: blocked };
   }
+  if (!opts.navigateTo) {
+    // Say no now: a session on a page like this would have no bar, and look as if it were running.
+    const why = offLimits((await chrome.tabs.get(opts.tabId).catch(() => null))?.url);
+    if (why) {
+      note("Didn't start: extensions can't work on this page", {}, "warn");
+      return { ok: false, error: `${why} Open the app you want to capture, then start again.` };
+    }
+  }
   const session: Session = {
     tabId: opts.tabId,
+    startTabId: opts.tabId,
     collectionId: col.id,
     collectionName: col.name,
     count: col.count,
@@ -329,6 +339,52 @@ async function goTo(s: Session, url: string) {
   await chrome.tabs.update(s.tabId, { url }).catch(() => {});
 }
 
+/* ----------------------------------------------------------------------------- moving to another tab */
+
+/** Tabs capturing could go on in: every window's, the captured one's window first. */
+async function openTabs(s: Session): Promise<OpenTab[]> {
+  const all = await chrome.tabs.query({ windowType: "normal" });
+  const here = all.find((t) => t.id === s.tabId);
+  return all
+    .filter((t) => t.id !== undefined && t.incognito === (here?.incognito ?? false) && /^https?:/.test(t.url ?? ""))
+    .sort((a, b) => Number(b.windowId === here?.windowId) - Number(a.windowId === here?.windowId) || a.windowId - b.windowId || a.index - b.index)
+    .map((t) => ({ id: t.id!, title: (t.title || t.url!).slice(0, 120), host: new URL(t.url!).host, current: t.id === s.tabId, why: offLimits(t.url) ?? captureBlockedReason(t.url!, s.policy) ?? undefined }));
+}
+
+/** Bring a tab, and its window, to the front. */
+async function showTab(tabId: number) {
+  const t = await chrome.tabs.update(tabId, { active: true }).catch(() => null);
+  if (t?.windowId !== undefined) await chrome.windows.update(t.windowId, { focused: true }).catch(() => {});
+}
+
+/** Go on capturing in another tab. The captures, the mode and the collection stay; the bar moves. */
+export async function useTab(tabId: number): Promise<{ ok: boolean; error?: string }> {
+  const s = await readSession();
+  if (!s) return { ok: false, error: "No capture session is running." };
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  if (!tab) return { ok: false, error: "That tab is closed." };
+  const why = offLimits(tab.url) ?? captureBlockedReason(tab.url!, s.policy);
+  if (why) return { ok: false, error: why };
+  const from = s.tabId;
+  if (from !== tabId) {
+    // The site first, so its next page load has the helpers; then the bar leaves the old tab before the new one gets it.
+    await addSessionOrigin(tab.url!);
+    await pushStatus(null, from);
+    await badge(from, false);
+    await rememberTab(from, tabId); // closing the new tab comes back here
+    await mutate((x) => void (x.tabId = tabId));
+    note("Moved to another tab", { site: originOf(tab.url) });
+  }
+  await showTab(tabId);
+  await onSessionTabLoaded(tabId, tab.url, true);
+  return { ok: true };
+}
+
+/** The popup, about the tab it was opened on: is the bar there? */
+export async function barShown(tabId: number): Promise<boolean> {
+  return !!(await chrome.tabs.sendMessage(tabId, { type: "ping" } satisfies ToBar, { frameId: 0 }).catch(() => false));
+}
+
 /* ----------------------------------------------------------------------------- ending */
 
 async function end(s: Session, opts: { toCollection: boolean }) {
@@ -341,7 +397,9 @@ async function end(s: Session, opts: { toCollection: boolean }) {
   const done = s.recapture?.done ?? [];
   const url = `${conn.server}/captures/${s.collectionId}${done.length === 1 ? `/${done[0]!.id}/recapture` : done.length ? "/recapture" : ""}`;
   // Started from a Carmia page: bring that tab back to the collection (an assistant keeps its tab).
-  if (s.fromPage) await chrome.tabs.update(s.tabId, { url });
+  // Only that tab: capturing may have moved on to another one, which stays as it is.
+  const start = s.startTabId ?? s.tabId;
+  if (s.fromPage && (await chrome.tabs.get(start).catch(() => null))) await chrome.tabs.update(start, { url, active: true });
   else await chrome.tabs.create({ url, index: (await chrome.tabs.get(s.tabId).catch(() => null))?.index });
 }
 
@@ -377,7 +435,7 @@ export async function handleSessionMessage(m: { type: string }, sender: Sender):
   // Carmia Capture's own pages (the popup) may act on the session too; web pages only from the captured tab.
   if ((m as { type: string }).type === "shortcut") return captureShortcut();
   if (msg.type === "session") return fromTab !== undefined && fromTab === s?.tabId ? s : null;
-  const known = ["set-click-to-capture", "finish", "set-mode", "pause", "grab", "save-screenshot", "thumbs", "delete-capture", "cancel", "resize", "session-flag", "request-access", "recapture-skip", "recapture-goto"];
+  const known = ["set-click-to-capture", "finish", "set-mode", "pause", "grab", "save-screenshot", "thumbs", "delete-capture", "cancel", "resize", "session-flag", "request-access", "recapture-skip", "recapture-goto", "tabs", "use-tab", "show-tab"];
   if (!known.includes(msg.type)) return undefined;
   if (!s) return fail("No capture session is running.");
   const ownPage = !!sender.url?.startsWith(chrome.runtime.getURL(""));
@@ -412,6 +470,13 @@ export async function handleSessionMessage(m: { type: string }, sender: Sender):
       await goTo(s, item.url);
       return s;
     }
+    case "tabs":
+      return openTabs(s);
+    case "use-tab":
+      return useTab(msg.tabId);
+    case "show-tab":
+      await showTab(s.tabId);
+      return { ok: true };
     case "pause":
       return mutate((x) => void (x.paused = msg.paused));
     case "grab":

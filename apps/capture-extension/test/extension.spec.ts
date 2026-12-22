@@ -126,6 +126,7 @@ test.beforeAll(async () => {
       return a ? [200, { "content-type": a.mime }, a.buf] : [404, {}, ""];
     }
     if (/^\/captures\/col1(\/[\w]+)?\/recapture$/.test(u.pathname)) return [200, { "content-type": "text/html" }, "<!doctype html><title>Compare</title>"];
+    if (u.pathname === "/captures/col1") return [200, { "content-type": "text/html" }, "<!doctype html><title>The collection</title>"];
     if (u.pathname === "/captures/col1/capture") {
       const again = u.searchParams.get("recapture");
       return [200, { "content-type": "text/html" }, `<!doctype html><title>Start</title><form>${again ? `<input type="hidden" data-cf-recapture value="${again}">` : ""}<input data-cf-capture-url><button type="button" data-cf-capture-start>Start capturing</button></form>`];
@@ -444,6 +445,86 @@ test("a tab the app opens is followed, and closing it comes back", async () => {
   expect(s.session).toBeTruthy();
   await finish();
   await page.close();
+});
+
+test("capturing moves to another tab and back, and Finish leaves that tab alone", async () => {
+  const one = await ctx.newPage();
+  await startSession(one, `http://127.0.0.1:${A}/fidelity/popup.html`);
+  const two = await ctx.newPage();
+  await two.goto(`http://localhost:${B}/second.html`);
+  const n = uploads.length;
+  const bar = (p: Page) => p.locator("carmia-capture-bar");
+  const press = (p: Page, sel: string) => inBar(p, `(r) => r.querySelector(${JSON.stringify(sel)})?.click()`);
+  const pickTab = async (p: Page, title: string) => {
+    await press(p, '[data-k="tabs"]');
+    await expect.poll(() => inBar<string[]>(p, `(r) => [...r.querySelectorAll(".item.tab:not(:disabled) .t")].map((e) => e.textContent)`)).toContain(title);
+    await inBar(p, `(r) => [...r.querySelectorAll(".item.tab")].find((e) => e.querySelector(".t").textContent === ${JSON.stringify(title)}).click()`);
+  };
+  await one.bringToFront();
+  await press(one, '[data-k="tabs"]');
+  await expect.poll(() => barText(one)).toContain("Second site");
+  await one.screenshot({ path: OUT + "bar-tabs.png" });
+  await press(one, '[data-k="tabs"]');
+  await pickTab(one, "Second site");
+  await bar(two).waitFor({ state: "attached", timeout: 10_000 });
+  await expect(bar(one)).toHaveCount(0);
+  expect(await two.evaluate(() => document.visibilityState)).toBe("visible");
+  await two.keyboard.press("Alt+Shift+C");
+  const u = await waitUpload(n + 1);
+  expect(u.html).toContain("Another website");
+  // The tab it left does nothing any more, even clicked.
+  await one.bringToFront();
+  await one.locator("body").click();
+  await one.waitForTimeout(600);
+  expect(uploads.length).toBe(n + 1);
+
+  // Back again: one bar, and each capture is taken once.
+  await two.bringToFront();
+  const first = await one.title();
+  await pickTab(two, first);
+  await bar(one).waitFor({ state: "attached", timeout: 10_000 });
+  await expect(bar(two)).toHaveCount(0);
+  await one.keyboard.press("Alt+Shift+C");
+  await waitUpload(n + 2);
+  await one.waitForTimeout(1200);
+  expect(uploads.length).toBe(n + 2);
+
+  // From the popup, on a tab that isn't the captured one.
+  const p = await ctx.newPage();
+  await p.goto(sw.url().replace("background.js", "popup.html"));
+  await expect(p.locator("#running-where")).toContainText("You're capturing another tab");
+  await expect(p.locator("#use-this-tab")).toBeHidden(); // the popup's own page can't be captured
+  await expect(p.locator("#show-captured")).toBeVisible();
+  await p.screenshot({ path: OUT + "popup-other-tab.png" });
+  const twoId = await sw.evaluate(async () => (await chrome.tabs.query({})).find((t) => t.title === "Second site")!.id!);
+  expect(await p.evaluate((id) => chrome.runtime.sendMessage({ type: "use-tab", tabId: id }), twoId)).toEqual({ ok: true });
+  await bar(two).waitFor({ state: "attached", timeout: 10_000 });
+  // One of the browser's own pages is refused, and capturing stays where it is.
+  const mine = await p.evaluate(async () => (await chrome.tabs.getCurrent())!.id!);
+  expect(await p.evaluate((id) => chrome.runtime.sendMessage({ type: "use-tab", tabId: id }), mine)).toMatchObject({ ok: false, error: expect.stringMatching(/browser's own pages/) });
+  await p.close();
+
+  // Closing the tab it moved to comes back to the one before; Finish brings the tab it began in back to Carmia.
+  await press(two, '[data-k="finish"]');
+  await one.waitForURL(new RegExp(`:${C}/captures/col1`), { timeout: 10_000 });
+  expect(two.url()).toContain(`localhost:${B}`);
+  await expect(bar(two)).toHaveCount(0);
+  await one.close();
+  await two.close();
+});
+
+test("a page where Chrome allows no extensions is refused before anything starts", async () => {
+  const p = await ctx.newPage();
+  await p.goto(sw.url().replace("background.js", "popup.html"));
+  await expect(p.locator("#ready")).toBeVisible();
+  await p.click("#go");
+  await expect(p.locator("#start-err")).toContainText("one of the browser's own pages");
+  await expect(p.locator("#start-err")).toContainText("Open the web app you want to capture");
+  expect((await sw.evaluate(() => chrome.storage.local.get("session"))).session).toBeUndefined();
+  // The worker says no as well, whoever asks.
+  const id = await p.evaluate(async () => (await chrome.tabs.getCurrent())!.id!);
+  expect(await p.evaluate((id) => chrome.runtime.sendMessage({ type: "start", tabId: id, collectionId: "col1", mode: "click" }), id)).toMatchObject({ ok: false });
+  await p.close();
 });
 
 test("settings: service workers allowed, page patches off", async () => {

@@ -33,6 +33,12 @@ export function watchPopups() {
   });
 }
 
+/** Capturing moved to another tab on purpose: closing that tab comes back to this one. */
+export async function rememberTab(from: number, to: number) {
+  const s = (await stack()).filter((t) => t !== from && t !== to);
+  await chrome.storage.local.set({ [STACK]: [...s, from] });
+}
+
 /**
  * The session's tab closed. Returns true when the session moved back to the tab that opened it
  * (so it must not end).

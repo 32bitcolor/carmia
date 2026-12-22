@@ -97,6 +97,16 @@ In every mode:
 
 A hint on the bar reminds you of the shortcuts; select **×** to hide it, or turn it off for good in the extension's **Settings**.
 
+### Capture in another tab
+
+One session can take in several websites. To go on in a tab you have open, do any of these:
+
+- Select **Tabs** on the capture bar, then the tab you want.
+- Go to the tab, select the Carmia Capture icon and choose **Capture this tab**.
+- Go to the tab and press **Alt+Shift+C**. The bar moves there; press it again to capture.
+
+Everything still goes into the same collection. If Carmia Capture doesn't have access to the new site yet, it asks you to allow it. Closing that tab brings the bar back to the one before.
+
 ### This session's captures
 
 Select the captures button (**▦**) on the bar to see this session's captures, with thumbnails and what you clicked on each. Open one to see it larger, or **Delete capture** if you didn't mean to take it.
@@ -248,7 +258,7 @@ The log stays on your computer until you send it. It leaves out your captures, p
 
 **A picture or font is missing.** The extension copies every file the page uses, signed in as you. A file it couldn't copy (for example, an expired link) is counted in the "couldn't be copied" message on the bar. If the files come from a site Carmia Capture has no access to, the bar offers **Grant site access** for it. Capture the screen again once it loads.
 
-**No capture bar appears.** Carmia Capture needs access to the site: look for the **Grant site access** tab, or the red **!** on the extension's icon, and allow it.
+**No capture bar appears.** Chrome doesn't let any extension work on the Chrome Web Store, on its own pages (such as settings and new tabs) or in its PDF viewer, so start on the app you want to capture. Elsewhere, Carmia Capture needs access to the site: look for the **Grant site access** tab, or the red **!** on the extension's icon, and allow it.
 
 **"Screenshots need access to all sites."** Chrome only lets an extension take pictures of a tab when it can access all sites, or just after you select its toolbar icon. Select **Allow screenshots** on the bar, then **Allow on all sites**. (Without it, the capture list shows step numbers instead of thumbnails.)
 

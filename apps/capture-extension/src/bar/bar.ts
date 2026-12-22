@@ -6,7 +6,7 @@
  * `capture` here for the Capture button; everything else the bar does through the service worker (`send`).
  */
 import { aspectRatio, RECOMMENDED_VIEWPORT, VIEWPORT_LIMITS, captureBlockedReason } from "@carmia/capture";
-import { CAPTURE_MODES, isClickMode, isScreenshotMode, type CaptureMode, type Session, type SessionCapture, type SessionMessage, type Settings } from "../protocol";
+import { CAPTURE_MODES, isClickMode, isScreenshotMode, type CaptureMode, type OpenTab, type Session, type SessionCapture, type SessionMessage, type Settings } from "../protocol";
 import { BAR_CSS } from "./styles";
 
 type Child = Node | string | null | undefined | false | 0;
@@ -28,6 +28,7 @@ const ICON: Record<string, string> = {
   play: '<path d="M7 5l12 7-12 7z" fill="currentColor"/>',
   list: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
   screen: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  tabs: '<path d="M4 9h13M13.5 5.5L17 9l-3.5 3.5"/><path d="M20 15H7M10.5 11.5L7 15l3.5 3.5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   back: '<path d="M15 6l-6 6 6 6"/>',
@@ -81,7 +82,8 @@ export class Bar {
   busy = 0;
   private notices = new Map<string, Notice>();
   private timers = new Map<string, number>();
-  private panel: "list" | "viewport" | null = null;
+  private panel: "list" | "viewport" | "tabs" | null = null;
+  private tabs: OpenTab[] | null = null;
   private detail: string | null = null;
   private thumbs = new Map<string, ImageBitmap | null>();
   private returnFocus: HTMLElement | null = null;
@@ -313,6 +315,12 @@ export class Bar {
         icon("screen"),
         `${innerWidth} × ${innerHeight}`,
       ),
+      h(
+        "button",
+        { type: "button", class: "tb", "data-k": "tabs", "aria-expanded": String(this.panel === "tabs"), "aria-label": "Capture in another tab", title: "Capture in another tab", onclick: () => this.togglePanel("tabs") },
+        icon("tabs"),
+        "Tabs",
+      ),
       h("button", { type: "button", class: "done", "data-k": "finish", onclick: () => this.finish() }, "Finish"),
       h("button", { type: "button", class: "x cancel", "data-k": "cancel", "aria-label": "Cancel session", title: "Cancel session", onclick: () => this.openCancel() }, icon("x")),
       ].filter(Boolean) as Node[]),
@@ -346,8 +354,9 @@ export class Bar {
 
   /* ------------------------------------------------------------------ panels */
 
-  private togglePanel(p: "list" | "viewport") {
+  private togglePanel(p: "list" | "viewport" | "tabs") {
     this.panel = this.panel === p ? null : p;
+    if (this.panel === "tabs") void this.loadTabs();
     this.detail = null;
     this.renderPanel();
     this.renderBar();
@@ -359,7 +368,7 @@ export class Bar {
     this.detail = null;
     this.renderPanel();
     this.renderBar();
-    if (was) this.root.querySelector<HTMLElement>(`[data-k="${was === "list" ? "list" : "viewport"}"]`)?.focus();
+    if (was) this.root.querySelector<HTMLElement>(`[data-k="${was}"]`)?.focus();
   }
 
   private renderPanel() {
@@ -368,10 +377,50 @@ export class Bar {
     // An open panel takes the space above the bar: the notices step aside until it closes.
     this.notesEl.hidden = !!this.panel && !!this.session;
     if (!this.panel || !this.session) return;
-    const el = this.panel === "list" ? (this.detail ? this.captureDetail(this.detail) : this.captureList()) : this.viewportPanel();
+    const el = this.panel === "list" ? (this.detail ? this.captureDetail(this.detail) : this.captureList()) : this.panel === "tabs" ? this.tabsPanel() : this.viewportPanel();
     if (!el) return;
     this.panelEl = el;
     this.wrap.append(el);
+  }
+
+  private async loadTabs() {
+    this.tabs = null;
+    this.tabs = await this.deps.send<OpenTab[]>({ type: "tabs" }).catch(() => []);
+    if (this.panel !== "tabs") return;
+    this.renderPanel();
+    this.panelEl?.querySelector<HTMLElement>("button.item:not(:disabled)")?.focus();
+  }
+
+  /** The other open tabs: choosing one goes on capturing there. */
+  private tabsPanel() {
+    const others = (this.tabs ?? []).filter((t) => !t.current);
+    const go = async (t: OpenTab) => {
+      const r = await this.deps.send<{ ok: boolean; error?: string }>({ type: "use-tab", tabId: t.id }).catch(() => null);
+      if (!r?.ok) {
+        this.closePanel();
+        this.say(r?.error ?? "Couldn't switch to that tab.", true, "Still capturing this tab");
+      }
+    };
+    return h(
+      "div",
+      { class: "panel list", role: "region", "aria-label": "Capture in another tab" },
+      h("header", {}, h("span", { class: "grow" }, "Capture in another tab"), h("button", { type: "button", class: "ib", "aria-label": "Close", onclick: () => this.closePanel() }, icon("x"))),
+      h(
+        "section",
+        { class: "group" },
+        this.tabs === null
+          ? h("p", { class: "empty" }, "Looking at your tabs…")
+          : !others.length
+            ? h("p", { class: "empty" }, "No other tabs are open. Open the site you want in a new tab, then come back here.")
+            : h(
+                "ol",
+                { class: "items" },
+                ...others.map((t) =>
+                  h("li", {}, h("button", { type: "button", class: "item tab", "data-tab": t.id, disabled: !!t.why, onclick: () => void go(t) }, h("span", { class: "meta" }, h("span", { class: "t" }, t.title), h("span", { class: "s" }, t.why ?? t.host)))),
+                ),
+              ),
+      ),
+    );
   }
 
   private captureList() {

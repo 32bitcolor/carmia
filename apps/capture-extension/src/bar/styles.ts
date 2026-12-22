@@ -53,6 +53,8 @@ select.mode option, select.mode optgroup { color: #16181d; background: #fff; }
 .items { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .item { display: grid; grid-template-columns: 96px 1fr; gap: 10px; width: 100%; padding: 6px; border-radius: 10px; color: inherit; font-weight: 400; white-space: normal; }
 .item:hover { background: #f1f6f5; }
+.item.tab { grid-template-columns: minmax(0, 1fr); padding: 8px 10px; box-sizing: border-box; } .items > li { min-width: 0; }
+.item.tab:disabled { opacity: 1; cursor: default; background: none; } .item.tab:disabled .t { color: #5c616b; font-weight: 400; }
 .thumb { display: block; width: 96px; height: 60px; border-radius: 6px; background: #e7eeed; object-fit: cover; box-shadow: inset 0 0 0 1px #d8e5e2; }
 .ph { display: grid; place-items: center; color: #5c616b; font-size: 11px; font-weight: 700; }
 .meta { min-width: 0; display: grid; align-content: start; gap: 2px; }

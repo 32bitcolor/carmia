@@ -2,6 +2,7 @@ import { clearLog, errorText, readLog, tellLog } from "./activity-log";
 import { asUser, SignedOutError } from "./api";
 import type { CaptureMode, Connection, Session, Settings } from "./protocol";
 import { mountAdvanced } from "./settings-ui";
+import { offLimits } from "./siteAccess";
 import { checkForUpdate, compareVersions, currentVersion, DEFAULT_SERVER, storeInstall, type UpdateInfo } from "./update";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -64,7 +65,7 @@ async function main() {
     show("running");
     $("running-name").textContent = session.collectionName;
     $("running-count").textContent = `${session.count} screen${session.count === 1 ? "" : "s"}`;
-    return;
+    return running(session);
   }
   const conn = await get<Connection>("connection");
   if (conn?.token) {
@@ -86,6 +87,33 @@ async function main() {
   }
   show("connect");
   $<HTMLInputElement>("server").value = (await carmiaInThisTab()) ?? (await get<string>("lastServer")) ?? DEFAULT_SERVER;
+}
+
+/** What to do next depends on the tab the popup was opened on: the captured one, another one, or one nobody can capture. */
+async function running(session: Session) {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const captured = await chrome.tabs.get(session.tabId).catch(() => null);
+  const here = tab?.id === session.tabId;
+  const why = offLimits(tab?.url);
+  const bar = here && !why && !!(await chrome.tabs.sendMessage(session.tabId, { type: "ping" }, { frameId: 0 }).catch(() => false));
+  $("running-where").textContent = here
+    ? bar
+      ? "Use the bar at the bottom of the page. Finish there when you're done."
+      : why
+        ? `${why} Go to the app you want to capture, then open Carmia Capture there.`
+        : "The bar isn't on this page yet."
+    : `You're capturing another tab${captured?.title ? `: ${captured.title.slice(0, 60)}` : ""}.${why ? ` ${why}` : ""}`;
+  $("use-this-tab").hidden = here || !!why;
+  $("show-captured").hidden = here;
+  $("show-bar").hidden = !here || bar || !!why;
+  const move = async () => {
+    $("running-err").textContent = "";
+    const r = (await chrome.runtime.sendMessage({ type: "use-tab", tabId: tab!.id! }).catch(() => null)) as { ok: boolean; error?: string } | null;
+    if (r?.ok) window.close();
+    else $("running-err").textContent = r?.error ?? "Carmia Capture didn't answer. Try again.";
+  };
+  $("use-this-tab").onclick = $("show-bar").onclick = () => void move();
+  $("show-captured").onclick = () => void chrome.runtime.sendMessage({ type: "show-tab" }).then(() => window.close(), () => {});
 }
 
 type Me = NonNullable<Connection["user"]>;
@@ -178,7 +206,8 @@ $<HTMLFormElement>("start").addEventListener("submit", async (e) => {
   err.textContent = "";
   const conn = (await get<Connection>("connection"))!;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.id || !/^https?:/.test(tab.url ?? "")) return void (err.textContent = "Open the web app you want to capture in this tab first.");
+  const why = offLimits(tab?.url);
+  if (!tab?.id || why) return void (err.textContent = `${why ?? "This tab can't be captured."} Open the web app you want to capture, then start there.`);
   const sel = $<HTMLSelectElement>("collection");
   try {
     let id = sel.value, name = "";
@@ -307,7 +336,7 @@ $<HTMLAnchorElement>("report").href = `https://github.com/32bitcolor/carmia/issu
   body: `**What were you trying to do?**\n\n\n**What happened instead?**\n\n\n**The log**\nDrag the downloaded log file here, or paste it. This page is public: check that the log holds nothing you want to keep private.\n\n\nCarmia Capture ${currentVersion()}\n`,
 })}`;
 // An error in the popup offers help right there.
-for (const id of ["connect-err", "start-err"]) {
+for (const id of ["connect-err", "start-err", "running-err"]) {
   const err = $(id), link = err.nextElementSibling as HTMLButtonElement;
   new MutationObserver(() => (link.hidden = !err.textContent)).observe(err, { childList: true, characterData: true, subtree: true });
   link.addEventListener("click", () => void openHelp());

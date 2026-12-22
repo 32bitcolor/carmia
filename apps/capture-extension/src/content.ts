@@ -29,10 +29,13 @@ function start() {
   const bar = new Bar({
     send,
     capture: () => void (isScreenshotMode(session()?.mode ?? "click") ? screenshot(null) : capture(null, null)),
-    closed: () => (window.__carmiaCapture = false),
+    closed: () => ((over = true), (window.__carmiaCapture = false)),
   });
   const host = bar.host;
-  const session = () => bar.session;
+  // Once the bar has left this page, this copy of the script is over: if capturing comes back to the tab, a new one
+  // starts, and only that one may listen.
+  let over = false;
+  const session = () => (over ? null : bar.session);
   const say = (text: string, error = false) => bar.say(text, error, error ? "Unable to capture page" : undefined);
   // Not crypto.randomUUID(): content scripts share the page's secure-context status, and it's missing on plain-HTTP
   // sites other than localhost (an intranet admin tool, say), where it threw and every capture failed silently.
@@ -286,7 +289,9 @@ function start() {
     { capture: true },
   );
 
-  chrome.runtime.onMessage.addListener((m: ToBar) => {
+  chrome.runtime.onMessage.addListener((m: ToBar, _from, reply) => {
+    if (over) return;
+    if (m.type === "ping") return void reply(true);
     if (m.type === "capture-now" && m.frame) {
       // A click inside a frame (frames.ts): anchor it here when the frame is same-origin.
       const r = resolveFrameClick(m.frame);

@@ -54,7 +54,7 @@
   footer { display: flex; gap: 6px; align-items: center; padding: 8px 14px 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
   footer .grow { flex: 1; }
   footer button.ghost { padding: 0; font-size: 12px; }
-  #connect, #help, #signed-out { display: grid; gap: 10px; } #signed-out p { margin: 0; }
+  #connect, #help, #signed-out, #running:not([hidden]) { display: grid; gap: 10px; } #signed-out p, #running p { margin: 0; } #running .ghost { justify-self: start; }
   #drop-token button { font-size: 12px; }
   #help p { margin: 0; }
   #help h2 { outline: none; }
@@ -165,7 +165,14 @@
   </section>
   <section id="running" hidden>
     <p><b>Capturing</b> to <span id="running-name"></span>: <span id="running-count"></span>.</p>
-    <p class="muted">Use the bar at the bottom of the page. Finish there when you're done.</p>
+    <p class="muted" id="running-where"></p>
+    <div class="acts">
+      <button type="button" id="use-this-tab" hidden>Capture this tab</button>
+      <button type="button" class="secondary" id="show-captured" hidden>Go to the captured tab</button>
+      <button type="button" id="show-bar" hidden>Show the bar</button>
+    </div>
+    <p class="err" id="running-err" role="alert"></p>
+    <button type="button" class="ghost help-link" hidden>Get help with this</button>
     <button class="ghost" id="end-session" type="button">End this session</button>
   </section>
 </main>

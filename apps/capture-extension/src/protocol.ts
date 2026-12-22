@@ -127,6 +127,19 @@ export interface Session {
   /** Thumbnails can be taken (Chrome allows screenshots of this tab); false once one has failed. */
   thumbs?: boolean;
   startedAt?: string;
+  /** The tab the session started in: the one Finish brings back to Carmia, wherever capturing went on. */
+  startTabId?: number;
+}
+
+/** An open tab, as the bar's "Switch tab" list shows it. */
+export interface OpenTab {
+  id: number;
+  title: string;
+  host: string;
+  /** The tab being captured now. */
+  current: boolean;
+  /** Why it can't be captured, if it can't. */
+  why?: string;
 }
 
 /** Popup → Settings. */
@@ -173,11 +186,15 @@ export type SessionMessage =
   | { type: "session-flag"; flag: "resizeOffered" | "hintDismissed" | "dismissed"; value?: string }
   | { type: "request-access"; all?: boolean; origins?: string[] }
   /** Open the page with the activity log (handled in background.ts). */
+  /** The open tabs capturing could go on in, and moving it to one. */
+  | { type: "tabs" }
+  | { type: "use-tab"; tabId: number }
+  | { type: "show-tab" }
   | { type: "open-help" }
   /** Open the connected Carmia's sign-in page (handled in background.ts). */
   | { type: "open-sign-in" };
 
-export type ToBar = { type: "capture-now"; frame?: { token: string; path: (number | "s")[]; x: number; y: number } } | { type: "status"; session: Session | null; busy?: number; error?: string; captured?: number };
+export type ToBar = { type: "ping" } | { type: "capture-now"; frame?: { token: string; path: (number | "s")[]; x: number; y: number } } | { type: "status"; session: Session | null; busy?: number; error?: string; captured?: number };
 
 export interface CaptureResult {
   ok: boolean;

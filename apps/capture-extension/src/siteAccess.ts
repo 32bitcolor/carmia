@@ -17,6 +17,23 @@ export function originOf(url: string | undefined | null): string | null {
   }
 }
 
+/**
+ * Why Chrome keeps every extension off a page, or null. Starting there would leave someone waiting for a bar that
+ * can't appear.
+ */
+export function offLimits(url: string | undefined | null): string | null {
+  let u: URL;
+  try {
+    u = new URL(url ?? "");
+  } catch {
+    return "This tab has no page to capture yet.";
+  }
+  if (u.hostname === "chromewebstore.google.com" || (u.hostname === "chrome.google.com" && u.pathname.startsWith("/webstore"))) return "Chrome doesn't let any extension work on the Chrome Web Store.";
+  if (u.hostname === "microsoftedge.microsoft.com" && u.pathname.startsWith("/addons")) return "Edge doesn't let any extension work on its add-ons site.";
+  if (!/^https?:$/.test(u.protocol)) return u.protocol === "file:" ? "Carmia Capture captures web pages, not files on this computer." : "This is one of the browser's own pages, and extensions can't work on those.";
+  return null;
+}
+
 export const hasAccess = (origin: string) => chrome.permissions.contains({ origins: [pattern(origin)] }).catch(() => false);
 export const hasAllSites = () => chrome.permissions.contains({ origins: [ALL] }).catch(() => false);
 
