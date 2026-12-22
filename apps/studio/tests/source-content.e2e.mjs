@@ -94,6 +94,9 @@ const g0 = gaps.sources[0];
 check(g0.requirements === 3 && g0.covered === 1 && g0.missing === 1 && g0.partly === 1, `check_against_source: 3 requirements, 1 covered, 1 differs, 1 missing (${JSON.stringify({ ...g0, items: undefined })})`);
 check(g0.items[0].status === "missing" && /privacy officer/.test(g0.items[0].statement), "…the dropped duty comes first");
 check(/“24”/.test(g0.items[1].reason) && /48 hours/.test(g0.items[1].closest.says) && !!g0.items[1].closest.block_id, `…and the changed deadline is named, with the block to fix (${g0.items[1].reason})`);
+const book = await call("add_source_content", { course_id: other.id, name: "Handbook", text: `${"Our history is long and pleasant. ".repeat(4000)}\n\nDrivers must report every collision to fleet@acme.example within 2 hours.` });
+const end = await call("check_against_source", { course_id: other.id, source_id: book.id });
+check(end.sources[0].missing === 1 && /collision/.test(end.sources[0].items[0].statement), `…a requirement at the very end of a long document is found (${book.chars} characters)`);
 check(await fails("check_against_source", { course_id: other.id, source_id: long.id }, /no source with that id/), "…another course's source can't be used");
 check(await fails("get_source_content", { course_id: other.id, source_id: long.id }, /No such source file/), "a source can't be read through another course");
 

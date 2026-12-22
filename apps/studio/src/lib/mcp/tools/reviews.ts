@@ -118,7 +118,16 @@ export function registerReviewTools({ user, agent, tool, live, assertCourse }: T
       else {
         const rows = (await listSources(user, course_id)).filter((r) => !source_id || r.id === source_id);
         if (!rows.length) return fail(source_id ? "This course has no source with that id. Use list_source_content." : "This course has no source content. Attach it (add_source_content), or pass source_text.");
-        for (const r of rows) sources.push({ name: r.name, text: r.chars ? (await readSource(user, course_id, r.id, { maxChars: 1_000_000 })).text : "", note: r.note ?? undefined });
+        for (const r of rows) {
+          // All of it: long documents come in slices.
+          let text = "";
+          for (let next: number | null = r.chars ? 0 : null; next !== null; ) {
+            const part = await readSource(user, course_id, r.id, { offset: next, maxChars: 100_000 });
+            text += part.text;
+            next = part.next_offset;
+          }
+          sources.push({ name: r.name, text, note: r.note ?? undefined });
+        }
       }
       const pieces = coursePieces(course);
       const LIMIT = 60;
