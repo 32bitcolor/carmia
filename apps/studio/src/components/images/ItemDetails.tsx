@@ -9,7 +9,13 @@ import { ageLabel, type FolderView, type LibraryItem } from "@/lib/image-library
 import { RecaptureButton, type RecipeView } from "../capture/CaptureTools";
 import { Modal } from "../library/Modal";
 
-export const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+const DAY = { day: "numeric", month: "short", year: "numeric" } as const;
+/** A date, in the reader's own time zone. The server doesn't know it, so the first draw says the UTC day (the same on both sides). */
+export function LocalDate({ iso }: { iso: string }) {
+  const [here, setHere] = useState(false);
+  useEffect(() => setHere(true), []);
+  return <time dateTime={iso}>{here ? new Date(iso).toLocaleDateString(undefined, DAY) : new Date(iso).toLocaleDateString("en-US", { ...DAY, timeZone: "UTC" })}</time>;
+}
 export const fmtBytes = (n: number) => (n >= 1_048_576 ? `${(n / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 /** Folders as an indented list for selects: "Product › Admin Portal". */
@@ -116,12 +122,12 @@ export function ItemDetails({
   const shot = item.kind === "screenshot";
   const facts: [string, React.ReactNode][] = [
     ["Type", shot ? `Screenshot of ${item.app?.name}` : item.capture ? "Saved from a capture" : "Uploaded or imported image"],
-    ["Added", `${fmtDate(item.addedAt)} by ${item.addedBy}`],
-    ...(shot ? ([["Image updated", `${fmtDate(item.updatedAt)} (version ${item.versions})`]] as [string, string][]) : []),
+    ["Added", <span key="a"><LocalDate iso={item.addedAt} /> by {item.addedBy}</span>],
+    ...(shot ? ([["Image updated", <span key="iu"><LocalDate iso={item.updatedAt} /> (version {item.versions})</span>]] as [string, React.ReactNode][]) : []),
     [
       shot ? "Last checked" : "Age",
       <span key="f" className={item.stale ? "font-semibold text-amber-800" : ""}>
-        {shot ? `${fmtDate(item.checkedAt)} (${ageLabel(item.ageDays)})` : ageLabel(item.ageDays)}
+        {shot ? <><LocalDate iso={item.checkedAt} /> ({ageLabel(item.ageDays)})</> : ageLabel(item.ageDays)}
         {item.stale && ` · stale (older than ${staleAfterDays} days)`}
       </span>,
     ],
@@ -224,7 +230,7 @@ export function ItemDetails({
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={v.src} alt={`Version ${v.version}`} className="aspect-video w-full object-cover object-top" loading="lazy" />
                     </a>
-                    v{v.version} · {fmtDate(v.at)}
+                    v{v.version} · <LocalDate iso={v.at} />
                     {v.diff !== null && ` · ${Math.round(v.diff * 1000) / 10}% changed`}
                   </li>
                 ))}

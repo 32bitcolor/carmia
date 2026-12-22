@@ -37,7 +37,7 @@ import { ageLabel, PAGE, SORTS, type FolderView, type LibraryFilters, type Libra
 import { CaptureDialog, RefreshAllButton, type RecipeView } from "../capture/CaptureTools";
 import { CrawlDialog } from "../capture/CrawlDialog";
 import { Modal } from "../library/Modal";
-import { fmtBytes, fmtDate, folderOptions, ItemDetails } from "./ItemDetails";
+import { fmtBytes, folderOptions, ItemDetails, LocalDate } from "./ItemDetails";
 import { keepOriginalImages, setKeepOriginalImages } from "@/lib/upload";
 
 export interface LibraryProps {
@@ -632,7 +632,7 @@ export function Library(p: LibraryProps) {
                     <span className="block space-y-0.5 px-3 py-2">
                       <span className="block truncate text-[13.5px] font-semibold">{it.name}</span>
                       <span className="block truncate text-[12px] text-ink-3">
-                        {it.kind === "screenshot" ? `${it.app?.name} · checked ${ageLabel(it.ageDays)}` : `Added ${fmtDate(it.addedAt)}`}
+                        {it.kind === "screenshot" ? `${it.app?.name} · checked ${ageLabel(it.ageDays)}` : <>Added <LocalDate iso={it.addedAt} /></>}
                       </span>
                       {it.labels.length > 0 && (
                         <span className="flex flex-wrap gap-1 pt-0.5">
@@ -691,7 +691,7 @@ export function Library(p: LibraryProps) {
                       </td>
                       <td className="px-3 py-2 text-ink-2">{it.folderId ? folderById.get(it.folderId)?.name : "—"}</td>
                       <td className="px-3 py-2 text-ink-2">{it.labels.join(", ") || "—"}</td>
-                      <td className="whitespace-nowrap px-3 py-2 text-ink-2">{fmtDate(it.addedAt)}</td>
+                      <td className="whitespace-nowrap px-3 py-2 text-ink-2"><LocalDate iso={it.addedAt} /></td>
                       <td className={`whitespace-nowrap px-3 py-2 ${it.stale ? "font-semibold text-amber-800" : "text-ink-2"}`}>
                         {it.kind === "screenshot" ? ageLabel(it.ageDays) : "—"}
                         {it.stale && " · stale"}

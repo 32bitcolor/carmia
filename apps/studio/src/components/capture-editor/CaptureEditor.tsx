@@ -976,11 +976,11 @@ function TopBar({
           <ImageDown size={15} aria-hidden="true" /> <span className="whitespace-nowrap max-2xl:hidden">Save as image</span>
         </button>
         <span className="mx-1 h-6 w-px bg-line" aria-hidden="true" />
-        <button type="button" className="btn-ghost h-8 border border-line px-3 max-lg:px-2" disabled={!edits || !!busy} onClick={onDiscard}>
+        <button type="button" className="btn-ghost h-8 border border-line px-3 max-lg:px-2" disabled={!edits || !!busy} onClick={onDiscard} aria-label="Discard changes">
           <span className="max-2xl:hidden">Discard changes</span>
           <span className="2xl:hidden">Discard</span>
         </button>
-        <button type="button" className="btn-primary h-8 px-3" disabled={!edits || !!busy} onClick={onPublish}>
+        <button type="button" className="btn-primary h-8 px-3" disabled={!edits || !!busy} onClick={onPublish} aria-label={edits ? `Publish changes (${edits})` : "Publish changes"}>
           {busy === "publish" ? <Loader2 size={14} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
           <span className="whitespace-nowrap max-2xl:hidden">Publish changes</span>
           <span className="2xl:hidden">Publish</span>
