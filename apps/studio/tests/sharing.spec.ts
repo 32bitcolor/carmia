@@ -184,7 +184,8 @@ test("private courses, sharing, team folders, organization visibility, shortcuts
   // 6. Shortcuts: Bo stars a course; it's in the Shortcuts tab and the sidebar.
   await bo.goto(`/?q=${encodeURIComponent(orgTitle)}`);
   await bo.getByRole("button", { name: `Add ${orgTitle} to shortcuts` }).click();
-  await expect(bo.getByRole("button", { name: `Remove ${orgTitle} from shortcuts` })).toBeVisible();
+  // The star is enabled again once the list has reloaded. Leaving before that makes WebKit drop the reload, and Next.js answers by opening this page again.
+  await expect(bo.getByRole("button", { name: `Remove ${orgTitle} from shortcuts` })).toBeEnabled();
   await bo.goto("/?tab=shortcuts");
   await expect(bo.getByRole("heading", { name: orgTitle })).toBeVisible();
   await expect(bo.getByRole("list", { name: "Shortcuts" }).getByRole("link", { name: orgTitle })).toBeVisible();
