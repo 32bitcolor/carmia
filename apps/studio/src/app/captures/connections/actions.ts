@@ -86,7 +86,7 @@ export async function deleteConnectionAction(form: FormData) {
   redirect("/captures/connections");
 }
 
-export async function checkConnectionAction(id: string): Promise<{ status: string; note: string; error?: string }> {
+export async function checkConnectionAction(id: string): Promise<{ status: string; note: string; autoSignedIn?: boolean; triedSavedSignIn?: boolean; error?: string }> {
   try {
     await editor();
     const r = await checkConnection(id);

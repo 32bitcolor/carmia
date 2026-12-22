@@ -203,7 +203,7 @@ export async function cancelLive(user: SessionUser, liveId: string): Promise<voi
 // ---- Session health ----------------------------------------------------------------------------------------
 
 /** Open the start page with the saved session: still signed in? Saves the refreshed session (sliding sessions stay alive). */
-export async function checkConnection(id: string, now = new Date()): Promise<{ status: ConnectionStatus; note: string }> {
+export async function checkConnection(id: string, now = new Date()): Promise<{ status: ConnectionStatus; note: string; autoSignedIn?: boolean; triedSavedSignIn?: boolean }> {
   const c = await prisma.appConnection.findUnique({ where: { id } });
   if (!c) throw new ConnectionError("That app connection no longer exists.");
   const session = open<Session>(c.session);
@@ -228,7 +228,7 @@ export async function checkConnection(id: string, now = new Date()): Promise<{ s
       const { audit } = await import("./audit");
       await audit({ id: null, name: "Carmia (saved sign-in)" }, "connection.auto-signed-in", { type: "connection", id, label: c.name });
     }
-    return { status: "connected", note: "" };
+    return { status: "connected", note: "", autoSignedIn: !!r.autoSignedIn };
   }
   let where = r.url;
   try {
@@ -238,7 +238,7 @@ export async function checkConnection(id: string, now = new Date()): Promise<{ s
   const note = `Signed out: the app showed a sign-in page (${where}).${credentials ? ` The saved sign-in didn't work${r.signInNote ? ` (${r.signInNote})` : ""}.` : ""}`.slice(0, 600);
   await prisma.appConnection.update({ where: { id }, data: { status: "expired", checkedAt: now, checkNote: note } });
   if (c.status !== "expired" || !c.remindedAt) await remindReconnect(id, now);
-  return { status: "expired", note };
+  return { status: "expired", note, triedSavedSignIn: !!credentials };
 }
 
 /** Tell whoever added the connection, and the owners, once per expiry. */

@@ -74,7 +74,7 @@ export function ConnectionForm({ connection }: { connection?: ConnectionFields }
   );
 }
 
-export function CheckNow({ id }: { id: string }) {
+export function CheckNow({ id, label = "Check now" }: { id: string; label?: string }) {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState("");
   return (
@@ -88,12 +88,21 @@ export function CheckNow({ id }: { id: string }) {
             setMsg("");
             const r = await checkConnectionAction(id);
             // The reason shows in the status above (the page refreshes); here, just the answer.
-            setMsg(r.error ?? (r.status === "connected" ? (r.note ? r.note : "Still signed in.") : "Signed out."));
+            setMsg(
+              r.error ??
+                (r.status === "connected"
+                  ? r.autoSignedIn
+                    ? "Signed in with the saved sign-in."
+                    : r.note || "Still signed in."
+                  : r.triedSavedSignIn
+                    ? "Signed out, and the saved sign-in didn't work (why is above)."
+                    : "Signed out."),
+            );
           })
         }
       >
         {pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-        {pending ? "Checking…" : "Check now"}
+        {pending ? "Checking…" : label}
       </button>
       <span role="status" className="text-[13px] text-ink-2">
         {msg}

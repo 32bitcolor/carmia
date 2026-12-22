@@ -104,7 +104,7 @@ describe("checkConnection", () => {
       expect(body.session).toEqual({ cookies: [{ name: "sid", value: "old" }], origins: [] });
       return { signedIn: true, url: "https://console.example.com/home", title: "Home", session: { cookies: [{ name: "sid", value: "new" }], origins: [] } };
     };
-    expect(await lib.checkConnection("c1")).toEqual({ status: "connected", note: "" });
+    expect(await lib.checkConnection("c1")).toEqual({ status: "connected", note: "", autoSignedIn: false });
     expect(open<{ cookies: { value: string }[] }>(state.conns[0]!.session)?.cookies[0]!.value).toBe("new");
     expect(notices).toEqual([]);
   });
@@ -189,7 +189,7 @@ describe("saved sign-in", () => {
     let sent: Record<string, unknown> = {};
     renderer = (_p, body) => ((sent = body), { signedIn: true, autoSignedIn: true, url: "https://console.example.com/home", title: "", session: { cookies: [{ name: "sid", value: "new" }], origins: [] } });
     state.conns[0]!.status = "expired";
-    expect(await lib.checkConnection("c1")).toEqual({ status: "connected", note: "" });
+    expect(await lib.checkConnection("c1")).toEqual({ status: "connected", note: "", autoSignedIn: true });
     expect(sent.credentials).toEqual({ username: "cap@acme.test", password: "s3cret-pass", totp: SECRET });
     expect(state.conns[0]!.autoSignedInAt).toBeInstanceOf(Date);
     expect(audits.at(-1)?.action).toBe("connection.auto-signed-in");

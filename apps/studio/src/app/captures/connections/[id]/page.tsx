@@ -52,7 +52,7 @@ export default async function ConnectionPage({ params, searchParams }: { params:
                 {st.label}
               </h2>
               <p className="text-[13px] text-ink-2">
-                {c.status === "new" && "Sign in once so Carmia's server browser can open this app."}
+                {c.status === "new" && (creds ? "A sign-in is saved: Carmia uses it the next time it checks, or now with the button." : "Sign in once so Carmia's server browser can open this app.")}
                 {c.status !== "new" && c.connectedAt && `Signed in ${timeAgo(c.connectedAt)}${by ? ` by ${by.name}` : c.autoSignedInAt && +c.autoSignedInAt === +c.connectedAt ? " by Carmia, with the saved sign-in" : ""}.`}
                 {c.checkedAt && ` Checked ${timeAgo(c.checkedAt)}.`}
                 {c.checkNote && ` ${c.checkNote}`}
@@ -63,7 +63,7 @@ export default async function ConnectionPage({ params, searchParams }: { params:
                 </p>
               )}
             </div>
-            {(c.status !== "new" || creds) && manage && <CheckNow id={c.id} />}
+            {(c.status !== "new" || creds) && manage && <CheckNow id={c.id} label={c.status === "new" ? "Sign in with saved sign-in" : "Check now"} />}
           </div>
           {manage ? (
             <LiveSignIn key={c.connectedAt?.toISOString() ?? "new"} connectionId={c.id} appName={c.name} autoStart={sp.connect === "1"} reconnect={c.status !== "new"} signedIn={c.status === "connected"} />

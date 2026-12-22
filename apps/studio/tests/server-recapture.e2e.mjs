@@ -284,7 +284,7 @@ try {
     await page.getByText("Saved. Use Check now to try it.").waitFor();
     check(true, "a sign-in is saved (username, password, authenticator link)");
     await page.getByRole("button", { name: "Check now" }).click();
-    await page.getByText("Signed out.", { exact: true }).waitFor({ timeout: 120_000 });
+    await page.getByText(/^Signed out, and the saved sign-in didn.t work/).waitFor({ timeout: 120_000 });
     await page.reload();
     check((await page.locator("main").textContent()).includes("The saved sign-in didn't work"), "a wrong saved password: the check says the saved sign-in didn't work");
 
@@ -293,7 +293,7 @@ try {
     await form.getByRole("button", { name: "Replace saved sign-in" }).click();
     await page.getByText("Saved. Use Check now to try it.").waitFor();
     await page.getByRole("button", { name: "Check now" }).click();
-    await page.getByText("Still signed in.", { exact: true }).waitFor({ timeout: 120_000 });
+    await page.getByText("Signed in with the saved sign-in.", { exact: true }).waitFor({ timeout: 120_000 });
     await page.reload();
     const text = await page.locator("main").textContent();
     check(text.includes("by Carmia, with the saved sign-in"), "Check now signs in by itself with the saved sign-in (password + authenticator code)");
