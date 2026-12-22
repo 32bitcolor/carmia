@@ -59,7 +59,7 @@ function toView(v: unknown, bools: Set<string>, path: string[] = []): unknown {
   return v;
 }
 
-const field = "h-9 w-full rounded-md border border-line bg-white px-2.5 text-[13px]";
+const field = "h-9 w-full rounded-md border border-control bg-white px-2.5 text-[13px]";
 
 function Choice({ label, value, options, onChange, disabled, id }: { label: string; value: string | undefined; options: [string, string][]; onChange: (v: string | undefined) => void; disabled?: boolean; id: string }) {
   return (

@@ -6,7 +6,7 @@ import { courseSharingAction, membersAction, setVisibilityAction, shareCourseAct
 import { Modal } from "./Modal";
 
 type Member = { id: string; name: string; email: string; role: string };
-const select = "h-9 rounded-lg border border-line bg-white px-2 text-[13px] text-ink-2 outline-none focus:border-accent focus:ring-4 focus:ring-accent/15 disabled:opacity-60";
+const select = "h-9 rounded-lg border border-control bg-white px-2 text-[13px] text-ink-2 outline-none focus:border-accent focus:ring-4 focus:ring-accent/15 disabled:opacity-60";
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 
 function Person({ name, email, children }: { name: string; email: string; children?: React.ReactNode }) {

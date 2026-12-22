@@ -174,7 +174,7 @@ function RefPanel({ kind, editor, refs, onDone }: { kind: "term" | "note"; edito
     editor.chain().focus().setTextSelection({ from, to }).setLink({ href: `#term:${id}` }).run();
     onDone();
   };
-  const field = "w-full rounded-md border border-line bg-white px-2 py-1.5 text-[13px] outline-none focus:border-accent";
+  const field = "w-full rounded-md border border-control bg-white px-2 py-1.5 text-[13px] outline-none focus:border-accent";
   return (
     <div className="absolute left-0 top-full z-10 mt-1.5 w-[300px] space-y-2 rounded-xl border border-line bg-white p-3 text-[13px] shadow-[0_10px_28px_-6px_rgb(16_18_24/0.25)]" onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onDone())}>
       <button type="button" className="flex items-center gap-1 text-[12px] text-ink-3 hover:text-ink" onClick={onDone}>

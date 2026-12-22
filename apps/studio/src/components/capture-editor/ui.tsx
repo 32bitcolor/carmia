@@ -111,7 +111,7 @@ export function Toggle({ checked, onChange, label, id, disabled }: { checked: bo
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition disabled:opacity-50 ${checked ? "bg-accent" : "bg-black/15"}`}
+      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition disabled:opacity-50 ${checked ? "bg-accent" : "bg-control"}`}
     >
       <span className={`inline-block size-4 rounded-full bg-white shadow transition-transform motion-reduce:transition-none ${checked ? "translate-x-[18px]" : "translate-x-0.5"}`} />
     </button>

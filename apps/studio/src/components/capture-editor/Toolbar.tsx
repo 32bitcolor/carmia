@@ -167,7 +167,7 @@ export function TextBar({ style, onStyle, onHtml, onDone }: { style: { size: num
     <div role="toolbar" aria-label="Text formatting" className={shell} onKeyDown={toolbarKeys}>
       <label className="flex items-center gap-1 pl-1 text-[12px] text-ink-3">
         <span className="sr-only">Font size</span>
-        <input type="number" min={6} max={200} value={Math.round(style.size)} onChange={(e) => e.target.value && onStyle("font-size", `${Number(e.target.value)}px`)} className="h-8 w-14 rounded-md border border-line px-1.5 text-[13px] text-ink outline-none focus:border-accent" aria-label="Font size in pixels" />
+        <input type="number" min={6} max={200} value={Math.round(style.size)} onChange={(e) => e.target.value && onStyle("font-size", `${Number(e.target.value)}px`)} className="h-8 w-14 rounded-md border border-control px-1.5 text-[13px] text-ink outline-none focus:border-accent" aria-label="Font size in pixels" />
         px
       </label>
       {sep}

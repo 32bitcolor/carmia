@@ -21,7 +21,7 @@ export function Field({ label, help, children }: { label: string; help?: string;
   );
 }
 
-export const input = "h-8 w-full rounded-md border border-line bg-white px-2.5 text-[13px] outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/15";
+export const input = "h-8 w-full rounded-md border border-control bg-white px-2.5 text-[13px] outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/15";
 
 /** An image: upload, stock search, URL, focal point, alt text. `bare` is for decorative backgrounds (no alt text or credit, and a Remove button). */
 export function MediaField({ value, path, ops, bare = false }: { value?: Record<string, unknown>; path: Path; ops: FormOps; bare?: boolean }) {
@@ -244,7 +244,7 @@ export function StorylineField({ value, path, ops }: { value?: Record<string, un
 export function CodeField({ label, help, value, path, ops, rows }: { label: string; help?: string; value?: string; path: Path; ops: FormOps; rows: number }) {
   return (
     <Field label={label} help={help}>
-      <textarea aria-label={label} spellCheck={false} rows={rows} className="w-full resize-y rounded-md border border-line bg-[#fbfbfc] px-2.5 py-2 font-mono text-[12.5px] leading-relaxed outline-none focus:border-accent focus:ring-2 focus:ring-accent/15" value={value ?? ""} onChange={(e) => ops.set(path, e.target.value)} />
+      <textarea aria-label={label} spellCheck={false} rows={rows} className="w-full resize-y rounded-md border border-control bg-[#fbfbfc] px-2.5 py-2 font-mono text-[12.5px] leading-relaxed outline-none focus:border-accent focus:ring-2 focus:ring-accent/15" value={value ?? ""} onChange={(e) => ops.set(path, e.target.value)} />
     </Field>
   );
 }

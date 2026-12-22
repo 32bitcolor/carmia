@@ -20,7 +20,7 @@ const FIELDS: { key: keyof BlockDefault; label: string; options: [string, string
 ];
 
 const TYPES = (Object.keys(BLOCK_CATALOG) as BlockType[]).sort((a, b) => BLOCK_CATALOG[a].label.localeCompare(BLOCK_CATALOG[b].label));
-const select = "h-8 w-full rounded-md border border-line bg-white px-2 text-[12.5px]";
+const select = "h-8 w-full rounded-md border border-control bg-white px-2 text-[12.5px]";
 
 function summary(type: string, d: BlockDefault) {
   const v = d.variant ? (BLOCK_CATALOG[type as BlockType]?.variants[d.variant] ?? d.variant) : null;

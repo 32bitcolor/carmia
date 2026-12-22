@@ -388,7 +388,7 @@ export function ScenarioMap({ block, ops, readOnly, onClose }: { block: BlockOf<
                 <>
                   <label className="block text-[12px] font-semibold text-ink-2">
                     Scene
-                    <select className="mt-1 h-8 w-full rounded-md border border-line bg-white px-2 text-[13px]" value={selected ?? ""} onChange={(e) => setSelected(e.target.value || null)}>
+                    <select className="mt-1 h-8 w-full rounded-md border border-control bg-white px-2 text-[13px]" value={selected ?? ""} onChange={(e) => setSelected(e.target.value || null)}>
                       <option value="">Choose a scene…</option>
                       {refs.scenes.map((s) => (
                         <option key={s.id} value={s.id}>

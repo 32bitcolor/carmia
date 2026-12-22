@@ -155,7 +155,7 @@ export function PasswordSignInSwitch({ ownersOnly, ssoOn }: { ownersOnly: boolea
             });
           }}
         />
-        <span aria-hidden className={`relative mt-1 h-5 w-9 shrink-0 rounded-full transition peer-focus-visible:ring-4 peer-focus-visible:ring-accent/25 peer-disabled:opacity-50 ${on ? "bg-accent" : "bg-black/20"}`}>
+        <span aria-hidden className={`relative mt-1 h-5 w-9 shrink-0 rounded-full transition peer-focus-visible:ring-4 peer-focus-visible:ring-accent/25 peer-disabled:opacity-50 ${on ? "bg-accent" : "bg-control"}`}>
           <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-[left] ${on ? "left-[18px]" : "left-0.5"}`} />
         </span>
       </label>

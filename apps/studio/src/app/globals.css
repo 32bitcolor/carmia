@@ -9,6 +9,8 @@
   --color-ink-2: #3c4049;
   --color-ink-3: #5c616b;
   --color-line: #e6e7ea;
+  /* Outlines of form fields and switched-off switches: 3:1 on the panel and the canvas (WCAG 1.4.11). */
+  --color-control: #83878f;
   --color-panel: #ffffff;
   --color-canvas: #f4f4f6;
   --color-accent: #1a7a72;
@@ -28,7 +30,7 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
   @apply btn text-ink-2 hover:bg-black/5;
 }
 @utility field {
-  @apply h-10 w-full rounded-lg border border-line bg-white px-3 text-sm outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/15;
+  @apply h-10 w-full rounded-lg border border-control bg-white px-3 text-sm outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/15;
 }
 @utility label {
   @apply mb-1.5 block text-[13px] font-semibold text-ink-2;

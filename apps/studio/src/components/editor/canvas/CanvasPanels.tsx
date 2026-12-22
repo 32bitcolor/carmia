@@ -59,7 +59,7 @@ export function DeviceLayoutBar({ content, device, hasLayout, readOnly, ops, mak
             <label className="ml-auto flex items-center gap-1.5 text-[12px] font-semibold text-ink-3">
               Shape
               <select
-                className="h-7 rounded-md border border-line bg-white px-1.5 text-[12.5px] text-ink"
+                className="h-7 rounded-md border border-control bg-white px-1.5 text-[12.5px] text-ink"
                 value={content.devices?.[device]?.aspect}
                 disabled={readOnly}
                 onChange={(e) => ops.set(["content", "devices", device, "aspect"], e.target.value)}
@@ -180,7 +180,7 @@ export function ElementPanel({
                 step={0.5}
                 min={k === "w" || k === "h" ? 1 : 0}
                 max={100}
-                className="mt-0.5 h-8 w-full rounded-md border border-line bg-white px-1.5 text-[13px] text-ink"
+                className="mt-0.5 h-8 w-full rounded-md border border-control bg-white px-1.5 text-[13px] text-ink"
                 value={tidy(frameOf(el)[k])}
                 onChange={(e) => e.target.value !== "" && setFrame(el.id, { ...frameOf(el), [k]: clamp(Number(e.target.value), k === "w" || k === "h" ? 1 : 0, 100) })}
               />

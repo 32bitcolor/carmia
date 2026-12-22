@@ -32,6 +32,10 @@ describe("contrast contract", () => {
               const c = contrast(fg, v.bg);
               if (c < min) failures.push(`${primary} ${s}.${name} ${c.toFixed(2)} < ${min}`);
             }
+            for (const on of ["bg", "hover"] as const) {
+              const c = contrast(v.control, v[on]);
+              if (c < 3) failures.push(`${primary} ${s}.control on ${on} ${c.toFixed(2)} < 3`);
+            }
             const cf = contrast(v.fillFg, v.fill);
             if (cf < 4.5) failures.push(`${primary} ${s}.fillFg on fill ${cf.toFixed(2)}`);
           }
@@ -71,6 +75,7 @@ describe("custom block backgrounds", () => {
           if (contrast(fg, bg) < min) failures.push(`${mode} ${bg} ${name} ${contrast(fg, bg).toFixed(2)}`);
         }
         if (contrast(v.fillFg, v.fill) < 4.5) failures.push(`${mode} ${bg} fillFg`);
+        for (const on of ["bg", "hover"] as const) if (contrast(v.control, v[on]) < 3) failures.push(`${mode} ${bg} control on ${on} ${contrast(v.control, v[on]).toFixed(2)}`);
       }
     }
     expect(failures).toEqual([]);

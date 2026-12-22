@@ -68,7 +68,7 @@ function PaddingControl({ side, value, onChange }: { side: "Top" | "Bottom"; val
       {custom && (
         <div className="flex items-center gap-2">
           <input type="range" min={0} max={200} step={10} value={value} aria-label={`${side} padding in pixels`} className="flex-1 accent-[var(--color-accent)]" onChange={(e) => onChange(+e.target.value)} />
-          <input type="number" min={0} max={200} step={10} value={value} aria-label={`${side} padding, pixels`} className="h-7 w-16 rounded-md border border-line bg-white px-1.5 text-[12.5px] tabular-nums" onChange={(e) => onChange(Math.max(0, Math.min(200, Math.round(+e.target.value || 0))))} />
+          <input type="number" min={0} max={200} step={10} value={value} aria-label={`${side} padding, pixels`} className="h-7 w-16 rounded-md border border-control bg-white px-1.5 text-[12.5px] tabular-nums" onChange={(e) => onChange(Math.max(0, Math.min(200, Math.round(+e.target.value || 0))))} />
           <span className="text-[12px] text-ink-3">px</span>
         </div>
       )}
@@ -303,7 +303,7 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onO
             <Section title="Motion">
               <label className="block space-y-1.5">
                 <span className="text-[12px] font-semibold text-ink-2">Entrance</span>
-                <select className="h-8 w-full rounded-md border border-line bg-white px-2 text-[13px]" value={s.entrance} onChange={(e) => ops.set(["style", "entrance"], e.target.value)}>
+                <select className="h-8 w-full rounded-md border border-control bg-white px-2 text-[13px]" value={s.entrance} onChange={(e) => ops.set(["style", "entrance"], e.target.value)}>
                   {ENTRANCES.map((o) => (
                     <option key={o} value={o}>
                       {o === "auto" ? "Auto (theme default)" : o.replace("-", " ")}
@@ -314,7 +314,7 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onO
               {meta.hasItems && (
                 <label className="block space-y-1.5">
                   <span className="text-[12px] font-semibold text-ink-2">Items enter</span>
-                  <select className="h-8 w-full rounded-md border border-line bg-white px-2 text-[13px]" value={s.stagger} onChange={(e) => ops.set(["style", "stagger"], e.target.value)}>
+                  <select className="h-8 w-full rounded-md border border-control bg-white px-2 text-[13px]" value={s.stagger} onChange={(e) => ops.set(["style", "stagger"], e.target.value)}>
                     <option value="auto">Auto</option>
                     <option value="none">Together</option>
                     <option value="sequence">One after another</option>

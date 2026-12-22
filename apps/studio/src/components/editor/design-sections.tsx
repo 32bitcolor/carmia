@@ -34,7 +34,7 @@ export function Toggle({ label, help, on, onChange, disabled }: { label: string;
         {help && <span className="block text-[12px] leading-snug text-ink-3">{help}</span>}
       </span>
       <input type="checkbox" role="switch" className="peer sr-only" checked={on} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-      <span aria-hidden className={`relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition peer-focus-visible:ring-4 peer-focus-visible:ring-accent/25 ${on ? "bg-accent" : "bg-black/20"}`}>
+      <span aria-hidden className={`relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition peer-focus-visible:ring-4 peer-focus-visible:ring-accent/25 ${on ? "bg-accent" : "bg-control"}`}>
         <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-[left] ${on ? "left-[18px]" : "left-0.5"}`} />
       </span>
     </label>
@@ -410,7 +410,7 @@ export function AuthorSettings({ d }: { d: Design }) {
       <label className="block space-y-1.5">
         <span className="text-[12px] font-semibold text-ink-2">Name</span>
         <input
-          className="h-8 w-full rounded-md border border-line bg-white px-2 text-[13px]"
+          className="h-8 w-full rounded-md border border-control bg-white px-2 text-[13px]"
           value={course.author?.name ?? ""}
           placeholder="Shown on the cover and lesson headers when turned on"
           onChange={(e) => at(["author"], e.target.value.trim() ? { ...(course.author ?? {}), name: e.target.value } : undefined)}
@@ -427,7 +427,7 @@ export function AuthorSettings({ d }: { d: Design }) {
               <div className="flex items-center gap-1.5">
                 <input
                   aria-label={`Author ${i + 2} name`}
-                  className="h-8 min-w-0 flex-1 rounded-md border border-line bg-white px-2 text-[13px]"
+                  className="h-8 min-w-0 flex-1 rounded-md border border-control bg-white px-2 text-[13px]"
                   value={a.name}
                   onChange={(e) => at(["authors"], course.authors.map((x) => (x.id === a.id ? { ...x, name: e.target.value } : x)))}
                 />
@@ -474,7 +474,7 @@ export function FontSettings({ d }: { d: Design }) {
       <label className={`block space-y-1.5 ${fontsLocked ? "opacity-50" : ""}`}>
         <span className="text-[12px] font-semibold text-ink-2">Interface font</span>
         <input
-          className="h-8 w-full rounded-md border border-line bg-white px-2 text-[13px]"
+          className="h-8 w-full rounded-md border border-control bg-white px-2 text-[13px]"
           value={course.theme.brand.uiFont ?? ""}
           disabled={fontsLocked}
           placeholder={`Body font (${theme.fonts.body.family})`}

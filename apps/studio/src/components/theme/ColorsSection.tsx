@@ -20,7 +20,7 @@ export function HexInput({ label, value, onCommit, disabled, placeholder = "#rrg
     else setText(value ?? "");
   };
   return (
-    <input aria-label={label} disabled={disabled} className="h-8 w-[96px] rounded-md border border-line bg-white px-2 font-mono text-[12.5px] uppercase outline-none focus:border-accent focus:ring-2 focus:ring-accent/15" value={text} placeholder={placeholder} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} />
+    <input aria-label={label} disabled={disabled} className="h-8 w-[96px] rounded-md border border-control bg-white px-2 font-mono text-[12.5px] uppercase outline-none focus:border-accent focus:ring-2 focus:ring-accent/15" value={text} placeholder={placeholder} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} />
   );
 }
 

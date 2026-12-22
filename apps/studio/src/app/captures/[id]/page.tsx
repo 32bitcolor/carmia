@@ -90,7 +90,7 @@ export default async function CollectionPage({
                     id="col-name"
                     name="name"
                     defaultValue={col.name}
-                    className="-ml-1.5 w-full min-w-0 rounded-md border border-transparent px-1.5 text-[28px] font-bold tracking-tight hover:border-line focus:border-line"
+                    className="-ml-1.5 w-full min-w-0 rounded-md border border-transparent px-1.5 text-[28px] font-bold tracking-tight hover:border-control focus:border-control"
                   />
                   <button className="btn-ghost h-8 border border-line px-2.5 text-[13px]">
                     Rename

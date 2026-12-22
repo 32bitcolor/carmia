@@ -82,7 +82,7 @@ export function NarrationField({ courseId, narration, content, ops }: { courseId
             <span className="text-[12px] font-semibold text-ink-2">Transcript</span>
             <textarea
               rows={4}
-              className="w-full rounded-md border border-line bg-white px-2 py-1.5 text-[13px] leading-snug"
+              className="w-full rounded-md border border-control bg-white px-2 py-1.5 text-[13px] leading-snug"
               placeholder="What the narration says. Learners who can't hear it read this."
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
@@ -244,12 +244,12 @@ function AiVoice({ courseId, voices, script, onDone, onCancel }: { courseId: str
     <div className="space-y-2 rounded-lg border border-line p-2.5">
       <label className="block space-y-1">
         <span className="text-[12px] font-semibold text-ink-2">Script</span>
-        <textarea rows={5} className="w-full rounded-md border border-line bg-white px-2 py-1.5 text-[13px] leading-snug" value={text} onChange={(e) => setText(e.target.value)} />
+        <textarea rows={5} className="w-full rounded-md border border-control bg-white px-2 py-1.5 text-[13px] leading-snug" value={text} onChange={(e) => setText(e.target.value)} />
         <span className="block text-[11.5px] text-ink-3">It becomes the transcript too. {text.length.toLocaleString()} / 4,000 characters.</span>
       </label>
       <label className="block space-y-1">
         <span className="text-[12px] font-semibold text-ink-2">Voice</span>
-        <select aria-label="Voice" className="h-8 w-full rounded-md border border-line bg-white px-2 text-[13px] capitalize" value={voice} onChange={(e) => setVoice(e.target.value)}>
+        <select aria-label="Voice" className="h-8 w-full rounded-md border border-control bg-white px-2 text-[13px] capitalize" value={voice} onChange={(e) => setVoice(e.target.value)}>
           {voices.map((v) => (
             <option key={v} value={v}>
               {v}

@@ -375,7 +375,7 @@ export function KitEditor({ id, initial, version: v0, isDefault, canEdit, isOwne
                   else setError(r.error);
                 }}
               />
-              <span aria-hidden className={`relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition peer-focus-visible:ring-4 peer-focus-visible:ring-accent/25 ${def ? "bg-accent" : "bg-black/20"}`}>
+              <span aria-hidden className={`relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition peer-focus-visible:ring-4 peer-focus-visible:ring-accent/25 ${def ? "bg-accent" : "bg-control"}`}>
                 <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-[left] ${def ? "left-[18px]" : "left-0.5"}`} />
               </span>
             </label>
@@ -487,7 +487,7 @@ function ColorRow({ role, value, check, disabled, onChange, onRemove }: { role: 
       </div>
       <input
         aria-label={`${role.label} hex`}
-        className="h-8 w-[92px] rounded-md border border-line px-2 font-mono text-[12.5px] uppercase outline-none focus:border-accent"
+        className="h-8 w-[92px] rounded-md border border-control px-2 font-mono text-[12.5px] uppercase outline-none focus:border-accent"
         value={text}
         placeholder="none"
         disabled={disabled}
@@ -686,8 +686,8 @@ function PaletteEditor({ palette, disabled, onChange }: { palette: BrandKit["col
             <span className="sr-only">New palette color</span>
             <input type="color" className="absolute inset-0 cursor-pointer opacity-0" value={normalizeColor(hex) ?? "#2f5bea"} onChange={(e) => setHex(e.target.value)} />
           </label>
-          <input aria-label="New palette color hex" className="h-8 w-[92px] rounded-md border border-line px-2 font-mono text-[12.5px] uppercase outline-none focus:border-accent" value={hex} onChange={(e) => setHex(e.target.value)} />
-          <input aria-label="New palette color name" className="h-8 min-w-0 flex-1 rounded-md border border-line px-2 text-[13px] outline-none focus:border-accent" placeholder="Name (optional)" value={name} onChange={(e) => setName(e.target.value.slice(0, 40))} onKeyDown={(e) => e.key === "Enter" && add()} />
+          <input aria-label="New palette color hex" className="h-8 w-[92px] rounded-md border border-control px-2 font-mono text-[12.5px] uppercase outline-none focus:border-accent" value={hex} onChange={(e) => setHex(e.target.value)} />
+          <input aria-label="New palette color name" className="h-8 min-w-0 flex-1 rounded-md border border-control px-2 text-[13px] outline-none focus:border-accent" placeholder="Name (optional)" value={name} onChange={(e) => setName(e.target.value.slice(0, 40))} onKeyDown={(e) => e.key === "Enter" && add()} />
           <button type="button" className="btn-ghost h-8 border border-line px-2.5 text-[12.5px]" onClick={add}>
             <Plus size={14} /> Add
           </button>

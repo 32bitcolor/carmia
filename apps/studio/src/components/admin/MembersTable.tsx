@@ -50,7 +50,7 @@ export function MembersTable({ members, meId }: { members: MemberRow[]; meId: st
         <label className="sr-only" htmlFor="m-filter">
           Show
         </label>
-        <select id="m-filter" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} className="h-9 rounded-lg border border-line bg-white px-2 text-sm">
+        <select id="m-filter" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} className="h-9 rounded-lg border border-control bg-white px-2 text-sm">
           <option value="all">Everyone ({members.length})</option>
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>
@@ -144,7 +144,7 @@ function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; othe
         <td className="px-4 py-3">
           <form action={changeRoleAction} className="flex items-center gap-1.5">
             <input type="hidden" name="id" value={m.id} />
-            <select name="role" defaultValue={m.role} aria-label={`Role for ${m.name}`} className="h-8 rounded-md border border-line bg-white px-2 text-[13px] " title={ROLE_HELP[m.role]} onChange={(e) => e.currentTarget.form?.requestSubmit()}>
+            <select name="role" defaultValue={m.role} aria-label={`Role for ${m.name}`} className="h-8 rounded-md border border-control bg-white px-2 text-[13px] " title={ROLE_HELP[m.role]} onChange={(e) => e.currentTarget.form?.requestSubmit()}>
               {ROLES.map((r) => (
                 <option key={r} value={r}>
                   {roleLabel(r)}

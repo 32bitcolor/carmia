@@ -7,7 +7,7 @@ import { createFolderAction, deleteFolderAction, folderSharingAction, membersAct
 import { Modal } from "./Modal";
 
 type Level = "EDIT" | "VIEW";
-const select = "h-9 rounded-lg border border-line bg-white px-2 text-[13px] text-ink-2 outline-none focus:border-accent focus:ring-4 focus:ring-accent/15 disabled:opacity-60";
+const select = "h-9 rounded-lg border border-control bg-white px-2 text-[13px] text-ink-2 outline-none focus:border-accent focus:ring-4 focus:ring-accent/15 disabled:opacity-60";
 const Err = ({ text }: { text: string }) =>
   text ? (
     <p className="mt-3 text-[13px] text-red-700" role="alert">

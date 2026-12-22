@@ -313,7 +313,7 @@ function Node({ schema, value, path, ops, name, required }: { schema: JsonSchema
   if (isRich(schema))
     return (
       <Field label={label} help={hint(schema)}>
-        <RichField compact label={label} html={(value as string) ?? ""} onChange={(h) => ops.set(path, h || undefined)} className="rounded-md border border-line bg-white px-2.5 py-1.5 text-[13px] focus-within:border-accent" />
+        <RichField compact label={label} html={(value as string) ?? ""} onChange={(h) => ops.set(path, h || undefined)} className="rounded-md border border-control bg-white px-2.5 py-1.5 text-[13px] focus-within:border-accent" />
       </Field>
     );
   if (schema.enum)

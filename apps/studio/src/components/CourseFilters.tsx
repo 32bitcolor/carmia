@@ -37,7 +37,7 @@ export function CourseFilters({ members }: { members: { id: string; name: string
   }, [q]);
 
   const view = params.get("view") === "list" ? "list" : "grid";
-  const select = "h-9 rounded-lg border border-line bg-white px-2.5 text-[13px] text-ink-2 outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/15";
+  const select = "h-9 rounded-lg border border-control bg-white px-2.5 text-[13px] text-ink-2 outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/15";
   const filtered = !!(params.get("q") || params.get("owner") || params.get("status") || params.get("type"));
 
   return (
@@ -56,7 +56,7 @@ export function CourseFilters({ members }: { members: { id: string; name: string
           }}
           placeholder="Search courses"
           aria-label="Search courses by title, description or lesson"
-          className="h-9 w-full rounded-lg border border-line bg-white pl-9 pr-8 text-[13.5px] outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/15"
+          className="h-9 w-full rounded-lg border border-control bg-white pl-9 pr-8 text-[13.5px] outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/15"
         />
         {pending && <Loader2 size={14} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-ink-3" aria-label="Searching" />}
       </div>

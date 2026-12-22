@@ -109,7 +109,7 @@ export function StockPicker({ initialQuery = "", onPick, onClose }: { initialQue
           <Search size={18} className="text-ink-3" />
           <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search millions of free images…" aria-label="Search images" className="h-9 flex-1 bg-transparent text-[15px] outline-none" />
           {loading && <Loader2 size={16} className="animate-spin text-ink-3" />}
-          <select aria-label="Image source" value={source} onChange={(e) => setSource(e.target.value as typeof source)} className="h-8 rounded-md border border-line bg-white px-2 text-[13px] text-ink-2">
+          <select aria-label="Image source" value={source} onChange={(e) => setSource(e.target.value as typeof source)} className="h-8 rounded-md border border-control bg-white px-2 text-[13px] text-ink-2">
             <option value="auto">All open libraries</option>
             <option value="openverse">Openverse</option>
             <option value="commons">Wikimedia Commons</option>

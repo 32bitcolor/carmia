@@ -30,7 +30,7 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
           inputMode="text"
           aria-describedby={wrong ? "code-error" : undefined}
           aria-invalid={wrong || undefined}
-          className="h-14 w-full min-w-0 rounded-lg border border-line bg-white px-4 text-center font-mono text-[26px] tracking-[0.3em] uppercase"
+          className="h-14 w-full min-w-0 rounded-lg border border-control bg-white px-4 text-center font-mono text-[26px] tracking-[0.3em] uppercase"
         />
         {wrong && (
           <p id="code-error" role="alert" className="text-[14px] text-red-700">

@@ -247,7 +247,7 @@ function FamilyCard({ family, canManage, onChange }: { family: LibraryFamily; ca
         <label className="sr-only" htmlFor={`sample-${family.id}`}>
           Sample text for {family.name}
         </label>
-        <input id={`sample-${family.id}`} className="h-8 w-full rounded-md border border-transparent px-2 text-[13px] text-ink-3 hover:border-line focus:border-accent focus:outline-none" value={sample} onChange={(e) => setSample(e.target.value.slice(0, 120))} />
+        <input id={`sample-${family.id}`} className="h-8 w-full rounded-md border border-transparent px-2 text-[13px] text-ink-3 hover:border-control focus:border-accent focus:outline-none" value={sample} onChange={(e) => setSample(e.target.value.slice(0, 120))} />
       </div>
       <ul className="divide-y divide-line px-5 pb-2" aria-label={`${family.name} styles`}>
         {family.faces.map((x) => {

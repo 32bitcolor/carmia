@@ -72,7 +72,7 @@ export function SnapshotsDialog({ courseId, readOnly, onClose }: { courseId: str
           >
             <label className="min-w-0 flex-1">
               <span className="mb-1 block text-[13px] font-semibold text-ink-2">Name this version</span>
-              <input ref={first} className="h-9 w-full rounded-lg border border-line px-3 text-[14px] outline-none focus-visible:ring-2 focus-visible:ring-accent" placeholder="e.g. Sent for SME review" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
+              <input ref={first} className="h-9 w-full rounded-lg border border-control px-3 text-[14px] outline-none focus-visible:ring-2 focus-visible:ring-accent" placeholder="e.g. Sent for SME review" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
             </label>
             <button className="btn-primary h-9" disabled={busy !== null}>
               Save snapshot

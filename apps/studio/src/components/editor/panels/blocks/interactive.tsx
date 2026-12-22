@@ -110,7 +110,7 @@ export function chart() {
     ops.array(["content", "labels"], { remove: r });
     c.series.forEach((s, j) => r < s.values.length && ops.array(["content", "series", j, "values"], { remove: r }));
   };
-  const cell = "h-8 w-full min-w-0 rounded-md border border-transparent bg-transparent px-2 text-[13px] outline-none hover:border-line focus:border-accent focus:bg-white";
+  const cell = "h-8 w-full min-w-0 rounded-md border border-transparent bg-transparent px-2 text-[13px] outline-none hover:border-control focus:border-accent focus:bg-white";
   return (
     <>
       <Section>

@@ -11,7 +11,10 @@ export interface SurfaceTokens {
   fg: string;
   fgHeading: string;
   fgMuted: string;
+  /** Decorative lines: card edges, dividers. Too light to mark a control. */
   border: string;
+  /** Outline or track of a control (text box, answer circle, switch): 3:1 on this surface and on its hover wash (WCAG 1.4.11). */
+  control: string;
   /** Interactive color (links, icons, controls) legible on this surface. */
   accent: string;
   /** Solid fill for primary buttons / selected states on this surface. */
@@ -55,6 +58,15 @@ export interface ThemeTokens {
   motion: MotionTokens;
   /** Every place the solver had to move a color to meet contrast. */
   adjustments: string[];
+}
+
+/** The quietest step from the surface toward its text color that still marks a control, there and on the hover wash. */
+function controlLine(bg: string, hover: string, fg: string): string {
+  for (let t = 0.3; t < 1; t += 0.02) {
+    const c = mix(bg, fg, t);
+    if (contrast(c, bg) >= 3.1 && contrast(c, hover) >= 3.1) return c;
+  }
+  return fg;
 }
 
 const RADIUS: Record<Shape, ThemeTokens["radius"]> = {
@@ -146,6 +158,7 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}, backgrounds:
       solve({ mode: "oklch", l: dark ? 0.78 : 0.5, c: 0.15, h }, bg, min).hex;
     // Built directly at the semantic hue: mixing with a tinted bg in OKLCH would drift the hue.
     const bgL = toOklch(bg).l;
+    const hover = mix(bg, accentHex, dark ? 0.14 : 0.07);
     const semBg = (h: number) => toHex({ mode: "oklch", l: dark ? Math.min(bgL + 0.08, 0.32) : Math.max(bgL - 0.04, 0.93), c: dark ? 0.05 : 0.045, h });
     return {
       bg,
@@ -153,10 +166,11 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}, backgrounds:
       fgHeading,
       fgMuted,
       border: mix(bg, fg, dark ? 0.2 : 0.13),
+      control: controlLine(bg, hover, fg),
       accent: accentHex,
       fill,
       fillFg,
-      hover: mix(bg, accentHex, dark ? 0.14 : 0.07),
+      hover,
       focus: track(`${name}.focus`, solve(opts.accentSeed, bg, 3)),
       success: sem(SEMANTIC_HUES.success, 4.5),
       danger: sem(SEMANTIC_HUES.danger, 4.5),

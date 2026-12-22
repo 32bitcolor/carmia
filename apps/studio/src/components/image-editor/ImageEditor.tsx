@@ -377,7 +377,7 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
                 {colors.map((c) => (
                   <button key={c} type="button" onClick={() => setColor(c)} aria-label={`Color ${c}`} aria-pressed={color === c} title={c} className={`size-6 rounded-full ring-1 ring-black/15 ${color === c ? "outline-2 outline-offset-2 outline-accent" : ""}`} style={{ background: c }} />
                 ))}
-                <input type="color" aria-label="Another color" title="Another color" value={color} onChange={(e) => setColor(e.target.value)} className="size-7 cursor-pointer rounded border border-line bg-white p-0.5" />
+                <input type="color" aria-label="Another color" title="Another color" value={color} onChange={(e) => setColor(e.target.value)} className="size-7 cursor-pointer rounded border border-control bg-white p-0.5" />
               </div>
             )}
             {showWeight && <Steps label="Thickness" values={WEIGHTS} value={weight} names={["Thin", "Medium", "Thick", "Extra thick"]} onChange={setWeight} draw={(v) => <span className="block w-4 rounded-full bg-current" style={{ height: 1 + v * 2.2 }} />} />}
