@@ -79,13 +79,19 @@ export async function switchableOrgs(user: Pick<SessionUser, "id" | "ssoOrgId">)
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** Whether this account asks for a second step after the password. (Here, not in two-factor.ts, so startSession can hold the line itself.) */
+export async function hasSecondStep(userId: string): Promise<boolean> {
+  const [apps, keys] = await Promise.all([rootPrisma.totpFactor.count({ where: { userId, confirmedAt: { not: null } } }), rootPrisma.passkey.count({ where: { userId } })]);
+  return apps + keys > 0;
+}
+
 /**
  * Start a session for this browser: a Session row (listable, revocable) whose id the cookie carries.
  * It works in the given organization (or the best one for this person); returns the organization, or null if they can't enter any.
  */
 export async function startSession(userId: string, opts: { orgId?: string | null; ssoOrgId?: string | null; mfa?: boolean } = {}): Promise<string | null> {
   // Every way in ends here, so a sign-in path that forgets the second step fails instead of skipping it.
-  if (!opts.ssoOrgId && !opts.mfa && (await rootPrisma.totpFactor.count({ where: { userId, confirmedAt: { not: null } } })) > 0) throw new Error("This account needs its second step to sign in.");
+  if (!opts.ssoOrgId && !opts.mfa && (await hasSecondStep(userId))) throw new Error("This account needs its second step to sign in.");
   const orgId = await pickOrg(userId, { prefer: opts.orgId, ssoOrgId: opts.ssoOrgId });
   if (!orgId) return null;
   const days = Math.max(1, (await orgSettingsFor(orgId)).sessionDays);

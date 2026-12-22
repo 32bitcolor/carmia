@@ -17,7 +17,7 @@ const SCRIPTS = [
   "studio-editor", "studio-collab", "authors-menu", "canvas", "drop-media", "format-presets", "import", "parity",
   "quiz", "questions-t2", "question-results", "scenario", "story", "storyline", "storyline-tracking", "translations", "multilang", "glossaries", "suggestions",
   "source-content", "review", "review-requests", "share-links", "live", "deck", "deck-editor", "deck-checkpoints", "admin",
-  "password-reset", "two-factor", "sso", "block-clipboard", "server-recapture", "capture-wysiwyg", "image-editor",
+  "password-reset", "two-factor", "passkeys", "sso", "block-clipboard", "server-recapture", "capture-wysiwyg", "image-editor",
 ];
 const LIMIT_MS = 10 * 60_000;
 

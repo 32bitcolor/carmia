@@ -8,7 +8,7 @@ import { soleOrg } from "./org";
 /** Things owners can see in the audit log. */
 export type AuditAction =
   | "auth.sign-in" | "auth.sign-in-failed" | "auth.locked" | "auth.sign-out" | "auth.password-changed" | "auth.password-reset-requested" | "auth.password-reset" | "auth.sessions-revoked"
-  | "auth.second-step-failed" | "auth.second-step-locked" | "two-factor.on" | "two-factor.off" | "two-factor.app-replaced" | "two-factor.recovery-codes"
+  | "auth.second-step-failed" | "auth.second-step-locked" | "two-factor.on" | "two-factor.off" | "two-factor.app-added" | "two-factor.app-removed" | "two-factor.passkey-added" | "two-factor.passkey-removed" | "two-factor.app-replaced" | "two-factor.recovery-codes"
   | "member.added" | "member.role-changed" | "member.suspended" | "member.reactivated" | "member.password-reset" | "member.removed" | "member.updated"
   | "course.created" | "course.deleted" | "course.transferred" | "course.exported" | "course.translated" | "course.imported"
   | "course.snapshot" | "course.snapshot-restored"
@@ -78,6 +78,10 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "auth.second-step-locked": "Two-factor stopped (too many wrong codes after the right password)",
   "two-factor.on": "Turned on two-factor sign-in",
   "two-factor.off": "Turned off two-factor sign-in",
+  "two-factor.app-added": "Added an authenticator app",
+  "two-factor.app-removed": "Removed the authenticator app",
+  "two-factor.passkey-added": "Added a passkey",
+  "two-factor.passkey-removed": "Removed a passkey",
   "two-factor.app-replaced": "Changed the authenticator app",
   "two-factor.recovery-codes": "Made new recovery codes",
   "member.added": "Added a member",

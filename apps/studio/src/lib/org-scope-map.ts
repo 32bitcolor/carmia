@@ -53,6 +53,8 @@ export const ORG_SCOPE: Record<Prisma.ModelName, Scope> = {
   RecoveryCode: "global",
   SignInChallenge: "global", // before there's a session, so before there's an organization
   CodeAttempt: "global",
+  Passkey: "global",
+  PasskeyChallenge: "global",
   FileReview: "org",
   FileReviewVersion: "org",
   FileComment: "org",

@@ -1,4 +1,5 @@
 import { Download, Monitor } from "lucide-react";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { NotificationPrefsForm, PreferencesForm, ProfileForm } from "@/components/account/AccountForms";
@@ -11,7 +12,7 @@ import { timeAgo } from "@/lib/format";
 import { emailConfigured } from "@/lib/notify";
 import { orgSettings } from "@/lib/org";
 import { readPreferences } from "@/lib/preferences";
-import { twoFactorStatus } from "@/lib/two-factor";
+import { passkeysAvailable, twoFactorStatus } from "@/lib/two-factor";
 import { revokeSessionAction, signOutOtherSessionsAction } from "./actions";
 
 export const metadata = { title: "Your account" };
@@ -71,7 +72,14 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             {user.ssoOrgId && !twoFactor.on ? (
               <p className="max-w-3xl text-[13px] text-ink-2">You sign in with single sign-on, so two-factor sign-in is handled by your organization&apos;s identity provider.</p>
             ) : (
-              <TwoFactor on={twoFactor.on} since={twoFactor.appSince && timeAgo(twoFactor.appSince)} used={twoFactor.appUsedAt && timeAgo(twoFactor.appUsedAt)} recoveryLeft={twoFactor.recoveryLeft} />
+              <TwoFactor
+                on={twoFactor.on}
+                app={twoFactor.appSince && { since: timeAgo(twoFactor.appSince), used: twoFactor.appUsedAt && timeAgo(twoFactor.appUsedAt) }}
+                passkeys={twoFactor.passkeys.map((k) => ({ id: k.id, name: k.name, since: timeAgo(k.createdAt), used: k.lastUsedAt && timeAgo(k.lastUsedAt) }))}
+                passkeysWork={passkeysAvailable()}
+                recoveryLeft={twoFactor.recoveryLeft}
+                device={device((await headers()).get("user-agent") ?? "")}
+              />
             )}
             <section className="card max-w-3xl overflow-hidden" aria-labelledby="sessions-title">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">

@@ -5,6 +5,7 @@ process.env.SESSION_SECRET ??= "test-session-secret-0123456789abcdef";
 const { cleanCode, codeAt, fromBase32, matchStep, newTotpSecret, otpauthUri, stepAt, toBase32 } = await import("./totp");
 const { cleanRecoveryCode, newRecoveryCode, recoveryHash } = await import("./recovery-codes");
 const { sealer } = await import("./seal");
+const { passkeyHost } = await import("./passkey-host");
 
 // RFC 6238 appendix B, SHA-1, last six digits.
 const RFC = toBase32(Buffer.from("12345678901234567890"));
@@ -71,5 +72,11 @@ describe("sealed secrets", () => {
     process.env.SESSION_SECRET = "another-session-secret-0123456789abc";
     expect(a.open(s)).toBeNull();
     process.env.SESSION_SECRET = before;
+  });
+});
+
+describe("where passkeys work", () => {
+  it("only on HTTPS (or this computer), under a name", () => {
+    for (const [url, host] of [["https://learn.acme.com", "learn.acme.com"], ["https://learn.acme.com:8443", "learn.acme.com"], ["http://localhost:3100", "localhost"], ["http://learn.acme.com", null], ["https://10.0.1.5", null], ["http://127.0.0.1:3000", null], ["https://[fd00::1]", null]] as const) expect(passkeyHost(url), url).toBe(host);
   });
 });

@@ -74,7 +74,7 @@ try {
   check(true, "without two-factor, the password alone signs in, as before");
   await security(page);
   await axe(page, "sign-in settings, off");
-  await page.getByRole("button", { name: "Set up two-factor" }).click();
+  await page.getByRole("button", { name: "Set up an app" }).click();
   await page.getByLabel("Current password").last().fill("not my password");
   await page.getByRole("button", { name: "Continue" }).click();
   check(/password is incorrect/.test(await alert(page).innerText()), "setting up needs the right password");

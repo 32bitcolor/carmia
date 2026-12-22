@@ -1,14 +1,22 @@
 "use server";
 
+import type { AuthenticationResponseJSON, RegistrationResponseJSON } from "@simplewebauthn/server";
 import QRCode from "qrcode";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { orgSettings } from "@/lib/org";
 import { grouped, otpauthUri } from "@/lib/totp";
-import { TwoFactorError, confirmApp, newRecoveryCodes, startApp, turnOff } from "@/lib/two-factor";
+import { TwoFactorError, confirmApp, confirmPasskey, finishPasskey, newRecoveryCodes, removeStep, renamePasskey, startApp, startPasskey, turnOff, type Identity } from "@/lib/two-factor";
 
 type Fail = { error: string };
-const field = (form: FormData, name: string) => String(form.get(name) ?? "").slice(0, 300);
+/** The password, and a code or a passkey's answer. */
+export type Who = { password: string; code?: string; passkey?: AuthenticationResponseJSON };
+const identity = (w: Who): Identity => ({ password: String(w.password ?? "").slice(0, 300), proof: w.passkey ? { passkey: w.passkey } : { code: String(w.code ?? "").slice(0, 100) } });
+/** How this Carmia is named in an authenticator app or a passkey prompt. */
+const carmiaName = async () => {
+  const org = (await orgSettings()).name;
+  return org === "Carmia" ? "Carmia" : `Carmia (${org})`;
+};
 
 /** Expected problems come back as a message; anything else is a real error. */
 async function attempt<T>(fn: () => Promise<T>): Promise<T | Fail> {
@@ -20,31 +28,52 @@ async function attempt<T>(fn: () => Promise<T>): Promise<T | Fail> {
   }
 }
 
-export type AppKey = { qr: string; key: string; uri: string };
+/** Ask the browser for a passkey before changing these settings. */
+export async function askConfirmAction() {
+  return confirmPasskey(await requireUser());
+}
 
-export async function startAppAction(form: FormData): Promise<AppKey | Fail> {
+export type AppKey = { qr: string; key: string; uri: string };
+export async function startAppAction(who: Who): Promise<AppKey | Fail> {
   const user = await requireUser();
   return attempt(async () => {
-    const secret = await startApp(user, field(form, "password"), field(form, "code"));
-    const org = (await orgSettings()).name;
-    const uri = otpauthUri(secret, user.email, org === "Carmia" ? "Carmia" : `Carmia (${org})`);
+    const secret = await startApp(user, identity(who));
+    const uri = otpauthUri(secret, user.email, await carmiaName());
     return { qr: await QRCode.toDataURL(uri, { margin: 2, width: 400, errorCorrectionLevel: "M" }), key: grouped(secret), uri };
   });
 }
 
-export async function confirmAppAction(form: FormData): Promise<{ recovery: string[] | null } | Fail> {
+export async function confirmAppAction(code: string): Promise<{ recovery: string[] | null } | Fail> {
   const user = await requireUser();
-  return attempt(() => confirmApp(user, field(form, "code")));
+  return attempt(() => confirmApp(user, String(code).slice(0, 100)));
 }
 
-export async function newRecoveryCodesAction(form: FormData): Promise<{ recovery: string[] } | Fail> {
+export async function startPasskeyAction(who: Who) {
   const user = await requireUser();
-  return attempt(async () => ({ recovery: await newRecoveryCodes(user, field(form, "password"), field(form, "code")) }));
+  return attempt(async () => ({ options: await startPasskey(user, identity(who), await carmiaName()) }));
 }
 
-export async function turnOffAction(form: FormData): Promise<{ ok: true } | Fail> {
+export async function finishPasskeyAction(answer: RegistrationResponseJSON, name: string): Promise<{ recovery: string[] | null } | Fail> {
   const user = await requireUser();
-  const r = await attempt(async () => (await turnOff(user, field(form, "password"), field(form, "code")), { ok: true as const }));
+  return attempt(() => finishPasskey(user, answer, String(name)));
+}
+
+export async function renamePasskeyAction(id: string, name: string) {
+  await renamePasskey(await requireUser(), String(id), String(name));
   revalidatePath("/settings/account");
-  return r;
+}
+
+export async function newRecoveryCodesAction(who: Who): Promise<{ recovery: string[] } | Fail> {
+  const user = await requireUser();
+  return attempt(async () => ({ recovery: await newRecoveryCodes(user, identity(who)) }));
+}
+
+export async function removeStepAction(who: Who, what: { app: true } | { passkey: string }): Promise<{ off: boolean } | Fail> {
+  const user = await requireUser();
+  return attempt(() => removeStep(user, identity(who), "passkey" in what ? { passkey: String(what.passkey) } : { app: true }));
+}
+
+export async function turnOffAction(who: Who): Promise<{ ok: true } | Fail> {
+  const user = await requireUser();
+  return attempt(async () => (await turnOff(user, identity(who)), { ok: true as const }));
 }

@@ -1,12 +1,14 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
+import type { AuthenticationResponseJSON, RegistrationResponseJSON } from "@simplewebauthn/server";
 import { cookies } from "next/headers";
 import { audit, type AuditAction } from "./audit";
-import { revokeSessions, verifyPassword, type SessionUser } from "./auth";
+import { hasSecondStep, revokeSessions, verifyPassword, type SessionUser } from "./auth";
 import { rootPrisma } from "./db";
 import { loginThrottle } from "./login-throttle";
 import { emailConfigured, sendEmail } from "./notify";
 import { preSignInSettings } from "./org";
+import { checkPasskey, passkeysAvailable, passkeyToAdd, passkeyToUse, savePasskey } from "./passkeys";
 import { auditForUser } from "./password-reset";
 import { SECURE } from "./public-url";
 import { cleanRecoveryCode, newRecoveryCode, RECOVERY_CODES, recoveryHash } from "./recovery-codes";
@@ -14,8 +16,8 @@ import { sealer } from "./seal";
 import { cleanCode, matchStep, newTotpSecret } from "./totp";
 
 /**
- * Two-factor sign-in (docs/research/mfa-design.md): after the right password, a code from an authenticator app or a
- * recovery code. Optional for each person. Single sign-on doesn't come here: the identity provider has its own.
+ * Two-factor sign-in (docs/research/mfa-design.md): after the right password, a passkey, a code from an authenticator
+ * app, or a recovery code. Optional for each person. Single sign-on doesn't come here: the identity provider has its own.
  */
 
 const { seal, open } = sealer("two-factor");
@@ -37,17 +39,20 @@ export class TwoFactorError extends Error {}
 const TRY_LATER = "Too many wrong codes. Wait 15 minutes, or use a recovery code.";
 const WRONG = "That code isn't right. Check your authenticator app for the current one.";
 
-export type SecondStep = "app" | "recovery";
+export type SecondStep = "app" | "recovery" | "passkey";
+/** The second step as it arrives: something typed, or a passkey's answer. */
+export type Proof = { code: string } | { passkey: AuthenticationResponseJSON };
 
 export async function twoFactorStatus(userId: string) {
-  const [totp, recoveryLeft] = await Promise.all([
+  const [totp, recoveryLeft, passkeys] = await Promise.all([
     rootPrisma.totpFactor.findUnique({ where: { userId }, select: { confirmedAt: true, lastUsedAt: true } }),
     rootPrisma.recoveryCode.count({ where: { userId, usedAt: null } }),
+    rootPrisma.passkey.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, createdAt: true, lastUsedAt: true } }),
   ]);
-  return { on: !!totp?.confirmedAt, appSince: totp?.confirmedAt ?? null, appUsedAt: totp?.lastUsedAt ?? null, recoveryLeft };
+  return { on: !!totp?.confirmedAt || passkeys.length > 0, appSince: totp?.confirmedAt ?? null, appUsedAt: totp?.lastUsedAt ?? null, passkeys, recoveryLeft };
 }
 
-export const hasTwoFactor = async (userId: string) => (await rootPrisma.totpFactor.count({ where: { userId, confirmedAt: { not: null } } })) > 0;
+export const hasTwoFactor = hasSecondStep;
 
 /* ------------------------------------------------------------ checking a code */
 
@@ -107,19 +112,26 @@ export async function currentChallenge() {
   return c;
 }
 
+/** Ask the browser for a passkey, for the sign-in it's in the middle of. */
+export async function challengePasskey() {
+  const c = await currentChallenge();
+  return c ? passkeyToUse(c.userId, `sign-in:${c.id}`) : null;
+}
+
 export type Passed = { user: { id: string; name: string; email: string; mustChangePassword: boolean }; next: string; via: SecondStep };
 
 /** Check the second step. Returns the person once, and only once, per right answer; the caller starts their session. */
-export async function passChallenge(raw: string): Promise<Passed | { error: string; restart?: boolean }> {
+export async function passChallenge(proof: Proof): Promise<Passed | { error: string; restart?: boolean }> {
+  const raw = "code" in proof ? proof.code : "";
   const c = await currentChallenge();
   if (!c) return { error: "That sign-in ran out of time. Start again.", restart: true };
-  if (!cleanCode(raw) && !cleanRecoveryCode(raw)) return { error: "Enter the 6-digit code from your authenticator app, or a recovery code." };
+  if ("code" in proof && !cleanCode(raw) && !cleanRecoveryCode(raw)) return { error: "Enter the 6-digit code from your authenticator app, or a recovery code." };
   // Counted before it's checked (see useAppCode), and the last try allowed is the fifth.
   const counted = await rootPrisma.signInChallenge.updateMany({ where: { id: c.id, usedAt: null, attempts: { lt: PER_CHALLENGE } }, data: { attempts: { increment: 1 } } });
   if (counted.count !== 1) return { error: "Too many wrong codes. Sign in again.", restart: true };
   let via: SecondStep | null;
   try {
-    via = await useAnyCode(c.userId, raw);
+    via = "passkey" in proof ? ((await checkPasskey(c.userId, `sign-in:${c.id}`, proof.passkey)) ? "passkey" : null) : await useAnyCode(c.userId, raw);
   } catch (e) {
     if (e instanceof TwoFactorError) return { error: e.message };
     throw e;
@@ -131,9 +143,10 @@ export async function passChallenge(raw: string): Promise<Passed | { error: stri
     await auditForUser(c.userId, actor, last ? "auth.second-step-locked" : "auth.second-step-failed", target);
     if (last) {
       // Whoever this is knows the password. If it isn't them, they need to hear about it.
-      await tell(c.user, "Someone couldn't finish signing in as you", "Your password was entered correctly, but the two-factor code was wrong five times. If that was you, sign in again with a new code. If it wasn't, someone knows your password: change it now.");
+      await tell(c.user, "Someone couldn't finish signing in as you", "Your password was entered correctly, but the second step was wrong five times. If that was you, sign in again. If it wasn't, someone knows your password: change it now.");
       return { error: "Too many wrong codes. Sign in again.", restart: true };
     }
+    if ("passkey" in proof) return { error: "That passkey didn't work. Try again, or use another way to sign in." };
     return { error: cleanRecoveryCode(raw) ? "That recovery code isn't right, or it was already used." : WRONG };
   }
   const claimed = await rootPrisma.signInChallenge.updateMany({ where: { id: c.id, usedAt: null, expiresAt: { gt: new Date() } }, data: { usedAt: new Date() } });
@@ -151,7 +164,8 @@ export async function passChallenge(raw: string): Promise<Passed | { error: stri
 /* --------------------------------------------------- Account → Password and sign-in */
 
 /** Changing two-factor needs the password again, and the second step when there is one: an unlocked laptop isn't enough. */
-async function confirmIdentity(user: SessionUser, password: string, code: string) {
+export type Identity = { password: string; proof: Proof };
+async function confirmIdentity(user: SessionUser, { password, proof }: Identity) {
   const row = await rootPrisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { passwordHash: true } });
   // Counted apart from sign-ins, so guessing here can't lock the person out of signing in.
   const key = `confirm:${user.id}`;
@@ -161,12 +175,15 @@ async function confirmIdentity(user: SessionUser, password: string, code: string
     throw new TwoFactorError("Your password is incorrect.");
   }
   loginThrottle.succeed(key);
-  if ((await hasTwoFactor(user.id)) && !(await useAnyCode(user.id, code))) throw new TwoFactorError("That two-factor code isn't right, or it was already used. Enter the next one your app shows, or a recovery code.");
+  if (!(await hasTwoFactor(user.id))) return;
+  if ("passkey" in proof) {
+    if (!(await checkPasskey(user.id, "confirm", proof.passkey))) throw new TwoFactorError("That passkey didn't work. Try again, or use a code.");
+  } else if (!(await useAnyCode(user.id, proof.code))) throw new TwoFactorError("That two-factor code isn't right, or it was already used. Enter the next one your app shows, or a recovery code.");
 }
 
 /** Start setting up an app: returns its key, which is shown once. Nothing changes until a code confirms it. */
-export async function startApp(user: SessionUser, password: string, code: string): Promise<string> {
-  await confirmIdentity(user, password, code);
+export async function startApp(user: SessionUser, who: Identity): Promise<string> {
+  await confirmIdentity(user, who);
   const secret = newTotpSecret();
   const pending = { pendingSecret: seal(secret), pendingAt: new Date() };
   await rootPrisma.totpFactor.upsert({ where: { userId: user.id }, create: { userId: user.id, ...pending }, update: pending });
@@ -182,18 +199,78 @@ export async function confirmApp(user: SessionUser, raw: string): Promise<{ reco
   if (!f || !secret) throw new TwoFactorError("Setting up took too long. Start again.");
   const step = matchStep(secret, code);
   if (step === null) throw new TwoFactorError("That code isn't right. If your app shows a different one now, try that. If it keeps failing, check that your phone sets its time automatically.");
-  const first = !f.confirmedAt;
+  const first = !(await hasTwoFactor(user.id));
+  const replaced = !!f.confirmedAt;
   const now = new Date();
   const saved = await rootPrisma.totpFactor.updateMany({ where: { id: f.id, pendingAt: f.pendingAt }, data: { secret: seal(secret), lastStep: step, confirmedAt: now, lastUsedAt: null, pendingSecret: null, pendingAt: null } });
   if (saved.count !== 1) throw new TwoFactorError("Setting up took too long. Start again.");
   await rootPrisma.codeAttempt.deleteMany({ where: { userId: user.id } });
-  const recovery = first ? await replaceRecoveryCodes(user.id) : null;
-  if (user.sessionId) await rootPrisma.session.update({ where: { id: user.sessionId }, data: { mfaAt: now } });
-  // Browsers that got in with the password alone have to come back with a code.
-  if (first) await revokeSessions(user.id, user.sessionId);
-  await changed(user, first ? "two-factor.on" : "two-factor.app-replaced", first ? "Two-factor sign-in is on" : "Your authenticator app was changed", first ? "From now on, signing in with your password also needs a code from your authenticator app." : "Codes from the app you used before no longer work.");
-  return { recovery };
+  if (first) return { recovery: await turnedOn(user) };
+  if (replaced) await changed(user, "two-factor.app-replaced", "Your authenticator app was changed", "Codes from the app you used before no longer work.");
+  else await changed(user, "two-factor.app-added", "You added an authenticator app", "You can now finish signing in with a code from it.");
+  return { recovery: null };
 }
+
+/** The first second step: recovery codes, and every browser that got in with the password alone has to come back. */
+async function turnedOn(user: SessionUser): Promise<string[]> {
+  const codes = await replaceRecoveryCodes(user.id);
+  if (user.sessionId) await rootPrisma.session.update({ where: { id: user.sessionId }, data: { mfaAt: new Date() } });
+  await revokeSessions(user.id, user.sessionId);
+  await changed(user, "two-factor.on", "Two-factor sign-in is on", "From now on, signing in with your password also needs a second step.");
+  return codes;
+}
+
+/* passkeys */
+
+/** Which passkey to ask for when changing these settings. */
+export const confirmPasskey = (user: SessionUser) => passkeyToUse(user.id, "confirm");
+
+const MAX_PASSKEYS = 20;
+/** Start adding a passkey: what the browser needs to make one. */
+export async function startPasskey(user: SessionUser, who: Identity, orgName: string) {
+  await confirmIdentity(user, who);
+  if ((await rootPrisma.passkey.count({ where: { userId: user.id } })) >= MAX_PASSKEYS) throw new TwoFactorError(`You can have up to ${MAX_PASSKEYS} passkeys. Remove one you don't use first.`);
+  const options = await passkeyToAdd(user, orgName);
+  if (!options) throw new TwoFactorError("Passkeys need this Carmia to have an https:// address with a name.");
+  return options;
+}
+
+const cleanName = (raw: string) => raw.replace(/\s+/g, " ").trim().slice(0, 60) || "Passkey";
+
+export async function finishPasskey(user: SessionUser, response: RegistrationResponseJSON, name: string): Promise<{ recovery: string[] | null }> {
+  const first = !(await hasTwoFactor(user.id));
+  if (!(await savePasskey(user.id, response, cleanName(name)))) throw new TwoFactorError("That passkey couldn't be added. Start again.");
+  if (first) return { recovery: await turnedOn(user) };
+  await changed(user, "two-factor.passkey-added", "You added a passkey", `You can now finish signing in with “${cleanName(name)}”.`);
+  return { recovery: null };
+}
+
+export async function renamePasskey(user: SessionUser, id: string, name: string) {
+  await rootPrisma.passkey.updateMany({ where: { id, userId: user.id }, data: { name: cleanName(name) } });
+}
+
+/** Remove one way to sign in. Removing the last one turns two-factor off. */
+export async function removeStep(user: SessionUser, who: Identity, what: { app: true } | { passkey: string }): Promise<{ off: boolean }> {
+  await confirmIdentity(user, who);
+  const s = await twoFactorStatus(user.id);
+  if ((s.appSince ? 1 : 0) + s.passkeys.length <= 1) {
+    await removeTwoFactor(user.id);
+    await changed(user, "two-factor.off", "Two-factor sign-in is off", "Your password alone is enough to sign in again.");
+    return { off: true };
+  }
+  if ("app" in what) {
+    await rootPrisma.totpFactor.deleteMany({ where: { userId: user.id } });
+    await changed(user, "two-factor.app-removed", "Your authenticator app was removed", "Its codes no longer work.");
+  } else {
+    const key = s.passkeys.find((k) => k.id === what.passkey);
+    if (!key) throw new TwoFactorError("That passkey is already gone.");
+    await rootPrisma.passkey.deleteMany({ where: { id: key.id, userId: user.id } });
+    await changed(user, "two-factor.passkey-removed", "A passkey was removed", `“${key.name}” no longer signs you in.`);
+  }
+  return { off: false };
+}
+
+export { passkeysAvailable };
 
 async function replaceRecoveryCodes(userId: string): Promise<string[]> {
   const codes = Array.from({ length: RECOVERY_CODES }, newRecoveryCode);
@@ -201,17 +278,17 @@ async function replaceRecoveryCodes(userId: string): Promise<string[]> {
   return codes;
 }
 
-export async function newRecoveryCodes(user: SessionUser, password: string, code: string): Promise<string[]> {
+export async function newRecoveryCodes(user: SessionUser, who: Identity): Promise<string[]> {
   if (!(await hasTwoFactor(user.id))) throw new TwoFactorError("Two-factor sign-in isn't on.");
-  await confirmIdentity(user, password, code);
+  await confirmIdentity(user, who);
   const codes = await replaceRecoveryCodes(user.id);
   await changed(user, "two-factor.recovery-codes", "You have new recovery codes", "Your old recovery codes no longer work.");
   return codes;
 }
 
-export async function turnOff(user: SessionUser, password: string, code: string) {
+export async function turnOff(user: SessionUser, who: Identity) {
   if (!(await hasTwoFactor(user.id))) return;
-  await confirmIdentity(user, password, code);
+  await confirmIdentity(user, who);
   await removeTwoFactor(user.id);
   await changed(user, "two-factor.off", "Two-factor sign-in is off", "Your password alone is enough to sign in again.");
 }
@@ -219,6 +296,8 @@ export async function turnOff(user: SessionUser, password: string, code: string)
 export async function removeTwoFactor(userId: string) {
   await rootPrisma.$transaction([
     rootPrisma.totpFactor.deleteMany({ where: { userId } }),
+    rootPrisma.passkey.deleteMany({ where: { userId } }),
+    rootPrisma.passkeyChallenge.deleteMany({ where: { userId } }),
     rootPrisma.recoveryCode.deleteMany({ where: { userId } }),
     rootPrisma.signInChallenge.deleteMany({ where: { userId } }),
     rootPrisma.codeAttempt.deleteMany({ where: { userId } }),

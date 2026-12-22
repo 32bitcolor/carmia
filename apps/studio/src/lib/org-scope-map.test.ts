@@ -47,6 +47,7 @@ describe("organization scoping map", () => {
       "src/lib/org-links.ts", // public links: find the organization a token belongs to
       "src/lib/audit.ts", // events before anyone is in an organization
       "src/lib/password-reset.ts", // one account, one password
+      "src/lib/passkeys.ts", // as two-factor.ts
       "src/lib/two-factor.ts", // one account, one second step, and before anyone is in an organization
       "src/lib/tokens.ts", // a bearer token names its organization
       "src/lib/sso.ts", // an organization's provider, found by its sign-in name

@@ -124,6 +124,8 @@ model User {
   recoveryCodes         RecoveryCode[]
   signInChallenges      SignInChallenge[]
   codeAttempts          CodeAttempt[]
+  passkeys              Passkey[]
+  passkeyChallenges     PasskeyChallenge[]
   courses               Course[]
   assets                Asset[]
   apiTokens             ApiToken[]
@@ -798,6 +800,36 @@ model TotpFactor {
   pendingAt     DateTime?
   lastUsedAt    DateTime?
   createdAt     DateTime  @default(now())
+}
+
+/// A passkey or security key (lib/passkeys.ts). Only its public half is here.
+model Passkey {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  credentialId String    @unique
+  publicKey    Bytes
+  /// How often the key says it was used; going backwards means a copy. Many passkeys always say 0.
+  counter      BigInt    @default(0)
+  transports   String[]  @default([])
+  /// The person's own name for it ("Work laptop").
+  name         String
+  lastUsedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([userId])
+}
+
+/// What a browser was asked to sign: works once, for one person and purpose, for ten minutes.
+model PasskeyChallenge {
+  challenge String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "add", "confirm" (changing two-factor settings) or "sign-in:<SignInChallenge id>"
+  purpose   String
+  expiresAt DateTime
+
+  @@index([userId])
 }
 
 /// One-time codes for signing in without the authenticator app. Only hashes are stored.

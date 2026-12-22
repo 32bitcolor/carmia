@@ -1,6 +1,6 @@
 # Two-factor sign-in (2.4.0): design
 
-**Status:** agreed 2026-12-22. Step 1 (app codes, recovery codes, the sign-in step, account settings) is built.
+**Status:** agreed 2026-12-22. Steps 1 (app codes, recovery codes, the sign-in step, account settings) and 2 (passkeys) are built.
 
 People who sign in with a password can add a second step: a code from an authenticator app, or a passkey or
 security key. It's optional for each person, and an owner can require it. Single sign-on is unchanged: the
@@ -95,6 +95,7 @@ A password reset never removes the second step.
 - `TotpFactor`: userId (unique), secret (sealed), lastStep, confirmedAt, and a pending secret while changing apps.
 - `CodeAttempt`: userId, at (the per-person limit).
 - `Passkey`: userId, credentialId (unique), publicKey, counter, transports, name, createdAt, lastUsedAt.
+- `PasskeyChallenge`: what a browser was asked to sign. One use, one person, one purpose, ten minutes.
 - `RecoveryCode`: userId, codeHash (unique), usedAt.
 - `SignInChallenge`: userId, purpose, webauthnChallenge, next, attempts, expiresAt, usedAt.
 - `Session.mfaAt`, `OrgSettings.mfaRequired`. All additive, so the migration is safe to roll back past.
