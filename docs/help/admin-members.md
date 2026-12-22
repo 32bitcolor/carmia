@@ -36,6 +36,7 @@ Open **⋯** on a member's row:
 
 - **Edit name or email**.
 - **Reset password**: they're signed out everywhere and get a new one-time password (shown once).
+- **Reset two-factor** (for people who have it): removes their passkeys, authenticator app and recovery codes, for someone who's lost them all. [When to use it](/help/two-factor#reset-it-for-someone).
 - **Sign out everywhere**: ends all their browser sessions (they can sign straight back in).
 - **Suspend**: they can't sign in, their sessions end and their AI assistants stop working. Their courses stay where they are. **Reactivate** restores access.
 - **Remove…**: deletes the account after you type their email. Their courses, uploads, brand kits and templates move to the member you choose (you, by default). Suspend instead if they might come back.

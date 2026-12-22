@@ -27,6 +27,7 @@ The **name** and **logo** shown at the top of the sidebar and on the sign-in pag
 | Stay signed in for | 30 days | Applies to new sign-ins. |
 | Sign out after inactivity | off | Hours without activity before a browser is signed out. |
 | Lock sign-in after failed attempts | 10 | Locks that email for 15 minutes. 0 turns it off. |
+| Require two-factor sign-in | no one | No one, owners or everyone who signs in with a password. [What happens then](/help/two-factor#require-it). |
 
 ### Review links
 

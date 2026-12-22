@@ -65,8 +65,12 @@ async function useAppCode(userId: string, raw: string): Promise<boolean> {
   const code = cleanCode(raw);
   if (!code) return false;
   const since = new Date(Date.now() - WINDOW_MS);
-  await rootPrisma.codeAttempt.create({ data: { userId } });
-  if ((await rootPrisma.codeAttempt.count({ where: { userId, at: { gt: since } } })) > PER_PERSON) throw new TwoFactorError(TRY_LATER);
+  const mine = await rootPrisma.codeAttempt.create({ data: { userId } });
+  if ((await rootPrisma.codeAttempt.count({ where: { userId, at: { gt: since } } })) > PER_PERSON) {
+    // Tries that aren't looked at don't count, so whoever is guessing can't keep the person themselves waiting for good.
+    await rootPrisma.codeAttempt.deleteMany({ where: { id: mine.id } });
+    throw new TwoFactorError(TRY_LATER);
+  }
   const f = await rootPrisma.totpFactor.findUnique({ where: { userId } });
   if (!f?.confirmedAt) return false;
   const secret = open<string>(f.secret);
@@ -144,7 +148,7 @@ export async function passChallenge(proof: Proof): Promise<Passed | { error: str
     await auditForUser(c.userId, actor, last ? "auth.second-step-locked" : "auth.second-step-failed", target);
     if (last) {
       // Whoever this is knows the password. If it isn't them, they need to hear about it.
-      await tell(c.user, "Someone couldn't finish signing in as you", "Your password was entered correctly, but the second step was wrong five times. If that was you, sign in again. If it wasn't, someone knows your password: change it now.");
+      if (notLately(c.userId)) await tell(c.user, "Someone couldn't finish signing in as you", "Your password was entered correctly, but the second step was wrong five times. If that was you, sign in again. If it wasn't, someone knows your password: change it now.");
       return { error: "Too many wrong codes. Sign in again.", restart: true };
     }
     if ("passkey" in proof) return { error: "That passkey didn't work. Try again, or use another way to sign in." };
@@ -352,6 +356,15 @@ export async function membersWithout(orgId: string) {
 async function changed(user: SessionUser, action: AuditAction, title: string, body: string) {
   await audit(user, action, { type: "user", id: user.id, label: user.email });
   await tell(user, title, `${body} If you didn't do this, change your password and ask an owner for help.`);
+}
+
+/** Once an hour per person is enough to warn them; more would let whoever is guessing flood their mailbox. */
+const warned = ((globalThis as { __cfWarned?: Map<string, number> }).__cfWarned ??= new Map<string, number>());
+function notLately(userId: string, now = Date.now()): boolean {
+  for (const [k, t] of warned) if (now - t > 3_600_000) warned.delete(k);
+  if (warned.has(userId)) return false;
+  warned.set(userId, now);
+  return true;
 }
 
 /** A security email. These can't be turned off; a mail problem never stops the change itself. */

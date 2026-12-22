@@ -18,6 +18,7 @@ Change your **name** (shown to co-editors, on comments and in the audit log) and
 - **Change password**: it must be at least the length your organization sets (10 characters by default). Changing it signs you out of every other browser.
 - If an owner reset your password, you'll be asked to choose a new one the first time you sign in.
 - **Signed-in browsers** lists everywhere you're signed in, with when it was last active. **Sign out** any you don't recognize, or **Sign out everywhere else**.
+- **Two-factor sign-in** adds a passkey or a code from an app after your password. [How to set it up](/help/two-factor).
 - After too many wrong passwords, sign-in for that email locks for 15 minutes. An owner can reset your password if you're stuck.
 
 ### Forgot your password?
@@ -25,7 +26,7 @@ Change your **name** (shown to co-editors, on comments and in the audit log) and
 Choose **Forgot password?** on the sign-in page and enter your email. If it belongs to an account, you'll get a link to choose a new password. The page looks the same either way, so it never reveals who has an account.
 
 - The link works **once, for an hour**. You can ask for up to 3 links an hour.
-- Choosing a new password signs you out of every other browser, and lifts a sign-in lock.
+- Choosing a new password signs you out of every other browser, and lifts a sign-in lock. It doesn't turn off two-factor sign-in.
 - This needs email set up on your Carmia (`SMTP_URL`). Without it, the page tells you to ask an owner, who can reset your password in **Admin → Members**.
 
 ## Preferences

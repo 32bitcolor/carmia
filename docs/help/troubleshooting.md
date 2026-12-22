@@ -11,6 +11,10 @@ order: 61
 
 **It says "Too many attempts".** Sign-in for that email is locked for 15 minutes after repeated wrong passwords. Wait, or ask an owner to reset your password.
 
+**I lost my phone and can't enter a code.** Use one of your recovery codes, or ask an owner to [reset your two-factor sign-in](/help/two-factor#lost-your-phone-or-passkey).
+
+**My code is always wrong.** Check that your phone sets its time automatically: codes depend on it. Each code works once, so wait for the next one if you've just used it.
+
 **It says the account is suspended.** An owner suspended it. Ask them to reactivate it.
 
 **There's no password box, only "Sign in with JumpCloud" (or SSO).** Your organization signs people in with single sign-on, and may allow passwords for owners only. Use the SSO button. Owners can still use a password: select **Sign in with a password** under the button.

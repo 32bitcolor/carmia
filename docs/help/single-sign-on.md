@@ -7,6 +7,8 @@ order: 52
 
 Owners set this up in **Admin → Single sign-on**. Carmia speaks the standards, so any provider works: OpenID Connect for sign-in, SCIM 2.0 for provisioning, and OAuth 2.1 for AI clients. The steps below use **JumpCloud**; other providers have the same fields under other names. For a click-by-click JumpCloud walkthrough, see [Setting up JumpCloud](/help/jumpcloud).
 
+Two-factor sign-in stays with your provider: Carmia's own [two-factor sign-in](/help/two-factor) covers people who use a password.
+
 ## Sign-in with OpenID Connect
 
 1. In JumpCloud, go to **SSO Applications → Add New Application → Custom Application**, choose **Manage Single Sign-On (SSO)** with **OIDC**, and name it Carmia.

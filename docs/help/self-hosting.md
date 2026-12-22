@@ -79,6 +79,7 @@ Lost the setup link? Run `sudo carmia setup-link`. It works until an owner accou
 | `carmia set NAME VALUE` | Changes one setting in `.env` and applies it |
 | `carmia edit` | Opens `.env` in your editor, then applies it |
 | `carmia setup-link` | The one-time link that creates the owner account |
+| `carmia reset-two-factor EMAIL` | Lets someone locked out of [two-factor sign-in](/help/two-factor) back in with their password, when no other owner can |
 | `carmia restart`, `stop`, `start` | What they say |
 
 Run it with `sudo`.

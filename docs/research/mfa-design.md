@@ -1,6 +1,6 @@
 # Two-factor sign-in (2.4.0): design
 
-**Status:** agreed 2026-12-22. Steps 1 to 3 are built; step 4 (help, website, security review) is left.
+**Status:** agreed 2026-12-22. Built, reviewed and documented (docs/help/two-factor.md); the website changes go out with 2.4.0.
 
 People who sign in with a password can add a second step: a code from an authenticator app, or a passkey or
 security key. It's optional for each person, and an owner can require it. Single sign-on is unchanged: the
@@ -133,3 +133,11 @@ Each step ships to test on its own. Nobody sees a change until they add a second
 2. **When required, AI and Capture tokens** of people who haven't set it up are paused. Otherwise a token is a way
    round the rule.
 3. **Timing:** a requirement applies at the next click, with no grace period.
+
+## Known limits
+
+- Someone who has only the password of a person **without** two-factor, in an organization that requires it, can set it up
+  before they do. Every such scheme has this moment; the person is emailed, and an owner can reset it.
+- A course open for co-editing when a requirement starts stays connected until its token runs out (10 minutes at most
+  before the next one is refused).
+- Changing the account's email asks for the password, not the second step. The old address isn't told.

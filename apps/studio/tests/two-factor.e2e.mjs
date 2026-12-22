@@ -185,9 +185,12 @@ try {
   await signIn(g);
   await g.waitForURL("**/login/verify");
   await later();
+  const tries = async () => (await db.query('SELECT 1 FROM "CodeAttempt" WHERE "userId"=$1', [id])).rowCount;
+  const had = await tries();
   await enter(g, code(secret));
   await alert(g).waitFor();
   check(/Wait 15 minutes/.test(await alert(g).innerText()) && !(await cookie(g, "cf_session")), "after ten wrong codes even a right one waits, over all sign-ins");
+  check((await tries()) === had, "tries made while waiting don't make the wait longer");
   await g.getByRole("link", { name: "Use a recovery code" }).click();
   await g.getByRole("heading", { name: "Enter a recovery code" }).waitFor();
   await axe(g, "recovery code page");
@@ -202,6 +205,17 @@ try {
   await enter(again, recovery[0]);
   await alert(again).waitFor();
   check(/already used/.test(await alert(again).innerText()), "each recovery code works once");
+
+  // Someone who knows the password can't flood the person's mailbox with warnings.
+  const mailed = (await mails(email)).filter((m) => /finish signing in as you/.test(JSON.stringify(m))).length;
+  const f = await open();
+  await signIn(f);
+  await f.waitForURL("**/login/verify");
+  await f.goto(`${base}/login/verify?with=recovery`);
+  for (let i = 0; i < 5; i++) (await enter(f, "aaaa-aaaa-aaaa-aaaa"), await f.waitForTimeout(400));
+  await f.waitForURL("**/login?expired=1");
+  await f.waitForTimeout(500);
+  check(mailed === 1 && (await mails(email)).filter((m) => /finish signing in as you/.test(JSON.stringify(m))).length === 1, "at most one warning email an hour");
 
   // A password change stops a sign-in that began with the old password.
   await signIn(again);
