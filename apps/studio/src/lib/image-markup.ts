@@ -92,7 +92,7 @@ export function shapeSvg(s: Shape, m: Markup, href: string): string {
     case "arrow": {
       const d = Math.hypot(s.x2 - s.x1, s.y2 - s.y1) || 1;
       const [ux, uy] = [(s.x2 - s.x1) / d, (s.y2 - s.y1) / d];
-      const head = Math.min(s.width * 4.2, d);
+      const head = Math.min(s.width * 4.6, d);
       const half = head * 0.52;
       const [bxx, byy] = [s.x2 - ux * head, s.y2 - uy * head];
       return g(
@@ -118,7 +118,7 @@ export function shapeSvg(s: Shape, m: Markup, href: string): string {
       // The tail comes from behind the first line, so it meets the bubble whatever its height.
       const [cx, cy] = [Math.max(s.x + s.size, Math.min(s.x + s.w - s.size, s.tx)), s.y + pad + (s.size * LINE) / 2];
       const d = Math.hypot(s.tx - cx, s.ty - cy) || 1;
-      const half = Math.min(s.size * 0.75, s.w / 4);
+      const half = Math.min(s.size * 0.5, s.w / 5);
       const [px, py] = [(-(s.ty - cy) / d) * half, ((s.tx - cx) / d) * half];
       return g(
         `<g filter="url(#lift)"><path d="M${n(cx + px)} ${n(cy + py)}L${n(s.tx)} ${n(s.ty)}L${n(cx - px)} ${n(cy - py)}Z" fill="${s.color}" stroke="${s.color}" stroke-width="${n(s.size * 0.08)}" stroke-linejoin="round"/></g>` +

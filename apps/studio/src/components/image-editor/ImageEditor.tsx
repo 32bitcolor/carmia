@@ -140,7 +140,7 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
   };
   const preview = (d: Drag, e: { shiftKey: boolean }): Markup | null => {
     if (d.kind === "draw") {
-      const s = make(tool, doc, style, d.from, d.to, { even: d.even });
+      const s = make(tool, doc, styleFor(tool), d.from, d.to, { even: d.even });
       return s ? { ...doc, shapes: [...doc.shapes, { ...s, id: "draft" }] } : null;
     }
     if (d.kind === "pen") return { ...doc, shapes: [...doc.shapes, { type: "pen", id: "draft", points: d.points, color: style.color, width: strokeOf(doc, style) }] };
@@ -183,7 +183,7 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
     setDrag(null);
     setLive(null);
     if (d.kind === "draw") {
-      const s = make(tool, doc, style, d.from, at(e), { even: e.shiftKey });
+      const s = make(tool, doc, styleFor(tool), d.from, at(e), { even: e.shiftKey });
       if (!s) return;
       commit({ ...doc, shapes: [...doc.shapes, s] });
       setSel(s.id);
@@ -227,17 +227,19 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
     return () => window.removeEventListener("beforeunload", on);
   }, [dirty, saved]);
 
+  // Highlighting has its own color: a marker yellow, unless another's been picked for it.
+  const [marker, setMarker] = useState("#fde047");
+  const styleFor = (t: Tool): Style => (t === "highlight" ? { ...style, color: marker } : style);
   const choose = (t: Tool) => {
     setTool(t);
     setEditing(null);
     if (t !== "select") setSel(null);
-    // A fresh highlight is easiest to read in a light color.
-    if (t === "highlight" && style.color === "#111827") setStyle((s) => ({ ...s, color: "#fde047" }));
   };
 
   /* ---- style: of the selection, else for what's drawn next */
   const setColor = (color: string) => {
-    setStyle((s) => ({ ...s, color }));
+    if ((selected?.type ?? tool) === "highlight") setMarker(color);
+    else setStyle((s) => ({ ...s, color }));
     if (selected && "color" in selected) change({ ...selected, color } as Shape);
   };
   const setWeight = (weight: number) => {
@@ -279,11 +281,11 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
   const showWeight = active ? "width" in active : ["arrow", "line", "rect", "ellipse", "pen"].includes(tool);
   const showText = active ? hasText(active) || active.type === "step" : ["text", "callout", "step"].includes(tool);
   const showFill = active ? active.type === "rect" || active.type === "ellipse" : tool === "rect" || tool === "ellipse";
-  const color = active && "color" in active ? active.color : style.color;
+  const color = active && "color" in active ? active.color : styleFor(tool).color;
   const near = (v: number, list: number[]) => list.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
   const WEIGHTS = [0.5, 1, 1.6, 2.6];
   const SIZES = [0.7, 1, 1.5, 2.2];
-  const weight = active && "width" in active ? near(active.width / (unit(doc) * 5), WEIGHTS) : style.weight;
+  const weight = active && "width" in active ? near(active.width / (unit(doc) * 6), WEIGHTS) : style.weight;
   const size = active && hasText(active) ? near(active.size / (unit(doc) * 22), SIZES) : active?.type === "step" ? near(active.size / (unit(doc) * 40), SIZES) : style.textSize;
   const hint = TOOLS.find((t) => t.id === tool)!.hint;
   const editShape = editing ? doc.shapes.find((s) => s.id === editing) : null;
@@ -319,9 +321,9 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
       </header>
 
       <div className="flex min-h-0 max-md:flex-col">
-        <div role="toolbar" aria-label="Tools" aria-orientation="vertical" className="flex w-[132px] shrink-0 flex-col gap-0.5 overflow-auto border-r border-line bg-white p-2 max-md:w-auto max-md:flex-row max-md:border-r-0 max-md:border-b">
+        <div role="toolbar" aria-label="Tools" aria-orientation="vertical" className="flex w-[150px] shrink-0 flex-col gap-0.5 overflow-auto border-r border-line bg-white p-2 max-md:w-auto max-md:flex-row max-md:border-r-0 max-md:border-b">
           {TOOLS.map(({ id, label, key, icon: Icon }) => (
-            <button key={id} type="button" aria-pressed={tool === id} onClick={() => choose(id)} title={`${label} (${key})`} className={`flex h-9 shrink-0 items-center gap-2 rounded-lg px-2.5 text-[13px] font-medium ${tool === id ? "bg-accent text-white" : "text-ink-2 hover:bg-black/[0.05]"}`}>
+            <button key={id} type="button" aria-pressed={tool === id} onClick={() => choose(id)} title={`${label} (${key})`} className={`flex h-9 shrink-0 items-center gap-2 rounded-lg px-2.5 text-[13px] font-medium whitespace-nowrap ${tool === id ? "bg-accent text-white" : "text-ink-2 hover:bg-black/[0.05]"}`}>
               <Icon size={16} aria-hidden="true" /> {label}
             </button>
           ))}

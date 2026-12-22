@@ -209,7 +209,7 @@ export function registerScreenshotTools({ user, tool }: ToolContext) {
         const u = unit(cur.markup);
         let step = 0;
         const shapes = a.marks.map((m, i) => ({
-          ...(m.type === "text" || m.type === "callout" ? { size: 22 * u, w: 300 * u } : m.type === "step" ? { size: 40 * u, n: ++step } : { width: 5 * u }),
+          ...(m.type === "text" || m.type === "callout" ? { size: 22 * u, w: 300 * u } : m.type === "step" ? { size: 40 * u, n: ++step } : { width: 6 * u }),
           color: m.type === "redact" ? "#111827" : m.type === "highlight" ? "#fde047" : (kit?.colors[0] ?? "#e11d48"),
           ...(m.type === "blur" && { amount: 9 * u }),
           ...Object.fromEntries(Object.entries(m).filter(([, v]) => v !== undefined)),

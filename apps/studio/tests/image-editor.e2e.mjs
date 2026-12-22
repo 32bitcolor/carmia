@@ -150,7 +150,7 @@ try {
   await page.goto(`${base}/images/edit/${copy.key}`);
   await canvas.waitFor();
   check((await canvas.locator("[data-id]").count()) === 8, "reopened with every mark still there to change");
-  await click(700, 590); // the callout's words
+  await click(860, 590); // the callout's words
   await page.keyboard.press("Enter");
   await page.getByRole("textbox", { name: "Callout words" }).fill("Select a person");
   await page.keyboard.press("Escape");

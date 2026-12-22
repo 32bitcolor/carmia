@@ -16,7 +16,7 @@ export const isBox = (s: Shape): s is Extract<Shape, { w: number; h: number }> =
 export const isLine = (s: Shape): s is Extract<Shape, { x1: number }> => "x1" in s;
 export const hasText = (s: Shape): s is Extract<Shape, { text: string }> => "text" in s;
 
-export const strokeOf = (m: Markup, st: Style) => Math.round(unit(m) * 5 * st.weight * 10) / 10;
+export const strokeOf = (m: Markup, st: Style) => Math.round(unit(m) * 6 * st.weight * 10) / 10;
 export const textOf = (m: Markup, st: Style) => Math.round(unit(m) * 22 * st.textSize * 10) / 10;
 
 /** A shape from where the pointer went down (a) to where it is (b). A plain click makes one of a usual size. */
