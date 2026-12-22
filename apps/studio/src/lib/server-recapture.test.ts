@@ -15,6 +15,8 @@ const state = {
   recapture: null as { u: Record<string, unknown>; page: string } | null,
   renderer: {} as Record<string, unknown>,
   sent: null as Record<string, unknown> | null,
+  col: null as Record<string, unknown> | null,
+  added: [] as { col: string; name: string; html: string }[],
   signInAllowed: false,
   signInWorks: false,
   checks: 0,
@@ -34,6 +36,8 @@ vi.mock("./app-connections", () => ({
     state.renderer = state.afterSignIn;
     return { status: "connected", note: "" };
   },
+  mayManage: (u: { id: string; role: string }, c: { createdById: string }) => u.role === "OWNER" || (u.role !== "VIEWER" && c.createdById === u.id),
+  renderLive: async () => ({ connectionId: "conn1", rendered: state.renderer }),
   remindReconnect: async () => void state.reminded++,
   ConnectionError: class extends Error {},
 }));
@@ -43,8 +47,9 @@ vi.mock("./db", () => ({
     webCapture: { findUnique: async () => state.cap },
     appConnection: {
       update: async ({ data }: { data: Record<string, unknown> }) => void state.updates.push(data),
-      findUnique: async () => ({ session: state.conn.session }),
+      findUnique: async () => state.conn,
     },
+    webCaptureCollection: { findUnique: async () => state.col, update: async ({ data }: { data: Record<string, unknown> }) => void Object.assign(state.col!, data) },
     webCaptureAsset: { upsert: async ({ create }: { create: { sha256: string; mime: string } }) => void state.assets.push(create) },
     orgSettings: { findUnique: async () => ({ captureAllowDomains: [], captureBlockDomains: [] }) },
   },
@@ -54,7 +59,10 @@ vi.mock("./web-captures", () => ({
   getHtml: async () => '<html data-cf="1"><body data-cf="2"></body></html>',
   putAssetFile: async (sha: string, data: Buffer) => void state.files.set(sha, data),
 }));
-vi.mock("./capture-upload", () => ({ uploadPage: async (u: { rawHtml: string }) => u.rawHtml }));
+vi.mock("./capture-upload", () => ({
+  uploadPage: async (u: { rawHtml: string }) => u.rawHtml,
+  addCapture: async (_u: string, col: { id: string }, _p: unknown, html: string, name: string) => (state.added.push({ col: col.id, name, html }), { id: "new1", position: 1, count: 1 }),
+}));
 vi.mock("./capture-recapture", () => ({
   createRecapture: async (_u: unknown, _id: string, u: Record<string, unknown>, page: string) => ((state.recapture = { u, page }), { ops: [1, 2], lost: [{}], total: 3 }),
   recaptureSummary: () => ({ edits: { total: 3, carried: 2, lost: [{}] } }),
@@ -65,7 +73,7 @@ vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
 });
 
 const { seal } = await import("./capture");
-const { recaptureFromServer } = await import("./server-recapture");
+const { captureFromServer, captureLive, recaptureFromServer } = await import("./server-recapture");
 const user = { id: "u1", name: "Ed", email: "ed@x", role: "EDITOR", orgId: "org1" } as never;
 
 beforeEach(() => {
@@ -90,6 +98,8 @@ beforeEach(() => {
   state.signInAllowed = false;
   state.signInWorks = false;
   state.checks = 0;
+  state.added = [];
+  state.col = { id: "col1", name: "Screens", viewportWidth: 0, viewportHeight: 0, appConnectionId: null };
 });
 
 describe("recaptureFromServer", () => {
@@ -171,5 +181,45 @@ describe("recaptureFromServer", () => {
     expect(state.recapture!.u).toMatchObject({ kind: "web", click: null, title: "Users" });
     // The refreshed session is saved.
     expect(state.updates.some((u) => u.session)).toBe(true);
+  });
+});
+
+describe("capturing new screens", () => {
+  const png = Buffer.from("fake png bytes");
+  const shown = { signedIn: true, url: "https://app.example.com/users", title: "Users", viewport: { width: 1280, height: 800, dpr: 1 }, html: '<html data-cf="1"><body data-cf="2"><img src="https://cdn.example.com/a.png"></body></html>', scroll: [], files: [{ url: "https://cdn.example.com/a.png", mime: "image/png", data: png.toString("base64") }], missing: 0, session: { cookies: [], origins: [] } };
+  const as = (id: string, role = "EDITOR") => ({ id, role, name: id, orgId: "org1" }) as never;
+  const url = "https://app.example.com/users";
+
+  it("by address: opens it with the session, stores it, and ties the collection to the app", async () => {
+    state.renderer = shown;
+    state.conn.createdById = "u1";
+    expect(await captureFromServer(user, "conn1", url, { collectionId: "col1", name: "People" })).toMatchObject({ ok: true, id: "new1", name: "People", url: "/captures/col1/new1" });
+    expect(state.sent).toMatchObject({ url, viewport: { width: 1280, height: 800 }, scroll: null });
+    expect(state.added[0]!.html).toMatch(/cf-asset:[0-9a-f]{64}/);
+    expect(state.col!.appConnectionId).toBe("conn1");
+  });
+
+  it("only for people trusted with the account: whoever manages the connection or signed it in", async () => {
+    state.renderer = shown;
+    Object.assign(state.conn, { createdById: "maker", connectedById: "signer" });
+    for (const [who, ok] of [[as("other"), false], [as("maker", "VIEWER"), false], [as("maker"), true], [as("signer"), true], [as("boss", "OWNER"), true]] as const)
+      expect((await captureFromServer(who, "conn1", url, { collectionId: "col1" })).ok).toBe(ok);
+  });
+
+  it("refuses a collection that uses another app, and captures nothing", async () => {
+    state.conn.createdById = "u1";
+    state.renderer = shown;
+    state.col!.appConnectionId = "conn2";
+    expect(await captureFromServer(user, "conn1", url, { collectionId: "col1" })).toMatchObject({ ok: false, error: expect.stringMatching(/another app connection/) });
+    expect(await captureLive(user, "live1", { collectionId: "col1" })).toMatchObject({ ok: false });
+    expect(state.added).toEqual([]);
+  });
+
+  it("from the live view: saves what it shows, but never a sign-in page", async () => {
+    state.renderer = shown;
+    expect(await captureLive(user, "live1", { collectionId: "col1" })).toMatchObject({ ok: true, name: "Users" });
+    state.renderer = { signedIn: false, url: "https://app.example.com/login" };
+    expect(await captureLive(user, "live1", { collectionId: "col1" })).toMatchObject({ ok: false, error: expect.stringMatching(/sign-in page/) });
+    expect(state.added).toHaveLength(1);
   });
 });

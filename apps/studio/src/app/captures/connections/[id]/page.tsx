@@ -15,7 +15,7 @@ export const metadata = { title: "App connection · Captures" };
 
 const TONE = { ok: "border-emerald-200 bg-emerald-50", warn: "border-amber-300 bg-amber-50", off: "border-line bg-white" } as const;
 
-export default async function ConnectionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ connect?: string; saved?: string }> }) {
+export default async function ConnectionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ connect?: string; saved?: string; collection?: string }> }) {
   const user = await requireUser();
   if (user.role === "VIEWER" || !(await serverRecaptureOn())) notFound();
   const { id } = await params;
@@ -66,7 +66,7 @@ export default async function ConnectionPage({ params, searchParams }: { params:
             {(c.status !== "new" || creds) && manage && <CheckNow id={c.id} label={c.status === "new" ? "Sign in with saved sign-in" : "Check now"} />}
           </div>
           {manage ? (
-            <LiveSignIn key={c.id} connectionId={c.id} appName={c.name} autoStart={sp.connect === "1"} signedIn={c.status === "connected"} savedSignIn={!!creds && c.credentialsById === user.id && !c.signInFailedAt} />
+            <LiveSignIn key={c.id} connectionId={c.id} appName={c.name} autoStart={sp.connect === "1"} collections={c.collections} collectionId={sp.collection} signedIn={c.status === "connected"} savedSignIn={!!creds && c.credentialsById === user.id && !c.signInFailedAt} />
           ) : (
             <p className="text-[13px] text-ink-2">Only an owner or {c.createdBy.name} can sign this app in.</p>
           )}

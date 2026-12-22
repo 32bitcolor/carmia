@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowLeft, ArrowUp, Keyboard, Loader2, RotateCw, ZoomIn } from "lucide-react";
+import { LiveCapture } from "@/components/captures/LiveCapture";
 import { cancelLiveAction, finishLiveAction, startLiveAction } from "@/app/captures/connections/actions";
 
 type Ev = Record<string, unknown> & { t: string };
@@ -12,7 +13,7 @@ type Ev = Record<string, unknown> & { t: string };
  * go back to it. Typed text is sent as text (not stored or logged); only the session the app sets is kept. It opens
  * already signed in when there's a saved session or sign-in that is this person's to use (lib/app-connections.ts).
  */
-export function LiveSignIn({ connectionId, appName, autoStart = false, signedIn = false, savedSignIn = false }: { connectionId: string; appName: string; autoStart?: boolean; signedIn?: boolean; savedSignIn?: boolean }) {
+export function LiveSignIn({ connectionId, appName, autoStart = false, signedIn = false, savedSignIn = false, collections = [], collectionId }: { collections?: { id: string; name: string }[]; collectionId?: string; connectionId: string; appName: string; autoStart?: boolean; signedIn?: boolean; savedSignIn?: boolean }) {
   const router = useRouter();
   const [live, setLive] = useState<{ id: string; width: number; height: number } | null>(null);
   const [frame, setFrame] = useState<{ src: string; url: string; popup: boolean } | null>(null);
@@ -266,6 +267,7 @@ export function LiveSignIn({ connectionId, appName, autoStart = false, signedIn 
             </p>
           )
         ))}
+      {opened?.signedIn && live && <LiveCapture key={live.id} liveId={live.id} appName={appName} collections={collections} collectionId={collectionId} />}
       {touch && (
         <div className="flex flex-wrap items-center gap-2">
           {(

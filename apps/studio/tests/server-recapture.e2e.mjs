@@ -314,6 +314,47 @@ try {
     await fetch(`${portal}/__signout-all`);
     check(await openView("Signed in with the saved sign-in. This is"), "after the app signs out, the live view signs in with the saved sign-in and opens on the app");
     await shot(page, "9-live-signed-in");
+
+    // New screens: from the live view (after going to another page in it), then by address over MCP.
+    const vb = await page.getByRole("application").locator("img").boundingBox();
+    const users = await (async () => {
+      const m2 = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+      await m2.goto(`${portal}/login`);
+      for (const [sel, v] of [["input[name=email]", "fixture@carmia.test"], ["input[name=password]", "fixture-password"]]) {
+        await m2.fill(sel, v);
+        await m2.click("button");
+      }
+      await m2.locator("#digits input").first().waitFor();
+      await m2.keyboard.type("246810");
+      await m2.click("button");
+      await m2.waitForURL(/portal\/app/);
+      const box = await m2.getByRole("link", { name: "Users" }).boundingBox();
+      await m2.context().close();
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    })();
+    await page.mouse.click(vb.x + (users.x * vb.width) / 1280, vb.y + (users.y * vb.height) / 800);
+    await page.waitForFunction(() => /portal\/app\/users/.test(document.querySelector("section[aria-label^='Sign in to'] p.font-mono")?.textContent ?? ""), null, { timeout: 20_000 });
+    await page.getByLabel("Save to").selectOption(collectionId);
+    await page.getByLabel(/^Screen name/).fill("Users from the live view");
+    await page.getByRole("button", { name: "Capture this screen" }).click();
+    const got = page.getByRole("link", { name: "Users from the live view" });
+    await got.waitFor({ timeout: 90_000 });
+    const liveCap = (await got.getAttribute("href")).split("/").pop();
+    const liveHtml = await (await page.request.get(`${base}/api/captures/${liveCap}/render`)).text();
+    check(/<h1[^>]*>Users/.test(liveHtml), "Capture this screen saves the page the live view shows as a new screen");
+    await shot(page, "9b-captured");
+    const apps = await call("list_app_connections", {});
+    const mine = apps.find((a) => a.name === NAME);
+    check(mine?.state === "signed in" && mine.can_capture === true && mine.signs_in_by_itself === true, "list_app_connections (MCP) lists the app, signed in");
+    await fetch(`${portal}/__signout-all`);
+    const newColName = `Server capture e2e ${Date.now().toString(36)}`;
+    const newCol = await call("create_capture_collection", { name: newColName });
+    const byAddress = await call("capture_from_server", { app_connection_id: mine.id, collection_id: newCol.id, url: `${portal}/app/devices`, name: "Devices by address" });
+    const addrHtml = await (await page.request.get(`${base}/api/captures/${byAddress.id}/render`)).text();
+    check(/<h1[^>]*>Devices/.test(addrHtml), "capture_from_server (MCP) captures a new screen by address, signing in by itself first");
+    const outside = await mcp.callTool({ name: "capture_from_server", arguments: { app_connection_id: mine.id, collection_id: newCol.id, url: "https://example.com/" } });
+    check(outside.isError === true, "…and refuses an address off the app's sites");
+    await call("delete_capture_collection", { collection_id: newCol.id, confirm_name: newColName });
     await page.getByRole("button", { name: "Save and close" }).click();
     await page.waitForURL(/\?saved=1/, { timeout: 60_000 });
 

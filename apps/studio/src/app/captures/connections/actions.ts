@@ -126,6 +126,33 @@ export async function finishLiveAction(liveId: string, force: boolean): Promise<
   }
 }
 
+/** Capture what the live view shows into a collection (`collectionId`), or a new one (`newCollection`, its name). */
+export async function captureLiveAction(liveId: string, to: { collectionId?: string; newCollection?: string; name?: string }): Promise<{ id?: string; name?: string; url?: string; collectionId?: string; missing?: number; error?: string }> {
+  try {
+    const user = await editor();
+    let collectionId = String(to.collectionId ?? "");
+    let made = false;
+    if (!collectionId) {
+      const name = String(to.newCollection ?? "").trim().slice(0, 200);
+      if (!name) return { error: "Name the new collection." };
+      collectionId = (await prisma.webCaptureCollection.create({ data: { name, createdById: user.id } })).id;
+      made = true;
+    }
+    const { captureLive } = await import("@/lib/server-recapture");
+    const r = await captureLive(user, liveId, { collectionId, name: String(to.name ?? "") }).catch((e) => ({ ok: false as const, error: message(e) }));
+    if (!r.ok) {
+      // Don't leave an empty collection behind for a capture that didn't work.
+      if (made) await prisma.webCaptureCollection.delete({ where: { id: collectionId } }).catch(() => {});
+      return { error: r.error };
+    }
+    if (made) await audit(user, "webcapture.collection-created", { type: "capture-collection", id: collectionId, label: String(to.newCollection) });
+    revalidatePath(`/captures/${collectionId}`);
+    return { id: r.id, name: r.name, url: r.url, collectionId, missing: r.missing };
+  } catch (e) {
+    return { error: message(e) };
+  }
+}
+
 export async function cancelLiveAction(liveId: string): Promise<void> {
   const user = await requireUser();
   await cancelLive(user, liveId);

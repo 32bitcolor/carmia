@@ -16,10 +16,10 @@ import { scrape } from "./scrape.mjs";
 import { capture, discover, discoveryProgress, inspect } from "./capture.mjs";
 import { guardProxy } from "./guard-proxy.mjs";
 import { snapshot } from "./snapshot.mjs";
-import { liveClose, liveFinish, liveFrame, liveInput, liveStart, sessionCheck } from "./live.mjs";
+import { liveCapture, liveClose, liveFinish, liveFrame, liveInput, liveStart, sessionCheck } from "./live.mjs";
 import { recapture } from "./recapture.mjs";
 
-const LIVE = { "/live/start": (b) => liveStart(getBrowser, b), "/live/frame": liveFrame, "/live/input": liveInput, "/live/finish": liveFinish, "/live/close": liveClose, "/session/check": (b) => sessionCheck(getBrowser, b), "/recapture": (b) => recapture(getBrowser, b) };
+const LIVE = { "/live/start": (b) => liveStart(getBrowser, b), "/live/frame": liveFrame, "/live/input": liveInput, "/live/finish": liveFinish, "/live/capture": liveCapture, "/live/close": liveClose, "/session/check": (b) => sessionCheck(getBrowser, b), "/recapture": (b) => recapture(getBrowser, b) };
 
 const PORT = Number(process.env.PORT ?? 3300);
 const PLAYER_URL = process.env.PLAYER_URL ?? "http://localhost:3100/demo/index.html";

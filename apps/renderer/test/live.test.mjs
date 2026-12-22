@@ -130,6 +130,25 @@ try {
   const byCreds = await open("t4", { session: { cookies: [], origins: [] }, credentials: creds });
   check(byCreds.signedIn && byCreds.autoSignedIn && /\/console/.test(byCreds.url) && byCreds.session.cookies.length > 0, `…or signs in with the saved sign-in first (${byCreds.signInNote || "ok"})`);
   check(!JSON.stringify(byCreds).includes(creds.password) && !JSON.stringify(byCreds).includes(creds.totp), "the sign-in's values never come back");
+  // Capture from the view: what's on show, an opened menu included; never a sign-in page.
+  await call("/live/start", { id: "t6", startUrl: `${portal}/console`, allowedHosts: ["localhost"], viewport, session: fin.session });
+  const b3 = await chromium.launch();
+  const c3 = await b3.newContext({ viewport, storageState: fin.session });
+  const p3 = await c3.newPage();
+  await p3.goto(`${portal}/console`);
+  const dm = await p3.locator("#dm").boundingBox();
+  await b3.close();
+  const menuOpen = (html) => /id="dm-menu"(?![^>]*hidden)/.test(html);
+  const closed = await call("/live/capture", { id: "t6" });
+  const at = { x: dm.x + dm.width / 2, y: dm.y + dm.height / 2 };
+  await call("/live/input", { id: "t6", events: [{ t: "down", ...at }, { t: "up", ...at }] });
+  const opened = await call("/live/capture", { id: "t6" });
+  check(closed.signedIn && closed.html.includes("data-cf=") && !menuOpen(closed.html) && menuOpen(opened.html), "captures what the live view shows, an open menu included, and more than once");
+  check(!/<script/i.test(opened.html) && !("session" in opened), "…without scripts or the session");
+  await call("/live/close", { id: "t6" });
+  await call("/live/start", { id: "t7", startUrl: `${portal}/console`, allowedHosts: ["localhost"], viewport });
+  check((await call("/live/capture", { id: "t7" })).signedIn === false, "a sign-in page isn't captured");
+  await call("/live/close", { id: "t7" });
   // It didn't work: a clean sign-in page, with nothing of the attempt left in it.
   await call("/live/start", { id: "t5", startUrl: `${portal}/console`, allowedHosts: ["localhost"], viewport, credentials: { ...creds, password: "wrong-one" } }).then((r) => check(!r.signedIn && r.session === null && /password/.test(r.signInNote), "a failed saved sign-in opens the sign-in page and says why"));
   const f5 = await call("/live/frame", { id: "t5", after: 0, wait: 5000 });

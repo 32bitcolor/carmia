@@ -5,7 +5,7 @@
  */
 import { CAPTURE_LIMITS, type CaptureUpload, isSafeImage, sanitize } from "@carmia/capture";
 import { prisma } from "@/lib/db";
-import { imageCaptureHtml, isSha, readBody } from "@/lib/web-captures";
+import { imageCaptureHtml, isSha, putHtml, readBody } from "@/lib/web-captures";
 
 const num = (v: unknown, lo: number, hi: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo);
 const cfId = (v: unknown) => (typeof v === "string" && /^\d{1,9}$/.test(v) ? v : null);
@@ -75,4 +75,21 @@ export async function uploadPage(u: ParsedUpload): Promise<string | Response> {
     return imageCaptureHtml(u.imageSha, u.title);
   }
   return sanitize(u.rawHtml!);
+}
+
+/** Add a read and checked capture to the end of a collection, as version 1 of a new screen. */
+export async function addCapture(userId: string, col: { id: string; viewportWidth: number; viewportHeight: number }, u: ParsedUpload, html: string, name = ""): Promise<{ id: string; position: number; count: number }> {
+  const { key, bytes } = await putHtml(html);
+  return prisma.$transaction(async (tx) => {
+    const last = await tx.webCapture.findFirst({ where: { collectionId: col.id }, orderBy: { position: "desc" }, select: { position: true } });
+    const position = (last?.position ?? 0) + 1;
+    const cap = await tx.webCapture.create({
+      data: { collectionId: col.id, position, name: name || u.title || `Screen ${position}`, url: u.url, title: u.title, viewport: u.viewport, click: u.click ?? undefined, scroll: u.scroll, kind: u.kind, createdById: userId },
+    });
+    await tx.webCaptureVersion.create({ data: { captureId: cap.id, n: 1, htmlKey: key, bytes, source: "capture", createdById: userId } });
+    // A collection made without a screen size takes its first capture's.
+    const size = col.viewportWidth && col.viewportHeight ? {} : { viewportWidth: u.viewport.width, viewportHeight: u.viewport.height };
+    await tx.webCaptureCollection.update({ where: { id: col.id }, data: { updatedAt: new Date(), ...size } });
+    return { id: cap.id, position, count: await tx.webCapture.count({ where: { collectionId: col.id } }) };
+  });
 }

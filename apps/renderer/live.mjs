@@ -7,6 +7,7 @@
 //   POST /live/frame  { id, after, wait }                             → { seq, image (base64 JPEG), url, title, popup } (long poll)
 //   POST /live/input  { id, events: [...] }                           → { ok }
 //   POST /live/finish { id, force }                                   → { session, url, signedIn } (not signed in and not force: session null, view stays open)
+//   POST /live/capture { id }                                         → the page on show as a capture (see recapture.mjs), or { signedIn: false, url }
 //   POST /live/close  { id }                                          → { ok }
 //   POST /session/check { startUrl, allowedHosts, session, viewport } → { signedIn, url, title, session }
 //
@@ -17,6 +18,7 @@
 // Safety: every request goes through the guard proxy (public addresses only) unless CAPTURE_ALLOW_PRIVATE=1. During
 // sign-in the page may visit any public host (single sign-on hops through identity providers); the kept session only
 // holds the connection's hosts. Downloads are refused. Idle sessions close after 10 minutes.
+import { patchesFor, quiet, recorder, serialize } from "./recapture.mjs";
 import { guardedContextOptions } from "./guard-proxy.mjs";
 import { appHosts, autoLogin, hostMatches, isPublic, settle, signInState } from "./capture.mjs";
 
@@ -125,9 +127,17 @@ export async function liveStart(getBrowser, { id, startUrl, allowedHosts, viewpo
       throw bad("This sign-in session has ended. Start again.", 404);
     }
     s.ctx = ctx;
+    // For capturing from the view: the page patches (on the app's own sites) and the files its pages load.
+    s.files = recorder(60 * 1024 * 1024);
+    try {
+      await ctx.addInitScript(patchesFor(hosts));
+    } catch {
+      // Capturing isn't built on this server: signing in still works, and capturing says so.
+    }
     // Sign-in pop-ups (some single sign-on flows open one): show the newest; back to the one before when it closes.
     ctx.on("page", (p) => {
       s.stack.push(p);
+      s.files.watch(p);
       attach(s, p).catch(() => {});
       p.on("close", () => {
         s.stack = s.stack.filter((x) => x !== p);
@@ -198,6 +208,17 @@ export async function liveFinish({ id, force = false }) {
   const url = main.url();
   await liveClose({ id });
   return { session, url, signedIn };
+}
+
+/** The page on show, as it is: an open menu or dialog included. Only pages of the app, never a sign-in page. */
+export async function liveCapture({ id }) {
+  const s = get(id);
+  const page = s.page;
+  if ((await signInState(page, s.hosts)) === "out") return { signedIn: false, url: page.url() };
+  await quiet(page, 400, 4000);
+  const r = await serialize(page, s.files);
+  s.lastSeen = Date.now();
+  return { signedIn: true, ...r };
 }
 
 export async function liveClose({ id }) {

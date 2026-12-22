@@ -27,7 +27,7 @@ export type AuditAction =
   | "library-bank.created" | "library-bank.updated" | "library-bank.deleted"
   | "glossary.saved" | "glossary.deleted" | "course.suggestion-applied"
   | "brand-kit.saved" | "brand-kit.deleted" | "brand.fonts.uploaded" | "brand.fonts.renamed" | "brand.fonts.deleted"
-  | "capture.profile-saved" | "capture.profile-deleted" | "capture.taken" | "capture.pages-found" | "capture.crawl-started" | "webcapture.collection-created" | "webcapture.deleted" | "webcapture.collection-deleted" | "webcapture.edited" | "webcapture.restored" | "webcapture.draft-discarded" | "webcapture.draft-saved" | "webcapture.recaptured" | "webcapture.recapture-kept" | "webcapture.saved-as-image" | "webcapture.courses-updated" | "connection.created" | "connection.updated" | "connection.signed-in" | "connection.deleted" | "connection.sign-in-saved" | "connection.sign-in-removed" | "connection.auto-signed-in" | "connection.sign-ins-deleted" | "images.deleted" | "images.folder-deleted" | "course.images-signed-off"
+  | "capture.profile-saved" | "capture.profile-deleted" | "capture.taken" | "capture.pages-found" | "capture.crawl-started" | "webcapture.collection-created" | "webcapture.deleted" | "webcapture.collection-deleted" | "webcapture.edited" | "webcapture.restored" | "webcapture.draft-discarded" | "webcapture.draft-saved" | "webcapture.server-captured" | "webcapture.recaptured" | "webcapture.recapture-kept" | "webcapture.saved-as-image" | "webcapture.courses-updated" | "connection.created" | "connection.updated" | "connection.signed-in" | "connection.deleted" | "connection.sign-in-saved" | "connection.sign-in-removed" | "connection.auto-signed-in" | "connection.sign-ins-deleted" | "images.deleted" | "images.folder-deleted" | "course.images-signed-off"
   | "settings.changed" | "account.updated"
   | "auth.sso-failed" | "sso.settings-changed" | "scim.token-created" | "scim.token-revoked" | "oauth-client.created" | "oauth-client.deleted";
 
@@ -42,6 +42,7 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "capture.pages-found": "Found an app's pages",
   "capture.crawl-started": "Started capturing every page of an app",
   "webcapture.collection-created": "Started a capture collection",
+  "webcapture.server-captured": "Captured a screen from the server",
   "connection.created": "Added an app connection",
   "connection.updated": "Changed an app connection",
   "connection.signed-in": "Signed in an app connection",

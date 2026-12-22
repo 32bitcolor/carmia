@@ -10,6 +10,7 @@ order: 15.5
 This is being built in stages. Today you can:
 
 - **connect apps**: sign Carmia's server in to each app, see whether the session is still signed in, and get a notice when it isn't;
+- **capture new screens in Carmia**, from a live view of your app, or by address through an AI assistant;
 - **recapture screens from the server**, by each screen's address.
 
 Screens you reached by clicking (an open menu or a dialog) come back without it for now. Recapture those in Chrome with [Carmia Capture](/help/web-captures).
@@ -86,6 +87,19 @@ If the account's authenticator is already set up on your phone, you can't read i
 ## Collections and apps
 
 On a capture collection's page, **Server recapture** chooses the app its screens come from. Choose **None (Chrome only)** to keep recapturing in Chrome only.
+
+## Capture new screens in Carmia
+
+You don't need Chrome or the extension for this.
+
+1. On a collection's page, choose **Capture in Carmia**. Or open the app from its page under **App connections**.
+2. In the live view, go to the screen you want. Open a menu or dialog if you want it in the capture.
+3. Choose the collection, name the screen if you like, and choose **Capture this screen**.
+4. Open the captured screen from the link to check it, then carry on to the next one.
+
+The screen is the same editable web page Carmia Capture makes in Chrome. It shows your real account's data, so check it for names, emails and anything else that shouldn't be in a course, and edit those out.
+
+**AI assistants** can capture screens by address: `list_app_connections`, then `capture_from_server`. Carmia opens the page and captures it without clicking anything, so menus and dialogs need the live view. Only owners, and whoever added the app or signed it in, can capture new screens this way.
 
 ## Recapture from the server
 

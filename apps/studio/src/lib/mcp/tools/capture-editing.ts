@@ -229,6 +229,40 @@ export function registerCaptureEditingTools({ user, agent, tool }: ToolContext) 
   );
 
   tool(
+    "list_app_connections",
+    {
+      title: "List app connections",
+      description: "Apps Carmia's server browser can sign in to (server recapture), with their state, and whether you can capture new screens with each (capture_from_server). A signed-out app without a saved sign-in needs a person to sign in at its url.",
+      annotations: { readOnlyHint: true },
+    },
+    async () => {
+      const { mayManage, serverRecaptureOn, savedSignInAllowed } = await import("../../app-connections");
+      if (user.role === "VIEWER" || !(await serverRecaptureOn())) return fail(user.role === "VIEWER" ? "Viewers can't use app connections." : "Server recapture is off for this organization (an owner turns it on in Admin → Settings).");
+      const allowed = await savedSignInAllowed();
+      const rows = await prisma.appConnection.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, startUrl: true, allowedHosts: true, status: true, createdById: true, connectedById: true, credentialsAt: true, signInFailedAt: true, collections: { select: { id: true, name: true } } } });
+      return ok(rows.map((c) => ({ id: c.id, name: c.name, start_url: c.startUrl, sites: c.allowedHosts, state: c.status === "connected" ? "signed in" : c.status === "expired" ? "signed out" : "never signed in", signs_in_by_itself: allowed && !!c.credentialsAt && !c.signInFailedAt, can_capture: mayManage(user, c) || c.connectedById === user.id, collections: c.collections, url: `${PUBLIC_URL}/captures/connections/${c.id}` })));
+    },
+  );
+
+  tool(
+    "capture_from_server",
+    {
+      title: "Capture a new screen from Carmia's server",
+      description:
+        "Capture a screen of a connected app by its address, without Chrome: Carmia's server opens the address with the connection's session (signing in again with its saved sign-in if needed) and adds the screen, as an editable web page, to the end of a collection. It only opens the page: nothing is clicked, so menus and dialogs aren't captured (a person can, in the connection's live view). Pass the address of a page to look at, never one that does something (sign out, delete, approve). The screen shows the real account's data: look at it with view_capture, and replace names, emails and other personal data with apply_capture_edits before it goes in a course. The collection must use the app connection, or none yet (create_capture_collection). If the app signed Carmia out, the result says so with a link: a person must sign in there.",
+      inputSchema: { app_connection_id: z.string().describe("From list_app_connections"), collection_id: z.string(), url: z.string().url().describe("The screen's full address, on one of the app's sites"), name: z.string().max(200).optional().describe("The screen's name (default: the page's title)") },
+    },
+    async ({ app_connection_id, collection_id, url, name }: { app_connection_id: string; collection_id: string; url: string; name?: string }) => {
+      const denied = noViewers();
+      if (denied) return denied;
+      const { captureFromServer } = await import("../../server-recapture");
+      const r = await captureFromServer(user, app_connection_id, url, { collectionId: collection_id, name });
+      if (!r.ok) return fail(r.signedOut && r.connectionId ? `${r.error} Reconnect: ${PUBLIC_URL}/captures/connections/${r.connectionId}?connect=1` : r.error);
+      return ok({ id: r.id, name: r.name, missing_files: r.missing, url: `${PUBLIC_URL}${r.url}` }, `Captured "${r.name}". Look at it with view_capture before using it.`);
+    },
+  );
+
+  tool(
     "recapture_from_server",
     {
       title: "Recapture a screen from Carmia's server",

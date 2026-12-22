@@ -9,15 +9,16 @@
  */
 import { createHash } from "node:crypto";
 import { captureBlockedReason, replaceUrls } from "@carmia/capture";
-import { checkConnection, ConnectionError, remindReconnect, savedSignInAllowed, serverRecaptureOn, type Session } from "./app-connections";
+import { checkConnection, ConnectionError, mayManage, remindReconnect, renderLive, savedSignInAllowed, serverRecaptureOn, type Session } from "./app-connections";
 import { audit } from "./audit";
 import type { SessionUser } from "./auth";
 import { open, seal } from "./capture";
 import { editChain } from "./capture-chain";
 import { createRecapture, recaptureSummary } from "./capture-recapture";
 import type { ParsedUpload } from "./capture-upload";
-import { uploadPage } from "./capture-upload";
+import { addCapture, uploadPage } from "./capture-upload";
 import { prisma } from "./db";
+import type { AppConnection } from "@/generated/prisma/client";
 import { activeOrgId } from "./org-context";
 import { capturePolicy, getHtml, putAssetFile } from "./web-captures";
 
@@ -42,32 +43,14 @@ export type ServerRecaptureResult =
   | { ok: true; id: string; carried: number; lost: number; total: number; missing: number; compareUrl: string }
   | { ok: false; error: string; signedOut?: boolean; connectionId?: string };
 
-/** The screens a collection can recapture from the server: web captures, in order. */
-export async function serverRecapturable(collectionId: string) {
-  return prisma.webCapture.findMany({ where: { collectionId, kind: "web" }, orderBy: { position: "asc" }, select: { id: true, name: true, position: true } });
-}
+type Failed = { ok: false; error: string; signedOut?: boolean; connectionId?: string };
+type SignedIn = Extract<Rendered, { signedIn: true }>;
 
-export async function recaptureFromServer(user: SessionUser, captureId: string): Promise<ServerRecaptureResult> {
-  if (user.role === "VIEWER") return { ok: false, error: "Viewers can't recapture screens." };
-  if (!(await serverRecaptureOn())) return { ok: false, error: "Server recapture is off for this organization." };
-  const cap = await prisma.webCapture.findUnique({
-    where: { id: captureId },
-    select: {
-      id: true,
-      url: true,
-      kind: true,
-      viewport: true,
-      scroll: true,
-      version: true,
-      collectionId: true,
-      versions: { select: { n: true, source: true, htmlKey: true, baseKey: true, ops: true } },
-      collection: { select: { appConnection: true } },
-    },
-  });
-  if (!cap) return { ok: false, error: "That screen isn't in Carmia any more." };
-  if (cap.kind !== "web") return { ok: false, error: "Screenshots can't be recaptured from the server. Recapture them in Chrome." };
-  const conn = cap.collection.appConnection;
-  if (!conn) return { ok: false, error: "Choose this collection's app first (Server recapture, on the collection's page)." };
+/**
+ * Open an address with a connection's session and capture it, signing in again with the saved sign-in if the app
+ * has signed Carmia out. Keeps the refreshed session.
+ */
+async function openWithSession(conn: AppConnection, target: URL, viewport: { width: number; height: number }, scroll: { x: number; y: number } | null): Promise<SignedIn | Failed> {
   // A saved sign-in (when the organization allows them) signs the app in again by itself instead of stopping.
   const canSignIn = !!conn.credentials && (await savedSignInAllowed());
   const signInAgain = async (): Promise<string | null> => {
@@ -81,27 +64,12 @@ export async function recaptureFromServer(user: SessionUser, captureId: string):
   if (!session && canSignIn && (await signInAgain())) (session = await sessionNow()), (signedInNow = true);
   if (!session) return { ok: false, error: `${conn.name} isn't signed in.${canSignIn ? " Its saved sign-in didn't work either." : ""} Reconnect it, then try again.`, signedOut: true, connectionId: conn.id };
 
-  let target: URL;
-  try {
-    target = new URL(cap.url);
-  } catch {
-    return { ok: false, error: "This screen has no address to open." };
-  }
-  const blocked = captureBlockedReason(target.toString(), await capturePolicy(await activeOrgId()));
-  if (blocked) return { ok: false, error: blocked };
-
-  // The page's own scroll position (recorded against its <html> element) is restored; inner panels aren't (yet).
-  const vp = cap.viewport as { width?: number; height?: number };
-  const chain = editChain(cap.versions, cap.version);
-  const rootCf = /<html[^>]*\sdata-cf="(\d+)"/.exec((await getHtml(chain.baseKey)) ?? "")?.[1];
-  const rootScroll = (cap.scroll as { cf: string; x: number; y: number }[]).find((s) => s.cf === rootCf);
-
   const render = async (session: Session): Promise<Rendered | { ok: false; error: string }> => {
     try {
       const res = await fetch(`${RENDERER_URL}/recapture`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-internal-secret": process.env.INTERNAL_SECRET ?? "" },
-        body: JSON.stringify({ url: target.toString(), allowedHosts: conn.allowedHosts, session, viewport: { width: vp.width ?? conn.viewportWidth, height: vp.height ?? conn.viewportHeight }, scroll: rootScroll ?? null }),
+        body: JSON.stringify({ url: target.toString(), allowedHosts: conn.allowedHosts, session, viewport, scroll }),
         signal: AbortSignal.timeout(180_000),
       });
       const text = await res.text();
@@ -135,7 +103,13 @@ export async function recaptureFromServer(user: SessionUser, captureId: string):
     await remindReconnect(conn.id, new Date());
     return { ok: false, error: `${conn.name} signed Carmia out. Reconnect it, then try again.`, signedOut: true, connectionId: conn.id };
   }
+  // A sliding session stays alive with use.
+  if (r.session?.cookies?.length) await prisma.appConnection.update({ where: { id: conn.id }, data: { session: seal(r.session), checkedAt: new Date(), checkNote: "" } });
+  return r;
+}
 
+/** Store what the browser captured: files first (as an extension upload stores them), then the page, cleaned. */
+async function store(user: SessionUser, r: Pick<SignedIn, "url" | "title" | "viewport" | "html" | "scroll" | "files">): Promise<{ u: ParsedUpload; page: string } | null> {
   // Files, stored as an extension upload stores them, then referred to as cf-asset:<sha256>.
   const map = new Map<string, string>();
   for (const f of r.files) {
@@ -162,10 +136,118 @@ export async function recaptureFromServer(user: SessionUser, captureId: string):
     scroll: r.scroll,
   };
   const page = await uploadPage(u);
-  if (page instanceof Response) return { ok: false, error: "That screen couldn't be saved." };
+  if (page instanceof Response) return null;
+  return { u, page };
+}
+
+export type ServerCaptureResult = { ok: true; id: string; name: string; collectionId: string; missing: number; url: string } | Failed;
+type Target = { collectionId: string; name?: string };
+
+/** The collection a server capture goes into: one that uses this app, or none yet (then it does from now on). */
+async function collectionFor(conn: { id: string; name: string }, collectionId: string) {
+  const col = await prisma.webCaptureCollection.findUnique({ where: { id: collectionId }, select: { id: true, name: true, viewportWidth: true, viewportHeight: true, appConnectionId: true } });
+  if (!col) return { ok: false as const, error: "That collection doesn't exist any more." };
+  if (col.appConnectionId && col.appConnectionId !== conn.id) return { ok: false as const, error: `“${col.name}” uses another app connection. Choose a collection for ${conn.name}, or make a new one.` };
+  return col;
+}
+
+async function saveNew(user: SessionUser, conn: { id: string; name: string }, col: { id: string; viewportWidth: number; viewportHeight: number; appConnectionId: string | null }, r: Parameters<typeof store>[1] & { missing: number }, name: string, via: string): Promise<ServerCaptureResult> {
+  const blocked = captureBlockedReason(r.url, await capturePolicy(await activeOrgId()));
+  if (blocked) return { ok: false, error: blocked };
+  const stored = await store(user, r);
+  if (!stored) return { ok: false, error: "That screen couldn't be saved." };
+  const title = name.trim().slice(0, 200) || stored.u.title;
+  const made = await addCapture(user.id, col, stored.u, stored.page, title);
+  if (!col.appConnectionId) await prisma.webCaptureCollection.update({ where: { id: col.id }, data: { appConnectionId: conn.id } });
+  await audit(user, "webcapture.server-captured", { type: "capture", id: made.id, label: title }, { connection: conn.name, via, missingFiles: r.missing });
+  return { ok: true, id: made.id, name: title || `Screen ${made.position}`, collectionId: col.id, missing: r.missing, url: `/captures/${col.id}/${made.id}` };
+}
+
+/**
+ * Capture a new screen by its address, with an app connection's session. The page is seen as the connected account,
+ * so only for people trusted with it: whoever manages the connection, or whose account it is.
+ */
+export async function captureFromServer(user: SessionUser, connectionId: string, address: string, to: Target): Promise<ServerCaptureResult> {
+  if (user.role === "VIEWER") return { ok: false, error: "Viewers can't capture screens." };
+  if (!(await serverRecaptureOn())) return { ok: false, error: "Server recapture is off for this organization." };
+  const conn = await prisma.appConnection.findUnique({ where: { id: connectionId } });
+  if (!conn) return { ok: false, error: "That app connection doesn't exist." };
+  if (!mayManage(user, conn) && conn.connectedById !== user.id) return { ok: false, error: `Only an owner, or whoever added or signed in ${conn.name}, can capture new screens with it.` };
+  let target: URL;
+  try {
+    target = new URL(address);
+  } catch {
+    return { ok: false, error: "Give the screen's full address, starting with https://." };
+  }
+  const blocked = captureBlockedReason(target.toString(), await capturePolicy(await activeOrgId()));
+  if (blocked) return { ok: false, error: blocked };
+  const col = await collectionFor(conn, to.collectionId);
+  if ("ok" in col) return col;
+  const r = await openWithSession(conn, target, { width: col.viewportWidth || conn.viewportWidth, height: col.viewportHeight || conn.viewportHeight }, null);
+  if ("ok" in r) return r;
+  return saveNew(user, conn, col, r, to.name ?? "", "address");
+}
+
+/** Capture what the person's live view shows right now (an open menu or dialog included) as a new screen. */
+export async function captureLive(user: SessionUser, liveId: string, to: Target): Promise<ServerCaptureResult> {
+  if (user.role === "VIEWER") return { ok: false, error: "Viewers can't capture screens." };
+  if (!(await serverRecaptureOn())) return { ok: false, error: "Server recapture is off for this organization." };
+  const { connectionId, rendered: r } = await renderLive<Rendered>(user, liveId);
+  if (!r.signedIn) return { ok: false, error: "This looks like a sign-in page, not a screen of the app, so it wasn't captured." };
+  const conn = await prisma.appConnection.findUnique({ where: { id: connectionId }, select: { id: true, name: true } });
+  if (!conn) return { ok: false, error: "That app connection no longer exists." };
+  const col = await collectionFor(conn, to.collectionId);
+  if ("ok" in col) return col;
+  return saveNew(user, conn, col, r, to.name ?? "", "live view");
+}
+
+/** The screens a collection can recapture from the server: web captures, in order. */
+export async function serverRecapturable(collectionId: string) {
+  return prisma.webCapture.findMany({ where: { collectionId, kind: "web" }, orderBy: { position: "asc" }, select: { id: true, name: true, position: true } });
+}
+
+export async function recaptureFromServer(user: SessionUser, captureId: string): Promise<ServerRecaptureResult> {
+  if (user.role === "VIEWER") return { ok: false, error: "Viewers can't recapture screens." };
+  if (!(await serverRecaptureOn())) return { ok: false, error: "Server recapture is off for this organization." };
+  const cap = await prisma.webCapture.findUnique({
+    where: { id: captureId },
+    select: {
+      id: true,
+      url: true,
+      kind: true,
+      viewport: true,
+      scroll: true,
+      version: true,
+      collectionId: true,
+      versions: { select: { n: true, source: true, htmlKey: true, baseKey: true, ops: true } },
+      collection: { select: { appConnection: true } },
+    },
+  });
+  if (!cap) return { ok: false, error: "That screen isn't in Carmia any more." };
+  if (cap.kind !== "web") return { ok: false, error: "Screenshots can't be recaptured from the server. Recapture them in Chrome." };
+  const conn = cap.collection.appConnection;
+  if (!conn) return { ok: false, error: "Choose this collection's app first (Server recapture, on the collection's page)." };
+  let target: URL;
+  try {
+    target = new URL(cap.url);
+  } catch {
+    return { ok: false, error: "This screen has no address to open." };
+  }
+  const blocked = captureBlockedReason(target.toString(), await capturePolicy(await activeOrgId()));
+  if (blocked) return { ok: false, error: blocked };
+
+  // The page's own scroll position (recorded against its <html> element) is restored; inner panels aren't (yet).
+  const vp = cap.viewport as { width?: number; height?: number };
+  const chain = editChain(cap.versions, cap.version);
+  const rootCf = /<html[^>]*\sdata-cf="(\d+)"/.exec((await getHtml(chain.baseKey)) ?? "")?.[1];
+  const rootScroll = (cap.scroll as { cf: string; x: number; y: number }[]).find((s) => s.cf === rootCf);
+
+  const r = await openWithSession(conn, target, { width: vp.width ?? conn.viewportWidth, height: vp.height ?? conn.viewportHeight }, rootScroll ?? null);
+  if ("ok" in r) return r;
+  const stored = await store(user, r);
+  if (!stored) return { ok: false, error: "That screen couldn't be saved." };
+  const { u, page } = stored;
   const p = await createRecapture({ id: user.id, name: user.name }, cap.id, u, page);
-  // A sliding session stays alive with use.
-  if (r.session?.cookies?.length) await prisma.appConnection.update({ where: { id: conn.id }, data: { session: seal(r.session), checkedAt: new Date(), checkNote: "" } });
   await audit(user, "webcapture.recaptured", { type: "capture", id: cap.id }, { from: "server", connection: conn.name, carried: p.ops.length, lost: p.lost.length, missingFiles: r.missing });
   const s = recaptureSummary(p);
   return { ok: true, id: cap.id, carried: s.edits.carried, lost: s.edits.lost.length, total: s.edits.total, missing: r.missing, compareUrl: `/captures/${cap.collectionId}/${cap.id}/recapture` };

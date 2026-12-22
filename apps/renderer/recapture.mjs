@@ -7,6 +7,8 @@
 //     → { signedIn: false, url }  when the app shows a sign-in page instead (the session expired)
 //
 // The studio stores the files, swaps their addresses for cf-asset:<sha256> and puts the screen in recapture review.
+// The live view (live.mjs) captures the page on show with the same serialize().
+//
 // Safety: the page stays on the connection's sites (other top-level navigations are refused), every request goes
 // through the guard proxy (public addresses only), downloads are refused, nothing is clicked.
 import { readFileSync } from "node:fs";
@@ -40,7 +42,7 @@ function dataUrlFile(u) {
 }
 
 /** Wait for the page to stop changing: no DOM changes for a moment (at most a few seconds), fonts loaded. */
-async function quiet(page, ms = 700, max = 8000) {
+export async function quiet(page, ms = 700, max = 8000) {
   await page
     .evaluate(
       ([ms, max]) =>
@@ -62,8 +64,108 @@ async function quiet(page, ms = 700, max = 8000) {
   await page.evaluate(() => document.fonts?.ready.then(() => {})).catch(() => {});
 }
 
+/** The page patches, for pages on these hosts only (a sign-in page elsewhere is left exactly as it is). */
+export function patchesFor(hosts) {
+  return `(() => { const h = location.hostname.toLowerCase(); if (!${JSON.stringify(hosts)}.some((p) => (p.startsWith("*.") ? h === p.slice(2) || h.endsWith(p.slice(1)) : h === p))) return;\n${bundles().patches}\n})();`;
+}
+
+/** Keeps the files a page loads (with its cookies), like the extension's copies. */
+export function recorder(maxTotal = MAX_TOTAL) {
+  const rec = { loaded: new Map(), total: 0, watch };
+  function watch(page) {
+    page.on("response", (r) => {
+      const type = r.request().resourceType();
+      if (!KEEP.has(type) || r.status() !== 200) return;
+      if (Number(r.headers()["content-length"] ?? 0) > MAX_FILE) return;
+      rec.loaded.set(
+        r.url(),
+        r
+          .body()
+          .then((buf) => {
+            if (buf.length > MAX_FILE || rec.total + buf.length > maxTotal) return null;
+            rec.total += buf.length;
+            return { buf, mime: (r.headers()["content-type"] ?? "").split(";")[0].trim().toLowerCase() || "application/octet-stream", type };
+          })
+          .catch(() => null),
+      );
+    });
+  }
+  return rec;
+}
+
+/** The page as it is now, as a capture: { url, title, viewport, html, scroll, files, missing }. */
+export async function serialize(page, rec) {
+  await page.evaluate(bundles().page);
+  const raw = await page.evaluate(() => globalThis[Symbol.for("carmia.serverCapture")].capture());
+
+  // Cross-origin stylesheets: from what the page loaded, else fetched now (public addresses only).
+  const fetchFile = async (u) => {
+    const hit = await rec.loaded.get(u);
+    if (hit) return hit;
+    let parsed;
+    try {
+      parsed = new URL(u);
+    } catch {
+      return null;
+    }
+    if (!/^https?:$/.test(parsed.protocol) || (!ALLOW_PRIVATE && !(await isPublic(parsed.hostname)))) return null;
+    try {
+      const r = await page.context().request.get(u, { timeout: 20_000, maxRedirects: 3, failOnStatusCode: false });
+      if (!r.ok()) return null;
+      const buf = await r.body();
+      if (buf.length > MAX_FILE || rec.total + buf.length > MAX_TOTAL) return null;
+      rec.total += buf.length;
+      return { buf, mime: (r.headers()["content-type"] ?? "").split(";")[0].trim().toLowerCase() || "application/octet-stream" };
+    } catch {
+      return null;
+    }
+  };
+  const sheets = {};
+  for (const href of raw.sheets ?? []) {
+    const f = await fetchFile(href);
+    if (f) sheets[href] = f.buf.toString("utf8");
+  }
+  const done = await page.evaluate(([html, sheets]) => globalThis[Symbol.for("carmia.serverCapture")].finish(html, sheets), [raw.html, sheets]);
+
+  // The files: everything the screen loads, plus files the page loaded that the html mentions some other way.
+  const urls = new Set(done.urls);
+  for (const u of rec.loaded.keys()) if (!urls.has(u) && (done.html.includes(u) || done.html.includes(u.replace(/&/g, "&amp;")))) urls.add(u);
+  const files = [];
+  let missing = 0;
+  for (const [u, data] of Object.entries(raw.blobs ?? {})) {
+    const f = dataUrlFile(data);
+    if (f) files.push({ url: u, mime: f.mime, data: f.buf.toString("base64") });
+  }
+  const queue = [...urls];
+  await Promise.all(
+    Array.from({ length: 6 }, async () => {
+      for (let u = queue.shift(); u !== undefined; u = queue.shift()) {
+        if (u.startsWith("data:")) {
+          if (u.length < 2048) continue; // small inline icons stay inline
+          const f = dataUrlFile(u);
+          if (f) files.push({ url: u, mime: f.mime, data: f.buf.toString("base64") });
+          continue;
+        }
+        const f = await fetchFile(u);
+        if (f) files.push({ url: u, mime: f.mime, data: f.buf.toString("base64") });
+        else missing++;
+      }
+    }),
+  );
+  missing += new Set((done.html.match(/blob:https?:\/\/[^"'\s)<>&]+/g) ?? []).filter((u) => !(u in (raw.blobs ?? {})))).size;
+  return {
+    url: raw.url,
+    title: raw.title,
+    viewport: raw.viewport,
+    html: done.html,
+    scroll: raw.scroll,
+    files,
+    missing,
+  };
+}
+
 export async function recapture(getBrowser, { url, allowedHosts, session, viewport, scroll }) {
-  const { page: pageJs, patches } = bundles();
+  const { patches } = bundles();
   const target = new URL(url);
   if (target.protocol !== "https:" && !(ALLOW_PRIVATE && target.protocol === "http:")) throw Object.assign(new Error("Only https:// screens can be recaptured from the server."), { status: 422 });
   // The screen's own host is not added: a screen off the app's sites is refused below.
@@ -103,27 +205,9 @@ export async function recapture(getBrowser, { url, allowedHosts, session, viewpo
     });
     await ctx.addInitScript(patches);
 
-    // Files as the page loads them (with its cookies), like the extension's copies.
-    const loaded = new Map();
-    let total = 0;
+    const files = recorder();
     const page = await ctx.newPage();
-    page.on("response", (r) => {
-      const type = r.request().resourceType();
-      if (!KEEP.has(type) || r.status() !== 200) return;
-      const len = Number(r.headers()["content-length"] ?? 0);
-      if (len > MAX_FILE) return;
-      loaded.set(
-        r.url(),
-        r
-          .body()
-          .then((buf) => {
-            if (buf.length > MAX_FILE || total + buf.length > MAX_TOTAL) return null;
-            total += buf.length;
-            return { buf, mime: (r.headers()["content-type"] ?? "").split(";")[0].trim().toLowerCase() || "application/octet-stream", type };
-          })
-          .catch(() => null),
-      );
-    });
+    files.watch(page);
 
     await page.goto(target.toString(), { waitUntil: "domcontentloaded", timeout: 45_000 }).catch((e) => {
       if (!signedOutAt) throw Object.assign(new Error(`Couldn't open ${target.host}: ${String(e?.message ?? e).split("\n")[0].slice(0, 200)}`), { status: 422 });
@@ -137,75 +221,7 @@ export async function recapture(getBrowser, { url, allowedHosts, session, viewpo
       await quiet(page, 400, 3000);
     }
 
-    await page.evaluate(pageJs);
-    const raw = await page.evaluate(() => globalThis[Symbol.for("carmia.serverCapture")].capture());
-
-    // Cross-origin stylesheets: from what the page loaded, else fetched now (public addresses only).
-    const fetchFile = async (u) => {
-      const hit = await loaded.get(u);
-      if (hit) return hit;
-      let parsed;
-      try {
-        parsed = new URL(u);
-      } catch {
-        return null;
-      }
-      if (!/^https?:$/.test(parsed.protocol) || (!ALLOW_PRIVATE && !(await isPublic(parsed.hostname)))) return null;
-      try {
-        const r = await ctx.request.get(u, { timeout: 20_000, maxRedirects: 3, failOnStatusCode: false });
-        if (!r.ok()) return null;
-        const buf = await r.body();
-        if (buf.length > MAX_FILE || total + buf.length > MAX_TOTAL) return null;
-        total += buf.length;
-        return { buf, mime: (r.headers()["content-type"] ?? "").split(";")[0].trim().toLowerCase() || "application/octet-stream" };
-      } catch {
-        return null;
-      }
-    };
-    const sheets = {};
-    for (const href of raw.sheets ?? []) {
-      const f = await fetchFile(href);
-      if (f) sheets[href] = f.buf.toString("utf8");
-    }
-    const done = await page.evaluate(([html, sheets]) => globalThis[Symbol.for("carmia.serverCapture")].finish(html, sheets), [raw.html, sheets]);
-
-    // The files: everything the screen loads, plus files the page loaded that the html mentions some other way.
-    const urls = new Set(done.urls);
-    for (const u of loaded.keys()) if (!urls.has(u) && (done.html.includes(u) || done.html.includes(u.replace(/&/g, "&amp;")))) urls.add(u);
-    const files = [];
-    let missing = 0;
-    for (const [u, data] of Object.entries(raw.blobs ?? {})) {
-      const f = dataUrlFile(data);
-      if (f) files.push({ url: u, mime: f.mime, data: f.buf.toString("base64") });
-    }
-    const queue = [...urls];
-    await Promise.all(
-      Array.from({ length: 6 }, async () => {
-        for (let u = queue.shift(); u !== undefined; u = queue.shift()) {
-          if (u.startsWith("data:")) {
-            if (u.length < 2048) continue; // small inline icons stay inline
-            const f = dataUrlFile(u);
-            if (f) files.push({ url: u, mime: f.mime, data: f.buf.toString("base64") });
-            continue;
-          }
-          const f = await fetchFile(u);
-          if (f) files.push({ url: u, mime: f.mime, data: f.buf.toString("base64") });
-          else missing++;
-        }
-      }),
-    );
-    missing += new Set((done.html.match(/blob:https?:\/\/[^"'\s)<>&]+/g) ?? []).filter((u) => !(u in (raw.blobs ?? {})))).size;
-    return {
-      signedIn: true,
-      url: raw.url,
-      title: raw.title,
-      viewport: raw.viewport,
-      html: done.html,
-      scroll: raw.scroll,
-      files,
-      missing,
-      session: keepHosts(await ctx.storageState(), hosts),
-    };
+    return { signedIn: true, ...(await serialize(page, files)), session: keepHosts(await ctx.storageState(), hosts) };
   } finally {
     await ctx.close().catch(() => {});
   }

@@ -241,6 +241,12 @@ export async function finishLive(user: SessionUser, liveId: string, force = fals
   return { saved: true, url: r.url, connectionId: l.connectionId };
 }
 
+/** The page the live view shows, as a capture (or signedIn false: it's a sign-in page). For lib/server-recapture.ts. */
+export async function renderLive<T>(user: SessionUser, liveId: string): Promise<{ connectionId: string; rendered: T }> {
+  const l = liveFor(user, liveId);
+  return { connectionId: l.connectionId, rendered: await renderer<T>("/live/capture", { id: liveId }, 90_000) };
+}
+
 export async function cancelLive(user: SessionUser, liveId: string): Promise<void> {
   const l = lives.get(liveId);
   if (!l || l.userId !== user.id) return;
