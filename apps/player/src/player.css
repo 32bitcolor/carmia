@@ -407,7 +407,6 @@ body { background: #000; }
   color: #f3f4f6;
   font: 500 12px/1.2 ui-sans-serif, system-ui, sans-serif;
   box-shadow: 0 12px 40px rgb(0 0 0 / 0.35);
-  backdrop-filter: blur(10px);
 }
 .cf-review__toggle { border: 0; background: rgb(255 255 255 / 0.1); color: inherit; border-radius: 8px; padding: 6px 10px; cursor: pointer; font: inherit; }
 .cf-review__body { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

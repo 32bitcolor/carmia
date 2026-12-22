@@ -812,7 +812,7 @@ function KitPreview({ kit, mode, onMode }: { kit: BrandKit; mode: "light" | "dar
 
   return (
     <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] bg-canvas">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-white/70 px-4 py-2.5 backdrop-blur">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-white/70 px-4 py-2.5">
         <span className="text-[13px] font-semibold">Preview</span>
         <span className="hidden text-[12px] text-ink-3 2xl:inline">A sample course in this brand, in the real player</span>
         <div className="ml-auto flex flex-wrap items-center gap-2">

@@ -242,7 +242,7 @@ export function Sidebar({ active, collapsed: initial, user, org, orgs = [], orgI
       </aside>
 
       {/* Small screens: a top bar and a drawer. */}
-      <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-white/90 px-4 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-white px-4 lg:hidden">
         <button ref={menuButton} type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} aria-controls="cf-drawer" className="grid size-9 place-items-center rounded-lg text-ink-2 hover:bg-black/[0.05]">
           <Menu size={19} />
         </button>

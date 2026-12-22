@@ -25,7 +25,7 @@ function Menu({ label, children }: { label: string; children: (close: () => void
   }, [open]);
   return (
     <div className="relative" ref={box}>
-      <button ref={button} type="button" aria-label={label} aria-expanded={open} title={label} onClick={() => setOpen((o) => !o)} className="grid size-8 place-items-center rounded-lg bg-white/90 text-ink-2 shadow-sm ring-1 ring-black/10 backdrop-blur transition hover:bg-white hover:text-ink">
+      <button ref={button} type="button" aria-label={label} aria-expanded={open} title={label} onClick={() => setOpen((o) => !o)} className="grid size-8 place-items-center rounded-lg bg-white/90 text-ink-2 shadow-sm ring-1 ring-black/10 transition hover:bg-white hover:text-ink">
         <MoreHorizontal size={16} />
       </button>
       {open && (
@@ -57,7 +57,7 @@ export function ShortcutButton({ courseId, folderId, on: initial, label, overlay
           if (r.ok) (setOn(r.data!.on), router.refresh());
         })
       }
-      className={`grid size-8 place-items-center rounded-lg transition ${overlay ? "bg-white/90 shadow-sm ring-1 ring-black/10 backdrop-blur hover:bg-white" : "hover:bg-black/[0.05]"} ${on ? "text-amber-500" : "text-ink-3 hover:text-ink"}`}
+      className={`grid size-8 place-items-center rounded-lg transition ${overlay ? "bg-white/90 shadow-sm ring-1 ring-black/10 hover:bg-white" : "hover:bg-black/[0.05]"} ${on ? "text-amber-500" : "text-ink-3 hover:text-ink"}`}
     >
       <Star size={15} fill={on ? "currentColor" : "none"} />
     </button>

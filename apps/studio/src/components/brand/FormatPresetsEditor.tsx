@@ -177,7 +177,7 @@ export function FormatPresetsEditor({ initial, editors, canEdit, isOwner }: { in
         </fieldset>
 
         {canEdit && (
-          <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-line bg-white/95 py-3 backdrop-blur">
+          <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-line bg-white py-3">
             <button type="button" className="btn-primary h-9 px-4" disabled={busy || !dirty} onClick={() => save(draft)}>
               Save {TABS.find((t) => t.id === tab)!.label.toLowerCase()} preset
             </button>

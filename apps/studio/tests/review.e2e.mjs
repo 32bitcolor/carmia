@@ -91,6 +91,7 @@ const block2 = player.locator("[data-cf-block='statement']").first();
 await player.getByRole("button", { name: /Start course|Resume course/ }).click().catch(() => {});
 await block2.hover();
 await block2.getByRole("button", { name: "Comment on this block" }).click();
+await rev.locator("#r-draft:focus").waitFor();
 await rev.fill("#r-draft", "Make this bolder?");
 await rev.click("button:has-text('Post comment')");
 await rev.locator("article", { hasText: "Make this bolder?" }).getByText("· version 2").waitFor();

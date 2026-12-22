@@ -96,8 +96,9 @@ phone size, but try anything touch-related on a real one too.
 
 Things that have bitten us:
 
-- `backdrop-filter` over the whole window makes WebKit redraw all of it for every change on the page, a blinking cursor
-  included. Dim the page behind a dialog; don't blur it.
+- `backdrop-filter` is off limits in the studio and in blocks (`apps/studio/src/no-backdrop-blur.test.ts` checks). Over the whole
+  window it makes WebKit redraw everything for every change on the page, a blinking cursor included. On small things
+  that repeat, it's worse: two blurred buttons on each course card took a page of 11 courses past 2.5 GB in seconds.
 - Firefox leaves the keyboard inside an iframe when a click there makes the parent call `focus()`. Call `window.focus()`
   first.
 - Something slid or faded out of sight is still in Tab order and read out. Hide it with `visibility: hidden` once it's

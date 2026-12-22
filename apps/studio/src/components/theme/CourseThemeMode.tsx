@@ -189,7 +189,7 @@ export function CourseThemeMode({ doc, course, theme, kits, undo, lessonId, set,
             </ul>
           </nav>
           <section aria-labelledby="theme-section-title" className="min-h-0 overflow-y-auto">
-            <div className="sticky top-0 z-10 border-b border-line bg-white/95 px-5 py-3 backdrop-blur">
+            <div className="sticky top-0 z-10 border-b border-line bg-white px-5 py-3">
               <h3 id="theme-section-title" className="text-[15px] font-bold">
                 {current.label}
               </h3>
@@ -199,7 +199,7 @@ export function CourseThemeMode({ doc, course, theme, kits, undo, lessonId, set,
         </div>
 
         <div className={`min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)] md:grid ${pane === "preview" ? "grid" : "hidden"}`}>
-          <div className="flex flex-wrap items-center gap-2 border-b border-line bg-white/70 px-4 py-2 backdrop-blur">
+          <div className="flex flex-wrap items-center gap-2 border-b border-line bg-white/70 px-4 py-2">
             {!micro && (
               <div role="radiogroup" aria-label="Preview page" className="flex rounded-lg bg-black/[0.05] p-0.5">
                 {(["cover", "lesson"] as const).map((p) => (
