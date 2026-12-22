@@ -6,6 +6,8 @@
  * The session lives in chrome.storage.local ("session"); every change goes through `mutate`, one at a time, so
  * captures saved in parallel don't overwrite each other's bookkeeping.
  */
+import { errorText, note } from "./activity-log";
+import { api } from "./api";
 import { syncSessionScripts } from "./session-scripts";
 import { captureBlockedReason, isSafeImage, VIEWPORT_LIMITS } from "@carmia/capture";
 import type { CaptureMode, CaptureResult, Connection, RecaptureItem, Session, SessionCapture, SessionMessage, ToBar } from "./protocol";
@@ -16,12 +18,6 @@ import { accessGranted, badge, hasAccess, hasAllSites, originOf, requestAccess }
 const VERSION = chrome.runtime.getManifest().version;
 const get = async <T>(key: string) => (await chrome.storage.local.get(key))[key] as T | undefined;
 
-async function api<T>(conn: Connection, path: string, init: RequestInit = {}): Promise<T> {
-  const r = await fetch(conn.server + path, { ...init, headers: { authorization: `Bearer ${conn.token}`, ...(init.headers ?? {}) } });
-  const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error((body as { error?: string }).error ?? `Carmia answered ${r.status}.`);
-  return body as T;
-}
 const json = (method: string, body: unknown): RequestInit => ({ method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 /** Fill in what older or hand-made sessions lack. */
@@ -86,6 +82,7 @@ export async function onSessionTabLoaded(tabId: number, url: string | undefined,
     return injectBar(tabId);
   }
   await badge(tabId, true);
+  note("No access to this site yet", { site: origin }, "warn");
   const s = await readSession();
   if (captureBlockedReason(url!, s?.policy)) return; // not allowed anyway: don't ask
   if (!first) {
@@ -102,6 +99,7 @@ chrome.permissions.onAdded.addListener(async () => {
   const s = await readSession();
   if (tabId !== null && s?.tabId === tabId) {
     const tab = await chrome.tabs.get(tabId).catch(() => null);
+    note("Site access given", { site: originOf(tab?.url) });
     await onSessionTabLoaded(tabId, tab?.url, true);
   }
 });
@@ -153,6 +151,7 @@ export async function beginSession(opts: { tabId: number; collectionId: string; 
   await chrome.storage.session.remove(["askedOrigins"]);
   await clearThumbs();
   await chrome.storage.local.set({ session });
+  note("Capture session started", { mode: opts.mode, from: opts.fromPage ? "Carmia" : "popup", site: opts.navigateTo ? originOf(opts.navigateTo) : undefined, recapturing: items?.length, policy: policy ? "yes" : undefined });
   // Page patches and header rules must be in place before the app's next page load.
   await syncSessionScripts();
   if (opts.navigateTo) await chrome.tabs.update(opts.tabId, { url: opts.navigateTo });
@@ -286,6 +285,7 @@ async function grab(tabId: number, ref: string, full: boolean): Promise<{ ok: bo
     return { ok: true };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
+    if (!full) note("No thumbnail: Chrome didn't allow a picture of the tab", { error: errorText(e) }, "warn");
     const needAccess = /all_urls|activeTab|permission/i.test(msg);
     if (!full) await mutate((s) => void (s.thumbs = false));
     return { ok: false, needAccess, error: needAccess ? "Screenshots need access to all sites. Chrome only lets an extension take pictures of a tab with that access." : `Unable to take a screenshot (${msg.slice(0, 120)}).` };
@@ -316,6 +316,7 @@ async function saveScreenshot(m: Extract<SessionMessage, { type: "save-screensho
     const up = await uploadCapture(conn, s, json("POST", body));
     if (up.kind === "recapture") return { ok: true, session: up.session ?? undefined, recaptured: up.recaptured };
     const session = await recordCapture({ ...up.r, kind: "image" }, { ref: m.ref, url: m.url, title: m.title });
+    note("Screenshot captured", { site: originOf(m.url), kb: Math.round(buf.byteLength / 1024) });
     return { ok: true, count: up.r.count, session };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "That screenshot didn't save." };
@@ -440,10 +441,12 @@ export async function handleSessionMessage(m: { type: string }, sender: Sender):
       });
     }
     case "finish":
+      note("Capture session finished", { captured: s.captures.length, recaptured: s.recapture?.done.length, skipped: s.recapture?.skipped.length });
       await end(s, { toCollection: true });
       await pushStatus(null, s.tabId);
       return { ok: true };
     case "cancel":
+      note("Capture session canceled", { captured: s.captures.length });
       await end(s, { toCollection: false });
       await pushStatus(null, s.tabId);
       return { ok: true };

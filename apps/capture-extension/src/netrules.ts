@@ -11,6 +11,7 @@
  * The extension's own fetches don't need CORS headers: its host permission already lets it read
  * responses from any site.
  */
+import { errorText, note } from "./activity-log";
 const IDS = [7101, 7102, 7103];
 
 export async function applyNetRules(session: { tabId: number; appOrigin?: string } | null, opts: { corsCompat: boolean }) {
@@ -38,5 +39,5 @@ export async function applyNetRules(session: { tabId: number; appOrigin?: string
         condition: { initiatorDomains: ext, tabIds: [chrome.tabs.TAB_ID_NONE] },
       });
   }
-  await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: IDS, addRules }).catch((e) => console.warn("Carmia Capture: header rules", e));
+  await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: IDS, addRules }).catch((e) => (console.warn("Carmia Capture: header rules", e), note("Couldn't set header rules", { error: errorText(e) }, "warn")));
 }

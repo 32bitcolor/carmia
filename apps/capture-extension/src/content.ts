@@ -8,6 +8,7 @@ import type { CaptureResult, RawCapture, Session, Settings, ToBar, ToWorker } fr
 import { isClickMode, isScreenshotMode, type SessionMessage } from "./protocol";
 import { blobFiles, fidelity, patchStats, resolveFrameClick } from "./page";
 import { serialize } from "./serialize";
+import { errorText, tellLog } from "./activity-log";
 import { Bar, setCaptureKey } from "./bar/bar";
 import { pendingUpdate } from "./update";
 import { watchSettle } from "./settle";
@@ -82,6 +83,7 @@ function start() {
       });
     } catch (e) {
       console.error("Carmia Capture: couldn't read this screen", e);
+      tellLog("Couldn't read this screen", { site: location.origin, elements: document.getElementsByTagName("*").length, error: errorText(e) }, "error");
       say(`Carmia Capture couldn't read this screen (${e instanceof Error ? e.message.slice(0, 80) : "unknown error"}).`, true);
       return;
     }
@@ -148,7 +150,7 @@ function start() {
         kind: "err",
         title: "Unable to capture page",
         text: g?.error ?? "Carmia Capture stopped responding. Reload the page and try again.",
-        actions: g?.needAccess ? [{ label: "Allow screenshots", run: () => void send({ type: "request-access", all: true }) }] : undefined,
+        actions: [g?.needAccess ? { label: "Allow screenshots", run: () => void send({ type: "request-access", all: true }) } : { label: "Get help", run: () => void send({ type: "open-help" }) }],
         close: true,
       });
       return;

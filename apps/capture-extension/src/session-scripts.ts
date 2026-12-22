@@ -10,6 +10,7 @@
  * tab visits during the session (its pages and frames), added as it navigates, and removed when the
  * session ends. Pages already open when the session starts get them injected instead.
  */
+import { errorText, note } from "./activity-log";
 import { applyNetRules } from "./netrules";
 import { PATCHES } from "./patches";
 import type { Session } from "./protocol";
@@ -41,7 +42,10 @@ export function syncSessionScripts(): Promise<void> {
 async function doSync() {
   const session = (await chrome.storage.local.get("session")).session as Session | undefined;
   const settings = await getSettings();
-  await chrome.scripting.unregisterContentScripts({ ids: IDS }).catch(() => {});
+  // Only the ones there are: Chrome refuses the whole list if one isn't registered (page patches turned off, say),
+  // and registering again would then fail as a duplicate.
+  const ids = (await chrome.scripting.getRegisteredContentScripts({ ids: IDS }).catch(() => [])).map((s) => s.id);
+  if (ids.length) await chrome.scripting.unregisterContentScripts({ ids }).catch((e) => note("Couldn't remove the page helpers", { error: errorText(e) }, "warn"));
   if (!session) {
     await chrome.storage.session.remove(ORIGINS).catch(() => {});
     await applyNetRules(null, settings_(settings));
@@ -65,7 +69,7 @@ async function doSync() {
   const files = patchFiles(settings, PATCHES);
   if (files.length)
     scripts.unshift({ id: "carmia-patches", matches, js: files, runAt: "document_start", allFrames: true, matchOriginAsFallback: true, world: "MAIN" as chrome.scripting.ExecutionWorld, persistAcrossSessions: false });
-  await chrome.scripting.registerContentScripts(scripts).catch((e) => console.warn("Carmia Capture: couldn't register page scripts", e));
+  await chrome.scripting.registerContentScripts(scripts).catch((e) => (console.warn("Carmia Capture: couldn't register page scripts", e), note("Couldn't register the page helpers", { error: errorText(e) }, "error")));
 }
 
 const settings_ = (s: Settings) => ({ corsCompat: s.corsRedirectCompat });

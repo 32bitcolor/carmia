@@ -1,3 +1,4 @@
+import { clearLog, errorText, readLog, tellLog } from "./activity-log";
 import type { CaptureMode, Connection, Session, Settings } from "./protocol";
 import { mountAdvanced } from "./settings-ui";
 import { checkForUpdate, compareVersions, currentVersion, storeInstall, type UpdateInfo } from "./update";
@@ -18,11 +19,11 @@ async function call<T>(conn: Connection, path: string, init: RequestInit = {}): 
   return body as T;
 }
 
-type View = "connect" | "ready" | "running" | "settings";
+type View = "connect" | "ready" | "running" | "settings" | "help";
 let view: View = "connect";
 function show(id: View) {
-  if (id !== "settings") view = id;
-  for (const s of ["connect", "ready", "running", "settings"]) $(s).hidden = s !== id;
+  if (id !== "settings" && id !== "help") view = id;
+  for (const s of ["connect", "ready", "running", "settings", "help"]) $(s).hidden = s !== id;
 }
 
 /** The capture shortcut, as set at chrome://extensions/shortcuts (Alt+Shift+C unless changed; read in main()). */
@@ -43,7 +44,7 @@ async function ready(conn: Connection) {
   $("who").textContent = conn.user ? `${conn.user.name} · ${conn.user.org} · ${new URL(conn.server).host}` : new URL(conn.server).host;
   const sel = $<HTMLSelectElement>("collection");
   sel.replaceChildren();
-  const { collections } = await call<{ collections: Collection[] }>(conn, "/api/captures/collections").catch(() => ({ collections: [] as Collection[] }));
+  const { collections } = await call<{ collections: Collection[] }>(conn, "/api/captures/collections").catch((e) => (tellLog("Couldn't list collections", { error: errorText(e) }, "error"), { collections: [] as Collection[] }));
   const add = (value: string, label: string) => sel.add(new Option(label, value));
   add("__new", "New collection…");
   for (const c of collections) add(c.id, `${c.name} (${c.count})`);
@@ -83,6 +84,7 @@ $<HTMLFormElement>("connect").addEventListener("submit", async (e) => {
   }
   // Carmia Capture asks for no sites at install: it asks for your Carmia's now (web.carmia.io is built in).
   const granted = await chrome.permissions.request({ origins: [`${server}/*`] }).catch(() => false);
+  if (!granted) tellLog("Couldn't connect: access to the Carmia address wasn't allowed", { server }, "warn");
   if (!granted) return void (err.textContent = `Carmia Capture needs access to ${new URL(server).host} to connect. Select Connect again and allow it.`);
   const conn: Connection = { server, token: $<HTMLInputElement>("token").value.trim() };
   try {
@@ -91,6 +93,7 @@ $<HTMLFormElement>("connect").addEventListener("submit", async (e) => {
     await chrome.storage.local.set({ connection: conn });
     await ready(conn);
   } catch (x) {
+    tellLog("Couldn't connect", { server, error: errorText(x) }, "error");
     err.textContent = x instanceof Error && !/fetch/i.test(x.message) ? x.message : `Couldn't reach ${server}.`;
   }
 });
@@ -116,6 +119,7 @@ $<HTMLFormElement>("start").addEventListener("submit", async (e) => {
     if (!r?.ok) return void (err.textContent = r?.error ?? "Couldn't start.");
     window.close();
   } catch (x) {
+    tellLog("Couldn't start", { error: errorText(x) }, "error");
     err.textContent = x instanceof Error ? x.message : "Couldn't start.";
   }
 });
@@ -192,5 +196,48 @@ void get<string>("justUpdated").then((v) => {
 });
 void updates();
 
-void main();
+/* ------------------------------------------------------------------ Get help: the activity log */
+
+const includeSites = () => $<HTMLInputElement>("log-sites").checked;
+async function openHelp() {
+  show("help");
+  $("log-done").textContent = "";
+  $("log-text").textContent = await readLog({ sites: includeSites() });
+  $("help-title").focus();
+}
+$("open-help").addEventListener("click", () => void openHelp());
+$("close-help").addEventListener("click", () => show(view));
+$("log-sites").addEventListener("change", async () => void ($("log-text").textContent = await readLog({ sites: includeSites() })));
+$("log-download").addEventListener("click", async () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([await readLog({ sites: includeSites() })], { type: "text/plain" }));
+  a.download = `carmia-capture-log-${new Date().toISOString().slice(0, 10)}.txt`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  $("log-done").textContent = `Saved to your downloads as ${a.download}.`;
+});
+$("log-copy").addEventListener("click", async () => {
+  const ok = await navigator.clipboard.writeText(await readLog({ sites: includeSites() })).then(() => true, () => false);
+  $("log-done").textContent = ok ? "Copied." : "Couldn't copy. Download it instead.";
+});
+$("log-clear").addEventListener("click", async () => {
+  await clearLog();
+  $("log-text").textContent = await readLog({ sites: includeSites() });
+  $("log-done").textContent = "The log is empty now.";
+});
+// The report starts with the questions we'd ask anyway. Nothing from the log is filled in: people add that themselves.
+$<HTMLAnchorElement>("report").href = `https://github.com/32bitcolor/carmia/issues/new?${new URLSearchParams({
+  title: "Carmia Capture: ",
+  body: `**What were you trying to do?**\n\n\n**What happened instead?**\n\n\n**The log**\nDrag the downloaded log file here, or paste it. This page is public: check that the log holds nothing you want to keep private.\n\n\nCarmia Capture ${currentVersion()}\n`,
+})}`;
+// An error in the popup offers help right there.
+for (const id of ["connect-err", "start-err"]) {
+  const err = $(id), link = err.nextElementSibling as HTMLButtonElement;
+  new MutationObserver(() => (link.hidden = !err.textContent)).observe(err, { childList: true, characterData: true, subtree: true });
+  link.addEventListener("click", () => void openHelp());
+}
+
+void main().then(() => {
+  if (location.hash === "#help") void openHelp();
+});
 void mountAdvanced();

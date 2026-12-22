@@ -221,6 +221,18 @@ Select the Carmia Capture icon and open **Advanced**. Try these if an app doesn'
 
 ## Troubleshooting
 
+### Get the log
+
+Carmia Capture keeps a log of what it did in the last 7 days, so there's nothing to turn on before a problem happens. To send it to someone who can help:
+
+1. Select the Carmia Capture icon in Chrome, then **Get help** at the bottom. Error messages on the capture bar have a **Get help** button too.
+2. Select **Download log** or **Copy log**. **See what's in the log** shows it first.
+3. Send it to whoever runs your Carmia, or choose **report a problem on GitHub** and add it there. GitHub reports are public.
+
+The log stays on your computer until you send it. It leaves out your captures, page titles, full page addresses, your name, your email and your token. Sites appear as site-1, site-2 and so on, unless you turn on **Include site names**. **Clear log** deletes it.
+
+### Common problems
+
 **"That token isn't valid any more."** Personal tokens stop working when they're deleted, when your account is suspended, or when an owner turns off **AI access** for the organization (or for viewers). Viewers can't capture.
 
 **A picture or font is missing.** The extension copies every file the page uses, signed in as you. A file it couldn't copy (for example, an expired link) is counted in the "couldn't be copied" message on the bar. If the files come from a site Carmia Capture has no access to, the bar offers **Grant site access** for it. Capture the screen again once it loads.

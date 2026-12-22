@@ -54,6 +54,15 @@
   footer { display: flex; gap: 6px; align-items: center; padding: 8px 14px 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
   footer .grow { flex: 1; }
   footer button.ghost { padding: 0; font-size: 12px; }
+  #help { display: grid; gap: 10px; }
+  #help p { margin: 0; }
+  #help h2 { outline: none; }
+  .acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .acts .grow { flex: 1; }
+  .log summary { cursor: pointer; font-weight: 600; font-size: 12px; }
+  .log pre { margin: 8px 0 0; padding: 8px 10px; max-height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--field); font: 11px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  a { color: var(--accent); }
+  .help-link { justify-self: start; }
+  footer { flex-wrap: wrap; column-gap: 12px; }
   h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 4px 0 0; }
 </style>
 </head>
@@ -82,6 +91,7 @@
     <label>Personal token <input id="token" type="password" required autocomplete="off" placeholder="cf_…"></label>
     <button type="submit">Connect</button>
     <p class="err" id="connect-err" role="alert"></p>
+    <button type="button" class="ghost help-link" hidden>Get help with this</button>
   </form>
   <section id="ready" hidden>
     <p class="muted" id="who"></p>
@@ -105,6 +115,7 @@
       <p class="muted" id="mode-help"></p>
       <button type="submit" id="go">Start capturing this tab</button>
       <p class="err" id="start-err" role="alert"></p>
+      <button type="button" class="ghost help-link" hidden>Get help with this</button>
     </form>
     <button class="ghost" id="disconnect" type="button">Disconnect</button>
   </section>
@@ -126,13 +137,27 @@
     </details>
     <button type="button" class="ghost" id="close-settings">Done</button>
   </section>
+  <section id="help" hidden aria-labelledby="help-title">
+    <h2 id="help-title" tabindex="-1">Get help</h2>
+    <p>Carmia Capture keeps a log of what it did in the last 7 days, on this computer only. Send it when you report a problem.</p>
+    <p class="muted">It leaves out your captures, page titles, full page addresses, your name, your email and your token.</p>
+    <label class="check"><input type="checkbox" id="log-sites"><span>Include site names<small>Off, sites appear as site-1, site-2 and so on. Turn this on if the problem is with one site and you're happy to name it.</small></span></label>
+    <details class="log"><summary>See what's in the log</summary><pre id="log-text" tabindex="0" role="region" aria-label="Log"></pre></details>
+    <div class="acts">
+      <button type="button" id="log-download">Download log</button>
+      <button type="button" class="secondary" id="log-copy">Copy log</button>
+    </div>
+    <p class="muted" id="log-done" role="status"></p>
+    <p class="muted">Send it to whoever runs your Carmia, or <a id="report" href="#" target="_blank" rel="noreferrer">report a problem on GitHub</a>. GitHub reports are public, so check the log before you add it. <a href="https://web.carmia.io/help/web-captures#troubleshooting" target="_blank" rel="noreferrer">Troubleshooting tips</a></p>
+    <div class="acts"><button type="button" class="ghost" id="close-help">Done</button><span class="grow"></span><button type="button" class="ghost" id="log-clear">Clear log</button></div>
+  </section>
   <section id="running" hidden>
     <p><b>Capturing</b> to <span id="running-name"></span>: <span id="running-count"></span>.</p>
     <p class="muted">Use the bar at the bottom of the page. Finish there when you're done.</p>
     <button class="ghost" id="end-session" type="button">End this session</button>
   </section>
 </main>
-<footer><span class="grow">Version <span id="version"></span></span><button type="button" class="ghost" id="check-update">Check for updates</button></footer>
+<footer><span class="grow">Version <span id="version"></span></span><button type="button" class="ghost" id="check-update">Check for updates</button><button type="button" class="ghost" id="open-help">Get help</button></footer>
 <p class="muted" id="check-result" role="status" style="padding:0 14px 10px" hidden></p>
 <script src="popup.js"></script>
 </body>

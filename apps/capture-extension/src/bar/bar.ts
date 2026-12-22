@@ -206,7 +206,7 @@ export class Bar {
 
   /** A short message on the bar ("Captured"). Errors stay longer. */
   say(text: string, error = false, title?: string) {
-    this.notify({ id: error ? "error" : "say", kind: error ? "err" : "note", text, title, ttl: error ? 8000 : 1800, close: error });
+    this.notify({ id: error ? "error" : "say", kind: error ? "err" : "note", text, title, ttl: error ? 8000 : 1800, close: error, actions: error ? [{ label: "Get help", run: () => void this.deps.send({ type: "open-help" }) }] : undefined });
   }
   /** An informational notice (hidden by the "Hide info hints" setting); dismissed ones stay dismissed this session. */
   info(id: string, title: string, text: string, actions?: Notice["actions"]) {

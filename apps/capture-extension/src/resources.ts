@@ -109,15 +109,16 @@ function pump() {
   }
 }
 
-async function workerFetch(url: string, credentials: RequestCredentials): Promise<Fetched | null> {
+async function workerFetch(url: string, credentials: RequestCredentials, failed?: (why: string) => void): Promise<Fetched | null> {
   try {
     const r = await fetch(url, { credentials, cache: "force-cache" });
-    if (!r.ok) return null;
-    if (Number(r.headers.get("content-length") ?? 0) > MAX_FILE) return null;
+    if (!r.ok) return (failed?.(`answered ${r.status}`), null);
+    if (Number(r.headers.get("content-length") ?? 0) > MAX_FILE) return (failed?.("too big"), null);
     const buf = await r.arrayBuffer();
-    if (buf.byteLength > MAX_FILE) return null;
+    if (buf.byteLength > MAX_FILE) return (failed?.("too big"), null);
     return { buf, mime: (r.headers.get("content-type") ?? "application/octet-stream").split(";")[0]!.trim() };
   } catch {
+    failed?.("no answer, or blocked");
     return null;
   }
 }
@@ -153,17 +154,20 @@ async function offscreenFetch(url: string): Promise<Fetched | null> {
 export interface FileResult {
   file: Fetched | null;
   via: "cache" | "worker" | "no-cookies" | "offscreen" | "failed";
+  /** Failed: what the first try ran into. */
+  why?: string;
 }
 
 /** A file for the capture, by the best way available. */
 export async function getFile(url: string, opts: { corsCompat: boolean }): Promise<FileResult> {
   const hit = cache.get(url);
   if (hit) return { file: hit, via: "cache" };
-  let f = await workerFetch(url, "include");
+  let why: string | undefined;
+  let f = await workerFetch(url, "include", (w) => (why = w));
   if (f) return { file: f, via: "worker" };
   if (opts.corsCompat && (f = await workerFetch(url, "omit"))) return { file: f, via: "no-cookies" };
   if ((f = await offscreenFetch(url))) return { file: f, via: "offscreen" };
-  return { file: null, via: "failed" };
+  return { file: null, via: "failed", why };
 }
 
 /** Files the tab loaded that the capture's html mentions but not as a src or url() (so they'd be missed). */

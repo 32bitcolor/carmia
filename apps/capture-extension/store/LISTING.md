@@ -86,6 +86,8 @@ Upload `carmia-capture-<version>.zip`. The manifest's version must be higher tha
 
 **Remote code:** No, I am not using remote code. (All code is in the package; nothing is loaded or evaluated from elsewhere.)
 
+**Activity log (0.6.0):** kept in `storage` on the user's computer for 7 days, for problem reports the user chooses to send. It holds no captured content, titles, full addresses or tokens, and is never sent by the extension, so the data-usage answers below don't change.
+
 **Data usage:** check these, and only these:
 - **Authentication information:** the access token for the user's own Carmia server.
 - **Web history:** each capture records its page's address, title and time (captured pages only).

@@ -167,7 +167,9 @@ export type SessionMessage =
   | { type: "cancel" }
   | { type: "resize"; width: number; height: number; inner: { width: number; height: number }; screen?: { left: number; top: number; width: number; height: number } }
   | { type: "session-flag"; flag: "resizeOffered" | "hintDismissed" | "dismissed"; value?: string }
-  | { type: "request-access"; all?: boolean; origins?: string[] };
+  | { type: "request-access"; all?: boolean; origins?: string[] }
+  /** Open the page with the activity log (handled in background.ts). */
+  | { type: "open-help" };
 
 export type ToBar = { type: "capture-now"; frame?: { token: string; path: (number | "s")[]; x: number; y: number } } | { type: "status"; session: Session | null; busy?: number; error?: string; captured?: number };
 

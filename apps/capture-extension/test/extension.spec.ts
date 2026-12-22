@@ -48,6 +48,8 @@ let A = 0, B = 0, C = 0;
 /** The extension version the stand-in Carmia offers (older than ours unless a test says otherwise). */
 let offered = "0.0.1";
 let zipHits = 0;
+/** Carmia is down (a proxy answers for it). */
+let refuse = false;
 let ctx: BrowserContext;
 let sw: Worker;
 let profile = "";
@@ -101,6 +103,7 @@ test.beforeAll(async () => {
       return json({ id: re[1], position: Number(re[1]!.slice(3)) + 2, waiting: true, edits: { total: 2, carried: 1, lost: [{ edit: 2 }] } });
     }
     if (u.pathname === "/api/captures/collections") return json({ collections: [{ id: "col1", name: "Fixture", count: uploads.length }] });
+    if (refuse && u.pathname.startsWith("/api/captures/")) return [503, { "content-type": "text/html" }, "<h1>Service unavailable</h1>"];
     if (u.pathname === "/api/captures/assets/check") return json({ missing: (JSON.parse(body.toString()) as { sha256: string[] }).sha256.filter((s) => !assets.has(s)) });
     if (u.pathname.startsWith("/api/captures/assets/")) {
       assets.set(u.pathname.split("/").pop()!, { buf: body, mime: String(req.headers["content-type"]) });
@@ -459,6 +462,21 @@ test("settings: service workers allowed, page patches off", async () => {
   await page.close();
 });
 
+test("page patches turned off and on again during a session come back", async () => {
+  await settings({});
+  const page = await ctx.newPage();
+  await startSession(page, `http://127.0.0.1:${A}/fidelity/popup.html`);
+  const registered = () => sw.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).map((s) => s.id).filter((id) => id !== "carmia-bridge").sort());
+  await expect.poll(registered).toEqual(["carmia-frames", "carmia-patches"]);
+  await settings({ disablePatches: true });
+  await expect.poll(registered).toEqual(["carmia-frames"]);
+  await settings({});
+  await expect.poll(registered).toEqual(["carmia-frames", "carmia-patches"]);
+  await finish();
+  await expect.poll(registered).toEqual([]);
+  await page.close();
+});
+
 test("patched built-ins look native", async () => {
   const page = await ctx.newPage();
   await startSession(page, `http://127.0.0.1:${A}/fidelity/popup.html`);
@@ -515,6 +533,64 @@ test("verbose logging downloads a debug bundle after the next capture, then turn
   expect(s.settings.verbose).toBe(false);
   await dp!.close();
   await finish();
+  await page.close();
+});
+
+test("the activity log: what happened and what failed, from the popup or an error, with nothing private in it", async () => {
+  await sw.evaluate(() => chrome.storage.local.remove("log"));
+  const page = await ctx.newPage();
+  await startSession(page, `http://127.0.0.1:${A}/fidelity/popup.html`);
+  // A file that isn't there, with a secret in its address.
+  await page.evaluate(() => {
+    document.title = "Payroll of Ada Lovelace";
+    document.body.insertAdjacentHTML("beforeend", '<img src="/gone/secret-report.png?token=hush"><p>Account 4242</p>');
+  });
+  const n = uploads.length;
+  await page.keyboard.press("Alt+Shift+C");
+  await waitUpload(n + 1);
+  await expect.poll(() => barText(page), { timeout: 10_000 }).toContain("Captured");
+  await page.waitForTimeout(1000); // the shortcut ignores a second press right after the first
+  // Then Carmia stops answering for this capture.
+  refuse = true;
+  await page.keyboard.press("Alt+Shift+C");
+  await expect.poll(() => barText(page), { timeout: 10_000 }).toContain("Get help");
+  refuse = false;
+  await finish();
+
+  const p = await ctx.newPage();
+  const bad: string[] = [];
+  p.on("pageerror", (e) => bad.push(e.message));
+  await p.setViewportSize({ width: 340, height: 900 });
+  await p.goto(sw.url().replace("background.js", "popup.html"));
+  await p.click("#open-help");
+  await expect(p.locator("#help")).toBeVisible();
+  await p.click(".log summary");
+  const text = (await p.locator("#log-text").textContent())!;
+  expect(text).toContain(`Carmia Capture ${await sw.evaluate(() => chrome.runtime.getManifest().version)} (installed from a zip)`);
+  expect(text).toMatch(/Capture session started · mode: click, from: Carmia, site: http:\/\/site-\d/);
+  expect(text).toMatch(/WARN +A file couldn't be copied · file: http:\/\/site-\d\/….png \(answered 404\)/);
+  expect(text).toMatch(/Screen captured · site: http:\/\/site-\d/);
+  expect(text).toMatch(/ERROR Carmia refused a request · request: \w+ \/api\/captures[^,]*, status: 503/);
+  expect(text).toMatch(/ERROR A capture didn't save/);
+  for (const secret of ["cf_test", "t@example.com", "Payroll", "Lovelace", "4242", "hush", "secret-report", "popup.html", "127.0.0.1", "Fixture"]) expect(text, secret).not.toContain(secret);
+  await p.screenshot({ path: OUT + "popup-help.png", fullPage: true });
+  // Named only when asked.
+  await p.check("#log-sites");
+  await expect(p.locator("#log-text")).toContainText(`http://127.0.0.1:${A}`);
+  await p.uncheck("#log-sites");
+  await expect(p.locator("#log-text")).not.toContainText("127.0.0.1");
+  const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#log-download")]);
+  expect(dl.suggestedFilename()).toMatch(/^carmia-capture-log-\d{4}-\d\d-\d\d\.txt$/);
+  expect(readFileSync((await dl.path())!, "utf8")).toContain("Capture session started");
+  const report = new URL((await p.locator("#report").getAttribute("href"))!);
+  expect(report.origin + report.pathname).toBe("https://github.com/32bitcolor/carmia/issues/new");
+  expect(report.href).not.toMatch(/127\.0|site-|cf_/);
+  await p.click("#log-clear");
+  await expect(p.locator("#log-text")).toContainText("Nothing has happened");
+  await p.click("#close-help");
+  await expect(p.locator("#ready")).toBeVisible();
+  expect(bad).toEqual([]);
+  await p.close();
   await page.close();
 });
 
