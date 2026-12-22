@@ -272,7 +272,7 @@ export function LiveSignIn({ connectionId, appName, autoStart = false, signedIn 
         <div className="flex flex-wrap items-center gap-2">
           {(
             [
-              ["Keyboard", Keyboard, () => (document.activeElement === kbd.current ? kbd.current?.blur() : kbd.current?.focus())],
+              ["Keyboard", Keyboard, () => (document.activeElement === kbd.current ? kbd.current?.blur() : kbd.current?.focus({ preventScroll: true }))],
               [zoom ? "Fit" : "Zoom", ZoomIn, () => setZoom(!zoom)],
               ["Up", ArrowUp, () => send({ t: "wheel", ...middle(), dx: 0, dy: -400 })],
               ["Down", ArrowDown, () => send({ t: "wheel", ...middle(), dx: 0, dy: 400 })],
@@ -353,9 +353,12 @@ export function LiveSignIn({ connectionId, appName, autoStart = false, signedIn 
             onPointerDown={(e) => {
               pointerType.current = e.pointerType;
               if (e.pointerType !== "mouse") return;
-              view.current?.focus();
+              // Where the click is, before anything else, and without scrolling to the view: a click that moved the page
+              // first would land on something else in the app.
+              const p = point(e);
+              view.current?.focus({ preventScroll: true });
               e.currentTarget.setPointerCapture(e.pointerId);
-              send({ t: "down", ...point(e), button: BUTTON[e.button] ?? "left", count: e.detail || 1 });
+              send({ t: "down", ...p, button: BUTTON[e.button] ?? "left", count: e.detail || 1 });
             }}
             onPointerUp={(e) => e.pointerType === "mouse" && send({ t: "up", ...point(e), button: BUTTON[e.button] ?? "left", count: e.detail || 1 })}
             onPointerMove={(e) => {
