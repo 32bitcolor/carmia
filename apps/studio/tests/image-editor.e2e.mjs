@@ -176,6 +176,40 @@ try {
   if (shots) await sharp(await get(ai.src)).png().toFile(`${shots}/assistant.png`);
   const wrong = await mcp.callTool({ name: "annotate_image", arguments: { image: up.src, marks: [{ type: "arrow", x1: 5 }] } });
   check(wrong.isError === true && /Mark 1 \(arrow\)/.test(wrong.content[0].text), "…and says which mark is wrong");
+  /* ---- without a mouse */
+  await page.goto(`${base}/images/edit/${copy.key}`);
+  await canvas.waitFor();
+  await page.waitForTimeout(500);
+  const marks = async () => Number(/with (\d+) mark/.exec(await canvas.getAttribute("aria-label"))[1]);
+  const start = await marks();
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.type("rx");
+  check((await page.getByRole("button", { name: "Select", exact: true }).getAttribute("aria-pressed")) === "true", "letters do nothing away from the picture (dictation)");
+  await page.getByRole("toolbar", { name: "Tools" }).getByRole("button", { name: "Box", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  check(await canvas.evaluate((e) => document.activeElement === e), "choosing a tool by keyboard goes to the picture");
+  await page.keyboard.press("Enter");
+  check((await marks()) === start + 1, "Enter adds a box");
+  const boxOf = () => canvas.evaluate((e) => { const r = [...e.querySelectorAll("[data-id]")].at(-1).getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round); });
+  const b0 = await boxOf();
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Shift+ArrowRight");
+  const b1 = await boxOf();
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Alt+Shift+ArrowDown");
+  const b2 = await boxOf();
+  check(b1[0] > b0[0] && Math.abs(b1[2] - b0[2]) <= 1 && b2[3] > b1[3] && Math.abs(b2[0] - b1[0]) <= 1, `arrow keys move it, Alt and arrow keys resize it (${b0} → ${b1} → ${b2})`);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("t");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("By keyboard");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(200);
+  check((await marks()) === start + 2 && (await canvas.evaluate((e) => document.activeElement === e)), "text is added and typed, and the keyboard is back on the picture");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("PageUp");
+  const said = await page.locator('p[aria-live="polite"]').textContent();
+  await page.keyboard.press("Delete");
+  check(/mark \d+ of \d+/.test(said) && (await marks()) === start + 1, `Page Up picks a mark and says which (“${said}”); Delete removes it`);
+
   check(errors.length === 0, `no page errors${errors.length ? `: ${errors.join(" | ")}` : ""}`);
 } catch (e) {
   check(false, String(e?.message ?? e).split("\n")[0]);

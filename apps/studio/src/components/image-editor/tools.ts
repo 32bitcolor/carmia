@@ -112,6 +112,25 @@ export function resizeBox(o: { x: number; y: number; w: number; h: number }, id:
   }
   return { x: Math.min(l, r), y: Math.min(t, b), w: Math.max(1, Math.abs(r - l)), h: Math.max(1, Math.abs(b - t)) };
 }
+/** A mark in the middle of what's shown, for adding one by keyboard. (The pen follows a hand: it has none.) */
+export function makeInMiddle(tool: Tool, m: Markup, st: Style, f: { x: number; y: number; w: number; h: number }): Shape | null {
+  const [cx, cy, dx, dy] = [f.x + f.w / 2, f.y + f.h / 2, f.w / 8, f.h / 8];
+  if (tool === "select" || tool === "pen" || tool === "crop") return null;
+  if (tool === "text" || tool === "step") return make(tool, m, st, [cx, cy], [cx, cy]);
+  if (tool === "arrow" || tool === "line") return make(tool, m, st, [cx - dx, cy + dy], [cx + dx, cy - dy]);
+  if (tool === "callout") return make(tool, m, st, [cx - dx, cy + dy], [cx, cy - dy]);
+  return make(tool, m, st, [cx - dx, cy - dy], [cx + dx, cy + dy]);
+}
+
+/** Wider and taller by keyboard: a line's end moves, a box's far corner, a number grows. */
+export function growBy(s: Shape, dx: number, dy: number): Shape {
+  if (isLine(s)) return pull(s, "b", s.x2 + dx, s.y2 + dy, false);
+  if (isBox(s)) return { ...s, w: Math.max(4, s.w + dx), h: Math.max(4, s.h + dy) };
+  if (s.type === "text" || s.type === "callout") return pull(s, "e", s.x + s.w + dx, s.y, false);
+  if (s.type === "step") return { ...s, size: Math.max(12, Math.min(600, s.size + dx - dy)) };
+  return s;
+}
+
 export function pull(s: Shape, id: string, x: number, y: number, even: boolean): Shape {
   if (isLine(s)) return id === "a" ? { ...s, x1: x, y1: y } : { ...s, x2: x, y2: y };
   if (isBox(s)) return { ...s, ...resizeBox(s, id, x, y, even) };

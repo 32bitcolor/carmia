@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, BringToFront, Copy, Crop, Droplets, EyeOff, Highlighter, ListOrdered, Loader2, MessageSquare, Minus, MousePointer2, MoveUpRight, Pencil, Redo2, Square, Circle, Focus, Trash2, Type, Undo2, type LucideIcon } from "lucide-react";
 import { DEFAULT_FONT, fontFaces, frameOf, LINE, markupInner, renumber, textOn, unit, type Markup, type Shape } from "@/lib/image-markup";
 import type { EditKit } from "@/lib/image-edit";
-import { handles, hasText, isBox, isLine, make, moveBy, newId, pull, resizeBox, strokeOf, textOf, type Style, type Tool } from "./tools";
+import { handles, hasText, isBox, isLine, make, moveBy, newId, pull, resizeBox, strokeOf, textOf, type Style, type Tool, growBy, makeInMiddle } from "./tools";
 
 const TOOLS: { id: Tool; label: string; key: string; icon: LucideIcon; hint: string }[] = [
   { id: "select", label: "Select", key: "V", icon: MousePointer2, hint: "Click something to change it; drag to move it" },
@@ -99,6 +99,13 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
   const inner = useMemo(() => markupInner(drawn, baseSrc), [drawn, baseSrc]);
   const faces = useMemo(() => [...kits.map((k) => k.font), ...(doc.font ? [doc.font] : []), DEFAULT_FONT].map((f) => fontFaces(f)).join(""), [kits, doc.font]);
 
+  // Done typing: the keyboard goes back to the picture.
+  const wasEditing = useRef(false);
+  useEffect(() => {
+    if (wasEditing.current && !editing && (document.activeElement === document.body || !document.activeElement)) svg.current?.focus({ preventScroll: true });
+    wasEditing.current = !!editing;
+  }, [editing]);
+
   /* ---- the selection's box, measured (text is as tall as its words) */
   const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const shownSel = shown.shapes.find((s) => s.id === sel) ?? null;
@@ -122,7 +129,7 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
     if (e.button !== 0 || busy) return;
     if (editing) return setEditing(null);
     e.preventDefault();
-    (document.activeElement as HTMLElement | null)?.blur?.();
+    svg.current!.focus({ preventScroll: true });
     svg.current!.setPointerCapture(e.pointerId);
     const p = at(e);
     const handle = (e.target as Element).getAttribute?.("data-handle");
@@ -206,13 +213,47 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
     if (mod && k === "z") return (e.preventDefault(), e.shiftKey ? redo() : undo());
     if (mod && k === "y") return (e.preventDefault(), redo());
     if (mod && k === "d" && selected) return (e.preventDefault(), duplicate(selected));
-    if (mod || e.altKey) return;
+    if (mod || (e.altKey && !e.key.startsWith("Arrow"))) return;
     if (e.key === "Escape") return drag ? (setDrag(null), setLive(null)) : sel ? setSel(null) : setTool("select");
     if (selected && (e.key === "Delete" || e.key === "Backspace")) return (e.preventDefault(), remove(selected.id));
     if (selected && e.key === "Enter" && hasText(selected) && !t.closest("button")) return (e.preventDefault(), setEditing(selected.id));
+    // On the picture itself: everything a mouse can do there. (Letters only here, so dictation can't set them off.)
+    const onPicture = document.activeElement === svg.current;
+    if (onPicture && e.key === "Enter" && !selected) {
+      const s = makeInMiddle(tool, doc, styleFor(tool), frame);
+      if (!s) return;
+      e.preventDefault();
+      commit({ ...doc, shapes: [...doc.shapes, s] });
+      setSel(s.id);
+      setSay(`Added ${TOOLS.find((x) => x.id === tool)!.label.toLowerCase()} in the middle. Arrow keys move it, Alt and arrow keys resize it.`);
+      if (hasText(s)) setEditing(s.id);
+      setTool("select");
+      return;
+    }
+    if (onPicture && (e.key === "PageDown" || e.key === "PageUp") && doc.shapes.length) {
+      e.preventDefault();
+      const n = doc.shapes.length;
+      const i = doc.shapes.findIndex((x) => x.id === sel);
+      const to = e.key === "PageDown" ? (i + 1) % n : i < 0 ? n - 1 : (i - 1 + n) % n;
+      const s = doc.shapes[to]!;
+      setTool("select");
+      setSel(s.id);
+      setSay(`${TOOLS.find((x) => x.id === s.type)?.label ?? s.type}${hasText(s) && s.text ? `, ${s.text}` : ""}, mark ${to + 1} of ${n}`);
+      return;
+    }
     const step = (e.shiftKey ? 10 : 1) * unit(doc);
     const by = ({ ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] } as Record<string, Pt>)[e.key];
-    if (selected && by) return (e.preventDefault(), change(moveBy(selected, by[0], by[1])));
+    if (onPicture && cropping && by) {
+      e.preventDefault();
+      const c = frameOf(doc);
+      const [x, y] = e.altKey ? [c.x, c.y] : [Math.max(0, Math.min(doc.width - c.w, c.x + by[0])), Math.max(0, Math.min(doc.height - c.h, c.y + by[1]))];
+      const [w, h] = e.altKey ? [Math.max(16, Math.min(doc.width - c.x, c.w + by[0])), Math.max(16, Math.min(doc.height - c.y, c.h + by[1]))] : [c.w, c.h];
+      const next = { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) };
+      commit({ ...doc, crop: next.w >= doc.width && next.h >= doc.height ? null : next });
+      return setSay(`${next.w} by ${next.h} pixels`);
+    }
+    if (selected && by) return (e.preventDefault(), change(e.altKey ? growBy(selected, by[0], by[1]) : moveBy(selected, by[0], by[1])));
+    if (!onPicture || e.altKey) return;
     const to = TOOLS.find((x) => x.key.toLowerCase() === k);
     if (to) (e.preventDefault(), choose(to.id));
   };
@@ -323,7 +364,7 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
       <div className="flex min-h-0 max-md:flex-col">
         <div role="toolbar" aria-label="Tools" aria-orientation="vertical" className="flex w-[150px] shrink-0 flex-col gap-0.5 overflow-auto border-r border-line bg-white p-2 max-md:w-auto max-md:flex-row max-md:border-r-0 max-md:border-b">
           {TOOLS.map(({ id, label, key, icon: Icon }) => (
-            <button key={id} type="button" aria-pressed={tool === id} onClick={() => choose(id)} title={`${label} (${key})`} className={`flex h-9 shrink-0 items-center gap-2 rounded-lg px-2.5 text-[13px] font-medium whitespace-nowrap ${tool === id ? "bg-accent text-white" : "text-ink-2 hover:bg-black/[0.05]"}`}>
+            <button key={id} type="button" aria-pressed={tool === id} onClick={(e) => (choose(id), e.detail === 0 && svg.current?.focus({ preventScroll: true }))} title={`${label} (${key}, on the picture)`} className={`flex h-9 shrink-0 items-center gap-2 rounded-lg px-2.5 text-[13px] font-medium whitespace-nowrap ${tool === id ? "bg-accent text-white" : "text-ink-2 hover:bg-black/[0.05]"}`}>
               <Icon size={16} aria-hidden="true" /> {label}
             </button>
           ))}
@@ -386,13 +427,16 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
               <div className="absolute bg-white shadow-[0_12px_40px_-12px_rgb(0_0_0/0.35)]" style={{ width: frame.w * scale, height: frame.h * scale, left: (room.w - frame.w * scale) / 2, top: (room.h - frame.h * scale) / 2 }}>
                 <svg
                   ref={svg}
-                  role="img"
+                  role="application"
+                  aria-roledescription="picture editor"
+                  tabIndex={0}
+                  aria-describedby="picture-keys"
                   aria-label={`${name}, with ${doc.shapes.length} mark${doc.shapes.length === 1 ? "" : "s"}`}
                   data-editor-canvas=""
                   viewBox={`${frame.x} ${frame.y} ${frame.w} ${frame.h}`}
                   width="100%"
                   height="100%"
-                  className={`block touch-none select-none ${tool === "select" ? "[&_[data-id]]:cursor-move" : cropping ? "" : "cursor-crosshair"}`}
+                  className={`block touch-none select-none outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${tool === "select" ? "[&_[data-id]]:cursor-move" : cropping ? "" : "cursor-crosshair"}`}
                   style={{ isolation: "isolate", overflow: cropping ? "visible" : "hidden" /* handles on the edge can be grabbed whole */ }}
                   onPointerDown={down}
                   onPointerMove={move}
@@ -451,6 +495,9 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
       </div>
 
       <p className="sr-only" aria-live="polite">{say}</p>
+      <p id="picture-keys" className="sr-only">
+        Choose a tool, then press Enter to add a mark in the middle. Page Down and Page Up go from mark to mark. Arrow keys move the mark and Alt with arrow keys resizes it, or the crop while cropping; hold Shift for bigger steps. Enter edits its words, Delete removes it.
+      </p>
       {saved && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
           <div role="dialog" aria-modal="true" aria-labelledby="saved-h" className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-5 shadow-2xl">

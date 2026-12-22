@@ -21,7 +21,7 @@ export default async function BrandPage() {
               Your organization’s colors, fonts, logo and voice. Import a brand from its website, a design-token file or a Claude/ChatGPT design-skill package, then apply it to any course. Every text color is checked for WCAG AA.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Link href="/brand/fonts" className="btn-ghost h-9 border border-line bg-white px-3 text-[13.5px]">
               Font library
             </Link>

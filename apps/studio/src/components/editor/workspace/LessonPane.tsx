@@ -57,12 +57,12 @@ function LessonHeader({ course, lesson, readOnly, setCourseTitle, updateLesson }
           <>
             {/* One page: its header is the course's title (and the cover's eyebrow, if any). */}
             <p className="cf-lesson-header__eyebrow">{course.cover.eyebrow || "Microlearning"}</p>
-            <input aria-label="Page title" className="cf-lesson-header__title w-full bg-transparent outline-none" value={course.title} readOnly={readOnly} onChange={(e) => setCourseTitle(e.target.value)} />
+            <input aria-label="Page title" className="cf-lesson-header__title w-full rounded-sm bg-transparent outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent" value={course.title} readOnly={readOnly} onChange={(e) => setCourseTitle(e.target.value)} />
           </>
         ) : (
           <>
             <p className="cf-lesson-header__eyebrow">{lessonEyebrow(course, lesson)}</p>
-            <input aria-label="Lesson title" className="cf-lesson-header__title w-full bg-transparent outline-none" value={lesson.title} readOnly={readOnly} onChange={(e) => updateLesson({ title: e.target.value })} />
+            <input aria-label="Lesson title" className="cf-lesson-header__title w-full rounded-sm bg-transparent outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent" value={lesson.title} readOnly={readOnly} onChange={(e) => updateLesson({ title: e.target.value })} />
             {course.authors.length > 0 && !readOnly && (
               // Rise's per-lesson author: this lesson's header names one person instead of everyone.
               <label className="mt-2 inline-flex items-center gap-2 font-sans text-[12.5px] text-ink-3">

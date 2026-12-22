@@ -57,7 +57,7 @@ export function EditorTopBar({
       )}
       <input
         aria-label="Course title"
-        className="min-w-[4.5rem] flex-1 truncate rounded-md bg-transparent px-2 py-1 text-[15px] font-semibold tracking-tight outline-none hover:bg-black/[0.04] focus:bg-black/[0.04]"
+        className="min-w-[4.5rem] flex-1 truncate rounded-md bg-transparent px-2 py-1 text-[15px] font-semibold tracking-tight outline-none hover:bg-black/[0.04] focus:bg-black/[0.04] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
         value={course.title}
         readOnly={readOnly}
         onChange={(e) => setTitle(e.target.value)}

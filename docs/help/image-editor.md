@@ -28,6 +28,14 @@ Pick a tool, then drag on the image. Each tool has a letter key, shown when you 
 
 To change something, choose **Select** and click it. Drag it to move it, or drag its handles to resize it. Double-click words to edit them. Dragging a callout's bubble leaves it pointing at the same place.
 
+## Without a mouse
+
+1. Choose a tool with **Tab** and **Enter**. That takes you to the picture.
+2. Press **Enter** to add the mark in the middle.
+3. Move it with the **arrow keys**, and resize it with **Alt** and the arrow keys. Hold **Shift** for bigger steps.
+
+**Page Down** and **Page Up** go from mark to mark, **Enter** edits a mark's words, and **Delete** removes it. While cropping, the same keys move and resize what's kept. The letter shortcuts (A for Arrow, R for Box) work while the keyboard is on the picture. Freehand drawing with the pen needs a mouse, a pen or a finger.
+
 ## Your brand
 
 The colors come from your [brand kit](/help/themes-and-brand-kits), and text uses the kit's body font. With more than one kit, choose one under **Brand**. The editor starts with your default kit.

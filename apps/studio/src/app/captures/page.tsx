@@ -29,7 +29,7 @@ export default async function CapturesPage() {
               Screens of your software, captured as real web pages with the Carmia Capture extension: crisp at any size, with every word editable. Change any word without retaking them, and recapture them when the software changes: your edits carry over.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {cols.length > 0 && (
               <Link href="/captures/report" className="btn-ghost border border-line">
                 Screens by age
