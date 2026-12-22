@@ -138,7 +138,7 @@ test("private courses, sharing, team folders, organization visibility, shortcuts
   await ada.keyboard.press("Escape");
 
   // 4. Team folder: Ada creates it, adds Vi (edit, capped to view) and moves a course in.
-  await ada.waitForLoadState("networkidle"); // (a move still in flight would be cut off, which Firefox reports)
+  await ada.waitForTimeout(500); // (in Firefox, Escape also stops a page that is loading)
   await ada.goto("/?tab=team");
   await ada.getByRole("button", { name: "New team folder" }).click();
   await ada.getByLabel("Folder name").fill(`Team ${stamp}`);

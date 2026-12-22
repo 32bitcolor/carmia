@@ -107,7 +107,8 @@ test("a reviewer comments from a phone", async ({ page, browser }) => {
   const text = (r.content as { text: string }[])[0].text;
   const url = JSON.parse(text.slice(text.indexOf("{"))).url as string;
 
-  const phone = await (await browser.newContext(iPhone)).newPage();
+  const phone = await (await browser.newContext(process.env.BROWSER === "firefox" ? iPhone : { ...iPhone, isMobile })).newPage();
+  phone.setDefaultTimeout(20_000);
   await phone.goto(url);
   await phone.getByLabel("Your name").fill("Pat Phone");
   await phone.getByRole("button", { name: "Start reviewing" }).tap();
@@ -123,6 +124,8 @@ test("a reviewer comments from a phone", async ({ page, browser }) => {
   await course.getByRole("button", { name: /Start course/ }).or(course.getByRole("link", { name: /Start course/ })).first().tap();
   await course.locator(".cf-commentpin").first().tap();
   await expect(phone.getByRole("complementary", { name: "Comments" })).toBeVisible();
+  // The keyboard comes with it: no second tap needed.
+  await expect(phone.getByLabel("Your comment")).toBeFocused();
   await phone.getByLabel("Your comment").fill("Tighten this intro.");
   await phone.getByRole("button", { name: "Post comment" }).tap();
   await expect(phone.getByText("Tighten this intro.")).toBeVisible();

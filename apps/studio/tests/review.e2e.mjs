@@ -57,6 +57,7 @@ await player.getByRole("button", { name: /Start course/ }).click();
 const block = player.locator("[data-cf-block='text']").first();
 await block.hover();
 await block.getByRole("button", { name: "Comment on this block" }).click();
+await rev.locator("#r-draft:focus").waitFor(); // the pin puts the keyboard in the box, in every browser
 await rev.fill("#r-draft", "Can we cite a source for the cost figure?");
 await rev.click("button:has-text('Post comment')");
 await rev.locator("article", { hasText: "Can we cite a source" }).waitFor();

@@ -9,7 +9,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import AxeBuilder from "@axe-core/playwright";
 import { browserType } from "./browser.mjs";
-import { list, settled } from "./settled.mjs";
+import { list as places, settled } from "./settled.mjs";
 
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) process.exitCode = 1; };
@@ -83,7 +83,7 @@ try {
   check((await count()).replace(/\s+/g, " ").trim() === "Slide 2 of 6", `a deck opens on its first slide, one at a time (${await count()})`);
   check((await editor.locator(".ed-thumb").count()) === 3, "the strip shows the section's slides");
   check((await editor.locator(".ed-slide [data-cf-block]").count()) === 1, "the stage shows only the current slide's blocks");
-  const axe = list(await settled(() => new AxeBuilder({ page }).withTags(TAGS).include("[data-deck-editor]").analyze()));
+  const axe = places(await settled(() => new AxeBuilder({ page }).withTags(TAGS).include("[data-deck-editor]").analyze()));
   check(axe.length === 0, `axe: slide editor ${axe.join(", ")}`);
   const notes = page.getByLabel(/^Speaker notes/);
   check((await notes.inputValue()) === "Say alpha.", "the notes panel shows the slide's notes");
