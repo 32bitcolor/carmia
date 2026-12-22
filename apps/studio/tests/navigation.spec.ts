@@ -30,7 +30,7 @@ test("sidebar: every section, the current page marked, collapse remembered", asy
   }
   await scan(page, "admin with sidebar");
   // The sidebar is grouped: the shared libraries sit under their own heading.
-  await expect(nav.getByRole("list", { name: "Library" }).getByRole("link")).toHaveText(["Images", "Question banks", "Brand kits"]);
+  await expect(nav.getByRole("list", { name: "Library" }).getByRole("link")).toHaveText(["Images", "Captures", "Question banks", "Brand kits"]);
   // Account settings and sign-out live in the menu on the person's name.
   const account = nav.locator('button[aria-haspopup="menu"]');
   await account.click();

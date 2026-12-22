@@ -91,7 +91,10 @@ try {
   const notice = sp.locator(".cf-analytics");
   await notice.waitFor();
   check((await notice.textContent()).includes("anonymously"), "a share link says what it records");
-  check((await axe(sp)).length === 0, "the analytics notice has no axe violations");
+  // Let the notice finish fading in (mid-fade text fails color contrast on a slow machine).
+  await sp.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"), null, { timeout: 10_000 }).catch(() => {});
+  const noticeAxe = await axe(sp);
+  check(noticeAxe.length === 0, `the analytics notice has no axe violations ${noticeAxe.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`).join("; ")}`);
   await notice.getByRole("button", { name: "Don't record my visit" }).click();
   check((await notice.textContent()).includes("isn't being recorded"), "declining confirms the visit isn't recorded");
   await sp.getByRole("button", { name: /Start course/ }).click();

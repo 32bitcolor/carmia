@@ -56,6 +56,14 @@ start renderer 3300 "$ROOT/apps/renderer" node server.mjs
 start mock-notify 4626 "$STUDIO" node tests/mock-notify.mjs
 PORT=3100 HOSTNAME=127.0.0.1 NODE_ENV=production start studio 3100 "$STUDIO/.next/standalone/apps/studio" node server.js
 curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://localhost:3100/api/health; echo
+# The hosted service's operator app (tests/operator-app.spec.ts), with a throwaway CI password.
+export OPERATOR_PASSWORD=${OPERATOR_PASSWORD:-ci-operator-password-0123456789}
+OPERATOR_PASSWORD_HASH=$(printf %s "$OPERATOR_PASSWORD" | node "$ROOT/apps/operator/src/hash-password.ts" 2>/dev/null | sed -n 's/^OPERATOR_PASSWORD_HASH=//p')
+OPERATOR_PASSWORD_HASH=$OPERATOR_PASSWORD_HASH OPERATOR_BIND=127.0.0.1:3400 STUDIO_INTERNAL_URL=http://localhost:3100 OPERATOR_SECURE_COOKIE=0 start operator 3400 "$ROOT/apps/operator" node src/server.ts
+# Later CI steps (the studio's Playwright specs) need the same secrets.
+if [ -n "${GITHUB_ENV:-}" ]; then
+  { echo "INTERNAL_SECRET=$INTERNAL_SECRET"; echo "OPERATOR_PASSWORD=$OPERATOR_PASSWORD"; echo "OPERATOR_URL=http://127.0.0.1:3400"; echo "SESSION_SECRET=$SESSION_SECRET"; } >> "$GITHUB_ENV"
+fi
 
 node "$STUDIO/tests/ci/setup-owner.mjs"
 echo "Stack ready. Logs: $CI_LOGS"

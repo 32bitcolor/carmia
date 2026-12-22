@@ -138,7 +138,7 @@ const reminder = await waitFor(async () => (await mails()).find((m) => m.to.incl
 check(!!reminder, "Ana gets a reminder before the due date");
 check(!(await mails()).some((m) => m.to.includes("sam@example.test") && /Reminder/.test(decodeQp(m.raw))), "Sam, who is done, gets no reminder");
 await db.query(`update "ReviewRequest" set "dueAt" = now() - interval '1 minute' where email = 'ana@example.test' and "reviewLinkId" = $1`, [link.id]);
-const late = await waitFor(async () => (await db.query(`select n.body from "Notification" n join "User" u on u.id = n."userId" where u.email = 'owner@courseforge.local' and n.title like '%“Requests e2e” is past its due date%'`)).rows[0]);
+const late = await waitFor(async () => (await db.query(`select n.body from "Notification" n join "User" u on u.id = n."userId" where u.email = 'owner@courseforge.local' and n.title = $1`, [`The review of “${title}” is past its due date`])).rows[0]);
 check(late?.body?.includes("ana@example.test") && !late.body.includes("sam@"), `overdue notice names who hasn't finished: ${late?.body}`);
 reqs = await call("list_review_requests", { course_id: course.id, link_id: link.id });
 check(reqs.find((r) => r.email === "ana@example.test")?.status === "overdue", "Ana shows as overdue");

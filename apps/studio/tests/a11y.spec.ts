@@ -173,17 +173,21 @@ test("question library pages have no violations", async ({ page }) => {
   await page.waitForLoadState("networkidle");
   await page.click("button:has-text('New bank')");
   await page.waitForURL(/\/banks\/.+/);
-  await page.getByRole("textbox", { name: "Bank title" }).fill("Axe bank");
+  const bankUrl = page.url();
+  const bankTitle = `Axe bank ${Date.now().toString(36)}`;
+  await page.getByRole("textbox", { name: "Bank title" }).fill(bankTitle);
   await page.getByRole("button", { name: "Single choice" }).last().click();
   await page.waitForLoadState("networkidle");
   await scan(page, "library bank editor");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await page.waitForLoadState("networkidle");
+  // The save starts after the click's re-render: wait for it to finish, not just for the network to be quiet.
+  await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeVisible({ timeout: 15_000 });
   await page.goto("/banks");
   await scan(page, "library list");
   // Clean up.
+  await expect(page.getByRole("link", { name: new RegExp(bankTitle) })).toHaveCount(1);
   page.once("dialog", (d) => d.accept());
-  await page.getByRole("link", { name: /Axe bank/ }).click();
+  await page.goto(bankUrl);
   await page.getByRole("button", { name: "Delete from library" }).click();
   await page.waitForURL("/banks");
 });

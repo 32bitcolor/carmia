@@ -94,6 +94,7 @@ await O("set_course_visibility", { course_id: cid, visibility: "private" });
 // Folder sharing
 const fs0 = await O("get_folder_sharing", { folder_id: sub.data.id });
 check("get_folder_sharing resolves a subfolder to its team root", fs0.data.name === `Team ${stamp}` && fs0.data.members.length === 0);
+let dup = null; // Ada's copy (with a second account), deleted at the end
 if (A) {
 check("set_folder_sharing adds Ada", !(await O("set_folder_sharing", { folder_id: team.data.id, everyone: null, members: [{ user_id: adaId, level: "edit" }] })).error);
 check("Ada now sees the team folder", (await A("list_folders")).data.some((f) => f.id === team.data.id));
@@ -108,7 +109,7 @@ await O("move_course", { course_id: cid, folder_id: team.data.id });
 check("a course in the team folder is open to Ada", !(await A("get_course_sharing", { course_id: cid })).error);
 
 // Duplicate, delete, restore
-const dup = await A("duplicate_course", { course_id: cid });
+dup = await A("duplicate_course", { course_id: cid });
 check("duplicate_course gives Ada a private copy", !dup.error && dup.data.title === `Lib MCP ${stamp} (copy)`);
 const dsh = await A("get_course_sharing", { course_id: dup.data.id });
 check("the copy is Ada's and private", dsh.data?.owner.name === `Ada ${stamp}` && dsh.data.visibility === "private" && dsh.data.shared_with.length === 0);
@@ -126,7 +127,7 @@ check("delete_folder keeps the course (moves it up to My courses)", !del.error &
 check("subfolder promoted to top level", (await O("list_folders")).data.find((f) => f.id === sub.data.id)?.parent_id === null);
 await O("delete_folder", { folder_id: sub.data.id }); await O("delete_folder", { folder_id: priv.data.id });
 await O("delete_course", { course_id: cid, confirm_title: `Lib MCP ${stamp}` });
-if (A) await A("delete_course", { course_id: dup.data.id, confirm_title: dup.data.title });
+if (A && dup?.data) await A("delete_course", { course_id: dup.data.id, confirm_title: dup.data.title });
 // Revoke the tokens made for the run.
 for (const [page, label] of [[owner, "owner-lib"], [ada, "ada-lib"]]) {
   if (!page) continue;
