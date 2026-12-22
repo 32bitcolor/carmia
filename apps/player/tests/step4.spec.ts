@@ -59,8 +59,9 @@ test("scrollytelling: the sticky image follows the step in view", async ({ page 
   await side.scrollIntoViewIfNeeded();
   const activeSrc = () => side.locator(".cf-scrolly__media[data-on] img").getAttribute("src");
   for (const [step, img] of [["b", "laptop"], ["c", "notes"], ["d", "notes"], ["a", "cafe"]] as const) {
-    await side.locator(`.cf-scrolly__step[data-step="${["a", "b", "c", "d"].indexOf(step)}"]`).evaluate((el) => el.scrollIntoView({ block: "center" }));
-    await expect.poll(activeSrc).toContain(img);
+    const at = side.locator(`.cf-scrolly__step[data-step="${["a", "b", "c", "d"].indexOf(step)}"]`);
+    // (Pictures above still loading can push it off the middle again.)
+    await expect.poll(() => at.evaluate((el) => el.scrollIntoView({ block: "center" })).then(activeSrc)).toContain(img);
   }
   // Screen readers get each step's image description in the text.
   await expect(side.locator(".cf-scrolly__step").first().locator(".cf-sr")).toHaveText("Image: A busy café interior");

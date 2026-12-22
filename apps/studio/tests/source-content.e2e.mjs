@@ -96,7 +96,7 @@ check(g0.items[0].status === "missing" && /privacy officer/.test(g0.items[0].sta
 check(/“24”/.test(g0.items[1].reason) && /48 hours/.test(g0.items[1].closest.says) && !!g0.items[1].closest.block_id, `…and the changed deadline is named, with the block to fix (${g0.items[1].reason})`);
 const book = await call("add_source_content", { course_id: other.id, name: "Handbook", text: `${"Our history is long and pleasant. ".repeat(4000)}\n\nDrivers must report every collision to fleet@acme.example within 2 hours.` });
 const end = await call("check_against_source", { course_id: other.id, source_id: book.id });
-check(end.sources[0].missing === 1 && /collision/.test(end.sources[0].items[0].statement), `…a requirement at the very end of a long document is found (${book.chars} characters)`);
+check(end.sources[0].covered === 0 && /collision/.test(end.sources[0].items[0].statement), `…a requirement at the very end of a long document is found (${book.chars} characters)`);
 check(await fails("check_against_source", { course_id: other.id, source_id: long.id }, /no source with that id/), "…another course's source can't be used");
 check(await fails("get_source_content", { course_id: other.id, source_id: long.id }, /No such source file/), "a source can't be read through another course");
 

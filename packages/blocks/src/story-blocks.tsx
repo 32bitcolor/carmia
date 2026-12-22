@@ -242,9 +242,18 @@ export function ScrollytellingBlock({ block }: BlockProps<BlockOf<"scrollytellin
   }, [steps]);
   useEffect(() => {
     if (editing) return;
+    // The step nearest the middle of the screen: a jump (a link, a fast flick, pictures loading above) can bring
+    // several across it at once.
+    const near = new Set<HTMLElement>();
     const io = new IntersectionObserver(
       (entries) => {
-        for (const e of entries) if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.step));
+        for (const e of entries) near[e.isIntersecting ? "add" : "delete"](e.target as HTMLElement);
+        const off = (el: HTMLElement) => {
+          const r = el.getBoundingClientRect();
+          return Math.max(r.top - innerHeight / 2, innerHeight / 2 - r.bottom, 0);
+        };
+        const best = [...near].sort((a, b) => off(a) - off(b))[0];
+        if (best) setActive(Number(best.dataset.step));
       },
       { rootMargin: "-45% 0px -45% 0px" },
     );
