@@ -18,6 +18,8 @@ test("no form field is outlined with the divider color", () => {
     // Class lists shared by several fields, and the ones written on the field itself.
     for (const m of text.matchAll(/const (?:input|inputCls|field|select|cell) = "([^"]*)"/g)) if (/\bborder-line\b/.test(m[1]!)) found.push(`${f}: ${m[0].slice(0, 40)}`);
     for (const m of text.matchAll(/<(?:input|select|textarea|RichField)\b[^<]*?className=(?:"([^"]*)"|\{`([^`]*)`\})/g)) if (/\bborder-line\b/.test(m[1] ?? m[2] ?? "")) found.push(`${f}: ${m[0].slice(0, 60)}`);
+    // A field inside a box that carries the outline.
+    for (const m of text.matchAll(/className="([^"]*\bfocus-within:(?:ring|border)[^"]*)"/g)) if (/\bborder-line\b/.test(m[1]!)) found.push(`${f}: ${m[1]!.slice(0, 60)}`);
   }
   expect(found).toEqual([]);
 });

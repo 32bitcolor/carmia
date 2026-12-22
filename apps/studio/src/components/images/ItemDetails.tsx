@@ -42,7 +42,7 @@ export function LabelInput({ id, value, onChange, suggestions }: { id: string; v
     setText("");
   };
   return (
-    <div className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-line bg-white px-2 py-1 focus-within:ring-2 focus-within:ring-accent/40">
+    <div className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-control bg-white px-2 py-1 focus-within:ring-2 focus-within:ring-accent/40">
       {value.map((l) => (
         <span key={l} className="inline-flex items-center gap-1 rounded-full bg-canvas px-2 py-0.5 text-[12px] font-medium text-ink-2 ring-1 ring-line">
           {l}

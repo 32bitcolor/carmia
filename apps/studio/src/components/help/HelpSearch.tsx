@@ -36,7 +36,7 @@ export function HelpSearch({ index, autoFocus }: { index: HelpIndexEntry[]; auto
   }, [q, index]);
   return (
     <div className="relative">
-      <label className="flex h-12 items-center gap-2.5 rounded-xl border border-line bg-white px-4 shadow-sm focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
+      <label className="flex h-12 items-center gap-2.5 rounded-xl border border-control bg-white px-4 shadow-sm focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
         <Search size={18} className="text-ink-3" />
         <span className="sr-only">Search help</span>
         <input autoFocus={autoFocus} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search help: “SCORM”, “alt text”, “reset password”…" className="h-full flex-1 bg-transparent text-[15px] outline-none" aria-controls={q.trim().length > 1 ? "help-results" : undefined} />
