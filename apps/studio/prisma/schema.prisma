@@ -120,6 +120,10 @@ model User {
   preferences           Json                   @default("{}")
   sessions              Session[]
   passwordResets        PasswordReset[]
+  totp                  TotpFactor?
+  recoveryCodes         RecoveryCode[]
+  signInChallenges      SignInChallenge[]
+  codeAttempts          CodeAttempt[]
   courses               Course[]
   assets                Asset[]
   apiTokens             ApiToken[]
@@ -773,8 +777,65 @@ model Session {
   orgId      String?
   /// Set when an organization's single sign-on started this session: it stays in that organization.
   ssoOrgId   String?
+  /// When this session passed two-factor (null: password only, or the identity provider's own).
+  mfaAt      DateTime?
 
   @@index([userId])
+}
+
+/// Two-factor sign-in (lib/two-factor.ts): one authenticator app per account.
+model TotpFactor {
+  id            String    @id @default(cuid())
+  userId        String    @unique
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The shared secret, sealed. Null until the first app is confirmed.
+  secret        Bytes?
+  /// The last 30-second step a code was accepted for: a code works once.
+  lastStep      Int       @default(0)
+  confirmedAt   DateTime?
+  /// A new app being set up: it takes over once one of its codes is entered, and the old one works until then.
+  pendingSecret Bytes?
+  pendingAt     DateTime?
+  lastUsedAt    DateTime?
+  createdAt     DateTime  @default(now())
+}
+
+/// One-time codes for signing in without the authenticator app. Only hashes are stored.
+model RecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String    @unique
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+/// A sign-in whose password was right and whose second step is still to come (10 minutes, one use).
+model SignInChallenge {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Hash of the token in the browser's cookie.
+  tokenHash String    @unique
+  next      String    @default("/")
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+/// Authenticator codes tried lately, for the per-person limit. In the database, so a restart doesn't clear it.
+model CodeAttempt {
+  id     String   @id @default(cuid())
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  at     DateTime @default(now())
+
+  @@index([userId, at])
 }
 
 /// Who did what, for owners (lib/audit.ts). Actor and target names are copied so entries survive deletions.

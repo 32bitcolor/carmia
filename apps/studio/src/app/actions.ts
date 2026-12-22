@@ -4,8 +4,8 @@ import { atLeast, folderAccess } from "@/lib/access";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { audit, clientIp } from "@/lib/audit";
-import { LoginThrottle } from "@/lib/login-throttle";
-import { currentUser, endSession, switchOrg, hashPassword, ownerOrThrow, requireUser, revokeSessions, startSession, verifyPassword } from "@/lib/auth";
+import { loginThrottle as throttle } from "@/lib/login-throttle";
+import { currentUser, endSession, switchOrg, hashPassword, ownerOrThrow, pickOrg, requireUser, revokeSessions, startSession, verifyPassword } from "@/lib/auth";
 import { createCourse } from "@/lib/courses";
 import { prisma, rootPrisma } from "@/lib/db";
 import { accountIsOnlyHere, addMembership, memberOf, ONLY_HERE, otherOwners, setRole } from "@/lib/members";
@@ -14,6 +14,8 @@ import { TEMPLATES, type TemplateId } from "@/lib/templates";
 import { orgSettings, orgSettingsFor, preSignInSettings } from "@/lib/org";
 import { passwordAllowed } from "@/lib/sso";
 import { safeNext } from "@/lib/safe-next";
+import { finishSignIn } from "@/lib/sign-in";
+import { beginChallenge, hasTwoFactor } from "@/lib/two-factor";
 import { startingCourse } from "@/lib/format-presets";
 import { isRole, type Role } from "@/lib/access-rules";
 
@@ -42,9 +44,7 @@ export async function setupAction(_: FormState, form: FormData): Promise<FormSta
   redirect("/welcome");
 }
 
-// Failed sign-ins, per email and per client IP (see LoginThrottle). On globalThis: one instance per server.
-const g = globalThis as typeof globalThis & { __cfThrottle?: LoginThrottle; __cfDummyHash?: string };
-const throttle: LoginThrottle = (g.__cfThrottle ??= new LoginThrottle());
+const g = globalThis as typeof globalThis & { __cfDummyHash?: string };
 const dummyHash = async () => (g.__cfDummyHash ??= await hashPassword("not-a-real-password"));
 
 export async function loginAction(_: FormState, form: FormData): Promise<FormState> {
@@ -70,19 +70,21 @@ export async function loginAction(_: FormState, form: FormData): Promise<FormSta
     return { error: "Email or password is incorrect." };
   }
   if (user.disabledAt) return { error: "This account is suspended. Ask an owner of this Carmia to reactivate it." };
-  throttle.succeed(email);
-  const active = await startSession(user.id);
-  if (!active) {
+  if (!(await pickOrg(user.id))) {
     // Suspended everywhere they belong, removed, or every organization signs people in with SSO only.
     const open = user.memberships.filter((m) => !m.disabledAt);
     if (!open.length && user.memberships.length) return { error: "This account is suspended. Ask an owner of your organization to reactivate it." };
     for (const m of open) if (!passwordAllowed(await orgSettingsFor(m.orgId), m.role)) return { error: "Your organization uses single sign-on. Use its sign-in button instead." };
     return { error: "Your account isn't part of an active organization. Ask an owner to add you." };
   }
-  await withOrg(active, () => audit(user, "auth.sign-in", { type: "user", id: user.id, label: email }));
-  if (user.mustChangePassword) redirect("/settings/account?tab=security&required=1");
   // Only same-site relative paths (prevents open redirects).
-  redirect(safeNext(String(form.get("next") ?? "/")));
+  const next = safeNext(String(form.get("next") ?? "/"));
+  // With two-factor on, a right password starts no session and clears no failures: that waits for the second step.
+  if (await hasTwoFactor(user.id)) {
+    await beginChallenge(user.id, next);
+    redirect("/login/verify");
+  }
+  return finishSignIn(user, next);
 }
 
 /** Failed attempts before an email is locked for 15 minutes: the strictest of these organizations (0 = off). */

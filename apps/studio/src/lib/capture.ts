@@ -1,8 +1,9 @@
 import "server-only";
-import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import sharp from "sharp";
 import { saveAsset } from "./assets";
 import { prisma } from "./db";
+import { sealer } from "./seal";
 
 /**
  * Screen capture (docs/CAPTURE.md): capture profiles (a web app to screenshot, with an
@@ -14,29 +15,8 @@ const RENDERER_URL = process.env.RENDERER_URL ?? "http://localhost:3300";
 
 /* ------------------------------------------------------------- encryption */
 
-/** AES-256-GCM with a key derived from SESSION_SECRET (changing that secret makes saved sign-ins unreadable). */
-function key(): Buffer {
-  const secret = process.env.SESSION_SECRET;
-  if (!secret) throw new Error("SESSION_SECRET isn't set.");
-  return Buffer.from(hkdfSync("sha256", secret, "courseforge", "capture-credentials", 32));
-}
-export function seal(value: unknown): Uint8Array<ArrayBuffer> {
-  const iv = randomBytes(12);
-  const c = createCipheriv("aes-256-gcm", key(), iv);
-  const body = Buffer.concat([c.update(JSON.stringify(value), "utf8"), c.final()]);
-  return new Uint8Array(Buffer.concat([iv, c.getAuthTag(), body]));
-}
-export function open<T>(sealed: Uint8Array | null | undefined): T | null {
-  if (!sealed) return null;
-  try {
-    const b = Buffer.from(sealed);
-    const d = createDecipheriv("aes-256-gcm", key(), b.subarray(0, 12));
-    d.setAuthTag(b.subarray(12, 28));
-    return JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8")) as T;
-  } catch {
-    return null;
-  }
-}
+/** Saved sign-ins and other secrets the studio must read back (changing SESSION_SECRET makes them unreadable). */
+export const { seal, open } = sealer("capture-credentials");
 
 /* ------------------------------------------------------------------ types */
 

@@ -49,6 +49,10 @@ export const ORG_SCOPE: Record<Prisma.ModelName, Scope> = {
   CourseSnapshot: "org",
   SourceFile: "org",
   PasswordReset: "global", // one account, one password
+  TotpFactor: "global", // one account, one second step, whichever organization it works in
+  RecoveryCode: "global",
+  SignInChallenge: "global", // before there's a session, so before there's an organization
+  CodeAttempt: "global",
   FileReview: "org",
   FileReviewVersion: "org",
   FileComment: "org",

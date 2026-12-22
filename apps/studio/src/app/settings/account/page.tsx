@@ -4,11 +4,14 @@ import { AppShell } from "@/components/AppShell";
 import { NotificationPrefsForm, PreferencesForm, ProfileForm } from "@/components/account/AccountForms";
 import { ago } from "@/components/admin/AdminShell";
 import { PasswordForm } from "@/components/PasswordForm";
+import { TwoFactor } from "@/components/account/TwoFactor";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { timeAgo } from "@/lib/format";
 import { emailConfigured } from "@/lib/notify";
 import { orgSettings } from "@/lib/org";
 import { readPreferences } from "@/lib/preferences";
+import { twoFactorStatus } from "@/lib/two-factor";
 import { revokeSessionAction, signOutOtherSessionsAction } from "./actions";
 
 export const metadata = { title: "Your account" };
@@ -32,10 +35,11 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const user = await requireUser();
   const { tab: t = "profile", required } = await searchParams;
   const tab = TABS.some(([id]) => id === t) ? t : "profile";
-  const [row, sessions, org] = await Promise.all([
+  const [row, sessions, org, twoFactor] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { preferences: true, createdAt: true } }),
     prisma.session.findMany({ where: { userId: user.id, revokedAt: null, expiresAt: { gt: new Date() } }, orderBy: { lastSeenAt: "desc" } }),
     orgSettings(),
+    twoFactorStatus(user.id),
   ]);
   return (
     <AppShell user={user} active="account">
@@ -64,6 +68,11 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         {tab === "security" && (
           <>
             <PasswordForm minLength={Math.max(8, org.minPasswordLength)} />
+            {user.ssoOrgId && !twoFactor.on ? (
+              <p className="max-w-3xl text-[13px] text-ink-2">You sign in with single sign-on, so two-factor sign-in is handled by your organization&apos;s identity provider.</p>
+            ) : (
+              <TwoFactor on={twoFactor.on} since={twoFactor.appSince && timeAgo(twoFactor.appSince)} used={twoFactor.appUsedAt && timeAgo(twoFactor.appUsedAt)} recoveryLeft={twoFactor.recoveryLeft} />
+            )}
             <section className="card max-w-3xl overflow-hidden" aria-labelledby="sessions-title">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">
                 <div>

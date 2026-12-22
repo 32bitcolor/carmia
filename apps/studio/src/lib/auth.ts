@@ -83,7 +83,9 @@ export async function switchableOrgs(user: Pick<SessionUser, "id" | "ssoOrgId">)
  * Start a session for this browser: a Session row (listable, revocable) whose id the cookie carries.
  * It works in the given organization (or the best one for this person); returns the organization, or null if they can't enter any.
  */
-export async function startSession(userId: string, opts: { orgId?: string | null; ssoOrgId?: string | null } = {}): Promise<string | null> {
+export async function startSession(userId: string, opts: { orgId?: string | null; ssoOrgId?: string | null; mfa?: boolean } = {}): Promise<string | null> {
+  // Every way in ends here, so a sign-in path that forgets the second step fails instead of skipping it.
+  if (!opts.ssoOrgId && !opts.mfa && (await rootPrisma.totpFactor.count({ where: { userId, confirmedAt: { not: null } } })) > 0) throw new Error("This account needs its second step to sign in.");
   const orgId = await pickOrg(userId, { prefer: opts.orgId, ssoOrgId: opts.ssoOrgId });
   if (!orgId) return null;
   const days = Math.max(1, (await orgSettingsFor(orgId)).sessionDays);
@@ -93,6 +95,7 @@ export async function startSession(userId: string, opts: { orgId?: string | null
       userId,
       orgId,
       ssoOrgId: opts.ssoOrgId ?? null,
+      mfaAt: opts.mfa ? new Date() : null,
       userAgent: (h.get("user-agent") ?? "").slice(0, 300),
       ip: clientIpFrom(h),
       expiresAt: new Date(Date.now() + days * 86_400_000),
@@ -233,6 +236,8 @@ export async function ownerOrThrow(message = "Only an owner can do that."): Prom
 
 /** Sign a member out everywhere (optionally keeping one session, e.g. the current browser). */
 export async function revokeSessions(userId: string, keep?: string) {
+  // Sign-ins waiting for their second step count too: a new password must stop one that began with the old password.
+  await rootPrisma.signInChallenge.deleteMany({ where: { userId } });
   await rootPrisma.session.updateMany({ where: { userId, revokedAt: null, ...(keep && { id: { not: keep } }) }, data: { revokedAt: new Date() } });
 }
 

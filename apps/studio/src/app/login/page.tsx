@@ -12,9 +12,9 @@ import { loginAction } from "../actions";
 
 export const metadata = { title: "Sign in" };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; reset?: string; sso_error?: string; password?: string }> }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; reset?: string; sso_error?: string; password?: string; expired?: string }> }) {
   await connection(); // reads the database: render per request
-  const { next, reset, sso_error, password } = await searchParams;
+  const { next, reset, sso_error, password, expired } = await searchParams;
   const back = safeNext(next);
   if (await currentUser()) redirect(back);
   if ((await rootPrisma.user.count()) === 0) redirect("/setup");
@@ -66,6 +66,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       }
     >
       <input type="hidden" name="next" value={back} />
+      {expired === "1" && (
+        <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950">
+          That sign-in ran out of time or had too many wrong codes. Enter your password again.
+        </p>
+      )}
       {reset === "1" && (
         <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
           Your password is changed. Sign in with the new one.

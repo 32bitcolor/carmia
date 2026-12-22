@@ -1,6 +1,6 @@
 # Two-factor sign-in (2.4.0): design
 
-**Status:** agreed 2026-12-22, not built yet.
+**Status:** agreed 2026-12-22. Step 1 (app codes, recovery codes, the sign-in step, account settings) is built.
 
 People who sign in with a password can add a second step: a code from an authenticator app, or a passkey or
 security key. It's optional for each person, and an owner can require it. Single sign-on is unchanged: the
@@ -31,7 +31,11 @@ Rules that are easy to get wrong:
   as often as they like.
 - Wrong codes are counted in the database: 5 per challenge, 10 per person in 15 minutes. Neither limit locks out
   someone else's password sign-in.
-- "Password right, second step failed" is audited, and the person is emailed: it means their password is known.
+- "Password right, second step failed" is audited every time. After the fifth wrong code the person is emailed: someone
+  knows their password. (Not at the first, which is nearly always a typo.)
+- Each try is written down before the code is checked, so many requests at once can't slip past a limit.
+- A new password, a reset, or signing someone out also ends sign-ins still waiting for their code.
+- `startSession` itself refuses an account with two-factor unless the second step was passed.
 - Suspended accounts and SSO-only organizations get today's messages, before the second step is offered.
 
 ## The second steps
@@ -88,7 +92,8 @@ A password reset never removes the second step.
 
 ## Data
 
-- `TotpFactor`: userId (unique), secret (sealed), lastStep, confirmedAt.
+- `TotpFactor`: userId (unique), secret (sealed), lastStep, confirmedAt, and a pending secret while changing apps.
+- `CodeAttempt`: userId, at (the per-person limit).
 - `Passkey`: userId, credentialId (unique), publicKey, counter, transports, name, createdAt, lastUsedAt.
 - `RecoveryCode`: userId, codeHash (unique), usedAt.
 - `SignInChallenge`: userId, purpose, webauthnChallenge, next, attempts, expiresAt, usedAt.

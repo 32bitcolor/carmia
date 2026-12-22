@@ -82,7 +82,7 @@ export async function minPasswordFor(userId: string): Promise<number> {
 }
 
 /** Record an account event in each organization the person belongs to. */
-async function auditForUser(userId: string, ...args: Parameters<typeof audit>) {
+export async function auditForUser(userId: string, ...args: Parameters<typeof audit>) {
   const ms = await rootPrisma.membership.findMany({ where: { userId }, select: { orgId: true } });
   for (const m of ms) await withOrg(m.orgId, () => audit(...args));
 }

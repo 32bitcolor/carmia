@@ -55,3 +55,7 @@ export class LoginThrottle {
     return { emails: this.byEmail.size, ips: this.byIp.size };
   }
 }
+
+// On globalThis: one instance per server, whichever bundle asks for it.
+const g = globalThis as typeof globalThis & { __cfThrottle?: LoginThrottle };
+export const loginThrottle: LoginThrottle = (g.__cfThrottle ??= new LoginThrottle());
