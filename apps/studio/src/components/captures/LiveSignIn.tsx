@@ -278,8 +278,8 @@ export function LiveSignIn({ connectionId, appName, autoStart = false, signedIn 
               ["Down", ArrowDown, () => send({ t: "wheel", ...middle(), dx: 0, dy: 400 })],
             ] as const
           ).map(([label, Icon, act]) => (
-            // Keep the keyboard open when another of these is pressed.
-            <button key={label} type="button" className="btn-ghost h-9 border border-line px-2.5 text-[13px]" onPointerDown={(e) => e.preventDefault()} onClick={act}>
+            // Keep the keyboard open when another of these is pressed. (Not on pointerdown: in WebKit that cancels the tap.)
+            <button key={label} type="button" className="btn-ghost h-9 border border-line px-2.5 text-[13px]" onMouseDown={(e) => e.preventDefault()} onClick={act}>
               <Icon className="size-4" aria-hidden="true" /> {label}
             </button>
           ))}

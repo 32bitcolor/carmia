@@ -35,7 +35,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Install the browser for Playwright
         working-directory: apps/player
-        run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+        run: | # (the download hangs now and then: give up after 4 minutes and try again)
+          for i in 1 2 3; do timeout -k 10 240 pnpm exec playwright install --with-deps ${{ matrix.browser }} && exit 0; echo "try $i didn't finish"; done; exit 1
       - name: Functional specs (axe, keyboard, blocks, phone)
         working-directory: apps/player
         run: pnpm exec playwright test --project=functional
@@ -79,7 +80,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Install Chromium (for the renderer) and the browser to test
         working-directory: apps/studio
-        run: pnpm exec playwright install --with-deps chromium ${{ matrix.browser }}
+        run: | # (the download hangs now and then: give up after 4 minutes and try again)
+          for i in 1 2 3; do timeout -k 10 240 pnpm exec playwright install --with-deps chromium ${{ matrix.browser }} && exit 0; echo "try $i didn't finish"; done; exit 1
       - name: Build and start the stack
         run: apps/studio/tests/ci/stack.sh
       - name: Studio specs
