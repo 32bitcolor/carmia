@@ -52,7 +52,7 @@ export function LiveSignIn({ connectionId, appName, autoStart = false, signedIn 
     }
     liveRef.current = r.liveId;
     setLive({ id: r.liveId, width: r.width!, height: r.height! });
-    setOpened({ signedIn: !!r.signedIn, auto: !!r.autoSignedIn, note: r.note ?? "" });
+    setOpened({ signedIn: !!r.signedIn, auto: !!r.autoSignedIn, note: r.note || (clean ? "This is a fresh sign-in page. The account that's signed in now stays in use until you sign in here and press I'm signed in." : "") });
     setState("live");
     // The status above follows what opening found (signed in again, or signed out).
     router.refresh();
@@ -144,6 +144,11 @@ export function LiveSignIn({ connectionId, appName, autoStart = false, signedIn 
   // what it held before, because phone keyboards rewrite words as they go rather than sending single keys.
   const PAD = "\u200b\u200b";
   const before = useRef(PAD);
+  // Two invisible characters, with the cursor after them, so Backspace has something to delete.
+  const rest = (el: HTMLTextAreaElement) => {
+    el.value = before.current = PAD;
+    el.setSelectionRange(PAD.length, PAD.length);
+  };
   const typed = (el: HTMLTextAreaElement, composing: boolean) => {
     const was = before.current;
     const now = el.value;
@@ -151,10 +156,10 @@ export function LiveSignIn({ connectionId, appName, autoStart = false, signedIn 
     while (same < was.length && same < now.length && was[same] === now[same]) same++;
     const key = (k: string): Ev[] => [{ t: "keydown", key: k }, { t: "keyup", key: k }];
     const events: Ev[] = [...was.slice(same)].flatMap(() => key("Backspace"));
-    for (const c of now.slice(same)) events.push(...(c === "\n" ? key("Enter") : [{ t: "text", text: c }]));
+    for (const c of now.slice(same).replaceAll("\u200b", "")) events.push(...(c === "\n" ? key("Enter") : [{ t: "text", text: c }]));
     if (events.length) send(...events);
     if (composing) before.current = now;
-    else (el.value = PAD), (before.current = PAD); // nothing typed stays in the page
+    else rest(el); // nothing typed stays in the page
   };
   const middle = () => ({ x: Math.round(live!.width / 2), y: Math.round(live!.height / 2) });
 
@@ -322,6 +327,7 @@ export function LiveSignIn({ connectionId, appName, autoStart = false, signedIn 
           data-1p-ignore
           data-lpignore="true"
           className="pointer-events-none absolute left-0 top-0 h-px w-px resize-none text-[16px] opacity-0"
+          onFocus={(e) => rest(e.currentTarget)}
           onKeyDown={(e) => e.stopPropagation()}
           onKeyUp={(e) => e.stopPropagation()}
           onInput={(e) => typed(e.currentTarget, (e.nativeEvent as InputEvent).isComposing)}
@@ -365,7 +371,7 @@ export function LiveSignIn({ connectionId, appName, autoStart = false, signedIn 
         )}
         </div>
       </div>
-      <p className="text-[12.5px] text-ink-3">
+      <p className="text-[12.5px] text-ink-3" hidden={opened?.signedIn}>
         {touch ? "Tap a field in the view, then Keyboard to type." : "Click into the view and sign in as you normally would."} Passkeys and security keys can't reach this browser, so use push approval or a code. A dedicated training or demo account is best. Carmia keeps only the signed-in session, not what you type.
       </p>
     </section>
