@@ -80,3 +80,26 @@ area's `register…Tools` with `tool(name, config, run)`: errors become MCP erro
 3. Icon in `apps/studio/src/components/editor/BlockPicker.tsx`.
 4. Styles in `packages/blocks/src/styles/index.css`, using tokens only. Inner elements must not use the bare `cf-<type>` class (that's the section's).
 5. Add it to the golden sample and run every gate. The inspector form is generated automatically.
+
+## Other browsers
+
+The player's specs, the studio's specs and the end-to-end scripts run in Chromium by default. `BROWSER=firefox` or
+`BROWSER=webkit` (Safari's engine) runs the same ones there:
+
+```sh
+cd apps/player && BROWSER=webkit npx playwright test --project=functional
+```
+
+The **Browsers** workflow does this on every push to `main`, and on `browsers/**` branches, so a fix can be tried in all
+three without installing them. WebKit isn't Safari on an iPhone: `apps/player/tests/phone.spec.ts` checks every block at
+phone size, but try anything touch-related on a real one too.
+
+Things that have bitten us:
+
+- `backdrop-filter` over the whole window makes WebKit redraw all of it for every change on the page, a blinking cursor
+  included. Dim the page behind a dialog; don't blur it.
+- Firefox leaves the keyboard inside an iframe when a click there makes the parent call `focus()`. Call `window.focus()`
+  first.
+- Something slid or faded out of sight is still in Tab order and read out. Hide it with `visibility: hidden` once it's
+  gone, or don't render it.
+- Text that's still fading in fails contrast checks. `tests/steady.ts` and `tests/settled.mjs` wait for it.
