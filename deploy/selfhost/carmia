@@ -50,6 +50,7 @@ ${B}carmia${N}: manage this Carmia server ($PUBLIC_URL)
   ${B}carmia status${N}               What's running, the version, disk and backups
   ${B}carmia doctor${N}               Check everything (containers, address, DNS, HTTPS, email, disk, backups)
   ${B}carmia setup-link${N}           The one-time link that creates the owner account
+  ${B}carmia reset-two-factor${N} EMAIL  Let someone locked out of two-factor sign-in back in with their password
   ${B}carmia upgrade${N} [VERSION]    Back up, then update to the latest release (or VERSION); --backups turns on nightly backups
   ${B}carmia backup${N} [--keep N]    Back up the database, uploads and settings to $BACKUPS
   ${B}carmia backups${N}              List the backups
@@ -82,6 +83,32 @@ cmd_status() {
 cmd_setup_link() {
   if has_owner; then echo "Setup is complete: an owner account exists. Sign in at $PUBLIC_URL"; return; fi
   echo "$PUBLIC_URL/setup?token=$SETUP_TOKEN"
+}
+
+# For when no other owner can do it in Admin → Members. Whoever can run this already controls the server.
+cmd_reset_two_factor() {
+  local email="${1:-}"
+  [ -n "$email" ] || die "Whose? carmia reset-two-factor someone@example.com"
+  local out
+  # The address is passed as a value (:'email'), never as part of the SQL.
+  out=$(dc exec -T db psql -U courseforge -d courseforge -qtA -v ON_ERROR_STOP=1 -v email="$email" <<'SQL'
+BEGIN;
+CREATE TEMP TABLE who ON COMMIT DROP AS SELECT id, name, email FROM "User" WHERE lower(email) = lower(trim(:'email'));
+DELETE FROM "TotpFactor" WHERE "userId" IN (SELECT id FROM who);
+DELETE FROM "Passkey" WHERE "userId" IN (SELECT id FROM who);
+DELETE FROM "PasskeyChallenge" WHERE "userId" IN (SELECT id FROM who);
+DELETE FROM "RecoveryCode" WHERE "userId" IN (SELECT id FROM who);
+DELETE FROM "SignInChallenge" WHERE "userId" IN (SELECT id FROM who);
+DELETE FROM "CodeAttempt" WHERE "userId" IN (SELECT id FROM who);
+UPDATE "Session" SET "revokedAt" = now() WHERE "revokedAt" IS NULL AND "userId" IN (SELECT id FROM who);
+INSERT INTO "AuditEvent" (id, "orgId", "actorName", action, "targetType", "targetId", "targetLabel")
+  SELECT gen_random_uuid()::text, m."orgId", 'Server command line', 'member.two-factor-reset', 'user', who.id, who.email FROM who JOIN "Membership" m ON m."userId" = who.id;
+SELECT 'found' FROM who;
+COMMIT;
+SQL
+  ) || die "The database refused. Is Carmia running? (carmia status)"
+  [[ "$out" == *found* ]] || die "Nobody here signs in as $email."
+  ok "$email can sign in with their password alone, and is signed out everywhere. Set two-factor up again after signing in."
 }
 
 cmd_backup() {
@@ -214,6 +241,7 @@ case "${1:-help}" in
   doctor) cmd_doctor ;;
   setup-link) cmd_setup_link ;;
   upgrade) shift; cmd_upgrade "$@" ;;
+  reset-two-factor) shift; cmd_reset_two_factor "$@" ;;
   backup) shift; cmd_backup "$@" ;;
   backups) cmd_backups ;;
   restore) shift; cmd_restore "$@" ;;

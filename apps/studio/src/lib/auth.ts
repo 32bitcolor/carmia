@@ -133,7 +133,7 @@ export async function followToOrg(user: SessionUser, orgId: string | null, path:
 
 /** Sign this browser out (the session is revoked, not just the cookie dropped). */
 export async function endSession() {
-  const u = await currentUser();
+  const u = (await sessionState())?.user;
   if (u?.sessionId) await rootPrisma.session.updateMany({ where: { id: u.sessionId, revokedAt: null }, data: { revokedAt: new Date() } });
   (await cookies()).delete(COOKIE);
 }
@@ -155,11 +155,29 @@ export interface SessionUser {
 
 const SEEN_EVERY = 5 * 60_000;
 
+/** Whether an organization asks this role for two-factor sign-in. */
+export const mfaRequiredFor = (s: { mfaRequired: string }, role: Role) => s.mfaRequired === "everyone" || (s.mfaRequired === "owners" && role === "OWNER");
+
 /**
- * The signed-in user in their active organization, or null. Cached per request. Revoked, expired or idle
- * sessions, suspended accounts, and people who can no longer enter any organization are signed out.
+ * The signed-in user in their active organization, or null. Every page, action and API route asks this. Someone
+ * whose organization requires two-factor sign-in and who hasn't passed it is null here too, so nothing opens for
+ * them; only the set-up page and its actions use `sessionUser` to see who they are.
  */
 export const currentUser = cache(async (): Promise<SessionUser | null> => {
+  const s = await sessionState();
+  return s && !s.mustSetUp ? s.user : null;
+});
+
+/** Who this browser belongs to, also when all they may do is set up two-factor. Never use this to open anything else. */
+export async function sessionUser(): Promise<{ user: SessionUser; mustSetUp: boolean } | null> {
+  return sessionState();
+}
+
+/**
+ * Cached per request. Revoked, expired or idle sessions, suspended accounts, and people who can no longer enter any
+ * organization are signed out.
+ */
+const sessionState = cache(async (): Promise<{ user: SessionUser; mustSetUp: boolean } | null> => {
   let token: string | undefined;
   try {
     token = (await cookies()).get(COOKIE)?.value;
@@ -181,7 +199,8 @@ export const currentUser = cache(async (): Promise<SessionUser | null> => {
       m = await rootPrisma.membership.findUnique({ where: { orgId_userId: { orgId: next, userId: s.userId } }, include: { org: { select: { status: true } } } });
       if (!m) return null;
     }
-    const idle = (await orgSettingsFor(m!.orgId)).idleTimeoutHours;
+    const settings = await orgSettingsFor(m!.orgId);
+    const idle = settings.idleTimeoutHours;
     if (idle > 0 && Date.now() - s.lastSeenAt.getTime() > idle * 3_600_000) {
       await rootPrisma.session.update({ where: { id: s.id }, data: { revokedAt: new Date() } });
       return null;
@@ -192,7 +211,10 @@ export const currentUser = cache(async (): Promise<SessionUser | null> => {
     }
     const { disabledAt: _d, ...user } = s.user;
     void _d;
-    return { ...user, role: m!.role, orgId: m!.orgId, sessionId: s.id, ssoOrgId: s.ssoOrgId };
+    // Asked of the organization they're working in now, so switching to one that requires it asks then. Single
+    // sign-on has its own two-factor.
+    const mustSetUp = !s.mfaAt && !s.ssoOrgId && mfaRequiredFor(settings, m!.role);
+    return { user: { ...user, role: m!.role, orgId: m!.orgId, sessionId: s.id, ssoOrgId: s.ssoOrgId }, mustSetUp };
   } catch {
     return null;
   }
@@ -210,7 +232,7 @@ setRequestOrgResolver(async () => {
   }
   let p = orgMemo.get(jar);
   if (!p) {
-    p = currentUser().then((u) => u?.orgId ?? null);
+    p = sessionState().then((s) => s?.user.orgId ?? null);
     orgMemo.set(jar, p);
   }
   return p;
@@ -218,7 +240,10 @@ setRequestOrgResolver(async () => {
 
 export async function requireUser(): Promise<SessionUser> {
   const u = await currentUser();
-  if (!u) redirect("/login");
+  if (!u) {
+    const path = (await headers()).get("x-cf-path") ?? "/";
+    redirect((await sessionState())?.mustSetUp ? `/two-factor?next=${encodeURIComponent(path)}` : "/login");
+  }
   // After an owner resets their password, a member must choose a new one before anything else.
   if (u.mustChangePassword) {
     const path = (await headers()).get("x-cf-path") ?? "";

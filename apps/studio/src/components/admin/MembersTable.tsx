@@ -1,9 +1,9 @@
 "use client";
 
-import { Check, Copy, KeyRound, LogOut, MoreHorizontal, Pencil, Search, ShieldOff, ShieldCheck, Trash2, X } from "lucide-react";
+import { Check, Copy, KeyRound, LogOut, MoreHorizontal, Pencil, Search, ShieldOff, ShieldCheck, Smartphone, Trash2, X } from "lucide-react";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import {
-  changeRoleAction, reactivateMemberAction, removeMemberAction, resetPasswordAction, signOutMemberAction, suspendMemberAction, updateMemberAction, type ResetState,
+  changeRoleAction, reactivateMemberAction, removeMemberAction, resetPasswordAction, resetTwoFactorAction, signOutMemberAction, suspendMemberAction, updateMemberAction, type ResetState,
 } from "@/app/actions";
 import { isRole, ROLES, type Role } from "@/lib/access-rules";
 
@@ -14,6 +14,7 @@ export interface MemberRow {
   role: Role;
   suspended: boolean;
   mustChangePassword: boolean;
+  twoFactor: boolean;
   courses: number;
   sessions: number;
   lastActive: string;
@@ -27,13 +28,14 @@ const roleLabel = (r: MemberRow["role"]) => r[0] + r.slice(1).toLowerCase();
 
 export function MembersTable({ members, meId }: { members: MemberRow[]; meId: string }) {
   const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<"all" | "active" | "suspended" | MemberRow["role"]>("all");
-  const [open, setOpen] = useState<{ id: string; panel: "edit" | "reset" | "remove" } | null>(null);
+  const [filter, setFilter] = useState<"all" | "active" | "suspended" | "no-2fa" | MemberRow["role"]>("all");
+  const [open, setOpen] = useState<{ id: string; panel: OpenPanel } | null>(null);
   const shown = useMemo(
     () =>
       members.filter((m) => {
         if (filter === "active" && m.suspended) return false;
         if (filter === "suspended" && !m.suspended) return false;
+        if (filter === "no-2fa" && (m.twoFactor || m.suspended)) return false;
         if (isRole(filter) && m.role !== filter) return false;
         return !q.trim() || `${m.name} ${m.email}`.toLowerCase().includes(q.trim().toLowerCase());
       }),
@@ -54,6 +56,7 @@ export function MembersTable({ members, meId }: { members: MemberRow[]; meId: st
           <option value="all">Everyone ({members.length})</option>
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>
+          <option value="no-2fa">Without two-factor</option>
           <option value="OWNER">Owners</option>
           <option value="EDITOR">Editors</option>
           <option value="VIEWER">Viewers</option>
@@ -90,13 +93,15 @@ export function MembersTable({ members, meId }: { members: MemberRow[]; meId: st
   );
 }
 
+type OpenPanel = "edit" | "reset" | "two-factor" | "remove";
+
 function StatusBadge({ m }: { m: MemberRow }) {
   if (m.suspended) return <span className="rounded-full bg-red-50 px-2 py-0.5 text-[12px] font-semibold text-red-800">Suspended</span>;
   if (m.mustChangePassword) return <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[12px] font-semibold text-amber-900">Password change pending</span>;
   return <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[12px] font-semibold text-emerald-800">Active</span>;
 }
 
-function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; others: MemberRow[]; open: "edit" | "reset" | "remove" | null; setOpen: (p: "edit" | "reset" | "remove" | null) => void }) {
+function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; others: MemberRow[]; open: OpenPanel | null; setOpen: (p: OpenPanel | null) => void }) {
   const [menu, setMenu] = useState(false);
   // The menu is position: fixed so the card's overflow-hidden can't clip it; it opens upward near the bottom of the window.
   const [pos, setPos] = useState<{ right: number; top?: number; bottom?: number }>({ right: 0 });
@@ -139,6 +144,7 @@ function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; othe
           {!me && !!m.otherOrgs && <p className="text-[11.5px] text-ink-3">Also in {m.otherOrgs} other organization{m.otherOrgs === 1 ? "" : "s"}: their account is their own</p>}
           <p className="mt-1 md:hidden">
             <StatusBadge m={m} />
+            {m.twoFactor && <span className="ml-2 text-[11.5px] text-ink-2">Two-factor on</span>}
           </p>
         </td>
         <td className="px-4 py-3">
@@ -155,6 +161,7 @@ function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; othe
         </td>
         <td className="hidden px-4 py-3 md:table-cell">
           <StatusBadge m={m} />
+          <span className="mt-1 block text-[11.5px] text-ink-2">Two-factor {m.twoFactor ? "on" : "off"}</span>
         </td>
         <td className="hidden px-4 py-3 text-ink-2 md:table-cell">
           {m.lastActive}
@@ -175,6 +182,11 @@ function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; othe
               {!me && !m.otherOrgs && (
                 <button role="menuitem" className={item} onClick={() => (setMenu(false), setOpen("reset"))}>
                   <KeyRound size={14} /> Reset password
+                </button>
+              )}
+              {!me && !m.otherOrgs && m.twoFactor && (
+                <button role="menuitem" className={item} onClick={() => (setMenu(false), setOpen("two-factor"))}>
+                  <Smartphone size={14} /> Reset two-factor
                 </button>
               )}
               {/* Close the menu from the action, not onClick: unmounting the form in onClick cancels its submit. */}
@@ -208,6 +220,7 @@ function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; othe
           <td colSpan={6} className="px-4 py-4">
             {open === "edit" && <EditPanel m={m} onDone={() => setOpen(null)} />}
             {open === "reset" && <ResetPanel m={m} onDone={() => setOpen(null)} />}
+            {open === "two-factor" && <TwoFactorPanel m={m} onDone={() => setOpen(null)} />}
             {open === "remove" && <RemovePanel m={m} others={others} onDone={() => setOpen(null)} />}
           </td>
         </tr>
@@ -276,6 +289,30 @@ function ResetPanel({ m, onDone }: { m: MemberRow; onDone: () => void }) {
           <p className="text-sm text-ink-2">This signs them out everywhere and gives them a one-time password.</p>
           <button className="btn-primary" disabled={pending}>
             {pending ? "Resetting…" : "Reset password"}
+          </button>
+          {state?.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
+        </form>
+      )}
+    </Panel>
+  );
+}
+
+function TwoFactorPanel({ m, onDone }: { m: MemberRow; onDone: () => void }) {
+  const [state, action, pending] = useActionState<ResetState, FormData>(resetTwoFactorAction, undefined);
+  return (
+    <Panel title={`Reset ${m.name}'s two-factor sign-in`} onDone={onDone}>
+      {state?.email ? (
+        <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm">
+          Done. {m.name} can sign in with their password alone, and set two-factor up again. Their browsers have been signed out.
+        </p>
+      ) : (
+        <form action={action} className="space-y-3">
+          <input type="hidden" name="id" value={m.id} />
+          <p className="max-w-prose text-sm text-ink-2">
+            For someone who can&apos;t use their passkey or phone and has no recovery codes left. It removes them all, so only their password protects the account until they set it up again. Make sure it&apos;s really {m.name} asking: call them, or ask in person.
+          </p>
+          <button className="btn-primary" disabled={pending}>
+            {pending ? "Resetting…" : "Reset two-factor"}
           </button>
           {state?.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
         </form>

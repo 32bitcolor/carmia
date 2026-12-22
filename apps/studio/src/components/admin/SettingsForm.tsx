@@ -51,6 +51,24 @@ export function NumberSetting({ name, label, help, value, min, max, unit }: { na
   );
 }
 
+export function SelectSetting({ name, label, help, value, options }: { name: string; label: string; help?: string; value: string; options: readonly (readonly [string, string])[] }) {
+  return (
+    <div className="grid grid-cols-1 gap-1 sm:grid-cols-[1fr_160px] sm:items-center">
+      <label htmlFor={`f-${name}`} className="text-sm font-medium">
+        {label}
+        {help && <span className="block text-[12.5px] font-normal text-ink-2">{help}</span>}
+      </label>
+      <select className="field" id={`f-${name}`} name={name} defaultValue={value} key={value}>
+        {options.map(([v, l]) => (
+          <option key={v} value={v}>
+            {l}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 export function ToggleSetting({ name, label, help, value }: { name: string; label: string; help?: string; value: boolean }) {
   return (
     <label className="flex items-start gap-3 text-sm">

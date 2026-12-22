@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { AuthCard } from "@/components/AuthCard";
-import { currentUser } from "@/lib/auth";
+import { sessionUser } from "@/lib/auth";
 import { rootPrisma } from "@/lib/db";
 import { SsoOrgForm } from "@/components/SsoOrgForm";
 import { soleOrg } from "@/lib/org";
@@ -16,7 +16,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   await connection(); // reads the database: render per request
   const { next, reset, sso_error, password, expired } = await searchParams;
   const back = safeNext(next);
-  if (await currentUser()) redirect(back);
+  const s = await sessionUser();
+  if (s) redirect(s.mustSetUp ? `/two-factor?next=${encodeURIComponent(back)}` : back);
   if ((await rootPrisma.user.count()) === 0) redirect("/setup");
   // A self-hosted install (one organization) shows its name and SSO button. A shared install (web.carmia.io)
   // shows plain "Sign in", and people whose organization uses SSO find it by its sign-in name.

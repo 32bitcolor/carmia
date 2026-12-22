@@ -1,6 +1,6 @@
 # Two-factor sign-in (2.4.0): design
 
-**Status:** agreed 2026-12-22. Steps 1 (app codes, recovery codes, the sign-in step, account settings) and 2 (passkeys) are built.
+**Status:** agreed 2026-12-22. Steps 1 to 3 are built; step 4 (help, website, security review) is left.
 
 People who sign in with a password can add a second step: a code from an authenticator app, or a passkey or
 security key. It's optional for each person, and an owner can require it. Single sign-on is unchanged: the
@@ -71,12 +71,14 @@ already reset the password). No "trust this browser": sessions already last as l
 
 - An owner must have a second step before turning it on, so they can't lock themselves out.
 - Someone who hasn't set one up can sign in, but reaches only the set-up page until they do. `currentUser()` returns
-  null for them everywhere else (API routes answer 401), and a separate `enrollingUser()` serves the set-up page.
+  null for them everywhere else (API routes answer 401), and a separate `sessionUser()` serves the set-up page
+  (`/two-factor`).
 - People already signed in meet the same page at their next click.
-- `mayEnter()` learns about it, so switching organization can't get round it: a requiring organization needs a
-  session with `mfaAt` or its own single sign-on.
+- It's asked of the organization someone is working in, at every request, so switching to one that requires it asks
+  then: the session needs `mfaAt` or that organization's own single sign-on.
 - AI and Carmia Capture tokens of someone who hasn't set it up stop working until they do, with a message saying why.
-  They aren't deleted. New tokens and OAuth approvals need a full session, so they're covered.
+  They aren't deleted. People who have used the organization's
+  single sign-on are left alone: their provider does it. New tokens and OAuth approvals need a full session, so they're covered.
 - Turning it off yourself is refused while an organization requires it.
 - Before saving, the setting shows how many people it affects. **Admin → Members** gets a two-factor column and filter.
 
@@ -108,7 +110,7 @@ work, and the message says so. `carmia restore` already brings the old secret ba
 
 1. **Core:** schema, codes, recovery codes, the challenge, `/login/verify`, Account → Security, audit and email.
 2. **Passkeys.**
-3. **Requiring it:** the setting, `currentUser()`, `mayEnter()` and tokens, the members column, owner reset, the CLI.
+3. **Requiring it:** the setting, `currentUser()` and tokens, the members column, owner reset, the CLI.
 4. **Finish:** help article, security overview, website Enterprise section, full security review of the change.
 
 Each step ships to test on its own. Nobody sees a change until they add a second step.

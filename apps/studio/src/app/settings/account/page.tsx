@@ -1,18 +1,16 @@
 import { Download, Monitor } from "lucide-react";
-import { headers } from "next/headers";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { NotificationPrefsForm, PreferencesForm, ProfileForm } from "@/components/account/AccountForms";
 import { ago } from "@/components/admin/AdminShell";
 import { PasswordForm } from "@/components/PasswordForm";
-import { TwoFactor } from "@/components/account/TwoFactor";
+import { TwoFactorCard, device } from "@/components/account/TwoFactorCard";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { timeAgo } from "@/lib/format";
 import { emailConfigured } from "@/lib/notify";
 import { orgSettings } from "@/lib/org";
 import { readPreferences } from "@/lib/preferences";
-import { passkeysAvailable, twoFactorStatus } from "@/lib/two-factor";
+import { twoFactorStatus } from "@/lib/two-factor";
 import { revokeSessionAction, signOutOtherSessionsAction } from "./actions";
 
 export const metadata = { title: "Your account" };
@@ -24,13 +22,6 @@ const TABS = [
   ["notifications", "Notifications"],
   ["data", "Your data"],
 ] as const;
-
-/** A readable device name from a user agent. */
-function device(ua: string) {
-  const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Browser";
-  const os = /Windows/.test(ua) ? "Windows" : /Mac OS X/.test(ua) ? "macOS" : /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Linux/.test(ua) ? "Linux" : "";
-  return os ? `${browser} on ${os}` : browser;
-}
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ tab?: string; required?: string }> }) {
   const user = await requireUser();
@@ -72,14 +63,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             {user.ssoOrgId && !twoFactor.on ? (
               <p className="max-w-3xl text-[13px] text-ink-2">You sign in with single sign-on, so two-factor sign-in is handled by your organization&apos;s identity provider.</p>
             ) : (
-              <TwoFactor
-                on={twoFactor.on}
-                app={twoFactor.appSince && { since: timeAgo(twoFactor.appSince), used: twoFactor.appUsedAt && timeAgo(twoFactor.appUsedAt) }}
-                passkeys={twoFactor.passkeys.map((k) => ({ id: k.id, name: k.name, since: timeAgo(k.createdAt), used: k.lastUsedAt && timeAgo(k.lastUsedAt) }))}
-                passkeysWork={passkeysAvailable()}
-                recoveryLeft={twoFactor.recoveryLeft}
-                device={device((await headers()).get("user-agent") ?? "")}
-              />
+              <TwoFactorCard userId={user.id} />
             )}
             <section className="card max-w-3xl overflow-hidden" aria-labelledby="sessions-title">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">

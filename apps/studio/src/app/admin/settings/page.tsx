@@ -1,11 +1,12 @@
 import { AdminShell } from "@/components/admin/AdminShell";
-import { NumberSetting, SettingsForm, ToggleSetting } from "@/components/admin/SettingsForm";
+import { NumberSetting, SelectSetting, SettingsForm, ToggleSetting } from "@/components/admin/SettingsForm";
 import { NotificationTest } from "@/components/admin/NotificationTest";
 import { serverRecaptureAvailable } from "@/lib/app-connections";
 import { requireOwner } from "@/lib/auth";
 import { KIND_IDS, NOTIFICATION_KINDS } from "@/lib/notification-kinds";
 import { emailConfigured } from "@/lib/notify";
 import { orgSettings } from "@/lib/org";
+import { membersWithout } from "@/lib/two-factor";
 
 export const metadata = { title: "Settings · Admin" };
 
@@ -13,6 +14,7 @@ export default async function SettingsAdmin() {
   const user = await requireOwner();
   const s = await orgSettings();
   const mail = emailConfigured();
+  const without = await membersWithout(user.orgId);
   const zones = Intl.supportedValuesOf("timeZone");
   return (
     <AdminShell user={user} active="settings" title="Settings" intro="Organization-wide settings and policies. Changes apply to everyone and are recorded in the audit log.">
@@ -58,6 +60,13 @@ export default async function SettingsAdmin() {
         <NumberSetting name="sessionDays" label="Stay signed in for" help="How long a browser stays signed in." value={s.sessionDays} min={1} max={90} unit="days" />
         <NumberSetting name="idleTimeoutHours" label="Sign out after inactivity" help="0 turns this off." value={s.idleTimeoutHours} min={0} max={720} unit="hours" />
         <NumberSetting name="lockoutAttempts" label="Lock sign-in after failed attempts" help="Locks that email for 15 minutes. 0 turns this off." value={s.lockoutAttempts} min={0} max={50} unit="attempts" />
+        <SelectSetting
+          name="mfaRequired"
+          label="Require two-factor sign-in"
+          help={`For people who sign in with a password; single sign-on uses your provider's. Anyone without it sets it up at their next click, and their AI and Carmia Capture connections wait until they do. Right now, ${without.everyone === 0 ? "everyone has it" : `${without.everyone} of ${without.total} ${without.total === 1 ? "person doesn't" : "people don't"} have it${without.owners ? `, ${without.owners} of them owner${without.owners === 1 ? "" : "s"}` : ""}`}.`}
+          value={s.mfaRequired}
+          options={[["off", "No one"], ["owners", "Owners"], ["everyone", "Everyone"]]}
+        />
       </SettingsForm>
 
       <SettingsForm section="review" title="Review links" intro="Review links let people without an account view a course snapshot and comment.">

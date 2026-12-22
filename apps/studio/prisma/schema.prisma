@@ -907,6 +907,8 @@ model OrgSettings {
   sessionDays               Int          @default(30)
   idleTimeoutHours          Int          @default(0)
   lockoutAttempts           Int          @default(10)
+  /// Who must have two-factor sign-in when they use a password: off, owners or everyone.
+  mfaRequired               String       @default("off")
   /// Review links
   reviewLinksEnabled        Boolean      @default(true)
   reviewLinkRequirePassword Boolean      @default(false)

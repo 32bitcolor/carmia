@@ -3,16 +3,17 @@ import { createHash, randomBytes } from "node:crypto";
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from "@simplewebauthn/server";
 import { cookies } from "next/headers";
 import { audit, type AuditAction } from "./audit";
-import { hasSecondStep, revokeSessions, verifyPassword, type SessionUser } from "./auth";
+import { hasSecondStep, mfaRequiredFor, revokeSessions, verifyPassword, type SessionUser } from "./auth";
 import { rootPrisma } from "./db";
 import { loginThrottle } from "./login-throttle";
 import { emailConfigured, sendEmail } from "./notify";
-import { preSignInSettings } from "./org";
+import { orgSettingsFor, preSignInSettings } from "./org";
 import { checkPasskey, passkeysAvailable, passkeyToAdd, passkeyToUse, savePasskey } from "./passkeys";
 import { auditForUser } from "./password-reset";
 import { SECURE } from "./public-url";
 import { cleanRecoveryCode, newRecoveryCode, RECOVERY_CODES, recoveryHash } from "./recovery-codes";
 import { sealer } from "./seal";
+import { passwordAllowed } from "./sso";
 import { cleanCode, matchStep, newTotpSecret } from "./totp";
 
 /**
@@ -254,6 +255,7 @@ export async function removeStep(user: SessionUser, who: Identity, what: { app: 
   await confirmIdentity(user, who);
   const s = await twoFactorStatus(user.id);
   if ((s.appSince ? 1 : 0) + s.passkeys.length <= 1) {
+    await mayTurnOff(user.id);
     await removeTwoFactor(user.id);
     await changed(user, "two-factor.off", "Two-factor sign-in is off", "Your password alone is enough to sign in again.");
     return { off: true };
@@ -286,8 +288,32 @@ export async function newRecoveryCodes(user: SessionUser, who: Identity): Promis
   return codes;
 }
 
+/** The organization that requires this person to have two-factor sign-in, if one does (any they can enter with a password). */
+export async function requiredBy(userId: string): Promise<string | null> {
+  const ms = await rootPrisma.membership.findMany({ where: { userId, disabledAt: null, org: { status: "ACTIVE" } }, select: { orgId: true, role: true, org: { select: { name: true } } } });
+  for (const m of ms) {
+    const s = await orgSettingsFor(m.orgId);
+    if (mfaRequiredFor(s, m.role) && passwordAllowed(s, m.role)) return m.org.name;
+  }
+  return null;
+}
+async function mayTurnOff(userId: string) {
+  const org = await requiredBy(userId);
+  if (org) throw new TwoFactorError(`${org} requires two-factor sign-in, so it can't be turned off. Add another passkey or app first if you want to replace this one.`);
+}
+
+/** An owner's reset: every second step gone, every browser signed out, and the person told. Returns their email. */
+export async function resetTwoFactor(userId: string, by: string): Promise<string> {
+  const to = await rootPrisma.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true, email: true } });
+  await removeTwoFactor(userId);
+  await revokeSessions(userId);
+  await tell(to, "Your two-factor sign-in was reset", `${by} removed your passkeys, authenticator app and recovery codes from your account, and signed you out. Sign in with your password, then set two-factor up again. If you didn't ask for this, talk to them.`);
+  return to.email;
+}
+
 export async function turnOff(user: SessionUser, who: Identity) {
   if (!(await hasTwoFactor(user.id))) return;
+  await mayTurnOff(user.id);
   await confirmIdentity(user, who);
   await removeTwoFactor(user.id);
   await changed(user, "two-factor.off", "Two-factor sign-in is off", "Your password alone is enough to sign in again.");
@@ -302,6 +328,23 @@ export async function removeTwoFactor(userId: string) {
     rootPrisma.signInChallenge.deleteMany({ where: { userId } }),
     rootPrisma.codeAttempt.deleteMany({ where: { userId } }),
   ]);
+}
+
+/** For owners: which of these people have a second step. */
+export async function whoHasTwoFactor(ids: string[]): Promise<Set<string>> {
+  const [apps, keys] = await Promise.all([
+    rootPrisma.totpFactor.findMany({ where: { userId: { in: ids }, confirmedAt: { not: null } }, select: { userId: true } }),
+    rootPrisma.passkey.findMany({ where: { userId: { in: ids } }, select: { userId: true }, distinct: ["userId"] }),
+  ]);
+  return new Set([...apps, ...keys].map((x) => x.userId));
+}
+
+/** How many active members a requirement would ask to set it up. */
+export async function membersWithout(orgId: string) {
+  const ms = await rootPrisma.membership.findMany({ where: { orgId, disabledAt: null, user: { disabledAt: null } }, select: { userId: true, role: true } });
+  const have = await whoHasTwoFactor(ms.map((m) => m.userId));
+  const not = ms.filter((m) => !have.has(m.userId));
+  return { total: ms.length, everyone: not.length, owners: not.filter((m) => m.role === "OWNER").length };
 }
 
 /* ---------------------------------------------------------------- telling people */

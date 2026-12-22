@@ -1,7 +1,7 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { buildMcpServer } from "@/lib/mcp/server";
 import { PUBLIC_URL } from "@/lib/public-url";
-import { authenticateBearer, type TokenAuth } from "@/lib/tokens";
+import { authenticateBearer, bearerProblem, type TokenAuth } from "@/lib/tokens";
 import { withOrg } from "@/lib/org-context";
 
 /**
@@ -13,7 +13,7 @@ import { withOrg } from "@/lib/org-context";
 async function handle(req: Request) {
   const auth = await authenticateBearer(req.headers.get("authorization"));
   if (!auth) {
-    return new Response(JSON.stringify({ error: "unauthorized", error_description: "Sign in with OAuth or send Authorization: Bearer <Carmia API token>." }), {
+    return new Response(JSON.stringify({ error: "unauthorized", error_description: (await bearerProblem(req.headers.get("authorization"))) ?? "Sign in with OAuth or send Authorization: Bearer <Carmia API token>." }), {
       status: 401,
       headers: { "content-type": "application/json", "www-authenticate": `Bearer resource_metadata="${PUBLIC_URL}/.well-known/oauth-protected-resource/mcp"` },
     });

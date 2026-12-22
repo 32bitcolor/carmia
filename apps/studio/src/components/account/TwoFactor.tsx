@@ -13,7 +13,7 @@ type Task = { do: "app" } | { do: "passkey" } | { do: "codes" } | { do: "off" } 
 type Step = { at: "idle"; note?: string } | { at: "identify"; task: Task } | { at: "scan"; app: AppKey } | { at: "make"; options: PublicKeyCredentialCreationOptionsJSON } | { at: "codes"; codes: string[]; fresh: boolean };
 
 /** Account → Password and sign-in: a second step after the password (passkeys, an authenticator app, recovery codes). */
-export function TwoFactor({ on, app, passkeys, passkeysWork, recoveryLeft, device }: { on: boolean; app: { since: string; used: string | null } | null; passkeys: PasskeyRow[]; passkeysWork: boolean; recoveryLeft: number; device: string }) {
+export function TwoFactor({ on, app, passkeys, passkeysWork, recoveryLeft, device, next }: { on: boolean; app: { since: string; used: string | null } | null; passkeys: PasskeyRow[]; passkeysWork: boolean; recoveryLeft: number; device: string; next?: string }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>({ at: "idle" });
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +40,8 @@ export function TwoFactor({ on, app, passkeys, passkeysWork, recoveryLeft, devic
       else then(r as T);
     });
   }
-  const done = (note: string) => (go({ at: "idle", note }), router.refresh());
+  // Set up because it had to be: on to where they were going (a full load, now that everything opens).
+  const done = (note: string) => (next ? location.assign(next) : (go({ at: "idle", note }), router.refresh()));
   const finished = (note: string) => (r: { recovery: string[] | null }) => (r.recovery ? go({ at: "codes", codes: r.recovery, fresh: true }) : done(note));
   const removed = (note: string) => (r: { off: boolean }) => done(r.off ? "Two-factor sign-in is off." : note);
 

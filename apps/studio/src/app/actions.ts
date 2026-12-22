@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { audit, clientIp } from "@/lib/audit";
 import { loginThrottle as throttle } from "@/lib/login-throttle";
-import { currentUser, endSession, switchOrg, hashPassword, ownerOrThrow, pickOrg, requireUser, revokeSessions, startSession, verifyPassword } from "@/lib/auth";
+import { endSession, switchOrg, hashPassword, ownerOrThrow, pickOrg, requireUser, revokeSessions, sessionUser, startSession, verifyPassword } from "@/lib/auth";
 import { createCourse } from "@/lib/courses";
 import { prisma, rootPrisma } from "@/lib/db";
 import { accountIsOnlyHere, addMembership, memberOf, ONLY_HERE, otherOwners, setRole } from "@/lib/members";
@@ -15,7 +15,7 @@ import { orgSettings, orgSettingsFor, preSignInSettings } from "@/lib/org";
 import { passwordAllowed } from "@/lib/sso";
 import { safeNext } from "@/lib/safe-next";
 import { finishSignIn } from "@/lib/sign-in";
-import { beginChallenge, hasTwoFactor } from "@/lib/two-factor";
+import { beginChallenge, hasTwoFactor, resetTwoFactor } from "@/lib/two-factor";
 import { startingCourse } from "@/lib/format-presets";
 import { isRole, type Role } from "@/lib/access-rules";
 
@@ -96,7 +96,7 @@ async function lockoutLimit(orgIds: string[]): Promise<number> {
 }
 
 export async function logoutAction() {
-  const u = await currentUser();
+  const u = (await sessionUser())?.user;
   if (u) await audit(u, "auth.sign-out", { type: "user", id: u.id, label: u.email });
   await endSession();
   redirect("/login");
@@ -223,6 +223,19 @@ export async function resetPasswordAction(_: ResetState, form: FormData): Promis
   await revokeSessions(id);
   await audit(me, "member.password-reset", { type: "user", id, label: target.email });
   return { password, email: target.email };
+}
+
+/** For someone who lost their phone and their recovery codes: they sign in with the password alone, once more. */
+export async function resetTwoFactorAction(_: ResetState, form: FormData): Promise<ResetState> {
+  const me = await requireOwnerAction();
+  const id = String(form.get("id"));
+  if (id === me.id) return { error: "Change your own two-factor sign-in on your account page." };
+  if (!(await memberOf(id))) return { error: "No such member." };
+  if (!(await accountIsOnlyHere(id))) return { error: ONLY_HERE };
+  const email = await resetTwoFactor(id, me.name);
+  await audit(me, "member.two-factor-reset", { type: "user", id, label: email });
+  revalidatePath("/admin/members");
+  return { email };
 }
 
 export async function signOutMemberAction(form: FormData) {

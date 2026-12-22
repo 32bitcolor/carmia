@@ -10,6 +10,7 @@ import { KIND_IDS } from "@/lib/notification-kinds";
 import { emailConfigured, postSlack, sendEmail, vetWebhook } from "@/lib/notify";
 import { orgSettings, updateOrgSettings } from "@/lib/org";
 import { isTimeZone } from "@/lib/schedule";
+import { hasTwoFactor } from "@/lib/two-factor";
 
 const owner = () => ownerOrThrow();
 
@@ -57,7 +58,10 @@ export async function saveSettingsAction(_: SettingsState, form: FormData): Prom
       sessionDays: int(form, "sessionDays", 1, 90, 30),
       idleTimeoutHours: int(form, "idleTimeoutHours", 0, 720, 0),
       lockoutAttempts: int(form, "lockoutAttempts", 0, 50, 10),
+      mfaRequired: (["owners", "everyone"] as const).find((v) => v === form.get("mfaRequired")) ?? "off",
     };
+    // Whoever turns it on must be able to get back in themselves.
+    if (patch.mfaRequired !== "off" && !me.ssoOrgId && !(await hasTwoFactor(me.id))) return { error: "Set up two-factor sign-in for yourself first (Your account → Password and sign-in). Then you can require it." };
   } else if (section === "review") {
     patch = { reviewLinksEnabled: form.get("reviewLinksEnabled") === "on", reviewLinkRequirePassword: form.get("reviewLinkRequirePassword") === "on", reviewLinkMaxDays: int(form, "reviewLinkMaxDays", 0, 365, 0) };
   } else if (section === "sharing") {

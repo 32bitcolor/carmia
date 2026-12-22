@@ -17,7 +17,7 @@ import { ASSET_DIR } from "./assets";
 import { currentUser, type SessionUser } from "./auth";
 import { prisma } from "./db";
 import { activeOrgId, withOrg } from "./org-context";
-import { authenticateBearer } from "./tokens";
+import { authenticateBearer, bearerProblem } from "./tokens";
 
 const { findOne, textContent } = DomUtils;
 const DIR = join(/* turbopackIgnore: true */ ASSET_DIR, "webcapture");
@@ -115,7 +115,7 @@ export async function captureCaller(req: Request, opts: { write?: boolean } = {}
   let caller: CaptureCaller | null = null;
   if (header) {
     const auth = await authenticateBearer(header);
-    if (!auth) return Response.json({ error: "That token isn't valid any more. Create a new personal token in Carmia (AI connections)." }, { status: 401 });
+    if (!auth) return Response.json({ error: (await bearerProblem(header)) ?? "That token isn't valid any more. Create a new personal token in Carmia (AI connections)." }, { status: 401 });
     caller = { user: auth.user, run: (fn) => withOrg(auth.user.orgId, fn) };
   } else {
     const user = await currentUser();

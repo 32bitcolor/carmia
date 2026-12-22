@@ -9,7 +9,7 @@ import { soleOrg } from "./org";
 export type AuditAction =
   | "auth.sign-in" | "auth.sign-in-failed" | "auth.locked" | "auth.sign-out" | "auth.password-changed" | "auth.password-reset-requested" | "auth.password-reset" | "auth.sessions-revoked"
   | "auth.second-step-failed" | "auth.second-step-locked" | "two-factor.on" | "two-factor.off" | "two-factor.app-added" | "two-factor.app-removed" | "two-factor.passkey-added" | "two-factor.passkey-removed" | "two-factor.app-replaced" | "two-factor.recovery-codes"
-  | "member.added" | "member.role-changed" | "member.suspended" | "member.reactivated" | "member.password-reset" | "member.removed" | "member.updated"
+  | "member.added" | "member.role-changed" | "member.suspended" | "member.reactivated" | "member.password-reset" | "member.two-factor-reset" | "member.removed" | "member.updated"
   | "course.created" | "course.deleted" | "course.transferred" | "course.exported" | "course.translated" | "course.imported"
   | "course.snapshot" | "course.snapshot-restored"
   | "course.duplicated" | "course.restored" | "course.purged"
@@ -89,6 +89,7 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "member.suspended": "Suspended a member",
   "member.reactivated": "Reactivated a member",
   "member.password-reset": "Reset a password",
+  "member.two-factor-reset": "Reset someone's two-factor sign-in",
   "member.removed": "Removed a member",
   "member.updated": "Edited a member",
   "course.created": "Created a course",
