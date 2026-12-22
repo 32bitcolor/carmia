@@ -18,7 +18,7 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 950 } });
 const page = await ctx.newPage();
 const errors = [];
-page.on("pageerror", (e) => errors.push(e.message));
+page.on("pageerror", (e) => errors.push(`${new URL(page.url()).pathname}: ${e.message.slice(0, 60)}`));
 page.on("dialog", (d) => d.accept());
 await page.goto(base + "/login");
 await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local");

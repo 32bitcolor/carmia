@@ -393,7 +393,7 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
                   width="100%"
                   height="100%"
                   className={`block touch-none select-none ${tool === "select" ? "[&_[data-id]]:cursor-move" : cropping ? "" : "cursor-crosshair"}`}
-                  style={{ isolation: "isolate", overflow: "hidden" }}
+                  style={{ isolation: "isolate", overflow: cropping ? "visible" : "hidden" /* handles on the edge can be grabbed whole */ }}
                   onPointerDown={down}
                   onPointerMove={move}
                   onPointerUp={up}
