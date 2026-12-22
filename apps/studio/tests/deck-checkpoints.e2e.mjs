@@ -62,9 +62,12 @@ const course = await call("create_course", {
 const phones = [];
 try {
   /* ------------------------------------------------------------ presenting */
-  const present = await ctx.newPage();
+  // Opened from the studio's tab, as Present does: WebKit is slow to close a tab nothing opened, and so to say goodbye.
+  const [present] = await Promise.all([
+    ctx.waitForEvent("page"),
+    page.evaluate((href) => { const a = Object.assign(document.createElement("a"), { href, target: "_blank" }); document.body.append(a); a.click(); a.remove(); }, `${base}/demo/index.html?src=/api/courses/${course.id}/export&present=${course.id}#/slide/1`),
+  ]);
   present.on("pageerror", (e) => console.log("deck error:", String(e)));
-  await present.goto(`${base}/demo/index.html?src=/api/courses/${course.id}/export&present=${course.id}#/slide/1`);
   await present.locator(".cf-deck").waitFor({ timeout: 15000 });
   const ask = present.getByRole("button", { name: /Ask the room/ });
   // Step forward until the slide shows `text` (each slide settles before it's checked).
