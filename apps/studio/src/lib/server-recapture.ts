@@ -71,7 +71,7 @@ export async function recaptureFromServer(user: SessionUser, captureId: string):
   // A saved sign-in (when the organization allows them) signs the app in again by itself instead of stopping.
   const canSignIn = !!conn.credentials && (await savedSignInAllowed());
   const signInAgain = async (): Promise<string | null> => {
-    const c = await checkConnection(conn.id);
+    const c = await checkConnection(conn.id, new Date(), false);
     if (c.status !== "connected") return null;
     return (await prisma.appConnection.findUnique({ where: { id: conn.id }, select: { session: true } }))?.session ? "ok" : null;
   };

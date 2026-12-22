@@ -109,6 +109,12 @@ document.getElementById('root').innerHTML=m?'<h1>User '+m[1].slice(-4)+'</h1><a 
 document.addEventListener('input',e=>{if(e.target.maxLength===1&&e.target.value&&e.target.nextElementSibling)e.target.nextElementSibling.focus();go.disabled=val().length<${stage === "otp" ? 6 : 1}});
 go.onclick=()=>fetch('/login',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:'${name}='+encodeURIComponent(val()),redirect:'manual'}).then(()=>setTimeout(()=>location.reload(),300));</script>`));
   }
+  // A sign-in page that takes a while to draw its form (blank first, no requests), and one that never does.
+  if (url.pathname === "/login/slow" || url.pathname === "/login/blank")
+    return send(200, page(`<div id="late"></div>`, url.pathname === "/login/slow" ? `<script>setTimeout(()=>{document.getElementById('late').innerHTML='<h2>Welcome back</h2><label>Email<input type="email" name="email"></label><button>Continue</button>'},3000)</script>` : ""));
+  // An admin page about single sign-on: "/sso" in its address and a user filter, but it's the app, not a sign-in.
+  if (url.pathname === "/console/sso")
+    return send(200, page(`<nav><a href="/console">Home</a></nav><h1>SSO applications</h1><input name="user-filter" placeholder="Filter by user">`));
   if (url.pathname === "/login" && req.method === "GET") {
     const stage = s?.stage ?? "email";
     if (stage === "password") return send(200, page(`<form class="card" method="post" action="/login"><h2>Password</h2><label>Password<input type="password" name="password" autofocus></label><button class="btn">Continue</button></form>`));

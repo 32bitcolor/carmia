@@ -134,3 +134,9 @@ values sealed and write-only (never rendered or returned, not even to MCP); type
 connection's sites (`autoLogin(page, creds, hosts)` in the renderer); used by the daily check (signed-out
 connections with a sign-in are retried once a period) and by server recapture (signs in, then retries once);
 every save, removal and automatic sign-in audited without values. Live sign-in stays the default.
+
+Later the same day: the live view opens signed in (session, else saved sign-in, done in a hidden context before anything
+is streamed), only for the person the session or sign-in belongs to (`connectedById`, `credentialsById`). Site changes
+delete the saved sign-in; blank fields keep values only for whoever saved them; one sign-in at a time per connection;
+no automatic retry after a failure (`signInFailedAt`); a one-time code is never used twice; `signInState()` waits for
+a definite answer and never calls an undecided page signed in.

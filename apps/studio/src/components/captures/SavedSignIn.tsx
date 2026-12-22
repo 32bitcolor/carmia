@@ -8,9 +8,11 @@ import { removeSignInAction, saveSignInAction, type ConnectionFormState } from "
  * A connection's saved sign-in: write-only. The page knows only whether one is saved (and by whom, when);
  * the fields always start empty, and a blank password or secret keeps the saved one.
  */
-export function SavedSignIn({ id, saved, savedNote, hasAuthenticator }: { id: string; saved: boolean; savedNote: string; hasAuthenticator: boolean }) {
+export function SavedSignIn({ id, saved, mine, savedNote, hasAuthenticator }: { id: string; saved: boolean; mine: boolean; savedNote: string; hasAuthenticator: boolean }) {
   const [state, action, pending] = useActionState<ConnectionFormState, FormData>(saveSignInAction, {});
   const p = `si-${id}`;
+  // Only whoever saved it can change part of it; anyone else replaces it whole.
+  const keep = saved && mine;
   return (
     <div className="space-y-4">
       {saved && (
@@ -31,19 +33,19 @@ export function SavedSignIn({ id, saved, savedNote, hasAuthenticator }: { id: st
             <label className="label" htmlFor={`${p}-user`}>
               Username or email
             </label>
-            <input className="field" id={`${p}-user`} name="username" autoComplete="off" maxLength={320} spellCheck={false} placeholder={saved ? "Leave blank to keep" : ""} />
+            <input className="field" id={`${p}-user`} name="username" autoComplete="off" maxLength={320} spellCheck={false} placeholder={keep ? "Leave blank to keep" : ""} />
           </div>
           <div>
             <label className="label" htmlFor={`${p}-pass`}>
               Password
             </label>
-            <input className="field" id={`${p}-pass`} name="password" type="password" autoComplete="new-password" maxLength={500} placeholder={saved ? "Leave blank to keep" : ""} />
+            <input className="field" id={`${p}-pass`} name="password" type="password" autoComplete="new-password" maxLength={500} placeholder={keep ? "Leave blank to keep" : ""} />
           </div>
           <div>
             <label className="label" htmlFor={`${p}-totp`}>
               Authenticator secret <span className="font-normal text-ink-3">(optional)</span>
             </label>
-            <input className="field font-mono text-[13px]" id={`${p}-totp`} name="totp" type="password" autoComplete="off" maxLength={600} placeholder={saved && hasAuthenticator ? "Leave blank to keep; - to remove" : "Secret or otpauth:// link"} aria-describedby={`${p}-totp-hint`} />
+            <input className="field font-mono text-[13px]" id={`${p}-totp`} name="totp" type="password" autoComplete="off" maxLength={600} placeholder={keep && hasAuthenticator ? "Leave blank to keep; - to remove" : "Secret or otpauth:// link"} aria-describedby={`${p}-totp-hint`} />
           </div>
         </div>
         <p id={`${p}-totp-hint`} className="text-[12px] text-ink-3">

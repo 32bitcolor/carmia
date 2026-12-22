@@ -114,6 +114,27 @@ try {
   check(auto.signedIn && auto.autoSignedIn && auto.session?.cookies?.length > 0, `a signed-out check signs in by itself with a saved sign-in (${auto.signInNote || "ok"})`);
   const wrong = await call("/session/check", { startUrl: `${portal}/console`, allowedHosts: ["localhost"], session: { cookies: [], origins: [] }, credentials: { ...creds, password: "nope" }, viewport });
   check(!wrong.signedIn && /password/.test(wrong.signInNote), `a wrong saved password says what happened (${wrong.signInNote})`);
+  // Never "signed in" without seeing the app; an app's own SSO settings page isn't a sign-in page.
+  for (const [path, want, what] of [["/login/slow", false, "a sign-in page that draws its form late is signed out"], ["/login/blank", false, "a blank sign-in page is signed out"], ["/console/sso", true, "an app page about single sign-on is signed in"]])
+    check((await call("/session/check", { startUrl: portal + path, allowedHosts: ["localhost"], session: { cookies: [], origins: [] }, viewport })).signedIn === want, what);
+
+  // The live view opens signed in: with the saved session, or by signing in with the saved sign-in first.
+  const open = async (id, extra) => {
+    const r = await call("/live/start", { id, startUrl: `${portal}/console`, allowedHosts: ["localhost"], viewport, ...extra });
+    const f = await call("/live/frame", { id, after: 0, wait: 5000 });
+    await call("/live/close", { id });
+    return { ...r, url: f.url };
+  };
+  const bySession = await open("t3", { session: fin.session });
+  check(bySession.signedIn && !bySession.autoSignedIn && /\/console/.test(bySession.url), "the live view opens signed in with the saved session");
+  const byCreds = await open("t4", { session: { cookies: [], origins: [] }, credentials: creds });
+  check(byCreds.signedIn && byCreds.autoSignedIn && /\/console/.test(byCreds.url) && byCreds.session.cookies.length > 0, `…or signs in with the saved sign-in first (${byCreds.signInNote || "ok"})`);
+  check(!JSON.stringify(byCreds).includes(creds.password) && !JSON.stringify(byCreds).includes(creds.totp), "the sign-in's values never come back");
+  // It didn't work: a clean sign-in page, with nothing of the attempt left in it.
+  await call("/live/start", { id: "t5", startUrl: `${portal}/console`, allowedHosts: ["localhost"], viewport, credentials: { ...creds, password: "wrong-one" } }).then((r) => check(!r.signedIn && r.session === null && /password/.test(r.signInNote), "a failed saved sign-in opens the sign-in page and says why"));
+  const f5 = await call("/live/frame", { id: "t5", after: 0, wait: 5000 });
+  check(/\/login\/strict/.test(f5.url) && (await call("/live/finish", { id: "t5", force: true })).session.cookies.length === 0, "…starting clean, without the attempt's session");
+
   // …but never types into a sign-in page on another site (127.0.0.1 isn't one of this app's sites).
   const b2 = await chromium.launch();
   const other = await (await b2.newContext({ viewport })).newPage();

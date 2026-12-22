@@ -68,7 +68,7 @@ export async function saveSettingsAction(_: SettingsState, form: FormData): Prom
     patch = { serverRecapture: form.get("serverRecapture") === "on", serverRecaptureSignIn: form.get("serverRecapture") === "on" && form.get("serverRecaptureSignIn") === "on" };
     // Saved sign-ins not allowed any more: delete them all now (nothing dormant left on the server).
     if (!patch.serverRecaptureSignIn) {
-      const gone = await prisma.appConnection.updateMany({ where: { credentials: { not: null } }, data: { credentials: null, credentialsAt: null, credentialsById: null } });
+      const gone = await prisma.appConnection.updateMany({ where: { credentials: { not: null } }, data: { credentials: null, credentialsAt: null, credentialsById: null, signInFailedAt: null } });
       if (gone.count) await audit(me, "connection.sign-ins-deleted", { type: "connection" }, { count: gone.count });
     }
   } else if (section === "images") {

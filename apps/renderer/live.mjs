@@ -3,18 +3,22 @@
 // password, push approval, authenticator code. Carmia keeps only the session it ends with (cookies and storage of
 // the connection's own hosts). Nothing typed is logged or kept; passkeys and security keys can't be forwarded.
 //
-//   POST /live/start  { id, startUrl, allowedHosts, viewport }        → { ok }
+//   POST /live/start  { id, startUrl, allowedHosts, viewport, session?, credentials? } → { ok, signedIn, autoSignedIn, signInNote, session }
 //   POST /live/frame  { id, after, wait }                             → { seq, image (base64 JPEG), url, title, popup } (long poll)
 //   POST /live/input  { id, events: [...] }                           → { ok }
 //   POST /live/finish { id, force }                                   → { session, url, signedIn } (not signed in and not force: session null, view stays open)
 //   POST /live/close  { id }                                          → { ok }
 //   POST /session/check { startUrl, allowedHosts, session, viewport } → { signedIn, url, title, session }
 //
+// With a session (and credentials), the view opens already signed in. Signing in with credentials happens before
+// anything is streamed or can be clicked, and in pages that are then thrown away: what's typed can't be seen in,
+// or uncovered from, the view.
+//
 // Safety: every request goes through the guard proxy (public addresses only) unless CAPTURE_ALLOW_PRIVATE=1. During
 // sign-in the page may visit any public host (single sign-on hops through identity providers); the kept session only
 // holds the connection's hosts. Downloads are refused. Idle sessions close after 10 minutes.
 import { guardedContextOptions } from "./guard-proxy.mjs";
-import { appHosts, autoLogin, hostMatches, isPublic, onSignInScreen, settle } from "./capture.mjs";
+import { appHosts, autoLogin, hostMatches, isPublic, settle, signInState } from "./capture.mjs";
 
 const ALLOW_PRIVATE = process.env.CAPTURE_ALLOW_PRIVATE === "1";
 const MAX_SESSIONS = Number(process.env.LIVE_MAX_SESSIONS ?? 4);
@@ -65,17 +69,7 @@ export function keepHosts(state, hosts) {
   };
 }
 
-/** Is this page signed in to the app: on one of its hosts, not on a sign-in screen? */
-async function signedInOn(page, hosts) {
-  let here;
-  try {
-    here = new URL(page.url());
-  } catch {
-    return false;
-  }
-  if (!hostMatches(here.hostname, hosts)) return false;
-  return !(await onSignInScreen(page).catch(() => false));
-}
+const signedInOn = async (page, hosts) => (await signInState(page, hosts)) === "in";
 
 function wake(s) {
   for (const w of s.waiters) w();
@@ -107,22 +101,30 @@ async function attach(s, page) {
 
 function get(id) {
   const s = sessions.get(String(id ?? ""));
-  if (!s) throw bad("This sign-in session has ended. Start again.", 404);
+  if (!s?.ctx) throw bad("This sign-in session has ended. Start again.", 404);
   s.lastSeen = Date.now();
   return s;
 }
 
-export async function liveStart(getBrowser, { id, startUrl, allowedHosts, viewport }) {
+export async function liveStart(getBrowser, { id, startUrl, allowedHosts, viewport, session, credentials }) {
   if (!id || sessions.has(id)) throw bad("Bad session id.", 400);
   if (sessions.size >= MAX_SESSIONS) throw bad("Too many people are signing in to apps right now. Try again in a few minutes.", 503);
   const start = new URL(startUrl);
   if (start.protocol !== "https:" && !(ALLOW_PRIVATE && start.protocol === "http:")) throw bad("The app's address must start with https://.");
   const hosts = hostsOf(startUrl, allowedHosts);
   const vp = size(viewport);
-  const ctx = await newContext(getBrowser, vp);
-  const s = { id, ctx, hosts, viewport: vp, page: null, cdp: null, stack: [], seq: 0, frame: null, title: "", waiters: new Set(), lastSeen: Date.now() };
-  sessions.set(id, s);
+  const s = { id, ctx: null, hosts, viewport: vp, page: null, cdp: null, stack: [], seq: 0, frame: null, title: "", waiters: new Set(), lastSeen: Date.now() + 3 * 60_000 };
+  sessions.set(id, s); // holds the place while signing in
   try {
+    // Out of sight first: is the session still good; if not, sign in with the saved sign-in.
+    let known = null;
+    if (session || credentials) known = await sessionCheck(getBrowser, { startUrl, allowedHosts, session, credentials, viewport });
+    const ctx = await newContext(getBrowser, vp, known?.session ?? undefined);
+    if (sessions.get(id) !== s) {
+      await ctx.close().catch(() => {});
+      throw bad("This sign-in session has ended. Start again.", 404);
+    }
+    s.ctx = ctx;
     // Sign-in pop-ups (some single sign-on flows open one): show the newest; back to the one before when it closes.
     ctx.on("page", (p) => {
       s.stack.push(p);
@@ -137,7 +139,10 @@ export async function liveStart(getBrowser, { id, startUrl, allowedHosts, viewpo
     await page.goto(start.toString(), { waitUntil: "domcontentloaded", timeout: 30_000 }).catch((e) => {
       throw bad(`Couldn't open ${start.hostname}: ${String(e?.message ?? e).split("\n")[0].slice(0, 200)}`);
     });
-    return { ok: true };
+    // Say "signed in" about the page the person is about to see, not about the check before it.
+    const signedIn = known?.signedIn ? await signedInOn(page, hosts) : false;
+    s.lastSeen = Date.now();
+    return { ok: true, signedIn, autoSignedIn: !!known?.autoSignedIn, signInNote: known?.signInNote ?? "", session: known?.session ?? null };
   } catch (e) {
     await liveClose({ id });
     throw e;
@@ -200,7 +205,7 @@ export async function liveClose({ id }) {
   if (!s) return { ok: true };
   sessions.delete(s.id);
   wake(s);
-  await s.ctx.close().catch(() => {});
+  await s.ctx?.close().catch(() => {});
   return { ok: true };
 }
 

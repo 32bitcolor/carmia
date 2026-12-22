@@ -1558,6 +1558,9 @@ model AppConnection {
   credentials    Bytes?
   credentialsAt  DateTime?
   credentialsById String?
+  /// The saved sign-in last failed then (null: worked, or not tried since it was saved). Until someone presses Check
+  /// now or saves it again, only the daily check tries it: repeated failures would lock the account.
+  signInFailedAt DateTime?
   /// The last time Carmia signed in by itself with the saved sign-in.
   autoSignedInAt DateTime?
   createdById    String

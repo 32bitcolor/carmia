@@ -301,6 +301,49 @@ try {
     check(!html.includes("fixture-password") && !html.includes(TOTP_SECRET) && !html.includes("not-the-password"), "the page never shows the saved password or secret");
     await shot(page, "8-saved-sign-in");
 
+    // The live view opens signed in: with the session, and after the app signs out, with the saved sign-in.
+    const where = () => page.locator("section[aria-label^='Sign in to'] p.font-mono").textContent();
+    const openView = async (said) => {
+      await page.getByRole("button", { name: `Open ${NAME}` }).click();
+      await page.getByText(said).waitFor({ timeout: 120_000 });
+      await page.getByRole("application").locator("img").waitFor({ timeout: 30_000 });
+      return /\/e2e\/portal\/app/.test(await where());
+    };
+    check(await openView("Signed in. This is the app as Carmia sees it"), "the live view opens signed in, on the app");
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await fetch(`${portal}/__signout-all`);
+    check(await openView("Signed in with the saved sign-in. This is"), "after the app signs out, the live view signs in with the saved sign-in and opens on the app");
+    await shot(page, "9-live-signed-in");
+    await page.getByRole("button", { name: "Save and close" }).click();
+    await page.waitForURL(/\?saved=1/, { timeout: 60_000 });
+
+    // On a phone: tap a field, bring up the keyboard, type (another account, so from a clean sign-in page).
+    const phoneCtx = await browser.newContext({ storageState: await ctx.storageState(), viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const phone = await phoneCtx.newPage();
+    await phone.goto(connectionUrl);
+    await phone.getByRole("button", { name: `Open ${NAME}` }).tap();
+    await phone.getByRole("button", { name: "Use a different account" }).tap({ timeout: 120_000 });
+    const paddr = phone.locator("section[aria-label^='Sign in to'] p.font-mono");
+    await phone.waitForFunction(() => /\/e2e\/portal\/login/.test(document.querySelector("section[aria-label^='Sign in to'] p.font-mono")?.textContent ?? ""), null, { timeout: 60_000 });
+    check(true, "Use a different account starts from a clean sign-in page");
+    await phone.getByRole("button", { name: "Keyboard" }).tap();
+    const pic = () => phone.locator(IMG).getAttribute("src");
+    for (const text of ["fixture@carmia.testx", "fixture-password", "246810"]) {
+      await phone.keyboard.type(text, { delay: 30 });
+      if (text.endsWith("x")) await phone.keyboard.press("Backspace");
+      await phone.waitForTimeout(800);
+      const was = await pic();
+      await phone.keyboard.press("Enter");
+      await phone.waitForFunction(([sel, p]) => document.querySelector(sel)?.src !== p, [IMG, was], { timeout: 20_000 }).catch(() => {});
+      await phone.waitForTimeout(2000);
+    }
+    await phone.waitForFunction(() => /\/e2e\/portal\/app/.test(document.querySelector("section[aria-label^='Sign in to'] p.font-mono")?.textContent ?? ""), null, { timeout: 30_000 }).catch(() => {});
+    check(/\/e2e\/portal\/app/.test(await paddr.textContent()), "signed in from a phone with its keyboard");
+    check((await phone.evaluate(() => document.documentElement.scrollWidth)) <= 390, "the live view fits a phone");
+    await shot(phone, "10-phone");
+    await phone.getByRole("button", { name: "Cancel" }).tap();
+    await phoneCtx.close();
+
     // Signed out again: a recapture signs in by itself and carries on.
     await fetch(`${portal}/__signout-all`);
     await page.goto(`${base}/captures/${collectionId}/${screens[0].id}`);
@@ -312,6 +355,20 @@ try {
     await page.getByRole("button", { name: "Remove saved sign-in" }).click();
     await page.getByRole("button", { name: "Save sign-in" }).waitFor();
     check(!(await page.getByText("A sign-in is saved").count()), "Remove saved sign-in deletes it");
+
+    // Pointing the connection at other sites deletes the saved sign-in: it can't be typed anywhere it wasn't saved for.
+    await form.locator('input[name="username"]').fill("fixture@carmia.test");
+    await form.locator('input[name="password"]').fill("fixture-password");
+    await form.getByRole("button", { name: "Save sign-in" }).click();
+    await page.getByText("A sign-in is saved").waitFor();
+    const settings = page.locator("form").filter({ has: page.locator('input[name="startUrl"]') });
+    const sites = settings.locator('input[name="allowedHosts"]');
+    if (!(await sites.isVisible())) await settings.locator("summary").click();
+    await sites.fill("example.com");
+    await settings.getByRole("button", { name: /^Save/ }).click();
+    await page.getByText("A sign-in is saved").waitFor({ state: "detached", timeout: 20_000 });
+    await page.reload();
+    check(!(await page.getByText("A sign-in is saved").count()), "changing the connection's sites deletes the saved sign-in");
   }
 
   await page.goto(connectionUrl);

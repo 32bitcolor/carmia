@@ -53,7 +53,7 @@ export default async function ConnectionPage({ params, searchParams }: { params:
               </h2>
               <p className="text-[13px] text-ink-2">
                 {c.status === "new" && (creds ? "A sign-in is saved: Carmia uses it the next time it checks, or now with the button." : "Sign in once so Carmia's server browser can open this app.")}
-                {c.status !== "new" && c.connectedAt && `Signed in ${timeAgo(c.connectedAt)}${by ? ` by ${by.name}` : c.autoSignedInAt && +c.autoSignedInAt === +c.connectedAt ? " by Carmia, with the saved sign-in" : ""}.`}
+                {c.status !== "new" && c.connectedAt && `Signed in ${timeAgo(c.connectedAt)}${c.autoSignedInAt && +c.autoSignedInAt === +c.connectedAt ? " by Carmia, with the saved sign-in" : by ? ` by ${by.name}` : ""}.`}
                 {c.checkedAt && ` Checked ${timeAgo(c.checkedAt)}.`}
                 {c.checkNote && ` ${c.checkNote}`}
               </p>
@@ -66,7 +66,7 @@ export default async function ConnectionPage({ params, searchParams }: { params:
             {(c.status !== "new" || creds) && manage && <CheckNow id={c.id} label={c.status === "new" ? "Sign in with saved sign-in" : "Check now"} />}
           </div>
           {manage ? (
-            <LiveSignIn key={c.connectedAt?.toISOString() ?? "new"} connectionId={c.id} appName={c.name} autoStart={sp.connect === "1"} reconnect={c.status !== "new"} signedIn={c.status === "connected"} />
+            <LiveSignIn key={c.id} connectionId={c.id} appName={c.name} autoStart={sp.connect === "1"} signedIn={c.status === "connected"} savedSignIn={!!creds && c.credentialsById === user.id && !c.signInFailedAt} />
           ) : (
             <p className="text-[13px] text-ink-2">Only an owner or {c.createdBy.name} can sign this app in.</p>
           )}
@@ -82,7 +82,7 @@ export default async function ConnectionPage({ params, searchParams }: { params:
                 With a saved sign-in, Carmia signs in again by itself when the session ends, so recaptures don't stop for Reconnect. It types only into secure (https) pages on this app's sites, and only for a username, password and six-digit code; single sign-on through another site, push approval or a CAPTCHA still need you to sign in above. Use an account made for capturing, with only the access screenshots need: whoever controls this Carmia server could use it. Saved values are encrypted and never shown again, and every automatic sign-in is in the audit log.
               </p>
             </div>
-            <SavedSignIn id={c.id} saved={!!creds} hasAuthenticator={!!creds?.totp} savedNote={creds && c.credentialsAt ? `Saved ${timeAgo(c.credentialsAt)}${credsBy ? ` by ${credsBy.name}` : ""}${c.autoSignedInAt ? `; last used ${timeAgo(c.autoSignedInAt)}` : ""}.` : ""} />
+            <SavedSignIn id={c.id} saved={!!creds} mine={c.credentialsById === user.id} hasAuthenticator={!!creds?.totp} savedNote={creds && c.credentialsAt ? `Saved ${timeAgo(c.credentialsAt)}${credsBy ? ` by ${credsBy.name}` : ""}${c.autoSignedInAt ? `; last used ${timeAgo(c.autoSignedInAt)}` : ""}.` : ""} />
           </section>
         )}
 
@@ -111,7 +111,7 @@ export default async function ConnectionPage({ params, searchParams }: { params:
               Settings
             </h2>
             <ConnectionForm connection={{ id: c.id, name: c.name, startUrl: c.startUrl, allowedHosts: c.allowedHosts.join(", "), width: c.viewportWidth, height: c.viewportHeight }} />
-            <p className="text-[12.5px] text-ink-3">Changing the app's site or sites signs it out (the saved session belongs to the old ones).</p>
+            <p className="text-[12.5px] text-ink-3">Changing the app's site or sites signs it out and deletes its saved sign-in (they belong to the old ones).</p>
             <form action={deleteConnectionAction} className="border-t border-line pt-4">
               <input type="hidden" name="id" value={c.id} />
               <button className="btn-ghost h-9 border border-red-200 px-3 text-[13px] text-red-700 hover:bg-red-50">Delete connection and its session</button>

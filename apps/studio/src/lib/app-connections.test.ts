@@ -208,4 +208,75 @@ describe("saved sign-in", () => {
     expect(r.status).toBe("expired");
     expect(r.note).toMatch(/saved sign-in didn't work \(email, password, the password screen came back/);
   });
+
+  const SESSION = { cookies: [{ name: "sid", value: "fresh" }], origins: [] };
+  const u = (id: string, role = "EDITOR") => ({ id, role, orgId: "org1" }) as never;
+
+  it("someone else can't build on a saved password: blank fields keep values only for whoever saved them", async () => {
+    state.settings.serverRecaptureSignIn = true;
+    await lib.saveCredentials(owner, "c1", { username: "cap@acme.test", password: "s3cret-pass", totp: SECRET });
+    await expect(lib.saveCredentials(u("maker"), "c1", { username: "mine", password: "", totp: "" })).rejects.toThrow(/Enter the password/);
+    expect(state.conns[0]!.credentialsById).toBe("owner");
+  });
+
+  it("the live view opens with the session and sign-in only for the person they belong to", async () => {
+    state.settings.serverRecaptureSignIn = true;
+    await lib.saveCredentials(owner, "c1", { username: "cap@acme.test", password: "s3cret-pass", totp: "" });
+    Object.assign(state.conns[0]!, { connectedById: "owner" });
+    let sent: Record<string, unknown> = {};
+    renderer = (path, body) => (path === "/live/start" ? ((sent = body), { signedIn: !!body.session || !!body.credentials, autoSignedIn: false, signInNote: "", session: null }) : {});
+    // The connection's maker may manage it, but not act as the owner's account.
+    const other = await lib.startLive(u("maker"), "c1");
+    expect([sent.session, sent.credentials]).toEqual([undefined, undefined]);
+    expect(other).toMatchObject({ signedIn: false, note: expect.stringMatching(/Someone else's account/) });
+    const mine = await lib.startLive(u("owner", "OWNER"), "c1");
+    expect(sent.session).toBeTruthy();
+    expect(sent.credentials).toMatchObject({ username: "cap@acme.test" });
+    expect(mine).toMatchObject({ signedIn: true, note: "" });
+    expect(JSON.stringify(mine)).not.toContain("s3cret-pass");
+    // "Use a different account" sends neither.
+    await lib.startLive(u("owner", "OWNER"), "c1", true);
+    expect([sent.session, sent.credentials]).toEqual([undefined, undefined]);
+  });
+
+  it("opening the live view with the saved sign-in keeps the session, as whoever saved it", async () => {
+    state.settings.serverRecaptureSignIn = true;
+    await lib.saveCredentials(owner, "c1", { username: "cap@acme.test", password: "p", totp: "" });
+    Object.assign(state.conns[0]!, { status: "expired", session: null, connectedById: null });
+    renderer = (path) => (path === "/live/start" ? { signedIn: true, autoSignedIn: true, signInNote: "", session: SESSION } : {});
+    expect(await lib.startLive(u("owner", "OWNER"), "c1")).toMatchObject({ signedIn: true, autoSignedIn: true });
+    expect(state.conns[0]).toMatchObject({ status: "connected", connectedById: "owner" });
+    expect(open(state.conns[0]!.session)).toEqual(SESSION);
+    expect(audits.at(-1)?.action).toBe("connection.auto-signed-in");
+  });
+
+  it("after a failure, nothing automatic tries it again until Check now or a new save", async () => {
+    state.settings.serverRecaptureSignIn = true;
+    await lib.saveCredentials(owner, "c1", { username: "cap@acme.test", password: "wrong", totp: "" });
+    const sent: unknown[] = [];
+    renderer = (path, body) => (/start|check/.test(path) && sent.push(body.credentials), { signedIn: false, signInNote: "email, password, the password wasn't accepted", url: "https://console.example.com/login", title: "", session: null });
+    await lib.checkConnection("c1");
+    await lib.checkConnection("c1", new Date(), false); // a recapture
+    expect((await lib.startLive(u("owner", "OWNER"), "c1")).note).toMatch(/wasn't tried again/);
+    expect(sent.map(Boolean)).toEqual([true, false, false]);
+    await lib.checkConnection("c1"); // Check now
+    expect(sent.map(Boolean)).toEqual([true, false, false, true]);
+    await lib.saveCredentials(owner, "c1", { username: "", password: "right", totp: "" });
+    expect(state.conns[0]!.signInFailedAt).toBeNull();
+  });
+
+  it("checks of one connection run one at a time (two sign-ins would use the same code)", async () => {
+    let running = 0;
+    let most = 0;
+    const real = globalThis.fetch;
+    vi.stubGlobal("fetch", async () => {
+      most = Math.max(most, ++running);
+      await new Promise((r) => setTimeout(r, 20));
+      running--;
+      return new Response(JSON.stringify({ signedIn: true, url: "", title: "", session: SESSION }));
+    });
+    await Promise.all([lib.checkConnection("c1"), lib.checkConnection("c1"), lib.checkConnection("c1")]);
+    vi.stubGlobal("fetch", real);
+    expect(most).toBe(1);
+  });
 });

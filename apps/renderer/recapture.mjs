@@ -11,7 +11,7 @@
 // through the guard proxy (public addresses only), downloads are refused, nothing is clicked.
 import { readFileSync } from "node:fs";
 import { guardedContextOptions } from "./guard-proxy.mjs";
-import { appHosts, hostMatches, isPublic, onSignInScreen, settle } from "./capture.mjs";
+import { appHosts, hostMatches, isPublic, settle, signInState } from "./capture.mjs";
 import { keepHosts } from "./live.mjs";
 
 const ALLOW_PRIVATE = process.env.CAPTURE_ALLOW_PRIVATE === "1";
@@ -131,7 +131,7 @@ export async function recapture(getBrowser, { url, allowedHosts, session, viewpo
     if (signedOutAt) return { signedIn: false, url: signedOutAt };
     await settle(page);
     await quiet(page);
-    if (signedOutAt || !hostMatches(new URL(page.url()).hostname, hosts) || (await onSignInScreen(page).catch(() => false))) return { signedIn: false, url: signedOutAt ?? page.url() };
+    if (signedOutAt || (await signInState(page, hosts)) === "out") return { signedIn: false, url: signedOutAt ?? page.url() };
     if (scroll && (scroll.x || scroll.y)) {
       await page.evaluate(([x, y]) => window.scrollTo(x, y), [Math.round(scroll.x || 0), Math.round(scroll.y || 0)]).catch(() => {});
       await quiet(page, 400, 3000);

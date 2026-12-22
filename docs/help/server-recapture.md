@@ -39,6 +39,10 @@ A live view of the app opens in Carmia. It's a real browser on the server: click
 
 When the app shows its signed-in page, choose **I'm signed in**. If the view still looks like a sign-in page, Carmia says so and keeps the view open; you can finish signing in, or choose **Save anyway**. Carmia saves only the app's session (its cookies and storage), encrypted, and closes the view. A view left alone for 10 minutes closes by itself.
 
+**Next time, it opens signed in.** Choose **Open …** on the app's page: Carmia uses the saved session, or signs in with your [saved sign-in](#saved-sign-in-optional) first, and shows you the app. It's the real app, so what you click there really happens. **Save and close** keeps the session; **Use a different account** starts again from the sign-in page. Only the person whose account it is can open the app this way. Anyone else who manages the connection gets the sign-in page.
+
+**On a phone**, tap a field in the view, then **Keyboard** to type. **Zoom**, **Up** and **Down** help you get around.
+
 Use a dedicated training or demo account where you can. Carmia's server browser acts as whoever signs in.
 
 ## Signed in, signed out and Reconnect
@@ -71,7 +75,11 @@ To save one, open the app's page and fill in **Saved sign-in**:
 2. Optional: **Authenticator secret**, if the app asks for a six-digit code. This is the setup key the app shows when you add it to an authenticator app (often under "Can't scan the code?"), or the `otpauth://` link inside its QR code. Carmia makes the codes from it. Only 6-digit, 30-second codes are supported, which is what nearly every app uses.
 3. Choose **Save sign-in**, then **Check now** to try it. If it doesn't work, the page says how far it got.
 
-To change one value, fill in only that field: blank fields keep what's saved. Type `-` as the authenticator secret to remove just that.
+If a saved sign-in fails, Carmia doesn't keep trying, because repeated failures can lock the account. Recaptures and the live view leave it alone until you press **Check now** or save it again; only the daily check tries it once more.
+
+Changing the app's site or sites deletes the saved sign-in, so it can never be typed into a site it wasn't saved for.
+
+To change one value, fill in only that field: blank fields keep what's saved, if you're the one who saved it. Anyone else has to enter everything. Type `-` as the authenticator secret to remove just that.
 
 If the account's authenticator is already set up on your phone, you can't read its secret back out. Add Carmia as a second authenticator where the app allows it, or set the account's authenticator up again and save the new secret here as well as on your phone.
 

@@ -68,18 +68,35 @@ export function parseTotpSecret(raw: string): string {
   return v;
 }
 
-/** Save or replace a connection's sign-in. A blank field keeps the saved value; "-" as the secret removes it. */
+/** One at a time per connection: two sign-ins at once would use the same one-time code, and can end each other's session. */
+const locks = ((globalThis as { __cfConnLocks?: Map<string, Promise<unknown>> }).__cfConnLocks ??= new Map<string, Promise<unknown>>());
+async function oneAtATime<T>(id: string, fn: () => Promise<T>): Promise<T> {
+  const before = locks.get(id) ?? Promise.resolve();
+  const mine = before.catch(() => {}).then(fn);
+  locks.set(id, mine);
+  try {
+    return await mine;
+  } finally {
+    if (locks.get(id) === mine) locks.delete(id);
+  }
+}
+
+/**
+ * Save or replace a connection's sign-in. For whoever saved it, a blank field keeps the saved value ("-" as the
+ * secret removes it). Anyone else starts over: they can't build on, or take over, someone else's password.
+ */
 export async function saveCredentials(user: SessionUser, id: string, input: { username: string; password: string; totp: string }): Promise<void> {
   if (!(await savedSignInAllowed())) throw new ConnectionError("Saved sign-ins are off for this organization. An owner can allow them in Admin → Settings.");
-  const c = await prisma.appConnection.findUnique({ where: { id }, select: { id: true, name: true, createdById: true, credentials: true } });
+  const c = await prisma.appConnection.findUnique({ where: { id }, select: { id: true, name: true, createdById: true, credentials: true, credentialsById: true } });
   if (!c) throw new ConnectionError("That app connection no longer exists.");
   if (!mayManage(user, c)) throw new ConnectionError("Only an owner or whoever added this app can change its sign-in.");
-  const old = open<Credentials>(c.credentials);
+  const old = c.credentialsById === user.id ? open<Credentials>(c.credentials) : null;
   const username = input.username.trim().slice(0, 320) || (old?.username ?? "");
   const password = input.password ? input.password.slice(0, 500) : (old?.password ?? "");
   const totp = input.totp.trim() === "-" ? "" : input.totp.trim() ? parseTotpSecret(input.totp) : (old?.totp ?? "");
+  if (!username) throw new ConnectionError("Enter the username or email.");
   if (!password) throw new ConnectionError("Enter the password.");
-  await prisma.appConnection.update({ where: { id }, data: { credentials: seal({ username, password, totp } satisfies Credentials), credentialsAt: new Date(), credentialsById: user.id } });
+  await prisma.appConnection.update({ where: { id }, data: { credentials: seal({ username, password, totp } satisfies Credentials), credentialsAt: new Date(), credentialsById: user.id, signInFailedAt: null } });
   const { audit } = await import("./audit");
   // What changed, never the values.
   await audit(user, "connection.sign-in-saved", { type: "connection", id, label: c.name }, { usernameChanged: !!input.username.trim(), passwordChanged: !!input.password || !old, authenticator: !!totp });
@@ -90,7 +107,7 @@ export async function removeCredentials(user: SessionUser, id: string): Promise<
   const c = await prisma.appConnection.findUnique({ where: { id }, select: { id: true, name: true, createdById: true } });
   if (!c) throw new ConnectionError("That app connection no longer exists.");
   if (!mayManage(user, c)) throw new ConnectionError("Only an owner or whoever added this app can change its sign-in.");
-  await prisma.appConnection.update({ where: { id }, data: { credentials: null, credentialsAt: null, credentialsById: null } });
+  await prisma.appConnection.update({ where: { id }, data: { credentials: null, credentialsAt: null, credentialsById: null, signInFailedAt: null } });
   const { audit } = await import("./audit");
   await audit(user, "connection.sign-in-removed", { type: "connection", id, label: c.name });
 }
@@ -151,8 +168,19 @@ function liveFor(user: Pick<SessionUser, "id" | "orgId">, liveId: string): Live 
   return l;
 }
 
-/** Open a live view at the connection's start page; one per person (starting another closes the last). */
-export async function startLive(user: SessionUser, connectionId: string): Promise<{ liveId: string; width: number; height: number }> {
+/** What a live view opened as. "clean": a sign-in page (nothing saved to use, or it isn't this person's to use). */
+export type LiveOpened = { signedIn: boolean; autoSignedIn: boolean; note: string };
+
+/**
+ * Open a live view at the connection's start page; one per person (starting another closes the last). It opens
+ * signed in when it can: with the saved session, or by signing in with the saved sign-in first. Both only for the
+ * person they belong to: driving the app as someone else's account needs that person's say-so, not just the right
+ * to manage the connection. `clean` starts signed out (to use another account).
+ */
+export async function startLive(user: SessionUser, connectionId: string, clean = false): Promise<{ liveId: string; width: number; height: number } & LiveOpened> {
+  return oneAtATime(connectionId, () => openLive(user, connectionId, clean));
+}
+async function openLive(user: SessionUser, connectionId: string, clean: boolean): Promise<{ liveId: string; width: number; height: number } & LiveOpened> {
   if (!(await serverRecaptureOn())) throw new ConnectionError("Server recapture is off for this organization.");
   const c = await prisma.appConnection.findUnique({ where: { id: connectionId } });
   if (!c) throw new ConnectionError("That app connection no longer exists.");
@@ -160,9 +188,29 @@ export async function startLive(user: SessionUser, connectionId: string): Promis
   await vetConnection(c.startUrl, c.allowedHosts.join(","));
   for (const l of lives.values()) if (l.userId === user.id) await cancelLive(user, l.id);
   const liveId = randomUUID();
-  await renderer("/live/start", { id: liveId, startUrl: c.startUrl, allowedHosts: c.allowedHosts, viewport: { width: c.viewportWidth, height: c.viewportHeight } });
+  const session = !clean && c.connectedById === user.id ? open<Session>(c.session) : null;
+  const saved = !clean && c.credentials && (await savedSignInAllowed()) ? open<Credentials>(c.credentials) : null;
+  const credentials = c.credentialsById === user.id && !c.signInFailedAt ? saved : null;
+  const r = await renderer<{ signedIn?: boolean; autoSignedIn?: boolean; signInNote?: string; session?: Session | null }>(
+    "/live/start",
+    { id: liveId, startUrl: c.startUrl, allowedHosts: c.allowedHosts, viewport: { width: c.viewportWidth, height: c.viewportHeight }, session: session ?? undefined, credentials: credentials ?? undefined },
+    session || credentials ? 95_000 : 45_000,
+  );
+  const now = new Date();
+  if (r.autoSignedIn && r.session) await savedSignInWorked(c, r.session, now);
+  else if (r.session) await prisma.appConnection.update({ where: { id: c.id }, data: { session: seal(r.session), status: "connected", checkedAt: now, checkNote: "", remindedAt: null } });
+  else if (credentials) await prisma.appConnection.update({ where: { id: c.id }, data: { signInFailedAt: now, status: "expired", checkedAt: now, checkNote: `The saved sign-in didn't work${r.signInNote ? ` (${r.signInNote})` : ""}.`.slice(0, 600) } });
+  const note = r.signedIn
+    ? ""
+    : credentials
+      ? `The saved sign-in didn't work${r.signInNote ? ` (${r.signInNote})` : ""}. Sign in here yourself.`
+      : saved && c.credentialsById === user.id
+        ? "The saved sign-in didn't work last time, so it wasn't tried again (that could lock the account). Sign in here yourself, or save it again below."
+        : saved || (!clean && c.session && c.connectedById !== user.id)
+          ? "Someone else's account is signed in to this connection. Carmia can use it for recaptures, but only they can open the app as that account. Signing in here replaces it with yours."
+          : "";
   lives.set(liveId, { id: liveId, connectionId, userId: user.id, orgId: user.orgId, startedAt: Date.now() });
-  return { liveId, width: c.viewportWidth, height: c.viewportHeight };
+  return { liveId, width: c.viewportWidth, height: c.viewportHeight, signedIn: !!r.signedIn, autoSignedIn: !!r.autoSignedIn, note };
 }
 
 export type Frame = { seq: number; image: string | null; url: string; title: string; popup: boolean };
@@ -202,13 +250,31 @@ export async function cancelLive(user: SessionUser, liveId: string): Promise<voi
 
 // ---- Session health ----------------------------------------------------------------------------------------
 
-/** Open the start page with the saved session: still signed in? Saves the refreshed session (sliding sessions stay alive). */
-export async function checkConnection(id: string, now = new Date()): Promise<{ status: ConnectionStatus; note: string; autoSignedIn?: boolean; triedSavedSignIn?: boolean }> {
+/** The saved sign-in worked: keep the session. It belongs to whoever saved the sign-in, as if they'd signed in. */
+async function savedSignInWorked(c: { id: string; name: string; credentialsById: string | null }, session: Session, now: Date) {
+  await prisma.appConnection.update({
+    where: { id: c.id },
+    data: { session: seal(session), status: "connected", checkedAt: now, checkNote: "", remindedAt: null, signInFailedAt: null, autoSignedInAt: now, connectedAt: now, connectedById: c.credentialsById },
+  });
+  const { audit } = await import("./audit");
+  await audit({ id: null, name: "Carmia (saved sign-in)" }, "connection.auto-signed-in", { type: "connection", id: c.id, label: c.name });
+}
+
+type Checked = { status: ConnectionStatus; note: string; autoSignedIn?: boolean; triedSavedSignIn?: boolean };
+
+/**
+ * Open the start page with the saved session: still signed in? Saves the refreshed session (sliding sessions stay
+ * alive). Signed out, it tries the saved sign-in, unless that failed last time and nobody asked (`retry`).
+ */
+export async function checkConnection(id: string, now = new Date(), retry = true): Promise<Checked> {
+  return oneAtATime(id, () => check(id, now, retry));
+}
+async function check(id: string, now: Date, retry: boolean): Promise<Checked> {
   const c = await prisma.appConnection.findUnique({ where: { id } });
   if (!c) throw new ConnectionError("That app connection no longer exists.");
   const session = open<Session>(c.session);
   // A saved sign-in (when allowed) lets a check sign in again by itself, even with no session yet.
-  const credentials = c.credentials && (await savedSignInAllowed()) ? open<Credentials>(c.credentials) : null;
+  const credentials = c.credentials && (retry || !c.signInFailedAt) && (await savedSignInAllowed()) ? open<Credentials>(c.credentials) : null;
   if (!session && !credentials) return { status: "new", note: "" };
   let r: { signedIn: boolean; autoSignedIn?: boolean; signInNote?: string; url: string; title: string; session: Session | null };
   try {
@@ -220,14 +286,8 @@ export async function checkConnection(id: string, now = new Date()): Promise<{ s
     return { status: c.status as ConnectionStatus, note };
   }
   if (r.signedIn) {
-    await prisma.appConnection.update({
-      where: { id },
-      data: { status: "connected", checkedAt: now, checkNote: "", remindedAt: null, ...(r.session && { session: seal(r.session) }), ...(r.autoSignedIn && { autoSignedInAt: now, connectedAt: now, connectedById: null }) },
-    });
-    if (r.autoSignedIn) {
-      const { audit } = await import("./audit");
-      await audit({ id: null, name: "Carmia (saved sign-in)" }, "connection.auto-signed-in", { type: "connection", id, label: c.name });
-    }
+    if (r.autoSignedIn && r.session) await savedSignInWorked(c, r.session, now);
+    else await prisma.appConnection.update({ where: { id }, data: { status: "connected", checkedAt: now, checkNote: "", remindedAt: null, ...(r.session && { session: seal(r.session) }) } });
     return { status: "connected", note: "", autoSignedIn: !!r.autoSignedIn };
   }
   let where = r.url;
@@ -236,7 +296,7 @@ export async function checkConnection(id: string, now = new Date()): Promise<{ s
     where = u.host + u.pathname;
   } catch {}
   const note = `Signed out: the app showed a sign-in page (${where}).${credentials ? ` The saved sign-in didn't work${r.signInNote ? ` (${r.signInNote})` : ""}.` : ""}`.slice(0, 600);
-  await prisma.appConnection.update({ where: { id }, data: { status: "expired", checkedAt: now, checkNote: note } });
+  await prisma.appConnection.update({ where: { id }, data: { status: "expired", checkedAt: now, checkNote: note, ...(credentials && { signInFailedAt: now }) } });
   if (c.status !== "expired" || !c.remindedAt) await remindReconnect(id, now);
   return { status: "expired", note, triedSavedSignIn: !!credentials };
 }

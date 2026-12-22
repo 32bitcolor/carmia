@@ -4,7 +4,7 @@
 // Safety: the top-level page only navigates within the profile's allowed hosts; every other
 // request (scripts, styles, images from CDNs) may load from public hosts, and nothing reaches a
 // private network address unless CAPTURE_ALLOW_PRIVATE=1 (development, local test portals).
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { guardedContextOptions } from "./guard-proxy.mjs";
@@ -114,10 +114,57 @@ const screenState = (page) => page.evaluate(() => ({ url: location.href, fields:
 /** A sign-in screen right now: a password or code field, or an email/username field on a sign-in address. */
 export async function onSignInScreen(page) {
   const here = new URL(page.url());
-  const signInPage = isLoginUrl(here) || (await barePage(page));
+  // "/sso" and "/auth" are also ordinary admin pages (an app's single sign-on settings): with the app around them,
+  // they aren't a sign-in screen.
+  const loginUrl = isLoginUrl(here) && !(!HARD_LOGIN_URL.test(here.pathname + here.hash) && (await appAround(page)));
+  const signInPage = loginUrl || (await barePage(page));
   if (!signInPage) return false;
   if ((await page.locator(PASS).count()) || (await page.locator(OTP).count()) || (await page.locator(DIGITS).count()) >= 4) return true;
-  return (await page.locator(USER).count()) > 0 && isLoginUrl(here);
+  return (await page.locator(USER).count()) > 0 && loginUrl;
+}
+
+/**
+ * Signed in to the app or not, once the page has made up its mind: "in" or "out". A sign-in address whose form
+ * hasn't drawn yet, a blank page or a redirect in progress is neither, so this waits; undecided at the end is "out"
+ * (never call a page signed in without seeing the app).
+ */
+export async function signInState(page, hosts, timeoutMs = 15_000) {
+  const end = Date.now() + timeoutMs;
+  let last = null;
+  let since = 0;
+  for (;;) {
+    const now = await verdict(page, hosts).catch(() => null); // navigating
+    if (now !== last) (last = now), (since = Date.now());
+    if (last && Date.now() - since >= 900) return last;
+    if (Date.now() > end) return "out";
+    await page.waitForTimeout(250);
+  }
+}
+async function verdict(page, hosts) {
+  const here = new URL(page.url());
+  if (!hostMatches(here.hostname, hosts)) return null;
+  if (await onSignInScreen(page)) return "out";
+  if (HARD_LOGIN_URL.test(here.pathname + here.hash)) return null;
+  if (isLoginUrl(here) && !(await appAround(page))) return null;
+  // Something to see: text or controls (an app still loading shows neither).
+  const drawn = await page.evaluate(() => (document.body?.innerText ?? "").trim().length > 15 || document.querySelectorAll("button, a[href], input").length > 2);
+  return drawn ? "in" : null;
+}
+
+/** Wait until this secret's current code is fresh: apps refuse a code used twice, and one about to run out. */
+const usedCodes = new Map();
+async function freshTotp(page, secret) {
+  const id = createHash("sha256").update(secret).digest("hex");
+  for (;;) {
+    const now = Date.now();
+    const step = Math.floor(now / 30_000);
+    const left = 30_000 - (now % 30_000);
+    if ((usedCodes.get(id) ?? -1) < step && left > 3000) {
+      usedCodes.set(id, step);
+      return totp(secret);
+    }
+    await page.waitForTimeout(left + 250);
+  }
 }
 
 /**
@@ -145,13 +192,23 @@ export async function autoLogin(page, creds, hosts) {
     // Past the first step, only carry on while this is clearly still a sign-in screen. Once the app
     // itself shows (often straight on the page that was asked for), its own email fields, such as
     // a settings form's contact email, must never be filled.
-    if (!(await onSignInScreen(page))) return did;
+    if (hosts) {
+      if ((await signInState(page, hosts, 10_000)) === "in") return did;
+      if (!(await onSignInScreen(page).catch(() => false))) {
+        // Moved to another site: the check above says so on the next round. Otherwise it's a step we can't answer.
+        if (hostMatches(new URL(page.url()).hostname, hosts)) return (did.push("the app then asked for something a saved sign-in can't answer"), did);
+        did.push("redirected");
+        continue;
+      }
+    } else if (!(await onSignInScreen(page))) return did;
     const before = await screenState(page).catch(() => ({ url: page.url(), fields: "" }));
     const pass = page.locator(PASS).first();
     const user = page.locator(USER).first();
     const otp = page.locator(OTP).first();
     const digits = page.locator(DIGITS);
     if (await pass.count()) {
+      // Once only: a second try with the same password just uses up the account's lockout allowance.
+      if (hosts && did.includes("password")) return (did.push("the password wasn't accepted"), did);
       if ((await user.count()) && creds.username && !(await user.inputValue().catch(() => ""))) await user.fill(creds.username);
       if (!creds.password) return (did.push("password asked, but the profile has none"), did);
       await pass.fill(creds.password);
@@ -159,7 +216,7 @@ export async function autoLogin(page, creds, hosts) {
       await submitStep(page, pass);
     } else if ((await otp.count()) || (await digits.count()) >= 4) {
       if (!creds.totp) return (did.push("one-time code asked, but the profile has no authenticator secret"), did);
-      const code = totp(creds.totp);
+      const code = await freshTotp(page, creds.totp);
       if (await otp.count()) {
         await otp.fill(code);
         did.push("code");
@@ -188,6 +245,10 @@ async function failureShot(page) {
 }
 /** Addresses of sign-in pages (/login, /login/admin, /signin, /sso, #/auth…). */
 const LOGIN_URL = /(?:^|[/#])(?:log-?in|sign-?in|sso|auth|authenticate|session\/new)(?:[/?#]|$)/i;
+/** The ones that are never an ordinary page of an app. */
+const HARD_LOGIN_URL = /(?:^|[/#])(?:log-?in|sign-?in|authenticate|session\/new)(?:[/?#]|$)/i;
+/** The app itself is on screen: its navigation, or plenty of links and buttons. */
+const appAround = async (page) => (await page.locator("nav:visible, [role=navigation]:visible, aside:visible").count()) > 0 || (await page.locator("a:visible, button:visible").count()) > 15;
 const isLoginUrl = (u) => LOGIN_URL.test(u.pathname + u.hash);
 /**
  * A sign-in screen: a password or code field; or an email/username field (email-first sign-in)

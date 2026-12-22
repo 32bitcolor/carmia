@@ -46,13 +46,14 @@ export async function updateConnectionAction(_: ConnectionFormState, form: FormD
   try {
     const user = await editor();
     const id = String(form.get("id") ?? "");
-    const c = await prisma.appConnection.findUnique({ where: { id }, select: { createdById: true, startUrl: true, allowedHosts: true } });
+    const c = await prisma.appConnection.findUnique({ where: { id }, select: { createdById: true, startUrl: true, allowedHosts: true, credentialsById: true } });
     if (!c) return { error: "That app connection no longer exists." };
     if (!mayManage(user, c)) return { error: "Only an owner or whoever added this app can change it." };
     const name = String(form.get("name") ?? "").trim().slice(0, 120);
     if (!name) return { error: "Give the app a name." };
     const { startUrl, allowedHosts } = await vetConnection(String(form.get("startUrl") ?? ""), String(form.get("allowedHosts") ?? ""));
-    // A different app or hosts: the saved session no longer fits, so it's dropped.
+    // A different app or hosts: the saved session no longer fits, and the saved sign-in must never be typed into
+    // a site its owner didn't save it for. Both are deleted.
     const moved = startUrl !== c.startUrl && new URL(startUrl).host !== new URL(c.startUrl).host;
     const hostsChanged = allowedHosts.join() !== c.allowedHosts.join();
     await prisma.appConnection.update({
@@ -63,10 +64,10 @@ export async function updateConnectionAction(_: ConnectionFormState, form: FormD
         allowedHosts,
         viewportWidth: size(form.get("width"), 800, 1920, 1280),
         viewportHeight: size(form.get("height"), 600, 1200, 800),
-        ...((moved || hostsChanged) && { session: null, status: "new", connectedAt: null, checkedAt: null, checkNote: "", remindedAt: null }),
+        ...((moved || hostsChanged) && { session: null, status: "new", connectedAt: null, connectedById: null, checkedAt: null, checkNote: "", remindedAt: null, credentials: null, credentialsAt: null, credentialsById: null, signInFailedAt: null }),
       },
     });
-    await audit(user, "connection.updated", { type: "connection", id, label: name }, { startUrl, allowedHosts, sessionCleared: moved || hostsChanged });
+    await audit(user, "connection.updated", { type: "connection", id, label: name }, { startUrl, allowedHosts, sessionCleared: moved || hostsChanged, signInDeleted: (moved || hostsChanged) && !!c.credentialsById });
     revalidatePath(`/captures/connections/${id}`);
     return { ok: true };
   } catch (e) {
@@ -100,10 +101,10 @@ export async function checkConnectionAction(id: string): Promise<{ status: strin
 
 // ---- Live sign-in (the view's frames and input go through /api/captures/live/[liveId]) ----
 
-export async function startLiveAction(connectionId: string): Promise<{ liveId?: string; width?: number; height?: number; error?: string }> {
+export async function startLiveAction(connectionId: string, clean = false): Promise<{ liveId?: string; width?: number; height?: number; signedIn?: boolean; autoSignedIn?: boolean; note?: string; error?: string }> {
   try {
     const user = await editor();
-    return await startLive(user, connectionId);
+    return await startLive(user, connectionId, clean === true);
   } catch (e) {
     return { error: message(e) };
   }
