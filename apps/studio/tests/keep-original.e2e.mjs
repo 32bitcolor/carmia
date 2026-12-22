@@ -2,12 +2,12 @@
 // AVIF) and served with its own type; without it the image is optimized to WebP. A file that only claims to
 // be an image, and SVG (never kept: it can carry scripts), are refused.
 // Needs studio :3100. Usage: node tests/keep-original.e2e.mjs
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 import sharp from "sharp";
 
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) process.exitCode = 1; };
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 const ctx = await browser.newContext();
 const page = await ctx.newPage();
 await page.goto(base + "/login"); await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");

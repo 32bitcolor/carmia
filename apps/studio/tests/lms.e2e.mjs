@@ -9,7 +9,7 @@
 // and cmi5 parts need the LRS on this machine and are skipped, with the reason, when it isn't running.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 import { unzipSync } from "fflate";
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
@@ -29,7 +29,7 @@ let failures = 0;
 let lmsRequests = 0;
 const check = (ok, msg) => { console.log(`  ${ok ? "✓" : "✗"} ${msg}`); if (!ok) failures++; };
 
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 const page = await ctx.newPage();
 await page.goto(base + "/login"); await page.fill("#email", email); await page.fill("#password", password); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");

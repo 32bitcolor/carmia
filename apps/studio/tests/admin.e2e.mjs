@@ -6,7 +6,7 @@
 // Signed in as someone who isn't an owner, it checks they're kept out of administration and looks over
 // their own account pages without changing anything. Usage: node tests/admin.e2e.mjs [outDir]
 import AxeBuilder from "@axe-core/playwright";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const signInEmail = process.env.STUDIO_EMAIL ?? "owner@courseforge.local";
 const signInPassword = process.env.STUDIO_PASSWORD ?? "dev-password-123";
@@ -17,7 +17,7 @@ const axe = async (page, label) => {
   const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   check(r.violations.length === 0, `axe: ${label}${r.violations.length ? ` → ${r.violations.map((v) => `${v.id} (${v.nodes[0]?.target})`).join("; ")}` : ""}`);
 };
-const b = await chromium.launch();
+const b = await browserType.launch();
 const ctx = async () => b.newContext({ viewport: { width: 1360, height: 950 } });
 const signIn = async (page, email, password) => {
   await page.goto(base + "/login");

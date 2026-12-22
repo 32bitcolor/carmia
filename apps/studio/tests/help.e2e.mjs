@@ -1,12 +1,12 @@
 // The help center: every article renders, passes axe, and has working images and
 // links; search finds things; it works signed out too. Usage: node tests/help.e2e.mjs [outDir]
 import AxeBuilder from "@axe-core/playwright";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const out = process.argv[2] ?? ".";
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) process.exitCode = 1; };
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-const b = await chromium.launch();
+const b = await browserType.launch();
 const page = await (await b.newContext({ viewport: { width: 1440, height: 950 } })).newPage();
 
 // Signed out: the help center is public (sign-in trouble is a help topic).

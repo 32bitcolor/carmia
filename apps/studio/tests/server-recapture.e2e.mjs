@@ -10,7 +10,7 @@
 // Usage: STUDIO_URL=… STUDIO_EMAIL=… STUDIO_PASSWORD=… node tests/server-recapture.e2e.mjs [screenshot dir]
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 
@@ -25,7 +25,7 @@ const shot = async (page, name) => shots && page.screenshot({ path: `${shots}/se
 const portal = `${base}/e2e/portal`;
 const NAME = `E2E fixture portal ${Date.now().toString(36)}`;
 
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
 const page = await ctx.newPage();
 const pageErrors = [];

@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import AxeBuilder from "@axe-core/playwright";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 import sharp from "sharp";
 
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
@@ -18,7 +18,7 @@ const TITLE = `Drop media e2e ${Date.now().toString(36)}`;
 const TOKEN = TITLE;
 const golden = new URL("../../player/public/golden/", import.meta.url);
 
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 const ctx = await browser.newContext({ viewport: { width: 1400, height: 950 } });
 const page = await ctx.newPage();
 page.on("pageerror", (e) => console.log("page error:", String(e)));

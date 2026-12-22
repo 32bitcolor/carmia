@@ -2,7 +2,7 @@
 // colors, save, and compare the saved picture with the canvas; reopen it with its marks still editable; replace an
 // image that a course uses; annotate over MCP. Usage: node tests/image-editor.e2e.mjs [screenshot-dir]
 import AxeBuilder from "@axe-core/playwright";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import sharp from "sharp";
@@ -14,7 +14,7 @@ if (shots) mkdirSync(shots, { recursive: true });
 let failures = 0;
 const check = (ok, msg) => (console.log(`  ${ok ? "✓" : "✗"} ${msg}`), ok || failures++);
 const run = Date.now().toString(36);
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 950 } });
 const page = await ctx.newPage();
 const errors = [];

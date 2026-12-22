@@ -8,7 +8,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import AxeBuilder from "@axe-core/playwright";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 import { makeDocx, makePdf, makePptx, makeRiseZip, PNG } from "../../../packages/import/src/fixtures/build.ts";
 
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
@@ -16,7 +16,7 @@ const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!o
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const TOKEN = `Import e2e ${Date.now().toString(36)}`;
 
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 const page = await (await browser.newContext({ viewport: { width: 1400, height: 950 } })).newPage();
 page.on("pageerror", (e) => console.log("page error:", String(e)));
 await page.goto(base + "/login"); await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");

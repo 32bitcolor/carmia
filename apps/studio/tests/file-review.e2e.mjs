@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import AxeBuilder from "@axe-core/playwright";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const dir = process.argv[2];
@@ -23,7 +23,7 @@ const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const axe = async (p) => (await new AxeBuilder({ page: p }).withTags(TAGS).analyze()).violations.map((v) => `${v.id} (${v.nodes.length}: ${v.nodes.map((n) => n.target.join(" ") + " " + (n.any[0]?.message ?? "")).join(" | ").slice(0, 400)})`);
 
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 const ctx = await browser.newContext({ viewport: { width: 1400, height: 950 } });
 const page = await ctx.newPage();
 page.on("pageerror", (e) => console.log("studio page error:", String(e)));

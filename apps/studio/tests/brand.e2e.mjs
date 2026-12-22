@@ -5,7 +5,7 @@
 // Usage: node tests/brand.e2e.mjs [outDir]
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const out = process.argv[2] ?? "."; mkdirSync(out, { recursive: true });
@@ -14,7 +14,7 @@ const password = process.env.STUDIO_PASSWORD ?? process.env.CF_PASSWORD ?? "dev-
 const log = (...a) => console.log(...a);
 const check = (ok, msg) => { log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) process.exitCode = 1; };
 
-const b = await chromium.launch(); const page = await (await b.newContext()).newPage();
+const b = await browserType.launch(); const page = await (await b.newContext()).newPage();
 await page.goto(base + "/login"); await page.fill("#email", email); await page.fill("#password", password); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
 await page.goto(base + "/settings/connections"); // Unique names: the test server is shared.
 const run = Date.now(); const tokenName = `Brand e2e ${run}`; const title = `Brand e2e ${run}`;
@@ -109,7 +109,7 @@ else {
 }
 
 // Claude skill export → re-import gives the same brand.
-const ctx2 = await (await chromium.launch()).newContext();
+const ctx2 = await (await browserType.launch()).newContext();
 const p2 = await ctx2.newPage();
 await p2.goto(base + "/login"); await p2.fill("#email", email); await p2.fill("#password", password); await p2.click("button:has-text('Sign in')"); await p2.waitForURL(base + "/");
 const zip = await (await p2.request.get(`${base}/api/brand/${jc.id}/export?format=skill`)).body();

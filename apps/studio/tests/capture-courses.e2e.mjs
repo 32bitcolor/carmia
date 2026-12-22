@@ -8,7 +8,7 @@
 // Usage: node tests/capture-courses.e2e.mjs [screenshot dir]
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 import { mkdirSync } from "node:fs";
 
 const base = (process.env.STUDIO_URL ?? "http://localhost:3100").replace(/\/$/, "");
@@ -28,7 +28,7 @@ let next = 0;
 const html = FIXTURE.replace(/<([a-z][a-z0-9]*)\b/g, (m) => `${m} data-cf="${++next}"`);
 const h1Id = /<h1 data-cf="(\d+)"/.exec(html)[1];
 
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await ctx.newPage();
 const pageErrors = [];

@@ -2,13 +2,13 @@
 // member, courses and folders (stamped) and deletes what it can. Usage: node tests/library-mcp.e2e.mjs
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const stamp = Date.now().toString(36);
 let pass = 0, failN = 0;
 const check = (name, cond, extra = "") => { (cond ? pass++ : failN++); console.log(`${cond ? "ok  " : "FAIL"} ${name}${cond ? "" : " " + extra}`); };
 
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 async function signIn(email, password) {
   const page = await (await browser.newContext()).newPage();
   await page.goto(base + "/login"); await page.fill("#email", email); await page.fill("#password", password);

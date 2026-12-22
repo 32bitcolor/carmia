@@ -1,10 +1,10 @@
 // Manual end-to-end check of the studio + collab server: two browsers edit one course live.
 // Usage (STUDIO_URL, default :3100, with its collaboration server): node tests/studio-collab.e2e.mjs <screenshot-dir>
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 const S = process.argv[2] ?? "."; const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const run = Date.now().toString(36);
 const renamed = `Renamed live by A ${run}`;
-const b = await chromium.launch();
+const b = await browserType.launch();
 const errs = [];
 const a = await b.newContext({ viewport: { width: 1440, height: 900 } }); const pa = await a.newPage();
 pa.on("pageerror", e => errs.push("A " + e)); pa.on("console", m => m.type() === "error" && errs.push("A " + m.text()));

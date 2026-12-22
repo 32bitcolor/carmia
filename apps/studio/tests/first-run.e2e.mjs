@@ -6,7 +6,7 @@
 //
 // It creates an owner (first-run@example.test) and two members on that server: use a throwaway install.
 import AxeBuilder from "@axe-core/playwright";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 import { mkdirSync } from "node:fs";
 
 const link = process.env.SETUP_LINK;
@@ -24,7 +24,7 @@ const axe = async (page, what) => {
 };
 const shot = async (page, name) => shots && (await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true }));
 
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, ignoreHTTPSErrors: true });
 const page = await ctx.newPage();
 

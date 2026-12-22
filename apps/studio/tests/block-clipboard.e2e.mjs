@@ -7,7 +7,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const out = process.argv[2];
@@ -15,7 +15,7 @@ const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 let failed = 0;
 const check = (ok, what) => (console.log(`${ok ? "✓" : "✗"} ${what}`), ok || (failed++, (process.exitCode = 1)));
 
-const b = await chromium.launch();
+const b = await browserType.launch();
 const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
 const page = await ctx.newPage();
 await page.goto(base + "/login");

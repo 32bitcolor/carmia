@@ -3,13 +3,13 @@
 // Usage: node tests/library-banks.e2e.mjs
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 let pass = 0, fail = 0;
 const check = (ok, msg, x = "") => (ok ? (pass++, console.log("✓", msg)) : (fail++, console.log("✗", msg, x)));
 const seen = (loc, ms = 10000) => loc.first().waitFor({ state: "visible", timeout: ms }).then(() => true).catch(() => false);
 
-const b = await chromium.launch();
+const b = await browserType.launch();
 const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 } });
 const page = await ctx.newPage();
 page.on("dialog", (d) => d.accept());

@@ -4,7 +4,7 @@
 // the per-network sign-in cap is only exercised locally). Usage: node tests/security.e2e.mjs
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 import { createHash, randomBytes } from "node:crypto";
 
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
@@ -29,7 +29,7 @@ h = await head("/assets/000000000000000000000000.webp");
 check(!h.get("x-frame-options"), "assets stay frameable");
 
 /* -------------------------------------------------- sign-in and redirects */
-const b = await chromium.launch();
+const b = await browserType.launch();
 const page = await (await b.newContext()).newPage();
 for (const next of ["/\\evil.example", "//evil.example", "/\t/evil.example"]) {
   await page.context().clearCookies();

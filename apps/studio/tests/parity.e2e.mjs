@@ -2,10 +2,10 @@
 // editor, survey results page. Studio on :3100, collab on :3200.
 // Usage: node tests/parity.e2e.mjs [screenshot-dir]
 import AxeBuilder from "@axe-core/playwright";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 const S = process.argv[2] ?? "."; const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const TAGS = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"];
-const b = await chromium.launch(); const errs = [];
+const b = await browserType.launch(); const errs = [];
 const p = await (await b.newContext({ viewport: { width: 1600, height: 1000 } })).newPage();
 p.on("pageerror", (e) => errs.push(String(e))); p.on("console", (m) => m.type() === "error" && !/favicon|Download the React DevTools/.test(m.text()) && errs.push(m.text()));
 const log = (...a) => console.log(...a);

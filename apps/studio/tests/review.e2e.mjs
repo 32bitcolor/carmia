@@ -4,7 +4,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const out = process.argv[2] ?? "."; mkdirSync(out, { recursive: true });
@@ -17,7 +17,7 @@ const axe = async (page, label, exclude) => {
   check(v.length === 0, `${label}: no axe violations${v.length ? ` (${v.map((x) => `${x.id}: ${x.nodes.slice(0, 3).map((n) => n.target.join(" ") + " " + (n.any[0]?.message ?? "")).join(" | ")}`).join("; ")})` : ""}`);
 };
 
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 const team = await (await browser.newContext({ viewport: { width: 1500, height: 950 } })).newPage();
 await team.goto(base + "/login"); await team.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await team.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await team.click("button:has-text('Sign in')"); await team.waitForURL(base + "/");
 await team.goto(base + "/settings/connections"); // Unique names: the test server is shared.

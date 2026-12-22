@@ -3,7 +3,7 @@
 // Needs the studio (STUDIO_URL, default :3100) with its collaboration server. Usage: node tests/story.e2e.mjs [outDir]
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const out = process.argv[2] ?? ".";
 const run = Date.now().toString(36);
@@ -11,7 +11,7 @@ const TITLE = `Story e2e ${run}`;
 const TOKEN = `Story e2e ${run}`;
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) process.exitCode = 1; };
 
-const b = await chromium.launch();
+const b = await browserType.launch();
 const page = await (await b.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
 await page.goto(base + "/login"); await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
 await page.goto(base + "/settings/connections"); await page.fill("#t-name", TOKEN); await page.click("button:has-text('Create token')");

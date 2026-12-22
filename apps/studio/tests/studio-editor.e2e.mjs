@@ -1,8 +1,8 @@
 // Manual end-to-end check of block editing (studio on :3100, collab on :3200).
 // Usage: node tests/studio-editor.e2e.mjs <screenshot-dir>
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 const S = process.argv[2] ?? "."; const base = process.env.STUDIO_URL ?? "http://localhost:3100";
-const b = await chromium.launch(); const errs = [];
+const b = await browserType.launch(); const errs = [];
 const ctx = await b.newContext({ viewport: { width: 1600, height: 1000 } }); const p = await ctx.newPage();
 p.on("pageerror", (e) => errs.push("A " + e)); p.on("console", (m) => m.type() === "error" && errs.push("A " + m.text()));
 await p.goto(base + "/login"); await p.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await p.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await p.click("button:has-text('Sign in')");

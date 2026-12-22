@@ -12,7 +12,7 @@
 // Usage: MOODLE_LAB_KEY=… node tests/moodle.e2e.mjs [scorm12|scorm2004|live]
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 
 const base = (process.env.STUDIO_URL ?? "http://localhost:3100").replace(/\/$/, "");
@@ -32,7 +32,7 @@ let failures = 0;
 const check = (ok, msg) => { console.log(`  ${ok ? "✓" : "✗"} ${msg}`); if (!ok) failures++; };
 const stamp = new Date().toISOString().slice(5, 16).replace("T", " ");
 
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 const studio = await (await browser.newContext()).newPage();
 await studio.goto(base + "/login"); await studio.fill("#email", email); await studio.fill("#password", password); await studio.click("button:has-text('Sign in')"); await studio.waitForURL(base + "/");
 const TOKEN_NAME = `Moodle e2e ${Date.now().toString(36)}`;

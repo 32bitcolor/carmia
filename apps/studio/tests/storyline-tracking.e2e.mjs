@@ -6,7 +6,7 @@
 // Usage: node tests/storyline-tracking.e2e.mjs
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 import { strToU8, unzipSync, zipSync } from "fflate";
 import { readFileSync } from "node:fs";
 
@@ -45,7 +45,7 @@ const zipFor = (version) => zipSync({
   "Sim - Storyline output/imsmanifest.xml": strToU8('<manifest><resources><resource identifier="r" href="index_lms.html"/></resources></manifest>'),
 });
 
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 const page = await (await browser.newContext()).newPage();
 await page.goto(base + "/login");
 await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local");

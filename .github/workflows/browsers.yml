@@ -1,0 +1,105 @@
+# The same player and studio tests in Firefox and in WebKit (Safari's engine). Chromium runs in ci.yml.
+# On main, on branches being worked on (browsers/**, overnight/**), and by hand.
+name: Browsers
+
+on:
+  push:
+    branches: [main, "browsers/**", "overnight/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browsers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  player:
+    name: Player in ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    env:
+      BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install the browser for Playwright
+        working-directory: apps/player
+        run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+      - name: Functional specs (axe, keyboard, blocks, phone)
+        working-directory: apps/player
+        run: pnpm exec playwright test --project=functional
+      - name: Upload report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: player-${{ matrix.browser }}
+          path: apps/player/test-results
+          retention-days: 14
+
+  studio:
+    name: Studio in ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: courseforge
+          POSTGRES_PASSWORD: courseforge
+          POSTGRES_DB: courseforge
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U courseforge" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://courseforge:courseforge@localhost:5433/courseforge
+      FEATURE_SCREEN_CAPTURE: "1"
+      CI_LOGS: ${{ github.workspace }}/ci-logs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium (for the renderer) and the browser to test
+        working-directory: apps/studio
+        run: pnpm exec playwright install --with-deps chromium ${{ matrix.browser }}
+      - name: Build and start the stack
+        run: apps/studio/tests/ci/stack.sh
+      - name: Studio specs
+        env:
+          BROWSER: ${{ matrix.browser }}
+        working-directory: apps/studio
+        run: pnpm exec playwright test
+      - name: End-to-end scripts
+        if: success() || failure()
+        env:
+          BROWSER: ${{ matrix.browser }}
+        working-directory: apps/studio
+        run: node tests/ci/run-e2e.mjs
+      - name: Upload logs and output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-${{ matrix.browser }}
+          path: |
+            ci-logs/e2e
+            ci-logs/studio.log
+            apps/studio/test-results
+          retention-days: 14

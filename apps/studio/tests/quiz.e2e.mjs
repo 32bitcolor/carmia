@@ -2,12 +2,12 @@
 // quiz edits, validation, and a preview. Usage: node tests/quiz.e2e.mjs [outDir]
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const out = process.argv[2] ?? "."; mkdirSync(out, { recursive: true });
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) process.exitCode = 1; };
-const b = await chromium.launch(); const page = await (await b.newContext()).newPage();
+const b = await browserType.launch(); const page = await (await b.newContext()).newPage();
 await page.goto(base + "/login"); await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
 await page.goto(base + "/settings/connections"); // Unique names: the test server is shared.
 const run = Date.now(); const tokenName = `Quiz e2e ${run}`; const title = `Quiz e2e ${run}`;

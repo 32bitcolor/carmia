@@ -5,7 +5,7 @@
 //   STUDIO_URL=http://localhost:3999 SETUP_TOKEN=… node tests/selfhost-smoke.e2e.mjs
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 import { randomBytes } from "node:crypto";
 import { makeDocx, PNG } from "../../../packages/import/src/fixtures/build.ts";
 
@@ -17,7 +17,7 @@ const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!o
 const health = await (await fetch(base + "/api/health")).json();
 check(health.ok === true, `health: ${JSON.stringify(health)}`);
 
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 const page = await (await browser.newContext({ viewport: { width: 1400, height: 900 } })).newPage();
 page.on("pageerror", (e) => console.log("page error:", String(e)));
 

@@ -7,7 +7,7 @@
 // (GET /api/captures/:id/edit is a 404), the test fakes those routes in the browser (MOCK) so the UI is still
 // covered; set MOCK_EDIT_API=0 to require the real API, =1 to force the fake.
 // Usage: node tests/capture-editor.e2e.mjs [screenshot dir]
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 import { mkdirSync } from "node:fs";
 
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
@@ -53,7 +53,7 @@ const TITLE = cfOf('id="title"');
 const PROMO = cfOf('id="promo"');
 
 /* ------------------------------------------------------------------ sign in, upload the capture */
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await ctx.newPage();
 page.on("pageerror", (e) => errors.push(`page error: ${e.message}`) && console.log("✗ page error", e.message));

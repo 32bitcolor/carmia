@@ -14,7 +14,7 @@
 // endpoint refusals still run.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 
 const base = (process.env.STUDIO_URL ?? "http://localhost:3100").replace(/\/$/, "");
 const MOODLE = (process.env.MOODLE_URL ?? "http://10.0.1.237").replace(/\/$/, "");
@@ -29,7 +29,7 @@ const check = (ok, msg) => { console.log(`  ${ok ? "✓" : "✗"} ${msg}`); if (
 const stamp = new Date().toISOString().slice(5, 16).replace("T", " ");
 const as = (user, next) => `${MOODLE}/cflab-login.php?key=${KEY}&user=${user}&next=${encodeURIComponent(next)}`;
 
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 const studioCtx = await browser.newContext();
 const studio = await studioCtx.newPage();
 await studio.goto(base + "/login"); await studio.fill("#email", email); await studio.fill("#password", password); await studio.click("button:has-text('Sign in')"); await studio.waitForURL(base + "/");

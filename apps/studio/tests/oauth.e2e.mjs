@@ -2,7 +2,7 @@
 // STUDIO_EMAIL, STUDIO_PASSWORD). Usage: node tests/oauth.e2e.mjs [screenshot dir]
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 import { createHash, randomBytes } from "node:crypto";
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const email = process.env.STUDIO_EMAIL ?? "owner@courseforge.local";
@@ -33,7 +33,7 @@ check(!!reg.client_id && badReg.status === 400, "dynamic registration works; an 
 const verifier = randomBytes(32).toString("base64url");
 const challenge = createHash("sha256").update(verifier).digest("base64url");
 const authUrl = `${asm.authorization_endpoint}?${new URLSearchParams({ response_type: "code", client_id: reg.client_id, redirect_uri: CALLBACK, code_challenge: challenge, code_challenge_method: "S256", state: "xyz", scope: "courses", resource: prm.resource })}`;
-const b = await chromium.launch(); const ctx = await b.newContext(); const page = await ctx.newPage();
+const b = await browserType.launch(); const ctx = await b.newContext(); const page = await ctx.newPage();
 let captured = null;
 await ctx.route("https://claude.ai/**", (route) => { captured = route.request().url(); route.fulfill({ status: 200, body: "ok" }); });
 await page.goto(authUrl);

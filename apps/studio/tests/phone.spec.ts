@@ -7,8 +7,9 @@ import { devices, expect, test, type Page } from "@playwright/test";
 // would make iOS zoom the whole page out), with no WCAG 2.2 AA violations, and a reviewer can
 // comment from a phone. Width is measured against the device, not innerWidth: once a page is too
 // wide, the browser widens innerWidth to match and the overflow hides itself.
-const { defaultBrowserType: _, ...iPhone } = devices["iPhone 14"];
-test.use(iPhone);
+const { defaultBrowserType: _, isMobile, ...iPhone } = devices["iPhone 14"];
+// (Firefox has no phone emulation: there it's just the size.)
+test.use(process.env.BROWSER === "firefox" ? iPhone : { ...iPhone, isMobile });
 
 const PHONE = 390;
 const TAGS = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"];

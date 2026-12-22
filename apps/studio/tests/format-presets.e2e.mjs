@@ -10,7 +10,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import AxeBuilder from "@axe-core/playwright";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) process.exitCode = 1; };
@@ -24,7 +24,7 @@ const axe = async (p, include) => {
   return (await b.analyze()).violations.map((v) => `${v.id} (${v.nodes.length})`);
 };
 
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 const page = await (await browser.newContext({ viewport: { width: 1440, height: 950 } })).newPage();
 page.on("pageerror", (e) => console.log("page error:", String(e)));
 await page.goto(base + "/login"); await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");

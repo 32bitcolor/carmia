@@ -10,7 +10,7 @@
 // Against a hosted studio (STUDIO_URL, STUDIO_EMAIL, STUDIO_PASSWORD) only the parts that need neither the studio's
 // database nor a provider on this machine run: the login page, admin closed to non-owners, SCIM and OAuth refusals.
 import AxeBuilder from "@axe-core/playwright";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { SignJWT, exportJWK, generateKeyPair } from "jose";
@@ -29,7 +29,7 @@ const stamp = Date.now().toString(36).slice(-5);
 
 /* ---- a hosted studio: what can be checked from outside --------------------------------------------------- */
 if (!local) {
-  const browser = await chromium.launch();
+  const browser = await browserType.launch();
   const p = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
   await p.emulateMedia({ reducedMotion: "reduce" });
   await p.goto(`${base}/login`);
@@ -125,7 +125,7 @@ await db.query(`DELETE FROM "OAuthClient" WHERE name LIKE 'E2E gateway%'`);
 await db.query(`UPDATE "OrgSettings" SET "ssoEnabled"=false, "ssoIssuer"=NULL, "ssoClientId"=NULL, "ssoClientSecret"=NULL, "ssoPasswordSignIn"='everyone', "roleGroups"='{}', "scimTokenHash"=NULL, "ssoAutoCreate"=true, "ssoDefaultRole"='EDITOR' WHERE id=$1`, [ORG]);
 const D = `sso-${stamp}.test`;
 
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 const newPage = async () => { const p = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage(); await p.emulateMedia({ reducedMotion: "reduce" }); return p; };
 const passwordSignIn = async (p, email, password, query = "") => {
   await p.goto(`${base}/login${query}`);

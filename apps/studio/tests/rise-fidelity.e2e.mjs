@@ -7,7 +7,7 @@
 import { mkdirSync } from "node:fs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 
 const zip = process.argv[2];
 const dir = process.argv[3];
@@ -16,7 +16,7 @@ if (dir) mkdirSync(dir, { recursive: true });
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) process.exitCode = 1; };
 
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 const page = await (await browser.newContext({ viewport: { width: 1400, height: 950 } })).newPage();
 const pageErrors = [];
 page.on("pageerror", (e) => pageErrors.push(String(e)));

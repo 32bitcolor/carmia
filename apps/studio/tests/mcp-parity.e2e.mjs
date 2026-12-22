@@ -3,13 +3,13 @@
 // comments, media upload checks, delete_template, LMS links over LTI). Usage: node tests/mcp-parity.e2e.mjs
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 let failed = 0;
 const check = (ok, what) => (console.log(`${ok ? "✓" : "✗"} ${what}`), ok || (failed++, (process.exitCode = 1)));
 
-const b = await chromium.launch();
+const b = await browserType.launch();
 const page = await (await b.newContext()).newPage();
 await page.goto(base + "/login");
 await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local");

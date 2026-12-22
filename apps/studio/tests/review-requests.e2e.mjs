@@ -10,7 +10,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 import pg from "pg";
 import { mkdirSync } from "node:fs";
 
@@ -34,7 +34,7 @@ const decodeQp = (raw) => raw.replace(/=\r?\n/g, "").replace(/(?:=[0-9A-F]{2})+/
 const waitFor = async (fn, ms = 20_000) => { const end = Date.now() + ms; while (Date.now() < end) { const v = await fn(); if (v) return v; await new Promise((r) => setTimeout(r, 500)); } return null; };
 
 if (local) await fetch(`${MOCK}/__reset`, { method: "POST" });
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 const team = await (await browser.newContext({ viewport: { width: 1500, height: 950 } })).newPage();
 await team.emulateMedia({ reducedMotion: "reduce" });
 await team.goto(base + "/login"); await team.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await team.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await team.click("button:has-text('Sign in')"); await team.waitForURL(base + "/");

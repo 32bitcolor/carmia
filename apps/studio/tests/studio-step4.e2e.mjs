@@ -1,12 +1,12 @@
 // Manual end-to-end check of Phase 1 step 4: lessons, preview, uploads, stock images.
 // Usage (studio on :3100 with player built into public/demo, collab on :3200): node tests/studio-step4.e2e.mjs <dir>
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
 const S = process.argv[2] ?? "."; const base = process.env.STUDIO_URL ?? "http://localhost:3100";
-const b = await chromium.launch(); const errs = [];
+const b = await browserType.launch(); const errs = [];
 const ctx = await b.newContext({ viewport: { width: 1600, height: 1000 } }); const p = await ctx.newPage();
 p.on("pageerror", (e) => errs.push(String(e))); p.on("console", (m) => m.type() === "error" && !m.text().includes("404") && errs.push(m.text().slice(0, 200)));
 const log = (...a) => console.log(...a);

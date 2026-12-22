@@ -2,7 +2,7 @@
 // Needs the studio (STUDIO_URL, default :3100) with its collaboration server, and a built export player. Usage: node tests/storyline.e2e.mjs
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 import { strToU8, unzipSync, zipSync } from "fflate";
 import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -37,7 +37,7 @@ const manifestOnly = zipSync({
   "launch/start.html": strToU8("<html><body>launched</body></html>"),
 });
 
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 const ctx = await browser.newContext(); const page = await ctx.newPage();
 await page.goto(base + "/login"); await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
 const upload = (body, name = "story.zip") => page.request.post(`${base}/api/storyline?name=${encodeURIComponent(name)}`, { data: Buffer.from(body), headers: { "content-type": "application/zip" } });

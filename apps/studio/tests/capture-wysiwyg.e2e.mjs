@@ -2,7 +2,7 @@
 // the saved image with a screenshot of the viewport. On the screen's page and in the editor (unpublished edits
 // included); undo and publish keep things scrolled where they were.
 // Usage: node tests/capture-wysiwyg.e2e.mjs [screenshot-dir]
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 import sharp from "sharp";
 import { mkdirSync } from "node:fs";
 
@@ -18,7 +18,7 @@ const COLORS = ["#fde68a", "#bfdbfe", "#bbf7d0", "#fecaca", "#ddd6fe"];
 const html = `<!DOCTYPE html><html ${cf()} style="scroll-behavior:smooth"><head ${cf()}><title ${cf()}>Devices</title><style ${cf()}>*{box-sizing:border-box}body{margin:0;font:16px/1.4 Arial,sans-serif;background:#f4f5fa}#list{position:absolute;left:260px;top:90px;width:620px;height:560px;overflow:auto;scroll-behavior:smooth;background:#fff;border:1px solid #ccd}.h{position:sticky;top:0;background:#0b2545;color:#fff;padding:12px 16px}.r{padding:14px 16px;border-bottom:1px solid #e5e7ef;display:flex;justify-content:space-between}</style></head><body ${cf()}><h1 id="t" ${cf()} style="margin:24px 260px">Devices</h1><div id="list" ${cf()}><div class="h" ${cf()}>Device name</div>${Array.from({ length: 80 }, (_, i) => `<div class="r" ${cf()} style="background:${COLORS[i % 5]}"><b ${cf()}>Device ${i + 1}</b><span ${cf()}>Active</span></div>`).join("")}</div><div ${cf()} style="position:absolute;left:920px;top:90px;width:300px"><template shadowrootmode="open"><div ${cf()} id="side" style="height:300px;overflow:auto;background:#fff">${Array.from({ length: 30 }, (_, i) => `<p ${cf()} style="margin:0;padding:12px;background:${COLORS[(i * 2) % 5]}">Group ${i + 1}</p>`).join("")}</div></template></div></body></html>`;
 const titleCf = /id="t" data-cf="(\d+)"/.exec(html)[1];
 
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 1100 } });
 const page = await ctx.newPage();
 const errors = [];

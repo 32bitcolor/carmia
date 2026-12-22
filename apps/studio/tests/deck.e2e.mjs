@@ -9,7 +9,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import AxeBuilder from "@axe-core/playwright";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 import pg from "pg";
 import { makePptx } from "../../../packages/import/src/fixtures/build.ts";
 
@@ -22,7 +22,7 @@ const run = Date.now().toString(36);
 const TOKEN = `Deck e2e ${run}`;
 const TEMPLATE_TITLE = `Deck e2e template ${run}`;
 
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 const db = local ? new pg.Client({ connectionString: process.env.DATABASE_URL ?? "postgresql://courseforge:courseforge@localhost:5433/courseforge" }) : null;
 await db?.connect();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 950 } });

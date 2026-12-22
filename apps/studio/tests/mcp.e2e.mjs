@@ -3,10 +3,10 @@
 // while a browser editor watches for live edits. Usage: node tests/mcp.e2e.mjs [dir]
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const log = (...a) => console.log(...a);
-const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1500, height: 950 } }); const page = await ctx.newPage();
+const b = await browserType.launch(); const ctx = await b.newContext({ viewport: { width: 1500, height: 950 } }); const page = await ctx.newPage();
 const errs = []; page.on("pageerror", (e) => errs.push(String(e)));
 await page.goto(base + "/login"); await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
 await page.goto(base + "/settings/connections"); // Unique names: the test server is shared.

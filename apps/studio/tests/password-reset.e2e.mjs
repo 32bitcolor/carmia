@@ -6,7 +6,7 @@
 // Needs tests/mock-notify.mjs and the studio started with SMTP_URL=smtp://127.0.0.1:4625 MAIL_FROM=…
 // Usage: node tests/password-reset.e2e.mjs [outDir]
 import AxeBuilder from "@axe-core/playwright";
-import { chromium } from "@playwright/test";
+import { browserType } from "./browser.mjs";
 import { randomBytes, scryptSync } from "node:crypto";
 import pg from "pg";
 
@@ -42,7 +42,7 @@ await db.query(`INSERT INTO "User"(id, email, name, "passwordHash", "mustChangeP
 await db.query(`INSERT INTO "Membership"("orgId", "userId", role) SELECT m."orgId", $1, 'EDITOR' FROM "Membership" m JOIN "User" u ON u.id = m."userId" WHERE u.email=$2 ORDER BY m."createdAt" LIMIT 1`, [id, process.env.STUDIO_EMAIL ?? "owner@courseforge.local"]);
 await fetch(`${MOCK}/__reset`, { method: "POST" });
 
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 const newPage = async () => { const p = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage(); await p.emulateMedia({ reducedMotion: "reduce" }); return p; };
 const signIn = async (p, pw) => {
   await p.goto(base + "/login"); await p.fill("#email", email); await p.fill("#password", pw); await p.click("button:has-text('Sign in')");
