@@ -14,7 +14,7 @@
 // sign-in the page may visit any public host (single sign-on hops through identity providers); the kept session only
 // holds the connection's hosts. Downloads are refused. Idle sessions close after 10 minutes.
 import { guardedContextOptions } from "./guard-proxy.mjs";
-import { hostMatches, isPublic, onSignInScreen, settle } from "./capture.mjs";
+import { appHosts, hostMatches, isPublic, onSignInScreen, settle } from "./capture.mjs";
 
 const ALLOW_PRIVATE = process.env.CAPTURE_ALLOW_PRIVATE === "1";
 const MAX_SESSIONS = Number(process.env.LIVE_MAX_SESSIONS ?? 4);
@@ -22,11 +22,7 @@ const IDLE_MS = Number(process.env.LIVE_IDLE_MS ?? 10 * 60_000);
 const sessions = new Map();
 
 const bad = (msg, status = 422) => Object.assign(new Error(msg), { status });
-const hostsOf = (startUrl, allowedHosts) => {
-  const hosts = (allowedHosts ?? []).map((h) => String(h).trim().toLowerCase()).filter(Boolean);
-  if (!hosts.length) hosts.push(new URL(startUrl).hostname);
-  return hosts;
-};
+const hostsOf = (startUrl, allowedHosts) => appHosts(startUrl, allowedHosts);
 const size = (v) => ({ width: Math.min(1920, Math.max(800, Math.round(v?.width ?? 1280))), height: Math.min(1200, Math.max(600, Math.round(v?.height ?? 800))) });
 
 /** A context that reaches public addresses only and never downloads. */

@@ -5,12 +5,19 @@
 // Usage: node test/live.test.mjs (with Playwright's Chromium installed).
 import { spawn } from "node:child_process";
 import { chromium } from "playwright-core";
-import { totp } from "../capture.mjs";
+import { appHosts, hostMatches, totp } from "../capture.mjs";
 import { keepHosts } from "../live.mjs";
 
 const R = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
 let failed = 0;
 const check = (ok, what) => (console.log(ok ? "✓" : "✗", what), ok || failed++);
+{
+  // "jumpcloud.com" means its subdomains too; the start page's host always counts; look-alikes don't.
+  const h = appHosts("https://console.jumpcloud.com/login/admin", ["jumpcloud.com"]);
+  check(hostMatches("console.jumpcloud.com", h) && hostMatches("jumpcloud.com", h) && !hostMatches("jumpcloud.com.evil.example", h) && !hostMatches("notjumpcloud.com", h), "a bare domain covers its subdomains, not look-alikes");
+  const kept = keepHosts({ cookies: [{ name: "a", domain: "console.jumpcloud.com" }, { name: "b", domain: ".jumpcloud.com" }, { name: "c", domain: "evil.example" }], origins: [{ origin: "https://console.jumpcloud.com", localStorage: [] }] }, h);
+  check(kept.cookies.map((c) => c.name).join() === "a,b" && kept.origins.length === 1, "the console's own cookies and storage are kept");
+}
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // keepHosts: only the connection's hosts (and parent-domain cookies they receive).

@@ -39,7 +39,7 @@ export function ConnectionForm({ connection }: { connection?: ConnectionFields }
             </label>
             <input className="field font-mono text-[13px]" id={`${p}-hosts`} name="allowedHosts" defaultValue={connection?.allowedHosts} placeholder="console.example.com, *.example.com" aria-describedby={`${p}-hosts-hint`} />
             <p id={`${p}-hosts-hint`} className="mt-1 text-[12px] text-ink-3">
-              Empty: the start page's site. Recaptures stay on these sites, and the saved session holds only their cookies (sign-in pages on other sites, like your single sign-on, are fine).
+              The start page's site always counts; a domain like example.com includes its subdomains. Recaptures stay on these sites, and the saved session holds only their cookies (sign-in pages on other sites, like your single sign-on, are fine).
             </p>
           </div>
           <div>

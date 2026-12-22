@@ -35,6 +35,24 @@ export const hostMatches = (host, patterns) =>
     return host === pat;
   });
 
+/**
+ * An app connection's sites as host patterns: the start page's own host always, and a bare domain also
+ * covers its subdomains (people write "example.com" meaning console.example.com too). "*.x" stays as is.
+ */
+export function appHosts(startUrl, allowed) {
+  const out = new Set();
+  try {
+    out.add(new URL(startUrl).hostname.toLowerCase());
+  } catch {}
+  for (const raw of allowed ?? []) {
+    const h = String(raw).trim().toLowerCase().replace(/^https?:\/\//, "").replace(/[/:].*$/, "");
+    if (!h) continue;
+    out.add(h);
+    if (!h.startsWith("*.")) out.add(`*.${h}`);
+  }
+  return [...out];
+}
+
 /** RFC 6238 time-based one-time code (SHA-1, 30 s, 6 digits) from a base32 secret. */
 export function totp(secret, now = Date.now()) {
   const clean = String(secret).replace(/[\s=-]/g, "").toUpperCase();

@@ -11,7 +11,7 @@
 // through the guard proxy (public addresses only), downloads are refused, nothing is clicked.
 import { readFileSync } from "node:fs";
 import { guardedContextOptions } from "./guard-proxy.mjs";
-import { hostMatches, isPublic, onSignInScreen, settle } from "./capture.mjs";
+import { appHosts, hostMatches, isPublic, onSignInScreen, settle } from "./capture.mjs";
 import { keepHosts } from "./live.mjs";
 
 const ALLOW_PRIVATE = process.env.CAPTURE_ALLOW_PRIVATE === "1";
@@ -66,8 +66,8 @@ export async function recapture(getBrowser, { url, allowedHosts, session, viewpo
   const { page: pageJs, patches } = bundles();
   const target = new URL(url);
   if (target.protocol !== "https:" && !(ALLOW_PRIVATE && target.protocol === "http:")) throw Object.assign(new Error("Only https:// screens can be recaptured from the server."), { status: 422 });
-  const hosts = (allowedHosts ?? []).map((h) => String(h).toLowerCase()).filter(Boolean);
-  if (!hosts.length) hosts.push(target.hostname);
+  // The screen's own host is not added: a screen off the app's sites is refused below.
+  const hosts = (allowedHosts ?? []).length ? appHosts("about:blank", allowedHosts) : [target.hostname];
   if (!hostMatches(target.hostname, hosts)) throw Object.assign(new Error(`${target.hostname} isn't one of this app connection's sites.`), { status: 422 });
 
   const vp = sizeOf(viewport);
