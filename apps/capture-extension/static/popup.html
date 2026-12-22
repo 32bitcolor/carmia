@@ -54,7 +54,8 @@
   footer { display: flex; gap: 6px; align-items: center; padding: 8px 14px 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
   footer .grow { flex: 1; }
   footer button.ghost { padding: 0; font-size: 12px; }
-  #help { display: grid; gap: 10px; }
+  #help, #signed-out { display: grid; gap: 10px; } #signed-out p { margin: 0; }
+  #drop-token button { font-size: 12px; }
   #help p { margin: 0; }
   #help h2 { outline: none; }
   .acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .acts .grow { flex: 1; }
@@ -86,13 +87,23 @@
     <p class="muted" id="update-busy" hidden>Finish or end your capture session before you reload: reloading ends it.</p>
   </section>
   <form id="connect" hidden>
-    <p class="muted">Connect to your Carmia. In Carmia, open <b>AI connections</b> and create a personal token, then paste it here.</p>
+    <p class="muted">Sign in to your Carmia in this browser, then connect. Carmia Capture uses that sign-in: there's nothing to copy.</p>
     <label>Carmia address <input id="server" type="url" required placeholder="https://web.carmia.io"></label>
-    <label>Personal token <input id="token" type="password" required autocomplete="off" placeholder="cf_…"></label>
+    <details class="adv" id="with-token"><summary>Use a personal token instead</summary>
+      <div class="opts">
+        <p class="muted">For when you're signed in to Carmia as someone else, or in another browser. Create one in Carmia under <b>AI connections</b>.</p>
+        <label>Personal token <input id="token" type="password" autocomplete="off" placeholder="cf_…"></label>
+      </div>
+    </details>
     <button type="submit">Connect</button>
     <p class="err" id="connect-err" role="alert"></p>
     <button type="button" class="ghost help-link" hidden>Get help with this</button>
   </form>
+  <section id="signed-out" hidden>
+    <p><b>Sign in to Carmia</b></p>
+    <p class="muted">You're not signed in to <span id="out-host"></span> in this browser. Sign in, then open Carmia Capture again.</p>
+    <div class="acts"><button type="button" id="sign-in">Sign in</button><button type="button" class="secondary" id="other-carmia">Connect differently</button></div>
+  </section>
   <section id="ready" hidden>
     <p class="muted" id="who"></p>
     <form id="start" style="display:grid;gap:10px">
@@ -117,6 +128,7 @@
       <p class="err" id="start-err" role="alert"></p>
       <button type="button" class="ghost help-link" hidden>Get help with this</button>
     </form>
+    <p class="muted" id="drop-token" hidden>You're signed in to Carmia here, so you don't need your token. <button class="ghost" id="use-sign-in" type="button">Use my sign-in instead</button></p>
     <button class="ghost" id="disconnect" type="button">Disconnect</button>
   </section>
   <section id="settings" hidden>

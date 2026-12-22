@@ -6,7 +6,7 @@
  */
 import { assetUrls, fillSheets, replaceUrls } from "@carmia/capture";
 import { errorText, note, tidy, type LogMessage } from "./activity-log";
-import { api } from "./api";
+import { api, SignedOutError } from "./api";
 import type { CaptureResult, Connection, RawCapture, Session, ToBar, ToWorker } from "./protocol";
 import { rewriteStates } from "./css-states";
 import { CaptureLog, writeDebugBundle } from "./debug";
@@ -161,7 +161,7 @@ async function save(raw: RawCapture, tabId: number): Promise<CaptureResult> {
     log.add("failed", String(e));
     note("A capture didn't save", { ...facts, ms: Date.now() - started, error: errorText(e) }, "error");
     if (settings.verbose) await writeDebugBundle(tabId, rawHtml, log).catch(() => {});
-    return { ok: false, error: e instanceof Error ? e.message : "That capture didn't save." };
+    return { ok: false, signedOut: e instanceof SignedOutError, error: e instanceof Error ? e.message : "That capture didn't save." };
   }
 }
 
@@ -194,7 +194,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local" || !("connection" in changes)) return;
   void syncBridge();
   const now = changes.connection!.newValue as Connection | undefined, was = changes.connection!.oldValue as Connection | undefined;
-  if (now?.server !== was?.server || now?.token !== was?.token) note(now ? "Connected to Carmia" : "Disconnected from Carmia", { server: now?.server });
+  if (!now !== !was || now?.server !== was?.server || now?.token !== was?.token) note(now ? "Connected to Carmia" : "Disconnected from Carmia", { server: now?.server, with: now && (now.token ? "a personal token" : "the browser's sign-in") });
 });
 
 chrome.runtime.onMessage.addListener((m: ToWorker, sender, reply) => {
@@ -206,6 +206,7 @@ chrome.runtime.onMessage.addListener((m: ToWorker, sender, reply) => {
     if (typeof l.event === "string") note(l.event, l.detail && typeof l.detail === "object" ? l.detail : undefined, l.level);
     return false;
   }
+  if ((m as { type: string }).type === "open-sign-in") return void get<Connection>("connection").then((c) => c && chrome.tabs.create({ url: `${c.server}/login` }));
   if (l.type === "open-help") return void chrome.tabs.create({ url: chrome.runtime.getURL("popup.html#help") });
   (async () => {
     if (m.type === "capture") {

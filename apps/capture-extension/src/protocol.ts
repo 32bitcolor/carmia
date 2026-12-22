@@ -137,7 +137,11 @@ export interface Settings {
 
 export interface Connection {
   server: string; // https://web.carmia.io, no trailing slash
-  token: string;
+  /**
+   * A personal token, when the person chose to paste one. Without it, requests go as whoever is signed in to this
+   * Carmia in this browser: Chrome adds the sign-in itself, and Carmia Capture never sees it.
+   */
+  token?: string;
   user?: { name: string; email: string; org: string };
 }
 
@@ -169,7 +173,9 @@ export type SessionMessage =
   | { type: "session-flag"; flag: "resizeOffered" | "hintDismissed" | "dismissed"; value?: string }
   | { type: "request-access"; all?: boolean; origins?: string[] }
   /** Open the page with the activity log (handled in background.ts). */
-  | { type: "open-help" };
+  | { type: "open-help" }
+  /** Open the connected Carmia's sign-in page (handled in background.ts). */
+  | { type: "open-sign-in" };
 
 export type ToBar = { type: "capture-now"; frame?: { token: string; path: (number | "s")[]; x: number; y: number } } | { type: "status"; session: Session | null; busy?: number; error?: string; captured?: number };
 
@@ -180,6 +186,8 @@ export interface CaptureResult {
   missingAssets?: number;
   /** Sites whose files couldn't be copied because Carmia Capture has no access to them. */
   needAccess?: string[];
+  /** Not saved because the person is signed out of Carmia. */
+  signedOut?: boolean;
   session?: Session;
   /** A recapture was saved: which screen, and how many of its edits carried over. */
   recaptured?: { position: number; carried: number; total: number; lost: number };

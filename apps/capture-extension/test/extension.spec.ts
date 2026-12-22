@@ -50,6 +50,8 @@ let offered = "0.0.1";
 let zipHits = 0;
 /** Carmia is down (a proxy answers for it). */
 let refuse = false;
+/** How each request to Carmia said who it was from. */
+const auths: string[] = [];
 let ctx: BrowserContext;
 let sw: Worker;
 let profile = "";
@@ -89,6 +91,12 @@ test.beforeAll(async () => {
   C = await listen((req, body) => {
     const u = new URL(req.url!, "http://x");
     const json = (o: unknown): [number, Record<string, string>, string] => [200, { "content-type": "application/json" }, JSON.stringify(o)];
+    // As Carmia does: a token, or the sign-in this browser has.
+    const signedIn = /cf_session=ada/.test(req.headers.cookie ?? "");
+    if (u.pathname.startsWith("/api/captures/")) auths.push(req.headers.authorization ? "token" : signedIn ? "sign-in" : "nobody");
+    if (u.pathname === "/login") return [200, { "content-type": "text/html", "set-cookie": "cf_session=ada; HttpOnly; SameSite=Lax; Path=/" }, "<!doctype html><title>Signed in</title>"];
+    if (u.pathname === "/home") return [200, { "content-type": "text/html" }, '<!doctype html><title>Carmia</title><meta name="application-name" content="Carmia">'];
+    if (u.pathname.startsWith("/api/captures/") && !req.headers.authorization && !signedIn) return [401, { "content-type": "application/json" }, JSON.stringify({ error: "Sign in first." })];
     if (u.pathname === "/api/captures/session") return json({ name: "Test", email: "t@example.com", org: "Org" });
     if (u.pathname === "/downloads/carmia-capture.json") return json({ version: offered });
     if (u.pathname === "/downloads/carmia-capture.zip") return (zipHits++, [200, { "content-type": "application/zip", "content-disposition": 'attachment; filename="carmia-capture.zip"' }, Buffer.from("PK\x05\x06" + "\0".repeat(18), "binary")]);
@@ -132,7 +140,7 @@ test.beforeAll(async () => {
     headless: true,
     viewport: { width: 1280, height: 800 },
     acceptDownloads: true,
-    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+    args: ["--host-resolver-rules=MAP web.carmia.io 127.0.0.1:9", `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
   });
   sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent("serviceworker"));
   await sw.evaluate((server) => chrome.storage.local.set({ connection: { server, token: "cf_test", user: { name: "Test", email: "t@example.com", org: "Org" } } }), `http://127.0.0.1:${C}`);
@@ -534,6 +542,94 @@ test("verbose logging downloads a debug bundle after the next capture, then turn
   await dp!.close();
   await finish();
   await page.close();
+});
+
+test("connecting with the browser's Carmia sign-in: no token, and signing out ends it", async () => {
+  const server = `http://127.0.0.1:${C}`;
+  const token = await sw.evaluate(() => chrome.storage.local.get("connection"));
+  const stored = () => sw.evaluate(() => chrome.storage.local.get(null)) as Promise<Record<string, unknown> & { connection?: { server: string; token?: string; user?: { email: string } } }>;
+  await sw.evaluate(() => chrome.storage.local.remove(["connection", "session", "lastServer", "disconnected", "log"]));
+  const popup = async () => {
+    const p = await ctx.newPage();
+    await p.setViewportSize({ width: 340, height: 700 });
+    await p.goto(sw.url().replace("background.js", "popup.html"));
+    return p;
+  };
+  // Signed out: it says so, and offers the sign-in page.
+  let p = await popup();
+  await expect(p.locator("#connect")).toBeVisible();
+  await p.screenshot({ path: OUT + "popup-connect.png", fullPage: true });
+  await p.fill("#server", server);
+  await p.click('#connect button[type="submit"]');
+  await expect(p.locator("#signed-out")).toBeVisible();
+  await expect(p.locator("#out-host")).toHaveText(`127.0.0.1:${C}`);
+  await p.screenshot({ path: OUT + "popup-signed-out.png", fullPage: true });
+  const [login] = await Promise.all([ctx.waitForEvent("page"), p.click("#sign-in")]);
+  await login.waitForURL(`${server}/login`);
+  await login.close();
+  await p.close();
+  // Signed in: opening the popup is enough.
+  p = await popup();
+  await expect(p.locator("#ready")).toBeVisible();
+  await expect(p.locator("#who")).toContainText("Test · Org");
+  expect((await stored()).connection).toEqual({ server, user: { name: "Test", email: "t@example.com", org: "Org" } });
+  expect(JSON.stringify(await stored())).not.toContain("cf_session");
+  await p.close();
+
+  // Capturing sends no token either.
+  auths.length = 0;
+  const page = await ctx.newPage();
+  await startSession(page, `http://127.0.0.1:${A}/fidelity/popup.html`);
+  const n = uploads.length;
+  await page.keyboard.press("Alt+Shift+C");
+  await waitUpload(n + 1);
+  expect(auths.length).toBeGreaterThanOrEqual(3);
+  expect(new Set(auths)).toEqual(new Set(["sign-in"]));
+  // Signed out halfway: nothing is saved, and it says what to do. Signed in again, capturing goes on.
+  await expect.poll(() => barText(page), { timeout: 10_000 }).toContain("Captured");
+  await page.waitForTimeout(1000);
+  await ctx.clearCookies();
+  await page.keyboard.press("Alt+Shift+C");
+  await expect.poll(() => barText(page), { timeout: 10_000 }).toContain("You're signed out of Carmia");
+  expect(uploads.length).toBe(n + 1);
+  const again = await ctx.newPage();
+  await again.goto(`${server}/login`);
+  await again.close();
+  await page.waitForTimeout(1000);
+  await page.keyboard.press("Alt+Shift+C");
+  await waitUpload(n + 2);
+  await finish();
+  await page.close();
+
+  // Disconnecting sticks, though they're still signed in.
+  p = await popup();
+  await p.click("#disconnect");
+  await expect(p.locator("#connect")).toBeVisible();
+  await p.reload();
+  await expect(p.locator("#connect")).toBeVisible();
+  expect((await stored()).connection).toBeUndefined();
+  // A token still works, and only the token is sent; then it can be dropped for the sign-in.
+  auths.length = 0;
+  await p.fill("#server", server);
+  await p.click("#with-token summary");
+  await p.fill("#token", "cf_test");
+  await p.click('#connect button[type="submit"]');
+  await expect(p.locator("#ready")).toBeVisible();
+  expect(new Set(auths)).toEqual(new Set(["token"]));
+  await p.reload();
+  await expect(p.locator("#drop-token")).toBeVisible();
+  await p.click("#use-sign-in");
+  await expect(p.locator("#drop-token")).toBeHidden();
+  await expect.poll(async () => (await stored()).connection?.token).toBeUndefined();
+
+  // A page that says it's a Carmia isn't connected to by itself, even with access to every site.
+  await sw.evaluate(() => chrome.storage.local.remove(["connection", "lastServer", "disconnected"]));
+  await p.reload();
+  await expect(p.locator("#connect")).toBeVisible();
+  expect((await stored()).connection).toBeUndefined();
+  await p.close();
+  await ctx.clearCookies();
+  await sw.evaluate((c) => chrome.storage.local.set(c), token);
 });
 
 test("the activity log: what happened and what failed, from the popup or an error, with nothing private in it", async () => {

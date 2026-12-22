@@ -42,11 +42,22 @@ Reload waits while you're capturing: it would end the session, so finish first. 
 
 ## Connect it to Carmia
 
-1. In Carmia, open **AI connections** and create a **personal token** (name it "Carmia Capture").
-2. Select the Carmia Capture icon in Chrome. Enter your Carmia address (such as `https://web.carmia.io`) and paste the token.
-3. If your Carmia isn't web.carmia.io, Chrome asks you to let Carmia Capture reach it. Allow it.
+1. Sign in to your Carmia in the same browser, as you normally do.
+2. Select the Carmia Capture icon in Chrome. On web.carmia.io, that's all: it connects by itself.
+3. On any other Carmia, enter its address (opening the popup on a Carmia page fills it in) and select **Connect**. Chrome asks you to let Carmia Capture reach it. Allow it.
 
-The token lets the extension add captures for you and nothing else that you couldn't do yourself. Delete it in **AI connections** to disconnect the extension everywhere.
+Carmia Capture works as whoever is signed in to Carmia in this browser, and can do nothing you couldn't do yourself. It never sees your password or your sign-in: Chrome adds that to its requests. When you sign out of Carmia, Carmia Capture is signed out too. If that happens while you're capturing, the bar offers **Sign in**, and you can carry on afterward.
+
+**Disconnect** in the popup stops it from using your sign-in until you connect again.
+
+### Connect with a token instead
+
+Use a token if you're signed in to Carmia as someone else in this browser, or if your Carmia Capture is older than 0.7.0:
+
+1. In Carmia, open **AI connections** and create a **personal token** (name it "Carmia Capture").
+2. In the popup, enter your Carmia address, open **Use a personal token instead** and paste it.
+
+Delete the token in **AI connections** to disconnect the extension everywhere. If you're also signed in to Carmia as the same person, the popup offers **Use my sign-in instead**, which removes the token from the extension.
 
 ## Site access
 

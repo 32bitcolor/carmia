@@ -1,7 +1,8 @@
 import { clearLog, errorText, readLog, tellLog } from "./activity-log";
+import { asUser, SignedOutError } from "./api";
 import type { CaptureMode, Connection, Session, Settings } from "./protocol";
 import { mountAdvanced } from "./settings-ui";
-import { checkForUpdate, compareVersions, currentVersion, storeInstall, type UpdateInfo } from "./update";
+import { checkForUpdate, compareVersions, currentVersion, DEFAULT_SERVER, storeInstall, type UpdateInfo } from "./update";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const get = async <T>(key: string) => (await chrome.storage.local.get(key))[key] as T | undefined;
@@ -13,17 +14,18 @@ interface Collection {
 }
 
 async function call<T>(conn: Connection, path: string, init: RequestInit = {}): Promise<T> {
-  const r = await fetch(conn.server + path, { ...init, headers: { authorization: `Bearer ${conn.token}`, "content-type": "application/json", ...(init.headers ?? {}) } });
+  const r = await fetch(conn.server + path, asUser(conn, { ...init, headers: { "content-type": "application/json", ...(init.headers ?? {}) } }));
   const body = await r.json().catch(() => ({}));
+  if (r.status === 401 && !conn.token) throw new SignedOutError();
   if (!r.ok) throw new Error((body as { error?: string }).error ?? (r.status === 401 ? "That token isn't valid." : `Carmia answered ${r.status}.`));
   return body as T;
 }
 
-type View = "connect" | "ready" | "running" | "settings" | "help";
+type View = "connect" | "signed-out" | "ready" | "running" | "settings" | "help";
 let view: View = "connect";
 function show(id: View) {
   if (id !== "settings" && id !== "help") view = id;
-  for (const s of ["connect", "ready", "running", "settings", "help"]) $(s).hidden = s !== id;
+  for (const s of ["connect", "signed-out", "ready", "running", "settings", "help"]) $(s).hidden = s !== id;
 }
 
 /** The capture shortcut, as set at chrome://extensions/shortcuts (Alt+Shift+C unless changed; read in main()). */
@@ -65,11 +67,78 @@ async function main() {
     return;
   }
   const conn = await get<Connection>("connection");
-  if (!conn) {
-    show("connect");
-    $<HTMLInputElement>("server").value = "https://web.carmia.io";
-  } else await ready(conn);
+  if (conn?.token) {
+    await ready(conn);
+    // Signed in here as the same person? Then the token isn't needed.
+    const me = await whoIsSignedIn(conn.server).catch(() => null);
+    $("drop-token").hidden = !me || me.email !== conn.user?.email;
+    return;
+  }
+  if (conn) return withSignIn(conn.server);
+  // Not connected. Signed in to a Carmia we may reach already? Then that's all it takes, unless they disconnected.
+  // Only for web.carmia.io, and a Carmia they've connected to before: any page can claim to be a Carmia, and captures
+  // must never go to one the person didn't choose. A Carmia in this tab just fills in the address.
+  if (!(await get<boolean>("disconnected"))) {
+    for (const server of new Set([(await get<string>("lastServer")) ?? DEFAULT_SERVER, DEFAULT_SERVER])) {
+      const me = await whoIsSignedIn(server).catch(() => null);
+      if (me) return connected({ server, user: me });
+    }
+  }
+  show("connect");
+  $<HTMLInputElement>("server").value = (await carmiaInThisTab()) ?? (await get<string>("lastServer")) ?? DEFAULT_SERVER;
 }
+
+type Me = NonNullable<Connection["user"]>;
+/** The person signed in to this Carmia in this browser. Throws SignedOutError when nobody is. */
+async function whoIsSignedIn(server: string): Promise<Me> {
+  const me = await call<Me>({ server }, "/api/captures/session");
+  if (!me.email) throw new Error("That address isn't a Carmia. Check it, or ask whoever runs yours.");
+  return { name: me.name, email: me.email, org: me.org };
+}
+
+/** Connected with the browser's sign-in: check it's still there, and whose it is (they may have switched). */
+async function withSignIn(server: string) {
+  try {
+    await connected({ server, user: await whoIsSignedIn(server) });
+  } catch (e) {
+    if (e instanceof SignedOutError) {
+      $("out-host").textContent = new URL(server).host;
+      return show("signed-out");
+    }
+    tellLog("Couldn't reach Carmia with the browser's sign-in", { server, error: errorText(e) }, "error");
+    show("connect");
+    $<HTMLInputElement>("server").value = server;
+    $("connect-err").textContent = e instanceof Error && !/fetch/i.test(e.message) ? e.message : `Couldn't reach ${server}.`;
+  }
+}
+
+async function connected(conn: Connection) {
+  await chrome.storage.local.set({ connection: conn, lastServer: conn.server });
+  await chrome.storage.local.remove("disconnected");
+  $("drop-token").hidden = true;
+  await ready(conn);
+}
+
+/** The Carmia open in this tab, if it is one (pages say so in their head). Opening the popup lets us look at this tab only. */
+async function carmiaInThisTab(): Promise<string | null> {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.id || !/^https?:/.test(tab.url ?? "")) return null;
+  const found = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => document.querySelector('meta[name="application-name"]')?.getAttribute("content") === "Carmia" }).catch(() => []);
+  return found[0]?.result ? new URL(tab.url!).origin : null;
+}
+
+$("sign-in").addEventListener("click", async () => {
+  const conn = await get<Connection>("connection");
+  if (conn) await chrome.tabs.create({ url: `${conn.server}/login` });
+});
+$("other-carmia").addEventListener("click", async () => {
+  $<HTMLInputElement>("server").value = (await get<Connection>("connection"))?.server ?? DEFAULT_SERVER;
+  show("connect");
+});
+$("use-sign-in").addEventListener("click", async () => {
+  const conn = (await get<Connection>("connection"))!;
+  await withSignIn(conn.server); // the token goes: connected() stores the connection without it
+});
 
 $<HTMLFormElement>("connect").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -86,12 +155,17 @@ $<HTMLFormElement>("connect").addEventListener("submit", async (e) => {
   const granted = await chrome.permissions.request({ origins: [`${server}/*`] }).catch(() => false);
   if (!granted) tellLog("Couldn't connect: access to the Carmia address wasn't allowed", { server }, "warn");
   if (!granted) return void (err.textContent = `Carmia Capture needs access to ${new URL(server).host} to connect. Select Connect again and allow it.`);
-  const conn: Connection = { server, token: $<HTMLInputElement>("token").value.trim() };
+  const token = $<HTMLInputElement>("token").value.trim();
+  $<HTMLInputElement>("token").value = "";
+  if (!token) return withSignIn(server).then(async () => {
+    // Remembered, so opening the popup after signing in is enough.
+    if (view === "signed-out") await chrome.storage.local.set({ connection: { server } satisfies Connection });
+  });
+  const conn: Connection = { server, token };
   try {
     const me = await call<{ name: string; email: string; org: string }>(conn, "/api/captures/session");
     conn.user = { name: me.name, email: me.email, org: me.org };
-    await chrome.storage.local.set({ connection: conn });
-    await ready(conn);
+    await connected(conn);
   } catch (x) {
     tellLog("Couldn't connect", { server, error: errorText(x) }, "error");
     err.textContent = x instanceof Error && !/fetch/i.test(x.message) ? x.message : `Couldn't reach ${server}.`;
@@ -149,6 +223,8 @@ $("end-session").addEventListener("click", async () => {
 
 $("disconnect").addEventListener("click", async () => {
   await chrome.storage.local.remove(["connection", "session"]);
+  // Otherwise the next time the popup opens it would connect again by itself.
+  await chrome.storage.local.set({ disconnected: true });
   void main();
 });
 

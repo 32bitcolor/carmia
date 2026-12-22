@@ -97,6 +97,8 @@ export interface About {
   browser: string;
   system: string;
   server: string | null;
+  /** Connected with a pasted token rather than the browser's sign-in. */
+  token?: boolean;
   allSites: boolean;
   shortcut: string;
   settings: string[];
@@ -110,7 +112,7 @@ export function logText(entries: Entry[], about: About, opts: { sites: boolean }
   const head = [
     `Carmia Capture ${about.version} (${about.store ? "from the Chrome Web Store" : "installed from a zip"})`,
     `Browser: ${about.browser} on ${about.system}`,
-    `Carmia: ${own}`,
+    `Carmia: ${own}${about.server ? (about.token ? ", with a personal token" : ", with the browser's sign-in") : ""}`,
     `Access to all sites: ${about.allSites ? "yes" : "no"}`,
     `Capture shortcut: ${about.shortcut || "none"}`,
     `Settings changed: ${about.settings.join(", ") || "none"}`,
@@ -157,6 +159,7 @@ export async function readLog(opts: { sites: boolean }): Promise<string> {
     browser: brand ? `${brand.brand} ${/Chrome\/([\d.]+)/.exec(navigator.userAgent)?.[1] ?? brand.version}` : (/Chrome\/[\d.]+/.exec(navigator.userAgent)?.[0] ?? "unknown"),
     system: nav.userAgentData?.platform || navigator.platform,
     server: (got.connection as { server?: string } | undefined)?.server ?? null,
+    token: !!(got.connection as { token?: string } | undefined)?.token,
     allSites: await chrome.permissions.contains({ origins: ["<all_urls>"] }).catch(() => false),
     shortcut: (await chrome.commands.getAll().catch(() => [])).find((c) => c.name === "capture")?.shortcut ?? "",
     settings: Object.entries((got.settings as Record<string, unknown> | undefined) ?? {}).filter(([, v]) => (Array.isArray(v) ? v.length : v)).map(([k, v]) => (Array.isArray(v) ? `${k} (${v.join(" ")})` : k)),

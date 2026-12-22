@@ -37,6 +37,16 @@ function start() {
   // Not crypto.randomUUID(): content scripts share the page's secure-context status, and it's missing on plain-HTTP
   // sites other than localhost (an intranet admin tool, say), where it threw and every capture failed silently.
   const newRef = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, "0")).join("");
+  /** The Carmia sign-in ended while capturing: the session here goes on once they've signed in again. */
+  const signedOut = () =>
+    bar.notify({
+      id: "error",
+      kind: "err",
+      title: "You're signed out of Carmia",
+      text: "That wasn't saved. Sign in to Carmia, come back to this tab and capture it again.",
+      actions: [{ label: "Sign in", primary: true, run: () => void send({ type: "open-sign-in" }) }],
+      close: true,
+    });
   /** Files from sites Carmia Capture can't reach: offer to ask for them. */
   const offerAccess = (origins: string[] | undefined) => {
     if (!origins?.length) return;
@@ -120,7 +130,8 @@ function start() {
     bar.renderBar();
     try {
       const r = await saving;
-      if (!r.ok) say(r.error ?? "That capture didn't save.", true);
+      if (r.signedOut) signedOut();
+      else if (!r.ok) say(r.error ?? "That capture didn't save.", true);
       else {
         if (r.session) bar.setSession(r.session);
         if (r.recaptured) bar.recaptured(r.recaptured, r.missingAssets ?? 0);
@@ -160,7 +171,8 @@ function start() {
     bar.renderBar();
     try {
       const r = await send<CaptureResult>({ type: "save-screenshot", ref, url: location.href, title: document.title, viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio }, click: point && { x: Math.round(point.x), y: Math.round(point.y) } });
-      if (!r.ok) say(r.error ?? "That screenshot didn't save.", true);
+      if (r.signedOut) signedOut();
+      else if (!r.ok) say(r.error ?? "That screenshot didn't save.", true);
       else {
         if (r.session) bar.setSession(r.session);
         if (r.recaptured) bar.recaptured(r.recaptured, 0);

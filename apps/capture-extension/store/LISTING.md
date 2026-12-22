@@ -38,8 +38,8 @@ Upload `carmia-capture-<version>.zip`. The manifest's version must be higher tha
 > • No analytics, no ads, no tracking.
 >
 > GETTING STARTED
-> 1. In Carmia, open AI connections and create a personal token.
-> 2. Select the Carmia Capture icon, enter your Carmia address and paste the token.
+> 1. Sign in to your Carmia in the same browser.
+> 2. Select the Carmia Capture icon, enter your Carmia address and select Connect.
 > 3. Open the app you're documenting, select the icon, choose a collection, and start capturing.
 >
 > Carmia Capture needs a Carmia server. Carmia is free, open-source course authoring that you host yourself: https://www.carmia.io
@@ -73,7 +73,7 @@ Upload `carmia-capture-<version>.zip`. The manifest's version must be higher tha
 
 | Permission | Justification |
 |---|---|
-| `storage` | Saves the connection to the user's Carmia server (address and access token), their capture settings, and the state of the current capture session. |
+| `storage` | Saves the connection to the user's Carmia server (its address, and an access token if the user chose to paste one), their capture settings, and the state of the current capture session. |
 | `scripting` | Injects the capture code into the tab the user is capturing, only during a capture session the user starts, to save the screen as HTML. |
 | `activeTab` | Captures the tab the user is on when they press the shortcut or click the toolbar icon. |
 | `tabs` | Follows the capture session across the tabs and pop-up windows the captured app opens, and takes the visible-tab screenshot that goes with each capture. |
@@ -89,7 +89,7 @@ Upload `carmia-capture-<version>.zip`. The manifest's version must be higher tha
 **Activity log (0.6.0):** kept in `storage` on the user's computer for 7 days, for problem reports the user chooses to send. It holds no captured content, titles, full addresses or tokens, and is never sent by the extension, so the data-usage answers below don't change.
 
 **Data usage:** check these, and only these:
-- **Authentication information:** the access token for the user's own Carmia server.
+- **Authentication information:** the access token for the user's own Carmia server, if they choose to use one. (By default requests use the browser's own sign-in to that server, which the extension can't read.)
 - **Web history:** each capture records its page's address, title and time (captured pages only).
 - **User activity:** Click to capture records which element was clicked, and where.
 - **Website content:** the screens the user chooses to capture.
@@ -109,6 +109,6 @@ Certify all three:
 
 ## Notes for the reviewer (Test instructions tab)
 
-> Carmia Capture needs a Carmia server to connect to. Carmia is self-hosted, open-source course authoring. To test: install Carmia with the one-line installer (https://www.carmia.io → Self-host), create a personal token in AI connections, paste the server address and token into the extension's popup, then open any website and select "Start capturing".
+> Carmia Capture needs a Carmia server to connect to. Carmia is self-hosted, open-source course authoring. To test: install Carmia with the one-line installer (https://www.carmia.io → Self-host), sign in to it, enter its address in the extension's popup and select Connect, then open any website and select "Start capturing".
 
 (Or provide a reviewer account on a test server here; never put the real owner account's password in this field.)

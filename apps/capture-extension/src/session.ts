@@ -7,7 +7,7 @@
  * captures saved in parallel don't overwrite each other's bookkeeping.
  */
 import { errorText, note } from "./activity-log";
-import { api } from "./api";
+import { api, SignedOutError } from "./api";
 import { syncSessionScripts } from "./session-scripts";
 import { captureBlockedReason, isSafeImage, VIEWPORT_LIMITS } from "@carmia/capture";
 import type { CaptureMode, CaptureResult, Connection, RecaptureItem, Session, SessionCapture, SessionMessage, ToBar } from "./protocol";
@@ -319,7 +319,7 @@ async function saveScreenshot(m: Extract<SessionMessage, { type: "save-screensho
     note("Screenshot captured", { site: originOf(m.url), kb: Math.round(buf.byteLength / 1024) });
     return { ok: true, count: up.r.count, session };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "That screenshot didn't save." };
+    return { ok: false, signedOut: e instanceof SignedOutError, error: e instanceof Error ? e.message : "That screenshot didn't save." };
   }
 }
 
