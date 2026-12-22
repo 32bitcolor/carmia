@@ -62,3 +62,21 @@ for (const layout of ["split", "two-thirds", "full-bleed", "card", "minimal"])
       if (layout !== "minimal") expect((await page.locator(".cf-cover__media").boundingBox())!.width).toBe(PHONE);
       expect(await page.evaluate(() => Math.max(innerWidth, document.documentElement.scrollWidth))).toBeLessThanOrEqual(PHONE);
     });
+
+// Beside the text the picture fills its half; stacked, it's shown whole (a title card cut off at the sides reads badly).
+for (const [shape, w, h, tall] of [["wide", 1600, 900, 219], ["square", 1000, 1000, 390], ["very tall", 600, 2400, null]] as const)
+  for (const layout of ["split", "two-thirds"])
+    test(`phone: ${layout} cover with a ${shape} picture`, async ({ page }) => {
+      const src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#0b2a45"/></svg>`);
+      const course = { id: "c", title: "Leveraging Device Groups", cover: { layout, imageSide: "right", image: { src, alt: "Navy" } }, theme: { preset: "meridian" }, lessons: [{ id: "l1", title: "One", blocks: [{ id: "b", type: "text", content: { body: "<p>Hi</p>" } }] }] };
+      await page.route((u) => u.pathname.startsWith("/_test/"), (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify(course) }));
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("/?src=/_test/cover.json");
+      await expect(page.locator(".cf-cover__title")).toBeVisible();
+      const [media, img, text] = await Promise.all([".cf-cover__media", ".cf-cover__media img", ".cf-cover__panel"].map(async (s) => (await page.locator(s).boundingBox())!));
+      expect(img!.width).toBe(PHONE);
+      if (tall) expect(Math.abs(img!.height - tall)).toBeLessThanOrEqual(1);
+      else expect(img!.height).toBeLessThanOrEqual((await page.evaluate(() => innerHeight)) * 0.6 + 1);
+      expect(Math.abs(media!.height - img!.height)).toBeLessThanOrEqual(1); // no gap under it
+      expect(Math.abs(text!.y - (media!.y + media!.height))).toBeLessThanOrEqual(1);
+    });

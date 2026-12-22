@@ -131,6 +131,10 @@ body { background: #000; }
   .cf-cover[data-side]:is([data-layout="split"], [data-layout="two-thirds"]) { grid-template-columns: minmax(0, 1fr); }
   .cf-cover[data-side="right"]:is([data-layout="split"], [data-layout="two-thirds"]) .cf-cover__media { order: 0; }
   .cf-cover__media { min-height: 46vh; }
+  /* Stacked: the whole picture at its own shape (it may be a designed title card), only very tall ones trimmed. */
+  .cf-cover[data-side]:is([data-layout="split"], [data-layout="two-thirds"]):has(> .cf-cover__media) { grid-template-rows: auto 1fr; }
+  .cf-cover[data-side]:is([data-layout="split"], [data-layout="two-thirds"]) .cf-cover__media { min-height: 0; }
+  .cf-cover[data-side]:is([data-layout="split"], [data-layout="two-thirds"]) .cf-cover__media img { position: static; display: block; height: auto; max-height: 60vh; }
 }
 
 /* ------------------------------------------------------------------- shell */
