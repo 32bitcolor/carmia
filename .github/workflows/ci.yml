@@ -141,6 +141,8 @@ jobs:
       - name: Install Chromium for Playwright
         working-directory: apps/studio
         run: pnpm exec playwright install --with-deps chromium
+      - name: Renderer tests (live sign-in, server recapture)
+        run: node apps/renderer/test/live.test.mjs && node apps/renderer/test/recapture.test.mjs
       - name: Build and start the stack (migrations, collab, renderer, mail stand-in, studio, owner account)
         run: apps/studio/tests/ci/stack.sh
       - name: Studio specs (axe on every surface, members, collaboration, navigation, sharing)

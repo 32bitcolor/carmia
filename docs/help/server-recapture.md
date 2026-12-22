@@ -1,13 +1,18 @@
 ---
 title: Server recapture and app connections
-summary: Let Carmia's server sign in to your app, once, so it can recapture screens for you. You sign in yourself in a live view (single sign-on, password, push or a code); Carmia keeps only the signed-in session.
+summary: Let Carmia's server sign in to your app, once, and recapture its screens for you. You sign in yourself in a live view (single sign-on, password, push or a code); Carmia keeps only the signed-in session, and every recapture waits for your review.
 section: Building courses
 order: 15.5
 ---
 
 **Server recapture** lets Carmia's own browser, on the server, open your app and recapture screens without you clicking through it in Chrome. It's off until an owner turns it on.
 
-This is being built in stages. Today you can **connect apps**: sign Carmia's server in to each app, see whether the session is still signed in, and get a notice when it isn't. Recapturing screens from the server comes next. Until then, recapture in Chrome with [Carmia Capture](/help/web-captures).
+This is being built in stages. Today you can:
+
+- **connect apps**: sign Carmia's server in to each app, see whether the session is still signed in, and get a notice when it isn't;
+- **recapture screens from the server**, by each screen's address.
+
+Screens you reached by clicking (an open menu or a dialog) come back without it for now. Recapture those in Chrome with [Carmia Capture](/help/web-captures).
 
 ## Turn it on
 
@@ -51,6 +56,24 @@ When a check finds the app signed out, whoever added the app, whoever signed it 
 ## Collections and apps
 
 On a capture collection's page, **Server recapture** chooses the app its screens come from. Choose **None (Chrome only)** to keep recapturing in Chrome only.
+
+## Recapture from the server
+
+With the collection's app chosen and signed in:
+
+- On the collection's page, choose **Recapture all from server**. Carmia's server opens each screen's address in the app, one after another, and captures it again. Keep the page open until it finishes.
+- On a screen's page, **From server** recaptures just that screen.
+
+The server captures screens exactly as Carmia Capture does in Chrome: the same editable web page, with the app's pictures, fonts and styles copied. It uses the screen's own size, and goes back to where the page was scrolled. It doesn't click anything.
+
+Nothing changes in your screens or courses yet. Each recapture waits in **Review recaptures**, as a recapture from Chrome does:
+
+- your edits are carried over where their elements are still there;
+- you compare the old and new screen, then keep or discard it.
+
+If the app has signed Carmia out, recapturing stops and offers **Reconnect**. Sign in again, then run it again.
+
+AI assistants can do the same with the `recapture_from_server` tool, then `get_recapture` and `keep_recapture` or `discard_recapture`.
 
 ## Who can do what
 

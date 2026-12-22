@@ -110,6 +110,11 @@ in the review.
    session check; `test/live.test.mjs`), `lib/app-connections.ts` (+ tests), Captures → App connections,
    `tests/server-recapture.e2e.mjs` against the `/e2e/portal` stand-in (`E2E_FIXTURES=1`, test servers only).
 2. Server capture of a screen by URL into the recapture review (serializer injection, assets, carried edits).
+   **Built 2026-12-21**: the extension's serializer and page patches built for injection
+   (`apps/capture-extension/src/server-capture.ts`, `server-patches.ts`; `build.mjs --server`; the renderer image
+   builds them), `apps/renderer/recapture.mjs` (+ `test/recapture.test.mjs`), `lib/server-recapture.ts` (+ tests),
+   "Recapture all from server" / "From server" buttons, MCP `recapture_from_server`. Restores the page's own scroll,
+   not inner panels'; no clicks (phase 3).
 3. Paths: replay recorded clicks with re-anchoring; extension records steps.
 4. Runs, schedule, report, notifications; remove the old recipe screenshot system once nothing uses it.
 

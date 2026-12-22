@@ -166,7 +166,7 @@ export async function checkConnection(id: string, now = new Date()): Promise<{ s
 }
 
 /** Tell whoever added the connection, and the owners, once per expiry. */
-async function remindReconnect(id: string, now: Date) {
+export async function remindReconnect(id: string, now: Date) {
   const claimed = await prisma.appConnection.updateMany({ where: { id, remindedAt: null }, data: { remindedAt: now } });
   if (claimed.count !== 1) return;
   const c = await prisma.appConnection.findUnique({ where: { id }, select: { name: true, createdById: true, connectedById: true } });

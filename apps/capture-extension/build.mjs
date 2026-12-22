@@ -13,9 +13,18 @@ const opts = {
   },
   outdir: out, bundle: true, format: "iife", target: "chrome124", minify: !process.argv.includes("--watch"), legalComments: "none", logLevel: "info",
 };
+// Server recapture: the capture and page patches as scripts the renderer injects (apps/renderer/recapture.mjs).
+// `node build.mjs --server [dir]` writes only these (the renderer's Docker image builds them this way).
+const serverDir = process.argv.includes("--server") ? (process.argv[process.argv.indexOf("--server") + 1] ?? "").replace(/^--.*/, "") || new URL("../renderer/", import.meta.url).pathname : new URL("../renderer/", import.meta.url).pathname;
+const serverOpts = { entryPoints: { "capture-page": "src/server-capture.ts", "capture-patches": "src/server-patches.ts" }, outdir: serverDir, bundle: true, format: "iife", target: "chrome124", minify: true, legalComments: "none", logLevel: "info", entryNames: "[name]" };
+if (process.argv.includes("--server")) {
+  await build(serverOpts);
+  process.exit(0);
+}
 if (process.argv.includes("--watch")) await (await context(opts)).watch();
 else {
   await build(opts);
+  await build(serverOpts);
   // The zip the studio offers for download (Load unpacked, until it's in the Chrome Web Store).
   const files = Object.fromEntries(readdirSync(out, { recursive: true }).map(String).filter((f) => !f.endsWith(".zip") && statSync(out + f).isFile()).map((f) => [`carmia-capture/${f}`, readFileSync(out + f)]));
   writeFileSync(new URL("./carmia-capture.zip", import.meta.url).pathname, zipSync(files, { level: 9 }));

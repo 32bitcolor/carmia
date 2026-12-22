@@ -17,3 +17,7 @@ dist-tour/
 /apps/studio/*.pdf
 __pycache__/
 .claude/
+
+# Built from apps/capture-extension (node build.mjs --server) for server recapture
+apps/renderer/capture-page.js
+apps/renderer/capture-patches.js

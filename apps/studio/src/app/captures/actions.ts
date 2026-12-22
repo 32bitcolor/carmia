@@ -64,3 +64,15 @@ export async function setCollectionConnectionAction(form: FormData) {
   await prisma.webCaptureCollection.update({ where: { id }, data: { appConnectionId: c?.id ?? null } });
   redirect(`/captures/${id}`);
 }
+
+/** Recapture one screen from Carmia's server (server recapture): it waits in recapture review. */
+export async function recaptureFromServerAction(captureId: string) {
+  const user = await requireUser();
+  const { recaptureFromServer } = await import("@/lib/server-recapture");
+  try {
+    return await recaptureFromServer(user, captureId);
+  } catch (e) {
+    console.error("[server-recapture]", e);
+    return { ok: false as const, error: e instanceof Error && e.message.length < 300 ? e.message : "That recapture didn't work. Try again." };
+  }
+}

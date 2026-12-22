@@ -3,10 +3,16 @@
 // pages) and server recapture turned on for the organization.
 //   Add an app → the live view opens → "I'm signed in" too early is refused → sign in by keyboard and mouse through
 //   the streamed view → Signed in → Check now → the portal signs everyone out → Check now finds it signed out →
-//   a "Reconnect" notification → sign in again from it → delete the connection.
+//   a "Reconnect" notification → sign in again from it.
+// Phase 2: two real captures of the portal (Carmia Capture's serializer) in a collection using the app; one edited;
+//   the app changes; "Recapture all from server" → both wait in review, the edit carried over onto the new wording;
+//   recapture_from_server (MCP) and keep_recapture; a signed-out app stops a recapture with Reconnect → clean up.
 // Usage: STUDIO_URL=… STUDIO_EMAIL=… STUDIO_PASSWORD=… node tests/server-recapture.e2e.mjs [screenshot dir]
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { chromium } from "@playwright/test";
-import { mkdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync } from "node:fs";
 
 const base = (process.env.STUDIO_URL ?? "http://localhost:3100").replace(/\/$/, "");
 const email = process.env.STUDIO_EMAIL ?? "owner@courseforge.local";
@@ -30,6 +36,9 @@ page.on("pageerror", (e) => {
   pageErrors.push(`${page.url().replace(base, "")}: ${e.message}`);
 });
 let connectionUrl = "";
+let collectionId = "";
+let tokenName = "";
+let mcp = null;
 // After an action in the view: wait for the picture to change, then to stay the same for a moment (page loaded).
 const IMG = "section[aria-label^='Sign in to'] img";
 async function settled(prev) {
@@ -161,6 +170,95 @@ try {
   await page.waitForURL(/\?saved=1/, { timeout: 60_000 });
   check(await page.getByRole("heading", { name: "Signed in", exact: true }).isVisible(), "reconnected from the notification");
 
+  /* ------------------------------------------------------------ phase 2: recapture from the server */
+  await fetch(`${portal}/__version?set=1`);
+  // Real captures of two portal screens, taken with Carmia Capture's own serializer (as the extension would).
+  execFileSync(process.execPath, ["build.mjs", "--server"], { cwd: new URL("../../capture-extension/", import.meta.url).pathname, stdio: "ignore" });
+  const capJs = readFileSync(new URL("../../renderer/capture-page.js", import.meta.url), "utf8");
+  const appCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const app = await appCtx.newPage();
+  await app.goto(`${portal}/login`);
+  for (const [sel, v] of [["input[name=email]", "fixture@carmia.test"], ["input[name=password]", "fixture-password"]]) {
+    await app.fill(sel, v);
+    await app.click("button");
+  }
+  await app.locator("#digits input").first().waitFor();
+  await app.keyboard.type("246810");
+  await app.click("button");
+  await app.waitForURL(/\/e2e\/portal\/app/);
+  const made = await (await page.request.post(`${base}/api/captures/collections`, { data: { name: `Server recapture e2e ${Date.now().toString(36)}`, appUrl: `${portal}/app`, viewport: { width: 1280, height: 800 } } })).json();
+  collectionId = made.id;
+  const screens = [];
+  for (const path of ["users", "devices"]) {
+    await app.goto(`${portal}/app/${path}`);
+    await app.evaluate(capJs);
+    const raw = await app.evaluate(async () => {
+      const api = globalThis[Symbol.for("carmia.serverCapture")];
+      const r = await api.capture();
+      return { ...r, html: api.finish(r.html, {}).html };
+    });
+    const up = await page.request.post(`${base}/api/captures/collections/${collectionId}/captures`, {
+      data: { format: "cf-capture/1", url: raw.url, title: raw.title, viewport: raw.viewport, html: raw.html, scroll: raw.scroll, click: null, assets: [], capturedAt: new Date().toISOString(), extension: "e2e" },
+    });
+    screens.push({ id: (await up.json()).id, h1: /<h1 data-cf="(\d+)"/.exec(raw.html)?.[1] });
+  }
+  await appCtx.close();
+  check(screens.every((x) => x.id && x.h1), "two portal screens captured into a collection");
+
+  // MCP, for edits and the recapture tools.
+  tokenName = `Server recapture e2e ${Date.now().toString(36)}`;
+  await page.goto(base + "/settings/connections");
+  await page.fill("#t-name", tokenName);
+  await page.click("button:has-text('Create token')");
+  const token = await page.locator('[role="status"] code').first().textContent();
+  mcp = new Client({ name: "server-recapture-e2e", version: "1.0.0" });
+  await mcp.connect(new StreamableHTTPClientTransport(new URL(base + "/mcp"), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
+  const call = async (name, args) => {
+    const r = await mcp.callTool({ name, arguments: args });
+    const text = r.content.find((c) => c.type === "text")?.text ?? "";
+    if (r.isError) throw new Error(`${name}: ${text}`);
+    try { return JSON.parse(text.slice(text.search(/[[{]/))); } catch { return text; }
+  };
+  const edited = await call("apply_capture_edits", { capture_id: screens[0].id, ops: [{ op: "TEXT", id: screens[0].h1, text: "Users (edited)" }] });
+  check(edited.version === 2, "screen 1 edited (version 2)");
+
+  // The collection uses the app; the app changes; recapture every screen from the server.
+  await page.goto(`${base}/captures/${collectionId}`);
+  await page.locator('select[name="connection"]').selectOption({ label: NAME });
+  await page.getByRole("button", { name: "Save app" }).click();
+  await page.waitForLoadState("networkidle");
+  await fetch(`${portal}/__version?set=2`);
+  const all = page.getByRole("button", { name: "Recapture all 2 from server" });
+  await all.waitFor({ timeout: 15_000 });
+  await all.click();
+  await page.getByText("2 of 2 recaptured").waitFor({ timeout: 180_000 });
+  check(true, "Recapture all from server: 2 of 2 recaptured");
+  await shot(page, "5-recaptured");
+  const after = await (await page.request.get(`${base}/api/captures/${screens[0].id}/render?recapture=1`)).text();
+  check(after.includes("Welcome back to the new console."), "the recapture shows the app's new wording");
+  check(after.includes("Users (edited)"), "the edit carried over onto the recaptured screen");
+  const waiting = await call("get_recapture", { capture_id: screens[0].id });
+  check(waiting.waiting === true && waiting.edits?.carried === 1, `it waits in review with 1 edit carried (${JSON.stringify(waiting.edits ?? {}).slice(0, 80)})`);
+  await page.getByRole("link", { name: "Review recaptures" }).click();
+  await page.waitForURL(/\/recapture$/);
+  await shot(page, "6-review");
+  check((await page.locator("main").textContent()).includes("Users"), "Review recaptures lists them");
+
+  // MCP: recapture one screen, keep it.
+  const viaMcp = await call("recapture_from_server", { capture_id: screens[1].id });
+  check(viaMcp.waiting === true && /\/recapture$/.test(viaMcp.compare_url), "recapture_from_server (MCP) recaptures a screen");
+  const kept = await call("keep_recapture", { capture_id: screens[1].id });
+  check(kept.version === 2, `keep_recapture makes it the next version (${kept.version})`);
+
+  // The app signs Carmia out: a recapture stops and offers Reconnect.
+  await fetch(`${portal}/__signout-all`);
+  await page.goto(`${base}/captures/${collectionId}/${screens[0].id}`);
+  await page.getByRole("button", { name: "From server" }).click();
+  await page.getByText(/signed Carmia out, so recapturing stopped/).waitFor({ timeout: 120_000 });
+  check(await page.getByRole("link", { name: "Reconnect" }).isVisible(), "a signed-out app stops the recapture and offers Reconnect");
+  await shot(page, "7-signed-out");
+
+  await page.goto(connectionUrl);
   await page.click("button:has-text('Delete connection and its session')");
   await page.waitForURL(/\/captures\/connections$/);
   check(!(await page.locator("main").getByRole("link", { name: NAME }).count()), "deleting the connection removes it");
@@ -171,6 +269,16 @@ try {
   await shot(page, "failure");
 } finally {
   // Leave nothing behind.
+  await fetch(`${portal}/__version?set=1`).catch(() => {});
+  if (collectionId) {
+    await page.goto(`${base}/captures/${collectionId}`).catch(() => {});
+    await page.getByRole("button", { name: "Delete collection" }).click({ timeout: 5000 }).catch(() => console.log("  (couldn't delete the test collection)"));
+  }
+  if (tokenName) {
+    await page.goto(base + "/settings/connections").catch(() => {});
+    await page.locator("li, tr").filter({ hasText: tokenName }).first().getByRole("button", { name: /Revoke/ }).click({ timeout: 5000 }).catch(() => {});
+  }
+  await mcp?.close().catch(() => {});
   if (connectionUrl) {
     await page.goto(connectionUrl).catch(() => {});
     await page.click("button:has-text('Delete connection and its session')", { timeout: 5000 }).catch(() => {});

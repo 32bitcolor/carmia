@@ -50,6 +50,8 @@ start() { # name, port, dir, command…
   echo "$name didn't start on :$port"; tail -40 "$CI_LOGS/$name.log"; exit 1
 }
 start collab 3200 "$ROOT/apps/collab" node src/server.ts
+# Server recapture: the extension's serializer and page patches, built for the renderer to inject.
+node "$ROOT/apps/capture-extension/build.mjs" --server > /dev/null
 start renderer 3300 "$ROOT/apps/renderer" node server.mjs
 start mock-notify 4626 "$STUDIO" node tests/mock-notify.mjs
 PORT=3100 HOSTNAME=127.0.0.1 NODE_ENV=production start studio 3100 "$STUDIO/.next/standalone/apps/studio" node server.js

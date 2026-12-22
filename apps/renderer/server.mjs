@@ -9,6 +9,7 @@
 //   POST /snapshot { html, viewport, scroll, mark, png?, scale? } → { image (base64 JPEG, or PNG with png), outline, marked } (a Carmia Capture screen; see snapshot.mjs)
 //   POST /capture { profile, recipe } → { image (base64 PNG), session, url, title, ignore } (see capture.mjs)
 //   POST /live/start, /live/frame, /live/input, /live/finish, /live/close, /session/check → live sign-in for server recapture (see live.mjs)
+//   POST /recapture { url, allowedHosts, session, viewport, scroll } → a captured screen (cf-capture/1) and its files (see recapture.mjs)
 import { createServer } from "node:http";
 import { chromium } from "playwright-core";
 import { scrape } from "./scrape.mjs";
@@ -16,8 +17,9 @@ import { capture, discover, discoveryProgress, inspect } from "./capture.mjs";
 import { guardProxy } from "./guard-proxy.mjs";
 import { snapshot } from "./snapshot.mjs";
 import { liveClose, liveFinish, liveFrame, liveInput, liveStart, sessionCheck } from "./live.mjs";
+import { recapture } from "./recapture.mjs";
 
-const LIVE = { "/live/start": (b) => liveStart(getBrowser, b), "/live/frame": liveFrame, "/live/input": liveInput, "/live/finish": liveFinish, "/live/close": liveClose, "/session/check": (b) => sessionCheck(getBrowser, b) };
+const LIVE = { "/live/start": (b) => liveStart(getBrowser, b), "/live/frame": liveFrame, "/live/input": liveInput, "/live/finish": liveFinish, "/live/close": liveClose, "/session/check": (b) => sessionCheck(getBrowser, b), "/recapture": (b) => recapture(getBrowser, b) };
 
 const PORT = Number(process.env.PORT ?? 3300);
 const PLAYER_URL = process.env.PLAYER_URL ?? "http://localhost:3100/demo/index.html";

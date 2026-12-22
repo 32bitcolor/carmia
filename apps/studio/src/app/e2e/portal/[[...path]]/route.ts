@@ -4,12 +4,12 @@ import { randomBytes } from "node:crypto";
  * A stand-in admin portal for end-to-end tests of server recapture, served only when E2E_FIXTURES=1 (test servers).
  * Sign-in like a real SaaS console, on separate pages: email, then password, then a six-box code. Not a real app:
  * fixed test values (tests/server-recapture.e2e.mjs). GET /e2e/portal/__signout-all signs every session out, to
- * test Reconnect.
+ * test Reconnect; GET /e2e/portal/__version?set=2 changes the app's wording, to test that a recapture sees changes.
  */
 const EMAIL = "fixture@carmia.test";
 const PASSWORD = "fixture-password";
 const CODE = "246810";
-const g = globalThis as { __cfFixtureSessions?: Map<string, "password" | "code" | "in"> };
+const g = globalThis as { __cfFixtureSessions?: Map<string, "password" | "code" | "in">; __cfFixtureVersion?: number };
 const sessions = (g.__cfFixtureSessions ??= new Map());
 const BASE = "/e2e/portal";
 
@@ -30,6 +30,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ path?: s
   const path = (await params).path?.join("/") ?? "";
   const s = sid(req);
   const stage = s ? sessions.get(s) : undefined;
+  if (path === "__version") {
+    g.__cfFixtureVersion = Number(new URL(req.url).searchParams.get("set")) === 2 ? 2 : 1;
+    return new Response(`version ${g.__cfFixtureVersion}`, { headers: { "content-type": "text/plain" } });
+  }
   if (path === "__signout-all") {
     sessions.clear();
     return new Response("signed out", { headers: { "content-type": "text/plain" } });
@@ -48,7 +52,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ path?: s
   if (stage !== "in") return go(`${BASE}/login`);
   const view = path.replace(/^app\/?/, "") || "home";
   const title = { home: "Home", users: "Users", devices: "Devices" }[view] ?? "Not found";
-  return page(title, `<header>Fixture Console</header><nav><a href="${BASE}/app">Home</a><a href="${BASE}/app/users">Users</a><a href="${BASE}/app/devices">Devices</a></nav><main><h1>${title}</h1><p>Signed in as ${EMAIL}.</p></main>`);
+  return page(title, `<header>Fixture Console</header><nav><a href="${BASE}/app">Home</a><a href="${BASE}/app/users">Users</a><a href="${BASE}/app/devices">Devices</a></nav><main><h1>${title}</h1><p id="note">${g.__cfFixtureVersion === 2 ? "Welcome back to the new console." : "Signed in to the console."}</p></main>`);
 }
 
 export async function POST(req: Request, { params }: { params: Promise<{ path?: string[] }> }) {

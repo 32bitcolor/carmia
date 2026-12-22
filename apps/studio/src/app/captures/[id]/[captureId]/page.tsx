@@ -4,6 +4,8 @@ import { ChevronLeft, ChevronRight, PencilLine, RefreshCw } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { CaptureFrame, type CaptureView } from "@/components/captures/CaptureFrame";
 import { SaveAsImage } from "@/components/captures/SaveAsImage";
+import { ServerRecapture } from "@/components/captures/ServerRecapture";
+import { serverRecaptureOn } from "@/lib/app-connections";
 import { ScreenInCourses } from "@/components/captures/ScreenInCourses";
 import { captureCourseStatus } from "@/lib/capture-course-updates";
 import { requireUser } from "@/lib/auth";
@@ -16,13 +18,15 @@ export const metadata = { title: "Capture" };
 export default async function CapturePage({ params }: { params: Promise<{ id: string; captureId: string }> }) {
   const { id, captureId } = await params;
   const user = await requireUser();
-  const cap = await prisma.webCapture.findUnique({ where: { id: captureId }, include: { collection: { select: { id: true, name: true } }, versions: { orderBy: { n: "desc" }, take: 1, select: { bytes: true, createdAt: true } } } });
+  const cap = await prisma.webCapture.findUnique({ where: { id: captureId }, include: { collection: { select: { id: true, name: true, appConnection: { select: { name: true } } } }, versions: { orderBy: { n: "desc" }, take: 1, select: { bytes: true, createdAt: true } } } });
   if (!cap || cap.collectionId !== id) notFound();
   const [prev, next] = await Promise.all([
     prisma.webCapture.findFirst({ where: { collectionId: id, position: { lt: cap.position } }, orderBy: { position: "desc" }, select: { id: true } }),
     prisma.webCapture.findFirst({ where: { collectionId: id, position: { gt: cap.position } }, orderBy: { position: "asc" }, select: { id: true } }),
   ]);
   const vp = cap.viewport as { width: number; height: number };
+  // Server recapture: on for the organization, and this collection has its app chosen.
+  const fromServer = user.role !== "VIEWER" && cap.kind === "web" && cap.collection.appConnection && (await serverRecaptureOn()) ? cap.collection.appConnection.name : null;
   // Image library folders as an indented list, for Save as image.
   const all = user.role !== "VIEWER" ? await prisma.imageFolder.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, parentId: true } }) : [];
   const folders: { id: string; label: string; depth: number }[] = [];
@@ -69,6 +73,7 @@ export default async function CapturePage({ params }: { params: Promise<{ id: st
                 <RefreshCw className="size-4" aria-hidden="true" /> Recapture
               </Link>
             )}
+            {fromServer && <ServerRecapture collectionId={id} screens={[{ id: cap.id, name: cap.name }]} appName={fromServer} label="From server" />}
             {user.role !== "VIEWER" && (
               <Link href={`/captures/${id}/${cap.id}/edit`} className="btn-primary h-9">
                 <PencilLine className="size-4" aria-hidden="true" /> Edit capture

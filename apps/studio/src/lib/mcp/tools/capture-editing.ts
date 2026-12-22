@@ -229,6 +229,25 @@ export function registerCaptureEditingTools({ user, agent, tool }: ToolContext) 
   );
 
   tool(
+    "recapture_from_server",
+    {
+      title: "Recapture a screen from Carmia's server",
+      description:
+        "Server recapture (when the organization has it on and the screen's collection has an app connection that's signed in): Carmia's server opens the screen's address in the app with the saved session and captures it again. Its edits carry over where their elements are found, and it waits like any recapture: check it with get_recapture, then keep_recapture or discard_recapture. By address only: a screen reached by clicking (an open menu or dialog) comes back without it. If the app signed Carmia out, the result says so with reconnect_url: a person must sign in again there (only they can).",
+      inputSchema: { capture_id: z.string() },
+    },
+    async ({ capture_id }: { capture_id: string }) => {
+      const denied = noViewers();
+      if (denied) return denied;
+      await findCapture(capture_id);
+      const { recaptureFromServer } = await import("../../server-recapture");
+      const r = await recaptureFromServer(user, capture_id);
+      if (!r.ok) return fail(r.signedOut && r.connectionId ? `${r.error} Reconnect: ${PUBLIC_URL}/captures/connections/${r.connectionId}?connect=1` : r.error);
+      return ok({ waiting: true, edits: { total: r.total, carried: r.carried, lost: r.lost }, missing_files: r.missing, compare_url: `${PUBLIC_URL}${r.compareUrl}` }, `Recaptured from the server; ${r.carried} of ${r.total} edits carried over. It waits for keep_recapture or discard_recapture.`);
+    },
+  );
+
+  tool(
     "keep_recapture",
     { title: "Keep a recapture", description: "Make the screen's waiting recapture (with its carried-over edits) the current version. The old version stays in the history (restore_capture_version undoes this).", inputSchema: { capture_id: z.string() } },
     async ({ capture_id }: { capture_id: string }) => {

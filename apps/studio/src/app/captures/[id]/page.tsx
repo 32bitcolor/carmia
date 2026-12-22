@@ -11,6 +11,7 @@ import {
   type CaptureView,
 } from "@/components/captures/CaptureFrame";
 import { connectionState, serverRecaptureOn } from "@/lib/app-connections";
+import { ServerRecapture } from "@/components/captures/ServerRecapture";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import {
@@ -230,6 +231,18 @@ export default async function CollectionPage({
             </label>
             <button className="btn-ghost h-8 border border-line px-2.5 text-[13px]">Save app</button>
           </form>
+        )}
+        {server && col.appConnection && (
+          <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-line bg-white px-4 py-3">
+            <p className="max-w-xl text-[12.5px] text-ink-3">
+              Carmia&apos;s server opens each screen&apos;s address in {col.appConnection.name} and captures it again; your edits carry over, and every screen waits for you in{" "}
+              <Link href={`/captures/${col.id}/recapture`} className="underline underline-offset-2">
+                Review recaptures
+              </Link>
+              . Screens you reached by clicking (an open menu or dialog) come back without it for now: recapture those in Chrome.
+            </p>
+            <ServerRecapture collectionId={col.id} screens={col.captures.filter((c) => c.kind === "web").map((c) => ({ id: c.id, name: c.name }))} appName={col.appConnection.name} />
+          </div>
         )}
         {user.role !== "VIEWER" && (
           <form action={setRecaptureReminderAction} className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-white px-4 py-3" aria-labelledby="col-remind">
