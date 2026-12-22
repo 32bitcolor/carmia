@@ -113,7 +113,21 @@ test("lesson links in text and images go to the lesson; check-style progress", a
   await page.getByRole("link", { name: "link to the survey" }).click();
   await expect(page).toHaveURL(/#\/lesson\/l2$/);
   await page.goBack();
-  await page.getByRole("button", { name: "A desk" }).last().click();
+  const picture = page.getByRole("button", { name: "A desk", exact: true });
+  await picture.click({ timeout: 10_000 }).catch(async (e) => {
+    // (which browsers differ on: say what's in the way)
+    const why = await picture.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const chain: string[] = [];
+      for (let n: Element | null = el; n && n !== document.body; n = n.parentElement) {
+        const c = getComputedStyle(n);
+        chain.push(`${n.className || n.tagName}|o=${c.opacity} v=${c.visibility} pe=${c.pointerEvents} t=${c.transform} clip=${c.clipPath}`);
+      }
+      const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return { rect: [r.left, r.top, r.width, r.height].map(Math.round), scroll: [scrollY, innerHeight, document.documentElement.scrollHeight], at: at && `${at.tagName}.${at.className}`, chain: chain.slice(0, 7) };
+    });
+    throw new Error(`${String(e).split("\n")[0]} ${JSON.stringify(why)}\n${String(e).slice(0, 1500)}`);
+  });
   await expect(page).toHaveURL(/#\/lesson\/l2$/);
 });
 

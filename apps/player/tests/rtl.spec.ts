@@ -87,7 +87,9 @@ test("keyboard journey in Arabic: accordion, flashcards, knowledge check, quiz",
 
   await open(page, "#/lesson/l2");
   await settled(page);
-  await page.getByRole("button", { name: /البطاقة 1 من 2/ }).first().focus();
+  const card = page.getByRole("button", { name: /البطاقة 1 من 2/ }).first();
+  await card.focus();
+  await expect(card).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByText("عامة جدًا: اذكر موقفًا محددًا.")).toBeVisible();
   // Reduced motion swaps the faces in place: the back must not stay turned away (Playwright's

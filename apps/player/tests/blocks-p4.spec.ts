@@ -46,15 +46,16 @@ test("table sorts by keyboard, numbers numerically", async ({ page }) => {
   await expect(page.locator(".cf-datatable").first().locator("tbody th")).toHaveText(["Enterprise", "Team", "Starter"]);
 });
 
-test("charts have a data table; math renders as MathML; code copies", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+test("charts have a data table; math renders as MathML; code copies", async ({ page, context, browserName }) => {
+  // Only Chromium asks (and lets a test read the clipboard back).
+  if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await open(page, "l1");
   await page.locator(".cf-chart__data summary").first().click();
   await expect(page.locator(".cf-chart__data").first().locator("tbody tr")).toHaveCount(4);
   await expect(page.locator(".cf-math__formula math")).toBeVisible();
   await page.getByRole("button", { name: "Copy" }).click();
   await expect(page.getByText("Code copied to the clipboard")).toBeAttached();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("function greet");
+  if (browserName === "chromium") expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("function greet");
   // Quote carousel
   await page.getByRole("button", { name: "Next quote" }).click();
   await expect(page.getByText("The scenarios felt real.")).toBeVisible();
