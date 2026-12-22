@@ -72,7 +72,9 @@ export async function recaptureFromServerAction(captureId: string) {
   try {
     return await recaptureFromServer(user, captureId);
   } catch (e) {
+    // Expected problems come back as results; anything thrown is unexpected: logged, not shown (it may hold paths).
     console.error("[server-recapture]", e);
-    return { ok: false as const, error: e instanceof Error && e.message.length < 300 ? e.message : "That recapture didn't work. Try again." };
+    const { CaptureEditError } = await import("@/lib/capture-edits");
+    return { ok: false as const, error: e instanceof CaptureEditError ? e.message : "That recapture didn't work. Try again; if it keeps failing, ask whoever runs this Carmia to check the server log." };
   }
 }

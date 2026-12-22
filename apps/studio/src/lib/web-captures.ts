@@ -6,7 +6,7 @@
  * WebCaptureAsset row (or its own versions), so nothing leaks between organizations: a file that
  * exists for another organization is still reported missing and must be uploaded (and verified).
  */
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
@@ -39,7 +39,8 @@ export async function putAssetFile(sha: string, data: Buffer) {
   if (!f) throw new Error("bad sha");
   if (sha256(data) !== sha) throw new Error("That file doesn't match its checksum.");
   await mkdir(DIR, { recursive: true });
-  const tmp = `${f}.${process.pid}.${Date.now()}.tmp`;
+  // Each write its own temporary file: the same file can be stored twice at once (rename then replaces atomically).
+  const tmp = `${f}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`;
   await writeFile(tmp, data);
   await rename(tmp, f);
 }
@@ -50,7 +51,8 @@ export async function putHtml(html: string): Promise<{ key: string; bytes: numbe
   const f = join(DIR, `${key}.html.gz`);
   await mkdir(DIR, { recursive: true });
   if (!(await stat(f).then(() => true, () => false))) {
-    const tmp = `${f}.${process.pid}.tmp`;
+    // Each write its own temporary file: a recapture with no edits stores the same page twice at once.
+    const tmp = `${f}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`;
     await writeFile(tmp, gzipSync(html));
     await rename(tmp, f);
   }
