@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowLeftRight, ChevronDown, CircleHelp, Ellipsis, History, Keyboard, Loader2, MonitorSmartphone, Redo2, RefreshCw, Smartphone, Sparkles, Undo2, Check, CloudOff, Replace } from "lucide-react";
-import { findCf, OP_ATTRS, restoreScroll, type CaptureOp } from "@carmia/capture";
+import { ArrowLeft, ArrowLeftRight, ChevronDown, CircleHelp, Ellipsis, History, Keyboard, Loader2, Redo2, RefreshCw, ImageDown, Undo2, Check, CloudOff, Replace } from "lucide-react";
+import { AnimatePresence } from "motion/react";
+import { findCf, OP_ATTRS, readScroll, restoreScroll, setView, type CaptureOp } from "@carmia/capture";
+import { SaveAsImageDialog, type Look } from "../captures/SaveAsImage";
 import * as api from "./api";
 import { applyOps, isField } from "./engine";
 import { cfChildren, cfId, cfParent, describe, isImage, isTextOnly, likelyOverlay, tagOf } from "./dom";
@@ -40,7 +42,7 @@ const BLUR_WARNED = "cf-capture-editor:blur-warned";
  * that live document for preview (engine.ts). Every edit is an op: pushed onto the history, applied to the
  * live document, and autosaved to the draft. Undo rebuilds the document from a pristine copy of the base.
  */
-export function CaptureEditor({ capture, captures, initialVersions }: { capture: EditorCapture; captures: { id: string; name: string; position: number }[]; initialVersions: api.VersionInfo[] }) {
+export function CaptureEditor({ capture, captures, initialVersions, image }: { image: { name: string; alt: string; folders: { id: string; label: string; depth: number }[]; hasClick: boolean }; capture: EditorCapture; captures: { id: string; name: string; position: number }[]; initialVersions: api.VersionInfo[] }) {
   const router = useRouter();
   const id = capture.id;
   const [mod, setMod] = useState("Ctrl");
@@ -77,6 +79,10 @@ export function CaptureEditor({ capture, captures, initialVersions }: { capture:
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [busy, setBusy] = useState<"publish" | "discard" | "restore" | null>(null);
   const [announce, setAnnounce] = useState("");
+  /** Save as image: what the canvas showed when it was asked for. */
+  const [look, setLook] = useState<Look | null>(null);
+  /** The view to come back to when the document reloads with the same elements (after publishing). */
+  const keepView = useRef<ReturnType<typeof readScroll> | null>(null);
   const imageInput = useRef<HTMLInputElement>(null);
 
   const doc = docRef.current;
@@ -178,21 +184,23 @@ export function CaptureEditor({ capture, captures, initialVersions }: { capture:
       pristine.current = d.documentElement.cloneNode(true) as Element;
       restoreScroll(d, capture.scroll);
       const skipped = applyOps(d, hist.current.ops);
+      if (keepView.current) setView(d, keepView.current);
+      keepView.current = null;
       if (skipped.length) say(`${skipped.length} change${skipped.length === 1 ? "" : "s"} no longer match this screen and ${skipped.length === 1 ? "was" : "were"} skipped.`);
     }
     bump();
   };
 
   /** Back to the base, then every op again (after undo, discard, a text edit's cancel). */
-  const rebuild = () => {
+  const rebuild = (keep = true) => {
     const d = docRef.current;
     if (!d || !pristine.current) return;
-    const se = d.scrollingElement;
-    const [sx, sy] = [se?.scrollLeft ?? 0, se?.scrollTop ?? 0];
+    // Everything stays scrolled where it was: a list part way down doesn't jump back.
+    const view = readScroll(d);
     d.replaceChild(pristine.current.cloneNode(true), d.documentElement);
     restoreScroll(d, capture.scroll);
     applyOps(d, hist.current.ops);
-    d.scrollingElement?.scrollTo(sx, sy);
+    if (keep) setView(d, view);
     setHoverEl(null);
     bump();
   };
@@ -214,7 +222,7 @@ export function CaptureEditor({ capture, captures, initialVersions }: { capture:
     if (!r) return;
     const undone = hist.current.ops[hist.current.ops.length - 1]!;
     setHist(r[0]);
-    rebuild();
+    rebuild(undone.op !== "SCROLL"); // undoing a scroll setting shows where it goes back to
     setAnnounce(`Undid: ${describeOp(undone)}`);
     scheduleSave();
   };
@@ -391,6 +399,7 @@ export function CaptureEditor({ capture, captures, initialVersions }: { capture:
       setHist(emptyHistory());
       dirty.current = false;
       setSave("idle");
+      keepView.current = docRef.current ? readScroll(docRef.current) : null;
       setBase(n);
       setCurrent(n);
       setPreview(null);
@@ -402,6 +411,17 @@ export function CaptureEditor({ capture, captures, initialVersions }: { capture:
     } finally {
       setBusy(null);
     }
+  };
+
+  /** Save as image: exactly what the canvas shows, unpublished changes included (or the version being looked at). */
+  const saveImage = async () => {
+    const d = docRef.current;
+    if (!d) return;
+    if (editing) finishEdit();
+    const view = readScroll(d);
+    if (preview !== null) return setLook({ view, version: preview });
+    if (!(await flush())) return;
+    setLook(hist.current.ops.length ? { view, draft: true } : { view, version: base });
   };
 
   const discardNow = async () => {
@@ -626,6 +646,8 @@ export function CaptureEditor({ capture, captures, initialVersions }: { capture:
         onReselect={() => setConfirm({ kind: "reselect" })}
         onRecapture={() => leave(`/captures/${capture.collectionId}/capture?recapture=${id}`)}
         onManage={() => leave(`/captures/${capture.collectionId}`)}
+        onSaveImage={saveImage}
+        canSaveImage={!!doc && loaded && stale === null}
         onPublish={publishNow}
         onDiscard={() => setConfirm({ kind: "discard" })}
         onRetry={() => void flush()}
@@ -708,6 +730,8 @@ export function CaptureEditor({ capture, captures, initialVersions }: { capture:
           )}
         </div>
       )}
+
+      <AnimatePresence>{look && <SaveAsImageDialog captureId={id} look={look} {...image} onClose={() => setLook(null)} />}</AnimatePresence>
 
       {confirm?.kind === "discard" && (
         <Dialog
@@ -833,10 +857,14 @@ function TopBar({
   onReselect,
   onRecapture,
   onManage,
+  onSaveImage,
+  canSaveImage,
   onPublish,
   onDiscard,
   onRetry,
 }: {
+  onSaveImage: () => void;
+  canSaveImage: boolean;
   capture: EditorCapture;
   selected: HTMLElement | null;
   mod: string;
@@ -921,8 +949,6 @@ function TopBar({
             <div ref={optRef} role="menu" aria-label="Capture options" className={`absolute top-10 right-0 w-60 ${menuBox}`}>
               <p className={menuHeading} role="presentation">Capture</p>
               <MenuItem icon={<History size={15} />} label="Versions" onSelect={() => (setMenu(null), onVersions())} />
-              <MenuItem icon={<MonitorSmartphone size={15} />} label="Responsiveness" hint="Soon" disabled />
-              <MenuItem icon={<Smartphone size={15} />} label="Device frame" hint="Soon" disabled />
               <p className={menuHeading} role="presentation">Help</p>
               <MenuItem icon={<Keyboard size={15} />} label="Keyboard shortcuts" onSelect={() => (setMenu(null), onShortcuts())} />
               <a role="menuitem" href="/help" target="_blank" rel="noopener" className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] text-ink-2 hover:bg-black/[0.04] focus:bg-black/[0.04] focus:outline-none" onClick={() => setMenu(null)}>
@@ -931,9 +957,6 @@ function TopBar({
             </div>
           )}
         </div>
-        <button type="button" className="btn-ghost h-8 px-2.5 max-2xl:px-2" disabled title="AI edit is coming soon" aria-label="AI edit (coming soon)">
-          <Sparkles size={15} aria-hidden="true" /> <span className="max-2xl:hidden">AI edit</span>
-        </button>
         <div className="relative">
           <button ref={swapBtn} type="button" className="btn-ghost h-8 gap-1 px-2.5 max-xl:px-2" aria-haspopup="menu" aria-expanded={menu === "swap"} onClick={() => setMenu(menu === "swap" ? null : "swap")} aria-label="Swap capture" title="Swap capture">
             <ArrowLeftRight size={15} aria-hidden="true" /> <span className="max-xl:hidden">Swap capture</span> <ChevronDown size={14} aria-hidden="true" />
@@ -948,6 +971,9 @@ function TopBar({
         </div>
         <button type="button" className="btn-ghost h-8 px-2.5 max-xl:px-2" aria-pressed={versionsOpen} onClick={onVersions} aria-label="View changes" title="View changes: versions of this capture">
           <History size={15} aria-hidden="true" /> <span className="max-xl:hidden">View changes</span>
+        </button>
+        <button type="button" className="btn-ghost h-8 px-2.5 max-xl:px-2" disabled={!canSaveImage} onClick={onSaveImage} aria-label="Save as image" title="Save exactly what the capture shows now to the image library">
+          <ImageDown size={15} aria-hidden="true" /> <span className="max-xl:hidden">Save as image</span>
         </button>
         <span className="mx-1 h-6 w-px bg-line" aria-hidden="true" />
         <button type="button" className="btn-ghost h-8 border border-line px-3 max-lg:px-2" disabled={!edits || !!busy} onClick={onDiscard}>

@@ -147,13 +147,13 @@ To change a capture (its words, images, or anything that shouldn't be shown), op
 
 ## Use a screen in a course: Save as image
 
-Open a screen and select **Save as image**. Name it, give it alt text, pick a folder in the image library if you like, and select **Save image**. Carmia saves the screen as people see it (with your edits) at high resolution. It's then in the **Image library**, where designers add it to courses like any other image. **Open in image library** shows it there, with a link back to its screen.
+Open a screen and select **Save as image**. Name it, give it alt text, pick a folder in the image library if you like, and select **Save image**. The image is exactly what the screen shows at that moment: scroll a list, a panel or the page first, and that's what's saved, with your edits, at high resolution. A preview shows it before you save. You can do this from the editor too, where your unpublished changes are included. It's then in the **Image library**, where designers add it to courses like any other image. **Open in image library** shows it there, with a link back to its screen.
 
 The image shows the version of the screen it was saved from. After you edit or recapture the screen, the image library says a newer version exists.
 
 ### Update the courses that use it
 
-When courses use an image saved from an older version of a screen, the screen's page says so: "3 courses show an older version of this screen." Select **Update courses**. Carmia saves the screen's current version as a new image (same name, alt text, folder and click outline) and puts it in place of the old one everywhere those courses use it.
+When courses use an image saved from an older version of a screen, the screen's page says so: "3 courses show an older version of this screen." Select **Update courses**. Carmia saves the screen's current version as a new image (same name, alt text, folder and click outline, scrolled to the same place) and puts it in place of the old one everywhere those courses use it.
 
 Each course shows the new image straight away, and its owner reviews it before the course goes out again:
 

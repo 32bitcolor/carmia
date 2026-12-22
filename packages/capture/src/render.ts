@@ -68,6 +68,9 @@ const A = OP_ATTRS;
  * own sheets, inside every frame and shadow root too (each gets its own copy, since styles don't cross them).
  */
 export const OP_CSS = [
+  // No scrollbars: they take up room on some computers and none on others (or in a saved image), so lines would
+  // wrap differently. Everything still scrolls.
+  "*{scrollbar-width:none!important}*::-webkit-scrollbar{display:none!important}",
   `[${A.hidden}]{display:none!important}`,
   ...Array.from({ length: 30 }, (_, i) => `[${A.blur}="${i + 1}"]{filter:blur(${i + 1}px)!important}`),
   // Overlay drilling: clicks pass through the overlay to what's behind. On the page's root it restores clicks.

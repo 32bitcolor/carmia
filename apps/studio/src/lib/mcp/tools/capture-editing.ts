@@ -338,15 +338,16 @@ export function registerCaptureEditingTools({ user, agent, tool }: ToolContext) 
         alt: z.string().max(500).optional().describe("Default alt text (default: the page title or screen name)"),
         folder_id: z.string().optional().describe("An image library folder"),
         show_click: z.boolean().default(false).describe("Outline the element clicked next"),
+        scroll_to: z.string().optional().describe("A data-cf id to scroll into view first (say, a row further down a list; get_capture_outline lists them). Default: scrolled as captured"),
       },
     },
-    async ({ capture_id, name, alt, folder_id, show_click }: { capture_id: string; name?: string; alt?: string; folder_id?: string; show_click: boolean }) => {
+    async ({ capture_id, name, alt, folder_id, show_click, scroll_to }: { capture_id: string; name?: string; alt?: string; folder_id?: string; show_click: boolean; scroll_to?: string }) => {
       const denied = noViewers();
       if (denied) return denied;
       const cap = await findCapture(capture_id);
       const { saveCaptureAsImage, CaptureImageError } = await import("../../capture-image");
       try {
-        const r = await saveCaptureAsImage(user, capture_id, { name, alt, folderId: folder_id ?? null, showClick: show_click });
+        const r = await saveCaptureAsImage(user, capture_id, { name, alt, folderId: folder_id ?? null, showClick: show_click, show: scroll_to });
         await audit(user, "webcapture.saved-as-image", { type: "capture", id: capture_id, label: cap.name }, { via: agent, key: r.key, version: r.version });
         return ok({ ...r, library_url: `${PUBLIC_URL}/images?open=i:${r.key}` }, `Saved "${r.name}" (${r.width}×${r.height}) to the image library.`);
       } catch (err) {

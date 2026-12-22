@@ -3,7 +3,8 @@
 import { CheckCircle2, ImageDown, Loader2 } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import { readScroll } from "@carmia/capture";
 import { Modal } from "../library/Modal";
 
 interface Folder {
@@ -12,23 +13,35 @@ interface Folder {
   depth: number;
 }
 
+/** What the person is looking at: which document, and where it's scrolled to. */
+export interface Look {
+  view?: { cf: string; x: number; y: number }[];
+  version?: number;
+  /** With the editor's unpublished changes. */
+  draft?: boolean;
+}
+
 /**
- * "Save as image" on a captured screen: its current version, as people see it, into the image library, where
- * designers place it in courses like any other image.
+ * "Save as image" on a captured screen: exactly what its viewport shows at that moment (scrolled where they left
+ * it, with its edits), into the image library, where designers place it in courses like any other image.
  */
-export function SaveAsImage({ captureId, name, alt, folders, hasClick }: { captureId: string; name: string; alt: string; folders: Folder[]; hasClick: boolean }) {
-  const [open, setOpen] = useState(false);
+export function SaveAsImage({ captureId, version, ...rest }: { captureId: string; version: number; name: string; alt: string; folders: Folder[]; hasClick: boolean }) {
+  const [look, setLook] = useState<Look | null>(null);
+  const open = () => {
+    const doc = document.querySelector<HTMLIFrameElement>(`iframe[data-capture="${CSS.escape(captureId)}"]`)?.contentDocument;
+    setLook({ version, view: doc ? readScroll(doc) : undefined });
+  };
   return (
     <>
-      <button type="button" className="btn-ghost h-9 border border-line" onClick={() => setOpen(true)} title="Add this screen to the image library, for use in courses">
+      <button type="button" className="btn-ghost h-9 border border-line" onClick={open} title="Save what the screen shows now to the image library, for use in courses">
         <ImageDown className="size-4" aria-hidden="true" /> Save as image
       </button>
-      <AnimatePresence>{open && <Dialog captureId={captureId} name={name} alt={alt} folders={folders} hasClick={hasClick} onClose={() => setOpen(false)} />}</AnimatePresence>
+      <AnimatePresence>{look && <SaveAsImageDialog captureId={captureId} look={look} {...rest} onClose={() => setLook(null)} />}</AnimatePresence>
     </>
   );
 }
 
-function Dialog({ captureId, name: initialName, alt: initialAlt, folders, hasClick, onClose }: { captureId: string; name: string; alt: string; folders: Folder[]; hasClick: boolean; onClose: () => void }) {
+export function SaveAsImageDialog({ captureId, look, name: initialName, alt: initialAlt, folders, hasClick, onClose }: { captureId: string; look: Look; name: string; alt: string; folders: Folder[]; hasClick: boolean; onClose: () => void }) {
   const [name, setName] = useState(initialName);
   const [alt, setAlt] = useState(initialAlt);
   const [folderId, setFolderId] = useState("");
@@ -37,11 +50,28 @@ function Dialog({ captureId, name: initialName, alt: initialAlt, folders, hasCli
   const [error, setError] = useState("");
   const [saved, setSaved] = useState<{ key: string; src: string; width: number; height: number } | null>(null);
   const id = useId();
+  // The picture itself, made the way the saved one will be.
+  const [preview, setPreview] = useState<string | null>(null);
+  const [noPreview, setNoPreview] = useState(false);
+  useEffect(() => {
+    let url = "";
+    const stop = new AbortController();
+    setPreview(null);
+    setNoPreview(false);
+    fetch(`/api/captures/${captureId}/image`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...look, showClick, preview: true }), signal: stop.signal })
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error("no preview"))))
+      .then((b) => setPreview((url = URL.createObjectURL(b))))
+      .catch(() => !stop.signal.aborted && setNoPreview(true));
+    return () => {
+      stop.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [captureId, look, showClick]);
 
   const save = async () => {
     setBusy(true);
     setError("");
-    const r = await fetch(`/api/captures/${captureId}/image`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, alt, folderId: folderId || null, showClick }) }).catch(() => null);
+    const r = await fetch(`/api/captures/${captureId}/image`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...look, name, alt, folderId: folderId || null, showClick }) }).catch(() => null);
     const body = r ? await r.json().catch(() => ({})) : {};
     setBusy(false);
     if (!r?.ok) return setError(body.error ?? "Couldn't save the image. Try again.");
@@ -70,7 +100,7 @@ function Dialog({ captureId, name: initialName, alt: initialAlt, folders, hasCli
   );
 
   return (
-    <Modal title="Save as image" onClose={onClose} busy={busy} footer={footer}>
+    <Modal title="Save as image" width={640} onClose={onClose} busy={busy} footer={footer}>
       {saved ? (
         <div className="space-y-3" role="status">
           <p className="flex items-center gap-2 text-sm font-semibold text-ink">
@@ -84,7 +114,17 @@ function Dialog({ captureId, name: initialName, alt: initialAlt, folders, hasCli
         </div>
       ) : (
         <div className="space-y-4">
-          <p className="text-[13px] text-ink-2">The screen as people see it now, with its edits, at high resolution.</p>
+          <div className="grid min-h-40 place-items-center overflow-hidden rounded-lg border border-line bg-canvas" aria-live="polite">
+            {preview ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={preview} alt="Preview of the image" className="block w-full" />
+            ) : (
+              <span className="flex items-center gap-2 px-4 text-[13px] text-ink-3">
+                {noPreview ? "No preview right now. You can still save the image." : <><Loader2 className="size-4 animate-spin" aria-hidden="true" /> Making a preview…</>}
+              </span>
+            )}
+          </div>
+          <p className="text-[13px] text-ink-2">Exactly what the screen shows now, saved at high resolution. To frame it differently, close this and scroll.{look.draft ? " Your unpublished changes are included." : ""}</p>
           <div>
             <label className="label" htmlFor={`${id}-name`}>
               Name

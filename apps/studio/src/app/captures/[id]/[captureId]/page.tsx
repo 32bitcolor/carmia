@@ -11,6 +11,7 @@ import { captureCourseStatus } from "@/lib/capture-course-updates";
 import { requireUser } from "@/lib/auth";
 import { pendingOf } from "@/lib/capture-recapture";
 import { prisma } from "@/lib/db";
+import { folderList } from "@/lib/image-folder-list";
 import { deleteCaptureAction } from "../../actions";
 
 export const metadata = { title: "Capture" };
@@ -28,12 +29,7 @@ export default async function CapturePage({ params }: { params: Promise<{ id: st
   // Server recapture: on for the organization, and this collection has its app chosen.
   const fromServer = user.role !== "VIEWER" && cap.kind === "web" && cap.collection.appConnection && (await serverRecaptureOn()) ? cap.collection.appConnection.name : null;
   // Image library folders as an indented list, for Save as image.
-  const all = user.role !== "VIEWER" ? await prisma.imageFolder.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, parentId: true } }) : [];
-  const folders: { id: string; label: string; depth: number }[] = [];
-  const walk = (parent: string | null, depth: number) => {
-    for (const f of all.filter((x) => x.parentId === parent)) (folders.push({ id: f.id, label: f.name, depth }), walk(f.id, depth + 1));
-  };
-  walk(null, 0);
+  const folders = user.role !== "VIEWER" ? await folderList() : [];
   const canEdit = user.role === "OWNER" || cap.createdById === user.id;
   const waiting = pendingOf(cap.recapture);
   // Courses that still show an older version of this screen (Save as image), for Update courses.
@@ -67,7 +63,7 @@ export default async function CapturePage({ params }: { params: Promise<{ id: st
           <div className="flex items-center gap-2">
             {nav(prev, "Previous screen", ChevronLeft)}
             {nav(next, "Next screen", ChevronRight)}
-            {user.role !== "VIEWER" && <SaveAsImage captureId={cap.id} name={`${cap.collection.name} – ${cap.name}`} alt={cap.title || cap.name} folders={folders} hasClick={!!(cap.click as { cf?: string } | null)?.cf} />}
+            {user.role !== "VIEWER" && <SaveAsImage captureId={cap.id} version={cap.version} name={`${cap.collection.name} – ${cap.name}`} alt={cap.title || cap.name} folders={folders} hasClick={!!(cap.click as { cf?: string } | null)?.cf} />}
             {user.role !== "VIEWER" && (
               <Link href={`/captures/${id}/capture?recapture=${cap.id}`} className="btn-ghost h-9 border border-line" title="Take this screen again, keeping its edits">
                 <RefreshCw className="size-4" aria-hidden="true" /> Recapture
@@ -100,7 +96,7 @@ export default async function CapturePage({ params }: { params: Promise<{ id: st
         )}
         {inCourses && <ScreenInCourses captureId={cap.id} status={inCourses} />}
         <div className="overflow-hidden rounded-xl border border-line shadow-sm">
-          <CaptureFrame capture={cap as unknown as CaptureView} title={`Captured screen: ${cap.name}`} showAnchor />
+          <CaptureFrame capture={cap as unknown as CaptureView} title={`Captured screen: ${cap.name}`} showAnchor framing={user.role !== "VIEWER" && cap.kind === "web"} />
         </div>
       </main>
     </AppShell>

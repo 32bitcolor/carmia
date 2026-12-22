@@ -39,12 +39,14 @@ export interface CaptureSnapshot {
   image: string;
   /** What's visible: data-cf id, kind (tag or role), text, box [x, y, w, h] in viewport pixels. */
   outline: { cf: string; kind: string; text: string; box: [number, number, number, number] }[];
+  /** Where everything is scrolled to in the image. */
+  view?: { cf: string; x: number; y: number }[];
   /** The outlined (clicked) element's box, when asked to mark one. */
   marked: [number, number, number, number] | null;
 }
 
 /** A Carmia Capture screen as the person saw it (inlined document → renderer, no network). */
-export async function snapshotCapture(input: { html: string; viewport: { width: number; height: number }; scroll: unknown; mark?: string | null; /** A lossless PNG (else JPEG). */ png?: boolean; /** Pixel density, 1–2. */ scale?: number }): Promise<CaptureSnapshot> {
+export async function snapshotCapture(input: { html: string; viewport: { width: number; height: number }; scroll: unknown; /** An element to scroll into view first (data-cf id). */ show?: string | null; mark?: string | null; /** A lossless PNG (else JPEG). */ png?: boolean; /** Pixel density, 1–2. */ scale?: number }): Promise<CaptureSnapshot> {
   const r = await fetch(`${RENDERER_URL}/snapshot`, {
     method: "POST",
     headers: { "content-type": "application/json", "x-internal-secret": process.env.INTERNAL_SECRET ?? "" },

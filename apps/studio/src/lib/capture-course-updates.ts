@@ -1,7 +1,8 @@
 import "server-only";
 import type { SessionUser } from "./auth";
 import { audit } from "./audit";
-import { saveCaptureAsImage } from "./capture-image";
+import { saveCaptureAsImage, type View } from "./capture-image";
+import { captureHtml } from "./web-captures";
 import { replaceImageInDoc } from "./capture-refresh";
 import { prisma } from "./db";
 import { findImageUsage } from "./image-usage";
@@ -73,6 +74,23 @@ export interface CaptureCourseUpdateResult {
 }
 
 /**
+ * An image's view (where the screen was scrolled to) on a newer version, so the update frames the same thing. A
+ * recapture numbers its elements afresh: each scrolled one is found again on the new page, as edits are. One that
+ * isn't there any more is left at its start.
+ */
+export async function viewOnVersion(captureId: string, view: View | null, from: number | null, to: number): Promise<View | undefined> {
+  if (!view) return undefined;
+  if (!view.length || !from || from === to) return view;
+  // Edits keep every element's id; only a recapture (or going back past one) changes them.
+  if (!(await prisma.webCaptureVersion.count({ where: { captureId, n: { gt: from, lte: to }, source: { in: ["recapture", "restore"] } } }))) return view;
+  const [before, after] = await Promise.all([captureHtml(captureId, from), captureHtml(captureId, to)]);
+  if (!before || !after) return view;
+  const { reanchorOps } = await import("@carmia/capture/server");
+  const { map } = reanchorOps(before, after, [], { also: view.map((s) => s.cf) });
+  return view.flatMap((s) => (map[s.cf] ? [{ ...s, cf: map[s.cf]! }] : []));
+}
+
+/**
  * Bring every course that uses an older version of the screen up to date. Each changed course gets a pending
  * image update (review, then sign off) and its owner is told. Courses the person can't edit are skipped.
  */
@@ -85,9 +103,9 @@ export async function updateCaptureCourses(user: SessionUser, captureId: string)
   const skipped = new Map<string, { id: string; title: string }>();
   let images = 0;
   for (const img of status.outdated) {
-    const old = await prisma.asset.findUnique({ where: { key: img.key }, select: { name: true, alt: true, folderId: true, captureClick: true } });
+    const old = await prisma.asset.findUnique({ where: { key: img.key }, select: { name: true, alt: true, folderId: true, captureClick: true, captureView: true, captureVersion: true } });
     if (!old) continue;
-    const fresh = await saveCaptureAsImage(user, captureId, { name: old.name.replace(/\.webp$/i, ""), alt: old.alt, folderId: old.folderId, showClick: old.captureClick });
+    const fresh = await saveCaptureAsImage(user, captureId, { name: old.name.replace(/\.webp$/i, ""), alt: old.alt, folderId: old.folderId, showClick: old.captureClick, view: await viewOnVersion(captureId, old.captureView as View | null, old.captureVersion, status.version) });
     images++;
     const from = new Set([`/assets/${img.key}`]);
     for (const c of img.courses) {

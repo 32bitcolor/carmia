@@ -322,6 +322,8 @@ model Asset {
   captureVersion Int?
   /// Saved with the clicked element outlined (kept when the image is updated to a newer version).
   captureClick   Boolean     @default(false)
+  /// The view it was saved with: where the screen was scrolled to ([{ cf, x, y }]). Null: as captured.
+  captureView    Json?
 
   @@index([folderId])
   @@index([orgId])
