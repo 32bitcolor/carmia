@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, ImageDown, Loader2 } from "lucide-react";
+import { Brush, CheckCircle2, ImageDown, Loader2 } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
@@ -84,8 +84,11 @@ export function SaveAsImageDialog({ captureId, look, name: initialName, alt: ini
       <button type="button" className="btn-ghost h-9 border border-line" onClick={onClose}>
         Close
       </button>
-      <Link href={libraryHref} className="btn-primary h-9">
+      <Link href={libraryHref} className="btn-ghost h-9 border border-line">
         Open in image library
+      </Link>
+      <Link href={`/images/edit/${saved.key}`} className="btn-primary h-9">
+        <Brush className="size-4" aria-hidden="true" /> Add arrows and callouts
       </Link>
     </>
   ) : (

@@ -4,6 +4,7 @@ import { audit } from "./audit";
 import { saveCaptureAsImage, type View } from "./capture-image";
 import { captureHtml } from "./web-captures";
 import { replaceImageInDoc } from "./capture-refresh";
+import { carryMarkup } from "./image-edit";
 import { prisma } from "./db";
 import { findImageUsage } from "./image-usage";
 import { withLiveDoc } from "./live-docs";
@@ -103,9 +104,11 @@ export async function updateCaptureCourses(user: SessionUser, captureId: string)
   const skipped = new Map<string, { id: string; title: string }>();
   let images = 0;
   for (const img of status.outdated) {
-    const old = await prisma.asset.findUnique({ where: { key: img.key }, select: { name: true, alt: true, folderId: true, captureClick: true, captureView: true, captureVersion: true } });
+    const old = await prisma.asset.findUnique({ where: { key: img.key }, select: { name: true, alt: true, folderId: true, captureClick: true, captureView: true, captureVersion: true, markup: true } });
     if (!old) continue;
-    const fresh = await saveCaptureAsImage(user, captureId, { name: old.name.replace(/\.webp$/i, ""), alt: old.alt, folderId: old.folderId, showClick: old.captureClick, view: await viewOnVersion(captureId, old.captureView as View | null, old.captureVersion, status.version) });
+    const plain = await saveCaptureAsImage(user, captureId, { name: old.name.replace(/\.webp$/i, ""), alt: old.alt, folderId: old.folderId, showClick: old.captureClick, view: await viewOnVersion(captureId, old.captureView as View | null, old.captureVersion, status.version) });
+    // Arrows, callouts and the rest go onto the new picture.
+    const fresh = old.markup ? await carryMarkup(user.id, old, plain) : plain;
     images++;
     const from = new Set([`/assets/${img.key}`]);
     for (const c of img.courses) {

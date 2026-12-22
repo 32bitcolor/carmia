@@ -7,7 +7,7 @@
 /** @param {() => Promise<import("playwright-core").Browser>} getBrowser */
 /** show: a data-cf id to scroll into view first. Returns `view`: where everything ended up scrolled to.
  * png + scale (1–2): a lossless, high-density image (Save as image); otherwise a JPEG for an assistant to look at. */
-export async function snapshot(getBrowser, { html, viewport, scroll = [], show = null, mark = null, png = false, scale = 1 }) {
+export async function snapshot(getBrowser, { html, viewport, scroll = [], show = null, mark = null, png = false, scale = 1, transparent = false }) {
   const width = Math.max(320, Math.min(2560, Math.round(viewport?.width ?? 1280)));
   const height = Math.max(240, Math.min(2560, Math.round(viewport?.height ?? 800)));
   const ctx = await (await getBrowser()).newContext({ viewport: { width, height }, deviceScaleFactor: Math.max(1, Math.min(2, Number(scale) || 1)), reducedMotion: "reduce", serviceWorkers: "block" });
@@ -106,7 +106,7 @@ export async function snapshot(getBrowser, { html, viewport, scroll = [], show =
         return { outline, marked, view, title: document.title };
       },
       { scroll, show, mark },
-    ).then(async (info) => ({ ...info, image: await page.screenshot(png ? { type: "png" } : { type: "jpeg", quality: 75 }) }));
+    ).then(async (info) => ({ ...info, image: await page.screenshot(png ? { type: "png", omitBackground: !!transparent } : { type: "jpeg", quality: 75 }) }));
   } finally {
     await ctx.close();
   }

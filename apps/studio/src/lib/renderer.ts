@@ -46,7 +46,7 @@ export interface CaptureSnapshot {
 }
 
 /** A Carmia Capture screen as the person saw it (inlined document → renderer, no network). */
-export async function snapshotCapture(input: { html: string; viewport: { width: number; height: number }; scroll: unknown; /** An element to scroll into view first (data-cf id). */ show?: string | null; mark?: string | null; /** A lossless PNG (else JPEG). */ png?: boolean; /** Pixel density, 1–2. */ scale?: number }): Promise<CaptureSnapshot> {
+export async function snapshotCapture(input: { html: string; viewport: { width: number; height: number }; scroll: unknown; /** An element to scroll into view first (data-cf id). */ show?: string | null; mark?: string | null; /** A lossless PNG (else JPEG). */ png?: boolean; /** Pixel density, 1–2. */ scale?: number; /** Keep see-through parts see-through (PNG). */ transparent?: boolean }): Promise<CaptureSnapshot> {
   const r = await fetch(`${RENDERER_URL}/snapshot`, {
     method: "POST",
     headers: { "content-type": "application/json", "x-internal-secret": process.env.INTERNAL_SECRET ?? "" },

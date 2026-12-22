@@ -958,8 +958,8 @@ function TopBar({
           )}
         </div>
         <div className="relative">
-          <button ref={swapBtn} type="button" className="btn-ghost h-8 gap-1 px-2.5 max-xl:px-2" aria-haspopup="menu" aria-expanded={menu === "swap"} onClick={() => setMenu(menu === "swap" ? null : "swap")} aria-label="Swap capture" title="Swap capture">
-            <ArrowLeftRight size={15} aria-hidden="true" /> <span className="max-xl:hidden">Swap capture</span> <ChevronDown size={14} aria-hidden="true" />
+          <button ref={swapBtn} type="button" className="btn-ghost h-8 gap-1 px-2.5 max-2xl:px-2" aria-haspopup="menu" aria-expanded={menu === "swap"} onClick={() => setMenu(menu === "swap" ? null : "swap")} aria-label="Swap capture" title="Swap capture">
+            <ArrowLeftRight size={15} aria-hidden="true" /> <span className="whitespace-nowrap max-2xl:hidden">Swap capture</span> <ChevronDown size={14} aria-hidden="true" />
           </button>
           {menu === "swap" && (
             <div ref={swapRef} role="menu" aria-label="Swap capture" className={`absolute top-10 right-0 w-60 ${menuBox}`}>
@@ -969,11 +969,11 @@ function TopBar({
             </div>
           )}
         </div>
-        <button type="button" className="btn-ghost h-8 px-2.5 max-xl:px-2" aria-pressed={versionsOpen} onClick={onVersions} aria-label="View changes" title="View changes: versions of this capture">
-          <History size={15} aria-hidden="true" /> <span className="max-xl:hidden">View changes</span>
+        <button type="button" className="btn-ghost h-8 px-2.5 max-2xl:px-2" aria-pressed={versionsOpen} onClick={onVersions} aria-label="View changes" title="View changes: versions of this capture">
+          <History size={15} aria-hidden="true" /> <span className="whitespace-nowrap max-2xl:hidden">View changes</span>
         </button>
-        <button type="button" className="btn-ghost h-8 px-2.5 max-xl:px-2" disabled={!canSaveImage} onClick={onSaveImage} aria-label="Save as image" title="Save exactly what the capture shows now to the image library">
-          <ImageDown size={15} aria-hidden="true" /> <span className="max-xl:hidden">Save as image</span>
+        <button type="button" className="btn-ghost h-8 px-2.5 max-2xl:px-2" disabled={!canSaveImage} onClick={onSaveImage} aria-label="Save as image" title="Save exactly what the capture shows now to the image library">
+          <ImageDown size={15} aria-hidden="true" /> <span className="whitespace-nowrap max-2xl:hidden">Save as image</span>
         </button>
         <span className="mx-1 h-6 w-px bg-line" aria-hidden="true" />
         <button type="button" className="btn-ghost h-8 border border-line px-3 max-lg:px-2" disabled={!edits || !!busy} onClick={onDiscard}>
@@ -982,8 +982,8 @@ function TopBar({
         </button>
         <button type="button" className="btn-primary h-8 px-3" disabled={!edits || !!busy} onClick={onPublish}>
           {busy === "publish" ? <Loader2 size={14} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
-          <span className="max-xl:hidden">Publish changes</span>
-          <span className="xl:hidden">Publish</span>
+          <span className="whitespace-nowrap max-2xl:hidden">Publish changes</span>
+          <span className="2xl:hidden">Publish</span>
           {edits > 0 && <span className="rounded-full bg-white/20 px-1.5 text-[11.5px]">{edits}</span>}
         </button>
       </div>

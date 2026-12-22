@@ -324,6 +324,9 @@ model Asset {
   captureClick   Boolean     @default(false)
   /// The view it was saved with: where the screen was scrolled to ([{ cf, x, y }]). Null: as captured.
   captureView    Json?
+  /// Made with the image editor: what's drawn on it (lib/image-markup.ts), and the picture it's drawn on, untouched.
+  markup         Json?
+  markupBase     String?
 
   @@index([folderId])
   @@index([orgId])

@@ -33,6 +33,8 @@ In a course, **Library** in an image field opens the library with the same searc
 
 AI assistants can do the same: `list_images` (with folder, label, stale, used and age filters), `list_image_folders` and `organize_images` (folders, labels, alt text, archive).
 
+To add arrows, callouts, step numbers or a crop to an image, open it and choose **Edit image**. See [Edit an image](/help/image-editor).
+
 ## Video
 
 The video block plays either an uploaded file (MP4 or WebM, up to 1 GB; files over 95 MB are sent in parts) or a YouTube or Vimeo link (privacy-enhanced embed).

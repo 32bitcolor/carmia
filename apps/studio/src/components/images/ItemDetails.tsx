@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, ArchiveRestore, Copy, ExternalLink, History, Loader2, Pencil, Trash2, X } from "lucide-react";
+import { Archive, ArchiveRestore, Brush, Copy, ExternalLink, History, Loader2, Pencil, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { imageUsageAction } from "@/app/capture-actions";
@@ -196,6 +196,11 @@ export function ItemDetails({
             <a className="btn-ghost h-8 px-2.5 text-[12.5px]" href={item.src} target="_blank" rel="noopener">
               <ExternalLink size={13} /> Open
             </a>
+            {canEdit && !shot && !item.archived && (
+              <Link className="btn-primary h-8 px-3 text-[12.5px]" href={`/images/edit/${item.src.replace("/assets/", "")}`}>
+                <Brush size={13} aria-hidden="true" /> Edit image
+              </Link>
+            )}
           </div>
           {shot && recipe && canEdit && (
             <div className="flex flex-wrap gap-1">

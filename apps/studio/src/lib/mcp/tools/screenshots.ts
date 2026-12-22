@@ -169,6 +169,67 @@ export function registerScreenshotTools({ user, tool }: ToolContext) {
   );
 
   tool(
+    "annotate_image",
+    {
+      title: "Annotate an image: arrows, callouts, steps, blur, crop",
+      description:
+        "Draw on an image in the library, as the image editor does, in the brand kit's colors and font. Positions are the original picture's pixels, from the top left; look at the image first, and for a captured screen use view_capture's element boxes (a saved capture is usually 2 pixels per captured pixel: compare its width). Marks: arrow and line (x1,y1 tail → x2,y2 point), rect, ellipse, highlight, spotlight (dims everything else), blur (softens; for private details use redact, which covers completely), text and callout (x,y,w; the height follows the words; a callout points at tx,ty), step (a numbered circle centered on x,y). Leave color out for the brand's main color. It makes a new image (mode copy) or takes the old one's place, also in the courses that use it, where each course's owner reviews it (replace). The marks stay editable for people, and calling this again on the result replaces its marks. Look at the result before using it.",
+      inputSchema: {
+        image: z.string().describe("Its address (/assets/…) or id (i:…)"),
+        marks: z
+          .array(
+            z.object({
+              type: z.enum(["arrow", "line", "rect", "ellipse", "highlight", "spotlight", "blur", "redact", "text", "callout", "step"]),
+              x: z.number().optional(), y: z.number().optional(), w: z.number().optional(), h: z.number().optional(),
+              x1: z.number().optional(), y1: z.number().optional(), x2: z.number().optional(), y2: z.number().optional(),
+              tx: z.number().optional(), ty: z.number().optional(),
+              text: z.string().max(2000).optional(),
+              n: z.number().int().min(1).max(999).optional().describe("step: its number (default: 1, 2, 3… in order)"),
+              color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+              size: z.number().optional().describe("text, callout: letter height; step: circle width (px)"),
+              width: z.number().optional().describe("Line thickness (px)"),
+              fill: z.boolean().optional(),
+            }),
+          )
+          .max(100),
+        crop: z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() }).optional(),
+        brand_kit_id: z.string().optional().describe("Default: the organization's default kit"),
+        mode: z.enum(["copy", "replace"]).default("copy"),
+        name: z.string().max(180).optional(),
+      },
+    },
+    async (a: { image: string; marks: Record<string, unknown>[]; crop?: { x: number; y: number; w: number; h: number }; brand_kit_id?: string; mode: "copy" | "replace"; name?: string }) => {
+      if (user.role === "VIEWER") return fail("Viewers can't edit images.");
+      const { ImageEditError, loadImageEdit, saveImageEdit } = await import("../../image-edit");
+      const { Markup, unit } = await import("../../image-markup");
+      try {
+        const cur = await loadImageEdit(a.image.replace(/^i:/, "").replace(/^.*\/assets\//, ""));
+        const kit = a.brand_kit_id ? cur.kits.find((k) => k.id === a.brand_kit_id) : (cur.kits.find((k) => k.isDefault) ?? cur.kits[0]);
+        if (a.brand_kit_id && !kit) return fail("There's no brand kit with that id. Use list_brand_kits.");
+        const u = unit(cur.markup);
+        let step = 0;
+        const shapes = a.marks.map((m, i) => ({
+          ...(m.type === "text" || m.type === "callout" ? { size: 22 * u, w: 300 * u } : m.type === "step" ? { size: 40 * u, n: ++step } : { width: 5 * u }),
+          color: m.type === "redact" ? "#111827" : m.type === "highlight" ? "#fde047" : (kit?.colors[0] ?? "#e11d48"),
+          ...(m.type === "blur" && { amount: 9 * u }),
+          ...Object.fromEntries(Object.entries(m).filter(([, v]) => v !== undefined)),
+          id: `a${i}`,
+        }));
+        const parsed = Markup.safeParse({ ...cur.markup, crop: a.crop ?? null, font: kit?.font ?? null, kitId: kit?.id ?? null, shapes });
+        if (!parsed.success) {
+          const p = parsed.error.issues[0]!;
+          return fail(`Mark ${Number(p.path[1] ?? 0) + 1} (${String(a.marks[Number(p.path[1] ?? 0)]?.type ?? "?")}): ${String(p.path[2] ?? "")} ${p.message}. The picture is ${cur.markup.width}×${cur.markup.height} px.`);
+        }
+        const r = await saveImageEdit(user, cur.key, parsed.data, { mode: a.mode, name: a.name });
+        return ok({ src: r.src, name: r.name, width: r.width, height: r.height, courses_updated: r.courses || undefined, courses_skipped: r.skipped || undefined, editor_url: `${PUBLIC_URL}/images/edit/${r.key}` }, `Saved "${r.name}" (${r.width}×${r.height}). Look at it before using it.`);
+      } catch (e) {
+        if (e instanceof ImageEditError) return fail(e.message);
+        throw e;
+      }
+    },
+  );
+
+  tool(
     "organize_images",
     {
       title: "Organize images: folders, labels, alt text, archive",
