@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { steady } from "./steady.ts";
 
 // Course design settings (Rise's Theme panel): cover layouts and author, navigation types,
 // course search, learner-marked completion, lesson header styles and lesson buttons.
@@ -31,6 +32,7 @@ async function axe(page: Page, label: string) {
     return els.length > 0 && els.every((e) => getComputedStyle(e).opacity === "1");
   }, null, { timeout: 10_000 });
   await page.waitForTimeout(200);
+  await steady(page);
   const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   expect.soft(r.violations.map((v) => `${label}: ${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 }
@@ -68,9 +70,19 @@ test("no cover page: the course opens on the first lesson", async ({ page }) => 
 
 test("compact navigation and course search (keyboard)", async ({ page }) => {
   await open(page, { navigation: { ...golden.navigation, type: "compact" } }, "#/lesson/l1");
-  await expect(page.locator(".cf-sidebar")).not.toBeInViewport();
-  await page.getByRole("button", { name: /Open course menu/ }).click();
-  await expect(page.locator(".cf-sidebar")).toBeInViewport();
+  // Closed, it's gone for everyone: not seen, not in Tab order, not read out.
+  const menu = page.locator(".cf-sidebar");
+  await expect(menu).toBeHidden();
+  const opener = page.getByRole("button", { name: /Open course menu/ });
+  await opener.focus();
+  await page.keyboard.press("Enter");
+  await expect(menu).toBeVisible();
+  await expect(page.getByRole("button", { name: "Close course menu" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(opener).toBeFocused();
+  await opener.click();
+  await expect(menu).toBeVisible();
   await axe(page, "compact menu open");
   await page.getByRole("button", { name: "Search course" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Search course" });
@@ -141,5 +153,5 @@ test("navigation none hides the menu; top bar shows at desktop widths", async ({
   await expect(page.locator(".cf-sidebar")).toHaveCount(0);
   await open(page, { navigation: { ...golden.navigation, type: "topbar" } }, "#/lesson/l1");
   await expect(page.locator(".cf-topbar")).toBeVisible();
-  await expect(page.locator(".cf-sidebar")).not.toBeInViewport();
+  await expect(page.locator(".cf-sidebar")).toBeHidden();
 });

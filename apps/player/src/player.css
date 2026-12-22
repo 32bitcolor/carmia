@@ -182,10 +182,11 @@ body { background: #000; }
   border-inline-end: 1px solid var(--cf-border);
   transition: transform var(--cf-dur) var(--cf-ease);
 }
-.cf-shell[data-nav="closed"] .cf-sidebar { transform: translateX(calc(-100% * var(--cf-dir))); }
+/* A closed menu is gone for the keyboard and screen readers too, not just out of sight: hidden once it has slid away. */
+.cf-shell[data-nav="closed"] .cf-sidebar { transform: translateX(calc(-100% * var(--cf-dir))); visibility: hidden; transition: transform var(--cf-dur) var(--cf-ease), visibility 0s var(--cf-dur); }
 @media (max-width: 1023px) {
-  .cf-sidebar { transform: translateX(calc(-100% * var(--cf-dir))); box-shadow: var(--cf-shadow-3); }
-  .cf-shell .cf-sidebar[data-open] { transform: none; }
+  .cf-sidebar { transform: translateX(calc(-100% * var(--cf-dir))); visibility: hidden; transition: transform var(--cf-dur) var(--cf-ease), visibility 0s var(--cf-dur); box-shadow: var(--cf-shadow-3); }
+  .cf-shell .cf-sidebar[data-open] { transform: none; visibility: visible; transition: transform var(--cf-dur) var(--cf-ease); }
 }
 .cf-scrim {
   position: fixed;
@@ -501,8 +502,8 @@ html:has(.cf-print), body:has(.cf-print) { background: #fff; }
 /* ------------------------------------------- navigation types (not sidebar) */
 
 /* topbar, overlay and compact: the lesson list is a menu you open, at every width. */
-.cf-shell:not([data-navtype="sidebar"]) .cf-sidebar { transform: translateX(calc(-100% * var(--cf-dir))); box-shadow: var(--cf-shadow-3); }
-.cf-shell:not([data-navtype="sidebar"]) .cf-sidebar[data-open] { transform: none; }
+.cf-shell:not([data-navtype="sidebar"]) .cf-sidebar { transform: translateX(calc(-100% * var(--cf-dir))); visibility: hidden; transition: transform var(--cf-dur) var(--cf-ease), visibility 0s var(--cf-dur); box-shadow: var(--cf-shadow-3); }
+.cf-shell:not([data-navtype="sidebar"]) .cf-sidebar[data-open] { transform: none; visibility: visible; transition: transform var(--cf-dur) var(--cf-ease); }
 .cf-shell:not([data-navtype="sidebar"]) .cf-scrim[data-open] { opacity: 1; pointer-events: auto; }
 .cf-shell:not([data-navtype="sidebar"]) .cf-sidebar__close { display: grid; }
 .cf-shell:not([data-navtype="sidebar"]) .cf-sidebar__collapse { display: none; }
@@ -526,9 +527,9 @@ html:has(.cf-print), body:has(.cf-print) { background: #fff; }
   transform: translateY(12px);
   opacity: 0;
   pointer-events: none;
-  transition: transform var(--cf-dur) var(--cf-ease), opacity var(--cf-dur);
+  transition: transform var(--cf-dur) var(--cf-ease), opacity var(--cf-dur), visibility 0s var(--cf-dur);
 }
-.cf-shell[data-navtype="compact"] .cf-sidebar[data-open] { transform: none; opacity: 1; pointer-events: auto; }
+.cf-shell[data-navtype="compact"] .cf-sidebar[data-open] { transform: none; opacity: 1; pointer-events: auto; transition: transform var(--cf-dur) var(--cf-ease), opacity var(--cf-dur); }
 .cf-compactnav {
   position: fixed;
   inset-inline-start: 16px;

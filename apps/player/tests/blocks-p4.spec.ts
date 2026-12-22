@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { steady } from "./steady.ts";
 
 // Phase 4 Tier-1 blocks: every one is AA in light and dark, and every interaction works by keyboard.
 const fixture = JSON.parse(readFileSync(new URL("./fixtures/blocks-p4.json", import.meta.url), "utf8"));
@@ -29,6 +30,7 @@ for (const dark of [false, true])
       await open(page, lesson, dark);
       if (dark) await expect(page.locator(".cf-app")).toHaveAttribute("data-mode", "dark");
       // Embedded third-party pages and the author's sandboxed code aren't ours to audit.
+      await steady(page);
       const r = await new AxeBuilder({ page }).withTags(TAGS).exclude(".cf-embed__frame iframe").exclude(".cf-codeblock iframe").analyze();
       expect(r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
     });

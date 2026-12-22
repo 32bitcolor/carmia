@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { steady } from "./steady.ts";
 
 // Rise-parity features (Dec 2026): survey, subheadings, timeline dates, flashcard sides, marker icons
 // and media, custom accent colors on buttons/dividers/notes, lesson links, progress style.
@@ -89,6 +90,7 @@ async function axe(page: Page) {
       { timeout: 10_000 },
     )
     .toBe(true);
+  await steady(page);
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
   return r.violations.map((v) => `${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ") + " " + n.html.slice(0, 160) + " " + (n.any[0]?.message ?? "").slice(0, 60)).join(" | ")}`);
 }

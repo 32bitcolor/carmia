@@ -622,10 +622,42 @@ function Sidebar(p: SidebarProps) {
   const pct = progressOf(course, done);
   const firstLocked = course.navigation.restricted ? course.lessons.findIndex((l) => !done.includes(l.id)) + 1 : Infinity;
   const menuImage = course.navigation.type === "overlay" ? course.navigation.overlayImage : undefined;
+  // Opened as a menu: the keyboard goes into it (it can sit far from its button in Tab order), Escape closes it, and
+  // the keyboard comes back to the button. Choosing a lesson moves on instead: focus isn't dragged back.
+  const nav = useRef<HTMLElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const { open, onClose } = p;
+  useEffect(() => {
+    if (!open) {
+      const back = opener.current;
+      opener.current = null;
+      if (back?.isConnected && (nav.current?.contains(document.activeElement) || document.activeElement === document.body)) back.focus();
+      return;
+    }
+    opener.current = document.activeElement as HTMLElement | null;
+    // Once it's on screen: a hidden button can't take the keyboard, and browsers differ on when it stops being one.
+    let tries = 0;
+    let raf = 0;
+    const enter = () => {
+      const close = nav.current?.querySelector<HTMLElement>(".cf-sidebar__close");
+      close?.focus({ preventScroll: true });
+      if (close && document.activeElement !== close && tries++ < 60) raf = requestAnimationFrame(enter);
+    };
+    enter();
+    // (The language list in the menu closes first, on its own Escape.)
+    const key = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && !nav.current?.querySelector('[aria-expanded="true"]') && onClose();
+    addEventListener("keydown", key);
+    return () => {
+      cancelAnimationFrame(raf);
+      removeEventListener("keydown", key);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
   return (
     <>
       <div className="cf-scrim" data-open={p.open || undefined} onClick={p.onClose} aria-hidden />
       <nav
+        ref={nav}
         className="cf-sidebar"
         data-open={p.open || undefined}
         aria-label={t("courseMenu")}
