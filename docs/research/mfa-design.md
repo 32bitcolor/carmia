@@ -1,6 +1,6 @@
 # Two-factor sign-in (2.4.0): design
 
-**Status:** proposed 2026-12-22. Open decisions are at the end.
+**Status:** agreed 2026-12-22, not built yet.
 
 People who sign in with a password can add a second step: a code from an authenticator app, or a passkey or
 security key. It's optional for each person, and an owner can require it. Single sign-on is unchanged: the
@@ -119,10 +119,9 @@ Each step ships to test on its own. Nobody sees a change until they add a second
 - **By hand before release:** a real passkey on an iPhone and a Mac, a security key if there's one, and an
   authenticator app on a phone.
 
-## Decisions
+## Decided (2026-12-22)
 
-1. **Passkeys in 2.4.0,** or authenticator app only? Recommended: both. Passkeys resist phishing, codes don't.
-2. **When required, pause the AI and Capture tokens** of people who haven't set it up? Recommended: yes. Otherwise a
-   token is a way round the rule.
-3. **When an owner turns it on,** does it apply at the next click, or after a grace period? Recommended: at once.
-   Set-up takes a minute, and a grace period is a setting reviewers would question.
+1. **Methods:** authenticator app codes and passkeys, both in 2.4.0. Passkeys resist phishing, codes don't.
+2. **When required, AI and Capture tokens** of people who haven't set it up are paused. Otherwise a token is a way
+   round the rule.
+3. **Timing:** a requirement applies at the next click, with no grace period.
