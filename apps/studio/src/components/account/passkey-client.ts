@@ -1,5 +1,11 @@
 import { WebAuthnError } from "@simplewebauthn/browser";
 
+/**
+ * A server action that sends the browser to another page (signed in, say) arrives here as an error. It isn't one:
+ * the page is already on its way.
+ */
+export const isMovingOn = (e: unknown) => String((e as { digest?: unknown } | null)?.digest ?? "").startsWith("NEXT_REDIRECT");
+
 /** Why the browser didn't use or make a passkey, in words that help. Null: the person closed the prompt. */
 export function passkeyProblem(e: unknown): string | null {
   const name = e instanceof Error ? e.name : "";

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { askConfirmAction, confirmAppAction, finishPasskeyAction, newRecoveryCodesAction, removeStepAction, renamePasskeyAction, startAppAction, startPasskeyAction, turnOffAction, type AppKey, type Who } from "@/app/settings/account/two-factor-actions";
 import { copyText } from "@/components/CopyButton";
-import { passkeyProblem } from "./passkey-client";
+import { isMovingOn, passkeyProblem } from "./passkey-client";
 
 export type PasskeyRow = { id: string; name: string; since: string; used: string | null };
 type Task = { do: "app" } | { do: "passkey" } | { do: "codes" } | { do: "off" } | { do: "remove-app" } | { do: "remove-passkey"; id: string; name: string };
@@ -34,7 +34,7 @@ export function TwoFactor({ on, app, passkeys, passkeysWork, recoveryLeft, devic
   function run<T extends object>(action: () => Promise<T | { error: string } | null>, then: (r: T) => void) {
     setError(null);
     start(async () => {
-      const r = await action().catch(() => ({ error: "Something went wrong. Check your connection and try again." }));
+      const r = await action().catch((e) => (isMovingOn(e) ? null : { error: "Something went wrong. Check your connection and try again." }));
       if (!r) return;
       if ("error" in r) setError(r.error as string);
       else then(r as T);

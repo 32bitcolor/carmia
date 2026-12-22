@@ -102,9 +102,19 @@ try {
   // Keep what the browser sends, to try it again below.
   let sent = null;
   a.page.on("request", (r) => r.method() === "POST" && /login\/verify/.test(r.url()) && (r.postData() ?? "").includes("authenticatorData") && (sent = { headers: r.headers(), body: r.postData() }));
-  await a.page.getByRole("button", { name: "Use your passkey" }).click();
+  // Every error the page shows on the way in, however briefly.
+  await a.page.evaluate(() => {
+    sessionStorage.setItem("said", "");
+    new MutationObserver(() => {
+      const t = document.querySelector('p[role="alert"]')?.textContent;
+      if (t) sessionStorage.setItem("said", t);
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  await a.page.getByRole("button", { name: /passkey/ }).click();
   await a.page.waitForURL(`${base}/`);
   check(await inside(a.page), "the passkey signs in");
+  const said = await a.page.evaluate(() => sessionStorage.getItem("said"));
+  check(!said, `and no error flashes by on the way${said ? ` (“${said}”)` : ""}`);
   check((await db.query('SELECT 1 FROM "Session" WHERE "userId"=$1 AND "mfaAt" IS NOT NULL AND "revokedAt" IS NULL', [pat.id])).rowCount >= 1, "and the session remembers it");
 
   /* The same answer again, in another half-finished sign-in. */

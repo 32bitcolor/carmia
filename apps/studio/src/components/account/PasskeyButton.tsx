@@ -5,7 +5,7 @@ import { KeyRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askPasskeyAction, verifyPasskeyAction } from "@/app/login/verify/actions";
-import { passkeyProblem } from "./passkey-client";
+import { isMovingOn, passkeyProblem } from "./passkey-client";
 
 /** The second step of a sign-in, with a passkey. */
 export function PasskeyButton() {
@@ -22,15 +22,16 @@ export function PasskeyButton() {
       try {
         answer = await startAuthentication({ optionsJSON: options });
       } catch (e) {
-        return setSaid(passkeyProblem(e) ?? "No passkey was used. Try again when you're ready.");
+        setSaid(passkeyProblem(e) ?? "No passkey was used. Try again when you're ready.");
+        return setBusy(false);
       }
       const r = await verifyPasskeyAction(answer);
       if (r?.error) setSaid(r.error);
-    } catch {
+    } catch (e) {
+      if (isMovingOn(e)) return; // signed in: the button stays busy until the next page is here
       setSaid("Something went wrong. Check your connection and try again.");
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   };
   return (
     <div className="space-y-4">
