@@ -18,3 +18,5 @@ overrides:
   hono: "^4.13.16"
   "@hono/node-server": "^2.1.6"
   effect: "^3.22.1"
+  # Prisma's tooling pulls in mysql2 (unused: Carmia runs on PostgreSQL); GHSA-f763-mv98-7rv9 is fixed in 3.24.7.
+  mysql2: "^3.24.7"
