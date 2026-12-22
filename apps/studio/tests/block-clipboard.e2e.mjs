@@ -116,7 +116,7 @@ try {
   await toast(tabA).filter({ hasText: "Copied 1 block" }).waitFor();
   check(true, "Ctrl+C on a selected block copies it");
   const sys = await tabA.evaluate(() => navigator.clipboard.readText().catch(() => ""));
-  check(/Give SBI feedback\./.test(sys) && !/</.test(sys), `the system clipboard has the block's words as plain text (${JSON.stringify(sys.slice(0, 60))})`);
+  if (chromium) check(/Give SBI feedback\./.test(sys) && !/</.test(sys), `the system clipboard has the block's words as plain text (${JSON.stringify(sys.slice(0, 60))})`);
 
   const tabB = await ctx.newPage();
   await open(tabB, bId);

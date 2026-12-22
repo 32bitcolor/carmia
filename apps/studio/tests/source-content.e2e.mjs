@@ -85,6 +85,16 @@ const long = await call("add_source_content", { course_id: course.id, name: "Not
 const p1 = await call("get_source_content", { course_id: course.id, source_id: long.id, max_chars: 1000 });
 const p3 = await call("get_source_content", { course_id: course.id, source_id: long.id, max_chars: 1000, offset: 2000 });
 check(p1.text.length === 1000 && p1.next_offset === 1000 && p3.text.endsWith("END") && p3.next_offset === null, "long text comes a slice at a time");
+// A course that keeps some of what a procedure requires, changes a deadline and drops a duty.
+const sop = "1. Reporting\n1.1 Staff must report every lost device to security@acme.example within 24 hours.\n1.2 Never share your password with anyone, including IT.\n1.3 Managers must tell the privacy officer about any lost customer data within three days.\nOur office opened in 1998.";
+const sopSrc = await call("add_source_content", { course_id: other.id, name: "Lost devices procedure", text: sop });
+await call("add_blocks", { course_id: other.id, lesson_id: (await call("get_course", { course_id: other.id, detail: "outline" })).lessons[0].id, blocks: [{ type: "text", content: { heading: "Lost something?", body: "<p>Report every lost device to <strong>security@acme.example</strong> within 48 hours.</p>" } }, { type: "note", content: { body: "<p>Never share your password with anyone, not even IT.</p>" } }] });
+const gaps = await call("check_against_source", { course_id: other.id, source_id: sopSrc.id });
+const g0 = gaps.sources[0];
+check(g0.requirements === 3 && g0.covered === 1 && g0.missing === 1 && g0.partly === 1, `check_against_source: 3 requirements, 1 covered, 1 differs, 1 missing (${JSON.stringify({ ...g0, items: undefined })})`);
+check(g0.items[0].status === "missing" && /privacy officer/.test(g0.items[0].statement), "…the dropped duty comes first");
+check(/“24”/.test(g0.items[1].reason) && /48 hours/.test(g0.items[1].closest.says) && !!g0.items[1].closest.block_id, `…and the changed deadline is named, with the block to fix (${g0.items[1].reason})`);
+check(await fails("check_against_source", { course_id: other.id, source_id: long.id }, /no source with that id/), "…another course's source can't be used");
 check(await fails("get_source_content", { course_id: other.id, source_id: long.id }, /No such source file/), "a source can't be read through another course");
 
 // Files stay private: download needs a signed-in collaborator, and nothing lands under /assets.
