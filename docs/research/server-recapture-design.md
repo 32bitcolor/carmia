@@ -125,3 +125,12 @@ in the review.
   sign-in driven through the streamed view, a run that recaptures by URL and by path, the review, and Update
   courses.
 - Manual: the JumpCloud admin portal with a training account and push MFA (the case that broke before).
+
+## Addendum 2026-12-21: optional saved sign-in
+
+At the user's request, connections can also keep a sign-in (username, password, TOTP secret), with safeguards:
+a second owner switch (`OrgSettings.serverRecaptureSignIn`, off; turning it off deletes every saved sign-in);
+values sealed and write-only (never rendered or returned, not even to MCP); typed only into https pages on the
+connection's sites (`autoLogin(page, creds, hosts)` in the renderer); used by the daily check (signed-out
+connections with a sign-in are retried once a period) and by server recapture (signs in, then retries once);
+every save, removal and automatic sign-in audited without values. Live sign-in stays the default.

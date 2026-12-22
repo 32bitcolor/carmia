@@ -103,6 +103,12 @@ export default async function SettingsAdmin() {
             help="Editors can then add app connections in Captures. Turning it off stops every check and recapture at once; saved sessions are kept until you delete the connections."
             value={s.serverRecapture}
           />
+          <ToggleSetting
+            name="serverRecaptureSignIn"
+            label="Allow saved sign-ins for app connections"
+            help="Whoever manages a connection can also save a username, password and authenticator secret, so Carmia signs in again by itself when the session ends. Anyone who controls this Carmia server could then sign in to those apps as that account, past its multi-factor sign-in: use a dedicated account with only the access screenshots need. Saved sign-ins are encrypted, never shown again, and used only on the app's own sites; every automatic sign-in is in the audit log. Turning this off deletes them all."
+            value={s.serverRecaptureSignIn}
+          />
         </SettingsForm>
       )}
 

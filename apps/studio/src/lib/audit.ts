@@ -27,7 +27,7 @@ export type AuditAction =
   | "library-bank.created" | "library-bank.updated" | "library-bank.deleted"
   | "glossary.saved" | "glossary.deleted" | "course.suggestion-applied"
   | "brand-kit.saved" | "brand-kit.deleted" | "brand.fonts.uploaded" | "brand.fonts.renamed" | "brand.fonts.deleted"
-  | "capture.profile-saved" | "capture.profile-deleted" | "capture.taken" | "capture.pages-found" | "capture.crawl-started" | "webcapture.collection-created" | "webcapture.deleted" | "webcapture.collection-deleted" | "webcapture.edited" | "webcapture.restored" | "webcapture.draft-discarded" | "webcapture.draft-saved" | "webcapture.recaptured" | "webcapture.recapture-kept" | "webcapture.saved-as-image" | "webcapture.courses-updated" | "connection.created" | "connection.updated" | "connection.signed-in" | "connection.deleted" | "images.deleted" | "images.folder-deleted" | "course.images-signed-off"
+  | "capture.profile-saved" | "capture.profile-deleted" | "capture.taken" | "capture.pages-found" | "capture.crawl-started" | "webcapture.collection-created" | "webcapture.deleted" | "webcapture.collection-deleted" | "webcapture.edited" | "webcapture.restored" | "webcapture.draft-discarded" | "webcapture.draft-saved" | "webcapture.recaptured" | "webcapture.recapture-kept" | "webcapture.saved-as-image" | "webcapture.courses-updated" | "connection.created" | "connection.updated" | "connection.signed-in" | "connection.deleted" | "connection.sign-in-saved" | "connection.sign-in-removed" | "connection.auto-signed-in" | "connection.sign-ins-deleted" | "images.deleted" | "images.folder-deleted" | "course.images-signed-off"
   | "settings.changed" | "account.updated"
   | "auth.sso-failed" | "sso.settings-changed" | "scim.token-created" | "scim.token-revoked" | "oauth-client.created" | "oauth-client.deleted";
 
@@ -46,6 +46,10 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "connection.updated": "Changed an app connection",
   "connection.signed-in": "Signed in an app connection",
   "connection.deleted": "Deleted an app connection",
+  "connection.sign-in-saved": "Saved an app connection's sign-in",
+  "connection.sign-in-removed": "Removed an app connection's sign-in",
+  "connection.auto-signed-in": "Signed an app connection in with its saved sign-in",
+  "connection.sign-ins-deleted": "Deleted every saved app sign-in",
   "webcapture.deleted": "Deleted a captured screen",
   "webcapture.collection-deleted": "Deleted a capture collection",
   "webcapture.edited": "Edited a captured screen (new version)",

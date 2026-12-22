@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 
 /**
  * A stand-in admin portal for end-to-end tests of server recapture, served only when E2E_FIXTURES=1 (test servers).
@@ -9,6 +9,23 @@ import { randomBytes } from "node:crypto";
 const EMAIL = "fixture@carmia.test";
 const PASSWORD = "fixture-password";
 const CODE = "246810";
+/** Its authenticator secret (a public test value): codes made from it are accepted too, for saved sign-in tests. */
+const FIXTURE_TOTP_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
+function totpAt(secret: string, step: number): string {
+  let bits = "";
+  for (const ch of secret) bits += "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(ch).toString(2).padStart(5, "0");
+  const key = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
+  const msg = Buffer.alloc(8);
+  msg.writeBigUInt64BE(BigInt(step));
+  const h = createHmac("sha1", key).update(msg).digest();
+  const o = h[h.length - 1]! & 15;
+  return String((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, "0");
+}
+const codeOk = (code: unknown) => {
+  if (code === CODE) return true;
+  const step = Math.floor(Date.now() / 30_000);
+  return [step - 1, step, step + 1].some((n) => totpAt(FIXTURE_TOTP_SECRET, n) === code);
+};
 const g = globalThis as { __cfFixtureSessions?: Map<string, "password" | "code" | "in">; __cfFixtureVersion?: number };
 const sessions = (g.__cfFixtureSessions ??= new Map());
 const BASE = "/e2e/portal";
@@ -68,7 +85,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ path?: 
   const stage = sessions.get(s);
   if (!stage && f.get("email") === EMAIL) sessions.set(s, "password");
   else if (stage === "password" && f.get("password") === PASSWORD) sessions.set(s, "code");
-  else if (stage === "code" && f.get("code") === CODE) sessions.set(s, "in");
+  else if (stage === "code" && codeOk(f.get("code"))) sessions.set(s, "in");
   else if (!stage) return go(`${BASE}/login`, cookie);
   return go(sessions.get(s) === "in" ? `${BASE}/app` : `${BASE}/login`, cookie);
 }

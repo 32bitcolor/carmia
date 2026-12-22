@@ -120,10 +120,28 @@ export async function onSignInScreen(page) {
   return (await page.locator(USER).count()) > 0 && isLoginUrl(here);
 }
 
-/** Automatic sign-in: fill whichever of username, password and one-time code the page asks for, a few rounds. Returns what it did, for error messages. */
-async function autoLogin(page, creds) {
+/**
+ * Automatic sign-in: fill whichever of username, password and one-time code the page asks for, a few rounds.
+ * Returns what it did, for error messages. With `hosts`, it types only into https pages on those hosts: a sign-in
+ * page anywhere else (a redirect to another site, a look-alike) gets nothing.
+ */
+export async function autoLogin(page, creds, hosts) {
   const did = [];
   for (let round = 0; round < 6; round++) {
+    if (hosts) {
+      let here;
+      try {
+        here = new URL(page.url());
+      } catch {
+        return (did.push("stopped: not on a web page"), did);
+      }
+      // Plain http only in tests against local stand-ins (CAPTURE_ALLOW_PRIVATE, never set in production).
+      const secure = here.protocol === "https:" || (process.env.CAPTURE_ALLOW_PRIVATE === "1" && here.protocol === "http:");
+      if (!secure || !hostMatches(here.hostname, hosts)) {
+        if (await onSignInScreen(page).catch(() => false)) did.push(`stopped: the sign-in page is on ${here.host}, not one of the app's sites (sign in live instead)`);
+        return did;
+      }
+    }
     // Past the first step, only carry on while this is clearly still a sign-in screen. Once the app
     // itself shows (often straight on the page that was asked for), its own email fields, such as
     // a settings form's contact email, must never be filled.

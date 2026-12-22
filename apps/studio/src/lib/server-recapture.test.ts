@@ -15,11 +15,25 @@ const state = {
   recapture: null as { u: Record<string, unknown>; page: string } | null,
   renderer: {} as Record<string, unknown>,
   sent: null as Record<string, unknown> | null,
+  signInAllowed: false,
+  signInWorks: false,
+  checks: 0,
+  afterSignIn: {} as Record<string, unknown>,
 };
 
 vi.mock("./org-context", async (importOriginal) => ({ ...((await importOriginal()) as object), activeOrgId: async () => "org1" }) as never);
 vi.mock("./app-connections", () => ({
   serverRecaptureOn: async () => state.on,
+  savedSignInAllowed: async () => state.signInAllowed,
+  // A saved sign-in signs in by itself: the connection gets a fresh session.
+  checkConnection: async () => {
+    state.checks++;
+    if (!state.signInWorks) return { status: "expired", note: "" };
+    state.conn.status = "connected";
+    state.conn.session = seal({ cookies: [{ name: "sid", value: "auto" }], origins: [] });
+    state.renderer = state.afterSignIn;
+    return { status: "connected", note: "" };
+  },
   remindReconnect: async () => void state.reminded++,
   ConnectionError: class extends Error {},
 }));
@@ -27,7 +41,10 @@ vi.mock("./audit", () => ({ audit: async () => {} }));
 vi.mock("./db", () => ({
   prisma: {
     webCapture: { findUnique: async () => state.cap },
-    appConnection: { update: async ({ data }: { data: Record<string, unknown> }) => void state.updates.push(data) },
+    appConnection: {
+      update: async ({ data }: { data: Record<string, unknown> }) => void state.updates.push(data),
+      findUnique: async () => ({ session: state.conn.session }),
+    },
     webCaptureAsset: { upsert: async ({ create }: { create: { sha256: string; mime: string } }) => void state.assets.push(create) },
     orgSettings: { findUnique: async () => ({ captureAllowDomains: [], captureBlockDomains: [] }) },
   },
@@ -70,6 +87,9 @@ beforeEach(() => {
   state.updates = [];
   state.reminded = 0;
   state.recapture = null;
+  state.signInAllowed = false;
+  state.signInWorks = false;
+  state.checks = 0;
 });
 
 describe("recaptureFromServer", () => {
@@ -99,6 +119,32 @@ describe("recaptureFromServer", () => {
     expect(state.updates[0]).toMatchObject({ status: "expired", checkNote: expect.stringContaining("login.example.com/sso") });
     expect(state.reminded).toBe(1);
     expect(state.recapture).toBeNull();
+  });
+
+  it("with a saved sign-in, signs in again by itself and recaptures (and says so when it can't)", async () => {
+    state.conn.credentials = Buffer.from("sealed");
+    state.signInAllowed = true;
+    state.signInWorks = true;
+    state.renderer = { signedIn: false, url: "https://app.example.com/login" };
+    state.afterSignIn = { signedIn: true, url: "https://app.example.com/users", title: "Users", viewport: { width: 1440, height: 900 }, html: '<html data-cf="1"><body data-cf="2"></body></html>', scroll: [], files: [], missing: 0, session: { cookies: [], origins: [] } };
+    expect(await recaptureFromServer(user, "cap1")).toMatchObject({ ok: true });
+    expect(state.checks).toBe(1);
+    expect(state.reminded).toBe(0);
+
+    // Not allowed (the owner switched it off): the saved sign-in is never used.
+    state.signInAllowed = false;
+    state.checks = 0;
+    state.conn.status = "connected";
+    state.renderer = { signedIn: false, url: "https://app.example.com/login" };
+    expect(await recaptureFromServer(user, "cap1")).toMatchObject({ ok: false, signedOut: true });
+    expect(state.checks).toBe(0);
+
+    // Allowed, but the sign-in doesn't work: stops with Reconnect, after one try.
+    state.signInAllowed = true;
+    state.signInWorks = false;
+    state.conn.status = "connected";
+    expect(await recaptureFromServer(user, "cap1")).toMatchObject({ ok: false, signedOut: true, error: expect.stringMatching(/saved sign-in didn't work/) });
+    expect(state.checks).toBe(1);
   });
 
   it("stores the files, refers to them by hash, and puts the screen in recapture review", async () => {

@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { CheckNow, ConnectionForm } from "@/components/captures/ConnectionForm";
 import { LiveSignIn } from "@/components/captures/LiveSignIn";
-import { connectionState, mayManage, serverRecaptureOn } from "@/lib/app-connections";
+import { SavedSignIn } from "@/components/captures/SavedSignIn";
+import { connectionState, mayManage, savedSignInAllowed, serverRecaptureOn, type Credentials } from "@/lib/app-connections";
+import { open } from "@/lib/capture";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { timeAgo } from "@/lib/format";
@@ -26,6 +28,10 @@ export default async function ConnectionPage({ params, searchParams }: { params:
   const by = c.connectedById ? await prisma.user.findUnique({ where: { id: c.connectedById }, select: { name: true } }) : null;
   const st = connectionState(c);
   const manage = mayManage(user, c);
+  const signInAllowed = await savedSignInAllowed();
+  // Only whether a sign-in is saved, and whether it has an authenticator secret: never the values.
+  const creds = signInAllowed && c.credentials ? open<Credentials>(c.credentials) : null;
+  const credsBy = creds && c.credentialsById ? await prisma.user.findUnique({ where: { id: c.credentialsById }, select: { name: true } }) : null;
   return (
     <AppShell user={user} active="captures">
       <main className="mx-auto max-w-5xl space-y-6 px-6 py-8 lg:py-10">
@@ -47,7 +53,7 @@ export default async function ConnectionPage({ params, searchParams }: { params:
               </h2>
               <p className="text-[13px] text-ink-2">
                 {c.status === "new" && "Sign in once so Carmia's server browser can open this app."}
-                {c.status !== "new" && c.connectedAt && `Signed in ${timeAgo(c.connectedAt)}${by ? ` by ${by.name}` : ""}.`}
+                {c.status !== "new" && c.connectedAt && `Signed in ${timeAgo(c.connectedAt)}${by ? ` by ${by.name}` : c.autoSignedInAt && +c.autoSignedInAt === +c.connectedAt ? " by Carmia, with the saved sign-in" : ""}.`}
                 {c.checkedAt && ` Checked ${timeAgo(c.checkedAt)}.`}
                 {c.checkNote && ` ${c.checkNote}`}
               </p>
@@ -57,7 +63,7 @@ export default async function ConnectionPage({ params, searchParams }: { params:
                 </p>
               )}
             </div>
-            {c.status !== "new" && manage && <CheckNow id={c.id} />}
+            {(c.status !== "new" || creds) && manage && <CheckNow id={c.id} />}
           </div>
           {manage ? (
             <LiveSignIn key={c.connectedAt?.toISOString() ?? "new"} connectionId={c.id} appName={c.name} autoStart={sp.connect === "1"} reconnect={c.status !== "new"} signedIn={c.status === "connected"} />
@@ -65,6 +71,20 @@ export default async function ConnectionPage({ params, searchParams }: { params:
             <p className="text-[13px] text-ink-2">Only an owner or {c.createdBy.name} can sign this app in.</p>
           )}
         </section>
+
+        {signInAllowed && manage && (
+          <section className="card space-y-3 p-5" aria-labelledby="signin-h">
+            <div>
+              <h2 id="signin-h" className="font-semibold">
+                Saved sign-in <span className="font-normal text-ink-3">(optional)</span>
+              </h2>
+              <p className="mt-1 max-w-3xl text-[13px] text-ink-2">
+                With a saved sign-in, Carmia signs in again by itself when the session ends, so recaptures don't stop for Reconnect. It types only into secure (https) pages on this app's sites, and only for a username, password and six-digit code; single sign-on through another site, push approval or a CAPTCHA still need you to sign in above. Use an account made for capturing, with only the access screenshots need: whoever controls this Carmia server could use it. Saved values are encrypted and never shown again, and every automatic sign-in is in the audit log.
+              </p>
+            </div>
+            <SavedSignIn id={c.id} saved={!!creds} hasAuthenticator={!!creds?.totp} savedNote={creds && c.credentialsAt ? `Saved ${timeAgo(c.credentialsAt)}${credsBy ? ` by ${credsBy.name}` : ""}${c.autoSignedInAt ? `; last used ${timeAgo(c.autoSignedInAt)}` : ""}.` : ""} />
+          </section>
+        )}
 
         <section className="card space-y-2 p-5" aria-labelledby="used-h">
           <h2 id="used-h" className="font-semibold">

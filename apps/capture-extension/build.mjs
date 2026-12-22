@@ -11,12 +11,12 @@ const opts = {
     // Page patches: one file each, so each can be left out on its own (src/patches/index.ts).
     ...Object.fromEntries(["blobs", "fonts", "cssom", "shadow", "webgl", "service-workers", "popups"].map((p) => [`patches/${p}`, `src/patches/${p}.ts`])),
   },
-  outdir: out, bundle: true, format: "iife", target: "chrome124", minify: !process.argv.includes("--watch"), legalComments: "none", logLevel: "info",
+  absWorkingDir: new URL(".", import.meta.url).pathname, outdir: out, bundle: true, format: "iife", target: "chrome124", minify: !process.argv.includes("--watch"), legalComments: "none", logLevel: "info",
 };
 // Server recapture: the capture and page patches as scripts the renderer injects (apps/renderer/recapture.mjs).
 // `node build.mjs --server [dir]` writes only these (the renderer's Docker image builds them this way).
 const serverDir = process.argv.includes("--server") ? (process.argv[process.argv.indexOf("--server") + 1] ?? "").replace(/^--.*/, "") || new URL("../renderer/", import.meta.url).pathname : new URL("../renderer/", import.meta.url).pathname;
-const serverOpts = { entryPoints: { "capture-page": "src/server-capture.ts", "capture-patches": "src/server-patches.ts" }, outdir: serverDir, bundle: true, format: "iife", target: "chrome124", minify: true, legalComments: "none", logLevel: "info", entryNames: "[name]" };
+const serverOpts = { absWorkingDir: new URL(".", import.meta.url).pathname, entryPoints: { "capture-page": "src/server-capture.ts", "capture-patches": "src/server-patches.ts" }, outdir: serverDir, bundle: true, format: "iife", target: "chrome124", minify: true, legalComments: "none", logLevel: "info", entryNames: "[name]" };
 if (process.argv.includes("--server")) {
   await build(serverOpts);
   process.exit(0);

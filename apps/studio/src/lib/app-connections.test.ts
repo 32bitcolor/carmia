@@ -5,7 +5,9 @@ vi.mock("server-only", () => ({}));
 process.env.SESSION_SECRET ??= "test-session-secret-0123456789abcdef";
 
 type Conn = Record<string, unknown> & { id: string; status: string; remindedAt: Date | null; session: Uint8Array | null };
-const state = { conns: [] as Conn[], settings: { serverRecapture: true, captureAllowDomains: [] as string[], captureBlockDomains: ["mail.example.com"] } };
+const audits: { action: string; detail?: Record<string, unknown> }[] = [];
+vi.mock("./audit", () => ({ audit: async (_a: unknown, action: string, _t: unknown, detail?: Record<string, unknown>) => void audits.push({ action, detail }) }));
+const state = { conns: [] as Conn[], settings: { serverRecapture: true, serverRecaptureSignIn: false, captureAllowDomains: [] as string[], captureBlockDomains: ["mail.example.com"] } };
 const notices: { to: string[]; title: string; href?: string }[] = [];
 let renderer: (path: string, body: Record<string, unknown>) => unknown = () => ({});
 
@@ -55,6 +57,8 @@ const conn = (extra: Partial<Conn> = {}): Conn => ({
 
 beforeEach(() => {
   notices.length = 0;
+  audits.length = 0;
+  state.settings.serverRecaptureSignIn = false;
   state.conns = [conn()];
   state.settings.serverRecapture = true;
   delete process.env.SERVER_RECAPTURE;
@@ -144,5 +148,64 @@ describe("connectionState", () => {
     expect(lib.connectionState({ status: "connected" }).label).toBe("Signed in");
     expect(lib.connectionState({ status: "expired" }).label).toBe("Signed out");
     expect(lib.connectionState({ status: "new" }).label).toBe("Not signed in yet");
+  });
+});
+
+describe("saved sign-in", () => {
+  const owner = { id: "owner", role: "OWNER" } as never;
+  const SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
+
+  it("reads an authenticator secret or its otpauth:// link, and refuses anything else", () => {
+    expect(lib.parseTotpSecret("jbsw y3dp-ehpk 3pxp jbswy3dpehpk3pxp")).toBe(SECRET);
+    expect(lib.parseTotpSecret(`otpauth://totp/Acme:me@acme.test?secret=${SECRET}&issuer=Acme`)).toBe(SECRET);
+    expect(() => lib.parseTotpSecret("123456")).toThrow(/authenticator secret/);
+    expect(() => lib.parseTotpSecret(`otpauth://hotp/x?secret=${SECRET}`)).toThrow(/time-based/);
+    expect(() => lib.parseTotpSecret(`otpauth://totp/x?secret=${SECRET}&digits=8`)).toThrow(/6-digit/);
+  });
+
+  it("is refused unless the owner allows saved sign-ins, and only for whoever manages the connection", async () => {
+    await expect(lib.saveCredentials(owner, "c1", { username: "u", password: "p", totp: "" })).rejects.toThrow(/off for this organization/);
+    state.settings.serverRecaptureSignIn = true;
+    await expect(lib.saveCredentials({ id: "someone", role: "EDITOR" } as never, "c1", { username: "u", password: "p", totp: "" })).rejects.toThrow(/Only an owner/);
+  });
+
+  it("is sealed, blank fields keep saved values, and the audit records what changed but never the values", async () => {
+    state.settings.serverRecaptureSignIn = true;
+    await lib.saveCredentials(owner, "c1", { username: "cap@acme.test", password: "s3cret-pass", totp: SECRET });
+    const c = state.conns[0]!;
+    expect(Buffer.from(c.credentials as Uint8Array).toString("latin1")).not.toContain("s3cret-pass");
+    await lib.saveCredentials(owner, "c1", { username: "", password: "", totp: "" });
+    expect(open(c.credentials as Uint8Array)).toEqual({ username: "cap@acme.test", password: "s3cret-pass", totp: SECRET });
+    await lib.saveCredentials(owner, "c1", { username: "", password: "", totp: "-" });
+    expect(open<{ totp: string }>(c.credentials as Uint8Array)!.totp).toBe("");
+    expect(JSON.stringify(audits)).not.toMatch(/s3cret-pass|JBSWY3DP|cap@acme/);
+    await lib.removeCredentials(owner, "c1");
+    expect(c.credentials).toBeNull();
+  });
+
+  it("a check signs in by itself when allowed (audited), and never sends the sign-in when not", async () => {
+    state.settings.serverRecaptureSignIn = true;
+    await lib.saveCredentials(owner, "c1", { username: "cap@acme.test", password: "s3cret-pass", totp: SECRET });
+    let sent: Record<string, unknown> = {};
+    renderer = (_p, body) => ((sent = body), { signedIn: true, autoSignedIn: true, url: "https://console.example.com/home", title: "", session: { cookies: [{ name: "sid", value: "new" }], origins: [] } });
+    state.conns[0]!.status = "expired";
+    expect(await lib.checkConnection("c1")).toEqual({ status: "connected", note: "" });
+    expect(sent.credentials).toEqual({ username: "cap@acme.test", password: "s3cret-pass", totp: SECRET });
+    expect(state.conns[0]!.autoSignedInAt).toBeInstanceOf(Date);
+    expect(audits.at(-1)?.action).toBe("connection.auto-signed-in");
+
+    state.settings.serverRecaptureSignIn = false;
+    renderer = (_p, body) => ((sent = body), { signedIn: false, url: "https://console.example.com/login", title: "", session: null });
+    await lib.checkConnection("c1");
+    expect(sent.credentials).toBeUndefined();
+  });
+
+  it("a failed automatic sign-in says why", async () => {
+    state.settings.serverRecaptureSignIn = true;
+    await lib.saveCredentials(owner, "c1", { username: "cap@acme.test", password: "wrong", totp: "" });
+    renderer = () => ({ signedIn: false, autoSignedIn: false, signInNote: "email, password, the password screen came back (was it accepted?)", url: "https://console.example.com/login", title: "", session: null });
+    const r = await lib.checkConnection("c1");
+    expect(r.status).toBe("expired");
+    expect(r.note).toMatch(/saved sign-in didn't work \(email, password, the password screen came back/);
   });
 });

@@ -5,7 +5,7 @@
 // Usage: node test/live.test.mjs (with Playwright's Chromium installed).
 import { spawn } from "node:child_process";
 import { chromium } from "playwright-core";
-import { appHosts, hostMatches, totp } from "../capture.mjs";
+import { appHosts, autoLogin, hostMatches, totp } from "../capture.mjs";
 import { keepHosts } from "../live.mjs";
 
 const R = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
@@ -108,6 +108,19 @@ try {
   check(ok.signedIn === true && ok.session?.cookies?.length > 0, `the saved session is signed in (${ok.url.replace(portal, "")})`);
   const out = await call("/session/check", { startUrl: `${portal}/console`, allowedHosts: ["localhost"], session: { cookies: [], origins: [] }, viewport });
   check(out.signedIn === false && out.session === null, `an empty session is signed out (${out.url.replace(portal, "")})`);
+  // Saved sign-in: a signed-out check signs in by itself (email, password, authenticator code)…
+  const creds = { username: "admin@example.test", password: "demo-password", totp: "JBSWY3DPEHPK3PXP" };
+  const auto = await call("/session/check", { startUrl: `${portal}/console`, allowedHosts: ["localhost"], session: { cookies: [], origins: [] }, credentials: creds, viewport });
+  check(auto.signedIn && auto.autoSignedIn && auto.session?.cookies?.length > 0, `a signed-out check signs in by itself with a saved sign-in (${auto.signInNote || "ok"})`);
+  const wrong = await call("/session/check", { startUrl: `${portal}/console`, allowedHosts: ["localhost"], session: { cookies: [], origins: [] }, credentials: { ...creds, password: "nope" }, viewport });
+  check(!wrong.signedIn && /password/.test(wrong.signInNote), `a wrong saved password says what happened (${wrong.signInNote})`);
+  // …but never types into a sign-in page on another site (127.0.0.1 isn't one of this app's sites).
+  const b2 = await chromium.launch();
+  const other = await (await b2.newContext({ viewport })).newPage();
+  await other.goto(`http://127.0.0.1:${PPORT}/login`);
+  const did = await autoLogin(other, creds, ["localhost"]);
+  check(/not one of the app's sites/.test(did.join()) && (await other.locator("input[type=email]").inputValue()) === "", `a sign-in page off the app's sites gets nothing typed (${did.join()})`);
+  await b2.close();
 } catch (e) {
   check(false, String(e?.message ?? e));
   console.log(rlog().slice(-1500));

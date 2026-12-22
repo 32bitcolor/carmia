@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { cancelLive, checkConnection, ConnectionError, finishLive, mayManage, serverRecaptureOn, startLive, vetConnection } from "@/lib/app-connections";
+import { cancelLive, checkConnection, ConnectionError, finishLive, mayManage, removeCredentials, saveCredentials, serverRecaptureOn, startLive, vetConnection } from "@/lib/app-connections";
 import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -128,4 +128,25 @@ export async function finishLiveAction(liveId: string, force: boolean): Promise<
 export async function cancelLiveAction(liveId: string): Promise<void> {
   const user = await requireUser();
   await cancelLive(user, liveId);
+}
+
+// ---- Saved sign-in (write-only: values are never sent back) ----
+
+export async function saveSignInAction(_: ConnectionFormState, form: FormData): Promise<ConnectionFormState> {
+  const id = String(form.get("id") ?? "");
+  try {
+    const user = await editor();
+    await saveCredentials(user, id, { username: String(form.get("username") ?? ""), password: String(form.get("password") ?? ""), totp: String(form.get("totp") ?? "") });
+    revalidatePath(`/captures/connections/${id}`);
+    return { ok: true };
+  } catch (e) {
+    return { error: message(e) };
+  }
+}
+
+export async function removeSignInAction(form: FormData): Promise<void> {
+  const id = String(form.get("id") ?? "");
+  const user = await editor();
+  await removeCredentials(user, id);
+  revalidatePath(`/captures/connections/${id}`);
 }

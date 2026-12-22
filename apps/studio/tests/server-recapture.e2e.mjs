@@ -258,6 +258,62 @@ try {
   check(await page.getByRole("link", { name: "Reconnect" }).isVisible(), "a signed-out app stops the recapture and offers Reconnect");
   await shot(page, "7-signed-out");
 
+  /* ------------------------------------------------------------ saved sign-in (username, password, authenticator) */
+  const TOTP_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"; // the stand-in portal's public test secret
+  await page.goto(connectionUrl);
+  if (!(await page.getByRole("heading", { name: /Saved sign-in/ }).count())) {
+    await page.goto(base + "/admin/settings");
+    const allow = page.getByLabel("Allow saved sign-ins for app connections");
+    if (await allow.count()) {
+      await allow.check();
+      await allow.locator("xpath=ancestor::form").getByRole("button", { name: /^Save/ }).click();
+      await page.waitForTimeout(1000);
+      check(true, "an owner allows saved sign-ins in Admin → Settings");
+    }
+    await page.goto(connectionUrl);
+  }
+  if (!(await page.getByRole("heading", { name: /Saved sign-in/ }).count())) {
+    console.log("  (skipped saved sign-in: not allowed for this organization and this account can't allow it)");
+  } else {
+    const form = page.locator("form").filter({ has: page.locator('input[name="totp"]') });
+    // A wrong password: the check tries it, says so, and stays signed out.
+    await form.locator('input[name="username"]').fill("fixture@carmia.test");
+    await form.locator('input[name="password"]').fill("not-the-password");
+    await form.locator('input[name="totp"]').fill(`otpauth://totp/Fixture:fixture@carmia.test?secret=${TOTP_SECRET}&issuer=Fixture`);
+    await form.getByRole("button", { name: "Save sign-in" }).click();
+    await page.getByText("Saved. Use Check now to try it.").waitFor();
+    check(true, "a sign-in is saved (username, password, authenticator link)");
+    await page.getByRole("button", { name: "Check now" }).click();
+    await page.getByText("Signed out.", { exact: true }).waitFor({ timeout: 120_000 });
+    await page.reload();
+    check((await page.locator("main").textContent()).includes("The saved sign-in didn't work"), "a wrong saved password: the check says the saved sign-in didn't work");
+
+    // The right password (username and secret kept): Check now signs in by itself.
+    await form.locator('input[name="password"]').fill("fixture-password");
+    await form.getByRole("button", { name: "Replace saved sign-in" }).click();
+    await page.getByText("Saved. Use Check now to try it.").waitFor();
+    await page.getByRole("button", { name: "Check now" }).click();
+    await page.getByText("Still signed in.").waitFor({ timeout: 120_000 });
+    await page.reload();
+    const text = await page.locator("main").textContent();
+    check(text.includes("by Carmia, with the saved sign-in"), "Check now signs in by itself with the saved sign-in (password + authenticator code)");
+    const html = await page.content();
+    check(!html.includes("fixture-password") && !html.includes(TOTP_SECRET) && !html.includes("not-the-password"), "the page never shows the saved password or secret");
+    await shot(page, "8-saved-sign-in");
+
+    // Signed out again: a recapture signs in by itself and carries on.
+    await fetch(`${portal}/__signout-all`);
+    await page.goto(`${base}/captures/${collectionId}/${screens[0].id}`);
+    await page.getByRole("button", { name: "From server" }).click();
+    await page.getByText(/1 of 1 recaptured|Recaptured/).first().waitFor({ timeout: 180_000 });
+    check(true, "after the app signs out, a recapture signs in by itself and carries on");
+
+    await page.goto(connectionUrl);
+    await page.getByRole("button", { name: "Remove saved sign-in" }).click();
+    await page.getByRole("button", { name: "Save sign-in" }).waitFor();
+    check(!(await page.getByText("A sign-in is saved").count()), "Remove saved sign-in deletes it");
+  }
+
   await page.goto(connectionUrl);
   await page.click("button:has-text('Delete connection and its session')");
   await page.waitForURL(/\/captures\/connections$/);

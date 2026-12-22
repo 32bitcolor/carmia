@@ -24,7 +24,7 @@ The **Carmia Capture** site rules in the same Settings page apply to app connect
 
 1. In **Captures**, choose **App connections**.
 2. Under **Add an app**, give it a name and its **start page**. Choose a page that needs signing in, such as the app's home page.
-3. Optional: under **More options**, list **the app's sites** (for example `console.example.com` or `*.example.com`) and the screen size. With no sites listed, the start page's site is used.
+3. Optional: under **More options**, list **the app's sites** (for example `example.com`, which includes `console.example.com` and its other subdomains) and the screen size. The start page's site always counts.
 4. Choose **Add and sign in**.
 
 ## Sign in
@@ -52,6 +52,28 @@ Each app's page shows its state:
 Carmia checks each signed-in app about once a day. It opens the start page with the saved session, without clicking anything. Apps whose sessions last while they're used stay signed in longer this way. **Check now** checks straight away.
 
 When a check finds the app signed out, whoever added the app, whoever signed it in, and the owners get a **Reconnect to …** notification. It opens the sign-in view directly. Turn email or Slack delivery on or off under **Settings → Notifications** ("Apps to reconnect").
+
+## Saved sign-in (optional)
+
+Some apps end sessions every day or so, and Reconnect each time gets old. An owner can let connections keep a **saved sign-in** as well: a username, password and authenticator secret. Carmia then signs in again by itself whenever the session ends, during daily checks and before recaptures.
+
+This is a trade-off. Whoever controls your Carmia server could use a saved sign-in to sign in to that app as that account, without its multi-factor prompt. So:
+
+- It's **off** until an owner turns on **Allow saved sign-ins for app connections** in **Admin → Settings → Server recapture**. Turning it off **deletes every saved sign-in** straight away.
+- Use an account made for capturing, with only the access screenshots need. Not your own admin account.
+- Saved values are encrypted, and are never shown again, not even to whoever saved them. You can only replace or remove them. AI assistants can't read them either.
+- Carmia types them only into secure (https) pages on the app's own sites, and only into username, password and six-digit code fields. If the app sends sign-in elsewhere (single sign-on through another site), or asks for push approval or a CAPTCHA, the saved sign-in can't help: use live sign-in.
+- Every automatic sign-in is in the audit log ("Signed an app connection in with its saved sign-in"), and so is every save and removal. The log records what changed, never the values.
+
+To save one, open the app's page and fill in **Saved sign-in**:
+
+1. **Username or email** and **Password**.
+2. Optional: **Authenticator secret**, if the app asks for a six-digit code. This is the setup key the app shows when you add it to an authenticator app (often under "Can't scan the code?"), or the `otpauth://` link inside its QR code. Carmia makes the codes from it. Only 6-digit, 30-second codes are supported, which is what nearly every app uses.
+3. Choose **Save sign-in**, then **Check now** to try it. If it doesn't work, the page says how far it got.
+
+To change one value, fill in only that field: blank fields keep what's saved. Type `-` as the authenticator secret to remove just that.
+
+If the account's authenticator is already set up on your phone, you can't read its secret back out. Add Carmia as a second authenticator where the app allows it, or set the account's authenticator up again and save the new secret here as well as on your phone.
 
 ## Collections and apps
 

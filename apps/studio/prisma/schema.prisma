@@ -815,6 +815,9 @@ model OrgSettings {
   reviewLinkMaxDays         Int          @default(0)
   /// Server recapture: Carmia's server browser signs in to your apps (you sign in live; only the session is kept) and recaptures screens. Off until an owner turns it on.
   serverRecapture           Boolean      @default(false)
+  /// Server recapture may also keep a sign-in (username, password, authenticator secret) per app connection, to sign
+  /// in again by itself. Off until an owner turns it on; turning it off deletes every saved sign-in.
+  serverRecaptureSignIn     Boolean      @default(false)
   /// AI assistants (MCP)
   aiEnabled                 Boolean      @default(true)
   aiViewerAccess            Boolean      @default(true)
@@ -1551,6 +1554,12 @@ model AppConnection {
   checkNote      String                 @default("")
   /// When the last "Reconnect" notification went out (one per expiry).
   remindedAt     DateTime?
+  /// Saved sign-in, sealed ({ username, password, totp }); write-only: never sent to a browser. Null: live sign-in only.
+  credentials    Bytes?
+  credentialsAt  DateTime?
+  credentialsById String?
+  /// The last time Carmia signed in by itself with the saved sign-in.
+  autoSignedInAt DateTime?
   createdById    String
   createdBy      User                   @relation(fields: [createdById], references: [id])
   createdAt      DateTime               @default(now())

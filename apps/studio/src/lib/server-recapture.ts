@@ -9,7 +9,7 @@
  */
 import { createHash } from "node:crypto";
 import { captureBlockedReason, replaceUrls } from "@carmia/capture";
-import { ConnectionError, remindReconnect, serverRecaptureOn, type Session } from "./app-connections";
+import { checkConnection, ConnectionError, remindReconnect, savedSignInAllowed, serverRecaptureOn, type Session } from "./app-connections";
 import { audit } from "./audit";
 import type { SessionUser } from "./auth";
 import { open, seal } from "./capture";
@@ -68,7 +68,18 @@ export async function recaptureFromServer(user: SessionUser, captureId: string):
   if (cap.kind !== "web") return { ok: false, error: "Screenshots can't be recaptured from the server. Recapture them in Chrome." };
   const conn = cap.collection.appConnection;
   if (!conn) return { ok: false, error: "Choose this collection's app first (Server recapture, on the collection's page)." };
-  if (conn.status !== "connected" || !conn.session) return { ok: false, error: `${conn.name} isn't signed in. Reconnect it, then try again.`, signedOut: true, connectionId: conn.id };
+  // A saved sign-in (when the organization allows them) signs the app in again by itself instead of stopping.
+  const canSignIn = !!conn.credentials && (await savedSignInAllowed());
+  const signInAgain = async (): Promise<string | null> => {
+    const c = await checkConnection(conn.id);
+    if (c.status !== "connected") return null;
+    return (await prisma.appConnection.findUnique({ where: { id: conn.id }, select: { session: true } }))?.session ? "ok" : null;
+  };
+  const sessionNow = async () => open<Session>((await prisma.appConnection.findUnique({ where: { id: conn.id }, select: { session: true } }))?.session ?? null);
+  let session = conn.status === "connected" ? open<Session>(conn.session) : null;
+  let signedInNow = false;
+  if (!session && canSignIn && (await signInAgain())) (session = await sessionNow()), (signedInNow = true);
+  if (!session) return { ok: false, error: `${conn.name} isn't signed in.${canSignIn ? " Its saved sign-in didn't work either." : ""} Reconnect it, then try again.`, signedOut: true, connectionId: conn.id };
 
   let target: URL;
   try {
@@ -85,21 +96,36 @@ export async function recaptureFromServer(user: SessionUser, captureId: string):
   const rootCf = /<html[^>]*\sdata-cf="(\d+)"/.exec((await getHtml(chain.baseKey)) ?? "")?.[1];
   const rootScroll = (cap.scroll as { cf: string; x: number; y: number }[]).find((s) => s.cf === rootCf);
 
-  let r: Rendered;
-  try {
-    const res = await fetch(`${RENDERER_URL}/recapture`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-internal-secret": process.env.INTERNAL_SECRET ?? "" },
-      body: JSON.stringify({ url: target.toString(), allowedHosts: conn.allowedHosts, session: open<Session>(conn.session), viewport: { width: vp.width ?? conn.viewportWidth, height: vp.height ?? conn.viewportHeight }, scroll: rootScroll ?? null }),
-      signal: AbortSignal.timeout(180_000),
-    });
-    const text = await res.text();
-    if (!res.ok) return { ok: false, error: text.slice(0, 400) || `The browser service answered ${res.status}.` };
-    r = JSON.parse(text) as Rendered;
-  } catch (e) {
-    return { ok: false, error: e instanceof Error && e.name === "TimeoutError" ? "The app took too long to load." : "Carmia's browser service isn't answering. Try again in a minute." };
+  const render = async (session: Session): Promise<Rendered | { ok: false; error: string }> => {
+    try {
+      const res = await fetch(`${RENDERER_URL}/recapture`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-internal-secret": process.env.INTERNAL_SECRET ?? "" },
+        body: JSON.stringify({ url: target.toString(), allowedHosts: conn.allowedHosts, session, viewport: { width: vp.width ?? conn.viewportWidth, height: vp.height ?? conn.viewportHeight }, scroll: rootScroll ?? null }),
+        signal: AbortSignal.timeout(180_000),
+      });
+      const text = await res.text();
+      if (!res.ok) return { ok: false, error: text.slice(0, 400) || `The browser service answered ${res.status}.` };
+      return JSON.parse(text) as Rendered;
+    } catch (e) {
+      return { ok: false, error: e instanceof Error && e.name === "TimeoutError" ? "The app took too long to load." : "Carmia's browser service isn't answering. Try again in a minute." };
+    }
+  };
+  let r = await render(session);
+  if ("ok" in r) return r;
+  // Signed out mid-way: with a saved sign-in, sign in again and try once more.
+  if (!r.signedIn && canSignIn && !signedInNow && (await signInAgain())) {
+    const fresh = await sessionNow();
+    if (fresh) {
+      r = await render(fresh);
+      if ("ok" in r) return r;
+    }
   }
 
+  if (!r.signedIn && canSignIn) {
+    // checkConnection has already marked it signed out, noted why and sent Reconnect.
+    return { ok: false, error: `${conn.name} signed Carmia out, and its saved sign-in didn't work. Reconnect it, then try again.`, signedOut: true, connectionId: conn.id };
+  }
   if (!r.signedIn) {
     let where = r.url;
     try {

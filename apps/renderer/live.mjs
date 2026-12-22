@@ -14,7 +14,7 @@
 // sign-in the page may visit any public host (single sign-on hops through identity providers); the kept session only
 // holds the connection's hosts. Downloads are refused. Idle sessions close after 10 minutes.
 import { guardedContextOptions } from "./guard-proxy.mjs";
-import { appHosts, hostMatches, isPublic, onSignInScreen, settle } from "./capture.mjs";
+import { appHosts, autoLogin, hostMatches, isPublic, onSignInScreen, settle } from "./capture.mjs";
 
 const ALLOW_PRIVATE = process.env.CAPTURE_ALLOW_PRIVATE === "1";
 const MAX_SESSIONS = Number(process.env.LIVE_MAX_SESSIONS ?? 4);
@@ -205,15 +205,29 @@ export async function liveClose({ id }) {
 }
 
 /** Is a saved session still signed in? Opens the start page with it; returns the refreshed session (sliding sessions stay alive). */
-export async function sessionCheck(getBrowser, { startUrl, allowedHosts, session, viewport }) {
+export async function sessionCheck(getBrowser, { startUrl, allowedHosts, session, viewport, credentials }) {
   const hosts = hostsOf(startUrl, allowedHosts);
   const ctx = await newContext(getBrowser, size(viewport), session ?? undefined);
   try {
     const page = await ctx.newPage();
-    await page.goto(new URL(startUrl).toString(), { waitUntil: "domcontentloaded", timeout: 30_000 });
+    const start = new URL(startUrl).toString();
+    await page.goto(start, { waitUntil: "domcontentloaded", timeout: 30_000 });
     await settle(page);
-    const signedIn = await signedInOn(page, hosts);
-    return { signedIn, url: page.url(), title: await page.title().catch(() => ""), session: signedIn ? keepHosts(await ctx.storageState(), hosts) : null };
+    let signedIn = await signedInOn(page, hosts);
+    // Signed out, with a saved sign-in: sign in by itself (only on the app's own https pages), then look again.
+    let autoSignedIn = false;
+    let signInNote = "";
+    if (!signedIn && credentials) {
+      const did = await autoLogin(page, credentials, hosts).catch((e) => [`error: ${e instanceof Error ? e.message : e}`]);
+      await settle(page);
+      if (!(await signedInOn(page, hosts))) {
+        await page.goto(start, { waitUntil: "domcontentloaded", timeout: 30_000 }).catch(() => {});
+        await settle(page);
+      }
+      signedIn = autoSignedIn = await signedInOn(page, hosts);
+      signInNote = signedIn ? "" : did.length ? did.join(", ") : "no sign-in fields found";
+    }
+    return { signedIn, autoSignedIn, signInNote, url: page.url(), title: await page.title().catch(() => ""), session: signedIn ? keepHosts(await ctx.storageState(), hosts) : null };
   } finally {
     await ctx.close().catch(() => {});
   }
