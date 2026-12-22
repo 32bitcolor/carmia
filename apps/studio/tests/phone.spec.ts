@@ -45,18 +45,26 @@ test("every page fits an iPhone screen", async ({ page }) => {
   const course = new URL(page.url()).pathname;
 
   await page.goto("/brand");
-  const kit = await page.locator('a[href^="/brand/c"]').first().getAttribute("href");
+  const kits = page.locator('a[href^="/brand/c"]');
+  const kit = (await kits.count()) ? await kits.first().getAttribute("href") : null;
+  // A question bank of its own (deleted at the end), so its editor is checked whatever the database holds.
   await page.goto("/banks");
-  const bank = await page.locator('a[href^="/banks/c"]').first().getAttribute("href");
+  await page.getByRole("button", { name: "New bank" }).click();
+  await page.waitForURL(/\/banks\/c/);
+  const bank = new URL(page.url()).pathname;
 
   const pages = [
     "/", "/review", "/analytics", "/notifications", "/images", "/banks", "/brand", "/brand/fonts", "/brand/presets", "/help", "/help/admin-settings",
     "/settings/account", "/settings/connections", "/settings/members",
     "/admin", "/admin/ai", "/admin/audit", "/admin/courses", "/admin/lti", "/admin/members", "/admin/settings", "/admin/sso",
     course, `${course}/questions`, `${course}/surveys`,
-    ...(kit ? [kit] : []), ...(bank ? [bank] : []),
+    ...(kit ? [kit] : []), bank,
   ];
   for (const p of pages) await check(page, p, problems);
+  await page.goto(bank);
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Delete from library" }).click();
+  await page.waitForURL("/banks");
   expect(problems).toEqual([]);
 });
 
