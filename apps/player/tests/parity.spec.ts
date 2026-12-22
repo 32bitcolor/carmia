@@ -117,8 +117,6 @@ test("lesson links in text and images go to the lesson; check-style progress", a
   // It's far down the page, and Firefox gives a picture no height until it has been scrolled near and loaded.
   await picture.evaluate((el) => el.scrollIntoView());
   await picture.click();
-    throw new Error(`${String(e).split("\n")[0]} ${JSON.stringify(why)}\n${String(e).slice(0, 1500)}`);
-  });
   await expect(page).toHaveURL(/#\/lesson\/l2$/);
 });
 

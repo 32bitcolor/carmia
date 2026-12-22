@@ -1,15 +1,18 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { settled } from "./steady.ts";
 
 // Accessibility gate for the authoring UI (not just the learner player):
 // zero WCAG 2.2 AA violations on every studio surface.
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 async function scan(page: Page, label: string, include?: string, exclude?: string) {
-  let b = new AxeBuilder({ page }).withTags(TAGS);
-  if (include) b = b.include(include);
-  if (exclude) b = b.exclude(exclude);
-  const r = await b.analyze();
+  const r = await settled(() => {
+    let b = new AxeBuilder({ page }).withTags(TAGS);
+    if (include) b = b.include(include);
+    if (exclude) b = b.exclude(exclude);
+    return b.analyze();
+  });
   const summary = r.violations.map((v) => `${label}: ${v.id} (${v.nodes.length}) ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`);
   expect.soft(summary).toEqual([]);
 }

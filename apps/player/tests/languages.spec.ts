@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { settled } from "./steady.ts";
 
 // Multi-language packages: one package holds the course in English (the original) and Arabic.
 // The learner picks a language at first launch (the browser's preselected), can switch from the
@@ -29,8 +30,10 @@ async function open(page: Page, query = "", progress?: object) {
 async function axe(page: Page, label: string, only?: string) {
   // Let the picker finish fading in.
   await expect.poll(() => page.evaluate(() => [...document.querySelectorAll(".cf-langs__box")].every((el) => getComputedStyle(el).opacity === "1"))).toBe(true);
-  const builder = new AxeBuilder({ page }).withTags(TAGS);
-  const r = await (only ? builder.include(only) : builder).analyze();
+  const r = await settled(() => {
+    const builder = new AxeBuilder({ page }).withTags(TAGS);
+    return (only ? builder.include(only) : builder).analyze();
+  });
   expect.soft(r.violations.map((v) => `${label}: ${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 }
 
