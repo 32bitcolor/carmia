@@ -239,7 +239,7 @@ try {
   check(after.includes("Users (edited)"), "the edit carried over onto the recaptured screen");
   const waiting = await call("get_recapture", { capture_id: screens[0].id });
   check(waiting.waiting === true && waiting.edits?.carried === 1, `it waits in review with 1 edit carried (${JSON.stringify(waiting.edits ?? {}).slice(0, 80)})`);
-  await page.getByRole("link", { name: "Review recaptures" }).click();
+  await page.getByRole("link", { name: "Review recaptures" }).first().click();
   await page.waitForURL(/\/recapture$/);
   await shot(page, "6-review");
   check((await page.locator("main").textContent()).includes("Users"), "Review recaptures lists them");

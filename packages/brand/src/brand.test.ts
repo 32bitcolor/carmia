@@ -162,6 +162,18 @@ describe("applying kits", () => {
     const course = { cover: { layout: "split", showLessonCount: true } } as never;
     expect(applyKit(course, sampleKit, { id: "k1", version: 3 }).cover.logo?.src).toBe("/assets/logo1.webp");
   });
+  it("keeps the body's regular and italic files when headings use the same family in a heavier weight", () => {
+    const face = (weight: string, style: "normal" | "italic", n: number) => ({ family: "Gibson", src: `/assets/g${n}.woff2`, weight, style });
+    const k = BrandKit.parse({
+      ...sampleKit,
+      typography: {
+        heading: { ...sampleKit.typography.heading, family: "Gibson", weight: 600, faces: [face("600", "normal", 6)] },
+        body: { ...sampleKit.typography.body, family: "Gibson", faces: [face("400", "normal", 4), face("600", "normal", 6), face("400", "italic", 41)] },
+      },
+    });
+    const fonts = kitToTheme(k, { id: "k", version: 1 }).fonts;
+    expect(fonts.map((f) => `${f.weight} ${f.style}`).sort()).toEqual(["400 italic", "400 normal", "600 normal"]);
+  });
   it("doesn't embed fonts whose license is unknown", () => {
     const k = BrandKit.parse({ ...sampleKit, typography: { ...sampleKit.typography, heading: { ...sampleKit.typography.heading, license: "unknown" }, body: { ...sampleKit.typography.body, license: "unknown" } } });
     expect(kitToTheme(k, { id: "k", version: 1 }).fonts).toEqual([]);

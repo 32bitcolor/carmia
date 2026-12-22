@@ -29,7 +29,11 @@ export function kitToTheme(kit: BrandKit, ref: KitRef): ThemeSettings {
       ...(kit.colors.contrast && kit.colors.contrast !== "auto" && { contrast: kit.colors.contrast }),
     },
     ...(kitSwatches(kit).length && { swatches: kitSwatches(kit) }),
-    fonts: [...(embeddable(heading) ? heading.faces : []), ...(embeddable(body) && body.family !== heading.family ? body.faces : [])],
+    // Both uses' files, even when they share a family: headings carry only their weight, so dropping the
+    // body's files left body text in the heading's (bold) file. One rule per weight and style.
+    fonts: [...(embeddable(heading) ? heading.faces : []), ...(embeddable(body) ? body.faces : [])].filter(
+      (f, i, all) => all.findIndex((x) => x.family.toLowerCase() === f.family.toLowerCase() && x.weight === f.weight && x.style === f.style) === i,
+    ),
     // Text size belongs to the course, not the kit: replaceTheme keeps the course's.
     textSize: "standard",
     kit: { id: ref.id, name: kit.name, version: ref.version, locks: kit.locks },
