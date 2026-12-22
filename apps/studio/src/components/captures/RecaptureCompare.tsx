@@ -56,7 +56,7 @@ export function RecaptureCompare({ current, next, captureHref }: { current: Capt
         </p>
       )}
       {mode === "side" ? (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <figure className="space-y-1.5">
             <figcaption className="text-[13px] font-semibold text-ink-2">Now (version {current.version})</figcaption>
             <div className="overflow-hidden rounded-xl border border-line shadow-sm">

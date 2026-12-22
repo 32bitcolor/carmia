@@ -41,7 +41,7 @@ export default async function BrandPage() {
             <p className="max-w-md text-sm text-ink-2">Import one from your website to get started. It takes a few seconds, and you can adjust everything afterwards.</p>
           </div>
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {kits.map(({ id, kit, isDefault, updatedAt }) => {
               const logo = kit.logo.primary ?? kit.logo.onDark ?? kit.logo.mark;
               const swatches = [kit.colors.primary, kit.colors.secondary, kit.colors.accent, kit.colors.neutral].filter(Boolean) as string[];

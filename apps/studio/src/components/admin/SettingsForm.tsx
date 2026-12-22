@@ -38,7 +38,7 @@ export function SettingsForm({ section, title, intro, children }: { section: str
 
 export function NumberSetting({ name, label, help, value, min, max, unit }: { name: string; label: string; help?: string; value: number; min: number; max: number; unit?: string }) {
   return (
-    <div className="grid gap-1 sm:grid-cols-[1fr_160px] sm:items-center">
+    <div className="grid grid-cols-1 gap-1 sm:grid-cols-[1fr_160px] sm:items-center">
       <label htmlFor={`f-${name}`} className="text-sm font-medium">
         {label}
         {help && <span className="block text-[12.5px] font-normal text-ink-2">{help}</span>}

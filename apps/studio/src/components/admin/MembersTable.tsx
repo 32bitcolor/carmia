@@ -233,7 +233,7 @@ function Panel({ title, onDone, children }: { title: string; onDone: () => void;
 function EditPanel({ m, onDone }: { m: MemberRow; onDone: () => void }) {
   return (
     <Panel title={`Edit ${m.name}`} onDone={onDone}>
-      <form action={async (f) => (await updateMemberAction(f), onDone())} className="grid gap-3 sm:grid-cols-[1fr_1.3fr_auto] sm:items-end">
+      <form action={async (f) => (await updateMemberAction(f), onDone())} className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1.3fr_auto] sm:items-end">
         <input type="hidden" name="id" value={m.id} />
         <div>
           <label className="label" htmlFor={`e-name-${m.id}`}>
@@ -294,7 +294,7 @@ function RemovePanel({ m, others, onDone }: { m: MemberRow; others: MemberRow[];
           They lose access immediately. Their {m.courses} course{m.courses === 1 ? "" : "s"}, uploads, brand kits and templates move to the member you choose. Consider <strong>Suspend</strong> instead if they might come back.
           {!!m.otherOrgs && " Their Carmia account stays, for the other organizations they're in."}
         </p>
-        <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <div>
             <label className="label" htmlFor={`t-${m.id}`}>
               Move their work to

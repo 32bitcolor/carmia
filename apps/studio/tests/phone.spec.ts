@@ -41,7 +41,9 @@ test("every page fits an iPhone screen", async ({ page }) => {
   for (const p of ["/login", "/forgot", "/join"]) await check(page, p, problems);
   await signIn(page);
   await page.getByRole("button", { name: "New course" }).click();
-  await page.fill("#title", `Phone ${Date.now().toString(36)}`);
+  // A title as long as real ones: it has to be cut off or wrap, not push the page wider.
+  const title = `Phone ${Date.now().toString(36)}: Managing Devices, Users and Conditional Access Policies Across Your Whole Organization`;
+  await page.fill("#title", title);
   await page.click("button:has-text('Create course')");
   await page.waitForURL(/\/courses\//);
   const course = new URL(page.url()).pathname;
@@ -56,7 +58,7 @@ test("every page fits an iPhone screen", async ({ page }) => {
   const bank = new URL(page.url()).pathname;
 
   const pages = [
-    "/", "/review", "/analytics", "/notifications", "/images", "/banks", "/brand", "/brand/fonts", "/brand/presets", "/help", "/help/admin-settings",
+    "/", "/?view=list", "/?tab=mine", "/?tab=team", "/review", "/analytics", "/notifications", "/images", "/banks", "/brand", "/brand/fonts", "/brand/presets", "/help", "/help/admin-settings",
     "/settings/account", "/settings/connections", "/settings/members",
     "/admin", "/admin/ai", "/admin/audit", "/admin/courses", "/admin/lti", "/admin/members", "/admin/settings", "/admin/sso",
     course, `${course}/questions`, `${course}/surveys`,

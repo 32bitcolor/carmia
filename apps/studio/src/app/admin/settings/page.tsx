@@ -17,7 +17,7 @@ export default async function SettingsAdmin() {
   return (
     <AdminShell user={user} active="settings" title="Settings" intro="Organization-wide settings and policies. Changes apply to everyone and are recorded in the audit log.">
       <SettingsForm section="organization" title="Organization" intro="Shown in the sidebar and on the sign-in page.">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className="label" htmlFor="o-name">
               Name
@@ -75,7 +75,7 @@ export default async function SettingsAdmin() {
         title="Carmia Capture"
         intro="Which sites people may capture with the Carmia Capture extension. Enter host names, one per line or separated by commas; a name covers its subdomains (example.com covers app.example.com). The extension applies this when a session starts, and Carmia refuses captures from other sites."
       >
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className="label" htmlFor="c-allow">
               Only these sites <span className="font-normal text-ink-3">(empty: any site)</span>

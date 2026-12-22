@@ -28,7 +28,7 @@ export function SavedSignIn({ id, saved, mine, savedNote, hasAuthenticator }: { 
       )}
       <form action={action} className="space-y-4" autoComplete="off">
         <input type="hidden" name="id" value={id} />
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
             <label className="label" htmlFor={`${p}-user`}>
               Username or email

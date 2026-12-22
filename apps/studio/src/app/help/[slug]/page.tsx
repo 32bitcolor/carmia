@@ -21,7 +21,7 @@ export default async function HelpArticlePage({ params }: { params: Promise<{ sl
   const index = all.map((a) => ({ slug: a.slug, title: a.title, summary: a.summary, section: a.section, headings: a.toc, text: a.text }));
   return (
     <HelpShell articles={all} active={slug}>
-      <div className="grid gap-8 xl:grid-cols-[1fr_200px]">
+      <div className="grid grid-cols-1 gap-8 xl:grid-cols-[1fr_200px]">
         <article className="min-w-0">
           <div className="mb-6">
             <HelpSearch index={index} />
@@ -30,7 +30,7 @@ export default async function HelpArticlePage({ params }: { params: Promise<{ sl
           <h1 className="mt-1 text-[30px] font-bold leading-tight tracking-tight">{article.title}</h1>
           <p className="mt-2 text-[16px] text-ink-2">{article.summary}</p>
           <div className="help-prose mt-6" dangerouslySetInnerHTML={{ __html: article.html }} />
-          <nav aria-label="More articles" className="mt-10 grid gap-3 border-t border-line pt-6 sm:grid-cols-2">
+          <nav aria-label="More articles" className="mt-10 grid grid-cols-1 gap-3 border-t border-line pt-6 sm:grid-cols-2">
             {prev ? (
               <Link href={`/help/${prev.slug}`} className="card p-3 text-sm hover:border-accent/40">
                 <span className="flex items-center gap-1 text-[12px] text-ink-3">

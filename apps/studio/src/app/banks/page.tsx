@@ -39,7 +39,7 @@ export default async function BanksPage() {
             <p className="max-w-md text-sm text-ink-2">Create one here, or open a course&rsquo;s Question banks and choose &ldquo;Save to library&rdquo; to share a bank you&rsquo;ve already written.</p>
           </div>
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {banks.map((b) => (
               <li key={b.id}>
                 <Link href={`/banks/${b.id}`} className="card group block h-full space-y-2 p-4 transition hover:-translate-y-0.5 hover:shadow-[0_10px_30px_-12px_rgb(0_0_0/0.18)]">

@@ -85,7 +85,7 @@ export function CrawlDialog({ profiles, onClose }: { profiles: { id: string; nam
         <p className="text-[13px] leading-snug text-ink-2">
           Carmia signs in, follows the app&apos;s links from its start page and takes a screenshot of each page it finds, each with its own recipe so it can be refreshed later. It follows links only (never buttons), stays on the app&apos;s allowed domains, and doesn&apos;t open sign-out or data-changing links. Pages with ids (one user, one device…) are captured once, as an example. Pages that already have a screenshot are refreshed (or skipped, if you untick that below).
         </p>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className={label} htmlFor="crawl-app">
               App

@@ -337,7 +337,7 @@ export function Library(p: LibraryProps) {
         </Link>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
         <div className="lg:sticky lg:top-6 lg:self-start">
         <button type="button" className="btn-ghost h-9 w-full justify-between border border-line px-3 text-[13.5px] lg:hidden" aria-expanded={foldersOpen} aria-controls="image-folders" onClick={() => setFoldersOpen((o) => !o)}>
           <span className="flex items-center gap-2">

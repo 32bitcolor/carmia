@@ -113,7 +113,7 @@ export function ShareLinkDialog({ courseId, courseLocale = "en", readOnly, onClo
                   ))}
                 </div>
               </fieldset>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="block">
                   <span className={label}>
                     Expected audience <span className="font-normal text-ink-3">(optional)</span>
@@ -262,7 +262,7 @@ function ShareSettings({ link, busy, onSave }: { link: ShareLinkRow; busy: boole
   const id = (k: string) => `${k}-${link.id}`;
   return (
     <form
-      className="grid gap-3 rounded-lg border border-line p-3 text-[13px] sm:grid-cols-2"
+      className="grid grid-cols-1 gap-3 rounded-lg border border-line p-3 text-[13px] sm:grid-cols-2"
       onSubmit={(e) => {
         e.preventDefault();
         onSave({ guestbook: book, expectedAudience: audience ? Number(audience) : null, expiresAt: expires ? endOfDay(expires) : null, notifyUpdates: notify, resetOnUpdate: reset, ...(removePw ? { password: null } : password ? { password } : {}) });

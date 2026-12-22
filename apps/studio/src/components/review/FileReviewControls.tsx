@@ -91,7 +91,7 @@ export function ShareFileButton() {
               </label>
               <input id="fr-title" name="title" className="field" placeholder={file ? file.name.replace(/\.[^.]+$/, "") : "The file's name"} maxLength={120} />
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="label" htmlFor="fr-pass">
                   Password <span className="font-normal text-ink-3">(optional)</span>

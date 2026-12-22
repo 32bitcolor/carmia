@@ -71,7 +71,7 @@ export function PublishLanguages({ courseLocale, value, onChange, disabled, tran
   return (
     <fieldset disabled={disabled} aria-describedby={`${id}-help`}>
       <legend className="mb-1.5 block text-[13px] font-semibold text-ink-2">Languages</legend>
-      <div className="grid gap-1.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
         <label className="flex items-start gap-2 text-[13px] text-ink-2">
           <input type="checkbox" className="mt-0.5" checked disabled aria-describedby={`${id}-orig`} />
           <span>

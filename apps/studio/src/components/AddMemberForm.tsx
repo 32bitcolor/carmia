@@ -11,7 +11,7 @@ export function AddMemberForm() {
     <div className="card p-5">
       <h2 className="text-[15px] font-semibold">Add a member</h2>
       <p className="mt-1 text-sm text-ink-2">They’ll get a one-time password to sign in with (share it privately) and choose their own the first time they sign in. Someone who already has a Carmia account joins with it: their password doesn’t change.</p>
-      <form action={action} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1.3fr_150px_auto] sm:items-end">
+      <form action={action} className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1.3fr_150px_auto] sm:items-end">
         <div>
           <label className="label" htmlFor="m-name">Name</label>
           <input className="field" id="m-name" name="name" required />

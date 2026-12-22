@@ -42,7 +42,7 @@ function NewCourseDialog({ templates, folder, onClose }: { templates: StartOptio
         </div>
         <fieldset>
           <legend className="mb-1.5 text-[13px] font-semibold text-ink-2">Start from</legend>
-          <div className="grid gap-2.5 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             {templates.map((t) => {
               const Icon = ICON[t.id] ?? FilePlus2;
               const on = choice === t.id;

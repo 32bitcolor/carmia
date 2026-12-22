@@ -43,7 +43,7 @@ export function SsoSettingsForm({ v }: { v: SsoValues }) {
       <div className="card p-5">
         <h2 className="text-[15px] font-semibold">Sign-in provider (OpenID Connect)</h2>
         <p className="mt-1 text-sm text-ink-2">From your provider’s OIDC app. For JumpCloud: SSO Applications → Custom OIDC app; the issuer is <code className="font-mono text-[12.5px]">https://oauth.id.jumpcloud.com/</code> and the client authentication is “Client secret post”.</p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label className="label" htmlFor="sso-issuer">Issuer URL</label>
             <input className="field" id="sso-issuer" name="ssoIssuer" defaultValue={v.ssoIssuer} placeholder="https://oauth.id.jumpcloud.com/" />
@@ -95,7 +95,7 @@ export function SsoSettingsForm({ v }: { v: SsoValues }) {
         <p className="mt-1 text-sm text-ink-2">
           Members in these provider groups get the role, the highest one winning; members in none of them keep their role. Groups come from SCIM, or from the ID token’s <code className="font-mono text-[12.5px]">{v.ssoGroupsClaim || "groups"}</code> claim at sign-in (in JumpCloud, turn on “Include group attribute” in the OIDC app). One group per line. The last owner is never demoted.
         </p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
           {ROLES.map((r) => (
             <div key={r}>
               <label className="label" htmlFor={`groups-${r}`}>{r.charAt(0) + r.slice(1).toLowerCase()}s</label>

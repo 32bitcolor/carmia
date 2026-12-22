@@ -144,7 +144,7 @@ export function QuizEditor({ lesson, lessons, banks, ops, readOnly, onPreview, o
         </button>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_320px]">
         <div className="space-y-5">
           <div>
             <h3 className="mb-2 text-[13px] font-bold">Questions</h3>
@@ -267,7 +267,7 @@ export function BanksEditor({ banks, readOnly, onAdd, onDelete, bankOps, library
           ) : (
             <>
               {library.banks.length > 6 && <input aria-label="Search the library" className="field h-9 w-full" placeholder="Search the library" value={filter} onChange={(e) => setFilter(e.target.value)} />}
-              <ul className="grid gap-2 sm:grid-cols-2">
+              <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {shown.map((l) => (
                   <li key={l.id} className="flex items-start justify-between gap-3 rounded-lg border border-line bg-white p-3">
                     <div className="min-w-0">

@@ -85,7 +85,7 @@ export function ProfileEditor({ profile, timezone }: { profile?: ProfileView; ti
           </p>
         )}
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div>
           <label className={label} htmlFor={`cp-${id}-name`}>Name</label>
           <input className={field} id={`cp-${id}-name`} name="name" defaultValue={profile?.name} placeholder="JumpCloud demo: Admin Portal" required />
@@ -119,7 +119,7 @@ export function ProfileEditor({ profile, timezone }: { profile?: ProfileView; ti
           ))}
         </div>
         {mode !== "none" && (
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div>
               <label className={label} htmlFor={`cp-${id}-user`}>Username or email</label>
               <input className={field} id={`cp-${id}-user`} name="username" autoComplete="off" placeholder={profile?.has.username || "demo-admin@example.com"} />
@@ -160,7 +160,7 @@ export function ProfileEditor({ profile, timezone }: { profile?: ProfileView; ti
             </span>
           </span>
         </label>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
             <label className={label} htmlFor={`cp-${id}-hidewords`}>Also hide banners and pop-ups mentioning</label>
             <textarea className="field h-auto min-h-20 py-2 text-[12.5px]" id={`cp-${id}-hidewords`} name="hideWords" defaultValue={profile?.hideWords} placeholder={"scheduled maintenance\nnew feature"} aria-describedby={`cp-${id}-hidewords-hint`} />

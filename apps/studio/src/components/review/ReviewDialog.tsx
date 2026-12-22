@@ -62,7 +62,7 @@ export function ReviewDialog({ courseId, courseTitle, onClose }: { courseId: str
             }}
           >
             <p className="text-[13px] text-ink-2">Reviewers open a snapshot of the course, pin comments to blocks, and reply to each other. No account needed. Their comments appear in the editor.</p>
-            <div className="grid gap-3 sm:grid-cols-[1fr_150px_130px]">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_150px_130px]">
               <div>
                 <label className="label" htmlFor="rv-name">
                   Name

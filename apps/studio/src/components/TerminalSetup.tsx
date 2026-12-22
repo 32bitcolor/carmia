@@ -73,7 +73,7 @@ export function TerminalSetup({ mcpUrl }: { mcpUrl: string }) {
       </div>
 
       {tool === "claude" ? (
-        <div role="tabpanel" id="panel-claude" aria-labelledby="tab-claude" className="grid gap-5 lg:grid-cols-2">
+        <div role="tabpanel" id="panel-claude" aria-labelledby="tab-claude" className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <div className="space-y-3">
             <h3 className="text-[13.5px] font-semibold text-ink">Sign in with your browser (recommended)</h3>
             <ol className="space-y-3">
@@ -111,7 +111,7 @@ export function TerminalSetup({ mcpUrl }: { mcpUrl: string }) {
           </div>
         </div>
       ) : (
-        <div role="tabpanel" id="panel-codex" aria-labelledby="tab-codex" className="grid gap-5 lg:grid-cols-2">
+        <div role="tabpanel" id="panel-codex" aria-labelledby="tab-codex" className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <div className="space-y-3">
             <h3 className="text-[13.5px] font-semibold text-ink">Sign in with your browser (recommended)</h3>
             <ol className="space-y-3">

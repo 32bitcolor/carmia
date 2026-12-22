@@ -9,7 +9,7 @@ import { SECTIONS, type HelpMeta } from "@/lib/help";
 export async function HelpShell({ articles, active, children }: { articles: HelpMeta[]; active?: string; children: ReactNode }) {
   const user = await currentUser();
   const content = (
-    <div className="mx-auto grid max-w-6xl gap-8 px-6 py-8 lg:grid-cols-[230px_1fr]">
+    <div className="mx-auto grid grid-cols-1 max-w-6xl gap-8 px-6 py-8 lg:grid-cols-[230px_1fr]">
       <nav aria-label="Help articles" className="hidden lg:block">
         <Link href="/help" className={`mb-3 block text-sm font-bold ${!active ? "text-accent" : ""}`}>
           Help center

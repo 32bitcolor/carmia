@@ -201,7 +201,7 @@ function OrganizationStep({ state, onDone }: { state: WelcomeState; onDone: () =
         </button>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor={`${ids}-name`}>Organization name</label>
           <input className="field" id={`${ids}-name`} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Acme Learning" autoFocus maxLength={80} />
@@ -423,7 +423,7 @@ function TeamStep({ state, onDone }: { state: WelcomeState; onDone: () => void }
       ) : (
         <div className="space-y-3">
           {people.map((p, i) => (
-            <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1.3fr_9rem_auto] sm:items-end">
+            <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1.3fr_9rem_auto] sm:items-end">
               <div>
                 <label className={`label ${i ? "sm:sr-only" : ""}`} htmlFor={`${ids}-n${i}`}>Name</label>
                 <input className="field" id={`${ids}-n${i}`} value={p.name} onChange={(e) => set(i, { name: e.target.value })} placeholder="Alex Rivera" autoComplete="off" />

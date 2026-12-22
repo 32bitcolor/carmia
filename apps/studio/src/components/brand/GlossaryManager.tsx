@@ -40,7 +40,7 @@ export function GlossaryManager({ initial, canEdit }: { initial: GlossaryRow[]; 
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_1fr]">
       <nav aria-label="Glossaries" className="space-y-2">
         {list.length === 0 && <p className="text-sm text-ink-3">No glossaries yet.</p>}
         <ul className="space-y-1">
@@ -118,7 +118,7 @@ function NewGlossary({ onCancel, onCreated, onError }: { onCancel: () => void; o
       <h2 id="new-glossary" className="text-[15px] font-semibold">
         New glossary
       </h2>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="mb-1 block text-[13px] font-semibold text-ink-2">Name</span>
           <input className="field" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} placeholder="Product terms" autoFocus />
@@ -189,7 +189,7 @@ function GlossaryEditor({ glossary, canEdit, onSaved, onDeleted, onNote }: { glo
   const cell = "field h-8 min-w-[7.5rem] px-2 text-[13px]";
   return (
     <section className="card space-y-4 p-5" aria-labelledby="glossary-name-label">
-      <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_200px]">
         <label className="block">
           <span id="glossary-name-label" className={label}>
             Name

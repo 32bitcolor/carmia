@@ -72,7 +72,7 @@ export default async function QuestionResultsPage({ params, searchParams }: { pa
                 const tone = q.firstTry < 0.5 ? "bg-red-600" : q.firstTry < 0.75 ? "bg-amber-500" : "bg-emerald-600";
                 const where = q.lessonId ? `/courses/${id}?lesson=${q.lessonId}${q.blockId ? `&block=${q.blockId}` : ""}` : `/courses/${id}`;
                 return (
-                  <li key={q.questionId} className="card grid gap-3 p-4 md:grid-cols-[1fr_220px]">
+                  <li key={q.questionId} className="card grid grid-cols-1 gap-3 p-4 md:grid-cols-[1fr_220px]">
                     <div className="min-w-0 space-y-1.5">
                       <p className="text-[12px] text-ink-3">
                         {q.source === "quiz" ? "Quiz" : "Knowledge check"}

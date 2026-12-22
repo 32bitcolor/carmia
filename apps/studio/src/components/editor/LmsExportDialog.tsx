@@ -92,7 +92,7 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
         <div className="space-y-5 p-5">
           <fieldset>
             <legend className={label}>Package</legend>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {[
                 { live: false, title: "Full package", hint: "Everything inside: works offline. Re-upload to update.", Icon: Download },
                 { live: true, title: "Live package", hint: "Upload once, then publish updates from here. Needs a connection to this server.", Icon: Radio },
@@ -111,7 +111,7 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
 
           <fieldset>
             <legend className={label}>Standard</legend>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {STANDARDS.map((s) => (
                 <label key={s.id} className={`cursor-pointer rounded-xl border p-3 transition has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent ${standard === s.id ? "border-accent bg-accent/[0.04] ring-2 ring-accent/15" : "border-line hover:border-ink-3/40"}`}>
                   <input type="radio" name="standard" className="sr-only" checked={standard === s.id} onChange={() => setStandard(s.id)} />
@@ -139,7 +139,7 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
 
           <fieldset disabled={readOnly} className="space-y-4">
             <legend className={label}>Tracking (saved with the course)</legend>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className={label} htmlFor="t-by">
                   Learners finish by

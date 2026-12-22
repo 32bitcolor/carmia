@@ -24,7 +24,7 @@ export default async function HelpIndex() {
               <h2 id={`sec-${s}`} className="mb-3 text-[13px] font-bold tracking-wide text-ink-3">
                 {s.toUpperCase()}
               </h2>
-              <ul className="grid gap-3 sm:grid-cols-2">
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {list.map((a) => (
                   <li key={a.slug}>
                     <Link href={`/help/${a.slug}`} className="card block h-full p-4 transition hover:border-accent/40 hover:shadow-md">

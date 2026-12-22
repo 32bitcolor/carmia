@@ -181,7 +181,7 @@ export function CaptureDialog({ recipe, profiles, onClose, onSaved }: { recipe?:
             )}
           </div>
         )}
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <div>
             <label className={lbl} htmlFor="cap-name">Name</label>
             <input id="cap-name" className={field} value={name} onChange={(e) => setName(e.target.value)} placeholder="Devices list" />
@@ -227,7 +227,7 @@ export function CaptureDialog({ recipe, profiles, onClose, onSaved }: { recipe?:
           </button>
         </fieldset>
 
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <div>
             <label className={lbl} htmlFor="cap-size">Window</label>
             <select id="cap-size" className={field} value={size} onChange={(e) => setSize(e.target.value)}>
@@ -272,7 +272,7 @@ export function CaptureDialog({ recipe, profiles, onClose, onSaved }: { recipe?:
           </button>
         </fieldset>
 
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <div>
             <label className={lbl} htmlFor="cap-hide">Hide (one selector per line)</label>
             <textarea id="cap-hide" className="field h-auto min-h-16 py-1.5 font-mono text-[12.5px]" value={hide} onChange={(e) => setHide(e.target.value)} placeholder=".promo-card" />

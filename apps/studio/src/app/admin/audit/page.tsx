@@ -48,7 +48,7 @@ export default async function AuditAdmin({ searchParams }: { searchParams: Promi
         </a>
       }
     >
-      <form className="grid gap-2 sm:grid-cols-[1.2fr_1fr_1fr_150px_150px_auto] sm:items-end" role="search">
+      <form className="grid grid-cols-1 gap-2 sm:grid-cols-[1.2fr_1fr_1fr_150px_150px_auto] sm:items-end" role="search">
         <div>
           <label className="label" htmlFor="a-q">
             Search

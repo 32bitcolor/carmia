@@ -54,7 +54,7 @@ export function StartCapture({ collectionName, defaultUrl, recapture }: { collec
         <input id="cf-capture-url" data-cf-capture-url="" type="url" required defaultValue={defaultUrl} placeholder="https://app.example.com" className="field" autoComplete="url" />
         <fieldset className="space-y-2">
           <legend className="text-sm font-semibold">How to capture</legend>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {MODES.map((m) => (
               <label key={m.id} className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line p-3 text-sm has-[:checked]:border-accent has-[:checked]:ring-1 has-[:checked]:ring-accent">
                 <input type="radio" name="cf-capture-mode" value={m.id} data-cf-capture-mode="" defaultChecked={m.id === defaultMode} className="mt-0.5" />

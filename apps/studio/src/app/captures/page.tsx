@@ -57,7 +57,7 @@ export default async function CapturesPage() {
             </Link>
           </section>
         ) : (
-          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {cols.map((c) => {
               const first = c.captures[0];
               return (

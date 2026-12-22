@@ -267,7 +267,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
         {folders.length > 0 && (
           <section aria-label="Folders" className="mt-6">
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {folders.map((f) => (
                 <FolderCard key={f.id} f={f} href={keep({ folder: f.id })} />
               ))}
@@ -383,7 +383,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </table>
           </div>
         ) : (
-          <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {page.map((c) => (
               <li key={c.id} className="relative">
                 <Link href={`/courses/${c.id}`} className="card group block overflow-hidden transition hover:-translate-y-0.5 hover:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.18)]">

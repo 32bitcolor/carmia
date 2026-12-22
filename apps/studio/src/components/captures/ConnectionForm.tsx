@@ -13,7 +13,7 @@ export function ConnectionForm({ connection }: { connection?: ConnectionFields }
   return (
     <form action={action} className="space-y-4">
       {connection && <input type="hidden" name="id" value={connection.id} />}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor={`${p}-name`}>
             Name
@@ -32,7 +32,7 @@ export function ConnectionForm({ connection }: { connection?: ConnectionFields }
       </div>
       <details className="rounded-lg border border-line px-3 py-2" open={!!connection}>
         <summary className="cursor-pointer text-sm font-medium">More options</summary>
-        <div className="mt-3 grid gap-4 sm:grid-cols-[2fr_1fr_1fr]">
+        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-[2fr_1fr_1fr]">
           <div>
             <label className="label" htmlFor={`${p}-hosts`}>
               App's sites
