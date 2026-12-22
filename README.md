@@ -88,7 +88,7 @@ A lesson is a vertical stack of blocks that you edit in place, on the real rende
 
 ## Carmia Capture: screenshots that stay current
 
-Software training is full of screenshots, and they go stale every release. **Carmia Capture** is a Chrome extension (it also works in Edge and Brave) that captures the screens of any web app as real web pages, not pictures, so they stay sharp at any size and you can change them without retaking them.
+Software training is full of screenshots, and they go stale every release. **[Carmia Capture](https://chromewebstore.google.com/detail/carmia-capture/eiabknnkokgegkmfanjjmbjkmbgpkfii)** is a Chrome extension (it also works in Edge and Brave) that captures the screens of any web app as real web pages, not pictures, so they stay sharp at any size and you can change them without retaking them.
 
 <p align="center">
   <img src="apps/studio/public/help/recapture-compare.png" alt="Comparing a recaptured screen: the old Users page on the left of a divider, the new one with an Invite user button and a Last sign-in column on the right, and 3 of 3 edits carried over." width="100%">

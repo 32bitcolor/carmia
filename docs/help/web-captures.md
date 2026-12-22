@@ -17,22 +17,28 @@ You capture in your own browser, signed in as you normally are. Carmia never nee
 
 ## Install the extension
 
+1. Open [Carmia Capture in the Chrome Web Store](https://chromewebstore.google.com/detail/carmia-capture/eiabknnkokgegkmfanjjmbjkmbgpkfii) and select **Add to Chrome**.
+2. Pin it: select the puzzle icon in Chrome's toolbar, then the pin next to **Carmia Capture**.
+
+Chrome keeps it up to date for you. The extension also works in Microsoft Edge and Brave, which can add extensions from the Chrome Web Store.
+
+**Already installed it from the zip?** Remove that copy in `chrome://extensions` before you add the one from the store, so you don't have two. Then connect it again.
+
+### Install it without the store
+
+If your organization blocks the Chrome Web Store, your Carmia has a copy too:
+
 1. [Download Carmia Capture](/downloads/carmia-capture.zip) and unzip it.
 2. In Chrome, open `chrome://extensions` and turn on **Developer mode** (top right).
 3. Select **Load unpacked** and choose the unzipped **carmia-capture** folder.
-4. Pin it: select the puzzle icon in Chrome's toolbar, then the pin next to **Carmia Capture**.
 
-The extension also works in Microsoft Edge and Brave (load it the same way from their extensions pages).
-
-### Update it
-
-Carmia Capture checks your Carmia for a newer version when you open it from the toolbar and when you start capturing. When there is one, its popup shows **Carmia Capture X is available**, and the capture bar mentions it once a session. To update:
+A copy installed this way doesn't update itself. It checks your Carmia for a newer version when you open it from the toolbar and when you start capturing. When there is one, its popup shows **Carmia Capture X is available**, and the capture bar mentions it once a session. To update:
 
 1. Select **Download** in the popup.
-2. Unzip the download, and replace the files in your Carmia Capture folder (the one you chose with **Load unpacked**) with the new ones.
+2. Unzip the download, and replace the files in your Carmia Capture folder with the new ones.
 3. Select **Reload** in the popup. The popup then says **Updated to X**.
 
-Reload waits while you're capturing: it would end the session, so finish first. To check now, select **Check for updates** at the bottom of the popup, next to the version you have. (Chrome doesn't let an extension loaded this way replace its own files, so the unzip step is yours.)
+Reload waits while you're capturing: it would end the session, so finish first. To check now, select **Check for updates** at the bottom of the popup, next to the version you have.
 
 ## Connect it to Carmia
 

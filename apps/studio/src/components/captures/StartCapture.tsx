@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CircleAlert, CircleCheck, Download, Loader2 } from "lucide-react";
+import { CircleAlert, CircleCheck, ExternalLink, Loader2 } from "lucide-react";
 
 /**
  * The start button the Carmia Capture extension listens for (its bridge script, on this page only). A real
@@ -16,6 +16,9 @@ const MODES = [
   { id: "screenshot", label: "Screenshot", help: "A picture of the visible area, with the bar's button or Alt+Shift+C." },
   { id: "click-screenshot", label: "Click to screenshot", help: "A picture of the visible area on each click." },
 ] as const;
+
+/** Carmia Capture in the Chrome Web Store (Chrome keeps that copy up to date). The help covers the zip, for when the store is blocked. */
+const STORE = "https://chromewebstore.google.com/detail/carmia-capture/eiabknnkokgegkmfanjjmbjkmbgpkfii";
 
 /** Recapture needs Carmia Capture 0.5 or later. */
 const recaptureReady = (v: string | null) => !!v && Number(v.split(".")[0]) * 1000 + Number(v.split(".")[1]) >= 5;
@@ -93,7 +96,13 @@ export function StartCapture({ collectionName, defaultUrl, recapture }: { collec
         ) : old ? (
           <p className="flex items-start gap-2 text-red-700">
             <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            Carmia Capture {ext} can’t recapture. Download the latest version, unzip it over the old one, and reload it in chrome://extensions.
+            <span>
+              Carmia Capture {ext} can’t recapture. Remove it in chrome://extensions, then{" "}
+              <a href={STORE} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+                add the latest version from the Chrome Web Store
+              </a>{" "}
+              and connect it again.
+            </span>
           </p>
         ) : ext ? (
           <p className="flex items-center gap-2 text-ink-2">
@@ -103,8 +112,8 @@ export function StartCapture({ collectionName, defaultUrl, recapture }: { collec
         ) : waited ? (
           <div className="flex flex-wrap items-center gap-3 text-ink-2">
             <p>Carmia Capture isn’t installed in this browser, or isn’t connected to this Carmia.</p>
-            <a href="/downloads/carmia-capture.zip" className="btn-ghost h-8 border border-line px-2.5 text-[13px]">
-              <Download className="size-4" aria-hidden="true" /> Download
+            <a href={STORE} target="_blank" rel="noreferrer" className="btn-ghost h-8 border border-line px-2.5 text-[13px]">
+              <ExternalLink className="size-4" aria-hidden="true" /> Get it from the Chrome Web Store
             </a>
             <Link href="/help/web-captures" className="text-[13px] underline underline-offset-2">
               How to install and connect it
