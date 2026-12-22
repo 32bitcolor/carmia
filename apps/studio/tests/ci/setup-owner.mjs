@@ -13,6 +13,7 @@ try {
     await page.fill("#name", "Dana Owner");
     await page.fill("#email", "owner@courseforge.local");
     await page.fill("#password", "dev-password-123");
+    if (await page.locator("#confirm").count()) await page.fill("#confirm", "dev-password-123");
     await page.click("button:has-text('Create account')");
     await page.waitForURL((u) => !u.pathname.startsWith("/setup"), { timeout: 30_000 });
     console.log("owner created: owner@courseforge.local");
