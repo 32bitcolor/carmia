@@ -100,6 +100,7 @@ try {
   await o.goto(`${base}/settings/account?tab=security`);
   await setUp(o);
   await o.getByText("Two-factor sign-in is on.").waitFor();
+  await o.getByText("10 left").waitFor(); // the page has reloaded: WebKit goes back to it if we leave before that
   await o.goto(`${base}/admin/settings`);
   await o.getByText(/don't have it|doesn't have it/).waitFor();
   await axe(o, "settings");
