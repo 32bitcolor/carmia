@@ -27,7 +27,8 @@ const db = local ? new pg.Client({ connectionString: process.env.DATABASE_URL ??
 await db?.connect();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 950 } });
 const page = await ctx.newPage();
-page.on("pageerror", (e) => console.log("page error:", String(e)));
+// (Firefox reports a request cut short by leaving the page as an error in it.)
+page.on("pageerror", (e) => !/NetworkError when attempting to fetch/.test(String(e)) && console.log("page error:", String(e)));
 await page.goto(base + "/login"); await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local"); await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123"); await page.click("button:has-text('Sign in')"); await page.waitForURL(base + "/");
 await page.goto(base + "/settings/connections"); await page.fill("#t-name", TOKEN); await page.click("button:has-text('Create token')");
 const token = await page.locator('[role="status"] code').first().textContent();

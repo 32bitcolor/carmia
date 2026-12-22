@@ -4,7 +4,9 @@ import { settled } from "./steady.ts";
 
 // AI connections: terminal setup for Claude Code and Codex (browser sign-in or a personal
 // token), with this server's MCP URL in every command, and the token panel's Codex setup.
-test.use({ permissions: ["clipboard-read", "clipboard-write"] });
+// Only Chromium asks for these (and lets a test read the clipboard back).
+const asks = !process.env.BROWSER || process.env.BROWSER === "chromium";
+test.use({ permissions: asks ? ["clipboard-read", "clipboard-write"] : [] });
 
 test("terminal setup for Claude Code and Codex", async ({ page, baseURL }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });

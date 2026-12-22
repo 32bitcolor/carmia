@@ -223,7 +223,7 @@ check((await db.query(`SELECT count(*)::int n FROM "AuditEvent" WHERE action='au
 await admin.goto(`${base}/admin/sso`);
 const pwSwitch = admin.getByRole("switch", { name: /Only owners can sign in with a password/ });
 check((await pwSwitch.isEnabled()) && !(await pwSwitch.isChecked()), "the password switch is available once SSO is on, and starts off");
-await pwSwitch.check({ force: true });
+await pwSwitch.press("Space"); // (the box itself is visually hidden: by keyboard, as it works for everyone)
 await admin.getByRole("status").filter({ hasText: "Saved" }).waitFor({ timeout: 15_000 });
 check((await db.query(`SELECT "ssoPasswordSignIn" v FROM "OrgSettings"`)).rows[0].v === "owners", "flipping the switch saves owners-only straight away");
 check((await db.query(`SELECT count(*)::int n FROM "AuditEvent" WHERE action='sso.settings-changed' AND detail->>'passwordSignIn'='owners' AND at > now() - interval '5 minutes'`)).rows[0].n >= 1, "the change is in the audit log");

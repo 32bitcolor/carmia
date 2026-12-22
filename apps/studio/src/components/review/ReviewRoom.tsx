@@ -162,7 +162,9 @@ export function ReviewRoom({ token, title, course, reviewer, commentsOff = false
       if (e.data?.type === "cf:comment" && !readOnly) {
         setTarget({ blockId: e.data.blockId, lessonId: e.data.lessonId });
         setSheet(true);
-        setTimeout(() => box.current?.focus(), 50);
+        // The click was inside the course's frame: Firefox leaves the keyboard there unless this window takes it back
+        // first, and what the reviewer types goes nowhere.
+        setTimeout(() => (window.focus(), box.current?.focus()), 50);
       }
     };
     window.addEventListener("message", on);

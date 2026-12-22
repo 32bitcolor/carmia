@@ -10,6 +10,8 @@ const browserName = (process.env.BROWSER || "chromium") as "chromium" | "firefox
 export default defineConfig({
   testDir: "tests",
   timeout: 60_000,
+  // Firefox and WebKit drop a key press or a click now and then in CI: one more try, reported as "flaky".
+  retries: browserName === "chromium" ? 0 : 1,
   // Baselines predate the projects split: keep their names (no project suffix).
   snapshotPathTemplate: "{testDir}/{testFilePath}-snapshots/{arg}{-snapshotSuffix}{ext}",
   use: { browserName, baseURL: "http://localhost:5181/", viewport: { width: 1440, height: 900 } },

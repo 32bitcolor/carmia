@@ -15,8 +15,10 @@ const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 let failed = 0;
 const check = (ok, what) => (console.log(`${ok ? "✓" : "✗"} ${what}`), ok || (failed++, (process.exitCode = 1)));
 
+// Only Chromium asks for the clipboard; the others use what a real Firefox or Safari allows.
+const chromium = browserType.name() === "chromium";
 const b = await browserType.launch();
-const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
+const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, ...(chromium && { permissions: ["clipboard-read", "clipboard-write"] }) });
 const page = await ctx.newPage();
 await page.goto(base + "/login");
 await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local");

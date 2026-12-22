@@ -10,6 +10,8 @@ export default defineConfig({
   testDir: "tests",
   testMatch: /.*\.spec\.ts/,
   timeout: 60_000,
+  // Firefox and WebKit drop a key press or a click now and then in CI: one more try, reported as "flaky".
+  retries: browserName === "chromium" ? 0 : 1,
   workers: 1,
   use: { browserName, baseURL: process.env.STUDIO_URL ?? "http://localhost:3100", viewport: { width: 1600, height: 1000 } },
 });

@@ -4,7 +4,9 @@ import { settled } from "./steady.ts";
 
 // Block format settings in the editor: exact padding (Custom, 0–200 px), heading spacing,
 // and "Copy link to block".
-test.use({ permissions: ["clipboard-read", "clipboard-write"] });
+// Only Chromium asks for these (and lets a test read the clipboard back).
+const asks = !process.env.BROWSER || process.env.BROWSER === "chromium";
+test.use({ permissions: asks ? ["clipboard-read", "clipboard-write"] : [] });
 
 test("custom padding, heading spacing and copy link to block", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });

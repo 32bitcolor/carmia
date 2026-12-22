@@ -119,7 +119,7 @@ check("content scripts ran from file://", /^ready /.test(out), out);
 // --- the same export served over http (an LMS / web host): isolated
 const { createServer } = await import("node:http"); const { readFile } = await import("node:fs/promises");
 const mime = { html: "text/html", js: "text/javascript", css: "text/css", json: "application/json" };
-const srv = createServer(async (req, res) => { const f = join(dir, decodeURIComponent(new URL(req.url, "http://x").pathname).replace(/^\/$/, "/index.html")); try { res.writeHead(200, { "content-type": mime[f.split(".").pop()] ?? "application/octet-stream" }); res.end(await readFile(f)); } catch { res.writeHead(404); res.end(); } }).listen(0);
+const srv = createServer(async (req, res) => { const f = join(dir, decodeURIComponent(new URL(req.url, "http://x").pathname).replace(/^\/$/, "/index.html")); try { const body = await readFile(f); res.writeHead(200, { "content-type": mime[f.split(".").pop()] ?? "application/octet-stream" }); res.end(body); } catch { res.writeHead(404); res.end(); } }).listen(0);
 const port = srv.address().port;
 const p3 = await (await browser.newContext()).newPage();
 await p3.goto(`http://localhost:${port}/index.html`);

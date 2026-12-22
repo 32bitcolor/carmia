@@ -66,6 +66,8 @@ test("narrow windows: lessons drawer, settings sheet, nothing wider than the win
   await second.click({ position: { x: 30, y: 60 } });
   const toolbar = second.getByRole("toolbar");
   await expect(toolbar).toBeVisible();
+  // (At rest: further down a long block it stays in reach, over the content.)
+  await second.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
   const [bar, first] = await Promise.all([toolbar.boundingBox(), second.locator("h2, h3, p").first().boundingBox()]);
   expect(bar!.y + bar!.height).toBeLessThanOrEqual(first!.y);
   expect(bar!.x + bar!.width).toBeLessThanOrEqual(390);

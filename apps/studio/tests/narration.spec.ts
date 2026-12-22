@@ -5,7 +5,9 @@ import { settled } from "./steady.ts";
 // Block narration in the editor (Rise's block audio): upload, record with the microphone,
 // or create with an AI voice (needs TTS_BASE_URL; the AI test is skipped without it), then
 // position, transcript and remove. Chromium's fake microphone stands in for a real one.
-test.use({ launchOptions: { args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] }, permissions: ["microphone"] });
+// (The other browsers' test builds have no microphone: the recording test runs in Chromium only.)
+const chromium = !process.env.BROWSER || process.env.BROWSER === "chromium";
+test.use(chromium ? { launchOptions: { args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] }, permissions: ["microphone"] } : {});
 
 function wav(seconds = 1, rate = 8000) {
   const n = seconds * rate;
@@ -74,6 +76,7 @@ test("upload narration, set the transcript and position, then remove it", async 
 });
 
 test("record narration with the microphone", async ({ page }) => {
+  test.skip(!chromium, "needs Chromium's stand-in microphone");
   const id = await newCourse(page);
   const panel = page.locator('aside[aria-label="Block settings"]');
   await panel.getByRole("button", { name: "Record" }).click();

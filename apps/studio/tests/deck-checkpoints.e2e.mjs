@@ -9,6 +9,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import AxeBuilder from "@axe-core/playwright";
 import { browserType } from "./browser.mjs";
+import { list, settled } from "./settled.mjs";
 
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) process.exitCode = 1; };
@@ -17,9 +18,10 @@ const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const TITLE = `Checkpoints e2e ${Date.now().toString(36)}`;
 const TOKEN = TITLE;
 const axe = async (p, include) => {
-  let b = new AxeBuilder({ page: p }).withTags(TAGS);
-  if (include) b = b.include(include);
-  return (await b.analyze()).violations.map((v) => `${v.id} (${v.nodes.length})`);
+  return list(await settled(() => {
+    const b = new AxeBuilder({ page: p }).withTags(TAGS);
+    return (include ? b.include(include) : b).analyze();
+  }));
 };
 const shot = async (p, name) => process.env.SHOT && p.screenshot({ path: `${process.env.SHOT}/${name}.png` });
 const until = async (fn, ms = 8000) => { const end = Date.now() + ms; let v; while (Date.now() < end) { v = await fn().catch(() => undefined); if (v) return v; await sleep(150); } return v; };
