@@ -34,8 +34,11 @@ export function TextBlock({ block }: BlockProps<BlockOf<"text">>) {
   );
 }
 
+/** A setting's small, medium or large value; undefined when it isn't set, so the design's own applies. */
+const step = (v: "S" | "M" | "L" | undefined, s: string, m: string, l: string) => (v === "S" ? s : v === "M" ? m : v === "L" ? l : undefined);
+
 export function StatementBlock({ block }: BlockProps<BlockOf<"statement">>) {
-  const { text, attribution } = block.content;
+  const { text, attribution, divider, dividerSize, dividerSpacing } = block.content;
   const v = block.variant;
   const band = v === "band";
   const shaded = v === "shaded" || v === "shaded-accent";
@@ -45,8 +48,13 @@ export function StatementBlock({ block }: BlockProps<BlockOf<"statement">>) {
       surface={block.style.surface === "page" ? (band ? "brand" : shaded ? "subtle" : undefined) : undefined}
       // Left-aligned variants share the reading column's edge; centered ones sit narrower.
       width={v === "rule" || v === "framed" ? "narrow" : shaded ? "wide" : "text"}
+      vars={{
+        "--cf-div": v === "framed" ? step(dividerSize, "1px", "3px", "6px") : step(dividerSize, "2px", "5px", "9px"),
+        "--cf-div-len": step(dividerSize, "4.75rem", "9rem", "100%"),
+        "--cf-div-gap": step(dividerSpacing, "clamp(20px, 2.6vw, 28px)", "clamp(36px, 5vw, 60px)", "clamp(56px, 8vw, 96px)"),
+      }}
     >
-      <figure className="cf-statement__body">
+      <figure className="cf-statement__body" data-divider={divider === false ? "none" : undefined}>
         <Rich html={text} className="cf-statement__text" field={["content", "text"]} />
         <Txt format as="figcaption" className="cf-statement__by" value={attribution} field={attribution ? ["content", "attribution"] : undefined} />
       </figure>
@@ -60,13 +68,15 @@ const NOTE_ICON = { info: Info, tip: Lightbulb, warning: TriangleAlert, success:
 
 export function NoteBlock({ block }: BlockProps<BlockOf<"note">>) {
   const Icon = NOTE_ICON[block.variant];
-  const { icon, hideIcon, color } = block.content;
+  const { icon, iconImage, iconColor, hideIcon, color, size } = block.content;
   return (
-    <Frame block={block}>
+    <Frame block={block} vars={{ "--cf-note-size": step(size, "1em", "1.2em", "1.5em") }}>
       <aside className="cf-note__box" role="note" data-bg={color?.toLowerCase()} data-noicon={hideIcon || undefined}>
         {!hideIcon && (
-          <span className="cf-note__icon" aria-hidden>
-            {icon ? (
+          <span className="cf-note__icon" aria-hidden data-accent={iconColor?.toLowerCase()} data-image={iconImage?.src ? "" : undefined}>
+            {iconImage?.src ? (
+              <img src={iconImage.src} alt="" />
+            ) : icon ? (
               <Suspense fallback={<Icon size="1.25em" strokeWidth={1.9} />}>
                 <LazyIcon name={icon} className="cf-note__glyph" />
               </Suspense>
@@ -84,6 +94,14 @@ export function NoteBlock({ block }: BlockProps<BlockOf<"note">>) {
   );
 }
 
+/** Photo size and spacing, shared by every quote layout. */
+const quoteVars = (c: BlockOf<"quote">["content"], portrait = false) => ({
+  // The portrait layout's photo is large to begin with, so its sizes go down from there.
+  "--cf-photo": portrait ? step(c.imageSize, "0.55", "0.78", "1") : step(c.imageSize, "1", "1.5", "2.1"),
+  "--cf-quote-pad": step(c.spacing, "0px", "clamp(16px, 2.4vw, 28px)", "clamp(32px, 5vw, 60px)"),
+  "--cf-div": step(c.dividerSize, "30%", "60%", "100%"),
+});
+
 function QuoteCarousel({ block }: BlockProps<BlockOf<"quote">>) {
   const t = useT();
   const { text, name, role, avatar, more } = block.content;
@@ -98,12 +116,14 @@ function QuoteCarousel({ block }: BlockProps<BlockOf<"quote">>) {
   };
   const field = (k: string): (string | number)[] | undefined => (i === 0 ? ["content", k] : ["content", "more", i - 1, k]);
   return (
-    <Frame block={block}>
+    <Frame block={block} vars={quoteVars(block.content)}>
       <div className="cf-quotes" role="region" aria-roledescription="carousel" aria-label={t("quotes")}>
         <AnimatePresence mode="wait" initial={false} custom={dir}>
           <motion.figure
             key={q.id}
             className="cf-quote__figure"
+            data-surface={block.content.border ? "raised" : undefined}
+            data-border={block.content.border || undefined}
             aria-roledescription="slide"
             aria-label={t("of", { n: i + 1, total: quotes.length })}
             initial={reduced ? { opacity: 0 } : { opacity: 0, x: dir * 24 }}
@@ -111,9 +131,11 @@ function QuoteCarousel({ block }: BlockProps<BlockOf<"quote">>) {
             exit={reduced ? { opacity: 0 } : { opacity: 0, x: -dir * 24 }}
             transition={{ duration: tokens.durationBase, ease: tokens.ease }}
           >
-            <span className="cf-quote__mark" aria-hidden>
-              “
-            </span>
+            {block.content.mark && (
+              <span className="cf-quote__mark" aria-hidden>
+                “
+              </span>
+            )}
             <blockquote className="cf-quote__text">
               <Rich html={q.text} field={field("text")} />
             </blockquote>
@@ -150,18 +172,18 @@ function QuoteCarousel({ block }: BlockProps<BlockOf<"quote">>) {
 const QUOTE_PHOTO_LAYOUT = new Set(["centered", "centered-large", "portrait", "shaded"]);
 
 export function QuoteBlock({ block }: BlockProps<BlockOf<"quote">>) {
-  const { text, name, role, avatar, image } = block.content;
+  const { text, name, role, avatar, image, mark, align, overlay, overlayOpacity, divider } = block.content;
   const v = block.variant;
   const onImage = v === "on-image";
   const editing = useEditing();
   if (v === "carousel") return <QuoteCarousel block={block} />;
   if (QUOTE_PHOTO_LAYOUT.has(v)) {
     return (
-      <Frame block={block} width="text" surface={v === "shaded" && block.style.surface === "page" ? "subtle" : undefined}>
-        <figure className="cf-quote__figure cf-quote__layout">
+      <Frame block={block} width="text" surface={v === "shaded" && block.style.surface === "page" ? "subtle" : undefined} vars={quoteVars(block.content, v === "portrait")}>
+        <figure className="cf-quote__figure cf-quote__layout" data-divider={divider === false ? "none" : undefined}>
           {avatar && <img className="cf-quote__photo" src={avatar.src} alt="" style={{ objectPosition: `${avatar.focal.x * 100}% ${avatar.focal.y * 100}%` }} />}
           <div className="cf-quote__main">
-            {v === "portrait" && (
+            {v === "portrait" && mark && (
               <span className="cf-quote__mark" aria-hidden>
                 “
               </span>
@@ -183,16 +205,18 @@ export function QuoteBlock({ block }: BlockProps<BlockOf<"quote">>) {
     );
   }
   return (
-    <Frame block={block} width={onImage ? "full" : undefined} bleed={onImage}>
+    <Frame block={block} width={onImage ? "full" : undefined} bleed={onImage} vars={{ ...quoteVars(block.content), "--cf-wash": onImage && overlayOpacity !== undefined ? Math.max(overlay === "light" ? 0.72 : 0.6, overlayOpacity) : undefined }}>
       {onImage && image && (
-        <div className="cf-quote__media" aria-hidden>
+        <div className="cf-quote__media" data-overlay={overlay} data-flat={overlayOpacity !== undefined || undefined} aria-hidden>
           <img src={image.src} alt="" style={{ objectPosition: `${image.focal.x * 100}% ${image.focal.y * 100}%` }} />
         </div>
       )}
-      <figure className="cf-quote__figure" data-surface={block.variant === "card" ? "raised" : undefined}>
-        <span className="cf-quote__mark" aria-hidden>
-          “
-        </span>
+      <figure className="cf-quote__figure" data-surface={block.variant === "card" ? "raised" : undefined} data-align={onImage ? align : undefined}>
+        {mark && (
+          <span className="cf-quote__mark" aria-hidden>
+            “
+          </span>
+        )}
         <blockquote className="cf-quote__text">
           <Rich html={text} field={["content", "text"]} />
         </blockquote>
@@ -238,16 +262,16 @@ function useChecklist(courseId: string, blockId: string) {
 
 export function ListBlock({ block }: BlockProps<BlockOf<"list">>) {
   const t = useT();
-  const { heading, items } = block.content;
+  const { heading, items, indent, spacing, color } = block.content;
   const { courseId } = useRuntime();
   const { checked, toggle } = useChecklist(courseId, block.id);
   const editing = useEditing();
   const v = block.variant;
   const Tag = v === "numbered" ? "ol" : "ul";
   return (
-    <Frame block={block} width={v === "cards" ? "wide" : undefined} itemCount={items.length}>
+    <Frame block={block} width={v === "cards" ? "wide" : undefined} itemCount={items.length} vars={{ "--cf-list-in": step(indent, "0px", "1.5em", "3em"), "--cf-list-gap": spacing !== undefined ? `${spacing}px` : undefined }}>
       <BlockHeading field={["content", "heading"]}>{heading}</BlockHeading>
-      <Tag className="cf-list__items" role="list">
+      <Tag className="cf-list__items" role="list" data-accent={color?.toLowerCase()}>
         {items.map((it, i) => (
           <RevealItem as="li" key={it.id} className="cf-list__item" data-surface={v === "cards" ? "raised" : undefined}>
             {v === "checklist" && editing ? (

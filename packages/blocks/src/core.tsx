@@ -405,6 +405,10 @@ function Plain({ value, field, as: As = "span", className, placeholder }: { valu
   );
 }
 
+/** Exact corners, width and spacing for a button or a row of them. */
+export const buttonLook = ({ radius, width, spacing }: { radius?: number; width?: number; spacing?: number }) =>
+  ({ ...(radius !== undefined && { "--cf-btn-radius": `${radius}px` }), ...(width !== undefined && { "--cf-btn-width": `${width}px` }), ...(spacing !== undefined && { gap: spacing }) }) as CSSProperties;
+
 /* ---------------------------------------------------------------- rich text */
 
 const ALLOWED: Record<string, string[]> = {
@@ -568,6 +572,7 @@ export function Frame({
   className,
   bleed = false,
   itemCount,
+  vars,
 }: {
   block: Block;
   children: ReactNode;
@@ -577,6 +582,8 @@ export function Frame({
   /** Content ignores the column and gutters (full-bleed media). */
   bleed?: boolean;
   itemCount?: number;
+  /** The block's own settings, as CSS variables (undefined ones are left out). */
+  vars?: Record<`--cf-${string}`, string | number | undefined>;
 }) {
   const s = block.style;
   const meta = BLOCK_CATALOG[block.type];
@@ -594,6 +601,8 @@ export function Frame({
     "--cf-pb": pad(s.paddingBottom),
     ...(s.backgroundImage && s.overlayOpacity !== undefined && { "--cf-overlay": s.overlayOpacity }),
     ...(s.headingSpacing && s.headingSpacing !== "S" && { "--cf-heading-gap": s.headingSpacing === "M" ? "1.3em" : "2.1em" }),
+    ...(s.cornerRadius !== undefined && { "--cf-radius-sm": `${s.cornerRadius}px`, "--cf-radius-md": `${s.cornerRadius}px`, "--cf-radius-lg": `${s.cornerRadius}px` }),
+    ...vars,
   } as CSSProperties;
   const comments = useContext(CommentContext);
   const narration = block.narration?.src ? block.narration : undefined;
@@ -609,6 +618,7 @@ export function Frame({
       data-variant={block.variant}
       data-surface={surf}
       data-bg={bg}
+      data-cards={s.plainCards ? "plain" : undefined}
       data-corners={s.corners && s.corners !== "theme" ? s.corners : undefined}
       data-width={w}
       data-bleed={bleed || undefined}

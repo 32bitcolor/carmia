@@ -98,10 +98,10 @@ export function courseBackgrounds(course: { lessons?: { blocks?: { style?: { bac
   const seen = new Set<string>();
   for (const l of course.lessons ?? [])
     for (const b of l.blocks ?? []) {
-      const c = (b.content ?? {}) as { color?: unknown; markerColor?: unknown };
+      const c = (b.content ?? {}) as { color?: unknown; markerColor?: unknown; iconColor?: unknown };
       const color = typeof c.color === "string" && HEX6.test(c.color) ? c.color.toLowerCase() : undefined;
       if (color) seen.add(b.type === "note" ? color : ACCENT_PREFIX + color);
-      if (typeof c.markerColor === "string" && HEX6.test(c.markerColor)) seen.add(ACCENT_PREFIX + c.markerColor.toLowerCase());
+      for (const x of [c.markerColor, c.iconColor]) if (typeof x === "string" && HEX6.test(x)) seen.add(ACCENT_PREFIX + x.toLowerCase());
     }
   const text = textColors(JSON.stringify(course));
   for (const c of text.ink) seen.add(INK_PREFIX + c);

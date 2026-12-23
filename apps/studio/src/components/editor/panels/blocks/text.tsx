@@ -3,7 +3,7 @@
 import { AlertTriangle, CheckCircle2, Info, Lightbulb, Sparkles } from "lucide-react";
 import type { IconName } from "@carmia/schema";
 import { ColorInput, IconPicker, LinkEditor, SHAPES, useAt } from "../extras";
-import { AutoAt, HeadingLevelSelect, ImagePicker, InlineInput, ItemList, ItemVideo, More, newId, plain, RichInput, Section, Seg, Select, Switch, TextInput, useField, usePanel } from "../kit";
+import { AutoAt, HeadingLevelSelect, ImagePicker, InlineInput, ItemList, ItemVideo, More, newId, PixelInput, plain, RichInput, Section, Seg, Select, Slider, StepSeg, Switch, TextInput, useField, usePanel } from "../kit";
 
 /* Text: heading, body, columns. Everything is also editable on the canvas; the panel shows what the layout uses. */
 export function TextPanel() {
@@ -48,11 +48,27 @@ export function TextPanel() {
 export function StatementPanel() {
   const [t, setT] = useField<string>("text");
   const [by, setBy] = useField<string | undefined>("attribution");
+  const [divider, setDivider] = useField<boolean>("divider");
+  const v = usePanel().block.variant;
+  const bar = v === "accent" || v === "shaded-accent" || v === "marker";
   return (
-    <Section>
-      <RichInput label="Statement" value={t} onChange={(h) => setT(h ?? "")} hint="One idea, short enough to read at a glance." />
-      <InlineInput label="Attribution" value={by} onChange={setBy} placeholder="Optional: who said it, or the source" />
-    </Section>
+    <>
+      <Section>
+        <RichInput label="Statement" value={t} onChange={(h) => setT(h ?? "")} hint="One idea, short enough to read at a glance." />
+        <InlineInput label="Attribution" value={by} onChange={setBy} placeholder="Optional: who said it, or the source" />
+      </Section>
+      {v !== "bold" && v !== "band" && v !== "shaded" && (
+        <Section title="Divider">
+          <Switch label={bar ? "Show the bar" : "Show the lines"} on={divider !== false} onChange={setDivider} />
+          {divider !== false && (
+            <>
+              <StepSeg label={v === "accent" || v === "shaded-accent" ? "Length" : "Thickness"} field="dividerSize" usual={v === "marker" ? "M" : "S"} />
+              <StepSeg label="Space around the words" field="dividerSpacing" />
+            </>
+          )}
+        </Section>
+      )}
+    </>
   );
 }
 
@@ -63,6 +79,7 @@ export function NotePanel() {
   const [body, setBody] = useField<string>("body");
   const [icon, setIcon] = useField<IconName | undefined>("icon");
   const [hide, setHide] = useField<boolean>("hideIcon");
+  const own = useAt<{ src?: string } | undefined>(["content", "iconImage"]);
   const Def = NOTE_ICON[block.variant as keyof typeof NOTE_ICON] ?? Info;
   return (
     <>
@@ -71,8 +88,11 @@ export function NotePanel() {
         <RichInput label="Text" value={body} onChange={(h) => setBody(h ?? "")} />
       </Section>
       <Section title="Look">
+        <StepSeg label="Text size" field="size" />
         <Switch label="Show an icon" on={!hide} onChange={(on) => setHide(!on)} />
-        {!hide && (
+        {!hide && <ImagePicker label="Your own icon" path={["content", "iconImage"]} optional aspect="1 / 1" hint="A small picture, instead of one below." />}
+        {!hide && !own?.src && <ColorInput label="Icon color" path={["content", "iconColor"]} placeholder="The style's color" />}
+        {!hide && !own?.src && (
           <IconPicker
             value={icon}
             onChange={setIcon}
@@ -97,11 +117,20 @@ export function QuotePanel() {
   const [name, setName] = useField<string | undefined>("name");
   const [role, setRole] = useField<string | undefined>("role");
   const portrait = v === "portrait";
+  const [mark, setMark] = useField<boolean>("mark");
+  const [divider, setDivider] = useField<boolean>("divider");
+  const [border, setBorder] = useField<boolean>("border");
+  const [align, setAlign] = useField<"left" | "center" | "right" | undefined>("align");
+  const [overlay, setOverlay] = useField<"dark" | "light" | undefined>("overlay");
+  const [wash, setWash] = useField<number | undefined>("overlayOpacity");
   return (
     <>
       {v === "on-image" && (
         <Section>
-          <ImagePicker label="Background picture" path={["content", "image"]} aspect="16 / 7" hint="Darkened automatically so the quote stays readable." />
+          <ImagePicker label="Background picture" path={["content", "image"]} aspect="16 / 7" hint="Washed over so the quote stays readable." />
+          <Seg label="Over the picture" value={overlay ?? "dark"} onChange={(x) => setOverlay(x === "dark" ? undefined : x)} options={[{ id: "dark", label: "Dark" }, { id: "light", label: "Light" }]} />
+          <Slider label="How strong" min={overlay === "light" ? 0.7 : 0.6} max={0.95} step={0.05} value={wash ?? (overlay === "light" ? 0.8 : 0.7)} onChange={setWash} format={(x) => `${Math.round(x * 100)}%`} hint="As low as it can go while the words stay readable." />
+          <Seg label="Align" value={align ?? "left"} onChange={setAlign} options={[{ id: "left", label: "Left" }, { id: "center", label: "Center" }, { id: "right", label: "Right" }]} />
         </Section>
       )}
       <Section title={v === "carousel" ? "First quote" : undefined}>
@@ -141,6 +170,14 @@ export function QuotePanel() {
           </Section>
         )
       )}
+      <Section title="Look">
+        <StepSeg label="Photo size" field="imageSize" usual={portrait ? "L" : "S"} />
+        <StepSeg label="Space around the quote" field="spacing" />
+        {!["centered", "centered-large", "shaded"].includes(v) && <Switch label="Show the quotation mark" on={mark !== false} onChange={setMark} />}
+        {v === "centered" && <Switch label="Show the lines" hint="Above and below the quote." on={divider !== false} onChange={setDivider} />}
+        {v === "centered" && divider !== false && <StepSeg label="Line length" field="dividerSize" usual="L" />}
+        {v === "carousel" && <Switch label="Put each quote on a card" on={!!border} onChange={setBorder} />}
+      </Section>
     </>
   );
 }
@@ -157,6 +194,11 @@ export function ListPanel() {
         <ItemList<{ id: string; text: string }> label="List items" field="items" noun="item" min={1} make={() => ({ id: newId(), text: "" })} describe={(x) => ({ title: plain(x.text) })}>
           {(x, _i, path) => <RichInput label="Text" value={x.text} onChange={(h) => ops.set([...path, "text"], h ?? "")} />}
         </ItemList>
+      </Section>
+      <Section title="Look">
+        <StepSeg label="Indent" field="indent" />
+        <PixelInput label="Space between items" field="spacing" max={100} usual="Usual" />
+        <ColorInput label={block.variant === "numbered" ? "Number color" : block.variant === "checklist" ? "Checkbox color" : block.variant === "cards" ? "Number color" : "Bullet color"} path={["content", "color"]} placeholder="Theme color" />
       </Section>
     </>
   );
@@ -206,7 +248,9 @@ export function ContinueBlockPanel() {
       </Section>
       <Section title="Look">
         <Seg label="Corners" value={(shape ?? "theme") as "theme"} onChange={(s) => setShape(s === "theme" ? undefined : s)} options={SHAPES} />
+        <PixelInput label="Exact corners" field="radius" max={60} usual="As above" />
         <Switch label="Full width" hint="A bar across the column." on={full} onChange={setFull} />
+        {!full && <PixelInput label="Width" field="width" min={100} max={1000} usual="Fits the label" />}
         <ColorInput label="Color" path={["content", "color"]} placeholder="Theme color" />
       </Section>
     </>
@@ -404,7 +448,10 @@ export function ButtonPanel() {
       <Section title="Look">
         <Seg label="Align" value={align ?? "start"} onChange={setAlign} options={[{ id: "start", label: "Left" }, { id: "center", label: "Center" }, { id: "end", label: "Right" }]} />
         <Seg label="Corners" value={(shape ?? "theme") as "theme"} onChange={(s) => setShape(s === "theme" ? undefined : s)} options={SHAPES} />
+        <PixelInput label="Exact corners" field="radius" max={60} usual="As above" />
         <Switch label="Full width" on={full} onChange={setFull} />
+        {!full && <PixelInput label="Width" field="width" min={80} max={760} usual="Fits the label" />}
+        {!single && <PixelInput label="Space between buttons" field="spacing" max={100} usual="Usual" />}
         <ColorInput label="Color" path={["content", "color"]} placeholder="Theme color" />
       </Section>
     </>

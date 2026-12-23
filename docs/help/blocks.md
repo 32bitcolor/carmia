@@ -26,6 +26,18 @@ Pick blocks for what learners need to *do*, not for variety. A good lesson alter
 - **A word or phrase in another language:** select it, then **Language** in the formatting toolbar, and choose the language. Screen readers then say it properly, and Arabic or Hebrew reads in the right direction. Skip names and words your language has adopted. The check points out phrases in another alphabet that aren't marked.
 - **The same in a title or label:** headings and captions have **Language** in their formatting toolbar too. For plain titles (a lesson, an accordion section, a tab) select the words and choose **Language** just above them. It then applies wherever those exact words appear in the course's plain titles and labels, capitals included. **Glossary and notes** lists them all under **Words in other languages**, where you can add, change or remove them. Use that list for the course title too.
 
+## How a block looks
+
+Each block has its own look settings under **Content**, at the bottom. Leave them alone and the block looks the way your theme draws it.
+
+- **Statement:** show or hide its lines or bar, and set their thickness or length and the space around the words.
+- **Note:** text size, icon color, or your own picture as the icon.
+- **Quote:** photo size, space, the lines and the quotation mark. On a picture, choose a dark or light wash, how strong it is, and where the words sit. It never gets too weak to read the words. In a carousel, each quote can sit on a card.
+- **List:** indent, space between items, and the color of its bullets, numbers or checkboxes.
+- **Buttons and Continue:** exact corners and width in pixels, and the space between buttons.
+
+Under **Style**, every block has **Corners** (your theme's, square, rounded, or an exact size). Blocks with cards also have **White cards**: turn it off on a colored background and the cards take that color, with their text adjusted to stay readable.
+
 ## Tips
 
 - **One idea per block.** If a text block needs a second heading, it's two blocks.

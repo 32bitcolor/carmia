@@ -166,7 +166,9 @@ export function BlockPicker({
         </div>
       )}
       {tab === "templates" ? (
-        <div className={`${panel ? "min-h-0 flex-1" : "max-h-[360px]"} overflow-y-auto p-1.5`} role="listbox" aria-label="Templates" aria-activedescendant={shownTemplates[active] ? `tp-${shownTemplates[active]!.id}` : undefined}>
+        <div className={`${panel ? "min-h-0 flex-1" : "max-h-[360px]"} overflow-y-auto p-1.5`} role="group" aria-label="Templates">
+          {/* The arrow keys choose while focus stays in the search box, so say which. (Not a listbox: a team's own templates have a Delete button.) */}
+          <p className="sr-only" aria-live="polite">{active > 0 ? shownTemplates[active]?.name : ""}</p>
           {templates === null && <p className="px-3 py-6 text-center text-sm text-ink-3">Loading…</p>}
           {!templatesOnly && (
             <button type="button" className="mb-1 flex w-full items-center gap-2 rounded-lg border border-dashed border-line px-2.5 py-2 text-left text-[13px] font-semibold text-ink-2 hover:border-accent hover:text-ink" onClick={() => setGallery(true)}>
@@ -182,8 +184,6 @@ export function BlockPicker({
             <button
               id={`tp-${t.id}`}
               type="button"
-              role="option"
-              aria-selected={i === active}
               onMouseEnter={() => setActive(i)}
               onClick={() => onPickTemplate?.(t.id)}
               className={`flex w-full items-start gap-3 rounded-lg px-2.5 py-2 text-left ${i === active ? "bg-accent/10" : ""}`}

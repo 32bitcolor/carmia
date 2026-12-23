@@ -249,6 +249,34 @@ export function Auto({ field, label }: { field: string; label?: string }) {
   return <SchemaForm schema={schema} value={block.content} path={["content"]} ops={ops} lessons={lessons} banks={banks} blockType={block.type} scenario={scenarioRefs(block)} />;
 }
 
+const SIZES = [{ id: "S" as const, label: "S" }, { id: "M" as const, label: "M" }, { id: "L" as const, label: "L" }];
+/** Small, medium or large, starting on what the block has when nothing's chosen. */
+export function StepSeg({ label, field, usual = "S", hint }: { label: string; field: string; usual?: "S" | "M" | "L"; hint?: ReactNode }) {
+  const [v, set] = useField<"S" | "M" | "L" | undefined>(field);
+  return <Seg label={label} value={v ?? usual} options={SIZES} onChange={(x) => set(x === usual ? undefined : x)} hint={hint} />;
+}
+/** An exact number of pixels, or empty for the usual. */
+export function PixelInput({ label, field, min = 0, max, usual, hint }: { label: string; field: string; min?: number; max: number; usual: string; hint?: ReactNode }) {
+  const [v, set] = useField<number | undefined>(field);
+  const [typed, setTyped] = useState<string | null>(null);
+  const id = useId();
+  const n = typed === null ? null : Math.round(Number(typed));
+  return (
+    <Field label={label} hint={typed && (n === null || !Number.isFinite(n) || n < min || n > max) ? `From ${min} to ${max} pixels.` : hint} htmlFor={id}>
+      <div className="relative">
+        {/* Kept as typed until it's a number in range: "1" on the way to "120" isn't an answer. */}
+        <input id={id} inputMode="numeric" className={`${inputCls} pr-9`} placeholder={usual} value={typed ?? v ?? ""} onChange={(e) => {
+          const s = e.target.value.trim(), x = Math.round(Number(s));
+          setTyped(s);
+          if (!s) set(undefined);
+          else if (Number.isFinite(x) && x >= min && x <= max) set(x);
+        }} onBlur={() => setTyped(null)} />
+        <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[12px] text-ink-3" aria-hidden>px</span>
+      </div>
+    </Field>
+  );
+}
+
 /** The heading level of a block's titles, for the page's outline (they look the same). */
 export function HeadingLevelSelect({ usual }: { usual: string }) {
   const [level, setLevel] = useField<"h2" | "h3" | "h4" | "h5" | undefined>("headingLevel");

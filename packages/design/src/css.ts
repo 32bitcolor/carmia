@@ -107,12 +107,14 @@ export function themeToCss(t: ThemeTokens, scope = ".cf-theme"): string {
     `--cf-gutter:${px(48)};--cf-pad-S:${px(20)};--cf-pad-M:${px(38)};--cf-pad-L:${px(80)};--cf-pad-XL:${px(128)};`,
   ].join("");
 
+  /** A surface's elements. A block with plain cards keeps its own colors on them. */
+  const on = (s: string) => `[data-surface="${s}"]${s === "raised" ? ':not([data-cards="plain"] *)' : ""}`;
   const blocks: string[] = [...t.fonts.faces.map(fontFaceCss), `${scope}{${global}}`, `${scope} .cf-slide[data-fit]{${slide}}`];
   for (const s of SURFACES) {
     const sel =
       s === "page"
         ? `${scope},${scope} [data-surface="page"]`
-        : `${scope} [data-surface="${s}"],${scope}[data-surface="${s}"]`;
+        : `${scope} ${on(s)},${scope}[data-surface="${s}"]`;
     blocks.push(`${sel}{${surfaceVars(t.surfaces[s as Surface])}}`);
   }
   // Custom block colors come after the surfaces so they win on the block itself;
@@ -124,15 +126,15 @@ export function themeToCss(t: ThemeTokens, scope = ".cf-theme"): string {
     blocks.push(`${scope} [data-accent="${hex}"]{--cf-acc-fill:${a.fill};--cf-acc-fg:${a.fillFg};--cf-acc-line:${a.line.page ?? a.fill};}`);
     for (const [surf, line] of Object.entries(a.line)) {
       if (surf === "page") continue;
-      const sel = surf.startsWith("bg#") ? `[data-bg="${surf.slice(2)}"]` : `[data-surface="${surf}"]`;
+      const sel = surf.startsWith("bg#") ? `[data-bg="${surf.slice(2)}"]` : on(surf);
       blocks.push(`${scope} ${sel} [data-accent="${hex}"]{--cf-acc-line:${line};}`);
     }
   }
-  for (const [hex, on] of Object.entries(t.inks ?? {})) {
-    blocks.push(`${scope} [data-ink="${hex}"]{--cf-ink:${on.page ?? hex};}`);
-    for (const [surf, ink] of Object.entries(on)) {
+  for (const [hex, by] of Object.entries(t.inks ?? {})) {
+    blocks.push(`${scope} [data-ink="${hex}"]{--cf-ink:${by.page ?? hex};}`);
+    for (const [surf, ink] of Object.entries(by)) {
       if (surf === "page") continue;
-      const sel = surf.startsWith("bg#") ? `[data-bg="${surf.slice(2)}"]` : `[data-surface="${surf}"]`;
+      const sel = surf.startsWith("bg#") ? `[data-bg="${surf.slice(2)}"]` : on(surf);
       blocks.push(`${scope} ${sel} [data-ink="${hex}"]{--cf-ink:${ink};}`);
     }
   }

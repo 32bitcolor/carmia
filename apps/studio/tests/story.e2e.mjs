@@ -65,7 +65,7 @@ await page.goto(`${base}/courses/${course.id}`);
 await page.getByRole("navigation", { name: "Lessons" }).getByText("Second").click();
 await page.getByRole("button", { name: "Add block" }).click();
 await page.getByRole("tab", { name: "Templates" }).click();
-await page.getByRole("option", { name: /Three key ideas/ }).click();
+await page.getByRole("button", { name: /^Three key ideas/ }).click();
 await page.waitForTimeout(1000);
 full = await call("get_course", { course_id: course.id, detail: "full" });
 check(full.lessons[1].blocks.map((x) => x.type).join() === "text,cards,statement", `block picker → Templates inserts "Three key ideas" (${full.lessons[1].blocks.map((x) => x.type).join()})`);

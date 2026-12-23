@@ -2589,8 +2589,8 @@ audio.cf-cv__media { height: auto; min-height: 54px; margin: auto 0; background:
 /* A color given to words is solved per surface by the theme; on a highlight, the highlight's own text color wins,
    so no pair of colors can be unreadable. !important: the editor's text also carries the author's raw color. */
 .cf-theme [data-ink] { color: var(--cf-ink) !important; }
-.cf-theme span[data-accent] { background: var(--cf-acc-fill) !important; color: var(--cf-acc-fg) !important; border-radius: 0.15em; padding: 0 0.12em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.cf-theme span[data-accent] :is([data-ink], a, strong, em) { color: inherit !important; }
+.cf-theme span[data-accent]:not([class]) { background: var(--cf-acc-fill) !important; color: var(--cf-acc-fg) !important; border-radius: 0.15em; padding: 0 0.12em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.cf-theme span[data-accent]:not([class]) :is([data-ink], a, strong, em) { color: inherit !important; }
 /* Headings inside text (Normal, Heading 2 to 5 in the formatting bar). */
 :is(.cf-prose, .cf-rich-edit, .cf-heading) :is(h2, h3, h4, h5) { font-family: var(--cf-font-heading); font-weight: var(--cf-heading-weight); color: var(--cf-fg-heading); line-height: 1.25; margin: 1.1em 0 0.4em; text-wrap: balance; }
 :is(.cf-prose, .cf-rich-edit) > :is(h2, h3, h4, h5):first-child { margin-top: 0; }
@@ -2598,3 +2598,51 @@ audio.cf-cv__media { height: auto; min-height: 54px; margin: auto 0; background:
 :is(.cf-prose, .cf-rich-edit) h3 { font-size: var(--cf-step-h3); }
 :is(.cf-prose, .cf-rich-edit) h4 { font-size: var(--cf-step-lead); }
 :is(.cf-prose, .cf-rich-edit) h5 { font-size: var(--cf-step-body); }
+
+/* --------------------------------------------- block settings (Rise's Format) */
+
+/* Statement: its rule or bar. */
+.cf-statement[data-variant="rule"] .cf-statement__body { border-block-width: var(--cf-div, 2px); padding-block: var(--cf-div-gap, clamp(28px, 4vw, 48px)); }
+.cf-statement[data-variant="framed"] .cf-statement__body { border-block-width: var(--cf-div, 1px); padding-block: var(--cf-div-gap, clamp(28px, 3.6vw, 40px)); }
+.cf-statement:is([data-variant="accent"], [data-variant="shaded-accent"]) .cf-statement__body::before { width: var(--cf-div-len, 4.75rem); margin-bottom: var(--cf-div-gap, 1.6rem); }
+.cf-statement[data-variant="marker"] .cf-statement__body { padding-inline-start: var(--cf-div-gap, clamp(20px, 3vw, 36px)); }
+.cf-statement[data-variant="marker"] .cf-statement__body::before { width: var(--cf-div, 5px); }
+.cf-statement .cf-statement__body[data-divider="none"] { border-block: 0; padding: 0; }
+.cf-statement .cf-statement__body[data-divider="none"]::before { display: none; }
+
+/* Note: size, and the author's own icon and icon color. */
+.cf-note__box { font-size: var(--cf-note-size, 1em); }
+.cf-note__icon[data-accent] { color: var(--cf-acc-line); background: color-mix(in oklab, var(--cf-acc-line) 14%, var(--cf-bg)); }
+.cf-note__icon[data-image] { background: none; border-radius: 0; }
+.cf-note__icon img { width: 100%; height: 100%; object-fit: contain; }
+
+/* Quote: photo size, space, rules, wash and card. */
+.cf-quote__avatar { width: calc(2.8em * var(--cf-photo, 1)); height: calc(2.8em * var(--cf-photo, 1)); }
+.cf-quote__photo { width: calc(4rem * var(--cf-photo, 1)); height: calc(4rem * var(--cf-photo, 1)); }
+.cf-quote[data-variant="shaded"] .cf-quote__photo { width: calc(5rem * var(--cf-photo, 1)); height: calc(5rem * var(--cf-photo, 1)); }
+.cf-quote[data-variant="portrait"] .cf-quote__photo { width: min(calc(clamp(7rem, 16vw, 11.5rem) * var(--cf-photo, 1)), 45vw); }
+.cf-quote:not([data-variant="on-image"], [data-variant="card"]) .cf-quote__figure:not([data-border]) { padding-block: var(--cf-quote-pad, 0px); }
+.cf-quote[data-variant="card"] .cf-quote__figure { padding: calc(clamp(24px, 4vw, 44px) + var(--cf-quote-pad, 0px)); }
+.cf-quote[data-variant="centered"] .cf-quote__layout { padding-block: calc(clamp(32px, 3.6vw, 44px) + var(--cf-quote-pad, 0px)); border-block: 0; background: linear-gradient(var(--cf-border), var(--cf-border)) center top / var(--cf-div, 100%) 1px no-repeat, linear-gradient(var(--cf-border), var(--cf-border)) center bottom / var(--cf-div, 100%) 1px no-repeat; }
+.cf-quote[data-variant="centered"] .cf-quote__layout[data-divider="none"] { background: none; }
+.cf-quote__figure[data-border] { background: var(--cf-bg); color: var(--cf-fg); border: 1px solid var(--cf-border); border-radius: var(--cf-radius-lg); padding: calc(clamp(24px, 4vw, 44px) + var(--cf-quote-pad, 0px)); }
+.cf-quote__media[data-flat]::after { background: rgb(8 10 16 / var(--cf-wash)); }
+.cf-quote__media[data-overlay="light"]::after { background: rgb(255 255 255 / var(--cf-wash, 0.8)); }
+.cf-theme .cf-quote[data-variant="on-image"]:has(.cf-quote__media[data-overlay="light"]) { --cf-fg: #14161c; --cf-fg-heading: #0b0d12; --cf-fg-muted: #2c303a; --cf-accent: #0b0d12; }
+.cf-quote[data-variant="on-image"] .cf-quote__figure:is([data-align="center"]) { text-align: center; }
+.cf-quote[data-variant="on-image"] .cf-quote__figure:is([data-align="center"]) .cf-quote__by { justify-content: center; }
+.cf-quote[data-variant="on-image"] .cf-quote__figure:is([data-align="right"]) { text-align: right; margin-inline: auto 0; }
+.cf-quote[data-variant="on-image"] .cf-quote__figure:is([data-align="right"]) .cf-quote__by { justify-content: flex-end; }
+.cf-quote[data-variant="on-image"] .cf-quote__figure:is([data-align="left"]) { margin-inline: 0 auto; }
+
+/* List: indent, spacing and marker color. */
+.cf-list__items { gap: var(--cf-list-gap, 0.85em); margin-inline-start: var(--cf-list-in, 0px); }
+.cf-list__items[data-accent] { --cf-accent: var(--cf-acc-line); }
+
+/* Buttons: exact corners and width. */
+.cf-block .cf-btn[style*="--cf-btn-radius"], [style*="--cf-btn-radius"] .cf-btn { border-radius: var(--cf-btn-radius); }
+.cf-block .cf-btn[style*="--cf-btn-width"], [style*="--cf-btn-width"] .cf-btn, .cf-btn--continue[style*="--cf-btn-width"] { width: var(--cf-btn-width); max-width: 100%; min-width: 0; }
+.cf-btn--continue[style*="--cf-btn-radius"] { border-radius: var(--cf-btn-radius); }
+
+/* Cards that take the block's own background (the theme's raised colors step aside: see themeToCss). */
+.cf-block[data-cards="plain"] [data-surface="raised"] { background: transparent; box-shadow: none; }

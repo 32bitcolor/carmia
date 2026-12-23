@@ -53,6 +53,25 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
 /** Rough pixel size of each spacing step, to start a custom value from. */
 const STEP_PX: Record<string, number> = { none: 0, S: 20, M: 30, L: 60, XL: 100 };
 
+/** Blocks that draw cards (a raised surface inside the block). */
+const HAS_CARDS = new Set<string>(["accordion", "flashcards", "process", "knowledge-check", "survey", "sorting", "stats", "cards", "list", "quote", "button", "attachment", "audio", "scenario", "scrollytelling"]);
+
+/** The theme's corners, square, rounded, or an exact number of pixels. */
+function CornersControl({ value, corners, onChange }: { value?: number; corners?: "theme" | "square" | "rounded"; onChange: (radius: number | undefined, corners: "square" | "rounded" | undefined) => void }) {
+  const mode = value !== undefined ? "exact" : (corners ?? "theme");
+  return (
+    <>
+      <Segmented label="Corners" value={mode} options={["theme", "square", "rounded", "exact"] as const} onChange={(v) => (v === "exact" ? onChange(12, undefined) : onChange(undefined, v === "theme" ? undefined : v))} />
+      {mode === "exact" && (
+        <label className="flex items-center gap-3 text-[12px] font-semibold text-ink-2">
+          <input type="range" min={0} max={60} step={1} value={Math.min(60, value ?? 12)} aria-label="Corner size" className="w-full accent-[var(--color-accent)]" onChange={(e) => onChange(Number(e.target.value), undefined)} />
+          <span className="w-10 shrink-0 text-right font-normal tabular-nums text-ink-3">{value} px</span>
+        </label>
+      )}
+    </>
+  );
+}
+
 /** Padding for one side: a theme step, or an exact number of pixels (0–200, like Rise's custom padding). */
 function PaddingControl({ side, value, onChange }: { side: "Top" | "Bottom"; value: number | (typeof SPACING)[number]; onChange: (v: number | (typeof SPACING)[number]) => void }) {
   const custom = typeof value === "number";
@@ -283,6 +302,17 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onO
             </Section>
             <Section title="Width">
               <Segmented label="Width" value={s.width ?? "auto"} options={WIDTHS} onChange={(v) => ops.set(["style", "width"], v === "auto" ? undefined : v)} />
+            </Section>
+            <Section title="Corners and cards">
+              <CornersControl value={s.cornerRadius} corners={s.corners} onChange={(radius, corners) => (ops.set(["style", "cornerRadius"], radius), ops.set(["style", "corners"], corners))} />
+              {HAS_CARDS.has(block.type) && (
+                <label className="flex cursor-pointer items-center justify-between gap-3 text-[13px] text-ink">
+                  <span>
+                    White cards <span className="block text-[12px] text-ink-3">Off: cards take the block&apos;s background.</span>
+                  </span>
+                  <input type="checkbox" className="size-4 shrink-0 accent-[var(--color-accent)]" checked={!s.plainCards} onChange={(e) => ops.set(["style", "plainCards"], e.target.checked ? undefined : true)} />
+                </label>
+              )}
             </Section>
             <Section title="Spacing">
               {stepped && (

@@ -93,9 +93,9 @@ await p.getByRole("tab", { name: "Templates" }).click();
 await p.getByRole("textbox", { name: "Search templates" }).fill("canvas");
 // The heading exactly: the "Browse canvas layouts" button matches loosely, and is there before the list loads.
 await p.getByText("CANVAS LAYOUTS", { exact: true }).first().waitFor({ timeout: 10000 }).catch(() => fail("canvas layouts heading"));
-log("4 canvas layouts listed:", await p.getByRole("option", { name: /^Canvas · / }).count());
+log("4 canvas layouts listed:", await p.getByRole("button", { name: /^Canvas · / }).count());
 await p.screenshot({ path: `${S}/parity-picker.png` });
-await p.getByRole("option", { name: /Canvas · Myth or fact/ }).click({ timeout: 8000 });
+await p.getByRole("button", { name: /^Canvas · Myth or fact/ }).click({ timeout: 8000 });
 await p.waitForSelector('[data-cf-block="canvas"] .cf-cv__el[data-kind="button"]', { timeout: 10000 }).catch(() => fail("canvas template inserted"));
 const cvEls = await p.locator('[data-cf-block="canvas"] .cf-cv__el').count();
 if (cvEls !== 5) fail(`canvas template elements: ${cvEls}`);
@@ -136,7 +136,7 @@ await p.waitForFunction(() => getComputedStyle(document.querySelector('[role="di
 const ax6 = await new AxeBuilder({ page: p }).include('[role="dialog"][aria-label="Add lesson from template"]').withTags(TAGS).analyze();
 if (ax6.violations.length) fail("axe lesson template picker: " + ax6.violations.map((v) => v.id + " " + v.nodes.map((n) => n.html.slice(0, 90) + " " + (n.any[0]?.message ?? "").slice(0, 110)).join(" | ")).join(", "));
 await lp.getByRole("textbox", { name: "Search templates" }).fill("summary");
-await lp.getByRole("option", { name: /^Summary/ }).click();
+await lp.getByRole("button", { name: /^Summary/ }).click();
 await p.locator("input[aria-label='Lesson title']").and(p.locator("[value='Summary']")).waitFor({ timeout: 10000 }).catch(() => fail("lesson from template opened"));
 const tplBlocks = await p.locator(".ed-blocks > .ed-block").count();
 if (tplBlocks !== 3) fail(`lesson from template blocks: ${tplBlocks}`);

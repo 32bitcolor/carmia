@@ -6,6 +6,7 @@
  * This reads the user's own exported content for migration (interoperability);
  * it uses no Articulate code.
  */
+import { applyRiseSettings } from "./rise-settings.ts";
 import type { BlockInput, CODE_LANGUAGES, CourseInput } from "@carmia/schema";
 import { plainText, richText, tableFromHtml } from "./html.ts";
 import { makeIds, Report } from "./types.ts";
@@ -312,6 +313,19 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
       ...(img.dimensions?.originalWidth && img.dimensions.originalHeight && { width: img.dimensions.originalWidth, height: img.dimensions.originalHeight }),
     };
   };
+  /** A video in an item (an accordion section, a tab, a step, a marker): an upload, or a YouTube or Vimeo link. */
+  const itemVideo = (m?: RiseMedia) => {
+    const x = m as { video?: { key?: string; src?: string; originalUrl?: string }; embed?: { src?: string; originalUrl?: string; title?: string } } | undefined;
+    if (x?.video) {
+      const src = fileMedia(x.video);
+      return src ? { source: "file", src, title: x.video.originalUrl ?? "Video" } : undefined;
+    }
+    const raw = (x?.embed?.src ?? x?.embed?.originalUrl ?? "").replace(/&amp;/g, "&");
+    const at = /src=["']([^"']+)["']/i.exec(raw)?.[1] ?? raw;
+    const inner = /^(?:https:)?\/\/cdn\.embedly\.com\//i.test(at) ? (new URL(at.startsWith("//") ? `https:${at}` : at).searchParams.get("src") ?? "") : at;
+    const url = inner.startsWith("//") ? `https:${inner}` : inner;
+    return /^https:/i.test(url) && VIDEO_HOST.test(url) ? { source: "embed", src: url, title: x?.embed?.title ?? "Video" } : undefined;
+  };
   const fileMedia = (m?: { key?: string; src?: string; originalUrl?: string }) => {
     const file = m?.key ?? m?.src;
     return file ? (/^https?:/.test(file) ? file : base + file) : undefined;
@@ -462,6 +476,11 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
   };
 
   const convertBlock = (b: RiseBlock): BlockInput[] => {
+    const blocks = convert(b);
+    for (const x of blocks) applyRiseSettings((b.variant ?? "").toLowerCase(), b.settings as Record<string, unknown> | undefined, (b.items ?? []) as Record<string, unknown>[], x as Parameters<typeof applyRiseSettings>[3]);
+    return blocks;
+  };
+  const convert = (b: RiseBlock): BlockInput[] => {
     const items = b.items ?? [];
     const v = (b.variant ?? "").toLowerCase();
     const fam = (b.family ?? "").toLowerCase();
@@ -677,8 +696,9 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
           const clamp = (n: number) => Math.min(1, Math.max(0, n));
           const markers = items.map((i) => {
             const m = media(i.media);
+            const clip = itemVideo(i.media);
             const icon = markerIcon((i as { icon?: unknown }).icon);
-            return { id: id(), x: clamp(Number((i as { x?: string }).x ?? 50) / 100), y: clamp(Number((i as { y?: string }).y ?? 50) / 100), title: plainText(i.title ?? "") || "Detail", body: rich(i.description).body, ...(m && { media: m }), ...(icon && { icon }) };
+            return { id: id(), x: clamp(Number((i as { x?: string }).x ?? 50) / 100), y: clamp(Number((i as { y?: string }).y ?? 50) / 100), title: plainText(i.title ?? "") || "Detail", body: rich(i.description).body, ...(m && { media: m }), ...(clip && { video: clip }), ...(icon && { icon }) };
           });
           return out({ type: "labeled-graphic", variant: "numbered", content: { image: img, markers, zoom: b.settings?.zoomOnClick !== false } });
         }
@@ -687,8 +707,9 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
         const ordered = v === "process" ? [...items].sort((a, b) => rank(a) - rank(b)) : items;
         const panels = ordered.map((i) => {
           const m = media(i.media);
+          const clip = itemVideo(i.media);
           const date = typeof i.date === "string" ? plainText(i.date).slice(0, 80) : "";
-          return { id: id(), title: plainText(i.title ?? "") || "Untitled", body: rich(i.description).body || "<p></p>", ...(m && { media: m }), ...(date && { date }) };
+          return { id: id(), title: plainText(i.title ?? "") || "Untitled", body: rich(i.description).body || "<p></p>", ...(m && { media: m }), ...(clip && { video: clip }), ...(date && { date }) };
         });
         const zoom = b.settings?.zoomOnClick !== false;
         if (v === "accordion") return out({ type: "accordion", content: { items: panels, zoom } });
@@ -828,7 +849,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
           attempts: s.retryCount === undefined || s.retryCount < 0 ? 0 : Math.min(20, s.retryCount + 1),
           requirePass: !!s.passToContinue,
           reveal: s.revealAnswers === "none" ? "never" : "always",
-          answerReveal: s.revealAnswers === "selected" ? "selected" : s.revealAnswers === "none" ? "none" : "all",
+          answerReveal: s.revealAnswers === "selected" || s.revealAnswers === "incorrect" ? "selected" : s.revealAnswers === "none" ? "none" : "all",
           countInLessons: s.asLesson !== false,
           // Rise's default is the standard next-lesson bar; "continue" is its Continue-button style.
           continueStyle: s.continueType === "continue" ? "button" : "next-lesson",

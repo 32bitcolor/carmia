@@ -5,7 +5,7 @@ import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@carmia/mo
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Expand, FileText, Mail, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps, Words } from "./core.tsx";
+import { BlockHeading, buttonLook, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps, Words } from "./core.tsx";
 import { Img } from "./media-blocks.tsx";
 import { useFinish, useNoSkip, useResumePosition } from "./media-guard.ts";
 
@@ -197,12 +197,12 @@ export function GalleryBlock({ block }: BlockProps<BlockOf<"gallery">>) {
 
 export function ButtonBlock({ block }: BlockProps<BlockOf<"button">>) {
   const t = useT();
-  const { heading, body, items, align, color, shape, fullWidth } = block.content;
+  const { heading, body, items, align, color, shape, radius, fullWidth, width, spacing } = block.content;
   const { goToLesson } = useRuntime();
   const editing = useEditing();
   const stack = block.variant === "stack";
   const row = (list: typeof items, offset = 0) => (
-    <div className="cf-buttons" data-align={align} data-accent={color?.toLowerCase()} data-shape={shape && shape !== "theme" ? shape : undefined} data-full={fullWidth || undefined}>
+    <div className="cf-buttons" data-align={align} data-accent={color?.toLowerCase()} data-shape={shape && shape !== "theme" ? shape : undefined} data-full={fullWidth || undefined} style={buttonLook({ radius, width, spacing })}>
       {list.map((b, k) => {
         const i = k + offset;
         const cls = `cf-btn ${b.emphasis === "secondary" ? "cf-btn--ghost" : ""} cf-btn--cta`;
@@ -231,7 +231,7 @@ export function ButtonBlock({ block }: BlockProps<BlockOf<"button">>) {
     // Like Rise's button stack: each button on its own row, with its own title and description.
     return (
       <Frame block={block}>
-        <div className="cf-buttonlist">
+        <div className="cf-buttonlist" style={spacing !== undefined ? { gap: spacing } : undefined}>
           {items.map((b, i) => (
             <div key={b.id} className="cf-buttonrow">
               <div className="cf-buttonrow__text">

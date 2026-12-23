@@ -87,6 +87,8 @@ export const BlockStyle = z
     paddingBottom: Padding.default("M"),
     headingSpacing: z.enum(["S", "M", "L"]).optional().describe("Space between the block's heading and its content (default S)"),
     corners: z.enum(["theme", "square", "rounded"]).optional().describe("Corners of the block's images, videos and frames (Rise's rounded corners): the theme's, square, or rounded"),
+    cornerRadius: z.number().int().min(0).max(100).optional().describe("Corners in exact pixels, instead of `corners`: a note, images, videos, frames and cards"),
+    plainCards: z.boolean().optional().describe("Cards in this block (accordion rows, steps, flashcards, questions…) take the block's own background instead of a raised white one"),
     joinNext: z.boolean().optional().describe("With step pacing: show this block on the same screen as the next one (Rise's Connect)"),
     entrance: Entrance.default("auto"),
     stagger: Stagger.default("auto"),

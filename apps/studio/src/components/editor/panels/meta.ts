@@ -60,7 +60,7 @@ export const PANEL_META: Partial<Record<BlockType, PanelMeta>> = {
       { id: "shaded", label: "Shaded", hint: "Very large type on a shaded band" },
       { id: "shaded-accent", label: "Shaded accent", hint: "Bold text on a shaded band" },
     ],
-    covers: ["text", "attribution"],
+    covers: ["text", "attribution", "divider", "dividerSize", "dividerSpacing"],
   },
   note: {
     layouts: [
@@ -70,7 +70,7 @@ export const PANEL_META: Partial<Record<BlockType, PanelMeta>> = {
       { id: "success", label: "Success", hint: "A positive outcome" },
       { id: "accent", label: "Brand", hint: "In the theme color" },
     ],
-    covers: ["title", "body", "icon", "hideIcon", "color"],
+    covers: ["title", "body", "icon", "hideIcon", "color", "iconImage", "iconColor", "size"],
   },
   quote: {
     layouts: [
@@ -84,7 +84,7 @@ export const PANEL_META: Partial<Record<BlockType, PanelMeta>> = {
       { id: "portrait", label: "Portrait", hint: "A large photo beside the text" },
       { id: "shaded", label: "Shaded", hint: "Round photo on a shaded band" },
     ],
-    covers: ["text", "name", "role", "avatar", "image", "more"],
+    covers: ["text", "name", "role", "avatar", "image", "more", "imageSize", "spacing", "divider", "dividerSize", "mark", "align", "overlay", "overlayOpacity", "border"],
   },
   list: {
     layouts: [
@@ -93,7 +93,7 @@ export const PANEL_META: Partial<Record<BlockType, PanelMeta>> = {
       { id: "checklist", label: "Checklist", hint: "Learners tick items off" },
       { id: "cards", label: "Cards", hint: "Each point in a numbered card" },
     ],
-    covers: ["heading", "items"],
+    covers: ["heading", "items", "indent", "spacing", "color"],
   },
   divider: {
     layouts: [
@@ -105,7 +105,7 @@ export const PANEL_META: Partial<Record<BlockType, PanelMeta>> = {
     covers: ["number", "label", "color"],
   },
   continue: {
-    covers: ["label", "color", "shape", "fullWidth", "requireCompletion", "requireAll", "requireCorrect", "hint"],
+    covers: ["label", "color", "shape", "fullWidth", "requireCompletion", "requireAll", "requireCorrect", "hint", "radius", "width"],
   },
   accordion: {
     layouts: [
@@ -143,7 +143,7 @@ export const PANEL_META: Partial<Record<BlockType, PanelMeta>> = {
       { id: "stack", label: "Several buttons", hint: "Text and buttons in a panel" },
       { id: "list", label: "Button list", hint: "Each button on its own row, described" },
     ],
-    covers: ["heading", "body", "align", "color", "shape", "fullWidth", "items"],
+    covers: ["heading", "body", "align", "color", "shape", "fullWidth", "items", "radius", "width", "spacing"],
   },
   video: {
     layouts: [

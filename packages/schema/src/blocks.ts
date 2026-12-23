@@ -42,6 +42,7 @@ function block<T extends string, const V extends readonly [string, ...string[]],
 }
 
 const ItemId = { id: Id };
+const Step = z.enum(["S", "M", "L"]);
 
 /** The level of a block's item titles (or its title), for the page's outline. The size stays the same. */
 const HeadingLevel = {
@@ -63,7 +64,13 @@ export const TextBlock = block(
 export const StatementBlock = block(
   "statement",
   ["bold", "rule", "band", "marker", "framed", "accent", "shaded", "shaded-accent"],
-  z.object({ text: RichText, attribution: InlineText.optional() }),
+  z.object({
+    text: RichText,
+    attribution: InlineText.optional(),
+    divider: z.boolean().default(true).describe("The rule or bar that goes with rule, framed, accent, marker and shaded-accent"),
+    dividerSize: Step.optional().describe("How thick the divider is (accent and shaded-accent: how long)"),
+    dividerSpacing: Step.optional().describe("Space between the divider and the words"),
+  }),
   "A key idea set large to stand out. Variants: bold (big type), rule (top/bottom rules), band (filled brand band), marker (accent bar), framed (small bold text between thin rules), accent (light type under a short accent bar), shaded (very large light type on a shaded band; bold words stand out), shaded-accent (bold text under an accent bar on a shaded band). The last four match Rise's statements A–D",
 );
 
@@ -74,7 +81,10 @@ export const NoteBlock = block(
     title: InlineText.optional(),
     body: RichText,
     icon: IconName.optional().describe("Replace the variant's icon with one from the built-in set"),
+    iconImage: Media.optional().describe("Your own picture as the icon, instead of one from the set"),
+    iconColor: HexColor.optional().describe("Icon color (contrast is solved)"),
     hideIcon: z.boolean().default(false).describe("Show no icon"),
+    size: Step.optional().describe("Text size of the note"),
     color: HexColor.optional().describe("Note color instead of the variant's (contrast is solved automatically)"),
   }),
   "A callout box for supplementary information, tips or warnings",
@@ -89,6 +99,15 @@ export const QuoteBlock = block(
     role: InlineText.optional(),
     avatar: Media.optional(),
     image: Media.optional().describe("Background image for the 'on-image' variant"),
+    imageSize: Step.optional().describe("Size of the speaker's photo"),
+    spacing: Step.optional().describe("Space around the quote"),
+    divider: z.boolean().default(true).describe("centered: the thin rules above and below"),
+    dividerSize: Step.optional().describe("centered: how wide the rules are"),
+    mark: z.boolean().default(true).describe("The large quotation mark"),
+    align: z.enum(["left", "center", "right"]).optional().describe("on-image: where the words sit"),
+    overlay: z.enum(["dark", "light"]).default("dark").describe("on-image: a dark wash with light words, or a light wash with dark words"),
+    overlayOpacity: z.number().min(0).max(0.95).optional().describe("on-image: how strong the wash is (it never goes below what reading the words takes)"),
+    border: z.boolean().default(false).describe("carousel: a card with a border around each quote"),
     more: z
       .array(z.object({ ...ItemId, text: RichText, name: InlineText.optional(), role: InlineText.optional(), avatar: Media.optional() }))
       .max(8)
@@ -104,6 +123,9 @@ export const ListBlock = block(
   z.object({
     heading: InlineText.optional(),
     items: z.array(z.object({ ...ItemId, text: RichText })).min(1),
+    indent: Step.optional().describe("How far the list sits in from the edge"),
+    spacing: z.number().int().min(0).max(100).optional().describe("Space between items, in pixels"),
+    color: HexColor.optional().describe("Color of the bullets, numbers or checkboxes (contrast is solved)"),
   }),
   "A list of points. 'checklist' lets learners tick items; 'cards' shows each point as a numbered card",
 );
@@ -148,7 +170,9 @@ export const ContinueBlock = block(
     label: PlainText.default("Continue"),
     color: HexColor.optional().describe("Button color (default: the theme's). The label color is chosen for contrast"),
     shape: ButtonShape.optional(),
+    radius: z.number().int().min(0).max(60).optional().describe("Corners in exact pixels, instead of `shape`"),
     fullWidth: z.boolean().default(false).describe("Stretch the button across the column, like Rise's continue bar"),
+    width: z.number().int().min(100).max(1000).optional().describe("Width in pixels (never wider than the column)"),
     requireCompletion: z
       .boolean()
       .default(false)
@@ -286,7 +310,10 @@ export const ButtonBlock = block(
     align: z.enum(["start", "center", "end"]).default("start"),
     color: HexColor.optional().describe("Button color (default: the theme's). The label color is chosen for contrast"),
     shape: ButtonShape.optional(),
+    radius: z.number().int().min(0).max(60).optional().describe("Corners in exact pixels, instead of `shape`"),
     fullWidth: z.boolean().default(false).describe("Buttons stretch to fill their space"),
+    width: z.number().int().min(80).max(760).optional().describe("Width of each button in pixels (never wider than its space)"),
+    spacing: z.number().int().min(0).max(100).optional().describe("Space between buttons, in pixels"),
     items: z
       .array(
         z.object({

@@ -3,7 +3,7 @@ import { gateBlocks } from "@carmia/schema/completion";
 import { motion, useMotionTokens } from "@carmia/motion";
 import { ArrowDown, Lock } from "lucide-react";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
-import { FootnoteContext, LessonIdContext, MustPassContext, numberFootnotes, Rich, useEditing, usePrint, useRuntime, useT, type BlockProps, type FootnoteNumbers, Said } from "./core.tsx";
+import { buttonLook, FootnoteContext, LessonIdContext, MustPassContext, numberFootnotes, Rich, useEditing, usePrint, useRuntime, useT, type BlockProps, type FootnoteNumbers, Said } from "./core.tsx";
 import { AccordionBlock, ProcessBlock, TabsBlock } from "./interactive-blocks.tsx";
 import { ImageBlock, StatsBlock } from "./media-blocks.tsx";
 import { DividerBlock, ListBlock, NoteBlock, QuoteBlock, StatementBlock, TextBlock } from "./text-blocks.tsx";
@@ -132,6 +132,7 @@ export function ContinueButton({ gate, locked = false, correct = false, left = 0
         data-accent={gate.content.color?.toLowerCase()}
         data-shape={gate.content.shape && gate.content.shape !== "theme" ? gate.content.shape : undefined}
         data-full={gate.content.fullWidth || undefined}
+        style={buttonLook({ radius: gate.content.radius, width: gate.content.width })}
         onClick={onContinue} disabled={locked} tabIndex={onContinue ? undefined : -1} aria-describedby={locked ? `hint-${gate.id}` : undefined}>
         {locked ? <Lock size="1em" aria-hidden /> : null}
         <Said text={gate.content.label} />
