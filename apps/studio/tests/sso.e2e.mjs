@@ -10,6 +10,7 @@
 // Against a hosted studio (STUDIO_URL, STUDIO_EMAIL, STUDIO_PASSWORD) only the parts that need neither the studio's
 // database nor a provider on this machine run: the login page, admin closed to non-owners, SCIM and OAuth refusals.
 import AxeBuilder from "@axe-core/playwright";
+import { settled } from "./settled.mjs";
 import { browserType } from "./browser.mjs";
 import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
@@ -22,7 +23,7 @@ const local = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/.test(b
 let failures = 0;
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) failures++; };
 const axe = async (page, label) => {
-  const v = (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze()).violations;
+  const v = (await settled(() => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze())).violations;
   check(v.length === 0, `${label}: no axe violations${v.length ? ` (${v.map((x) => `${x.id}: ${x.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`).join("; ")})` : ""}`);
 };
 const stamp = Date.now().toString(36).slice(-5);
@@ -229,7 +230,7 @@ check((await db.query(`SELECT "ssoPasswordSignIn" v FROM "OrgSettings"`)).rows[0
 check((await db.query(`SELECT count(*)::int n FROM "AuditEvent" WHERE action='sso.settings-changed' AND detail->>'passwordSignIn'='owners' AND at > now() - interval '5 minutes'`)).rows[0].n >= 1, "the change is in the audit log");
 await admin.reload();
 check(await admin.getByRole("switch", { name: /Only owners can sign in with a password/ }).isChecked(), "the switch stays on after a reload");
-const axeSso = await new AxeBuilder({ page: admin }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+const axeSso = await settled(() => new AxeBuilder({ page: admin }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze());
 check(axeSso.violations.length === 0, `axe: single sign-on, switch on${axeSso.violations.length ? ` → ${axeSso.violations.map((v) => v.id).join("; ")}` : ""}`);
 const lp = await newPage();
 await lp.goto(`${base}/login`);
