@@ -60,7 +60,7 @@ const strip = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g,
 const clip = (s: string, n = 70) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
 /** A short name for a slide (the overview, announcements): its first heading or text, else the lesson's title. */
-export function slideTitle(course: Course, s: Slide): string {
+function slideTitle(course: Course, s: Slide): string {
   if (s.kind === "title") return course.title;
   if (s.kind !== "blocks") return s.lesson.title;
   for (const b of s.blocks) {
@@ -73,7 +73,7 @@ export function slideTitle(course: Course, s: Slide): string {
   return s.lesson.title;
 }
 
-export const slideNotes = (s: Slide | undefined) => (s?.kind === "blocks" ? s.blocks.map((b) => b.notes?.trim()).filter(Boolean).join("\n\n") : "");
+const slideNotes = (s: Slide | undefined) => (s?.kind === "blocks" ? s.blocks.map((b) => b.notes?.trim()).filter(Boolean).join("\n\n") : "");
 
 /* ------------------------------------------------------------------ layout */
 

@@ -11,7 +11,7 @@ type Store = { orgId: string };
 const g = globalThis as unknown as { __cfOrgAls?: AsyncLocalStorage<Store>; __cfOrgResolver?: () => Promise<string | null> };
 const als = (g.__cfOrgAls ??= new AsyncLocalStorage<Store>());
 
-export class NoOrgError extends Error {
+class NoOrgError extends Error {
   constructor() {
     super("No organization in this context: run the work inside withOrg(), or from a signed-in request.");
     this.name = "NoOrgError";

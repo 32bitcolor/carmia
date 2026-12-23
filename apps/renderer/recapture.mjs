@@ -51,7 +51,7 @@ export async function quiet(page, ms = 700, max = 8000) {
   await page
     .evaluate(
       ([ms, max]) =>
-        new Promise((done) => {
+        new Promise((/** @type {(v?: unknown) => void} */ done) => {
           let t;
           const end = setTimeout(finish, max);
           const mo = new MutationObserver(() => (clearTimeout(t), (t = setTimeout(finish, ms))));

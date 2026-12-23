@@ -20,7 +20,7 @@ export type ImportSource = { url: string } | { files: PackageFiles; name?: strin
 /* ---------------------------------------------------------------- robots */
 
 /** Is `path` allowed for us by the site's robots.txt? (Missing or unreadable robots.txt allows.) */
-export async function robotsAllow(url: URL): Promise<boolean> {
+async function robotsAllow(url: URL): Promise<boolean> {
   const txt = await safeFetch(`${url.origin}/robots.txt`, { maxBytes: 500_000, timeoutMs: 8000 }).then((r) => r.body.toString("utf8")).catch(() => "");
   if (!txt) return true;
   const groups: { agents: string[]; rules: { allow: boolean; path: string }[] }[] = [];

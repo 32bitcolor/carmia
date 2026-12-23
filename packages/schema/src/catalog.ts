@@ -3,7 +3,7 @@ import type { ColumnWidth, Surface } from "./primitives.ts";
 
 export type BlockCategory = "text" | "media" | "interactive" | "assessment" | "structure";
 
-export interface BlockMeta {
+interface BlockMeta {
   type: BlockType;
   label: string;
   category: BlockCategory;

@@ -11,7 +11,7 @@
 | Monorepo | ✅ pnpm workspaces, TypeScript 7, Vite 8, Vitest 5, Playwright |
 | Schema package | ✅ `@carmia/schema`: Zod 4 course document, 14 block types with 2–5 variants each, block catalog, JSON Schema generator |
 | Theme engine prototype | ✅ `@carmia/design`: OKLCH palettes, contrast solver, 6 surfaces, light/dark, fluid type, 4 starter themes, CSS emitter |
-| Rise-import feasibility spike | ✅ Feasible. Converter built; 88% of a real export converted (`docs/spikes/rise-import.md`) |
+| Rise-import feasibility spike | ✅ Feasible. Converter built; 88% of a real export converted (`docs/history/rise-import-spike.md`) |
 | 3 golden-sample lessons rendered, judged "better than Rise" | ✅ Rendered. **The "better than Rise" verdict is yours to make**: see below |
 
 ## What exists

@@ -274,7 +274,7 @@ export function ButtonBlock({ block }: BlockProps<BlockOf<"button">>) {
 /* ------------------------------------------------------------------ video */
 
 /** Only YouTube and Vimeo are embedded, via their privacy-enhanced players. */
-export function embedUrl(src: string): string | null {
+function embedUrl(src: string): string | null {
   try {
     const u = new URL(src);
     const host = u.hostname.replace(/^www\.|^m\./, "");

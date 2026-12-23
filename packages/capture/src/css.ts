@@ -1,7 +1,7 @@
 /** Inline style and CSS text helpers for the editor engine (pure string work). */
 
 /** Split a declaration list on `;` outside parentheses and quotes. */
-export function parseDecls(style: string): [string, string][] {
+function parseDecls(style: string): [string, string][] {
   const out: [string, string][] = [];
   let depth = 0;
   let quote = "";
@@ -27,7 +27,7 @@ export function parseDecls(style: string): [string, string][] {
   return out;
 }
 
-export const formatDecls = (decls: [string, string][]) => decls.map(([p, v]) => `${p}: ${v}`).join("; ");
+const formatDecls = (decls: [string, string][]) => decls.map(([p, v]) => `${p}: ${v}`).join("; ");
 
 /** Set (or remove, value null) declarations in an inline style string; later duplicates of a property are dropped. */
 export function setDecls(style: string, set: { property: string; value: string | null }[]): string {
@@ -55,7 +55,7 @@ export function safeCssValue(v: string): boolean {
 
 /* ------------------------------------------------------------------ colors */
 
-export interface Rgba {
+interface Rgba {
   r: number;
   g: number;
   b: number;
@@ -114,7 +114,7 @@ export function replaceColorInDecls(text: string, find: Rgba, replace: Rgba): [s
   return [out, count];
 }
 
-export const sameColor = (c: Rgba, find: Rgba) =>
+const sameColor = (c: Rgba, find: Rgba) =>
   Math.round(c.r) === Math.round(find.r) && Math.round(c.g) === Math.round(find.g) && Math.round(c.b) === Math.round(find.b) && (find.a >= 1 || Math.abs(c.a - find.a) < 0.01);
 
 /** Apply fn to the declaration blocks of a stylesheet (innermost `{…}`), leaving selectors and at-rule preludes alone. */

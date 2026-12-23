@@ -41,7 +41,7 @@ export function buildQuizQuestions(quiz: QuizSettings, banks: QuestionBank[], se
 
 type Stage = { at: "intro" } | { at: "question"; index: number } | { at: "results" } | { at: "review" };
 
-export interface QuizViewProps {
+interface QuizViewProps {
   lesson: Lesson;
   attempts: QuizAttempt[];
   onAttempt: (a: QuizAttempt) => void;

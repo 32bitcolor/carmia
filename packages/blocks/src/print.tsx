@@ -69,7 +69,7 @@ function Check({ block }: BlockProps<BlockOf<"knowledge-check">>) {
 }
 
 /** A question as printed: the prompt and its options, no answer key. */
-export function QuestionBody({ q }: { q: Pick<BlockOf<"knowledge-check">["content"], "kind" | "question" | "choices" | "pairs" | "sequence"> & Partial<Pick<BlockOf<"knowledge-check">["content"], "regions" | "image" | "numeric" | "scale" | "minWords">> }) {
+function QuestionBody({ q }: { q: Pick<BlockOf<"knowledge-check">["content"], "kind" | "question" | "choices" | "pairs" | "sequence"> & Partial<Pick<BlockOf<"knowledge-check">["content"], "regions" | "image" | "numeric" | "scale" | "minWords">> }) {
   const t = useT();
   return (
     <>

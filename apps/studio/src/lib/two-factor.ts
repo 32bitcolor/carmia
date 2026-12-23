@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from "@simplewebauthn/server";
 import { cookies } from "next/headers";
 import { audit, type AuditAction } from "./audit";
@@ -15,6 +15,7 @@ import { cleanRecoveryCode, newRecoveryCode, RECOVERY_CODES, recoveryHash } from
 import { sealer } from "./seal";
 import { passwordAllowed } from "./sso";
 import { cleanCode, matchStep, newTotpSecret } from "./totp";
+import { sha256 } from "./hash";
 
 /**
  * Two-factor sign-in (docs/research/mfa-design.md): after the right password, a passkey, a code from an authenticator
@@ -22,7 +23,6 @@ import { cleanCode, matchStep, newTotpSecret } from "./totp";
  */
 
 const { seal, open } = sealer("two-factor");
-const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
 /** The browser's half of a sign-in that still needs its second step. It opens nothing but /login/verify. */
 const COOKIE = "cf_mfa";
@@ -104,7 +104,7 @@ export async function beginChallenge(userId: string, next: string) {
   await rootPrisma.signInChallenge.deleteMany({ where: { OR: [{ expiresAt: { lt: new Date() } }, { userId, usedAt: { not: null } }] } });
   await rootPrisma.codeAttempt.deleteMany({ where: { at: { lt: new Date(Date.now() - WINDOW_MS) } } });
   const token = randomBytes(32).toString("base64url");
-  await rootPrisma.signInChallenge.create({ data: { userId, tokenHash: sha(token), next, expiresAt: new Date(Date.now() + CHALLENGE_MS) } });
+  await rootPrisma.signInChallenge.create({ data: { userId, tokenHash: sha256(token), next, expiresAt: new Date(Date.now() + CHALLENGE_MS) } });
   (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: "lax", secure: SECURE, path: "/login", maxAge: CHALLENGE_MS / 1000 });
 }
 
@@ -112,7 +112,7 @@ export async function beginChallenge(userId: string, next: string) {
 export async function currentChallenge() {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
-  const c = await rootPrisma.signInChallenge.findUnique({ where: { tokenHash: sha(token) }, include: { user: { select: { id: true, name: true, email: true, disabledAt: true, mustChangePassword: true } } } });
+  const c = await rootPrisma.signInChallenge.findUnique({ where: { tokenHash: sha256(token) }, include: { user: { select: { id: true, name: true, email: true, disabledAt: true, mustChangePassword: true } } } });
   if (!c || c.usedAt || c.expiresAt < new Date() || c.attempts >= PER_CHALLENGE || c.user.disabledAt) return null;
   return c;
 }
@@ -293,7 +293,7 @@ export async function newRecoveryCodes(user: SessionUser, who: Identity): Promis
 }
 
 /** The organization that requires this person to have two-factor sign-in, if one does (any they can enter with a password). */
-export async function requiredBy(userId: string): Promise<string | null> {
+async function requiredBy(userId: string): Promise<string | null> {
   const ms = await rootPrisma.membership.findMany({ where: { userId, disabledAt: null, org: { status: "ACTIVE" } }, select: { orgId: true, role: true, org: { select: { name: true } } } });
   for (const m of ms) {
     const s = await orgSettingsFor(m.orgId);
@@ -323,7 +323,7 @@ export async function turnOff(user: SessionUser, who: Identity) {
   await changed(user, "two-factor.off", "Two-factor sign-in is off", "Your password alone is enough to sign in again.");
 }
 
-export async function removeTwoFactor(userId: string) {
+async function removeTwoFactor(userId: string) {
   await rootPrisma.$transaction([
     rootPrisma.totpFactor.deleteMany({ where: { userId } }),
     rootPrisma.passkey.deleteMany({ where: { userId } }),

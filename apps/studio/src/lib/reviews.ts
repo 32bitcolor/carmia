@@ -13,10 +13,10 @@ import { readLiveCourse, withLiveDoc } from "./live-docs";
 import { orgSettings } from "./org";
 import { audit } from "./audit";
 import { PUBLIC_URL } from "./public-url";
+import { sha256 } from "./hash";
+import { sessionSecret } from "./session-secret";
 
-const secret = () => process.env.SESSION_SECRET ?? "";
-const sha = (s: string) => createHash("sha256").update(s).digest("hex");
-const encKey = () => scryptSync(secret(), "courseforge-review-links", 32);
+const encKey = () => scryptSync(sessionSecret(), "courseforge-review-links", 32);
 
 /** Seal a URL token so people who can edit the course can copy the link again (also used by live packages). */
 export function encrypt(token: string) {
@@ -65,7 +65,7 @@ export async function createReviewLink(user: SessionUser, courseId: string, opts
     data: {
       courseId,
       title: (opts.title?.trim() || `Review of ${course.title}`).slice(0, 120),
-      tokenHash: sha(token),
+      tokenHash: sha256(token),
       tokenEnc: encrypt(token),
       snapshot: course as object,
       versions: { create: { number: 1, snapshot: course as object, createdById: user.id } },
@@ -124,7 +124,7 @@ export async function setReviewComments(user: SessionUser, linkId: string, on: b
 
 /** A live link by its URL token, or why it can't be used. */
 export async function linkByToken(token: string) {
-  const row = await prisma.reviewLink.findUnique({ where: { tokenHash: sha(token) }, include: { course: { select: { deletedAt: true } } } });
+  const row = await prisma.reviewLink.findUnique({ where: { tokenHash: sha256(token) }, include: { course: { select: { deletedAt: true } } } });
   if (!row) return { error: "This review link doesn't exist." } as const;
   if (row.course.deletedAt) return { error: "This course has been deleted." } as const;
   if (!(await orgSettings()).reviewLinksEnabled) return { error: "Review links are turned off." } as const;
@@ -157,7 +157,7 @@ export async function startReview(token: string, input: { name: string; email?: 
   const request = await requestByInvite(r.link.id, input.invite);
   const email = request?.email ?? (input.email?.trim().slice(0, 200) || undefined);
   if (request) await markOpened(request.id);
-  const jwt = await new SignJWT({ name, email, link: r.link.id, sid: randomBytes(12).toString("base64url"), ...(request && { invite: request.id }) }).setProtectedHeader({ alg: "HS256" }).setAudience("review").setIssuedAt().setExpirationTime("30d").sign(new TextEncoder().encode(secret()));
+  const jwt = await new SignJWT({ name, email, link: r.link.id, sid: randomBytes(12).toString("base64url"), ...(request && { invite: request.id }) }).setProtectedHeader({ alg: "HS256" }).setAudience("review").setIssuedAt().setExpirationTime("30d").sign(new TextEncoder().encode(sessionSecret()));
   (await cookies()).set(COOKIE, jwt, { httpOnly: true, sameSite: "lax", secure: PUBLIC_URL.startsWith("https"), path: "/", maxAge: 30 * 86_400 });
 }
 
@@ -165,7 +165,7 @@ export async function currentReviewer(linkId: string): Promise<Reviewer | null> 
   const jwt = (await cookies()).get(COOKIE)?.value;
   if (!jwt) return null;
   try {
-    const { payload } = await jwtVerify(jwt, new TextEncoder().encode(secret()), { audience: "review" });
+    const { payload } = await jwtVerify(jwt, new TextEncoder().encode(sessionSecret()), { audience: "review" });
     if (payload.link !== linkId) return null;
     // Cookies from before sessions had an id: their name and start time stand in for one.
     const session = typeof payload.sid === "string" ? payload.sid : createHash("sha256").update(`${payload.name}:${payload.iat}`).digest("base64url").slice(0, 16);
@@ -176,8 +176,6 @@ export async function currentReviewer(linkId: string): Promise<Reviewer | null> 
 }
 
 /* ------------------------------------------------------------------ comments */
-
-export type CommentView = Awaited<ReturnType<typeof listComments>>[number];
 
 /** Comments for a course (studio) or one review link (reviewers), threads with replies. */
 export async function listComments(where: { courseId: string; linkId?: string; status?: "OPEN" | "RESOLVED" }) {
@@ -218,7 +216,7 @@ function rateLimit(key: string) {
 }
 
 /** What a block says, for the comment's context line. */
-export function blockContext(course: Course, blockId?: string | null): string | undefined {
+function blockContext(course: Course, blockId?: string | null): string | undefined {
   for (const l of course.lessons)
     for (const b of l.blocks)
       if (b.id === blockId) {

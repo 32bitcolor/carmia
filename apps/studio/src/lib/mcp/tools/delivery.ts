@@ -2,6 +2,7 @@ import { SignJWT } from "jose";
 import { z } from "zod";
 import { PUBLIC_URL } from "../../public-url";
 import { LanguagesArg, type ToolContext, ok } from "../shared";
+import { sessionKey } from "../../session-secret";
 
 export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext) {
   /* ----------------------------------------------------------------- ship */
@@ -24,7 +25,7 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
         if (format !== "web" && !["scorm12", "scorm2004", "xapi", "cmi5"].includes(format)) throw new Error("Only websites (web) and LMS packages hold several languages. Export each translation's PDF or course file from that translation.");
         langs = await checkLanguages(course_id, languages);
       }
-      const sig = await new SignJWT({ course: course_id, format, ...(langs.length && { languages: langs }) }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("1h").setAudience("export").sign(new TextEncoder().encode(process.env.SESSION_SECRET ?? ""));
+      const sig = await new SignJWT({ course: course_id, format, ...(langs.length && { languages: langs }) }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("1h").setAudience("export").sign(sessionKey());
       return ok({ url: `${PUBLIC_URL}/api/courses/${course_id}/export?format=${format}${langs.length ? `&languages=${encodeURIComponent(langs.join(","))}` : ""}&sig=${sig}`, expires_in_minutes: 60, ...(langs.length && { languages: langs }) });
     },
   );
@@ -179,7 +180,7 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
   /* -------------------------------------------------------- live packages */
 
   const liveDownload = async (course_id: string, pkg: string) => {
-    const sig = await new SignJWT({ pkg }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("1h").setAudience("live-package").sign(new TextEncoder().encode(process.env.SESSION_SECRET ?? ""));
+    const sig = await new SignJWT({ pkg }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("1h").setAudience("live-package").sign(sessionKey());
     return `${PUBLIC_URL}/api/courses/${course_id}/live/${pkg}?sig=${sig}`;
   };
 

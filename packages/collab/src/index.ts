@@ -11,7 +11,7 @@
 import { Block, BlockDefaults, Course, Lesson, QuestionBank, QuizSettings, restyleToDefaults, withBlockDefaults, type BlockInput, type CourseInput } from "@carmia/schema";
 import * as Y from "yjs";
 
-export const ROOT = "course";
+const ROOT = "course";
 
 type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
 

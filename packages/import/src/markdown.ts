@@ -2,7 +2,7 @@ import { Marked } from "marked";
 import { htmlToCourse } from "./html.ts";
 import { Report, type ImportResult } from "./types.ts";
 
-export interface MarkdownOptions {
+interface MarkdownOptions {
   fileName?: string;
   /** Resolve a relative image path (e.g. from a zip next to the .md) to a `media:` reference, or null. */
   resolveImage?: (path: string) => string | null;

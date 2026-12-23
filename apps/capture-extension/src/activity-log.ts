@@ -20,7 +20,7 @@ export interface Entry {
 type Detail = Record<string, string | number | boolean | null | undefined>;
 export type LogMessage = { type: "log"; level: Level; event: string; detail?: Detail } | { type: "open-help" };
 
-export const LOG_KEY = "log";
+const LOG_KEY = "log";
 const MAX_ENTRIES = 600;
 export const LOG_DAYS = 7;
 

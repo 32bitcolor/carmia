@@ -12,11 +12,11 @@ export const BULK_LIMITS = {
 } as const;
 
 /** File types that become courses. */
-export const COURSE_EXT = ["docx", "pptx", "pdf", "md", "markdown", "txt", "html", "htm", "zip"] as const;
+const COURSE_EXT = ["docx", "pptx", "pdf", "md", "markdown", "txt", "html", "htm", "zip"] as const;
 export const ACCEPT = COURSE_EXT.map((e) => `.${e}`).join(",");
 
 const ext = (name: string) => name.split(".").pop()?.toLowerCase() ?? "";
-export const isCourseFile = (name: string) => (COURSE_EXT as readonly string[]).includes(ext(name));
+const isCourseFile = (name: string) => (COURSE_EXT as readonly string[]).includes(ext(name));
 
 const mb = (n: number) => `${Math.round(n / 1024 / 1024)} MB`;
 
@@ -33,7 +33,7 @@ export function fileProblem(name: string, size: number): string | null {
 /** uploading → queued → reading → converting → saving → done, or failed / canceled. */
 export type JobStatus = "uploading" | "queued" | "reading" | "converting" | "saving" | "done" | "failed" | "canceled";
 
-export const FINISHED: readonly JobStatus[] = ["done", "failed", "canceled"];
+const FINISHED: readonly JobStatus[] = ["done", "failed", "canceled"];
 export const isFinished = (s: JobStatus) => FINISHED.includes(s);
 
 export const STATUS_LABEL: Record<JobStatus, string> = {
@@ -94,7 +94,7 @@ export function jobProgress(j: Pick<JobView, "status" | "uploaded">): number {
 }
 
 /** Jobs that are courses (a zip of several courses is a container, not a course). */
-export const courseJobs = (b: BatchView) => b.jobs.filter((j) => j.format !== "bundle");
+const courseJobs = (b: BatchView) => b.jobs.filter((j) => j.format !== "bundle");
 
 export function batchSummary(b: BatchView) {
   const jobs = courseJobs(b);
@@ -112,7 +112,7 @@ export function batchSummary(b: BatchView) {
 /** Junk that folders pick up (macOS and Windows metadata, hidden files): ignored without a mention. */
 export const isJunkPath = (p: string) => /(^|\/)(__MACOSX|Thumbs\.db|desktop\.ini)(\/|$)/i.test(p) || /(^|\/)\.[^/]*$/.test(p) || /(^|\/)\.[^/]+\//.test(p);
 
-export type FolderPlan = {
+type FolderPlan = {
   /** Courses to import: one file as it is, or several (an unzipped Rise export, a Markdown file with its pictures) to zip first. */
   items: ({ kind: "file"; path: string } | { kind: "zip"; name: string; root: string; paths: string[] })[];
   /** Files that aren't course files (named in the status panel). */

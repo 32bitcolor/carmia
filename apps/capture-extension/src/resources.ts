@@ -14,7 +14,7 @@ const CACHE_BUDGET = 150 * 1024 * 1024;
 const LOG_MAX = 3000;
 export const MAX_FILE = 20 * 1024 * 1024;
 
-export interface Resource {
+interface Resource {
   url: string;
   type: string;
   status: number;
@@ -24,7 +24,7 @@ export interface Resource {
   at: number;
 }
 
-export interface Fetched {
+interface Fetched {
   buf: ArrayBuffer;
   mime: string;
 }
@@ -75,7 +75,7 @@ export function watchResources(current: () => Promise<number | undefined>) {
   );
 }
 
-export function clearResources() {
+function clearResources() {
   log.length = 0;
   queue.length = 0;
   cache.clear();
@@ -151,7 +151,7 @@ async function offscreenFetch(url: string): Promise<Fetched | null> {
   }
 }
 
-export interface FileResult {
+interface FileResult {
   file: Fetched | null;
   via: "cache" | "worker" | "no-cookies" | "offscreen" | "failed";
   /** Failed: what the first try ran into. */

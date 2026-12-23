@@ -10,7 +10,7 @@ import type { Prisma } from "@/generated/prisma/client";
  * - "global":  install-level; never filtered. Only reached through explicit code paths (sign-in, token
  *              lookups, the internal organizations API): each entry says why it's global.
  */
-export type Scope = "org" | "org-id" | "members" | "global";
+type Scope = "org" | "org-id" | "members" | "global";
 
 export const ORG_SCOPE: Record<Prisma.ModelName, Scope> = {
   Organization: "global", // the organizations themselves (the internal organizations API, the switcher)

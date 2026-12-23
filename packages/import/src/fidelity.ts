@@ -73,7 +73,7 @@ const norm = (s: string) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[
 
 /* ---------------------------------------------------------------- per block */
 
-export interface FidelityRow {
+interface FidelityRow {
   lesson: string;
   rise: string;
   carmia: string[];

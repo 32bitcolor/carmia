@@ -4,7 +4,7 @@ import { esc, htmlToCourse } from "./html.ts";
 import type { BlockInput, CourseInput } from "@carmia/schema";
 import { mimeOf, Report, type ImportMedia, type ImportResult } from "./types.ts";
 
-export interface PptxOptions {
+interface PptxOptions {
   fileName?: string;
   /** Add each slide's speaker notes as text after its content. */
   notes?: boolean;

@@ -120,7 +120,7 @@ async function pdf({ course, format = "A4" }) {
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     for (let y = 0; y < height; y += 1200) await page.evaluate((y) => window.scrollTo(0, y), y);
     await page.evaluate(() => window.scrollTo(0, 0));
-    await page.evaluate(() => document.querySelectorAll("img[loading=lazy]").forEach((i) => (i.loading = "eager")));
+    await page.evaluate(() => document.querySelectorAll("img[loading=lazy]").forEach((i) => i.setAttribute("loading", "eager")));
     await page.waitForFunction(() => document.body.dataset.printReady === "true", null, { timeout: 30_000 });
     await page.waitForFunction(() => [...document.images].every((img) => img.complete), null, { timeout: 15_000 }).catch(() => {});
     const title = String(course.title ?? "").replace(/[<>&]/g, "");

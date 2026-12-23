@@ -10,7 +10,7 @@ const check = (ok, what) => (console.log(ok ? "✓" : "✗", what), ok || failed
 // A local server that must stay unreachable.
 const secret = createServer((_, res) => res.end("SECRET")).listen(0, "127.0.0.1");
 await new Promise((r) => secret.once("listening", r));
-const port = secret.address().port;
+const port = /** @type {import("node:net").AddressInfo} */ (secret.address()).port;
 
 const b = await chromium.launch({ args: ["--force-webrtc-ip-handling-policy=disable_non_proxied_udp"] });
 const ctx = await b.newContext(await guardedContextOptions());

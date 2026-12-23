@@ -16,7 +16,7 @@
 import { mapHtml } from "./assets";
 import { OP_ATTRS } from "./ops";
 
-export interface RenderOptions {
+interface RenderOptions {
   /** URL for an uploaded asset, e.g. sha => `/api/captures/assets/${sha}`. */
   assetUrl: (sha256: string) => string;
   /** Origin the assets come from, for the CSP ('self' when same-origin). */
@@ -38,7 +38,7 @@ export function sanitize(html: string): string {
 }
 
 /** `:defined` can never match in a script-free document: treat every element as defined. */
-export function defineAll(html: string): string {
+function defineAll(html: string): string {
   return html.replace(/:not\(\s*:defined\s*\)/g, ":not(*)").replace(/:defined\b/g, ":is(*)");
 }
 

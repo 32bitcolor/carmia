@@ -7,8 +7,8 @@ import type { SessionUser } from "./auth";
 import { prisma } from "./db";
 import { timeAgo } from "./format";
 
-export type CourseStatus = "draft" | "review" | "live";
-export type LibrarySort = "updated" | "created" | "title" | "title-desc";
+type CourseStatus = "draft" | "review" | "live";
+type LibrarySort = "updated" | "created" | "title" | "title-desc";
 export type LibraryView = "all" | "mine" | "team" | "shared" | "shortcuts" | "deleted";
 
 /** Deleted courses stay restorable this long. */

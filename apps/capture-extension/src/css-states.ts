@@ -20,7 +20,7 @@ const ANY_STATE = /(?<!:):(?:hover|focus-visible|focus-within|focus|modal|popove
 const PSEUDO_EL = /::|:(?:before|after|first-line|first-letter)(?![\w-])/;
 
 /** The attribute a state becomes. */
-export const STATE_ATTR = {
+const STATE_ATTR = {
   hover: "data-cf-hover",
   focus: "data-cf-focus",
   "focus-visible": "data-cf-focus-visible",

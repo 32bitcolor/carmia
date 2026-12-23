@@ -48,7 +48,7 @@ export function interpolate(html: string, variables: readonly { id: string; name
   });
 }
 
-export interface ScenarioEdge {
+interface ScenarioEdge {
   from: string;
   to: string;
   /** "choice:<id>", "route:<id>" or "else". */
@@ -75,7 +75,7 @@ export function scenarioEdges(c: ScenarioContent): ScenarioEdge[] {
   return out;
 }
 
-export interface ScenarioProblems {
+interface ScenarioProblems {
   /** Links to scenes that don't exist: [scene id, via]. */
   broken: { scene: string; via: string }[];
   unreachable: string[];

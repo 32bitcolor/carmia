@@ -20,7 +20,7 @@ export function useFeedbackInView(open: boolean, actions: RefObject<HTMLElement 
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-export interface QuestionInputProps {
+interface QuestionInputProps {
   q: QuestionData;
   answer: Answer;
   onAnswer: (a: Answer) => void;
@@ -93,7 +93,7 @@ const multiHotspot = (q: QuestionData) => (q.regions ?? []).filter((r) => r.corr
 export const promptHint = (q: QuestionData, t: T) => t(q.kind === "hotspot" && multiHotspot(q) ? "clickImageParts" : q.kind === "numeric" && numericOf(q).input === "slider" ? "chooseValue" : HINTS[q.kind] ?? HINTS.single);
 
 /** Confidence levels a learner can give before submitting. */
-export const CONFIDENCE = [
+const CONFIDENCE = [
   { value: 1, label: "guessing" },
   { value: 2, label: "fairlySure" },
   { value: 3, label: "certain" },

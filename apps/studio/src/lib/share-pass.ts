@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { verifyPassword } from "./auth";
 import { LoginThrottle } from "./login-throttle";
+import { sessionSecret } from "./session-secret";
 
 /*
  * Share-link passwords. The right password sets a cookie for that link: an HMAC of the link id and its
@@ -8,9 +9,8 @@ import { LoginThrottle } from "./login-throttle";
  * progress events and survey answers all check it (they're same-origin, so the browser sends it).
  */
 
-const secret = () => process.env.SESSION_SECRET ?? "";
 export const passCookieName = (packageId: string) => `cf_sharepw_${packageId.slice(-10)}`;
-const value = (packageId: string, hash: string) => createHmac("sha256", secret()).update(`share-pass:${packageId}:${hash}`).digest("hex").slice(0, 40);
+const value = (packageId: string, hash: string) => createHmac("sha256", sessionSecret()).update(`share-pass:${packageId}:${hash}`).digest("hex").slice(0, 40);
 
 /** Does this request carry the link's password cookie? Links without a password always pass. */
 export function passOk(row: { id: string; passwordHash: string | null }, cookie: string | null | undefined): boolean {

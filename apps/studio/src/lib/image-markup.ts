@@ -83,7 +83,7 @@ function html(x: number, y: number, w: number, m: Markup, style: string, content
 }
 
 /** One shape. Outer <g> carries data-id, for picking it in the editor. */
-export function shapeSvg(s: Shape, m: Markup, href: string): string {
+function shapeSvg(s: Shape, m: Markup, href: string): string {
   const g = (inner: string) => `<g data-id="${s.id}">${inner}</g>`;
   const bx = (o: { x: number; y: number; w: number; h: number }) => `x="${n(o.x)}" y="${n(o.y)}" width="${n(o.w)}" height="${n(o.h)}"`;
   switch (s.type) {

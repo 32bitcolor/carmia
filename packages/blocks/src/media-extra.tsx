@@ -162,7 +162,7 @@ export function EmbedBlock({ block }: BlockProps<BlockOf<"embed">>) {
 export const STORYLINE_MESSAGE = "cf-storyline-result";
 
 /** A bridge message, checked field by field (it comes from someone else's JavaScript). */
-export function readStorylineMessage(data: unknown): { completed: boolean; success: "passed" | "failed" | "unknown"; score?: number } | null {
+function readStorylineMessage(data: unknown): { completed: boolean; success: "passed" | "failed" | "unknown"; score?: number } | null {
   if (!data || typeof data !== "object") return null;
   const d = data as Record<string, unknown>;
   if (d.type !== STORYLINE_MESSAGE || typeof d.completed !== "boolean") return null;

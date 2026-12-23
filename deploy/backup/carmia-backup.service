@@ -1,0 +1,11 @@
+[Unit]
+Description=Back up Carmia (database, uploads, source files)
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ladmin
+EnvironmentFile=/etc/carmia-backup.env
+ExecStart=/home/ladmin/courseforge/deploy/backup/nightly.sh
+TimeoutStartSec=2h

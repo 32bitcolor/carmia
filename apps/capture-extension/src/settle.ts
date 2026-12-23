@@ -8,7 +8,7 @@
 const QUIET_DOM = 500; // ms without elements added or removed
 const QUIET_NET = 300; // ms since the last file finished
 const POLL = 100;
-export const SETTLE_MAX = 5000;
+const SETTLE_MAX = 5000;
 
 const INDICATORS = [
   '[aria-busy="true"]',
@@ -22,7 +22,7 @@ const INDICATORS = [
   '[data-loading="true"]',
 ].join(",");
 
-export interface Settle {
+interface Settle {
   /** Why the page counts as busy right now, or null when it's settled. */
   busy(): string | null;
   /** Wait for the page to settle, up to max ms. True if it settled, false if it timed out. */

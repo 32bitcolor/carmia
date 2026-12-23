@@ -51,7 +51,7 @@ function questionIssues(q: QuestionLike, what: string, add: (severity: Severity,
     add("suggestion", "kc-feedback", mode === "choice" ? `${what} shows feedback by choice, but no answer has any. Add feedback to its answers.` : mode === "any" ? `${what} shows one message for any response, but it's empty. Write it.` : `Add feedback to ${what.toLowerCase()} so learners understand why an answer is right or wrong.`);
 }
 
-export type Severity = "error" | "warning" | "suggestion";
+type Severity = "error" | "warning" | "suggestion";
 export interface Issue {
   severity: Severity;
   code: string;

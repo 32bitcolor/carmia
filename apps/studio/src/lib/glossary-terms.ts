@@ -164,11 +164,6 @@ const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const termRe = (term: string) => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(term)}(?![\\p{L}\\p{N}])`, "giu");
 
-/** Whether `text` uses `term` as a whole word (any case; Unicode letters count as word characters). */
-export function usesTerm(text: string, term: string): boolean {
-  return termRe(term).test(plainOf(text));
-}
-
 /** Entries longest term first, with their cased forms: worked out once per glossary, not once per text. */
 const PREPARED = new WeakMap<readonly GlossaryEntry[], { e: GlossaryEntry; tl: string; tu: string }[]>();
 function prepared(entries: readonly GlossaryEntry[]) {

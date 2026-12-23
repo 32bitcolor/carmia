@@ -25,7 +25,7 @@ const GAP = 30 * 60_000;
 const MAX_CLICKS = 8;
 
 /** Addresses that show the same page (a trailing slash or the order of the query doesn't matter). */
-export function samePage(a: string, b: string): boolean {
+function samePage(a: string, b: string): boolean {
   const key = (s: string) => {
     try {
       const u = new URL(s);

@@ -7,11 +7,11 @@ import { interpolate } from "./scenario.ts";
  * can go wrong (references to elements or variables that don't exist, hidden
  * elements nothing ever shows).
  */
-export type CanvasContent = BlockOf<"canvas">["content"];
+type CanvasContent = BlockOf<"canvas">["content"];
 export type CanvasElement = CanvasContent["elements"][number];
 export type CanvasTrigger = CanvasContent["triggers"][number];
-export type CanvasActionT = CanvasTrigger["actions"][number];
-export type CanvasConditionT = CanvasTrigger["when"][number];
+type CanvasActionT = CanvasTrigger["actions"][number];
+type CanvasConditionT = CanvasTrigger["when"][number];
 
 export interface CanvasState {
   visible: Record<string, boolean>;
@@ -40,7 +40,7 @@ export function initialCanvasState(c: Pick<CanvasContent, "elements" | "variable
 const test = (a: number, op: CanvasConditionT["op"], b: number) =>
   op === "gte" ? a >= b : op === "gt" ? a > b : op === "lte" ? a <= b : op === "lt" ? a < b : op === "neq" ? a !== b : a === b;
 
-export const conditionsHold = (when: readonly CanvasConditionT[], values: Record<string, number>) => when.every((w) => test(values[w.variableId] ?? 0, w.op, w.value));
+const conditionsHold = (when: readonly CanvasConditionT[], values: Record<string, number>) => when.every((w) => test(values[w.variableId] ?? 0, w.op, w.value));
 
 function apply(s: CanvasState, a: CanvasActionT, effects: CanvasEffect[]) {
   const t = a.target;
@@ -125,7 +125,7 @@ export function completionRule(c: Pick<CanvasContent, "elements" | "triggers">):
 }
 
 export type CanvasDevice = "desktop" | "tablet" | "phone";
-export const CANVAS_RATIOS: Record<string, number> = { "16:9": 16 / 9, "3:2": 3 / 2, "4:3": 4 / 3, "1:1": 1, "4:5": 4 / 5, "3:4": 3 / 4, "2:3": 2 / 3, "9:16": 9 / 16 };
+const CANVAS_RATIOS: Record<string, number> = { "16:9": 16 / 9, "3:2": 3 / 2, "4:3": 4 / 3, "1:1": 1, "4:5": 4 / 5, "3:4": 3 / 4, "2:3": 2 / 3, "9:16": 9 / 16 };
 
 /** The canvas's shape on a device (its desktop shape when it has no layout for that device). */
 export const canvasRatio = (c: Pick<CanvasContent, "aspect" | "devices">, d: CanvasDevice) => CANVAS_RATIOS[(d !== "desktop" && c.devices?.[d]?.aspect) || c.aspect]!;
@@ -262,7 +262,7 @@ export function canvasReadingOrder<C extends OrderSource>(c: C): C["elements"][n
   return out;
 }
 
-export interface ReadingOrderInfo {
+interface ReadingOrderInfo {
   /** The author set an order (focusOrder has at least one id). */
   custom: boolean;
   /** The elements screen readers reach, in reading order (decorative ones left out). */
@@ -320,7 +320,7 @@ export const accessibleName = (e: Pick<CanvasElement, "label" | "text" | "image"
 
 const overlap = (a: CanvasElement["frame"], b: CanvasElement["frame"]) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-export interface CanvasProblem {
+interface CanvasProblem {
   severity: "error" | "warning";
   code: string;
   /** The device layout the problem is in (desktop when left out). */

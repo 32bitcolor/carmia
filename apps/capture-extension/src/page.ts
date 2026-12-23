@@ -15,7 +15,7 @@ export const REQ = "__cf_capture_req";
 export const RES = "__cf_capture_res";
 
 /** What frames.ts puts on each frame's (isolated-world) window. */
-export interface FrameHelper {
+interface FrameHelper {
   token: string;
   /** The key a child frame (its window) introduced itself with. */
   childToken(win: Window | null): string | undefined;
@@ -39,7 +39,7 @@ export const helperOf = (win: Window | null | undefined): FrameHelper | undefine
 let seq = 0;
 
 /** Ask the page patches synchronously; every patch that serves `kind` answers. */
-export function askAll(doc: Document, kind: string, arg?: unknown): unknown[] {
+function askAll(doc: Document, kind: string, arg?: unknown): unknown[] {
   const id = ++seq;
   const out: unknown[] = [];
   const on = (e: Event) => {
@@ -98,7 +98,7 @@ export function closedRoot(el: Element): ShadowRoot | null {
 }
 
 /** Documents of this frame and every same-origin frame inside it. */
-export function sameOriginDocs(doc: Document): Document[] {
+function sameOriginDocs(doc: Document): Document[] {
   const out = [doc];
   const visit = (root: Document | ShadowRoot) => {
     for (const el of Array.from(root.querySelectorAll("*"))) {
@@ -119,7 +119,7 @@ export function sameOriginDocs(doc: Document): Document[] {
 }
 
 /** Where a frame's content area sits in this frame's viewport (through same-origin frames above it). */
-export function frameBox(frame: Element): { x: number; y: number } {
+function frameBox(frame: Element): { x: number; y: number } {
   const r = frame.getBoundingClientRect();
   const cs = getComputedStyle(frame);
   let x = r.left + frame.clientLeft + parseFloat(cs.paddingLeft || "0");
@@ -138,7 +138,7 @@ export function frameBox(frame: Element): { x: number; y: number } {
   return { x: Math.round(x), y: Math.round(y) };
 }
 
-export interface Fidelity {
+interface Fidelity {
   options: Partial<SerializeOptions>;
   /** Where each keyed cross-origin frame sits (filled while serializing). */
   boxes: Record<string, { x: number; y: number }>;

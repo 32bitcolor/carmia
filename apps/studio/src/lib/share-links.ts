@@ -1,6 +1,6 @@
 import "server-only";
 import type { Course } from "@carmia/schema";
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { requireCourse } from "./access";
 import { hashPassword, type SessionUser } from "./auth";
 import { audit } from "./audit";
@@ -11,6 +11,7 @@ import { readLiveCourse } from "./live-docs";
 import { decrypt, encrypt } from "./reviews";
 import { passCookieName, passOk, unlock } from "./share-pass";
 import { PUBLIC_URL } from "./public-url";
+import { sha256 } from "./hash";
 
 /*
  * Share links (Rise's Quick Share): a public web link to the published course, built on live packages
@@ -20,9 +21,8 @@ import { PUBLIC_URL } from "./public-url";
  * they're deleted with the link.
  */
 
-const sha = (s: string) => createHash("sha256").update(s).digest("hex");
-export const shareUrl = (token: string) => `${PUBLIC_URL}/s/${token}`;
-export const GUESTBOOK = ["off", "name", "email"] as const;
+const shareUrl = (token: string) => `${PUBLIC_URL}/s/${token}`;
+const GUESTBOOK = ["off", "name", "email"] as const;
 export type Guestbook = (typeof GUESTBOOK)[number];
 const EMAIL = /^[^\s@<>()",;]+@[^\s@<>()",;]+\.[^\s@<>()",;]+$/;
 
@@ -130,7 +130,7 @@ export async function createShareLink(user: SessionUser, courseId: string, opts:
       languages: ml.languages,
       editions: (ml.editions as object[] | null) ?? undefined,
       title: o.title ?? `${course.title} (share link)`.slice(0, 120),
-      tokenHash: sha(token),
+      tokenHash: sha256(token),
       tokenEnc: encrypt(token),
       snapshot: course as object,
       guestbook: o.guestbook ?? "off",
@@ -163,7 +163,7 @@ export async function deleteShareLink(user: SessionUser, id: string) {
 /** Whether this person may see guest emails: owners and whoever made the link. */
 const seesEmails = (user: SessionUser, row: { createdById: string }) => user.role === "OWNER" || user.id === row.createdById;
 
-export type ShareResults = Awaited<ReturnType<typeof shareResults>>;
+type ShareResults = Awaited<ReturnType<typeof shareResults>>;
 
 export async function shareResults(user: SessionUser, id: string) {
   const row = await shareRow(user, id, "view");
@@ -219,7 +219,7 @@ export function shareCsv(r: ShareResults): string {
 
 /* ------------------------------------------------------------------ the public page */
 
-export type SharePage =
+type SharePage =
   | { state: "missing" }
   | { state: "off" | "expired"; title: string }
   | { state: "password"; title: string; packageId: string }
@@ -229,7 +229,7 @@ export type SharePage =
 /** What /s/<token> shows. `guest` is the session from the visitor's guestbook cookie, if any. */
 export async function sharePage(token: string, guest?: string, cookie?: string | null): Promise<SharePage> {
   if (!/^[\w-]{16,64}$/.test(token)) return { state: "missing" };
-  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha(token) }, include: { course: { select: { deletedAt: true } } } });
+  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha256(token) }, include: { course: { select: { deletedAt: true } } } });
   if (!row || row.standard !== "web") return { state: "missing" };
   const title = (row.snapshot as unknown as Course).title;
   if (row.revokedAt || row.course.deletedAt) return { state: "off", title };
@@ -247,7 +247,7 @@ export async function sharePage(token: string, guest?: string, cookie?: string |
 /** The link's password: returns the cookie to set for it. Throws a message for the learner. */
 export async function unlockShareLink(token: string, password: string, ip: string): Promise<{ name: string; value: string; packageId: string }> {
   if (!/^[\w-]{16,64}$/.test(token)) throw new Error("This link isn't available.");
-  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha(token) }, select: { id: true, standard: true, passwordHash: true, revokedAt: true, expiresAt: true } });
+  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha256(token) }, select: { id: true, standard: true, passwordHash: true, revokedAt: true, expiresAt: true } });
   if (!row || row.standard !== "web" || row.revokedAt || (row.expiresAt && row.expiresAt < new Date())) throw new Error("This link isn't available.");
   return { name: passCookieName(row.id), value: await unlock(row, password, ip), packageId: row.id };
 }

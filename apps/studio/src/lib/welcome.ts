@@ -27,7 +27,7 @@ export interface WelcomeState {
 }
 
 /** The sample course, as shipped in the repo (the demo course on the website). */
-export const SAMPLE_TITLE = sample.title;
+const SAMPLE_TITLE = sample.title;
 
 export async function welcomeState(): Promise<WelcomeState> {
   const s = await orgSettings();

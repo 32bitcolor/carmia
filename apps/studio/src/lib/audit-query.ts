@@ -10,7 +10,7 @@ export interface AuditFilter {
 }
 
 /** Audit events matching a filter. `action` may be a category prefix such as "member.". */
-export function auditWhere(f: AuditFilter) {
+function auditWhere(f: AuditFilter) {
   return {
     ...(f.action && (f.action.endsWith(".") ? { action: { startsWith: f.action } } : { action: f.action })),
     ...(f.actor && { actorId: f.actor }),

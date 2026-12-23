@@ -34,7 +34,7 @@ export async function snapshot(getBrowser, { html, viewport, scroll = [], show =
         const scroller = (el) => (el === el.ownerDocument.documentElement ? (el.ownerDocument.scrollingElement ?? el) : el);
         for (const s of scroll) {
           // (instant: an app's own scroll-behavior: smooth would leave it part way)
-          const to = { left: s.x, top: s.y, behavior: "instant" };
+          const to = /** @type {ScrollToOptions} */ ({ left: s.x, top: s.y, behavior: "instant" });
           if (s.cf === "0") window.scrollTo(to);
           else {
             const el = find(document, s.cf);

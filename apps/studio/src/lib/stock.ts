@@ -16,7 +16,7 @@ import { prisma } from "./db";
  * Picked images are imported into this server's assets (never hotlinked), with
  * credit and license filled in.
  */
-export type StockSource = "openverse" | "commons";
+type StockSource = "openverse" | "commons";
 const UA = "Carmia/0.1 (https://github.com/32bitcolor/carmia; self-hosted course authoring)";
 
 export interface StockImage {

@@ -162,7 +162,7 @@ export async function liveStart(getBrowser, { id, startUrl, allowedHosts, viewpo
 export async function liveFrame({ id, after = 0, wait = 15_000 }) {
   const s = get(id);
   if (!s.frame || s.frame.seq <= after) {
-    await new Promise((r) => {
+    await new Promise((/** @type {(v?: unknown) => void} */ r) => {
       const t = setTimeout(r, Math.min(25_000, Math.max(0, wait)));
       s.waiters.add(() => (clearTimeout(t), r()));
     });

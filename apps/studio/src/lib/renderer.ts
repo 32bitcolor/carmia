@@ -34,7 +34,7 @@ export async function renderPdf(course: Course, format: "A4" | "Letter" = "A4"):
   return new Uint8Array(await r.arrayBuffer());
 }
 
-export interface CaptureSnapshot {
+interface CaptureSnapshot {
   /** base64 JPEG (or PNG, when asked) of the viewport as captured. */
   image: string;
   /** What's visible: data-cf id, kind (tag or role), text, box [x, y, w, h] in viewport pixels. */

@@ -134,7 +134,7 @@ function richUnit(html: string): UnitBuild {
   return b;
 }
 
-export interface XliffOptions {
+interface XliffOptions {
   srcLang: string;
   trgLang: string;
   /** The source course id (comes back on import). */
@@ -255,7 +255,7 @@ export function parseXml(xml: string): XmlNode {
 const kids = (n: XmlNode, name: string) => n.children.filter((c): c is XmlNode => typeof c !== "string" && c.name === name);
 const first = (n: XmlNode | undefined, name: string) => (n ? kids(n, name)[0] : undefined);
 
-export interface ParsedXliff {
+interface ParsedXliff {
   srcLang: string;
   trgLang: string;
   original: string;

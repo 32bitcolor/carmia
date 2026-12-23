@@ -17,7 +17,7 @@ export type Level = "none" | "view" | "edit" | "manage";
 export const ROLES = ["OWNER", "EDITOR", "VIEWER"] as const;
 export type Role = (typeof ROLES)[number];
 export const isRole = (v: unknown): v is Role => (ROLES as readonly unknown[]).includes(v);
-export type AccessLevel = "EDIT" | "VIEW";
+type AccessLevel = "EDIT" | "VIEW";
 
 const RANK: Record<Level, number> = { none: 0, view: 1, edit: 2, manage: 3 };
 export const atLeast = (have: Level, need: Level) => RANK[have] >= RANK[need];
@@ -57,7 +57,7 @@ export function folderLevel(user: { id: string; role: Role }, folders: Map<strin
   return cap(best(fromGrant(member?.level), fromGrant(root.everyone)), user.role);
 }
 
-export interface CourseFacts {
+interface CourseFacts {
   ownerId: string;
   visibility: "PRIVATE" | "ORG";
   folderId: string | null;

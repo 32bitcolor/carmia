@@ -29,7 +29,7 @@ export class CaptureEditError extends Error {
 }
 
 /** The capture moved on (a recapture, a restore, an assistant's edit) since this edit's base. */
-export class CaptureConflict extends CaptureEditError {
+class CaptureConflict extends CaptureEditError {
   constructor(version: number, draft: CaptureDraft | null) {
     super(`This capture changed: it's at version ${version} now. Reload it and make the edit again.`, 409, { current: version, version, draft });
   }

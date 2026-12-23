@@ -16,7 +16,7 @@ export interface Settings {
   verbose: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = {
+const DEFAULT_SETTINGS: Settings = {
   allowServiceWorkers: false,
   disablePatches: false,
   patchesOff: [],

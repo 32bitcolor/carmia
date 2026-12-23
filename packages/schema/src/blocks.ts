@@ -3,9 +3,9 @@ import { BlockStyle, HexColor, IconName, Id, Media, Narration, PlainText, RichTe
 import { checkQuestion, questionFields } from "./questions.ts";
 
 /** Corner shape of a button (Rise's button corner radius): the theme's, square, slightly rounded, or a pill. */
-export const ButtonShape = z.enum(["theme", "square", "rounded", "pill"]).describe("Corner shape (default: the theme's)");
+const ButtonShape = z.enum(["theme", "square", "rounded", "pill"]).describe("Corner shape (default: the theme's)");
 
-export const ButtonAction = z
+const ButtonAction = z
   .object({
     kind: z.enum(["url", "lesson", "email"]).default("url"),
     url: z.string().optional().describe("Web address (for kind 'url')"),
@@ -419,7 +419,7 @@ export const CodeSnippetBlock = block(
 );
 
 export const MARKER_ICONS = ["number", "dot", "plus", "info", "question", "check", "close", "heart", "pin", "star", "search", "arrow"] as const;
-export const MarkerIcon = z.enum(MARKER_ICONS);
+const MarkerIcon = z.enum(MARKER_ICONS);
 
 export const LabeledGraphicBlock = block(
   "labeled-graphic",
@@ -461,8 +461,8 @@ export const SortingBlock = block(
 );
 
 /** The five core expressions, then Rise's finer character poses (each falls back to its core expression's picture). */
-export const EMOTIONS = ["neutral", "happy", "concerned", "upset", "surprised", "talking", "asking", "thinking", "worried", "confused", "stressed", "alarmed", "angry", "disappointed"] as const;
-export const Emotion = z.enum(EMOTIONS).describe("The character's expression in this scene");
+const EMOTIONS = ["neutral", "happy", "concerned", "upset", "surprised", "talking", "asking", "thinking", "worried", "confused", "stressed", "alarmed", "angry", "disappointed"] as const;
+const Emotion = z.enum(EMOTIONS).describe("The character's expression in this scene");
 export { EMOTION_BASE, emotionImage } from "./scenario.ts";
 
 const VarRef = z.string().describe("A variable id from the scenario's variables");
@@ -747,11 +747,10 @@ export const InteractiveVideoBlock = block(
 
 const Pct = (what: string) => z.number().min(0).max(100).describe(what);
 /** Where an element sits on the canvas, in % of the canvas width (x, w) and height (y, h). */
-export const CanvasFrame = z
+const CanvasFrame = z
   .object({ x: Pct("Left edge, % of the canvas width"), y: Pct("Top edge, % of the canvas height"), w: z.number().min(1).max(100).describe("Width, % of the canvas width"), h: z.number().min(1).max(100).describe("Height, % of the canvas height") })
   .describe("Position and size in % of the canvas, so the layout scales with it");
 
-export const CANVAS_DEVICES = ["tablet", "phone"] as const;
 export const CANVAS_ASPECTS = ["16:9", "3:2", "4:3", "1:1", "4:5"] as const;
 export const CANVAS_PHONE_ASPECTS = ["1:1", "4:5", "3:4", "2:3", "9:16"] as const;
 /** An element's tweaks for one device layout: anything left out follows the desktop layout. */
@@ -766,7 +765,7 @@ const CanvasDeviceTweak = z
 const CanvasSurface = z.enum(["none", "page", "subtle", "raised", "brand-tint", "brand", "inverse"]);
 
 /** How an element looks in a state: anything left out keeps the normal look. */
-export const CanvasLook = z
+const CanvasLook = z
   .object({
     surface: CanvasSurface.optional(),
     outline: z.boolean().optional().describe("An accent-colored border"),
@@ -779,16 +778,15 @@ export const CanvasLook = z
   })
   .describe("Changes to the element's look in this state");
 
-export const CANVAS_STATES = ["normal", "hover", "selected", "visited"] as const;
 const CanvasVarRef = z.string().describe("A variable id from the canvas's variables");
 /** Shape outlines (Rise's custom-block shapes). rect, pill and circle are rounded boxes; the rest are drawn. */
-export const CANVAS_SHAPES = ["rect", "pill", "circle", "triangle", "diamond", "chevron", "octagon", "hexagon", "star", "burst", "cloud", "bookmark", "plus", "parallelogram", "speech", "shield", "arrow"] as const;
-export const LINE_ENDS = ["none", "arrow", "dot", "bar", "diamond"] as const;
+const CANVAS_SHAPES = ["rect", "pill", "circle", "triangle", "diamond", "chevron", "octagon", "hexagon", "star", "burst", "cloud", "bookmark", "plus", "parallelogram", "speech", "shield", "arrow"] as const;
+const LINE_ENDS = ["none", "arrow", "dot", "bar", "diamond"] as const;
 const textKinds = { showWhen: { kind: ["text", "shape", "button"] } };
 const CanvasElRef = z.string().describe("An element id on this canvas");
-export const CanvasCondition = z.object({ variableId: CanvasVarRef, op: z.enum(["gte", "gt", "lte", "lt", "eq", "neq"]).default("eq").describe("gte ≥, gt >, lte ≤, lt <, eq =, neq ≠"), value: z.number() });
+const CanvasCondition = z.object({ variableId: CanvasVarRef, op: z.enum(["gte", "gt", "lte", "lt", "eq", "neq"]).default("eq").describe("gte ≥, gt >, lte ≤, lt <, eq =, neq ≠"), value: z.number() });
 
-export const CanvasAction = z
+const CanvasAction = z
   .object({
     do: z
       .enum(["show", "hide", "toggle", "set-state", "toggle-selected", "set-variable", "add-variable", "go-to-lesson", "next-lesson", "open-url", "complete", "replay"])
@@ -913,7 +911,7 @@ export const CanvasBlock = block(
   "A free-form canvas: place text, images, shapes, icons and buttons anywhere, layer them, and make them interactive with states, triggers and variables, plus a timeline of entrances",
 );
 
-export const SURVEY_KINDS = ["scale", "sentiment", "choice", "multi", "short", "long"] as const;
+const SURVEY_KINDS = ["scale", "sentiment", "choice", "multi", "short", "long"] as const;
 export const SurveyQuestion = z
   .object({
     ...ItemId,

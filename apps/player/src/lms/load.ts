@@ -111,7 +111,7 @@ function browserId(url: string): string {
 }
 
 /** Set by the studio's LMS packager: `<script id="cf-lms" type="application/json">`. */
-export interface LmsConfig {
+interface LmsConfig {
   /** web: a share link (/s/<token>): no LMS, progress kept in the browser and reported to the course server. */
   standard: "scorm12" | "scorm2004" | "xapi" | "cmi5" | "web" | "lti";
   /** The course's activity IRI (xAPI / cmi5). */

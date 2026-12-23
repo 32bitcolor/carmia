@@ -250,6 +250,8 @@ model Shortcut {
   @@unique([userId, folderId])
   @@index([userId])
   @@index([orgId])
+  @@index([courseId])
+  @@index([folderId])
 }
 
 model Course {
@@ -293,6 +295,7 @@ model Course {
   @@index([folderId])
   @@index([deletedAt])
   @@index([orgId])
+  @@index([ownerId])
 }
 
 /// An uploaded file (images for now). Stored on disk under ASSET_DIR/<key>.
@@ -380,6 +383,7 @@ model ApiToken {
 
   @@index([userId])
   @@index([orgId])
+  @@index([clientId])
 }
 
 /// OAuth 2.1 clients registered dynamically (RFC 7591) by MCP hosts.
@@ -411,6 +415,7 @@ model OAuthCode {
   createdAt     DateTime     @default(now())
 
   @@index([orgId])
+  @@index([clientId])
 }
 
 /// An organization brand kit (packages/brand BrandKit document). Courses snapshot it when it's applied.
@@ -631,6 +636,7 @@ model LiveSession {
   @@unique([livePackageId, session])
   @@index([livePackageId, status])
   @@index([orgId])
+  @@index([ltiPlatformId])
 }
 
 enum CommentStatus {
@@ -715,6 +721,8 @@ model Comment {
 
   @@index([courseId, status])
   @@index([orgId])
+  @@index([reviewLinkId])
+  @@index([parentId])
 }
 
 /// A reusable run of blocks, shared across the organization. Inserting one gives every block a fresh id.
@@ -1144,6 +1152,7 @@ model FileComment {
 
   @@index([fileReviewId, status])
   @@index([orgId])
+  @@index([parentId])
 }
 
 /// A Training Deck presented live from the studio (Present), like Rise's "Presented in live sessions".
@@ -1394,6 +1403,7 @@ model WebCaptureCollection {
   serverRuns          ServerRecaptureRun[]
 
   @@index([orgId])
+  @@index([appConnectionId])
 }
 
 /// One go at recapturing a collection's screens from the server (lib/server-recapture-runs.ts).

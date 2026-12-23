@@ -10,7 +10,7 @@ export interface FindOptions {
   wholeWord?: boolean;
 }
 
-export function findPattern(find: string, o: FindOptions = {}): RegExp {
+function findPattern(find: string, o: FindOptions = {}): RegExp {
   const body = find.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(o.wholeWord ? `(?<![\\p{L}\\p{N}_])${body}(?![\\p{L}\\p{N}_])` : body, o.matchCase ? "gu" : "giu");
 }

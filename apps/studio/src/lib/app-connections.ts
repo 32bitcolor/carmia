@@ -21,7 +21,7 @@ import { capturePolicy } from "./web-captures";
 
 const RENDERER_URL = process.env.RENDERER_URL ?? "http://localhost:3300";
 /** How often a signed-in connection's session is checked (and, for apps whose sessions slide, kept alive). */
-export const CHECK_EVERY_MS = 20 * 3_600_000;
+const CHECK_EVERY_MS = 20 * 3_600_000;
 
 /** The operator's kill switch (server environment): SERVER_RECAPTURE=off hides the feature for every organization. */
 export const serverRecaptureAvailable = () => (process.env.SERVER_RECAPTURE ?? "").toLowerCase() !== "off";
@@ -113,7 +113,7 @@ export async function removeCredentials(user: SessionUser, id: string): Promise<
 }
 
 export type Session = { cookies: unknown[]; origins: unknown[] };
-export type ConnectionStatus = "new" | "connected" | "expired";
+type ConnectionStatus = "new" | "connected" | "expired";
 
 export class ConnectionError extends Error {}
 
@@ -169,7 +169,7 @@ function liveFor(user: Pick<SessionUser, "id" | "orgId">, liveId: string): Live 
 }
 
 /** What a live view opened as. "clean": a sign-in page (nothing saved to use, or it isn't this person's to use). */
-export type LiveOpened = { signedIn: boolean; autoSignedIn: boolean; note: string };
+type LiveOpened = { signedIn: boolean; autoSignedIn: boolean; note: string };
 
 /**
  * Open a live view at the connection's start page; one per person (starting another closes the last). It opens

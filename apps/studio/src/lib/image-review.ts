@@ -13,10 +13,7 @@ import { withLiveDoc } from "./live-docs";
 
 export const PUBLISH_BLOCKED = "This course has image updates waiting for review. Open it in the editor, review the updated images and sign off before publishing.";
 
-/** Pending image updates for a course (empty when it can be published). */
-export function pendingImageUpdates(courseId: string) {
-  return prisma.courseImageUpdate.findMany({ where: { courseId, status: "pending" }, orderBy: { createdAt: "asc" } });
-}
+/** Throws while a course has image updates nobody has reviewed. */
 export async function assertNoPendingImages(courseId: string) {
   if (await prisma.courseImageUpdate.count({ where: { courseId, status: "pending" } })) throw new Error(PUBLISH_BLOCKED);
 }

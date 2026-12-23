@@ -38,7 +38,7 @@ export const readSession = async () => normalize(await get<Session>("session"));
 
 let queue: Promise<unknown> = Promise.resolve();
 /** Change the session (one change at a time). Returns the new session, or null when there's none. */
-export function mutate(fn: (s: Session) => void | Promise<void>): Promise<Session | null> {
+function mutate(fn: (s: Session) => void | Promise<void>): Promise<Session | null> {
   const run = queue.then(async () => {
     const s = await readSession();
     if (!s) return null;
@@ -51,7 +51,7 @@ export function mutate(fn: (s: Session) => void | Promise<void>): Promise<Sessio
 }
 
 /** Tell the bar (the session changed somewhere else, e.g. a capture from Chrome's shortcut). */
-export async function pushStatus(s: Session | null, tabId = s?.tabId) {
+async function pushStatus(s: Session | null, tabId = s?.tabId) {
   if (tabId !== undefined) await chrome.tabs.sendMessage(tabId, { type: "status", session: s } satisfies ToBar).catch(() => {});
 }
 
@@ -117,7 +117,7 @@ interface CollectionInfo {
 }
 
 /** Start capturing a tab into a collection: the collection's size and the organization's policy. */
-export async function beginSession(opts: { tabId: number; collectionId: string; mode: CaptureMode; fromPage?: boolean; navigateTo?: string; recapture?: string }): Promise<{ ok: boolean; error?: string }> {
+async function beginSession(opts: { tabId: number; collectionId: string; mode: CaptureMode; fromPage?: boolean; navigateTo?: string; recapture?: string }): Promise<{ ok: boolean; error?: string }> {
   void checkForUpdate(); // the six-hour cache keeps this cheap; the bar reads the answer
   const conn = await get<Connection>("connection");
   if (!conn) return { ok: false, error: "Carmia Capture isn't connected. Select its icon in Chrome's toolbar and connect it first." };
@@ -173,7 +173,7 @@ export async function beginSession(opts: { tabId: number; collectionId: string; 
 }
 
 /** A Carmia start page asked to capture: check it really is one, then turn that tab into the capture session. */
-export async function pageStart(m: { collectionId: string; url: string; mode?: CaptureMode; recapture?: string }, sender: chrome.runtime.MessageSender) {
+async function pageStart(m: { collectionId: string; url: string; mode?: CaptureMode; recapture?: string }, sender: chrome.runtime.MessageSender) {
   const conn = await get<Connection>("connection");
   if (!conn) return { ok: false, error: "Carmia Capture isn't connected. Select its icon in Chrome's toolbar and connect it first." };
   // The tab's URL, not sender.url: Carmia navigates in place (pushState), and sender.url keeps the page's first URL.
@@ -215,7 +215,7 @@ export function uploadTarget(s: Session): { path: string; item: RecaptureItem | 
 }
 
 /** A recapture was saved: move on to the next screen (and its size). */
-export async function recordRecapture(item: RecaptureItem, a: RecaptureAnswer): Promise<{ session: Session | null; recaptured: NonNullable<CaptureResult["recaptured"]> }> {
+async function recordRecapture(item: RecaptureItem, a: RecaptureAnswer): Promise<{ session: Session | null; recaptured: NonNullable<CaptureResult["recaptured"]> }> {
   const recaptured = { position: item.position, carried: a.edits.carried, total: a.edits.total, lost: a.edits.lost.length };
   const session = await mutate((s) => {
     const r = s.recapture;
@@ -403,11 +403,6 @@ export async function useTab(tabId: number): Promise<{ ok: boolean; error?: stri
   return { ok: true };
 }
 
-/** The popup, about the tab it was opened on: is the bar there? */
-export async function barShown(tabId: number): Promise<boolean> {
-  return !!(await chrome.tabs.sendMessage(tabId, { type: "ping" } satisfies ToBar, { frameId: 0 }).catch(() => false));
-}
-
 /* ----------------------------------------------------------------------------- ending */
 
 async function end(s: Session, opts: { toCollection: boolean }) {
@@ -439,7 +434,7 @@ const fail = (error: string) => ({ ok: false, error });
  * The capture shortcut people actually have: Chrome's command shortcut (Alt+Shift+C unless changed at
  * chrome://extensions/shortcuts). Ctrl+Shift+C isn't offered: Chrome keeps it for DevTools' element picker.
  */
-export async function captureShortcut(): Promise<string> {
+async function captureShortcut(): Promise<string> {
   const c = (await chrome.commands.getAll().catch(() => [])).find((x) => x.name === "capture");
   return c?.shortcut ?? "";
 }

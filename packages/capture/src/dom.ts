@@ -11,14 +11,14 @@
  * own realms in the browser.
  */
 
-export const ELEMENT = 1;
+const ELEMENT = 1;
 export const TEXT = 3;
-export const COMMENT = 8;
-export const DOCUMENT = 9;
+const COMMENT = 8;
+const DOCUMENT = 9;
 export const DOCTYPE = 10;
-export const FRAGMENT = 11;
+const FRAGMENT = 11;
 
-export const HTML_NS = "http://www.w3.org/1999/xhtml";
+const HTML_NS = "http://www.w3.org/1999/xhtml";
 
 /* ------------------------------------------------------------------ parsing */
 
@@ -43,10 +43,10 @@ export function parseHtml(html: string): Document {
 export const isElement = (n: Node | null | undefined): n is Element => !!n && n.nodeType === ELEMENT;
 export const isText = (n: Node | null | undefined): n is Text => !!n && n.nodeType === TEXT;
 export const tagOf = (el: Element) => (el.namespaceURI === HTML_NS || !el.namespaceURI ? el.localName.toLowerCase() : el.localName);
-export const isHtmlEl = (el: Element) => el.namespaceURI === HTML_NS || !el.namespaceURI;
+const isHtmlEl = (el: Element) => el.namespaceURI === HTML_NS || !el.namespaceURI;
 
 /** A template's content (both a browser's and linkedom's keep the parsed children there, not in childNodes). */
-export function templateContent(el: Element): DocumentFragment | null {
+function templateContent(el: Element): DocumentFragment | null {
   if (tagOf(el) !== "template") return null;
   const c = (el as HTMLTemplateElement).content;
   return c ?? null;
@@ -118,9 +118,6 @@ export function serialize(n: Node): string {
       return "";
   }
 }
-
-/** Serialize the inside of an element (its template content for a template). */
-export const serializeInner = (el: Element) => kids(el).map(serialize).join("");
 
 /* ------------------------------------------------------------------ the capture tree */
 

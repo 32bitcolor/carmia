@@ -8,7 +8,7 @@ import { findImageUsage } from "./image-usage";
  * feed, oldest first. Plus the per-collection recapture reminders the scheduler sends.
  */
 
-export interface ScreenRow {
+interface ScreenRow {
   id: string;
   name: string;
   position: number;
@@ -83,8 +83,6 @@ export async function screensReport(opts: { collectionId?: string; now?: Date } 
   });
   return rows.sort((a, b) => b.days - a.days || a.collection.name.localeCompare(b.collection.name) || a.position - b.position);
 }
-
-export const REMINDER_DAYS = [30, 60, 90, 180] as const;
 
 /**
  * Scheduler: for each collection with reminders on, once per period, tell its creator (and the organization's

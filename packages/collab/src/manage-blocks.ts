@@ -8,7 +8,7 @@ import { addBlock, findBlock, findLesson, moveBlock, updateBlock } from "./index
  */
 
 /** The ids, in the order the blocks appear in the course (unknown ids dropped). */
-export function inCourseOrder(doc: Y.Doc, ids: Iterable<string>): string[] {
+function inCourseOrder(doc: Y.Doc, ids: Iterable<string>): string[] {
   const want = new Set(ids);
   const out: string[] = [];
   for (const l of (doc.getMap("course").get("lessons") as Y.Array<Y.Map<unknown>>).toArray())

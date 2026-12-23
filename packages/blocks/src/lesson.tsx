@@ -45,7 +45,7 @@ const LAZY = new Set<BlockType>(["survey", "canvas", "scrollytelling", "interact
  * The ONE renderer. Editor canvas, preview, web share and SCORM/xAPI exports
  * all render blocks through this map — there is no second implementation.
  */
-export const BLOCK_COMPONENTS: { [T in Exclude<BlockType, "continue">]: ComponentType<BlockProps<BlockOf<T>>> } = {
+const BLOCK_COMPONENTS: { [T in Exclude<BlockType, "continue">]: ComponentType<BlockProps<BlockOf<T>>> } = {
   survey: SurveyBlock,
   text: TextBlock,
   statement: StatementBlock,

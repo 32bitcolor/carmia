@@ -5,7 +5,7 @@ import { prisma } from "./db";
 const plain = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 const SENTIMENT = ["Very negative", "Negative", "Neutral", "Positive", "Very positive"];
 
-export interface SurveyQuestionResult {
+interface SurveyQuestionResult {
   id: string;
   kind: SurveyQuestion["kind"];
   prompt: string;
@@ -18,7 +18,7 @@ export interface SurveyQuestionResult {
   /** Short and long answers, newest first. */
   texts?: string[];
 }
-export interface SurveyResult {
+interface SurveyResult {
   blockId: string;
   title: string;
   lesson: string;

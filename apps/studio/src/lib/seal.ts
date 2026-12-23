@@ -1,5 +1,6 @@
 import "server-only";
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
+import { sessionSecret } from "./session-secret";
 
 /**
  * AES-256-GCM for secrets the server must read back. The key comes from SESSION_SECRET, a different one for each
@@ -7,11 +8,7 @@ import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:cr
  * (tampered with, or SESSION_SECRET changed).
  */
 export function sealer(purpose: string) {
-  const key = () => {
-    const secret = process.env.SESSION_SECRET;
-    if (!secret) throw new Error("SESSION_SECRET isn't set.");
-    return Buffer.from(hkdfSync("sha256", secret, "courseforge", purpose, 32));
-  };
+  const key = () => Buffer.from(hkdfSync("sha256", sessionSecret(), "courseforge", purpose, 32));
   return {
     seal(value: unknown): Uint8Array<ArrayBuffer> {
       const iv = randomBytes(12);

@@ -17,7 +17,7 @@ export interface ProgressState {
   lang?: string;
 }
 
-export interface StorylineResult {
+interface StorylineResult {
   blockId: string;
   completed: boolean;
   /** true passed, false failed, undefined: the content didn't say. */
@@ -43,7 +43,7 @@ export interface Summary {
 }
 
 /** The quiz lesson that decides the result: the configured one, else the last quiz. */
-export function resultQuiz(course: Course) {
+function resultQuiz(course: Course) {
   const id = course.tracking.quizLessonId;
   return (id ? course.lessons.find((l) => l.id === id && l.type === "quiz") : undefined) ?? [...course.lessons].reverse().find((l) => l.type === "quiz" && l.quiz);
 }

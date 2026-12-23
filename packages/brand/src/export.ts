@@ -6,7 +6,7 @@ const themeOf = (kit: BrandKit, mode?: "light" | "dark") => resolveTheme({ ...ki
 export const slug = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "brand";
 
 /** Rewrite asset paths (e.g. "/assets/abc.woff2" → "fonts/abc.woff2") for packaged exports. */
-export type PathMap = (src: string) => string;
+type PathMap = (src: string) => string;
 
 /** Design Tokens Community Group format (2025.10). */
 export function toDTCG(kit: BrandKit): Record<string, unknown> {

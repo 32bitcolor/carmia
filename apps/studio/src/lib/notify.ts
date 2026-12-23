@@ -8,6 +8,7 @@ import { publicUrl, safePostJson } from "./net";
 import { readPreferences } from "./preferences";
 import { NOTIFICATION_KINDS, type NotificationKind } from "./notification-kinds";
 import { PUBLIC_URL } from "./public-url";
+import { escapeAttr } from "./escape";
 
 /**
  * Notifications: every event is stored in the app (sidebar Notifications), emailed to each person
@@ -31,7 +32,6 @@ export function mailer(): Transporter {
 }
 
 const absolute = (href?: string) => (href ? (/^https?:/.test(href) ? href : `${PUBLIC_URL}${href}`) : PUBLIC_URL);
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /** `action` is the button's label; `footer` replaces the line about notification settings (for invites). */
 export async function sendEmail(to: string, n: Omit<Notice, "kind">, orgName: string, opts: { action?: string; footer?: string } = {}) {
@@ -43,10 +43,10 @@ export async function sendEmail(to: string, n: Omit<Notice, "kind">, orgName: st
     subject: n.title,
     text: `${n.body ? `${n.body}\n\n` : ""}${opts.action ?? "Open it"}: ${link}\n\n— ${orgName} (Carmia). ${footer}`,
     html: `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.5;color:#1c1d22;max-width:560px">
-<p style="font-size:17px;font-weight:600;margin:0 0 8px">${esc(n.title)}</p>
-${n.body ? `<p style="margin:0 0 16px">${esc(n.body)}</p>` : ""}
-<p style="margin:0 0 24px"><a href="${esc(link)}" style="display:inline-block;background:#1a7a72;color:#fff;text-decoration:none;padding:9px 16px;border-radius:8px;font-weight:600">${esc(opts.action ?? "Open in Carmia")}</a></p>
-<p style="font-size:12.5px;color:#5c5f6a;margin:0">${esc(orgName)} · ${esc(footer)}</p></div>`,
+<p style="font-size:17px;font-weight:600;margin:0 0 8px">${escapeAttr(n.title)}</p>
+${n.body ? `<p style="margin:0 0 16px">${escapeAttr(n.body)}</p>` : ""}
+<p style="margin:0 0 24px"><a href="${escapeAttr(link)}" style="display:inline-block;background:#1a7a72;color:#fff;text-decoration:none;padding:9px 16px;border-radius:8px;font-weight:600">${escapeAttr(opts.action ?? "Open in Carmia")}</a></p>
+<p style="font-size:12.5px;color:#5c5f6a;margin:0">${escapeAttr(orgName)} · ${escapeAttr(footer)}</p></div>`,
   });
 }
 

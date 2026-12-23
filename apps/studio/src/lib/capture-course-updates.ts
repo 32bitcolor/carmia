@@ -18,14 +18,14 @@ import { withLiveDoc } from "./live-docs";
  * each change as a pending image update: the course's owner reviews it (keep or revert) and signs off before the course is published to an LMS or a live package again.
  */
 
-export interface OutdatedImage {
+interface OutdatedImage {
   key: string;
   name: string;
   version: number;
   courses: { id: string; title: string; places: number }[];
 }
 
-export interface CaptureCourseStatus {
+interface CaptureCourseStatus {
   /** The screen's current version. */
   version: number;
   /** Images saved from an older version that courses still use. */
@@ -65,7 +65,7 @@ export async function captureCourseStatus(captureId: string): Promise<CaptureCou
   return { version: cap.version, outdated, courses: [...courses].map(([id, title]) => ({ id, title })) };
 }
 
-export interface CaptureCourseUpdateResult {
+interface CaptureCourseUpdateResult {
   version: number;
   images: number;
   courses: { id: string; title: string; places: number }[];
@@ -78,7 +78,7 @@ export interface CaptureCourseUpdateResult {
  * recapture numbers its elements afresh: each scrolled one is found again on the new page, as edits are. One that
  * isn't there any more is left at its start.
  */
-export async function viewOnVersion(captureId: string, view: View | null, from: number | null, to: number): Promise<View | undefined> {
+async function viewOnVersion(captureId: string, view: View | null, from: number | null, to: number): Promise<View | undefined> {
   if (!view) return undefined;
   if (!view.length || !from || from === to) return view;
   // Edits keep every element's id; only a recapture (or going back past one) changes them.
@@ -142,17 +142,4 @@ async function notifyCaptureUpdates(user: SessionUser, screenName: string, cours
       href: `/courses/${c.id}?images=review`,
     });
   }
-}
-
-/** Every screen in the organization whose saved images are behind, for the out-of-date screens report. */
-export async function screensBehindInCourses(): Promise<Map<string, number>> {
-  const rows = await prisma.asset.findMany({ where: { captureId: { not: null }, archivedAt: null }, select: { key: true, captureId: true, captureVersion: true, capture: { select: { version: true } } } });
-  const behind = rows.filter((r) => r.capture && (r.captureVersion ?? 0) < r.capture.version);
-  const usage = await findImageUsage(behind.map((r) => `/assets/${r.key}`));
-  const out = new Map<string, number>();
-  for (const r of behind) {
-    const n = new Set((usage.get(`/assets/${r.key}`) ?? []).map((u) => u.courseId)).size;
-    if (n) out.set(r.captureId!, (out.get(r.captureId!) ?? 0) + n);
-  }
-  return out;
 }

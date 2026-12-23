@@ -13,7 +13,7 @@ import { ASSET_DIR } from "./assets";
  * A chunk that arrives at the wrong offset (a retry after a dropped connection) gets the received count back,
  * so the browser resumes from there. Sessions live on disk next to the assets and are swept after a day.
  */
-export const CHUNK_BYTES = 32 * 1024 * 1024;
+const CHUNK_BYTES = 32 * 1024 * 1024;
 const DIR = join(/* turbopackIgnore: true */ ASSET_DIR, ".chunked");
 const STALE_MS = 24 * 3600 * 1000;
 /** Space to leave free on the server after an upload is stored. */

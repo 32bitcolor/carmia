@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { Prisma, Role, ScimGroup, User } from "@/generated/prisma/client";
 import { audit } from "./audit";
 import { revokeSessions } from "./auth";
@@ -9,6 +9,7 @@ import { activeOrgId } from "./org-context";
 import { PUBLIC_URL } from "./public-url";
 import { orgSettings, updateOrgSettings } from "./org";
 import { applyProvidedRole, hasRoleGroups, roleForGroups, roleGroups } from "./role-groups";
+import { sha256 } from "./hash";
 
 /**
  * SCIM 2.0 provisioning (RFC 7643/7644) for JumpCloud, Okta, Entra ID and other identity providers.
@@ -37,11 +38,10 @@ export const scimError = (e: ScimError) => scimJson({ schemas: [ERROR], status: 
 
 // ── Token ────────────────────────────────────────────────────────────────────────────────────────────
 
-const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
 export async function newScimToken(): Promise<string> {
   const token = `cfscim_${randomBytes(30).toString("base64url")}`;
-  await updateOrgSettings({ scimTokenHash: sha(token), scimTokenPrefix: token.slice(0, 12), scimTokenCreatedAt: new Date() });
+  await updateOrgSettings({ scimTokenHash: sha256(token), scimTokenPrefix: token.slice(0, 12), scimTokenCreatedAt: new Date() });
   return token;
 }
 
@@ -52,7 +52,7 @@ export async function newScimToken(): Promise<string> {
 export async function scimOrg(header: string | null): Promise<string | null> {
   const token = /^Bearer\s+(.+)$/i.exec(header ?? "")?.[1]?.trim();
   if (!token) return null;
-  const hash = sha(token);
+  const hash = sha256(token);
   const row = await rootPrisma.orgSettings.findFirst({ where: { scimTokenHash: hash, org: { status: "ACTIVE" } }, select: { id: true, scimTokenHash: true } });
   if (!row?.scimTokenHash) return null;
   const a = Buffer.from(hash), b = Buffer.from(row.scimTokenHash);

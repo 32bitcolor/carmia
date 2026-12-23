@@ -70,7 +70,7 @@ export function blocksToClipboard(course: Course, ids: Iterable<string>, origin?
 }
 
 /** The most clipboard text read back (any web page can put text on the clipboard). */
-export const MAX_CLIPBOARD_CHARS = 20_000_000;
+const MAX_CLIPBOARD_CHARS = 20_000_000;
 
 /** Read clipboard JSON back. Null if it isn't a Carmia block clipboard. */
 export function parseBlockClipboard(text: string | null | undefined): BlockClipboard | null {
@@ -130,7 +130,7 @@ export function clipboardText(c: BlockClipboard): string {
     .join("\n\n");
 }
 
-export interface PasteResult {
+interface PasteResult {
   /** The new blocks' ids, in order. */
   ids: string[];
   /** Things the author should know (skipped blocks, links to lessons that aren't in this course…). */

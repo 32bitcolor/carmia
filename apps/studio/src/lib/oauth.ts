@@ -11,7 +11,6 @@ export const json = (body: unknown, status = 200, extra: Record<string, string> 
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...CORS, ...extra } });
 export const oauthError = (error: string, description: string, status = 400) => json({ error, error_description: description }, status);
 
-export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 export const pkceS256 = (verifier: string) => createHash("sha256").update(verifier).digest("base64url");
 export const newCode = () => randomBytes(32).toString("base64url");
 

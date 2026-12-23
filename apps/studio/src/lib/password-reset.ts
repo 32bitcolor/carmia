@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { audit } from "./audit";
 import { hashPassword, revokeSessions } from "./auth";
 import { rootPrisma } from "./db";
@@ -8,6 +8,8 @@ import { emailConfigured, mailer } from "./notify";
 import { orgSettingsFor, preSignInSettings } from "./org";
 import { passwordAllowed } from "./sso";
 import { PUBLIC_URL } from "./public-url";
+import { sha256 } from "./hash";
+import { escapeAttr } from "./escape";
 
 /**
  * "Forgot password?": a member asks for a link by email, then chooses a new password. The link works once and
@@ -18,11 +20,9 @@ import { PUBLIC_URL } from "./public-url";
 const TTL_MS = 60 * 60_000;
 /** A new organization's first owner gets a week to choose a password. */
 const SETUP_TTL_MS = 7 * 24 * 60 * 60_000;
-const sha = (s: string) => createHash("sha256").update(s).digest("hex");
-export const resetUrl = (token: string) => `${PUBLIC_URL}/reset/${token}`;
+const resetUrl = (token: string) => `${PUBLIC_URL}/reset/${token}`;
 export const resetAvailable = () => emailConfigured().ok;
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /** Email a reset link if the address belongs to an active member who can use a password. Always "succeeds". */
 export async function requestPasswordReset(rawEmail: string, ip: string): Promise<void> {
@@ -42,7 +42,7 @@ export async function requestPasswordReset(rawEmail: string, ip: string): Promis
   if (!usable) return;
   if ((await rootPrisma.passwordReset.count({ where: { userId: user.id, createdAt: { gt: hour } } })) >= 3) return;
   const token = randomBytes(32).toString("base64url");
-  await rootPrisma.passwordReset.create({ data: { userId: user.id, tokenHash: sha(token), expiresAt: new Date(Date.now() + TTL_MS), ip } });
+  await rootPrisma.passwordReset.create({ data: { userId: user.id, tokenHash: sha256(token), expiresAt: new Date(Date.now() + TTL_MS), ip } });
   await auditForUser(user.id, { id: user.id, name: user.name }, "auth.password-reset-requested", { type: "user", id: user.id, label: email });
   const link = resetUrl(token);
   const name = (await preSignInSettings())?.name || "Carmia";
@@ -54,10 +54,10 @@ export async function requestPasswordReset(rawEmail: string, ip: string): Promis
       text: `Hi ${user.name}, someone (hopefully you) asked to reset your password for ${name}.\n\nChoose a new password: ${link}\n\nThe link works once, for an hour. If you didn't ask, ignore this email: your password stays the same.\n\n— ${name} (Carmia)`,
       html: `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.5;color:#1c1d22;max-width:560px">
 <p style="font-size:17px;font-weight:600;margin:0 0 8px">Reset your password</p>
-<p style="margin:0 0 12px">Hi ${esc(user.name)}, someone (hopefully you) asked to reset your password for ${esc(name)}.</p>
-<p style="margin:16px 0"><a href="${esc(link)}" style="display:inline-block;background:#1f4fd8;color:#fff;text-decoration:none;padding:9px 16px;border-radius:8px;font-weight:600">Choose a new password</a></p>
+<p style="margin:0 0 12px">Hi ${escapeAttr(user.name)}, someone (hopefully you) asked to reset your password for ${escapeAttr(name)}.</p>
+<p style="margin:16px 0"><a href="${escapeAttr(link)}" style="display:inline-block;background:#1f4fd8;color:#fff;text-decoration:none;padding:9px 16px;border-radius:8px;font-weight:600">Choose a new password</a></p>
 <p style="margin:0 0 12px">The link works once, for an hour. If you didn't ask, ignore this email: your password stays the same.</p>
-<p style="font-size:12.5px;color:#5c5f6a;margin:16px 0 0">${esc(name)} · Carmia</p></div>`,
+<p style="font-size:12.5px;color:#5c5f6a;margin:16px 0 0">${escapeAttr(name)} · Carmia</p></div>`,
     })
     .catch((e) => console.error("[reset] email failed:", e instanceof Error ? e.message : e));
 }
@@ -69,7 +69,7 @@ export async function requestPasswordReset(rawEmail: string, ip: string): Promis
 export async function issueSetupLink(userId: string): Promise<string> {
   await rootPrisma.passwordReset.updateMany({ where: { userId, kind: "setup", usedAt: null }, data: { usedAt: new Date() } });
   const token = randomBytes(32).toString("base64url");
-  await rootPrisma.passwordReset.create({ data: { userId, tokenHash: sha(token), expiresAt: new Date(Date.now() + SETUP_TTL_MS), kind: "setup" } });
+  await rootPrisma.passwordReset.create({ data: { userId, tokenHash: sha256(token), expiresAt: new Date(Date.now() + SETUP_TTL_MS), kind: "setup" } });
   return resetUrl(token);
 }
 
@@ -90,7 +90,7 @@ export async function auditForUser(userId: string, ...args: Parameters<typeof au
 /** The reset a link points at, if it's still usable. */
 export async function findReset(token: string) {
   if (!/^[A-Za-z0-9_-]{30,64}$/.test(token)) return null;
-  const r = await rootPrisma.passwordReset.findUnique({ where: { tokenHash: sha(token) }, include: { user: { select: { id: true, name: true, email: true, disabledAt: true } } } });
+  const r = await rootPrisma.passwordReset.findUnique({ where: { tokenHash: sha256(token) }, include: { user: { select: { id: true, name: true, email: true, disabledAt: true } } } });
   if (!r || r.usedAt || r.expiresAt < new Date() || r.user.disabledAt) return null;
   return r;
 }

@@ -46,7 +46,7 @@ const holds = (outer: Element, inner: Element | null): boolean => {
   return false;
 };
 
-export type Located = { found: false } | { found: true; label: string; verdict: Verdict; covered: boolean; x: number; y: number };
+type Located = { found: false } | { found: true; label: string; verdict: Verdict; covered: boolean; x: number; y: number };
 
 const api = {
   /** Find something that was clicked once, as the page is now, bring it into view, and judge whether clicking it is safe. */

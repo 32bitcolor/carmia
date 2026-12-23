@@ -27,7 +27,7 @@ export function contrast(a: string, b: string): number {
 }
 
 export const TONES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
-export type Tone = (typeof TONES)[number];
+type Tone = (typeof TONES)[number];
 export type Palette = Record<Tone, string>;
 
 // Perceptually even lightness steps, and a chroma envelope that peaks mid-palette.
@@ -47,7 +47,7 @@ export function palette(source: Oklch, chromaOverride?: number): Palette {
   return out;
 }
 
-export interface SolveResult {
+interface SolveResult {
   hex: string;
   adjusted: boolean;
 }

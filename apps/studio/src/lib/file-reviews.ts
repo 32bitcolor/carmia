@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { mkdir, open, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
@@ -13,6 +13,8 @@ import { prisma } from "./db";
 import { orgSettings } from "./org";
 import { decrypt, encrypt } from "./reviews";
 import { PUBLIC_URL } from "./public-url";
+import { sha256 } from "./hash";
+import { sessionSecret } from "./session-secret";
 
 /**
  * File review (Review 360's uploaded-file review): share a video, PDF or image on its own and collect
@@ -25,10 +27,8 @@ import { PUBLIC_URL } from "./public-url";
  * Files live in data/assets/review/, outside /assets/, so they're only served through the review.
  */
 
-const secret = () => process.env.SESSION_SECRET ?? "";
-const sha = (s: string) => createHash("sha256").update(s).digest("hex");
-export const REVIEW_DIR = join(/* turbopackIgnore: true */ ASSET_DIR, "review");
-export const fileReviewUrl = (token: string) => `${PUBLIC_URL}/review/file/${token}`;
+const REVIEW_DIR = join(/* turbopackIgnore: true */ ASSET_DIR, "review");
+const fileReviewUrl = (token: string) => `${PUBLIC_URL}/review/file/${token}`;
 
 /**
  * What can be reviewed, and how big. A single request is capped by Cloudflare at 100 MB, so files over
@@ -39,17 +39,16 @@ export const FILE_KINDS = {
   pdf: { ext: ["pdf"], max: 200 * 1024 * 1024, label: "PDF" },
   image: { ext: ["png", "jpg", "jpeg", "webp", "gif"], max: 20 * 1024 * 1024, label: "PNG, JPEG, WebP or GIF image" },
 } as const;
-export type FileKind = keyof typeof FILE_KINDS;
+type FileKind = keyof typeof FILE_KINDS;
 const TYPES: Record<string, string> = { mp4: "video/mp4", webm: "video/webm", pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif" };
 const SAFE_KEY = /^[a-z0-9]+\.(mp4|webm|pdf|png|jpg|jpeg|webp|gif)$/;
 
-export const extOf = (name: string) => name.split(".").pop()?.toLowerCase() ?? "";
+const extOf = (name: string) => name.split(".").pop()?.toLowerCase() ?? "";
 export function fileKindOf(name: string): FileKind | null {
   const ext = extOf(name);
   for (const [k, v] of Object.entries(FILE_KINDS)) if ((v.ext as readonly string[]).includes(ext)) return k as FileKind;
   return null;
 }
-export const MAX_FILE_BYTES = Math.max(...Object.values(FILE_KINDS).map((k) => k.max));
 /** The most one request may carry (Cloudflare's 100 MB body limit, less headroom). Bigger files are uploaded in chunks. */
 export const DIRECT_MAX_BYTES = 95 * 1024 * 1024;
 
@@ -152,7 +151,7 @@ export async function createFileReview(user: SessionUser, up: Upload, opts: { ti
     data: {
       title,
       kind,
-      tokenHash: sha(token),
+      tokenHash: sha256(token),
       tokenEnc: encrypt(token),
       passwordHash: opts.password ? await hashPassword(opts.password) : null,
       expiresAt,
@@ -235,7 +234,6 @@ export async function getFileReview(user: SessionUser, id: string) {
     canComment: canComment(user),
   };
 }
-export type FileReviewView = NonNullable<Awaited<ReturnType<typeof getFileReview>>>;
 
 /** The stored file for a version (studio and reviewer routes serve it). */
 export async function versionFile(fileReviewId: string, number: number) {
@@ -246,7 +244,7 @@ export async function versionFile(fileReviewId: string, number: number) {
 
 /** A live file review by its URL token, or why it can't be opened. */
 export async function fileReviewByToken(token: string) {
-  const row = await prisma.fileReview.findUnique({ where: { tokenHash: sha(token) } });
+  const row = await prisma.fileReview.findUnique({ where: { tokenHash: sha256(token) } });
   if (!row || row.deletedAt) return { error: "This review link doesn't exist." } as const;
   if (!(await orgSettings()).reviewLinksEnabled) return { error: "Review links are turned off." } as const;
   if (row.revokedAt) return { error: "This review link has been turned off." } as const;
@@ -254,7 +252,7 @@ export async function fileReviewByToken(token: string) {
   return { review: row } as const;
 }
 
-export interface FileReviewer {
+interface FileReviewer {
   name: string;
   email?: string;
 }
@@ -267,7 +265,7 @@ export async function startFileReview(token: string, input: { name: string; emai
   const name = input.name.trim().slice(0, 80);
   if (!name) throw new Error("Enter your name so the team knows who commented.");
   const email = input.email?.trim().slice(0, 200) || undefined;
-  const jwt = await new SignJWT({ name, email, fr: r.review.id }).setProtectedHeader({ alg: "HS256" }).setAudience("file-review").setIssuedAt().setExpirationTime("30d").sign(new TextEncoder().encode(secret()));
+  const jwt = await new SignJWT({ name, email, fr: r.review.id }).setProtectedHeader({ alg: "HS256" }).setAudience("file-review").setIssuedAt().setExpirationTime("30d").sign(new TextEncoder().encode(sessionSecret()));
   (await cookies()).set(COOKIE, jwt, { httpOnly: true, sameSite: "lax", secure: PUBLIC_URL.startsWith("https"), path: "/", maxAge: 30 * 86_400 });
 }
 
@@ -275,7 +273,7 @@ export async function currentFileReviewer(fileReviewId: string): Promise<FileRev
   const jwt = (await cookies()).get(COOKIE)?.value;
   if (!jwt) return null;
   try {
-    const { payload } = await jwtVerify(jwt, new TextEncoder().encode(secret()), { audience: "file-review" });
+    const { payload } = await jwtVerify(jwt, new TextEncoder().encode(sessionSecret()), { audience: "file-review" });
     return payload.fr === fileReviewId ? { name: String(payload.name), ...(payload.email ? { email: String(payload.email) } : {}) } : null;
   } catch {
     return null;
@@ -296,7 +294,6 @@ export async function listFileComments(fileReviewId: string) {
   const shape = (c: (typeof rows)[number] | (typeof rows)[number]["replies"][number]) => ({ id: c.id, authorName: c.authorName, fromStudio: !!c.userId, body: c.body, createdAt: c.createdAt.toISOString(), version: c.version });
   return rows.map((c) => ({ ...shape(c), status: c.status, timecode: c.timecode, page: c.page, x: c.x, y: c.y, replies: c.replies.map(shape) }));
 }
-export type FileCommentView = Awaited<ReturnType<typeof listFileComments>>[number];
 
 const g = globalThis as typeof globalThis & { __cfFileCommentRate?: Map<string, number[]> };
 const recent: Map<string, number[]> = (g.__cfFileCommentRate ??= new Map());

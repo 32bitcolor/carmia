@@ -3,7 +3,7 @@ import { tryReadCourse } from "@carmia/collab";
 import * as Y from "yjs";
 import { prisma } from "./db";
 
-export interface ImageUse {
+interface ImageUse {
   courseId: string;
   courseTitle: string;
   /** Where in the course: a lesson's block, or a course-level spot (cover, header, author). */

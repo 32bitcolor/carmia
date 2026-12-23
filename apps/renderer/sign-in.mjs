@@ -99,14 +99,14 @@ async function submitStep(page, field) {
 async function nextScreen(page, before) {
   await page
     .waitForFunction(
-      (b) => location.href !== b.url || [...document.querySelectorAll("input:not([type=hidden])")].filter((i) => i.getClientRects().length).map((i) => i.type + i.name).join() !== b.fields,
+      (b) => location.href !== b.url || [...document.querySelectorAll("input:not([type=hidden])")].filter((i) => i.getClientRects().length).map((i) => `${i.getAttribute("type")}${i.getAttribute("name")}`).join() !== b.fields,
       before,
       { timeout: 12_000, polling: 250 },
     )
     .catch(() => {});
   await settle(page);
 }
-const screenState = (page) => page.evaluate(() => ({ url: location.href, fields: [...document.querySelectorAll("input:not([type=hidden])")].filter((i) => i.getClientRects().length).map((i) => i.type + i.name).join() }));
+const screenState = (page) => page.evaluate(() => ({ url: location.href, fields: [...document.querySelectorAll("input:not([type=hidden])")].filter((i) => i.getClientRects().length).map((i) => `${i.getAttribute("type")}${i.getAttribute("name")}`).join() }));
 
 /** A sign-in screen right now: a password or code field, or an email/username field on a sign-in address. */
 export async function onSignInScreen(page) {
@@ -243,20 +243,6 @@ const HARD_LOGIN_URL = /(?:^|[/#])(?:log-?in|sign-?in|authenticate|session\/new)
 /** The app itself is on screen: its navigation, or plenty of links and buttons. */
 const appAround = async (page) => (await page.locator("nav:visible, [role=navigation]:visible, aside:visible").count()) > 0 || (await page.locator("a:visible, button:visible").count()) > 15;
 const isLoginUrl = (u) => LOGIN_URL.test(u.pathname + u.hash);
-/**
- * A sign-in screen: a password or code field; or an email/username field (email-first sign-in)
- * on a sign-in address, or after being sent away from the page asked for.
- */
-const needsLogin = async (page, target) => {
-  const here = new URL(page.url());
-  // A password or code box alone doesn't make a sign-in screen: apps have them in settings
-  // (an identity provider's client secret, an SMTP password). Only on a sign-in address, or on a
-  // bare page (a handful of fields and none of the app's navigation).
-  const signInPage = isLoginUrl(here) || (await barePage(page));
-  if (((await page.locator(PASS).count()) > 0 || (await page.locator(OTP).count()) > 0) && signInPage) return true;
-  if (!(await page.locator(USER).count())) return false;
-  return isLoginUrl(here) || (here.pathname !== target.pathname && signInPage);
-};
 /** Few visible fields and no app navigation: what a sign-in screen looks like (and an app page doesn't). */
 async function barePage(page) {
   const fields = await page.locator("input:visible:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button])").count().catch(() => 0);

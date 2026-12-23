@@ -19,7 +19,7 @@ const MAX_HOURS = 12;
 const STALE_MS = 3 * 60_000;
 const MAX_ANSWERS_PER_CHECKPOINT = 2000;
 
-export interface CheckpointQuestion {
+interface CheckpointQuestion {
   prompt: string;
   multiple: boolean;
   choices: { id: string; text: string; correct: boolean }[];
@@ -40,7 +40,7 @@ const plain = (html: string) =>
     .trim();
 
 /** A knowledge check the room can answer: its own (not a bank's) single- or multiple-choice question. */
-export function checkpointQuestion(course: Course, blockId: string): Omit<CheckpointQuestion, "openedAt"> | null {
+function checkpointQuestion(course: Course, blockId: string): Omit<CheckpointQuestion, "openedAt"> | null {
   for (const l of course.lessons)
     for (const b of l.blocks) {
       if (b.id !== blockId || b.type !== "knowledge-check") continue;
@@ -134,7 +134,7 @@ async function counts(pid: string, blockId: string) {
   return { counts: by, total: rows.length, correct: rows.filter((r) => r.correct).length };
 }
 
-export interface PresenterState {
+interface PresenterState {
   state: "live" | "ended";
   code: string | null;
   joinUrl: string;
@@ -211,7 +211,7 @@ export async function endPresentation(pid: string) {
 
 export const normalizeCode = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
 
-export interface AudienceState {
+interface AudienceState {
   state: "waiting" | "open" | "revealed" | "ended";
   title: string;
   /**
@@ -278,7 +278,7 @@ export async function answerCheckpoint(code: string, body: unknown): Promise<{ s
 
 /* ------------------------------------------------------------ afterwards */
 
-export interface CheckpointResult {
+interface CheckpointResult {
   blockId: string;
   prompt: string;
   multiple: boolean;

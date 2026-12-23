@@ -12,7 +12,7 @@ import { injectBridge, isHtml } from "./storyline-bridge";
  * and serve it from /storyline/<id>/... (see the route), always sandboxed:
  * it is somebody else's JavaScript.
  */
-export const STORYLINE_DIR = join(/* turbopackIgnore: true */ ASSET_DIR, "storyline");
+const STORYLINE_DIR = join(/* turbopackIgnore: true */ ASSET_DIR, "storyline");
 export const MAX_ZIP = 95 * 1024 * 1024; // Cloudflare's free plan caps request bodies near 100 MB
 const MAX_FILES = 8000;
 const MAX_TOTAL = 600 * 1024 * 1024; // uncompressed: guards against zip bombs
@@ -20,7 +20,7 @@ const MAX_ONE = 250 * 1024 * 1024;
 export const ID = /^[0-9a-f]{24}$/;
 
 /** The path inside a zip, made safe: forward slashes, no drive, no ".." or absolute parts. null = skip it. */
-export function safePath(raw: string): string | null {
+function safePath(raw: string): string | null {
   const p = raw.replace(/\\/g, "/");
   if (!p || p.endsWith("/") || p.includes("\0") || /^[a-z]:/i.test(p)) return null;
   const parts = p.split("/").filter((x) => x && x !== ".");
@@ -34,7 +34,7 @@ export function safePath(raw: string): string | null {
 const CANDIDATES = ["index_lms.html", "story.html", "index.html", "story_html5.html", "presentation.html", "index_lms_html5.html"];
 
 /** The page that starts the content: from imsmanifest.xml / tincan.xml when present, otherwise the usual names. */
-export function findEntry(files: string[], text: (name: string) => string | undefined): string | null {
+function findEntry(files: string[], text: (name: string) => string | undefined): string | null {
   const has = new Set(files);
   const fromManifest = (() => {
     const ims = text("imsmanifest.xml");

@@ -3,6 +3,7 @@ import { Readable } from "node:stream";
 import { receive } from "./assets";
 import { takeUpload } from "./chunked-upload";
 import { DIRECT_MAX_BYTES, FILE_KINDS, fileKindOf, openReviewFile, versionFile, type Upload } from "./file-reviews";
+import { errorText } from "./error-text";
 
 /** Stream a version of a file review (byte ranges for video seeking). Never cached publicly, never rendered as a page. */
 export async function serveVersion(req: Request, fileReviewId: string, number: number) {
@@ -60,4 +61,4 @@ export async function receiveUpload(req: Request, userId: string): Promise<Uploa
   }
 }
 
-export const fail = (e: unknown, status = 400, fallback = "Something went wrong.") => Response.json({ error: e instanceof Error ? e.message : fallback }, { status });
+export const fail = (e: unknown, status = 400, fallback = "Something went wrong.") => Response.json({ error: errorText(e, fallback) }, { status });

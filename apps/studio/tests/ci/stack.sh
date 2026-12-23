@@ -15,7 +15,7 @@ export SESSION_SECRET=${SESSION_SECRET:-ci-session-secret-0123456789abcdef}
 export COLLAB_SECRET=${COLLAB_SECRET:-ci-collab-secret-0123456789abcdef}
 export INTERNAL_SECRET=${INTERNAL_SECRET:-ci-internal-secret-0123456789abcdef}
 export PUBLIC_URL=http://localhost:3100 COLLAB_PUBLIC_URL=ws://localhost:3200 COLLAB_INTERNAL_URL=http://localhost:3200 RENDERER_URL=http://localhost:3300
-export ALLOW_PRIVATE_WEBHOOKS=1 SMTP_URL=smtp://127.0.0.1:4625 MAIL_FROM="Carmia CI <ci@courseforge.test>"
+export ALLOW_PRIVATE_WEBHOOKS=1 ALLOW_PRIVATE_CONNECTIONS=1 SMTP_URL=smtp://127.0.0.1:4625 MAIL_FROM="Carmia CI <ci@courseforge.test>"
 # Review-request reminders come from the scheduler: tick every 5 s (as tests/review-requests.e2e.mjs expects).
 export SCHEDULER_TICK_MS=5000
 # Server recapture e2e: the stand-in sign-in app (/e2e/portal) on this local stack, which the renderer may reach.

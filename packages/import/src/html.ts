@@ -18,7 +18,7 @@ import type { ChildNode, Element } from "domhandler";
 import { parseDocument } from "htmlparser2";
 import { makeIds, Report, titleFromFile } from "./types.ts";
 
-export interface HtmlToCourseOptions {
+interface HtmlToCourseOptions {
   /** Used for the course title when the document has none. */
   fileName?: string;
   /** Title to use regardless of headings. */

@@ -1,8 +1,8 @@
 import { FontFace, FontFallback, KitLock, Media, MotionPersonality } from "@carmia/schema";
 import { z } from "zod";
 
-export const FontSource = z.enum(["bundled", "google", "upload", "site", "system"]);
-export type FontSource = z.infer<typeof FontSource>;
+const FontSource = z.enum(["bundled", "google", "upload", "site", "system"]);
+type FontSource = z.infer<typeof FontSource>;
 
 export const BrandFont = z.object({
   family: z.string().min(1).describe("CSS family name"),
@@ -22,13 +22,11 @@ export const BrandFont = z.object({
 });
 export type BrandFont = z.infer<typeof BrandFont>;
 
-export const BrandColor = z.object({
+const BrandColor = z.object({
   name: z.string(),
   value: z.string().describe("Hex color"),
   role: z.string().optional().describe("Where it came from or what it's for"),
 });
-
-export const ROLE_FIELDS = ["primary", "secondary", "accent", "neutral", "heading", "body", "shape", "mode", "logo", "name"] as const;
 
 /** The canonical brand kit document (plan §2.6). Stored as JSON; one per brand. */
 export const BrandKit = z.object({

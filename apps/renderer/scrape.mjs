@@ -128,7 +128,7 @@ function extract() {
     if (transparent(fill)) continue;
     const behind = el.parentElement ? bgOf(el.parentElement) : "rgb(255, 255, 255)";
     if (fill === behind) continue;
-    const text = (el.innerText || el.value || "").trim().replace(/\s+/g, " ");
+    const text = (/** @type {HTMLElement} */ (el).innerText || /** @type {HTMLInputElement} */ (el).value || "").trim().replace(/\s+/g, " ");
     if (text.length < 2 || text.length > 40) continue;
     // Consent banners and floating widgets aren't the brand's buttons.
     if (/cookie|consent|accept all|reject|privacy settings|manage preferences/i.test(text)) continue;
@@ -219,7 +219,7 @@ function extract() {
   const meta = (sel) => document.querySelector(sel)?.getAttribute("content") ?? undefined;
   const icons = [...document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"], link[rel="mask-icon"]')].map((l) => ({
     rel: l.getAttribute("rel"),
-    href: l.href,
+    href: /** @type {HTMLLinkElement} */ (l).href,
     sizes: l.getAttribute("sizes") ?? "",
     type: l.getAttribute("type") ?? "",
   }));

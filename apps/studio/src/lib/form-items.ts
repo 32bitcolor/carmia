@@ -24,7 +24,7 @@ const isMedia = (s: ItemSchema) => s.type === "object" && !!s.properties?.src &&
 const isRich = (s: ItemSchema) => (s as { "x-cf-rich"?: boolean })["x-cf-rich"] === true || (s.description?.startsWith("Restricted HTML") ?? false);
 
 /** A minimal valid value for a schema node (used when there's no item to copy). */
-export function fromSchema(s: ItemSchema, key?: string): unknown {
+function fromSchema(s: ItemSchema, key?: string): unknown {
   if (key === "id") return newId();
   if (s.default !== undefined) return structuredClone(s.default);
   if (isMedia(s)) return { ...PLACEHOLDER_IMAGE };

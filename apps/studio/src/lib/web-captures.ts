@@ -100,7 +100,7 @@ export async function renderedCapture(captureId: string, n?: number): Promise<st
 /** A stored capture page as viewers load it (assets through this organization's asset route). */
 export const renderStored = (html: string | null | undefined) => (html ? renderCapture(html, { assetUrl: (sha) => `/api/captures/assets/${sha}`, assetOrigin: "'self'" }) : null);
 
-export interface CaptureCaller {
+interface CaptureCaller {
   user: SessionUser;
   /** Run work in the caller's organization (token callers have no session to supply it). */
   run: <T>(fn: () => Promise<T>) => Promise<T>;

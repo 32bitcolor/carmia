@@ -4,7 +4,7 @@ import { prisma } from "./db";
 
 const plain = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 
-export interface QuestionResult {
+interface QuestionResult {
   questionId: string;
   prompt: string;
   /** Where it is: a knowledge check (or interactive video) block, or a quiz lesson. */
@@ -26,7 +26,7 @@ export interface QuestionResult {
   confidentlyWrong: number;
 }
 
-export interface QuestionResults {
+interface QuestionResults {
   learners: number;
   answers: number;
   questions: QuestionResult[];

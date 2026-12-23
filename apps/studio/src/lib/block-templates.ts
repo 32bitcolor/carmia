@@ -15,7 +15,7 @@ export { instantiate };
  * template gives every block and item a fresh id (and keeps internal
  * references, like scenario choices pointing at scenes, intact).
  */
-export interface TemplateView {
+interface TemplateView {
   id: string;
   name: string;
   description: string;

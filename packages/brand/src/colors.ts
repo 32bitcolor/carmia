@@ -15,14 +15,14 @@ export interface ColorCandidate {
   role?: ColorRole;
 }
 
-export interface InferredColor {
+interface InferredColor {
   hex: string;
   confidence: number;
   /** Why this color got the role, for the review UI. */
   reason: string;
 }
 
-export interface InferredColors {
+interface InferredColors {
   primary?: InferredColor;
   secondary?: InferredColor;
   accent?: InferredColor;

@@ -69,7 +69,8 @@ describe("organization scoping map", () => {
       "src/app/api/account/export/route.ts", // your own sessions
       "src/app/setup/page.tsx", // first run
       "src/app/settings/account/actions.ts", // emails are unique across the install
-      "src/app/api/internal/backups/route.ts",
+      "src/lib/backup-watch.ts", // one backup job for the install
+      "src/lib/connection-fetch.ts", // counts organizations
     ]);
     const files: string[] = [];
     const walk = (dir: string) => {

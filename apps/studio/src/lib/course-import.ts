@@ -19,7 +19,7 @@ export const BULK_IMPORT_MAX = 600 * 1024 * 1024;
 /** Where an import is in its work, for the live status panel. */
 export type ImportStage = "reading" | "converting" | "saving";
 
-export interface ImportOptions {
+interface ImportOptions {
   /** PowerPoint: include speaker notes. */
   notes?: boolean;
   /** PowerPoint: import as a Training Deck. */
@@ -36,7 +36,7 @@ export interface ImportOptions {
 /** Web images (Markdown / HTML links) copied into the asset library per import. */
 const MAX_REMOTE = 40;
 
-export interface CourseImport {
+interface CourseImport {
   courseId: string;
   title: string;
   lessons: number;

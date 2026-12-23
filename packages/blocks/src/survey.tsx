@@ -5,7 +5,7 @@ import { useContext, useEffect, useId, useRef, useState, type CSSProperties } fr
 import { BlockHeading, Frame, LessonIdContext, Rich, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
 
 /** A survey answer: a scale point or sentiment (1–n), a choice id, choice ids, or text. */
-export type SurveyValue = number | string | string[];
+type SurveyValue = number | string | string[];
 
 const FACES = [Frown, Annoyed, Meh, Smile, Laugh];
 const LIMIT = { short: 300, long: 5000 } as const;

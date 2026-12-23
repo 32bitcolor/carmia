@@ -134,7 +134,7 @@ const SUBSTITUTES: Record<string, string> = {
   "canada type gibson": "Mulish", gibson: "Mulish", "din": "Barlow", "din pro": "Barlow", "din next": "Barlow", "univers": "Inter", "myriad pro": "PT Sans", "trade gothic": "Archivo Narrow", "acumin pro": "Inter", "national": "Inter",
 };
 
-export interface SourcedFont {
+interface SourcedFont {
   font: BrandFont;
   note?: string;
 }

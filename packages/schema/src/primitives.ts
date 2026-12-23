@@ -37,7 +37,7 @@ export const Media = z
   .describe("An image reference");
 export type Media = z.infer<typeof Media>;
 
-export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 export const HexColor = z.string().regex(HEX_COLOR).describe("A color as #rrggbb");
 export type HexColor = z.infer<typeof HexColor>;
 
@@ -71,8 +71,8 @@ export const Entrance = z
   .describe("Entrance animation when the block scrolls into view. 'auto' uses the theme's motion personality");
 export type Entrance = z.infer<typeof Entrance>;
 
-export const Stagger = z.enum(["auto", "none", "sequence", "cascade"]).describe("How repeated children enter");
-export type Stagger = z.infer<typeof Stagger>;
+const Stagger = z.enum(["auto", "none", "sequence", "cascade"]).describe("How repeated children enter");
+type Stagger = z.infer<typeof Stagger>;
 
 export const BlockStyle = z
   .object({

@@ -15,7 +15,7 @@ import { readLiveCourse } from "./live-docs";
  * tools both call these, so they obey exactly the same rules. They throw on failure
  * (AccessError / Error messages are safe to show) and never touch the request cache.
  */
-export type Actor = Pick<SessionUser, "id" | "name" | "role">;
+type Actor = Pick<SessionUser, "id" | "name" | "role">;
 export type Grant = "EDIT" | "VIEW";
 const isGrant = (l: unknown): l is Grant => l === "EDIT" || l === "VIEW";
 

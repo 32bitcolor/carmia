@@ -25,11 +25,6 @@ export function useNoSkip(ref: RefObject<HTMLMediaElement | null>, enabled: bool
   }, [ref, enabled]);
 }
 
-/** The furthest point is also exposed for custom seek bars (so the slider can't pass it). */
-export function clampSeek(enabled: boolean | undefined, wanted: number, furthest: number) {
-  return enabled ? Math.min(wanted, furthest) : wanted;
-}
-
 const KEY = "cf-media-pos:";
 
 /**

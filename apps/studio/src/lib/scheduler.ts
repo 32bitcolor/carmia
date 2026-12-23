@@ -34,6 +34,10 @@ export function startScheduler() {
           for (const o of await activeOrgs()) await withOrg(o.id, () => r.recaptureReminderTick());
         })
         .catch((e) => console.error("[recapture-reminder]", e instanceof Error ? e.message : e));
+      // Nightly backups that stopped arriving.
+      void import("./backup-watch")
+        .then((b) => b.backupWatchTick())
+        .catch((e) => console.error("[backup-watch]", e instanceof Error ? e.message : e));
       // Server recapture: check signed-in app connections' sessions about once a day; notify when one signs out.
       void import("./app-connections")
         .then(async (r) => {
@@ -46,4 +50,4 @@ export function startScheduler() {
 }
 
 /** Every active organization (background work runs in each in turn). */
-export const activeOrgs = () => rootPrisma.organization.findMany({ where: { status: "ACTIVE" }, select: { id: true }, orderBy: { createdAt: "asc" } });
+const activeOrgs = () => rootPrisma.organization.findMany({ where: { status: "ACTIVE" }, select: { id: true }, orderBy: { createdAt: "asc" } });

@@ -52,12 +52,12 @@ export async function listFamilies(): Promise<LibraryFamily[]> {
   return rows.map(toFamily);
 }
 
-export async function getFamily(id: string): Promise<LibraryFamily | null> {
+async function getFamily(id: string): Promise<LibraryFamily | null> {
   const r = await prisma.fontFamily.findUnique({ where: { id } });
   return r ? toFamily(r) : null;
 }
 
-export interface UploadResult {
+interface UploadResult {
   families: LibraryFamily[];
   added: number;
   skipped: { name: string; reason: string }[];

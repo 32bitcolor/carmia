@@ -12,7 +12,7 @@ import { orgSettings, updateOrgSettings } from "./org";
  * and logo.
  */
 
-export const PRESET_EDITORS = ["everyone", "owners"] as const;
+const PRESET_EDITORS = ["everyone", "owners"] as const;
 export type PresetEditors = (typeof PRESET_EDITORS)[number];
 
 /** The saved presets. A format whose stored preset no longer validates is left out (it would only fail later). */

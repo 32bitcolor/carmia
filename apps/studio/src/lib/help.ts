@@ -20,7 +20,7 @@ export interface HelpMeta {
   section: string;
   order: number;
 }
-export interface HelpArticle extends HelpMeta {
+interface HelpArticle extends HelpMeta {
   html: string;
   toc: { id: string; text: string }[];
   text: string;

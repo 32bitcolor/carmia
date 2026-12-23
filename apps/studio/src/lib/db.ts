@@ -32,5 +32,3 @@ export const prisma = rootPrisma.$extends({
     },
   },
 });
-
-export type ScopedPrisma = typeof prisma;

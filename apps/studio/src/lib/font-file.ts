@@ -61,7 +61,7 @@ class Reader {
 const MAX_TABLES = 128;
 
 /** The tables of an sfnt (TTF/OTF) file, by tag. */
-export function sfntTables(buf: Uint8Array): Map<string, Uint8Array> {
+function sfntTables(buf: Uint8Array): Map<string, Uint8Array> {
   const r = new Reader(buf);
   const tag = r.tag(0);
   if (tag === "ttcf") throw new FontError("Font collections (.ttc) aren't supported. Upload the separate font files.");
@@ -142,7 +142,7 @@ function decodeName(bytes: Uint8Array, utf16: boolean): string {
 }
 
 /** Name records by id, preferring Windows English, then any Unicode, then Mac. */
-export function readNames(name: Uint8Array): Map<number, string> {
+function readNames(name: Uint8Array): Map<number, string> {
   const r = new Reader(name);
   const count = r.u16(2);
   const strings = r.u16(4);
@@ -174,7 +174,7 @@ export function readNames(name: Uint8Array): Map<number, string> {
   return new Map([...best].map(([k, v]) => [k, v.value]));
 }
 
-export interface FontInfo {
+interface FontInfo {
   /** The family the face belongs to (typographic family when the font has one). */
   family: string;
   /** The style name inside the family, e.g. "SemiBold Italic". */
@@ -248,12 +248,6 @@ export function fontInfo(sfnt: Uint8Array): FontInfo {
     axes,
     fallback,
   };
-}
-
-/** The common names for a weight ("SemiBold"), for labels. */
-export function weightName(w: number): string {
-  const names: [number, string][] = [[100, "Thin"], [200, "ExtraLight"], [300, "Light"], [400, "Regular"], [500, "Medium"], [600, "SemiBold"], [700, "Bold"], [800, "ExtraBold"], [900, "Black"]];
-  return names.reduce((a, b) => (Math.abs(b[0] - w) < Math.abs(a[0] - w) ? b : a))[1];
 }
 
 /** A family name that's safe as a CSS family and readable: letters, digits, spaces and . _ - only. */

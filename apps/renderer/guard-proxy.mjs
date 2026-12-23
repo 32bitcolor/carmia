@@ -91,7 +91,7 @@ export function guardProxy({ allow = [] } = {}) {
     });
     server.on("error", reject);
     // Loopback only: nothing else can use it.
-    server.listen(0, "127.0.0.1", () => resolve(`http://127.0.0.1:${server.address().port}`));
+    server.listen(0, "127.0.0.1", () => resolve(`http://127.0.0.1:${/** @type {import("node:net").AddressInfo} */ (server.address()).port}`));
   }));
   return started.get(key);
 }

@@ -22,7 +22,7 @@
  */
 import { rewriteStates } from "./css-states";
 
-export interface Serialized {
+interface Serialized {
   html: string;
   /** Elements scrolled away from 0 (the document's scrolling element included). */
   scroll: { cf: string; x: number; y: number }[];
@@ -112,7 +112,7 @@ const RAW = new Set(["style", "xmp", "iframe", "noembed", "noframes", "plaintext
  */
 const AGENT_ID = /^claude-(agent-glow-border|page-tag|cursor|phantom-cursor)/;
 const AGENT_CSS = /#claude-(agent-glow-border|page-tag|cursor|phantom-cursor)/;
-export function isAgentOverlay(el: Element): boolean {
+function isAgentOverlay(el: Element): boolean {
   if (el.id && AGENT_ID.test(el.id)) return true;
   return el.tagName === "STYLE" && AGENT_CSS.test(el.textContent ?? "");
 }

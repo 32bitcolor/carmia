@@ -38,7 +38,7 @@ export async function defaultKit(): Promise<KitRow | null> {
   return r ? toRow(r) : null;
 }
 
-export const BRAND_EDITORS = ["everyone", "owners"] as const;
+const BRAND_EDITORS = ["everyone", "owners"] as const;
 export type BrandEditors = (typeof BRAND_EDITORS)[number];
 
 /** Who can create, edit and delete brand kits and the font library (Rise's "Manage brands"). */

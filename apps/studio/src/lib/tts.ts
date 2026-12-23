@@ -17,7 +17,7 @@ const VOICES = (process.env.TTS_VOICES || "alloy,ash,coral,echo,fable,nova,onyx,
   .map((v) => v.trim())
   .filter(Boolean)
   .slice(0, 40);
-export const TTS_MAX_CHARS = 4000;
+const TTS_MAX_CHARS = 4000;
 
 export function ttsConfig(): { enabled: boolean; voices: string[] } {
   return { enabled: !!BASE, voices: BASE ? VOICES : [] };

@@ -51,13 +51,14 @@ services:
       # Optional email notifications (smtp://user:pass@host:587 or smtps://…:465) and the sender.
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-}
-      # Screen capture is pulled while it's fixed; 1 turns it back on (apps/studio/src/lib/features.ts).
       # Server recapture (Admin → Settings): off turns it off for every organization on this server.
       SERVER_RECAPTURE: ${SERVER_RECAPTURE:-}
       # Test servers only: serves the stand-in sign-in app at /e2e/portal for the server recapture e2e.
       E2E_FIXTURES: ${E2E_FIXTURES:-}
-      # The host agent's nightly backup reports (deploy/tenants/agent.py).
-      TENANT_AGENT_SECRET: ${TENANT_AGENT_SECRET:-}
+      # Several organizations here: their sign-in providers and LMSs must be public addresses, unless this is 1.
+      ALLOW_PRIVATE_CONNECTIONS: ${ALLOW_PRIVATE_CONNECTIONS:-}
+      # The nightly backup job's reports (docs/hosting/backups.md).
+      BACKUP_REPORT_SECRET: ${BACKUP_REPORT_SECRET:-}
     volumes: ["assets:/data/assets", "sources:/data/sources", "imports:/data/imports"]
     depends_on: { migrate: { condition: service_completed_successfully } }
 

@@ -158,7 +158,7 @@ test("an image block can use a library image, with its saved alt text", async ({
   const panel = page.locator('aside[aria-label="Block settings"]');
   // A new image block starts with a sample picture: swap it through Replace.
   await panel.getByRole("button", { name: "Replace" }).click();
-  await panel.getByRole("menu").getByRole("button", { name: "Your library" }).click();
+  await panel.getByRole("menu").getByRole("menuitem", { name: "Your library" }).click();
   const lib = page.getByRole("dialog", { name: "Choose from the image library" });
   await lib.getByRole("searchbox", { name: "Search the library" }).fill(`green swatch ${stamp}`);
   await expect(lib.getByRole("list", { name: "Library images" }).getByRole("listitem")).toHaveCount(1);

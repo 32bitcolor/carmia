@@ -110,6 +110,3 @@ export async function checkLanguages(courseId: string, raw: string | readonly st
   for (const t of picked) await canView(t.id);
   return picked.map((t) => t.locale);
 }
-
-/** The languages a package holds, for lists: the original's first. */
-export const packageLocales = (course: Pick<Course, "locale">, languages: readonly string[] | null | undefined) => [course.locale || "en", ...(languages ?? [])];

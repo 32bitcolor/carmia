@@ -51,7 +51,7 @@ export function kitSwatches(kit: BrandKit): string[] {
 }
 
 /** The logo for a cover in this mode (on-dark variant for dark themes when there is one). */
-export function kitLogo(kit: BrandKit): Media | undefined {
+function kitLogo(kit: BrandKit): Media | undefined {
   return (kit.mode === "dark" ? kit.logo.onDark ?? kit.logo.primary : kit.logo.primary ?? kit.logo.onDark) ?? undefined;
 }
 
@@ -91,7 +91,7 @@ export function lockViolations(current: ThemeSettings, change: Record<string, un
   return out;
 }
 
-export interface ContrastReport {
+interface ContrastReport {
   /** Every text/background pair passes WCAG 2.2 AA in both modes. */
   pass: boolean;
   checks: number;

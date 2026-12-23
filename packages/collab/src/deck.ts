@@ -38,7 +38,7 @@ export function lessonSlides(blocks: readonly BlockLike[]): SlideRange[] {
 }
 
 /** The slide a block is on (null for a Continue block between slides, or an unknown id). */
-export function slideOf(blocks: readonly BlockLike[], blockId: string): SlideRange | null {
+function slideOf(blocks: readonly BlockLike[], blockId: string): SlideRange | null {
   const i = blocks.findIndex((b) => b.id === blockId);
   if (i < 0) return null;
   return lessonSlides(blocks).find((s) => s.start <= i && i <= s.end) ?? null;

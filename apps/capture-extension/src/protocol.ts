@@ -49,7 +49,7 @@ export interface RecaptureItem {
 }
 
 /** A recapture session: the screens to take again, in order, and how far it got. */
-export interface RecaptureRun {
+interface RecaptureRun {
   items: RecaptureItem[];
   /** The screen the next capture replaces (items.length: all done). */
   index: number;

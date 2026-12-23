@@ -7,6 +7,7 @@ import { AccessError, requireCourse } from "../access";
 import { withLiveDoc } from "../live-docs";
 import type { TokenAuth } from "../tokens";
 import { PUBLIC_URL } from "../public-url";
+import { errorText } from "../error-text";
 
 
 export const BLOCK_TYPES = Object.keys(BLOCK_CATALOG) as [BlockType, ...BlockType[]];
@@ -20,7 +21,7 @@ export const fail = (message: string): Result => ({ content: [{ type: "text", te
 /** Zod errors as "path: message" lines an agent can act on. */
 export function explain(e: unknown): string {
   if (e instanceof z.ZodError) return e.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`).join("\n");
-  return e instanceof Error ? e.message : String(e);
+  return errorText(e, "Something went wrong on the server. Try again.");
 }
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-3);

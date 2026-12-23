@@ -45,7 +45,7 @@ type Rendered =
     }
   | { signedIn: true; stopped: Stopped };
 
-export type ServerRecaptureResult =
+type ServerRecaptureResult =
   | { ok: true; id: string; unchanged?: boolean; carried: number; lost: number; total: number; missing: number; compareUrl: string }
   | Failed;
 
@@ -190,7 +190,7 @@ async function store(user: SessionUser, r: Pick<SignedIn, "url" | "title" | "vie
   return { u, page };
 }
 
-export type ServerCaptureResult = { ok: true; id: string; name: string; collectionId: string; missing: number; url: string } | Failed;
+type ServerCaptureResult = { ok: true; id: string; name: string; collectionId: string; missing: number; url: string } | Failed;
 type Target = { collectionId: string; name?: string };
 
 /** The collection a server capture goes into: one that uses this app, or none yet (then it does from now on). */
@@ -249,11 +249,6 @@ export async function captureLive(user: SessionUser, liveId: string, to: Target)
   const col = await collectionFor(conn, to.collectionId);
   if ("ok" in col) return col;
   return saveNew(user, conn, col, r, to.name ?? "", "live view");
-}
-
-/** The screens a collection can recapture from the server: web captures, in order. */
-export async function serverRecapturable(collectionId: string) {
-  return prisma.webCapture.findMany({ where: { collectionId, kind: "web" }, orderBy: { position: "asc" }, select: { id: true, name: true, position: true } });
 }
 
 /** `skipSame`: a screen that hasn't changed isn't put up for review; it's only noted that it was checked. */

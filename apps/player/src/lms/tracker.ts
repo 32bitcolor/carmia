@@ -4,7 +4,7 @@ import type { Course } from "@carmia/schema";
 import { emptyState, mergeStoryline, resultStoryline, summarize, type ProgressState, type Summary } from "./state.ts";
 
 export type AnswerEvent = Extract<TrackEvent, { type: "answer" }>;
-export type QuizEvent = Extract<TrackEvent, { type: "quiz" }>;
+type QuizEvent = Extract<TrackEvent, { type: "quiz" }>;
 /** Live packages: the published version and the package's update options (from the studio at launch). */
 export interface LiveInfo {
   version: number;
@@ -17,7 +17,7 @@ import type { SurveyEvent } from "./survey.ts";
 import { setContentLanguage } from "./lang.ts";
 
 /** What a launch gives the player: saved progress and how to behave. */
-export interface LaunchInfo {
+interface LaunchInfo {
   state: ProgressState | null;
   learnerName?: string;
   /** "browse"/"review": learners can look, but nothing is recorded as a result. */

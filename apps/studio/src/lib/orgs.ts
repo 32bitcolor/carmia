@@ -36,7 +36,7 @@ export class OrgError extends Error {
 }
 
 /** "Acme Learning" → "acme-learning": a suggestion for the sign-in name. */
-export const suggestSlug = (s: string) =>
+const suggestSlug = (s: string) =>
   s
     .toLowerCase()
     .normalize("NFKD")
@@ -234,7 +234,7 @@ export function internalAuthorized(req: Request) {
   return secretMatches(bearer(req), process.env.INTERNAL_SECRET ?? "");
 }
 
-/** The host agent authenticates with TENANT_AGENT_SECRET (a separate secret from INTERNAL_SECRET). */
-export function agentAuthorized(req: Request) {
-  return secretMatches(bearer(req), process.env.TENANT_AGENT_SECRET ?? "");
+/** The nightly backup job authenticates with BACKUP_REPORT_SECRET, which can do nothing else. */
+export function backupAuthorized(req: Request) {
+  return secretMatches(bearer(req), process.env.BACKUP_REPORT_SECRET ?? "");
 }

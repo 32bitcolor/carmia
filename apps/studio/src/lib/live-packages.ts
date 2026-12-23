@@ -4,7 +4,7 @@ import { requireCourse } from "./access";
 import { courseBackgrounds, prepareThemes } from "@carmia/design";
 import type { Course } from "@carmia/schema";
 import { zipSync, type Zippable } from "fflate";
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { SessionUser } from "./auth";
@@ -17,6 +17,7 @@ import { readLiveCourse } from "./live-docs";
 import { languageEditions, publishableLanguages, type LanguageEdition, type LanguageSelection } from "./multilang";
 import { decrypt, encrypt } from "./reviews";
 import { PUBLIC_URL } from "./public-url";
+import { sha256 } from "./hash";
 
 /*
  * Live packages (Rise calls them connected packages): the LMS gets a tiny
@@ -26,7 +27,6 @@ import { PUBLIC_URL } from "./public-url";
  * Updating the course is "Publish update"; nothing is re-uploaded to the LMS.
  */
 
-const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 export const liveCourseUrl = (token: string) => `${PUBLIC_URL}/api/live/${token}/course`;
 export const liveEventsUrl = (token: string) => `${PUBLIC_URL}/api/live/${token}/events`;
 const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "course";
@@ -79,7 +79,7 @@ export async function createLivePackage(user: SessionUser, courseId: string, sta
   const ml = await packageEditions(user, course, languages);
   const token = randomBytes(18).toString("base64url");
   const row = await prisma.livePackage.create({
-    data: { courseId, standard, title: (title?.trim() || `${course.title} (${LMS_STANDARDS[standard]})`).slice(0, 120), tokenHash: sha(token), tokenEnc: encrypt(token), snapshot: course as object, languages: ml.languages, editions: (ml.editions as object[] | null) ?? undefined, createdById: user.id },
+    data: { courseId, standard, title: (title?.trim() || `${course.title} (${LMS_STANDARDS[standard]})`).slice(0, 120), tokenHash: sha256(token), tokenEnc: encrypt(token), snapshot: course as object, languages: ml.languages, editions: (ml.editions as object[] | null) ?? undefined, createdById: user.id },
   });
   await audit(user, "live-package.created", { type: "course", id: courseId, label: course.title }, { standard, title: row.title, ...(ml.languages.length && { languages: ml.languages }) });
   return { id: row.id, title: row.title };
@@ -130,7 +130,7 @@ export async function playerFiles() {
 
 /** What a launch receives: the published course (media as absolute URLs on this server), its themes and the player. */
 export async function liveLaunch(token: string, cookie?: string | null): Promise<{ status: number; body: object }> {
-  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha(token) }, include: { course: { select: { deletedAt: true } } } });
+  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha256(token) }, include: { course: { select: { deletedAt: true } } } });
   if (!row) return { status: 404, body: { error: "This course link doesn't exist. Ask your training team for help." } };
   // A share link with a password: only browsers that entered it (the /s/ page sets the cookie).
   if (!passOk(row, cookie)) return { status: 401, body: { error: "This link needs its password. Open it again to enter it." } };
@@ -172,7 +172,7 @@ export async function recordLiveEvent(token: string, body: unknown, cookie?: str
   const progress = typeof b.progress === "number" && Number.isFinite(b.progress) ? Math.min(1, Math.max(0, b.progress)) : null;
   const score = typeof b.score === "number" && Number.isFinite(b.score) ? Math.round(Math.min(100, Math.max(0, b.score))) : null;
   if (!session || !status || progress === null) return { status: 400 };
-  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha(token) }, select: { id: true, version: true, revokedAt: true, expiresAt: true, standard: true, passwordHash: true } });
+  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha256(token) }, select: { id: true, version: true, revokedAt: true, expiresAt: true, standard: true, passwordHash: true } });
   // LTI packages report through /api/lti/events (a verified launch), never anonymously.
   if (!row || row.standard === "lti" || row.revokedAt || (row.expiresAt && row.expiresAt < new Date())) return { status: 404 };
   if (!passOk(row, cookie)) return { status: 401 };
@@ -216,7 +216,7 @@ export async function recordSurveyResponse(token: string | { packageId: string; 
     if (value === null) return { status: 400 };
     answers.push({ questionId: x.questionId, value });
   }
-  const row = await prisma.livePackage.findUnique({ where: typeof token === "object" ? { id: token.packageId } : { tokenHash: sha(token) }, select: { id: true, version: true, revokedAt: true, expiresAt: true, standard: true, passwordHash: true } });
+  const row = await prisma.livePackage.findUnique({ where: typeof token === "object" ? { id: token.packageId } : { tokenHash: sha256(token) }, select: { id: true, version: true, revokedAt: true, expiresAt: true, standard: true, passwordHash: true } });
   if (!row || row.revokedAt || (row.expiresAt && row.expiresAt < new Date())) return { status: 404 };
   if (typeof token === "string" && !passOk(row, cookie)) return { status: 401 };
   // LTI packages only take answers from a verified launch (their token is visible in the launch page).
@@ -250,7 +250,7 @@ export async function recordAnswers(token: string | { packageId: string; session
     const latencyMs = typeof x.latencyMs === "number" && Number.isFinite(x.latencyMs) && x.latencyMs >= 0 ? Math.min(Math.round(x.latencyMs), 86_400_000) : null;
     answers.push({ questionId, blockId: id(x.blockId) ?? null, lessonId: id(x.lessonId) ?? null, source: x.source, correct: x.correct, prompt: text(x.prompt), response: text(x.response), confidence, latencyMs });
   }
-  const row = await prisma.livePackage.findUnique({ where: typeof token === "object" ? { id: token.packageId } : { tokenHash: sha(token) }, select: { id: true, version: true, revokedAt: true, expiresAt: true, standard: true, passwordHash: true } });
+  const row = await prisma.livePackage.findUnique({ where: typeof token === "object" ? { id: token.packageId } : { tokenHash: sha256(token) }, select: { id: true, version: true, revokedAt: true, expiresAt: true, standard: true, passwordHash: true } });
   if (!row || row.revokedAt || (row.expiresAt && row.expiresAt < new Date())) return { status: 404 };
   if (typeof token === "string" && !passOk(row, cookie)) return { status: 401 };
   if (row.standard === "lti" && typeof token !== "object") return { status: 404 };
@@ -295,7 +295,7 @@ export async function liveStats(packageIds: string[]): Promise<Map<string, LiveS
 const esc = (s: string) => s.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** The package's whole front end: fetch the course, then the player; a plain message if the server can't be reached. */
-export function shimHtml(course: Course, standard: LmsStandard, token: string) {
+function shimHtml(course: Course, standard: LmsStandard, token: string) {
   const config = JSON.stringify({ standard, activityId: activityIri(course), live: true, events: liveEventsUrl(token) }).replace(/</g, "\\u003c");
   const src = JSON.stringify(liveCourseUrl(token));
   const host = JSON.stringify(new URL(PUBLIC_URL).host);

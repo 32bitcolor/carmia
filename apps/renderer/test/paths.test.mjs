@@ -14,7 +14,7 @@ for (const [m, u, b, want, type] of [
   ["GET", "/users/delete", "", false], ["POST", "/api/search", '{"q":"ada"}', false], ["POST", "/graphql", '{"query":"query Users { users { id } }"}', false],
   ["POST", "/graphql", '{"query":"\\n  mutation Kill { kill }"}', true], ["POST", "/graphql", '[{"query":"query A {a}"},{"query":"mutation B {b}"}]', true],
   ["DELETE", "/users/1", "", true], ["PATCH", "/users/1", "", true], ["POST", "/users/1/suspend", "", true], ["POST", "/api/updateUser", "", true], ["POST", "/settings", "", false], ["POST", "/settings", "name=x", true, "application/x-www-form-urlencoded"],
-]) check(changesSomething(m, `https://app.example.com${u}`, b, type) === want, `${m} ${u} ${b.slice(0, 40)} ${want ? "changes something" : "only reads"}`);
+].map((r) => /** @type {[string, string, string, boolean, string?]} */ (r))) check(changesSomething(m, `https://app.example.com${u}`, b, type) === want, `${m} ${u} ${b.slice(0, 40)} ${want ? "changes something" : "only reads"}`);
 
 /* An app: a list whose rows have a menu; the menu opens a dialog; and buttons that do things. */
 const writes = [];

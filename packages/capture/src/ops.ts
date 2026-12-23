@@ -58,8 +58,6 @@ export type CaptureOp =
   /** Typewriter animation of the element's text when shown; delay in s (0–60). null removes. */
   | { op: "ANIMATE_TEXT"; id: string; delay: number | null };
 
-export type CaptureOpKind = CaptureOp["op"];
-
 /** Result of applying ops to a capture's HTML. */
 export interface ApplyResult {
   html: string;

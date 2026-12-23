@@ -39,11 +39,11 @@ export async function uploadStoryline(file: File): Promise<{ src: string; name: 
 /* ------------------------------------------------------------ uploads with progress */
 
 /** One request's worth (Cloudflare caps bodies at 100 MB): bigger files go in chunks. */
-export const DIRECT_MAX = 95 * 1024 * 1024;
+const DIRECT_MAX = 95 * 1024 * 1024;
 type Sent = Record<string, unknown> & { error?: string; received?: number };
 
 /** Send a body with XHR, reporting progress (fetch can't report upload progress). Rejects with the JSON error; a 409 resolves. */
-export function sendWithProgress(method: string, url: string, body: Blob | null, onProgress: (p: number) => void, type = "application/octet-stream", signal?: AbortSignal): Promise<Sent> {
+function sendWithProgress(method: string, url: string, body: Blob | null, onProgress: (p: number) => void, type = "application/octet-stream", signal?: AbortSignal): Promise<Sent> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(canceled());
     const x = new XMLHttpRequest();

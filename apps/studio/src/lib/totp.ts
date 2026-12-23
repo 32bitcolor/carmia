@@ -3,7 +3,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 /** Authenticator-app codes (RFC 6238): SHA-1, six digits, 30-second steps, which every app supports. */
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-export const STEP_SECONDS = 30;
+const STEP_SECONDS = 30;
 
 export function toBase32(bytes: Uint8Array): string {
   let out = "";

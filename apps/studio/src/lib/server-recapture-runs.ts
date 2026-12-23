@@ -11,7 +11,7 @@ import { prisma, rootPrisma } from "./db";
 import { withOrg } from "./org-context";
 
 export type ItemState = "waiting" | "changed" | "unchanged" | "failed" | "skipped";
-export interface RunItem {
+interface RunItem {
   id: string;
   name: string;
   position: number;
@@ -29,8 +29,8 @@ export interface RunItem {
 const BEAT_MS = 15_000;
 const STALE_MS = 4 * 60_000; // longer than one screen may take
 const DAY = 86_400_000;
-export const SCHEDULES = { off: null, weekly: 7 * DAY, monthly: 30 * DAY } as const;
-export type RunSchedule = keyof typeof SCHEDULES;
+const SCHEDULES = { off: null, weekly: 7 * DAY, monthly: 30 * DAY } as const;
+type RunSchedule = keyof typeof SCHEDULES;
 export const isRunSchedule = (s: string): s is RunSchedule => s in SCHEDULES;
 
 export class RunError extends Error {}

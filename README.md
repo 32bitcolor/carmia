@@ -12,7 +12,7 @@
 
 **Try it:** the demo course [*Meetings that matter*](https://web.carmia.io/demo/tour/) · **Docs:** [the help center](https://web.carmia.io/help) (also built into every installation at `/help`) · **Install:** [one command](#install)
 
-> **Status: v2.0.0, open source.** Renamed from CourseForge in v2.0.0; existing installs, exports and LMS links keep working. Every feature in the plan is built and in production use, including single sign-on, SCIM provisioning and MCP gateways (set up and tested with JumpCloud). The code is public under MIT and AGPL-3.0 (see [Repository](#repository)). Issues and pull requests are welcome.
+> **Status: open source and in production use** ([releases](https://github.com/32bitcolor/carmia/releases)), including single sign-on, SCIM provisioning and MCP gateways (set up and tested with JumpCloud). Installs, exports and LMS links from when it was called CourseForge keep working. The code is public under MIT and AGPL-3.0 (see [Repository](#repository)). Issues and pull requests are welcome.
 
 ---
 

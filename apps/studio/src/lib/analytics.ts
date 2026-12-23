@@ -11,7 +11,7 @@ import { liveStats } from "./live-packages";
  * their LMS, so they aren't here.
  */
 
-export type Delivery = {
+type Delivery = {
   id: string;
   courseId: string;
   courseTitle: string;

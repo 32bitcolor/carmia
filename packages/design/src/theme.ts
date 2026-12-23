@@ -82,7 +82,7 @@ const SEMANTIC_HUES = { success: 150, danger: 25, warning: 70, info: 245 } as co
 
 const HEX6 = /^#[0-9a-f]{6}$/i;
 /** Prefix marking an accent color (not a background) in the list courseBackgrounds returns. */
-export const ACCENT_PREFIX = "accent:";
+const ACCENT_PREFIX = "accent:";
 
 /**
  * The custom colors a course uses, for resolveTheme: block backgrounds (block style `background`,

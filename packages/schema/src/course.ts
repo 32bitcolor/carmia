@@ -4,7 +4,7 @@ import { Block } from "./blocks.ts";
 import { HexColor, Id, Media, PlainText, RichText } from "./primitives.ts";
 import { QuestionBank, QuizSettings } from "./questions.ts";
 
-export const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 1;
 
 export const MotionPersonality = z.enum(["calm", "crisp", "playful", "cinematic"]);
 export type MotionPersonality = z.infer<typeof MotionPersonality>;

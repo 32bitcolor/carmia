@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import type { SessionUser } from "./auth";
 import { requireCourse } from "./access";
 import { audit } from "./audit";
@@ -7,6 +7,8 @@ import { prisma } from "./db";
 import { activeOrgId } from "./org-context";
 import { emailConfigured, mailer } from "./notify";
 import { decrypt, encrypt, reviewUrl } from "./reviews";
+import { sha256 } from "./hash";
+import { escapeAttr } from "./escape";
 
 /**
  * Review requests (Review 360's "Request review"): invite people to a review link by email, with a message
@@ -15,21 +17,19 @@ import { decrypt, encrypt, reviewUrl } from "./reviews";
  * Reviewers are reminded the day before the due date, and the course owner hears once if it passes.
  */
 
-const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 const EMAIL = /^[^\s@<>()",;]+@[^\s@<>()",;]+\.[^\s@<>()",;]+$/;
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
-export type RequestStatus = "invited" | "opened" | "done" | "overdue";
+type RequestStatus = "invited" | "opened" | "done" | "overdue";
 
 /** Split "a@x.com, b@y.com\nc@z.com" into unique, valid addresses (and the ones that aren't). */
-export function parseEmails(input: string | string[]) {
+function parseEmails(input: string | string[]) {
   const all = (Array.isArray(input) ? input : input.split(/[\s,;]+/)).map((e) => e.trim().toLowerCase()).filter(Boolean);
   const valid = [...new Set(all.filter((e) => EMAIL.test(e) && e.length <= 200))];
   return { valid, invalid: all.filter((e) => !EMAIL.test(e) || e.length > 200) };
 }
 
 /** "2026-12-20" → the end of that day (UTC), when the review is due. */
-export function dueFromDate(date?: string | null) {
+function dueFromDate(date?: string | null) {
   if (!date) return null;
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (!m) throw new Error("Choose a due date (YYYY-MM-DD).");
@@ -55,11 +55,11 @@ async function mailInvite(kind: "invite" | "reminder", to: string, v: { from: st
     subject,
     text: `${lines.join("\n")}${v.message ? `\n\n${v.message}` : ""}\n\nOpen the review: ${v.url}\nNo account needed: enter your name, then click the comment pin on any part of the course.\n\n— ${v.org} (Carmia)`,
     html: `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.5;color:#1c1d22;max-width:560px">
-<p style="font-size:17px;font-weight:600;margin:0 0 8px">${esc(subject)}</p>
-${lines.map((l) => `<p style="margin:0 0 8px">${esc(l)}</p>`).join("")}
-${v.message ? `<blockquote style="margin:12px 0 16px;padding:8px 12px;border-left:3px solid #c9ccd6;white-space:pre-wrap">${esc(v.message)}</blockquote>` : ""}
-<p style="margin:16px 0 8px"><a href="${esc(v.url)}" style="display:inline-block;background:#1f4fd8;color:#fff;text-decoration:none;padding:9px 16px;border-radius:8px;font-weight:600">Open the review</a></p>
-<p style="font-size:12.5px;color:#5c5f6a;margin:0">No account needed: enter your name, then click the comment pin on any part of the course. · ${esc(v.org)}</p></div>`,
+<p style="font-size:17px;font-weight:600;margin:0 0 8px">${escapeAttr(subject)}</p>
+${lines.map((l) => `<p style="margin:0 0 8px">${escapeAttr(l)}</p>`).join("")}
+${v.message ? `<blockquote style="margin:12px 0 16px;padding:8px 12px;border-left:3px solid #c9ccd6;white-space:pre-wrap">${escapeAttr(v.message)}</blockquote>` : ""}
+<p style="margin:16px 0 8px"><a href="${escapeAttr(v.url)}" style="display:inline-block;background:#1f4fd8;color:#fff;text-decoration:none;padding:9px 16px;border-radius:8px;font-weight:600">Open the review</a></p>
+<p style="font-size:12.5px;color:#5c5f6a;margin:0">No account needed: enter your name, then click the comment pin on any part of the course. · ${escapeAttr(v.org)}</p></div>`,
   });
 }
 
@@ -90,7 +90,7 @@ export async function requestReview(user: SessionUser, linkId: string, input: { 
   for (const email of valid) {
     const token = randomBytes(18).toString("base64url");
     await prisma.reviewRequest.deleteMany({ where: { reviewLinkId: linkId, email } });
-    const row = await prisma.reviewRequest.create({ data: { reviewLinkId: linkId, email, message, dueAt, tokenHash: sha(token), tokenEnc: encrypt(token), createdById: user.id } });
+    const row = await prisma.reviewRequest.create({ data: { reviewLinkId: linkId, email, message, dueAt, tokenHash: sha256(token), tokenEnc: encrypt(token), createdById: user.id } });
     const url = inviteUrl(linkToken, token);
     let emailed = false;
     let error: string | undefined;
@@ -142,7 +142,7 @@ export async function cancelReviewRequest(user: SessionUser, requestId: string) 
 /** The request behind an invite token on this link, if it's real. */
 export async function requestByInvite(linkId: string, invite?: string | null) {
   if (!invite || invite.length > 64) return null;
-  const r = await prisma.reviewRequest.findUnique({ where: { tokenHash: sha(invite) } });
+  const r = await prisma.reviewRequest.findUnique({ where: { tokenHash: sha256(invite) } });
   return r && r.reviewLinkId === linkId ? r : null;
 }
 

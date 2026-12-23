@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_LANGUAGES, upsertEntries, glossaryFromCsv, glossaryMismatches, glossaryToCsv, normalizeEntries, parseCsv, termIn, termsIn, usesTerm } from "./glossary-terms";
+import { MAX_LANGUAGES, upsertEntries, glossaryFromCsv, glossaryMismatches, glossaryToCsv, normalizeEntries, parseCsv, termIn, termsIn } from "./glossary-terms";
 
 describe("glossary CSV", () => {
   it("reads the template layout: source column, language columns, do not translate, note", () => {
@@ -39,8 +39,8 @@ describe("using a glossary", () => {
     { term: "Acme", translations: { fr: "Acmé" } },
   ]);
   it("finds whole terms in rich text, longest first", () => {
-    expect(usesTerm("<p>Please <strong>sign in</strong> now.</p>", "sign in")).toBe(true);
-    expect(usesTerm("<p>signing in</p>", "sign in")).toBe(false);
+    expect(termsIn("<p>Please <strong>sign in</strong> now.</p>", entries).map((e) => e.term)).toEqual(["sign in"]);
+    expect(termsIn("<p>signing in</p>", entries)).toEqual([]);
     expect(termsIn("Open Acme Cloud to sign in.", entries).map((e) => e.term)).toEqual(["Acme Cloud", "sign in"]);
     expect(termsIn("Acme and Acme Cloud", entries).map((e) => e.term)).toEqual(["Acme Cloud", "Acme"]);
   });

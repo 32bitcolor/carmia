@@ -55,7 +55,7 @@ const REDUCED: Variants = {
   visible: { opacity: 1, transition: { duration: 0.15, ease: "linear" } },
 };
 
-export function entranceVariants(name: EntranceName, t: MotionTokens, reduced: boolean): Variants {
+function entranceVariants(name: EntranceName, t: MotionTokens, reduced: boolean): Variants {
   if (name === "none") return { hidden: {}, visible: {} };
   if (reduced) return REDUCED;
   const d = t.distance;
@@ -89,7 +89,7 @@ export function entranceVariants(name: EntranceName, t: MotionTokens, reduced: b
   }
 }
 
-export function childVariants(t: MotionTokens, reduced: boolean): Variants {
+function childVariants(t: MotionTokens, reduced: boolean): Variants {
   if (reduced) return REDUCED;
   return {
     hidden: { opacity: 0, y: Math.round(t.distance * 0.6) },

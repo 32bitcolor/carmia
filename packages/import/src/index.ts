@@ -24,15 +24,12 @@ export { cleanHtml, convertRise, extractRiseData, type RiseData } from "./rise.t
 export * from "./types.ts";
 export { checkZip, isJunk, listZip, mightBeBundle, safeEntryName, splitBundle, unpackZip, ZIP_LIMITS, type Bundle, type BundleFile, type ZipEntry } from "./zip.ts";
 
-export interface ImportFileOptions {
+interface ImportFileOptions {
   /** PowerPoint: include speaker notes. */
   notes?: boolean;
   /** PowerPoint: import as a Training Deck (one slide per slide, speaker notes as notes). */
   deck?: boolean;
 }
-
-/** File extensions the importer accepts (for file pickers). */
-export const IMPORT_EXTENSIONS = [".md", ".markdown", ".txt", ".html", ".htm", ".docx", ".pptx", ".pdf", ".zip"] as const;
 
 const ext = (name: string) => name.split(".").pop()?.toLowerCase() ?? "";
 const starts = (d: Uint8Array, ...bytes: number[]) => bytes.every((b, i) => d[i] === b);

@@ -23,8 +23,8 @@ export const KINDS = {
 
 /** Extensions accepted per kind (MIME types for audio and documents vary wildly between browsers). */
 export const AUDIO_EXT = ["mp3", "m4a", "aac", "ogg", "oga", "wav", "weba"] as const;
-export const DOC_EXT = ["pdf", "docx", "xlsx", "pptx", "doc", "xls", "ppt", "odt", "ods", "odp", "csv", "txt", "md", "zip", "rtf", "key", "pages", "numbers"] as const;
-export type AssetKind = keyof typeof KINDS;
+const DOC_EXT = ["pdf", "docx", "xlsx", "pptx", "doc", "xls", "ppt", "odt", "ods", "odp", "csv", "txt", "md", "zip", "rtf", "key", "pages", "numbers"] as const;
+type AssetKind = keyof typeof KINDS;
 
 /**
  * Video and audio too big for one request (Cloudflare caps bodies at 100 MB) arrive as a chunked upload

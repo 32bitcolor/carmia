@@ -10,7 +10,7 @@ import { uploadInParts } from "./upload";
  * server for each file's stage while anything is in progress, and keeps announcements for screen readers.
  */
 
-export interface ImportState {
+interface ImportState {
   batches: BatchView[];
   /** Upload progress the browser knows before the server does (0–1 per job). */
   local: Record<string, number>;
@@ -120,7 +120,7 @@ export const setOwned = (owned: string | null) => set({ owned });
 
 /* ------------------------------------------------------------ starting */
 
-export interface StartOptions {
+interface StartOptions {
   folderId?: string | null;
   brandKitId?: string | null;
   notes?: boolean;

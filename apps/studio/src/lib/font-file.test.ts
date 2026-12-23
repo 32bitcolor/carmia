@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { cleanFamilyName, fontFormat, fontInfo, FontError, woffToSfnt, weightName } from "./font-file";
+import { cleanFamilyName, fontFormat, fontInfo, FontError, woffToSfnt } from "./font-file";
 
 /* A tiny, hand-built sfnt with just the tables the reader looks at. */
 const be16 = (n: number) => [(n >> 8) & 255, n & 255];
@@ -133,11 +133,6 @@ describe("font files", () => {
     expect(fontInfo(f).family).toBe("EvilFont");
     expect(cleanFamilyName('Acme"; } body{color:red} /*')).toBe("Acme bodycolorred");
     expect(cleanFamilyName("  Brand   Sans  ")).toBe("Brand Sans");
-  });
-
-  it("names weights", () => {
-    expect(weightName(600)).toBe("SemiBold");
-    expect(weightName(450)).toBe("Regular");
   });
 
   const lato = "/usr/share/fonts/lato-fonts/Lato-SemiboldItalic.ttf";

@@ -22,7 +22,7 @@ import { getHtml, putHtml } from "./web-captures";
 type Who = { id: string };
 
 /** A recapture waiting on a capture (WebCapture.recapture). */
-export interface PendingRecapture {
+interface PendingRecapture {
   /** The version it was made against: keeping it needs the capture still there. */
   base: number;
   /** The new screen as taken, and with the edits carried over. */

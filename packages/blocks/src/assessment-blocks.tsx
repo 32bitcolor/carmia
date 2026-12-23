@@ -10,9 +10,6 @@ import { choiceList, numericRange, correctAnswer, describeAnswer, feedbackFor, i
 
 type KC = BlockOf<"knowledge-check">;
 
-/** Kept for callers of the Phase 1 API. */
-export const gradeKnowledgeCheck = (block: KC, selected: ReadonlySet<string>) => gradeQuestion(block.content, [...selected]);
-
 export function KnowledgeCheckBlock({ block }: BlockProps<KC>) {
   const { banks } = useRuntime();
   const t = useT();

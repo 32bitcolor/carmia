@@ -16,7 +16,7 @@ import { prisma } from "./db";
  */
 
 // turbopackIgnore: a runtime path; without it the build traces the whole repo into the image.
-export const SOURCE_DIR = process.env.SOURCE_DIR ?? join(/* turbopackIgnore: true */ process.cwd(), "data", "sources");
+const SOURCE_DIR = process.env.SOURCE_DIR ?? join(/* turbopackIgnore: true */ process.cwd(), "data", "sources");
 export const SOURCE_MAX = 95 * 1024 * 1024; // the Cloudflare request cap, as for videos
 const TEXT_MAX = 1_000_000; // characters kept per file
 const PER_COURSE = 50;

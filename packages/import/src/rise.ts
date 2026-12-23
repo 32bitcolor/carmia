@@ -1,7 +1,7 @@
 /**
  * Rise 360 import (Phase-0 spike). Reads the course JSON that Rise embeds in
  * every web/SCORM/xAPI export and converts it to a Carmia document,
- * reporting anything it couldn't convert. See docs/spikes/rise-import.md.
+ * reporting anything it couldn't convert. See docs/history/rise-import-spike.md.
  *
  * This reads the user's own exported content for migration (interoperability);
  * it uses no Articulate code.
@@ -215,7 +215,7 @@ function backgroundFor(settings: RiseBlock["settings"]): { surface: string; back
   return { surface: "page", background: `#${full}` };
 }
 
-export interface ConvertOptions {
+interface ConvertOptions {
   /** Prefix for asset paths (Rise exports keep media under `assets/`). */
   assetBase?: string;
 }

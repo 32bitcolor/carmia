@@ -45,7 +45,7 @@ function icon(name: keyof typeof ICON) {
 
 const mac = /Mac/i.test(navigator.platform);
 /** The capture shortcut shown on the bar: Chrome's, as set at chrome://extensions/shortcuts (setCaptureKey). */
-export let CAPTURE_KEY = mac ? "Option+Shift+C" : "Alt+Shift+C";
+let CAPTURE_KEY = mac ? "Option+Shift+C" : "Alt+Shift+C";
 export const setCaptureKey = (k: string) => void (CAPTURE_KEY = k);
 
 interface Notice {
@@ -61,7 +61,7 @@ interface Notice {
   ttl?: number;
 }
 
-export interface BarDeps {
+interface BarDeps {
   send: <R>(m: SessionMessage | { type: "finish" }) => Promise<R>;
   /** The Capture button (content.ts captures in the session's mode). */
   capture: () => void;

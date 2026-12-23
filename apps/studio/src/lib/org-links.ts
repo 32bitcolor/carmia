@@ -1,25 +1,24 @@
 import "server-only";
-import { createHash } from "node:crypto";
 import { rootPrisma } from "./db";
 import { withOrg } from "./org-context";
+import { sha256 } from "./hash";
 
 /**
  * Public links (review links, share links, live packages, file reviews, join codes) are unique across the install,
  * so the link itself names its organization: no subdomain needed. Their routes and pages run inside that
  * organization (docs/research/hosted-orgs-plan.md §5). The visitor's own session, if any, plays no part.
  */
-export type LinkKind = "review" | "live" | "file-review" | "join";
+type LinkKind = "review" | "live" | "file-review" | "join";
 
-const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 /** Matches no organization: a link that doesn't exist (or whose organization is suspended) finds nothing, and the route says so its usual way. */
 export const NO_ORG = "-";
 
 const active = { org: { status: "ACTIVE" as const } };
 
 /** The organization a public link belongs to, or null. */
-export async function orgOfLink(kind: LinkKind, token: string): Promise<string | null> {
+async function orgOfLink(kind: LinkKind, token: string): Promise<string | null> {
   if (!token || token.length > 200) return null;
-  const where = { tokenHash: sha(token), ...active };
+  const where = { tokenHash: sha256(token), ...active };
   const row =
     kind === "review"
       ? await rootPrisma.reviewLink.findFirst({ where, select: { orgId: true } })
@@ -44,11 +43,6 @@ export function linkRoute<P extends Record<string, string>, R extends Response |
     const params = await ctx.params;
     return (await inLinkOrg(kind, params[param] ?? "", () => handler(req, { params: Promise.resolve(params) }))) as Response;
   };
-}
-
-/** The organization a live package belongs to, by id (LTI launches and player calls that carry the package id). */
-export async function orgOfPackage(packageId: string): Promise<string | null> {
-  return (await rootPrisma.livePackage.findFirst({ where: { id: packageId, ...active }, select: { orgId: true } }))?.orgId ?? null;
 }
 
 /** The organization a course belongs to (deep links switch to it; signed export links run in it). */

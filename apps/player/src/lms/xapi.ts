@@ -6,7 +6,7 @@ import type { AnswerEvent, LmsAdapter } from "./tracker.ts";
 import { contentLanguage, langMap, xapiTag } from "./lang.ts";
 
 export type Statement = Record<string, unknown>;
-export const VERBS = {
+const VERBS = {
   initialized: "http://adlnet.gov/expapi/verbs/initialized",
   completed: "http://adlnet.gov/expapi/verbs/completed",
   passed: "http://adlnet.gov/expapi/verbs/passed",
@@ -168,7 +168,7 @@ function numericXapiPattern(e: AnswerEvent): string {
   return lo === hi ? String(lo) : `${+lo.toFixed(6)}[:]${+hi.toFixed(6)}`;
 }
 
-export const CONFIDENCE_EXTENSION = "https://courseforge.dev/xapi/extensions/confidence";
+const CONFIDENCE_EXTENSION = "https://courseforge.dev/xapi/extensions/confidence";
 
 /** The result of an answered statement: success only for scored kinds, plus the learner's confidence (1–3) if asked. */
 export function answerResult(e: AnswerEvent) {
@@ -181,7 +181,7 @@ export function answerResult(e: AnswerEvent) {
 }
 
 /** xAPI response strings use the item ids themselves. */
-export function xapiResponse(e: AnswerEvent, a: AnswerEvent["answer"]): string {
+function xapiResponse(e: AnswerEvent, a: AnswerEvent["answer"]): string {
   if (e.kind === "fill-in" || e.kind === "reflection") return String(a).trim();
   if (e.kind === "numeric" || e.kind === "likert") return String(a);
   if (e.kind === "matching") return Object.entries(a as Record<string, string>).map(([s, t]) => `${s}[.]${t}`).join("[,]");

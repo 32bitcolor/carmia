@@ -7,4 +7,3 @@ export const PATCHES = [
   { id: "webgl", label: "Keep WebGL canvas pixels (preserveDrawingBuffer)" },
 ] as const;
 export type PatchId = (typeof PATCHES)[number]["id"];
-export const patchFile = (id: string) => `patches/${id}.js`;

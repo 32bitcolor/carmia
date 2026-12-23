@@ -23,7 +23,7 @@ export interface LostEdit {
   element: string;
 }
 
-export interface ReanchorResult {
+interface ReanchorResult {
   /** The edits, now on the new capture's ids, in their order (lost ones left out). */
   ops: CaptureOp[];
   lost: LostEdit[];
@@ -179,7 +179,7 @@ function score(a: Print, b: Print): number {
 }
 
 /** Find each old element (by data-cf id) in the new document. Ids not found are left out of the map. */
-export function matchElements(oldDoc: Document, newDoc: Document, ids: string[]): Record<string, string> {
+function matchElements(oldDoc: Document, newDoc: Document, ids: string[]): Record<string, string> {
   const o = prints(oldDoc);
   const n = prints(newDoc);
   type Cand = { id: string; to: string; s: number };

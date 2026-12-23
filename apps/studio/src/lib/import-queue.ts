@@ -22,7 +22,7 @@ import { BULK_LIMITS, fileProblem, nextSlot, recovery, type BatchView, type JobS
  * dismissed, so a failed file can be retried without uploading it again.
  */
 
-export const IMPORT_DIR = process.env.IMPORT_DIR ?? join(/* turbopackIgnore: true */ process.cwd(), "data", "imports");
+const IMPORT_DIR = process.env.IMPORT_DIR ?? join(/* turbopackIgnore: true */ process.cwd(), "data", "imports");
 /** Jobs imported at the same time. */
 const CONCURRENCY = Math.max(1, Number(process.env.IMPORT_CONCURRENCY) || 3);
 /** A running job touches its row this often; one untouched for STALE_RUN is orphaned (its server died). */
@@ -259,7 +259,7 @@ export async function dismissBatch(user: Pick<SessionUser, "id">, batchId: strin
 /* ------------------------------------------------------------ the worker */
 
 /** Start queued jobs up to the concurrency limit. Safe to call any time, from any process (jobs are claimed atomically). */
-export async function kick(): Promise<void> {
+async function kick(): Promise<void> {
   if (state.kicking) return;
   state.kicking = true;
   try {

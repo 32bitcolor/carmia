@@ -115,7 +115,7 @@ export const COLOR_PRESETS = [
   { id: "slate", name: "Slate", hex: "#475569" },
 ] as const;
 
-export interface FontPairing {
+interface FontPairing {
   id: string;
   name: string;
   /** What it suits, in a few words. */

@@ -3,14 +3,14 @@ import { collapseScales, inferColors, normalizeColor, type ColorCandidate } from
 import { bundledFamily, readableFamily } from "./fonts.ts";
 import { BrandKit, type BrandFont } from "./kit.ts";
 
-export interface RemoteFace {
+interface RemoteFace {
   family: string;
   url: string;
   weight: string;
   style: "normal" | "italic";
 }
 
-export interface FontCandidate {
+interface FontCandidate {
   family: string;
   role?: "heading" | "body";
   weight?: number;
@@ -29,7 +29,7 @@ export interface LogoCandidate {
   score: number;
 }
 
-export type DraftSource = "url" | "tokens" | "css" | "skill" | "manual";
+type DraftSource = "url" | "tokens" | "css" | "skill" | "manual";
 
 /** What an importer saw, before roles are decided. Importers only add evidence. */
 export interface Draft {

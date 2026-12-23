@@ -4,7 +4,7 @@ import { ROLES, type Role } from "./access-rules";
 import { prisma } from "./db";
 
 /** Group names per role, as an owner set them in Admin → Single sign-on (case-insensitive). */
-export type RoleGroups = { OWNER?: string[]; EDITOR?: string[]; VIEWER?: string[] };
+type RoleGroups = { OWNER?: string[]; EDITOR?: string[]; VIEWER?: string[] };
 
 const RANK = ROLES;
 

@@ -268,7 +268,7 @@ export const LessonIdContext = createContext<string | undefined>(undefined);
 
 /* ------------------------------------------------------------------ editing */
 
-export type FieldPath = (string | number)[];
+type FieldPath = (string | number)[];
 
 /**
  * Supplied by the studio to turn the renderer into an editor. The player never
@@ -350,7 +350,7 @@ const ALLOWED: Record<string, string[]> = {
   UL: [], OL: [], LI: [], A: ["href"],
 };
 
-export interface TextRefs {
+interface TextRefs {
   terms?: ReadonlySet<string>;
   footnotes?: FootnoteNumbers | null;
   /** The accessible name of footnote n (translated). */

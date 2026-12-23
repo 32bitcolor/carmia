@@ -58,7 +58,7 @@ export interface EditKit {
 }
 
 /** What the editor takes from a brand kit: its colors, and its body font if its files may be embedded. */
-export function editKit(row: KitRow): EditKit {
+function editKit(row: KitRow): EditKit {
   const b = row.kit.typography.body;
   const own = OWN_FONTS[b.family];
   const faces = b.license === "unknown" ? [] : usedFaces(b.faces, [b.family]).filter((f) => f.style === "normal" && /^\/assets\/[a-z0-9]+\.(woff2|woff|ttf|otf)$/.test(f.src) && /^\d{3}( \d{3})?$/.test(f.weight));
@@ -107,7 +107,7 @@ export async function flatten(baseKey: string, m: Markup): Promise<{ data: Buffe
   return { data: out, width: w, height: h };
 }
 
-export interface SavedEdit {
+interface SavedEdit {
   key: string;
   src: string;
   name: string;

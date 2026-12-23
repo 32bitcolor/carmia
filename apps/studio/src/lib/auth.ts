@@ -11,13 +11,14 @@ import { rootPrisma } from "./db";
 import { setRequestOrgResolver } from "./org-context";
 import { orgSettingsFor } from "./org";
 import { SECURE } from "./public-url";
+import { sessionKey } from "./session-secret";
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 const COOKIE = "cf_session";
 
-function key(name: "SESSION_SECRET" | "COLLAB_SECRET") {
-  const v = process.env[name] ?? "";
-  if (v.length < 32) throw new Error(`${name} must be set (32+ chars)`);
+function collabKey() {
+  const v = process.env.COLLAB_SECRET ?? "";
+  if (v.length < 32) throw new Error("COLLAB_SECRET must be set (32+ chars)");
   return new TextEncoder().encode(v);
 }
 
@@ -107,7 +108,7 @@ export async function startSession(userId: string, opts: { orgId?: string | null
       expiresAt: new Date(Date.now() + days * 86_400_000),
     },
   });
-  const token = await new SignJWT({ sid: session.id }).setProtectedHeader({ alg: "HS256" }).setSubject(userId).setIssuedAt().setExpirationTime(`${days * 86_400}s`).sign(key("SESSION_SECRET"));
+  const token = await new SignJWT({ sid: session.id }).setProtectedHeader({ alg: "HS256" }).setSubject(userId).setIssuedAt().setExpirationTime(`${days * 86_400}s`).sign(sessionKey());
   (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: "lax", secure: SECURE, path: "/", maxAge: days * 86_400 });
   await rootPrisma.user.update({ where: { id: userId }, data: { lastActiveAt: new Date() } });
   return orgId;
@@ -186,7 +187,7 @@ const sessionState = cache(async (): Promise<{ user: SessionUser; mustSetUp: boo
   }
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, key("SESSION_SECRET"));
+    const { payload } = await jwtVerify(token, sessionKey());
     if (typeof payload.sid !== "string") return null;
     const s = await rootPrisma.session.findUnique({ where: { id: payload.sid }, include: { user: { select: { id: true, email: true, name: true, disabledAt: true, mustChangePassword: true } } } });
     if (!s || s.revokedAt || s.expiresAt < new Date() || s.user.disabledAt || s.userId !== payload.sub) return null;
@@ -281,5 +282,5 @@ export async function mintCollabToken(user: Pick<SessionUser, "id" | "role" | "n
     .setAudience("collab")
     .setIssuedAt()
     .setExpirationTime("10m")
-    .sign(key("COLLAB_SECRET"));
+    .sign(collabKey());
 }

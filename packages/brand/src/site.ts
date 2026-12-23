@@ -27,10 +27,10 @@ export interface SiteFacts {
 const FRAMEWORK_NOISE = /^--wp-(admin|block|bound|editor)|^--wp--preset--color--(black|white|cyan-bluish-gray|pale-pink|vivid-red|luminous-vivid-orange|luminous-vivid-amber|light-green-cyan|vivid-green-cyan|pale-cyan-blue|vivid-cyan-blue|vivid-purple)$|^--tw-|^--chakra-colors-(gray|red|orange|yellow|green|teal|blue|cyan|purple|pink|whiteAlpha|blackAlpha)/;
 
 /** Font CDNs whose licenses forbid self-hosting the files. */
-export const NO_SELF_HOST = /(^|\.)(typekit\.net|typekit\.com|fonts\.adobe\.com|fonts\.net|fast\.fonts\.net|cloud\.typography\.com|typography\.com|myfonts\.net)$/;
+const NO_SELF_HOST = /(^|\.)(typekit\.net|typekit\.com|fonts\.adobe\.com|fonts\.net|fast\.fonts\.net|cloud\.typography\.com|typography\.com|myfonts\.net)$/;
 
 /** "Acme | Ship faster" → "Acme" (the shortest brand-looking part). */
-export function siteNameFrom(f: Pick<SiteFacts, "title" | "siteName" | "url">): string {
+function siteNameFrom(f: Pick<SiteFacts, "title" | "siteName" | "url">): string {
   if (f.siteName && f.siteName.length <= 40) return f.siteName.trim();
   const parts = f.title.split(/\s+[|–—·:\\/-]\s+/).map((s) => s.trim()).filter(Boolean);
   const host = new URL(f.url).hostname.replace(/^www\./, "").split(".")[0]!;

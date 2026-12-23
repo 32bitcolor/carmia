@@ -7,17 +7,17 @@
  * The words that mark a duty are English; figures, times, emails and phone numbers are found in any language.
  */
 
-export type StatementKind = "prohibition" | "duty" | "deadline" | "contact" | "limit" | "exception" | "consequence";
-export type Coverage = "covered" | "partly" | "missing";
+type StatementKind = "prohibition" | "duty" | "deadline" | "contact" | "limit" | "exception" | "consequence";
+type Coverage = "covered" | "partly" | "missing";
 
-export interface CoursePiece {
+interface CoursePiece {
   lessonId: string;
   lessonTitle: string;
   blockId?: string;
   text: string;
 }
 
-export interface CoverageItem {
+interface CoverageItem {
   /** The statement, as the source puts it (with the line it hangs from, for a list item). */
   statement: string;
   kinds: StatementKind[];
@@ -30,7 +30,7 @@ export interface CoverageItem {
   closest?: { lessonId: string; lessonTitle: string; blockId?: string; text: string };
 }
 
-export interface CoverageReport {
+interface CoverageReport {
   total: number;
   covered: number;
   partly: number;

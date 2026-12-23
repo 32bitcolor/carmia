@@ -10,7 +10,7 @@ export type QuestionKind = z.infer<typeof QuestionKind>;
 const only = (...kinds: QuestionKind[]) => ({ showWhen: { kind: kinds } });
 
 /** Kinds with no right answer: they collect a response and never count towards a score. */
-export const UNSCORED_KINDS: readonly QuestionKind[] = ["likert", "reflection"];
+const UNSCORED_KINDS: readonly QuestionKind[] = ["likert", "reflection"];
 export const isScoredKind = (k: QuestionKind) => !UNSCORED_KINDS.includes(k);
 
 /**
