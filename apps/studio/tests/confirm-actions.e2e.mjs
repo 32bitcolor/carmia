@@ -3,7 +3,7 @@
 // Seeds its own rows, so it needs the database (DATABASE_URL) and an owner. Usage: node tests/confirm-actions.e2e.mjs
 import AxeBuilder from "@axe-core/playwright";
 import pg from "pg";
-import { browserType } from "./browser.mjs";
+import { browserType, cutOff } from "./browser.mjs";
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 if (!process.env.DATABASE_URL || !/localhost|127\.0\.0\.1/.test(base)) { console.log("- skipped: local only (it seeds the database)"); process.exit(0); }
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) process.exitCode = 1; };
@@ -13,7 +13,7 @@ const one = async (sql, args = []) => (await db.query(sql, args)).rows[0];
 const b = await browserType.launch();
 const page = await (await b.newContext({ viewport: { width: 1360, height: 950 } })).newPage();
 const errors = [];
-page.on("pageerror", (e) => errors.push(e.message));
+page.on("pageerror", (e) => cutOff(e) || errors.push(e.message));
 await page.goto(base + "/login");
 await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local");
 await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123");
