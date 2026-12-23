@@ -41,6 +41,13 @@ describe("validateCourse", () => {
 
 describe("questions and quizzes", () => {
   const base = (extra: object) => Course.parse({ id: "c", title: "T", description: "<p>d</p>", lessons: [{ id: "l1", title: "L", blocks: [{ id: "t", type: "text", content: { heading: "H", body: "<p>x</p>" } }] }], ...extra });
+  it("points out phrases in another alphabet that aren't marked, once a block", () => {
+    const found = (body: string, locale = "en") => validateCourse(Course.parse({ id: "c", title: "T", locale, lessons: [{ id: "l1", title: "L", blocks: [{ id: "t", type: "text", content: { body } }] }] })).issues.filter((i) => i.code === "phrase-language");
+    expect(found("<p>Say Здравствуйте, or 你好.</p>")).toMatchObject([{ lessonId: "l1", blockId: "t", severity: "suggestion", message: expect.stringContaining("Здравствуйте") }]);
+    expect(found('<p>Say <span lang="ru">Здравствуйте, <strong>друзья</strong></span>.</p>')).toEqual([]);
+    expect(found("<p>The angle π, déjà vu, naïve, Σ and Ω.</p>")).toEqual([]);
+    expect(found("<p>Здравствуйте</p>", "ru")).toEqual([]);
+  });
   it("points out a time limit learners can't extend, and only that", () => {
     const codes = (quiz: object) => validateCourse(base({ lessons: [{ id: "q", title: "Exam", type: "quiz", quiz }] })).issues.map((i) => i.code);
     expect(codes({ timeLimit: 20, moreTime: false })).toContain("quiz-strict-time");

@@ -1,7 +1,7 @@
 import goldenJson from "../../../examples/golden/the-art-of-feedback.json";
 import { describe, expect, it } from "vitest";
 import { Course } from "./course.ts";
-import { formatMessage, makeT, textDirection } from "./labels.ts";
+import { formatMessage, makeT, phraseLanguage, textDirection } from "./labels.ts";
 import { LABEL_KEYS } from "./labels-all.ts";
 import { applyText, extractText } from "./translate.ts";
 import { buildXliff, parseXliff } from "./xliff.ts";
@@ -94,5 +94,21 @@ describe("the language picker's labels", () => {
     expect(fr.labels?.chooseLanguage).toBe("Choisissez votre langue");
     expect(fr.labels?.startCourse).toBe("Commencer");
     expect(back.untranslated).toContain("labels.languageProgressDiffers");
+  });
+});
+
+describe("a phrase in another language", () => {
+  it("keeps real language tags, tidied, and nothing else", () => {
+    expect(["fr", "FR-ca", " zh-hans ", "gsw"].map(phraseLanguage)).toEqual(["fr", "fr-CA", "zh-Hans", "gsw"]);
+    expect(["", null, undefined, "x", "french!", "en_US", '"><script>', "a".repeat(60)].map(phraseLanguage)).toEqual(Array(8).fill(null));
+  });
+  it("goes to a translator as a code they can move, and comes back exact", () => {
+    const body = '<p>A sense of <span lang="fr">déjà <em>vu</em></span>.</p>';
+    const c = Course.parse({ id: "c", title: "T", lessons: [{ id: "l", title: "L", blocks: [{ id: "b", type: "text", content: { body } }] }] });
+    const unit = extractText(c, { labels: false }).find((u) => u.text === body)!;
+    const xml = buildXliff([unit], { srcLang: "en", trgLang: "de", title: "T", original: "c", targets: new Map([[unit.id, body.replace("A sense of ", "Ein ")]]) });
+    // The tag sits in the original data; the text itself only has codes.
+    expect(xml.match(/<(source|target)[^>]*>[\s\S]*?<\/\1>/g)!.join("")).not.toContain("span");
+    expect(parseXliff(xml, () => "rich").targets.get(unit.id)).toBe(body.replace("A sense of ", "Ein "));
   });
 });

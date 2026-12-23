@@ -4,7 +4,7 @@
  * studio get the same answers.
  */
 export * from "./coverage";
-import { analyzeCanvas, analyzeScenario, STORYLINE_SRC, type Block, type Course, type Media, type Question } from "@carmia/schema";
+import { analyzeCanvas, analyzeScenario, extractText, STORYLINE_SRC, type Block, type Course, type Media, type Question } from "@carmia/schema";
 
 type QuestionLike = Pick<Question, "kind" | "question" | "choices" | "answers" | "pairs" | "sequence" | "feedback"> & Partial<Pick<Question, "regions" | "image" | "numeric" | "scale">>;
 
@@ -50,6 +50,10 @@ function questionIssues(q: QuestionLike, what: string, add: (severity: Severity,
   if (mode === "any" ? !any : mode === "choice" ? q.choices.every((c) => !c.feedback) : !q.feedback.correct && !q.feedback.incorrect && q.choices.every((c) => !c.feedback))
     add("suggestion", "kc-feedback", mode === "choice" ? `${what} shows feedback by choice, but no answer has any. Add feedback to its answers.` : mode === "any" ? `${what} shows one message for any response, but it's empty. Write it.` : `Add feedback to ${what.toLowerCase()} so learners understand why an answer is right or wrong.`);
 }
+
+/** Languages not written in the Latin alphabet, so a Latin or mixed phrase in them says nothing. */
+const OTHER_ALPHABET = new Set(["ar", "he", "fa", "ur", "ps", "yi", "ug", "ckb", "sd", "ru", "uk", "be", "bg", "mk", "sr", "kk", "ky", "mn", "tg", "zh", "ja", "ko", "th", "lo", "my", "km", "hi", "mr", "ne", "bn", "pa", "gu", "ta", "te", "kn", "ml", "si", "ka", "hy", "am", "el", "bo", "dv"]);
+const FOREIGN = /[\p{Script=Cyrillic}\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Thai}\p{Script=Devanagari}](?:[\p{Script=Cyrillic}\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Thai}\p{Script=Devanagari}\p{M}\s]*[\p{L}\p{M}])/u;
 
 type Severity = "error" | "warning" | "suggestion";
 export interface Issue {
@@ -126,6 +130,21 @@ export function validateCourse(course: Course): Report {
       add("warning", "tracking-storyline-gone", "The Storyline block chosen to decide the course result was deleted: the first Storyline block decides it now. Check Export for an LMS.", sls[0]);
   }
   if (!course.description || !plain(course.description)) add("suggestion", "course-description", "Add a course description; it appears on the cover and helps learners decide to start.");
+
+  // A phrase in another alphabet that nobody marked: a screen reader spells it out or skips it (WCAG 3.1.2). Only
+  // where the course's own alphabet is Latin, and only other alphabets, so there are no false alarms. (Greek letters
+  // are left out: they're usually symbols.)
+  if (!OTHER_ALPHABET.has((course.locale ?? "en").toLowerCase().split("-")[0]!)) {
+    const told = new Set<string>();
+    for (const u of extractText(course, { labels: false })) {
+      const found = u.kind === "rich" && FOREIGN.exec(u.text.replace(/<span lang=[^>]*>[\s\S]*?<\/span>/g, " ").replace(/<[^>]*>/g, " "))?.[0];
+      const [, lessonId, blockId] = /^lessons\[([^\]]+)\](?:\.blocks\[([^\]]+)\])?/.exec(u.id) ?? [];
+      const key = `${lessonId}/${blockId}`;
+      if (!found || told.has(key)) continue;
+      told.add(key);
+      add("suggestion", "phrase-language", `“${found.trim().slice(0, 40)}” is in another language. Select it and choose Language in the formatting toolbar, so screen readers say it properly.`, { ...(lessonId && { lessonId }), ...(blockId && { blockId }) });
+    }
+  }
 
   const titles = new Map<string, number>();
   for (const lesson of course.lessons) {

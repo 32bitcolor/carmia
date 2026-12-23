@@ -5,8 +5,10 @@ import { Placeholder } from "@tiptap/extensions";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
-import { ArrowLeft, BookA, Bold, Highlighter, Italic, Link as LinkIcon, List, ListOrdered, SquareArrowRight, Underline } from "lucide-react";
+import { ArrowLeft, BookA, Bold, Highlighter, Italic, Languages, Link as LinkIcon, List, ListOrdered, SquareArrowRight, Underline } from "lucide-react";
 import { memo, useEffect, useRef, useState } from "react";
+import { withoutPastedLanguages } from "@/lib/pasted-languages";
+import { LanguagePanel, PhraseLanguage } from "./phrase-language";
 import { useRichRefs, type RichRefs } from "./rich-refs";
 
 /**
@@ -20,7 +22,7 @@ export function RichField({ html, onChange, className, placeholder, compact, lab
   // Set once the author has been in this field: until then, updates are only the editor normalizing its input.
   const touched = useRef(false);
   const refs = useRichRefs();
-  const [panel, setPanel] = useState<null | "term" | "note" | "lesson">(null);
+  const [panel, setPanel] = useState<Panel>(null);
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -37,10 +39,11 @@ export function RichField({ html, onChange, className, placeholder, compact, lab
         link: { openOnClick: false, autolink: true, HTMLAttributes: { target: null, rel: null }, isAllowedUri: (url, ctx) => /^#(term|fn|lesson):[\w-]+$/.test(url) || ctx.defaultValidate(url) },
       }),
       Highlight,
+      PhraseLanguage,
       Placeholder.configure({ placeholder: placeholder ?? "Write something…" }),
     ],
     content: html,
-    editorProps: { attributes: { class: `cf-rich-edit ${compact ? "cf-rich-edit--compact" : ""}`, role: "textbox", "aria-multiline": "true", "aria-label": label ?? placeholder ?? "Rich text" } },
+    editorProps: { transformPastedHTML: withoutPastedLanguages, attributes: { class: `cf-rich-edit ${compact ? "cf-rich-edit--compact" : ""}`, role: "textbox", "aria-multiline": "true", "aria-label": label ?? placeholder ?? "Rich text" } },
     onFocus: () => {
       touched.current = true;
     },
@@ -72,7 +75,10 @@ export function RichField({ html, onChange, className, placeholder, compact, lab
   );
 }
 
-type Ed = NonNullable<ReturnType<typeof useEditor>>;
+/** What the toolbar has open under it. */
+type Panel = null | "term" | "note" | "lesson" | "language";
+
+export type Ed = NonNullable<ReturnType<typeof useEditor>>;
 const btn = (active: boolean) =>
   `grid size-8 place-items-center rounded-md transition focus-visible:outline-2 focus-visible:outline-accent ${active ? "bg-accent/12 text-accent" : "text-ink-2 hover:bg-black/[0.05] hover:text-ink"}`;
 
@@ -80,7 +86,7 @@ const btn = (active: boolean) =>
  * The selection toolbar's buttons. Memoized, and the active states come from useEditorState: typing
  * doesn't rebuild the toolbar (hidden while typing anyway), only a change in what's active does.
  */
-const FormatToolbar = memo(function FormatToolbar({ editor, refs, panel, setPanel }: { editor: Ed; refs: RichRefs | null; panel: null | "term" | "note" | "lesson"; setPanel: (p: null | "term" | "note" | "lesson") => void }) {
+const FormatToolbar = memo(function FormatToolbar({ editor, refs, panel, setPanel }: { editor: Ed; refs: RichRefs | null; panel: Panel; setPanel: (p: Panel) => void }) {
   const on = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -91,6 +97,7 @@ const FormatToolbar = memo(function FormatToolbar({ editor, refs, panel, setPane
       link: e.isActive("link"),
       term: isRef(e, "term"),
       lesson: isRef(e, "lesson"),
+      language: e.isActive("phraseLanguage"),
       bulletList: e.isActive("bulletList"),
       orderedList: e.isActive("orderedList"),
     }),
@@ -121,6 +128,9 @@ const FormatToolbar = memo(function FormatToolbar({ editor, refs, panel, setPane
           }}
         >
           <LinkIcon size={15} />
+        </button>
+        <button type="button" aria-label="Language" title="Language of this phrase" aria-expanded={panel === "language"} className={btn(on.language)} onClick={() => setPanel(panel === "language" ? null : "language")}>
+          <Languages size={15} />
         </button>
         {refs && (
           <>
@@ -155,7 +165,8 @@ const FormatToolbar = memo(function FormatToolbar({ editor, refs, panel, setPane
           <ListOrdered size={15} />
         </button>
         {panel === "lesson" && refs && <LessonLinkPanel editor={editor} lessons={refs.lessons} onDone={() => setPanel(null)} />}
-        {panel && panel !== "lesson" && refs && <RefPanel kind={panel} editor={editor} refs={refs} onDone={() => setPanel(null)} />}
+        {panel === "language" && <LanguagePanel editor={editor} onDone={() => setPanel(null)} />}
+        {(panel === "term" || panel === "note") && refs && <RefPanel kind={panel} editor={editor} refs={refs} onDone={() => setPanel(null)} />}
     </>
   );
 });

@@ -1,0 +1,65 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { settled } from "./steady.ts";
+
+/** Marking a phrase as being in another language, from the formatting toolbar: choose, change by typing a code, remove. */
+async function signIn(page: Page) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/login");
+  await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local");
+  await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123");
+  await page.click("button:has-text('Sign in')");
+  await page.waitForURL("/");
+}
+
+test("an author marks a phrase's language", async ({ page }) => {
+  await signIn(page);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "New course" }).click();
+  await page.fill("#title", `Phrases ${Date.now().toString(36)}`);
+  await page.locator("label:has(input[name=template][value=blank])").click();
+  await page.click("button:has-text('Create course')");
+  await page.waitForURL(/\/courses\//);
+  const id = page.url().split("/courses/")[1]!.split("?")[0]!;
+  await page.waitForSelector(".ed-block");
+  await page.waitForLoadState("networkidle");
+  const body = async () => JSON.stringify(await (await page.request.get(`/api/courses/${id}/export?format=json`)).json());
+
+  const field = page.locator(".ed-block .cf-rich-edit").first();
+  await field.click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.type("We wish you bon appetit");
+  // Select the last two words with the keyboard, no faster than a person can: keys within the same
+  // millisecond arrive before the browser has drawn the text.
+  await page.waitForTimeout(150);
+  for (let i = 0; i < "bon appetit".length; i++) await page.keyboard.press("Shift+ArrowLeft", { delay: 15 });
+  await page.getByRole("button", { name: "Language", exact: true }).click();
+  const panel = page.getByRole("group", { name: "Language of the phrase" });
+  await expect(panel.getByRole("searchbox", { name: "Language of “bon appetit”" })).toBeFocused();
+  const axe = await settled(() => new AxeBuilder({ page }).include('[aria-label="Language of the phrase"]').withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+  await page.keyboard.type("fr");
+  await page.keyboard.press("Enter");
+  await expect(panel).toHaveCount(0);
+  await expect(field.locator('span[lang="fr"]')).toHaveText("bon appetit");
+  await expect.poll(body).toContain('We wish you <span lang=\\"fr\\">bon appetit</span>');
+
+  // A regional variety, by its code.
+  await page.getByRole("button", { name: "Language", exact: true }).click();
+  await expect(panel.getByText("Marked as French")).toBeVisible();
+  await panel.getByRole("searchbox", { name: "Change the language" }).fill("fr-ca");
+  await panel.getByRole("button", { name: /Canadian French/ }).click();
+  await expect.poll(body).toContain('<span lang=\\"fr-CA\\">bon appetit</span>');
+
+  // Escape leaves it as it is; Remove takes it off; typing after the phrase isn't in it.
+  await page.getByRole("button", { name: "Language", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await page.keyboard.press("End");
+  await page.keyboard.type("!");
+  await expect.poll(body).toContain('bon appetit</span>!');
+  await field.locator("span[lang]").dblclick();
+  await page.getByRole("button", { name: "Language", exact: true }).click();
+  await panel.getByRole("button", { name: "Remove" }).click();
+  await expect.poll(body).toContain("We wish you bon appetit!");
+});

@@ -23,6 +23,7 @@ Pick blocks for what learners need to *do*, not for variety. A good lesson alter
 - **Image**, **gallery**, **video** and other media blocks have **Corners** (theme, square or rounded) in **Style**, and an image can link to a web page or a lesson.
 - **Audio**, **video** and **interactive video** have **Prevent skipping**: learners can't jump past the furthest point they've reached. Uploaded videos also resume where the learner left off.
 - Any rich text can link to a lesson: select the words, then **Link to lesson** in the formatting toolbar.
+- **A word or phrase in another language:** select it, then **Language** in the formatting toolbar, and choose the language. Screen readers then say it properly, and Arabic or Hebrew reads in the right direction. Skip names and words your language has adopted. The check points out phrases in another alphabet that aren't marked.
 
 ## Tips
 

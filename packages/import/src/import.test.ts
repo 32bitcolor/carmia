@@ -263,3 +263,12 @@ describe("Rise", () => {
     await expect(importFile("x.zip", zipSync({ "a.bin": new Uint8Array([1]) }))).rejects.toThrow(/no Rise course, Markdown or HTML/);
   });
 });
+
+describe("a phrase in another language", () => {
+  it("keeps its language, and drops the English that Word puts on everything", async () => {
+    const html = '<h1>T</h1><p><span lang="EN-GB">She said </span><span lang="FR">bon appétit</span><span lang="en-US">, then left.</span></p>';
+    const r = await importFile("a.html", strToU8(html));
+    expect(JSON.stringify(r)).toContain('She said <span lang=\\"fr\\">bon appétit</span>, then left.');
+    expect(JSON.stringify(r)).not.toMatch(/lang=\\"en/i);
+  });
+});

@@ -5,7 +5,7 @@ export const Id = z.string().min(1).max(64).describe("Stable unique id (any stri
 /**
  * Rich text is a restricted HTML subset so that humans, Tiptap and LLMs can all
  * read and write it. Allowed: p, br, strong, em, u, s, a[href], code, mark, sub,
- * sup, ul, ol, li. Anything else is stripped by the player's sanitizer.
+ * sup, ul, ol, li, and span[lang] for a phrase in another language. Anything else is stripped by the player's sanitizer.
  */
 // Marker checks (they always pass) identify text fields to translation tools, and,
 // unlike metadata, they survive .describe(), .default() and other clones.
@@ -17,7 +17,7 @@ export const RichText = z
   .refine(RICH_TEXT_MARK)
   // "x-cf-rich" survives a field's own .describe(), so the editor still knows it's rich text.
   .meta({ "x-cf-rich": true })
-  .describe("Restricted HTML: p, br, strong, em, u, s, a[href], code, mark, sub, sup, ul, ol, li. Link a glossary term with <a href=\"#term:ID\">word</a> and a footnote with <a href=\"#fn:ID\">*</a> (ids from the course glossary / footnotes). Link to a lesson with <a href=\"#lesson:LESSON_ID\">text</a> (or #lesson:LESSON_ID/BLOCK_ID for one block)");
+  .describe("Restricted HTML: p, br, strong, em, u, s, a[href], code, mark, sub, sup, ul, ol, li. Mark a word or phrase that isn't in the course's language with <span lang=\"fr\">déjà vu</span> (its BCP 47 code), so screen readers say it properly; not names, or words English has adopted. Link a glossary term with <a href=\"#term:ID\">word</a> and a footnote with <a href=\"#fn:ID\">*</a> (ids from the course glossary / footnotes). Link to a lesson with <a href=\"#lesson:LESSON_ID\">text</a> (or #lesson:LESSON_ID/BLOCK_ID for one block)");
 
 export const PlainText = z.string().refine(PLAIN_TEXT_MARK).describe("Plain text, no markup");
 

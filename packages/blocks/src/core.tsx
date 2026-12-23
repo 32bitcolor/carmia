@@ -1,7 +1,7 @@
 import type { Block, BlockStyle, ColumnWidth, Course, QuestionBank, QuestionKind } from "@carmia/schema";
 import type { Answer } from "./questions.ts";
 import { BLOCK_CATALOG } from "@carmia/schema/catalog";
-import { makeT, textDirection, type Labels, type T } from "@carmia/schema/labels";
+import { makeT, phraseLanguage, textDirection, type Labels, type T } from "@carmia/schema/labels";
 import { Reveal, type EntranceName, type StaggerName } from "@carmia/motion";
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ElementType, type ReactNode } from "react";
 
@@ -347,7 +347,7 @@ export function Txt({ value, field, as: As = "span", className, placeholder }: {
 
 const ALLOWED: Record<string, string[]> = {
   P: [], BR: [], STRONG: [], B: [], EM: [], I: [], U: [], S: [], CODE: [], MARK: [], SUB: [], SUP: [],
-  UL: [], OL: [], LI: [], A: ["href"],
+  UL: [], OL: [], LI: [], A: ["href"], SPAN: ["lang"],
 };
 
 interface TextRefs {
@@ -376,6 +376,13 @@ export function sanitize(html: string, refs?: TextRefs): string {
         continue;
       }
       for (const attr of Array.from(child.attributes)) if (!allowed.includes(attr.name)) child.removeAttribute(attr.name);
+      // A phrase in another language. Its direction goes with it, so an Arabic phrase reads right in an English line.
+      if (child.tagName === "SPAN") {
+        const lang = phraseLanguage(child.getAttribute("lang"));
+        if (!lang) child.replaceWith(...Array.from(child.childNodes));
+        else (child.setAttribute("lang", lang), child.setAttribute("dir", textDirection(lang)));
+        continue;
+      }
       if (child.tagName === "A") {
         const href = child.getAttribute("href") ?? "";
         const term = /^#term:(.+)$/.exec(href)?.[1];

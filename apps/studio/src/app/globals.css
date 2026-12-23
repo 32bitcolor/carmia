@@ -40,6 +40,8 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 }
 
 /* Glossary and footnote references while editing. */
+/* A phrase in another language (only while editing: learners see plain text). */
+.cf-rich-edit span[lang] { background: color-mix(in oklab, var(--cf-accent, #3355ff) 9%, transparent); box-shadow: 0 1.5px 0 0 color-mix(in oklab, var(--cf-accent, #3355ff) 60%, transparent); unicode-bidi: isolate; }
 .cf-rich-edit a[href^="#term:"] { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1.5px; text-underline-offset: 0.22em; text-decoration-color: var(--cf-accent, #3355ff); }
 .cf-rich-edit a[href^="#fn:"] { font-size: 0.72em; vertical-align: super; line-height: 0; font-weight: 700; text-decoration: none; }
 

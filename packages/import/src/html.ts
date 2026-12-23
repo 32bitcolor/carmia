@@ -13,7 +13,7 @@
  *     knowledge check.
  */
 import type { BlockInput, CourseInput } from "@carmia/schema";
-import { CODE_LANGUAGES } from "@carmia/schema";
+import { CODE_LANGUAGES, phraseLanguage } from "@carmia/schema";
 import type { ChildNode, Element } from "domhandler";
 import { parseDocument } from "htmlparser2";
 import { makeIds, Report, titleFromFile } from "./types.ts";
@@ -70,7 +70,8 @@ const safeHref = (h: string) => (/^(https?:|mailto:|#)/i.test(h.trim()) ? h.trim
 
 /**
  * Inline content as Carmia rich text (strong, em, u, s, a, code, mark,
- * sub, sup, br). Anything else is unwrapped; images are reported.
+ * sub, sup, br, and span[lang] for a phrase in another language). Anything else is unwrapped; images are
+ * reported. Word tags every run with a language, so only one that isn't English (what imports start as) counts.
  */
 export function inline(nodes: ChildNode[], r: Report): string {
   let out = "";
@@ -88,12 +89,16 @@ export function inline(nodes: ChildNode[], r: Report): string {
         const inner = inline(n.children, r);
         out += inner.trim() ? `<${INLINE[n.name]}>${inner}</${INLINE[n.name]}>` : inner;
       } else if (n.name === "ul" || n.name === "ol") out += list(n, r);
-      else out += inline(n.children, r);
+      else {
+        const inner = inline(n.children, r);
+        const lang = n.name === "span" ? phraseLanguage(n.attribs.lang) : null;
+        out += lang && !/^en(-|$)/.test(lang) && inner.trim() ? `<span lang="${lang}">${inner}</span>` : inner;
+      }
     }
   }
   return out;
 }
-const trimInline = (s: string) => s.replace(/(?:\s|<br>)+(<\/(?:strong|em|u|s|mark|code|sub|sup|a)>)/g, "$1").replace(/^(\s|<br>)+|(\s|<br>)+$/g, "");
+const trimInline = (s: string) => s.replace(/(?:\s|<br>)+(<\/(?:strong|em|u|s|mark|code|sub|sup|a|span)>)/g, "$1").replace(/^(\s|<br>)+|(\s|<br>)+$/g, "");
 
 function list(n: Element, r: Report): string {
   const items = n.children.filter((c): c is Element => isEl(c) && c.name === "li");

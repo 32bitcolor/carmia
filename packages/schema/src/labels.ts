@@ -129,6 +129,20 @@ export function textDirection(locale: string | undefined): "rtl" | "ltr" {
   return RTL.has(l.split("-")[0]!) || /-(arab|hebr|thaa|syrc)\b/.test(l) ? "rtl" : "ltr";
 }
 
+/**
+ * The language of a phrase inside rich text (<span lang="fr">), as a clean BCP 47 tag, or null when it isn't one.
+ * Screen readers switch voice on it, and browsers pick quotes, hyphens and fonts by it (WCAG 3.1.2).
+ */
+export function phraseLanguage(raw: string | null | undefined): string | null {
+  const s = raw?.trim();
+  if (!s || s.length > 35 || !/^[a-z]{2,3}(-|$)/i.test(s)) return null;
+  try {
+    return Intl.getCanonicalLocales(s)[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 const plurals = new Map<string, Intl.PluralRules>();
 function pluralRule(locale: string) {
   let r = plurals.get(locale);
