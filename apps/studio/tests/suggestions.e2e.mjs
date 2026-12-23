@@ -63,6 +63,11 @@ try {
   /* ------------------------------------------------------- the reviewer */
   const rctx = await browser.newContext({ viewport: { width: 1500, height: 950 } });
   const rev = await rctx.newPage();
+  // A slow machine: the page's short timers fire late, once the reviewer is already typing. It mustn't take the cursor.
+  await rev.addInitScript(() => {
+    const later = window.setTimeout.bind(window);
+    window.setTimeout = (fn, ms, ...rest) => later(fn, ms === 50 ? 900 : ms, ...rest);
+  });
   await rev.goto(link.url);
   await rev.fill("#r-name", "Rita Relectrice");
   await rev.click("button:has-text('Start reviewing')");
@@ -73,6 +78,9 @@ try {
   await block.getByRole("button", { name: /Comment on this block|Commenter/ }).click();
   await rev.getByRole("button", { name: "Suggest new wording" }).click();
   const box = rev.getByLabel("Suggested text");
+  await box.focus();
+  await rev.waitForTimeout(1000);
+  check(await box.evaluate((el) => el === document.activeElement), "the cursor stays where the reviewer put it");
   check((await box.inputValue()) === "Bonjour et bienvenue.\nCommençons.", "the suggestion box starts from the block's text, one line per paragraph");
   await box.fill("Bonjour, et bienvenue !\nCommençons.");
   await rev.getByLabel("Why (optional)").fill("Plus naturel.");

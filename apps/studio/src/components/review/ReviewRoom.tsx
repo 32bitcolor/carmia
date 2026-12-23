@@ -163,8 +163,13 @@ export function ReviewRoom({ token, title, course, reviewer, commentsOff = false
         setTarget({ blockId: e.data.blockId, lessonId: e.data.lessonId });
         setSheet(true);
         // The click was inside the course's frame: Firefox leaves the keyboard there unless this window takes it back
-        // first, and what the reviewer types goes nowhere.
-        setTimeout(() => (window.focus(), box.current?.focus()), 50);
+        // first, and what the reviewer types goes nowhere. Not if they've already moved on to something in the panel.
+        setTimeout(() => {
+          const at = document.activeElement;
+          if (at && at !== document.body && at.tagName !== "IFRAME") return;
+          window.focus();
+          box.current?.focus();
+        }, 50);
       }
     };
     window.addEventListener("message", on);
