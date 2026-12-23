@@ -81,7 +81,7 @@ Upload `carmia-capture-<version>.zip`. The manifest's version must be higher tha
 | `webNavigation` | Detects when the captured tab or one of its frames navigates, so the capture code is added to the new page during a session. |
 | `declarativeNetRequestWithHostAccess` | During a capture session only (session rules, removed when it ends): lets frames inside the captured tab load so they appear in the capture, and sends the captured site's address as Referer when the extension copies that site's images, as the page itself does. |
 | `offscreen` | Copies page files that the service worker can't read itself (blob: URLs) while saving a capture. |
-| `pageCapture` (optional) | Asked for only when the user turns on verbose logging in Advanced settings: saves the page as MHTML into a debug bundle that's downloaded to the user's computer. |
+| `pageCapture` (optional) | Asked for only when the user turns on "Save a debug bundle" (Settings, Help): saves the page as MHTML into a debug bundle that's downloaded to the user's computer. |
 | Host permissions (`https://web.carmia.io/*`, optional `<all_urls>`) | The extension talks to the user's Carmia server, and captures the sites the user chooses. It asks for each site at the moment the user starts capturing it; nothing is granted at install beyond the default Carmia address. |
 
 **Remote code:** No, I am not using remote code. (All code is in the package; nothing is loaded or evaluated from elsewhere.)

@@ -1,9 +1,12 @@
-import { clearLog, errorText, readLog, tellLog } from "./activity-log";
+import { errorText, tellLog } from "./activity-log";
 import { asUser, SignedOutError } from "./api";
-import type { CaptureMode, Connection, Session, Settings } from "./protocol";
-import { mountAdvanced } from "./settings-ui";
+import type { CaptureMode, Connection, Session } from "./protocol";
+import { menuItems, menuKeys } from "./menu";
+import { openSettings, type SettingsSection } from "./open-settings";
+import { getSettings } from "./settings";
 import { offLimits } from "./siteAccess";
-import { checkForUpdate, compareVersions, currentVersion, DEFAULT_SERVER, storeInstall, type UpdateInfo } from "./update";
+import { currentVersion, DEFAULT_SERVER } from "./update";
+import { showUpdate } from "./update-ui";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const get = async <T>(key: string) => (await chrome.storage.local.get(key))[key] as T | undefined;
@@ -22,11 +25,12 @@ async function call<T>(conn: Connection, path: string, init: RequestInit = {}): 
   return body as T;
 }
 
-type View = "connect" | "signed-out" | "ready" | "running" | "settings" | "help";
+type View = "connect" | "signed-out" | "ready" | "running";
 let view: View = "connect";
 function show(id: View) {
-  if (id !== "settings" && id !== "help") view = id;
-  for (const s of ["connect", "signed-out", "ready", "running", "settings", "help"]) $(s).hidden = s !== id;
+  view = id;
+  for (const s of ["connect", "signed-out", "ready", "running"]) $(s).hidden = s !== id;
+  void account();
 }
 
 /** The capture shortcut, as set at chrome://extensions/shortcuts (Alt+Shift+C unless changed; read in main()). */
@@ -41,9 +45,17 @@ const MODE_HELP = (): Record<string, string> => ({
 const modeHelp = () => ($("mode-help").textContent = MODE_HELP()[document.querySelector<HTMLInputElement>('input[name="mode"]:checked')?.value ?? "click"] ?? "");
 document.querySelectorAll<HTMLInputElement>('input[name="mode"]').forEach((r) => r.addEventListener("change", modeHelp));
 modeHelp();
+/** The way to capture chosen in Settings. */
+async function defaultMode() {
+  const mode = (await getSettings()).defaultMode ?? "click";
+  const box = document.querySelector<HTMLInputElement>(`input[name="mode"][value="${mode}"]`);
+  if (box) box.checked = true;
+  modeHelp();
+}
 
 async function ready(conn: Connection) {
   show("ready");
+  await defaultMode();
   $("who").textContent = conn.user ? `${conn.user.name} · ${conn.user.org} · ${new URL(conn.server).host}` : new URL(conn.server).host;
   const sel = $<HTMLSelectElement>("collection");
   sel.replaceChildren();
@@ -227,24 +239,41 @@ $<HTMLFormElement>("start").addEventListener("submit", async (e) => {
   }
 });
 
-// Settings (General; the Advanced slot is filled by the capture-fidelity settings).
-async function loadSettings() {
-  const st = ((await chrome.storage.local.get("settings")).settings as Settings | undefined) ?? {};
-  for (const k of ["hideHotkeyHints", "hideInfoHints"] as const) {
-    const box = $<HTMLInputElement>(k);
-    box.checked = !!st[k];
-    box.onchange = async () => {
-      const cur = ((await chrome.storage.local.get("settings")).settings as Settings | undefined) ?? {};
-      await chrome.storage.local.set({ settings: { ...cur, [k]: box.checked } });
-    };
-  }
+/* ------------------------------------------------------------------ the menu */
+
+const menu = $("menu"), menuButton = $("menu-button");
+function toggleMenu(open: boolean, focus = true) {
+  menu.hidden = !open;
+  document.body.classList.toggle("menu-open", open);
+  menuButton.setAttribute("aria-expanded", String(open));
+  if (focus) (open ? menuItems(menu)[0] : menuButton)?.focus();
 }
-$("open-settings").addEventListener("click", () => {
-  if (!$("settings").hidden) return show(view);
-  void loadSettings();
-  show("settings");
+menuButton.addEventListener("click", () => toggleMenu(!!menu.hidden));
+menuButton.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowDown") e.preventDefault(), toggleMenu(true);
 });
-$("close-settings").addEventListener("click", () => show(view));
+menuKeys(menu, () => toggleMenu(false));
+document.addEventListener("pointerdown", (e) => !menu.hidden && !menu.contains(e.target as Node) && !menuButton.contains(e.target as Node) && toggleMenu(false, false));
+
+/** Whose Carmia this is, and what the menu can do about it. (Not while capturing: disconnecting would end the session.) */
+async function account() {
+  const conn = await get<Connection>("connection");
+  $("menu-who").hidden = !conn?.user;
+  $("menu-name").textContent = conn?.user?.name ?? "";
+  $("menu-org").textContent = conn?.user ? `${conn.user.org} · ${new URL(conn.server).host}` : "";
+  $("open-carmia").hidden = !conn;
+  $("disconnect").hidden = $("menu-sep").hidden = !conn || view === "running";
+}
+const goTo = (id: string, section: SettingsSection) => $(id).addEventListener("click", () => void openSettings(section).then(() => window.close()));
+goTo("open-settings", "capturing");
+goTo("open-shortcuts", "shortcuts");
+goTo("open-help", "help");
+$("open-carmia").addEventListener("click", async () => {
+  const conn = await get<Connection>("connection");
+  if (conn) await chrome.tabs.create({ url: `${conn.server}/captures` });
+  window.close();
+});
+
 $("end-session").addEventListener("click", async () => {
   await chrome.runtime.sendMessage({ type: "cancel" }).catch(() => {});
   void main();
@@ -254,95 +283,29 @@ $("disconnect").addEventListener("click", async () => {
   await chrome.storage.local.remove(["connection", "session"]);
   // Otherwise the next time the popup opens it would connect again by itself.
   await chrome.storage.local.set({ disconnected: true });
-  void main();
+  toggleMenu(false);
+  await main();
 });
 
 // The shortcut people actually have (they can change it at chrome://extensions/shortcuts).
 void chrome.commands.getAll().then((all) => {
   KEY = all.find((c) => c.name === "capture")?.shortcut ?? "";
-  document.querySelectorAll(".cf-key").forEach((el) => (el.textContent = KEY || "no shortcut"));
+  $("menu-key").textContent = KEY;
   if (document.querySelector('input[name="mode"]:checked')) modeHelp();
 });
-// Updates: your Carmia offers the newest version; Download, unzip over the folder, then Reload.
-function showUpdate(info: UpdateInfo | null, busy: boolean) {
-  const newer = !!info && compareVersions(info.latest, currentVersion()) > 0;
-  $("update").hidden = !newer;
-  if (!newer) return false;
-  $("update-latest").textContent = info.latest;
-  $("update-current").textContent = currentVersion();
-  $("update-download").onclick = () => void chrome.tabs.create({ url: info.download, active: false });
-  $<HTMLButtonElement>("update-reload").disabled = busy;
-  $("update-busy").hidden = !busy;
-  return true;
-}
-$("update-reload").addEventListener("click", () => chrome.runtime.reload());
-async function updates(force = false) {
-  const busy = !!(await get<Session>("session"));
-  const info = await checkForUpdate(force);
-  const newer = showUpdate(info, busy);
-  if (force) {
-    const out = $("check-result");
-    out.hidden = false;
-    out.textContent = newer ? `Version ${info!.latest} is available.` : info ? "You have the latest version." : "Couldn't reach your Carmia to check.";
-  }
-}
-$("version").textContent = currentVersion();
-if (storeInstall()) {
-  // Chrome Web Store installs update themselves.
-  $("check-update").hidden = true;
-  $("version").textContent = `${currentVersion()} (updates automatically)`;
-}
-$("check-update").addEventListener("click", () => void updates(true));
 void get<string>("justUpdated").then((v) => {
   if (v !== currentVersion()) return;
   $("updated").hidden = false;
   $("updated").textContent = `Updated to ${v}.`;
   void chrome.storage.local.remove("justUpdated");
 });
-void updates();
+void showUpdate();
 
-/* ------------------------------------------------------------------ Get help: the activity log */
-
-const includeSites = () => $<HTMLInputElement>("log-sites").checked;
-async function openHelp() {
-  show("help");
-  $("log-done").textContent = "";
-  $("log-text").textContent = await readLog({ sites: includeSites() });
-  $("help-title").focus();
-}
-$("open-help").addEventListener("click", () => void openHelp());
-$("close-help").addEventListener("click", () => show(view));
-$("log-sites").addEventListener("change", async () => void ($("log-text").textContent = await readLog({ sites: includeSites() })));
-$("log-download").addEventListener("click", async () => {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([await readLog({ sites: includeSites() })], { type: "text/plain" }));
-  a.download = `carmia-capture-log-${new Date().toISOString().slice(0, 10)}.txt`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-  $("log-done").textContent = `Saved to your downloads as ${a.download}.`;
-});
-$("log-copy").addEventListener("click", async () => {
-  const ok = await navigator.clipboard.writeText(await readLog({ sites: includeSites() })).then(() => true, () => false);
-  $("log-done").textContent = ok ? "Copied." : "Couldn't copy. Download it instead.";
-});
-$("log-clear").addEventListener("click", async () => {
-  await clearLog();
-  $("log-text").textContent = await readLog({ sites: includeSites() });
-  $("log-done").textContent = "The log is empty now.";
-});
-// The report starts with the questions we'd ask anyway. Nothing from the log is filled in: people add that themselves.
-$<HTMLAnchorElement>("report").href = `https://github.com/32bitcolor/carmia/issues/new?${new URLSearchParams({
-  title: "Carmia Capture: ",
-  body: `**What were you trying to do?**\n\n\n**What happened instead?**\n\n\n**The log**\nDrag the downloaded log file here, or paste it. This page is public: check that the log holds nothing you want to keep private.\n\n\nCarmia Capture ${currentVersion()}\n`,
-})}`;
 // An error in the popup offers help right there.
 for (const id of ["connect-err", "start-err", "running-err"]) {
   const err = $(id), link = err.nextElementSibling as HTMLButtonElement;
   new MutationObserver(() => (link.hidden = !err.textContent)).observe(err, { childList: true, characterData: true, subtree: true });
-  link.addEventListener("click", () => void openHelp());
+  link.addEventListener("click", () => void openSettings("help"));
 }
 
-void main().then(() => {
-  if (location.hash === "#help") void openHelp();
-});
-void mountAdvanced();
+void main();

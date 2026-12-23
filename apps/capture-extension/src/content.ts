@@ -300,7 +300,7 @@ function start() {
     else if (m.type === "status") bar.setSession(m.session);
   });
 
-  // Popup → Settings (Hide hotkey hints, Hide info hints) apply right away.
+  // Changes in Settings → Capturing apply right away.
   const loadSettings = async () => bar.setSettings(((await chrome.storage.local.get("settings")).settings as Settings | undefined) ?? {});
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && "settings" in changes) void loadSettings();

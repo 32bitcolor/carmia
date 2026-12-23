@@ -4,7 +4,7 @@
  * the extension's folder, then Reload (chrome.runtime.reload(), which loads the files now on disk).
  *
  * Your Carmia serves the version it offers at /downloads/carmia-capture.json ({ version }), next to the zip.
- * The answer is kept for six hours; the popup's "Check for updates" asks again.
+ * The answer is kept for six hours; "Check for updates" (Settings → About) asks again.
  */
 import type { Connection } from "./protocol";
 

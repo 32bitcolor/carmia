@@ -4,7 +4,7 @@ import { takeBundle } from "./debug-store";
 
 const out = document.getElementById("status")!;
 void takeBundle().then((b) => {
-  if (!b) return void (out.textContent = "There's no debug bundle to download. Turn on Verbose logging, then capture a screen.");
+  if (!b) return void (out.textContent = "There's no debug bundle to download. Turn on “Save a debug bundle” (Settings, Help), then capture a screen.");
   const zip = zipSync(b, { level: 6 });
   const url = URL.createObjectURL(new Blob([zip as BlobPart], { type: "application/zip" }));
   const a = document.createElement("a");

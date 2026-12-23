@@ -3,73 +3,57 @@
 <head>
 <meta charset="utf-8">
 <title>Carmia Capture</title>
+<link rel="stylesheet" href="ui.css">
 <style>
-  :root { color-scheme: light dark; --ink: #16181d; --muted: #5c616b; --line: #d8e5e2; --accent: #1a7a72; --bg: #fff; --field: #fff; }
-  @media (prefers-color-scheme: dark) { :root { --ink: #eceef2; --muted: #a9adb8; --line: #2d4a47; --accent: #6cc8bb; --bg: #13201f; --field: #1b2b29; } }
-  body { margin: 0; width: 340px; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
-  header { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); font-weight: 700; font-size: 14px; }
+  body { width: 340px; }
+  header { position: relative; display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 14px; border-bottom: 1px solid var(--line); font-weight: 700; font-size: 14px; }
   header img { width: 20px; height: 20px; }
-  main { padding: 12px 14px 14px; display: grid; gap: 10px; }
-  label { display: grid; gap: 4px; font-weight: 600; font-size: 12px; }
-  input, select { font: inherit; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); }
-  button { font: inherit; font-weight: 600; padding: 8px 12px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
-  @media (prefers-color-scheme: dark) { button { color: #0b3b39; } }
-  button.ghost { background: transparent; color: var(--accent); padding: 4px 0; }
-  .muted { color: var(--muted); font-size: 12px; margin: 0; }
-  .err { color: #b3261e; font-size: 12px; margin: 0; }
-  @media (prefers-color-scheme: dark) { .err { color: #ffb4ab; } }
-  .row { display: flex; gap: 8px; align-items: end; } .row > :first-child { flex: 1; }
-  [hidden] { display: none !important; }
-  details.adv { border-top: 1px solid var(--line); padding-top: 8px; }
+  header .grow { flex: 1; }
+  #menu-button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; background: transparent; color: var(--ink); }
+  #menu-button:hover, #menu-button[aria-expanded="true"] { background: var(--hover); }
+  svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .menu { position: absolute; z-index: 2; top: calc(100% - 4px); right: 10px; width: 250px; padding: 6px; border-radius: 12px; background: var(--bg); box-shadow: 0 14px 36px -10px rgb(0 0 0 / .45), 0 0 0 1px var(--line); font-weight: 400; font-size: 13px; }
+  .menu .who { margin: 0; padding: 6px 8px 8px; border-bottom: 1px solid var(--line); margin-bottom: 6px; overflow-wrap: anywhere; }
+  .menu .who b { display: block; } .menu .who span { color: var(--muted); font-size: 12px; }
+  [role="menuitem"] { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; background: transparent; color: var(--ink); font-weight: 500; text-align: left; }
+  [role="menuitem"]:hover, [role="menuitem"]:focus-visible { background: var(--hover); }
+  [role="menuitem"] svg { width: 16px; height: 16px; color: var(--muted); }
+  [role="menuitem"] .hint { margin-left: auto; color: var(--muted); font-size: 11.5px; }
+  [role="separator"] { height: 1px; margin: 6px 0; background: var(--line); }
+  /* Chrome sizes the popup to its page: leave the open menu its room. */
+  body.menu-open main { min-height: 250px; }
+  main { padding: 12px 14px 14px; display: grid; gap: 10px; align-content: start; }
+  form { display: grid; gap: 12px; }
   details.adv summary { cursor: pointer; font-weight: 600; font-size: 12px; color: var(--muted); }
   details.adv .opts { display: grid; gap: 8px; margin-top: 8px; }
-  .opt { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: start; font-weight: 400; font-size: 12px; }
-  .opt input { margin: 2px 0 0; padding: 0; accent-color: var(--accent); }
-  .opt b { font-weight: 600; } .opt span { grid-column: 2; color: var(--muted); }
-  .sub { padding-left: 22px; display: grid; gap: 6px; }
-  header .grow { flex: 1; }
-  header button.icon { background: transparent; color: var(--muted); padding: 4px; border-radius: 6px; font-weight: 400; }
-  header button.icon:hover { color: var(--ink); }
-  header button.icon svg { width: 18px; height: 18px; display: block; fill: none; stroke: currentColor; stroke-width: 2; }
-  fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }
+  fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; min-width: 0; }
   legend { font-weight: 600; font-size: 12px; margin-bottom: 4px; padding: 0; }
   .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .modes .grp { grid-column: 1 / -1; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-top: 2px; }
-  .mode { display: flex; gap: 6px; align-items: flex-start; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; font-weight: 600; font-size: 12.5px; cursor: pointer; }
+  .modes .grp { grid-column: 1 / -1; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .mode { display: flex; gap: 6px; align-items: flex-start; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; font-size: 12.5px; cursor: pointer; }
+  .mode:hover { background: var(--hover); }
   .mode:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
   .mode input { margin: 2px 0 0; accent-color: var(--accent); }
-  .mode.off { opacity: .55; cursor: default; }
-  .check { display: flex; grid-template-columns: none; gap: 8px; align-items: flex-start; font-weight: 600; font-size: 13px; }
-  .check input { margin-top: 3px; accent-color: var(--accent); }
-  .check small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
-  .update { border: 1px solid var(--accent); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; background: color-mix(in srgb, var(--accent) 7%, var(--bg)); }
-  .update p { margin: 0; }
-  .update ol { margin: 0; padding-left: 18px; display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
-  .update ol b { color: var(--ink); font-weight: 600; }
-  .update .acts { display: flex; gap: 8px; flex-wrap: wrap; }
-  .update .acts button { padding: 6px 10px; }
-  button.secondary { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-  button:disabled { opacity: .5; cursor: default; }
   .updated { color: var(--accent); font-weight: 600; font-size: 12px; margin: 0; }
-  footer { display: flex; gap: 6px; align-items: center; padding: 8px 14px 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
-  footer .grow { flex: 1; }
-  footer button.ghost { padding: 0; font-size: 12px; }
-  #connect, #help, #signed-out, #running:not([hidden]) { display: grid; gap: 10px; } #signed-out p, #running p { margin: 0; } #running .ghost { justify-self: start; }
+  #signed-out, #running, #ready { display: grid; gap: 10px; } #signed-out p, #running p { margin: 0; }
+  .help-link, #running .ghost { justify-self: start; }
   #drop-token button { font-size: 12px; }
-  #help p { margin: 0; }
-  #help h2 { outline: none; }
-  .acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .acts .grow { flex: 1; }
-  .log summary { cursor: pointer; font-weight: 600; font-size: 12px; }
-  .log pre { margin: 8px 0 0; padding: 8px 10px; max-height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--field); font: 11px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
-  a { color: var(--accent); }
-  .help-link { justify-self: start; }
-  footer { flex-wrap: wrap; column-gap: 12px; }
-  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 4px 0 0; }
 </style>
 </head>
 <body>
 <header><img src="icon-32.png" alt=""> <span class="grow">Carmia Capture</span>
-  <button type="button" class="icon" id="open-settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  <button type="button" id="menu-button" aria-label="Menu" title="Menu" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="menu" id="menu" hidden>
+    <p class="who" id="menu-who" hidden><b id="menu-name"></b><span id="menu-org"></span></p>
+    <div role="menu" aria-labelledby="menu-button">
+      <button type="button" role="menuitem" tabindex="-1" id="open-carmia" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg> Your captures in Carmia</button>
+      <button type="button" role="menuitem" tabindex="-1" id="open-settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg> Settings</button>
+      <button type="button" role="menuitem" tabindex="-1" id="open-shortcuts"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg> Shortcuts <span class="hint" id="menu-key"></span></button>
+      <button type="button" role="menuitem" tabindex="-1" id="open-help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5M12 16.5h.01"/></svg> Get help</button>
+      <div role="separator" id="menu-sep" hidden></div>
+      <button type="button" role="menuitem" tabindex="-1" id="disconnect" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h9"/></svg> Disconnect</button>
+    </div>
+  </div>
 </header>
 <main>
   <p class="updated" id="updated" role="status" hidden></p>
@@ -106,7 +90,7 @@
   </section>
   <section id="ready" hidden>
     <p class="muted" id="who"></p>
-    <form id="start" style="display:grid;gap:10px">
+    <form id="start">
       <label>Save captures to
         <select id="collection"></select>
       </label>
@@ -114,13 +98,12 @@
       <fieldset>
         <legend>How to capture</legend>
         <div class="modes">
-          <span class="grp">Web capture (editable pages)</span>
+          <span class="grp">As a web page you can edit</span>
           <label class="mode"><input type="radio" name="mode" value="click" checked> Click to capture</label>
           <label class="mode"><input type="radio" name="mode" value="manual"> Manual capture</label>
-          <span class="grp">Media capture (pictures)</span>
+          <span class="grp">As a picture</span>
           <label class="mode"><input type="radio" name="mode" value="screenshot"> Screenshot</label>
           <label class="mode"><input type="radio" name="mode" value="click-screenshot"> Click to screenshot</label>
-          <label class="mode off" title="Coming later"><input type="radio" name="mode" value="video" disabled> Video (later)</label>
         </div>
       </fieldset>
       <p class="muted" id="mode-help"></p>
@@ -129,39 +112,6 @@
       <button type="button" class="ghost help-link" hidden>Get help with this</button>
     </form>
     <p class="muted" id="drop-token" hidden>You're signed in to Carmia here, so you don't need your token. <button class="ghost" id="use-sign-in" type="button">Use my sign-in instead</button></p>
-    <button class="ghost" id="disconnect" type="button">Disconnect</button>
-  </section>
-  <section id="settings" hidden>
-    <h2>General</h2>
-    <label class="check"><input type="checkbox" id="hideHotkeyHints"><span>Hide hotkey hints<small>The "Shift+click or <span class="cf-key">Alt+Shift+C</span>" reminder on the capture bar. Change the shortcut at chrome://extensions/shortcuts.</small></span></label>
-    <label class="check"><input type="checkbox" id="hideInfoHints"><span>Hide info hints<small>Suggestions such as matching the screen size.</small></span></label>
-    <details class="adv" id="advanced">
-    <summary>Advanced</summary>
-    <div class="opts">
-      <p class="muted">Try these if an app doesn't load while you capture, or captures don't look right. Changes apply from the app's next page load.</p>
-      <label class="opt"><input type="checkbox" data-setting="allowServiceWorkers"><b>Allow service workers</b><span>Apps can't install a service worker while you capture, so every file passes where Carmia Capture can copy it. Allow them if the app needs one to work.</span></label>
-      <label class="opt"><input type="checkbox" data-setting="disablePatches"><b>Disable page patches</b><span>Turns off every small helper Carmia Capture adds to the page to see what it draws (fonts from script, blob: images, WebGL, closed shadow roots, CSS-in-JS), including the service-worker block.</span></label>
-      <div class="sub" id="patches"></div>
-      <label class="opt"><input type="checkbox" data-setting="corsRedirectCompat"><b>CORS redirect compatibility</b><span>Files that come through a redirect to another site are fetched again without cookies or an Origin header when the first try fails.</span></label>
-      <label class="opt"><input type="checkbox" data-setting="popupCompat"><b>Popup window compatibility</b><span>Popup windows the app opens open as tabs instead, so they're captured at full size.</span></label>
-      <label class="opt"><input type="checkbox" data-setting="verbose"><b>Verbose logging</b><span>After your next capture, downloads a debug bundle (the page, the capture and a log) to send to your Carmia administrator, then turns itself off. It holds the captured screen.</span></label>
-    </div>
-    </details>
-    <button type="button" class="ghost" id="close-settings">Done</button>
-  </section>
-  <section id="help" hidden aria-labelledby="help-title">
-    <h2 id="help-title" tabindex="-1">Get help</h2>
-    <p>Carmia Capture keeps a log of what it did in the last 7 days, on this computer only. Send it when you report a problem.</p>
-    <p class="muted">It leaves out your captures, page titles, full page addresses, your name, your email and your token.</p>
-    <label class="check"><input type="checkbox" id="log-sites"><span>Include site names<small>Off, sites appear as site-1, site-2 and so on. Turn this on if the problem is with one site and you're happy to name it.</small></span></label>
-    <details class="log"><summary>See what's in the log</summary><pre id="log-text" tabindex="0" role="region" aria-label="Log"></pre></details>
-    <div class="acts">
-      <button type="button" id="log-download">Download log</button>
-      <button type="button" class="secondary" id="log-copy">Copy log</button>
-    </div>
-    <p class="muted" id="log-done" role="status"></p>
-    <p class="muted">Send it to whoever runs your Carmia, or <a id="report" href="#" target="_blank" rel="noreferrer">report a problem on GitHub</a>. GitHub reports are public, so check the log before you add it. <a href="https://web.carmia.io/help/web-captures#troubleshooting" target="_blank" rel="noreferrer">Troubleshooting tips</a></p>
-    <div class="acts"><button type="button" class="ghost" id="close-help">Done</button><span class="grow"></span><button type="button" class="ghost" id="log-clear">Clear log</button></div>
   </section>
   <section id="running" hidden>
     <p><b>Capturing</b> to <span id="running-name"></span>: <span id="running-count"></span>.</p>
@@ -176,8 +126,6 @@
     <button class="ghost" id="end-session" type="button">End this session</button>
   </section>
 </main>
-<footer><span class="grow">Version <span id="version"></span></span><button type="button" class="ghost" id="check-update">Check for updates</button><button type="button" class="ghost" id="open-help">Get help</button></footer>
-<p class="muted" id="check-result" role="status" style="padding:0 14px 10px" hidden></p>
 <script src="popup.js"></script>
 </body>
 </html>

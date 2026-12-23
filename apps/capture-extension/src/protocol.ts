@@ -142,8 +142,10 @@ export interface OpenTab {
   why?: string;
 }
 
-/** Popup → Settings. */
+/** Settings → Capturing. */
 export interface Settings {
+  /** The mode the popup starts with (default: click). */
+  defaultMode?: CaptureMode;
   hideHotkeyHints?: boolean;
   hideInfoHints?: boolean;
 }
@@ -188,12 +190,13 @@ export type SessionMessage =
   | { type: "resize"; width: number; height: number; inner: { width: number; height: number }; screen?: { left: number; top: number; width: number; height: number } }
   | { type: "session-flag"; flag: "resizeOffered" | "hintDismissed" | "dismissed"; value?: string }
   | { type: "request-access"; all?: boolean; origins?: string[] }
-  /** Open the page with the activity log (handled in background.ts). */
   /** The open tabs capturing could go on in, and moving it to one. */
   | { type: "tabs" }
   | { type: "use-tab"; tabId: number }
   | { type: "show-tab" }
+  /** Open the settings page, at Help or at its start (handled in background.ts). */
   | { type: "open-help" }
+  | { type: "open-settings" }
   /** Open the connected Carmia's sign-in page (handled in background.ts). */
   | { type: "open-sign-in" };
 

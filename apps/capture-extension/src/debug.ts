@@ -1,5 +1,5 @@
 /**
- * Verbose logging (Advanced settings). After the next capture the worker gathers a debug bundle:
+ * Verbose logging (Settings → Help → Save a debug bundle). After the next capture the worker gathers a debug bundle:
  * - page.mhtml: the page as Chrome saves it (only with the optional "pageCapture" permission);
  * - capture.html: what the serializer produced, before files were swapped for Carmia's copies;
  * - log.json: the steps of that capture (frames stitched or timed out, files and how each was fetched,

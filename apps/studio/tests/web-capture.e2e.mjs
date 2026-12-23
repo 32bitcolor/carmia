@@ -315,6 +315,7 @@ await inBar(page, (r) => {
   s.dispatchEvent(new Event("change"));
 });
 // Screen size panel: aspect ratio, presets, and the "larger than recommended" notice.
+await barClick(page, '[data-k="menu"]');
 await barClick(page, '[data-k="viewport"]');
 const vp = await inBar(page, (r) => ({ ratio: r.querySelector(".vp .ratio").textContent, presets: [...r.querySelectorAll(".chip")].map((c) => c.textContent) }));
 check(vp?.ratio === "16:10" && vp.presets[0] === "Collection (1280 × 800)", "screen size panel: ratio and Collection preset", JSON.stringify(vp));
@@ -330,6 +331,7 @@ await barClick(page, ".resize");
 await page.waitForFunction(() => innerWidth === 1280 && innerHeight === 800, null, { timeout: 8000 }).catch(() => {});
 check(await page.evaluate(() => innerWidth === 1280 && innerHeight === 800), "Collection preset resizes back");
 // Cancel: the dialog, then Continue capturing keeps the session.
+await barClick(page, '[data-k="menu"]');
 await barClick(page, '[data-k="cancel"]');
 const dlg = await inBar(page, (r) => r.querySelector(".cancel-dialog")?.textContent);
 check(/Cancel session\?/.test(dlg ?? "") && /We've saved the captures you've taken so far/.test(dlg ?? ""), "Cancel session? dialog");
@@ -371,6 +373,7 @@ if (shots) await sp.screenshot({ path: `${shots}/collection.png`, fullPage: true
   check((await count()) === n, "manual mode: a plain click doesn't capture");
   await barClick(page, ".snap");
   check((await waitCount(n + 1)) === n + 1, "manual mode: Capture button");
+  await barClick(page, '[data-k="menu"]');
   await barClick(page, '[data-k="cancel"]');
   await barClick(page, ".stop");
   await page.locator("carmia-capture-bar").waitFor({ state: "detached", timeout: 5000 }).catch(() => {});

@@ -1,7 +1,8 @@
-/** Advanced settings (popup → Advanced). Stored in chrome.storage.local under "settings". */
+/** Carmia Capture's settings (settings-page.ts). Stored in chrome.storage.local under "settings". */
 import type { PatchId } from "./patches";
+import type { Settings as BarSettings } from "./protocol";
 
-export interface Settings {
+export interface Settings extends BarSettings {
   /** Let pages register service workers during a session (they're blocked by default). */
   allowServiceWorkers: boolean;
   /** Turn every page patch off (including the service-worker block and popup compatibility). */
@@ -16,7 +17,7 @@ export interface Settings {
   verbose: boolean;
 }
 
-const DEFAULT_SETTINGS: Settings = {
+export const DEFAULT_SETTINGS: Settings = {
   allowServiceWorkers: false,
   disablePatches: false,
   patchesOff: [],
@@ -30,10 +31,16 @@ export async function getSettings(): Promise<Settings> {
   return { ...DEFAULT_SETTINGS, ...(s ?? {}) };
 }
 
-export async function setSettings(patch: Partial<Settings>): Promise<Settings> {
-  const next = { ...(await getSettings()), ...patch };
-  await chrome.storage.local.set({ settings: next });
-  return next;
+let last: Promise<unknown> = Promise.resolve();
+/** Change some settings. One change at a time, so two quick ones both stick. */
+export function setSettings(patch: Partial<Settings>): Promise<Settings> {
+  const run = last.then(async () => {
+    const next = { ...(await getSettings()), ...patch };
+    await chrome.storage.local.set({ settings: next });
+    return next;
+  });
+  last = run.catch(() => {});
+  return run;
 }
 
 /** The page-patch files to install, in order, for these settings. */

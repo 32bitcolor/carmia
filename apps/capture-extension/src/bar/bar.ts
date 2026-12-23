@@ -1,12 +1,13 @@
 /**
  * The capture bar's interface: the bar itself, notices and hints above it, the capture list (each capture with its
- * preview), the screen-size panel, and the Cancel dialog.
+ * preview), the screen-size and tabs panels, the menu, and the Cancel dialog.
  *
  * It lives in a closed shadow root (content.ts makes the host). Capturing itself happens in content.ts, which calls
  * `capture` here for the Capture button; everything else the bar does through the service worker (`send`).
  */
 import { aspectRatio, RECOMMENDED_VIEWPORT, VIEWPORT_LIMITS, captureBlockedReason } from "@carmia/capture";
 import { CAPTURE_MODES, isClickMode, isScreenshotMode, type CaptureMode, type OpenTab, type Session, type SessionCapture, type SessionMessage, type Settings } from "../protocol";
+import { menuItems, menuKeys } from "../menu";
 import { BAR_CSS } from "./styles";
 
 type Child = Node | string | null | undefined | false | 0;
@@ -32,6 +33,9 @@ const ICON: Record<string, string> = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   open: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  more: '<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>',
+  settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5M12 16.5h.01"/>',
   back: '<path d="M15 6l-6 6 6 6"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
 };
@@ -83,7 +87,7 @@ export class Bar {
   busy = 0;
   private notices = new Map<string, Notice>();
   private timers = new Map<string, number>();
-  private panel: "list" | "viewport" | "tabs" | null = null;
+  private panel: "list" | "viewport" | "tabs" | "menu" | null = null;
   private tabs: OpenTab[] | null = null;
   private detail: string | null = null;
   private thumbs = new Map<string, ImageBitmap | null>();
@@ -107,10 +111,13 @@ export class Bar {
       if ((e as KeyboardEvent).key === "Escape") this.escape();
       e.stopPropagation();
     });
+    // A press anywhere but the menu closes it.
+    addEventListener("pointerdown", (e) => this.panel === "menu" && !e.composedPath().includes(this.host) && this.closePanel(), true);
+    this.root.addEventListener("pointerdown", (e) => this.panel === "menu" && !(e.target as Element).closest('.menu, [data-k="menu"]') && this.closePanel());
     // So that a window resize updates the size shown and the "larger than recommended" notice.
     addEventListener("resize", () => {
       this.checkSize();
-      if (this.panel === "viewport") this.renderPanel();
+      if (this.panel === "viewport" || this.panel === "menu") this.renderPanel();
       else this.renderBar();
     });
   }
@@ -273,7 +280,6 @@ export class Bar {
     for (const grp of ["Web capture", "Media capture"] as const) {
       const og = h("optgroup", { label: grp });
       for (const m of CAPTURE_MODES.filter((x) => x.group === grp)) og.append(h("option", { value: m.id, selected: m.id === s.mode }, m.label));
-      if (grp === "Media capture") og.append(h("option", { value: "video", disabled: true }, "Video (coming later)"));
       modeSel.append(og);
     }
     modeSel.value = s.mode;
@@ -313,18 +319,16 @@ export class Bar {
       ),
       h(
         "button",
-        { type: "button", class: "tb vpbtn", "data-k": "viewport", "aria-expanded": String(this.panel === "viewport"), "aria-label": `Screen size: ${innerWidth} by ${innerHeight}`, title: "Screen size", onclick: () => this.togglePanel("viewport") },
-        icon("screen"),
-        `${innerWidth} × ${innerHeight}`,
-      ),
-      h(
-        "button",
         { type: "button", class: "tb", "data-k": "tabs", "aria-expanded": String(this.panel === "tabs"), "aria-label": "Capture in another tab", title: "Capture in another tab", onclick: () => this.togglePanel("tabs") },
         icon("tabs"),
         "Tabs",
       ),
+      h(
+        "button",
+        { type: "button", class: "tb more", "data-k": "menu", "aria-haspopup": "menu", "aria-expanded": String(this.panel === "menu"), "aria-label": "Menu", title: "Menu", onclick: () => this.togglePanel("menu") },
+        icon("more"),
+      ),
       h("button", { type: "button", class: "done", "data-k": "finish", onclick: () => this.finish() }, "Finish"),
-      h("button", { type: "button", class: "x cancel", "data-k": "cancel", "aria-label": "Cancel session", title: "Cancel session", onclick: () => this.openCancel() }, icon("x")),
       ].filter(Boolean) as Node[]),
     );
     if (focused) this.root.querySelector<HTMLElement>(`[data-k="${focused}"]`)?.focus();
@@ -356,12 +360,13 @@ export class Bar {
 
   /* ------------------------------------------------------------------ panels */
 
-  private togglePanel(p: "list" | "viewport" | "tabs") {
+  private togglePanel(p: "list" | "viewport" | "tabs" | "menu") {
     this.panel = this.panel === p ? null : p;
     if (this.panel === "tabs") void this.loadTabs();
     this.detail = null;
     this.renderPanel();
     this.renderBar();
+    if (this.panel === "menu") menuItems(this.panelEl!)[0]?.focus();
   }
 
   private closePanel() {
@@ -370,7 +375,7 @@ export class Bar {
     this.detail = null;
     this.renderPanel();
     this.renderBar();
-    if (was) this.root.querySelector<HTMLElement>(`[data-k="${was}"]`)?.focus();
+    if (was) this.root.querySelector<HTMLElement>(`[data-k="${was === "viewport" ? "menu" : was}"]`)?.focus();
   }
 
   private renderPanel() {
@@ -379,10 +384,27 @@ export class Bar {
     // An open panel takes the space above the bar: the notices step aside until it closes.
     this.notesEl.hidden = !!this.panel && !!this.session;
     if (!this.panel || !this.session) return;
-    const el = this.panel === "list" ? (this.detail ? this.captureDetail(this.detail) : this.captureList()) : this.panel === "tabs" ? this.tabsPanel() : this.viewportPanel();
+    const el = this.panel === "list" ? (this.detail ? this.captureDetail(this.detail) : this.captureList()) : this.panel === "tabs" ? this.tabsPanel() : this.panel === "menu" ? this.menuPanel() : this.viewportPanel();
     if (!el) return;
     this.panelEl = el;
     this.wrap.append(el);
+  }
+
+  /** What isn't needed for every capture: the screen's size, settings, help and leaving. */
+  private menuPanel() {
+    const item = (k: string, i: keyof typeof ICON, label: string, run: () => void, more: { hint?: string; danger?: boolean } = {}) =>
+      h("button", { type: "button", role: "menuitem", tabindex: "-1", class: `mi${more.danger ? " danger" : ""}`, "data-k": k, onclick: run }, icon(i), label, more.hint && h("span", { class: "hint" }, more.hint));
+    const el = h(
+      "div",
+      { class: "panel menu", role: "menu", "aria-label": "Menu" },
+      item("viewport", "screen", "Screen size", () => (this.togglePanel("viewport"), this.panelEl?.querySelector<HTMLElement>("input")?.focus()), { hint: `${innerWidth} × ${innerHeight}` }),
+      item("settings", "settings", "Settings", () => (this.closePanel(), void this.deps.send({ type: "open-settings" }))),
+      item("help", "help", "Get help", () => (this.closePanel(), void this.deps.send({ type: "open-help" }))),
+      h("div", { role: "separator" }),
+      item("cancel", "x", "Cancel session…", () => (this.closePanel(), this.openCancel()), { danger: true }),
+    );
+    menuKeys(el, () => this.closePanel());
+    return el;
   }
 
   private async loadTabs() {

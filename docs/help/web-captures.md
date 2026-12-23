@@ -38,7 +38,7 @@ A copy installed this way doesn't update itself. It checks your Carmia for a new
 2. Unzip the download, and replace the files in your Carmia Capture folder with the new ones.
 3. Select **Reload** in the popup. The popup then says **Updated to X**.
 
-Reload waits while you're capturing: it would end the session, so finish first. To check now, select **Check for updates** at the bottom of the popup, next to the version you have.
+Reload waits while you're capturing: it would end the session, so finish first. To check now, open the popup's menu, choose **Settings**, then **About**, and select **Check for updates**.
 
 ## Connect it to Carmia
 
@@ -48,7 +48,7 @@ Reload waits while you're capturing: it would end the session, so finish first. 
 
 Carmia Capture works as whoever is signed in to Carmia in this browser, and can do nothing you couldn't do yourself. It never sees your password or your sign-in: Chrome adds that to its requests. When you sign out of Carmia, Carmia Capture is signed out too. If that happens while you're capturing, the bar offers **Sign in**, and you can carry on afterward.
 
-**Disconnect** in the popup stops it from using your sign-in until you connect again.
+**Disconnect**, in the popup's menu, stops it from using your sign-in until you connect again.
 
 ### Connect with a token instead
 
@@ -93,9 +93,9 @@ Screenshots are pictures: you can't edit their words the way you can a captured 
 
 In every mode:
 - **Shift+click** captures and marks what you clicked, *without clicking it*: the app never sees that click. Use it to capture a screen without moving on, or to capture a link without leaving the page.
-- **Alt+Shift+C** (**Option+Shift+C** on a Mac) captures the screen as it is now. Use it for screens you don't click on, such as an open menu or a hover. To use different keys, open `chrome://extensions/shortcuts` and change **Capture this screen** under Carmia Capture. (Ctrl+Shift+C isn't used: Chrome keeps it for opening DevTools.)
+- **Alt+Shift+C** (**Option+Shift+C** on a Mac) captures the screen as it is now. Use it for screens you don't click on, such as an open menu or a hover. To use different keys, open **Settings → Shortcuts** in Carmia Capture and select **Change the keys in Chrome**. (Ctrl+Shift+C isn't used: Chrome keeps it for opening DevTools.)
 
-A hint on the bar reminds you of the shortcuts; select **×** to hide it, or turn it off for good in the extension's **Settings**.
+A hint on the bar reminds you of the shortcuts; select **×** to hide it, or turn it off for good under **Settings → Capturing**.
 
 ### Capture in another tab
 
@@ -115,20 +115,28 @@ The pictures here are only previews, kept in the browser's memory until you fini
 
 ### Screen size
 
-The size of the page decides the size of every capture, so the screens of one collection should match. The screen-size button on the bar (it shows the page's size, such as **1280 × 800**) opens a panel where you can enter a width (320–3840) and height (240–2160), see the aspect ratio, pick the **Collection** size or a common one, and select **Resize**: Carmia Capture resizes the window so the page is exactly that size.
+The size of the page decides the size of every capture, so the screens of one collection should match. **Screen size** in the bar's menu (**⋯**), which shows the page's size, such as **1280 × 800**, opens a panel where you can enter a width (320–3840) and height (240–2160), see the aspect ratio, pick the **Collection** size or a common one, and select **Resize**: Carmia Capture resizes the window so the page is exactly that size.
 
 When a session starts in a tab whose size differs from the collection's, the bar asks **Resize to match collection?** once. Pages larger than 1440 × 900 get a "Screen size larger than recommended" notice: large captures look small in a course. A collection's screen size is set by its first capture; change it on the collection's page in Carmia (**Screen size**).
 
 ### Finish or cancel
 
 - **Finish** ends the session and opens the collection in Carmia (in the same tab if you started there). Your captures are saved as you take them.
-- **×** (Cancel session) asks "Cancel session?". The captures you've taken so far are kept either way: **Continue capturing** goes back, **Cancel capturing** ends the session where you are.
+- **Cancel session**, in the bar's menu (**⋯**), asks "Cancel session?". The captures you've taken so far are kept either way: **Continue capturing** goes back, **Cancel capturing** ends the session where you are.
 
 ### Settings
 
-Select the gear in the extension's popup:
-- **Hide hotkey hints**: no shortcut reminder on the bar.
-- **Hide info hints**: no suggestions (such as matching the screen size).
+Open the popup's menu (**☰**, top right) or the bar's (**⋯**) and choose **Settings**. They open in a tab of their own, with a menu down the side:
+
+- **Capturing**: the way to capture that's chosen when you open the popup, and whether the bar shows its **Shortcut reminder** and **Suggestions** (such as matching the screen size).
+- **Shortcuts**: the keys that capture, and how to change them.
+- **Connection**: which Carmia your captures go to, and as whom.
+- **Site access**: the sites you've let Carmia Capture reach. **Remove** takes one away; it asks again the next time you capture there. **Every site** stops it from asking, and lets it take screenshots.
+- **Compatibility**: for an app that doesn't load or capture well. See [Compatibility settings](#compatibility-settings).
+- **Help**: the log to send when something goes wrong.
+- **About**: the version you have, and updates.
+
+Changes save by themselves.
 
 ### Start from Carmia
 
@@ -223,15 +231,18 @@ Your edits carry over: changed text, hidden, blurred and redacted parts, replace
 
 A kept screen is a new version: the old one stays in the editor's **View changes**, where you can restore it. Until you keep it, nothing changes for anyone looking at the screen.
 
-## Advanced settings
+## Compatibility settings
 
-Select the Carmia Capture icon and open **Advanced**. Try these if an app doesn't load while you capture, or its captures don't look right. They apply from the app's next page load (reload the page after changing one).
+Open **Settings → Compatibility** in Carmia Capture. Try these if an app doesn't load while you capture, or its captures don't look right. They apply from the app's next page load (reload the page after changing one). The menu shows how many you've changed, and **Back to the usual settings** undoes them all.
 
 - **Allow service workers.** While you capture, apps can't install a *service worker* (a script that answers the app's requests from its own cache, where Carmia Capture can't see them). Apps carry on without one. Turn this on if the app stops working while you capture.
-- **Disable page patches.** To see everything an app draws, Carmia Capture adds small helpers to the app's pages while you capture: they keep fonts and images the app creates from script, the pixels of 3D (WebGL) canvases, hidden parts of web components, and styles written by script. They don't change what the app does. If an app misbehaves only while you capture, turn them all off here, or one at a time in the list below it. The service-worker block is one of them.
-- **CORS redirect compatibility.** Some files come through a redirect to another site and are refused when fetched again with your cookies. With this on, Carmia Capture retries them without cookies and without an `Origin` header.
-- **Popup window compatibility.** Popup windows the app opens (sign-in, help, pickers) open as normal tabs instead, so they're captured at full size.
-- **Verbose logging.** After your next capture, Carmia Capture downloads a debug bundle and turns this off again. The bundle holds a copy of the page (Chrome asks once for permission to save pages), the capture, a log of each step and the list of files the page loaded. Send it to your Carmia administrator with a description of the problem. It contains the captured screen, so share it only with people who may see it.
+- **Open popups as tabs.** Popup windows the app opens (sign-in, help, pickers) open as normal tabs instead, so they're captured at full size.
+- **Retry redirected files.** Some files come through a redirect to another site and are refused when fetched again with your cookies. With this on, Carmia Capture retries them without cookies and without an `Origin` header.
+- **Turn off all page helpers.** To see everything an app draws, Carmia Capture adds small helpers to the app's pages while you capture: they keep fonts and images the app creates from script, the pixels of 3D (WebGL) canvases, hidden parts of web components, and styles written by script. They don't change what the app does. If an app misbehaves only while you capture, turn them all off here, or one at a time under **One at a time**. The service-worker block is one of them.
+
+### Save a debug bundle
+
+For a problem that's hard to explain, turn on **Save a debug bundle** under **Settings → Help**. After your next capture, Carmia Capture downloads a bundle and turns this off again. It holds a copy of the page (Chrome asks once for permission to save pages), the capture, a log of each step and the list of files the page loaded. Send it to your Carmia administrator with a description of the problem. It contains the captured screen, so share it only with people who may see it.
 
 ### What Carmia Capture can do in Chrome, and why
 
@@ -240,7 +251,7 @@ Select the Carmia Capture icon and open **Advanced**. Try these if an app doesn'
 - **Web requests and navigation:** to notice the files the captured tab loads (so short-lived links are copied in time) and the new tabs it opens.
 - **Declarative Net Request:** during a session only, header rules that let frames in the captured tab load and let Carmia Capture fetch the app's files the way the app does. They're removed when the session ends.
 - **Offscreen document:** a hidden page that fetches a file again when the extension's background can't.
-- **Page capture** (optional, asked when you turn on Verbose logging): the MHTML copy in a debug bundle.
+- **Page capture** (optional, asked when you turn on **Save a debug bundle**): the MHTML copy in a debug bundle.
 
 ## Troubleshooting
 
@@ -248,7 +259,7 @@ Select the Carmia Capture icon and open **Advanced**. Try these if an app doesn'
 
 Carmia Capture keeps a log of what it did in the last 7 days, so there's nothing to turn on before a problem happens. To send it to someone who can help:
 
-1. Select the Carmia Capture icon in Chrome, then **Get help** at the bottom. Error messages on the capture bar have a **Get help** button too.
+1. Select the Carmia Capture icon in Chrome, open its menu (**☰**) and choose **Get help**. Error messages on the capture bar have a **Get help** button too.
 2. Select **Download log** or **Copy log**. **See what's in the log** shows it first.
 3. Send it to whoever runs your Carmia, or choose **report a problem on GitHub** and add it there. GitHub reports are public.
 

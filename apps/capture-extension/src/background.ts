@@ -15,6 +15,7 @@ import { returnFromPopup, watchPopups } from "./follow";
 import { getFile, mentionedResources, watchResources } from "./resources";
 import { absoluteCssUrls } from "./serialize";
 import { injectFidelity, watchSessionScripts } from "./session-scripts";
+import { openSettings } from "./open-settings";
 import { getSettings } from "./settings";
 import { blockedReason, configureSession, handleSessionMessage, onSessionTabLoaded, readSession, recordCapture, uploadCapture, uploadTarget, moveToTab } from "./session";
 import { originsWithoutAccess } from "./siteAccess";
@@ -207,7 +208,7 @@ chrome.runtime.onMessage.addListener((m: ToWorker, sender, reply) => {
     return false;
   }
   if ((m as { type: string }).type === "open-sign-in") return void get<Connection>("connection").then((c) => c && chrome.tabs.create({ url: `${c.server}/login` }));
-  if (l.type === "open-help") return void chrome.tabs.create({ url: chrome.runtime.getURL("popup.html#help") });
+  if (m.type === "open-help" || m.type === "open-settings") return void openSettings(m.type === "open-help" ? "help" : "capturing");
   (async () => {
     if (m.type === "capture") {
       const session = await readSession();

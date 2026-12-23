@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Settings · Carmia Capture</title>
+<link rel="icon" href="icon-32.png">
+<link rel="stylesheet" href="ui.css">
+<style>
+  body { font-size: 14px; background: var(--page); min-height: 100vh; display: grid; grid-template-columns: 240px minmax(0, 1fr); }
+  aside { position: sticky; top: 0; align-self: start; height: 100vh; overflow: auto; padding: 20px 12px; background: var(--bg); border-right: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; padding: 0 10px; font-weight: 700; font-size: 15px; }
+  .brand img { width: 22px; height: 22px; }
+  nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  nav a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; font-weight: 500; white-space: nowrap; }
+  nav a:hover { background: var(--hover); }
+  nav a[aria-current="page"] { background: color-mix(in srgb, var(--accent) 14%, var(--bg)); font-weight: 700; }
+  nav svg { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }
+  nav a[aria-current="page"] svg { color: var(--accent); }
+  nav .tag { margin-left: auto; padding: 0 7px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 11.5px; font-weight: 700; }
+  main { padding: 32px clamp(16px, 4vw, 48px) 64px; }
+  main > section { max-width: 720px; display: grid; gap: 16px; }
+  h1 { margin: 0; font-size: 22px; letter-spacing: -.01em; outline: none; }
+  h1 + p { margin: -8px 0 0; color: var(--muted); }
+  h2 { margin: 0; font-size: 14px; }
+  .card { border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+  .card > * + * { border-top: 1px solid var(--line); }
+  .row { display: flex; align-items: center; gap: 16px; padding: 14px 16px; font-weight: 400; font-size: 14px; }
+  label.row { cursor: pointer; } label.row:has(input:disabled) { cursor: default; opacity: .6; }
+  .row > .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .row b { display: block; font-weight: 600; } .row small { display: block; color: var(--muted); font-size: 13px; }
+  .row select { max-width: 100%; }
+  input[role="switch"] { appearance: none; flex: none; position: relative; width: 40px; height: 24px; margin: 0; padding: 0; border: 1px solid var(--field-line); border-radius: 999px; background: var(--field); cursor: pointer; }
+  input[role="switch"]::before { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--field-line); transition: transform .15s; }
+  input[role="switch"]:checked { background: var(--accent); border-color: var(--accent); }
+  input[role="switch"]:checked::before { background: var(--on-accent); transform: translateX(16px); }
+  @media (prefers-reduced-motion: reduce) { input[role="switch"]::before { transition: none; } }
+  @media (forced-colors: active) { input[role="switch"]:checked { forced-color-adjust: none; background: Highlight; border-color: Highlight; } }
+  details > summary { padding: 14px 16px; cursor: pointer; font-weight: 600; }
+  details > .row { border-top: 1px solid var(--line); padding-left: 32px; }
+  kbd { padding: 3px 8px; border: 1px solid var(--field-line); border-bottom-width: 2px; border-radius: 6px; background: var(--field); font: 600 12.5px/1.4 system-ui, sans-serif; white-space: nowrap; }
+  .log { margin: 0; padding: 12px 16px; max-height: 320px; overflow: auto; border-top: 1px solid var(--line); font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .muted { font-size: 13px; }
+  #said { position: fixed; right: 20px; bottom: 20px; margin: 0; padding: 9px 14px; border-radius: 10px; background: var(--ink); color: var(--bg); font-weight: 600; opacity: 0; transition: opacity .15s; pointer-events: none; }
+  #said.on { opacity: 1; }
+  @media (max-width: 760px) {
+    body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+    aside { position: static; height: auto; padding: 12px; border-right: 0; border-bottom: 1px solid var(--line); }
+    .brand { margin-bottom: 8px; }
+    nav ul { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+    main { padding-top: 20px; }
+    .row { flex-wrap: wrap; } .row > .grow { flex-basis: 180px; }
+  }
+</style>
+</head>
+<body>
+<aside>
+  <p class="brand"><img src="icon-32.png" alt=""> Carmia Capture</p>
+  <nav aria-label="Settings">
+    <ul>
+      <li><a href="#capturing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg> Capturing</a></li>
+      <li><a href="#shortcuts"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg> Shortcuts</a></li>
+      <li><a href="#connection"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/></svg> Connection</a></li>
+      <li><a href="#sites"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg> Site access</a></li>
+      <li><a href="#compatibility"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg> Compatibility <span class="tag" id="compat-count" hidden></span></a></li>
+      <li><a href="#help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5M12 16.5h.01"/></svg> Help</a></li>
+      <li><a href="#about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg> About</a></li>
+    </ul>
+  </nav>
+</aside>
+<main>
+  <section id="capturing" hidden>
+    <h1 tabindex="-1">Capturing</h1>
+    <p>How sessions start, and what the capture bar shows.</p>
+    <div class="card">
+      <div class="row"><div class="grow"><b id="mode-label">Start with</b><small>The way to capture that's already chosen when you open Carmia Capture. You can switch any time, on the bar too.</small></div>
+        <select id="default-mode" aria-labelledby="mode-label">
+          <optgroup label="As a web page you can edit"><option value="click">Click to capture</option><option value="manual">Manual capture</option></optgroup>
+          <optgroup label="As a picture"><option value="screenshot">Screenshot</option><option value="click-screenshot">Click to screenshot</option></optgroup>
+        </select></div>
+    </div>
+    <h2>On the capture bar</h2>
+    <div class="card">
+      <label class="row"><span class="grow"><b>Shortcut reminder</b><small>The line above the bar that says which keys capture.</small></span><input type="checkbox" role="switch" data-hint="hideHotkeyHints"></label>
+      <label class="row"><span class="grow"><b>Suggestions</b><small>Such as a screen that's larger than works well in a course.</small></span><input type="checkbox" role="switch" data-hint="hideInfoHints"></label>
+    </div>
+  </section>
+
+  <section id="shortcuts" hidden>
+    <h1 tabindex="-1">Shortcuts</h1>
+    <p>These work while you're capturing.</p>
+    <div class="card">
+      <div class="row"><div class="grow"><b>Capture this screen</b><small id="key-help">Captures it as it is, such as with a menu open. In another tab, it moves capturing there.</small></div><kbd id="key"></kbd></div>
+      <div class="row"><div class="grow"><b>Capture without clicking through</b><small>Marks what you point at, and leaves the page as it was.</small></div><kbd>Shift+click</kbd></div>
+    </div>
+    <div class="acts"><button type="button" class="secondary" id="change-key">Change the keys in Chrome</button></div>
+  </section>
+
+  <section id="connection" hidden>
+    <h1 tabindex="-1">Connection</h1>
+    <p>The Carmia your captures go to.</p>
+    <div class="card" id="connected">
+      <div class="row"><div class="grow"><b>Carmia</b><small id="conn-server"></small></div><button type="button" class="secondary" id="conn-open">Open</button></div>
+      <div class="row" id="conn-who-row"><div class="grow"><b>You</b><small id="conn-who"></small></div></div>
+      <div class="row"><div class="grow"><b>Connected with</b><small id="conn-how"></small></div></div>
+    </div>
+    <div class="acts" id="conn-acts"><button type="button" class="danger" id="disconnect">Disconnect</button></div>
+    <p class="muted" id="conn-busy" hidden>You're capturing. Finish first: disconnecting ends the session.</p>
+    <div class="card" id="not-connected" hidden><div class="row"><div class="grow"><b>Not connected</b><small>Select the Carmia Capture icon in Chrome's toolbar to connect.</small></div></div></div>
+  </section>
+
+  <section id="sites" hidden>
+    <h1 tabindex="-1">Site access</h1>
+    <p>Chrome asks you before Carmia Capture can reach a site. It captures nothing until you start.</p>
+    <div class="card" id="site-list"></div>
+    <div class="card">
+      <label class="row"><span class="grow"><b>Every site</b><small>Never ask again. Screenshots need this too: Chrome has no narrower permission for them.</small></span><input type="checkbox" role="switch" id="all-sites"></label>
+    </div>
+    <p class="muted" id="sites-busy" hidden>You're capturing. Finish first to remove access.</p>
+  </section>
+
+  <section id="compatibility" hidden>
+    <h1 tabindex="-1">Compatibility</h1>
+    <p>For an app that doesn't load while you capture, or whose captures don't look right. Leave these alone otherwise. A change applies the next time the app's page loads.</p>
+    <div class="card">
+      <label class="row"><span class="grow"><b>Allow service workers</b><small>Apps can't install one while you capture, so every file passes where Carmia Capture can copy it. Turn this on if the app needs one to work.</small></span><input type="checkbox" role="switch" data-setting="allowServiceWorkers"></label>
+      <label class="row"><span class="grow"><b>Open popups as tabs</b><small>Popup windows the app opens become tabs, so they're captured at full size.</small></span><input type="checkbox" role="switch" data-setting="popupCompat"></label>
+      <label class="row"><span class="grow"><b>Retry redirected files</b><small>Files that come through a redirect to another site are fetched again without cookies or an Origin header when the first try fails.</small></span><input type="checkbox" role="switch" data-setting="corsRedirectCompat"></label>
+    </div>
+    <h2>Page helpers</h2>
+    <div class="card" id="patches">
+      <label class="row"><span class="grow"><b>Turn off all page helpers</b><small>Small scripts added to the page to see what it draws, and the service-worker block. Turn them off if the app misbehaves only while you capture.</small></span><input type="checkbox" role="switch" data-setting="disablePatches"></label>
+      <details id="each-patch"><summary>One at a time</summary></details>
+    </div>
+    <div class="acts"><button type="button" class="secondary" id="reset">Back to the usual settings</button></div>
+  </section>
+
+  <section id="help" hidden>
+    <h1 tabindex="-1">Help</h1>
+    <p>Carmia Capture keeps a log of what it did in the last 7 days, on this computer only. Send it when you report a problem.</p>
+    <div class="card">
+      <div class="row"><div class="grow"><b>The log</b><small>It leaves out your captures, page titles, full page addresses, your name, your email and your token.</small></div>
+        <button type="button" id="log-download">Download log</button><button type="button" class="secondary" id="log-copy">Copy log</button></div>
+      <label class="row"><span class="grow"><b>Include site names</b><small>Off, sites appear as site-1, site-2 and so on. Turn this on if the problem is with one site and you're happy to name it.</small></span><input type="checkbox" role="switch" id="log-sites"></label>
+      <details id="log-details"><summary>See what's in the log</summary><pre class="log" id="log-text" tabindex="0" role="region" aria-label="Log"></pre><div class="row"><span class="grow"></span><button type="button" class="danger" id="log-clear">Clear log</button></div></details>
+    </div>
+    <p class="muted">Send it to whoever runs your Carmia, or <a id="report" href="#" target="_blank" rel="noreferrer">report a problem on GitHub</a>. GitHub reports are public, so check the log before you add it. <a href="https://web.carmia.io/help/web-captures#troubleshooting" target="_blank" rel="noreferrer">Troubleshooting tips</a></p>
+    <h2>For a problem that's hard to explain</h2>
+    <div class="card">
+      <label class="row"><span class="grow"><b>Save a debug bundle</b><small>After your next capture, downloads the page, the capture and a detailed log, then turns itself off. It holds the captured screen, so send it only to someone who may see it.</small></span><input type="checkbox" role="switch" data-setting="verbose"></label>
+    </div>
+  </section>
+
+  <section id="about" hidden>
+    <h1 tabindex="-1">About</h1>
+    <p>Captures screens of any web app for Carmia courses, and keeps them up to date.</p>
+    <div class="update" id="update" role="group" aria-labelledby="update-title" hidden>
+    <p id="update-title"><b>Carmia Capture <span id="update-latest"></span> is available.</b> You have <span id="update-current"></span>.</p>
+    <ol>
+      <li><b>Download</b> the update.</li>
+      <li>Unzip it, and replace the files in your Carmia Capture folder with the new ones.</li>
+      <li><b>Reload</b> to start using it.</li>
+    </ol>
+    <div class="acts">
+      <button type="button" id="update-download">Download</button>
+      <button type="button" class="secondary" id="update-reload">Reload</button>
+    </div>
+    <p class="muted" id="update-busy" hidden>Finish or end your capture session before you reload: reloading ends it.</p>
+  </div>
+    <div class="card">
+      <div class="row"><div class="grow"><b>Version <span id="version"></span></b><small id="check-result" role="status"></small></div><button type="button" class="secondary" id="check-update">Check for updates</button></div>
+      <div class="row"><div class="grow"><b>Guide</b><small>Everything Carmia Capture does, step by step.</small></div><a href="https://web.carmia.io/help/web-captures" target="_blank" rel="noreferrer">Read the guide</a></div>
+      <div class="row"><div class="grow"><b>Open source</b><small>Carmia Capture is part of Carmia.</small></div><a href="https://github.com/32bitcolor/carmia" target="_blank" rel="noreferrer">See the code</a></div>
+    </div>
+  </section>
+</main>
+<p id="said" role="status"></p>
+<script src="settings.js"></script>
+</body>
+</html>

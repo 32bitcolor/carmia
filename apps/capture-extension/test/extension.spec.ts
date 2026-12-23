@@ -7,6 +7,7 @@
  *
  * Run `node build.mjs` first (the `test` script does).
  */
+import AxeBuilder from "@axe-core/playwright";
 import { chromium, expect, test, type BrowserContext, type Page, type Worker } from "@playwright/test";
 import { cpSync, mkdtempSync, readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server } from "node:http";
@@ -153,6 +154,15 @@ test.afterAll(async () => {
   for (const s of servers) s.close();
   rmSync(profile, { recursive: true, force: true });
 });
+
+/** One of the extension's own pages. */
+async function own(path: string, width = 340, height = 700) {
+  const p = await ctx.newPage();
+  await p.setViewportSize({ width, height });
+  await p.goto(sw.url().replace("background.js", path));
+  return p;
+}
+const axe = async (p: Page) => (await new AxeBuilder({ page: p }).options({ rules: { "label-content-name-mismatch": { enabled: true } } }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
 
 const settings = (s: Record<string, unknown>) => sw.evaluate((s) => chrome.storage.local.set({ settings: s }), s);
 
@@ -765,6 +775,8 @@ test("connecting with the browser's Carmia sign-in: no token, and signing out en
 
   // Disconnecting sticks, though they're still signed in.
   p = await popup();
+  await p.click("#menu-button");
+  await expect(p.locator("#menu-org")).toHaveText(`Org · 127.0.0.1:${C}`);
   await p.click("#disconnect");
   await expect(p.locator("#connect")).toBeVisible();
   await p.reload();
@@ -818,11 +830,11 @@ test("the activity log: what happened and what failed, from the popup or an erro
   const p = await ctx.newPage();
   const bad: string[] = [];
   p.on("pageerror", (e) => bad.push(e.message));
-  await p.setViewportSize({ width: 340, height: 900 });
-  await p.goto(sw.url().replace("background.js", "popup.html"));
-  await p.click("#open-help");
+  await p.setViewportSize({ width: 1100, height: 900 });
+  await p.goto(sw.url().replace("background.js", "settings.html#help"));
   await expect(p.locator("#help")).toBeVisible();
-  await p.click(".log summary");
+  await p.click("#log-details summary");
+  await expect(p.locator("#log-text")).toContainText("Capture session started");
   const text = (await p.locator("#log-text").textContent())!;
   expect(text).toContain(`Carmia Capture ${await sw.evaluate(() => chrome.runtime.getManifest().version)} (installed from a zip)`);
   expect(text).toMatch(/Capture session started · mode: click, from: Carmia, site: http:\/\/site-\d/);
@@ -831,7 +843,7 @@ test("the activity log: what happened and what failed, from the popup or an erro
   expect(text).toMatch(/ERROR Carmia refused a request · request: \w+ \/api\/captures[^,]*, status: 503/);
   expect(text).toMatch(/ERROR A capture didn't save/);
   for (const secret of ["cf_test", "t@example.com", "Payroll", "Lovelace", "4242", "hush", "secret-report", "popup.html", "127.0.0.1", "Fixture"]) expect(text, secret).not.toContain(secret);
-  await p.screenshot({ path: OUT + "popup-help.png", fullPage: true });
+  await p.screenshot({ path: OUT + "settings-help.png", fullPage: true });
   // Named only when asked.
   await p.check("#log-sites");
   await expect(p.locator("#log-text")).toContainText(`http://127.0.0.1:${A}`);
@@ -845,27 +857,33 @@ test("the activity log: what happened and what failed, from the popup or an erro
   expect(report.href).not.toMatch(/127\.0|site-|cf_/);
   await p.click("#log-clear");
   await expect(p.locator("#log-text")).toContainText("Nothing has happened");
-  await p.click("#close-help");
-  await expect(p.locator("#ready")).toBeVisible();
   expect(bad).toEqual([]);
   await p.close();
   await page.close();
 });
 
-test("the popup's Advanced settings", async () => {
+test("Settings → Compatibility", async () => {
   await settings({});
   const p = await ctx.newPage();
-  await p.setViewportSize({ width: 340, height: 900 });
-  await p.goto(sw.url().replace("background.js", "popup.html"));
-  await p.click("#open-settings");
-  await p.click("#advanced summary");
+  await p.setViewportSize({ width: 1100, height: 900 });
+  await p.goto(sw.url().replace("background.js", "settings.html#compatibility"));
+  await expect(p.locator("#reset")).toBeDisabled();
+  await p.click("#each-patch summary");
   await p.check('[data-setting="allowServiceWorkers"]');
   await p.uncheck('[data-patch="webgl"]');
   await p.check('[data-setting="disablePatches"]');
   await expect(p.locator('[data-patch="fonts"]')).toBeDisabled();
-  await p.screenshot({ path: OUT + "popup-advanced.png", fullPage: true });
+  await p.screenshot({ path: OUT + "settings-compatibility.png", fullPage: true });
   const s = (await sw.evaluate(() => chrome.storage.local.get("settings"))) as { settings: Record<string, unknown> };
   expect(s.settings).toMatchObject({ allowServiceWorkers: true, disablePatches: true, patchesOff: ["webgl"], verbose: false });
+  // The menu says how many are changed; one button puts them back, and leaves other settings alone.
+  await expect(p.locator("#compat-count")).toHaveText("3");
+  await sw.evaluate(async () => chrome.storage.local.set({ settings: { ...((await chrome.storage.local.get("settings")).settings as object), hideInfoHints: true } }));
+  await p.click("#reset");
+  await expect(p.locator("#compat-count")).toBeHidden();
+  await expect(p.locator('[data-patch="webgl"]')).toBeChecked();
+  const after = (await sw.evaluate(() => chrome.storage.local.get("settings"))) as { settings: Record<string, unknown> };
+  expect(after.settings).toMatchObject({ allowServiceWorkers: false, disablePatches: false, patchesOff: [], hideInfoHints: true });
   await p.close();
   await settings({});
 });
@@ -880,7 +898,6 @@ test("updates: the popup offers a newer version from your Carmia, and the bar me
   await expect(p.locator("#update-latest")).toHaveText("9.9.9");
   const mine = await sw.evaluate(() => chrome.runtime.getManifest().version);
   await expect(p.locator("#update-current")).toHaveText(mine);
-  await expect(p.locator("#version")).toHaveText(mine);
   await expect(p.locator("#update-reload")).toBeEnabled();
   await p.screenshot({ path: OUT + "popup-update.png", fullPage: true });
   // Download opens your Carmia's zip (in a background tab Chrome turns into a download).
@@ -898,10 +915,160 @@ test("updates: the popup offers a newer version from your Carmia, and the bar me
   await page.close();
   // Up to date: Check for updates says so, and the banner goes.
   offered = mine;
-  await p.reload();
+  await p.setViewportSize({ width: 1100, height: 800 });
+  await p.goto(sw.url().replace("background.js", "settings.html#about"));
+  await expect(p.locator("#version")).toHaveText(mine);
+  await expect(p.locator("#update")).toBeVisible(); // still what it heard last
   await p.click("#check-update");
   await expect(p.locator("#check-result")).toHaveText("You have the latest version.");
   await expect(p.locator("#update")).toBeHidden();
   await p.close();
   offered = "0.0.1";
+});
+
+test("the popup's menu, by mouse and by keyboard, opens the settings page where it says", async () => {
+  await settings({ defaultMode: "manual" });
+  const p = await own("popup.html");
+  await expect(p.locator("#ready")).toBeVisible();
+  // It starts with the way to capture chosen in Settings.
+  await expect(p.getByRole("radio", { name: "Manual capture" })).toBeChecked();
+  await expect(p.locator("#mode-help")).toContainText("Capture button");
+  await p.screenshot({ path: OUT + "popup.png" });
+  expect(await axe(p)).toEqual([]);
+  const button = p.getByRole("button", { name: "Menu" });
+  await button.focus();
+  await p.keyboard.press("Enter");
+  const items = p.getByRole("menuitem");
+  await expect(items).toHaveCount(5);
+  await expect(items.first()).toBeFocused();
+  await p.keyboard.press("ArrowUp"); // around the end
+  await expect(p.getByRole("menuitem", { name: "Disconnect" })).toBeFocused();
+  await p.keyboard.press("ArrowDown");
+  await expect(items.first()).toBeFocused();
+  expect(await axe(p)).toEqual([]);
+  await p.screenshot({ path: OUT + "popup-menu.png" });
+  await p.keyboard.press("Escape");
+  await expect(p.getByRole("menu")).toBeHidden();
+  await expect(button).toBeFocused();
+  await button.click();
+  await p.mouse.click(20, 400);
+  await expect(p.getByRole("menu")).toBeHidden();
+  // Settings open in a tab at the right section; asking again uses the same tab.
+  await button.click();
+  const [s] = await Promise.all([ctx.waitForEvent("page"), p.getByRole("menuitem", { name: "Shortcuts" }).click()]);
+  await expect(s.getByRole("heading", { level: 1 })).toHaveText("Shortcuts");
+  await expect(s.locator("#key")).toHaveText(/Alt\+Shift\+C|⌥⇧C|Not set/);
+  const q = p.isClosed() ? await own("popup.html") : p;
+  await q.reload();
+  await q.getByRole("button", { name: "Menu" }).click();
+  const before = ctx.pages().length;
+  await q.getByRole("menuitem", { name: "Get help" }).click();
+  await expect(s.getByRole("heading", { level: 1 })).toHaveText("Help");
+  expect(ctx.pages().length).toBeLessThanOrEqual(before);
+  await s.close();
+  if (!q.isClosed()) await q.close();
+  await settings({});
+});
+
+test("the settings page: each section has its own address, saves by itself, and is accessible in both themes and when narrow", async () => {
+  await settings({});
+  const p = await own("settings.html", 1100, 800);
+  const nav = p.getByRole("navigation", { name: "Settings" });
+  const h1 = p.getByRole("heading", { level: 1 });
+  await expect(h1).toHaveText("Capturing");
+  for (const name of ["Capturing", "Shortcuts", "Connection", "Site access", "Compatibility", "Help", "About"]) {
+    await nav.getByRole("link", { name }).click();
+    await expect(h1).toHaveCount(1);
+    await expect(h1).toHaveText(name);
+    await expect(nav.locator('[aria-current="page"]')).toHaveText(name);
+    for (const [colorScheme, width] of [["light", 1100], ["dark", 1100], ["light", 360]] as const) {
+      await p.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await p.setViewportSize({ width, height: 800 });
+      expect(await axe(p), `${name}, ${colorScheme}, ${width}`).toEqual([]);
+      expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} fits ${width}`).toBe(true);
+      await p.screenshot({ path: `${OUT}settings-${name.toLowerCase().replace(" ", "-")}-${colorScheme}-${width}.png` });
+    }
+    await p.setViewportSize({ width: 1100, height: 800 });
+  }
+  await p.goBack();
+  await expect(h1).toHaveText("Help");
+
+  // What's off here is what the bar hides.
+  await nav.getByRole("link", { name: "Capturing" }).click();
+  await p.getByRole("switch", { name: "Shortcut reminder" }).uncheck();
+  await p.getByRole("combobox", { name: "Start with" }).selectOption({ label: "Screenshot" });
+  await expect(p.locator("#said")).toHaveText("Saved");
+  const s = (await sw.evaluate(() => chrome.storage.local.get("settings"))) as { settings: Record<string, unknown> };
+  expect(s.settings).toMatchObject({ hideHotkeyHints: true, defaultMode: "screenshot" });
+  expect(s.settings.hideInfoHints ?? false).toBe(false);
+
+  // Connection: whose it is; it can't be cut while capturing.
+  await nav.getByRole("link", { name: "Connection" }).click();
+  await expect(p.locator("#conn-who")).toHaveText("Test (t@example.com), Org");
+  await expect(p.locator("#conn-how")).toHaveText("A personal token");
+  const page = await ctx.newPage();
+  await startSession(page, `http://127.0.0.1:${A}/`);
+  await expect(p.locator("#disconnect")).toBeDisabled();
+  await finish();
+  await expect(p.locator("#disconnect")).toBeEnabled();
+  await page.close();
+  await p.close();
+  await settings({});
+});
+
+test("site access lists the sites Chrome was asked for, and gives them back", async () => {
+  // Chrome's own prompt can't be answered here: a stand-in for its list of sites.
+  const p = await ctx.newPage();
+  await p.addInitScript(() => {
+    let origins = ["https://web.carmia.io/*", "https://admin.acme.test/*", "https://cdn.acme.test/*"];
+    chrome.permissions.getAll = (async () => ({ origins, permissions: [] })) as typeof chrome.permissions.getAll;
+    chrome.permissions.remove = (async (w: { origins: string[] }) => ((origins = origins.filter((o) => !w.origins.includes(o))), queueMicrotask(() => dispatchEvent(new Event("sites"))), true)) as typeof chrome.permissions.remove;
+    chrome.permissions.onRemoved.addListener = ((f: () => void) => addEventListener("sites", f)) as typeof chrome.permissions.onRemoved.addListener;
+    chrome.runtime.getManifest = ((m) => () => ({ ...m, host_permissions: ["https://web.carmia.io/*"] }))(chrome.runtime.getManifest()) as typeof chrome.runtime.getManifest;
+  });
+  await p.setViewportSize({ width: 1100, height: 800 });
+  await p.goto(sw.url().replace("background.js", "settings.html#sites"));
+  const rows = p.locator("#site-list .row");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.filter({ hasText: "web.carmia.io" }).getByRole("button")).toHaveCount(0); // built in
+  await p.screenshot({ path: OUT + "settings-sites.png" });
+  await p.getByRole("button", { name: "Remove cdn.acme.test" }).click();
+  await expect(rows).toHaveCount(2);
+  await expect(p.locator("#said")).toHaveText("Removed cdn.acme.test");
+  await expect(p.getByRole("switch", { name: "Every site" })).not.toBeChecked();
+  await p.close();
+});
+
+test("the bar's menu: screen size, settings, help and cancel", async () => {
+  await settings({});
+  const page = await ctx.newPage();
+  await startSession(page, `http://127.0.0.1:${A}/`);
+  const press = (sel: string) => inBar(page, `(r) => r.querySelector(${JSON.stringify(sel)}).click()`);
+  const focused = () => inBar<string>(page, `(r) => r.activeElement?.getAttribute("data-k") ?? r.activeElement?.id ?? ""`);
+  const n = uploads.length;
+  await press('[data-k="menu"]');
+  expect(await inBar(page, `(r) => [...r.querySelectorAll('[role="menuitem"]')].map((e) => e.textContent)`)).toEqual(["Screen size1280 × 800", "Settings", "Get help", "Cancel session…"]);
+  expect(await focused()).toBe("viewport");
+  expect(await inBar(page, `(r) => { const m = r.querySelector(".menu"); return m.scrollWidth <= m.clientWidth; }`)).toBe(true);
+  await page.screenshot({ path: OUT + "bar-menu.png" });
+  await page.keyboard.press("ArrowUp");
+  expect(await focused()).toBe("cancel");
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Enter");
+  expect(await focused()).toBe("cf-vw");
+  await page.keyboard.press("Escape");
+  expect(await focused()).toBe("menu");
+  // Pressing Settings opens them beside the app; the session goes on.
+  await press('[data-k="menu"]');
+  const [s] = await Promise.all([ctx.waitForEvent("page"), press('[data-k="settings"]')]);
+  await expect(s.getByRole("heading", { level: 1 })).toHaveText("Capturing");
+  await s.close();
+  await press('[data-k="menu"]');
+  await press('[data-k="cancel"]');
+  expect(await barText(page)).toContain("Cancel session?");
+  await press(".keep");
+  expect(await focused()).toBe("menu");
+  expect(uploads.length).toBe(n); // nothing in the menu captured anything
+  await finish();
+  await page.close();
 });

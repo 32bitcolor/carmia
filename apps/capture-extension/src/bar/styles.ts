@@ -26,7 +26,7 @@ select.mode option, select.mode optgroup { color: #16181d; background: #fff; }
 .count { font-variant-numeric: tabular-nums; }
 .recap { padding: 5px 9px; border-radius: 999px; background: #134f4b; color: #e6f3f1; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .done { padding: 7px 12px; background: #fff; color: #0b3b39; } .done:hover { background: #f0f5f4; }
-.x { padding: 7px; color: #cfe7e3; } .x:hover { background: rgba(255,255,255,.1); }
+.more { padding: 7px; }
 
 /* Notices: one tray joined to the bar, as wide as it. Newest last; at most three, the shortcut hint below them. */
 .notes { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; background: #fff; color: #16181d; box-shadow: 0 14px 36px -12px rgba(0,0,0,.45), 0 0 0 1px #d8e5e2; pointer-events: auto; }
@@ -49,6 +49,12 @@ select.mode option, select.mode optgroup { color: #16181d; background: #fff; }
 .panel header .grow { flex: 1; }
 .panel .muted { color: #5c616b; font-weight: 400; }
 .ib { padding: 5px; color: #3d4450; } .ib:hover { background: #eef4f3; }
+.panel.menu { width: 250px; padding: 6px; }
+.mi { box-sizing: border-box; display: flex; gap: 10px; width: 100%; padding: 8px 10px; font-weight: 500; } .mi:hover, .mi:focus-visible { background: #eef4f3; }
+.mi svg { color: #5c616b; } .mi .hint { margin-left: auto; color: #5c616b; font-weight: 400; font-size: 12px; font-variant-numeric: tabular-nums; }
+.mi:focus-visible { outline-offset: -2px; }
+.mi.danger, .mi.danger svg { color: #b3261e; } .mi.danger:hover, .mi.danger:focus-visible { background: #fbeceb; }
+.panel [role=separator] { height: 1px; margin: 6px 0; background: #e3ecea; }
 .group { padding: 10px 12px 4px; }
 .items { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .panel.list:has(.cap) { width: 460px; }
