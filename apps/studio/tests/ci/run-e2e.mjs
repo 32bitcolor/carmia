@@ -9,8 +9,8 @@ import { join } from "node:path";
 
 /**
  * Scripts that need only the stack. Left out: lti, moodle (the Moodle lab), lms (an LRS), file-review (fixture
- * videos and PDFs), brand (live font downloads), selfhost-smoke
- * (Docker), studio-step4 (needs an UPLOAD_FILE) and perf.bench.
+ * videos and PDFs; the nightly run has them), brand (live font downloads), first-run (an install with no accounts),
+ * rise-fidelity (a real Rise export), selfhost-smoke (Docker), studio-step4 (needs an UPLOAD_FILE) and perf.bench.
  */
 const SCRIPTS = [
   "help", "keep-original", "security", "oauth", "mcp", "mcp-app", "mcp-parity", "library-mcp", "library-banks",
@@ -18,6 +18,9 @@ const SCRIPTS = [
   "quiz", "questions-t2", "question-results", "scenario", "story", "storyline", "storyline-tracking", "translations", "multilang", "glossaries", "suggestions",
   "source-content", "review", "review-requests", "share-links", "live", "deck", "deck-editor", "deck-checkpoints", "admin",
   "password-reset", "two-factor", "passkeys", "two-factor-required", "sso", "block-clipboard", "server-recapture", "capture-wysiwyg", "image-editor",
+  "capture-editor", "capture-courses", "canvas-reading-order",
+  // Loads the Chrome extension, so only there.
+  ...((process.env.BROWSER || "chromium") === "chromium" ? ["web-capture"] : []),
 ];
 const LIMIT_MS = 10 * 60_000;
 

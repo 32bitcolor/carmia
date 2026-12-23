@@ -28,6 +28,7 @@ if [ "${SKIP_BUILD:-}" != 1 ]; then
   echo "::group::Build the player (web + export) and the studio"
   pnpm --filter @carmia/player build
   pnpm --filter @carmia/player build:export
+  pnpm --filter @carmia/capture-extension build # its download, and tests/web-capture.e2e.mjs
   pnpm --filter @carmia/studio build # copies the player into public/demo
   # The standalone server serves these from its own folder (as the Docker image lays them out).
   rm -rf "$STUDIO/.next/standalone/apps/studio/.next/static" "$STUDIO/.next/standalone/apps/studio/public"
