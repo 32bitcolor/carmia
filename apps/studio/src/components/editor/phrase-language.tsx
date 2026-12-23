@@ -18,7 +18,7 @@ export const PhraseLanguage = Mark.create({
 });
 
 /** Choose a language by name or code, change it, or take it off. Sits under the toolbar that opened it. */
-export function LanguagePicker({ text, current, onPick, onBack, onEscape, note, className = "absolute left-0 top-full mt-1.5" }: { text: string; current: string | null; onPick: (lang: string | null) => void; onBack: () => void; onEscape: () => void; note: string; className?: string }) {
+export function LanguagePicker({ text, current, onPick, onBack, onEscape, note, className = "absolute left-0 top-full mt-1.5 [[data-up]_&]:top-auto [[data-up]_&]:bottom-full [[data-up]_&]:mt-0 [[data-up]_&]:mb-1.5" }: { text: string; current: string | null; onPick: (lang: string | null) => void; onBack: () => void; onEscape: () => void; note: string; className?: string }) {
   const [q, setQ] = useState("");
   const found = findLanguages(q);
   return (

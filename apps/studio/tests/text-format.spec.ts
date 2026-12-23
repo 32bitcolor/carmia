@@ -117,3 +117,48 @@ test("pasting from Word or a web page brings the words, not the look", async ({ 
   });
   await expect.poll(async () => (await saved()).body).toBe("<p>Big <strong>bold</strong></p>");
 });
+
+test("bars go away when they're not in use: one text bar, one block bar, never both", async ({ page }) => {
+  await course(page);
+  await page.click(".ed-inserter--always button");
+  await page.getByRole("textbox", { name: "Search blocks" }).last().fill("Statement");
+  await page.getByRole("listbox", { name: "Blocks" }).last().getByRole("option", { name: /^Statement\b/ }).first().click();
+  await expect(page.locator(".ed-block")).toHaveCount(2);
+  const [heading, body, statement] = [page.locator(".ed-block h2 .cf-rich-edit").first(), page.locator(".ed-block").first().locator(".cf-prose .cf-rich-edit, .cf-rich-edit").last(), page.locator('[data-cf-block="statement"] .cf-rich-edit').first()];
+  const bars = page.getByRole("toolbar", { name: "Text formatting" });
+  const blockBars = () => page.locator(".ed-toolbar").evaluateAll((els) => els.filter((e) => getComputedStyle(e).opacity !== "0").length);
+
+  for (const [el, words] of [[heading, "Laptops lost on trains every Monday"], [body, "A store manager leaves a laptop on the train, and what happens next was decided long before that day."], [statement, "Set it up once, and a bad day stays a small problem for everyone"]] as const) {
+    await el.click();
+    await page.keyboard.press("Control+a");
+    await page.keyboard.type(words);
+  }
+  // From text to text by mouse, using a tool on the way: only the text in use has a bar. (The bar sits over the line
+  // below, so each press is on words to its side.)
+  const word = (el: typeof body, x: number) => el.dblclick({ position: { x, y: 12 } });
+  await word(body, 20);
+  await expect(bars.filter({ visible: true })).toHaveCount(1);
+  await bars.filter({ visible: true }).getByRole("button", { name: "Bold" }).click();
+  await expect.poll(blockBars).toBe(0);
+  let side = false;
+  for (const next of [statement, heading, body, statement]) {
+    await word(next, side ? 20 : 560);
+    side = !side;
+    await expect(bars.filter({ visible: true })).toHaveCount(1);
+    await expect.poll(blockBars).toBe(0);
+  }
+  // Escape puts it away; so does the empty canvas, and a field in the side panel.
+  await page.keyboard.press("Escape");
+  await expect(bars.filter({ visible: true })).toHaveCount(0);
+  await word(heading, 20);
+  await expect(bars.filter({ visible: true })).toHaveCount(1);
+  await page.locator('main[aria-label="Lesson canvas"]').click({ position: { x: 6, y: 300 } });
+  await expect(bars.filter({ visible: true })).toHaveCount(0);
+
+  // Block bars: the selected block's, or the one being pointed at instead.
+  await page.locator(".ed-block").first().click({ position: { x: 12, y: 12 } });
+  await expect.poll(blockBars).toBe(1);
+  await page.locator(".ed-block").nth(1).hover({ position: { x: 12, y: 12 } });
+  await expect.poll(blockBars).toBe(1);
+  await expect(page.locator(".ed-block").nth(1).locator(".ed-toolbar")).toHaveCSS("opacity", "1");
+});

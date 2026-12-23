@@ -4,7 +4,7 @@
 import { AArrowDown, AArrowUp, AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowLeft, Asterisk, Baseline, BookA, Bold, Highlighter, IndentDecrease, IndentIncrease, Italic, Languages, Link as LinkIcon, List, ListOrdered, MoveHorizontal, MoveVertical, RemoveFormatting, SquareArrowRight, Strikethrough, Subscript as SubIcon, Superscript as SupIcon, Underline } from "lucide-react";
 import { LETTER_SPACINGS, LINE_HEIGHTS, TEXT_SIZE } from "@carmia/schema/text-style";
 import { type useEditor, useEditorState } from "@tiptap/react";
-import { memo, useContext, useState, type ReactNode } from "react";
+import { memo, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { LanguagePanel } from "./phrase-language";
 import type { RichRefs } from "./rich-refs";
 import { SwatchesContext } from "./swatches";
@@ -25,7 +25,8 @@ function B({ label, active = false, disabled, expanded, onClick, children }: { l
   );
 }
 const pick = "h-8 rounded-md border border-transparent bg-transparent px-1.5 text-[12.5px] font-medium text-ink-2 hover:bg-black/[0.05] focus-visible:outline-2 focus-visible:outline-accent";
-const under = "absolute left-0 top-full z-10 mt-1.5 rounded-xl border border-line bg-white p-3 text-[13px] shadow-[0_10px_28px_-6px_rgb(16_18_24/0.25)]";
+/** Under the bar, or over it when the bar is near the bottom of the window (data-up). */
+const under = "absolute left-0 top-full z-10 mt-1.5 [[data-up]_&]:top-auto [[data-up]_&]:bottom-full [[data-up]_&]:mt-0 [[data-up]_&]:mb-1.5 rounded-xl border border-line bg-white p-3 text-[13px] shadow-[0_10px_28px_-6px_rgb(16_18_24/0.25)]";
 
 const ALIGN = [["left", "Left", AlignLeft], ["center", "Center", AlignCenter], ["right", "Right", AlignRight], ["justify", "Justify", AlignJustify]] as const;
 const TEXT_COLORS = ["#111827", "#6b7280", "#dc2626", "#ea580c", "#ca8a04", "#16a34a", "#0891b2", "#2563eb", "#7c3aed", "#db2777"];
@@ -60,11 +61,17 @@ export const FormatToolbar = memo(function FormatToolbar({ editor, refs, panel, 
     },
   });
   const toggle = (p: Panel) => setPanel(panel === p ? null : p);
+  const root = useRef<HTMLDivElement>(null);
+  const [up, setUp] = useState(false);
+  useLayoutEffect(() => {
+    const r = root.current?.getBoundingClientRect();
+    if (panel && r) setUp(r.bottom + 330 > innerHeight && r.top > 330);
+  }, [panel]);
   const line = <span className="mx-0.5 h-5 w-px shrink-0 bg-line" aria-hidden />;
   const Align = ALIGN.find(([a]) => a === on.align)?.[2] ?? AlignLeft;
   const size = (n: number) => setLetters(editor, { size: Math.max(TEXT_SIZE.min, Math.min(TEXT_SIZE.max, n)) });
   return (
-    <div role="toolbar" aria-label="Text formatting" className="space-y-1">
+    <div ref={root} role="toolbar" aria-label="Text formatting" data-up={up || undefined} className="space-y-1">
       <div className="flex flex-wrap items-center gap-0.5">
         {!inline && (
           <select aria-label="Paragraph style" title="Paragraph style" className={`${pick} w-[104px]`} value={on.style} onChange={(e) => (e.target.value === "p" ? editor.chain().focus().setParagraph().run() : editor.chain().focus().setHeading({ level: Number(e.target.value[1]) as 2 }).run())}>
@@ -212,7 +219,7 @@ function RefPanel({ kind, editor, refs, onDone }: { kind: "term" | "note"; edito
   };
   const field = "w-full rounded-md border border-control bg-white px-2 py-1.5 text-[13px] outline-none focus:border-accent";
   return (
-    <div className="absolute left-0 top-full z-10 mt-1.5 w-[300px] space-y-2 rounded-xl border border-line bg-white p-3 text-[13px] shadow-[0_10px_28px_-6px_rgb(16_18_24/0.25)]" onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onDone())}>
+    <div className={`${under} w-[300px] space-y-2`} onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onDone())}>
       <button type="button" className="flex items-center gap-1 text-[12px] text-ink-3 hover:text-ink" onClick={onDone}>
         <ArrowLeft size={12} /> Back
       </button>
@@ -280,7 +287,7 @@ function RefPanel({ kind, editor, refs, onDone }: { kind: "term" | "note"; edito
 function LessonLinkPanel({ editor, lessons, onDone }: { editor: Ed; lessons: { id: string; title: string }[]; onDone: () => void }) {
   const { from, to } = editor.state.selection;
   return (
-    <div className="absolute left-0 top-full z-10 mt-1.5 w-[300px] space-y-2 rounded-xl border border-line bg-white p-3 text-[13px] shadow-[0_10px_28px_-6px_rgb(16_18_24/0.25)]" onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onDone())}>
+    <div className={`${under} w-[300px] space-y-2`} onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onDone())}>
       <button type="button" className="flex items-center gap-1 text-[12px] text-ink-3 hover:text-ink" onClick={onDone}>
         <ArrowLeft size={12} /> Back
       </button>

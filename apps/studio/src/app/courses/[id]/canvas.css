@@ -41,6 +41,10 @@
   transition: opacity 140ms ease, transform 160ms cubic-bezier(.2,.8,.2,1);
 }
 .ed-block:hover > .ed-toolbar, .ed-block[data-selected] > .ed-toolbar, .ed-toolbar:focus-within { opacity: 1; transform: none; pointer-events: auto; }
+/* One block bar at a time: pointing at another block shows that one's instead of the selected block's. None while text
+   is being formatted: its own bar is up, and it's about the words. */
+body:has(.ed-block:hover:not([data-selected])) .ed-block[data-selected]:not(:hover) > .ed-toolbar:not(:focus-within),
+body:has(.ed-textbar:not([hidden]) > *) .ed-block > .ed-toolbar:not(:focus-within) { opacity: 0; pointer-events: none; }
 /* With comments open, a block's comment pin keeps the top-right corner and the toolbar sits to its left,
    so hovering a block never covers its (yellow) comment bubble. */
 .ed-block .cf-commentpin { inset-inline-end: 10px; }

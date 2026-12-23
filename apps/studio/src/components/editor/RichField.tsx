@@ -13,6 +13,24 @@ import { PhraseLanguage } from "./phrase-language";
 import { useRichRefs } from "./rich-refs";
 import { Letters, Paragraphs, stored, Subscript, Superscript, withoutPastedLook } from "./text-format";
 
+/**
+ * A place of its own for this field's bar, outside the canvas (which clips). The editor library leaves the bar open
+ * while focus is inside the bar's parent, so the parent must hold nothing else: in the body itself, the bar stayed
+ * open whatever was clicked.
+ */
+function useBarHost() {
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    const el = document.createElement("div");
+    el.className = "ed-textbar";
+    el.hidden = true;
+    document.body.append(el);
+    setHost(el);
+    return () => el.remove();
+  }, []);
+  return host;
+}
+
 const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 /** A heading's words as the editor holds them: one paragraph (its style is the heading's alignment). */
 const toEditor = (s: string) => (!s ? "" : !hasMarkup(s) ? `<p>${escape(s)}</p>` : /^<p[\s>]/.test(s) ? s : `<p>${s}</p>`);
@@ -36,6 +54,7 @@ export function RichField({ html: given, onChange, className, placeholder, compa
   const touched = useRef(false);
   const refs = useRichRefs();
   const [panel, setPanel] = useState<Panel>(null);
+  const bar = useBarHost();
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -86,12 +105,32 @@ export function RichField({ html: given, onChange, className, placeholder, compa
     if (editor.isFocused) editor.commands.setTextSelection({ from: Math.min(from, editor.state.doc.content.size), to: Math.min(to, editor.state.doc.content.size) });
   }, [html, editor]);
 
+  // The bar belongs to this text: press or focus anything outside the two, and it's gone.
+  useEffect(() => {
+    if (!editor || !bar) return;
+    const on = (e: Event) => {
+      const at = e.target as Node;
+      const mine = editor.view.dom.contains(at) || bar.contains(at);
+      // Escape puts it away while the words stay selected; the next key or press brings it back.
+      bar.hidden = !mine || (e.type === "keydown" && (e as KeyboardEvent).key === "Escape" && !bar.contains(at));
+      if (!mine) setPanel(null);
+    };
+    document.addEventListener("pointerdown", on, true);
+    document.addEventListener("focusin", on, true);
+    document.addEventListener("keydown", on, true);
+    return () => {
+      document.removeEventListener("pointerdown", on, true);
+      document.removeEventListener("focusin", on, true);
+      document.removeEventListener("keydown", on, true);
+    };
+  }, [editor, bar]);
+
   if (!editor) return <div className={className} />;
   return (
     <>
-      <BubbleMenu editor={editor} appendTo={() => document.body} options={{ placement: "bottom", offset: 10, flip: { padding: { top: 60, bottom: 190 } }, shift: { padding: 8 }, strategy: "fixed" }} className="relative z-50 max-w-[min(560px,calc(100vw-16px))] rounded-xl border border-line bg-white p-1 text-ink-2 shadow-[0_1px_2px_rgb(16_18_24/0.06),0_10px_28px_-6px_rgb(16_18_24/0.22)]">
+      {bar && <BubbleMenu editor={editor} appendTo={() => bar} options={{ placement: "bottom", offset: 10, flip: { padding: { top: 60, bottom: 8 } }, shift: { padding: 8 }, strategy: "fixed" }} className="ed-textbar__bar relative z-50 max-w-[min(560px,calc(100vw-16px))] rounded-xl border border-line bg-white p-1 text-ink-2 shadow-[0_1px_2px_rgb(16_18_24/0.06),0_10px_28px_-6px_rgb(16_18_24/0.22)]">
         <FormatToolbar editor={editor} refs={refs} panel={panel} setPanel={setPanel} inline={inline} />
-      </BubbleMenu>
+      </BubbleMenu>}
       <EditorContent editor={editor} className={className} />
     </>
   );
