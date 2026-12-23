@@ -129,7 +129,7 @@ export async function playerFiles() {
 
 /** What a launch receives: the published course (media as absolute URLs on this server), its themes and the player. */
 export async function liveLaunch(token: string, cookie?: string | null): Promise<{ status: number; body: object }> {
-  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha256(token) }, include: { course: { select: { deletedAt: true } } } });
+  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha256(token) }, omit: { snapshot: false, editions: false }, include: { course: { select: { deletedAt: true } } } });
   if (!row) return { status: 404, body: { error: "This course link doesn't exist. Ask your training team for help." } };
   // A share link with a password: only browsers that entered it (the /s/ page sets the cookie).
   if (!passOk(row, cookie)) return { status: 401, body: { error: "This link needs its password. Open it again to enter it." } };
@@ -305,7 +305,7 @@ export function shimHtml(course: Course, standard: LmsStandard, token: string) {
 
 /** The package to upload to the LMS: the shim and the standard's manifest. */
 export async function buildLivePackage(id: string) {
-  const row = await prisma.livePackage.findUniqueOrThrow({ where: { id } });
+  const row = await prisma.livePackage.findUniqueOrThrow({ where: { id }, omit: { snapshot: false, editions: false } });
   // Share links and LMS links have no package to download.
   if (row.standard === "web" || row.standard === "lti") throw new Error("That isn't a live LMS package.");
   if (row.revokedAt) throw new Error("This live package is turned off.");

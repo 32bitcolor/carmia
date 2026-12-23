@@ -1,9 +1,8 @@
-import type { Course } from "@carmia/schema";
 import { connection } from "next/server";
 import { Logo } from "@/components/AuthCard";
 import { ReviewGate, ReviewRoom } from "@/components/review/ReviewRoom";
 import { prisma } from "@/lib/db";
-import { currentReviewer, linkByToken, listReviewVersions, reviewVersionSnapshot, reviewDone } from "@/lib/reviews";
+import { currentReviewer, linkByToken, linkCourse, listReviewVersions, reviewVersionSnapshot, reviewDone } from "@/lib/reviews";
 import { inLinkOrg } from "@/lib/org-links";
 
 export const metadata = { title: "Course review", robots: { index: false } };
@@ -23,7 +22,7 @@ async function ReviewPageInner({ params, searchParams }: { params: Promise<{ tok
       </main>
     );
   const reviewer = await currentReviewer(r.link.id);
-  const current = r.link.snapshot as unknown as Course;
+  const current = await linkCourse(r.link.id);
   const sp = await searchParams;
   // An emailed invite (?invite=…) names the person; a session without it starts again so it's linked.
   const { requestByInvite } = await import("@/lib/review-requests");

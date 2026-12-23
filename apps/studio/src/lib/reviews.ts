@@ -133,6 +133,11 @@ export async function linkByToken(token: string) {
   return { link: row } as const;
 }
 
+/** The course a review link shows (link lookups leave it out: comments and sign-in don't need it). */
+export async function linkCourse(linkId: string): Promise<Course> {
+  return (await prisma.reviewLink.findUniqueOrThrow({ where: { id: linkId }, select: { snapshot: true } })).snapshot as unknown as Course;
+}
+
 /* --------------------------------------------------------- reviewer session */
 
 export interface Reviewer {

@@ -6,14 +6,21 @@ import { ORG_SCOPE, scopeArgs } from "./org-scope-map";
 
 // Prisma 7 requires a driver adapter.
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL ?? "" });
-const g = globalThis as unknown as { prismaRoot?: PrismaClient };
+const g = globalThis as unknown as { prismaRoot?: ReturnType<typeof connect> };
+
+/**
+ * Whole courses, which can run to megabytes. Reads leave them out unless they ask (`select: { yjsState: true }`, or
+ * `omit: { yjsState: false }` for the whole row), so a list or a launch never loads them by accident.
+ */
+const WHOLE_COURSES = { course: { yjsState: true }, livePackage: { snapshot: true, editions: true }, reviewLink: { snapshot: true }, reviewVersion: { snapshot: true } } as const;
+const connect = () => new PrismaClient({ adapter, omit: WHOLE_COURSES });
 
 /**
  * The unscoped client: sees every organization. Only for install-level paths (sign-in, session and token
  * lookups, resolving a public link's organization, the internal organizations API, the scheduler's organization loop).
  * org-scope-map.test.ts lists the files allowed to import it.
  */
-export const rootPrisma = g.prismaRoot ?? new PrismaClient({ adapter });
+export const rootPrisma = g.prismaRoot ?? connect();
 if (process.env.NODE_ENV !== "production") g.prismaRoot = rootPrisma;
 
 /**

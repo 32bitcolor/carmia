@@ -135,7 +135,6 @@ export async function listLibrary(user: Pick<SessionUser, "id" | "role">, query:
   const [rows, folders, folderRows, shortcuts] = await Promise.all([
     prisma.course.findMany({
       where: { deletedAt: view === "deleted" ? { not: null, gte: cutoff } : null },
-      omit: { yjsState: true },
       include: {
         owner: { select: { id: true, name: true } },
         shares: { where: { userId: user.id }, select: { level: true } },

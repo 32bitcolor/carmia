@@ -230,7 +230,7 @@ type SharePage =
 /** What /s/<token> shows. `guest` is the session from the visitor's guestbook cookie, if any. */
 export async function sharePage(token: string, guest?: string, cookie?: string | null): Promise<SharePage> {
   if (!/^[\w-]{16,64}$/.test(token)) return { state: "missing" };
-  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha256(token) }, include: { course: { select: { deletedAt: true } } } });
+  const row = await prisma.livePackage.findUnique({ where: { tokenHash: sha256(token) }, omit: { snapshot: false }, include: { course: { select: { deletedAt: true } } } });
   if (!row || row.standard !== "web") return { state: "missing" };
   const title = (row.snapshot as unknown as Course).title;
   if (row.revokedAt || row.course.deletedAt) return { state: "off", title };

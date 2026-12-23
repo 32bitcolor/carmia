@@ -129,15 +129,14 @@ const freeForUs = (orgId: string, issuer: string, clientId: string) => rootPrism
 
 /** What disconnecting each LMS would interrupt: how many learners have opened courses from it, and how many courses. */
 export async function platformUse(): Promise<Map<string, { learners: number; courses: number }>> {
-  const rows = await prisma.liveSession.findMany({ where: { ltiPlatformId: { not: null } }, select: { ltiPlatformId: true, ltiUser: true, livePackageId: true } });
-  const by = new Map<string, { learners: Set<string>; courses: Set<string> }>();
-  for (const r of rows) {
-    const x = by.get(r.ltiPlatformId!) ?? { learners: new Set(), courses: new Set() };
-    x.learners.add(r.ltiUser ?? "");
-    x.courses.add(r.livePackageId);
-    by.set(r.ltiPlatformId!, x);
-  }
-  return new Map([...by].map(([k, v]) => [k, { learners: v.learners.size, courses: v.courses.size }]));
+  const where = { ltiPlatformId: { not: null } };
+  // One row per learner and per course, however many launches there were.
+  const [learners, courses] = await Promise.all([prisma.liveSession.groupBy({ by: ["ltiPlatformId", "ltiUser"], where }), prisma.liveSession.groupBy({ by: ["ltiPlatformId", "livePackageId"], where })]);
+  const use = new Map<string, { learners: number; courses: number }>();
+  const at = (id: string) => use.get(id) ?? use.set(id, { learners: 0, courses: 0 }).get(id)!;
+  for (const r of learners) at(r.ltiPlatformId!).learners++;
+  for (const r of courses) at(r.ltiPlatformId!).courses++;
+  return use;
 }
 
 /* --------------------------------------------------- dynamic registration */
@@ -302,7 +301,7 @@ async function learnerLaunch(platform: Platform, c: LaunchClaims) {
     create: { livePackageId: row.id, session, ltiPlatformId: platform.id, ltiUser: sub, ltiLineItem: lineItem, guestName: name, guestEmail: email },
     update: { ltiPlatformId: platform.id, ltiUser: sub, ...(lineItem && { ltiLineItem: lineItem }), ...(name && { guestName: name }), ...(email && { guestEmail: email }) },
   });
-  await prisma.livePackage.update({ where: { id: row.id }, data: { launches: { increment: 1 }, lastLaunchAt: new Date() } });
+  await prisma.livePackage.update({ where: { id: row.id }, data: { launches: { increment: 1 }, lastLaunchAt: new Date() }, select: { id: true } });
   const token = await signLocal({ sid: s.id }, "lti-session", "12h");
   return { title: row.title, packageToken: decrypt(row.tokenEnc), sessionToken: token, state: s.state, instructor: isInstructor(c), returnUrl: (c[`${C}launch_presentation`] as { return_url?: string } | undefined)?.return_url };
 }
