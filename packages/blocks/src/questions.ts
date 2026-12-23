@@ -2,7 +2,7 @@ import { isScoredKind, type Question } from "@carmia/schema";
 
 /** The question fields grading needs (knowledge-check content and quiz questions both fit). */
 export type QuestionData = Pick<Question, "kind" | "question" | "choices" | "answers" | "caseSensitive" | "pairs" | "sequence" | "feedback"> &
-  Partial<Pick<Question, "regions" | "numeric" | "scale" | "sampleAnswer" | "minWords" | "confidence" | "feedbackMode" | "video" | "narration">> & { id?: string; image?: Question["image"] };
+  Partial<Pick<Question, "regions" | "fixedColumn" | "numeric" | "scale" | "sampleAnswer" | "minWords" | "confidence" | "feedbackMode" | "video" | "narration">> & { id?: string; image?: Question["image"] };
 
 /**
  * A learner's answer:

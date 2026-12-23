@@ -36,6 +36,19 @@ Each block has its own look settings under **Content**, at the bottom. Leave the
 - **List:** indent, space between items, and the color of its bullets, numbers or checkboxes.
 - **Buttons and Continue:** exact corners and width in pixels, and the space between buttons.
 
+- **Text in columns:** turn on **Pictures above the columns** to give each one a picture.
+- **Table:** space in the cells, and a color of your own for the header row.
+- **Text on a picture:** a color for the wash. It stays strong enough to read the words.
+- **Gallery:** any picture can be a link to a web page, a lesson or an email address.
+- **Accordion and tabs:** where each item's picture sits: left, centered, right or full width.
+- **Process slides:** hide "Step 1 of 4", or use your own word, such as Phase.
+- **Flashcards:** show or hide the small "Flip" hint.
+- **Labeled graphic:** more icons, or up to three letters of your own on a marker, and which side its card opens on.
+- **Charts:** a name for each axis; pie and donut slices as percentages or values.
+- **Code snippet:** background color, and wrapping for long lines.
+- **Matching questions:** choose which side is shuffled.
+- **Numbered divider:** counts up through the lesson. Type a number to start again from there.
+
 Under **Style**, every block has **Corners** (your theme's, square, rounded, or an exact size). Blocks with cards also have **White cards**: turn it off on a colored background and the cards take that color, with their text adjusted to stay readable.
 
 ## Tips

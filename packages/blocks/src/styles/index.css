@@ -2646,3 +2646,30 @@ audio.cf-cv__media { height: auto; min-height: 54px; margin: auto 0; background:
 
 /* Cards that take the block's own background (the theme's raised colors step aside: see themeToCss). */
 .cf-block[data-cards="plain"] [data-surface="raised"] { background: transparent; box-shadow: none; }
+
+/* Pictures in columns and items: where the author put them. */
+.cf-columns__img { display: block; width: 100%; height: auto; margin-bottom: 1em; border-radius: var(--cf-radius-md); }
+.cf-itemimg { display: flex; }
+.cf-itemimg[data-align="center"] { justify-content: center; }
+.cf-itemimg[data-align="right"] { justify-content: flex-end; }
+.cf-itemimg[data-align="full"] > * { width: 100%; }
+.cf-itemimg:not([data-align="full"]) > * { width: auto; max-width: min(100%, 60%); }
+.cf-itemimg:not([data-align="full"]) img { width: auto; max-width: 100%; }
+.cf-tabs__stack { display: grid; gap: 1.2em; }
+@media (max-width: 720px) { .cf-itemimg:not([data-align="full"]) > * { max-width: 100%; } }
+
+/* Tables: cell padding and the header's own color (solved: see courseBackgrounds). */
+.cf-datatable[data-pad="S"] :is(th, td) { padding: 0.4em 0.65em; }
+.cf-datatable[data-pad="L"] :is(th, td) { padding: 1.2em 1.4em; }
+@media (max-width: 720px) { .cf-datatable[data-pad="L"] :is(th, td) { padding: 0.9em 1em; } }
+.cf-datatable thead[data-bg] th { background: var(--cf-bg); color: var(--cf-fg-heading); border-color: var(--cf-border); }
+
+/* Text on a picture under a colored wash: never weaker than reading the words takes. */
+.cf-image[data-variant="text-on-image"] .cf-imghero[data-bg] { color: var(--cf-fg-heading); }
+.cf-image[data-variant="text-on-image"] .cf-imghero[data-bg] .cf-imghero__scrim { background: color-mix(in srgb, var(--cf-bg) calc(max(var(--cf-wash, 0.6), var(--cf-wash-min, 0)) * 100%), transparent); }
+.cf-image[data-variant="text-on-image"] .cf-imghero[data-bg] :is(.cf-imghero__body, .cf-credit) { color: inherit; }
+
+.cf-chart__axisname { fill: var(--cf-fg-muted); font-size: 13px; font-weight: 600; font-family: var(--cf-font-body); }
+.cf-code[data-wrap] .cf-code__pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cf-gallery__open > .cf-imglink { display: block; }
+.cf-hotspot [data-long] { font-size: 0.8em; }

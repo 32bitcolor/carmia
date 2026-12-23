@@ -4,7 +4,7 @@ import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@carmia/mo
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps, NarrationSlot, Said } from "./core.tsx";
-import { VideoSlot, ZoomImg } from "./media-blocks.tsx";
+import { ItemImage, VideoSlot, ZoomImg } from "./media-blocks.tsx";
 
 /* --------------------------------------------------------------- accordion */
 
@@ -66,7 +66,7 @@ export function AccordionBlock({ block }: BlockProps<BlockOf<"accordion">>) {
                     exit={{ height: 0, opacity: 0, transition: reduced ? { duration: 0 } : { height: { ...spring, damping: spring.damping + 8 }, opacity: { duration: 0.12 } } }}
                   >
                     <div className="cf-acc__content">
-                      {it.media && <ZoomImg media={it.media} className="cf-acc__media" zoom={block.content.zoom} id={it.id} />}
+                      {it.media && <ItemImage align={it.imageAlign} media={it.media} className="cf-acc__media" zoom={block.content.zoom} id={it.id} />}
                       <VideoSlot video={it.video} />
                       {it.narration?.position === "top" && <NarrationSlot narration={it.narration} label={it.title} />}
                       <Rich html={it.body} className="cf-prose" field={["content", "items", idx, "body"]} />
@@ -184,8 +184,8 @@ export function TabsBlock({ block }: BlockProps<BlockOf<"tabs">>) {
               animate="center"
               exit="exit"
             >
-              <div className={item.media ? "cf-tabs__grid" : undefined}>
-                {item.media && <ZoomImg media={item.media} className="cf-tabs__media" zoom={block.content.zoom} id={item.id} />}
+              <div className={item.media ? (item.imageAlign ? "cf-tabs__stack" : "cf-tabs__grid") : undefined}>
+                {item.media && <ItemImage align={item.imageAlign} media={item.media} className="cf-tabs__media" zoom={block.content.zoom} id={item.id} />}
                 {item.narration?.position === "top" && <NarrationSlot key={item.id} narration={item.narration} label={item.title} />}
                 <Rich html={item.body} className="cf-prose" field={["content", "items", active, "body"]} />
                 {item.narration?.position !== "top" && <NarrationSlot key={item.id} narration={item.narration} label={item.title} />}
@@ -211,6 +211,8 @@ function ProcessSlides({ block }: BlockProps<BlockOf<"process">>) {
   const [i, setI] = useState(0);
   const [dir, setDir] = useState(1);
   const n = Math.min(i, items.length - 1);
+  const { stepLabel, stepCount } = block.content;
+  const count = stepLabel ? `${stepLabel} ${t("of", { n: n + 1, total: items.length })}` : t("stepOf", { n: n + 1, total: items.length });
   const s = items[n]!;
   useEffect(() => {
     if (n === items.length - 1 && !editing) markComplete(block.id);
@@ -232,7 +234,7 @@ function ProcessSlides({ block }: BlockProps<BlockOf<"process">>) {
             className="cf-slides__card"
             data-surface="raised"
             aria-roledescription="slide"
-            aria-label={t("stepOf", { n: n + 1, total: items.length })}
+            aria-label={count}
             initial={reduced ? { opacity: 0 } : { opacity: 0, x: dir * 24 }}
             animate={{ opacity: 1, x: 0 }}
             exit={reduced ? { opacity: 0 } : { opacity: 0, x: -dir * 24 }}
@@ -250,8 +252,8 @@ function ProcessSlides({ block }: BlockProps<BlockOf<"process">>) {
           <ChevronRight size="1.2em" />
         </button>
       </div>
-      <p className="cf-slides__count" aria-live="polite">
-        {t("stepOf", { n: n + 1, total: items.length })}
+      <p className={stepCount === false ? "cf-sr" : "cf-slides__count"} aria-live="polite">
+        {count}
       </p>
     </Frame>
   );

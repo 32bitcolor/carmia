@@ -579,7 +579,7 @@ describe("Rise blocks drawn as Rise draws them (from a real export of every bloc
     expect(c.content.series[0].color).toBe("#123456");
   });
   it("marker icons stored as Rise's numbers", () => {
-    expect(byType("labeled-graphic")[0]!.content.markers.map((m: { icon?: string }) => m.icon)).toEqual(["plus", "arrow"]);
+    expect(byType("labeled-graphic")[0]!.content.markers.map((m: { icon?: string }) => m.icon)).toEqual(["plus", "arrow-down"]);
   });
   it("an embed's title and description show under it, as in Rise", () => {
     expect(byType("video")[0]!.content.caption).toBe("Elk Mountains. A small window in the high country.");

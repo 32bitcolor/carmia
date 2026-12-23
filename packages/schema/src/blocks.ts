@@ -57,6 +57,7 @@ export const TextBlock = block(
     heading: InlineText.optional(),
     body: RichText.default(""),
     columns: z.array(RichText).max(4).optional().describe("Used by the 'columns' variant (2–4 columns)"),
+    columnImages: z.array(z.object({ image: Media.optional() })).max(4).optional().describe("'columns' variant: a picture above each column, in the same order as `columns` (use {} for a column without one)"),
   }),
   "Body text, with optional heading or multiple columns",
 );
@@ -144,6 +145,7 @@ export const ImageBlock = block(
     link: ButtonAction.optional().describe("Clicking the image opens a web page, goes to a lesson or starts an email (instead of zooming)"),
     textAlign: z.enum(["center", "start"]).default("center").describe("Text-on-image: centered, or set on the left under a short rule (Rise's text overlay)"),
     overlay: z.number().min(0).max(0.9).optional().describe("Text-on-image: how dark the wash over the photo is (0 to 0.9; default 0.6)"),
+    overlayColor: HexColor.optional().describe("Text-on-image: the wash's color instead of near-black. The words' color is solved for it, and the wash never gets too weak to read them"),
     shape: z
       .enum(["original", "16:9", "4:3", "1:1", "21:9"])
       .default("original")
@@ -156,7 +158,7 @@ export const DividerBlock = block(
   "divider",
   ["line", "numbered", "spacer", "ornament"],
   z.object({
-    number: z.number().int().optional(),
+    number: z.number().int().optional().describe("numbered: start counting here. Leave out to count on from the numbered divider above it"),
     label: PlainText.optional(),
     color: HexColor.optional().describe("Color of the line or number marker (default: the theme's). Made readable against the block's background automatically"),
   }),
@@ -192,7 +194,15 @@ export const ContinueBlock = block(
 
 /** Audio narration on one item of a multi-item block (Rise lets each panel, step or marker have its own). */
 const ItemNarration = { narration: Narration.optional().describe("Audio narration for this item") };
-const Panel = z.object({ ...ItemId, title: PlainText, body: RichText, media: Media.optional(), ...ItemVideo, ...ItemNarration });
+const Panel = z.object({
+  ...ItemId,
+  title: PlainText,
+  body: RichText,
+  media: Media.optional(),
+  imageAlign: z.enum(["left", "center", "right", "full"]).optional().meta({ title: "Picture position" }).describe("Where the picture sits, above the text. Leave out for the usual place (accordion: full width; tabs: beside the text)"),
+  ...ItemVideo,
+  ...ItemNarration,
+});
 
 export const AccordionBlock = block(
   "accordion",
@@ -228,6 +238,7 @@ export const FlashcardsBlock = block(
       .enum(["small", "medium", "large"])
       .default("medium")
       .describe("How big the cards are. Grid: small fits more cards a row, large fewer (rows with fewer cards are centered). Stack: the card's width"),
+    hint: z.boolean().default(true).describe("Show the small \"Flip\" hint on the front of each card"),
     items: z
       .array(
         z.object({
@@ -260,6 +271,8 @@ export const ProcessBlock = block(
       )
       .min(2),
     ...HeadingLevel,
+    stepCount: z.boolean().default(true).describe("slides: show \"Step 1 of 4\" under the card (screen readers always hear it)"),
+    stepLabel: PlainText.max(40).optional().describe("slides: a word instead of \"Step\", e.g. Phase or Day"),
     zoom: z.boolean().default(true).describe("Learners can click an item's image to see it full screen (Rise's zoom on click)"),
   }),
   "An ordered sequence: numbered steps, a vertical timeline, or slides (one step at a time, like Rise's process)",
@@ -294,7 +307,7 @@ export const GalleryBlock = block(
   ["carousel", "grid-2", "grid-3", "grid-4"],
   z.object({
     heading: InlineText.optional(),
-    items: z.array(z.object({ ...ItemId, image: Media, caption: InlineText.optional() })).min(1).max(24),
+    items: z.array(z.object({ ...ItemId, image: Media, caption: InlineText.optional(), link: ButtonAction.optional().describe("Clicking this image opens a web page, goes to a lesson or starts an email, instead of showing it full screen") })).min(1).max(24),
     lightbox: z.boolean().default(true).describe("Clicking an image opens it full screen"),
   }),
   "Several images as a carousel or a grid, with an optional full-screen lightbox",
@@ -372,9 +385,11 @@ export const TableBlock = block(
   ["default", "striped", "bordered"],
   z.object({
     caption: InlineText.optional().describe("Describes the table (read first by screen readers)"),
+    cellPadding: Step.optional().describe("Space inside the cells (default M)"),
     header: z.boolean().default(true).describe("First row is a header row"),
     rowHeaders: z.boolean().default(true).describe("First column labels each row (set in bold)"),
     headerStyle: z.enum(["plain", "brand"]).default("plain").describe("'brand' fills the header row with the theme color (Rise's table header)"),
+    headerColor: HexColor.optional().describe("Fill the header row with this color instead (its text color is solved for contrast)"),
     align: z.enum(["start", "center"]).default("start").describe("Cell text alignment (numeric columns stay right-aligned when 'start')"),
     sortable: z.boolean().default(false).describe("Learners can sort by clicking a column heading"),
     rows: z
@@ -455,12 +470,14 @@ export const CodeSnippetBlock = block(
     code: z.string().default(""),
     language: z.enum(CODE_LANGUAGES).default("plaintext"),
     filename: PlainText.optional(),
+    background: HexColor.optional().describe("Background color (default: dark). The code's colors are solved for contrast on it"),
+    wrap: z.boolean().default(false).describe("Wrap long lines instead of scrolling sideways"),
     caption: InlineText.optional(),
   }),
   "Code with syntax highlighting and a copy button",
 );
 
-export const MARKER_ICONS = ["number", "dot", "plus", "info", "question", "check", "close", "heart", "pin", "star", "search", "arrow"] as const;
+export const MARKER_ICONS = ["number", "dot", "plus", "info", "question", "check", "close", "heart", "pin", "star", "search", "arrow", "arrow-left", "arrow-up", "arrow-down", "arrow-up-left", "arrow-up-right", "arrow-down-left", "arrow-down-right", "alert", "lightbulb", "flag"] as const;
 const MarkerIcon = z.enum(MARKER_ICONS);
 
 export const LabeledGraphicBlock = block(
@@ -477,6 +494,8 @@ export const LabeledGraphicBlock = block(
           title: PlainText,
           body: RichText.default(""),
           icon: MarkerIcon.optional().describe("What the marker shows (default: its number, or a dot for the 'dots' variant)"),
+          mark: PlainText.max(3).optional().describe("Up to three characters of your own on the marker instead, e.g. A or 12"),
+          side: z.enum(["left", "right"]).optional().describe("Open the marker's card to its left or right (default: above or below it). Falls back when there's no room"),
           media: Media.optional().describe("An image shown in the marker's popover"),
           ...ItemVideo,
           ...ItemNarration,
@@ -620,11 +639,14 @@ export const ChartBlock = block(
       .min(1)
       .max(6),
     colors: z
-      .array(HexColor)
+      .array(z.union([HexColor, z.literal("")]))
       .max(24)
       .optional()
-      .describe("A color per label: each bar, column or slice (single-series charts). Leave empty to use the theme's series colors"),
+      .describe("A color per label: each bar, column or slice (single-series charts). Use \"\" for one that keeps the theme's; leave out to use the theme's series colors"),
     unit: PlainText.optional().describe("Suffix for values, e.g. % or k"),
+    categoryLabel: PlainText.max(80).optional().describe("Bar, column and line: the name of the axis the labels are on, e.g. Month"),
+    valueLabel: PlainText.max(80).optional().describe("Bar, column and line: the name of the axis the values are on, e.g. Tickets closed"),
+    sliceValues: z.enum(["percent", "number"]).default("percent").describe("Pie and donut: show each slice's share or its value"),
     curve: z.enum(["linear", "smooth"]).default("linear").describe("Line charts: straight segments or a smooth curve"),
     source: InlineText.optional(),
   }),

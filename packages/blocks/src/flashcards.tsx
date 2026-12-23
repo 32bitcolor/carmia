@@ -76,7 +76,7 @@ const shownText = (card: HTMLElement, flipped: boolean) => card.querySelector<HT
 
 const SCROLL_KEYS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1, PageDown: 4, PageUp: -4 };
 
-function Flashcard({ card, flipped, onFlip, index, total }: { card: Card; flipped: boolean; onFlip: () => void; index: number; total: number }) {
+function Flashcard({ card, flipped, onFlip, index, total, hint }: { hint: boolean; card: Card; flipped: boolean; onFlip: () => void; index: number; total: number }) {
   const t = useT();
   const { tokens, reduced } = useMotionTokens();
   const spring = { type: "spring" as const, stiffness: tokens.spring.stiffness * 0.8, damping: tokens.spring.damping };
@@ -109,16 +109,16 @@ function Flashcard({ card, flipped, onFlip, index, total }: { card: Card; flippe
       {reduced ? (
         <AnimatePresence mode="wait" initial={false}>
           <motion.span key={flipped ? "b" : "f"} className={`cf-card__face ${flipped ? "cf-card__back" : "cf-card__front"}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
-            <Face card={card} back={flipped} />
+            <Face card={card} back={flipped} hint={hint} />
           </motion.span>
         </AnimatePresence>
       ) : (
         <motion.span className="cf-card__inner" animate={{ rotateY: flipped ? 180 : 0 }} transition={spring}>
           <span className="cf-card__face cf-card__front" data-surface="raised" aria-hidden={flipped || undefined}>
-            <Face card={card} back={false} />
+            <Face card={card} back={false} hint={hint} />
           </span>
           <span className="cf-card__face cf-card__back" data-surface="brand" aria-hidden={!flipped || undefined}>
-            <Face card={card} back />
+            <Face card={card} back hint={hint} />
           </span>
         </motion.span>
       )}
@@ -126,11 +126,11 @@ function Flashcard({ card, flipped, onFlip, index, total }: { card: Card; flippe
   );
 }
 
-function Face({ card, back }: { card: Card; back: boolean }) {
+function Face({ card, back, hint: shown }: { card: Card; back: boolean; hint: boolean }) {
   const t = useT();
   const side = back ? card.back : card.front;
   const display = side.image ? side.display : "text";
-  const hint = !back && (
+  const hint = !back && shown && (
     <span className="cf-card__hint" aria-hidden>
       <RotateCcw size="0.9em" /> {t("flip")}
     </span>
@@ -191,7 +191,7 @@ export function FlashcardsBlock({ block }: BlockProps<BlockOf<"flashcards">>) {
                 animate={{ opacity: 1, y: 0, scale: 1, transition: { type: "spring", stiffness: tokens.spring.stiffness, damping: tokens.spring.damping } }}
                 exit={reduced ? { opacity: 0 } : { opacity: 0, x: -80, rotate: -6, transition: { duration: tokens.durationBase * 0.5 } }}
               >
-                <Flashcard card={card} flipped={flipped.has(card.id)} onFlip={() => flip(card.id)} index={index} total={items.length} />
+                <Flashcard hint={block.content.hint !== false} card={card} flipped={flipped.has(card.id)} onFlip={() => flip(card.id)} index={index} total={items.length} />
               </motion.div>
             </AnimatePresence>
           </div>
@@ -218,7 +218,7 @@ export function FlashcardsBlock({ block }: BlockProps<BlockOf<"flashcards">>) {
       <div className="cf-cardgrid" role="list" data-size={block.content.cardSize ?? "medium"}>
         {items.map((c, i) => (
           <RevealItem key={c.id} role="listitem">
-            <Flashcard card={c} flipped={flipped.has(c.id)} onFlip={() => flip(c.id)} index={i} total={items.length} />
+            <Flashcard hint={block.content.hint !== false} card={c} flipped={flipped.has(c.id)} onFlip={() => flip(c.id)} index={i} total={items.length} />
             <SideAudio card={c} flipped={flipped.has(c.id)} />
           </RevealItem>
         ))}

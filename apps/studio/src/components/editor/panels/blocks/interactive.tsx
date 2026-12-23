@@ -3,16 +3,17 @@
 import { MARKER_ICONS } from "@carmia/schema";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
+import { ColorField } from "../../form-fields";
 import { ColorInput, FileInput, useAt } from "../extras";
-import { Auto, AutoAt, Field, HeadingLevelSelect, ImagePicker, InlineInput, inputCls, ItemList, ItemVideo, More, newId, plain, RichInput, Section, Seg, Select, Slider, Switch, TextArea, TextInput, useField, usePanel } from "../kit";
+import { Auto, AutoAt, Field, HeadingLevelSelect, ImagePicker, InlineInput, inputCls, ItemList, ItemVideo, More, newId, plain, RichInput, Section, Seg, Select, Slider, StepSeg, Switch, TextArea, TextInput, useField, usePanel } from "../kit";
 import { CaptionTracks } from "./media";
 import { QuestionEditor } from "./questions";
 import { escapeHtml } from "@/lib/escape";
 
 /* --------------------------------------------------------- labeled graphic */
 
-type Marker = { id: string; x: number; y: number; title: string; body: string; icon?: string; media?: { src?: string } };
-const MARKER_LABEL: Record<string, string> = { number: "Number", dot: "Dot", plus: "Plus", info: "Info", question: "Question mark", check: "Check", close: "Cross", heart: "Heart", pin: "Pin", star: "Star", search: "Magnifier", arrow: "Arrow" };
+type Marker = { id: string; x: number; y: number; title: string; body: string; icon?: string; mark?: string; side?: "left" | "right"; media?: { src?: string } };
+const MARKER_LABEL: Record<string, string> = { number: "Number", dot: "Dot", plus: "Plus", info: "Info", question: "Question mark", check: "Check", close: "Cross", heart: "Heart", pin: "Pin", star: "Star", search: "Magnifier", arrow: "Arrow right", "arrow-left": "Arrow left", "arrow-up": "Arrow up", "arrow-down": "Arrow down", "arrow-up-left": "Arrow up left", "arrow-up-right": "Arrow up right", "arrow-down-left": "Arrow down left", "arrow-down-right": "Arrow down right", alert: "Warning", lightbulb: "Light bulb", flag: "Flag" };
 
 /** The picture with its markers: click an empty spot to add one, drag (or arrow-key) a marker to move it. */
 function MarkerBoard({ src, markers, onAdd, onMove }: { src: string; markers: Marker[]; onAdd: (x: number, y: number) => void; onMove: (i: number, x: number, y: number) => void }) {
@@ -73,6 +74,8 @@ export function LabeledGraphicPanel() {
               <RichInput label="Text" value={m.body} onChange={(h) => ops.set([...path, "body"], h ?? "")} />
               <ImagePicker label="Picture in the popup" path={[...path, "media"]} optional />
               <Select label="Marker shows" value={m.icon} empty={block.variant === "dots" ? "A dot" : "Its number"} options={MARKER_ICONS.filter((x) => x !== "number" && x !== "dot").map((x) => ({ id: x, label: MARKER_LABEL[x] ?? x }))} onChange={(v) => ops.set([...path, "icon"], v)} />
+              <TextInput label="Or your own letters" value={m.mark} onChange={(v) => ops.set([...path, "mark"], v?.trim() ? v : undefined)} maxLength={3} placeholder="A, 12…" hint="Up to three characters, instead of the icon." />
+              <Seg label="Card opens" value={m.side ?? "auto"} onChange={(v) => ops.set([...path, "side"], v === "auto" ? undefined : v)} options={[{ id: "auto", label: "Auto" }, { id: "left", label: "Left" }, { id: "right", label: "Right" }]} hint="Above or below the marker instead when there's no room." />
               <ItemVideo at={["markers", i]} />
               <More label="Narration">
                 <AutoAt at={["markers", i, "narration"]} label="Audio" />
@@ -101,6 +104,9 @@ export function ChartPanel() {
   const [unit, setUnit] = useField<string | undefined>("unit");
   const [curve, setCurve] = useField<"linear" | "smooth">("curve");
   const [source, setSource] = useField<string | undefined>("source");
+  const [catName, setCatName] = useField<string | undefined>("categoryLabel");
+  const [valName, setValName] = useField<string | undefined>("valueLabel");
+  const [slices, setSlices] = useField<"percent" | "number">("sliceValues");
   const round = v === "pie" || v === "donut";
   const series = round ? c.series.slice(0, 1) : c.series;
   const addRow = () => {
@@ -110,6 +116,12 @@ export function ChartPanel() {
   const removeRow = (r: number) => {
     ops.array(["content", "labels"], { remove: r });
     c.series.forEach((s, j) => r < s.values.length && ops.array(["content", "series", j, "values"], { remove: r }));
+    if (c.colors && r < c.colors.length) ops.array(["content", "colors"], { remove: r });
+  };
+  // The list has no holes: labels without a color of their own hold "".
+  const setColor = (r: number, x: string | undefined) => {
+    const next = c.labels.map((_, i) => (i === r ? (x ?? "") : (c.colors?.[i] ?? "")));
+    ops.set(["content", "colors"], next.some(Boolean) ? next : undefined);
   };
   const cell = "h-8 w-full min-w-0 rounded-md border border-transparent bg-transparent px-2 text-[13px] outline-none hover:border-control focus:border-accent focus:bg-white";
   return (
@@ -176,6 +188,14 @@ export function ChartPanel() {
         <TextInput label="Unit" value={unit} onChange={setUnit} placeholder="%, k, hours…" hint="Shown after every value." />
       </Section>
       <Section title="Look">
+        {round ? (
+          <Seg label="Show each slice's" value={slices ?? "percent"} onChange={setSlices} options={[{ id: "percent", label: "Percentage" }, { id: "number", label: "Value" }]} />
+        ) : (
+          <>
+            <TextInput label={v === "bar" ? "Name of the upright axis" : "Name of the bottom axis"} value={catName} onChange={setCatName} placeholder="Optional, e.g. Month" maxLength={80} />
+            <TextInput label={v === "bar" ? "Name of the bottom axis" : "Name of the upright axis"} value={valName} onChange={setValName} placeholder="Optional, e.g. Tickets closed" maxLength={80} />
+          </>
+        )}
         {v === "line" && <Seg label="Lines" value={curve ?? "linear"} onChange={setCurve} options={[{ id: "linear", label: "Straight" }, { id: "smooth", label: "Smooth" }]} />}
         <More label="Colors">
           {series.length > 1 || !round
@@ -185,7 +205,7 @@ export function ChartPanel() {
             <>
               <p className="text-[11.5px] text-ink-3">Or a color for each {round ? "slice" : "bar"}:</p>
               {c.labels.map((l, r) => (
-                <ColorInput key={r} label={l || `Label ${r + 1}`} path={["content", "colors", r]} placeholder="Theme color" />
+                <ColorField key={r} label={l || `Label ${r + 1}`} value={c.colors?.[r] || undefined} path={["content", "colors"]} ops={{ ...ops, set: (_, x) => setColor(r, x as string | undefined) }} placeholder="Theme color" />
               ))}
             </>
           )}
@@ -242,6 +262,8 @@ export function TablePanel() {
       <Section title="Look">
         <Switch label="Header row" hint="The first row labels the columns." on={header !== false} onChange={setHeader} />
         {header !== false && <Seg label="Header style" value={hs ?? "plain"} onChange={setHs} options={[{ id: "plain", label: "Plain" }, { id: "brand", label: "Brand color" }]} />}
+        {header !== false && <ColorInput label="Header color" path={["content", "headerColor"]} placeholder="As above" />}
+        <StepSeg label="Space in the cells" field="cellPadding" usual="M" />
         <Switch label="Row labels" hint="The first column labels each row, in bold." on={rowHeaders !== false} onChange={setRowHeaders} />
         <Seg label="Text" value={align ?? "start"} onChange={setAlign} options={[{ id: "start", label: "Left" }, { id: "center", label: "Centered" }]} hint="Numbers stay right-aligned." />
         <Switch label="Sortable columns" hint="Learners sort by clicking a column heading." on={!!sortable} onChange={setSortable} />

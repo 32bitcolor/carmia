@@ -1,6 +1,6 @@
 import "@carmia/schema/labels/deck";
 import "./deck.css";
-import { LessonBlocks, Said, sanitize, slideGroups, useT } from "@carmia/blocks";
+import { DividerContext, LessonBlocks, numberDividers, Said, sanitize, slideGroups, useT } from "@carmia/blocks";
 import type { QuizAttempt } from "@carmia/blocks/quiz";
 import { motion, useMotionTokens } from "@carmia/motion";
 import type { Block, Course, Lesson } from "@carmia/schema";
@@ -214,7 +214,10 @@ export function SlideContent({ course, slide, attempts = [], onAttempt, onNext, 
   }
   return (
     <div className="cf-slide-blocks">
-      <LessonBlocks blocks={slide.blocks} lessonId={slide.lesson.id} />
+      {/* Numbered dividers count through the lesson, not each slide. */}
+      <DividerContext.Provider value={numberDividers([slide.lesson])}>
+        <LessonBlocks blocks={slide.blocks} lessonId={slide.lesson.id} />
+      </DividerContext.Provider>
     </div>
   );
 }

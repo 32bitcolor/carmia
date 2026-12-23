@@ -7,14 +7,14 @@
  * The slide and its thumbnails are drawn by the one renderer (@carmia/blocks), exactly as the player shows them.
  */
 import "./deck-editor.css";
-import { BlockRenderer, CommentContext, EditingProvider, LabelsProvider, RuntimeProvider, type EditBridge } from "@carmia/blocks";
+import { BlockRenderer, CommentContext, DividerContext, numberDividers, EditingProvider, LabelsProvider, RuntimeProvider, type EditBridge } from "@carmia/blocks";
 import type { ThemeTokens } from "@carmia/design";
 import { MotionProvider } from "@carmia/motion";
 import type { Block, Course, Lesson } from "@carmia/schema";
 import { textDirection } from "@carmia/schema/labels";
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Copy, Plus, Trash2 } from "lucide-react";
 import { MotionConfig, Reorder } from "motion/react";
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { BlockPicker } from "../BlockPicker";
 import { LessonCanvas, type Upload } from "../LessonCanvas";
@@ -50,11 +50,12 @@ export function DeckViewToggle({ view, onChange, className = "" }: { view: DeckV
 
 /** The themed, localized providers the slide and its thumbnails render in (as LessonPage does for the lesson). */
 function SlideProviders({ course, comments, children }: { course: Course; comments: ComponentProps<typeof CommentContext.Provider>["value"]; children: ReactNode }) {
+  const dividers = useMemo(() => numberDividers(course.lessons), [course.lessons]);
   return (
     <LabelsProvider labels={course.labels} locale={course.locale} phrases={course.phrases}>
       <CommentContext.Provider value={comments}>
         <RuntimeProvider courseId={course.id} banks={course.banks} glossary={course.glossary} footnotes={course.footnotes}>
-          {children}
+          <DividerContext.Provider value={dividers}>{children}</DividerContext.Provider>
         </RuntimeProvider>
       </CommentContext.Provider>
     </LabelsProvider>

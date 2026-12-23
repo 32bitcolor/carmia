@@ -215,10 +215,12 @@ function Matching({ q, answer, onAnswer, submitted, reveal, seed }: QuestionInpu
   const uid = useId();
   const t = useT();
   const map = answer as Record<string, string>;
-  const options = useMemo(() => shuffled(q.pairs, `${seed}:m`), [q.pairs, seed]);
+  const mixed = useMemo(() => shuffled(q.pairs, `${seed}:m`), [q.pairs, seed]);
+  // One side keeps the author's order, the other is shuffled.
+  const [prompts, options] = q.fixedColumn === "matches" ? [mixed, q.pairs] : [q.pairs, mixed];
   return (
     <div className="cf-match" role="group" aria-label={t("matching")}>
-      {q.pairs.map((p, i) => {
+      {prompts.map((p, i) => {
         const chosen = map[p.id];
         const ok = chosen && q.pairs.find((x) => x.id === chosen)?.match.trim().toLowerCase() === p.match.trim().toLowerCase();
         const state = submitted ? (ok ? "correct" : "incorrect") : chosen ? "selected" : "idle";

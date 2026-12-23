@@ -6,7 +6,7 @@ import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Expand, FileText, 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BlockHeading, buttonLook, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps, Words } from "./core.tsx";
-import { Img } from "./media-blocks.tsx";
+import { ImageLink, Img } from "./media-blocks.tsx";
 import { useFinish, useNoSkip, useResumePosition } from "./media-guard.ts";
 
 /* ---------------------------------------------------------------- gallery */
@@ -99,7 +99,11 @@ function GalleryTile({ item, index, onOpen, lightbox }: { item: GalleryItem; ind
   const img = <Img media={item.image} className="cf-gallery__img" />;
   return (
     <figure className="cf-gallery__tile">
-      {lightbox && !editing ? (
+      {item.link && !editing ? (
+        <div className="cf-gallery__open">
+          <ImageLink link={item.link} name={item.image.alt || plainWords(item.caption) || t("openLink")}>{img}</ImageLink>
+        </div>
+      ) : lightbox && !editing ? (
         <button className="cf-gallery__open" onClick={() => onOpen(index)} aria-label={t("enlarge", { name: item.image.alt || plainWords(item.caption) || t("imageNumber", { n: index + 1 }) })}>
           {img}
           <span className="cf-gallery__expand" aria-hidden>

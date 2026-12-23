@@ -10,6 +10,8 @@ function Content() {
   const timeline = block.variant === "timeline";
   const [heading, setHeading] = useField<string | undefined>("heading");
   const [zoom, setZoom] = useField<boolean>("zoom");
+  const [count, setCount] = useField<boolean>("stepCount");
+  const [word, setWord] = useField<string | undefined>("stepLabel");
   const noun = timeline ? "event" : block.variant === "slides" ? "slide" : "step";
   return (
     <>
@@ -42,6 +44,12 @@ function Content() {
       <Section>
         <Switch label="Zoom pictures to full screen" hint="Learners can open a step's picture full size." on={zoom !== false} onChange={setZoom} />
         <HeadingLevelSelect usual="Heading 3" />
+        {block.variant === "slides" && (
+          <>
+            <Switch label="Show which step it is" hint="“Step 1 of 4”, under the card." on={count !== false} onChange={setCount} />
+            {count !== false && <TextInput label="Call each one" value={word} onChange={(v) => setWord(v?.trim() ? v : undefined)} placeholder="Step" maxLength={40} hint="Phase, Day, Stage…" />}
+          </>
+        )}
       </Section>
     </>
   );

@@ -109,7 +109,7 @@ Which feedback is specific?
 An import gives you raw material, not a finished course. Typically you'll want to:
 
 - **Break up long text.** Rebuild steps as a process block, options as tabs or an accordion, and key points as statements or flashcards.
-- **Add alt text** to pictures. The **Check** panel lists every picture without it, and Rise exports never include it.
+- **Add alt text** to pictures. The **Check** panel lists every picture without it. Alt text written in Rise comes across when the export includes it.
 - **Add practice and a quiz** to check understanding.
 
 ## What isn't imported

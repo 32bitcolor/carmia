@@ -1,3 +1,4 @@
+import { contrast } from "./color.ts";
 import type { FontFace, Surface } from "@carmia/schema";
 import { SURFACES, type SurfaceTokens, type ThemeTokens } from "./theme.ts";
 
@@ -30,6 +31,17 @@ export function fontFaceCss(f: FontFace): string {
   const format = FORMATS[ext] ? ` format("${FORMATS[ext]}")` : "";
   const weight = /^\d{3}( \d{3})?$/.test(f.weight) ? f.weight : "400";
   return `@font-face{font-family:${cssString(f.family)};src:url(${cssString(f.src)})${format};font-weight:${weight};font-style:${f.style === "italic" ? "italic" : "normal"};${f.unicodeRange && /^[U+0-9A-Fa-f?, -]+$/.test(f.unicodeRange) ? `unicode-range:${f.unicodeRange};` : ""}font-display:swap}`;
+}
+
+/** How opaque a wash of `bg` must be for words in `fg` to read (4.5:1) over any picture, worst case included. */
+export function washFloor(bg: string, fg: string): number {
+  const behind = contrast(fg, "#ffffff") < contrast(fg, "#000000") ? "#ffffff" : "#000000";
+  const ch = (h: string, i: number) => parseInt(h.slice(i, i + 2), 16);
+  for (let a = 0.3; a < 0.95; a += 0.05) {
+    const seen = `#${[1, 3, 5].map((i) => Math.round(ch(bg, i) * a + ch(behind, i) * (1 - a)).toString(16).padStart(2, "0")).join("")}`;
+    if (contrast(fg, seen) >= 4.5) return +a.toFixed(2);
+  }
+  return 0.95;
 }
 
 /**
@@ -119,7 +131,7 @@ export function themeToCss(t: ThemeTokens, scope = ".cf-theme"): string {
   }
   // Custom block colors come after the surfaces so they win on the block itself;
   // anything inside with its own data-surface still re-scopes.
-  for (const [hex, tokens] of Object.entries(t.custom ?? {})) blocks.push(`${scope} [data-bg="${hex}"]{${surfaceVars(tokens)}}`);
+  for (const [hex, tokens] of Object.entries(t.custom ?? {})) blocks.push(`${scope} [data-bg="${hex}"]{${surfaceVars(tokens)}--cf-wash-min:${washFloor(tokens.bg, tokens.fgHeading)};}`);
   // Accent colors: --cf-acc-fill / --cf-acc-fg for filled controls, --cf-acc-line for lines
   // and icons drawn on the surface (solved per surface, so the nearest surface wins).
   for (const [hex, a] of Object.entries(t.accents ?? {})) {

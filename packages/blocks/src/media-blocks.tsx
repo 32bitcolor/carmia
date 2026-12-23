@@ -53,7 +53,38 @@ function Parallax({ media, strength = 0.12 }: { media: Media; strength?: number 
 // The full-screen viewer loads when a learner opens a picture.
 const Lightbox = lazy(() => import("./more-blocks.tsx").then((m) => ({ default: m.Lightbox })));
 
-/** Click (or Enter) to see the picture full screen: Rise's "zoom on click" (content.zoom). */
+/** A picture that is a link (Rise's image hyperlinks), named by its alt text. Without anywhere to go, just the picture. */
+export function ImageLink({ link, name, className = "cf-zoom cf-imglink", children }: { link: NonNullable<BlockOf<"image">["content"]["link"]>; name: string; className?: string; children: ReactNode }) {
+  const t = useT();
+  const { goToLesson } = useRuntime();
+  if (link.kind === "lesson")
+    return link.lessonId && goToLesson ? (
+      <button type="button" className={className} aria-label={name} onClick={() => goToLesson(link.lessonId!)}>
+        {children}
+      </button>
+    ) : (
+      <>{children}</>
+    );
+  const href = link.kind === "email" ? (link.email ? `mailto:${link.email}` : undefined) : link.url && /^https?:\/\//i.test(link.url) ? link.url : undefined;
+  if (!href) return <>{children}</>;
+  return (
+    <a className={className} href={href} aria-label={link.kind === "url" ? t("linkNewTab", { name }) : name} target={link.kind === "url" ? "_blank" : undefined} rel={link.kind === "url" ? "noopener noreferrer" : undefined}>
+      {children}
+    </a>
+  );
+}
+
+/** An item's picture where the author put it: left, center, right or full width. */
+export function ItemImage({ align, ...p }: Parameters<typeof ZoomImg>[0] & { align?: "left" | "center" | "right" | "full" }) {
+  return align ? (
+    <div className="cf-itemimg" data-align={align}>
+      <ZoomImg {...p} />
+    </div>
+  ) : (
+    <ZoomImg {...p} />
+  );
+}
+
 /**
  * An item's picture (tab, accordion panel, process step, marker) that opens full screen when clicked,
  * like Rise's "zoom on click". Plain image while editing, when off, or when decorative.
@@ -83,27 +114,8 @@ function Zoomable({ block, children }: { block: BlockOf<"image">; children: Reac
   const editing = useEditing();
   const [open, setOpen] = useState(false);
   const { image, caption, zoom, link } = block.content;
-  const { goToLesson } = useRuntime();
   if (editing || !image.src) return <>{children}</>;
-  // A linked image (Rise's image hyperlinks): the picture is the link, named by its alt text.
-  if (link) {
-    const name = image.alt || plainWords(caption) || t("openLink");
-    if (link.kind === "lesson")
-      return link.lessonId && goToLesson ? (
-        <button type="button" className="cf-zoom cf-imglink" aria-label={name} onClick={() => goToLesson(link.lessonId!)}>
-          {children}
-        </button>
-      ) : (
-        <>{children}</>
-      );
-    const href = link.kind === "email" ? (link.email ? `mailto:${link.email}` : undefined) : link.url && /^https?:\/\//i.test(link.url) ? link.url : undefined;
-    if (!href) return <>{children}</>;
-    return (
-      <a className="cf-zoom cf-imglink" href={href} aria-label={link.kind === "url" ? t("linkNewTab", { name }) : name} target={link.kind === "url" ? "_blank" : undefined} rel={link.kind === "url" ? "noopener noreferrer" : undefined}>
-        {children}
-      </a>
-    );
-  }
+  if (link) return <ImageLink link={link} name={image.alt || plainWords(caption) || t("openLink")}>{children}</ImageLink>;
   if (zoom === false || image.decorative) return <>{children}</>;
   return (
     <>
@@ -127,7 +139,7 @@ export function ImageBlock({ block }: BlockProps<BlockOf<"image">>) {
   if (v === "hero" || v === "text-on-image") {
     return (
       <Frame block={block} width="full" bleed>
-        <div className="cf-imghero" data-align={v === "text-on-image" && block.content.textAlign === "start" ? "start" : undefined}>
+        <div className="cf-imghero" data-bg={v === "text-on-image" ? block.content.overlayColor?.toLowerCase() : undefined} data-align={v === "text-on-image" && block.content.textAlign === "start" ? "start" : undefined}>
           <Parallax media={image} strength={v === "hero" ? 0.14 : 0.08} />
           <div className="cf-imghero__scrim" aria-hidden style={v === "text-on-image" && block.content.overlay !== undefined ? ({ "--cf-wash": block.content.overlay } as CSSProperties) : undefined} />
           <div className="cf-imghero__content">

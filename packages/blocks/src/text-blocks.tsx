@@ -1,11 +1,12 @@
 import type { BlockOf } from "@carmia/schema";
 import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@carmia/motion";
 import { Check, ChevronLeft, ChevronRight, CircleCheck, Info, Lightbulb, TriangleAlert } from "lucide-react";
-import { Suspense, lazy, useEffect, useState } from "react";
-import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
+import { Suspense, lazy, useContext, useEffect, useState } from "react";
+import { DividerContext, BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
+import { ZoomImg } from "./media-blocks.tsx";
 
 export function TextBlock({ block }: BlockProps<BlockOf<"text">>) {
-  const { heading, body, columns } = block.content;
+  const { heading, body, columns, columnImages } = block.content;
   const editing = useEditing();
   const v = block.variant;
   if (v === "columns") {
@@ -15,7 +16,10 @@ export function TextBlock({ block }: BlockProps<BlockOf<"text">>) {
         <BlockHeading field={["content", "heading"]}>{heading}</BlockHeading>
         <div className="cf-columns" style={{ "--cf-cols": cols.length } as React.CSSProperties}>
           {cols.map((c, i) => (
-            <Rich key={i} html={c} className="cf-prose" field={columns?.length ? ["content", "columns", i] : ["content", "body"]} />
+            <div key={i}>
+              {columnImages?.[i]?.image?.src && <ZoomImg media={columnImages[i].image} className="cf-columns__img" id={`${block.id}-${i}`} />}
+              <Rich html={c} className="cf-prose" field={columns?.length ? ["content", "columns", i] : ["content", "body"]} />
+            </div>
           ))}
         </div>
       </Frame>
@@ -321,12 +325,13 @@ export function ListBlock({ block }: BlockProps<BlockOf<"list">>) {
 export function DividerBlock({ block }: BlockProps<BlockOf<"divider">>) {
   const v = block.variant;
   const accent = block.content.color?.toLowerCase();
+  const numbers = useContext(DividerContext);
   return (
     <Frame block={block}>
       <div className="cf-divider__wrap" data-accent={accent}>
       {v === "numbered" ? (
         <div className="cf-divider__numbered" role="separator">
-          <span>{block.content.number ?? 1}</span>
+          <span>{numbers?.get(block.id) ?? block.content.number ?? 1}</span>
           <Txt as="em" value={block.content.label} field={["content", "label"]} placeholder="Label" />
         </div>
       ) : v === "ornament" ? (

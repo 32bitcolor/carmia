@@ -255,12 +255,17 @@ function flashSide<M>(side: { description?: string; media?: RiseMedia; type?: un
   return { display: "text", text } as { display: "text" | "image" | "full"; text: string; image?: M };
 }
 
+/** Rise's numbered markers (icons "17" to "26" are the digits 1 to 9 and 0). */
+const markerDigit = (raw: unknown) => (typeof raw === "string" && /^(1[7-9]|2[0-6])$/.test(raw) ? String((Number(raw) - 16) % 10) : undefined);
+const RISE_ARROWS = ["arrow-left", "arrow", "arrow-up", "arrow-down", "arrow-up-left", "arrow-up-right", "arrow-down-left", "arrow-down-right"] as const;
+
 /** Rise marker icon names → Carmia marker icons (unknown ones keep the default). */
 function markerIcon(raw: unknown) {
   // Rise stores its marker icons as numbers ("01" plus … "16" arrows).
   const RISE_ICON: Record<string, string> = { "01": "plus", "02": "dot", "03": "info", "04": "question", "05": "check", "06": "close", "07": "heart", "08": "pin" };
   const n = typeof raw === "string" && /^\d{1,2}$/.test(raw) ? raw.padStart(2, "0") : "";
-  const k = n ? (RISE_ICON[n] ?? (Number(n) >= 9 && Number(n) <= 16 ? "arrow" : "")) : typeof raw === "string" ? raw.toLowerCase() : "";
+  if (Number(n) >= 9 && Number(n) <= 16) return RISE_ARROWS[Number(n) - 9];
+  const k = n ? (RISE_ICON[n] ?? "") : typeof raw === "string" ? raw.toLowerCase() : "";
   const map: Record<string, string> = { plus: "plus", add: "plus", info: "info", information: "info", question: "question", help: "question", check: "check", checkmark: "check", close: "close", x: "close", times: "close", heart: "heart", pin: "pin", location: "pin", star: "star", search: "search", magnify: "search", arrow: "arrow", dot: "dot", circle: "dot", number: "number" };
   return map[k] as "plus" | "info" | "question" | "check" | "close" | "heart" | "pin" | "star" | "search" | "arrow" | "dot" | "number" | undefined;
 }
@@ -309,10 +314,33 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     if (!file) return undefined;
     return {
       src: /^https?:/.test(file) ? file : base + file,
-      alt: (img as { altText?: string }).altText ?? "",
+      alt: plainText((img as { alt?: string }).alt ?? (img as { altText?: string }).altText ?? ""),
       ...(img.dimensions?.originalWidth && img.dimensions.originalHeight && { width: img.dimensions.originalWidth, height: img.dimensions.originalHeight }),
     };
   };
+  /** Where an accordion's or tab's picture sits, when the author moved it. */
+  const imageAlign = (m?: RiseMedia) => {
+    const x = m?.image as { align?: string; fillWidth?: boolean } | undefined;
+    const at = x?.fillWidth ? "full" : x?.align;
+    return at === "left" || at === "center" || at === "right" || at === "full" ? { imageAlign: at } : {};
+  };
+  /** Where a picture or button goes. Rise links to a lesson, or to a block, by its id. */
+  const linkTo = (type: unknown, destination: unknown) => {
+    const to = typeof destination === "string" ? destination.trim() : "";
+    if (to.startsWith("mailto:")) return { kind: "email", email: to.slice(7) };
+    if (/^https?:/i.test(to)) return { kind: "url", url: to };
+    if (type === "email" && to.includes("@")) return { kind: "email", email: to };
+    const lesson = to && (type === "lesson" || type === "block") ? data.course.lessons.find((l) => l.type !== "section" && (to.includes(l.id) || (type === "block" && l.items?.some((b) => to.includes(b.id))))) : undefined;
+    return lesson ? { kind: "lesson", lessonId: lessonId(lesson.id) } : undefined;
+  };
+  const imageLink = (m?: RiseMedia) => {
+    const l = (m?.image as { link?: { type?: string; destination?: string } } | undefined)?.link;
+    const link = l && linkTo(l.type ?? "url", l.destination);
+    return link ? { link } : {};
+  };
+  /** The lesson's new id, whichever comes first: the lesson, or a link to it. */
+  const lessonIds = new Map<string, string>();
+  const lessonId = (rise: string) => lessonIds.get(rise) ?? (lessonIds.set(rise, id()), lessonIds.get(rise)!);
   /** A video in an item (an accordion section, a tab, a step, a marker): an upload, or a YouTube or Vimeo link. */
   const itemVideo = (m?: RiseMedia) => {
     const x = m as { video?: { key?: string; src?: string; originalUrl?: string }; embed?: { src?: string; originalUrl?: string; title?: string } } | undefined;
@@ -429,7 +457,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     }
     if (t === "MATCHING") {
       const pairs = answers.filter((a) => plainText(a.title) && plainText(a.matchTitle ?? "")).map((a) => ({ id: id(), prompt: plainText(a.title), match: plainText(a.matchTitle ?? "") }));
-      return pairs.length >= 2 ? { kind: "matching", question: text, pairs, feedback, feedbackMode } : null;
+      return pairs.length >= 2 ? { kind: "matching", question: text, pairs, ...((q as { settings?: { columnBehavior?: string } }).settings?.columnBehavior !== "freezeFirst" && { fixedColumn: "matches" }), feedback, feedbackMode } : null;
     }
     return null;
   };
@@ -493,7 +521,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     };
     // Rise's carousel gallery is variant "centered".
     const gallery = () => {
-      const g = items.map((i) => ({ id: id(), image: media(i.media), ...(i.caption && plainText(i.caption) && { caption: plainText(i.caption) }) })).filter((i) => i.image);
+      const g = items.map((i) => ({ id: id(), image: media(i.media), ...imageLink(i.media), ...(i.caption && plainText(i.caption) && { caption: plainText(i.caption) }) })).filter((i) => i.image);
       if (!g.length) return skip();
       const variant = v.includes("carousel") || v.includes("centered") ? "carousel" : v.includes("4") || v.includes("four") ? "grid-4" : v.includes("2") || v.includes("two") ? "grid-2" : "grid-3";
       return out({ type: "gallery", variant, content: { items: g.slice(0, 24) } });
@@ -511,7 +539,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
           // Rise draws every cell bordered and centered, with the header row in the theme color.
           return out({ type: "table", variant: "bordered", content: { header: t.header, rowHeaders: t.rowHeaders, headerStyle: "brand", align: "center", rows: t.rows.map((cells) => ({ id: id(), cells })) } });
         }
-        if (v.includes("column")) return out({ type: "text", variant: "columns", content: { columns: items.slice(0, 4).map((i) => rich(i.paragraph).body) } });
+        if (v.includes("column")) return out({ type: "text", variant: "columns", content: { columns: items.slice(0, 4).map((i) => rich(i.paragraph).body), ...((b.settings as { images?: boolean } | undefined)?.images === true && { columnImages: items.slice(0, 4).map((i) => { const image = media(i.media); return image ? { image } : {}; }) }) } });
         if (v === "heading" || v === "subheading") {
           const heading = plainText(first?.heading ?? first?.paragraph ?? "");
           return heading ? out({ type: "text", variant: v === "subheading" ? "subheading" : "heading", content: { heading } }) : [];
@@ -567,11 +595,11 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
           const st = b.settings as { imagePosition?: string; imageSize?: string } | undefined;
           const side = st?.imagePosition === "right" ? "right" : "left";
           const size = st?.imageSize === "small" || st?.imageSize === "large" ? st.imageSize : "medium";
-          return out({ type: "image", variant: "image-text", content: { image: img, imageSide: side, imageSize: size, zoom: b.settings?.zoomOnClick !== false, ...(text.heading && { heading: text.heading }), ...(text.body && { body: text.body }), ...(caption && { caption }) } });
+          return out({ type: "image", variant: "image-text", content: { image: img, imageSide: side, imageSize: size, zoom: b.settings?.zoomOnClick !== false, ...imageLink(first?.media), ...(text.heading && { heading: text.heading }), ...(text.body && { body: text.body }), ...(caption && { caption }) } });
         }
         // Rise's "Image centered" is variant "hero"; "Banner" is a short full-width strip.
         const variant = v.includes("banner") ? "banner" : v.includes("full") ? "full" : "centered";
-        return out({ type: "image", variant, content: { image: img, zoom: b.settings?.zoomOnClick !== false, ...(caption && { caption }) } });
+        return out({ type: "image", variant, content: { image: img, zoom: b.settings?.zoomOnClick !== false, ...imageLink(first?.media), ...(caption && { caption }) } });
       }
       case "gallery":
         return gallery();
@@ -671,7 +699,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
           const btns = items.filter((i) => (i as { label?: string }).label).map((i) => {
             const it = i as RiseItem & { label?: string; destination?: string; type?: string };
             const dest = it.destination ?? "";
-            const action = dest.startsWith("mailto:") ? { kind: "email", email: dest.slice(7) } : /^https?:/.test(dest) ? { kind: "url", url: dest } : { kind: "url", url: "" };
+            const action = linkTo(it.type, dest) ?? { kind: "url", url: "" };
             return { id: id(), label: plainText(it.label ?? "") || "Open", action };
           });
           if (!btns.length) break;
@@ -698,7 +726,9 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
             const m = media(i.media);
             const clip = itemVideo(i.media);
             const icon = markerIcon((i as { icon?: unknown }).icon);
-            return { id: id(), x: clamp(Number((i as { x?: string }).x ?? 50) / 100), y: clamp(Number((i as { y?: string }).y ?? 50) / 100), title: plainText(i.title ?? "") || "Detail", body: rich(i.description).body, ...(m && { media: m }), ...(clip && { video: clip }), ...(icon && { icon }) };
+            const digit = markerDigit((i as { icon?: unknown }).icon);
+            const side = (i as { cardPosition?: unknown }).cardPosition;
+            return { id: id(), x: clamp(Number((i as { x?: string }).x ?? 50) / 100), y: clamp(Number((i as { y?: string }).y ?? 50) / 100), title: plainText(i.title ?? "") || "Detail", body: rich(i.description).body, ...(m && { media: m }), ...(clip && { video: clip }), ...(icon && { icon }), ...(digit && { mark: digit }), ...((side === "left" || side === "right") && { side }) };
           });
           return out({ type: "labeled-graphic", variant: "numbered", content: { image: img, markers, zoom: b.settings?.zoomOnClick !== false } });
         }
@@ -709,7 +739,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
           const m = media(i.media);
           const clip = itemVideo(i.media);
           const date = typeof i.date === "string" ? plainText(i.date).slice(0, 80) : "";
-          return { id: id(), title: plainText(i.title ?? "") || "Untitled", body: rich(i.description).body || "<p></p>", ...(m && { media: m }), ...(clip && { video: clip }), ...(date && { date }) };
+          return { id: id(), title: plainText(i.title ?? "") || "Untitled", body: rich(i.description).body || "<p></p>", ...(m && { media: m, ...((v === "accordion" || v === "tabs") && imageAlign(i.media)) }), ...(clip && { video: clip }), ...(date && { date }) };
         });
         const zoom = b.settings?.zoomOnClick !== false;
         if (v === "accordion") return out({ type: "accordion", content: { items: panels, zoom } });
@@ -734,7 +764,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
         const title = plainText(bb.title ?? "");
         // Rise's bar chart draws vertical bars (Carmia "column").
         const variant = v === "line" ? "line" : v === "pie" ? "pie" : "column";
-        return out({ type: "chart", variant, content: { ...(title && { title }), labels: rows.map((x) => x.label), series: [{ id: id(), name: plainText(bb.valuesLabel ?? "") || "Value", values: rows.map((x) => x.value), ...(seriesColor && { color: seriesColor }) }], ...(colors && { colors }), ...(b.settings?.lineCurve === "natural" && { curve: "smooth" }) } });
+        return out({ type: "chart", variant, content: { ...(title && { title }), labels: rows.map((x) => x.label), ...(plainText(bb.itemsLabel ?? "") && { categoryLabel: plainText(bb.itemsLabel ?? "").slice(0, 80) }), ...(plainText(bb.valuesLabel ?? "") && { valueLabel: plainText(bb.valuesLabel ?? "").slice(0, 80) }), ...(v === "pie" && (b.settings as { valueType?: string } | undefined)?.valueType === "numeric" && { sliceValues: "number" }), series: [{ id: id(), name: plainText(bb.valuesLabel ?? "") || "Value", values: rows.map((x) => x.value), ...(seriesColor && { color: seriesColor }) }], ...(colors && { colors }), ...(b.settings?.lineCurve === "natural" && { curve: "smooth" }) } });
       }
       case "html": {
         const html = String((first as { srcdoc?: string } | undefined)?.srcdoc ?? "");
@@ -835,7 +865,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
       }).filter(Boolean) as Record<string, unknown>[];
       r.converted += qs.length;
       lessons.push({
-        id: id(),
+        id: lessonId(l.id),
         type: "quiz",
         title: plainText(l.title) || "Quiz",
         ...take(),
@@ -865,7 +895,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     }
     const blocks = (l.items ?? []).flatMap((b) => withNarration(b, convertBlock(b)));
     r.converted += blocks.length;
-    lessons.push({ id: id(), title: plainText(l.title) || "Untitled lesson", ...take(), ...(l.description && plainText(l.description) && { description: rich(l.description).body }), ...(l.selectedAuthorId && { authorId: String(l.selectedAuthorId) }), blocks });
+    lessons.push({ id: lessonId(l.id), title: plainText(l.title) || "Untitled lesson", ...take(), ...(l.description && plainText(l.description) && { description: rich(l.description).body }), ...(l.selectedAuthorId && { authorId: String(l.selectedAuthorId) }), blocks });
   }
 
   const c = data.course as RiseData["course"] & {

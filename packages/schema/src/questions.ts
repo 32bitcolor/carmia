@@ -62,6 +62,11 @@ export const questionFields = {
     .default([])
     .meta(only("matching"))
     .describe("Prompt → matching answer (2–10 pairs). Learners see the answers shuffled"),
+  fixedColumn: z
+    .enum(["prompts", "matches"])
+    .default("prompts")
+    .meta({ ...only("matching"), title: "Shuffle", enumLabels: { prompts: "The matches", matches: "The prompts" } })
+    .describe("Matching: which side keeps your order. The other side is shuffled"),
   sequence: z
     .array(z.object({ id: Id, text: PlainText }))
     .max(10)

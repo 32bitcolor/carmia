@@ -16,7 +16,7 @@ const asNumber = (s: string) => {
 };
 
 export function TableBlock({ block }: BlockProps<BlockOf<"table">>) {
-  const { caption, header, sortable, rows, rowHeaders, headerStyle, align } = block.content;
+  const { caption, header, sortable, rows, rowHeaders, headerStyle, headerColor, cellPadding, align } = block.content;
   const editing = useEditing();
   const [sort, setSort] = useState<{ col: number; dir: 1 | -1 } | null>(null);
   const cols = Math.max(...rows.map((r) => r.cells.length));
@@ -42,10 +42,10 @@ export function TableBlock({ block }: BlockProps<BlockOf<"table">>) {
     <Frame block={block}>
       {/* Wide tables scroll inside a focusable region so keyboard users can reach every column. */}
       <div className="cf-table__scroll" role="region" aria-label={label} tabIndex={0}>
-        <table className="cf-datatable" data-align={align === "center" ? "center" : undefined}>
+        <table className="cf-datatable" data-align={align === "center" ? "center" : undefined} data-pad={cellPadding}>
           {(caption || editing) && <Txt format as="caption" className="cf-table__caption" value={caption} field={["content", "caption"]} placeholder="Table caption" />}
           {head && (
-            <thead data-surface={headerStyle === "brand" ? "brand" : undefined}>
+            <thead data-surface={!headerColor && headerStyle === "brand" ? "brand" : undefined} data-bg={headerColor?.toLowerCase()}>
               <tr>
                 {Array.from({ length: cols }, (_, c) => {
                   const html = head.cells[c] ?? "";
@@ -130,13 +130,13 @@ function smoothPath(pts: readonly (readonly [number, number])[]): string {
 
 export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
   const t = useT();
-  const { title, labels, series, unit, source, colors } = block.content;
+  const { title, labels, series, unit, source, colors, categoryLabel, valueLabel, sliceValues } = block.content;
   const editing = useEditing();
   // Author colors win; otherwise the theme's contrast-checked series palette.
   const seriesColor = (j: number) => series[j]?.color ?? `var(--cf-series-${(j % 6) + 1})`;
   /** Bar, column, point or slice color: per-label colors apply to single-series charts (and every donut). */
   const pointColor = (i: number, j: number) => (series.length === 1 && colors?.[i]) || seriesColor(j);
-  const sliceColor = (i: number) => colors?.[i] ?? `var(--cf-series-${(i % 6) + 1})`;
+  const sliceColor = (i: number) => colors?.[i] || `var(--cf-series-${(i % 6) + 1})`;
   const { tokens, reduced } = useMotionTokens();
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.35 });
@@ -146,9 +146,20 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * max);
   const dur = reduced ? 0 : tokens.durationBase * 2;
   const ease = [0.16, 1, 0.3, 1] as const;
-  const desc = `${plainWords(title) || "Chart"}: ${series.map((s) => `${s.name}: ${labels.map((l, i) => `${l} ${fmt(s.values[i] ?? 0, unit)}`).join(", ")}`).join("; ")}`;
+  const axes = kind === "pie" || kind === "donut" ? "" : [categoryLabel, valueLabel].filter(Boolean).join(", ");
+  const desc = `${plainWords(title) || "Chart"}${axes && ` (${axes})`}: ${series.map((s) => `${s.name}: ${labels.map((l, i) => `${l} ${fmt(s.values[i] ?? 0, unit)}`).join(", ")}`).join("; ")}`;
 
   let chart: React.ReactNode = null;
+  // Axis names: one above the drawing (the upright axis), one under it.
+  const upright = kind === "bar" ? categoryLabel : valueLabel;
+  const flat = kind === "bar" ? valueLabel : categoryLabel;
+  const over = upright ? 22 : 0;
+  const axisNames = (h: number, left: number) => (
+    <>
+      {upright && <text x={0} y={-10} className="cf-chart__axisname">{upright}</text>}
+      {flat && <text x={left + (W - left) / 2} y={h + 14} textAnchor="middle" className="cf-chart__axisname">{flat}</text>}
+    </>
+  );
   if (kind === "donut" || kind === "pie") {
     const s = series[0]!;
     const total = s.values.reduce((a, b) => a + Math.max(0, b), 0) || 1;
@@ -196,7 +207,7 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
           {labels.map((l, i) => (
             <li key={l + i}>
               <span className="cf-chart__swatch" style={{ background: sliceColor(i) }} />
-              {l} <strong>{Math.round((Math.max(0, s.values[i] ?? 0) / total) * 100)}%</strong>
+              {l} <strong>{sliceValues === "number" ? fmt(s.values[i] ?? 0, unit) : `${Math.round((Math.max(0, s.values[i] ?? 0) / total) * 100)}%`}</strong>
             </li>
           ))}
         </ul>
@@ -208,7 +219,8 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
     const left = 120;
     const x = (v: number) => (Math.max(0, v) / max) * (W - left - 60);
     chart = (
-      <svg viewBox={`0 0 ${W} ${H}`} aria-hidden className="cf-chart__svg">
+      <svg viewBox={`0 ${-over} ${W} ${H + over + (flat ? 22 : 0)}`} aria-hidden className="cf-chart__svg">
+        {axisNames(H, left)}
         {ticks.map((t) => (
           <g key={t}>
             <line x1={left + x(t)} x2={left + x(t)} y1={0} y2={H - 24} className="cf-chart__grid" />
@@ -253,7 +265,8 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
     const y = (v: number) => top + (1 - Math.max(0, v) / max) * (H - top - bottom);
     const band = plotW / labels.length;
     chart = (
-      <svg viewBox={`0 0 ${W} ${H}`} aria-hidden className="cf-chart__svg">
+      <svg viewBox={`0 ${-over} ${W} ${H + over + (flat ? 22 : 0)}`} aria-hidden className="cf-chart__svg">
+        {axisNames(H, left)}
         {ticks.map((t) => (
           <g key={t}>
             <line x1={left} x2={W - 12} y1={y(t)} y2={y(t)} className="cf-chart__grid" />
@@ -347,7 +360,7 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
               <thead>
                 <tr>
                   <th scope="col">
-                    <span className="cf-sr">{t("category")}</span>
+                    {categoryLabel ? <Said text={categoryLabel} /> : <span className="cf-sr">{t("category")}</span>}
                   </th>
                   {series.map((s) => (
                     <th key={s.id} scope="col" data-numeric>

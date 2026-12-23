@@ -2,7 +2,7 @@ import "@carmia/schema/labels/blocks";
 import type { LabelKey } from "@carmia/schema/labels";
 import type { BlockOf } from "@carmia/schema";
 import { AnimatePresence, motion, useMotionTokens } from "@carmia/motion";
-import { ArrowRight, Check, ChevronLeft, ChevronRight, CircleCheck, CircleQuestionMark, CircleX, Heart, Info, MapPin, MessageCircle, Plus, RotateCcw, Search, Star, X } from "lucide-react";
+import { ArrowDown, ArrowDownLeft, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUp, ArrowUpLeft, ArrowUpRight, Flag, Lightbulb, TriangleAlert, Check, ChevronLeft, ChevronRight, CircleCheck, CircleQuestionMark, CircleX, Heart, Info, MapPin, MessageCircle, Plus, RotateCcw, Search, Star, X } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Frame, Rich, Txt, useBlockSetter, useEditing, useLocale, useRuntime, useT, type BlockProps, NarrationSlot, Said } from "./core.tsx";
 import { shuffled } from "./questions.ts";
@@ -12,10 +12,11 @@ import { applyEffects, emotionImage, initialValues, interpolate, isDecision, isE
 /* -------------------------------------------------------- labeled graphic */
 
 type MarkerIconName = NonNullable<BlockOf<"labeled-graphic">["content"]["markers"][number]["icon"]>;
-const MARKER_GLYPHS: Partial<Record<MarkerIconName, typeof Plus>> = { plus: Plus, info: Info, question: CircleQuestionMark, check: Check, close: X, heart: Heart, pin: MapPin, star: Star, search: Search, arrow: ArrowRight };
+const MARKER_GLYPHS: Partial<Record<MarkerIconName, typeof Plus>> = { plus: Plus, info: Info, question: CircleQuestionMark, check: Check, close: X, heart: Heart, pin: MapPin, star: Star, search: Search, arrow: ArrowRight, "arrow-left": ArrowLeft, "arrow-up": ArrowUp, "arrow-down": ArrowDown, "arrow-up-left": ArrowUpLeft, "arrow-up-right": ArrowUpRight, "arrow-down-left": ArrowDownLeft, "arrow-down-right": ArrowDownRight, alert: TriangleAlert, lightbulb: Lightbulb, flag: Flag };
 
 /** What a marker shows: its icon (Rise's marker styles), its number, or a dot that becomes a tick once viewed. */
-function MarkerGlyph({ icon, n, numbered, visited }: { icon?: MarkerIconName; n: number; numbered: boolean; visited: boolean }) {
+function MarkerGlyph({ icon, mark, n, numbered, visited }: { mark?: string; icon?: MarkerIconName; n: number; numbered: boolean; visited: boolean }) {
+  if (mark?.trim()) return <span data-long={mark.trim().length > 2 || undefined}>{mark.trim()}</span>;
   if (icon === "number" || (!icon && numbered)) return <>{n}</>;
   if (icon === "dot") return <span className="cf-hotspot__dot" aria-hidden />;
   const G = icon && MARKER_GLYPHS[icon];
@@ -35,6 +36,9 @@ export function LabeledGraphicBlock({ block }: BlockProps<BlockOf<"labeled-graph
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const uid = useId();
   const active = markers.find((m) => m.id === open);
+  // The author's side for the card, if it fits between the marker and the picture's edge there.
+  const room = active?.side ? (active.side === "right" ? 1 - active.x : active.x) * (stage.current?.clientWidth ?? 0) - 30 : 0;
+  const beside = room >= 200 ? active!.side : undefined;
 
   useEffect(() => {
     if (markers.length && visited.size === markers.length) markComplete(block.id);
@@ -140,7 +144,7 @@ export function LabeledGraphicBlock({ block }: BlockProps<BlockOf<"labeled-graph
                 onClick={() => toggle(m.id)}
                 onPointerDown={setField ? (e) => drag(e, i) : undefined}
               >
-                <MarkerGlyph icon={m.icon} n={i + 1} numbered={block.variant === "numbered"} visited={visited.has(m.id)} />
+                <MarkerGlyph icon={m.icon} mark={m.mark} n={i + 1} numbered={block.variant === "numbered"} visited={visited.has(m.id)} />
               </motion.button>
             ))}
           </div>
@@ -154,8 +158,8 @@ export function LabeledGraphicBlock({ block }: BlockProps<BlockOf<"labeled-graph
                 aria-label={active.title}
                 className="cf-hotspot__pop"
                 data-surface="raised"
-                data-side={active.y > 0.55 ? "above" : "below"}
-                style={{ left: `${Math.min(0.78, Math.max(0.22, active.x)) * 100}%`, top: `${active.y * 100}%` }}
+                data-side={beside ?? (active.y > 0.55 ? "above" : "below")}
+                style={beside ? { left: `calc(${active.x * 100}% ${beside === "right" ? "+" : "-"} 1.7em)`, top: `${active.y * 100}%`, width: Math.min(320, room), translate: `${beside === "right" ? "0" : "-100%"} ${-active.y * 100}%` } : { left: `${Math.min(0.78, Math.max(0.22, active.x)) * 100}%`, top: `${active.y * 100}%` }}
                 initial={reduced ? { opacity: 0 } : { opacity: 0, y: active.y > 0.55 ? 8 : -8, scale: 0.97 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.12 } }}

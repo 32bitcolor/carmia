@@ -9,8 +9,7 @@ async function signIn(page: Page) {
   await page.waitForURL("/");
 }
 
-test("statement, note, quote, list, button and Continue settings", async ({ page }) => {
-  test.setTimeout(90_000);
+async function newCourse(page: Page) {
   await signIn(page);
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "New course" }).click();
@@ -33,6 +32,12 @@ test("statement, note, quote, list, button and Continue settings", async ({ page
     await expect(page.locator(".ed-block")).toHaveCount(++n);
     await expect(side).toBeVisible();
   };
+  return { add, last, seg, side };
+}
+
+test("statement, note, quote, list, button and Continue settings", async ({ page }) => {
+  test.setTimeout(90_000);
+  const { add, last, seg, side } = await newCourse(page);
 
   await add("Statement");
   await side.getByRole("button", { name: /^Framed/ }).or(side.getByRole("radio", { name: /^Framed/ })).first().click();
@@ -68,4 +73,49 @@ test("statement, note, quote, list, button and Continue settings", async ({ page
   await expect.poll(async () => (await last()).style.plainCards).toBe(true);
   await seg("Corners", "theme");
   await expect.poll(async () => (await last()).style.cornerRadius).toBeUndefined();
+});
+
+test("columns, tables, charts, markers and dividers", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { add, last, seg, side } = await newCourse(page);
+  const content = async () => (await last()).content as Record<string, never>;
+
+  await add("Text");
+  await side.getByRole("button", { name: /^Columns/ }).or(side.getByRole("radio", { name: /^Columns/ })).first().click();
+  // The panel's columns are the page's columns, in the same order.
+  await side.getByRole("textbox", { name: "Column 2" }).click();
+  await page.keyboard.type("Second");
+  await expect(page.locator(".ed-block").last().locator(".cf-columns > div").nth(1)).toHaveText("Second");
+  await side.getByRole("button", { name: "+ Add a column" }).click();
+  await expect.poll(async () => (await content()).columns).toHaveLength(3);
+  await side.getByRole("switch", { name: "Pictures above the columns" }).click();
+  await expect.poll(async () => (await content()).columnImages).toEqual([{}, {}, {}]);
+  await side.getByRole("button", { name: "Remove column 3" }).click();
+  await expect.poll(async () => (await content()).columnImages).toHaveLength(2);
+
+  await add("Table");
+  await seg("Space in the cells", "L");
+  await expect.poll(async () => (await content()).cellPadding).toBe("L");
+
+  await add("Chart");
+  await side.getByRole("textbox", { name: /Name of the bottom axis/ }).fill("Month");
+  await side.getByRole("button", { name: /^Remove series/ }).last().click();
+  await side.getByText("Colors", { exact: true }).click();
+  // One label's color, in a chart where no label had one.
+  const second = await side.getByRole("textbox", { name: /^Label 2$/ }).inputValue();
+  const hex = side.getByRole("textbox", { name: new RegExp(`^${second}`) }).last();
+  await hex.fill("#204060");
+  await hex.press("Tab");
+  await expect.poll(async () => ((await content()).colors as string[] | undefined)?.slice(0, 2)).toEqual(["", "#204060"]);
+  await side.getByRole("button", { name: "Clear" }).last().click();
+  await expect.poll(async () => (await content()).colors).toBeUndefined();
+  await expect.poll(async () => { const c = await content(); return c.categoryLabel ?? c.valueLabel; }).toBe("Month");
+
+  await add("Divider");
+  await side.getByRole("button", { name: /^Number/ }).or(side.getByRole("radio", { name: /^Number/ })).first().click();
+  await add("Divider");
+  await side.getByRole("button", { name: /^Number/ }).or(side.getByRole("radio", { name: /^Number/ })).first().click();
+  await expect(page.locator(".cf-divider__numbered span")).toHaveText(["1", "2"]);
+  await side.getByRole("textbox", { name: "Number" }).fill("7");
+  await expect(page.locator(".cf-divider__numbered span")).toHaveText(["1", "7"]);
 });

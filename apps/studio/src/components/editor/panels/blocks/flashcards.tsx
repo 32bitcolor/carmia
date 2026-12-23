@@ -3,7 +3,7 @@
 import type { BlockOf } from "@carmia/schema";
 import { Image as ImageIcon, ImagePlus, Type } from "lucide-react";
 import { useState } from "react";
-import { AutoAt, ImagePicker, InlineInput, ItemList, More, newId, plain, RichInput, Section, Seg, useField, usePanel } from "../kit";
+import { AutoAt, ImagePicker, InlineInput, ItemList, More, newId, plain, RichInput, Section, Seg, Switch, useField, usePanel } from "../kit";
 
 type Card = BlockOf<"flashcards">["content"]["items"][number];
 type Side = Card["front"];
@@ -71,6 +71,7 @@ function CardEditor({ card, i }: { card: Card; i: number }) {
 function Content() {
   const [heading, setHeading] = useField<string | undefined>("heading");
   const [size, setSize] = useField<"small" | "medium" | "large">("cardSize");
+  const [hint, setHint] = useField<boolean>("hint");
   const { block } = usePanel() as { block: import("@carmia/schema").BlockOf<"flashcards"> };
   return (
     <>
@@ -87,6 +88,7 @@ function Content() {
           ]}
           hint={block.variant === "stack" ? undefined : "Smaller cards fit more to a row."}
         />
+        <Switch label="Show the flip hint" hint="The small “Flip” on the front of each card." on={hint !== false} onChange={setHint} />
       </Section>
       <Section title="Cards" count={block.content.items.length}>
         <ItemList<Card>

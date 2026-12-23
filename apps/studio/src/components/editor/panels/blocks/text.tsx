@@ -11,7 +11,11 @@ export function TextPanel() {
   const v = block.variant;
   const [heading, setHeading] = useField<string | undefined>("heading");
   const [body, setBody] = useField<string>("body");
-  const cols = useAt<string[] | undefined>(["content", "columns"]) ?? [];
+  const saved = useAt<string[] | undefined>(["content", "columns"]);
+  // A block switched to columns starts with its text in the first one, as on the page.
+  const cols = saved?.length ? saved : [body ?? "", ""];
+  const pictures = useAt<{ image?: object }[] | undefined>(["content", "columnImages"]);
+  const pics = pictures && cols.map((_, i) => pictures[i] ?? {});
   const hasHeading = v !== "paragraph" && v !== "columns";
   const hasBody = v !== "heading" && v !== "subheading";
   return (
@@ -21,22 +25,23 @@ export function TextPanel() {
         {hasBody && v !== "columns" && <RichInput label="Text" value={body} onChange={(h) => setBody(h ?? "")} />}
         {v === "columns" && (
           <>
-            <RichInput label="Column 1" value={body} onChange={(h) => setBody(h ?? "")} />
             {cols.map((c, i) => (
-              <div key={i} className="space-y-1">
-                <RichInput label={`Column ${i + 2}`} value={c} onChange={(h) => ops.set(["content", "columns", i], h ?? "")} />
-                {cols.length > 1 && (
-                  <button type="button" className="text-[12px] font-semibold text-ink-3 hover:text-red-700" onClick={() => ops.array(["content", "columns"], { remove: i })}>
-                    Remove column {i + 2}
+              <div key={i} className="space-y-1.5">
+                <RichInput label={`Column ${i + 1}`} value={c} onChange={(h) => (saved?.length ? ops.set(["content", "columns", i], h ?? "") : ops.set(["content", "columns"], cols.map((x, j) => (j === i ? (h ?? "") : x))))} />
+                {pics && <ImagePicker label={`Picture above column ${i + 1}`} path={["content", "columnImages", i, "image"]} optional aspect="4 / 3" />}
+                {cols.length > 2 && (
+                  <button type="button" className="text-[12px] font-semibold text-ink-3 hover:text-red-700" onClick={() => (ops.array(["content", "columns"], { remove: i }), pics && ops.array(["content", "columnImages"], { remove: i }))}>
+                    Remove column {i + 1}
                   </button>
                 )}
               </div>
             ))}
-            {cols.length < 3 && (
-              <button type="button" className="text-[12.5px] font-semibold text-accent" onClick={() => (cols.length ? ops.array(["content", "columns"], { insert: "" }) : ops.set(["content", "columns"], [""]))}>
+            {cols.length < 4 && (
+              <button type="button" className="text-[12.5px] font-semibold text-accent" onClick={() => (ops.set(["content", "columns"], [...cols, ""]), pics && ops.set(["content", "columnImages"], [...pics, {}]))}>
                 + Add a column
               </button>
             )}
+            <Switch label="Pictures above the columns" on={!!pics} onChange={(on) => ops.set(["content", "columnImages"], on ? cols.map(() => ({})) : undefined)} />
           </>
         )}
         <p className="text-[11.5px] text-ink-3">Tip: you can also type straight into the block on the page.</p>
@@ -258,7 +263,7 @@ export function ContinueBlockPanel() {
 }
 
 /* Accordion and tabs share their items: a title, text, optional picture and narration. */
-type Panel = { id: string; title: string; body: string; media?: { src?: string } };
+type Panel = { id: string; title: string; body: string; media?: { src?: string }; imageAlign?: string };
 function PanelItems({ noun }: { noun: string }) {
   const { block, ops } = usePanel();
   return (
@@ -269,6 +274,15 @@ function PanelItems({ noun }: { noun: string }) {
             <TextInput label="Title" value={x.title} onChange={(t) => ops.set([...path, "title"], t ?? "")} />
             <RichInput label="Text" value={x.body} onChange={(h) => ops.set([...path, "body"], h ?? "")} />
             <ImagePicker label="Picture" path={[...path, "media"]} optional />
+            {x.media?.src && (
+              <Select
+                label="Picture position"
+                value={x.imageAlign}
+                empty={noun === "tab" ? "Beside the text" : "Full width"}
+                options={[{ id: "left", label: "Left, above the text" }, { id: "center", label: "Centered, above the text" }, { id: "right", label: "Right, above the text" }, ...(noun === "tab" ? [{ id: "full", label: "Full width, above the text" }] : [])]}
+                onChange={(a) => ops.set([...path, "imageAlign"], a)}
+              />
+            )}
             <ItemVideo at={["items", i]} />
             <NarrationMore at={["items", i, "narration"]} />
           </>
@@ -363,7 +377,7 @@ export function StatsPanel() {
   );
 }
 
-type Shot = { id: string; image: { src?: string; alt?: string }; caption?: string };
+type Shot = { id: string; image: { src?: string; alt?: string }; caption?: string; link?: object };
 export function GalleryPanel() {
   const { block, ops } = usePanel();
   const [heading, setHeading] = useField<string | undefined>("heading");
@@ -387,12 +401,15 @@ export function GalleryPanel() {
             <>
               <ImagePicker label="Picture" path={[...path, "image"]} aspect={block.variant === "carousel" ? "16 / 9" : "1 / 1"} />
               <InlineInput label="Caption" value={s.caption} onChange={(x) => ops.set([...path, "caption"], x)} placeholder="Optional" />
+              <More label={s.link ? "Link" : "Make this picture a link"}>
+                <LinkEditor path={[...path, "link"]} label="Picture goes to" removable />
+              </More>
             </>
           )}
         </ItemList>
       </Section>
       <Section>
-        <Switch label="Open pictures full screen" hint="Learners click a picture to see it larger, then page through." on={lightbox !== false} onChange={setLightbox} />
+        <Switch label="Open pictures full screen" hint="Learners click a picture to see it larger, then page through. Pictures with a link open that instead." on={lightbox !== false} onChange={setLightbox} />
       </Section>
     </>
   );

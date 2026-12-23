@@ -57,6 +57,13 @@ interface Q {
   feedback?: { correct?: string; incorrect?: string; any?: string };
 }
 
+/** Which side of a matching question is shuffled. */
+function MatchingOrder({ at }: { at: (string | number)[] }) {
+  const { ops } = usePanel();
+  const fixed = useAt<"prompts" | "matches" | undefined>([...at, "fixedColumn"]) ?? "prompts";
+  return <Seg label="Shuffle" value={fixed} onChange={(v) => ops.set([...at, "fixedColumn"], v)} options={[{ id: "prompts", label: "The matches" }, { id: "matches", label: "The prompts" }]} hint="The other side keeps your order." />;
+}
+
 /**
  * Edits one question wherever it lives: `at` is its path inside content ([] for a knowledge check,
  * ["questions", 2] for an interactive video's third question).
@@ -131,11 +138,12 @@ export function QuestionEditor({ at, title = "Question" }: { at: Path; title?: s
               <>
                 <TextInput label="Prompt" value={p.prompt} onChange={(v) => ops.set([...path, "prompt"], v ?? "")} />
                 <ImagePicker label="Picture for the prompt" path={[...path, "image"]} optional aspect="4 / 3" />
-                <TextInput label="Its match" value={p.match} onChange={(v) => ops.set([...path, "match"], v ?? "")} hint="Learners see the matches shuffled." />
+                <TextInput label="Its match" value={p.match} onChange={(v) => ops.set([...path, "match"], v ?? "")} />
               </>
             )}
           </ItemList>
         )}
+        {kind === "matching" && <MatchingOrder at={at} />}
 
         {kind === "ordering" && (
           <>

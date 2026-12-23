@@ -1,13 +1,13 @@
 "use client";
 
 /** The lesson page around the canvas: the themed page with its header, the Manage blocks control, the image-review banner and shortcut hints. */
-import { CommentContext, LabelsProvider, RuntimeProvider } from "@carmia/blocks";
+import { CommentContext, DividerContext, LabelsProvider, numberDividers, RuntimeProvider } from "@carmia/blocks";
 import type { ThemeTokens } from "@carmia/design";
 import { MotionProvider } from "@carmia/motion";
 import type { Course, Lesson } from "@carmia/schema";
 import { textDirection } from "@carmia/schema/labels";
 import { SquareCheckBig } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import { useMemo, type ComponentProps, type ReactNode } from "react";
 import { ManageBlocksBar, type ManageBlockActions } from "../ManageBlocksBar";
 import type { BlockClipboardActions } from "./use-block-clipboard";
 import { lessonEyebrow } from "./derive";
@@ -33,6 +33,7 @@ export function LessonPage({
   updateLesson: (patch: { title?: string; authorId?: string | null }) => void;
   children: ReactNode;
 }) {
+  const dividers = useMemo(() => numberDividers([lesson]), [lesson]);
   return (
     <div className="cf-theme ed-canvas mx-auto max-w-[1180px] rounded-xl shadow-[0_1px_3px_rgb(0_0_0/0.06),0_20px_50px_-20px_rgb(0_0_0/0.18)]" data-mode={theme.mode} data-surface="page" data-readonly={readOnly || undefined} lang={course.locale} dir={textDirection(course.locale)}>
       <LabelsProvider labels={course.labels} locale={course.locale} phrases={course.phrases}>
@@ -40,7 +41,7 @@ export function LessonPage({
           <CommentContext.Provider value={comments}>
             <RuntimeProvider courseId={course.id} banks={course.banks} glossary={course.glossary} footnotes={course.footnotes}>
               <LessonHeader course={course} lesson={lesson} readOnly={readOnly} setCourseTitle={setCourseTitle} updateLesson={updateLesson} />
-              {children}
+              <DividerContext.Provider value={dividers}>{children}</DividerContext.Provider>
             </RuntimeProvider>
           </CommentContext.Provider>
         </MotionProvider>

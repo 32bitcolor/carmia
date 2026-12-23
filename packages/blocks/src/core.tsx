@@ -171,6 +171,17 @@ const NONE: never[] = [];
 
 /** Footnote numbers for the lesson being shown: id → number (by first appearance) and the block that cites it first. */
 export type FootnoteNumbers = Map<string, { n: number; blockId: string }>;
+/** What each numbered divider shows. The editor and decks number the whole lesson; a lesson numbers its own. */
+export const DividerContext = createContext<ReadonlyMap<string, number> | null>(null);
+/** Numbered dividers count up through a lesson; one with a number of its own starts from there. */
+export function numberDividers(lessons: readonly { blocks: readonly Block[] }[]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const l of lessons) {
+    let n = 0;
+    for (const b of l.blocks) if (b.type === "divider" && b.variant === "numbered") out.set(b.id, (n = b.content.number ?? n + 1));
+  }
+  return out;
+}
 export const FootnoteContext = createContext<FootnoteNumbers | null>(null);
 
 const FN_REF = /#fn:([A-Za-z0-9_-]+)/g;

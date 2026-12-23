@@ -1,6 +1,7 @@
 "use client";
 
 import { AlignCenter, AlignLeft, PanelLeft, PanelRight } from "lucide-react";
+import { ColorInput } from "../extras";
 import { Auto, ImagePicker, InlineInput, More, RichInput, Section, Seg, Slider, Switch, useField, usePanel } from "../kit";
 
 type Shape = "original" | "16:9" | "4:3" | "1:1" | "21:9";
@@ -19,6 +20,7 @@ function Content() {
   const [overlay, setOverlay] = useField<number | undefined>("overlay");
   const [zoom, setZoom] = useField<boolean>("zoom");
   const [link] = useField<unknown>("link");
+  const [tint] = useField<string | undefined>("overlayColor");
 
   const overText = v === "hero" || v === "text-on-image";
   const cropped = v === "centered" || v === "full" || v === "image-text";
@@ -58,7 +60,8 @@ function Content() {
           {v === "text-on-image" && (
             <>
               <Seg label="Text position" value={align ?? "center"} onChange={setAlign} options={[{ id: "center", label: "Centered", icon: <AlignCenter size={14} /> }, { id: "start", label: "Left", icon: <AlignLeft size={14} /> }]} />
-              <Slider label="Darken the picture" value={overlay ?? 0.6} min={0} max={0.9} step={0.05} onChange={(n) => setOverlay(n === 0.6 ? undefined : n)} format={(n) => `${Math.round(n * 100)}%`} hint="Stronger keeps the text readable on busy photos." />
+              <Slider label={tint ? "How strong the color is" : "Darken the picture"} value={overlay ?? 0.6} min={0} max={0.9} step={0.05} onChange={(n) => setOverlay(n === 0.6 ? undefined : n)} format={(n) => `${Math.round(n * 100)}%`} hint={tint ? "It stays strong enough to read the words, however low you set it." : "Stronger keeps the text readable on busy photos."} />
+              <ColorInput label="Color over the picture" path={["content", "overlayColor"]} placeholder="Near black" />
             </>
           )}
         </Section>

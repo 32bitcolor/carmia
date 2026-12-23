@@ -3,7 +3,7 @@
 import { CODE_LANGUAGES, type IconName } from "@carmia/schema";
 import { Link2, Upload } from "lucide-react";
 import { useState } from "react";
-import { FileInput, IconPicker, LinkEditor, useAt } from "../extras";
+import { ColorInput, FileInput, IconPicker, LinkEditor, useAt } from "../extras";
 import { Auto, ImagePicker, InlineInput, ItemList, newId, plain, RichInput, Section, Seg, Select, Slider, Switch, TextArea, TextInput, useField, usePanel } from "../kit";
 
 const VIDEO_ACCEPT = "video/mp4,video/webm";
@@ -177,6 +177,7 @@ export function CodeSnippetPanel() {
   const [code, setCode] = useField<string>("code");
   const [lang, setLang] = useField<string>("language");
   const [filename, setFilename] = useField<string | undefined>("filename");
+  const [wrap, setWrap] = useField<boolean>("wrap");
   const [caption, setCaption] = useField<string | undefined>("caption");
   return (
     <Section>
@@ -184,6 +185,8 @@ export function CodeSnippetPanel() {
       <TextArea label="Code" value={code} onChange={(x) => setCode(x ?? "")} rows={10} mono />
       <TextInput label="File name" value={filename} onChange={setFilename} placeholder="Optional, e.g. app.py" />
       <InlineInput label="Caption" value={caption} onChange={setCaption} placeholder="Optional" />
+      <Switch label="Wrap long lines" hint="Off: learners scroll sideways." on={!!wrap} onChange={setWrap} />
+      <ColorInput label="Background" path={["content", "background"]} placeholder="Dark" hint="The code's own colors adjust to it." />
     </Section>
   );
 }

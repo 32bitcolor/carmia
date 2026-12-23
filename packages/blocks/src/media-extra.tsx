@@ -301,7 +301,7 @@ export function CodeSnippetBlock({ block }: BlockProps<BlockOf<"code-snippet">>)
   const lines = code.split("\n").length;
   return (
     <Frame block={block}>
-      <figure className="cf-code" data-surface="inverse">
+      <figure className="cf-code" data-surface={block.content.background ? undefined : "inverse"} data-bg={block.content.background?.toLowerCase()} data-wrap={block.content.wrap || undefined}>
         <div className="cf-code__bar">
           <span className="cf-code__file">{filename || language}</span>
           <button className="cf-code__copy" onClick={copy} aria-describedby={`${id}-s`}>

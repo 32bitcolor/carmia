@@ -17,7 +17,7 @@ export const PANEL_META: Partial<Record<BlockType, PanelMeta>> = {
       { id: "grid", label: "Grid", hint: "Every card at once" },
       { id: "stack", label: "Stack", hint: "A deck, one card at a time" },
     ],
-    covers: ["heading", "cardSize", "items"],
+    covers: ["heading", "cardSize", "items", "hint"],
   },
   image: {
     layouts: [
@@ -28,7 +28,7 @@ export const PANEL_META: Partial<Record<BlockType, PanelMeta>> = {
       { id: "hero", label: "Hero", hint: "Full screen, with a headline" },
       { id: "text-on-image", label: "Text on picture", hint: "Words over a darkened photo" },
     ],
-    covers: ["image", "caption", "heading", "body", "imageSide", "imageSize", "zoom", "link", "textAlign", "overlay", "shape"],
+    covers: ["image", "caption", "heading", "body", "imageSide", "imageSize", "zoom", "link", "textAlign", "overlay", "shape", "overlayColor"],
   },
   process: {
     layouts: [
@@ -36,7 +36,7 @@ export const PANEL_META: Partial<Record<BlockType, PanelMeta>> = {
       { id: "timeline", label: "Timeline", hint: "Dated events down the page" },
       { id: "slides", label: "Slides", hint: "One step at a time" },
     ],
-    covers: ["heading", "items", "headingLevel", "zoom"],
+    covers: ["heading", "items", "headingLevel", "zoom", "stepCount", "stepLabel"],
   },
   text: {
     layouts: [
@@ -47,7 +47,7 @@ export const PANEL_META: Partial<Record<BlockType, PanelMeta>> = {
       { id: "subheading", label: "Subheading", hint: "A smaller heading on its own" },
       { id: "columns", label: "Columns", hint: "Two to four side by side" },
     ],
-    covers: ["heading", "body", "columns"],
+    covers: ["heading", "body", "columns", "columnImages"],
   },
   statement: {
     layouts: [
@@ -153,7 +153,7 @@ export const PANEL_META: Partial<Record<BlockType, PanelMeta>> = {
     covers: ["source", "src", "title", "poster", "captions", "caption", "transcript", "preventSkip"],
   },
   "knowledge-check": {
-    covers: ["kind", "question", "image", "video", "narration", "choices", "answers", "caseSensitive", "pairs", "sequence", "regions", "numeric", "scale", "sampleAnswer", "minWords", "confidence", "feedbackMode", "feedback", "allowRetry", "retries", "answerReveal", "colors", "bankId"],
+    covers: ["kind", "question", "image", "video", "narration", "choices", "answers", "caseSensitive", "pairs", "sequence", "regions", "numeric", "scale", "sampleAnswer", "minWords", "confidence", "feedbackMode", "feedback", "allowRetry", "retries", "answerReveal", "colors", "bankId", "fixedColumn"],
   },
   table: {
     layouts: [
@@ -161,7 +161,7 @@ export const PANEL_META: Partial<Record<BlockType, PanelMeta>> = {
       { id: "striped", label: "Striped", hint: "Alternating row shading" },
       { id: "bordered", label: "Bordered", hint: "Ruled cells" },
     ],
-    covers: ["caption", "header", "rowHeaders", "headerStyle", "align", "sortable", "rows"],
+    covers: ["caption", "header", "rowHeaders", "headerStyle", "align", "sortable", "rows", "cellPadding", "headerColor"],
   },
   audio: {
     layouts: [
@@ -188,7 +188,7 @@ export const PANEL_META: Partial<Record<BlockType, PanelMeta>> = {
     covers: ["package", "title", "aspect", "height", "caption"],
   },
   "code-snippet": {
-    covers: ["code", "language", "filename", "caption"],
+    covers: ["code", "language", "filename", "caption", "background", "wrap"],
   },
   "labeled-graphic": {
     layouts: [
@@ -215,7 +215,7 @@ export const PANEL_META: Partial<Record<BlockType, PanelMeta>> = {
       { id: "donut", label: "Donut", hint: "Shares of a whole, with the total" },
       { id: "pie", label: "Pie", hint: "Shares of a whole" },
     ],
-    covers: ["title", "headingLevel", "labels", "series", "colors", "unit", "curve", "source"],
+    covers: ["title", "headingLevel", "labels", "series", "colors", "unit", "curve", "source", "categoryLabel", "valueLabel", "sliceValues"],
   },
   "code-block": {
     covers: ["title", "html", "css", "js", "height"],

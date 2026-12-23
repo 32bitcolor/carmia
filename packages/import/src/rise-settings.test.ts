@@ -1,5 +1,6 @@
-import { Block, starterBlock, type BlockType } from "@carmia/schema";
+import { Block, Course, starterBlock, type BlockType } from "@carmia/schema";
 import { describe, expect, it } from "vitest";
+import { convertRise } from "./rise.ts";
 import { applyRiseSettings } from "./rise-settings.ts";
 
 /** What a block became, with only the settings that changed. */
@@ -44,7 +45,60 @@ describe("a Rise block's settings", () => {
     expect(apply("gallery", { zoomOnClick: false })).toEqual({ lightbox: false });
     expect(apply("flashcards", { flashcardSize: "1" })).toEqual({ cardSize: "small" });
   });
+  it("tables, code, washes, steps and dividers", () => {
+    expect(apply("table", { cellPadding: 3, headerColor: "#204060", headerColorOpacity: 50 })).toEqual({ cellPadding: "L", headerColor: "#90a0b0" });
+    expect(apply("table", { cellPadding: 1.5 })).toEqual({});
+    expect(apply("code-snippet", { snippetBackgroundColor: "#FAFAFA", wrapWords: true })).toEqual({ background: "#fafafa", wrap: true });
+    expect(apply("image", { opacityColor: "#000000" }, { variant: "text-on-image" })).toEqual({});
+    expect(apply("image", { opacityColor: "#FFCC00" }, { variant: "text-on-image" })).toEqual({ overlayColor: "#ffcc00" });
+    expect(apply("process", { showStepLabel: false, stepLabel: "<p>Phase</p>" }, { variant: "slides" })).toEqual({ stepCount: false, stepLabel: "Phase" });
+    expect(apply("divider", { restartNumbering: true }, { variant: "numbered" })).toEqual({ number: 1 });
+    expect(apply("divider", { restartNumbering: true, restartNumberingValue: 4 }, { variant: "numbered" })).toEqual({ number: 4 });
+    expect(apply("divider", { restartNumbering: false }, { variant: "numbered" })).toEqual({});
+    expect(apply("flashcards", { showHint: false })).toEqual({ hint: false });
+  });
   it("ignores what isn't a value", () => {
     expect(apply("button", { buttonWidth: null, buttonColor: "red", buttonRadius: "x", buttonSpacing: 9999 })).toEqual({ spacing: 100 });
+  });
+});
+
+describe("what a Rise block's items carry", () => {
+  const image = (o: object = {}) => ({ image: { key: "a.jpg", ...o } });
+  const convert = (items: object[]) =>
+    Course.parse(
+      convertRise({
+        course: {
+          id: "c",
+          title: "C",
+          lessons: [
+            { id: "riseLessonOne", title: "One", type: "blocks", items },
+            { id: "riseLessonTwo", title: "Two", type: "blocks", items: [{ id: "riseBlockX", type: "text", family: "text", variant: "paragraph", items: [{ id: "p", paragraph: "<p>Hi</p>" }] }] },
+          ],
+        },
+      } as unknown as Parameters<typeof convertRise>[0]).course,
+    );
+  it("links on pictures and buttons, to lessons too", () => {
+    const c = convert([
+      { id: "g", type: "image", family: "gallery", variant: "two column", items: [{ id: "1", media: image({ alt: "A cat", link: { type: "url", destination: "https://example.com/a" } }) }, { id: "2", media: image({ link: { type: "lesson", destination: "riseLessonTwo" } }) }, { id: "3", media: image({ link: { type: "block", destination: "riseBlockX" } }) }, { id: "4", media: image({ link: { type: "lesson", destination: "gone" } }) }] },
+      { id: "b", type: "interactive", family: "buttons", variant: "button", items: [{ id: "1", label: "Next", type: "lesson", destination: "riseLessonTwo" }] },
+    ]);
+    const two = { kind: "lesson", lessonId: c.lessons[1]!.id };
+    const [gallery, button] = c.lessons[0]!.blocks as unknown as { content: { items: { link?: object; action?: object; image: { alt: string } }[] } }[];
+    expect(gallery!.content.items.map((x) => x.link)).toEqual([{ kind: "url", url: "https://example.com/a" }, two, two, undefined]);
+    expect(gallery!.content.items[0]!.image.alt).toBe("A cat");
+    expect(button!.content.items[0]!.action).toEqual(two);
+  });
+  it("where pictures sit, markers, columns and axes", () => {
+    const at = (align?: string, fillWidth?: boolean) => ({ id: `${align}${fillWidth}`, title: "T", description: "<p>x</p>", media: image({ ...(align && { align }), ...(fillWidth !== undefined && { fillWidth }) }) });
+    const [acc, map, cols, chart] = convert([
+      { id: "a", type: "interactive", family: "interactive", variant: "accordion", items: [at("center", false), at("left", true), at()] },
+      { id: "m", type: "interactive", family: "interactive-fullscreen", variant: "labeledgraphic", media: image(), items: [{ id: "1", x: 1, y: 1, title: "A", icon: "18", cardPosition: "right" }, { id: "2", x: 1, y: 1, title: "B", icon: "09" }, { id: "3", x: 1, y: 1, title: "C", icon: "26" }] },
+      { id: "t", type: "text", family: "text", variant: "two column", settings: { images: true }, items: [{ id: "1", paragraph: "<p>a</p>", media: image() }, { id: "2", paragraph: "<p>b</p>" }] },
+      { id: "c", type: "chart", family: "chart", variant: "bar", itemsLabel: "Month", valuesLabel: "Tickets", items: [{ id: "1", type: "May", value: "4" }] },
+    ]).lessons[0]!.blocks as unknown as { content: Record<string, unknown> }[];
+    expect((acc!.content.items as { imageAlign?: string }[]).map((x) => x.imageAlign)).toEqual(["center", "full", undefined]);
+    expect((map!.content.markers as { mark?: string; icon?: string; side?: string }[]).map((x) => [x.mark, x.icon, x.side])).toEqual([["2", undefined, "right"], [undefined, "arrow-left", undefined], ["0", undefined, undefined]]);
+    expect((cols!.content.columnImages as { image?: object }[]).map((x) => !!x.image)).toEqual([true, false]);
+    expect([chart!.content.categoryLabel, chart!.content.valueLabel]).toEqual(["Month", "Tickets"]);
   });
 });

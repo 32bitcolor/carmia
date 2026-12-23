@@ -98,7 +98,10 @@ export function courseBackgrounds(course: { lessons?: { blocks?: { style?: { bac
   const seen = new Set<string>();
   for (const l of course.lessons ?? [])
     for (const b of l.blocks ?? []) {
-      const c = (b.content ?? {}) as { color?: unknown; markerColor?: unknown; iconColor?: unknown };
+      const c = (b.content ?? {}) as Record<string, unknown>;
+      // Colors words sit on: a table's header, a code snippet, the wash over a picture.
+      const under = b.type === "table" ? c.headerColor : b.type === "code-snippet" ? c.background : b.type === "image" ? c.overlayColor : undefined;
+      if (typeof under === "string" && HEX6.test(under)) seen.add(under.toLowerCase());
       const color = typeof c.color === "string" && HEX6.test(c.color) ? c.color.toLowerCase() : undefined;
       if (color) seen.add(b.type === "note" ? color : ACCENT_PREFIX + color);
       for (const x of [c.markerColor, c.iconColor]) if (typeof x === "string" && HEX6.test(x)) seen.add(ACCENT_PREFIX + x.toLowerCase());

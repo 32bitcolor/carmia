@@ -88,10 +88,28 @@ export function applyRiseSettings(riseVariant: string, s: Settings | undefined, 
       put(c, { allowRetry: n === 0 ? false : undefined, retries: n && n > 0 ? Math.min(10, n) : undefined, answerReveal: REVEAL[String(s.revealAnswers)], colors: Object.keys(colors).length ? colors : undefined });
       break;
     }
+    case "table": {
+      // Rise can fade the header's color into the page behind it.
+      const color = hex(s.headerColor), a = Math.min(1, (num(s.headerColorOpacity) ?? 100) / 100);
+      put(c, { cellPadding: among(s.cellPadding, [1.5], [3]) === "M" ? undefined : among(s.cellPadding, [1.5], [3]), headerColor: color && `#${[1, 3, 5].map((i) => Math.round(parseInt(color.slice(i, i + 2), 16) * a + 255 * (1 - a)).toString(16).padStart(2, "0")).join("")}` });
+      break;
+    }
+    case "image":
+      // Black is what both start with.
+      if (out.variant === "text-on-image") put(c, { overlayColor: hex(s.opacityColor) === "#000000" ? undefined : hex(s.opacityColor) });
+      break;
+    case "code-snippet":
+      put(c, { background: hex(s.snippetBackgroundColor), wrap: s.wrapWords === true || undefined });
+      break;
+    case "divider":
+      if (out.variant === "numbered" && s.restartNumbering === true) c.number = Math.max(1, Math.round(num(s.restartNumberingValue) ?? 1));
+      break;
     case "accordion":
       put(c, { headingLevel, allowMultiple: s.accordionBehavior === "onlyOne" ? undefined : true });
       break;
     case "process":
+      put(c, { headingLevel, stepCount: off("showStepLabel"), stepLabel: typeof s.stepLabel === "string" && s.stepLabel.replace(/<[^>]*>/g, "").trim() ? s.stepLabel.replace(/<[^>]*>/g, "").trim().slice(0, 40) : undefined });
+      break;
     case "labeled-graphic":
     case "scenario":
     case "chart":
@@ -101,7 +119,7 @@ export function applyRiseSettings(riseVariant: string, s: Settings | undefined, 
       put(c, { lightbox: off("zoomOnClick") });
       break;
     case "flashcards":
-      put(c, { cardSize: ({ 1: "small", 2: "large" } as Record<string, string>)[String(s.flashcardSize)] });
+      put(c, { hint: off("showHint"), cardSize: ({ 1: "small", 2: "large" } as Record<string, string>)[String(s.flashcardSize)] });
       break;
     case "video":
     case "audio":

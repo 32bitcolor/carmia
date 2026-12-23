@@ -2,8 +2,8 @@ import type { Block, BlockOf, BlockType } from "@carmia/schema";
 import { gateBlocks } from "@carmia/schema/completion";
 import { motion, useMotionTokens } from "@carmia/motion";
 import { ArrowDown, Lock } from "lucide-react";
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
-import { buttonLook, FootnoteContext, LessonIdContext, MustPassContext, numberFootnotes, Rich, useEditing, usePrint, useRuntime, useT, type BlockProps, type FootnoteNumbers, Said } from "./core.tsx";
+import { useContext, Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { buttonLook, DividerContext, FootnoteContext, numberDividers, LessonIdContext, MustPassContext, numberFootnotes, Rich, useEditing, usePrint, useRuntime, useT, type BlockProps, type FootnoteNumbers, Said } from "./core.tsx";
 import { AccordionBlock, ProcessBlock, TabsBlock } from "./interactive-blocks.tsx";
 import { ImageBlock, StatsBlock } from "./media-blocks.tsx";
 import { DividerBlock, ListBlock, NoteBlock, QuoteBlock, StatementBlock, TextBlock } from "./text-blocks.tsx";
@@ -201,6 +201,8 @@ export function LessonBlocks({ blocks, lessonId, onFullyRevealed, onEnd, stepped
   const fully = unlocked >= segments.length - 1;
   const { footnotes } = useRuntime();
   const numbers = useMemo(() => numberFootnotes(blocks, footnotes), [blocks, footnotes]);
+  const outer = useContext(DividerContext);
+  const dividers = useMemo(() => outer ?? numberDividers([{ blocks }]), [outer, blocks]);
   const mustPass = useMemo(() => new Set(segment(blocks).flatMap((s) => (s.gate && needsCorrect(s.gate, s.blocks.at(-1)) ? [s.blocks.at(-1)!.id] : []))), [blocks]);
 
   useEffect(() => {
@@ -222,6 +224,7 @@ export function LessonBlocks({ blocks, lessonId, onFullyRevealed, onEnd, stepped
     <LessonIdContext.Provider value={lessonId}>
       <MustPassContext.Provider value={mustPass}>
       <FootnoteContext.Provider value={numbers}>
+      <DividerContext.Provider value={dividers}>
       {/* Footnote links jump within the page by script: the player routes on the URL hash. */}
       <div style={{ display: "contents" }} onClickCapture={jumpToNote}>
       {segments.slice(0, unlocked + 1).map((seg, i) => (
@@ -261,6 +264,7 @@ export function LessonBlocks({ blocks, lessonId, onFullyRevealed, onEnd, stepped
         </Suspense>
       )}
       </div>
+      </DividerContext.Provider>
       </FootnoteContext.Provider>
       </MustPassContext.Provider>
     </LessonIdContext.Provider>
