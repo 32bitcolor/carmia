@@ -1,3 +1,4 @@
+import { plainWords } from "@carmia/schema/text-style";
 import "@carmia/schema/labels/blocks";
 import type { BlockOf } from "@carmia/schema";
 import { motion, useMotionTokens } from "@carmia/motion";
@@ -31,7 +32,7 @@ export function TableBlock({ block }: BlockProps<BlockOf<"table">>) {
       return (nx !== null && ny !== null ? nx - ny : x.localeCompare(y, undefined, { numeric: true, sensitivity: "base" })) * sort.dir;
     });
   }, [rows, header, sort, editing]);
-  const label = caption || "Table";
+  const label = plainWords(caption) || "Table";
   // A column whose body cells are all numbers is right-aligned, heading included.
   const numeric = Array.from({ length: cols }, (_, c) => {
     const vals = rows.slice(header ? 1 : 0).map((r) => cellText(r.cells[c] ?? ""));
@@ -42,7 +43,7 @@ export function TableBlock({ block }: BlockProps<BlockOf<"table">>) {
       {/* Wide tables scroll inside a focusable region so keyboard users can reach every column. */}
       <div className="cf-table__scroll" role="region" aria-label={label} tabIndex={0}>
         <table className="cf-datatable" data-align={align === "center" ? "center" : undefined}>
-          {(caption || editing) && <Txt as="caption" className="cf-table__caption" value={caption} field={["content", "caption"]} placeholder="Table caption" />}
+          {(caption || editing) && <Txt format as="caption" className="cf-table__caption" value={caption} field={["content", "caption"]} placeholder="Table caption" />}
           {head && (
             <thead data-surface={headerStyle === "brand" ? "brand" : undefined}>
               <tr>
@@ -145,7 +146,7 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * max);
   const dur = reduced ? 0 : tokens.durationBase * 2;
   const ease = [0.16, 1, 0.3, 1] as const;
-  const desc = `${title ?? "Chart"}: ${series.map((s) => `${s.name}: ${labels.map((l, i) => `${l} ${fmt(s.values[i] ?? 0, unit)}`).join(", ")}`).join("; ")}`;
+  const desc = `${plainWords(title) || "Chart"}: ${series.map((s) => `${s.name}: ${labels.map((l, i) => `${l} ${fmt(s.values[i] ?? 0, unit)}`).join(", ")}`).join("; ")}`;
 
   let chart: React.ReactNode = null;
   if (kind === "donut" || kind === "pie") {
@@ -318,10 +319,10 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
         {(title || editing) &&
           (block.content.headingLevel ? (
             <figcaption>
-              <Txt as={block.content.headingLevel} className="cf-chart__title" value={title} field={["content", "title"]} placeholder="Chart title" />
+              <Txt format as={block.content.headingLevel} className="cf-chart__title" value={title} field={["content", "title"]} placeholder="Chart title" />
             </figcaption>
           ) : (
-            <Txt as="figcaption" className="cf-chart__title" value={title} field={["content", "title"]} placeholder="Chart title" />
+            <Txt format as="figcaption" className="cf-chart__title" value={title} field={["content", "title"]} placeholder="Chart title" />
           ))}
         <div role="img" aria-label={desc}>
           {chart}
@@ -341,7 +342,7 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
             <Table2 size="1em" aria-hidden /> {t("dataTable")}
           </summary>
           {/* Like the table block: a wide table scrolls inside its own focusable region, never the page. */}
-          <div className="cf-table__scroll" role="region" aria-label={title ? `${title}: ${t("dataTable")}` : t("dataTable")} tabIndex={0}>
+          <div className="cf-table__scroll" role="region" aria-label={title ? `${plainWords(title)}: ${t("dataTable")}` : t("dataTable")} tabIndex={0}>
             <table className="cf-datatable">
               <thead>
                 <tr>
@@ -370,7 +371,7 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
             </table>
           </div>
         </details>
-        {(source || editing) && <Txt as="p" className="cf-chart__source" value={source} field={["content", "source"]} placeholder="Source (optional)" />}
+        {(source || editing) && <Txt format as="p" className="cf-chart__source" value={source} field={["content", "source"]} placeholder="Source (optional)" />}
       </figure>
     </Frame>
   );

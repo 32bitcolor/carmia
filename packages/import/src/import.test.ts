@@ -3,7 +3,9 @@ import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { makeDocx, makePdf, makePptx, makeRiseZip, PNG } from "./fixtures/build.ts";
 import rise from "./fixtures/synthetic-rise.json";
+import { richText } from "./html.ts";
 import { detectFormat, importFile, type ImportResult } from "./index.ts";
+import { Report } from "./types.ts";
 
 const enc = (s: string) => new TextEncoder().encode(s);
 type AnyBlock = { type: string; variant?: string; content: Record<string, any> };
@@ -270,5 +272,20 @@ describe("a phrase in another language", () => {
     const r = await importFile("a.html", strToU8(html));
     expect(JSON.stringify(r)).toContain('She said <span lang=\\"fr\\">bon appétit</span>, then left.');
     expect(JSON.stringify(r)).not.toMatch(/lang=\\"en/i);
+  });
+});
+
+describe("formatting from another authoring tool", () => {
+  const body = (html: string) => richText(html, new Report()).body;
+  it("keeps what an author chose", () => {
+    expect(body('<p style="text-align: center; line-height: 2"><span style="color: rgb(204, 0, 0); font-size: 2.4rem">Big</span> and <span style="background-color:#fef08a">marked</span></p>')).toBe('<p style="text-align: center; line-height: 2"><span style="color: #cc0000; font-size: 24px">Big</span> and <span style="background-color: #fef08a">marked</span></p>');
+    expect(body("<h3>Part two</h3><p>Text</p>")).toBe("<h3>Part two</h3><p>Text</p>");
+  });
+  it("leaves out what the tool writes by itself", () => {
+    expect(body('<p style="text-align: left; line-height: 1.6"><span style="color: rgb(49, 53, 55); font-size: 17px; font-family: Lato">Plain</span></p>')).toBe("<p>Plain</p>");
+  });
+  it("still brings documents in without their look", async () => {
+    const r = await importFile("a.html", enc('<h1>T</h1><p style="text-align:center"><span style="color:red">Red</span> words here.</p>'));
+    expect(JSON.stringify(r.course)).not.toMatch(/style=/);
   });
 });

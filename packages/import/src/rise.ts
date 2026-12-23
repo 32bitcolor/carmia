@@ -659,7 +659,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
           // Rise writes each button's title as a bold first line (its own paragraph, or a line break), then the description.
           const describe = (html?: string) => {
             const text = rich(html, true);
-            const lead = !text.heading && /^<p><strong>([^<]{1,120})<\/strong>(?:<br>)*([\s\S]*)$/.exec(text.body);
+            const lead = !text.heading && /^<p>(?:<span[^>]*>)?<strong>([^<]{1,120})<\/strong>(?:<\/span>)?(?:<br>)*([\s\S]*)$/.exec(text.body);
             if (lead) {
               text.heading = lead[1]!.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
               text.body = lead[2]!.startsWith("</p>") ? lead[2]!.slice(4) : `<p>${lead[2]}`;

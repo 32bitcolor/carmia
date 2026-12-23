@@ -90,7 +90,17 @@ Fields that hold a list (answer choices, list items, sorting items, survey choic
 
 ## Formatting text
 
-Select text to get the formatting toolbar: bold, italic, underline, highlight, link, **Glossary term**, **Link to lesson**, **Footnote** and lists. See [Glossary and footnotes](/help/glossary-footnotes).
+Select text to get the formatting toolbar. It works in body text, lists, table cells, quotes, questions, flashcards, and in headings, names, captions and chart titles.
+
+- **Paragraph style** (Normal, Heading 2 to 5), **Font** (the theme's heading or body font) and **text size**.
+- **Bold**, **italic**, **underline**, **strikethrough**, **text color** and **highlight**. Your brand's colors come first. If a color would be hard to read on its background, learners get the nearest one that isn't.
+- **Align**: left, center, right or justify.
+- **Lists**, and **Move in** or **Move out** to indent.
+- **Line height**, **letter spacing**, **subscript** and **superscript**.
+- **Link** (a web address or an email), **Language**, **Glossary term**, **Link to lesson** and **Footnote**.
+- **Clear formatting** goes back to the block's own look. Links, terms, footnotes and languages stay.
+
+In headings, names and captions, lists, terms and footnotes aren't offered: they're one line. Titles of accordion sections, tabs, steps and sorting categories are plain text. Text you paste from Word or a web page keeps its bold, italic, links and lists, and takes on your course's look for the rest.
 
 ## Undo and saving
 

@@ -128,5 +128,13 @@ export function themeToCss(t: ThemeTokens, scope = ".cf-theme"): string {
       blocks.push(`${scope} ${sel} [data-accent="${hex}"]{--cf-acc-line:${line};}`);
     }
   }
+  for (const [hex, on] of Object.entries(t.inks ?? {})) {
+    blocks.push(`${scope} [data-ink="${hex}"]{--cf-ink:${on.page ?? hex};}`);
+    for (const [surf, ink] of Object.entries(on)) {
+      if (surf === "page") continue;
+      const sel = surf.startsWith("bg#") ? `[data-bg="${surf.slice(2)}"]` : `[data-surface="${surf}"]`;
+      blocks.push(`${scope} ${sel} [data-ink="${hex}"]{--cf-ink:${ink};}`);
+    }
+  }
   return blocks.join("\n");
 }

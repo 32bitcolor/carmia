@@ -105,7 +105,7 @@ export function AudioBlock({ block }: BlockProps<BlockOf<"audio">>) {
         ) : (
           <p className="cf-audio__empty">{editing ? "Upload an audio file in the block settings" : t("audioUnavailable")}</p>
         )}
-        {(caption || editing) && <Txt as="figcaption" className="cf-figure__caption" value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />}
+        {(caption || editing) && <Txt format as="figcaption" className="cf-figure__caption" value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />}
         {transcript && (
           <details className="cf-transcript">
             <summary>
@@ -146,7 +146,7 @@ export function EmbedBlock({ block }: BlockProps<BlockOf<"embed">>) {
             {t("openInNewTab")}
           </a>
         )}
-        {(caption || editing) && <Txt as="figcaption" className="cf-figure__caption" value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />}
+        {(caption || editing) && <Txt format as="figcaption" className="cf-figure__caption" value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />}
       </figure>
     </Frame>
   );
@@ -227,7 +227,7 @@ export function StorylineBlock({ block }: BlockProps<BlockOf<"storyline">>) {
             {t("openInNewTab")}
           </a>
         )}
-        {(caption || editing) && <Txt as="figcaption" className="cf-figure__caption" value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />}
+        {(caption || editing) && <Txt format as="figcaption" className="cf-figure__caption" value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />}
       </figure>
     </Frame>
   );
@@ -317,7 +317,7 @@ export function CodeSnippetBlock({ block }: BlockProps<BlockOf<"code-snippet">>)
         <pre className="cf-code__pre" tabIndex={0} aria-label={t("codeLabel", { name: filename || language, n: lines })}>
           {html !== null ? <code className="hljs" dangerouslySetInnerHTML={{ __html: html }} /> : <code>{code}</code>}
         </pre>
-        {(caption || editing) && <Txt as="figcaption" className="cf-figure__caption" value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />}
+        {(caption || editing) && <Txt format as="figcaption" className="cf-figure__caption" value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />}
       </figure>
     </Frame>
   );

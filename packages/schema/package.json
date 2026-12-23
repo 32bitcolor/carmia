@@ -8,6 +8,7 @@
     "./catalog": "./src/catalog.ts",
     "./scenario": "./src/scenario.ts",
     "./canvas": "./src/canvas.ts",
+    "./text-style": "./src/text-style.ts",
     "./completion": "./src/completion.ts",
     "./labels": "./src/labels.ts",
     "./translate": "./src/translate.ts",

@@ -1,3 +1,4 @@
+import { textColors } from "@carmia/schema/text-style";
 import type { Surface, ThemeSettings } from "@carmia/schema";
 import { contrast, mix, onColor, palette, solve, toHex, toOklch, type Oklch, type Palette } from "./color.ts";
 import { MOTION, type MotionTokens } from "./motion-tokens.ts";
@@ -46,6 +47,8 @@ export interface ThemeTokens {
    * as chosen, its text color, and a line/icon color per surface that keeps 3:1 there.
    */
   accents: Record<string, { fill: string; fillFg: string; line: Record<string, string> }>;
+  /** Colors given to words, by color then surface: readable there. (Absent in packages made before this.) */
+  inks?: Record<string, Record<string, string>>;
   /** `ui`: buttons, menus and labels (absent: the body font). */
   fonts: { heading: FontSpec; body: FontSpec; ui?: FontSpec; mono: string; faces: FontFace[] };
   shape: Shape;
@@ -83,11 +86,13 @@ const SEMANTIC_HUES = { success: 150, danger: 25, warning: 70, info: 245 } as co
 const HEX6 = /^#[0-9a-f]{6}$/i;
 /** Prefix marking an accent color (not a background) in the list courseBackgrounds returns. */
 const ACCENT_PREFIX = "accent:";
+/** …and a color given to words, which needs text contrast wherever they sit. */
+const INK_PREFIX = "ink:";
 
 /**
  * The custom colors a course uses, for resolveTheme: block backgrounds (block style `background`,
  * a note's color) as plain #rrggbb, and accent colors (button, continue, divider and marker
- * colors) as "accent:#rrggbb".
+ * colors, and highlighted words) as "accent:#rrggbb", and the color of words as "ink:#rrggbb".
  */
 export function courseBackgrounds(course: { lessons?: { blocks?: { style?: { background?: string }; content?: unknown; type?: string }[] }[]; lessonHeader?: { surface?: string; color?: string } }): string[] {
   const seen = new Set<string>();
@@ -98,6 +103,9 @@ export function courseBackgrounds(course: { lessons?: { blocks?: { style?: { bac
       if (color) seen.add(b.type === "note" ? color : ACCENT_PREFIX + color);
       if (typeof c.markerColor === "string" && HEX6.test(c.markerColor)) seen.add(ACCENT_PREFIX + c.markerColor.toLowerCase());
     }
+  const text = textColors(JSON.stringify(course));
+  for (const c of text.ink) seen.add(INK_PREFIX + c);
+  for (const c of text.highlight) seen.add(ACCENT_PREFIX + c);
   // Lesson headers: "black" and a custom color are solved like any custom background.
   const h = course.lessonHeader;
   if (h?.surface === "black") seen.add("#000000");
@@ -238,6 +246,12 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}, backgrounds:
     for (const [name, t] of [...Object.entries(surfaces), ...Object.entries(custom).map(([k, v]) => [`bg${k}`, v] as const)]) line[name] = solve(hex, t.bg, 3).hex;
     accents[hex] = { fill: hex, fillFg: onColor(hex, toOklch(hex).h ?? 0), line };
   }
+  // Colored words: the author's color, moved only as far as reading it on each surface takes (4.5:1).
+  const inks: ThemeTokens["inks"] = {};
+  for (const hex of backgrounds.filter((b) => b.startsWith(INK_PREFIX)).map((b) => b.slice(INK_PREFIX.length))) {
+    if (!HEX6.test(hex) || inks[hex]) continue;
+    inks[hex] = Object.fromEntries([...Object.entries(surfaces), ...Object.entries(custom).map(([k, v]) => [`bg${k}`, v] as const)].map(([name, t]) => [name, solve(hex, t.bg, 4.5).hex]));
+  }
 
   const shape = brand.shape ?? preset.shape;
   const sh = primary.h;
@@ -266,6 +280,7 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}, backgrounds:
     surfaces,
     custom,
     accents,
+    inks,
     fonts: { heading, body, ...(brand.uiFont && { ui: { family: brand.uiFont, fallback: brand.uiFallback ? FALLBACKS[brand.uiFallback] : body.fallback } }), mono: 'ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, monospace', faces: settings.fonts ?? [] },
     shape,
     radius: RADIUS[shape],

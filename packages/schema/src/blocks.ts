@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BlockStyle, HexColor, IconName, Id, Media, Narration, PlainText, RichText } from "./primitives.ts";
+import { BlockStyle, HexColor, IconName, Id, InlineText, Media, Narration, PlainText, RichText } from "./primitives.ts";
 import { AnswerColors, AnswerReveal, checkQuestion, InlineVideo, questionFields } from "./questions.ts";
 
 /** Corner shape of a button (Rise's button corner radius): the theme's, square, slightly rounded, or a pill. */
@@ -53,7 +53,7 @@ export const TextBlock = block(
   "text",
   ["paragraph", "heading-paragraph", "heading", "columns", "subheading-paragraph", "subheading"],
   z.object({
-    heading: PlainText.optional(),
+    heading: InlineText.optional(),
     body: RichText.default(""),
     columns: z.array(RichText).max(4).optional().describe("Used by the 'columns' variant (2–4 columns)"),
   }),
@@ -63,7 +63,7 @@ export const TextBlock = block(
 export const StatementBlock = block(
   "statement",
   ["bold", "rule", "band", "marker", "framed", "accent", "shaded", "shaded-accent"],
-  z.object({ text: RichText, attribution: PlainText.optional() }),
+  z.object({ text: RichText, attribution: InlineText.optional() }),
   "A key idea set large to stand out. Variants: bold (big type), rule (top/bottom rules), band (filled brand band), marker (accent bar), framed (small bold text between thin rules), accent (light type under a short accent bar), shaded (very large light type on a shaded band; bold words stand out), shaded-accent (bold text under an accent bar on a shaded band). The last four match Rise's statements A–D",
 );
 
@@ -71,7 +71,7 @@ export const NoteBlock = block(
   "note",
   ["info", "tip", "warning", "success", "accent"],
   z.object({
-    title: PlainText.optional(),
+    title: InlineText.optional(),
     body: RichText,
     icon: IconName.optional().describe("Replace the variant's icon with one from the built-in set"),
     hideIcon: z.boolean().default(false).describe("Show no icon"),
@@ -85,12 +85,12 @@ export const QuoteBlock = block(
   ["classic", "large", "card", "on-image", "carousel", "centered", "centered-large", "portrait", "shaded"],
   z.object({
     text: RichText,
-    name: PlainText.optional(),
-    role: PlainText.optional(),
+    name: InlineText.optional(),
+    role: InlineText.optional(),
     avatar: Media.optional(),
     image: Media.optional().describe("Background image for the 'on-image' variant"),
     more: z
-      .array(z.object({ ...ItemId, text: RichText, name: PlainText.optional(), role: PlainText.optional(), avatar: Media.optional() }))
+      .array(z.object({ ...ItemId, text: RichText, name: InlineText.optional(), role: InlineText.optional(), avatar: Media.optional() }))
       .max(8)
       .default([])
       .describe("More quotes, shown one at a time by the 'carousel' variant"),
@@ -102,7 +102,7 @@ export const ListBlock = block(
   "list",
   ["bulleted", "numbered", "checklist", "cards"],
   z.object({
-    heading: PlainText.optional(),
+    heading: InlineText.optional(),
     items: z.array(z.object({ ...ItemId, text: RichText })).min(1),
   }),
   "A list of points. 'checklist' lets learners tick items; 'cards' shows each point as a numbered card",
@@ -113,8 +113,8 @@ export const ImageBlock = block(
   ["centered", "full", "banner", "hero", "image-text", "text-on-image"],
   z.object({
     image: Media,
-    caption: PlainText.optional(),
-    heading: PlainText.optional().describe("Used by hero, image-text and text-on-image"),
+    caption: InlineText.optional(),
+    heading: InlineText.optional().describe("Used by hero, image-text and text-on-image"),
     body: RichText.optional(),
     imageSide: z.enum(["left", "right"]).default("left").describe("Image position for 'image-text'"),
     imageSize: z.enum(["small", "medium", "large"]).default("medium").describe("Image-text: how much of the width the image takes (small about a third, medium about half, large about two thirds)"),
@@ -173,14 +173,14 @@ const Panel = z.object({ ...ItemId, title: PlainText, body: RichText, media: Med
 export const AccordionBlock = block(
   "accordion",
   ["default", "cards"],
-  z.object({ heading: PlainText.optional(), items: z.array(Panel).min(1), allowMultiple: z.boolean().default(false), ...HeadingLevel, zoom: z.boolean().default(true).describe("Learners can click an item's image to see it full screen (Rise's zoom on click)") }),
+  z.object({ heading: InlineText.optional(), items: z.array(Panel).min(1), allowMultiple: z.boolean().default(false), ...HeadingLevel, zoom: z.boolean().default(true).describe("Learners can click an item's image to see it full screen (Rise's zoom on click)") }),
   "Expandable sections that let learners open one topic at a time",
 );
 
 export const TabsBlock = block(
   "tabs",
   ["underline", "pills"],
-  z.object({ heading: PlainText.optional(), items: z.array(Panel).min(2), zoom: z.boolean().default(true).describe("Learners can click an item's image to see it full screen (Rise's zoom on click)") }),
+  z.object({ heading: InlineText.optional(), items: z.array(Panel).min(2), zoom: z.boolean().default(true).describe("Learners can click an item's image to see it full screen (Rise's zoom on click)") }),
   "Content split across switchable tabs",
 );
 
@@ -199,7 +199,7 @@ export const FlashcardsBlock = block(
   "flashcards",
   ["grid", "stack"],
   z.object({
-    heading: PlainText.optional(),
+    heading: InlineText.optional(),
     cardSize: z
       .enum(["small", "medium", "large"])
       .default("medium")
@@ -221,7 +221,7 @@ export const ProcessBlock = block(
   "process",
   ["steps", "timeline", "slides"],
   z.object({
-    heading: PlainText.optional(),
+    heading: InlineText.optional(),
     items: z
       .array(
         z.object({
@@ -245,7 +245,7 @@ export const StatsBlock = block(
   "stats",
   ["row", "cards"],
   z.object({
-    heading: PlainText.optional(),
+    heading: InlineText.optional(),
     items: z
       .array(
         z.object({
@@ -254,13 +254,13 @@ export const StatsBlock = block(
           decimals: z.number().int().min(0).max(3).default(0),
           prefix: PlainText.default(""),
           suffix: PlainText.default(""),
-          label: PlainText,
+          label: InlineText,
           icon: IconName.optional(),
         }),
       )
       .min(1)
       .max(4),
-    source: PlainText.optional(),
+    source: InlineText.optional(),
   }),
   "Headline numbers that count up when they come into view",
 );
@@ -269,8 +269,8 @@ export const GalleryBlock = block(
   "gallery",
   ["carousel", "grid-2", "grid-3", "grid-4"],
   z.object({
-    heading: PlainText.optional(),
-    items: z.array(z.object({ ...ItemId, image: Media, caption: PlainText.optional() })).min(1).max(24),
+    heading: InlineText.optional(),
+    items: z.array(z.object({ ...ItemId, image: Media, caption: InlineText.optional() })).min(1).max(24),
     lightbox: z.boolean().default(true).describe("Clicking an image opens it full screen"),
   }),
   "Several images as a carousel or a grid, with an optional full-screen lightbox",
@@ -281,7 +281,7 @@ export const ButtonBlock = block(
   "button",
   ["single", "stack", "list"],
   z.object({
-    heading: PlainText.optional(),
+    heading: InlineText.optional(),
     body: RichText.optional(),
     align: z.enum(["start", "center", "end"]).default("start"),
     color: HexColor.optional().describe("Button color (default: the theme's). The label color is chosen for contrast"),
@@ -294,7 +294,7 @@ export const ButtonBlock = block(
           label: PlainText,
           action: ButtonAction.default({ kind: "url" }),
           emphasis: z.enum(["primary", "secondary"]).default("primary"),
-          heading: PlainText.optional().describe("'list': this button's own title"),
+          heading: InlineText.optional().describe("'list': this button's own title"),
           body: RichText.optional().describe("'list': this button's own description"),
         }),
       )
@@ -317,7 +317,7 @@ export const VideoBlock = block(
       .array(z.object({ ...ItemId, src: z.string().default("").describe("WebVTT file path"), label: PlainText.default("English"), lang: z.string().default("en") }))
       .default([])
       .describe("WebVTT caption files (uploaded videos)"),
-    caption: PlainText.optional(),
+    caption: InlineText.optional(),
     transcript: RichText.optional().describe("Full transcript, shown in an expandable section"),
     preventSkip: z.boolean().default(false).describe("Uploaded videos: learners can't skip ahead past the furthest point they've watched (Rise's 'disable forward seeking')"),
   }),
@@ -344,7 +344,7 @@ export const TableBlock = block(
   "table",
   ["default", "striped", "bordered"],
   z.object({
-    caption: PlainText.optional().describe("Describes the table (read first by screen readers)"),
+    caption: InlineText.optional().describe("Describes the table (read first by screen readers)"),
     header: z.boolean().default(true).describe("First row is a header row"),
     rowHeaders: z.boolean().default(true).describe("First column labels each row (set in bold)"),
     headerStyle: z.enum(["plain", "brand"]).default("plain").describe("'brand' fills the header row with the theme color (Rise's table header)"),
@@ -365,7 +365,7 @@ export const AudioBlock = block(
   z.object({
     src: z.string().default("").describe("Audio file (MP3, M4A, OGG, WAV)"),
     title: PlainText.default(""),
-    caption: PlainText.optional(),
+    caption: InlineText.optional(),
     transcript: RichText.optional().describe("Full transcript (strongly recommended)"),
     preventSkip: z.boolean().default(false).describe("Learners can't skip ahead past the furthest point they've listened to"),
   }),
@@ -381,7 +381,7 @@ export const EmbedBlock = block(
     aspect: z.enum(["16:9", "4:3", "1:1", "9:16", "fixed"]).default("16:9"),
     height: z.number().int().min(120).max(2000).default(480).describe("Height in pixels when aspect is 'fixed'"),
     border: z.boolean().default(true).describe("A thin border around the frame (Rise's 'Show border'). Turn off for content that has its own edge"),
-    caption: PlainText.optional(),
+    caption: InlineText.optional(),
   }),
   "Any web page embedded in a sandboxed frame",
 );
@@ -400,7 +400,7 @@ export const StorylineBlock = block(
     title: PlainText.default("").describe("What the Storyline content is (for screen readers)"),
     aspect: z.enum(["16:9", "4:3", "1:1", "fixed"]).default("16:9"),
     height: z.number().int().min(120).max(2000).default(600).describe("Height in pixels when aspect is 'fixed'"),
-    caption: PlainText.optional(),
+    caption: InlineText.optional(),
   }),
   "An Articulate Storyline interaction (uploaded web publish) running inside the lesson",
 );
@@ -428,7 +428,7 @@ export const CodeSnippetBlock = block(
     code: z.string().default(""),
     language: z.enum(CODE_LANGUAGES).default("plaintext"),
     filename: PlainText.optional(),
-    caption: PlainText.optional(),
+    caption: InlineText.optional(),
   }),
   "Code with syntax highlighting and a copy button",
 );
@@ -585,7 +585,7 @@ export const ChartBlock = block(
   "chart",
   ["bar", "column", "line", "donut", "pie"],
   z.object({
-    title: PlainText.optional(),
+    title: InlineText.optional(),
     ...HeadingLevel,
     labels: z.array(PlainText).min(1).max(24).describe("Category labels (x axis / slices)"),
     series: z
@@ -599,7 +599,7 @@ export const ChartBlock = block(
       .describe("A color per label: each bar, column or slice (single-series charts). Leave empty to use the theme's series colors"),
     unit: PlainText.optional().describe("Suffix for values, e.g. % or k"),
     curve: z.enum(["linear", "smooth"]).default("linear").describe("Line charts: straight segments or a smooth curve"),
-    source: PlainText.optional(),
+    source: InlineText.optional(),
   }),
   "An animated bar, column, line, donut or pie chart with an accessible data table",
 );
@@ -622,7 +622,7 @@ export const MathBlock = block(
   ["display"],
   z.object({
     latex: z.string().default("").describe("LaTeX, e.g. E = mc^2"),
-    caption: PlainText.optional(),
+    caption: InlineText.optional(),
   }),
   "A formula written in LaTeX, rendered as accessible MathML",
 );
@@ -636,7 +636,7 @@ export const BeforeAfterBlock = block(
     beforeLabel: PlainText.default("Before"),
     afterLabel: PlainText.default("After"),
     start: z.number().min(0).max(1).default(0.5).describe("Slider starting position (0 shows all 'after', 1 all 'before')"),
-    caption: PlainText.optional(),
+    caption: InlineText.optional(),
   }),
   "Two images compared: drag a divider across them ('slider') or switch between them ('toggle')",
 );
@@ -645,7 +645,7 @@ export const CardsBlock = block(
   "cards",
   ["image", "icon", "overlay"],
   z.object({
-    heading: PlainText.optional(),
+    heading: InlineText.optional(),
     intro: RichText.optional(),
     columns: z.number().int().min(2).max(4).default(3).describe("Cards per row on wide screens"),
     items: z
@@ -669,8 +669,8 @@ export const HeroBlock = block(
   "hero",
   ["full-bleed", "split", "centered"],
   z.object({
-    eyebrow: PlainText.optional().describe("Small label above the heading"),
-    heading: PlainText,
+    eyebrow: InlineText.optional().describe("Small label above the heading"),
+    heading: InlineText,
     body: RichText.optional(),
     image: Media.optional(),
     cta: z.object({ label: PlainText, action: ButtonAction.default({ kind: "url" }) }).optional().describe("Optional call-to-action button"),
@@ -684,7 +684,7 @@ export const ScrollytellingBlock = block(
   "scrollytelling",
   ["side", "overlay"],
   z.object({
-    heading: PlainText.optional(),
+    heading: InlineText.optional(),
     side: z.enum(["left", "right"]).default("right").describe("Where the sticky image sits in the 'side' layout"),
     steps: z
       .array(z.object({ ...ItemId, text: RichText, image: Media.optional().describe("Shown while this step is in view (if empty, the previous step's image stays)") }))

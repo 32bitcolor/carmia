@@ -1,10 +1,11 @@
+import { plainWords } from "@carmia/schema/text-style";
 import "@carmia/schema/labels/blocks";
 import type { BlockOf } from "@carmia/schema";
 import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@carmia/motion";
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Expand, FileText, Mail, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps, Said } from "./core.tsx";
+import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps, Words } from "./core.tsx";
 import { Img } from "./media-blocks.tsx";
 import { useFinish, useNoSkip, useResumePosition } from "./media-guard.ts";
 
@@ -81,7 +82,7 @@ export function Lightbox({ items, index, onIndex, onClose }: { items: GalleryIte
           <img src={item.image.src} alt={item.image.decorative ? "" : item.image.alt} />
           {(item.caption || item.image.credit) && (
             <figcaption>
-              <Said text={item.caption} />
+              <Words text={item.caption} />
               {item.image.credit && <span className="cf-lightbox__credit">{item.image.credit}</span>}
             </figcaption>
           )}
@@ -99,7 +100,7 @@ function GalleryTile({ item, index, onOpen, lightbox }: { item: GalleryItem; ind
   return (
     <figure className="cf-gallery__tile">
       {lightbox && !editing ? (
-        <button className="cf-gallery__open" onClick={() => onOpen(index)} aria-label={t("enlarge", { name: item.image.alt || item.caption || t("imageNumber", { n: index + 1 }) })}>
+        <button className="cf-gallery__open" onClick={() => onOpen(index)} aria-label={t("enlarge", { name: item.image.alt || plainWords(item.caption) || t("imageNumber", { n: index + 1 }) })}>
           {img}
           <span className="cf-gallery__expand" aria-hidden>
             <Expand size="1em" />
@@ -108,7 +109,7 @@ function GalleryTile({ item, index, onOpen, lightbox }: { item: GalleryItem; ind
       ) : (
         <div className="cf-gallery__open">{img}</div>
       )}
-      {(item.caption || editing) && <Txt as="figcaption" className="cf-gallery__caption" value={item.caption} field={["content", "items", index, "caption"]} placeholder="Caption" />}
+      {(item.caption || editing) && <Txt format as="figcaption" className="cf-gallery__caption" value={item.caption} field={["content", "items", index, "caption"]} placeholder="Caption" />}
     </figure>
   );
 }
@@ -145,7 +146,7 @@ export function GalleryBlock({ block }: BlockProps<BlockOf<"gallery">>) {
     <Frame block={block} width={carousel ? "text" : undefined} itemCount={carousel ? undefined : items.length}>
       <BlockHeading field={["content", "heading"]}>{heading}</BlockHeading>
       {carousel ? (
-        <div className="cf-carousel" role="region" aria-roledescription="carousel" aria-label={heading || t("imageGallery")}>
+        <div className="cf-carousel" role="region" aria-roledescription="carousel" aria-label={plainWords(heading) || t("imageGallery")}>
           <div
             ref={track}
             className="cf-carousel__track"
@@ -234,7 +235,7 @@ export function ButtonBlock({ block }: BlockProps<BlockOf<"button">>) {
           {items.map((b, i) => (
             <div key={b.id} className="cf-buttonrow">
               <div className="cf-buttonrow__text">
-                <Txt as="p" className="cf-buttonrow__title" value={b.heading} field={["content", "items", i, "heading"]} placeholder="Title (optional)" />
+                <Txt format as="p" className="cf-buttonrow__title" value={b.heading} field={["content", "items", i, "heading"]} placeholder="Title (optional)" />
                 {(b.body || editing) && <Rich html={b.body ?? ""} className="cf-prose cf-buttonrow__body" field={["content", "items", i, "body"]} placeholder="Describe what's behind the button (optional)" />}
               </div>
               {row([b], i)}
@@ -337,7 +338,7 @@ export function VideoBlock({ block }: BlockProps<BlockOf<"video">>) {
   const { source, src, title, poster, captions, caption, transcript, preventSkip } = block.content;
   const editing = useEditing();
   const embed = source === "embed" ? embedUrl(src) : null;
-  const label = title || caption || t("video");
+  const label = title || plainWords(caption) || t("video");
   const { presentation, markComplete } = useRuntime();
   const videoEl = useRef<HTMLVideoElement>(null);
   const file = source === "file" && !!src;
@@ -370,7 +371,7 @@ export function VideoBlock({ block }: BlockProps<BlockOf<"video">>) {
             </div>
           )}
         </div>
-        {(caption || editing) && <Txt as="figcaption" className="cf-figure__caption" value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />}
+        {(caption || editing) && <Txt format as="figcaption" className="cf-figure__caption" value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />}
         {transcript && (
           <details className="cf-transcript">
             <summary>

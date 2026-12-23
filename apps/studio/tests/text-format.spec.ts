@@ -1,0 +1,119 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { settled } from "./steady.ts";
+
+async function signIn(page: Page) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/login");
+  await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local");
+  await page.fill("#password", process.env.STUDIO_PASSWORD ?? "dev-password-123");
+  await page.click("button:has-text('Sign in')");
+  await page.waitForURL("/");
+}
+
+// The bar over selected text, on body text and on headings: what Rise's has, stored cleanly and shown on the canvas.
+async function course(page: Page) {
+  await signIn(page);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "New course" }).click();
+  await page.fill("#title", `Format ${Date.now().toString(36)}`);
+  await page.locator("label:has(input[name=template][value=blank])").click();
+  await page.click("button:has-text('Create course')");
+  await page.waitForURL(/\/courses\//);
+  await page.waitForSelector(".ed-block");
+  await page.waitForLoadState("networkidle");
+  const id = page.url().split("/courses/")[1]!.split("?")[0]!;
+  return async () => ((await (await page.request.get(`/api/courses/${id}/export?format=json`)).json()).lessons[0].blocks[0].content as { heading: string; body: string });
+}
+const select = async (page: Page, n: number) => {
+  await page.waitForTimeout(150);
+  for (let i = 0; i < n; i++) await page.keyboard.press("Shift+ArrowLeft", { delay: 12 });
+};
+
+test("body text: every tool in the bar", async ({ page }) => {
+  const saved = await course(page);
+  const body = page.locator(".ed-block .cf-rich-edit").last();
+  await body.click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.type("Plain words");
+  await select(page, 5);
+  const bar = page.getByRole("toolbar", { name: "Text formatting" });
+  const tool = (name: string) => bar.getByRole("button", { name, exact: true });
+  await expect(bar).toBeVisible();
+  const axe = await settled(() => new AxeBuilder({ page }).include('[role="toolbar"][aria-label="Text formatting"]').options({ rules: { "label-content-name-mismatch": { enabled: true } } }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+
+  await tool("Align").click();
+  await bar.getByRole("group", { name: "Align" }).getByRole("button", { name: "Center" }).click();
+  await expect.poll(async () => (await saved()).body).toBe('<p style="text-align: center">Plain words</p>');
+  await expect(body.locator("p")).toHaveCSS("text-align", "center");
+
+  await tool("Strikethrough").click();
+  await tool("Superscript").click();
+  await tool("Subscript").click(); // the two exclude each other
+  await expect.poll(async () => (await saved()).body).toBe('<p style="text-align: center">Plain <s><sub>words</sub></s></p>');
+  await tool("Clear formatting").click();
+  await expect.poll(async () => (await saved()).body).toBe("<p>Plain words</p>");
+
+  await tool("Text color").click();
+  await page.getByRole("button", { name: "Color #dc2626" }).click();
+  await tool("Larger").click();
+  await tool("Letter spacing").click();
+  await bar.getByRole("group", { name: "Letter spacing" }).getByRole("button", { name: "+2", exact: true }).click();
+  await expect.poll(async () => (await saved()).body).toMatch(/^<p>Plain <span style="color: #dc2626; font-size: \d+px; letter-spacing: 2px">words<\/span><\/p>$/);
+  await bar.getByRole("combobox", { name: "Paragraph style" }).selectOption({ label: "Heading 3" });
+  await tool("Line height").click();
+  await bar.getByRole("group", { name: "Line height" }).getByRole("button", { name: "2", exact: true }).click();
+  await tool("Move in").click();
+  await expect.poll(async () => (await saved()).body).toMatch(/^<h3 style="line-height: 2; margin-left: 2em">Plain /);
+  await tool("Clear formatting").click();
+  await expect.poll(async () => (await saved()).body).toBe("<p>Plain words</p>");
+
+  // A link, typed as people type them.
+  await tool("Link").click();
+  await page.getByRole("textbox", { name: "Web address or email" }).fill("example.com/a");
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => (await saved()).body).toBe('<p>Plain <a href="https://example.com/a">words</a></p>');
+  // Clearing the look keeps what means something.
+  await tool("Bold").click();
+  await tool("Clear formatting").click();
+  await expect.poll(async () => (await saved()).body).toBe('<p>Plain <a href="https://example.com/a">words</a></p>');
+});
+
+test("a heading has the bar too, stays one line, and is plain words until formatted", async ({ page }) => {
+  const saved = await course(page);
+  const heading = page.locator(".ed-block h2 .cf-rich-edit").first();
+  await heading.click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.type("Q&A for <new> people");
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => (await saved()).heading).toBe("Q&A for <new> people");
+  await select(page, 6);
+  const bar = page.getByRole("toolbar", { name: "Text formatting" });
+  await expect(bar.getByRole("button", { name: "Bulleted list" })).toHaveCount(0);
+  await bar.getByRole("button", { name: "Highlight", exact: true }).click();
+  await page.getByRole("button", { name: "Color #fef08a" }).click();
+  await expect.poll(async () => (await saved()).heading).toBe('Q&amp;A for &lt;new&gt; <span style="background-color: #fef08a">people</span>');
+  await bar.getByRole("button", { name: "Align", exact: true }).click();
+  await bar.getByRole("button", { name: "Right" }).click();
+  await expect.poll(async () => (await saved()).heading).toMatch(/^<p style="text-align: right">Q&amp;A for/);
+  await bar.getByRole("button", { name: "Clear formatting" }).click();
+  await bar.getByRole("button", { name: "Highlight", exact: true }).click();
+  await page.getByRole("button", { name: "None" }).click();
+  await expect.poll(async () => (await saved()).heading).toBe("Q&A for <new> people");
+  // The side panel shows and edits the same words.
+  await expect(page.locator('aside[aria-label="Block settings"]').getByRole("textbox", { name: "Heading" })).toHaveText("Q&A for <new> people");
+});
+
+test("pasting from Word or a web page brings the words, not the look", async ({ page, browserName }) => {
+  test.skip(browserName === "firefox", "Firefox empties a clipboard event made by a script");
+  const saved = await course(page);
+  await page.locator(".ed-block .cf-rich-edit").last().click();
+  await page.keyboard.press("Control+a");
+  await page.evaluate(() => {
+    const dt = new DataTransfer();
+    dt.setData("text/html", '<p class="MsoNormal" style="text-align:center;color:red"><span style="font-size:40px" lang="de">Big</span> <b style="color:blue">bold</b></p>');
+    document.activeElement!.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  await expect.poll(async () => (await saved()).body).toBe("<p>Big <strong>bold</strong></p>");
+});

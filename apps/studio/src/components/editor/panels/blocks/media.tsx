@@ -4,7 +4,7 @@ import { CODE_LANGUAGES, type IconName } from "@carmia/schema";
 import { Link2, Upload } from "lucide-react";
 import { useState } from "react";
 import { FileInput, IconPicker, LinkEditor, useAt } from "../extras";
-import { Auto, ImagePicker, ItemList, newId, plain, RichInput, Section, Seg, Select, Slider, Switch, TextArea, TextInput, useField, usePanel } from "../kit";
+import { Auto, ImagePicker, InlineInput, ItemList, newId, plain, RichInput, Section, Seg, Select, Slider, Switch, TextArea, TextInput, useField, usePanel } from "../kit";
 
 const VIDEO_ACCEPT = "video/mp4,video/webm";
 const AUDIO_ACCEPT = ".mp3,.m4a,.aac,.ogg,.oga,.wav,.weba,audio/*";
@@ -60,7 +60,7 @@ export function VideoPanel() {
           <VideoLink />
         )}
         <TextInput label="Title" value={title} onChange={(x) => setTitle(x ?? "")} placeholder="What the video is about" hint="Read to screen-reader users before they play it." />
-        <TextInput label="Caption" value={caption} onChange={setCaption} placeholder="Optional, under the video" />
+        <InlineInput label="Caption" value={caption} onChange={setCaption} placeholder="Optional, under the video" />
       </Section>
       <Section title="Accessibility">
         {file && <CaptionTracks at={["captions"]} />}
@@ -92,7 +92,7 @@ export function AudioPanel() {
       <Section>
         <FileInput label="Audio file" path={["content", "src"]} accept={AUDIO_ACCEPT} allowUrl={false} hint="MP3, M4A, OGG or WAV." />
         <TextInput label="Title" value={title} onChange={(x) => setTitle(x ?? "")} placeholder="What learners will hear" />
-        <TextInput label="Caption" value={caption} onChange={setCaption} placeholder="Optional" />
+        <InlineInput label="Caption" value={caption} onChange={setCaption} placeholder="Optional" />
       </Section>
       <Section title="Accessibility">
         <RichInput label="Transcript" value={transcript} onChange={setTranscript} hint={transcript ? undefined : "Strongly recommended: learners who can't hear it read it instead."} />
@@ -133,7 +133,7 @@ export function EmbedPanel() {
       <Section>
         <TextInput label="Web address" value={url} onChange={(x) => setUrl(x ?? "")} placeholder="https://" hint="A form, map, slide deck or any page that allows embedding. It runs sandboxed." />
         <TextInput label="Title" value={title} onChange={(x) => setTitle(x ?? "")} placeholder="What it is" hint="Read to screen-reader users." />
-        <TextInput label="Caption" value={caption} onChange={setCaption} placeholder="Optional" />
+        <InlineInput label="Caption" value={caption} onChange={setCaption} placeholder="Optional" />
       </Section>
       <Section title="Frame">
         <FrameSize />
@@ -163,7 +163,7 @@ export function StorylinePanel() {
       <Section>
         <Auto field="package" label="Storyline publish" />
         <TextInput label="Title" value={title} onChange={(x) => setTitle(x ?? "")} placeholder="What the interaction is" hint="Read to screen-reader users." />
-        <TextInput label="Caption" value={caption} onChange={setCaption} placeholder="Optional" />
+        <InlineInput label="Caption" value={caption} onChange={setCaption} placeholder="Optional" />
       </Section>
       <Section title="Frame">
         <FrameSize portrait={false} />
@@ -183,7 +183,7 @@ export function CodeSnippetPanel() {
       <Select label="Language" value={lang ?? "plaintext"} onChange={(x) => setLang(x ?? "plaintext")} options={CODE_LANGUAGES.map((l) => ({ id: l, label: LANG_LABEL[l] ?? l[0]!.toUpperCase() + l.slice(1) }))} />
       <TextArea label="Code" value={code} onChange={(x) => setCode(x ?? "")} rows={10} mono />
       <TextInput label="File name" value={filename} onChange={setFilename} placeholder="Optional, e.g. app.py" />
-      <TextInput label="Caption" value={caption} onChange={setCaption} placeholder="Optional" />
+      <InlineInput label="Caption" value={caption} onChange={setCaption} placeholder="Optional" />
     </Section>
   );
 }
@@ -216,7 +216,7 @@ export function MathPanel() {
   return (
     <Section>
       <TextArea label="Formula (LaTeX)" value={latex} onChange={(x) => setLatex(x ?? "")} rows={3} mono placeholder="E = mc^2" hint="Shown as accessible math: screen readers read it out." />
-      <TextInput label="Caption" value={caption} onChange={setCaption} placeholder="Optional" />
+      <InlineInput label="Caption" value={caption} onChange={setCaption} placeholder="Optional" />
     </Section>
   );
 }
@@ -239,7 +239,7 @@ export function BeforeAfterPanel() {
       </Section>
       <Section>
         {block.variant === "slider" && <Slider label="Divider starts at" value={start ?? 0.5} min={0} max={1} step={0.05} onChange={setStart} format={(n) => `${Math.round(n * 100)}%`} />}
-        <TextInput label="Caption" value={caption} onChange={setCaption} placeholder="Optional" />
+        <InlineInput label="Caption" value={caption} onChange={setCaption} placeholder="Optional" />
       </Section>
     </>
   );
@@ -255,7 +255,7 @@ export function CardsPanel() {
   return (
     <>
       <Section>
-        <TextInput label="Heading" value={heading} onChange={setHeading} placeholder="Optional" />
+        <InlineInput label="Heading" value={heading} onChange={setHeading} placeholder="Optional" />
         <RichInput label="Introduction" value={intro} onChange={setIntro} placeholder="Optional" />
         <Seg label="Cards per row" value={String(cols ?? 3) as "3"} onChange={(n) => setCols(Number(n))} options={["2", "3", "4"].map((n) => ({ id: n as "3", label: n }))} hint="On wide screens. Phones show one per row." />
       </Section>
@@ -292,8 +292,8 @@ export function HeroPanel() {
   return (
     <>
       <Section>
-        <TextInput label="Small label" value={eyebrow} onChange={setEyebrow} placeholder="Optional, e.g. Module 2" />
-        <TextInput label="Heading" value={heading} onChange={(x) => setHeading(x ?? "")} />
+        <InlineInput label="Small label" value={eyebrow} onChange={setEyebrow} placeholder="Optional, e.g. Module 2" />
+        <InlineInput label="Heading" value={heading} onChange={(x) => setHeading(x ?? "")} />
         <RichInput label="Text" value={body} onChange={setBody} placeholder="Optional" />
         <ImagePicker label="Picture" path={["content", "image"]} optional={block.variant === "centered"} aspect={block.variant === "split" ? "4 / 5" : "16 / 9"} />
       </Section>
@@ -328,7 +328,7 @@ export function ScrollytellingPanel() {
   return (
     <>
       <Section>
-        <TextInput label="Heading" value={heading} onChange={setHeading} placeholder="Optional" />
+        <InlineInput label="Heading" value={heading} onChange={setHeading} placeholder="Optional" />
         {block.variant === "side" && <Seg label="Picture on the" value={side ?? "right"} onChange={setSide} options={[{ id: "left", label: "Left" }, { id: "right", label: "Right" }]} />}
       </Section>
       <Section title="Story" count={(block.content as { steps: unknown[] }).steps.length}>

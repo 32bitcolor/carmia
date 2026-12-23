@@ -3,7 +3,7 @@
 import type { BlockOf } from "@carmia/schema";
 import { Image as ImageIcon, ImagePlus, Type } from "lucide-react";
 import { useState } from "react";
-import { AutoAt, ImagePicker, ItemList, More, newId, plain, RichInput, Section, Seg, TextInput, useField, usePanel } from "../kit";
+import { AutoAt, ImagePicker, InlineInput, ItemList, More, newId, plain, RichInput, Section, Seg, useField, usePanel } from "../kit";
 
 type Card = BlockOf<"flashcards">["content"]["items"][number];
 type Side = Card["front"];
@@ -75,7 +75,7 @@ function Content() {
   return (
     <>
       <Section>
-        <TextInput label="Heading" value={heading} onChange={setHeading} placeholder="Optional, above the cards" />
+        <InlineInput label="Heading" value={heading} onChange={setHeading} placeholder="Optional, above the cards" />
         <Seg
           label={block.variant === "stack" ? "Card width" : "Card size"}
           value={size ?? "medium"}

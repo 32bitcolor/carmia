@@ -1,7 +1,8 @@
+import { hasMarkup } from "./text-style.ts";
 import type { z } from "zod";
 import { Course } from "./course.ts";
 import { DEFAULT_LABELS, LABEL_KEYS } from "./labels-all.ts";
-import { PLAIN_TEXT_MARK, RICH_TEXT_MARK } from "./primitives.ts";
+import { INLINE_TEXT_MARK, PLAIN_TEXT_MARK, RICH_TEXT_MARK } from "./primitives.ts";
 
 /*
  * Translation units: every piece of learner-facing text in a course, found by
@@ -23,12 +24,13 @@ export interface TextUnit {
 type AnySchema = z.ZodType & { _zod: { def: Record<string, unknown> & { type: string } } };
 const def = (s: AnySchema) => s._zod.def as Record<string, any> & { type: string };
 
-function textKind(s: AnySchema): TextKind | null {
+function textKind(s: AnySchema, value: string): TextKind | null {
   const checks = (def(s).checks ?? []) as AnySchema[];
   for (const c of checks) {
     const fn = def(c).fn;
     if (fn === RICH_TEXT_MARK) return "rich";
     if (fn === PLAIN_TEXT_MARK) return "plain";
+    if (fn === INLINE_TEXT_MARK) return hasMarkup(value) ? "rich" : "plain";
   }
   return null;
 }
@@ -64,7 +66,7 @@ function mapText(schema: AnySchema, value: unknown, path: string, fn: (id: strin
   const d = def(s);
   switch (d.type) {
     case "string": {
-      const kind = typeof value === "string" ? textKind(s) : null;
+      const kind = typeof value === "string" ? textKind(s, value) : null;
       if (!kind || (value as string) === "") return value;
       return fn(path.replace(/^\./, ""), kind, value as string) ?? value;
     }

@@ -14,6 +14,7 @@
  */
 import type { BlockInput, CourseInput } from "@carmia/schema";
 import { CODE_LANGUAGES, phraseLanguage } from "@carmia/schema";
+import { letterCss, letterStyle, paragraphCss, paragraphStyle } from "@carmia/schema/text-style";
 import type { ChildNode, Element } from "domhandler";
 import { parseDocument } from "htmlparser2";
 import { makeIds, Report, titleFromFile } from "./types.ts";
@@ -73,7 +74,30 @@ const safeHref = (h: string) => (/^(https?:|mailto:|#)/i.test(h.trim()) ? h.trim
  * sub, sup, br, and span[lang] for a phrase in another language). Anything else is unwrapped; images are
  * reported. Word tags every run with a language, so only one that isn't English (what imports start as) counts.
  */
-export function inline(nodes: ChildNode[], r: Report): string {
+/**
+ * The look someone chose for some words in another authoring tool (Rise's rem is 10px). What the tool wrote by itself
+ * isn't a choice: its usual text size, and the near-black or gray it sets body text in.
+ */
+function authorLook(style?: string): string {
+  const l = letterStyle(style, 10);
+  if (l.size && l.size >= 15 && l.size <= 18) delete l.size;
+  if (l.color) {
+    const c = [1, 3, 5].map((i) => parseInt(l.color!.slice(i, i + 2), 16));
+    if (Math.max(...c) - Math.min(...c) < 16 && Math.max(...c) < 140) delete l.color;
+  }
+  if (l.highlight === "#ffffff") delete l.highlight;
+  return letterCss(l);
+}
+/** Alignment, line height and indent, where they were chosen. */
+const paragraphLook = (style?: string) => {
+  const p = paragraphStyle(style);
+  if (p.align === "left") delete p.align;
+  if (p.lineHeight === 1.5) delete p.lineHeight; // usual
+  const css = paragraphCss(p);
+  return css && ` style="${css}"`;
+};
+
+export function inline(nodes: ChildNode[], r: Report, look = false): string {
   let out = "";
   for (const n of nodes) {
     if (n.type === "text") out += esc(n.data.replace(/\s+/g, " "));
@@ -83,16 +107,18 @@ export function inline(nodes: ChildNode[], r: Report): string {
       else if (n.name === "img") r.skip("image inside text", "Images in the middle of a paragraph were left out; move them to their own line to import them");
       else if (n.name === "a") {
         const href = safeHref(n.attribs.href ?? "");
-        const inner = inline(n.children, r);
+        const inner = inline(n.children, r, look);
         out += href && inner.trim() ? `<a href="${escAttr(href)}">${inner}</a>` : inner;
       } else if (INLINE[n.name]) {
-        const inner = inline(n.children, r);
+        const inner = inline(n.children, r, look);
         out += inner.trim() ? `<${INLINE[n.name]}>${inner}</${INLINE[n.name]}>` : inner;
-      } else if (n.name === "ul" || n.name === "ol") out += list(n, r);
+      } else if (n.name === "ul" || n.name === "ol") out += list(n, r, look);
       else {
-        const inner = inline(n.children, r);
+        const inner = inline(n.children, r, look);
         const lang = n.name === "span" ? phraseLanguage(n.attribs.lang) : null;
-        out += lang && !/^en(-|$)/.test(lang) && inner.trim() ? `<span lang="${lang}">${inner}</span>` : inner;
+        const css = look && n.name === "span" && inner.trim() ? authorLook(n.attribs.style) : "";
+        const attrs = `${lang && !/^en(-|$)/.test(lang) ? ` lang="${lang}"` : ""}${css && ` style="${css}"`}`;
+        out += attrs && inner.trim() ? `<span${attrs}>${inner}</span>` : inner;
       }
     }
   }
@@ -100,12 +126,12 @@ export function inline(nodes: ChildNode[], r: Report): string {
 }
 const trimInline = (s: string) => s.replace(/(?:\s|<br>)+(<\/(?:strong|em|u|s|mark|code|sub|sup|a|span)>)/g, "$1").replace(/^(\s|<br>)+|(\s|<br>)+$/g, "");
 
-function list(n: Element, r: Report): string {
+function list(n: Element, r: Report, look = false): string {
   const items = n.children.filter((c): c is Element => isEl(c) && c.name === "li");
   const lis = items.map((li) => {
     const kids = li.children.filter((c) => !(isEl(c) && c.name === "input"));
     // <li><p>…</p></li> (loose Markdown lists) reads as plain inline text.
-    const parts = kids.map((c) => (isEl(c) && c.name === "p" ? inline(c.children, r) + " " : inline([c], r))).join("");
+    const parts = kids.map((c) => (isEl(c) && c.name === "p" ? inline(c.children, r, look) + " " : inline([c], r, look))).join("");
     return `<li>${trimInline(parts.replace(/\s+/g, " "))}</li>`;
   });
   return lis.length ? `<${n.name}>${lis.join("")}</${n.name}>` : "";
@@ -451,14 +477,16 @@ export function richText(html: string, r: Report, opts: { heading?: boolean } = 
       const t = esc(clean(e));
       if (t) parts.push(`<p>${t}</p>`);
     } else if (e.name === "ul" || e.name === "ol") {
-      const l = list(e, r);
+      const l = list(e, r, true);
       if (l) parts.push(l);
     } else if (e.name === "table") {
       r.skip("table inside text", "Tables inside text were flattened to paragraphs");
       for (const row of flow(e.children)) if (typeof row !== "string") parts.push(`<p>${trimInline(inline([row], r))}</p>`);
     } else if (e.name !== "img" && e.name !== "hr") {
-      const body = trimInline(inline(e.children, r).replace(/\s+/g, " "));
-      if (body) parts.push(`<p>${body}</p>`);
+      const body = trimInline(inline(e.children, r, true).replace(/\s+/g, " "));
+      // A heading inside the text stays one.
+      const tag = /^h[2-5]$/.test(e.name) ? e.name : "p";
+      if (body) parts.push(`<${tag}${paragraphLook(e.attribs.style)}>${body}</${tag}>`);
     }
   }
   return { ...(heading && { heading }), body: parts.join("") };

@@ -1,3 +1,4 @@
+import { hasMarkup, letterStyle, paragraphCss, paragraphStyle, type LetterStyle } from "@carmia/schema/text-style";
 import type { Block, BlockStyle, ColumnWidth, Course, QuestionBank, QuestionKind } from "@carmia/schema";
 import type { Answer } from "./questions.ts";
 import { BLOCK_CATALOG } from "@carmia/schema/catalog";
@@ -302,7 +303,7 @@ type FieldPath = (string | number)[];
 export interface EditBridge {
   setField: (blockId: string, path: FieldPath, value: unknown) => void;
   /** The studio's rich-text editor (Tiptap); kept out of the blocks package. */
-  RichEditor: ComponentType<{ html: string; onChange: (html: string) => void; className?: string; placeholder?: string; label?: string }>;
+  RichEditor: ComponentType<{ html: string; onChange: (html: string) => void; className?: string; placeholder?: string; label?: string; inline?: boolean }>;
 }
 
 const EditCtx = createContext<EditBridge | null>(null);
@@ -334,7 +335,41 @@ function useFieldSetter(field?: FieldPath) {
  * focused (so the caret never jumps); external changes (a co-editor, undo)
  * are applied whenever they differ from what this field last wrote.
  */
-export function Txt({ value, field, as: As = "span", className, placeholder }: { value?: string; field?: FieldPath; as?: ElementType; className?: string; placeholder?: string }) {
+export function Txt({ format, ...p }: { value?: string; field?: FieldPath; as?: ElementType; className?: string; placeholder?: string; /** Its words can be formatted (schema InlineText): a heading, name or caption. */ format?: boolean }) {
+  return format ? <Formatted {...p} /> : <Plain {...p} />;
+}
+
+/** A heading, name or caption's words, with any formatting they have. */
+export function Words({ text }: { text: string | undefined }) {
+  if (!text || !hasMarkup(text)) return <Said text={text} />;
+  return <span dangerouslySetInnerHTML={{ __html: sanitize(outer(text).inner) }} />;
+}
+/** The paragraph around formatted words says how they're aligned; that goes on the heading itself. */
+function outer(text: string) {
+  const m = /^<p(?:\s+style="([^"]*)")?>([\s\S]*)<\/p>$/.exec(text);
+  return { style: paragraphStyle(m?.[1]), inner: m ? m[2]! : text };
+}
+
+function Formatted({ value, field, as: As = "span", className, placeholder }: { value?: string; field?: FieldPath; as?: ElementType; className?: string; placeholder?: string }) {
+  const edit = useFieldSetter(field);
+  if (edit) {
+    const Editor = edit.bridge.RichEditor;
+    return (
+      <As className={className} data-inline-edit="">
+        <Editor inline html={value ?? ""} onChange={(v) => edit.set(v)} placeholder={placeholder ?? "Type…"} label={placeholder ?? (field ? String(field[field.length - 1]).replace(/^./, (c) => c.toUpperCase()) : "Text")} />
+      </As>
+    );
+  }
+  if (!value) return null;
+  const { align, lineHeight } = outer(value).style;
+  return (
+    <As className={className} style={align || lineHeight ? { textAlign: align, lineHeight, ...(As === "span" && { display: "block" }) } : undefined}>
+      <Words text={value} />
+    </As>
+  );
+}
+
+function Plain({ value, field, as: As = "span", className, placeholder }: { value?: string; field?: FieldPath; as?: ElementType; className?: string; placeholder?: string }) {
   const edit = useFieldSetter(field);
   const ref = useRef<HTMLElement>(null);
   const last = useRef(value ?? "");
@@ -373,9 +408,14 @@ export function Txt({ value, field, as: As = "span", className, placeholder }: {
 /* ---------------------------------------------------------------- rich text */
 
 const ALLOWED: Record<string, string[]> = {
-  P: [], BR: [], STRONG: [], B: [], EM: [], I: [], U: [], S: [], CODE: [], MARK: [], SUB: [], SUP: [],
-  UL: [], OL: [], LI: [], A: ["href"], SPAN: ["lang"],
+  H2: ["style"], H3: ["style"], H4: ["style"], H5: ["style"],
+  P: ["style"], BR: [], STRONG: [], B: [], EM: [], I: [], U: [], S: [], CODE: [], MARK: [], SUB: [], SUP: [],
+  UL: [], OL: [], LI: ["style"], A: ["href"], SPAN: ["lang", "style"],
 };
+
+/** Size, font and spacing as learners get them: sizes follow the reader's own text size, and big ones shrink on a phone. */
+export const shownLetters = (l: LetterStyle) =>
+  [l.size && `font-size: ${l.size > 28 ? `min(${l.size / 16}rem, ${Math.round(l.size / 2 + 60) / 10}vw)` : `${l.size / 16}rem`}`, l.size && "line-height: 1.3", l.font && `font-family: var(--cf-font-${l.font})`, l.spacing && `letter-spacing: ${l.spacing / 16}em`].filter(Boolean).join("; ");
 
 interface TextRefs {
   terms?: ReadonlySet<string>;
@@ -406,8 +446,25 @@ export function sanitize(html: string, refs?: TextRefs): string {
       // A phrase in another language. Its direction goes with it, so an Arabic phrase reads right in an English line.
       if (child.tagName === "SPAN") {
         const lang = phraseLanguage(child.getAttribute("lang"));
-        if (!lang) child.replaceWith(...Array.from(child.childNodes));
-        else (child.setAttribute("lang", lang), child.setAttribute("dir", textDirection(lang)));
+        const look = letterStyle(child.getAttribute("style"));
+        const css = shownLetters(look);
+        if (!lang && !css && !look.color && !look.highlight) {
+          child.replaceWith(...Array.from(child.childNodes));
+          continue;
+        }
+        if (lang) (child.setAttribute("lang", lang), child.setAttribute("dir", textDirection(lang)));
+        else child.removeAttribute("lang");
+        if (css) child.setAttribute("style", css);
+        else child.removeAttribute("style");
+        // Colors are the theme's to solve for each surface (see themeToCss).
+        if (look.color) child.setAttribute("data-ink", look.color);
+        if (look.highlight) child.setAttribute("data-accent", look.highlight);
+        continue;
+      }
+      if (allowed.includes("style")) {
+        const css = paragraphCss(paragraphStyle(child.getAttribute("style")));
+        if (css) child.setAttribute("style", css);
+        else child.removeAttribute("style");
         continue;
       }
       if (child.tagName === "A") {
@@ -586,5 +643,5 @@ export function BlockHeading({ children, level = 2, field, placeholder }: { chil
   const editing = useEditing();
   // In the editor an optional heading only shows when it has text or is required (placeholder given).
   if (!children && !(editing && field && placeholder)) return null;
-  return <Txt as={`h${level}`} className={`cf-heading cf-h${level}`} value={children} field={field} placeholder={placeholder} />;
+  return <Txt format as={`h${level}`} className={`cf-heading cf-h${level}`} value={children} field={field} placeholder={placeholder} />;
 }

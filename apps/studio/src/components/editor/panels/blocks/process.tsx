@@ -1,7 +1,7 @@
 "use client";
 
 import type { BlockOf } from "@carmia/schema";
-import { AutoAt, HeadingLevelSelect, ImagePicker, ItemList, ItemVideo, More, newId, plain, RichInput, Section, Switch, TextInput, useField, usePanel } from "../kit";
+import { AutoAt, HeadingLevelSelect, ImagePicker, InlineInput, ItemList, ItemVideo, More, newId, plain, RichInput, Section, Switch, TextInput, useField, usePanel } from "../kit";
 
 type Step = BlockOf<"process">["content"]["items"][number];
 
@@ -14,7 +14,7 @@ function Content() {
   return (
     <>
       <Section>
-        <TextInput label="Heading" value={heading} onChange={setHeading} placeholder="Optional, above the steps" />
+        <InlineInput label="Heading" value={heading} onChange={setHeading} placeholder="Optional, above the steps" />
       </Section>
       <Section title={timeline ? "Events" : block.variant === "slides" ? "Slides" : "Steps"} count={(block.content as { items: unknown[] }).items.length}>
         <ItemList<Step>

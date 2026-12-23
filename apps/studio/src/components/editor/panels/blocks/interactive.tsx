@@ -4,7 +4,7 @@ import { MARKER_ICONS } from "@carmia/schema";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { ColorInput, FileInput, useAt } from "../extras";
-import { Auto, AutoAt, Field, HeadingLevelSelect, ImagePicker, inputCls, ItemList, ItemVideo, More, newId, plain, RichInput, Section, Seg, Select, Slider, Switch, TextArea, TextInput, useField, usePanel } from "../kit";
+import { Auto, AutoAt, Field, HeadingLevelSelect, ImagePicker, InlineInput, inputCls, ItemList, ItemVideo, More, newId, plain, RichInput, Section, Seg, Select, Slider, Switch, TextArea, TextInput, useField, usePanel } from "../kit";
 import { CaptionTracks } from "./media";
 import { QuestionEditor } from "./questions";
 import { escapeHtml } from "@/lib/escape";
@@ -115,7 +115,7 @@ export function ChartPanel() {
   return (
     <>
       <Section>
-        <TextInput label="Title" value={title} onChange={setTitle} placeholder="Optional" />
+        <InlineInput label="Title" value={title} onChange={setTitle} placeholder="Optional" />
         <HeadingLevelSelect usual="plain text" />
       </Section>
       <Section title="Data">
@@ -192,7 +192,7 @@ export function ChartPanel() {
         </More>
       </Section>
       <Section>
-        <TextInput label="Source" value={source} onChange={setSource} placeholder="Optional" />
+        <InlineInput label="Source" value={source} onChange={setSource} placeholder="Optional" />
       </Section>
     </>
   );
@@ -224,7 +224,7 @@ export function TablePanel() {
   return (
     <>
       <Section>
-        <TextInput label="Caption" value={caption} onChange={setCaption} placeholder="What the table shows" hint="Read first by screen readers." />
+        <InlineInput label="Caption" value={caption} onChange={setCaption} placeholder="What the table shows" hint="Read first by screen readers." />
       </Section>
       <Section title="Rows and columns">
         <div className="grid grid-cols-2 gap-2">

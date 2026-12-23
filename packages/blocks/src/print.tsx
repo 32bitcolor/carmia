@@ -1,8 +1,9 @@
+import { plainWords } from "@carmia/schema/text-style";
 import "@carmia/schema/labels/print";
 import type { LabelKey } from "@carmia/schema/labels";
 import { canvasReadingOrder, type Block, type BlockOf, type InlineVideo, type BlockType, type Lesson } from "@carmia/schema";
 import type { ComponentType, ReactNode } from "react";
-import { Frame, Rich, useT, type BlockProps, Said } from "./core.tsx";
+import { Frame, Rich, useT, type BlockProps, Said, Words } from "./core.tsx";
 import { GalleryBlock } from "./more-blocks.tsx";
 
 /*
@@ -145,7 +146,7 @@ function Quote({ block }: BlockProps<BlockOf<"quote">>) {
           <blockquote className="cf-quote__text">
             <Rich html={q.text} />
           </blockquote>
-          {(q.name || q.role) && <figcaption className="cf-quote__by"><Said text={[q.name, q.role].filter(Boolean).join(", ")} /></figcaption>}
+          {(q.name || q.role) && <figcaption className="cf-quote__by"><Words text={q.name} />{q.name && q.role && ", "}<Words text={q.role} /></figcaption>}
         </figure>
       ))}
     </Frame>
@@ -260,7 +261,7 @@ function MediaNote({ block, kind, title, transcript, href, online }: { block: Bl
   );
 }
 const Audio = ({ block }: BlockProps<BlockOf<"audio">>) => <MediaNote block={block} kind="audio" title={block.content.title} transcript={block.content.transcript} />;
-const Video = ({ block }: BlockProps<BlockOf<"video">>) => <MediaNote block={block} kind="video" title={block.content.title || block.content.caption || ""} transcript={block.content.transcript} href={block.content.source === "embed" ? block.content.src : undefined} />;
+const Video = ({ block }: BlockProps<BlockOf<"video">>) => <MediaNote block={block} kind="video" title={block.content.title || plainWords(block.content.caption)} transcript={block.content.transcript} href={block.content.source === "embed" ? block.content.src : undefined} />;
 const Embed = ({ block }: BlockProps<BlockOf<"embed">>) => <MediaNote block={block} kind="embeddedContent" title={block.content.title} href={block.content.url} />;
 const Storyline = ({ block }: BlockProps<BlockOf<"storyline">>) => <MediaNote block={block} kind="interactiveActivity" title={block.content.title || block.content.package.name} online />;
 const CodeBlock = ({ block }: BlockProps<BlockOf<"code-block">>) => <MediaNote block={block} kind="interactiveActivity" title={block.content.title} online />;
@@ -277,7 +278,7 @@ const BeforeAfter = ({ block }: BlockProps<BlockOf<"before-after">>) => {
           </figure>
         ))}
       </div>
-      {c.caption && <p className="cf-print__note"><Said text={c.caption} /></p>}
+      {c.caption && <p className="cf-print__note"><Words text={c.caption} /></p>}
     </Frame>
   );
 };

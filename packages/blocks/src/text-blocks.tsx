@@ -48,7 +48,7 @@ export function StatementBlock({ block }: BlockProps<BlockOf<"statement">>) {
     >
       <figure className="cf-statement__body">
         <Rich html={text} className="cf-statement__text" field={["content", "text"]} />
-        <Txt as="figcaption" className="cf-statement__by" value={attribution} field={attribution ? ["content", "attribution"] : undefined} />
+        <Txt format as="figcaption" className="cf-statement__by" value={attribution} field={attribution ? ["content", "attribution"] : undefined} />
       </figure>
     </Frame>
   );
@@ -76,7 +76,7 @@ export function NoteBlock({ block }: BlockProps<BlockOf<"note">>) {
           </span>
         )}
         <div>
-          <Txt as="p" className="cf-note__title" value={block.content.title} field={["content", "title"]} placeholder="Title (optional)" />
+          <Txt format as="p" className="cf-note__title" value={block.content.title} field={["content", "title"]} placeholder="Title (optional)" />
           <Rich html={block.content.body} className="cf-prose" field={["content", "body"]} />
         </div>
       </aside>
@@ -120,8 +120,8 @@ function QuoteCarousel({ block }: BlockProps<BlockOf<"quote">>) {
             <figcaption className="cf-quote__by">
               {q.avatar && <img className="cf-quote__avatar" src={q.avatar.src} alt="" />}
               <span>
-                <Txt className="cf-quote__name" value={q.name} field={field("name")} placeholder="Name" />
-                <Txt className="cf-quote__role" value={q.role} field={field("role")} placeholder="Role" />
+                <Txt format className="cf-quote__name" value={q.name} field={field("name")} placeholder="Name" />
+                <Txt format className="cf-quote__role" value={q.role} field={field("role")} placeholder="Role" />
               </span>
             </figcaption>
           </motion.figure>
@@ -172,8 +172,8 @@ export function QuoteBlock({ block }: BlockProps<BlockOf<"quote">>) {
             {(name || role || editing) && (
               <figcaption className="cf-quote__by">
                 <span>
-                  <Txt className="cf-quote__name" value={name} field={["content", "name"]} placeholder="Name" />
-                  <Txt className="cf-quote__role" value={role} field={["content", "role"]} placeholder="Role" />
+                  <Txt format className="cf-quote__name" value={name} field={["content", "name"]} placeholder="Name" />
+                  <Txt format className="cf-quote__role" value={role} field={["content", "role"]} placeholder="Role" />
                 </span>
               </figcaption>
             )}
@@ -200,8 +200,8 @@ export function QuoteBlock({ block }: BlockProps<BlockOf<"quote">>) {
           <figcaption className="cf-quote__by">
             {avatar && <img className="cf-quote__avatar" src={avatar.src} alt="" />}
             <span>
-              <Txt className="cf-quote__name" value={name} field={["content", "name"]} placeholder="Name" />
-              <Txt className="cf-quote__role" value={role} field={["content", "role"]} placeholder="Role" />
+              <Txt format className="cf-quote__name" value={name} field={["content", "name"]} placeholder="Name" />
+              <Txt format className="cf-quote__role" value={role} field={["content", "role"]} placeholder="Role" />
             </span>
           </figcaption>
         )}

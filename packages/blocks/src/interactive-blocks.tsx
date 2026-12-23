@@ -1,3 +1,4 @@
+import { plainWords } from "@carmia/schema/text-style";
 import type { BlockOf } from "@carmia/schema";
 import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@carmia/motion";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
@@ -221,7 +222,7 @@ function ProcessSlides({ block }: BlockProps<BlockOf<"process">>) {
   return (
     <Frame block={block}>
       <BlockHeading field={["content", "heading"]}>{heading}</BlockHeading>
-      <div className="cf-slides" role="group" aria-roledescription="carousel" aria-label={heading || t("steps")}>
+      <div className="cf-slides" role="group" aria-roledescription="carousel" aria-label={plainWords(heading) || t("steps")}>
         <button className="cf-iconbtn cf-slides__prev" onClick={() => go(n - 1)} disabled={n === 0} aria-label={t("previousStep")}>
           <ChevronLeft size="1.2em" />
         </button>

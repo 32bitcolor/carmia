@@ -114,6 +114,15 @@ export function TextInput({ label, value, onChange, placeholder, hint, maxLength
   );
 }
 
+/** A heading, name or caption: one line whose words can be formatted, as on the canvas. */
+export function InlineInput({ label, value, onChange, placeholder, hint }: { label: string; value?: string; onChange: (v: string | undefined) => void; placeholder?: string; hint?: ReactNode }) {
+  return (
+    <Field label={label} hint={hint}>
+      <RichField inline compact label={label} html={value ?? ""} placeholder={placeholder ?? ""} onChange={(h) => onChange(h || undefined)} className={`${inputCls} h-auto min-h-9 cursor-text`} />
+    </Field>
+  );
+}
+
 export function RichInput({ label, value, onChange, placeholder, hint }: { label: string; value?: string; onChange: (v: string | undefined) => void; placeholder?: string; hint?: ReactNode }) {
   return (
     <Field label={label} hint={hint}>

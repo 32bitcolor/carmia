@@ -5,7 +5,7 @@ import { Mark } from "@tiptap/react";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { findLanguages, languageName } from "@/lib/languages";
-import type { Ed } from "./RichField";
+import type { Ed } from "./FormatToolbar";
 
 /** A word or phrase in another language: <span lang="fr">. Screen readers switch voice for it (WCAG 3.1.2). */
 export const PhraseLanguage = Mark.create({

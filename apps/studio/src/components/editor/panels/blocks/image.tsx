@@ -1,7 +1,7 @@
 "use client";
 
 import { AlignCenter, AlignLeft, PanelLeft, PanelRight } from "lucide-react";
-import { Auto, ImagePicker, More, RichInput, Section, Seg, Slider, Switch, TextInput, useField, usePanel } from "../kit";
+import { Auto, ImagePicker, InlineInput, More, RichInput, Section, Seg, Slider, Switch, useField, usePanel } from "../kit";
 
 type Shape = "original" | "16:9" | "4:3" | "1:1" | "21:9";
 const ASPECT: Record<Shape, string> = { original: "16 / 10", "16:9": "16 / 9", "4:3": "4 / 3", "1:1": "1 / 1", "21:9": "21 / 9" };
@@ -42,12 +42,12 @@ function Content() {
             hint={shape === "original" || !shape ? "The whole picture at its own proportions: best for screenshots and diagrams." : "Cropped to this shape around the focus point."}
           />
         )}
-        {!overText && v !== "image-text" && <TextInput label="Caption" value={caption} onChange={setCaption} placeholder="Optional, under the picture" />}
+        {!overText && v !== "image-text" && <InlineInput label="Caption" value={caption} onChange={setCaption} placeholder="Optional, under the picture" />}
       </Section>
 
       {(overText || v === "image-text") && (
         <Section title="Text">
-          <TextInput label="Heading" value={heading} onChange={setHeading} placeholder={v === "hero" ? "A headline" : "Heading"} />
+          <InlineInput label="Heading" value={heading} onChange={setHeading} placeholder={v === "hero" ? "A headline" : "Heading"} />
           <RichInput label={v === "image-text" ? "Text" : "Supporting text"} value={body} onChange={setBody} placeholder="Optional" />
           {v === "image-text" && (
             <>

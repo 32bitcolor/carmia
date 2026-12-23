@@ -1,3 +1,4 @@
+import { plainWords } from "@carmia/schema/text-style";
 import type { BlockOf, InlineVideo, Media } from "@carmia/schema";
 import { RevealItem, motion, useCountUp, useMotionTokens } from "@carmia/motion";
 import { useScroll, useTransform } from "motion/react";
@@ -86,7 +87,7 @@ function Zoomable({ block, children }: { block: BlockOf<"image">; children: Reac
   if (editing || !image.src) return <>{children}</>;
   // A linked image (Rise's image hyperlinks): the picture is the link, named by its alt text.
   if (link) {
-    const name = image.alt || caption || t("openLink");
+    const name = image.alt || plainWords(caption) || t("openLink");
     if (link.kind === "lesson")
       return link.lessonId && goToLesson ? (
         <button type="button" className="cf-zoom cf-imglink" aria-label={name} onClick={() => goToLesson(link.lessonId!)}>
@@ -130,7 +131,7 @@ export function ImageBlock({ block }: BlockProps<BlockOf<"image">>) {
           <Parallax media={image} strength={v === "hero" ? 0.14 : 0.08} />
           <div className="cf-imghero__scrim" aria-hidden style={v === "text-on-image" && block.content.overlay !== undefined ? ({ "--cf-wash": block.content.overlay } as CSSProperties) : undefined} />
           <div className="cf-imghero__content">
-            <Txt as="h2" className="cf-imghero__title" value={heading} field={["content", "heading"]} placeholder="Headline" />
+            <Txt format as="h2" className="cf-imghero__title" value={heading} field={["content", "heading"]} placeholder="Headline" />
             {(body || editing) && <Rich html={body ?? ""} className="cf-imghero__body" field={["content", "body"]} placeholder="Supporting text" />}
           </div>
           {image.credit && <span className="cf-credit">{image.credit}</span>}
@@ -170,7 +171,7 @@ export function ImageBlock({ block }: BlockProps<BlockOf<"image">>) {
         </div>
         {(caption || image.credit || editing) && (
           <figcaption className="cf-figure__caption">
-            <Txt value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />
+            <Txt format value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />
             {image.credit && <span className="cf-credit-inline">{image.credit}</span>}
           </figcaption>
         )}
@@ -202,7 +203,7 @@ function Stat({ item, card, index }: { item: BlockOf<"stats">["content"]["items"
           <Said text={item.suffix} />
         </span>
       </p>
-      <Txt as="p" className="cf-stat__label" value={item.label} field={["content", "items", index, "label"]} />
+      <Txt format as="p" className="cf-stat__label" value={item.label} field={["content", "items", index, "label"]} />
     </RevealItem>
   );
 }

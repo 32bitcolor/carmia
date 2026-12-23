@@ -2583,3 +2583,18 @@ html[data-cf-stepped] :is(.cf-lesson-header, .cf-step, .cf-lesson-footer, .cf-co
 /* min-height: in a flex column Chromium collapses a native audio control with height:auto to 0 px; 54px is its own control height. */
 audio.cf-cv__media { height: auto; min-height: 54px; margin: auto 0; background: transparent; }
 .cf-cv__placeholder { display: grid; place-items: center; width: 100%; height: 100%; border: 1px dashed var(--cf-border); border-radius: inherit; color: var(--cf-fg-muted); font-size: 0.8em; }
+
+/* ------------------------------------------------------- formatted words */
+
+/* A color given to words is solved per surface by the theme; on a highlight, the highlight's own text color wins,
+   so no pair of colors can be unreadable. !important: the editor's text also carries the author's raw color. */
+.cf-theme [data-ink] { color: var(--cf-ink) !important; }
+.cf-theme span[data-accent] { background: var(--cf-acc-fill) !important; color: var(--cf-acc-fg) !important; border-radius: 0.15em; padding: 0 0.12em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.cf-theme span[data-accent] :is([data-ink], a, strong, em) { color: inherit !important; }
+/* Headings inside text (Normal, Heading 2 to 5 in the formatting bar). */
+:is(.cf-prose, .cf-rich-edit, .cf-heading) :is(h2, h3, h4, h5) { font-family: var(--cf-font-heading); font-weight: var(--cf-heading-weight); color: var(--cf-fg-heading); line-height: 1.25; margin: 1.1em 0 0.4em; text-wrap: balance; }
+:is(.cf-prose, .cf-rich-edit) > :is(h2, h3, h4, h5):first-child { margin-top: 0; }
+:is(.cf-prose, .cf-rich-edit) h2 { font-size: var(--cf-step-h2); }
+:is(.cf-prose, .cf-rich-edit) h3 { font-size: var(--cf-step-h3); }
+:is(.cf-prose, .cf-rich-edit) h4 { font-size: var(--cf-step-lead); }
+:is(.cf-prose, .cf-rich-edit) h5 { font-size: var(--cf-step-body); }

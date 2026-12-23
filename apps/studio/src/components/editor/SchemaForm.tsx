@@ -311,6 +311,12 @@ function Node({ schema, value, path, ops, name, required }: { schema: JsonSchema
   if (schema.type === "array" && name === "skipLessons") return <LessonChecklist value={(value as string[]) ?? []} path={path} ops={ops} help={hint(schema)} />;
   if (schema.type === "array") return <ArrayField name={name ?? "items"} schema={schema} value={(value as unknown[]) ?? []} path={path} ops={ops} />;
   const label = schema.title ?? humanize(name ?? "");
+  if ((schema as { "x-cf-inline"?: boolean })["x-cf-inline"])
+    return (
+      <Field label={label} help={hint(schema)}>
+        <RichField inline compact label={label} html={(value as string) ?? ""} placeholder="" onChange={(h) => ops.set(path, h || undefined)} className="rounded-md border border-control bg-white px-2.5 py-1.5 text-[13px] focus-within:border-accent" />
+      </Field>
+    );
   if (isRich(schema))
     return (
       <Field label={label} help={hint(schema)}>

@@ -3,7 +3,7 @@
 import { AlertTriangle, CheckCircle2, Info, Lightbulb, Sparkles } from "lucide-react";
 import type { IconName } from "@carmia/schema";
 import { ColorInput, IconPicker, LinkEditor, SHAPES, useAt } from "../extras";
-import { AutoAt, HeadingLevelSelect, ImagePicker, ItemList, ItemVideo, More, newId, plain, RichInput, Section, Seg, Select, Switch, TextInput, useField, usePanel } from "../kit";
+import { AutoAt, HeadingLevelSelect, ImagePicker, InlineInput, ItemList, ItemVideo, More, newId, plain, RichInput, Section, Seg, Select, Switch, TextInput, useField, usePanel } from "../kit";
 
 /* Text: heading, body, columns. Everything is also editable on the canvas; the panel shows what the layout uses. */
 export function TextPanel() {
@@ -17,7 +17,7 @@ export function TextPanel() {
   return (
     <>
       <Section>
-        {hasHeading && <TextInput label={v.startsWith("subheading") ? "Subheading" : "Heading"} value={heading} onChange={setHeading} />}
+        {hasHeading && <InlineInput label={v.startsWith("subheading") ? "Subheading" : "Heading"} value={heading} onChange={setHeading} />}
         {hasBody && v !== "columns" && <RichInput label="Text" value={body} onChange={(h) => setBody(h ?? "")} />}
         {v === "columns" && (
           <>
@@ -51,7 +51,7 @@ export function StatementPanel() {
   return (
     <Section>
       <RichInput label="Statement" value={t} onChange={(h) => setT(h ?? "")} hint="One idea, short enough to read at a glance." />
-      <TextInput label="Attribution" value={by} onChange={setBy} placeholder="Optional: who said it, or the source" />
+      <InlineInput label="Attribution" value={by} onChange={setBy} placeholder="Optional: who said it, or the source" />
     </Section>
   );
 }
@@ -67,7 +67,7 @@ export function NotePanel() {
   return (
     <>
       <Section>
-        <TextInput label="Title" value={title} onChange={setTitle} placeholder="Optional" />
+        <InlineInput label="Title" value={title} onChange={setTitle} placeholder="Optional" />
         <RichInput label="Text" value={body} onChange={(h) => setBody(h ?? "")} />
       </Section>
       <Section title="Look">
@@ -107,8 +107,8 @@ export function QuotePanel() {
       <Section title={v === "carousel" ? "First quote" : undefined}>
         <RichInput label="Quote" value={t} onChange={(h) => setT(h ?? "")} />
         <div className="grid grid-cols-2 gap-2">
-          <TextInput label="Name" value={name} onChange={setName} placeholder="Optional" />
-          <TextInput label="Role" value={role} onChange={setRole} placeholder="Optional" />
+          <InlineInput label="Name" value={name} onChange={setName} placeholder="Optional" />
+          <InlineInput label="Role" value={role} onChange={setRole} placeholder="Optional" />
         </div>
         <ImagePicker label={portrait ? "Portrait" : "Photo of the speaker"} path={["content", "avatar"]} optional aspect="1 / 1" />
       </Section>
@@ -126,8 +126,8 @@ export function QuotePanel() {
               <>
                 <RichInput label="Quote" value={q.text} onChange={(h) => ops.set([...path, "text"], h ?? "")} />
                 <div className="grid grid-cols-2 gap-2">
-                  <TextInput label="Name" value={q.name} onChange={(x) => ops.set([...path, "name"], x)} />
-                  <TextInput label="Role" value={q.role} onChange={(x) => ops.set([...path, "role"], x)} />
+                  <InlineInput label="Name" value={q.name} onChange={(x) => ops.set([...path, "name"], x)} />
+                  <InlineInput label="Role" value={q.role} onChange={(x) => ops.set([...path, "role"], x)} />
                 </div>
                 <ImagePicker label="Photo" path={[...path, "avatar"]} optional aspect="1 / 1" />
               </>
@@ -151,7 +151,7 @@ export function ListPanel() {
   return (
     <>
       <Section>
-        <TextInput label="Heading" value={heading} onChange={setHeading} placeholder="Optional" />
+        <InlineInput label="Heading" value={heading} onChange={setHeading} placeholder="Optional" />
       </Section>
       <Section title={block.variant === "checklist" ? "Checklist" : "Items"} count={(block.content as { items: unknown[] }).items.length}>
         <ItemList<{ id: string; text: string }> label="List items" field="items" noun="item" min={1} make={() => ({ id: newId(), text: "" })} describe={(x) => ({ title: plain(x.text) })}>
@@ -248,7 +248,7 @@ export function AccordionPanel() {
   return (
     <>
       <Section>
-        <TextInput label="Heading" value={heading} onChange={setHeading} placeholder="Optional" />
+        <InlineInput label="Heading" value={heading} onChange={setHeading} placeholder="Optional" />
       </Section>
       <PanelItems noun="section" />
       <Section>
@@ -266,7 +266,7 @@ export function TabsPanel() {
   return (
     <>
       <Section>
-        <TextInput label="Heading" value={heading} onChange={setHeading} placeholder="Optional" />
+        <InlineInput label="Heading" value={heading} onChange={setHeading} placeholder="Optional" />
       </Section>
       <PanelItems noun="tab" />
       <Section>
@@ -285,7 +285,7 @@ export function StatsPanel() {
   return (
     <>
       <Section>
-        <TextInput label="Heading" value={heading} onChange={setHeading} placeholder="Optional" />
+        <InlineInput label="Heading" value={heading} onChange={setHeading} placeholder="Optional" />
       </Section>
       <Section title="Numbers" count={(block.content as { items: unknown[] }).items.length}>
         <ItemList<Stat>
@@ -305,7 +305,7 @@ export function StatsPanel() {
                 <TextInput label="After" value={s.suffix} onChange={(x) => ops.set([...path, "suffix"], x ?? "")} placeholder="%" />
               </div>
               <Seg label="Decimal places" value={String(s.decimals) as "0"} onChange={(d) => ops.set([...path, "decimals"], Number(d))} options={["0", "1", "2", "3"].map((d) => ({ id: d as "0", label: d }))} />
-              <TextInput label="What it measures" value={s.label} onChange={(x) => ops.set([...path, "label"], x ?? "")} placeholder="of tickets solved on first contact" />
+              <InlineInput label="What it measures" value={s.label} onChange={(x) => ops.set([...path, "label"], x ?? "")} placeholder="of tickets solved on first contact" />
               <IconPicker value={s.icon} onChange={(ic) => ops.set([...path, "icon"], ic)} />
             </>
           )}
@@ -313,7 +313,7 @@ export function StatsPanel() {
         <p className="text-[11.5px] text-ink-3">Numbers count up when learners scroll to them.</p>
       </Section>
       <Section>
-        <TextInput label="Source" value={source} onChange={setSource} placeholder="Optional, e.g. 2026 customer survey" />
+        <InlineInput label="Source" value={source} onChange={setSource} placeholder="Optional, e.g. 2026 customer survey" />
       </Section>
     </>
   );
@@ -327,7 +327,7 @@ export function GalleryPanel() {
   return (
     <>
       <Section>
-        <TextInput label="Heading" value={heading} onChange={setHeading} placeholder="Optional" />
+        <InlineInput label="Heading" value={heading} onChange={setHeading} placeholder="Optional" />
       </Section>
       <Section title="Pictures" count={(block.content as { items: unknown[] }).items.length}>
         <ItemList<Shot>
@@ -342,7 +342,7 @@ export function GalleryPanel() {
           {(s, _i, path) => (
             <>
               <ImagePicker label="Picture" path={[...path, "image"]} aspect={block.variant === "carousel" ? "16 / 9" : "1 / 1"} />
-              <TextInput label="Caption" value={s.caption} onChange={(x) => ops.set([...path, "caption"], x)} placeholder="Optional" />
+              <InlineInput label="Caption" value={s.caption} onChange={(x) => ops.set([...path, "caption"], x)} placeholder="Optional" />
             </>
           )}
         </ItemList>
@@ -368,7 +368,7 @@ export function ButtonPanel() {
     <>
       {v !== "list" && (
         <Section>
-          <TextInput label="Heading" value={heading} onChange={setHeading} placeholder="Optional" />
+          <InlineInput label="Heading" value={heading} onChange={setHeading} placeholder="Optional" />
           <RichInput label="Text" value={body} onChange={setBody} placeholder="Optional, above the button" />
         </Section>
       )}
@@ -389,7 +389,7 @@ export function ButtonPanel() {
               <>
                 {v === "list" && (
                   <>
-                    <TextInput label="Title" value={b.heading} onChange={(x) => ops.set([...path, "heading"], x)} />
+                    <InlineInput label="Title" value={b.heading} onChange={(x) => ops.set([...path, "heading"], x)} />
                     <RichInput label="Description" value={b.body} onChange={(x) => ops.set([...path, "body"], x)} />
                   </>
                 )}

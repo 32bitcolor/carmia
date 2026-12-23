@@ -80,7 +80,7 @@ export function MathBlock({ block }: BlockProps<BlockOf<"math">>) {
         ) : (
           <code className="cf-math__source">{latex}</code>
         )}
-        {(caption || editing) && <Txt as="figcaption" className="cf-figure__caption" value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />}
+        {(caption || editing) && <Txt format as="figcaption" className="cf-figure__caption" value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />}
       </figure>
     </Frame>
   );

@@ -89,7 +89,7 @@ export function BeforeAfterBlock({ block }: BlockProps<BlockOf<"before-after">>)
         )}
         {(caption || editing) && (
           <figcaption className="cf-figure__caption">
-            <Txt value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />
+            <Txt format value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />
           </figcaption>
         )}
       </figure>
@@ -175,11 +175,11 @@ export function HeroBlock({ block }: BlockProps<BlockOf<"hero">>) {
     <div className="cf-herob__text" data-align={align}>
       {(eyebrow || editing) && (
         <motion.p className="cf-herob__eyebrow" {...rise(0)}>
-          <Txt value={eyebrow} field={["content", "eyebrow"]} placeholder="Eyebrow (optional)" />
+          <Txt format value={eyebrow} field={["content", "eyebrow"]} placeholder="Eyebrow (optional)" />
         </motion.p>
       )}
       <motion.h2 className="cf-herob__title" {...rise(1)}>
-        <Txt value={heading} field={["content", "heading"]} placeholder="Heading" />
+        <Txt format value={heading} field={["content", "heading"]} placeholder="Heading" />
       </motion.h2>
       {(body || editing) && (
         <motion.div {...rise(2)}>
