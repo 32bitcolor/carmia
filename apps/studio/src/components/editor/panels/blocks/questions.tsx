@@ -222,7 +222,7 @@ const ANSWER_TITLE: Record<QuestionKind, string> = {
   reflection: "Response",
 };
 
-export function knowledgeCheck() {
+export function KnowledgeCheckPanel() {
   const { banks } = usePanel();
   const [retry, setRetry] = useField<boolean>("allowRetry");
   const [bank, setBank] = useField<string | undefined>("bankId");
@@ -248,7 +248,7 @@ type SQ = { id: string; kind: SurveyKind; prompt: string; required: boolean; poi
 const SURVEY_KIND_LABEL: Record<SurveyKind, string> = { scale: "Scale", sentiment: "Faces", choice: "Pick one", multi: "Pick any", short: "Short answer", long: "Long answer" };
 const FACE_DEFAULTS = ["Very negative", "Negative", "Neutral", "Positive", "Very positive"];
 
-export function survey() {
+export function SurveyPanel() {
   const { block, ops } = usePanel();
   const [title, setTitle] = useField<string | undefined>("title");
   const [intro, setIntro] = useField<string | undefined>("intro");
@@ -313,7 +313,7 @@ export function survey() {
 
 /* ----------------------------------------------------------------- sorting */
 
-export function sorting() {
+export function SortingPanel() {
   const { block, ops } = usePanel();
   const c = block.content as { categories: { id: string; title: string }[]; items: { id: string; text: string; categoryId: string }[] };
   const [instructions, setInstructions] = useField<string | undefined>("instructions");

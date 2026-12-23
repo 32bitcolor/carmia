@@ -31,6 +31,8 @@ jobs:
           node-version: 24 # matches the Docker images (node:24-alpine)
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Lint (likely mistakes only)
+        run: pnpm lint
       - name: Typecheck every package
         run: pnpm -r typecheck
       - name: Unit tests (vitest)

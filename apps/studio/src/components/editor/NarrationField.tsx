@@ -69,7 +69,7 @@ export function NarrationField({ courseId, narration, content, ops }: { courseId
       <input ref={file} type="file" accept="audio/*,.mp3,.m4a,.ogg,.oga,.wav,.weba" className="hidden" aria-label="Upload narration audio" onChange={(e) => (upload(e.target.files?.[0]), (e.target.value = ""))} />
       {narration ? (
         <>
-          {/* eslint-disable-next-line jsx-a11y/media-has-caption -- the transcript is edited right below */}
+          {/* No captions: the transcript is edited right below */}
           <audio controls src={narration.src} className="h-9 w-full" aria-label="Narration preview" />
           <div role="radiogroup" aria-label="Narration player position" className="flex rounded-lg bg-black/[0.05] p-0.5">
             {(["top", "bottom"] as const).map((p) => (
@@ -199,7 +199,7 @@ function Recorder({ onDone, onCancel }: { onDone: (f: File) => void; onCancel: (
       )}
       {take && state === "done" && (
         <>
-          {/* eslint-disable-next-line jsx-a11y/media-has-caption -- a take to listen back to before using it */}
+          {/* No captions: a take to listen back to before using it */}
           <audio controls src={take.url} className="h-9 w-full" aria-label="Your recording" />
           <div className="flex justify-end gap-1.5">
             <button type="button" className="btn-ghost h-8 px-2.5 text-[12.5px]" onClick={onCancel}>

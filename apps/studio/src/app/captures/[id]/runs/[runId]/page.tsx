@@ -108,7 +108,6 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                   {i.picture && (
                     <details className="text-[13px]">
                       <summary className="cursor-pointer font-medium text-ink-2">See where it stopped</summary>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={`/api/captures/assets/${i.picture}`} alt={`The app where Carmia stopped on the way to “${i.name}”`} className="mt-2 max-h-96 w-auto max-w-full rounded-lg border border-line" loading="lazy" />
                     </details>
                   )}

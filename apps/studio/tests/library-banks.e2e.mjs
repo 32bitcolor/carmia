@@ -32,7 +32,7 @@ const call = async (name, args = {}) => {
   if (r.isError) throw new Error(`${name}: ${text}`);
   try { return JSON.parse(text.slice(text.search(/[[{]/))); } catch { return text; }
 };
-const mc = (q, correct) => ({ kind: "single", question: `<p>${q}</p>`, choices: [{ text: "Right", correct: true }, { text: "Wrong", correct: false }].map((c, i) => ({ id: `c${i}`, text: `<p>${c.text}</p>`, correct: c.correct })) });
+const mc = (q) => ({ kind: "single", question: `<p>${q}</p>`, choices: [{ text: "Right", correct: true }, { text: "Wrong", correct: false }].map((c, i) => ({ id: `c${i}`, text: `<p>${c.text}</p>`, correct: c.correct })) });
 
 const tag = `lib${Date.now().toString(36)}`;
 const courses = [];

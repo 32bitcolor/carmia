@@ -61,7 +61,7 @@ export const hasTwoFactor = hasSecondStep;
  * Whether this code is right, using it up if so. The try is written down before the code is looked at, so a burst of
  * requests at once can't get past the limit; a right code clears the count.
  */
-async function useAppCode(userId: string, raw: string): Promise<boolean> {
+async function spendAppCode(userId: string, raw: string): Promise<boolean> {
   const code = cleanCode(raw);
   if (!code) return false;
   const since = new Date(Date.now() - WINDOW_MS);
@@ -84,7 +84,7 @@ async function useAppCode(userId: string, raw: string): Promise<boolean> {
   return true;
 }
 
-async function useRecoveryCode(userId: string, raw: string): Promise<boolean> {
+async function spendRecoveryCode(userId: string, raw: string): Promise<boolean> {
   const code = cleanRecoveryCode(raw);
   if (!code) return false;
   const used = await rootPrisma.recoveryCode.updateMany({ where: { userId, codeHash: recoveryHash(code), usedAt: null }, data: { usedAt: new Date() } });
@@ -92,9 +92,9 @@ async function useRecoveryCode(userId: string, raw: string): Promise<boolean> {
 }
 
 /** One field takes either kind: they can't be mistaken for each other. */
-async function useAnyCode(userId: string, raw: string): Promise<SecondStep | null> {
-  if (cleanRecoveryCode(raw)) return (await useRecoveryCode(userId, raw)) ? "recovery" : null;
-  return (await useAppCode(userId, raw)) ? "app" : null;
+async function spendAnyCode(userId: string, raw: string): Promise<SecondStep | null> {
+  if (cleanRecoveryCode(raw)) return (await spendRecoveryCode(userId, raw)) ? "recovery" : null;
+  return (await spendAppCode(userId, raw)) ? "app" : null;
 }
 
 /* ----------------------------------------------------------------- signing in */
@@ -131,12 +131,12 @@ export async function passChallenge(proof: Proof): Promise<Passed | { error: str
   const c = await currentChallenge();
   if (!c) return { error: "That sign-in ran out of time. Start again.", restart: true };
   if ("code" in proof && !cleanCode(raw) && !cleanRecoveryCode(raw)) return { error: "Enter the 6-digit code from your authenticator app, or a recovery code." };
-  // Counted before it's checked (see useAppCode), and the last try allowed is the fifth.
+  // Counted before it's checked (see spendAppCode), and the last try allowed is the fifth.
   const counted = await rootPrisma.signInChallenge.updateMany({ where: { id: c.id, usedAt: null, attempts: { lt: PER_CHALLENGE } }, data: { attempts: { increment: 1 } } });
   if (counted.count !== 1) return { error: "Too many wrong codes. Sign in again.", restart: true };
   let via: SecondStep | null;
   try {
-    via = "passkey" in proof ? ((await checkPasskey(c.userId, `sign-in:${c.id}`, proof.passkey)) ? "passkey" : null) : await useAnyCode(c.userId, raw);
+    via = "passkey" in proof ? ((await checkPasskey(c.userId, `sign-in:${c.id}`, proof.passkey)) ? "passkey" : null) : await spendAnyCode(c.userId, raw);
   } catch (e) {
     if (e instanceof TwoFactorError) return { error: e.message };
     throw e;
@@ -183,7 +183,7 @@ async function confirmIdentity(user: SessionUser, { password, proof }: Identity)
   if (!(await hasTwoFactor(user.id))) return;
   if ("passkey" in proof) {
     if (!(await checkPasskey(user.id, "confirm", proof.passkey))) throw new TwoFactorError("That passkey didn't work. Try again, or use a code.");
-  } else if (!(await useAnyCode(user.id, proof.code))) throw new TwoFactorError("That two-factor code isn't right, or it was already used. Enter the next one your app shows, or a recovery code.");
+  } else if (!(await spendAnyCode(user.id, proof.code))) throw new TwoFactorError("That two-factor code isn't right, or it was already used. Enter the next one your app shows, or a recovery code.");
 }
 
 /** Start setting up an app: returns its key, which is shown once. Nothing changes until a code confirms it. */

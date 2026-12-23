@@ -152,7 +152,6 @@ export function StockPicker({ initialQuery = "", onPick, onClose }: { initialQue
                       style={{ aspectRatio: img.width && img.height ? `${img.width} / ${img.height}` : "4 / 3" }}
                       aria-label={`${img.title}${img.creator ? ` by ${img.creator}` : ""}, ${img.license}`}
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={img.thumb} alt="" loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
                       <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-2.5 pt-8 text-[11.5px] leading-tight text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">
                         <span className="block truncate font-semibold">{img.title}</span>

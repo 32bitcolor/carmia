@@ -145,7 +145,11 @@ export function Library(p: LibraryProps) {
   const labelNames = p.labels.map((l) => l.label);
 
   // URL is the state: every filter change replaces the query string (and resets paging and selection).
-  const set = (patch: Record<string, string | string[] | null>) => {
+  // A search still waiting to run goes with it: on its own, a moment later, it would put the old filters back.
+  const typing = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const set = (change: Record<string, string | string[] | null>) => {
+    clearTimeout(typing.current);
+    const patch = { q: query.trim() || null, ...change };
     const next = new URLSearchParams(params.toString());
     for (const [k, v] of Object.entries(patch)) {
       next.delete(k);
@@ -157,8 +161,8 @@ export function Library(p: LibraryProps) {
     router.replace(`${path}${next.size ? `?${next}` : ""}`, { scroll: false });
   };
   useEffect(() => {
-    const t = setTimeout(() => query !== f.q && set({ q: query.trim() || null }), 300);
-    return () => clearTimeout(t);
+    typing.current = setTimeout(() => query !== f.q && set({}), 300);
+    return () => clearTimeout(typing.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query]);
   // Details stay in step with fresh data after an edit.
@@ -283,7 +287,7 @@ export function Library(p: LibraryProps) {
               <button type="button" className="btn-ghost h-9 border border-line bg-white px-3 text-[13.5px]" onClick={() => fileInput.current?.click()} disabled={!!uploading}>
                 {uploading ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} aria-hidden />} {uploading ? `Uploading ${uploading.done} of ${uploading.total}…` : "Upload"}
               </button>
-              <input ref={fileInput} type="file" accept="image/*" multiple hidden aria-hidden onChange={(e) => (void upload([...(e.target.files ?? [])]), (e.target.value = ""))} />
+              <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={(e) => (void upload([...(e.target.files ?? [])]), (e.target.value = ""))} />
               <label className="flex items-center gap-1.5 text-[12.5px] text-ink-2" title="Optimized uploads are resized to 2400 px at most, metadata stripped, and saved as WebP. Keep the original for pixel-exact screenshots and diagrams.">
                 <input type="checkbox" checked={keep} onChange={(e) => (setKeep(e.target.checked), setKeepOriginalImages(e.target.checked))} /> Keep original
               </label>
@@ -553,7 +557,6 @@ export function Library(p: LibraryProps) {
                   )}
                   <button type="button" className="block w-full text-left" onClick={() => setDetails(it)} aria-label={`Details: ${it.name}`}>
                     <span className="relative block aspect-[4/3] overflow-hidden border-b border-line bg-canvas">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={it.src} alt="" className={`h-full w-full ${it.kind === "screenshot" ? "object-cover object-top" : "object-contain"}`} loading="lazy" />
                       <span className="absolute bottom-1.5 right-1.5 flex gap-1">
                         {it.stale && <Badge tone="amber">Stale</Badge>}
@@ -611,7 +614,6 @@ export function Library(p: LibraryProps) {
                       )}
                       <td className="px-3 py-2">
                         <button type="button" className="flex items-center gap-2.5 text-left" onClick={() => setDetails(it)}>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={it.src} alt="" className="h-9 w-14 shrink-0 rounded border border-line bg-canvas object-cover object-top" loading="lazy" />
                           <span className="font-medium text-accent hover:underline">{it.name}</span>
                         </button>

@@ -184,7 +184,6 @@ export function ItemDetails({
     >
       <div className="grid grid-cols-1 gap-5 md:grid-cols-[1.3fr_1fr]">
         <div className="space-y-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={item.src} alt={item.alt} className="max-h-[52vh] w-full rounded-lg border border-line bg-canvas object-contain" />
           <div className="flex flex-wrap items-center gap-2">
             <code className="min-w-0 flex-1 truncate rounded-md border border-line bg-canvas px-2.5 py-1.5 font-mono text-[12px]">{item.src}</code>

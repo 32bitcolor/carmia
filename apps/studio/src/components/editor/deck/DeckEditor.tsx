@@ -300,7 +300,7 @@ export function DeckEditor({
   // Keep the current slide's thumbnail in view.
   useEffect(() => {
     stripRef.current?.querySelector("[data-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [slide?.id]);
+  }, [slide?.id, stripRef]);
 
   const byStart = new Map(slides.map((s) => [s.id, s]));
   const blocksOf = (s: { ids: string[] }) => s.ids.map((id) => lesson.blocks.find((b) => b.id === id)!).filter(Boolean);

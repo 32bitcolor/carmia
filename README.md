@@ -327,6 +327,7 @@ Everything that ships inside an exported course is MIT, so exported courses carr
 pnpm install
 pnpm dev              # player with the golden sample → http://localhost:5180/?review
 pnpm test             # unit tests
+pnpm lint
 pnpm -r typecheck
 cd apps/player && npx playwright test   # axe accessibility gate (WCAG 2.2 AA)
 ```

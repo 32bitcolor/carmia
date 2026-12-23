@@ -17,7 +17,10 @@ export function CourseFilters({ members }: { members: { id: string; name: string
   const [q, setQ] = useState(params.get("q") ?? "");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const set = (patch: Record<string, string | null>) => {
+  // A search still waiting to run goes with it: on its own, a moment later, it would put the old filters back.
+  const set = (change: Record<string, string | null>) => {
+    clearTimeout(timer.current);
+    const patch = { q: q.trim() || null, ...change };
     const next = new URLSearchParams(params.toString());
     for (const [k, v] of Object.entries(patch)) {
       if (v) next.set(k, v);
@@ -31,7 +34,7 @@ export function CourseFilters({ members }: { members: { id: string; name: string
   useEffect(() => {
     if (q === (params.get("q") ?? "")) return;
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => set({ q: q.trim() || null }), 250);
+    timer.current = setTimeout(() => set({}), 250);
     return () => clearTimeout(timer.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
@@ -50,8 +53,7 @@ export function CourseFilters({ members }: { members: { id: string; name: string
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
-              clearTimeout(timer.current);
-              set({ q: q.trim() || null });
+              set({});
             }
           }}
           placeholder="Search courses"

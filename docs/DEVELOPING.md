@@ -25,6 +25,7 @@ Create the first account at http://localhost:3100/setup. The Playwright suites e
 
 | Gate | Command |
 |---|---|
+| Likely mistakes, including React's hook rules (`.oxlintrc.json`) | `pnpm lint` |
 | Types | `pnpm -r typecheck` |
 | Unit (contrast contract, collab ops, Rise import) | `pnpm test` |
 | Rise import fidelity on a real export (nothing lost, block by block; exits 1 on a loss) | `node packages/import/scripts/rise-fidelity.ts <export.zip> [--md out.md]` |

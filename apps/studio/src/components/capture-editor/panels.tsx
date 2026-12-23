@@ -411,9 +411,12 @@ export function FindPanel({ ctx, initial }: { ctx: PanelCtx; initial?: string })
   const [toColor, setToColor] = useState("#1a7a72");
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  // ctx.rev: the document is edited in place, so it counts the edits.
+  /* eslint-disable react-hooks/exhaustive-deps */
   const matches = useMemo(() => (kind === "text" ? findText(doc, find, { matchCase, wholeWord }) : []), [doc, find, matchCase, wholeWord, kind, ctx.rev]);
   const images = useMemo(() => (kind === "image" ? captureImages(doc) : []), [doc, kind, ctx.rev]);
   const colors = useMemo(() => (kind === "color" ? captureColors(doc) : []), [doc, kind, ctx.rev]);
+  /* eslint-enable react-hooks/exhaustive-deps */
 
   const replaceAll = () => {
     if (kind === "text" && find) {
@@ -529,7 +532,6 @@ export function FindPanel({ ctx, initial }: { ctx: PanelCtx; initial?: string })
                 {images.map((im) => (
                   <li key={im.sha}>
                     <button type="button" aria-pressed={img === im.sha} aria-label={`Picture used ${im.count} time${im.count === 1 ? "" : "s"}`} onClick={() => setImg(im.sha)} className={`relative grid aspect-square w-full place-items-center overflow-hidden rounded-lg border bg-canvas p-1 ${img === im.sha ? "border-accent ring-2 ring-accent/30" : "border-line hover:border-ink-3"}`}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={im.src} alt="" className="max-h-full max-w-full object-contain" />
                       {im.count > 1 && <span className="absolute right-1 bottom-1 rounded bg-ink/80 px-1 text-[10px] font-semibold text-white">×{im.count}</span>}
                     </button>

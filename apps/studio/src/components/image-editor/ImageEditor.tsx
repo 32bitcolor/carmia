@@ -292,7 +292,7 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
     if (selected && hasText(selected)) change({ ...selected, size: textOf(doc, { ...style, textSize }) });
     else if (selected?.type === "step") change({ ...selected, size: 40 * unit(doc) * textSize });
   };
-  const useKit = (id: string) => {
+  const chooseKit = (id: string) => {
     const k = kits.find((x) => x.id === id) ?? null;
     setKitId(id);
     commit({ ...doc, kitId: k?.id ?? null, font: k?.font ?? DEFAULT_FONT });
@@ -412,7 +412,7 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
             {kits.length > 0 && (
               <label className="ml-auto flex items-center gap-1.5 text-[12.5px] text-ink-3">
                 Brand
-                <select className="field h-8 w-40 text-[13px]" value={kitId} onChange={(e) => useKit(e.target.value)}>
+                <select className="field h-8 w-40 text-[13px]" value={kitId} onChange={(e) => chooseKit(e.target.value)}>
                   {kits.map((k) => (
                     <option key={k.id} value={k.id}>{k.name}</option>
                   ))}
@@ -502,8 +502,7 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
           <div role="dialog" aria-modal="true" aria-labelledby="saved-h" className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-5 shadow-2xl">
             <h2 id="saved-h" className="text-[16px] font-semibold">{saved.mode === "copy" ? "Saved as a copy" : "Saved"}</h2>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={saved.src} alt="The saved image" className="max-h-[50vh] w-full rounded-lg border border-line bg-canvas object-contain" />
+            <img src={saved.src} alt="What was saved" className="max-h-[50vh] w-full rounded-lg border border-line bg-canvas object-contain" />
             <p className="text-[13px] text-ink-2">
               {saved.mode === "copy" ? `“${saved.name}” is in the image library. The original is unchanged.` : "It has taken the earlier one's place in the image library."}
               {saved.courses > 0 && ` ${saved.courses} course${saved.courses === 1 ? " shows" : "s show"} the new image; each course's owner reviews it before the course is published again.`}

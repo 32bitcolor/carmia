@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { validateCourse, type Issue } from "@carmia/quality";
 import type { Course } from "@carmia/schema";
 import { AlertCircle, AlertTriangle, CheckCircle2, Lightbulb, X } from "lucide-react";
@@ -56,7 +57,7 @@ export function CheckPanel({ course, onGo, onClose }: { course: Course; onGo: (l
           );
         })}
         <p className="text-[12px] text-ink-3">
-          Checks alt text, captions, broken links and references, quiz answer keys, scenario paths and common design pitfalls. <a href="/help/accessibility" className="underline underline-offset-2">About the check</a>
+          Checks alt text, captions, broken links and references, quiz answer keys, scenario paths and common design pitfalls. <Link href="/help/accessibility" className="underline underline-offset-2">About the check</Link>
         </p>
       </div>
     </aside>

@@ -176,7 +176,6 @@ export function Sidebar({ active, collapsed: initial, user, org, orgs = [], orgI
     <div className="flex h-full flex-col">
       <div className={`flex h-14 shrink-0 items-center gap-2 ${narrow ? "justify-center px-2" : "pl-4 pr-11"}`}>
         <Link href="/" className="flex min-w-0 items-center gap-2.5" aria-label={narrow ? `${org.name}: courses` : undefined}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           {org.logoSrc ? <img src={org.logoSrc} alt="" className="size-7 shrink-0 rounded-md object-contain" /> : <Logo />}
           {!narrow && <span className="truncate text-[15px] font-bold tracking-tight">{org.name}</span>}
         </Link>
@@ -247,7 +246,6 @@ export function Sidebar({ active, collapsed: initial, user, org, orgs = [], orgI
           <Menu size={19} />
         </button>
         <Link href="/" className="flex min-w-0 items-center gap-2.5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           {org.logoSrc ? <img src={org.logoSrc} alt="" className="size-7 rounded-md object-contain" /> : <Logo />}
           <span className="truncate text-[15px] font-bold tracking-tight">{org.name}</span>
         </Link>

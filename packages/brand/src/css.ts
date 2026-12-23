@@ -114,7 +114,7 @@ export function parseTailwindConfig(js: string, origin = "tailwind.config.js"): 
     }
     const section = path.find((p) => p === "colors" || p === "fontFamily" || p === "borderRadius");
     const name = [...path.slice(path.indexOf(section ?? "") + 1), key].join("-").replace(/-DEFAULT$/, "");
-    const text = val.replace(/^[\['"`]|[\]'"`]$/g, "");
+    const text = val.replace(/^[['"`]|[\]'"`]$/g, "");
     if (section === "colors") {
       const hex = normalizeColor(text);
       if (hex) d.colors.push({ value: hex, name, weight: 1 });

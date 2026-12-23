@@ -16,7 +16,7 @@ import { getFile, mentionedResources, watchResources } from "./resources";
 import { absoluteCssUrls } from "./serialize";
 import { injectFidelity, watchSessionScripts } from "./session-scripts";
 import { getSettings } from "./settings";
-import { blockedReason, configureSession, handleSessionMessage, onSessionTabLoaded, readSession, recordCapture, uploadCapture, uploadTarget, useTab } from "./session";
+import { blockedReason, configureSession, handleSessionMessage, onSessionTabLoaded, readSession, recordCapture, uploadCapture, uploadTarget, moveToTab } from "./session";
 import { originsWithoutAccess } from "./siteAccess";
 
 const sessionTab = async () => (await get<Session>("session"))?.tabId;
@@ -244,7 +244,7 @@ chrome.commands.onCommand.addListener(async (command, tab) => {
   const session = await get<Session>("session");
   // Pressed in another tab: that's the one they want. Capturing moves there; the next press captures. (It used to
   // capture the other tab, out of sight.)
-  if (command === "capture" && session && tab?.id !== undefined && tab.id !== session.tabId) return void (await useTab(tab.id));
+  if (command === "capture" && session && tab?.id !== undefined && tab.id !== session.tabId) return void (await moveToTab(tab.id));
   if (command === "capture" && session) await chrome.tabs.sendMessage(session.tabId, { type: "capture-now" } satisfies ToBar).catch(() => {});
 });
 

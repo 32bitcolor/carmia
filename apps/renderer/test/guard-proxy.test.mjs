@@ -40,7 +40,7 @@ await page.goto("https://example.com/");
 const fromPage = await page.evaluate(async (p) => {
   try {
     return await (await fetch(`http://127.0.0.1:${p}/`, { mode: "no-cors" })).text();
-  } catch (e) {
+  } catch {
     return "blocked";
   }
 }, port);

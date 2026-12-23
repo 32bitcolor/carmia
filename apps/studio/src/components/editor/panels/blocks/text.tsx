@@ -6,7 +6,7 @@ import { ColorInput, IconPicker, LinkEditor, SHAPES, useAt } from "../extras";
 import { AutoAt, ImagePicker, ItemList, More, newId, plain, RichInput, Section, Seg, Switch, TextInput, useField, usePanel } from "../kit";
 
 /* Text: heading, body, columns. Everything is also editable on the canvas; the panel shows what the layout uses. */
-export function text() {
+export function TextPanel() {
   const { block, ops } = usePanel();
   const v = block.variant;
   const [heading, setHeading] = useField<string | undefined>("heading");
@@ -45,7 +45,7 @@ export function text() {
   );
 }
 
-export function statement() {
+export function StatementPanel() {
   const [t, setT] = useField<string>("text");
   const [by, setBy] = useField<string | undefined>("attribution");
   return (
@@ -57,7 +57,7 @@ export function statement() {
 }
 
 const NOTE_ICON = { info: Info, tip: Lightbulb, warning: AlertTriangle, success: CheckCircle2, accent: Sparkles };
-export function note() {
+export function NotePanel() {
   const { block } = usePanel();
   const [title, setTitle] = useField<string | undefined>("title");
   const [body, setBody] = useField<string>("body");
@@ -90,7 +90,7 @@ export function note() {
 }
 
 type QuoteMore = { id: string; text: string; name?: string; role?: string; avatar?: { src?: string } };
-export function quote() {
+export function QuotePanel() {
   const { block, ops } = usePanel();
   const v = block.variant;
   const [t, setT] = useField<string>("text");
@@ -145,7 +145,7 @@ export function quote() {
   );
 }
 
-export function list() {
+export function ListPanel() {
   const { block, ops } = usePanel();
   const [heading, setHeading] = useField<string | undefined>("heading");
   return (
@@ -162,7 +162,7 @@ export function list() {
   );
 }
 
-export function divider() {
+export function DividerPanel() {
   const { block } = usePanel();
   const [n, setN] = useField<number | undefined>("number");
   const [label, setLabel] = useField<string | undefined>("label");
@@ -179,7 +179,7 @@ export function divider() {
   );
 }
 
-export function continueBlock() {
+export function ContinueBlockPanel() {
   const [label, setLabel] = useField<string>("label");
   const [shape, setShape] = useField<string | undefined>("shape");
   const [full, setFull] = useField<boolean>("fullWidth");
@@ -232,7 +232,7 @@ function NarrationMore({ at }: { at: (string | number)[] }) {
   );
 }
 
-export function accordion() {
+export function AccordionPanel() {
   const [heading, setHeading] = useField<string | undefined>("heading");
   const [multi, setMulti] = useField<boolean>("allowMultiple");
   const [zoom, setZoom] = useField<boolean>("zoom");
@@ -250,7 +250,7 @@ export function accordion() {
   );
 }
 
-export function tabs() {
+export function TabsPanel() {
   const [heading, setHeading] = useField<string | undefined>("heading");
   const [zoom, setZoom] = useField<boolean>("zoom");
   return (
@@ -267,7 +267,7 @@ export function tabs() {
 }
 
 type Stat = { id: string; value: number; decimals: number; prefix: string; suffix: string; label: string; icon?: IconName };
-export function stats() {
+export function StatsPanel() {
   const { block, ops } = usePanel();
   const [heading, setHeading] = useField<string | undefined>("heading");
   const [source, setSource] = useField<string | undefined>("source");
@@ -310,7 +310,7 @@ export function stats() {
 }
 
 type Shot = { id: string; image: { src?: string; alt?: string }; caption?: string };
-export function gallery() {
+export function GalleryPanel() {
   const { block, ops } = usePanel();
   const [heading, setHeading] = useField<string | undefined>("heading");
   const [lightbox, setLightbox] = useField<boolean>("lightbox");
@@ -345,7 +345,7 @@ export function gallery() {
 }
 
 type Btn = { id: string; label: string; emphasis: "primary" | "secondary"; heading?: string; body?: string };
-export function button() {
+export function ButtonPanel() {
   const { block, ops } = usePanel();
   const v = block.variant;
   const [heading, setHeading] = useField<string | undefined>("heading");

@@ -20,7 +20,6 @@ await p.waitForLoadState("networkidle");
   await p.getByRole("button", { name: "New course" }).click();
   await p.fill("#title", courseTitle); await p.locator("label:has(input[name=template][value=sample])").click(); await p.click("button:has-text('Create course')");
 await p.waitForURL(/\/courses\//); await p.waitForSelector(".ed-block");
-const lessonTitles = () => p.locator('nav[aria-label="Lessons"] li button[aria-current], nav[aria-label="Lessons"] li > div > button:not([aria-label])').allTextContents();
 const titles = async () => (await p.locator('nav[aria-label="Lessons"] li').allTextContents()).map((t) => t.replace(/\d+ blocks?$/, "").replace(/^\d+/, "").trim());
 
 // Lessons: rename (double-click), duplicate, delete with confirm.

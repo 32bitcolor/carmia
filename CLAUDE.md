@@ -8,7 +8,7 @@ Open-source Rise alternative: MCP-first, design-led, brand kits. Plan: `docs/res
 2. **Tokens only.** Block CSS reads `--cf-*` variables. No hard-coded colors, sizes or durations. Anything visually distinct sits on a real surface (`data-surface="raised"` etc.), never a `color-mix` tint (ADR 0002).
 3. **Contrast is solved, not hoped for.** Color changes go through `packages/design`, and `pnpm test` must stay green.
 4. **Motion** comes from `@carmia/motion` (`Reveal`, `RevealItem`, tokens). Respect reduced motion. Animate only transform, opacity, filter and clip-path.
-5. **Quality gates before adding blocks:** `pnpm -r typecheck`, `pnpm test`, the player build (fails over the 150 KB budget), and `npx playwright test` in `apps/player`: axe (0 violations), keyboard journeys, visual baselines, and 4×-throttled frame timing. `apps/studio/tests/ci/stack.sh` plus `run-e2e.mjs` run the studio's. Plus a human screenshot review at 1440 and 390 in light and dark (`node tests/shoot.mjs <dir> <theme> <width> [dark]`). Update visual baselines only deliberately.
+5. **Quality gates before adding blocks:** `pnpm lint`, `pnpm -r typecheck`, `pnpm test`, the player build (fails over the 150 KB budget), and `npx playwright test` in `apps/player`: axe (0 violations), keyboard journeys, visual baselines, and 4×-throttled frame timing. `apps/studio/tests/ci/stack.sh` plus `run-e2e.mjs` run the studio's. Plus a human screenshot review at 1440 and 390 in light and dark (`node tests/shoot.mjs <dir> <theme> <width> [dark]`). Update visual baselines only deliberately.
 6. Exported-player code (schema, design, motion, blocks, player) is MIT. Studio and server code is AGPL.
 
 ## Deploy

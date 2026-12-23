@@ -32,11 +32,11 @@ const scripts = readdirSync(here)
 mkdirSync(out, { recursive: true });
 
 async function run(name) {
-  return new Promise(async (resolve) => {
-    const started = Date.now();
-    const dir = join(out, name);
-    mkdirSync(dir, { recursive: true });
-    if (name === "file-review") await makeFileReviewFixtures(dir);
+  const started = Date.now();
+  const dir = join(out, name);
+  mkdirSync(dir, { recursive: true });
+  if (name === "file-review") await makeFileReviewFixtures(dir);
+  return new Promise((resolve) => {
     const child = spawn(process.execPath, [join(here, `${name}.e2e.mjs`), dir], { cwd: join(here, ".."), env: process.env, stdio: ["ignore", "pipe", "pipe"] });
     let log = "";
     child.stdout.on("data", (d) => (log += d));

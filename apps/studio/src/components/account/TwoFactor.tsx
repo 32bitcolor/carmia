@@ -182,7 +182,6 @@ export function TwoFactor({ on, app, passkeys, passkeysWork, recoveryLeft, devic
           >
             <h3 ref={heading} tabIndex={-1} className="text-[14px] font-semibold outline-none">Add Carmia to your authenticator app</h3>
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-[200px_minmax(0,1fr)]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={step.app.qr} width={200} height={200} alt="QR code for your authenticator app. The same key is given as text on this page." className="rounded-lg border border-line bg-white" />
               <div className="space-y-3 text-[13.5px] text-ink-2">
                 <p>Scan the QR code with an authenticator app, such as Google Authenticator, Microsoft Authenticator, 1Password or Apple Passwords.</p>

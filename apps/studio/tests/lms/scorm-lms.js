@@ -81,8 +81,8 @@
       if (type === "numeric") return /^-?\d+(\.\d+)?$/.test(v) || /^(-?\d+(\.\d+)?)?\[:\](-?\d+(\.\d+)?)?$/.test(v);
       if (type === "likert") return v.length <= 250 && !/\s/.test(v);
       if (type === "long-fill-in") return v.length <= 4000;
-      if (type === "choice" || type === "sequencing") return v === "" || /^[^\s\[\]]+(\[,\][^\s\[\]]+)*$/.test(v);
-      if (type === "matching") return /^[^\s\[\]]+\[\.\][^\s\[\]]+(\[,\][^\s\[\]]+\[\.\][^\s\[\]]+)*$/.test(v);
+      if (type === "choice" || type === "sequencing") return v === "" || /^[^\s[\]]+(\[,\][^\s[\]]+)*$/.test(v);
+      if (type === "matching") return /^[^\s[\]]+\[\.\][^\s[\]]+(\[,\][^\s[\]]+\[\.\][^\s[\]]+)*$/.test(v);
       if (type === "fill-in") return v.length <= 250;
     }
     return true;

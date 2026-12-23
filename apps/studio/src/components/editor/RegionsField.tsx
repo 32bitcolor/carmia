@@ -90,7 +90,6 @@ export function RegionsField({ image, value, path, ops, max }: { image?: { src?:
           onPointerUp={up}
           onPointerCancel={up}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={image.src} alt="" className="pointer-events-none block w-full" draggable={false} />
           {shown.map((r, i) => (
             <div

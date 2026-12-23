@@ -109,7 +109,6 @@ export function SaveAsImageDialog({ captureId, look, name: initialName, alt: ini
           <p className="flex items-center gap-2 text-sm font-semibold text-ink">
             <CheckCircle2 className="size-4 text-accent" aria-hidden="true" /> Saved to the image library
           </p>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={saved.src} alt="" className="w-full rounded-lg border border-line" />
           <p className="text-[13px] text-ink-2">
             {saved.width} × {saved.height} px. Designers can now add it to courses from the image library (Image blocks, galleries and anywhere else images go).
@@ -119,8 +118,7 @@ export function SaveAsImageDialog({ captureId, look, name: initialName, alt: ini
         <div className="space-y-4">
           <div className="grid min-h-40 place-items-center overflow-hidden rounded-lg border border-line bg-canvas" aria-live="polite">
             {preview ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={preview} alt="Preview of the image" className="block w-full" />
+              <img src={preview} alt="What will be saved" className="block w-full" />
             ) : (
               <span className="flex items-center gap-2 px-4 text-[13px] text-ink-3">
                 {noPreview ? "No preview right now. You can still save the image." : <><Loader2 className="size-4 animate-spin" aria-hidden="true" /> Making a preview…</>}

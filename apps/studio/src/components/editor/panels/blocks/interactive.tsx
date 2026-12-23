@@ -26,7 +26,6 @@ function MarkerBoard({ src, markers, onAdd, onMove }: { src: string; markers: Ma
   return (
     <div>
       <div ref={box} className="relative cursor-crosshair overflow-hidden rounded-xl ring-1 ring-line" onClick={(e) => e.target === e.currentTarget.querySelector("img") && (({ x, y }) => onAdd(x, y))(pos(e))}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} alt="" className="block w-full select-none" draggable={false} />
         {markers.map((m, i) => {
           const at = drag?.i === i ? drag : m;
@@ -55,7 +54,7 @@ function MarkerBoard({ src, markers, onAdd, onMove }: { src: string; markers: Ma
   );
 }
 
-export function labeledGraphic() {
+export function LabeledGraphicPanel() {
   const { block, ops } = usePanel();
   const c = block.content as { image: { src?: string }; markers: Marker[] };
   const [zoom, setZoom] = useField<boolean>("zoom");
@@ -92,7 +91,7 @@ export function labeledGraphic() {
 /* ------------------------------------------------------------------- chart */
 
 type Series = { id: string; name: string; values: number[]; color?: string };
-export function chart() {
+export function ChartPanel() {
   const { block, ops } = usePanel();
   const c = block.content as { labels: string[]; series: Series[]; colors?: string[] };
   const v = block.variant;
@@ -199,7 +198,7 @@ export function chart() {
 /* ------------------------------------------------------------------- table */
 
 type Row = { id: string; cells: string[] };
-export function table() {
+export function TablePanel() {
   const { block, ops } = usePanel();
   const rows = (block.content as { rows: Row[] }).rows;
   const cols = Math.max(1, ...rows.map((r) => r.cells.length));
@@ -298,7 +297,7 @@ type IVQ = { id: string; time: number; question: string; requireCorrect: boolean
 type Hotspot = { id: string; start: number; end: number; x: number; y: number; label: string; body: string };
 type End = { id: string; label: string; action: { kind: "seek" | "lesson" | "url"; time?: number; lessonId?: string; url?: string } };
 
-export function interactiveVideo() {
+export function InteractiveVideoPanel() {
   const { block, ops, lessons } = usePanel();
   const c = block.content as { chapters: Chapter[]; questions: IVQ[]; hotspots: Hotspot[]; endChoices: End[]; captions: unknown[] };
   const [title, setTitle] = useField<string>("title");
@@ -382,7 +381,7 @@ export function interactiveVideo() {
 
 /* ---------------------------------------------------------------- scenario */
 
-export function scenario() {
+export function ScenarioPanel() {
   const { block, ops } = usePanel();
   const c = block.content as { scenes: { id: string; label?: string }[]; characters: unknown[]; variables: unknown[]; intro?: { heading?: string; body?: string; startLabel?: string } };
   const [title, setTitle] = useField<string | undefined>("title");
@@ -431,7 +430,7 @@ export function scenario() {
 
 /* ------------------------------------------------------------------ canvas */
 
-export function canvas() {
+export function CanvasPanel() {
   const { block } = usePanel();
   const c = block.content as { elements: unknown[]; triggers: unknown[]; variables: unknown[]; focusOrder?: string[] };
   const [title, setTitle] = useField<string>("title");

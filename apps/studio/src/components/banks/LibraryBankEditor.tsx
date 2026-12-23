@@ -12,7 +12,7 @@ type Draft = { title: string; description: string; questions: Record<string, unk
 
 /** Apply a form edit to a plain JSON draft (the library edits one bank, with no collaborative document). */
 function setAt(root: Record<string, unknown>, path: Path, value: unknown) {
-  let node: any = root; // eslint-disable-line @typescript-eslint/no-explicit-any
+  let node: any = root;
   for (const seg of path.slice(0, -1)) node = node[seg] ??= {};
   const last = path[path.length - 1]!;
   if (value === undefined) {
@@ -21,7 +21,7 @@ function setAt(root: Record<string, unknown>, path: Path, value: unknown) {
   } else node[last] = value;
 }
 function arrayAt(root: Record<string, unknown>, path: Path, op: Parameters<FormOps["array"]>[1]) {
-  let node: any = root; // eslint-disable-line @typescript-eslint/no-explicit-any
+  let node: any = root;
   for (const seg of path) node = node[seg] ??= [];
   if (!Array.isArray(node)) throw new Error(`${path.join(".")} is not a list`);
   if ("insert" in op) node.splice(Math.min(op.at ?? node.length, node.length), 0, op.insert);

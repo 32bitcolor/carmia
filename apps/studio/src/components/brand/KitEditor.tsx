@@ -721,7 +721,6 @@ function LogoSlot({ slot, media, dark, disabled, onChange }: { slot: "primary" |
         aria-label={`${media ? "Replace" : "Upload"} logo for ${label.toLowerCase()}`}
       >
         {media ? (
-          // eslint-disable-next-line @next/next/no-img-element
           <img src={media.src} alt="" className="max-h-full max-w-full object-contain" />
         ) : (
           <ImageUp size={18} className={slot === "onDark" ? "text-white/70" : "text-ink-3"} />

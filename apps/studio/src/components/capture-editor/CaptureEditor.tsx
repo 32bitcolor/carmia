@@ -73,7 +73,7 @@ export function CaptureEditor({ capture, captures, initialVersions, image }: { i
   const [topMenu, setTopMenu] = useState<"options" | "swap" | null>(null);
   const [tree, setTree] = useState(false);
   const [preview, setPreview] = useState<number | null>(null);
-  const [picking, setPicking] = useState<{ prompt: string; then: (el: HTMLElement) => void } | null>(null);
+  const [picking, setPicking] = useState<{ prompt: string; onPick: (el: HTMLElement) => void } | null>(null);
   const [toast, setToast] = useState<{ msg: string; undo?: boolean } | null>(null);
   const [save, setSave] = useState<SaveState>("idle");
   const [confirm, setConfirm] = useState<Confirm>(null);
@@ -86,6 +86,7 @@ export function CaptureEditor({ capture, captures, initialVersions, image }: { i
   const imageInput = useRef<HTMLInputElement>(null);
 
   const doc = docRef.current;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- rev counts edits made in place
   const selEl = useMemo(() => (selId && doc ? (findCf(doc, selId) as HTMLElement | null) : null), [selId, doc, rev]);
   const ops = hist.current.ops;
 
@@ -253,7 +254,7 @@ export function CaptureEditor({ capture, captures, initialVersions, image }: { i
     if (picking) {
       const p = picking;
       setPicking(null);
-      p.then(el);
+      p.onPick(el);
       return;
     }
     select(el);
@@ -590,7 +591,7 @@ export function CaptureEditor({ capture, captures, initialVersions, image }: { i
         commit,
         toast: (m) => say(m),
         upload,
-        pick: (prompt, then) => setPicking({ prompt, then }),
+        pick: (prompt, onPick) => setPicking({ prompt, onPick }),
         select: (el) => select(el, { scroll: true }),
         close: () => (setPanel(null), canvasEl()?.focus({ preventScroll: true })),
       }

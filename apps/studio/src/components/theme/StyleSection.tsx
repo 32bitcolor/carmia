@@ -18,7 +18,6 @@ function MiniCover({ t, logo }: { t: ThemeTokens; logo?: string }) {
       <span className="w-[44%] shrink-0" style={{ background: `linear-gradient(150deg, ${p[200]} 0%, ${p[400]} 55%, ${p[700]} 100%)` }} />
       <span className="flex min-w-0 flex-1 flex-col justify-center gap-[5%] px-[7%]">
         {logo && (
-          // eslint-disable-next-line @next/next/no-img-element
           <img src={logo} alt="" className="h-3 w-auto max-w-[60%] object-contain object-left" />
         )}
         <span className="truncate text-[17px] leading-none" style={{ fontFamily: stack(t, "heading"), fontWeight: t.fonts.heading.headingWeight ?? 700, color: page.fgHeading }}>

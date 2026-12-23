@@ -381,7 +381,7 @@ async function showTab(tabId: number) {
 }
 
 /** Go on capturing in another tab. The captures, the mode and the collection stay; the bar moves. */
-export async function useTab(tabId: number): Promise<{ ok: boolean; error?: string }> {
+export async function moveToTab(tabId: number): Promise<{ ok: boolean; error?: string }> {
   const s = await readSession();
   if (!s) return { ok: false, error: "No capture session is running." };
   const tab = await chrome.tabs.get(tabId).catch(() => null);
@@ -491,7 +491,7 @@ export async function handleSessionMessage(m: { type: string }, sender: Sender):
     case "tabs":
       return openTabs(s);
     case "use-tab":
-      return useTab(msg.tabId);
+      return moveToTab(msg.tabId);
     case "show-tab":
       await showTab(s.tabId);
       return { ok: true };

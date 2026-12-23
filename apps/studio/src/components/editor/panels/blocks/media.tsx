@@ -35,7 +35,7 @@ export function CaptionTracks({ at }: { at: (string | number)[] }) {
   );
 }
 
-export function video() {
+export function VideoPanel() {
   const [source, setSource] = useField<"file" | "embed">("source");
   const [title, setTitle] = useField<string>("title");
   const [caption, setCaption] = useField<string | undefined>("caption");
@@ -82,7 +82,7 @@ function VideoLink() {
   return <TextInput label="Video link" value={src} onChange={(x) => setSrc(x ?? "")} placeholder="https://www.youtube.com/watch?v=…" hint="Played privacy-enhanced: no tracking cookies until learners press play." />;
 }
 
-export function audio() {
+export function AudioPanel() {
   const [title, setTitle] = useField<string>("title");
   const [caption, setCaption] = useField<string | undefined>("caption");
   const [transcript, setTranscript] = useField<string | undefined>("transcript");
@@ -123,7 +123,7 @@ function FrameSize({ portrait = true }: { portrait?: boolean }) {
   );
 }
 
-export function embed() {
+export function EmbedPanel() {
   const [url, setUrl] = useField<string>("url");
   const [title, setTitle] = useField<string>("title");
   const [caption, setCaption] = useField<string | undefined>("caption");
@@ -143,7 +143,7 @@ export function embed() {
   );
 }
 
-export function attachment() {
+export function AttachmentPanel() {
   const [title, setTitle] = useField<string | undefined>("title");
   const [desc, setDesc] = useField<string | undefined>("description");
   return (
@@ -155,7 +155,7 @@ export function attachment() {
   );
 }
 
-export function storyline() {
+export function StorylinePanel() {
   const [title, setTitle] = useField<string>("title");
   const [caption, setCaption] = useField<string | undefined>("caption");
   return (
@@ -173,7 +173,7 @@ export function storyline() {
 }
 
 const LANG_LABEL: Record<string, string> = { plaintext: "Plain text", javascript: "JavaScript", typescript: "TypeScript", csharp: "C#", powershell: "PowerShell", sql: "SQL", html: "HTML", css: "CSS", json: "JSON", yaml: "YAML", xml: "XML", php: "PHP" };
-export function codeSnippet() {
+export function CodeSnippetPanel() {
   const [code, setCode] = useField<string>("code");
   const [lang, setLang] = useField<string>("language");
   const [filename, setFilename] = useField<string | undefined>("filename");
@@ -188,7 +188,7 @@ export function codeSnippet() {
   );
 }
 
-export function codeBlock() {
+export function CodeBlockPanel() {
   const [title, setTitle] = useField<string>("title");
   const [height, setHeight] = useField<number>("height");
   const [tab, setTab] = useState<"html" | "css" | "js">("html");
@@ -210,7 +210,7 @@ export function codeBlock() {
   );
 }
 
-export function math() {
+export function MathPanel() {
   const [latex, setLatex] = useField<string>("latex");
   const [caption, setCaption] = useField<string | undefined>("caption");
   return (
@@ -221,7 +221,7 @@ export function math() {
   );
 }
 
-export function beforeAfter() {
+export function BeforeAfterPanel() {
   const { block } = usePanel();
   const [bl, setBl] = useField<string>("beforeLabel");
   const [al, setAl] = useField<string>("afterLabel");
@@ -246,7 +246,7 @@ export function beforeAfter() {
 }
 
 type Card = { id: string; title: string; body: string; image?: { src?: string }; icon?: IconName; link?: unknown };
-export function cards() {
+export function CardsPanel() {
   const { block, ops } = usePanel();
   const v = block.variant;
   const [heading, setHeading] = useField<string | undefined>("heading");
@@ -281,7 +281,7 @@ export function cards() {
   );
 }
 
-export function hero() {
+export function HeroPanel() {
   const { block, ops } = usePanel();
   const [eyebrow, setEyebrow] = useField<string | undefined>("eyebrow");
   const [heading, setHeading] = useField<string>("heading");
@@ -321,7 +321,7 @@ export function hero() {
 }
 
 type Step = { id: string; text: string; image?: { src?: string } };
-export function scrollytelling() {
+export function ScrollytellingPanel() {
   const { block, ops } = usePanel();
   const [heading, setHeading] = useField<string | undefined>("heading");
   const [side, setSide] = useField<"left" | "right">("side");

@@ -157,6 +157,8 @@ export function Canvas({
     return () => cancelAnimationFrame(raf);
   }, [selected, hovered, scale]);
 
+  // After every render: the bar's own size decides where it fits.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const b = bar.current;
     if (!b) return;

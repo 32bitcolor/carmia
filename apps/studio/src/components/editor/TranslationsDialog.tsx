@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { Course } from "@carmia/schema";
 import { Download, ExternalLink, Languages, Upload, X } from "lucide-react";
 import { motion } from "motion/react";
@@ -211,9 +212,9 @@ export function TranslationsDialog({ course, readOnly, onClose }: { course: Cour
                   </a>
                 </div>
                 <p className="text-xs text-ink-3">Works with Trados, memoQ, Phrase, Crowdin, Weblate and other translation tools. Formatting and links travel as protected tags. If a translation already exists, its text is filled in. With a glossary, each text carries the approved terms it uses, and the imported file is checked against them.{" "}
-                  <a href="/brand/glossaries" className="underline underline-offset-2">
+                  <Link href="/brand/glossaries" className="underline underline-offset-2">
                     Manage glossaries
-                  </a>
+                  </Link>
                 </p>
               </section>
 

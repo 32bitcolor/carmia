@@ -61,7 +61,7 @@ export function MathBlock({ block }: BlockProps<BlockOf<"math">>) {
     void import("katex").then(({ default: katex }) => {
       if (!live) return;
       try {
-        setOut({ html: katex.renderToString(latex || "\;", { output: "mathml", displayMode: true, throwOnError: true, trust: false }) });
+        setOut({ html: katex.renderToString(latex || "\\;", { output: "mathml", displayMode: true, throwOnError: true, trust: false }) });
       } catch (e) {
         setOut({ html: "", error: e instanceof Error ? e.message.replace(/^KaTeX parse error: /, "") : "Invalid LaTeX" });
       }

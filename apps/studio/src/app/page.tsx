@@ -355,7 +355,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                     <td className="px-4 py-2.5">
                       <Link href={`/courses/${c.id}`} className="flex items-center gap-3 font-semibold text-ink hover:underline">
                         <span className="relative h-9 w-14 shrink-0 overflow-hidden rounded-md" style={{ background: `linear-gradient(135deg, ${c.color}, color-mix(in oklab, ${c.color} 55%, #000))` }} aria-hidden>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
                           {c.cover && <img src={c.cover} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />}
                         </span>
                         <span className="min-w-0 truncate">{c.title}</span>
@@ -389,7 +388,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 <Link href={`/courses/${c.id}`} className="card group block overflow-hidden transition hover:-translate-y-0.5 hover:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.18)]">
                   <div className="relative aspect-[16/9] overflow-hidden" style={{ background: `linear-gradient(135deg, ${c.color}, color-mix(in oklab, ${c.color} 55%, #000))` }}>
                     {c.cover && (
-                      // eslint-disable-next-line @next/next/no-img-element
                       <img src={c.cover} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
                     )}
                     <span className="absolute left-3 top-3 flex flex-wrap gap-1">

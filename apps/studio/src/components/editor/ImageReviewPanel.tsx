@@ -52,12 +52,10 @@ export function ImageReviewPanel({ courseId, updates, canReview, onChanged, onCl
               <p className="text-[12px] text-ink-3">In {[...new Set(u.places.map((p) => p.lessonTitle ?? "course settings"))].join(", ")}</p>
               <div className="grid grid-cols-2 gap-2">
                 <figure>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={u.fromSrc} alt={`${u.imageName}: before`} className="w-full rounded-md border border-line bg-canvas" />
                   <figcaption className="mt-0.5 text-[11.5px] text-ink-3">Before</figcaption>
                 </figure>
                 <figure>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={u.toSrc} alt={`${u.imageName}: after`} className="w-full rounded-md border border-line bg-canvas" />
                   <figcaption className="mt-0.5 text-[11.5px] text-ink-3">After (in the course now)</figcaption>
                 </figure>

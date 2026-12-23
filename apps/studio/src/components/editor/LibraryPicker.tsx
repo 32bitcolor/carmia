@@ -83,7 +83,6 @@ export function LibraryPicker({ onPick, onClose }: { onPick: (m: LibraryMedia) =
           {data?.items.map((it) => (
             <li key={it.id}>
               <button type="button" className="card block w-full overflow-hidden text-left hover:ring-2 hover:ring-accent focus-visible:ring-2 focus-visible:ring-accent" onClick={() => onPick({ src: it.src, width: it.width, height: it.height, alt: it.alt })}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={it.src} alt="" className={`aspect-[4/3] w-full bg-canvas ${it.kind === "screenshot" ? "object-cover object-top" : "object-contain"}`} loading="lazy" />
                 <span className="block truncate px-2 pt-1.5 text-[12.5px] font-medium">{it.name}</span>
                 <span className="flex items-center gap-1 truncate px-2 pb-1.5 text-[11.5px] text-ink-3">

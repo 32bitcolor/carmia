@@ -68,7 +68,7 @@ check(xlf.includes("<source>A tidy desk</source>") && !xlf.includes("desk.jpg"),
 check(xlf.includes('name="labels.startCourse"'), "the player's own text is included");
 
 // The "translator": every segment gets a target; the paragraph's codes are reordered; labels stay untranslated except one.
-const translated = xlf.replace(/<unit id="u\d+" name="([^"]+)">([\s\S]*?)<\/unit>/g, (unit, name, body) => {
+const translated = xlf.replace(/<unit id="u\d+" name="([^"]+)">([\s\S]*?)<\/unit>/g, (unit, name) => {
   if (name.startsWith("labels.") && name !== "labels.startCourse") return unit;
   return unit.replace(/<segment id="(s\d+)"><source>([\s\S]*?)<\/source><\/segment>/g, (_m, id, src) => {
     let t = `ع ${src}`;

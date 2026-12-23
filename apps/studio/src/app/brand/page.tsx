@@ -50,7 +50,6 @@ export default async function BrandPage() {
                   <Link href={`/brand/${id}`} className="card group block overflow-hidden transition hover:-translate-y-0.5 hover:shadow-[0_10px_30px_-12px_rgb(0_0_0/0.18)]">
                     <div className="flex h-28 items-center justify-center px-6" style={{ background: kit.logo.primary || !logo ? "#ffffff" : kit.colors.primary }}>
                       {logo ? (
-                        // eslint-disable-next-line @next/next/no-img-element
                         <img src={logo.src} alt="" className="max-h-12 max-w-[70%] object-contain" />
                       ) : (
                         <span className="text-2xl font-bold" style={{ color: kit.colors.primary }}>

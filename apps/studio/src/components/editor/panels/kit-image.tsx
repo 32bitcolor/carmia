@@ -90,7 +90,6 @@ export function ImagePicker({ label = "Image", path, optional = false, aspect = 
                 ops.set([...path, "focal"], { x: +((e.clientX - r.left) / r.width).toFixed(3), y: +((e.clientY - r.top) / r.height).toFixed(3) });
               }}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={v.src} alt="" className="h-full w-full object-cover" style={{ objectPosition: `${focal.x * 100}% ${focal.y * 100}%` }} />
               <span className="pointer-events-none absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-white/20 shadow-[0_0_0_1px_rgb(0_0_0/0.35),0_2px_6px_rgb(0_0_0/0.3)]" style={{ left: `${focal.x * 100}%`, top: `${focal.y * 100}%` }} />
             </button>

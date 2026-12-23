@@ -174,7 +174,6 @@ function Row({ id, info, index, count, noun, open, canRemove, canAdd, onToggle, 
         </button>
         <button type="button" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md py-0.5 text-left" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
           {info.thumb ? (
-            // eslint-disable-next-line @next/next/no-img-element
             <img src={info.thumb} alt="" className="size-9 shrink-0 rounded-md object-cover ring-1 ring-black/5" />
           ) : (
             <span className="grid size-9 shrink-0 place-items-center rounded-md bg-canvas text-[12px] font-bold text-ink-3">{index + 1}</span>

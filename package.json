@@ -7,12 +7,14 @@
   "scripts": {
     "dev": "pnpm --filter @carmia/player dev",
     "build": "pnpm -r build",
+    "lint": "oxlint",
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
     "test:visual": "pnpm --filter @carmia/player test:visual",
     "schema:json": "pnpm --filter @carmia/schema gen"
   },
   "devDependencies": {
+    "oxlint": "^1.99.0",
     "typescript": "^7.0.2",
     "vitest": "^5.0.5"
   }
