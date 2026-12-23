@@ -51,6 +51,19 @@ describe("block clipboard", () => {
     expect(() => blocksToClipboard(readCourse(load(source)), ["nope"])).toThrow();
   });
 
+  it("brings the phrases in other languages its headings use, once", () => {
+    const from = load({ ...source, phrases: [{ id: "p1", text: "Next", lang: "da" }, { id: "p2", text: "Elsewhere", lang: "fr" }] } as CourseInput);
+    const c = parseBlockClipboard(JSON.stringify(blocksToClipboard(readCourse(from), ["b3"])))!;
+    expect(c.phrases.map((p) => p.text)).toEqual(["Next"]);
+    const doc = load(target);
+    pasteBlocks(doc, c, "t1");
+    pasteBlocks(doc, c, "t1");
+    expect(readCourse(doc).phrases).toMatchObject([{ text: "Next", lang: "da" }]);
+    // One made by an older Carmia has none.
+    const { phrases: _, ...old } = c;
+    expect(() => pasteBlocks(doc, old as typeof c, "t1")).not.toThrow();
+  });
+
   it("round-trips through JSON and rejects anything else", () => {
     const c = blocksToClipboard(readCourse(load(source)), ["b1"]);
     expect(parseBlockClipboard(JSON.stringify(c))).toEqual(c);

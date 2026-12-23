@@ -123,11 +123,12 @@ export function registerPreviewTools({ user, agent, server, tool, live, assertCo
         tracking: z.record(z.string(), z.unknown()).optional(),
         glossary: z.array(z.object({ id: z.string(), term: z.string(), definition: z.string() })).optional(),
         footnotes: z.array(z.object({ id: z.string(), text: z.string() })).optional(),
+        phrases: z.array(z.object({ id: z.string(), text: z.string(), lang: z.string() })).optional().describe("Words in another language used in titles, headings and labels, with their BCP 47 code (the whole list). Body text uses <span lang> instead"),
         locale: z.string().optional(),
         labels: z.record(z.string(), z.string()).optional(),
       },
     },
-    async ({ course_id, ...patch }: { course_id: string; title?: string; description?: string; format?: "course" | "microlearning" | "deck"; cover?: Record<string, unknown>; navigation?: Record<string, unknown>; lessonHeader?: Record<string, unknown>; animateBlocks?: boolean; author?: Record<string, unknown>; authors?: { id: string; name: string; avatar?: Record<string, unknown> }[]; tracking?: Record<string, unknown>; glossary?: unknown[]; footnotes?: unknown[]; locale?: string; labels?: Record<string, string> }) => {
+    async ({ course_id, ...patch }: { course_id: string; title?: string; description?: string; format?: "course" | "microlearning" | "deck"; cover?: Record<string, unknown>; navigation?: Record<string, unknown>; lessonHeader?: Record<string, unknown>; animateBlocks?: boolean; author?: Record<string, unknown>; authors?: { id: string; name: string; avatar?: Record<string, unknown> }[]; tracking?: Record<string, unknown>; glossary?: unknown[]; footnotes?: unknown[]; phrases?: unknown[]; locale?: string; labels?: Record<string, string> }) => {
       await assertCourse(course_id);
       if (patch.locale) {
         const { setCourseLocale } = await import("../../translations");

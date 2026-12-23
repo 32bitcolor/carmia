@@ -48,6 +48,12 @@ describe("questions and quizzes", () => {
     expect(found("<p>The angle π, déjà vu, naïve, Σ and Ω.</p>")).toEqual([]);
     expect(found("<p>Здравствуйте</p>", "ru")).toEqual([]);
   });
+  it("does the same for titles, which use the course's list of phrases", () => {
+    const codes = (over: object) => validateCourse(Course.parse({ id: "c", title: "Say 你好", lessons: [{ id: "l1", title: "L", blocks: [{ id: "t", type: "image", content: { image: { src: "/x.jpg", alt: "你好" } } }] }], ...over })).issues.filter((i) => i.code.startsWith("phrase")).map((i) => `${i.code} ${i.message.slice(0, 6)}`);
+    expect(codes({})).toEqual(["phrase-language “你好” i"]);
+    expect(codes({ phrases: [{ id: "p", text: "你好", lang: "zh-Hans" }] })).toEqual([]);
+    expect(codes({ title: "T", phrases: [{ id: "p", text: "Hygge", lang: "" }] })).toEqual(["phrase-code “Hygge"]);
+  });
   it("points out a time limit learners can't extend, and only that", () => {
     const codes = (quiz: object) => validateCourse(base({ lessons: [{ id: "q", title: "Exam", type: "quiz", quiz }] })).issues.map((i) => i.code);
     expect(codes({ timeLimit: 20, moreTime: false })).toContain("quiz-strict-time");

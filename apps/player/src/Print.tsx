@@ -1,5 +1,5 @@
 import "@carmia/schema/labels/print";
-import { LabelsProvider, LessonBlocks, PrintContext, RuntimeProvider, sanitize } from "@carmia/blocks";
+import { LabelsProvider, LessonBlocks, PrintContext, RuntimeProvider, Said, sanitize } from "@carmia/blocks";
 import { makeT } from "@carmia/schema/labels";
 import type { PreparedThemes } from "@carmia/design";
 import { MotionProvider } from "@carmia/motion";
@@ -38,7 +38,7 @@ export function PrintCourse({ course, themes }: { course: Course; themes: Prepar
   const c = course.cover;
   if (!mod) return null;
   return (
-    <LabelsProvider labels={course.labels} locale={course.locale}>
+    <LabelsProvider labels={course.labels} locale={course.locale} phrases={course.phrases}>
     <MotionProvider tokens={theme.motion} still>
       <RuntimeProvider courseId={course.id} banks={course.banks} glossary={course.glossary} footnotes={course.footnotes}>
         <PrintContext.Provider value={mod.PRINT_COMPONENTS as ComponentProps<typeof PrintContext.Provider>["value"]}>
@@ -57,8 +57,8 @@ export function PrintCourse({ course, themes }: { course: Course; themes: Prepar
           <div className="cf-theme cf-print" data-mode="light" data-surface="page">
             <section className="cf-print__cover">
               {c.logo && <img className="cf-print__logo" src={c.logo.src} alt={c.logo.alt} />}
-              {c.eyebrow && <p className="cf-cover__eyebrow">{c.eyebrow}</p>}
-              <h1 className="cf-print__title">{course.title}</h1>
+              {c.eyebrow && <p className="cf-cover__eyebrow"><Said text={c.eyebrow} /></p>}
+              <h1 className="cf-print__title"><Said text={course.title} /></h1>
               {course.description && <div className="cf-cover__desc" dangerouslySetInnerHTML={{ __html: sanitize(course.description) }} />}
               {c.image && <img className="cf-print__hero" src={c.image.src} alt={c.image.alt} />}
               <ol className="cf-print__toc">
@@ -66,7 +66,7 @@ export function PrintCourse({ course, themes }: { course: Course; themes: Prepar
                   <Fragment key={l.id}>
                     {l.section && <li className="cf-print__toc-section">{l.section}</li>}
                     <li>
-                      <span>{l.type === "quiz" ? t("quiz") : t("lessonNumber", { n: lessonNumber(course, l.id)?.n ?? i + 1 })}</span> {l.title}
+                      <span>{l.type === "quiz" ? t("quiz") : t("lessonNumber", { n: lessonNumber(course, l.id)?.n ?? i + 1 })}</span> <Said text={l.title} />
                     </li>
                   </Fragment>
                 ))}
@@ -83,7 +83,7 @@ export function PrintCourse({ course, themes }: { course: Course; themes: Prepar
                         return l.type === "quiz" ? (num ? `${t("quiz")} · ${t("of", num)}` : t("quiz")) : num ? t("lessonOf", num) : "";
                       })()}
                     </p>
-                    <h2 className="cf-lesson-header__title">{l.title}</h2>
+                    <h2 className="cf-lesson-header__title"><Said text={l.title} /></h2>
                     {l.description && <div className="cf-lesson-header__lead" dangerouslySetInnerHTML={{ __html: sanitize(l.description) }} />}
                   </div>
                 </header>

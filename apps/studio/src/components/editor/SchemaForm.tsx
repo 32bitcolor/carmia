@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowDown, ArrowUp, ChevronRight, ClipboardPaste, Plus, Trash2 } from "lucide-react";
+import { languageName, languages } from "@/lib/languages";
 import { createContext, useContext, useState } from "react";
 import { freshItem, itemsFromLines, pasteKey } from "@/lib/form-items";
 import { AUDIO_FILE, CodeField, ColorField, DocumentField, Field, FileUrlField, input, MediaField, StorylineField } from "./form-fields";
@@ -191,7 +192,7 @@ function ArrayField({ name, schema, value, path, ops }: { name: string; schema: 
   const atMax = schema.maxItems !== undefined && value.length >= schema.maxItems;
   const atMin = value.length <= (schema.minItems ?? 0);
   return (
-    <Field label={`${humanize(name)} (${value.length})`} help={hint(schema)}>
+    <Field label={`${schema.title ?? humanize(name)} (${value.length})`} help={hint(schema)}>
       <ol className="space-y-1.5">
         {value.map((item, i) => (
           <li key={(item as { id?: string })?.id ?? i} className="rounded-lg border border-line bg-white">
@@ -316,6 +317,23 @@ function Node({ schema, value, path, ops, name, required }: { schema: JsonSchema
         <RichField compact label={label} html={(value as string) ?? ""} onChange={(h) => ops.set(path, h || undefined)} className="rounded-md border border-control bg-white px-2.5 py-1.5 text-[13px] focus-within:border-accent" />
       </Field>
     );
+  if (schema.widget === "language") {
+    const now = (value as string) ?? "";
+    return (
+      <Field label={label}>
+        <select aria-label={label} className={input} value={now} onChange={(e) => ops.set(path, e.target.value)}>
+          <option value="">Choose a language</option>
+          {/* One chosen by its code, or by an AI assistant. */}
+          {now && !languages().some((l) => l.code === now) && <option value={now}>{languageName(now)}</option>}
+          {languages().map((l) => (
+            <option key={l.code} value={l.code}>
+              {l.name}
+            </option>
+          ))}
+        </select>
+      </Field>
+    );
+  }
   if (schema.enum)
     return (
       <Field label={label} help={hint(schema)}>

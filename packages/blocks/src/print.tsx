@@ -1,8 +1,8 @@
 import "@carmia/schema/labels/print";
 import type { LabelKey } from "@carmia/schema/labels";
 import { canvasReadingOrder, type Block, type BlockOf, type BlockType, type Lesson } from "@carmia/schema";
-import type { ComponentType } from "react";
-import { Frame, Rich, useT, type BlockProps } from "./core.tsx";
+import type { ComponentType, ReactNode } from "react";
+import { Frame, Rich, useT, type BlockProps, Said } from "./core.tsx";
 import { GalleryBlock } from "./more-blocks.tsx";
 
 /*
@@ -11,7 +11,7 @@ import { GalleryBlock } from "./more-blocks.tsx";
  * because paper can't be clicked. Static blocks print as they are.
  */
 
-const H = ({ children }: { children: string }) => <h3 className="cf-print__h">{children}</h3>;
+const H = ({ children }: { children: ReactNode }) => <h3 className="cf-print__h">{children}</h3>;
 const plain = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
 function Items({ block, items }: { block: Block; items: { id: string; title: string; body: string }[] }) {
@@ -20,7 +20,9 @@ function Items({ block, items }: { block: Block; items: { id: string; title: str
       <div className="cf-print__items">
         {items.map((it, i) => (
           <section key={it.id} className="cf-print__item">
-            <H>{`${i + 1}. ${it.title}`}</H>
+            <H>
+              {i + 1}. <Said text={it.title} />
+            </H>
             <Rich html={it.body} className="cf-prose" />
           </section>
         ))}
@@ -167,7 +169,7 @@ function Sorting({ block }: BlockProps<BlockOf<"sorting">>) {
       <div className="cf-print__cats">
         {categories.map((c) => (
           <div key={c.id} className="cf-print__cat">
-            <H>{c.title}</H>
+            <H><Said text={c.title} /></H>
             <p className="cf-print__blank">&nbsp;</p>
           </div>
         ))}
@@ -258,7 +260,7 @@ const BeforeAfter = ({ block }: BlockProps<BlockOf<"before-after">>) => {
           </figure>
         ))}
       </div>
-      {c.caption && <p className="cf-print__note">{c.caption}</p>}
+      {c.caption && <p className="cf-print__note"><Said text={c.caption} /></p>}
     </Frame>
   );
 };

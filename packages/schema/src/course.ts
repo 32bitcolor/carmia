@@ -234,6 +234,12 @@ export const Course = z
       .max(500)
       .default([])
       .describe("Glossary terms. Link one from rich text with <a href=\"#term:ID\">word</a>: learners get a definition popover, and the course gets a glossary page"),
+    phrases: z
+      // Not translated: the words stay as they are in every language.
+      .array(z.object({ id: Id, text: z.string().max(200).meta({ title: "Word or phrase" }).describe("Exactly as it's written, capitals too"), lang: z.string().max(35).meta({ title: "Language", widget: "language" }).describe("BCP 47 code, e.g. fr or zh-Hans") }))
+      .max(200)
+      .default([])
+      .describe("Words in another language that appear in titles, headings, labels and other plain text (which can't hold <span lang>). Wherever one appears, screen readers say it in its language. Body text marks its own with <span lang>"),
     footnotes: z
       .array(z.object({ id: Id, text: RichText }))
       .max(500)

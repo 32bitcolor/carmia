@@ -51,7 +51,7 @@ export function DeckViewToggle({ view, onChange, className = "" }: { view: DeckV
 /** The themed, localized providers the slide and its thumbnails render in (as LessonPage does for the lesson). */
 function SlideProviders({ course, comments, children }: { course: Course; comments: ComponentProps<typeof CommentContext.Provider>["value"]; children: ReactNode }) {
   return (
-    <LabelsProvider labels={course.labels} locale={course.locale}>
+    <LabelsProvider labels={course.labels} locale={course.locale} phrases={course.phrases}>
       <CommentContext.Provider value={comments}>
         <RuntimeProvider courseId={course.id} banks={course.banks} glossary={course.glossary} footnotes={course.footnotes}>
           {children}

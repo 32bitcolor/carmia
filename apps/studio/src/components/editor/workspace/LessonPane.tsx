@@ -35,7 +35,7 @@ export function LessonPage({
 }) {
   return (
     <div className="cf-theme ed-canvas mx-auto max-w-[1180px] rounded-xl shadow-[0_1px_3px_rgb(0_0_0/0.06),0_20px_50px_-20px_rgb(0_0_0/0.18)]" data-mode={theme.mode} data-surface="page" data-readonly={readOnly || undefined} lang={course.locale} dir={textDirection(course.locale)}>
-      <LabelsProvider labels={course.labels} locale={course.locale}>
+      <LabelsProvider labels={course.labels} locale={course.locale} phrases={course.phrases}>
         <MotionProvider tokens={theme.motion}>
           <CommentContext.Provider value={comments}>
             <RuntimeProvider courseId={course.id} banks={course.banks} glossary={course.glossary} footnotes={course.footnotes}>

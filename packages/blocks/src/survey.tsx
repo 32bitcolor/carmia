@@ -2,7 +2,7 @@ import "@carmia/schema/labels/blocks";
 import { sentimentFaces, type BlockOf, type SurveyQuestion } from "@carmia/schema";
 import { Frown, Laugh, Meh, Smile, Annoyed, Check } from "lucide-react";
 import { useContext, useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import { BlockHeading, Frame, LessonIdContext, Rich, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
+import { BlockHeading, Frame, LessonIdContext, Rich, useEditing, useRuntime, useT, type BlockProps, Said } from "./core.tsx";
 
 /** A survey answer: a scale point or sentiment (1–n), a choice id, choice ids, or text. */
 type SurveyValue = number | string | string[];
@@ -194,7 +194,7 @@ function Question({ block, q, index, value, invalid, onChange }: { block: BlockO
                 <span className="cf-choice__control" data-shape={multi ? "square" : "round"} aria-hidden>
                   {sel && <span className="cf-choice__dot" />}
                 </span>
-                <span className="cf-choice__text">{c.text}</span>
+                <span className="cf-choice__text"><Said text={c.text} /></span>
               </label>
             );
           })}

@@ -24,6 +24,7 @@ Pick blocks for what learners need to *do*, not for variety. A good lesson alter
 - **Audio**, **video** and **interactive video** have **Prevent skipping**: learners can't jump past the furthest point they've reached. Uploaded videos also resume where the learner left off.
 - Any rich text can link to a lesson: select the words, then **Link to lesson** in the formatting toolbar.
 - **A word or phrase in another language:** select it, then **Language** in the formatting toolbar, and choose the language. Screen readers then say it properly, and Arabic or Hebrew reads in the right direction. Skip names and words your language has adopted. The check points out phrases in another alphabet that aren't marked.
+- **The same in a heading or title:** select the words in a heading, a label or the lesson's title, and choose **Language** just above them. It applies wherever those exact words appear in the course's titles, headings and labels, capitals included. **Glossary and notes** lists them all under **Words in other languages**, where you can add, change or remove them. Use that list for the course title too.
 
 ## Tips
 

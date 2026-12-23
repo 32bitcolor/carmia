@@ -143,6 +143,43 @@ export function phraseLanguage(raw: string | null | undefined): string | null {
   }
 }
 
+export interface Phrase {
+  text: string;
+  lang: string;
+}
+/** Written without spaces between words, so a phrase may sit right against other letters. */
+const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+const LETTER = /[\p{L}\p{N}\p{M}]/u;
+/** Whether these two characters, side by side, belong to one word. */
+const joined = (a: string | undefined, b: string | undefined) => !!a && !!b && LETTER.test(a) && LETTER.test(b) && !UNSPACED.test(a) && !UNSPACED.test(b);
+
+/**
+ * Plain text cut where a course phrase starts and ends, each phrase with its language (null for the rest). Whole words,
+ * capitals as written, and the longest phrase wins. The pieces always join back to the text.
+ */
+export function splitPhrases(text: string, phrases: readonly Phrase[]): { text: string; lang: string | null }[] {
+  const known = phrases
+    .flatMap((p) => {
+      const lang = phraseLanguage(p.lang);
+      return p.text.trim() && lang ? [{ text: p.text.trim(), lang }] : [];
+    })
+    .sort((a, b) => b.text.length - a.text.length);
+  const out: { text: string; lang: string | null }[] = [];
+  let from = 0;
+  for (let i = 0; known.length && i < text.length; ) {
+    const hit = known.find((p) => text.startsWith(p.text, i) && !joined(text[i - 1], p.text[0]) && !joined(p.text.at(-1), text[i + p.text.length]));
+    if (!hit) {
+      i++;
+      continue;
+    }
+    if (i > from) out.push({ text: text.slice(from, i), lang: null });
+    out.push(hit);
+    from = i += hit.text.length;
+  }
+  if (from < text.length || !out.length) out.push({ text: text.slice(from), lang: null });
+  return out;
+}
+
 const plurals = new Map<string, Intl.PluralRules>();
 function pluralRule(locale: string) {
   let r = plurals.get(locale);

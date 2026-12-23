@@ -2,7 +2,7 @@ import type { BlockOf } from "@carmia/schema";
 import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@carmia/motion";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps, NarrationSlot } from "./core.tsx";
+import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps, NarrationSlot, Said } from "./core.tsx";
 import { ZoomImg } from "./media-blocks.tsx";
 
 /* --------------------------------------------------------------- accordion */
@@ -47,7 +47,7 @@ export function AccordionBlock({ block }: BlockProps<BlockOf<"accordion">>) {
                   </div>
                 ) : (
                   <button className="cf-acc__trigger" aria-expanded={isOpen} aria-controls={pid} onClick={() => toggle(it.id)}>
-                    <span>{it.title}</span>
+                    <span><Said text={it.title} /></span>
                     <motion.span className="cf-acc__icon" aria-hidden animate={{ rotate: isOpen ? 45 : 0 }} transition={reduced ? { duration: 0 } : spring}>
                       <Plus size="1.1em" strokeWidth={2.2} />
                     </motion.span>

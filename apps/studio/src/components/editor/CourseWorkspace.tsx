@@ -14,6 +14,7 @@ import { ThemePicker, type KitOption } from "./ThemePicker";
 import { SwatchesContext } from "./swatches";
 import { BanksEditor, QuizEditor } from "./QuizEditor";
 import { GlossaryEditor } from "./GlossaryEditor";
+import { HeadingLanguage } from "./HeadingLanguage";
 import { RichRefsContext } from "./rich-refs";
 import { LessonCanvasReadOnly } from "./EditorMenus";
 import { useCourseDoc, useWide } from "./use-course-doc";
@@ -25,7 +26,7 @@ import { useCourseComments, useImageReview } from "./workspace/use-review-feeds"
 import { useCourseTheme, deckFirstSlide, peerHighlightCss } from "./workspace/derive";
 import { useBlockActions, useSaveTemplate } from "./workspace/use-block-actions";
 import { useOutlineActions } from "./workspace/use-outline-actions";
-import { useFormOps, useRichRefsValue } from "./workspace/use-form-ops";
+import { useFormOps, usePhrases, useRichRefsValue } from "./workspace/use-form-ops";
 import { useManageBlocks } from "./workspace/use-manage-blocks";
 import { useBankLibrary } from "./workspace/use-bank-library";
 import { useEditorShortcuts } from "./workspace/use-editor-shortcuts";
@@ -74,6 +75,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   const { actions, uploads } = useBlockActions({ doc, lessonKey: lesson?.id, liveLesson, safe, step, fail, show: notify, select: setSelectedId, saveTemplate });
   const outline = useOutlineActions({ doc, enabled: !!course && !!lesson, liveCourse, liveLesson, safe, step, fail, saveTemplate, setLessonId, setSelectedId, setView });
   const { bridge, ops, lessonOps, courseOps, bankOps } = useFormOps({ doc, selected, lesson, safe, step });
+  const setPhrase = usePhrases({ doc, liveCourse, safe, step });
   const richRefs = useRichRefsValue({ doc, glossary: course?.glossary, outlineLessons, readOnly, safe, step });
   const library = useBankLibrary({ doc, course, view, safe, step, fail, notify });
   const { managed, setManaged, manageState, manageActions } = useManageBlocks({ doc, course, lesson, safe, step, notify, saveTemplate });
@@ -273,6 +275,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
         onShowHit={showHit}
       />
 
+      {course && !readOnly && !overlayOpen && <HeadingLanguage phrases={course.phrases} onSet={setPhrase} />}
       <Toast text={toast} />
     </div>
     </RichRefsContext.Provider>

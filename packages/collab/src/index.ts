@@ -100,7 +100,7 @@ function merge(map: Y.Map<unknown>, patch: Record<string, unknown>) {
   }
 }
 
-export function setCourseFields(doc: Y.Doc, patch: Partial<Pick<CourseInput, "title" | "description" | "format" | "cover" | "theme" | "navigation" | "lessonHeader" | "animateBlocks" | "author" | "authors" | "tracking" | "glossary" | "footnotes" | "locale" | "labels">>): void {
+export function setCourseFields(doc: Y.Doc, patch: Partial<Pick<CourseInput, "title" | "description" | "format" | "cover" | "theme" | "navigation" | "lessonHeader" | "animateBlocks" | "author" | "authors" | "tracking" | "glossary" | "footnotes" | "phrases" | "locale" | "labels">>): void {
   const before = root(doc).toJSON();
   doc.transact(() => merge(root(doc), patch as Record<string, unknown>));
   assertValid(doc, before);
@@ -387,8 +387,8 @@ export function editBankArray(doc: Y.Doc, bankId: string, path: Path, op: ArrayO
   mutateNode(doc, banks(doc).get(bankIndex(doc, bankId)), QuestionBank, (n) => arrayAt(n, path, op));
 }
 
-/* Course-level lists edited in place (glossary, footnotes). Validated against the whole course. */
-const COURSE_LISTS = new Set(["glossary", "footnotes"]);
+/* Course-level lists edited in place (glossary, footnotes, phrases in other languages). Validated against the whole course. */
+const COURSE_LISTS = new Set(["glossary", "footnotes", "phrases"]);
 function courseList(doc: Y.Doc, path: Path) {
   if (!COURSE_LISTS.has(String(path[0]))) throw new Error(`${path[0]} can't be edited this way`);
   const r = root(doc);
@@ -401,7 +401,7 @@ export function setCourseField(doc: Y.Doc, path: Path, value: unknown): void {
   doc.transact(() => setAt(root(doc), path, value));
   assertValid(doc, before);
 }
-/** Insert, remove or move an item in a course-level list (path ["glossary"] or ["footnotes"]). */
+/** Insert, remove or move an item in a course-level list (path ["glossary"], ["footnotes"] or ["phrases"]). */
 export function editCourseArray(doc: Y.Doc, path: Path, op: ArrayOp): void {
   courseList(doc, path);
   const before = root(doc).toJSON();

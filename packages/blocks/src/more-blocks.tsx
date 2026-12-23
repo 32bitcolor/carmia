@@ -4,7 +4,7 @@ import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@carmia/mo
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Expand, FileText, Mail, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
+import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps, Said } from "./core.tsx";
 import { Img } from "./media-blocks.tsx";
 import { useNoSkip, useResumePosition } from "./media-guard.ts";
 
@@ -81,7 +81,7 @@ export function Lightbox({ items, index, onIndex, onClose }: { items: GalleryIte
           <img src={item.image.src} alt={item.image.decorative ? "" : item.image.alt} />
           {(item.caption || item.image.credit) && (
             <figcaption>
-              {item.caption}
+              <Said text={item.caption} />
               {item.image.credit && <span className="cf-lightbox__credit">{item.image.credit}</span>}
             </figcaption>
           )}

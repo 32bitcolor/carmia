@@ -1,4 +1,4 @@
-import { LabelsProvider, LessonBlocks, Rich, RuntimeProvider, sanitize, useT } from "@carmia/blocks";
+import { LabelsProvider, LessonBlocks, Rich, RuntimeProvider, Said, sanitize, useT } from "@carmia/blocks";
 import { textDirection } from "@carmia/schema/labels";
 import type { QuizAttempt } from "@carmia/blocks/quiz";
 import type { PreparedTheme, PreparedThemes } from "@carmia/design";
@@ -85,7 +85,7 @@ export function App({ course, themes, tracker }: { course: Course; themes: Prepa
   }, [course.locale]);
 
   return (
-    <LabelsProvider labels={course.labels} locale={course.locale}>
+    <LabelsProvider labels={course.labels} locale={course.locale} phrases={course.phrases}>
     <MotionProvider tokens={theme.motion} learnerReduce={reduceMotion}>
       <RuntimeProvider courseId={course.id} goToLesson={goToLesson} lessonIds={lessonIds} banks={course.banks} glossary={course.glossary} footnotes={course.footnotes} track={tracker.track} presentation={presentation}>
         <style>{theme.css}</style>
@@ -263,7 +263,7 @@ function Player({ course, tracker, dark, onToggleDark, reduceMotion, onToggleRed
             <button className="cf-iconbtn" onClick={() => setDrawer(true)} aria-label={t("openMenu")}>
               <Menu size="1.2em" />
             </button>
-            <span className="cf-topbar__title">{course.title}</span>
+            <span className="cf-topbar__title"><Said text={course.title} /></span>
             {openSearch && (
               <button className="cf-iconbtn cf-topbar__search" onClick={openSearch} aria-label={t("searchCourse")} title={t("searchCourse")}>
                 <Search size="1.1em" />
@@ -378,7 +378,7 @@ function GlossaryView({ course }: { course: Course }) {
         <dl className="cf-block__inner cf-glossary__list">
           {terms.map((term) => (
             <div key={term.id} className="cf-glossary__entry" id={`cf-term-${term.id}`}>
-              <dt>{term.term}</dt>
+              <dt><Said text={term.term} /></dt>
               <dd>
                 <Rich html={term.definition} className="cf-prose" />
               </dd>
@@ -431,11 +431,11 @@ function Cover({ course, done, locked, onOpen, onStart, learnerName, onExit, not
           )}
           {c.eyebrow && (
             <motion.p className="cf-cover__eyebrow" {...enter(0)}>
-              {c.eyebrow}
+              <Said text={c.eyebrow} />
             </motion.p>
           )}
           <motion.h1 className="cf-cover__title" {...enter(1)}>
-            {course.title}
+            <Said text={course.title} />
           </motion.h1>
           {c.showAuthor && bylineOf(course).length > 0 && <Authors course={course} />}
           {course.description && (
@@ -478,7 +478,7 @@ function Cover({ course, done, locked, onOpen, onStart, learnerName, onExit, not
                 <li data-done={done.includes(l.id) || undefined}>
                   <button className="cf-cover__lesson" disabled={locked(l.id)} onClick={() => onOpen(l.id)}>
                     <span className="cf-cover__num">{done.includes(l.id) ? <Check size="0.9em" strokeWidth={3} /> : i + 1}</span>
-                    {l.title}
+                    <Said text={l.title} />
                     {done.includes(l.id) && <span className="cf-sr">, {t("completed")}</span>}
                   </button>
                 </li>
@@ -675,11 +675,11 @@ function Sidebar(p: SidebarProps) {
           {p.onCover ? (
             <button className="cf-sidebar__course" onClick={p.onCover}>
               <ArrowLeft size="0.95em" aria-hidden />
-              <span>{course.title}</span>
+              <span><Said text={course.title} /></span>
             </button>
           ) : (
             <p className="cf-sidebar__course">
-              <span>{course.title}</span>
+              <span><Said text={course.title} /></span>
             </p>
           )}
           {p.onSearch && (
@@ -728,7 +728,7 @@ function Sidebar(p: SidebarProps) {
                   )}
                   <span className="cf-lesson-link__text">
                     {course.navigation.showLessonNumbers && <span className="cf-lesson-link__num">{l.type === "quiz" ? t("quiz") : t("lessonNumber", { n: lessonNumber(course, l.id)?.n ?? i + 1 })}</span>}
-                    <span className="cf-lesson-link__title">{l.title}</span>
+                    <span className="cf-lesson-link__title"><Said text={l.title} /></span>
                     {done.includes(l.id) && <span className="cf-sr">, {t("completed")}</span>}
                   </span>
                 </button>
@@ -825,7 +825,7 @@ function LessonHeader({ course, lesson, micro = false }: { course: Course; lesso
   const lead = micro ? (course.description ?? lesson.description) : lesson.description;
   const num = lessonNumber(course, lesson.id);
   const eyebrow = micro ? course.cover.eyebrow : d.showLessonCount && num ? t("lessonOf", num) : undefined;
-  if (!d.show && own.style === "plain") return <h1 className="cf-sr">{title}</h1>;
+  if (!d.show && own.style === "plain") return <h1 className="cf-sr"><Said text={title} /></h1>;
   return (
     <header
       className="cf-lesson-header"
@@ -844,11 +844,11 @@ function LessonHeader({ course, lesson, micro = false }: { course: Course; lesso
       <div className="cf-lesson-header__inner">
         {eyebrow && (
           <motion.p className="cf-lesson-header__eyebrow" {...anim(0)}>
-            {eyebrow}
+            <Said text={eyebrow} />
           </motion.p>
         )}
         <motion.h1 className="cf-lesson-header__title" {...anim(1)}>
-          {title}
+          <Said text={title} />
         </motion.h1>
         {lead && <motion.div className="cf-lesson-header__lead" {...anim(2)} dangerouslySetInnerHTML={{ __html: sanitize(lead) }} />}
         {(d.showAuthor || (micro && course.cover.showAuthor)) && bylineOf(course, micro ? undefined : lesson).length > 0 && (
@@ -920,7 +920,7 @@ function LessonView({ course, lesson, index, onDone, done, onMarkDone, onNext, o
             </span>
             <span className="cf-microdone__text">
               <span className="cf-microdone__title">{done ? t("microDone") : t("endReached")}</span>
-              <span className="cf-microdone__course">{course.title}</span>
+              <span className="cf-microdone__course"><Said text={course.title} /></span>
             </span>
             <span className="cf-microdone__actions">
               <button className="cf-btn cf-btn--ghost" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
@@ -937,7 +937,7 @@ function LessonView({ course, lesson, index, onDone, done, onMarkDone, onNext, o
         {buttons.show && buttons.style === "card" && onNext && (
           <button className="cf-next" onClick={onNext} data-surface={buttons.surface}>
             <span className="cf-next__label">{next ? t("upNext") : t("endReached")}</span>
-            <span className="cf-next__title">{next ? next.title : t("backToOverview")}</span>
+            <span className="cf-next__title"><Said text={next ? next.title : t("backToOverview")} /></span>
             <span className="cf-next__arrow" aria-hidden>
               <ArrowRight size="1.3em" />
             </span>
@@ -955,7 +955,7 @@ function LessonView({ course, lesson, index, onDone, done, onMarkDone, onNext, o
                 <ArrowLeft size="1.1em" aria-hidden />
                 <span>
                   <span className="cf-lessonbar__label">{t("previousLesson")}</span>
-                  <span className="cf-lessonbar__title">{course.lessons[index - 1]?.title}</span>
+                  <span className="cf-lessonbar__title"><Said text={course.lessons[index - 1]?.title} /></span>
                 </span>
               </button>
             ) : (
@@ -965,7 +965,7 @@ function LessonView({ course, lesson, index, onDone, done, onMarkDone, onNext, o
               <button className="cf-lessonbar__btn cf-lessonbar__btn--next" data-surface={buttons.surface} onClick={onNext}>
                 <span>
                   <span className="cf-lessonbar__label">{next ? t("nextLesson") : t("endReached")}</span>
-                  <span className="cf-lessonbar__title">{next ? next.title : t("backToOverview")}</span>
+                  <span className="cf-lessonbar__title"><Said text={next ? next.title : t("backToOverview")} /></span>
                 </span>
                 <ArrowRight size="1.1em" aria-hidden />
               </button>

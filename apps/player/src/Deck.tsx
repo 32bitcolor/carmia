@@ -1,6 +1,6 @@
 import "@carmia/schema/labels/deck";
 import "./deck.css";
-import { LessonBlocks, sanitize, slideGroups, useT } from "@carmia/blocks";
+import { LessonBlocks, Said, sanitize, slideGroups, useT } from "@carmia/blocks";
 import type { QuizAttempt } from "@carmia/blocks/quiz";
 import { motion, useMotionTokens } from "@carmia/motion";
 import type { Block, Course, Lesson } from "@carmia/schema";
@@ -184,8 +184,8 @@ export function SlideContent({ course, slide, attempts = [], onAttempt, onNext, 
         )}
         <div className="cf-slide-title__text">
           {c.logo && <img className="cf-slide-title__logo" src={c.logo.src} alt={c.logo.alt} />}
-          {c.eyebrow && <p className="cf-cover__eyebrow">{c.eyebrow}</p>}
-          <h1 className="cf-cover__title">{course.title}</h1>
+          {c.eyebrow && <p className="cf-cover__eyebrow"><Said text={c.eyebrow} /></p>}
+          <h1 className="cf-cover__title"><Said text={course.title} /></h1>
           {course.description && <div className="cf-cover__desc" dangerouslySetInnerHTML={{ __html: sanitize(course.description) }} />}
           {c.showAuthor && course.author && <p className="cf-slide-title__author">{[course.author, ...course.authors].map((a) => a.name).join(", ")}</p>}
         </div>
@@ -195,7 +195,7 @@ export function SlideContent({ course, slide, attempts = [], onAttempt, onNext, 
   if (slide.kind === "section") {
     return (
       <div className="cf-slide-section">
-        <h2 className="cf-cover__title">{slide.lesson.title}</h2>
+        <h2 className="cf-cover__title"><Said text={slide.lesson.title} /></h2>
         {slide.lesson.description && <div className="cf-cover__desc" dangerouslySetInnerHTML={{ __html: sanitize(slide.lesson.description) }} />}
       </div>
     );
@@ -426,7 +426,7 @@ function Deck({ course, tracker, prefs, notice }: { course: Course; tracker: Tra
   }
   return (
     <div className="cf-deck" data-fit={fit || undefined}>
-      {slide.kind !== "title" && <h1 className="cf-sr">{course.title}</h1>}
+      {slide.kind !== "title" && <h1 className="cf-sr"><Said text={course.title} /></h1>}
       <div className="cf-deck__progress" aria-hidden>
         <span style={{ transform: `scaleX(${(index + 1) / slides.length})` }} />
       </div>
@@ -471,7 +471,7 @@ function Deck({ course, tracker, prefs, notice }: { course: Course; tracker: Tra
           <button className="cf-iconbtn" onClick={() => setOverview(true)} aria-label={t("deckAllSlides")} title={t("deckAllSlides")} aria-haspopup="dialog">
             <LayoutGrid size="1.1em" />
           </button>
-          <span className="cf-deck__where">{slide.kind === "title" ? course.title : slide.lesson.title}</span>
+          <span className="cf-deck__where"><Said text={slide.kind === "title" ? course.title : slide.lesson.title} /></span>
         </div>
         <div className="cf-deck__group cf-deck__pager">
           <button className="cf-iconbtn" onClick={() => go("prev")} disabled={index === 0} aria-label={t("deckPrevious")} title={t("deckPrevious")}>
@@ -571,13 +571,13 @@ function Overview({ course, slides, current, onPick, onClose }: { course: Course
         <div className="cf-deck-overview__list">
           {groups.map((g, gi) => (
             <section key={gi} aria-label={g.title}>
-              <h3>{g.title}</h3>
+              <h3><Said text={g.title} /></h3>
               <ol>
                 {g.items.map(({ n, s }) => (
                   <li key={s.key}>
                     <button className="cf-deck-overview__item" aria-current={n === current} onClick={() => ((picked.current = true), onPick(n))}>
                       <span className="cf-deck-overview__n">{n + 1}</span>
-                      <span>{slideTitle(course, s)}</span>
+                      <span><Said text={slideTitle(course, s)} /></span>
                     </button>
                   </li>
                 ))}
@@ -705,10 +705,10 @@ function PresenterView({ course }: { course: Course }) {
   return (
     <div className="cf-presenter" data-surface="page">
       <h1 className="cf-sr">
-        {t("deckPresenter")}: {course.title}
+        {t("deckPresenter")}: <Said text={course.title} />
       </h1>
       <header className="cf-presenter__head" data-surface="raised">
-        <span className="cf-presenter__title">{course.title}</span>
+        <span className="cf-presenter__title"><Said text={course.title} /></span>
         <div className="cf-presenter__time">
           <span className="cf-presenter__clock" aria-label={t("deckElapsed")} role="timer">
             {elapsed(seconds)}

@@ -1,7 +1,7 @@
 import goldenJson from "../../../examples/golden/the-art-of-feedback.json";
 import { describe, expect, it } from "vitest";
 import { Course } from "./course.ts";
-import { formatMessage, makeT, phraseLanguage, textDirection } from "./labels.ts";
+import { formatMessage, makeT, phraseLanguage, splitPhrases, textDirection } from "./labels.ts";
 import { LABEL_KEYS } from "./labels-all.ts";
 import { applyText, extractText } from "./translate.ts";
 import { buildXliff, parseXliff } from "./xliff.ts";
@@ -110,5 +110,25 @@ describe("a phrase in another language", () => {
     // The tag sits in the original data; the text itself only has codes.
     expect(xml.match(/<(source|target)[^>]*>[\s\S]*?<\/\1>/g)!.join("")).not.toContain("span");
     expect(parseXliff(xml, () => "rich").targets.get(unit.id)).toBe(body.replace("A sense of ", "Ein "));
+  });
+});
+
+describe("phrases in plain text", () => {
+  const cut = (text: string, ...phrases: [string, string][]) => splitPhrases(text, phrases.map(([text, lang]) => ({ text, lang }))).map((p) => (p.lang ? `[${p.lang}:${p.text}]` : p.text)).join("");
+  it("finds whole words as written, the longest first, wherever they are", () => {
+    expect(cut("Hygge at work", ["Hygge", "da"])).toBe("[da:Hygge] at work");
+    expect(cut("The mise en place, and mise", ["mise", "fr"], ["mise en place", "fr"])).toBe("The [fr:mise en place], and [fr:mise]");
+    expect(cut("Chat, chats, chat's end, a chat", ["chat", "fr"])).toBe("Chat, chats, [fr:chat]'s end, a [fr:chat]");
+    expect(cut("Say naïveté", ["naïvet", "fr"])).toBe("Say naïveté");
+    expect(cut("学习你好吗", ["你好", "zh"])).toBe("学习[zh:你好]吗");
+    expect(cut("(déjà vu)", [" déjà vu ", "FR"])).toBe("([fr:déjà vu])");
+  });
+  it("leaves the text whole, and ignores entries with no words or no language", () => {
+    for (const text of ["", "aa aa aa", "a-b-c déjà", "x"]) expect(splitPhrases(text, [{ text: "aa", lang: "fr" }, { text: "déjà", lang: "fr" }]).map((p) => p.text).join("")).toBe(text);
+    expect(cut("Plain title", ["", "fr"], ["Plain", ""], ["title", "nope!"])).toBe("Plain title");
+  });
+  it("aren't offered for translation", () => {
+    const c = Course.parse({ id: "c", title: "Hygge at work", phrases: [{ id: "p", text: "Hygge", lang: "da" }], lessons: [{ id: "l", title: "L", blocks: [] }] });
+    expect(extractText(c, { labels: false }).map((u) => u.text)).toEqual(["Hygge at work", "L"]);
   });
 });

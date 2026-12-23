@@ -71,6 +71,19 @@ export function useFormOps({ doc, selected, lesson, safe, step }: { doc: Y.Doc; 
   return { bridge, ops, lessonOps, courseOps, bankOps };
 }
 
+/** Set (or, with null, remove) the language of words used in titles and headings. */
+export function usePhrases({ doc, liveCourse, safe, step }: { doc: Y.Doc; liveCourse: { readonly current: Course | null }; safe: Guard; step: Guard }) {
+  return useCallback(
+    (text: string, lang: string | null) => {
+      const at = liveCourse.current?.phrases.findIndex((p) => p.text.trim() === text) ?? -1;
+      if (at >= 0 && lang) return step(safe(setCourseField))(doc, ["phrases", at, "lang"], lang);
+      if (at >= 0) return step(safe(editCourseArray))(doc, ["phrases"], { remove: at });
+      if (lang) step(safe(editCourseArray))(doc, ["phrases"], { insert: { id: uid(), text, lang } });
+    },
+    [doc, liveCourse, safe, step],
+  );
+}
+
 /** Glossary terms, lessons and quick-add actions for every rich-text field's link and term menus (null when read-only). */
 export function useRichRefsValue({ doc, glossary, outlineLessons, readOnly, safe, step }: { doc: Y.Doc; glossary: Course["glossary"] | undefined; outlineLessons: OutlineLesson[]; readOnly: boolean; safe: Guard; step: Guard }) {
   return useMemo(

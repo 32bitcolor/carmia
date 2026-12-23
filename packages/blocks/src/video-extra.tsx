@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useMotionTokens } from "@carmia/motion";
 import { ArrowRight, ArrowUpRight, CircleCheck, CircleX, FileText, Play, RotateCcw, X } from "lucide-react";
 import { useNoSkip } from "./media-guard.ts";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { Frame, LessonIdContext, Rich, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
+import { Frame, LessonIdContext, Rich, useEditing, useRuntime, useT, type BlockProps, Said } from "./core.tsx";
 import { promptHint, QuestionInput } from "./question-ui.tsx";
 import { choiceList, correctAnswer, describeAnswer, feedbackFor, gradeQuestion, initialAnswer, isAnswered, isScored, itemIds, questionText, type Answer } from "./questions.ts";
 
@@ -161,7 +161,7 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
                         if (href)
                           return (
                             <a key={c.id} className="cf-btn cf-btn--ghost" href={href} target="_blank" rel="noopener noreferrer" autoFocus={i === 0}>
-                              {c.label} <ArrowUpRight size="1em" aria-hidden />
+                              <Said text={c.label} /> <ArrowUpRight size="1em" aria-hidden />
                             </a>
                           );
                         return (
@@ -172,7 +172,7 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
                             autoFocus={i === 0}
                             onClick={() => (a.kind === "lesson" ? a.lessonId && goToLesson?.(a.lessonId) : seek(a.time ?? 0))}
                           >
-                            {c.label} {a.kind === "seek" ? <RotateCcw size="1em" aria-hidden /> : <ArrowRight size="1em" aria-hidden />}
+                            <Said text={c.label} /> {a.kind === "seek" ? <RotateCcw size="1em" aria-hidden /> : <ArrowRight size="1em" aria-hidden />}
                           </button>
                         );
                       })}
@@ -191,7 +191,7 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
                 .map((c) => (
                   <li key={c.id}>
                     <button type="button" aria-current={chapterAt?.id === c.id ? "true" : undefined} onClick={() => seek(c.time)}>
-                      <span className="cf-ivideo__time">{clock(c.time)}</span> {c.title}
+                      <span className="cf-ivideo__time">{clock(c.time)}</span> <Said text={c.title} />
                     </button>
                   </li>
                 ))}

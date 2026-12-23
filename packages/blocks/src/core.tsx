@@ -1,7 +1,7 @@
 import type { Block, BlockStyle, ColumnWidth, Course, QuestionBank, QuestionKind } from "@carmia/schema";
 import type { Answer } from "./questions.ts";
 import { BLOCK_CATALOG } from "@carmia/schema/catalog";
-import { makeT, phraseLanguage, textDirection, type Labels, type T } from "@carmia/schema/labels";
+import { makeT, phraseLanguage, splitPhrases, textDirection, type Labels, type Phrase, type T } from "@carmia/schema/labels";
 import { Reveal, type EntranceName, type StaggerName } from "@carmia/motion";
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ElementType, type ReactNode } from "react";
 
@@ -12,14 +12,39 @@ interface LabelsValue {
   t: T;
   locale: string;
   dir: "ltr" | "rtl";
+  /** The course's words in other languages, for text that can't say so itself. */
+  phrases: readonly Phrase[];
 }
-const EN: LabelsValue = { t: makeT(undefined, "en"), locale: "en", dir: "ltr" };
+const NO_PHRASES: readonly Phrase[] = [];
+const EN: LabelsValue = { t: makeT(undefined, "en"), locale: "en", dir: "ltr", phrases: NO_PHRASES };
 const LabelsCtx = createContext<LabelsValue>(EN);
 export const useT = () => useContext(LabelsCtx).t;
 export const useLocale = () => useContext(LabelsCtx);
-export function LabelsProvider({ labels, locale = "en", children }: { labels?: Labels; locale?: string; children: ReactNode }) {
-  const value = useMemo(() => ({ t: makeT(labels, locale), locale, dir: textDirection(locale) }), [labels, locale]);
+export function LabelsProvider({ labels, locale = "en", phrases = NO_PHRASES, children }: { labels?: Labels; locale?: string; phrases?: readonly Phrase[]; children: ReactNode }) {
+  const value = useMemo(() => ({ t: makeT(labels, locale), locale, dir: textDirection(locale), phrases }), [labels, locale, phrases]);
   return <LabelsCtx.Provider value={value}>{children}</LabelsCtx.Provider>;
+}
+
+/** Plain text (a title, a heading, a label), with the course's phrases in other languages said in theirs (WCAG 3.1.2). */
+export function Said({ text }: { text: string | undefined }) {
+  const { phrases } = useContext(LabelsCtx);
+  if (!text || !phrases.length) return text;
+  const parts = splitPhrases(text, phrases);
+  if (parts.every((p) => !p.lang)) return text;
+  // One wrapper: in a row that spaces its children apart, a title must stay one child.
+  return (
+    <span>
+      {parts.map((p, i) =>
+        p.lang ? (
+          <span key={i} lang={p.lang} dir={textDirection(p.lang)}>
+            {p.text}
+          </span>
+        ) : (
+          p.text
+        ),
+      )}
+    </span>
+  );
 }
 
 /* ------------------------------------------------------------------ runtime */
@@ -227,7 +252,7 @@ function TermPopover({ glossary }: { glossary: Course["glossary"] }) {
   if (!open || !term) return null;
   return (
     <div ref={pop} id="cf-termpop" role="tooltip" className="cf-theme cf-termpop" data-surface="raised" style={{ top: pos?.top ?? -9999, left: pos?.left ?? 0 }}>
-      <p className="cf-termpop__term">{term.term}</p>
+      <p className="cf-termpop__term"><Said text={term.term} /></p>
       <div className="cf-termpop__def" dangerouslySetInnerHTML={{ __html: sanitize(term.definition) }} />
     </div>
   );
@@ -321,7 +346,9 @@ export function Txt({ value, field, as: As = "span", className, placeholder }: {
       last.current = value ?? "";
     }
   }, [value, edit]);
-  if (!edit) return value ? <As className={className}>{value}</As> : null;
+  if (!edit) return value ? <As className={className}>
+      <Said text={value} />
+    </As> : null;
   return (
     <As
       ref={ref}

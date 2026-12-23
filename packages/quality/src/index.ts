@@ -4,7 +4,7 @@
  * studio get the same answers.
  */
 export * from "./coverage";
-import { analyzeCanvas, analyzeScenario, extractText, STORYLINE_SRC, type Block, type Course, type Media, type Question } from "@carmia/schema";
+import { analyzeCanvas, analyzeScenario, extractText, phraseLanguage, splitPhrases, STORYLINE_SRC, type Block, type Course, type Media, type Question } from "@carmia/schema";
 
 type QuestionLike = Pick<Question, "kind" | "question" | "choices" | "answers" | "pairs" | "sequence" | "feedback"> & Partial<Pick<Question, "regions" | "image" | "numeric" | "scale">>;
 
@@ -137,14 +137,19 @@ export function validateCourse(course: Course): Report {
   if (!OTHER_ALPHABET.has((course.locale ?? "en").toLowerCase().split("-")[0]!)) {
     const told = new Set<string>();
     for (const u of extractText(course, { labels: false })) {
-      const found = u.kind === "rich" && FOREIGN.exec(u.text.replace(/<span lang=[^>]*>[\s\S]*?<\/span>/g, " ").replace(/<[^>]*>/g, " "))?.[0];
+      const rich = u.kind === "rich";
+      // Of the plain texts, only ones people see as text (not alt text or settings).
+      if (!rich && !/(^|\.)(title|heading|eyebrow|label|caption|term|name)$/.test(u.id)) continue;
+      const rest = rich ? u.text.replace(/<span lang=[^>]*>[\s\S]*?<\/span>/g, " ").replace(/<[^>]*>/g, " ") : splitPhrases(u.text, course.phrases).map((p) => (p.lang ? " " : p.text)).join("");
+      const found = FOREIGN.exec(rest)?.[0];
       const [, lessonId, blockId] = /^lessons\[([^\]]+)\](?:\.blocks\[([^\]]+)\])?/.exec(u.id) ?? [];
       const key = `${lessonId}/${blockId}`;
       if (!found || told.has(key)) continue;
       told.add(key);
-      add("suggestion", "phrase-language", `“${found.trim().slice(0, 40)}” is in another language. Select it and choose Language in the formatting toolbar, so screen readers say it properly.`, { ...(lessonId && { lessonId }), ...(blockId && { blockId }) });
+      add("suggestion", "phrase-language", `“${found.trim().slice(0, 40)}” is in another language. ${rich ? "Select it and choose Language in the formatting toolbar" : "Add it under Glossary and notes → Words in other languages"}, so screen readers say it properly.`, { ...(lessonId && { lessonId }), ...(blockId && { blockId }) });
     }
   }
+  for (const p of course.phrases) if (p.text.trim() && !phraseLanguage(p.lang)) add("warning", "phrase-code", `“${p.text}” has no language yet. Choose one under Glossary and notes → Words in other languages.`);
 
   const titles = new Map<string, number>();
   for (const lesson of course.lessons) {

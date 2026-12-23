@@ -63,3 +63,60 @@ test("an author marks a phrase's language", async ({ page }) => {
   await panel.getByRole("button", { name: "Remove" }).click();
   await expect.poll(body).toContain("We wish you bon appetit!");
 });
+
+test("an author marks words in a heading and a lesson title, and sees them listed", async ({ page }) => {
+  await signIn(page);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "New course" }).click();
+  await page.fill("#title", `Headings ${Date.now().toString(36)}`);
+  await page.locator("label:has(input[name=template][value=blank])").click();
+  await page.click("button:has-text('Create course')");
+  await page.waitForURL(/\/courses\//);
+  const id = page.url().split("/courses/")[1]!.split("?")[0]!;
+  await page.waitForSelector(".ed-block");
+  await page.waitForLoadState("networkidle");
+  const phrases = async () => ((await (await page.request.get(`/api/courses/${id}/export?format=json`)).json()).phrases as { text: string; lang: string }[]).map((p) => `${p.text}=${p.lang}`);
+
+  // In a heading on the canvas.
+  const heading = page.locator(".ed-block h2.cf-editable").first();
+  await heading.click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.type("Finding hygge");
+  await page.waitForTimeout(150);
+  for (let i = 0; i < "hygge".length; i++) await page.keyboard.press("Shift+ArrowLeft", { delay: 15 });
+  const button = page.getByRole("button", { name: "Language", exact: true });
+  await button.click();
+  const panel = page.getByRole("group", { name: "Language of the phrase" });
+  await expect(panel.getByRole("searchbox", { name: "Language of “hygge”" })).toBeFocused();
+  await page.keyboard.type("danish");
+  await page.keyboard.press("Enter");
+  await expect(panel).toHaveCount(0);
+  await expect.poll(phrases).toEqual(["hygge=da"]);
+  await expect(heading).toHaveText("Finding hygge");
+
+  // In the lesson's title, which is an input. The same words again would show the language they have.
+  const title = page.getByRole("textbox", { name: "Lesson title" });
+  await title.fill("Joie de vivre");
+  await title.press("Control+a");
+  await button.click();
+  await panel.getByRole("searchbox").fill("french");
+  await panel.getByRole("button", { name: /^French/ }).first().click();
+  await expect.poll(phrases).toEqual(["hygge=da", "Joie de vivre=fr"]);
+  await title.press("Control+a");
+  await button.click();
+  await expect(panel.getByText("Marked as French")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(title).toBeFocused();
+
+  // Listed under Glossary and notes, where the language can be changed and entries removed.
+  await page.getByRole("button", { name: "Glossary and notes" }).click();
+  await expect(page.getByText("Words in other languages (2)")).toBeVisible();
+  await page.getByRole("button", { name: "hygge", exact: true }).click();
+  const select = page.getByRole("combobox", { name: "Language", exact: true });
+  await expect(select).toHaveValue("da");
+  await select.selectOption({ label: "Norwegian Bokmål" });
+  await expect.poll(phrases).toEqual(["hygge=nb", "Joie de vivre=fr"]);
+  const axe = await settled(() => new AxeBuilder({ page }).include("main, [aria-label='Glossary and footnotes']").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+});

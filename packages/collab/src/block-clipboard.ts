@@ -17,6 +17,8 @@ export interface BlockClipboard {
   banks: QuestionBank[];
   glossary: Course["glossary"];
   footnotes: Course["footnotes"];
+  /** Words in other languages that the blocks' text has. */
+  phrases: Course["phrases"];
   /** Lessons of the source course that the blocks link to (buttons, triggers, text links). */
   lessons: { id: string; title: string }[];
 }
@@ -65,6 +67,7 @@ export function blocksToClipboard(course: Course, ids: Iterable<string>, origin?
     banks: course.banks.filter((b) => bankIds.has(b.id)),
     glossary: course.glossary.filter((g) => terms.has(g.id)),
     footnotes: course.footnotes.filter((f) => notes.has(f.id)),
+    phrases: course.phrases.filter((p) => p.text.trim() && json.includes(JSON.stringify(p.text.trim()).slice(1, -1))),
     lessons: course.lessons.filter((l) => lessonIds.has(l.id)).map((l) => ({ id: l.id, title: l.title })),
   };
 }
@@ -87,6 +90,7 @@ export function parseBlockClipboard(text: string | null | undefined): BlockClipb
       banks: list(c.banks),
       glossary: list(c.glossary),
       footnotes: list(c.footnotes),
+      phrases: list(c.phrases),
       lessons: list<{ id: string; title: string }>(c.lessons).filter((l) => l && typeof l.id === "string").map((l) => ({ id: l.id, title: typeof l.title === "string" ? l.title : "" })),
     } as BlockClipboard;
   } catch {
@@ -183,6 +187,11 @@ export function pasteBlocks(doc: Y.Doc, c: BlockClipboard, lessonId: string, ind
     else newTerms.push(g);
   }
   const newNotes = clipFootnotes.filter((f, i) => !now.footnotes.some((x) => x.id === f.id) && clipFootnotes.findIndex((x) => x.id === f.id) === i);
+  const newPhrases = valid<Course["phrases"][number]>(c.phrases ?? [], (x) => {
+    const r = CourseSchema.shape.phrases.safeParse([x]);
+    return r.success ? { success: true, data: r.data[0]! } : { success: false };
+  }).filter((p) => !now.phrases.some((x) => x.id === p.id || x.text.trim() === p.text.trim()));
+  newPhrases.splice(Math.max(0, 200 - now.phrases.length));
   const newBanks = clipBanks.filter((b, i) => !now.banks.some((x) => x.id === b.id) && clipBanks.findIndex((x) => x.id === b.id) === i);
   // A course holds up to 500 glossary terms and 500 footnotes.
   const room = (have: number, list: unknown[]) => {
@@ -223,6 +232,10 @@ export function pasteBlocks(doc: Y.Doc, c: BlockClipboard, lessonId: string, ind
     if (newNotes.length) {
       if (!(course.get("footnotes") instanceof Y.Array)) course.set("footnotes", new Y.Array());
       (course.get("footnotes") as Y.Array<unknown>).push(newNotes.map((f) => toY(f)));
+    }
+    if (newPhrases.length) {
+      if (!(course.get("phrases") instanceof Y.Array)) course.set("phrases", new Y.Array());
+      (course.get("phrases") as Y.Array<unknown>).push(newPhrases.map((p) => toY(p)));
     }
     const at = Math.min(index ?? Number.MAX_SAFE_INTEGER, (lesson.get("blocks") as Y.Array<unknown>).length);
     blocks.forEach((b, i) => ids.push(addBlock(doc, lessonId, b as never, at + i)));
