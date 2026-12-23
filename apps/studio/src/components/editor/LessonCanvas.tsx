@@ -209,7 +209,7 @@ const EditableBlock = memo(function EditableBlock({
           <ContinueButton gate={block} />
           <p className="ed-continue__note">
             Learners see the blocks below after selecting this
-            {block.content.requireCorrect ? ", once they've answered the knowledge check above correctly" : block.content.requireCompletion ? ", once they've completed the block above" : ""}.
+            {block.content.requireAll ? `, once they've completed every activity above${block.content.requireCorrect ? " and answered the knowledge check above correctly" : ""}` : block.content.requireCorrect ? ", once they've answered the knowledge check above correctly" : block.content.requireCompletion ? ", once they've completed the block above" : ""}.
           </p>
         </div>
       ) : (

@@ -7,7 +7,11 @@ order: 12
 
 ## Knowledge checks and quizzes
 
-- A **Knowledge check** block is ungraded practice inside a lesson: learners answer, get feedback and can try again. To stop learners moving on until they get it right, put a **Continue** block directly below it and turn on *require a correct answer*.
+- A **Knowledge check** block is ungraded practice inside a lesson: learners answer, get feedback and can try again.
+  - **Tries after the first** sets how often they can try again: none, 1 to 10, or no limit.
+  - **After they answer, show** sets what they see: the right answer straight away, only whether they were right, or nothing. Normally the right answer shows once they have it or run out of tries.
+  - **Correct** and **Incorrect answer color** replace the theme's. Carmia adjusts them if they'd be hard to read.
+  - If a **Continue** below needs the right answer, learners can keep trying until they get it, whatever the limit.
 - A **Quiz** lesson is scored: one question at a time, then a results screen with a score, a review and (optionally) a retry. Its result can decide whether the course is passed in your LMS.
 
 Both use the same questions, so you can move questions between them and draw them from **question banks**.

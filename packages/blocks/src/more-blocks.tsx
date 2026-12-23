@@ -6,7 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps, Said } from "./core.tsx";
 import { Img } from "./media-blocks.tsx";
-import { useNoSkip, useResumePosition } from "./media-guard.ts";
+import { useFinish, useNoSkip, useResumePosition } from "./media-guard.ts";
 
 /* ---------------------------------------------------------------- gallery */
 
@@ -297,6 +297,7 @@ function embedUrl(src: string): string | null {
 export function QuestionVideo({ video }: { video: { source: "file" | "embed"; src: string; title: string; captions: { id: string; src: string; label: string; lang: string }[]; transcript?: string } }) {
   const t = useT();
   const { presentation } = useRuntime();
+  const editing = useEditing();
   const embed = video.source === "embed" ? embedUrl(video.src) : null;
   const label = video.title || t("video");
   if (!(video.source === "file" ? video.src : embed)) return null;
@@ -310,6 +311,11 @@ export function QuestionVideo({ video }: { video: { source: "file" | "embed"; sr
               <track key={c.id} kind="captions" src={c.src} srcLang={c.lang} label={c.label} default={i === 0} />
             ))}
           </video>
+        ) : editing ? (
+          // In the editor a live iframe would swallow clicks; show a still placeholder instead.
+          <div className="cf-video__placeholder">
+            <span>▶</span> {label}
+          </div>
         ) : (
           <iframe src={embed!} title={label} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
         )}
@@ -332,11 +338,12 @@ export function VideoBlock({ block }: BlockProps<BlockOf<"video">>) {
   const editing = useEditing();
   const embed = source === "embed" ? embedUrl(src) : null;
   const label = title || caption || t("video");
-  const { presentation } = useRuntime();
+  const { presentation, markComplete } = useRuntime();
   const videoEl = useRef<HTMLVideoElement>(null);
   const file = source === "file" && !!src;
   useNoSkip(videoEl, preventSkip && !editing && file);
   useResumePosition(videoEl, block.id, !editing && file);
+  useFinish(videoEl, () => markComplete(block.id), !editing && file);
   return (
     <Frame block={block} width={block.variant === "wide" ? "wide" : undefined}>
       <figure className="cf-video__figure">

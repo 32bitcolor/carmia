@@ -5,8 +5,18 @@
  */
 export * from "./coverage";
 import { analyzeCanvas, analyzeScenario, extractText, phraseLanguage, splitPhrases, STORYLINE_SRC, type Block, type Course, type Media, type Question } from "@carmia/schema";
+import { gateBlocks } from "@carmia/schema/completion";
 
 type QuestionLike = Pick<Question, "kind" | "question" | "choices" | "answers" | "pairs" | "sequence" | "feedback"> & Partial<Pick<Question, "regions" | "image" | "numeric" | "scale">>;
+
+type InlineVideoLike = { source?: string; src?: string; title?: string; captions?: { src?: string }[]; transcript?: string };
+/** A video inside a question or an item needs a name, and words for those who can't hear it. */
+function videoIssues(v: InlineVideoLike | undefined, what: string, code: string, add: (severity: Severity, code: string, message: string) => void) {
+  if (!v?.src) return;
+  if (!v.title?.trim()) add("warning", `${code}-title`, `${what}: give its video a title (screen readers announce it).`);
+  if (v.source === "file" && !(v.captions ?? []).some((c) => c.src) && !v.transcript) add("error", `${code}-captions`, `${what}: its uploaded video needs captions or a transcript.`);
+  if (v.source !== "file" && !/youtu\.?be|vimeo\.com/.test(v.src)) add("error", `${code}-embed`, `${what}: only YouTube and Vimeo links can be shown.`);
+}
 
 /** Answer-key sanity for any question (knowledge check, quiz or bank). */
 function questionIssues(q: QuestionLike, what: string, add: (severity: Severity, code: string, message: string) => void) {
@@ -36,11 +46,7 @@ function questionIssues(q: QuestionLike, what: string, add: (severity: Severity,
     if (n.input === "slider" && (n.max - n.min) / n.step > 1000) add("warning", "numeric-step", `${what}: the slider has over 1,000 steps, which is hard to use by keyboard. Use a bigger step or a number field.`);
   }
   // Question media (Rise's question video and audio) must be accessible like any other media.
-  const v = (q as { video?: { source?: string; src?: string; title?: string; captions?: { src?: string }[]; transcript?: string } }).video;
-  if (v?.src) {
-    if (!v.title?.trim()) add("warning", "question-video-title", `${what}: give its video a title (screen readers announce it).`);
-    if (v.source === "file" && !(v.captions ?? []).some((c) => c.src) && !v.transcript) add("error", "question-video-captions", `${what}: its uploaded video needs captions or a transcript.`);
-  }
+  videoIssues((q as { video?: InlineVideoLike }).video, what, "question-video", add);
   const au = (q as { narration?: { src?: string; transcript?: string } }).narration;
   if (au?.src && !au.transcript?.replace(/<[^>]+>/g, "").trim()) add("warning", "question-audio-transcript", `${what}: add a transcript for its audio, for learners who can't hear it.`);
   // Likert and reflection have no right answer, so there's nothing to give feedback on.
@@ -181,12 +187,17 @@ export function validateCourse(course: Course): Report {
     lesson.blocks.forEach((b, i) => {
       if (b.type === "continue" && b.content.requireCorrect && lesson.blocks[i - 1]?.type !== "knowledge-check")
         add("warning", "continue-correct", `A Continue block in "${lesson.title}" requires a correct answer, but the block directly above it isn't a knowledge check, so that setting does nothing.`, { ...at, blockId: b.id });
+      // It waits for nothing: the block above can't say when it's finished (a YouTube video, plain text).
+      if (b.type === "continue" && (b.content.requireAll || b.content.requireCompletion) && !gateBlocks(lesson.blocks, i, course.banks).length)
+        add("warning", "continue-waits", `A Continue block in "${lesson.title}" waits for ${b.content.requireAll ? "every activity above it, but there are none learners can finish" : "the block above it, but learners can't finish that kind of block"}, so it's never locked.${lesson.blocks[i - 1]?.type === "video" ? " YouTube and Vimeo can't say when a video has been watched; an uploaded video can." : ""}`, { ...at, blockId: b.id });
     });
 
     let textRun = 0;
     let statements = 0;
     for (const b of lesson.blocks) {
       const bat = { lessonId: lesson.id, blockId: b.id };
+      const parts = b.type === "accordion" || b.type === "tabs" || b.type === "process" ? b.content.items : b.type === "labeled-graphic" ? b.content.markers : [];
+      for (const x of parts) videoIssues(x.video, `“${x.title || "Untitled"}” in "${lesson.title}"`, "item-video", (s, code, m) => add(s, code, m, bat));
       // Audio-only content needs a text alternative (WCAG 1.2.1).
       if (b.narration && !plain(b.narration.transcript ?? "")) add("warning", "narration-transcript", "This block's narration has no transcript. Add one so learners who can't hear it can read it.", bat);
       if (b.style?.backgroundImage && (b.style.overlayOpacity ?? 0.86) < 0.7)

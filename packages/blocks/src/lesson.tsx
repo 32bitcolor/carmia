@@ -1,4 +1,5 @@
 import type { Block, BlockOf, BlockType } from "@carmia/schema";
+import { gateBlocks } from "@carmia/schema/completion";
 import { motion, useMotionTokens } from "@carmia/motion";
 import { ArrowDown, Lock } from "lucide-react";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
@@ -97,9 +98,6 @@ export function BlockRenderer({ block }: { block: Block }) {
   );
 }
 
-/** Blocks whose completion can gate a Continue block. */
-const COMPLETABLE = new Set<BlockType>(["knowledge-check", "accordion", "tabs", "flashcards", "labeled-graphic", "sorting", "scenario", "code-block", "canvas"]);
-
 interface Segment {
   blocks: Block[];
   gate?: BlockOf<"continue">;
@@ -125,7 +123,7 @@ const needsCorrect = (gate: BlockOf<"continue">, previous?: Block) => !!gate.con
  * The Continue button. The player's gate and the editor's canvas both draw it
  * with this (one renderer); in the editor it's inert (`onContinue` absent).
  */
-export function ContinueButton({ gate, locked = false, correct = false, onContinue }: { gate: BlockOf<"continue">; locked?: boolean; correct?: boolean; onContinue?: () => void }) {
+export function ContinueButton({ gate, locked = false, correct = false, left = 0, onContinue }: { gate: BlockOf<"continue">; locked?: boolean; correct?: boolean; /** Of everything above, how many are still to do. */ left?: number; onContinue?: () => void }) {
   const t = useT();
   return (
     <>
@@ -141,19 +139,21 @@ export function ContinueButton({ gate, locked = false, correct = false, onContin
       </button>
       {locked && (
         <p id={`hint-${gate.id}`} className="cf-continue__hint">
-          {gate.content.hint || t(correct ? "continueGateCorrect" : "continueGate")}
+          {gate.content.hint || (correct ? t("continueGateCorrect") : left ? t("continueGateAll", { n: left }) : t("continueGate"))}
         </p>
       )}
     </>
   );
 }
 
-function ContinueGate({ gate, previous, onContinue }: { gate: BlockOf<"continue">; previous?: Block; onContinue: () => void }) {
-  const { completed } = useRuntime();
+function ContinueGate({ gate, blocks, onContinue }: { gate: BlockOf<"continue">; /** The whole lesson. */ blocks: Block[]; onContinue: () => void }) {
+  const { completed, banks } = useRuntime();
   const { tokens, reduced } = useMotionTokens();
   // Must answer correctly: the check only marks itself complete when it's right (see MustPassContext).
-  const correct = needsCorrect(gate, previous);
-  const needs = !!((gate.content.requireCompletion || correct) && previous && (COMPLETABLE.has(previous.type) || (previous.type === "process" && previous.variant === "slides")) && !completed.has(previous.id));
+  const previous = blocks[blocks.indexOf(gate) - 1];
+  const left = gateBlocks(blocks, blocks.indexOf(gate), banks).filter((b) => !completed.has(b.id));
+  // The question above is what's left: say so. Otherwise say how many activities are.
+  const correct = needsCorrect(gate, previous) && left.length === 1 && left[0] === previous;
   return (
     <motion.div
       className="cf-continue"
@@ -163,7 +163,7 @@ function ContinueGate({ gate, previous, onContinue }: { gate: BlockOf<"continue"
       exit={{ opacity: 0, scaleX: 0.2 }}
       transition={{ duration: tokens.durationBase, ease: tokens.ease }}
     >
-      <ContinueButton gate={gate} locked={needs} correct={correct} onContinue={onContinue} />
+      <ContinueButton gate={gate} locked={left.length > 0} correct={correct} left={gate.content.requireAll ? left.length : 0} onContinue={onContinue} />
     </motion.div>
   );
 }
@@ -243,7 +243,7 @@ export function LessonBlocks({ blocks, lessonId, onFullyRevealed, onEnd, stepped
           {seg.gate && i === unlocked && i < segments.length - 1 && (
             <ContinueGate
               gate={seg.gate}
-              previous={seg.blocks.at(-1)}
+              blocks={blocks}
               onContinue={() => {
                 setUnlocked(i + 1);
                 // The lesson's last block: Continue takes the learner to the next lesson.

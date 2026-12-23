@@ -1,7 +1,7 @@
 "use client";
 
 import type { BlockOf } from "@carmia/schema";
-import { AutoAt, ImagePicker, ItemList, More, newId, plain, RichInput, Section, Switch, TextInput, useField, usePanel } from "../kit";
+import { AutoAt, HeadingLevelSelect, ImagePicker, ItemList, ItemVideo, More, newId, plain, RichInput, Section, Switch, TextInput, useField, usePanel } from "../kit";
 
 type Step = BlockOf<"process">["content"]["items"][number];
 
@@ -31,6 +31,7 @@ function Content() {
               <TextInput label="Title" value={s.title} onChange={(v) => ops.set([...path, "title"], v ?? "")} />
               <RichInput label="Description" value={s.body} onChange={(v) => ops.set([...path, "body"], v ?? "")} />
               <ImagePicker label="Picture" path={[...path, "media"]} optional />
+              <ItemVideo at={["items", i]} />
               <More label="Narration">
                 <AutoAt at={["items", i, "narration"]} label="Audio" />
               </More>
@@ -40,6 +41,7 @@ function Content() {
       </Section>
       <Section>
         <Switch label="Zoom pictures to full screen" hint="Learners can open a step's picture full size." on={zoom !== false} onChange={setZoom} />
+        <HeadingLevelSelect usual="Heading 3" />
       </Section>
     </>
   );

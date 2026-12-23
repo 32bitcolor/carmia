@@ -40,7 +40,7 @@ export const DESIGN_GUIDANCE = `# Designing a great Carmia course
 ## Structure
 - 3–6 lessons, each with one clear outcome; 8–15 blocks per lesson.
 - Open each lesson with context (an image hero or a heading-paragraph text block), teach in short chunks, then practice.
-- Use a Continue block to pace long lessons (optionally requireCompletion after an interaction, or requireCorrect after a knowledge check so learners must get it right before moving on).
+- Use a Continue block to pace long lessons (optionally requireCompletion after an interaction, requireAll for every activity above it, or requireCorrect after a knowledge check so learners must get it right before moving on).
 
 ## Choosing blocks
 - text: explanation. Keep each block under ~120 words; prefer several short blocks with other blocks between them.

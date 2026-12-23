@@ -67,6 +67,7 @@ export const CORE_LABELS = {
   chooseLanguage: "Choose your language",
   languageProgressDiffers: "Some lessons you finished aren't in this language.",
   continueGate: "Complete the activity above to continue.",
+  continueGateAll: "{n, plural, one {Complete # more activity above to continue.} other {Complete # more activities above to continue.}}",
   continueGateCorrect: "Answer the question above correctly to continue.",
   notes: "Notes",
   backToText: "Back to the text",

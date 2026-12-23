@@ -1,6 +1,6 @@
 import "@carmia/schema/labels/print";
 import type { LabelKey } from "@carmia/schema/labels";
-import { canvasReadingOrder, type Block, type BlockOf, type BlockType, type Lesson } from "@carmia/schema";
+import { canvasReadingOrder, type Block, type BlockOf, type InlineVideo, type BlockType, type Lesson } from "@carmia/schema";
 import type { ComponentType, ReactNode } from "react";
 import { Frame, Rich, useT, type BlockProps, Said } from "./core.tsx";
 import { GalleryBlock } from "./more-blocks.tsx";
@@ -11,19 +11,35 @@ import { GalleryBlock } from "./more-blocks.tsx";
  * because paper can't be clicked. Static blocks print as they are.
  */
 
-const H = ({ children }: { children: ReactNode }) => <h3 className="cf-print__h">{children}</h3>;
+const H = ({ children, level: L = "h3" }: { children: ReactNode; level?: "h2" | "h3" | "h4" | "h5" }) => <L className="cf-print__h">{children}</L>;
 const plain = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
-function Items({ block, items }: { block: Block; items: { id: string; title: string; body: string }[] }) {
+/** A video inside an item, on paper: what it is, where it is online, and its words. */
+function ItemVideo({ video }: { video?: InlineVideo }) {
+  const t = useT();
+  if (!video?.src) return null;
+  return (
+    <>
+      <p className="cf-print__note">
+        {t("video")}: <Said text={video.title || t("printUntitled")} />
+        {video.source === "embed" ? <span className="cf-print__url"> ({video.src})</span> : ` ${t("printOnline")}`}
+      </p>
+      {video.transcript && <Rich html={video.transcript} className="cf-prose" />}
+    </>
+  );
+}
+
+function Items({ block, items, level }: { block: Block; level?: "h2" | "h3" | "h4" | "h5"; items: { id: string; title: string; body: string; video?: InlineVideo }[] }) {
   return (
     <Frame block={block}>
       <div className="cf-print__items">
         {items.map((it, i) => (
           <section key={it.id} className="cf-print__item">
-            <H>
+            <H level={level}>
               {i + 1}. <Said text={it.title} />
             </H>
             <Rich html={it.body} className="cf-prose" />
+            <ItemVideo video={it.video} />
           </section>
         ))}
       </div>
@@ -31,7 +47,7 @@ function Items({ block, items }: { block: Block; items: { id: string; title: str
   );
 }
 
-const Accordion = ({ block }: BlockProps<BlockOf<"accordion">>) => <Items block={block} items={block.content.items} />;
+const Accordion = ({ block }: BlockProps<BlockOf<"accordion">>) => <Items block={block} items={block.content.items} level={block.content.headingLevel} />;
 const Tabs = ({ block }: BlockProps<BlockOf<"tabs">>) => <Items block={block} items={block.content.items} />;
 
 function Flashcards({ block }: BlockProps<BlockOf<"flashcards">>) {
@@ -152,6 +168,7 @@ function Hotspots({ block }: BlockProps<BlockOf<"labeled-graphic">>) {
         {markers.map((m) => (
           <li key={m.id}>
             <strong><Said text={m.title} /></strong> <Rich html={m.body} as="span" />
+            <ItemVideo video={m.video} />
           </li>
         ))}
       </ol>
@@ -187,7 +204,7 @@ function Scenario({ block }: BlockProps<BlockOf<"scenario">>) {
   const OPS = { gte: "≥", gt: ">", lte: "≤", lt: "<", eq: "=" } as const;
   return (
     <Frame block={block}>
-      {(title || block.content.intro?.heading) && <H><Said text={block.content.intro?.heading || title} /></H>}
+      {(title || block.content.intro?.heading) && <H level={block.content.headingLevel}><Said text={block.content.intro?.heading || title} /></H>}
       {block.content.intro?.body && <Rich html={block.content.intro.body} />}
       {variables.length > 0 && <p className="cf-print__note">{t("printTracks")} <Said text={variables.map((v) => t("printStartsAt", { name: v.name, n: v.initial })).join(", ")} /></p>}
       <ol className="cf-print__scenes">

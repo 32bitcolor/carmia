@@ -5,7 +5,7 @@ import { useAnimate } from "motion/react";
 import { CircleCheck, CircleX, MessageSquareText, RotateCcw } from "lucide-react";
 import { useContext, useRef, useState } from "react";
 import { Frame, LessonIdContext, MustPassContext, Rich, useRuntime, useT, type BlockProps } from "./core.tsx";
-import { ConfidencePicker, promptHint, QuestionInput, QuestionMedia, type Confidence, useFeedbackInView } from "./question-ui.tsx";
+import { ConfidencePicker, promptHint, QuestionInput, QuestionMedia, type Confidence, useAnswerColors, useFeedbackInView } from "./question-ui.tsx";
 import { choiceList, numericRange, correctAnswer, describeAnswer, feedbackFor, itemIds, gradeQuestion, initialAnswer, isAnswered, isScored, questionText, type Answer, type QuestionData } from "./questions.ts";
 
 type KC = BlockOf<"knowledge-check">;
@@ -20,7 +20,7 @@ export function KnowledgeCheckBlock({ block }: BlockProps<KC>) {
   return (
     <Frame block={block}>
       {q ? (
-        <Check key={q.id ?? block.id} q={q} id={q.id ?? block.id} blockId={block.id} allowRetry={block.content.allowRetry} />
+        <Check key={q.id ?? block.id} q={q} id={q.id ?? block.id} blockId={block.id} settings={block.content} />
       ) : (
         <div className="cf-kc" data-surface="raised">
           <p className="cf-kc__eyebrow">{t("knowledgeCheck")}</p>
@@ -31,7 +31,7 @@ export function KnowledgeCheckBlock({ block }: BlockProps<KC>) {
   );
 }
 
-function Check({ q, id, blockId, allowRetry: authorRetry }: { q: QuestionData; id: string; blockId: string; allowRetry: boolean }) {
+function Check({ q, id, blockId, settings }: { q: QuestionData; id: string; blockId: string; settings: Pick<KC["content"], "allowRetry" | "retries" | "answerReveal" | "colors"> }) {
   const { tokens, reduced } = useMotionTokens();
   const { markComplete, track } = useRuntime();
   const t = useT();
@@ -39,13 +39,16 @@ function Check({ q, id, blockId, allowRetry: authorRetry }: { q: QuestionData; i
   // A Continue gate below needs this answered correctly: a wrong answer doesn't complete it, and
   // the learner can always try again (otherwise they'd be stuck), without being shown the answer.
   const mustPass = useContext(MustPassContext).has(blockId);
-  const allowRetry = authorRetry || mustPass;
   const [attempt, setAttempt] = useState(0);
+  /** Tries left after this one; null without a limit. */
+  const triesLeft = mustPass ? null : !settings.allowRetry ? 0 : settings.retries ? Math.max(0, settings.retries - attempt) : null;
+  const allowRetry = triesLeft !== 0;
   const seed = `${id}:${attempt}`;
   const [answer, setAnswer] = useState<Answer>(() => initialAnswer(q, seed));
   const [result, setResult] = useState<null | boolean>(null);
   const [confidence, setConfidence] = useState<Confidence>();
   const [scope, animate] = useAnimate<HTMLDivElement>();
+  const colors = useAnswerColors(settings.colors, scope, ".cf-kc");
   const started = useRef(Date.now());
   const submitted = result !== null;
   const actions = useRef<HTMLDivElement>(null);
@@ -77,13 +80,15 @@ function Check({ q, id, blockId, allowRetry: authorRetry }: { q: QuestionData; i
   const feedback = submitted ? feedbackFor(q, answer, !!result) : [];
   const verdict = !scored ? t("thanksResponse") : result ? t("thatsRight") : confidence === 3 ? t("notQuiteSure") : t("notQuite");
 
+  // Unless the author says what to show: the right answer, once they have it or have no tries left.
+  const show = settings.answerReveal ?? (result || !allowRetry ? "all" : "none");
   return (
-    <div ref={scope} className="cf-kc" data-surface="raised" data-result={submitted ? (!scored ? "neutral" : result ? "correct" : "incorrect") : undefined}>
+    <div ref={scope} className="cf-kc" data-surface="raised" data-answer-colors={colors ? "" : undefined} style={colors ?? undefined} data-result={submitted ? (!scored ? "neutral" : result ? "correct" : "incorrect") : undefined}>
       <p className="cf-kc__eyebrow">{promptHint(q, t)}</p>
       <Rich html={q.question} className="cf-kc__question" field={["content", "question"]} />
       {q.image && q.kind !== "hotspot" && <img className="cf-kc__image" src={q.image.src} alt={q.image.alt} />}
       <QuestionMedia q={q} />
-      <QuestionInput q={q} answer={answer} onAnswer={setAnswer} submitted={submitted} reveal={submitted && (result || !allowRetry)} seed={seed} shuffleChoices={false} />
+      <QuestionInput q={q} answer={answer} onAnswer={setAnswer} submitted={submitted} reveal={submitted && show !== "none"} selectedOnly={show === "selected"} seed={seed} shuffleChoices={false} />
       {askConfidence && <ConfidencePicker value={confidence} onChange={setConfidence} disabled={submitted} />}
 
       <AnimatePresence initial={false}>
@@ -124,6 +129,7 @@ function Check({ q, id, blockId, allowRetry: authorRetry }: { q: QuestionData; i
             </button>
           )
         )}
+        {submitted && !result && scored && triesLeft !== null && settings.allowRetry && <span className="cf-kc__tries">{t("attemptsLeft", { n: triesLeft })}</span>}
       </div>
     </div>
   );

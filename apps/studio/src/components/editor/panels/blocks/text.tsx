@@ -3,7 +3,7 @@
 import { AlertTriangle, CheckCircle2, Info, Lightbulb, Sparkles } from "lucide-react";
 import type { IconName } from "@carmia/schema";
 import { ColorInput, IconPicker, LinkEditor, SHAPES, useAt } from "../extras";
-import { AutoAt, ImagePicker, ItemList, More, newId, plain, RichInput, Section, Seg, Switch, TextInput, useField, usePanel } from "../kit";
+import { AutoAt, HeadingLevelSelect, ImagePicker, ItemList, ItemVideo, More, newId, plain, RichInput, Section, Seg, Select, Switch, TextInput, useField, usePanel } from "../kit";
 
 /* Text: heading, body, columns. Everything is also editable on the canvas; the panel shows what the layout uses. */
 export function TextPanel() {
@@ -184,6 +184,7 @@ export function ContinueBlockPanel() {
   const [shape, setShape] = useField<string | undefined>("shape");
   const [full, setFull] = useField<boolean>("fullWidth");
   const [req, setReq] = useField<boolean>("requireCompletion");
+  const [all, setAll] = useField<boolean>("requireAll");
   const [correct, setCorrect] = useField<boolean>("requireCorrect");
   const [hint, setHint] = useField<string | undefined>("hint");
   return (
@@ -192,9 +193,16 @@ export function ContinueBlockPanel() {
         <TextInput label="Button label" value={label} onChange={(x) => setLabel(x ?? "Continue")} placeholder="Continue" />
       </Section>
       <Section title="Before learners can continue">
-        <Switch label="Finish the block above" hint="Every tab opened, every card flipped, the video watched…" on={req || correct} disabled={correct} onChange={setReq} />
+        <Select
+          label="They finish"
+          value={all ? "all" : req || correct ? "above" : undefined}
+          empty="Nothing: the button always works"
+          options={[{ id: "above", label: "The block above" }, { id: "all", label: "Every activity above" }]}
+          onChange={(v) => (setAll(v === "all"), setReq(!!v), !v && correct && setCorrect(false))}
+          hint="Opening every tab, flipping every card, answering a question, playing an uploaded video or audio to the end. YouTube, Vimeo and web embeds can't say when they're finished, so they're skipped."
+        />
         <Switch label="Answer the question above correctly" hint="For a knowledge check directly above. Learners can try until they get it." on={correct} onChange={setCorrect} />
-        {(req || correct) && <TextInput label="Message while locked" value={hint ?? ""} onChange={(x) => setHint(x?.trim() ? x : undefined)} placeholder={correct ? "Answer the question above correctly to continue." : "Complete the activity above to continue."} />}
+        {(all || req || correct) && <TextInput label="Message while locked" value={hint ?? ""} onChange={(x) => setHint(x?.trim() ? x : undefined)} placeholder={all ? "Complete 3 more activities above to continue." : correct ? "Answer the question above correctly to continue." : "Complete the activity above to continue."} />}
       </Section>
       <Section title="Look">
         <Seg label="Corners" value={(shape ?? "theme") as "theme"} onChange={(s) => setShape(s === "theme" ? undefined : s)} options={SHAPES} />
@@ -217,6 +225,7 @@ function PanelItems({ noun }: { noun: string }) {
             <TextInput label="Title" value={x.title} onChange={(t) => ops.set([...path, "title"], t ?? "")} />
             <RichInput label="Text" value={x.body} onChange={(h) => ops.set([...path, "body"], h ?? "")} />
             <ImagePicker label="Picture" path={[...path, "media"]} optional />
+            <ItemVideo at={["items", i]} />
             <NarrationMore at={["items", i, "narration"]} />
           </>
         )}
@@ -244,6 +253,7 @@ export function AccordionPanel() {
       <PanelItems noun="section" />
       <Section>
         <Switch label="Several open at once" hint="Off: opening one section closes the others." on={!!multi} onChange={setMulti} />
+        <HeadingLevelSelect usual="Heading 3" />
         <Switch label="Zoom pictures to full screen" on={zoom !== false} onChange={setZoom} />
       </Section>
     </>

@@ -4,7 +4,7 @@ import { isScoredKind, type QuestionKind } from "@carmia/schema";
 import { ArrowDownUp, Check, CheckSquare, CircleDot, Crosshair, Hash, Link2, MessageSquareText, SlidersHorizontal, TextCursorInput } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Path } from "../../SchemaForm";
-import { StringList, useAt } from "../extras";
+import { ColorInput, StringList, useAt } from "../extras";
 import { AutoAt, ImagePicker, ItemList, More, newId, NumberInput, plain, RichInput, Section, Seg, Select, Switch, TextInput, useField, usePanel } from "../kit";
 
 const KINDS: { id: QuestionKind; label: string; icon: ReactNode }[] = [
@@ -225,6 +225,8 @@ const ANSWER_TITLE: Record<QuestionKind, string> = {
 export function KnowledgeCheckPanel() {
   const { banks } = usePanel();
   const [retry, setRetry] = useField<boolean>("allowRetry");
+  const [retries, setRetries] = useField<number | undefined>("retries");
+  const [reveal, setReveal] = useField<"all" | "selected" | "none" | undefined>("answerReveal");
   const [bank, setBank] = useField<string | undefined>("bankId");
   return (
     <>
@@ -235,7 +237,23 @@ export function KnowledgeCheckPanel() {
       )}
       {!bank && <QuestionEditor at={[]} />}
       <Section>
-        <Switch label="Let learners try again" on={retry !== false} onChange={setRetry} />
+        <Select
+          label="Tries after the first"
+          value={retry === false ? "0" : retries ? String(retries) : undefined}
+          empty="No limit"
+          options={[{ id: "0", label: "None" }, ...Array.from({ length: 10 }, (_, i) => ({ id: String(i + 1), label: String(i + 1) }))]}
+          onChange={(v) => (setRetry(v !== "0"), setRetries(v && v !== "0" ? Number(v) : undefined))}
+          hint={retry === false || retries ? "If a Continue below needs the right answer, learners can keep trying until they get it." : undefined}
+        />
+        <Select
+          label="After they answer, show"
+          value={reveal}
+          empty="The right answer, once they have it or run out of tries"
+          options={[{ id: "all", label: "The right answer, straight away" }, { id: "selected", label: "Only whether they were right" }, { id: "none", label: "No answers" }]}
+          onChange={setReveal}
+        />
+        <ColorInput label="Correct answer color" path={["content", "colors", "correct"]} placeholder="Theme color" />
+        <ColorInput label="Incorrect answer color" path={["content", "colors", "incorrect"]} placeholder="Theme color" />
       </Section>
     </>
   );

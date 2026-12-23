@@ -315,7 +315,14 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
   return (
     <Frame block={block}>
       <figure className="cf-chart__figure" ref={ref} data-kind={kind}>
-        {(title || editing) && <Txt as="figcaption" className="cf-chart__title" value={title} field={["content", "title"]} placeholder="Chart title" />}
+        {(title || editing) &&
+          (block.content.headingLevel ? (
+            <figcaption>
+              <Txt as={block.content.headingLevel} className="cf-chart__title" value={title} field={["content", "title"]} placeholder="Chart title" />
+            </figcaption>
+          ) : (
+            <Txt as="figcaption" className="cf-chart__title" value={title} field={["content", "title"]} placeholder="Chart title" />
+          ))}
         <div role="img" aria-label={desc}>
           {chart}
         </div>

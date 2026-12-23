@@ -25,6 +25,24 @@ export function useNoSkip(ref: RefObject<HTMLMediaElement | null>, enabled: bool
   }, [ref, enabled]);
 }
 
+/**
+ * Tells a Continue below that this was played to the end. One that can't play counts too: a broken file mustn't
+ * lock the lesson.
+ */
+export function useFinish(ref: RefObject<HTMLMediaElement | null>, done: () => void, enabled: boolean) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!enabled || !el) return;
+    // A failed <source> says so on itself, and that doesn't bubble.
+    el.addEventListener("ended", done);
+    el.addEventListener("error", done, true);
+    return () => {
+      el.removeEventListener("ended", done);
+      el.removeEventListener("error", done, true);
+    };
+  }); // done is new each time; adding and removing listeners is cheap
+}
+
 const KEY = "cf-media-pos:";
 
 /**

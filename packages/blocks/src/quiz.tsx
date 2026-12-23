@@ -5,7 +5,7 @@ import { animate, useAnimate } from "motion/react";
 import { ArrowRight, CircleCheck, CircleX, Clock, ListChecks, MessageSquareText, RotateCcw, Trophy } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Rich, useLocale, useRuntime, useT } from "./core.tsx";
-import { ConfidencePicker, promptHint, QuestionInput, QuestionMedia, useFeedbackInView, type Confidence } from "./question-ui.tsx";
+import { ConfidencePicker, promptHint, QuestionInput, QuestionMedia, useAnswerColors, useFeedbackInView, type Confidence } from "./question-ui.tsx";
 import { choiceList, numericRange, correctAnswer, describeAnswer, feedbackFor, itemIds, gradeQuestion, initialAnswer, isAnswered, isScored, questionText, shuffled, type Answer } from "./questions.ts";
 
 /** One finished attempt (what the player stores and reports to the LMS). */
@@ -76,27 +76,7 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
   const [ranOut, setRanOut] = useState(false);
   // Rise's quiz answer colors, solved for contrast against the question card (text needs 4.5:1).
   const root = useRef<HTMLElement>(null);
-  const [answerColors, setAnswerColors] = useState<Record<string, string> | null>(null);
-  const wantCorrect = quiz.colors?.correct;
-  const wantIncorrect = quiz.colors?.incorrect;
-  useEffect(() => {
-    if (!wantCorrect && !wantIncorrect) return void setAnswerColors(null);
-    let live = true;
-    void import("@carmia/design").then(({ solve }) => {
-      const card = root.current?.querySelector(".cf-quiz__card") ?? root.current;
-      if (!live || !card) return;
-      const css = getComputedStyle(card);
-      const bg = css.getPropertyValue("--cf-bg").trim() || "#ffffff";
-      // Both are always set (the theme's own color for the one not chosen), so the CSS needs no fallback.
-      setAnswerColors({
-        "--cf-quiz-correct": wantCorrect ? solve(wantCorrect, bg, 4.5).hex : css.getPropertyValue("--cf-success").trim(),
-        "--cf-quiz-incorrect": wantIncorrect ? solve(wantIncorrect, bg, 4.5).hex : css.getPropertyValue("--cf-danger").trim(),
-      });
-    });
-    return () => {
-      live = false;
-    };
-  }, [wantCorrect, wantIncorrect, stage.at]);
+  const answerColors = useAnswerColors(quiz.colors, root, ".cf-quiz__card", stage.at);
   // Learners can hide the timer (Rise's "Hide" on the time chip); it stays hidden for the attempt.
   const [timerHidden, setTimerHidden] = useState(false);
   const shownAt = useRef(Date.now());

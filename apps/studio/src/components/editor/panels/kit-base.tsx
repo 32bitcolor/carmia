@@ -240,6 +240,21 @@ export function Auto({ field, label }: { field: string; label?: string }) {
   return <SchemaForm schema={schema} value={block.content} path={["content"]} ops={ops} lessons={lessons} banks={banks} blockType={block.type} scenario={scenarioRefs(block)} />;
 }
 
+/** The heading level of a block's titles, for the page's outline (they look the same). */
+export function HeadingLevelSelect({ usual }: { usual: string }) {
+  const [level, setLevel] = useField<"h2" | "h3" | "h4" | "h5" | undefined>("headingLevel");
+  return <Select label="Heading level" value={level} empty={`Usual (${usual})`} options={(["h2", "h3", "h4", "h5"] as const).map((h) => ({ id: h, label: `Heading ${h[1]}` }))} onChange={setLevel} hint="For screen readers and the page's outline. Titles look the same." />;
+}
+
+/** A video in one item of a block: an upload with captions, or a YouTube or Vimeo link. */
+export function ItemVideo({ at }: { at: Path }) {
+  return (
+    <More label="Video">
+      <AutoAt at={[...at, "video"]} />
+    </More>
+  );
+}
+
 /** A scenario block's scenes, cast and variables, for the schema form's pickers (undefined for other blocks). */
 function scenarioRefs(block: Block) {
   if (block.type !== "scenario") return undefined;

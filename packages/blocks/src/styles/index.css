@@ -2484,8 +2484,8 @@ html[data-cf-stepped] :is(.cf-lesson-header, .cf-step, .cf-lesson-footer, .cf-co
 .cf-stepnav__dot:focus-visible, .cf-stepnav__arrow:focus-visible { outline: 2px solid var(--cf-focus); outline-offset: 2px; }
 @media (max-width: 640px) { .cf-stepnav { inset-inline-end: 6px; } }
 
-/* Quiz answer colors (Rise's "Correct / Incorrect answer color"), already contrast-solved by QuizView. */
-.cf-quiz[data-answer-colors] .cf-quiz__card {
+/* Quiz answer colors (Rise's "Correct / Incorrect answer color"), already contrast-solved where they're set. */
+.cf-quiz[data-answer-colors] .cf-quiz__card, .cf-kc[data-answer-colors] {
   --cf-success: var(--cf-quiz-correct);
   --cf-danger: var(--cf-quiz-incorrect);
 }
@@ -2495,6 +2495,8 @@ html[data-cf-stepped] :is(.cf-lesson-header, .cf-step, .cf-lesson-footer, .cf-co
 .cf-quiz__timer-toggle { font: inherit; font-size: 0.85em; color: var(--cf-fg-muted); background: none; border: 0; border-left: 1px solid var(--cf-border); padding: 0 0 0 0.6em; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35em; }
 .cf-quiz__timer[data-hidden] .cf-quiz__timer-toggle { border-left: 0; padding-left: 0; }
 .cf-quiz__timer-toggle:hover { color: var(--cf-fg); text-decoration: underline; }
+.cf-kc__tries { color: var(--cf-fg-muted); font-size: var(--cf-step-label); }
+.cf-hotspots .cf-kc__video, .cf-process__body .cf-kc__video, .cf-slides__card .cf-kc__video { margin-bottom: 0; }
 .cf-kc__video { margin: 0.75em 0 1em; }
 
 /* ------------------------------------------------- author colors and shapes */

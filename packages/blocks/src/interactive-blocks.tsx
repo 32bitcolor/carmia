@@ -3,12 +3,12 @@ import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@carmia/mo
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps, NarrationSlot, Said } from "./core.tsx";
-import { ZoomImg } from "./media-blocks.tsx";
+import { VideoSlot, ZoomImg } from "./media-blocks.tsx";
 
 /* --------------------------------------------------------------- accordion */
 
 export function AccordionBlock({ block }: BlockProps<BlockOf<"accordion">>) {
-  const { heading, items, allowMultiple } = block.content;
+  const { heading, items, allowMultiple, headingLevel: H = "h3" } = block.content;
   const { tokens, reduced } = useMotionTokens();
   const { markComplete } = useRuntime();
   const editing = useEditing();
@@ -39,7 +39,7 @@ export function AccordionBlock({ block }: BlockProps<BlockOf<"accordion">>) {
           const pid = `${uid}-${it.id}`;
           return (
             <RevealItem key={it.id} className="cf-acc__row" data-open={isOpen || undefined} data-surface={block.variant === "cards" ? "raised" : undefined}>
-              <h3 className="cf-acc__heading">
+              <H className="cf-acc__heading">
                 {editing ? (
                   // Editor: a plain row (buttons can't host editable text); panels are always open.
                   <div className="cf-acc__trigger" data-editing>
@@ -53,7 +53,7 @@ export function AccordionBlock({ block }: BlockProps<BlockOf<"accordion">>) {
                     </motion.span>
                   </button>
                 )}
-              </h3>
+              </H>
               <AnimatePresence initial={false}>
                 {isOpen && (
                   <motion.div
@@ -66,6 +66,7 @@ export function AccordionBlock({ block }: BlockProps<BlockOf<"accordion">>) {
                   >
                     <div className="cf-acc__content">
                       {it.media && <ZoomImg media={it.media} className="cf-acc__media" zoom={block.content.zoom} id={it.id} />}
+                      <VideoSlot video={it.video} />
                       {it.narration?.position === "top" && <NarrationSlot narration={it.narration} label={it.title} />}
                       <Rich html={it.body} className="cf-prose" field={["content", "items", idx, "body"]} />
                       {it.narration?.position !== "top" && <NarrationSlot narration={it.narration} label={it.title} />}
@@ -188,6 +189,7 @@ export function TabsBlock({ block }: BlockProps<BlockOf<"tabs">>) {
                 <Rich html={item.body} className="cf-prose" field={["content", "items", active, "body"]} />
                 {item.narration?.position !== "top" && <NarrationSlot key={item.id} narration={item.narration} label={item.title} />}
               </div>
+              <VideoSlot video={item.video} />
             </motion.div>
           </AnimatePresence>
         </div>
@@ -201,7 +203,7 @@ export function TabsBlock({ block }: BlockProps<BlockOf<"tabs">>) {
 /** Rise's process: one step at a time in a card; done once the learner reaches the last one. */
 function ProcessSlides({ block }: BlockProps<BlockOf<"process">>) {
   const t = useT();
-  const { heading, items, zoom } = block.content;
+  const { heading, items, zoom, headingLevel: H = "h3" } = block.content;
   const { markComplete } = useRuntime();
   const editing = useEditing();
   const { tokens, reduced } = useMotionTokens();
@@ -235,11 +237,12 @@ function ProcessSlides({ block }: BlockProps<BlockOf<"process">>) {
             exit={reduced ? { opacity: 0 } : { opacity: 0, x: -dir * 24 }}
             transition={{ duration: tokens.durationBase, ease: tokens.ease }}
           >
-            <Txt as="h3" className="cf-slides__title" value={s.title} field={["content", "items", n, "title"]} />
+            <Txt as={H} className="cf-slides__title" value={s.title} field={["content", "items", n, "title"]} />
             {s.narration?.position === "top" && <NarrationSlot narration={s.narration} label={s.title} />}
             <Rich html={s.body} className="cf-prose" field={["content", "items", n, "body"]} />
             {s.narration?.position !== "top" && <NarrationSlot narration={s.narration} label={s.title} />}
             {s.media && <ZoomImg media={s.media} className="cf-process__media" zoom={zoom} id={s.id} />}
+            <VideoSlot video={s.video} />
           </motion.div>
         </AnimatePresence>
         <button className="cf-iconbtn cf-slides__next" data-primary={n < items.length - 1 || undefined} onClick={() => go(n + 1)} disabled={n === items.length - 1} aria-label={t("nextStep")}>
@@ -259,7 +262,7 @@ export function ProcessBlock({ block }: BlockProps<BlockOf<"process">>) {
 }
 
 function ProcessList({ block }: BlockProps<BlockOf<"process">>) {
-  const { heading, items } = block.content;
+  const { heading, items, headingLevel: H = "h3" } = block.content;
   const timeline = block.variant === "timeline";
   const editing = useEditing();
   return (
@@ -275,11 +278,12 @@ function ProcessList({ block }: BlockProps<BlockOf<"process">>) {
               {(s.date || (timeline && editing)) && (
                 <Txt as="p" className="cf-process__date" value={s.date} field={["content", "items", i, "date"]} placeholder="Date" />
               )}
-              <Txt as="h3" className="cf-process__title" value={s.title} field={["content", "items", i, "title"]} />
+              <Txt as={H} className="cf-process__title" value={s.title} field={["content", "items", i, "title"]} />
               {s.narration?.position === "top" && <NarrationSlot narration={s.narration} label={s.title} />}
               <Rich html={s.body} className="cf-prose" field={["content", "items", i, "body"]} />
               {s.narration?.position !== "top" && <NarrationSlot narration={s.narration} label={s.title} />}
               {s.media && <ZoomImg media={s.media} className="cf-process__media" zoom={block.content.zoom} id={s.id} />}
+              <VideoSlot video={s.video} />
             </div>
           </RevealItem>
         ))}

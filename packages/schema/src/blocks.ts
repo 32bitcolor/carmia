@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { BlockStyle, HexColor, IconName, Id, Media, Narration, PlainText, RichText } from "./primitives.ts";
-import { checkQuestion, questionFields } from "./questions.ts";
+import { AnswerColors, AnswerReveal, checkQuestion, InlineVideo, questionFields } from "./questions.ts";
 
 /** Corner shape of a button (Rise's button corner radius): the theme's, square, slightly rounded, or a pill. */
 const ButtonShape = z.enum(["theme", "square", "rounded", "pill"]).describe("Corner shape (default: the theme's)");
@@ -42,6 +42,12 @@ function block<T extends string, const V extends readonly [string, ...string[]],
 }
 
 const ItemId = { id: Id };
+
+/** The level of a block's item titles (or its title), for the page's outline. The size stays the same. */
+const HeadingLevel = {
+  headingLevel: z.enum(["h2", "h3", "h4", "h5"]).optional().meta({ title: "Heading level", enumLabels: { h2: "Heading 2", h3: "Heading 3", h4: "Heading 4", h5: "Heading 5" } }).describe("Heading level of the titles, for screen readers and the page's outline (looks don't change). Leave out for the usual one"),
+};
+const ItemVideo = { video: InlineVideo.optional().meta({ title: "Video", collapsed: true }).describe("A video in this item: an upload (add captions) or a YouTube/Vimeo link") };
 
 export const TextBlock = block(
   "text",
@@ -146,7 +152,11 @@ export const ContinueBlock = block(
     requireCompletion: z
       .boolean()
       .default(false)
-      .describe("Learner must complete the interactive block directly above before continuing"),
+      .describe("Learner must complete the block directly above before continuing: anything interactive, or an uploaded video or audio played to the end"),
+    requireAll: z
+      .boolean()
+      .default(false)
+      .describe("Learner must complete every such block above in the lesson, not only the one directly above. Also turns on Require completion"),
     requireCorrect: z
       .boolean()
       .default(false)
@@ -158,12 +168,12 @@ export const ContinueBlock = block(
 
 /** Audio narration on one item of a multi-item block (Rise lets each panel, step or marker have its own). */
 const ItemNarration = { narration: Narration.optional().describe("Audio narration for this item") };
-const Panel = z.object({ ...ItemId, title: PlainText, body: RichText, media: Media.optional(), ...ItemNarration });
+const Panel = z.object({ ...ItemId, title: PlainText, body: RichText, media: Media.optional(), ...ItemVideo, ...ItemNarration });
 
 export const AccordionBlock = block(
   "accordion",
   ["default", "cards"],
-  z.object({ heading: PlainText.optional(), items: z.array(Panel).min(1), allowMultiple: z.boolean().default(false), zoom: z.boolean().default(true).describe("Learners can click an item's image to see it full screen (Rise's zoom on click)") }),
+  z.object({ heading: PlainText.optional(), items: z.array(Panel).min(1), allowMultiple: z.boolean().default(false), ...HeadingLevel, zoom: z.boolean().default(true).describe("Learners can click an item's image to see it full screen (Rise's zoom on click)") }),
   "Expandable sections that let learners open one topic at a time",
 );
 
@@ -220,10 +230,12 @@ export const ProcessBlock = block(
           title: PlainText,
           body: RichText,
           media: Media.optional(),
+          ...ItemVideo,
           ...ItemNarration,
         }),
       )
       .min(2),
+    ...HeadingLevel,
     zoom: z.boolean().default(true).describe("Learners can click an item's image to see it full screen (Rise's zoom on click)"),
   }),
   "An ordered sequence: numbered steps, a vertical timeline, or slides (one step at a time, like Rise's process)",
@@ -319,6 +331,9 @@ export const KnowledgeCheckBlock = block(
     .object({
       ...questionFields,
       allowRetry: z.boolean().default(true),
+      retries: z.number().int().min(1).max(10).optional().describe("With allowRetry: how many times learners may try again (leave out for no limit)"),
+      answerReveal: AnswerReveal.optional().describe("What learners see after submitting: all (the right answers are marked), selected (only whether their own choices were right) or none. Leave out to show the right answer once they've got it or have no tries left"),
+      colors: AnswerColors.optional().describe("Colors for correct and incorrect answers (contrast is solved; icons still say which is which)"),
       bankId: z.string().optional().describe("Instead of the question above, show a random question from this question bank"),
     })
     .superRefine((c, ctx) => (c.bankId ? undefined : checkQuestion(c, ctx))),
@@ -436,12 +451,14 @@ export const LabeledGraphicBlock = block(
           body: RichText.default(""),
           icon: MarkerIcon.optional().describe("What the marker shows (default: its number, or a dot for the 'dots' variant)"),
           media: Media.optional().describe("An image shown in the marker's popover"),
+          ...ItemVideo,
           ...ItemNarration,
         }),
       )
       .max(20)
       .default([])
       .describe("Hotspots on the image (x, y from 0 to 1)"),
+    ...HeadingLevel,
     markerColor: HexColor.optional().describe("Marker color (default: the theme's). The icon color is chosen for contrast"),
     zoom: z.boolean().default(true).describe("Learners can click a marker's image to see it full screen (Rise's zoom on click)"),
   }),
@@ -472,6 +489,7 @@ export const ScenarioBlock = block(
   ["default", "chat"],
   z.object({
     title: PlainText.optional(),
+    ...HeadingLevel,
     intro: z
       .object({
         heading: PlainText.optional(),
@@ -568,6 +586,7 @@ export const ChartBlock = block(
   ["bar", "column", "line", "donut", "pie"],
   z.object({
     title: PlainText.optional(),
+    ...HeadingLevel,
     labels: z.array(PlainText).min(1).max(24).describe("Category labels (x axis / slices)"),
     series: z
       .array(z.object({ ...ItemId, name: PlainText, values: z.array(z.number()).max(24).describe("One value per label"), color: HexColor.optional().describe("This series' color (default: the theme's series colors)") }))

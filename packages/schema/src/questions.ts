@@ -18,18 +18,25 @@ export const isScoredKind = (k: QuestionKind) => !UNSCORED_KINDS.includes(k);
  * lessons and question banks. One flat object (fields unused by a kind stay
  * empty), so switching kind is lossless and forms stay simple.
  */
+/** A video inside something else (a question, an accordion item, a step…): an upload or a YouTube/Vimeo link. */
+export const InlineVideo = z.object({
+  source: z.enum(["file", "embed"]).default("embed").describe("'file' for an uploaded video, 'embed' for YouTube or Vimeo"),
+  src: z.string().default("").describe("Uploaded video path, or a YouTube/Vimeo URL"),
+  title: PlainText.default("").describe("Describes the video for screen readers"),
+  captions: z.array(z.object({ id: Id, src: z.string().default(""), label: PlainText.default("English"), lang: z.string().default("en") })).default([]).describe("WebVTT caption files (uploaded videos)"),
+  transcript: RichText.optional(),
+});
+export type InlineVideo = z.infer<typeof InlineVideo>;
+
+/** What learners see of the answers once they've submitted (Rise's "Reveal answers"). */
+export const AnswerReveal = z.enum(["all", "selected", "none"]);
+export const AnswerColors = z.object({ correct: HexColor.optional().meta({ title: "Correct answer color" }), incorrect: HexColor.optional().meta({ title: "Incorrect answer color" }) });
+
 export const questionFields = {
   kind: QuestionKind.default("single"),
   question: RichText,
   image: Media.optional().describe("Optional image shown with the question"),
-  video: z
-    .object({
-      source: z.enum(["file", "embed"]).default("embed").describe("'file' for an uploaded video, 'embed' for YouTube or Vimeo"),
-      src: z.string().default("").describe("Uploaded video path, or a YouTube/Vimeo URL"),
-      title: PlainText.default("").describe("Describes the video for screen readers"),
-      captions: z.array(z.object({ id: Id, src: z.string().default(""), label: PlainText.default("English"), lang: z.string().default("en") })).default([]).describe("WebVTT caption files (uploaded videos)"),
-      transcript: RichText.optional(),
-    })
+  video: InlineVideo
     .optional()
     .meta({ title: "Video", collapsed: true })
     .describe("Optional video shown with the question (like Rise's question media: an upload or a web embed)"),
@@ -156,13 +163,10 @@ export const QuizSettings = z
     countInLessons: z.boolean().default(true).meta({ title: "Include in lesson count" }).describe("Include in lesson count: the quiz is numbered with the lessons (\"Lesson 3 of 5\") and counts towards progress"),
     continueStyle: z.enum(["next-lesson", "button"]).default("next-lesson").meta({ title: "Continue button style", enumLabels: { "next-lesson": "Standard next lesson", button: "Continue button" } }).describe("After the quiz: the standard next-lesson bar, or a Continue button"),
     timerDisplay: z.enum(["remaining", "elapsed", "elapsed-total", "hidden"]).default("remaining").meta({ title: "Timer display", enumLabels: { remaining: "Remaining", elapsed: "Elapsed", "elapsed-total": "Elapsed / total", hidden: "Hide timer" } }).describe("With a time limit: show time remaining, time elapsed, elapsed / total, or hide the timer (learners can also hide it)"),
-    answerReveal: z
-      .enum(["all", "selected", "none"])
-      .default("all")
+    answerReveal: AnswerReveal.default("all")
       .meta({ title: "Reveal answers", enumLabels: { all: "Reveal all answers", selected: "Show selected", none: "Hide all answers" } })
       .describe("After each question is submitted (when feedback is shown per question): reveal all answers (mark the right ones), show only whether the learner's own choices were right, or hide answers"),
-    colors: z
-      .object({ correct: HexColor.optional().meta({ title: "Correct answer color" }), incorrect: HexColor.optional().meta({ title: "Incorrect answer color" }) })
+    colors: AnswerColors
       .default({})
       .meta({ title: "Answer colors" })
       .describe("Colors for correct and incorrect answer marks (contrast-checked; the theme's are used when empty)"),

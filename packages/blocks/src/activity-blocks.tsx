@@ -6,7 +6,7 @@ import { ArrowRight, Check, ChevronLeft, ChevronRight, CircleCheck, CircleQuesti
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Frame, Rich, Txt, useBlockSetter, useEditing, useLocale, useRuntime, useT, type BlockProps, NarrationSlot, Said } from "./core.tsx";
 import { shuffled } from "./questions.ts";
-import { ZoomImg } from "./media-blocks.tsx";
+import { VideoSlot, ZoomImg } from "./media-blocks.tsx";
 import { applyEffects, emotionImage, initialValues, interpolate, isDecision, isEnding, routeFrom, startScene, type Values } from "@carmia/schema/scenario";
 
 /* -------------------------------------------------------- labeled graphic */
@@ -164,10 +164,11 @@ export function LabeledGraphicBlock({ block }: BlockProps<BlockOf<"labeled-graph
                 <button className="cf-iconbtn cf-hotspot__close" aria-label={t("close")} onClick={() => (buttons.current.get(active.id)?.focus(), setOpen(null))}>
                   <X size="1em" />
                 </button>
-                <Txt as="p" className="cf-hotspot__title" value={active.title} field={["content", "markers", markers.indexOf(active), "title"]} placeholder="Label" />
+                <Txt as={block.content.headingLevel ?? "p"} className="cf-hotspot__title" value={active.title} field={["content", "markers", markers.indexOf(active), "title"]} placeholder="Label" />
                 {active.narration?.position === "top" && <NarrationSlot key={active.id} narration={active.narration} label={active.title} />}
                 <Rich html={active.body} className="cf-prose" field={["content", "markers", markers.indexOf(active), "body"]} placeholder="Describe this point" />
                 {active.media && <ZoomImg media={active.media} className="cf-hotspot__media" zoom={block.content.zoom} id={active.id} />}
+                <VideoSlot key={`${active.id}-v`} video={active.video} />
                 {active.narration?.position !== "top" && <NarrationSlot key={active.id} narration={active.narration} label={active.title} />}
                 {markers.length > 1 && (
                   <div className="cf-hotspot__nav">
@@ -441,7 +442,7 @@ export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
             <div className="cf-scenario__intro" data-surface="raised">
               {c.intro.image && <img className="cf-scenario__intro-img" src={c.intro.image.src} alt={c.intro.image.decorative ? "" : c.intro.image.alt} />}
               <div className="cf-scenario__intro-text">
-                {(c.intro.heading || title) && <h3 className="cf-scenario__intro-title">{c.intro.heading || title}</h3>}
+                {(c.intro.heading || title) && <Txt as={c.headingLevel ?? "h3"} className="cf-scenario__intro-title" value={c.intro.heading || title} />}
                 {c.intro.body && <Rich html={c.intro.body} className="cf-prose" />}
                 <button
                   className="cf-btn"
@@ -458,7 +459,7 @@ export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
         ) : (
         <div className="cf-scenario__inner" data-chat={chat ? "" : undefined}>
           <div className="cf-scenario__top">
-            {(title || editing) && <Txt as="p" className="cf-scenario__title" value={title} field={["content", "title"]} placeholder="Scenario title" />}
+            {(title || editing) && <Txt as={c.headingLevel ?? "p"} className="cf-scenario__title" value={title} field={["content", "title"]} placeholder="Scenario title" />}
             {shown.length > 0 && (
               <dl className="cf-scenario__vars" aria-label={t("yourProgress")}>
                 {shown.map((v) => (

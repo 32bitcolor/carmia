@@ -4,7 +4,7 @@ import { MARKER_ICONS } from "@carmia/schema";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { ColorInput, FileInput, useAt } from "../extras";
-import { Auto, AutoAt, Field, ImagePicker, inputCls, ItemList, More, newId, plain, RichInput, Section, Seg, Select, Slider, Switch, TextArea, TextInput, useField, usePanel } from "../kit";
+import { Auto, AutoAt, Field, HeadingLevelSelect, ImagePicker, inputCls, ItemList, ItemVideo, More, newId, plain, RichInput, Section, Seg, Select, Slider, Switch, TextArea, TextInput, useField, usePanel } from "../kit";
 import { CaptionTracks } from "./media";
 import { QuestionEditor } from "./questions";
 import { escapeHtml } from "@/lib/escape";
@@ -73,6 +73,7 @@ export function LabeledGraphicPanel() {
               <RichInput label="Text" value={m.body} onChange={(h) => ops.set([...path, "body"], h ?? "")} />
               <ImagePicker label="Picture in the popup" path={[...path, "media"]} optional />
               <Select label="Marker shows" value={m.icon} empty={block.variant === "dots" ? "A dot" : "Its number"} options={MARKER_ICONS.filter((x) => x !== "number" && x !== "dot").map((x) => ({ id: x, label: MARKER_LABEL[x] ?? x }))} onChange={(v) => ops.set([...path, "icon"], v)} />
+              <ItemVideo at={["markers", i]} />
               <More label="Narration">
                 <AutoAt at={["markers", i, "narration"]} label="Audio" />
               </More>
@@ -83,6 +84,7 @@ export function LabeledGraphicPanel() {
       <Section title="Look">
         <ColorInput label="Marker color" path={["content", "markerColor"]} placeholder="Theme color" />
         <Switch label="Zoom popup pictures to full screen" on={zoom !== false} onChange={setZoom} />
+        <HeadingLevelSelect usual="plain text" />
       </Section>
     </>
   );
@@ -114,6 +116,7 @@ export function ChartPanel() {
     <>
       <Section>
         <TextInput label="Title" value={title} onChange={setTitle} placeholder="Optional" />
+        <HeadingLevelSelect usual="plain text" />
       </Section>
       <Section title="Data">
         <div className="overflow-x-auto rounded-lg border border-line">
@@ -391,6 +394,7 @@ export function ScenarioPanel() {
     <>
       <Section>
         <TextInput label="Title" value={title} onChange={setTitle} placeholder="Optional" />
+        <HeadingLevelSelect usual="plain text" />
         <Select label="First scene" value={start} empty="The first scene in the list" options={c.scenes.map((s, i) => ({ id: s.id, label: `${i + 1}. ${s.label?.trim() || `Scene ${i + 1}`}` }))} onChange={setStart} />
         <p className="text-[12px] text-ink-3">
           {c.scenes.length} scenes · {c.characters.length} characters · {c.variables.length} variables. Build the branches in the scenario map.

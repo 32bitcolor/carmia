@@ -48,6 +48,17 @@ describe("questions and quizzes", () => {
     expect(found("<p>The angle π, déjà vu, naïve, Σ and Ω.</p>")).toEqual([]);
     expect(found("<p>Здравствуйте</p>", "ru")).toEqual([]);
   });
+  it("says when a Continue waits for nothing, and when an item's video has no name or words", () => {
+    const codes = (blocks: object[]) => validateCourse(Course.parse({ id: "c", title: "T", lessons: [{ id: "l1", title: "L", blocks }] })).issues.map((i) => i.code).filter((c) => /^(continue-waits|item-video)/.test(c)).sort();
+    const gate = (content: object) => ({ id: "g", type: "continue", content });
+    const end = { id: "z", type: "text", content: { body: "<p>End</p>" } };
+    const acc = (video?: object) => ({ id: "a", type: "accordion", content: { items: [{ id: "1", title: "One", body: "<p>x</p>", ...(video && { video }) }] } });
+    expect(codes([{ id: "v", type: "video", content: { source: "embed", src: "https://youtu.be/x", title: "V" } }, gate({ requireCompletion: true }), end])).toEqual(["continue-waits"]);
+    expect(codes([acc(), gate({ requireAll: true }), end])).toEqual([]);
+    expect(codes([gate({ requireAll: true }), end])).toEqual(["continue-waits"]);
+    expect(codes([acc({ source: "file", src: "/v.mp4" })])).toEqual(["item-video-captions", "item-video-title"]);
+    expect(codes([acc({ source: "embed", src: "https://youtu.be/x", title: "How it works" })])).toEqual([]);
+  });
   it("does the same for titles, which use the course's list of phrases", () => {
     const codes = (over: object) => validateCourse(Course.parse({ id: "c", title: "Say 你好", lessons: [{ id: "l1", title: "L", blocks: [{ id: "t", type: "image", content: { image: { src: "/x.jpg", alt: "你好" } } }] }], ...over })).issues.filter((i) => i.code.startsWith("phrase")).map((i) => `${i.code} ${i.message.slice(0, 6)}`);
     expect(codes({})).toEqual(["phrase-language “你好” i"]);

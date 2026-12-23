@@ -1,4 +1,4 @@
-import type { BlockOf, Media } from "@carmia/schema";
+import type { BlockOf, InlineVideo, Media } from "@carmia/schema";
 import { RevealItem, motion, useCountUp, useMotionTokens } from "@carmia/motion";
 import { useScroll, useTransform } from "motion/react";
 import { lazy, Suspense, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -20,6 +20,17 @@ export function Img({ media, className, eager }: { media: Media; className?: str
       decoding="async"
       style={{ objectPosition: `${media.focal.x * 100}% ${media.focal.y * 100}%` }}
     />
+  );
+}
+
+const QuestionVideo = lazy(() => import("./more-blocks.tsx").then((m) => ({ default: m.QuestionVideo })));
+/** A video inside a question or an item: nothing until it has an address. */
+export function VideoSlot({ video }: { video?: Partial<InlineVideo> }) {
+  if (!video?.src) return null;
+  return (
+    <Suspense fallback={<div className="cf-video__frame" aria-hidden />}>
+      <QuestionVideo video={{ source: video.source ?? "embed", src: video.src, title: video.title ?? "", captions: video.captions ?? [], transcript: video.transcript }} />
+    </Suspense>
   );
 }
 

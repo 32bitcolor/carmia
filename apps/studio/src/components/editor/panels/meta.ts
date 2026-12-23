@@ -36,7 +36,7 @@ export const PANEL_META: Partial<Record<BlockType, PanelMeta>> = {
       { id: "timeline", label: "Timeline", hint: "Dated events down the page" },
       { id: "slides", label: "Slides", hint: "One step at a time" },
     ],
-    covers: ["heading", "items", "zoom"],
+    covers: ["heading", "items", "headingLevel", "zoom"],
   },
   text: {
     layouts: [
@@ -105,14 +105,14 @@ export const PANEL_META: Partial<Record<BlockType, PanelMeta>> = {
     covers: ["number", "label", "color"],
   },
   continue: {
-    covers: ["label", "color", "shape", "fullWidth", "requireCompletion", "requireCorrect", "hint"],
+    covers: ["label", "color", "shape", "fullWidth", "requireCompletion", "requireAll", "requireCorrect", "hint"],
   },
   accordion: {
     layouts: [
       { id: "default", label: "Rows", hint: "Stacked rows that open" },
       { id: "cards", label: "Cards", hint: "Each row a raised card" },
     ],
-    covers: ["heading", "items", "allowMultiple", "zoom"],
+    covers: ["heading", "items", "allowMultiple", "headingLevel", "zoom"],
   },
   tabs: {
     layouts: [
@@ -153,7 +153,7 @@ export const PANEL_META: Partial<Record<BlockType, PanelMeta>> = {
     covers: ["source", "src", "title", "poster", "captions", "caption", "transcript", "preventSkip"],
   },
   "knowledge-check": {
-    covers: ["kind", "question", "image", "video", "narration", "choices", "answers", "caseSensitive", "pairs", "sequence", "regions", "numeric", "scale", "sampleAnswer", "minWords", "confidence", "feedbackMode", "feedback", "allowRetry", "bankId"],
+    covers: ["kind", "question", "image", "video", "narration", "choices", "answers", "caseSensitive", "pairs", "sequence", "regions", "numeric", "scale", "sampleAnswer", "minWords", "confidence", "feedbackMode", "feedback", "allowRetry", "retries", "answerReveal", "colors", "bankId"],
   },
   table: {
     layouts: [
@@ -195,7 +195,7 @@ export const PANEL_META: Partial<Record<BlockType, PanelMeta>> = {
       { id: "numbered", label: "Numbers", hint: "Numbered markers" },
       { id: "dots", label: "Dots", hint: "Pulsing dots" },
     ],
-    covers: ["image", "markers", "markerColor", "zoom"],
+    covers: ["image", "markers", "markerColor", "headingLevel", "zoom"],
   },
   sorting: {
     covers: ["instructions", "categories", "items", "feedback"],
@@ -205,7 +205,7 @@ export const PANEL_META: Partial<Record<BlockType, PanelMeta>> = {
       { id: "default", label: "Scene", hint: "Character, dialogue and choices" },
       { id: "chat", label: "Chat", hint: "A conversation in chat bubbles" },
     ],
-    covers: ["title", "intro", "start", "variables", "characters", "scenes"],
+    covers: ["title", "headingLevel", "intro", "start", "variables", "characters", "scenes"],
   },
   chart: {
     layouts: [
@@ -215,7 +215,7 @@ export const PANEL_META: Partial<Record<BlockType, PanelMeta>> = {
       { id: "donut", label: "Donut", hint: "Shares of a whole, with the total" },
       { id: "pie", label: "Pie", hint: "Shares of a whole" },
     ],
-    covers: ["title", "labels", "series", "colors", "unit", "curve", "source"],
+    covers: ["title", "headingLevel", "labels", "series", "colors", "unit", "curve", "source"],
   },
   "code-block": {
     covers: ["title", "html", "css", "js", "height"],

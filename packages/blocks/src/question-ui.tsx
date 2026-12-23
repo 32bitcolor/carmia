@@ -2,9 +2,10 @@ import "@carmia/schema/labels/questions";
 import { AnimatePresence, motion, useMotionTokens } from "@carmia/motion";
 import { ArrowDown, ArrowUp, Check, GripVertical, X } from "lucide-react";
 import { Reorder, useDragControls } from "motion/react";
-import { Suspense, lazy, useEffect, useId, useMemo, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useId, useMemo, useState, type CSSProperties, type RefObject } from "react";
 import type { LabelKey, T } from "@carmia/schema/labels";
 import { NarrationSlot, Rich, useT, Said } from "./core.tsx";
+import { VideoSlot } from "./media-blocks.tsx";
 import { numericOf, scaleOf, shuffled, wordCount, type Answer, type QuestionData } from "./questions.ts";
 
 /**
@@ -18,6 +19,34 @@ export function useFeedbackInView(open: boolean, actions: RefObject<HTMLElement 
     const t = setTimeout(() => actions.current?.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" }), reduced ? 0 : tokens.durationBase * 1000 + 40);
     return () => clearTimeout(t);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/**
+ * The author's colors for right and wrong answers, solved for contrast against the card they're on (text needs
+ * 4.5:1). Null without any. `at` changes when the card does.
+ */
+export function useAnswerColors(colors: { correct?: string; incorrect?: string } | undefined, root: RefObject<HTMLElement | null>, card: string, at?: unknown) {
+  const [solved, setSolved] = useState<Record<string, string> | null>(null);
+  const { correct, incorrect } = colors ?? {};
+  useEffect(() => {
+    if (!correct && !incorrect) return void setSolved(null);
+    let live = true;
+    void import("@carmia/design").then(({ solve }) => {
+      const el = root.current?.querySelector(card) ?? root.current;
+      if (!live || !el) return;
+      const css = getComputedStyle(el);
+      const bg = css.getPropertyValue("--cf-bg").trim() || "#ffffff";
+      // Both are always set (the theme's own color for the one not chosen), so the CSS needs no fallback.
+      setSolved({
+        "--cf-quiz-correct": correct ? solve(correct, bg, 4.5).hex : css.getPropertyValue("--cf-success").trim(),
+        "--cf-quiz-incorrect": incorrect ? solve(incorrect, bg, 4.5).hex : css.getPropertyValue("--cf-danger").trim(),
+      });
+    });
+    return () => {
+      live = false;
+    };
+  }, [correct, incorrect, at]); // eslint-disable-line react-hooks/exhaustive-deps
+  return solved;
 }
 
 interface QuestionInputProps {
@@ -35,18 +64,12 @@ interface QuestionInputProps {
   shuffleChoices?: boolean;
 }
 
-const QuestionVideo = lazy(() => import("./more-blocks.tsx").then((m) => ({ default: m.QuestionVideo })));
-
 /** A question's media beyond its image: a video and audio narration (Rise's question media and audio). */
 export function QuestionMedia({ q }: { q: QuestionData }) {
   const t = useT();
   return (
     <>
-      {q.video && (q.video.src ?? "") !== "" && (
-        <Suspense fallback={<div className="cf-video__frame" aria-hidden />}>
-          <QuestionVideo video={{ source: q.video.source ?? "embed", src: q.video.src ?? "", title: q.video.title ?? "", captions: q.video.captions ?? [], transcript: q.video.transcript }} />
-        </Suspense>
-      )}
+      <VideoSlot video={q.video} />
       {q.narration?.src && <NarrationSlot narration={q.narration} label={t("questionAudio")} />}
     </>
   );

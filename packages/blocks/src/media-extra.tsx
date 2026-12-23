@@ -4,7 +4,7 @@ import { motion, useMotionTokens } from "@carmia/motion";
 import { Check, Copy, Download, FileArchive, FileSpreadsheet, FileText, FileType, Gauge, Globe, Pause, Play, Presentation } from "lucide-react";
 import { useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Frame, LessonIdContext, Rich, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
-import { useNoSkip } from "./media-guard.ts";
+import { useFinish, useNoSkip } from "./media-guard.ts";
 
 /* ------------------------------------------------------------------ audio */
 
@@ -26,9 +26,11 @@ export function AudioBlock({ block }: BlockProps<BlockOf<"audio">>) {
   const t = useT();
   const { src, title, caption, transcript } = block.content;
   const editing = useEditing();
+  const { markComplete } = useRuntime();
   const audio = useRef<HTMLAudioElement>(null);
   const furthest = useRef(0);
   useNoSkip(audio, block.content.preventSkip && !editing);
+  useFinish(audio, () => markComplete(block.id), !editing && !!src);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
   const [dur, setDur] = useState(0);
