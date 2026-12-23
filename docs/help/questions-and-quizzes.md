@@ -36,6 +36,7 @@ Switch a question's type with the buttons at the top of the question; its text i
 | Include in lesson count | On: the quiz is numbered with the lessons ("Lesson 3 of 5") and counts towards progress. Off: it sits outside the numbering. |
 | Continue button style | After the quiz, the standard next-lesson card, or a Continue button on the results. |
 | Timer (minutes) | A time limit; unanswered questions count as wrong when time runs out. |
+| Learners can have more time | On a timed quiz, learners can open **Need more time?** before they start and choose time and a half, double, or no limit. When time is nearly up, a warning offers a few more minutes, as often as they need. On by default, because some people need longer to read or answer. Turn it off only when the limit is part of what the quiz measures, such as a certification exam. |
 | Timer display | Remaining, Elapsed, Elapsed / total, or hidden. Learners can also hide the timer with its Hide button. |
 | Show feedback | After each question, or only on the results. |
 | Reveal answers | After each question: reveal all answers (mark the right ones), show selected (only whether the learner's own picks were right), or hide all answers. |

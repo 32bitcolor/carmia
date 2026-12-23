@@ -24,7 +24,7 @@ export function registerQuizTools({ user, tool, live, assertCourse }: ToolContex
     "update_quiz",
     {
       title: "Update quiz",
-      description: "Change a quiz lesson: settings (passingScore, attempts, shuffleQuestions, shuffleAnswers, timeLimit, feedback, reveal, retryMissedOnly, requirePass, draws), replace all questions, or append questions.",
+      description: "Change a quiz lesson: settings (passingScore, attempts, shuffleQuestions, shuffleAnswers, timeLimit, moreTime (learners can choose extra time or none, and add minutes; on by default: turn off only when the limit is essential), feedback, reveal, retryMissedOnly, requirePass, draws), replace all questions, or append questions.",
       inputSchema: {
         course_id: z.string(),
         lesson_id: z.string(),

@@ -169,6 +169,11 @@ export const QuizSettings = z
     shuffleQuestions: z.boolean().default(false),
     shuffleAnswers: z.boolean().default(true),
     timeLimit: z.number().int().min(0).max(240).default(0).meta({ title: "Timer (minutes)" }).describe("Minutes (0 = no limit)"),
+    moreTime: z
+      .boolean()
+      .default(true)
+      .meta({ title: "Learners can have more time" })
+      .describe("With a timer, learners can choose extra time or no limit before they start, and add minutes near the end. Turn off only if the limit is part of what's being tested"),
     feedback: z.enum(["each", "end"]).default("each").meta({ title: "Show feedback", enumLabels: { each: "After each question", end: "Only on the results" } }).describe("Show feedback after each question, or only on the results screen"),
     reveal: z.enum(["always", "after-pass", "never"]).default("always").meta({ title: "Answer review after the quiz", enumLabels: { always: "Always", "after-pass": "After passing", never: "Never" } }).describe("When the review shows correct answers"),
     retryMissedOnly: z.boolean().default(true).describe("A retry asks only the questions answered wrongly"),

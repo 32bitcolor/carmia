@@ -1366,6 +1366,21 @@ a.cf-btn[aria-disabled] { opacity: 0.45; pointer-events: none; }
 .cf-quiz__progress-label { font-size: var(--cf-step-label); font-weight: 700; letter-spacing: 0.02em; color: var(--cf-fg-muted); }
 .cf-quiz__timer { display: inline-flex; align-items: center; gap: 0.35em; font-variant-numeric: tabular-nums; font-weight: 700; font-size: var(--cf-step-small); color: var(--cf-fg-muted); }
 .cf-quiz__timer[data-low] { color: var(--cf-danger); }
+/* Extra time: the choice before starting, and the warning as time runs low. */
+.cf-quiz__moretime { font-size: var(--cf-step-small); width: 100%; }
+.cf-quiz__moretime summary { cursor: pointer; width: fit-content; margin: 0 auto; padding: 0.4em 0.6em; border-radius: var(--cf-radius); color: var(--cf-fg-muted); font-weight: 600; }
+.cf-quiz__moretime summary:hover { color: var(--cf-fg); }
+.cf-quiz__moretime fieldset { border: 0; margin: 0.6em 0 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4em 1.2em; }
+.cf-quiz__moretime legend { padding: 0; margin: 0 auto 0.5em; text-align: center; color: var(--cf-fg-muted); }
+.cf-quiz__moretime label { display: inline-flex; align-items: center; gap: 0.5em; min-height: 2em; cursor: pointer; }
+.cf-quiz__moretime input { width: 1.15em; height: 1.15em; margin: 0; accent-color: var(--cf-fill); }
+.cf-quiz__card.cf-quiz__time { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8em 1.2em; padding: 0.9em 1.2em; margin-top: 1.2em; border: 1px solid var(--cf-danger); }
+/* Stays in view at the foot of the window while the question is taller than it, and never over what has the keyboard. */
+.cf-quiz__alert { position: sticky; bottom: 12px; z-index: 2; }
+.cf-quiz:has(.cf-quiz__time) :is(button, input, select, textarea, label) { scroll-margin-bottom: 9rem; }
+.cf-quiz__time p { margin: 0; display: inline-flex; align-items: center; gap: 0.5em; font-weight: 700; color: var(--cf-fg); }
+.cf-quiz__time svg { flex: none; color: var(--cf-danger); }
+.cf-quiz__ranout { margin: 0; font-weight: 700; color: var(--cf-fg); }
 .cf-quiz__bar { height: 6px; border-radius: 999px; background: color-mix(in oklab, var(--cf-fg) 9%, transparent); overflow: hidden; margin-bottom: 1.4em; }
 .cf-quiz__bar span { display: block; height: 100%; background: var(--cf-fill); transform-origin: left; border-radius: inherit; }
 .cf-quiz__card.cf-kc { box-shadow: var(--cf-shadow-2); }

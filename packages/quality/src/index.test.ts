@@ -41,6 +41,12 @@ describe("validateCourse", () => {
 
 describe("questions and quizzes", () => {
   const base = (extra: object) => Course.parse({ id: "c", title: "T", description: "<p>d</p>", lessons: [{ id: "l1", title: "L", blocks: [{ id: "t", type: "text", content: { heading: "H", body: "<p>x</p>" } }] }], ...extra });
+  it("points out a time limit learners can't extend, and only that", () => {
+    const codes = (quiz: object) => validateCourse(base({ lessons: [{ id: "q", title: "Exam", type: "quiz", quiz }] })).issues.map((i) => i.code);
+    expect(codes({ timeLimit: 20, moreTime: false })).toContain("quiz-strict-time");
+    expect(codes({ timeLimit: 20 })).not.toContain("quiz-strict-time");
+    expect(codes({ moreTime: false })).not.toContain("quiz-strict-time");
+  });
   it("checks answer keys for every question kind", () => {
     const c = base({});
     c.lessons[0]!.blocks.push(

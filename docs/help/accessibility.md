@@ -15,6 +15,7 @@ Carmia targets **WCAG 2.2 AA**, for the editor and for every course.
 - **Motion**: animations respect the learner's "reduce motion" setting, and courses have their own **Reduce motion** switch.
 - **Learner preferences**: dark mode and reduced motion are one click away in every course.
 - **Structure**: lessons have one main heading; skip links and landmarks are built in.
+- **Time limits.** On a timed quiz, learners can choose extra time or no limit, and add minutes when time is nearly up. Authors can turn this off for an exam (**Learners can have more time**, in the quiz settings).
 
 ## What authors need to do
 

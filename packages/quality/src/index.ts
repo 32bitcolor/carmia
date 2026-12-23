@@ -146,6 +146,8 @@ export function validateCourse(course: Course): Report {
         if (total === 0) add("error", "quiz-empty", `Quiz "${lesson.title}" has no questions.`, at);
         else if (total < 3) add("suggestion", "quiz-short", `Quiz "${lesson.title}" has only ${total} question${total === 1 ? "" : "s"}; a pass mark means little with so few.`, at);
         quiz.questions.forEach((q, i) => questionIssues(q, `Question ${i + 1} of quiz "${lesson.title}"`, (sev, code, msg) => add(sev, code, msg, { ...at, path: `quiz.questions.${i}` })));
+        if (quiz.timeLimit > 0 && quiz.moreTime === false)
+          add("suggestion", "quiz-strict-time", `Quiz "${lesson.title}" has a time limit learners can't extend. Some people need longer (WCAG 2.2.1): keep it only if the limit is part of what the quiz measures.`, at);
         if (quiz.attempts > 0 && quiz.requirePass && course.navigation.restricted && quiz.passingScore > 0)
           add("suggestion", "quiz-dead-end", `Quiz "${lesson.title}" requires a pass with limited attempts in a restricted course; learners who run out of attempts can't continue.`, at);
       }

@@ -3,7 +3,7 @@ import type { Lesson, Question, QuestionBank, QuizSettings } from "@carmia/schem
 import { AnimatePresence, motion, useMotionTokens } from "@carmia/motion";
 import { animate, useAnimate } from "motion/react";
 import { ArrowRight, CircleCheck, CircleX, Clock, ListChecks, MessageSquareText, RotateCcw, Trophy } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Rich, useLocale, useRuntime, useT } from "./core.tsx";
 import { ConfidencePicker, promptHint, QuestionInput, QuestionMedia, useFeedbackInView, type Confidence } from "./question-ui.tsx";
 import { choiceList, numericRange, correctAnswer, describeAnswer, feedbackFor, itemIds, gradeQuestion, initialAnswer, isAnswered, isScored, questionText, shuffled, type Answer } from "./questions.ts";
@@ -66,6 +66,14 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
   const [graded, setGraded] = useState<Record<string, boolean>>({});
   const [confidence, setConfidence] = useState<Record<string, Confidence>>({});
   const [deadline, setDeadline] = useState<number | null>(null);
+  // Extra time (WCAG 2.2.1): the minutes the learner chose before starting (0 = no limit), kept for later attempts.
+  const moreTime = quiz.timeLimit > 0 && quiz.moreTime !== false;
+  const [chosen, setChosen] = useState<number | null>(null);
+  const minutes = moreTime && chosen !== null ? chosen : quiz.timeLimit;
+  /** Minutes this attempt has altogether, with any added on the way. */
+  const [allowed, setAllowed] = useState(0);
+  const [added, setAdded] = useState(0);
+  const [ranOut, setRanOut] = useState(false);
   // Rise's quiz answer colors, solved for contrast against the question card (text needs 4.5:1).
   const root = useRef<HTMLElement>(null);
   const [answerColors, setAnswerColors] = useState<Record<string, string> | null>(null);
@@ -113,7 +121,11 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
     setAnswers(Object.fromEntries(toAsk.map((q) => [q.id, initialAnswer(q, `${seed}:${q.id}`)])));
     setGraded({});
     setConfidence({});
-    setDeadline(quiz.timeLimit ? Date.now() + quiz.timeLimit * 60_000 : null);
+    setNow(Date.now());
+    setDeadline(minutes ? Date.now() + minutes * 60_000 : null);
+    setAllowed(minutes);
+    setAdded(0);
+    setRanOut(false);
     setStage({ at: "question", index: 0 });
   };
 
@@ -169,11 +181,24 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
   useEffect(() => {
     if (deadline && now >= deadline && stage.at === "question" && !timedOut.current) {
       timedOut.current = true;
+      setRanOut(true);
       const g = { ...graded };
       for (const q of ask) if (!(q.id in g)) g[q.id] = isAnswered(q, answers[q.id]) ? grade(q) : false;
       finish(g);
     }
   }, [now]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Said once as time runs low, whether or not the timer is on show, with a way to go on.
+  const warnAt = Math.min(60, allowed * 30);
+  const nearlyUp = stage.at === "question" && deadline !== null && deadline - now <= warnAt * 1000 && deadline > now;
+  const extra = Math.max(1, Math.round(quiz.timeLimit / 4));
+  const addTime = () => {
+    setDeadline((d) => d && d + extra * 60_000);
+    setAllowed((m) => m + extra);
+    setAdded((n) => n + 1);
+    // The button goes away: carry on from the question.
+    heading.current?.focus({ preventScroll: true });
+  };
 
   // Questions arrive from the side the text reads towards.
   const sign = useLocale().dir === "rtl" ? -1 : 1;
@@ -202,7 +227,7 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
                 </li>
                 {quiz.timeLimit > 0 && (
                   <li>
-                    <Numbers text={t("timeLimit", { n: quiz.timeLimit })} />
+                    <Numbers text={minutes ? t("timeLimit", { n: minutes }) : t("noTimeLimit")} />
                   </li>
                 )}
                 <li>{quiz.attempts === 0 ? t("unlimitedAttempts") : t("attemptsAllowed", { n: quiz.attempts })}</li>
@@ -212,6 +237,7 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
                   </li>
                 )}
               </ul>
+              {moreTime && <TimeChoice limit={quiz.timeLimit} value={minutes} onChange={setChosen} />}
               <button className="cf-btn cf-btn--start" onClick={start} disabled={questionCount(quiz, banks) === 0}>
                 {t("startQuiz")} <ArrowRight size="1.1em" aria-hidden className="cf-btn__arrow" />
               </button>
@@ -232,7 +258,7 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
               showFeedback={quiz.feedback === "each"}
               shuffleChoices={quiz.shuffleAnswers}
               seed={`${seed}:${ask[stage.index]!.id}`}
-              timer={deadline ? { remaining: Math.max(0, deadline - now), total: quiz.timeLimit * 60_000, display: quiz.timerDisplay ?? "remaining", hidden: timerHidden } : null}
+              timer={deadline ? { remaining: Math.max(0, deadline - now), total: allowed * 60_000, display: quiz.timerDisplay ?? "remaining", hidden: timerHidden } : null}
               onToggleTimer={() => setTimerHidden((h) => !h)}
               answerReveal={quiz.answerReveal ?? "all"}
               heading={focusRef}
@@ -254,6 +280,7 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
               key={`results-${last.attempt}`}
               attempt={last}
               passingScore={quiz.passingScore}
+              ranOut={ranOut}
               best={best}
               heading={focusRef}
               motionProps={slide}
@@ -301,8 +328,47 @@ export function QuizView({ lesson, attempts, onAttempt, onContinue }: QuizViewPr
             </motion.div>
           )}
         </AnimatePresence>
+        {/* Always here, so a screen reader hears what's put into them. After the question: the warning mustn't push the answers away from under a click. */}
+        <div role="alert" className="cf-quiz__alert">
+          {nearlyUp && (
+            <div className="cf-quiz__card cf-quiz__time" data-surface="raised">
+              <p>
+                <Clock size="1.1em" aria-hidden /> {t("timeNearlyUp", { n: warnAt })}
+              </p>
+              {moreTime && (
+                <button type="button" className="cf-btn" onClick={addTime}>
+                  {t("addMinutes", { n: extra })}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+        <p role="status" className="cf-sr">
+          {stage.at === "question" && added > 0 && !nearlyUp && <span key={added}>{t("minutesAdded", { n: extra })}</span>}
+        </p>
       </div>
     </section>
+  );
+}
+
+/** Before a timed quiz: the author's limit, more, or none. Folded away, so it's there for who needs it. */
+function TimeChoice({ limit, value, onChange }: { limit: number; value: number; onChange: (minutes: number) => void }) {
+  const t = useT();
+  const name = useId();
+  const options = [...new Set([limit, Math.ceil(limit * 1.5), limit * 2]), 0];
+  return (
+    <details className="cf-quiz__moretime">
+      <summary>{t("needMoreTime")}</summary>
+      <fieldset>
+        <legend>{t("chooseTime")}</legend>
+        {options.map((n) => (
+          <label key={n}>
+            <input type="radio" name={name} checked={value === n} onChange={() => onChange(n)} />
+            <span>{n ? t("timeMinutes", { n }) : t("noTimeLimit")}</span>
+          </label>
+        ))}
+      </fieldset>
+    </details>
   );
 }
 
@@ -473,6 +539,8 @@ function ScoreRing({ score, passingScore, passed }: { score: number; passingScor
 function Results(p: {
   attempt: QuizAttempt;
   passingScore: number;
+  /** The time limit ended it. */
+  ranOut: boolean;
   best: number;
   heading: (el: HTMLHeadingElement | null) => void;
   motionProps: object;
@@ -501,6 +569,7 @@ function Results(p: {
           t("notThereYet")
         )}
       </h2>
+      {p.ranOut && <p className="cf-quiz__ranout">{t("timeRanOut")}</p>}
       <p className="cf-quiz__summary" role="status">
         {a.total === 0 ? (
           t("responsesSaved")

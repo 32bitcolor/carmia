@@ -168,12 +168,86 @@ test("quiz: Rise-style settings (continue button, show selected, by-choice and a
   await expect(page.locator(".cf-lesson-footer")).toBeHidden();
 });
 
-// Real time on purpose: Playwright's fake clock stalls Motion's exit animations.
-test("quiz: time limit ends the attempt", async ({ page }) => {
-  test.slow();
-  await open(page, "#/lesson/q1", (c) => (c.lessons[1].quiz.timeLimit = 1));
+// Playwright's fake clock stalls Motion's exit animations, so these only move the time of day on.
+const skippable = (page: Page) => page.addInitScript(() => {
+  const real = Date.now.bind(Date);
+  const w = window as unknown as { __skip: number };
+  w.__skip = 0;
+  Date.now = () => real() + w.__skip;
+});
+const skip = (page: Page, seconds: number) => page.evaluate((s) => void ((window as unknown as { __skip: number }).__skip += s * 1000), seconds);
+const timed = (minutes: number, more: Record<string, unknown> = {}) => (c: typeof fixture) => Object.assign(c.lessons[1].quiz, { timeLimit: minutes, ...more });
+
+test("quiz: a strict time limit warns, then ends the attempt and says so", async ({ page }) => {
+  await skippable(page);
+  await open(page, "#/lesson/q1", timed(5, { moreTime: false, timerDisplay: "hidden" }));
+  await expect(page.getByText("Need more time?")).toHaveCount(0);
   await page.getByRole("button", { name: "Start quiz" }).click();
-  await expect(page.locator(".cf-quiz__timer")).toContainText(/0:5\d|1:00/);
-  await expect(page.getByRole("heading", { name: "Not quite there yet" })).toBeVisible({ timeout: 70_000 });
+  await expect(page.getByRole("alert").filter({ hasText: "seconds" })).toHaveCount(0);
+  await skip(page, 4 * 60 + 5);
+  const alert = page.getByRole("alert").filter({ hasText: "Less than 60 seconds left." });
+  await expect(alert).toBeVisible();
+  await expect(alert.getByRole("button")).toHaveCount(0);
+  await skip(page, 60);
+  await expect(page.getByRole("heading", { name: "Not quite there yet" })).toBeVisible();
   await expect(page.locator(".cf-quiz__summary")).toContainText("0 of 4 correct");
+  await expect(page.getByText("Time ran out.")).toBeVisible();
+});
+
+test("quiz: learners can choose more time, or none, before they start", async ({ page }) => {
+  await skippable(page);
+  await open(page, "#/lesson/q1", timed(20));
+  await expect(page.locator(".cf-quiz__facts")).toContainText("20 minute time limit");
+  // By keyboard: open the choice, and move through it.
+  await page.getByText("Need more time?").focus();
+  await page.keyboard.press("Enter");
+  const choice = page.getByRole("group", { name: "Choose how long you'd like for this quiz" });
+  await expect(choice.getByRole("radio")).toHaveCount(4);
+  await expect(choice.getByRole("radio", { name: "20 minutes" })).toBeChecked();
+  await choice.getByRole("radio", { name: "20 minutes" }).focus();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await expect(choice.getByRole("radio", { name: "40 minutes" })).toBeChecked();
+  await expect(page.locator(".cf-quiz__facts")).toContainText("40 minute time limit");
+  await axe(page, "choosing more time");
+  await choice.getByRole("radio", { name: "No time limit" }).check();
+  await expect(page.locator(".cf-quiz__facts")).toContainText("No time limit");
+  await page.getByRole("button", { name: "Start quiz" }).click();
+  await expect(page.locator(".cf-quiz__progress-label").first()).toBeVisible();
+  await skip(page, 5 * 3600);
+  await page.waitForTimeout(1500);
+  await expect(page.locator(".cf-quiz__timer")).toHaveCount(0);
+  await expect(page.locator(".cf-quiz__progress-label").first()).toContainText("Question 1");
+});
+
+test("quiz: time can be added when it's nearly up, as often as needed", async ({ page }) => {
+  await skippable(page);
+  await open(page, "#/lesson/q1", timed(10, { timerDisplay: "elapsed-total" }));
+  await page.getByRole("button", { name: "Start quiz" }).click();
+  // It appears in view, without moving the question.
+  await page.setViewportSize({ width: 1000, height: 420 });
+  const question = page.locator(".cf-kc__question");
+  await question.scrollIntoViewIfNeeded();
+  const before = await question.boundingBox();
+  await skip(page, 9 * 60 + 10);
+  const alert = page.getByRole("alert").filter({ hasText: "Less than 60 seconds left." });
+  await expect(alert).toBeVisible();
+  await expect(alert).toBeInViewport({ ratio: 1 });
+  expect((await question.boundingBox())!.y).toBeCloseTo(before!.y, 0);
+  await axe(page, "time nearly up");
+  const add = alert.getByRole("button", { name: "Add 3 minutes" });
+  await add.focus();
+  await page.keyboard.press("Enter");
+  await expect(alert).toHaveCount(0);
+  await expect(page.locator(".cf-quiz__timer")).toContainText("/ 13:00");
+  await expect(page.getByRole("status").filter({ hasText: "3 minutes added." })).toHaveCount(1);
+  await expect(page.locator(".cf-kc__question")).toBeFocused();
+  // WCAG 2.2.1 asks for at least ten times.
+  for (let i = 0; i < 10; i++) {
+    await skip(page, 3 * 60);
+    await alert.getByRole("button", { name: "Add 3 minutes" }).click();
+    await expect(alert).toHaveCount(0);
+  }
+  await expect(page.locator(".cf-quiz__timer")).toContainText("/ 43:00");
+  await expect(page.locator(".cf-quiz__progress-label").first()).toContainText("Question 1");
 });
