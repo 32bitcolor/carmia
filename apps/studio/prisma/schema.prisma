@@ -1401,8 +1401,12 @@ model WebCaptureCollection {
   /// When the last scheduled run was started (or the schedule was turned on).
   serverScheduledAt   DateTime?
   serverRuns          ServerRecaptureRun[]
+  /// In the trash since then (restorable for 30 days). Queries leave these out unless they ask (lib/org-scope-map.ts).
+  deletedAt      DateTime?
+  deletedById    String?
 
   @@index([orgId])
+  @@index([deletedAt])
   @@index([appConnectionId])
 }
 
@@ -1470,8 +1474,12 @@ model WebCapture {
   createdAt    DateTime             @default(now())
   updatedAt    DateTime             @updatedAt
   versions     WebCaptureVersion[]
+  /// In the trash since then (restorable for 30 days). Queries leave these out unless they ask (lib/org-scope-map.ts).
+  deletedAt      DateTime?
+  deletedById    String?
 
   @@index([collectionId, position])
+  @@index([deletedAt])
   @@index([orgId])
 }
 

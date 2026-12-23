@@ -11,7 +11,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const c = await captureCaller(req);
   if (c instanceof Response) return c;
   return c.run(async () => {
-    const col = await prisma.webCaptureCollection.findUnique({ where: { id }, select: { id: true, name: true, appUrl: true, viewportWidth: true, viewportHeight: true, _count: { select: { captures: true } } } });
+    const col = await prisma.webCaptureCollection.findUnique({ where: { id }, select: { id: true, name: true, appUrl: true, viewportWidth: true, viewportHeight: true, _count: { select: { captures: { where: { deletedAt: null } } } } } });
     if (!col) return Response.json({ error: "That collection doesn't exist any more." }, { status: 404 });
     const want = new URL(req.url).searchParams.get("recapture");
     let recapture: { id: string; position: number; name: string; url: string; viewport: { width: number; height: number }; kind: string }[] | undefined;

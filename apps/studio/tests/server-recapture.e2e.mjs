@@ -492,7 +492,7 @@ try {
   await fetch(`${portal}/__version?set=1`).catch(() => {});
   if (collectionId) {
     await page.goto(`${base}/captures/${collectionId}`).catch(() => {});
-    await page.getByRole("button", { name: "Delete collection" }).click({ timeout: 5000 }).catch(() => console.log("  (couldn't delete the test collection)"));
+    await page.getByRole("button", { name: "Delete collection" }).click({ timeout: 5000 }).then(() => page.getByRole("dialog").getByRole("button", { name: "Delete collection" }).click({ timeout: 5000 })).catch(() => console.log("  (couldn't delete the test collection)"));
   }
   if (tokenName) {
     await page.goto(base + "/settings/connections").catch(() => {});

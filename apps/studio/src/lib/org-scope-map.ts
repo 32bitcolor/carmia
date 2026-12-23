@@ -74,6 +74,20 @@ export const ORG_SCOPE: Record<Prisma.ModelName, Scope> = {
   ServerRecaptureRun: "org",
 };
 
+/**
+ * Captures in the trash are left out of every query (and so of every change), wherever it's written, unless the query
+ * says something about `deletedAt` itself. A screen is also gone while its collection is.
+ */
+const TRASH: Partial<Record<Prisma.ModelName, Record<string, unknown>>> = {
+  WebCaptureCollection: { deletedAt: null },
+  WebCapture: { deletedAt: null, collection: { deletedAt: null } },
+  WebCaptureVersion: { capture: { deletedAt: null, collection: { deletedAt: null } } },
+};
+function withoutTrash(model: string, where: Record<string, unknown>): Record<string, unknown> {
+  const kept = TRASH[model as Prisma.ModelName];
+  return !kept || "deletedAt" in where ? where : { ...where, AND: [...toArray(where.AND), kept] };
+}
+
 const READS = new Set(["findUnique", "findUniqueOrThrow", "findFirst", "findFirstOrThrow", "findMany", "count", "aggregate", "groupBy"]);
 const WHERE_WRITES = new Set(["update", "updateMany", "updateManyAndReturn", "delete", "deleteMany"]);
 const CREATES = new Set(["create", "createMany", "createManyAndReturn"]);
@@ -107,7 +121,7 @@ export function scopeArgs(model: string, operation: string, args: Args | undefin
   if (scope === "global") return args;
   const a: Args = { ...(args ?? {}) };
   if (READS.has(operation) || WHERE_WRITES.has(operation)) {
-    a.where = scopeWhere(scope, a.where, orgId);
+    a.where = withoutTrash(model, scopeWhere(scope, a.where, orgId));
     // An update can't move a row to another organization.
     if (WHERE_WRITES.has(operation) && scope !== "members" && a.data && typeof a.data === "object") a.data = withoutOrg(scope, a.data as Record<string, unknown>);
     return a;

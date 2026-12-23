@@ -22,7 +22,7 @@ export default async function ConnectionPage({ params, searchParams }: { params:
   const sp = await searchParams;
   const c = await prisma.appConnection.findUnique({
     where: { id },
-    include: { createdBy: { select: { name: true } }, collections: { select: { id: true, name: true }, orderBy: { name: "asc" } } },
+    include: { createdBy: { select: { name: true } }, collections: { where: { deletedAt: null }, select: { id: true, name: true }, orderBy: { name: "asc" } } },
   });
   if (!c) notFound();
   const by = c.connectedById ? await prisma.user.findUnique({ where: { id: c.connectedById }, select: { name: true } }) : null;

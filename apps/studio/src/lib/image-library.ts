@@ -16,18 +16,19 @@ const DAY = 86_400_000;
 async function allItems(staleAfterDays: number): Promise<LibraryItem[]> {
   const now = Date.now();
   const [assets, usage] = await Promise.all([
-    prisma.asset.findMany({ where: { mime: { startsWith: "image/" } }, select: { key: true, name: true, width: true, height: true, bytes: true, alt: true, labels: true, folderId: true, archivedAt: true, createdAt: true, uploader: { select: { name: true } }, captureVersion: true, capture: { select: { id: true, name: true, position: true, version: true, checkedAt: true, collection: { select: { id: true, name: true } } } } } }),
+    prisma.asset.findMany({ where: { mime: { startsWith: "image/" } }, select: { key: true, name: true, width: true, height: true, bytes: true, alt: true, labels: true, folderId: true, archivedAt: true, createdAt: true, uploader: { select: { name: true } }, captureVersion: true, capture: { select: { id: true, name: true, position: true, version: true, checkedAt: true, deletedAt: true, collection: { select: { id: true, name: true, deletedAt: true } } } } } }),
     imageUsageIndex(),
   ]);
   return assets.map((a) => {
-    const c = a.capture;
+    // A deleted screen has no page to link to (until it's restored).
+    const c = a.capture && !a.capture.deletedAt && !a.capture.collection.deletedAt ? a.capture : null;
     // A picture of a screen's latest version is as fresh as the last time the screen was compared with the app.
     const latest = !!c && (a.captureVersion ?? c.version) === c.version;
     const checked = latest && c.checkedAt && c.checkedAt > a.createdAt ? c.checkedAt : a.createdAt;
     const ageDays = (now - checked.getTime()) / DAY;
     return {
       id: `i:${a.key}`,
-      kind: c ? "screenshot" : "image",
+      kind: a.capture ? "screenshot" : "image",
       name: a.name.replace(/\.(webp|png|jpe?g|gif|svg)$/i, ""),
       src: `/assets/${a.key}`,
       width: a.width ?? 0,

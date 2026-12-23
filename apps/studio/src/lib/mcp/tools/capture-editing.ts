@@ -239,7 +239,7 @@ export function registerCaptureEditingTools({ user, agent, tool }: ToolContext) 
       const { mayManage, serverRecaptureOn, savedSignInAllowed } = await import("../../app-connections");
       if (user.role === "VIEWER" || !(await serverRecaptureOn())) return fail(user.role === "VIEWER" ? "Viewers can't use app connections." : "Server recapture is off for this organization (an owner turns it on in Admin → Settings).");
       const allowed = await savedSignInAllowed();
-      const rows = await prisma.appConnection.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, startUrl: true, allowedHosts: true, status: true, createdById: true, connectedById: true, credentialsAt: true, signInFailedAt: true, collections: { select: { id: true, name: true } } } });
+      const rows = await prisma.appConnection.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, startUrl: true, allowedHosts: true, status: true, createdById: true, connectedById: true, credentialsAt: true, signInFailedAt: true, collections: { where: { deletedAt: null }, select: { id: true, name: true } } } });
       return ok(rows.map((c) => ({ id: c.id, name: c.name, start_url: c.startUrl, sites: c.allowedHosts, state: c.status === "connected" ? "signed in" : c.status === "expired" ? "signed out" : "never signed in", signs_in_by_itself: allowed && !!c.credentialsAt && !c.signInFailedAt, can_capture: mayManage(user, c) || c.connectedById === user.id, collections: c.collections, url: `${PUBLIC_URL}/captures/connections/${c.id}` })));
     },
   );

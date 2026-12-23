@@ -24,8 +24,8 @@ const s = (n: number) => (n === 1 ? "" : "s");
 export default async function RunPage({ params }: { params: Promise<{ id: string; runId: string }> }) {
   const { id, runId } = await params;
   const user = await requireUser();
-  const run = await prisma.serverRecaptureRun.findUnique({ where: { id: runId }, include: { startedBy: { select: { name: true } }, collection: { select: { id: true, name: true, appConnection: { select: { id: true, name: true } } } } } });
-  if (!run || run.collectionId !== id) notFound();
+  const run = await prisma.serverRecaptureRun.findUnique({ where: { id: runId }, include: { startedBy: { select: { name: true } }, collection: { select: { id: true, name: true, deletedAt: true, appConnection: { select: { id: true, name: true } } } } } });
+  if (!run || run.collectionId !== id || run.collection.deletedAt) notFound();
   const items = itemsOf(run);
   const c = countsOf(items);
   const going = run.status === "running";

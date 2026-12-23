@@ -4,24 +4,41 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { VIEWPORT_LIMITS } from "@carmia/capture";
 import { requireUser } from "@/lib/auth";
+import { CaptureTrashError, deleteCapture, deleteCollection, purgeCaptures, restoreCapture, restoreCollection } from "@/lib/capture-trash";
 import { prisma } from "@/lib/db";
 
-/** Owners, or whoever made it, can delete a collection (its captures and versions go with it). */
-export async function deleteCollectionAction(form: FormData) {
-  const user = await requireUser();
-  const id = String(form.get("id") ?? "");
-  const col = await prisma.webCaptureCollection.findUnique({ where: { id }, select: { createdById: true } });
-  if (col && (user.role === "OWNER" || col.createdById === user.id)) await prisma.webCaptureCollection.delete({ where: { id } });
-  redirect("/captures");
+type Kind = "collection" | "screen";
+type Result = { ok: true; href?: string } | { ok: false; error: string };
+async function tidy(fn: () => Promise<string | void>): Promise<Result> {
+  try {
+    const href = await fn();
+    revalidatePath("/captures", "layout");
+    return { ok: true, ...(href && { href }) };
+  } catch (e) {
+    if (e instanceof CaptureTrashError) return { ok: false, error: e.message };
+    console.error("[capture-trash]", e);
+    return { ok: false, error: "Something went wrong. Try again." };
+  }
 }
 
-export async function deleteCaptureAction(form: FormData) {
+/** Owners, or whoever made it, can delete a collection or a screen. It waits in Deleted for 30 days. */
+export async function deleteCapturesAction(kind: Kind, id: string): Promise<Result> {
   const user = await requireUser();
-  const id = String(form.get("id") ?? "");
-  const cap = await prisma.webCapture.findUnique({ where: { id }, select: { collectionId: true, createdById: true } });
-  if (!cap) redirect("/captures");
-  if (user.role === "OWNER" || cap.createdById === user.id) await prisma.webCapture.delete({ where: { id } });
-  redirect(`/captures/${cap.collectionId}`);
+  return tidy(async () => {
+    if (kind === "collection") return (await deleteCollection(user, String(id)), `/captures?deleted=${encodeURIComponent(String(id))}`);
+    return `/captures/${(await deleteCapture(user, String(id))).collectionId}?deleted=${encodeURIComponent(String(id))}`;
+  });
+}
+export async function restoreCapturesAction(kind: Kind, id: string): Promise<Result> {
+  const user = await requireUser();
+  return tidy(async () => {
+    if (kind === "collection") return (await restoreCollection(user, String(id)), `/captures/${encodeURIComponent(String(id))}`);
+    return `/captures/${(await restoreCapture(user, String(id))).collectionId}`;
+  });
+}
+export async function purgeCapturesAction(kind: Kind, id: string): Promise<Result> {
+  const user = await requireUser();
+  return tidy(() => purgeCaptures(user, kind === "collection" ? "collection" : "screen", String(id)));
 }
 
 export async function renameCollectionAction(form: FormData) {

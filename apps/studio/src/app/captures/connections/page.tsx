@@ -16,7 +16,7 @@ export default async function ConnectionsPage() {
   if (user.role === "VIEWER" || !(await serverRecaptureOn())) notFound();
   const list = await prisma.appConnection.findMany({
     orderBy: { name: "asc" },
-    select: { id: true, name: true, startUrl: true, status: true, checkedAt: true, connectedAt: true, checkNote: true, createdById: true, createdBy: { select: { name: true } }, _count: { select: { collections: true } } },
+    select: { id: true, name: true, startUrl: true, status: true, checkedAt: true, connectedAt: true, checkNote: true, createdById: true, createdBy: { select: { name: true } }, _count: { select: { collections: { where: { deletedAt: null } } } } },
   });
   return (
     <AppShell user={user} active="captures">

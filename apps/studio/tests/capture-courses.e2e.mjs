@@ -135,13 +135,31 @@ try {
   await page.getByRole("button", { name: "Save reminders" }).click();
   await page.waitForLoadState("networkidle");
   check((await page.locator('select[name="every"]').inputValue()) === "90", "recapture reminders saved (90 days)");
+
+  /* ---------------------------------------------------------------- deleting the collection: the course is named, and keeps its picture */
+  await page.getByRole("button", { name: "Delete collection" }).click();
+  const ask = page.getByRole("dialog", { name: /^Delete “/ });
+  check((await ask.textContent()).includes(courseTitle), "the question names the course that uses it");
+  await ask.getByRole("button", { name: "Delete collection" }).click();
+  await page.waitForURL(/\/captures\?deleted=/);
+  check((await page.request.get(base + src)).status() === 200, "the course's picture is still there");
+  await page.goto(`${base}/captures/report`);
+  check(!(await page.getByRole("row").filter({ hasText: courseTitle }).count()), "Screens by age leaves it out");
+  const images = await (await page.request.get(`${base}/images`)).text();
+  check(!images.includes(`/captures/${collectionId}/${capId}`), "the image library has no link to the deleted screen");
+  const trash = await call("restore_captures", {});
+  check((trash.deleted ?? []).some((d) => d.id === collectionId), "an assistant can see what can be restored");
+  await call("restore_captures", { collection_id: collectionId });
+  await page.goto(`${base}/captures/${collectionId}`);
+  check(await page.getByRole("button", { name: "Delete collection" }).isVisible(), "and restore it");
+  await call("delete_capture_collection", { collection_id: collectionId, confirm_name: await page.locator("#col-name").inputValue() });
+  check((await page.request.get(`${base}/captures/${collectionId}`)).status() === 404, "and delete it, to Deleted");
   check(!pageErrors.length, `no page errors (${pageErrors.join(" | ")})`);
 } catch (e) {
   failures++;
   console.log("  ✗", e.message);
 } finally {
   if (courseId) await call("delete_course", { course_id: courseId, confirm_title: courseTitle }).catch((e) => console.log("cleanup:", e.message));
-  if (collectionId) await page.request.delete(`${base}/api/captures/collections/${collectionId}`).catch(() => {});
   await page.goto(base + "/settings/connections");
   const row = page.locator("li, tr").filter({ hasText: TOKEN_NAME }).first();
   await row.getByRole("button", { name: /Revoke/ }).click().catch(() => {});

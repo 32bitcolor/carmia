@@ -45,7 +45,7 @@ export const countsOf = (items: RunItem[]) => {
 export async function startRun(user: SessionUser, collectionId: string, trigger: "manual" | "schedule" = "manual"): Promise<string> {
   if (user.role === "VIEWER") throw new RunError("Viewers can't recapture screens.");
   if (!(await serverRecaptureOn())) throw new RunError("Server recapture is off for this organization.");
-  const col = await prisma.webCaptureCollection.findUnique({ where: { id: collectionId }, select: { id: true, name: true, appConnectionId: true, appConnection: { select: { name: true } }, captures: { orderBy: { position: "asc" }, select: { id: true, name: true, position: true, kind: true } } } });
+  const col = await prisma.webCaptureCollection.findUnique({ where: { id: collectionId }, select: { id: true, name: true, appConnectionId: true, appConnection: { select: { name: true } }, captures: { where: { deletedAt: null }, orderBy: { position: "asc" }, select: { id: true, name: true, position: true, kind: true } } } });
   if (!col) throw new RunError("That collection doesn't exist any more.");
   if (!col.appConnectionId) throw new RunError("Choose this collection's app first (Server recapture, on the collection's page).");
   const web = col.captures.filter((c) => c.kind === "web");
@@ -105,8 +105,8 @@ async function work(runId: string, user: SessionUser) {
 async function finish(runId: string, user: SessionUser, status: "done" | "stopped", note: string) {
   const ended = await prisma.serverRecaptureRun.updateMany({ where: { id: runId, status: "running" }, data: { status, note, finishedAt: new Date() } });
   if (ended.count !== 1) return;
-  const run = await prisma.serverRecaptureRun.findUnique({ where: { id: runId }, include: { collection: { select: { id: true, name: true, createdById: true } } } });
-  if (!run) return;
+  const run = await prisma.serverRecaptureRun.findUnique({ where: { id: runId }, include: { collection: { select: { id: true, name: true, createdById: true, deletedAt: true } } } });
+  if (!run || run.collection.deletedAt) return;
   const c = countsOf(itemsOf(run));
   // Signed out: the Reconnect notice has gone out already. Nothing changed: nothing to say.
   if (status === "stopped" || (!c.changed && !c.failed)) return;

@@ -123,3 +123,28 @@ describe("scopeArgs", () => {
     expect(() => scopeArgs("Mystery", "findMany", {}, A)).toThrow(/ORG_SCOPE/);
   });
 });
+
+describe("captures in the trash", () => {
+  const where = (model: string, op: string, w: Record<string, unknown> = {}) => scopeArgs(model, op, { where: w }, "o")!.where;
+  it("are left out of every read and change that doesn't ask for them", () => {
+    for (const op of ["findMany", "findUnique", "count", "update", "updateMany", "delete"]) {
+      expect(where("WebCaptureCollection", op, { id: "x" })).toEqual({ id: "x", orgId: "o", AND: [{ deletedAt: null }] });
+      expect(where("WebCapture", op, { id: "x" })).toEqual({ id: "x", orgId: "o", AND: [{ deletedAt: null, collection: { deletedAt: null } }] });
+    }
+    expect(where("WebCaptureVersion", "findMany")).toEqual({ orgId: "o", AND: [{ capture: { deletedAt: null, collection: { deletedAt: null } } }] });
+  });
+  it("can be asked for, and the caller's own conditions stay", () => {
+    expect(where("WebCapture", "findMany", { deletedAt: { not: null } })).toEqual({ deletedAt: { not: null }, orgId: "o" });
+    expect(where("WebCapture", "findMany", { AND: [{ kind: "web" }], collection: { name: "a" } })).toMatchObject({ collection: { name: "a" }, AND: [{ kind: "web" }, { deletedAt: null }] });
+    expect(where("Course", "findMany")).toEqual({ orgId: "o" });
+  });
+  it("are left out of lists read through another table, which the filter above can't reach", () => {
+    const files = (d: string): string[] => readdirSync(d).flatMap((f) => (f === "generated" ? [] : statSync(join(d, f)).isDirectory() ? files(join(d, f)) : /\.tsx?$/.test(f) && !/\.test\./.test(f) ? [join(d, f)] : []));
+    const loose = files(join(root, "src")).flatMap((f) => {
+      const src = readFileSync(f, "utf8");
+      if (!/prisma/.test(src)) return [];
+      return [...src.matchAll(/\b(captures|collections): (?:true|\{\s*(?!\s*where: \{ deletedAt)(?:where|select|orderBy|take|include)\b[^\n]*)/g)].map((m) => `${relative(root, f)}: ${m[0].slice(0, 80)}`);
+    });
+    expect(loose, "Add `where: { deletedAt: null }` to these").toEqual([]);
+  });
+});

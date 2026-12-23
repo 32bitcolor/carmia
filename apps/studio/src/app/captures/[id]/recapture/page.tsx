@@ -16,7 +16,7 @@ export default async function RecaptureReviewPage({ params }: { params: Promise<
   const user = await requireUser();
   const col = await prisma.webCaptureCollection.findUnique({
     where: { id },
-    select: { id: true, name: true, captures: { where: { recapture: { not: Prisma.DbNull } }, orderBy: { position: "asc" }, select: { id: true, name: true, position: true, viewport: true, scroll: true, click: true, version: true, recapture: true } } },
+    select: { id: true, name: true, captures: { where: { deletedAt: null, recapture: { not: Prisma.DbNull } }, orderBy: { position: "asc" }, select: { id: true, name: true, position: true, viewport: true, scroll: true, click: true, version: true, recapture: true } } },
   });
   if (!col) notFound();
   const items: WaitingRecapture[] = col.captures.flatMap((c) => {

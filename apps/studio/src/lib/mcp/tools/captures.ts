@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CAPTURE_TRASH_DAYS, CaptureTrashError, deleteCapture, deleteCollection, listDeletedCaptures, restoreCapture, restoreCollection } from "../../capture-trash";
 import { prisma } from "../../db";
 import { audit } from "../../audit";
 import { captureHelpers } from "./capture-helpers";
@@ -14,7 +15,7 @@ export function registerCaptureTools({ user, agent, tool }: ToolContext) {
     "list_capture_collections",
     { title: "List capture collections", description: `Collections of web captures: screens of a web app captured as real, editable web pages with the Carmia Capture extension, each click marking the element clicked next. ${CAPTURES_HELP}`, annotations: { readOnlyHint: true } },
     async () => {
-      const rows = await prisma.webCaptureCollection.findMany({ orderBy: { updatedAt: "desc" }, take: 200, include: { _count: { select: { captures: true } }, createdBy: { select: { name: true } } } });
+      const rows = await prisma.webCaptureCollection.findMany({ orderBy: { updatedAt: "desc" }, take: 200, include: { _count: { select: { captures: { where: { deletedAt: null } } } }, createdBy: { select: { name: true } } } });
       return ok(rows.map((r) => ({ id: r.id, name: r.name, screens: r._count.captures, app_url: r.appUrl || undefined, captured_by: r.createdBy.name, updated_at: r.updatedAt.toISOString(), url: captureUrl(r.id), capture_link: captureLink(r.id) })));
     },
   );
@@ -23,7 +24,7 @@ export function registerCaptureTools({ user, agent, tool }: ToolContext) {
     "get_capture_collection",
     { title: "Get capture collection", description: "A collection's screens in order: each screen's page, and what the person clicked next. Look at a screen with view_capture. capture_link starts capturing more into it.", inputSchema: { collection_id: z.string() }, annotations: { readOnlyHint: true } },
     async ({ collection_id }: { collection_id: string }) => {
-      const col = await prisma.webCaptureCollection.findUnique({ where: { id: collection_id }, include: { createdBy: { select: { name: true } }, captures: { orderBy: { position: "asc" }, select: { id: true, position: true, name: true, url: true, title: true, click: true, version: true, viewport: true, kind: true, recapture: true } } } });
+      const col = await prisma.webCaptureCollection.findUnique({ where: { id: collection_id }, include: { createdBy: { select: { name: true } }, captures: { where: { deletedAt: null }, orderBy: { position: "asc" }, select: { id: true, position: true, name: true, url: true, title: true, click: true, version: true, viewport: true, kind: true, recapture: true } } } });
       if (!col) return fail(`No capture collection with id ${collection_id}. Use list_capture_collections.`);
       const { captureHtml, describeElement } = await import("../../web-captures");
       const screens = await Promise.all(
@@ -150,28 +151,45 @@ export function registerCaptureTools({ user, agent, tool }: ToolContext) {
 
   tool(
     "delete_capture",
-    { title: "Delete a captured screen", description: "Delete one screen from its collection (permanently, with its versions). Only an owner or whoever captured it can. Confirm with the person first.", inputSchema: { capture_id: z.string() }, annotations: { destructiveHint: true } },
+    { title: "Delete a captured screen", description: "Delete one screen from its collection. It can be restored for 30 days (restore_captures), with its versions. Only an owner or whoever captured it can. Confirm with the person first.", inputSchema: { capture_id: z.string() }, annotations: { destructiveHint: true } },
     async ({ capture_id }: { capture_id: string }) => {
       const cap = await prisma.webCapture.findUnique({ where: { id: capture_id }, select: { id: true, name: true, createdById: true, collectionId: true, position: true } });
       if (!cap) return fail(`No capture with id ${capture_id}.`);
       if (!mayDelete(cap.createdById)) return fail("Only an owner or the person who captured it can delete this screen.");
-      await prisma.webCapture.delete({ where: { id: capture_id } });
-      await audit(user, "webcapture.deleted", { type: "capture", id: capture_id, label: cap.name }, { via: agent });
-      return ok({ deleted: capture_id }, `Deleted screen ${cap.position}, "${cap.name}".`);
+      await deleteCapture(user, capture_id, agent);
+      return ok({ deleted: capture_id }, `Deleted screen ${cap.position}, "${cap.name}". It can be restored for ${CAPTURE_TRASH_DAYS} days.`);
     },
   );
 
   tool(
     "delete_capture_collection",
-    { title: "Delete capture collection", description: "Delete a collection and every screen in it, permanently. Only an owner or whoever made it can. Confirm with the person first.", inputSchema: { collection_id: z.string(), confirm_name: z.string().describe("The collection's exact name, as a safety check") }, annotations: { destructiveHint: true } },
+    { title: "Delete capture collection", description: "Delete a collection and every screen in it. It can be restored for 30 days (restore_captures). Only an owner or whoever made it can. Confirm with the person first.", inputSchema: { collection_id: z.string(), confirm_name: z.string().describe("The collection's exact name, as a safety check") }, annotations: { destructiveHint: true } },
     async ({ collection_id, confirm_name }: { collection_id: string; confirm_name: string }) => {
-      const col = await prisma.webCaptureCollection.findUnique({ where: { id: collection_id }, select: { name: true, createdById: true, _count: { select: { captures: true } } } });
+      const col = await prisma.webCaptureCollection.findUnique({ where: { id: collection_id }, select: { name: true, createdById: true, _count: { select: { captures: { where: { deletedAt: null } } } } } });
       if (!col) return fail(`No capture collection with id ${collection_id}.`);
       if (!mayDelete(col.createdById)) return fail("Only an owner or the person who made this collection can delete it.");
       if (col.name !== confirm_name) return fail(`confirm_name doesn't match. The collection is named "${col.name}".`);
-      await prisma.webCaptureCollection.delete({ where: { id: collection_id } });
-      await audit(user, "webcapture.collection-deleted", { type: "capture-collection", id: collection_id, label: col.name }, { via: agent, screens: col._count.captures });
-      return ok({ deleted: collection_id }, `Deleted "${col.name}" and its ${col._count.captures} screen${col._count.captures === 1 ? "" : "s"}.`);
+      await deleteCollection(user, collection_id, agent);
+      return ok({ deleted: collection_id }, `Deleted "${col.name}" and its ${col._count.captures} screen${col._count.captures === 1 ? "" : "s"}. It can be restored for ${CAPTURE_TRASH_DAYS} days.`);
+    },
+  );
+
+  tool(
+    "restore_captures",
+    { title: "Restore deleted captures", description: "Bring back a deleted collection (with its screens) or a deleted screen, within 30 days. With no id: lists what can be restored. Only an owner or whoever made it can.", inputSchema: { collection_id: z.string().optional(), capture_id: z.string().optional() } },
+    async ({ collection_id, capture_id }: { collection_id?: string; capture_id?: string }) => {
+      try {
+        if (collection_id) return ok({ restored: collection_id, url: captureUrl(collection_id) }, `Restored "${(await restoreCollection(user, collection_id, agent)).name}" and its screens.`);
+        if (capture_id) {
+          const r = await restoreCapture(user, capture_id, agent);
+          return ok({ restored: capture_id, position: r.position, url: captureUrl(r.collectionId, capture_id) }, `Restored screen ${r.position}, "${r.name}".`);
+        }
+      } catch (e) {
+        if (e instanceof CaptureTrashError) return fail(e.message);
+        throw e;
+      }
+      const rows = await listDeletedCaptures(user);
+      return ok({ deleted: rows.map((r) => ({ kind: r.kind, id: r.id, name: r.name, detail: r.detail, deleted_at: r.deletedAt.toISOString(), days_left: r.left })) }, rows.length ? undefined : "Nothing to restore.");
     },
   );
 

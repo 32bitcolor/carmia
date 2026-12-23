@@ -2,26 +2,32 @@ import Link from "next/link";
 import { MousePointerClick } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { CaptureFrame, type CaptureView } from "@/components/captures/CaptureFrame";
+import { JustDeleted } from "@/components/captures/JustDeleted";
+import { listDeletedCaptures } from "@/lib/capture-trash";
 import { serverRecaptureOn } from "@/lib/app-connections";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
 export const metadata = { title: "Captures" };
 
-export default async function CapturesPage() {
+export default async function CapturesPage({ searchParams }: { searchParams: Promise<{ deleted?: string | string[] }> }) {
   const user = await requireUser();
+  const trash = await listDeletedCaptures(user);
+  const gone = (await searchParams).deleted;
+  const deleted = trash.find((d) => d.id === gone && d.kind === "collection");
   const server = user.role !== "VIEWER" && (await serverRecaptureOn());
   const cols = await prisma.webCaptureCollection.findMany({
     orderBy: { updatedAt: "desc" },
     include: {
-      _count: { select: { captures: true } },
+      _count: { select: { captures: { where: { deletedAt: null } } } },
       createdBy: { select: { name: true } },
-      captures: { orderBy: { position: "asc" }, take: 1, select: { id: true, viewport: true, scroll: true, click: true, version: true } },
+      captures: { where: { deletedAt: null }, orderBy: { position: "asc" }, take: 1, select: { id: true, viewport: true, scroll: true, click: true, version: true } },
     },
   });
   return (
     <AppShell user={user} active="captures">
       <main className="mx-auto max-w-6xl space-y-6 px-6 py-8 lg:py-10">
+        {deleted && <JustDeleted kind="collection" id={deleted.id} name={deleted.name} />}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-[28px] font-bold tracking-tight">Captures</h1>
@@ -38,6 +44,11 @@ export default async function CapturesPage() {
             {server && (
               <Link href="/captures/connections" className="btn-ghost border border-line">
                 App connections
+              </Link>
+            )}
+            {trash.length > 0 && (
+              <Link href="/captures/deleted" className="btn-ghost border border-line">
+                Deleted ({trash.length})
               </Link>
             )}
             <Link href="/help/web-captures" className="btn-ghost border border-line">

@@ -121,7 +121,7 @@ try {
   if (shots) await page.screenshot({ path: `${shots}/failure.png` });
 } finally {
   await page.goto(`${base}/captures/${col.id}`).catch(() => {});
-  await page.getByRole("button", { name: "Delete collection" }).click({ timeout: 5000 }).catch(() => {});
+  await page.getByRole("button", { name: "Delete collection" }).click({ timeout: 5000 }).then(() => page.getByRole("dialog").getByRole("button", { name: "Delete collection" }).click({ timeout: 5000 })).catch(() => {});
   await page.waitForTimeout(800);
   await browser.close();
 }

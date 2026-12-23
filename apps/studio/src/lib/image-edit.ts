@@ -68,7 +68,7 @@ function editKit(row: KitRow): EditKit {
 
 /** Everything the editor opens with. */
 export async function loadImageEdit(key: string) {
-  const a = await prisma.asset.findUnique({ where: { key }, include: { capture: { select: { id: true, name: true, collectionId: true } } } });
+  const a = await prisma.asset.findUnique({ where: { key }, include: { capture: { select: { id: true, name: true, collectionId: true, deletedAt: true, collection: { select: { deletedAt: true } } } } } });
   if (!a || !a.mime.startsWith("image/")) throw new ImageEditError("That image isn't in the library any more.", 404);
   const saved = Markup.safeParse(a.markup);
   const base = saved.success && a.markupBase ? a.markupBase : a.key;

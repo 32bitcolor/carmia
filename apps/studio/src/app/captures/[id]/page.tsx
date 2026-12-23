@@ -10,6 +10,9 @@ import {
   CaptureFrame,
   type CaptureView,
 } from "@/components/captures/CaptureFrame";
+import { DeleteCaptures } from "@/components/captures/DeleteCaptures";
+import { JustDeleted } from "@/components/captures/JustDeleted";
+import { captureUses, listDeletedCaptures } from "@/lib/capture-trash";
 import { connectionState, serverRecaptureOn } from "@/lib/app-connections";
 import { StartServerRun } from "@/components/captures/StartServerRun";
 import { requireUser } from "@/lib/auth";
@@ -17,7 +20,6 @@ import { prisma } from "@/lib/db";
 import { timeAgo } from "@/lib/format";
 import { countsOf, itemsOf } from "@/lib/server-recapture-runs";
 import {
-  deleteCollectionAction,
   renameCollectionAction,
   setCollectionSizeAction,
   setRecaptureReminderAction,
@@ -29,8 +31,10 @@ export const metadata = { title: "Captures" };
 
 export default async function CollectionPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ deleted?: string | string[] }>;
 }) {
   const { id } = await params;
   const user = await requireUser();
@@ -40,6 +44,7 @@ export default async function CollectionPage({
       createdBy: { select: { name: true } },
       appConnection: { select: { id: true, name: true, status: true } },
       captures: {
+        where: { deletedAt: null },
         orderBy: { position: "asc" },
         select: {
           id: true,
@@ -60,7 +65,10 @@ export default async function CollectionPage({
   const server = user.role !== "VIEWER" && (await serverRecaptureOn());
   const connections = server ? await prisma.appConnection.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }) : [];
   const runs = server ? await prisma.serverRecaptureRun.findMany({ where: { collectionId: id }, orderBy: { startedAt: "desc" }, take: 3, select: { id: true, status: true, startedAt: true, items: true } }) : [];
-  const canEdit = user.role === "OWNER" || col.createdById === user.id;
+  const canEdit = user.role === "OWNER" || (user.role !== "VIEWER" && col.createdById === user.id);
+  const uses = canEdit ? await captureUses({ collectionId: id }) : { courses: [] };
+  const gone = (await searchParams).deleted;
+  const deleted = typeof gone === "string" ? (await listDeletedCaptures(user)).find((d) => d.id === gone && d.kind === "screen") : undefined;
   const waiting = col.captures.filter((c) => c.recapture !== null).length;
   const host = (u: string) => {
     try {
@@ -72,6 +80,7 @@ export default async function CollectionPage({
   return (
     <AppShell user={user} active="captures">
       <main className="mx-auto max-w-6xl space-y-6 px-6 py-8 lg:py-10">
+        {deleted && <JustDeleted kind="screen" id={deleted.id} name={deleted.name} />}
         <div>
           <p className="text-[13px] text-ink-3">
             <Link href="/captures" className="underline underline-offset-2">
@@ -137,12 +146,7 @@ export default async function CollectionPage({
                 </Link>
               )}
               {canEdit && (
-                <form action={deleteCollectionAction}>
-                  <input type="hidden" name="id" value={col.id} />
-                  <button className="btn-ghost h-9 border border-line text-red-700 hover:bg-red-50">
-                    Delete collection
-                  </button>
-                </form>
+                <DeleteCaptures kind="collection" id={col.id} name={col.name} screens={col.captures.length} courses={uses.courses} />
               )}
             </div>
           </div>

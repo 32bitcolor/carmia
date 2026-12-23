@@ -182,6 +182,12 @@ Your AI assistant can work with captures too, through **AI connections**: list y
 
 To change a capture (its words, images, or anything that shouldn't be shown), open it and select **Edit capture**.
 
+### Delete and restore
+
+Owners, and whoever made it, can delete a collection or a screen. Carmia asks first, and names any courses that show pictures taken from it. Those pictures stay in the courses.
+
+What you delete goes to **Captures → Deleted** for 30 days, with every version and edit. **Restore** puts a collection back with its screens, or a screen back in its place. **Delete forever** can't be undone. The extension's **Delete capture** works the same way.
+
 ## Use a screen in a course: Save as image
 
 Open a screen and select **Save as image**. Name it, give it alt text, pick a folder in the image library if you like, and select **Save image**. The image is exactly what the screen shows at that moment: scroll a list, a panel or the page first, and that's what's saved, with your edits, at high resolution. A preview shows it before you save. You can do this from the editor too, where your unpublished changes are included. It's then in the **Image library**, where designers add it to courses like any other image. **Open in image library** shows it there, with a link back to its screen.

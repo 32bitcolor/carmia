@@ -14,7 +14,7 @@ export const metadata = { title: "Start capturing" };
 export default async function StartCapturePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ url?: string; recapture?: string }> }) {
   const [{ id }, { url, recapture: want }] = await Promise.all([params, searchParams]);
   const user = await requireUser();
-  const col = await prisma.webCaptureCollection.findUnique({ where: { id }, select: { id: true, name: true, appUrl: true, _count: { select: { captures: true } } } });
+  const col = await prisma.webCaptureCollection.findUnique({ where: { id }, select: { id: true, name: true, appUrl: true, _count: { select: { captures: { where: { deletedAt: null } } } } } });
   if (!col) notFound();
   // Recapture: one screen, or all of them, in order.
   const again =

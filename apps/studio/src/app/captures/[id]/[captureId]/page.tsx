@@ -12,7 +12,8 @@ import { requireUser } from "@/lib/auth";
 import { pendingOf } from "@/lib/capture-recapture";
 import { prisma } from "@/lib/db";
 import { folderList } from "@/lib/image-folder-list";
-import { deleteCaptureAction } from "../../actions";
+import { DeleteCaptures } from "@/components/captures/DeleteCaptures";
+import { captureUses } from "@/lib/capture-trash";
 
 export const metadata = { title: "Capture" };
 
@@ -76,10 +77,7 @@ export default async function CapturePage({ params }: { params: Promise<{ id: st
               </Link>
             )}
             {canEdit && (
-              <form action={deleteCaptureAction}>
-                <input type="hidden" name="id" value={cap.id} />
-                <button className="btn-ghost h-9 border border-line text-red-700 hover:bg-red-50">Delete</button>
-              </form>
+              <DeleteCaptures kind="screen" id={cap.id} name={cap.name} courses={(await captureUses({ id: cap.id })).courses} />
             )}
           </div>
         </div>
