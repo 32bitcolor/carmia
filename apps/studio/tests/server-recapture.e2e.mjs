@@ -300,6 +300,7 @@ try {
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: /Keep all/ }).click();
   await page.waitForFunction(() => !/Keep all/.test(document.querySelector("main")?.textContent ?? ""), null, { timeout: 60_000 });
+  await page.waitForLoadState("networkidle"); // the list refreshes once they are kept: WebKit counts that as a visit in progress
   await run();
   await page.getByRole("heading", { name: "Nothing changed in the 8 screens Carmia could reach" }).waitFor({ timeout: 300_000 });
   check(true, "run again, the screens that haven't changed are left alone");
