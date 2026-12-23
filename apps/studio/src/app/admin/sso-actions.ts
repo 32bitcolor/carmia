@@ -6,12 +6,13 @@ import { isRole, ROLES, type Role } from "@/lib/access-rules";
 import { audit } from "@/lib/audit";
 import { requireOwner } from "@/lib/auth";
 import { prisma, rootPrisma } from "@/lib/db";
-import { sha256, validRedirect } from "@/lib/oauth";
+import { validRedirect } from "@/lib/oauth";
 import { currentOrg, orgSettings, updateOrgSettings } from "@/lib/org";
 import { slugProblem } from "@/lib/orgs";
 import { encrypt } from "@/lib/reviews";
 import { newScimToken, syncRoles } from "@/lib/scim";
 import { discover, ssoConfigured } from "@/lib/sso";
+import { sha256 } from "@/lib/hash";
 
 export type SsoState = { error?: string; saved?: boolean; token?: string; replaced?: boolean; client?: { id: string; secret: string; name: string } } | undefined;
 

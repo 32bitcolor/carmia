@@ -1,5 +1,6 @@
 import { addFileComment, currentFileReviewer, fileReviewByToken, listFileComments, type Anchor } from "@/lib/file-reviews";
 import { linkRoute } from "@/lib/org-links";
+import { errorText } from "@/lib/error-text";
 
 async function session(token: string) {
   const r = await fileReviewByToken(token);
@@ -24,7 +25,7 @@ async function POST_handler(req: Request, { params }: { params: Promise<{ token:
   try {
     return Response.json({ id: await addFileComment({ fileReviewId: s.review.id, version: b.version, parentId: b.parentId, anchor: b.anchor, body: b.body ?? "", author: { name: s.reviewer.name, email: s.reviewer.email } }) });
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : "Couldn't post the comment." }, { status: 400 });
+    return Response.json({ error: errorText(e, "Couldn't post the comment.") }, { status: 400 });
   }
 }
 

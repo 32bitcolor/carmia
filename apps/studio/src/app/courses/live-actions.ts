@@ -4,9 +4,8 @@ import { requireCourse } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
 import type { LmsStandard } from "@/lib/lms-export";
 import { createLivePackage, listLivePackages, publishLivePackage, revokeLivePackage, setLivePackageOptions } from "@/lib/live-packages";
+import { fail, type Result } from "@/lib/action-result";
 
-type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
-const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof Error ? e.message : "Something went wrong." });
 
 export async function livePackagesAction(courseId: string): Promise<Result<Awaited<ReturnType<typeof listLivePackages>>>> {
   const user = await requireUser();

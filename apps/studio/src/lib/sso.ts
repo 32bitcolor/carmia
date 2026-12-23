@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
+import { createRemoteJWKSet, customFetch, jwtVerify, type JWTPayload } from "jose";
+import { connectionFetch } from "./connection-fetch";
 import type { OrgSettings, User } from "@/generated/prisma/client";
 import { rootPrisma } from "./db";
 import { withOrg } from "./org-context";
@@ -20,7 +21,7 @@ export const PENDING_COOKIE = "cf_sso";
 
 export class SignInRefused extends Error {}
 
-export type SsoConfig = { issuer: string; clientId: string; secret: string; authMethod: "client_secret_post" | "client_secret_basic"; scopes: string; groupsClaim: string };
+type SsoConfig = { issuer: string; clientId: string; secret: string; authMethod: "client_secret_post" | "client_secret_basic"; scopes: string; groupsClaim: string };
 
 /** The provider settings, when single sign-on is on and complete. */
 export function ssoConfig(org: OrgSettings): SsoConfig | null {
@@ -50,13 +51,13 @@ export async function discover(issuer: string): Promise<Cached> {
   const hit = cache.get(issuer);
   if (hit && Date.now() - hit.at < 3_600_000) return hit;
   const url = `${issuer.replace(/\/+$/, "")}/.well-known/openid-configuration`;
-  const res = await fetch(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(10_000) }).catch(() => null);
+  const res = await connectionFetch(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(10_000) }).catch(() => null);
   if (!res?.ok) throw new Error(`Couldn’t read the provider’s configuration at ${url}${res ? ` (HTTP ${res.status})` : ""}.`);
   const doc = (await res.json()) as Discovery;
   if (!doc.authorization_endpoint || !doc.token_endpoint || !doc.jwks_uri) throw new Error("The provider’s configuration is missing its endpoints.");
   // The issuer in the document must be the one configured (OpenID Connect Discovery §4.3), give or take a trailing slash.
   if (doc.issuer.replace(/\/+$/, "") !== issuer.replace(/\/+$/, "")) throw new Error(`The provider says its issuer is ${doc.issuer}, not ${issuer}.`);
-  const entry = { at: Date.now(), doc, jwks: createRemoteJWKSet(new URL(doc.jwks_uri)) };
+  const entry = { at: Date.now(), doc, jwks: createRemoteJWKSet(new URL(doc.jwks_uri), { [customFetch]: connectionFetch }) };
   cache.set(issuer, entry);
   return entry;
 }
@@ -92,7 +93,7 @@ export async function finishSignIn(c: SsoConfig, code: string, p: Pending): Prom
   const headers: Record<string, string> = { "content-type": "application/x-www-form-urlencoded", accept: "application/json" };
   if (c.authMethod === "client_secret_basic") headers.authorization = `Basic ${Buffer.from(`${encodeURIComponent(c.clientId)}:${encodeURIComponent(c.secret)}`).toString("base64")}`;
   else body.set("client_id", c.clientId), body.set("client_secret", c.secret);
-  const res = await fetch(doc.token_endpoint, { method: "POST", headers, body, signal: AbortSignal.timeout(15_000) });
+  const res = await connectionFetch(doc.token_endpoint, { method: "POST", headers, body, signal: AbortSignal.timeout(15_000) });
   const tokens = (await res.json().catch(() => ({}))) as { id_token?: string; access_token?: string; error?: string; error_description?: string };
   if (!res.ok || !tokens.id_token) {
     const why = tokens.error === "invalid_client" ? "the client ID or secret is wrong, or the provider expects the secret sent another way (Admin → Single sign-on → Client authentication)" : tokens.error_description || tokens.error || `HTTP ${res.status}`;
@@ -110,7 +111,7 @@ export async function finishSignIn(c: SsoConfig, code: string, p: Pending): Prom
   let claims: JWTPayload = payload;
   // Some providers only put email and groups in the userinfo response.
   if ((!claims.email || !(c.groupsClaim in claims)) && doc.userinfo_endpoint && tokens.access_token) {
-    const info = await fetch(doc.userinfo_endpoint, { headers: { authorization: `Bearer ${tokens.access_token}`, accept: "application/json" }, signal: AbortSignal.timeout(10_000) })
+    const info = await connectionFetch(doc.userinfo_endpoint, { headers: { authorization: `Bearer ${tokens.access_token}`, accept: "application/json" }, signal: AbortSignal.timeout(10_000) })
       .then((r) => (r.ok ? (r.json() as Promise<JWTPayload>) : null))
       .catch(() => null);
     if (info && info.sub === payload.sub) claims = { ...info, ...payload, ...(payload.email ? {} : { email: info.email, email_verified: info.email_verified }), ...(c.groupsClaim in payload ? {} : { [c.groupsClaim]: info[c.groupsClaim] }) };

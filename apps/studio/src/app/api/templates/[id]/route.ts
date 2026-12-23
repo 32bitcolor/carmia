@@ -1,5 +1,6 @@
 import { currentUser } from "@/lib/auth";
 import { deleteTemplate, templateWithBlocks } from "@/lib/block-templates";
+import { errorText } from "@/lib/error-text";
 
 /** The template's name and blocks with fresh ids, ready to insert. */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -15,6 +16,6 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     await deleteTemplate(user, (await params).id);
     return Response.json({ ok: true });
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : "Couldn't delete." }, { status: 400 });
+    return Response.json({ error: errorText(e, "Couldn't delete.") }, { status: 400 });
   }
 }

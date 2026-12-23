@@ -3,9 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { fail, type Result } from "@/lib/action-result";
 
-type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
-const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof Error ? e.message : "Something went wrong." });
 
 export async function markNotificationsReadAction(ids?: string[]): Promise<Result> {
   try {

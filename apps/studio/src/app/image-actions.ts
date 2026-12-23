@@ -4,9 +4,8 @@ import { revalidatePath } from "next/cache";
 import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/auth";
 import * as lib from "@/lib/image-library";
+import { fail, type Result } from "@/lib/action-result";
 
-type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
-const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof Error ? e.message : "Something went wrong." });
 
 /** Editors and owners organize the library; viewers only look. */
 async function organizer() {

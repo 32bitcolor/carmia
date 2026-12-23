@@ -6,9 +6,8 @@ import { readLiveCourse } from "@/lib/live-docs";
 import { cancelReviewRequest, listReviewRequests, requestReview } from "@/lib/review-requests";
 import { prisma } from "@/lib/db";
 import { addComment, createReviewLink, listReviewLinks, refreshReviewLink, revokeReviewLink, setCommentStatus, setReviewComments, applySuggestion } from "@/lib/reviews";
+import { fail, type Result } from "@/lib/action-result";
 
-type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
-const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof Error ? e.message : "Something went wrong." });
 
 export async function reviewLinksAction(courseId: string): Promise<Result<Awaited<ReturnType<typeof listReviewLinks>>>> {
   const user = await requireUser();

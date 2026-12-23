@@ -1,5 +1,6 @@
 import { currentUser } from "@/lib/auth";
 import { exportXliff, importXliff } from "@/lib/translations";
+import { errorText } from "@/lib/error-text";
 
 /** GET ?lang=fr[&glossary=<id>]: the XLIFF 2.0 file for translating the course into French (with the glossary's terms). */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -11,7 +12,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const r = await exportXliff(user, id, lang, new URL(req.url).searchParams.get("glossary"));
     return new Response(r.xml, { headers: { "content-type": "application/xliff+xml; charset=utf-8", "content-disposition": `attachment; filename="${r.filename}"` } });
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : "Export failed." }, { status: 400 });
+    return Response.json({ error: errorText(e, "Export failed.") }, { status: 400 });
   }
 }
 
@@ -25,6 +26,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   try {
     return Response.json(await importXliff(user, id, xml, new URL(req.url).searchParams.get("glossary")));
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : "Import failed." }, { status: 400 });
+    return Response.json({ error: errorText(e, "Import failed.") }, { status: 400 });
   }
 }

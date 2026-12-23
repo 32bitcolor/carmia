@@ -2,9 +2,8 @@
 
 import { requireUser } from "@/lib/auth";
 import { createSnapshot, deleteSnapshot, listSnapshots, restoreSnapshot, type SnapshotInfo } from "@/lib/snapshots";
+import { fail, type Result } from "@/lib/action-result";
 
-type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
-const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof Error ? e.message : "Something went wrong." });
 const run = async <T,>(fn: () => Promise<T>): Promise<Result<T>> => {
   try {
     return { ok: true, data: await fn() };

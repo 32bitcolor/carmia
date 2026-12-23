@@ -4,9 +4,8 @@ import type { Format, FormatPresets } from "@carmia/schema";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { saveFormatPreset, setPresetEditors, type PresetEditors } from "@/lib/format-presets";
+import { fail, type Result } from "@/lib/action-result";
 
-type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
-const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof Error ? e.message.split("\n")[0]! : "Something went wrong." });
 
 export async function saveFormatPresetAction(format: Format, preset: unknown): Promise<Result<FormatPresets>> {
   const user = await requireUser();

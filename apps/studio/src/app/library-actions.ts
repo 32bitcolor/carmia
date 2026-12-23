@@ -6,14 +6,13 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import * as ops from "@/lib/library-ops";
 import type { Grant } from "@/lib/library-ops";
+import { fail, type Result } from "@/lib/action-result";
 
 /**
  * Server actions for the library UI: each signs the person in from their session
  * cookie, calls the shared operation in lib/library-ops (the same one the MCP
  * tools use), and refreshes the pages that show the result.
  */
-type Result<T = void> = { ok: true; data?: T } | { ok: false; error: string };
-const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof Error ? e.message : "Something went wrong." });
 type Level = Grant;
 
 async function run<T>(layout: boolean, fn: (user: Awaited<ReturnType<typeof requireUser>>) => Promise<T>): Promise<Result<T>> {
@@ -41,7 +40,7 @@ async function read<T>(fn: (user: Awaited<ReturnType<typeof requireUser>>) => Pr
 export const createFolderAction = async (input: { name: string; kind: "PRIVATE" | "TEAM"; parentId?: string | null }): Promise<Result<{ id: string }>> =>
   run(false, async (u) => ({ id: (await ops.createFolder(u, input)).id }));
 
-export const renameFolderAction = async (id: string, newName: string): Promise<Result> => run(false, async (u) => void (await ops.renameFolder(u, id, newName)));
+export const renameFolderAction = async (id: string, newName: string): Promise<Result<void>> => run(false, async (u) => void (await ops.renameFolder(u, id, newName)));
 
 /** Delete a folder; its courses and subfolders move up a level. */
 export const deleteFolderAction = async (id: string): Promise<Result<{ parentId: string | null }>> =>
@@ -50,12 +49,12 @@ export const deleteFolderAction = async (id: string): Promise<Result<{ parentId:
 /** Who a team folder is shared with (set on the top-level team folder; subfolders inherit it). */
 export const folderSharingAction = async (id: string): Promise<Result<ops.FolderSharing>> => read((u) => ops.folderSharing(u, id));
 
-export const setFolderSharingAction = async (id: string, input: { everyone: Level | null; members: { userId: string; level: Level }[] }): Promise<Result> =>
+export const setFolderSharingAction = async (id: string, input: { everyone: Level | null; members: { userId: string; level: Level }[] }): Promise<Result<void>> =>
   run(false, async (u) => void (await ops.setFolderSharing(u, id, input)));
 
 /* ---------------------------------------------------------------- courses */
 
-export const moveCourseAction = async (courseId: string, folderId: string | null): Promise<Result> => run(false, async (u) => void (await ops.moveCourse(u, courseId, folderId)));
+export const moveCourseAction = async (courseId: string, folderId: string | null): Promise<Result<void>> => run(false, async (u) => void (await ops.moveCourse(u, courseId, folderId)));
 
 /** Folders a course can be moved to, for the Move dialog. */
 export const moveTargetsAction = async (courseId: string): Promise<Result<{ id: string; name: string; kind: "PRIVATE" | "TEAM"; parentId: string | null }[]>> =>
@@ -65,10 +64,10 @@ export type CourseSharing = ops.CourseSharing;
 export const courseSharingAction = async (courseId: string): Promise<Result<CourseSharing>> => read((u) => ops.courseSharing(u, courseId));
 
 /** Share a course with a person (EDIT or VIEW), or stop sharing it (null). */
-export const shareCourseAction = async (courseId: string, userId: string, level: Level | null): Promise<Result> => run(false, async (u) => void (await ops.shareCourse(u, courseId, userId, level)));
+export const shareCourseAction = async (courseId: string, userId: string, level: Level | null): Promise<Result<void>> => run(false, async (u) => void (await ops.shareCourse(u, courseId, userId, level)));
 
 /** PRIVATE: only the owner, people it's shared with and its team folder. ORG: everyone in the organization. */
-export const setVisibilityAction = async (courseId: string, visibility: "PRIVATE" | "ORG"): Promise<Result> => run(false, async (u) => void (await ops.setVisibility(u, courseId, visibility)));
+export const setVisibilityAction = async (courseId: string, visibility: "PRIVATE" | "ORG"): Promise<Result<void>> => run(false, async (u) => void (await ops.setVisibility(u, courseId, visibility)));
 
 /** Active members, for the share pickers. */
 export const membersAction = async (): Promise<Result<{ id: string; name: string; email: string; role: string }[]>> => read(() => ops.listMembers());
@@ -97,9 +96,9 @@ export async function toggleShortcutAction(target: { courseId?: string; folderId
 export const duplicateCourseAction = async (courseId: string): Promise<Result<{ id: string; title: string }>> => run(false, (u) => ops.duplicateCourse(u, courseId));
 
 /** Move a course to Deleted (restorable for 30 days). */
-export const deleteCourseAction = async (courseId: string): Promise<Result> => run(true, async (u) => void (await ops.deleteCourse(u, courseId)));
+export const deleteCourseAction = async (courseId: string): Promise<Result<void>> => run(true, async (u) => void (await ops.deleteCourse(u, courseId)));
 
-export const restoreCourseAction = async (courseId: string): Promise<Result> => run(true, async (u) => void (await ops.restoreCourse(u, courseId)));
+export const restoreCourseAction = async (courseId: string): Promise<Result<void>> => run(true, async (u) => void (await ops.restoreCourse(u, courseId)));
 
 /** Delete a course for good (from the Deleted tab). */
-export const purgeCourseAction = async (courseId: string): Promise<Result> => run(false, (u) => ops.purgeCourse(u, courseId));
+export const purgeCourseAction = async (courseId: string): Promise<Result<void>> => run(false, (u) => ops.purgeCourse(u, courseId));

@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { requireUser, switchOrg } from "@/lib/auth";
 import { prisma, rootPrisma } from "@/lib/db";
-import { CODE_TTL_MS, newCode, sha256 } from "@/lib/oauth";
+import { CODE_TTL_MS, newCode } from "@/lib/oauth";
+import { sha256 } from "@/lib/hash";
 
 async function validated(form: FormData) {
   const clientId = String(form.get("client_id") ?? "");

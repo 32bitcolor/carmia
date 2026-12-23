@@ -5,9 +5,8 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { publishLivePackage, revokeLivePackage } from "@/lib/live-packages";
 import { createLtiLink, listLtiLinks } from "@/lib/lti";
+import { fail, type Result } from "@/lib/action-result";
 
-type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
-const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof Error ? e.message : "Something went wrong." });
 
 async function assertLti(id: string) {
   const row = await prisma.livePackage.findUnique({ where: { id }, select: { standard: true } });

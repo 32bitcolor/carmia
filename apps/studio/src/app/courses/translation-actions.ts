@@ -3,9 +3,8 @@
 import { requireCourse } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
 import { listTranslations, setCourseLocale } from "@/lib/translations";
+import { fail, type Result } from "@/lib/action-result";
 
-type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
-const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof Error ? e.message : "Something went wrong." });
 
 export async function translationsAction(courseId: string): Promise<Result<NonNullable<Awaited<ReturnType<typeof listTranslations>>>>> {
   const user = await requireUser();

@@ -1,6 +1,7 @@
 import { checkChunkedAsset } from "@/lib/assets";
 import { currentUser } from "@/lib/auth";
 import { startUpload } from "@/lib/chunked-upload";
+import { errorText } from "@/lib/error-text";
 
 /**
  * Start a chunked upload of a video or audio file too big for one request:
@@ -16,6 +17,6 @@ export async function POST(req: Request) {
   try {
     return Response.json(await startUpload(user.id, b.name, b.size, checkChunkedAsset));
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : "Couldn't start the upload." }, { status: 422 });
+    return Response.json({ error: errorText(e, "Couldn't start the upload.") }, { status: 422 });
   }
 }

@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { receive } from "@/lib/assets";
 import { currentUser } from "@/lib/auth";
 import { IMPORT_MAX, importCourse } from "@/lib/course-import";
+import { errorText } from "@/lib/error-text";
 
 /**
  * Import a file as a new course. The file is the raw request body:
@@ -29,7 +30,7 @@ export async function POST(req: Request) {
     const result = await importCourse(user, name, data, { notes: url.searchParams.get("notes") === "1", deck: url.searchParams.get("deck") === "1" });
     return Response.json(result);
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : "The file couldn't be imported." }, { status: 422 });
+    return Response.json({ error: errorText(e, "The file couldn't be imported.") }, { status: 422 });
   } finally {
     await rm(upload.tmp, { force: true });
   }

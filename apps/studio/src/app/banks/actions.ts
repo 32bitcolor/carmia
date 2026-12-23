@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { createLibraryBank, deleteLibraryBank, getLibraryBank, listLibraryBanks, updateLibraryBank, type LibraryBankView } from "@/lib/library-banks";
+import { errorText } from "@/lib/error-text";
 
 export type BankResult<T = object> = ({ ok: true } & T) | { ok: false; error: string };
-const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 
 /** The library, for a course's "add from library" list and its update badges. */
 export async function listLibraryBanksAction(): Promise<BankResult<{ banks: LibraryBankView[] }>> {
@@ -14,7 +14,7 @@ export async function listLibraryBanksAction(): Promise<BankResult<{ banks: Libr
     await requireUser();
     return { ok: true, banks: await listLibraryBanks() };
   } catch (e) {
-    return { ok: false, error: message(e) };
+    return { ok: false, error: errorText(e) };
   }
 }
 
@@ -25,7 +25,7 @@ export async function getLibraryBankAction(id: string): Promise<BankResult<{ tit
     if (!b) return { ok: false, error: "That bank is no longer in the library." };
     return { ok: true, title: b.title, version: b.version, questions: b.items };
   } catch (e) {
-    return { ok: false, error: message(e) };
+    return { ok: false, error: errorText(e) };
   }
 }
 
@@ -37,7 +37,7 @@ export async function saveBankToLibraryAction(input: { title: string; descriptio
     revalidatePath("/banks");
     return { ok: true, id: r.id, version: r.version };
   } catch (e) {
-    return { ok: false, error: message(e) };
+    return { ok: false, error: errorText(e) };
   }
 }
 
@@ -55,7 +55,7 @@ export async function saveLibraryBankAction(id: string, patch: { title?: string;
     revalidatePath("/banks");
     return { ok: true, version: r.version };
   } catch (e) {
-    return { ok: false, error: message(e) };
+    return { ok: false, error: errorText(e) };
   }
 }
 
@@ -64,7 +64,7 @@ export async function deleteLibraryBankAction(id: string): Promise<BankResult> {
     const user = await requireUser();
     await deleteLibraryBank(user, id);
   } catch (e) {
-    return { ok: false, error: message(e) };
+    return { ok: false, error: errorText(e) };
   }
   revalidatePath("/banks");
   redirect("/banks");

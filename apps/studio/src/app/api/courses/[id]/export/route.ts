@@ -10,6 +10,8 @@ import { buildLmsPackage, LMS_STANDARDS, type LmsStandard } from "@/lib/lms-expo
 import { languageEditions, parseLanguages } from "@/lib/multilang";
 import { NO_ORG, orgOfCourse } from "@/lib/org-links";
 import { withOrg } from "@/lib/org-context";
+import { errorText } from "@/lib/error-text";
+import { sessionKey } from "@/lib/session-secret";
 
 /**
  * Download the course:
@@ -24,7 +26,7 @@ async function handle(req: Request, { params }: { params: Promise<{ id: string }
   const { id } = await params;
   // Either a signed-in user, or a signed 1-hour link minted by the MCP export_course tool.
   const sig = new URL(req.url).searchParams.get("sig");
-  const claims = sig ? await jwtVerify(sig, new TextEncoder().encode(process.env.SESSION_SECRET ?? ""), { audience: "export" }).then((r) => r.payload, () => null) : null;
+  const claims = sig ? await jwtVerify(sig, sessionKey(), { audience: "export" }).then((r) => r.payload, () => null) : null;
   const signed = claims?.course === id;
   const user = signed ? null : await currentUser();
   if (!signed && !user) return new Response("Unauthorized", { status: 401 });
@@ -48,7 +50,7 @@ async function handle(req: Request, { params }: { params: Promise<{ id: string }
       const wanted = signed ? (Array.isArray(claims?.languages) ? (claims.languages as string[]) : undefined) : new URL(req.url).searchParams.get("languages");
       languages = await languageEditions(user ?? undefined, course, parseLanguages(wanted));
     } catch (e) {
-      return Response.json({ error: e instanceof Error ? e.message : "Those languages can't be published." }, { status: 400 });
+      return Response.json({ error: errorText(e, "Those languages can't be published.") }, { status: 400 });
     }
   }
   if (course && format && format !== "json") await audit(who ? { id: who.id, name: who.name } : { id: "", name: "Signed link (AI assistant)" }, "course.exported", { type: "course", id, label: course.title }, { format, ...(languages.length && { languages: languages.map((l) => l.locale) }) });
@@ -59,7 +61,7 @@ async function handle(req: Request, { params }: { params: Promise<{ id: string }
         headers: { "content-type": "application/zip", "content-disposition": `attachment; filename="${slug}${languages.length ? "-multilanguage" : ""}-${format}.zip"`, ...(missing.length ? { "x-courseforge-missing": String(missing.length) } : {}) },
       });
     } catch (e) {
-      return Response.json({ error: e instanceof Error ? e.message : "Export failed." }, { status: 500 });
+      return Response.json({ error: errorText(e, "Export failed.") }, { status: 500 });
     }
   }
   if (format === "pdf") {
@@ -67,7 +69,7 @@ async function handle(req: Request, { params }: { params: Promise<{ id: string }
       const file = await renderPdf(course, new URL(req.url).searchParams.get("paper") === "Letter" ? "Letter" : "A4");
       return new Response(file as BodyInit, { headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename="${slug}.pdf"` } });
     } catch (e) {
-      return Response.json({ error: e instanceof Error ? e.message : "PDF export failed." }, { status: 502 });
+      return Response.json({ error: errorText(e, "PDF export failed.") }, { status: 502 });
     }
   }
   if (format === "web") {
@@ -77,7 +79,7 @@ async function handle(req: Request, { params }: { params: Promise<{ id: string }
         headers: { "content-type": "application/zip", "content-disposition": `attachment; filename="${slug}${languages.length ? "-multilanguage" : ""}-website.zip"`, ...(missing.length ? { "x-courseforge-missing": String(missing.length) } : {}) },
       });
     } catch (e) {
-      return Response.json({ error: e instanceof Error ? e.message : "Export failed." }, { status: 500 });
+      return Response.json({ error: errorText(e, "Export failed.") }, { status: 500 });
     }
   }
   return new Response(JSON.stringify(course, null, 2), {

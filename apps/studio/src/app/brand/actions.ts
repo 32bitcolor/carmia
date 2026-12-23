@@ -5,9 +5,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { confirmSiteFont, createKit, deleteKit, fontFromGoogle, saveKit, setDefaultKit } from "@/lib/brand-kits";
+import { errorText } from "@/lib/error-text";
 
 export type KitResult = { ok: true; version: number } | { ok: false; error: string };
-const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 
 export async function saveKitAction(id: string, kit: unknown, version: number): Promise<KitResult> {
   const user = await requireUser();
@@ -16,7 +16,7 @@ export async function saveKitAction(id: string, kit: unknown, version: number): 
     revalidatePath("/brand");
     return { ok: true, version: row.version };
   } catch (e) {
-    return { ok: false, error: message(e) };
+    return { ok: false, error: errorText(e) };
   }
 }
 
@@ -32,7 +32,7 @@ export async function deleteKitAction(id: string): Promise<KitResult> {
   try {
     await deleteKit(user, id);
   } catch (e) {
-    return { ok: false, error: message(e) };
+    return { ok: false, error: errorText(e) };
   }
   redirect("/brand");
 }
@@ -44,7 +44,7 @@ export async function setDefaultKitAction(id: string | null): Promise<KitResult>
     revalidatePath("/brand");
     return { ok: true, version: 0 };
   } catch (e) {
-    return { ok: false, error: message(e) };
+    return { ok: false, error: errorText(e) };
   }
 }
 
@@ -55,7 +55,7 @@ export async function chooseFontAction(family: string, role: "heading" | "body",
   try {
     return { ok: true, font: await fontFromGoogle(family, role, user.id, weight) };
   } catch (e) {
-    return { ok: false, error: message(e) };
+    return { ok: false, error: errorText(e) };
   }
 }
 
@@ -66,6 +66,6 @@ export async function confirmSiteFontAction(font: BrandFont): Promise<{ ok: true
   try {
     return { ok: true, font: await confirmSiteFont(font, user.id) };
   } catch (e) {
-    return { ok: false, error: message(e) };
+    return { ok: false, error: errorText(e) };
   }
 }

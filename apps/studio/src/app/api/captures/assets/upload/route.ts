@@ -1,5 +1,6 @@
 import { CAPTURE_LIMITS } from "@carmia/capture";
 import { captureCaller, storeCaptureImage } from "@/lib/web-captures";
+import { errorText } from "@/lib/error-text";
 
 /** An image for the capture editor (Replace image, Background): multipart `file` → { sha256, mime }. */
 export async function POST(req: Request) {
@@ -16,7 +17,7 @@ export async function POST(req: Request) {
       const { sha256, mime } = await storeCaptureImage(data);
       return Response.json({ sha256, mime }, { status: 201 });
     } catch (e) {
-      return Response.json({ error: e instanceof Error ? e.message : "That image couldn't be saved." }, { status: 415 });
+      return Response.json({ error: errorText(e, "That image couldn't be saved.") }, { status: 415 });
     }
   });
 }

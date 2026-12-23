@@ -69,7 +69,7 @@ const guardedLookup: LookupFunction = (hostname, options, callback) => {
 };
 
 /** One request to an already-vetted URL, connecting only to public addresses. */
-function guardedRequest(url: URL, headers: Record<string, string>, signal: AbortSignal, method = "GET", body?: string): Promise<IncomingMessage> {
+function guardedRequest(url: URL, headers: Record<string, string>, signal: AbortSignal, method = "GET", body?: string | Buffer): Promise<IncomingMessage> {
   return new Promise((resolve, reject) => {
     const req = (url.protocol === "https:" ? httpsRequest : httpRequest)(url, { method, headers, lookup: guardedLookup, signal }, resolve);
     req.on("error", reject);
@@ -121,6 +121,41 @@ export async function safeFetch(input: string, opts: { maxBytes?: number; timeou
       chunks.push(chunk);
     }
     return { url, type: header("content-type"), body: Buffer.concat(chunks) };
+  }
+  throw new Error("Too many redirects.");
+}
+
+/** fetch(), but only to public addresses: connections are pinned to vetted ones, a GET's redirects are re-vetted, and the answer is size-capped. */
+export async function publicFetch(input: string | URL, init: { method?: string; headers?: HeadersInit; body?: BodyInit | null; signal?: AbortSignal | null } = {}): Promise<Response> {
+  const method = init.method ?? "GET";
+  const signal = init.signal ?? AbortSignal.timeout(20_000);
+  // Request works out the body's bytes and content type, as fetch would.
+  const req = new Request("http://body.invalid/", { method, headers: init.headers, body: init.body });
+  const body = init.body == null ? undefined : Buffer.from(await req.arrayBuffer());
+  const headers = Object.fromEntries(req.headers);
+  if (body) headers["content-length"] = String(body.length);
+  let url = await publicUrl(String(input));
+  for (let hop = 0; hop < 5; hop++) {
+    const res = await guardedRequest(url, headers, signal, method, body);
+    const status = res.statusCode ?? 502;
+    if (status >= 300 && status < 400 && res.headers.location && method === "GET") {
+      res.resume();
+      const next = await publicUrl(new URL(res.headers.location, url).href);
+      if (next.origin !== url.origin) delete headers.authorization;
+      url = next;
+      continue;
+    }
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    for await (const chunk of res as AsyncIterable<Buffer>) {
+      if ((size += chunk.length) > 2 * 1024 * 1024) {
+        res.destroy();
+        throw new Error("That answer is too large.");
+      }
+      chunks.push(chunk);
+    }
+    const empty = status === 204 || status === 205 || status === 304;
+    return new Response(empty ? null : Buffer.concat(chunks), { status, headers: { "content-type": [res.headers["content-type"]].flat()[0] ?? "" } });
   }
   throw new Error("Too many redirects.");
 }

@@ -3,6 +3,7 @@ import { soleOrg } from "@/lib/org";
 import { safeNext } from "@/lib/safe-next";
 import { PENDING_COOKIE, beginSignIn, ssoConfig, ssoOrgBySlug } from "@/lib/sso";
 import { PUBLIC_URL } from "@/lib/public-url";
+import { errorText } from "@/lib/error-text";
 
 // "Sign in with SSO", and the address an identity provider's app tile opens (JumpCloud's "Login URL").
 export async function GET(req: Request) {
@@ -22,6 +23,6 @@ export async function GET(req: Request) {
     res.cookies.set(PENDING_COOKIE, cookie, { httpOnly: true, sameSite: "lax", secure: PUBLIC_URL.startsWith("https:"), path: "/auth/sso", maxAge: 15 * 60 });
     return res;
   } catch (e) {
-    return fail(e instanceof Error ? e.message : "Couldn’t reach the sign-in provider.");
+    return fail(errorText(e, "Couldn’t reach the sign-in provider."));
   }
 }

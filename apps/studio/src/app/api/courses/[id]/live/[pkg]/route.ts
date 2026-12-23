@@ -4,12 +4,14 @@ import { buildLivePackage } from "@/lib/live-packages";
 import { jwtVerify } from "jose";
 import { NO_ORG, orgOfCourse } from "@/lib/org-links";
 import { withOrg } from "@/lib/org-context";
+import { errorText } from "@/lib/error-text";
+import { sessionKey } from "@/lib/session-secret";
 
 /** Download a live package's zip (again): a signed-in user, or a signed 1-hour link from the MCP tools. */
 async function handle(req: Request, { params }: { params: Promise<{ id: string; pkg: string }> }) {
   const { id, pkg } = await params;
   const sig = new URL(req.url).searchParams.get("sig");
-  const signed = sig ? await jwtVerify(sig, new TextEncoder().encode(process.env.SESSION_SECRET ?? ""), { audience: "live-package" }).then((r) => r.payload.pkg === pkg, () => false) : false;
+  const signed = sig ? await jwtVerify(sig, sessionKey(), { audience: "live-package" }).then((r) => r.payload.pkg === pkg, () => false) : false;
   const user = signed ? null : await currentUser();
   if (!signed && !user) return new Response("Unauthorized", { status: 401 });
   if (user && !atLeast(await courseAccess(user, id), "edit")) return new Response("Not found", { status: 404 });
@@ -18,7 +20,7 @@ async function handle(req: Request, { params }: { params: Promise<{ id: string; 
     if (p.courseId !== id) return new Response("Not found", { status: 404 });
     return new Response(new Uint8Array(p.zip), { headers: { "content-type": "application/zip", "content-disposition": `attachment; filename="${p.filename}"` } });
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : "Not found" }, { status: 404 });
+    return Response.json({ error: errorText(e, "Not found") }, { status: 404 });
   }
 }
 

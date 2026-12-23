@@ -1,5 +1,6 @@
 import { dynamicRegister } from "@/lib/lti";
 import { LTI_HEADERS, ltiError } from "@/lib/lti-pages";
+import { errorText } from "@/lib/error-text";
 
 /**
  * LTI Dynamic Registration: an LMS admin pastes Carmia's registration link into their LMS, which opens it with
@@ -19,6 +20,6 @@ export async function GET(req: Request) {
       { headers: { ...LTI_HEADERS, "content-security-policy": "frame-ancestors *; script-src 'unsafe-inline'" } },
     );
   } catch (e) {
-    return ltiError((e as Error).message);
+    return ltiError(errorText(e));
   }
 }

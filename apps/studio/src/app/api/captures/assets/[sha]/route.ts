@@ -3,6 +3,7 @@ import { Readable } from "node:stream";
 import { CAPTURE_LIMITS } from "@carmia/capture";
 import { prisma } from "@/lib/db";
 import { assetFile, captureCaller, hasAssetFile, isSha, putAssetFile } from "@/lib/web-captures";
+import { errorText } from "@/lib/error-text";
 
 /** Types a capture may load. Anything else is served as a download-only octet stream (and the CSP blocks scripts anyway). */
 const SAFE = /^(image\/(png|jpe?g|gif|webp|avif|svg\+xml|x-icon|vnd\.microsoft\.icon|bmp)|font\/[\w-]+|application\/(font-woff2?|x-font-\w+|vnd\.ms-fontobject)|video\/(mp4|webm)|audio\/(mpeg|mp4|ogg|wav|webm)|text\/css)$/;
@@ -21,7 +22,7 @@ export async function PUT(req: Request, ctx: { params: Promise<{ sha: string }> 
   try {
     await putAssetFile(sha, data);
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : "That file couldn't be saved." }, { status: 422 });
+    return Response.json({ error: errorText(e, "That file couldn't be saved.") }, { status: 422 });
   }
   return c.run(async () => {
     await prisma.webCaptureAsset.upsert({ where: { orgId_sha256: { orgId: c.user.orgId, sha256: sha } }, create: { sha256: sha, mime, bytes: data.length }, update: {} });

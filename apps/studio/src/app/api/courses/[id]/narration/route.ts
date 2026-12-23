@@ -1,6 +1,7 @@
 import { AccessError, requireCourse } from "@/lib/access";
 import { currentUser } from "@/lib/auth";
 import { synthesize, ttsConfig } from "@/lib/tts";
+import { errorText } from "@/lib/error-text";
 
 /** GET: whether AI voices are available (and which). POST { text, voice }: generate narration audio. */
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -31,6 +32,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   try {
     return Response.json(await synthesize(user.id, body.text, typeof body.voice === "string" ? body.voice : ""));
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : "Couldn't create the narration." }, { status: 422 });
+    return Response.json({ error: errorText(e, "Couldn't create the narration.") }, { status: 422 });
   }
 }

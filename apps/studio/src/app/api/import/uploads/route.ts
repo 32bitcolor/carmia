@@ -1,6 +1,7 @@
 import { currentUser } from "@/lib/auth";
 import { startUpload } from "@/lib/chunked-upload";
 import { fileProblem } from "@/lib/import-jobs";
+import { errorText } from "@/lib/error-text";
 
 /**
  * Start a chunked upload of a file to import that's too big for one request (big Rise exports):
@@ -21,6 +22,6 @@ export async function POST(req: Request) {
       }),
     );
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : "Couldn't start the upload." }, { status: 422 });
+    return Response.json({ error: errorText(e, "Couldn't start the upload.") }, { status: 422 });
   }
 }

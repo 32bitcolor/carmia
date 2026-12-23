@@ -5,6 +5,7 @@ import { faceFromFilename } from "@carmia/brand";
 import { CHUNKED_MAX, fontFormat, KINDS, kindOf, moveIntoPlace, originalImage, processImage, receive, saveAsset } from "@/lib/assets";
 import { takeUpload } from "@/lib/chunked-upload";
 import { prisma } from "@/lib/db";
+import { errorText } from "@/lib/error-text";
 
 /**
  * Upload a file as the raw request body (streamed to disk, never held in memory):
@@ -30,7 +31,7 @@ export async function POST(req: Request) {
     try {
       upload = await takeUpload(user.id, uploadId);
     } catch (e) {
-      return Response.json({ error: e instanceof Error ? e.message : "That upload doesn't exist." }, { status: 400 });
+      return Response.json({ error: errorText(e, "That upload doesn't exist.") }, { status: 400 });
     }
     if (upload.bytes > CHUNKED_MAX[kind]) return (await rm(upload.tmp, { force: true }), Response.json({ error: "That file is too large." }, { status: 413 }));
   } else {

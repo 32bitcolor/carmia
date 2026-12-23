@@ -1,6 +1,7 @@
 import type { Course } from "@carmia/schema";
 import { addComment, currentReviewer, linkByToken, listComments } from "@/lib/reviews";
 import { linkRoute } from "@/lib/org-links";
+import { errorText } from "@/lib/error-text";
 
 async function session(token: string) {
   const r = await linkByToken(token);
@@ -28,7 +29,7 @@ async function POST_handler(req: Request, { params }: { params: Promise<{ token:
     const id = await addComment({ courseId: s.link.courseId, linkId: s.link.id, lessonId: b.lessonId, blockId: b.blockId, parentId: b.parentId, body: b.body ?? "", author: { name: s.reviewer.name, email: s.reviewer.email }, snapshot, version: s.link.version, suggest });
     return Response.json({ id });
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : "Couldn't post the comment." }, { status: 400 });
+    return Response.json({ error: errorText(e, "Couldn't post the comment.") }, { status: 400 });
   }
 }
 

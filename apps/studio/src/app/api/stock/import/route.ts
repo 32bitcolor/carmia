@@ -1,5 +1,6 @@
 import { currentUser } from "@/lib/auth";
 import { importStock } from "@/lib/stock";
+import { errorText } from "@/lib/error-text";
 
 export async function POST(req: Request) {
   const user = await currentUser();
@@ -9,6 +10,6 @@ export async function POST(req: Request) {
   try {
     return Response.json(await importStock(String(id ?? ""), user.id));
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : "Import failed." }, { status: 502 });
+    return Response.json({ error: errorText(e, "Import failed.") }, { status: 502 });
   }
 }

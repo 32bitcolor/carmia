@@ -1,5 +1,6 @@
 import { currentUser } from "@/lib/auth";
 import { createBatch, ImportError, listBatches, type BatchInput } from "@/lib/import-queue";
+import { errorText } from "@/lib/error-text";
 
 /**
  * Bulk import batches (not behind proxy.ts, so auth is checked here).
@@ -21,6 +22,6 @@ export async function POST(req: Request) {
   try {
     return Response.json({ batch: await createBatch(user, body) });
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : "The import couldn't start." }, { status: e instanceof ImportError ? e.status : 500 });
+    return Response.json({ error: errorText(e, "The import couldn't start.") }, { status: e instanceof ImportError ? e.status : 500 });
   }
 }

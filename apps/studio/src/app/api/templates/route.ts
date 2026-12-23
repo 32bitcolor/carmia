@@ -1,5 +1,6 @@
 import { currentUser } from "@/lib/auth";
 import { listTemplates, saveTemplate } from "@/lib/block-templates";
+import { errorText } from "@/lib/error-text";
 
 export async function GET() {
   if (!(await currentUser())) return Response.json({ error: "Sign in first." }, { status: 401 });
@@ -14,6 +15,6 @@ export async function POST(req: Request) {
   try {
     return Response.json(await saveTemplate(user, { name: body.name ?? "", description: body.description, blocks: body.blocks ?? [] }));
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : "Couldn't save the template." }, { status: 400 });
+    return Response.json({ error: errorText(e, "Couldn't save the template.") }, { status: 400 });
   }
 }

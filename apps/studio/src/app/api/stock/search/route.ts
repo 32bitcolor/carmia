@@ -1,5 +1,6 @@
 import { currentUser } from "@/lib/auth";
 import { searchStock } from "@/lib/stock";
+import { errorText } from "@/lib/error-text";
 
 export async function GET(req: Request) {
   if (!(await currentUser())) return Response.json({ error: "Sign in first." }, { status: 401 });
@@ -10,6 +11,6 @@ export async function GET(req: Request) {
     const source = (["openverse", "commons"] as const).find((x) => x === searchParams.get("source")) ?? "auto";
     return Response.json(await searchStock(q, Math.max(1, Math.min(50, Number(searchParams.get("page")) || 1)), source));
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : "Search failed." }, { status: 502 });
+    return Response.json({ error: errorText(e, "Search failed.") }, { status: 502 });
   }
 }

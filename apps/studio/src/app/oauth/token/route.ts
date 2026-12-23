@@ -1,8 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
 import { rootPrisma } from "@/lib/db";
 import { withOrg } from "@/lib/org-context";
-import { ACCESS_TTL, CORS, REFRESH_TTL, json, oauthError, pkceS256, sha256 } from "@/lib/oauth";
+import { ACCESS_TTL, CORS, REFRESH_TTL, json, oauthError, pkceS256 } from "@/lib/oauth";
 import { hashToken, issueToken } from "@/lib/tokens";
+import { sha256 } from "@/lib/hash";
 
 async function params(req: Request): Promise<URLSearchParams> {
   const type = req.headers.get("content-type") ?? "";

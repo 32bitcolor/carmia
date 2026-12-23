@@ -1,5 +1,6 @@
 import { currentUser } from "@/lib/auth";
 import { importBrand, unzipPackage, type ImportSource } from "@/lib/brand-import";
+import { errorText } from "@/lib/error-text";
 
 export const maxDuration = 120;
 
@@ -34,6 +35,6 @@ export async function POST(req: Request) {
     const r = await importBrand(source, user, { name });
     return Response.json({ id: r.row.id, name: r.row.name, notes: r.notes, pass: r.report.pass });
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : "Import failed." }, { status: 422 });
+    return Response.json({ error: errorText(e, "Import failed.") }, { status: 422 });
   }
 }

@@ -1,5 +1,6 @@
 import { captureCourseStatus, updateCaptureCourses } from "@/lib/capture-course-updates";
 import { captureCaller } from "@/lib/web-captures";
+import { errorText } from "@/lib/error-text";
 
 /** Which courses still show an older version of this screen → { version, outdated, courses }. */
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -21,7 +22,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     try {
       return Response.json(await updateCaptureCourses(c.user, id));
     } catch (e) {
-      return Response.json({ error: e instanceof Error ? e.message : "That didn't work." }, { status: 400 });
+      return Response.json({ error: errorText(e, "That didn't work.") }, { status: 400 });
     }
   });
 }

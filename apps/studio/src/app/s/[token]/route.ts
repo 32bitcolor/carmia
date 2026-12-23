@@ -2,6 +2,8 @@ import { clientIp } from "@/lib/audit";
 import { shareHtml, sharePage, signGuestbook, unlockShareLink } from "@/lib/share-links";
 import { linkRoute } from "@/lib/org-links";
 import { SECURE } from "@/lib/public-url";
+import { errorText } from "@/lib/error-text";
+import { escapeAttr } from "@/lib/escape";
 
 /*
  * A share link (Rise's Quick Share): /s/<token>. Public: the token is the credential, plus the link's password
@@ -11,7 +13,6 @@ import { SECURE } from "@/lib/public-url";
 
 const HEADERS = { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer" };
 const cookieName = (packageId: string) => `cf_share_${packageId.slice(-10)}`;
-const esc = (s: string) => s.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function page(title: string, body: string, status = 200) {
   return new Response(
@@ -21,7 +22,7 @@ function page(title: string, body: string, status = 200) {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex" />
-    <title>${esc(title)}</title>
+    <title>${escapeAttr(title)}</title>
     <style>
       :root { color-scheme: light dark; --ink: #1c1d22; --muted: #5c5f6a; --line: #d6d8de; --accent: #1f4fd8; --bg: #f6f7f9; --card: #fff; }
       @media (prefers-color-scheme: dark) { :root { --ink: #eceef2; --muted: #a9adb8; --line: #3a3d45; --accent: #7fa2ff; --bg: #16181d; --card: #1f2228; } }
@@ -50,13 +51,13 @@ function page(title: string, body: string, status = 200) {
 function guestbookForm(title: string, book: "name" | "email", error?: string, values: { name?: string; email?: string } = {}) {
   return page(
     title,
-    `<h1>${esc(title)}</h1>
+    `<h1>${escapeAttr(title)}</h1>
     <p>Before you start, tell us who you are. Your ${book === "email" ? "name, email" : "name"} and progress are shared with the people who sent you this link.</p>
-    ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ""}
+    ${error ? `<p class="error" role="alert">${escapeAttr(error)}</p>` : ""}
     <form method="post">
       <label for="name">Your name</label>
-      <input id="name" name="name" autocomplete="name" required maxlength="80" value="${esc(values.name ?? "")}" ${error ? "" : "autofocus"} />
-      ${book === "email" ? `<label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="200" value="${esc(values.email ?? "")}" />` : ""}
+      <input id="name" name="name" autocomplete="name" required maxlength="80" value="${escapeAttr(values.name ?? "")}" ${error ? "" : "autofocus"} />
+      ${book === "email" ? `<label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="200" value="${escapeAttr(values.email ?? "")}" />` : ""}
       <button type="submit">Start the course</button>
     </form>
     <p class="small">They're deleted when the link is deleted.</p>`,
@@ -67,9 +68,9 @@ function guestbookForm(title: string, book: "name" | "email", error?: string, va
 function passwordForm(title: string, error?: string) {
   return page(
     title,
-    `<h1>${esc(title)}</h1>
+    `<h1>${escapeAttr(title)}</h1>
     <p>This course is protected. Enter the password you were given.</p>
-    ${error ? `<p class="error" role="alert" id="pw-error">${esc(error)}</p>` : ""}
+    ${error ? `<p class="error" role="alert" id="pw-error">${escapeAttr(error)}</p>` : ""}
     <form method="post">
       <input type="hidden" name="step" value="password" />
       <label for="password">Password</label>
@@ -112,7 +113,7 @@ async function POST_handler(req: Request, { params }: { params: Promise<{ token:
       // Path=/: the course data and progress calls (/api/live/<token>/…) need it too.
       return new Response(null, { status: 303, headers: { location: `/s/${token}`, "set-cookie": `${c.name}=${c.value}; Path=/; Max-Age=${30 * 86_400}; HttpOnly; SameSite=Lax${SECURE ? "; Secure" : ""}`, "cache-control": "no-store" } });
     } catch (e) {
-      return passwordForm(first.title, e instanceof Error ? e.message : "Something went wrong. Try again.");
+      return passwordForm(first.title, errorText(e, "Something went wrong. Try again."));
     }
   }
   const name = String(form?.get("name") ?? "");
@@ -131,7 +132,7 @@ async function POST_handler(req: Request, { params }: { params: Promise<{ token:
       },
     });
   } catch (e) {
-    return guestbookForm(p.title, p.guestbook, e instanceof Error ? e.message : "Something went wrong. Try again.", { name, email });
+    return guestbookForm(p.title, p.guestbook, errorText(e, "Something went wrong. Try again."), { name, email });
   }
 }
 

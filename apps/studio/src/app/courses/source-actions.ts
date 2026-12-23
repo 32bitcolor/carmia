@@ -2,13 +2,14 @@
 
 import { requireUser } from "@/lib/auth";
 import { deleteSource, listSources, readSource } from "@/lib/source-content";
+import { errorText } from "@/lib/error-text";
 
 type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
 const run = async <T,>(fn: () => Promise<T>): Promise<Result<T>> => {
   try {
     return { ok: true, data: await fn() };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "Something went wrong." };
+    return { ok: false, error: errorText(e) };
   }
 };
 

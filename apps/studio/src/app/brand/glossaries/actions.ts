@@ -3,9 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { deleteGlossary, listGlossaries, saveGlossary, type GlossaryInput, type GlossaryRow } from "@/lib/translation-glossaries";
+import { fail, type Result } from "@/lib/action-result";
 
-type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
-const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof Error ? e.message.split("\n")[0]! : "Something went wrong." });
 
 export async function glossariesAction(): Promise<Result<GlossaryRow[]>> {
   await requireUser();

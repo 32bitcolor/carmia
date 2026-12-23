@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { setBrandEditors, type BrandEditors } from "@/lib/brand-kits";
 import { deleteFamily, renameFamily, setFamilyFallback } from "@/lib/font-library";
+import { errorText } from "@/lib/error-text";
 
 type Result = { ok: true } | { ok: false; error: string };
 const run = async (fn: () => Promise<unknown>): Promise<Result> => {
@@ -12,7 +13,7 @@ const run = async (fn: () => Promise<unknown>): Promise<Result> => {
     revalidatePath("/brand/fonts");
     return { ok: true };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "Something went wrong." };
+    return { ok: false, error: errorText(e) };
   }
 };
 

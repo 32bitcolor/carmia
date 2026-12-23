@@ -1,5 +1,6 @@
 import { currentUser } from "@/lib/auth";
 import { cancelUpload, putChunk } from "@/lib/chunked-upload";
+import { errorText } from "@/lib/error-text";
 
 /**
  * One chunk of a chunked asset upload, as the raw body: PUT /api/assets/uploads/<id>?offset=N → { received, size }.
@@ -14,7 +15,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ uploadId
     const r = await putChunk(user.id, (await params).uploadId, offset, req.body);
     return Response.json({ received: r.received, size: r.size }, { status: r.ok ? 200 : 409 });
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : "Upload failed." }, { status: 400 });
+    return Response.json({ error: errorText(e, "Upload failed.") }, { status: 400 });
   }
 }
 

@@ -1,12 +1,13 @@
 import { loginRedirect } from "@/lib/lti";
 import { ltiError } from "@/lib/lti-pages";
+import { errorText } from "@/lib/error-text";
 
 /** LTI 1.3 OIDC login initiation: the LMS sends the browser here (GET or form POST) before a launch. */
 async function handle(params: URLSearchParams) {
   try {
     return new Response(null, { status: 302, headers: { location: await loginRedirect(params), "cache-control": "no-store" } });
   } catch (e) {
-    return ltiError((e as Error).message);
+    return ltiError(errorText(e));
   }
 }
 

@@ -1,6 +1,6 @@
 import "server-only";
-import { createHash, randomBytes } from "node:crypto";
-import { createRemoteJWKSet, exportJWK, generateKeyPair, importJWK, jwtVerify, SignJWT, type JWK, type JWTPayload } from "jose";
+import { randomBytes } from "node:crypto";
+import { createRemoteJWKSet, customFetch, exportJWK, generateKeyPair, importJWK, jwtVerify, SignJWT, type JWK, type JWTPayload } from "jose";
 import { requireCourse } from "./access";
 import type { SessionUser } from "./auth";
 import { audit } from "./audit";
@@ -11,6 +11,9 @@ import { liveStats, recordAnswers, recordSurveyResponse } from "./live-packages"
 import { readLiveCourse } from "./live-docs";
 import { decrypt, encrypt } from "./reviews";
 import { PUBLIC_URL } from "./public-url";
+import { sha256 } from "./hash";
+import { connectionFetch } from "./connection-fetch";
+import { sessionKey } from "./session-secret";
 
 /*
  * LTI 1.3 (IMS LTI Core 1.3, Deep Linking 2.0, Assignment and Grade Services 2.0, Dynamic Registration 1.0).
@@ -27,7 +30,6 @@ export const LTI_URLS = {
   jwks: `${PUBLIC_URL}/api/lti/jwks`,
   deepLink: `${PUBLIC_URL}/api/lti/launch`,
 };
-const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 const C = "https://purl.imsglobal.org/spec/lti/claim/";
 const DL = "https://purl.imsglobal.org/spec/lti-dl/claim/";
 const AGS = "https://purl.imsglobal.org/spec/lti-ags/claim/endpoint";
@@ -40,7 +42,7 @@ type ToolKey = { kid: string; privateKey: CryptoKey; publicJwk: JWK };
 const g = globalThis as unknown as { __cfLtiKey?: Promise<ToolKey>; __cfLtiTokens?: Map<string, { token: string; until: number }> };
 
 /** Carmia's RS256 signing key, made on first use and kept sealed in the database. */
-export function toolKey(): Promise<ToolKey> {
+function toolKey(): Promise<ToolKey> {
   g.__cfLtiKey ??= (async () => {
     let row = await prisma.ltiKey.findFirst({ orderBy: { createdAt: "desc" } });
     if (!row) {
@@ -69,17 +71,12 @@ const toolJwt = async (claims: JWTPayload, minutes = 5) => {
 };
 
 /** Short-lived HS256 tokens for our own pages (the deep-link picker, a learner's session). */
-const secret = () => {
-  const s = process.env.SESSION_SECRET;
-  if (!s) throw new Error("SESSION_SECRET isn't set.");
-  return new TextEncoder().encode(s);
-};
-export const signLocal = (claims: JWTPayload, audience: string, ttl: string) => new SignJWT(claims).setProtectedHeader({ alg: "HS256" }).setAudience(audience).setIssuedAt().setExpirationTime(ttl).sign(secret());
-export const verifyLocal = async <T>(token: string, audience: string): Promise<T | null> => jwtVerify(token, secret(), { audience }).then((r) => r.payload as T, () => null);
+const signLocal = (claims: JWTPayload, audience: string, ttl: string) => new SignJWT(claims).setProtectedHeader({ alg: "HS256" }).setAudience(audience).setIssuedAt().setExpirationTime(ttl).sign(sessionKey());
+const verifyLocal = async <T>(token: string, audience: string): Promise<T | null> => jwtVerify(token, sessionKey(), { audience }).then((r) => r.payload as T, () => null);
 
 /* ------------------------------------------------------------- platforms */
 
-export type PlatformInput = { name?: string; issuer: string; clientId: string; deploymentId?: string; authLoginUrl: string; authTokenUrl: string; jwksUrl: string };
+type PlatformInput = { name?: string; issuer: string; clientId: string; deploymentId?: string; authLoginUrl: string; authTokenUrl: string; jwksUrl: string };
 
 const httpUrl = (v: string, label: string) => {
   try {
@@ -127,7 +124,7 @@ const REG_DAYS = 7;
 export async function createRegistrationLink(user: SessionUser) {
   if (user.role !== "OWNER") throw new Error("Only an owner can connect an LMS.");
   const token = randomBytes(24).toString("base64url");
-  await prisma.ltiRegistration.create({ data: { tokenHash: sha(token), createdById: user.id, expiresAt: new Date(Date.now() + REG_DAYS * 86_400_000) } });
+  await prisma.ltiRegistration.create({ data: { tokenHash: sha256(token), createdById: user.id, expiresAt: new Date(Date.now() + REG_DAYS * 86_400_000) } });
   await audit(user, "lti.registration-link", { type: "lti", id: "", label: "Registration link" }, {});
   return { url: `${PUBLIC_URL}/api/lti/register?token=${token}`, expiresAt: new Date(Date.now() + REG_DAYS * 86_400_000) };
 }
@@ -144,14 +141,14 @@ type PlatformConfig = {
 /** The LMS opened our registration link: read its configuration, register Carmia with it, remember it. */
 export async function dynamicRegister(token: string, openidConfiguration: string, registrationToken?: string) {
   // The registration link names the organization that made it; the LMS is connected to that organization.
-  const reg = await rootPrisma.ltiRegistration.findFirst({ where: { tokenHash: sha(token), org: { status: "ACTIVE" } } });
+  const reg = await rootPrisma.ltiRegistration.findFirst({ where: { tokenHash: sha256(token), org: { status: "ACTIVE" } } });
   if (!reg || reg.usedAt || reg.expiresAt < new Date()) throw new Error("This registration link has expired or was already used. Ask a Carmia owner for a new one.");
   return withOrg(reg.orgId, () => registerWith(reg, openidConfiguration, registrationToken));
 }
 
 async function registerWith(reg: { tokenHash: string; createdById: string }, openidConfiguration: string, registrationToken?: string) {
   const cfgUrl = httpUrl(openidConfiguration, "openid_configuration");
-  const cfg = (await fetch(cfgUrl, { headers: { accept: "application/json", ...(registrationToken && { authorization: `Bearer ${registrationToken}` }) }, signal: AbortSignal.timeout(15_000) }).then((r) => {
+  const cfg = (await connectionFetch(cfgUrl, { headers: { accept: "application/json", ...(registrationToken && { authorization: `Bearer ${registrationToken}` }) }, signal: AbortSignal.timeout(15_000) }).then((r) => {
     if (!r.ok) throw new Error(`The LMS's configuration couldn't be read (${r.status}).`);
     return r.json();
   })) as PlatformConfig;
@@ -181,7 +178,7 @@ async function registerWith(reg: { tokenHash: string; createdById: string }, ope
       ],
     },
   };
-  const res = await fetch(cfg.registration_endpoint, {
+  const res = await connectionFetch(cfg.registration_endpoint, {
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json", ...(registrationToken && { authorization: `Bearer ${registrationToken}` }) },
     body: JSON.stringify(body),
@@ -225,7 +222,7 @@ export async function loginRedirect(p: URLSearchParams): Promise<string> {
 
 /* ---------------------------------------------------------------- launch */
 
-export type LaunchClaims = JWTPayload & Record<string, unknown>;
+type LaunchClaims = JWTPayload & Record<string, unknown>;
 type Platform = Awaited<ReturnType<typeof rootPrisma.ltiPlatform.findUniqueOrThrow>>;
 const jwkSets = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 
@@ -237,7 +234,7 @@ export async function verifyLaunch(idToken: string, state: string): Promise<{ pl
   const platform = await rootPrisma.ltiPlatform.findFirst({ where: { id: st.platformId, org: { status: "ACTIVE" } } });
   if (!platform) throw new Error("This LMS is no longer connected to Carmia.");
   let set = jwkSets.get(platform.jwksUrl);
-  if (!set) jwkSets.set(platform.jwksUrl, (set = createRemoteJWKSet(new URL(platform.jwksUrl))));
+  if (!set) jwkSets.set(platform.jwksUrl, (set = createRemoteJWKSet(new URL(platform.jwksUrl), { [customFetch]: connectionFetch })));
   const { payload } = await jwtVerify(idToken, set, { issuer: platform.issuer, audience: platform.clientId, clockTolerance: 60 }).catch((e: Error) => {
     throw new Error(`The LMS's launch couldn't be verified (${e.message}).`);
   });
@@ -271,7 +268,7 @@ async function learnerLaunch(platform: Platform, c: LaunchClaims) {
   const sub = String(c.sub ?? "");
   const link = String((c[`${C}resource_link`] as { id?: string } | undefined)?.id ?? "");
   if (!sub || !link) throw new Error("The launch has no user or resource link.");
-  const session = sha(`${platform.id}|${sub}|${link}`).slice(0, 32);
+  const session = sha256(`${platform.id}|${sub}|${link}`).slice(0, 32);
   const ags = c[AGS] as { scope?: string[]; lineitem?: string } | undefined;
   const lineItem = ags?.lineitem && ags.scope?.includes(SCORE_SCOPE) ? ags.lineitem : null;
   const name = String(c.name ?? [c.given_name, c.family_name].filter(Boolean).join(" ") ?? "").slice(0, 80) || null;
@@ -288,7 +285,7 @@ async function learnerLaunch(platform: Platform, c: LaunchClaims) {
 
 /* ---------------------------------------------------------- deep linking */
 
-export type DeepLinkContext = { pid: string; dep: string; ret: string; data?: string };
+type DeepLinkContext = { pid: string; dep: string; ret: string; data?: string };
 
 /** An instructor adding Carmia to their course: what the picker needs. */
 export async function startDeepLink(platform: Platform, c: LaunchClaims) {
@@ -368,7 +365,7 @@ async function ltiEvent(b: Record<string, unknown>, claims: { sid: string }): Pr
 }
 
 /** What the gradebook gets for a session's result (null: nothing to send yet). */
-export function gradeFor(s: { status: string; score: number | null; progress: number }) {
+function gradeFor(s: { status: string; score: number | null; progress: number }) {
   if (s.status === "incomplete") return { activityProgress: s.progress > 0 ? "InProgress" : "Initialized", gradingProgress: "NotReady" } as const;
   const given = s.score ?? (s.status === "failed" ? 0 : 100);
   return { scoreGiven: given, scoreMaximum: 100, activityProgress: "Completed", gradingProgress: "FullyGraded" } as const;
@@ -379,7 +376,7 @@ async function accessToken(p: Platform): Promise<string> {
   const cached = g.__cfLtiTokens.get(p.id);
   if (cached && cached.until > Date.now() + 30_000) return cached.token;
   const assertion = await toolJwt({ iss: p.clientId, sub: p.clientId, aud: p.authTokenUrl });
-  const res = await fetch(p.authTokenUrl, {
+  const res = await connectionFetch(p.authTokenUrl, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
     body: new URLSearchParams({ grant_type: "client_credentials", client_assertion_type: "urn:ietf:params:oauth:client-assertion-type:jwt-bearer", client_assertion: assertion, scope: SCORE_SCOPE }),
@@ -392,7 +389,7 @@ async function accessToken(p: Platform): Promise<string> {
 }
 
 /** Post a session's result to its LMS grade column (Assignment and Grade Services), if it changed. */
-export async function sendGrade(sessionId: string) {
+async function sendGrade(sessionId: string) {
   const s = await prisma.liveSession.findUnique({ where: { id: sessionId }, include: { ltiPlatform: true } });
   if (!s?.ltiLineItem || !s.ltiPlatform || !s.ltiUser) return false;
   const grade = gradeFor(s);
@@ -400,7 +397,7 @@ export async function sendGrade(sessionId: string) {
   if (key === s.ltiScoreSent) return false;
   const url = new URL(s.ltiLineItem);
   url.pathname = `${url.pathname.replace(/\/$/, "")}/scores`;
-  const res = await fetch(url, {
+  const res = await connectionFetch(url, {
     method: "POST",
     headers: { authorization: `Bearer ${await accessToken(s.ltiPlatform)}`, "content-type": "application/vnd.ims.lis.v1.score+json" },
     body: JSON.stringify({ userId: s.ltiUser, ...grade, timestamp: new Date().toISOString() }),
@@ -430,7 +427,7 @@ export async function createLtiLink(user: SessionUser, courseId: string, title?:
   const ml = await (await import("./live-packages")).packageEditions(user, course, languages);
   const token = randomBytes(18).toString("base64url");
   const row = await prisma.livePackage.create({
-    data: { courseId, standard: "lti", title: (title?.trim() || course.title).slice(0, 120), tokenHash: sha(token), tokenEnc: encrypt(token), snapshot: course as object, languages: ml.languages, editions: (ml.editions as object[] | null) ?? undefined, createdById: user.id },
+    data: { courseId, standard: "lti", title: (title?.trim() || course.title).slice(0, 120), tokenHash: sha256(token), tokenEnc: encrypt(token), snapshot: course as object, languages: ml.languages, editions: (ml.editions as object[] | null) ?? undefined, createdById: user.id },
   });
   await audit(user, "lti.link-created", { type: "course", id: courseId, label: course.title }, { title: row.title, ...(ml.languages.length && { languages: ml.languages }) });
   return { id: row.id, title: row.title, languages: ml.languages };

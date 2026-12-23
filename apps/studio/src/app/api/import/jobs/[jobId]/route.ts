@@ -1,5 +1,6 @@
 import { currentUser } from "@/lib/auth";
 import { cancelJob, ImportError, reportProgress, retryJob, uploadFailed } from "@/lib/import-queue";
+import { errorText } from "@/lib/error-text";
 
 /**
  * Actions on one file of a bulk import:
@@ -29,6 +30,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ jobId: 
         return Response.json({ error: "Unknown action." }, { status: 400 });
     }
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : "That didn't work." }, { status: e instanceof ImportError ? e.status : 500 });
+    return Response.json({ error: errorText(e, "That didn't work.") }, { status: e instanceof ImportError ? e.status : 500 });
   }
 }

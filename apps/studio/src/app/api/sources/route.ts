@@ -1,6 +1,7 @@
 import { receive } from "@/lib/assets";
 import { currentUser } from "@/lib/auth";
 import { addSourceFile, SOURCE_MAX } from "@/lib/source-content";
+import { errorText } from "@/lib/error-text";
 
 /**
  * Add a source file to a course (raw request body, streamed to disk):
@@ -25,6 +26,6 @@ export async function POST(req: Request) {
   try {
     return Response.json(await addSourceFile(user, courseId, name, upload.tmp));
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : "The file couldn't be added." }, { status: 422 });
+    return Response.json({ error: errorText(e, "The file couldn't be added.") }, { status: 422 });
   }
 }

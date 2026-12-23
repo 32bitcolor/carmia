@@ -1,5 +1,6 @@
 import { startReview } from "@/lib/reviews";
 import { linkRoute } from "@/lib/org-links";
+import { errorText } from "@/lib/error-text";
 
 /** Start reviewing: name (and the link's password, if it has one). Sets the reviewer cookie. */
 async function POST_handler(req: Request, { params }: { params: Promise<{ token: string }> }) {
@@ -9,7 +10,7 @@ async function POST_handler(req: Request, { params }: { params: Promise<{ token:
     await startReview(token, { name: body.name ?? "", email: body.email, password: body.password, invite: body.invite });
     return Response.json({ ok: true });
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : "Couldn't start the review." }, { status: 400 });
+    return Response.json({ error: errorText(e, "Couldn't start the review.") }, { status: 400 });
   }
 }
 

@@ -2,6 +2,7 @@ import { messageType, startDeepLink, startLearnerLaunch, verifyLaunch } from "@/
 import { PUBLIC_URL } from "@/lib/public-url";
 import { LTI_HEADERS, ltiError, pickerPage } from "@/lib/lti-pages";
 import { loaderHtml } from "@/lib/share-links";
+import { errorText } from "@/lib/error-text";
 
 /**
  * The LMS posts the signed launch here (id_token + state). A learner's launch opens the course; an instructor
@@ -27,6 +28,6 @@ export async function POST(req: Request) {
     const html = loaderHtml(l.title, l.packageToken, { standard: "lti", activityId: "", live: true, events: `${PUBLIC_URL}/api/lti/events`, lti: l.sessionToken, state: l.state ?? null }, "LTI");
     return new Response(html, { headers: { ...LTI_HEADERS, "content-security-policy": "frame-ancestors *" } });
   } catch (e) {
-    return ltiError((e as Error).message);
+    return ltiError(errorText(e));
   }
 }

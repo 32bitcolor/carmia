@@ -5,9 +5,8 @@ import { requireUser } from "@/lib/auth";
 import { publishLivePackage, revokeLivePackage, setLivePackageOptions } from "@/lib/live-packages";
 import { createShareLink, deleteShareLink, listShareLinks, updateShareLink, type ShareOptions } from "@/lib/share-links";
 import { prisma } from "@/lib/db";
+import { fail, type Result } from "@/lib/action-result";
 
-type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
-const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof Error ? e.message : "Something went wrong." });
 
 /** Publish, turn off and update options are the live-package ones; this makes sure the id is a share link. */
 async function assertShare(id: string) {
