@@ -1,8 +1,8 @@
 ---
 title: Multi-language courses (one package, every language)
 summary: Publish a course and its translations together in one LMS package, website, share link, live package or LMS link. Learners choose their language at launch and can switch any time, keeping their progress.
-section: Sharing and publishing
-order: 24.5
+section: Translation
+order: 3
 ---
 
 Once a course has [translations](/help/translation), you don't need a separate package for each language. One package can hold them all: an LMS package, a website, a share link, a live package or an LMS link. Learners choose their language when they open the course, and they can switch later from the menu. Your LMS sees one course, with one completion and one score, whichever language each learner uses.

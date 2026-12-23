@@ -1,8 +1,8 @@
 ---
 title: Self-hosting Carmia
 summary: Install with one command, first-run setup, email, upgrades, backups, the carmia command, configuration and what runs where.
-section: Self-hosting
-order: 60
+section: Running Carmia
+order: 1
 ---
 
 Carmia is self-hosted: your courses, uploads and learner-facing exports stay on your servers. One command installs it with Docker.

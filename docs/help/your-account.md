@@ -1,8 +1,8 @@
 ---
 title: Your account
 summary: Profile, password, signed-in browsers, editor preferences and downloading your data.
-section: Your account
-order: 40
+section: Accounts and administration
+order: 1
 ---
 
 Select your name at the bottom of the sidebar, then **Account settings**, to get to **Your account**. The same menu has **Sign out**.

@@ -2,7 +2,7 @@
 title: Build courses with AI assistants
 summary: Connect Claude, ChatGPT, Claude Code or Codex; what they can do; prompts that work; and staying in control.
 section: AI assistants
-order: 30
+order: 1
 ---
 
 Carmia speaks the **Model Context Protocol (MCP)**, so AI assistants can create and edit courses directly: outline a course from a PDF, write lessons, add images and questions, apply your brand kit, check the course and export it. Their edits appear live in the editor, marked **(AI)**, and you can undo them like your own.

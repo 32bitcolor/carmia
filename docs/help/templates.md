@@ -1,8 +1,8 @@
 ---
 title: Block templates
 summary: Reuse combinations of blocks across courses, from the built-in set or your team's own.
-section: Building courses
-order: 15
+section: Lessons and blocks
+order: 5
 ---
 
 ## Inserting a template

@@ -1,8 +1,8 @@
 ---
 title: Course format reference
 summary: The JSON course document: course, lessons, and every block's fields. Generated from the schema.
-section: Developers
-order: 71
+section: Running Carmia
+order: 4
 ---
 
 A Carmia course is one JSON document, validated by the schema in `packages/schema` (MIT licensed). It's what **Export → Course file** downloads, what `create_course` and `get_course` exchange over MCP, and what every export embeds. This reference is generated from the schema, so it always matches your version.

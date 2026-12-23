@@ -1,8 +1,8 @@
 ---
 title: Languages and translation
 summary: Set a course's language (including right-to-left), send it to translators as XLIFF, and import translated copies.
-section: Sharing and publishing
-order: 24
+section: Translation
+order: 1
 ---
 
 Every course has a language. A translation is a copy of the course in another language, linked to the original. You can make one with your translators' tools (XLIFF files) or with an AI assistant.

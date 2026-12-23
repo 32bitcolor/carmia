@@ -1,8 +1,8 @@
 ---
 title: All the blocks
 summary: Every block, when to use it, and its layouts. Generated from Carmia itself, so it's always current.
-section: Building courses
-order: 10
+section: Lessons and blocks
+order: 1
 ---
 
 Pick blocks for what learners need to *do*, not for variety. A good lesson alternates explanation (text, image, statement) with something to think about or try (an interaction or a knowledge check).

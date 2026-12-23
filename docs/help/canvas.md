@@ -1,8 +1,8 @@
 ---
 title: Custom canvas
 summary: Place and layer anything, then make it interactive with states, triggers, variables and an entrance timeline.
-section: Building courses
-order: 14
+section: Lessons and blocks
+order: 4
 ---
 
 A **Custom canvas** block is for the interactions no ready-made block covers: a diagram learners explore by clicking, a scene with things to find, an infographic that builds itself, or a small game with a score. If a ready-made block does the job (tabs, a labeled graphic, a scenario), use that instead: it's quicker to build and already tested with keyboards and screen readers.

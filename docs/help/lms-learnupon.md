@@ -1,8 +1,8 @@
 ---
 title: Using Carmia courses in LearnUpon
 summary: Which package to upload, the LearnUpon module settings that matter, and what LearnUpon reports.
-section: Sharing and publishing
-order: 23
+section: Learning platforms
+order: 5
 ---
 
 These notes come from testing Carmia packages in a LearnUpon portal (October 2026; live packages December 2026).

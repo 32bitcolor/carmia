@@ -1,8 +1,8 @@
 ---
 title: Themes and brand kits
 summary: Starter themes, importing your brand from a website or files, locks, fonts, and keeping courses in sync.
-section: Building courses
-order: 16
+section: Look and brand
+order: 3
 ---
 
 ## Themes

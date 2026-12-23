@@ -1,8 +1,8 @@
 ---
 title: Preview, review links and comments
 summary: See the course as learners do, collect feedback from people without an account, and work through comments.
-section: Sharing and publishing
-order: 20
+section: Review and share
+order: 1
 ---
 
 ## Preview

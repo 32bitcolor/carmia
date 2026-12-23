@@ -1,8 +1,8 @@
 ---
 title: Single sign-on, provisioning and MCP gateways (JumpCloud, Okta, Entra ID)
 summary: Sign people in with your identity provider, let it create and suspend accounts with SCIM, and put Carmia's AI tools behind an MCP gateway such as JumpCloud's AI Gateway.
-section: Administration
-order: 52
+section: Accounts and administration
+order: 6
 ---
 
 Owners set this up in **Admin → Single sign-on**. Carmia speaks the standards, so any provider works: OpenID Connect for sign-in, SCIM 2.0 for provisioning, and OAuth 2.1 for AI clients. The steps below use **JumpCloud**; other providers have the same fields under other names. For a click-by-click JumpCloud walkthrough, see [Setting up JumpCloud](/help/jumpcloud).

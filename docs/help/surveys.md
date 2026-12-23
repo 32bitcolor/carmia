@@ -1,8 +1,8 @@
 ---
 title: Surveys
 summary: Ask learners for their opinion with rating scales, faces, choices and written answers, and see the results.
-section: Building courses
-order: 15
+section: Questions and practice
+order: 3
 ---
 
 A **Survey** block asks for opinions, not right answers: nothing is marked, and it never affects a learner's score. Use it at the end of a course ("How useful was this?") or between lessons to hear how things are landing.

@@ -1,8 +1,8 @@
 ---
 title: MCP tool reference
 summary: Every tool the Carmia MCP server offers AI assistants, with its inputs. Generated from the server itself.
-section: Developers
-order: 70
+section: AI assistants
+order: 3
 ---
 
 Carmia's [Model Context Protocol](https://modelcontextprotocol.io) server lets AI assistants build and edit real courses. This page lists every tool, generated from the running server, so it always matches your version.

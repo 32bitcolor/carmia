@@ -2,7 +2,7 @@
 title: Folders, sharing and shortcuts
 summary: Who can see a course, how to share it with teammates, and how to organize the library with private and team folders and shortcuts.
 section: Getting started
-order: 5
+order: 6
 ---
 
 A new course is **private**: only you can see it until you share it, put it in a team folder, or open it to everyone in your organization. Organization owners can open any course, for support and administration, and **Admin → Courses** lists every course.

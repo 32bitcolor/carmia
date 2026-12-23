@@ -1,8 +1,8 @@
 ---
 title: Exporting: website, PDF and course file
 summary: Publish without an LMS, print a handout, or keep a backup.
-section: Sharing and publishing
-order: 21
+section: Review and share
+order: 5
 ---
 
 Open **Export** in the editor header.

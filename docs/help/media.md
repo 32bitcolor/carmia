@@ -1,8 +1,8 @@
 ---
 title: Images, video, audio and files
 summary: Uploading, the image library (folders, labels, freshness), free stock images, alt text and focal points, captions and transcripts, attachments.
-section: Building courses
-order: 11
+section: Lessons and blocks
+order: 2
 ---
 
 ## Images

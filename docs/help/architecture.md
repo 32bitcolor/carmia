@@ -1,8 +1,8 @@
 ---
 title: Architecture and contributing
 summary: How Carmia is put together, the rules that keep it consistent, and how to develop and test it.
-section: Developers
-order: 72
+section: Running Carmia
+order: 3
 ---
 
 ## How it fits together

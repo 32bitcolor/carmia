@@ -1,8 +1,8 @@
 ---
 title: Troubleshooting and FAQ
 summary: Answers to the questions people ask most, from sign-in trouble to LMS quirks.
-section: Self-hosting
-order: 61
+section: Running Carmia
+order: 2
 ---
 
 ## Signing in

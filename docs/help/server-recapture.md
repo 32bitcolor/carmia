@@ -1,8 +1,8 @@
 ---
 title: Server recapture and app connections
 summary: Let Carmia's server sign in to your app, once, and recapture its screens for you. You sign in yourself in a live view (single sign-on, password, push or a code); Carmia keeps only the signed-in session, and every recapture waits for your review.
-section: Building courses
-order: 15.5
+section: Screenshots and images
+order: 3
 ---
 
 **Server recapture** lets Carmia's own browser, on the server, open your app and recapture screens without you clicking through it in Chrome. It's off until an owner turns it on.

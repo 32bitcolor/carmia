@@ -1,8 +1,8 @@
 ---
 title: Edit an image
 summary: Add arrows, callouts, step numbers, highlights and more to any image, in your brand's colors and font. Blur, redact and crop. Everything you add can be changed later.
-section: Building courses
-order: 15.6
+section: Screenshots and images
+order: 4
 ---
 
 Turn a plain screenshot into one that explains itself. The image editor works on any image in the [image library](/help/media), including screens you [saved from a capture](/help/web-captures).

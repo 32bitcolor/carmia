@@ -1,8 +1,8 @@
 ---
 title: Using Carmia courses in Moodle
 summary: Which package to upload, the Report to the LMS setting that decides how retries work, and what Moodle records.
-section: Sharing and publishing
-order: 23.5
+section: Learning platforms
+order: 4
 ---
 
 These notes come from testing Carmia packages in Moodle 5.3 (November 2026), using Moodle's own SCORM activity with its default settings.

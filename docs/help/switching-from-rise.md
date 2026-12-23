@@ -2,7 +2,7 @@
 title: Switching from Rise
 summary: Move your Rise 360 courses (and Rise.com courses, which close on December 31, 2026) into Carmia, check them, and republish them to your LMS.
 section: Getting started
-order: 4.5
+order: 5
 ---
 
 Carmia works the same block-by-block way as Rise, and it imports Rise courses as they are. You end up with editable courses, not a frozen copy. This guide takes a library across in four steps.

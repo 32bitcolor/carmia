@@ -1,8 +1,8 @@
 ---
 title: Questions and quizzes
 summary: Knowledge checks, nine question types, quiz lessons, question banks (including a shared library), confidence ratings and pre-tests.
-section: Building courses
-order: 12
+section: Questions and practice
+order: 1
 ---
 
 ## Knowledge checks and quizzes

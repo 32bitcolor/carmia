@@ -1,8 +1,8 @@
 ---
 title: Format presets and block defaults
 summary: Decide how new courses, microlearning and decks start, and how new blocks of each type look.
-section: Building courses
-order: 17
+section: Look and brand
+order: 5
 ---
 
 Like Rise's format presets, these let your team start every new piece of content the same way, so nobody has to redo the same settings each time.

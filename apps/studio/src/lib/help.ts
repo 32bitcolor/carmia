@@ -26,7 +26,26 @@ interface HelpArticle extends HelpMeta {
   text: string;
 }
 
-export const SECTIONS = ["Getting started", "Building courses", "Sharing and publishing", "AI assistants", "Your account", "Administration", "Self-hosting", "Developers"] as const;
+/** The help center's topics, in the order people meet them. An article's front matter names its topic (`section`). */
+export const TOPICS = [
+  { id: "getting-started", title: "Getting started", blurb: "Your first course, and bringing over what you have." },
+  { id: "lessons-and-blocks", title: "Lessons and blocks", blurb: "Text, media, layouts and everything on the page." },
+  { id: "questions-and-practice", title: "Questions and practice", blurb: "Quizzes, scenarios, surveys and their results." },
+  { id: "screenshots-and-images", title: "Screenshots and images", blurb: "Capture your app, edit screens, keep them current." },
+  { id: "look-and-brand", title: "Look and brand", blurb: "Colors, fonts, covers and shared brand kits." },
+  { id: "review-and-share", title: "Review and share", blurb: "Collect feedback, check quality, send a link." },
+  { id: "learning-platforms", title: "Learning platforms", blurb: "SCORM, xAPI, cmi5, LTI and your LMS." },
+  { id: "translation", title: "Translation", blurb: "One course in every language your learners speak." },
+  { id: "ai-assistants", title: "AI assistants", blurb: "Build and update courses with Claude and others." },
+  { id: "accounts-and-administration", title: "Accounts and administration", blurb: "People, roles, sign-in and organization settings." },
+  { id: "running-carmia", title: "Running Carmia", blurb: "Hosting, upgrades, fixes and the developer docs." },
+] as const;
+export type TopicId = (typeof TOPICS)[number]["id"];
+
+/** Each topic with its articles, in order. */
+export function helpTopics(articles: HelpMeta[]) {
+  return TOPICS.map((t) => ({ ...t, articles: articles.filter((a) => a.section === t.title).map(({ slug, title, summary }) => ({ slug, title, summary })) })).filter((t) => t.articles.length);
+}
 
 function dir() {
   const candidates = [process.env.HELP_DIR, join(process.cwd(), "docs/help"), join(process.cwd(), "../../docs/help")].filter(Boolean) as string[];
@@ -36,7 +55,7 @@ function dir() {
 function frontMatter(src: string): { meta: Record<string, string>; body: string } {
   const m = /^---\n([\s\S]*?)\n---\n?/.exec(src);
   if (!m) return { meta: {}, body: src };
-  const meta = Object.fromEntries(m[1]!.split("\n").map((l) => l.split(/:\s*/, 2) as [string, string]).filter(([k, v]) => k && v !== undefined).map(([k, v]) => [k.trim(), v.trim().replace(/^"|"$/g, "")]));
+  const meta = Object.fromEntries(m[1]!.split("\n").map((l) => [l.slice(0, l.indexOf(":")), l.slice(l.indexOf(":") + 1)] as [string, string]).filter(([k, v]) => k && v !== undefined).map(([k, v]) => [k.trim(), v.trim().replace(/^"|"$/g, "")]));
   return { meta, body: src.slice(m[0].length) };
 }
 
@@ -143,9 +162,10 @@ function render(body: string) {
   if (expanded.includes("{{course-format}}")) expanded = expanded.replace("{{course-format}}", courseFormat());
   if (expanded.includes("{{mcp-tools}}")) expanded = expanded.replace("{{mcp-tools}}", mcpTools());
   const html = marked.parse(expanded, { async: false }) as string;
-  return { html, toc, text: expanded.replace(/[#*_`>|[\]()-]/g, " ").replace(/\s+/g, " ") };
+  return { html, toc, text: expanded.replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(/\]\([^)]*\)/g, "] ").replace(/[#*_`>|[\]()-]/g, " ").replace(/\s+/g, " ") };
 }
 
+const at = (a: HelpMeta) => TOPICS.findIndex((t) => t.title === a.section);
 export const listHelp = cache((): HelpArticle[] => {
   const d = dir();
   if (!existsSync(d)) return [];
@@ -156,7 +176,7 @@ export const listHelp = cache((): HelpArticle[] => {
       const slug = f.replace(/\.md$/, "");
       return [{ slug, title: meta.title ?? slug, summary: meta.summary ?? "", section: meta.section ?? "Getting started", order: Number(meta.order ?? 50), ...render(body) }];
     })
-    .sort((a, b) => SECTIONS.indexOf(a.section as (typeof SECTIONS)[number]) - SECTIONS.indexOf(b.section as (typeof SECTIONS)[number]) || a.order - b.order);
+    .sort((a, b) => at(a) - at(b) || a.order - b.order);
 });
 
 export const getHelp = (slug: string) => listHelp().find((a) => a.slug === slug);

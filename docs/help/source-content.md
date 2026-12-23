@@ -2,7 +2,7 @@
 title: Source content
 summary: Attach reference files to a course (policies, decks, transcripts) so your team and AI assistants build from them.
 section: AI assistants
-order: 31
+order: 2
 ---
 
 Source content is the material a course is built from: a policy, a slide deck, an SME interview transcript, a spreadsheet of figures. Attach it to the course and it stays with the course, for everyone working on it and for AI assistants connected to Carmia. Learners never see it.

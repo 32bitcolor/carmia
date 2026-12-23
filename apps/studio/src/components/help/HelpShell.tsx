@@ -1,51 +1,25 @@
+import { Menu } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Logo } from "@/components/AuthCard";
 import { currentUser } from "@/lib/auth";
-import { SECTIONS, type HelpMeta } from "@/lib/help";
+import type { HelpMeta } from "@/lib/help";
+import { HelpNav } from "./HelpNav";
 
 /** Help pages work signed in (with the sidebar) or signed out (for sign-in trouble). */
-export async function HelpShell({ articles, active, children }: { articles: HelpMeta[]; active?: string; children: ReactNode }) {
+export async function HelpShell({ children }: { children: ReactNode }) {
   const user = await currentUser();
-  const content = (
-    <div className="mx-auto grid grid-cols-1 max-w-6xl gap-8 px-6 py-8 lg:grid-cols-[230px_1fr]">
-      <nav aria-label="Help articles" className="hidden lg:block">
-        <Link href="/help" className={`mb-3 block text-sm font-bold ${!active ? "text-accent" : ""}`}>
-          Help center
-        </Link>
-        {SECTIONS.map((s) => {
-          const list = articles.filter((a) => a.section === s);
-          if (!list.length) return null;
-          return (
-            <div key={s} className="mb-4">
-              <p className="mb-1 px-2 text-[11px] font-semibold tracking-wide text-ink-3">{s.toUpperCase()}</p>
-              <ul className="space-y-0.5">
-                {list.map((a) => (
-                  <li key={a.slug}>
-                    <Link href={`/help/${a.slug}`} aria-current={active === a.slug ? "page" : undefined} className={`block rounded-md px-2 py-1 text-[13.5px] ${active === a.slug ? "bg-accent/10 font-semibold text-ink" : "text-ink-2 hover:bg-black/[0.04] hover:text-ink"}`}>
-                      {a.title}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })}
-      </nav>
-      <div className="min-w-0">{children}</div>
-    </div>
-  );
   if (user)
     return (
       <AppShell user={user} active="help">
-        {content}
+        <main className="min-h-dvh bg-panel">{children}</main>
       </AppShell>
     );
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-dvh bg-panel">
       <header className="border-b border-line bg-white">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
+        <div className="mx-auto flex h-14 max-w-[1240px] items-center justify-between px-5 sm:px-8">
           <Link href="/help" className="flex items-center gap-2.5">
             <Logo />
             <span className="text-[15px] font-bold tracking-tight">Carmia Help</span>
@@ -55,7 +29,54 @@ export async function HelpShell({ articles, active, children }: { articles: Help
           </Link>
         </div>
       </header>
-      {content}
+      <main>{children}</main>
     </div>
+  );
+}
+
+/** An article or a topic beside the menu. On small screens the menu folds away above it. */
+export function HelpColumns({ articles, active, topic, children }: { articles: HelpMeta[]; active?: string; topic?: string; children: ReactNode }) {
+  return (
+    <div className="mx-auto grid max-w-[1240px] grid-cols-1 gap-x-12 gap-y-5 px-5 py-6 sm:px-8 lg:grid-cols-[250px_minmax(0,1fr)] lg:py-9">
+      <details className="rounded-xl border border-line lg:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 px-3.5 text-[14px] font-semibold [&::-webkit-details-marker]:hidden">
+          <Menu size={17} aria-hidden /> Browse help
+        </summary>
+        <div className="border-t border-line p-2">
+          <HelpNav id="fold" articles={articles} active={active} topic={topic} />
+        </div>
+      </details>
+      <div className="hidden lg:block">
+        <div className="sticky top-6 -ml-2.5 max-h-[calc(100dvh-3rem)] overflow-y-auto pb-6">
+          <HelpNav id="side" articles={articles} active={active} topic={topic} />
+        </div>
+      </div>
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
+/** Help › Topic, above an article or a topic's list. */
+export function Crumbs({ topic }: { topic?: { id: string; title: string } }) {
+  return (
+    <nav aria-label="Breadcrumb" className="text-[13px] font-medium">
+      <ol className="flex flex-wrap items-center gap-1.5">
+        <li>
+          <Link href="/help" className="text-ink-2 hover:text-ink hover:underline">
+            Help
+          </Link>
+        </li>
+        {topic && (
+          <li className="flex items-center gap-1.5">
+            <span aria-hidden className="text-ink-3">
+              /
+            </span>
+            <Link href={`/help/topics/${topic.id}`} className="text-accent hover:underline">
+              {topic.title}
+            </Link>
+          </li>
+        )}
+      </ol>
+    </nav>
   );
 }

@@ -1,8 +1,8 @@
 ---
 title: Question results
 summary: See which knowledge checks and quiz questions learners miss, and the wrong answer they pick most.
-section: Sharing and publishing
-order: 22.8
+section: Questions and practice
+order: 4
 ---
 
 Like Rise's question analytics, **Question results** shows how learners did on every knowledge check and quiz question, so you can spot content that isn't landing.

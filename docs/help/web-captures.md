@@ -1,8 +1,8 @@
 ---
 title: Capture your app with Carmia Capture
 summary: Capture screens of any web app as real, editable web pages with the Carmia Capture extension for Chrome. Captures wait for the page to finish loading, and you recapture them when the app changes: your edits carry over.
-section: Building courses
-order: 15.4
+section: Screenshots and images
+order: 1
 ---
 
 **Carmia Capture** is a Chrome extension. It saves the screens of a web app you're using as real web pages, not pictures:

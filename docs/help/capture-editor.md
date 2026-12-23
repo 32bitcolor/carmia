@@ -1,8 +1,8 @@
 ---
 title: Edit a capture
 summary: Change any word, image or element of a captured screen without retaking it. Blur or redact what shouldn't be shown, keep dates current, and publish your changes as a new version.
-section: Building courses
-order: 15.5
+section: Screenshots and images
+order: 2
 ---
 
 A screen captured with [Carmia Capture](/help/web-captures) is a real web page, so you can change it the way you'd change a document. Open a screen and select **Edit capture**.

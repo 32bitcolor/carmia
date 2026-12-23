@@ -1,8 +1,8 @@
 ---
 title: Export to your LMS (SCORM, xAPI, cmi5)
 summary: Which standard to choose, the tracking settings, and how to test and troubleshoot a package.
-section: Sharing and publishing
-order: 22
+section: Learning platforms
+order: 1
 ---
 
 **Export → LMS package…** builds a package your learning platform can import, with tracking. To update a course without re-uploading it, use a [live package](/help/live-packages). A course with translations can go into one package in every language: see [Multi-language courses](/help/multi-language-publishing).

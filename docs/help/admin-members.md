@@ -1,8 +1,8 @@
 ---
 title: Members and roles
 summary: Add people, choose roles, reset passwords, sign people out, suspend and remove members.
-section: Administration
-order: 50
+section: Accounts and administration
+order: 3
 ---
 
 Owners manage members in **Admin → Members**.

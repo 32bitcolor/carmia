@@ -1,8 +1,8 @@
 ---
 title: Translation glossaries
 summary: Keep product names and key terms consistent in every language. Your organization's approved translations go to translators in the XLIFF file and to AI assistants, and imported translations are checked against them.
-section: Sharing and publishing
-order: 24.2
+section: Translation
+order: 2
 ---
 
 A translation glossary is your organization's list of terms with their approved translations, plus the names that should never be translated, such as your product and brand names. Use one whenever you [translate a course](/help/translation) and every translation uses the same words for the same things.

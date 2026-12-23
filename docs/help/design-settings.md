@@ -1,8 +1,8 @@
 ---
 title: Cover page, navigation and lesson headers
 summary: The Design panel - cover layouts, the course menu, search, how lessons complete, lesson header styles, the interface font, text size and block animations.
-section: Building courses
-order: 16.5
+section: Look and brand
+order: 2
 ---
 
 Select **Design** (the paintbrush in the editor's top bar, or **More → Design** on a narrow window) to open the course's design settings. Changes are saved as you make them. The cover and the course menu only show in **Preview**, so use the panel's **Preview** button to see them. For the same settings with pictures of each option and a full-size live preview, select **Open Theme mode** at the top of the panel; see [Theme mode](/help/theme-mode).

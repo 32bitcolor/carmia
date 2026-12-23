@@ -1,8 +1,8 @@
 ---
 title: Reviewing videos, PDFs and images
 summary: Share a file on its own for review, outside a course, and collect comments at a moment in a video or pinned to a page or an image.
-section: Sharing and publishing
-order: 21
+section: Review and share
+order: 3
 ---
 
 Not everything you need feedback on is a course. A storyboard as a PDF, a draft of a video, or a screen mockup can be shared for review on its own. Reviewers use a link and don't need an account, the same as [course review links](/help/preview-and-review).

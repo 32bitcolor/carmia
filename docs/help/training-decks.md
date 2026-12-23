@@ -1,8 +1,8 @@
 ---
 title: Training Decks
 summary: Build slides one at a time at 16:9 with your speaker notes underneath, then present them live with a presenter view, share them or export a PDF.
-section: Building courses
-order: 10.7
+section: Lessons and blocks
+order: 8
 ---
 
 A **Training Deck** is a course shown as slides. Use it for a workshop, a briefing or a kickoff: present it live with your notes in a second window, send the link so people can go through it themselves, or export a PDF of the slides.

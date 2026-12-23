@@ -1,8 +1,8 @@
 ---
 title: Share links and analytics
 summary: Share a course as a public web link, with no LMS. Optionally ask learners for their name or email, then see who finished and how they scored.
-section: Sharing and publishing
-order: 22.7
+section: Review and share
+order: 4
 ---
 
 A **share link** puts the course on the web at its own address. Anyone you send it to can take the course in their browser, with no LMS and no account. Progress, quiz scores and survey answers come back to Carmia, so you can see how it's going.

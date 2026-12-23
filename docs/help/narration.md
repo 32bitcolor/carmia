@@ -1,8 +1,8 @@
 ---
 title: Audio narration
 summary: Add a narrated audio track to any block, by uploading, recording or creating it with an AI voice, with a transcript for everyone who can't listen.
-section: Building courses
-order: 13.5
+section: Lessons and blocks
+order: 3
 ---
 
 Any block can have **narration**: a slim audio player above or below the block, with playback speed and a transcript. Panels in an accordion or tabs, steps in a process or timeline, and markers on a labeled graphic can each have their own.

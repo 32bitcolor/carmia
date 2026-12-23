@@ -1,8 +1,8 @@
 ---
 title: Branching scenarios
 summary: Build conversations and decisions with the scenario map, a cast with expressions, and variables that change the ending.
-section: Building courses
-order: 13
+section: Questions and practice
+order: 2
 ---
 
 A **Scenario** block is a short story where the learner's choices lead to different scenes and endings: a difficult conversation, a customer call, a safety decision. It's the most memorable kind of practice.

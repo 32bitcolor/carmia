@@ -1,8 +1,8 @@
 ---
 title: Accessibility and the course check
 summary: What Carmia does for you, what authors still need to do, and how the Check panel helps.
-section: Building courses
-order: 17
+section: Review and share
+order: 2
 ---
 
 Carmia targets **WCAG 2.2 AA**, for the editor and for every course.

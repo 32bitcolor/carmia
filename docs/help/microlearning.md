@@ -1,8 +1,8 @@
 ---
 title: Microlearning
 summary: One focused page for a single objective, with no cover page or menu, and optional one-block-at-a-time pacing.
-section: Building courses
-order: 10.5
+section: Lessons and blocks
+order: 7
 ---
 
 A **microlearning** is a short, focused piece: one page that teaches one thing, like Rise's Microlearning. It opens on a full-screen cover (the title over a picture, with an arrow to begin), then its blocks. There's no course menu and no lesson buttons, and it ends with a "You've finished" summary. It works everywhere a course does: preview, review links, web and LMS exports, and live packages.

@@ -1,8 +1,8 @@
 ---
 title: Theme mode
 summary: Change a course's whole look in one place - themes and brand kits, colors, fonts, the cover, the menu, lesson headers and blocks - while a live preview shows the course on a desktop, tablet or phone.
-section: Building courses
-order: 16.2
+section: Look and brand
+order: 1
 ---
 
 **Theme mode** puts everything about a course's look on one screen. Select **Theme** (the palette icon in the editor's top bar, or **More → Theme** on a narrow window). The settings are on the left. On the right is the course itself, in the real player, exactly as learners will see it.

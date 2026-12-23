@@ -1,8 +1,8 @@
 ---
 title: LMS links (LTI 1.3)
 summary: Connect Moodle, Canvas, Blackboard, Brightspace or another LMS once, then add courses straight from the LMS with no package to upload. Grades go to the LMS gradebook.
-section: Sharing and publishing
-order: 23.2
+section: Learning platforms
+order: 3
 ---
 
 **LTI 1.3** connects Carmia to your LMS. Once it's connected, instructors add Carmia courses from inside the LMS, the way they'd add any external tool. Learners open the course there, without signing in to Carmia. Their result goes to the LMS gradebook. There's no package to download, upload or re-upload when the course changes.

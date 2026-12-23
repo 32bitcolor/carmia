@@ -1,8 +1,8 @@
 ---
 title: Live packages (update without re-uploading)
 summary: Upload a small package to your LMS once, then publish course updates from Carmia. Learners get them at their next launch.
-section: Sharing and publishing
-order: 22.5
+section: Learning platforms
+order: 2
 ---
 
 A normal LMS package holds the whole course, so every change means exporting again and replacing the package in your LMS. A **live package** holds no course content. Each time a learner launches it, it loads the version you last published from your Carmia server, inside the LMS, with tracking as usual.

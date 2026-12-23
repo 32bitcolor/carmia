@@ -1,8 +1,8 @@
 ---
 title: Glossary and footnotes
 summary: Define terms once for the whole course, and add numbered notes for sources and asides.
-section: Building courses
-order: 14
+section: Lessons and blocks
+order: 6
 ---
 
 ## Glossary terms

@@ -1,8 +1,8 @@
 ---
 title: Font library
 summary: Upload your organization's own font families - every weight and italic - and use them in brand kits and courses.
-section: Building courses
-order: 16.3
+section: Look and brand
+order: 4
 ---
 
 The **font library** holds your organization's own fonts, for brands that use fonts that aren't in Carmia or Google Fonts. Open it from **Brand kits → Font library**.

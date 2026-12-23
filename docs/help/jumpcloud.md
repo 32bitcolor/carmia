@@ -1,8 +1,8 @@
 ---
 title: Setting up JumpCloud (SSO, SCIM and AI Gateway)
 summary: A step-by-step walkthrough for connecting Carmia to JumpCloud: sign-in with OIDC, accounts and groups with SCIM, and Carmia's AI tools in JumpCloud's AI Gateway.
-section: Administration
-order: 52.5
+section: Accounts and administration
+order: 7
 ---
 
 This walkthrough follows a real setup against JumpCloud's Admin Portal (December 2026). It takes about fifteen minutes. You need to be an **owner** in Carmia and an **administrator** in JumpCloud. For what each setting does in more depth, and for other providers, see [Single sign-on, provisioning and MCP gateways](/help/single-sign-on).

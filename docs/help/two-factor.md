@@ -1,8 +1,8 @@
 ---
 title: Two-factor sign-in
 summary: Add a passkey or an authenticator app to your password, save recovery codes, and (for owners) require it for everyone.
-section: Your account
-order: 41
+section: Accounts and administration
+order: 2
 ---
 
 With **two-factor sign-in**, your password alone isn't enough to get in. After it, you confirm it's you with a **passkey** or a **code from an app**. Someone who learns your password still can't sign in.

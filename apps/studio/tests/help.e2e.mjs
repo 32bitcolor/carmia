@@ -12,18 +12,75 @@ const page = await (await b.newContext({ viewport: { width: 1440, height: 950 } 
 // Signed out: the help center is public (sign-in trouble is a help topic).
 await page.goto(base + "/help");
 check(page.url() === base + "/help" && (await page.getByRole("heading", { name: "How can we help?" }).count()) === 1, "help center opens without signing in");
-const slugs = await page.locator('main a[href^="/help/"], div a.card[href^="/help/"]').evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href")))]);
-check(slugs.length >= 18, `index lists ${slugs.length} articles`);
+const axe = async (what) => {
+  const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  check(r.violations.length === 0, `axe: ${what}${r.violations.length ? ` → ${r.violations.map((v) => `${v.id} (${v.nodes[0]?.target})`).join("; ")}` : ""}`);
+};
+await axe("home");
 await page.screenshot({ path: `${out}/help-index.png`, fullPage: true });
 
-// Search.
-await page.getByPlaceholder(/Search help/).fill("SCORM resume");
+// Every article is in exactly one topic.
+const topics = await page.locator('h3 a[href^="/help/topics/"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+check(topics.length === 11, `${topics.length} topics on the home page`);
+const slugs = [];
+for (const t of topics) {
+  await page.goto(base + t);
+  slugs.push(...(await page.locator('main article a, main ul.divide-y a[href^="/help/"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")))));
+}
+await axe("a topic");
+check(new Set(slugs).size === slugs.length, "no article is in two topics");
+const all = await (await page.request.get(base + "/help/search-index")).json();
+check(all.length === slugs.length, `topics list ${slugs.length} of ${all.length} articles`);
+check(all.every((a) => /[.!?]$/.test(a.summary)), "no description is cut short");
+check((await page.request.get(base + "/help/topics/nope")).status() === 404, "an unknown topic is a 404");
+
+// Search: from the keyboard, start to finish.
+await page.goto(base + "/help");
+await page.waitForLoadState("networkidle");
+await page.keyboard.press("/");
+await page.keyboard.type("SCORM resume");
 const first = page.locator("#help-results a").first();
 await first.waitFor();
 check(/lms-packages/.test(await first.getAttribute("href")), `search “SCORM resume” finds the LMS article first (${await first.getAttribute("href")})`);
-await page.getByPlaceholder(/Search help/).fill("suspend");
+await axe("search results");
+await page.keyboard.press("ArrowDown");
+await page.keyboard.press("ArrowDown");
+check(await page.locator("#help-results a").nth(1).evaluate((e) => e === document.activeElement), "arrow keys walk the results");
+await page.keyboard.press("Escape");
+check((await page.locator("#help-results").count()) === 0 && (await page.getByLabel("Search help").evaluate((e) => e === document.activeElement)), "Escape closes the results and returns to the box");
+await page.getByLabel("Search help").fill("suspend");
 await page.locator("#help-results a").first().waitFor();
 check((await page.locator("#help-results").textContent()).includes("Members and roles"), "search “suspend” finds Members and roles");
+for (const [say, want] of [["alt text", /accessibility|media/], ["brand kit", /brand/], ["rise import", /import|rise/], ["reset password", /admin-members|troubleshooting|account/], ["captions", /media|accessibility|video/]]) {
+  await page.getByLabel("Search help").fill(say);
+  const got = await page.locator("#help-results a").first().getAttribute("href");
+  check(want.test(got), `search “${say}” finds ${got} first`);
+}
+check(!/\.png/.test(await page.locator("#help-results").textContent()), "results show words, not file names");
+await page.getByLabel("Search help").fill("zzqx");
+await page.getByText("No articles match").waitFor();
+await page.getByLabel("Search help").fill("SCORM resume");
+await first.waitFor();
+await page.keyboard.press("Enter");
+await page.waitForURL(/\/help\/lms-packages/);
+check(true, "Enter opens the first result");
+
+// The menu: only this topic is open, and opening another closes it.
+const open = page.locator('nav[aria-label="Help topics"]:visible details[open]');
+check((await open.count()) === 1 && (await open.textContent()).includes("Moodle"), "the menu shows this topic's articles only");
+await page.locator('nav[aria-label="Help topics"]:visible summary', { hasText: "Translation" }).click();
+check((await open.count()) === 1 && (await open.textContent()).includes("Translation glossaries"), "opening a topic closes the last one");
+
+// On a phone the menu folds away, and nothing runs off the side.
+await page.setViewportSize({ width: 360, height: 740 });
+for (const p of ["/help", "/help/topics/translation", "/help/lms-packages", "/help/course-format"]) {
+  await page.goto(base + p);
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${p} fits a phone`);
+  await axe(`${p} on a phone`);
+}
+await page.getByText("Browse help").click();
+check(await page.locator('nav[aria-label="Help topics"]:visible').isVisible(), "the menu opens on a phone");
+await page.setViewportSize({ width: 1440, height: 950 });
 
 // Every article: axe, images load, internal links resolve.
 const seenLinks = new Set();

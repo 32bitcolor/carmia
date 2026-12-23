@@ -1,8 +1,8 @@
 ---
 title: Organizations
 summary: Organizations are kept separate, each with its own members, courses and settings. If you belong to more than one, switch between them from the menu under your name.
-section: Administration
-order: 49
+section: Accounts and administration
+order: 5
 ---
 
 On web.carmia.io, every organization is **kept separate**. Each one has its own members, courses, folders, brand kits, font library, image library, bulk imports, review and share links, LMS connections, single sign-on, AI access, audit log and settings. People in one organization can't see or reach anything in another, and links (review, share, live session) only ever open what they were made for.

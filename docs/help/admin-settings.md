@@ -1,8 +1,8 @@
 ---
 title: Administration: settings, courses, AI access and the audit log
 summary: Organization settings and security policies, managing every course, AI access, and the audit log.
-section: Administration
-order: 51
+section: Accounts and administration
+order: 4
 ---
 
 **Admin** in the sidebar (owners only) has six sections: Overview, Members, Courses, AI access, Audit log and Settings. **Overview** shows members, courses, storage, sessions active today, open review links, AI tokens and failed sign-ins in the last 24 hours, plus recent activity.
