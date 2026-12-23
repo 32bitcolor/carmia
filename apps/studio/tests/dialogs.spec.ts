@@ -94,4 +94,18 @@ test("menus answer the arrow keys", async ({ page }) => {
   await expect(page.getByRole("menu", { name: "Lesson options" }).getByRole("menuitem").first()).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(lesson).toBeFocused();
+
+  // Admin → Members: the last row, which a long list has to scroll to.
+  await page.goto("/admin/members");
+  await page.setViewportSize({ width: 1280, height: 320 });
+  const row = page.getByRole("button", { name: /^Actions for/ }).last();
+  await row.click();
+  const menu = page.getByRole("menu", { name: /^Actions for/ });
+  await expect(menu.getByRole("menuitem").first()).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(menu.getByRole("menuitem").last()).toBeFocused();
+  await page.waitForTimeout(400);
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(row).toBeFocused();
 });

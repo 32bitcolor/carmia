@@ -6,6 +6,7 @@ import {
   changeRoleAction, reactivateMemberAction, removeMemberAction, resetPasswordAction, resetTwoFactorAction, signOutMemberAction, suspendMemberAction, updateMemberAction, type ResetState,
 } from "@/app/actions";
 import { isRole, ROLES, type Role } from "@/lib/access-rules";
+import { useMenu } from "../use-menu";
 
 interface MemberRow {
   id: string;
@@ -106,7 +107,6 @@ function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; othe
   // The menu is position: fixed so the card's overflow-hidden can't clip it; it opens upward near the bottom of the window.
   const [pos, setPos] = useState<{ right: number; top?: number; bottom?: number }>({ right: 0 });
   const btn = useRef<HTMLButtonElement>(null);
-  const box = useRef<HTMLDivElement>(null);
   const toggle = () => {
     if (!menu && btn.current) {
       const r = btn.current.getBoundingClientRect();
@@ -115,19 +115,17 @@ function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; othe
     }
     setMenu((v) => !v);
   };
+  const cell = useMenu<HTMLTableCellElement>(menu, () => setMenu(false));
   useEffect(() => {
     if (!menu) return;
     const close = () => setMenu(false);
-    const down = (e: PointerEvent) => {
-      const t = e.target as Node;
-      if (!box.current?.contains(t) && !btn.current?.contains(t)) close();
-    };
-    document.addEventListener("pointerdown", down);
-    window.addEventListener("scroll", close, true);
+    // Closes when its button moves away from it, not on the last event of a scroll that had already stopped.
+    const at = btn.current?.getBoundingClientRect().top;
+    const scrolled = () => btn.current?.getBoundingClientRect().top !== at && close();
+    window.addEventListener("scroll", scrolled, true);
     window.addEventListener("resize", close);
     return () => {
-      document.removeEventListener("pointerdown", down);
-      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("scroll", scrolled, true);
       window.removeEventListener("resize", close);
     };
   }, [menu]);
@@ -168,12 +166,12 @@ function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; othe
           {m.sessions > 0 && <span className="block text-[11.5px] text-ink-3">{m.sessions} signed-in browser{m.sessions === 1 ? "" : "s"}</span>}
         </td>
         <td className="hidden px-4 py-3 text-right tabular-nums text-ink-2 md:table-cell">{m.courses}</td>
-        <td className="px-4 py-3 text-right">
-          <button ref={btn} type="button" className="btn-ghost h-8 px-2" aria-label={`Actions for ${m.name}`} aria-expanded={menu} onClick={toggle}>
+        <td ref={cell} className="px-4 py-3 text-right">
+          <button ref={btn} type="button" className="btn-ghost h-8 px-2" aria-label={`Actions for ${m.name}`} aria-haspopup="menu" aria-expanded={menu} onClick={toggle}>
             <MoreHorizontal size={16} />
           </button>
           {menu && (
-            <div ref={box} role="menu" style={pos} className="fixed z-50 max-h-[70vh] w-60 overflow-y-auto rounded-xl border border-line bg-white p-1.5 text-left shadow-lg" onKeyDown={(e) => e.key === "Escape" && setMenu(false)}>
+            <div role="menu" aria-label={`Actions for ${m.name}`} style={pos} className="fixed z-50 max-h-[70vh] w-60 overflow-y-auto rounded-xl border border-line bg-white p-1.5 text-left shadow-lg">
               {(me || !m.otherOrgs) && (
                 <button role="menuitem" className={item} onClick={() => (setMenu(false), setOpen("edit"))}>
                   <Pencil size={14} /> Edit name or email

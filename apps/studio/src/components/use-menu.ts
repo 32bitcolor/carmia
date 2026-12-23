@@ -16,7 +16,7 @@ export function useMenu<T extends HTMLElement = HTMLDivElement>(open: boolean, c
     const el = ref.current;
     if (!open || !el) return;
     const button = el.querySelector<HTMLElement>('[aria-haspopup="menu"]');
-    const items = () => [...el.querySelectorAll<HTMLElement>('[role="menu"] [role="menuitem"]:not([disabled])')].filter((x) => x.offsetParent !== null);
+    const items = () => [...el.querySelectorAll<HTMLElement>('[role="menu"] [role="menuitem"]:not([disabled])')].filter((x) => x.getClientRects().length > 0);
     items()[0]?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Tab") return latest.current();

@@ -44,7 +44,7 @@ async function saveAndCompare(frameSel, name) {
   const seen = await page.locator(frameSel).screenshot({ animations: "disabled" });
   await page.getByRole("button", { name: "Save as image" }).click();
   const dialog = page.getByRole("dialog", { name: "Save as image" });
-  const pre = dialog.getByRole("img", { name: "Preview of the image" });
+  const pre = dialog.getByRole("img", { name: "What will be saved" });
   await pre.waitFor({ timeout: 60_000 });
   if (shots) await page.screenshot({ path: `${shots}/${name}.png` });
   await dialog.getByLabel("Name").fill(`WYSIWYG e2e ${name}`);
