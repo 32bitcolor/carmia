@@ -59,6 +59,8 @@ services:
       # Optional email notifications (smtp://user:pass@host:587 or smtps://…:465) and the sender.
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      # off: no organization on this server can use server recapture.
+      SERVER_RECAPTURE: ${SERVER_RECAPTURE:-}
     volumes: ["assets:/data/assets", "sources:/data/sources", "imports:/data/imports"]
     depends_on: { migrate: { condition: service_completed_successfully } }
 
