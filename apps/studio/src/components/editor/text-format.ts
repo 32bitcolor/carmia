@@ -1,6 +1,6 @@
 /** The editor's side of rich text formatting (packages/schema/src/text-style.ts says what's allowed and how it's stored). */
-import { letterCss, letterStyle, MAX_INDENT, paragraphCss, paragraphStyle, type LetterStyle, type ParagraphStyle } from "@carmia/schema/text-style";
-import { Extension, Mark, type Editor } from "@tiptap/react";
+import { mathSource, letterCss, letterStyle, MAX_INDENT, paragraphCss, paragraphStyle, type LetterStyle, type ParagraphStyle } from "@carmia/schema/text-style";
+import { Extension, InputRule, Mark, Node, type Editor } from "@tiptap/react";
 
 /** Color, highlight, size, font and spacing of the selected letters: one span, one style. */
 export const Letters = Mark.create({
@@ -19,9 +19,44 @@ export const stored = (html: string) =>
   html.replace(/<(span|p|h[2-5]|li)\b([^>]*)>/g, (all, tag: string, attrs: string) => {
     const style = / style="([^"]*)"/.exec(attrs);
     if (!style) return all;
-    const css = tag === "span" ? letterCss(letterStyle(style[1])) : paragraphCss(paragraphStyle(style[1]));
+    const css = tag === "span" ? letterCss(letterStyle(style[1]!.replace(/&quot;/g, '"'))) : paragraphCss(paragraphStyle(style[1]));
     return `<${tag}${attrs.replace(/ (?:data-(?:ink|accent)|style)="[^"]*"/g, "")}${css && ` style="${css}"`}>`;
   });
+
+/** A formula in the line: one piece, drawn as learners see it. Typing $$x^2$$ makes one. */
+export const InlineMath = Node.create({
+  name: "math",
+  group: "inline",
+  inline: true,
+  atom: true,
+  addAttributes: () => ({ latex: { default: "", parseHTML: (el: HTMLElement) => mathSource(el.getAttribute("data-math")), renderHTML: (a) => ({ "data-math": mathSource(a.latex as string) }) } }),
+  parseHTML: () => [{ tag: "span[data-math]", priority: 100 }],
+  renderHTML: ({ HTMLAttributes }) => ["span", HTMLAttributes],
+  renderText: ({ node }) => String(node.attrs.latex),
+  addNodeView: () => ({ node }) => {
+    const dom = document.createElement("span");
+    let shown = "";
+    const draw = (latex: string) => {
+      shown = latex;
+      dom.className = "cf-inlinemath ed-math";
+      dom.setAttribute("aria-label", `Formula: ${latex}`);
+      dom.setAttribute("role", "img");
+      dom.textContent = latex || "?";
+      void import("@carmia/blocks/math").then((m) => shown === latex && latex && (dom.innerHTML = m.mathHtml(latex)), () => {});
+    };
+    dom.contentEditable = "false";
+    draw(String(node.attrs.latex));
+    return { dom, update: (n) => n.type === node.type && (n.attrs.latex !== shown && draw(String(n.attrs.latex)), true), ignoreMutation: () => true };
+  },
+  addInputRules() {
+    return [new InputRule({ find: /\$\$([^$]+)\$\$$/, handler: ({ state, range, match }) => void state.tr.replaceWith(range.from, range.to, this.type.create({ latex: mathSource(match[1]) })) })];
+  },
+});
+/** The selected formula's LaTeX; null when none is selected. */
+export const mathOf = (e: Editor): string | null => {
+  const n = (e.state.selection as { node?: { type: { name: string }; attrs: { latex?: string } } }).node;
+  return n?.type.name === "math" ? (n.attrs.latex ?? "") : null;
+};
 
 const BLOCKS = ["paragraph", "heading"];
 /** Alignment, line height and indent of a paragraph (in a list, too) or heading. */

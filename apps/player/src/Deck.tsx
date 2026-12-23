@@ -1,6 +1,6 @@
 import "@carmia/schema/labels/deck";
 import "./deck.css";
-import { DividerContext, LessonBlocks, numberDividers, Said, sanitize, slideGroups, useT } from "@carmia/blocks";
+import { DividerContext, Html, LessonBlocks, numberDividers, Said, slideGroups, useT } from "@carmia/blocks";
 import type { QuizAttempt } from "@carmia/blocks/quiz";
 import { motion, useMotionTokens } from "@carmia/motion";
 import type { Block, Course, Lesson } from "@carmia/schema";
@@ -186,7 +186,7 @@ export function SlideContent({ course, slide, attempts = [], onAttempt, onNext, 
           {c.logo && <img className="cf-slide-title__logo" src={c.logo.src} alt={c.logo.alt} />}
           {c.eyebrow && <p className="cf-cover__eyebrow"><Said text={c.eyebrow} /></p>}
           <h1 className="cf-cover__title"><Said text={course.title} /></h1>
-          {course.description && <div className="cf-cover__desc" dangerouslySetInnerHTML={{ __html: sanitize(course.description) }} />}
+          {course.description && <Html className="cf-cover__desc" html={course.description} />}
           {c.showAuthor && course.author && <p className="cf-slide-title__author">{[course.author, ...course.authors].map((a) => a.name).join(", ")}</p>}
         </div>
       </div>
@@ -196,7 +196,7 @@ export function SlideContent({ course, slide, attempts = [], onAttempt, onNext, 
     return (
       <div className="cf-slide-section">
         <h2 className="cf-cover__title"><Said text={slide.lesson.title} /></h2>
-        {slide.lesson.description && <div className="cf-cover__desc" dangerouslySetInnerHTML={{ __html: sanitize(slide.lesson.description) }} />}
+        {slide.lesson.description && <Html className="cf-cover__desc" html={slide.lesson.description} />}
       </div>
     );
   }

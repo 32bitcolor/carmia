@@ -6,7 +6,7 @@
  * Typing in a text field merges into one undo step; every other change is its own step.
  */
 import type { EditBridge } from "@carmia/blocks";
-import { editBankArray, editBlockArray, editCourseArray, editLessonArray, setBankField, setBlockField, setCourseField, setLessonField, type Y } from "@carmia/collab";
+import { addTextFonts, editBankArray, editBlockArray, editCourseArray, editLessonArray, setBankField, setBlockField, setCourseField, setLessonField, type Y } from "@carmia/collab";
 import { withKind, type Block, type Course, type Lesson } from "@carmia/schema";
 import { useCallback, useMemo } from "react";
 import type { OutlineLesson } from "../LessonOutline";
@@ -85,7 +85,7 @@ export function usePhrases({ doc, liveCourse, safe, step }: { doc: Y.Doc; liveCo
 }
 
 /** Glossary terms, lessons and quick-add actions for every rich-text field's link and term menus (null when read-only). */
-export function useRichRefsValue({ doc, glossary, outlineLessons, readOnly, safe, step }: { doc: Y.Doc; glossary: Course["glossary"] | undefined; outlineLessons: OutlineLesson[]; readOnly: boolean; safe: Guard; step: Guard }) {
+export function useRichRefsValue({ doc, fontsLocked, glossary, outlineLessons, readOnly, safe, step }: { doc: Y.Doc; fontsLocked: boolean; glossary: Course["glossary"] | undefined; outlineLessons: OutlineLesson[]; readOnly: boolean; safe: Guard; step: Guard }) {
   return useMemo(
     (): RichRefs | null =>
       glossary && !readOnly
@@ -104,9 +104,10 @@ export function useRichRefsValue({ doc, glossary, outlineLessons, readOnly, safe
               step(safe(() => (editCourseArray(doc, ["footnotes"], { insert: { id, text } }), (ok = true))))();
               return ok ? id : undefined;
             },
+            addFonts: fontsLocked ? null : (faces) => step(safe(() => addTextFonts(doc, faces)))(),
           }
         : null,
     // Not the whole course: this is context for every rich-text field, and it must not change on every keystroke.
-    [glossary, outlineLessons, doc, safe, step, readOnly],
+    [glossary, outlineLessons, doc, fontsLocked, safe, step, readOnly],
   );
 }

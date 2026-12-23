@@ -3,7 +3,9 @@
 import { BUNDLED_FONTS } from "@carmia/design";
 import type { FontFace } from "@carmia/schema";
 import { Check, ChevronDown, Loader2, Search } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { facesFor } from "@carmia/brand";
+import { chooseFontAction } from "@/app/brand/actions";
 import type { LibraryFamily } from "@/lib/font-library";
 import { libraryFaceCss } from "../brand/FontLibrary";
 
@@ -46,28 +48,14 @@ export const refreshFontLibrary = () => (libraryCache = null);
 
 export const libraryFaces = (f: LibraryFamily): FontFace[] => f.faces.map((x) => ({ family: f.name, src: x.src, weight: x.weight, style: x.style }));
 
-/**
- * A font picker: a button showing the current family in itself, opening a searchable list of the
- * built-in families, the organization's fonts (drawn in their own faces) and Google Fonts.
- */
-export function FontSelect({ label, value, fallback, onPick, disabled, allowDefault, defaultLabel }: { label: string; value?: string; fallback?: FontFallbackName; onPick: (c: FontChoice | null) => void | Promise<void>; disabled?: boolean; allowDefault?: boolean; defaultLabel?: string }) {
-  const [open, setOpen] = useState(false);
+/** The searchable fonts themselves: the organization's (drawn in their own faces), the built-in ones and Google Fonts. */
+export function FontList({ value, busy, onPick, first }: { value?: string; busy: string; onPick: (c: FontChoice, name: string) => void; /** Choices above the fonts, while nothing is searched for. */ first?: ReactNode }) {
   const [q, setQ] = useState("");
   const [google, setGoogle] = useState<{ family: string; category: string }[]>([]);
-  const [busy, setBusy] = useState("");
   const library = useFontLibrary();
-  const root = useRef<HTMLDivElement>(null);
-  const id = useId();
 
   useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => root.current && !root.current.contains(e.target as Node) && setOpen(false);
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
-
-  useEffect(() => {
-    if (!open || q.trim().length < 2) return setGoogle([]);
+    if (q.trim().length < 2) return setGoogle([]);
     const ctl = new AbortController();
     const t = setTimeout(() => {
       fetch(`/api/brand/fonts?q=${encodeURIComponent(q)}`, { signal: ctl.signal })
@@ -76,61 +64,25 @@ export function FontSelect({ label, value, fallback, onPick, disabled, allowDefa
         .catch(() => {});
     }, 200);
     return () => (clearTimeout(t), ctl.abort());
-  }, [q, open]);
+  }, [q]);
 
   const s = q.trim().toLowerCase();
   const bundled = useMemo(() => BUNDLED_FONTS.filter((f) => f.toLowerCase().includes(s)), [s]);
   const lib = useMemo(() => (library ?? []).filter((f) => f.name.toLowerCase().includes(s)), [library, s]);
-  const libCss = useMemo(() => (open ? libraryFaceCss(library ?? []) : ""), [open, library]);
+  const libCss = useMemo(() => libraryFaceCss(library ?? []), [library]);
   const googleOnly = google.filter((g) => !lib.some((l) => l.name.toLowerCase() === g.family.toLowerCase())).slice(0, 8);
-
-  const pick = async (c: FontChoice | null, name: string) => {
-    setBusy(name);
-    try {
-      await onPick(c);
-      setOpen(false);
-      setQ("");
-    } finally {
-      setBusy("");
-    }
-  };
-
-  const opt = "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left hover:bg-canvas focus-visible:bg-canvas focus-visible:outline-none disabled:opacity-50";
+  const pick = (c: FontChoice, name: string) => onPick(c, name);
+  const opt = fontOption;
   const current = (f: string) => !!value && fontName(value).toLowerCase() === fontName(f).toLowerCase();
-
   return (
-    <div ref={root} className="relative">
-      <p id={`${id}-l`} className="mb-1 text-[12px] font-semibold text-ink-2">
-        {label}
-      </p>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-labelledby={`${id}-l ${id}-v`}
-        disabled={disabled}
-        onClick={() => setOpen((o) => !o)}
-        className="flex h-10 w-full items-center gap-2 rounded-lg border border-line bg-white px-3 text-left transition hover:border-ink-3/40 disabled:opacity-60"
-      >
-        <span id={`${id}-v`} className="min-w-0 flex-1 truncate text-[15px]" style={{ fontFamily: value ? cssStack(value, fallback) : undefined }}>
-          {value ? fontName(value) : defaultLabel ?? "Theme default"}
-        </span>
-        {busy ? <Loader2 size={15} className="animate-spin text-ink-3" /> : <ChevronDown size={15} className="text-ink-3" aria-hidden />}
-      </button>
-      {open && (
-        <div role="dialog" aria-label={`Choose ${label.toLowerCase()}`} className="absolute top-full right-0 left-0 z-30 mt-1 overflow-hidden rounded-xl border border-line bg-white shadow-xl" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
+    <>
           <style>{libCss}</style>
           <div className="flex items-center gap-2 border-b border-line px-2.5">
             <Search size={14} className="text-ink-3" aria-hidden />
             <input autoFocus aria-label="Search fonts" className="h-9 min-w-0 flex-1 text-[13px] outline-none" placeholder="Search your fonts and Google Fonts" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
           <div className="max-h-72 overflow-y-auto p-1">
-            {allowDefault && !s && (
-              <button type="button" className={`${opt} text-[13px]`} onClick={() => pick(null, "default")}>
-                <span className="flex-1">{defaultLabel ?? "Theme default"}</span>
-                {!value && <Check size={14} className="text-accent" aria-hidden />}
-              </button>
-            )}
+            {!s && first}
             {lib.length > 0 && <p className="px-2.5 pt-2 pb-1 text-[11px] font-bold tracking-wide text-ink-3 uppercase">Your organization’s fonts</p>}
             {lib.map((f) => (
               <button key={f.id} type="button" disabled={!!busy} className={opt} onClick={() => pick({ family: f.name, fallback: f.fallback, source: "library", faces: libraryFaces(f) }, f.name)}>
@@ -163,6 +115,83 @@ export function FontSelect({ label, value, fallback, onPick, disabled, allowDefa
           <a href="/brand/fonts" target="_blank" rel="noopener" className="block border-t border-line px-3 py-2 text-[12px] font-semibold text-accent hover:bg-canvas">
             Upload your own fonts in the font library <span className="sr-only">(opens in a new tab)</span>
           </a>
+    </>
+  );
+}
+export const fontOption = "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left hover:bg-canvas focus-visible:bg-canvas focus-visible:outline-none disabled:opacity-50";
+
+/** The files one use of a choice needs: from the library (just those), or Google Fonts (kept on this server from now on). */
+export async function facesOf(c: FontChoice, use: "heading" | "body" | "ui", weight: number): Promise<FontFace[]> {
+  if (c.source === "library") return facesFor(c.faces ?? [], use, weight);
+  if (c.source === "google") {
+    const r = await chooseFontAction(c.family, use === "heading" ? "heading" : "body", weight);
+    if (!r.ok) throw new Error(r.error);
+    return r.font.faces;
+  }
+  return [];
+}
+
+/**
+ * A font picker: a button showing the current family in itself, opening a searchable list of the
+ * built-in families, the organization's fonts (drawn in their own faces) and Google Fonts.
+ */
+export function FontSelect({ label, value, fallback, onPick, disabled, allowDefault, defaultLabel }: { label: string; value?: string; fallback?: FontFallbackName; onPick: (c: FontChoice | null) => void | Promise<void>; disabled?: boolean; allowDefault?: boolean; defaultLabel?: string }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState("");
+  const root = useRef<HTMLDivElement>(null);
+  const id = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => root.current && !root.current.contains(e.target as Node) && setOpen(false);
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+
+  const pick = async (c: FontChoice | null, name: string) => {
+    setBusy(name);
+    try {
+      await onPick(c);
+      setOpen(false);
+    } finally {
+      setBusy("");
+    }
+  };
+
+  return (
+    <div ref={root} className="relative">
+      <p id={`${id}-l`} className="mb-1 text-[12px] font-semibold text-ink-2">
+        {label}
+      </p>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-labelledby={`${id}-l ${id}-v`}
+        disabled={disabled}
+        onClick={() => setOpen((o) => !o)}
+        className="flex h-10 w-full items-center gap-2 rounded-lg border border-line bg-white px-3 text-left transition hover:border-ink-3/40 disabled:opacity-60"
+      >
+        <span id={`${id}-v`} className="min-w-0 flex-1 truncate text-[15px]" style={{ fontFamily: value ? cssStack(value, fallback) : undefined }}>
+          {value ? fontName(value) : defaultLabel ?? "Theme default"}
+        </span>
+        {busy ? <Loader2 size={15} className="animate-spin text-ink-3" /> : <ChevronDown size={15} className="text-ink-3" aria-hidden />}
+      </button>
+      {open && (
+        <div role="dialog" aria-label={`Choose ${label.toLowerCase()}`} className="absolute top-full right-0 left-0 z-30 mt-1 overflow-hidden rounded-xl border border-line bg-white shadow-xl" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
+          <FontList
+            value={value}
+            busy={busy}
+            onPick={(c, name) => void pick(c, name)}
+            first={
+              allowDefault && (
+                <button type="button" className={`${fontOption} text-[13px]`} onClick={() => pick(null, "default")}>
+                  <span className="flex-1">{defaultLabel ?? "Theme default"}</span>
+                  {!value && <Check size={14} className="text-accent" aria-hidden />}
+                </button>
+              )
+            }
+          />
         </div>
       )}
     </div>

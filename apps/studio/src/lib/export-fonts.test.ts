@@ -24,4 +24,12 @@ describe("packaged fonts", () => {
     const c = course({ uiFont: "Acme UI" }, [face("Acme UI", "600"), face("Other", "400")]);
     expect(withUsedFonts(c).theme.fonts?.map((f) => f.family)).toEqual(["Acme UI"]);
   });
+  it("carries fonts given to some words, only while some words use them", () => {
+    const c = course({ headingFont: "Acme Display" }, [face("Acme Display", "700")]);
+    c.theme.textFonts = [face("Hand", "400"), face("Left Behind", "400")];
+    c.lessons[0]!.blocks = Course.parse({ ...c, lessons: [{ id: "l", title: "L", blocks: [{ id: "b", type: "text", content: { body: `<p><span style="font-family: 'Hand'">Hi</span></p>` } }] }] }).lessons[0]!.blocks;
+    const out = withUsedFonts(c);
+    expect(out.theme.textFonts?.map((f) => f.family)).toEqual(["Hand"]);
+    expect([...mediaUrls(out)].filter((u) => u.includes("Hand"))).toHaveLength(1);
+  });
 });

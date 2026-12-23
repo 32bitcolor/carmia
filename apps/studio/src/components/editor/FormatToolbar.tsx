@@ -1,17 +1,18 @@
 "use client";
 
 /** The bar over selected text: everything a selection can be given, for any rich text field and any formattable heading. */
-import { AArrowDown, AArrowUp, AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowLeft, Asterisk, Baseline, BookA, Bold, Highlighter, IndentDecrease, IndentIncrease, Italic, Languages, Link as LinkIcon, List, ListOrdered, MoveHorizontal, MoveVertical, RemoveFormatting, SquareArrowRight, Strikethrough, Subscript as SubIcon, Superscript as SupIcon, Underline } from "lucide-react";
-import { LETTER_SPACINGS, LINE_HEIGHTS, TEXT_SIZE } from "@carmia/schema/text-style";
+import { AArrowDown, AArrowUp, AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowLeft, Asterisk, Baseline, BookA, Bold, Highlighter, IndentDecrease, IndentIncrease, Italic, Languages, Link as LinkIcon, List, ListOrdered, MoveHorizontal, MoveVertical, RemoveFormatting, Sigma, TextSelect, Check, ChevronDown, SquareArrowRight, Strikethrough, Subscript as SubIcon, Superscript as SupIcon, Underline } from "lucide-react";
+import { LETTER_SPACINGS, LINE_HEIGHTS, mathSource, MAX_MATH, TEXT_SIZE } from "@carmia/schema/text-style";
 import { type useEditor, useEditorState } from "@tiptap/react";
-import { memo, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { LanguagePanel } from "./phrase-language";
 import type { RichRefs } from "./rich-refs";
 import { SwatchesContext } from "./swatches";
-import { canIndent, clearFormatting, indent, lettersOf, paragraphOf, setAlign, setLetters, setLineHeight } from "./text-format";
+import { FontList, facesOf, fontName, fontOption, type FontChoice } from "../theme/FontSelect";
+import { mathOf, canIndent, clearFormatting, indent, lettersOf, paragraphOf, setAlign, setLetters, setLineHeight } from "./text-format";
 
 /** What the bar has open under it. */
-export type Panel = null | "term" | "note" | "lesson" | "language" | "link" | "color" | "highlight" | "align" | "line" | "spacing";
+export type Panel = null | "term" | "note" | "lesson" | "language" | "link" | "color" | "highlight" | "align" | "line" | "spacing" | "font" | "math";
 export type Ed = NonNullable<ReturnType<typeof useEditor>>;
 
 const btn = (active: boolean) => `grid size-8 shrink-0 place-items-center rounded-md transition focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-35 ${active ? "bg-accent/12 text-accent" : "text-ink-2 hover:bg-black/[0.05] hover:text-ink"}`;
@@ -52,7 +53,7 @@ export const FormatToolbar = memo(function FormatToolbar({ editor, refs, panel, 
       const p = paragraphOf(e), l = lettersOf(e);
       return {
         bold: e.isActive("bold"), italic: e.isActive("italic"), underline: e.isActive("underline"), strike: e.isActive("strike"), sub: e.isActive("subscript"), sup: e.isActive("superscript"),
-        marked: e.isActive("highlight") || !!l.highlight, color: l.color ?? "", highlight: l.highlight ?? "", font: l.font ?? "", spacing: l.spacing ?? 0, size: sizeNow(e), sized: !!l.size,
+        marked: e.isActive("highlight") || !!l.highlight, color: l.color ?? "", highlight: l.highlight ?? "", font: l.font ?? "", math: mathOf(e) !== null, spacing: l.spacing ?? 0, size: sizeNow(e), sized: !!l.size,
         link: e.isActive("link"), term: isRef(e, "term"), lesson: isRef(e, "lesson"), language: e.isActive("phraseLanguage"),
         bulletList: e.isActive("bulletList"), orderedList: e.isActive("orderedList"),
         align: p.align ?? "", line: p.lineHeight ?? 0, in: canIndent(e, 1), out: canIndent(e, -1),
@@ -79,11 +80,10 @@ export const FormatToolbar = memo(function FormatToolbar({ editor, refs, panel, 
             {[2, 3, 4, 5].map((n) => <option key={n} value={`h${n}`}>Heading {n}</option>)}
           </select>
         )}
-        <select aria-label="Font" title="Font" className={`${pick} w-[112px]`} value={on.font} onChange={(e) => setLetters(editor, { font: (e.target.value || undefined) as "heading" | undefined })}>
-          <option value="">Usual font</option>
-          <option value="heading">Heading font</option>
-          <option value="body">Body font</option>
-        </select>
+        <button type="button" aria-label={`Font: ${fontLabel(on.font)}`} title="Font" aria-expanded={panel === "font"} className={`${pick} flex w-[116px] items-center gap-1 text-left ${panel === "font" ? "bg-accent/12 text-accent" : ""}`} onMouseDown={(e) => e.preventDefault()} onClick={() => toggle("font")}>
+          <span className="min-w-0 flex-1 truncate">{fontLabel(on.font)}</span>
+          <ChevronDown size={13} aria-hidden className="shrink-0" />
+        </button>
         <span role="group" aria-label="Text size" className="flex items-center rounded-md bg-canvas">
           <B label="Smaller" onClick={() => size(on.size - (on.size > 32 ? 4 : on.size > 18 ? 2 : 1))}><AArrowDown size={16} /></B>
           <input key={on.size} aria-label="Text size in pixels" inputMode="numeric" className="h-7 w-9 rounded bg-transparent text-center text-[12.5px] tabular-nums outline-none focus:bg-white focus:ring-1 focus:ring-accent" defaultValue={on.size} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), Number(e.currentTarget.value) && size(Math.round(Number(e.currentTarget.value))))} onBlur={(e) => { const n = Math.round(Number(e.target.value)); if (n && n !== on.size) size(n); }} />
@@ -125,7 +125,9 @@ export const FormatToolbar = memo(function FormatToolbar({ editor, refs, panel, 
             <B label="Footnote" onClick={() => setPanel("note")}><Asterisk size={15} /></B>
           </>
         )}
+        <B label="Formula" active={on.math} expanded={panel === "math"} onClick={() => toggle("math")}><Sigma size={15} /></B>
         {line}
+        <B label="Select all the text" onClick={() => editor.chain().focus().selectAll().run()}><TextSelect size={15} /></B>
         <B label="Clear formatting" onClick={() => (clearFormatting(editor), setPanel(null))}><RemoveFormatting size={15} /></B>
       </div>
       {panel === "align" && (
@@ -137,6 +139,8 @@ export const FormatToolbar = memo(function FormatToolbar({ editor, refs, panel, 
       {panel === "spacing" && <Choices label="Letter spacing" usual="Usual" now={on.spacing} values={LETTER_SPACINGS} show={(v) => `${v > 0 ? "+" : ""}${v}`} onPick={(v) => (setLetters(editor, { spacing: v }), setPanel(null))} />}
       {panel === "color" && <ColorPanel label="Text color" now={on.color} colors={TEXT_COLORS} onPick={(c) => setLetters(editor, { color: c })} onDone={() => setPanel(null)} />}
       {panel === "highlight" && <ColorPanel label="Highlight" now={on.highlight} colors={MARKERS} onPick={(c) => (editor.chain().focus().unsetHighlight().run(), setLetters(editor, { highlight: c }))} onDone={() => setPanel(null)} />}
+      {panel === "font" && <FontPanel editor={editor} refs={refs} now={on.font} onDone={() => setPanel(null)} />}
+      {panel === "math" && <MathPanel editor={editor} onDone={() => setPanel(null)} />}
       {panel === "link" && <LinkPanel editor={editor} onDone={() => setPanel(null)} />}
       {panel === "lesson" && refs && <LessonLinkPanel editor={editor} lessons={refs.lessons} onDone={() => setPanel(null)} />}
       {panel === "language" && <LanguagePanel editor={editor} onDone={() => setPanel(null)} />}
@@ -180,6 +184,93 @@ function ColorPanel({ label, now, colors, onPick, onDone }: { label: string; now
         <button type="button" className="btn-ghost h-7 shrink-0 px-2 text-[12px]" disabled={!now && label !== "Highlight"} onClick={() => (onPick(undefined), onDone())}>None</button>
       </div>
     </div>
+  );
+}
+
+const fontLabel = (f: string) => (f === "heading" ? "Heading font" : f === "body" ? "Body font" : f ? fontName(f) : "Usual font");
+/** The theme's two fonts, then any the organization has, the built-in ones and Google Fonts. The course gets the files. */
+function FontPanel({ editor, refs, now, onDone }: { editor: Ed; refs: RichRefs | null; now: string; onDone: () => void }) {
+  const [{ from, to }] = useState(() => editor.state.selection);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const set = (font: string | undefined) => (editor.commands.setTextSelection({ from, to }), setLetters(editor, { font }), onDone());
+  const choose = async (c: FontChoice, name: string) => {
+    setBusy(name);
+    setError("");
+    try {
+      const faces = await facesOf(c, "body", 400);
+      if (faces.length) refs?.addFonts?.(faces);
+      set(c.family);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That font couldn't be added.");
+      setBusy("");
+    }
+  };
+  const theme = (
+    <>
+      {([["", "Usual font"], ["heading", "Heading font"], ["body", "Body font"]] as const).map(([id, label]) => (
+        <button key={label} type="button" autoFocus={!refs?.addFonts && !id} aria-pressed={now === id} className={`${fontOption} text-[13px]`} onClick={() => set(id || undefined)}>
+          <span className="flex-1">{label}</span>
+          {now === id && <Check size={14} className="text-accent" aria-hidden />}
+        </button>
+      ))}
+    </>
+  );
+  return (
+    <div role="group" aria-label="Font" className={`${under} w-[290px] overflow-hidden !p-0`} onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onDone())}>
+      {error && <p role="alert" className="border-b border-line px-3 py-2 text-[12.5px] text-red-700">{error}</p>}
+      {refs?.addFonts ? <FontList value={now && now !== "heading" && now !== "body" ? now : undefined} busy={busy} onPick={(c, name) => void choose(c, name)} first={theme} /> : (
+        <div className="p-1">
+          {theme}
+          {refs && <p className="px-2.5 py-2 text-[12px] text-ink-3">Other fonts are locked by the brand kit.</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const SYMBOLS = [["x²", "^{2}"], ["xₙ", "_{n}"], ["a⁄b", "\\frac{a}{b}"], ["√", "\\sqrt{x}"], ["×", "\\times "], ["÷", "\\div "], ["±", "\\pm "], ["≤", "\\le "], ["≥", "\\ge "], ["≠", "\\ne "], ["≈", "\\approx "], ["∑", "\\sum_{i=1}^{n} "], ["π", "\\pi "], ["Δ", "\\Delta "], ["→", "\\to "]] as const;
+/** Write a formula and see it as it's typed. Starts from the selected words, or the selected formula. */
+function MathPanel({ editor, onDone }: { editor: Ed; onDone: () => void }) {
+  const [{ from, to, was }] = useState(() => ({ from: editor.state.selection.from, to: editor.state.selection.to, was: mathOf(editor) }));
+  const [latex, setLatex] = useState(() => was ?? editor.state.doc.textBetween(from, to, " ").trim());
+  const [seen, setSeen] = useState<{ html: string; error: string | null }>({ html: "", error: null });
+  const input = useRef<HTMLInputElement>(null);
+  const source = mathSource(latex);
+  useEffect(() => {
+    let live = true;
+    void import("@carmia/blocks/math").then((m) => live && setSeen({ html: source ? m.mathHtml(source) : "", error: source ? m.mathError(source) : null }), () => live && setSeen({ html: "", error: "Formulas couldn't be loaded. Check your connection." }));
+    return () => void (live = false);
+  }, [source]);
+  const add = (piece: string) => {
+    const el = input.current!;
+    const at = el.selectionStart ?? latex.length;
+    setLatex(latex.slice(0, at) + piece + latex.slice(el.selectionEnd ?? at));
+    requestAnimationFrame(() => (el.focus(), el.setSelectionRange(at + piece.length, at + piece.length)));
+  };
+  const save = () => {
+    if (!source || seen.error) return;
+    editor.chain().focus().insertContentAt({ from, to }, { type: "math", attrs: { latex: source } }).run();
+    onDone();
+  };
+  return (
+    <form className={`${under} w-[320px] space-y-2.5`} onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onDone())} onSubmit={(e) => (e.preventDefault(), save())}>
+      <label className="block text-[12px] font-semibold text-ink-2">
+        Formula (LaTeX)
+        <input ref={input} autoFocus spellCheck={false} maxLength={MAX_MATH} aria-describedby="ed-math-help" className="mt-1 w-full rounded-md border border-control bg-white px-2 py-1.5 font-mono text-[13px] font-normal outline-none focus:border-accent" value={latex} placeholder="E = mc^2" onChange={(e) => setLatex(e.target.value)} />
+      </label>
+      <div role="group" aria-label="Insert" className="flex flex-wrap gap-0.5">
+        {SYMBOLS.map(([label, piece]) => <button key={label} type="button" aria-label={`Insert ${label}`} title={piece.trim()} className="grid h-7 min-w-8 place-items-center rounded-md px-1.5 text-[13px] hover:bg-black/[0.05] focus-visible:outline-2 focus-visible:outline-accent" onClick={() => add(piece)}>{label}</button>)}
+      </div>
+      <div className="grid min-h-12 place-items-center overflow-x-auto rounded-lg bg-canvas px-3 py-2 text-[18px] text-ink" role="group" aria-label="Preview">
+        {seen.html ? <span dangerouslySetInnerHTML={{ __html: seen.html }} /> : <span className="text-[12.5px] text-ink-3">It shows here as you type.</span>}
+      </div>
+      <p id="ed-math-help" role="status" className={`text-[12px] ${seen.error ? "text-red-700" : "text-ink-3"}`}>{seen.error ?? "Next time, type it between two dollar signs: $$x^2$$"}</p>
+      <div className="flex justify-between">
+        <button className="btn-primary h-7 px-2.5 text-[12px]" disabled={!source || !!seen.error}>{was === null ? "Add formula" : "Change formula"}</button>
+        {was !== null && <button type="button" className="btn-ghost h-7 px-2 text-[12px]" onClick={() => (editor.chain().focus().deleteRange({ from, to }).run(), onDone())}>Remove</button>}
+      </div>
+    </form>
   );
 }
 

@@ -92,12 +92,14 @@ Fields that hold a list (answer choices, list items, sorting items, survey choic
 
 Select text to get the formatting toolbar. It works in body text, lists, table cells, quotes, questions, flashcards, and in headings, names, captions and chart titles.
 
-- **Paragraph style** (Normal, Heading 2 to 5), **Font** (the theme's heading or body font) and **text size**.
+- **Paragraph style** (Normal, Heading 2 to 5), **Font** and **text size**. Fonts are the theme's heading and body fonts, your organization's own from the [font library](/help/font-library), the built-in ones and Google Fonts. The course carries the files, so the words look right everywhere, even if you change the theme later. If a brand kit locks its fonts, only the theme's two are offered.
 - **Bold**, **italic**, **underline**, **strikethrough**, **text color** and **highlight**. Your brand's colors come first. If a color would be hard to read on its background, learners get the nearest one that isn't.
 - **Align**: left, center, right or justify.
 - **Lists**, and **Move in** or **Move out** to indent.
 - **Line height**, **letter spacing**, **subscript** and **superscript**.
 - **Link** (a web address or an email), **Language**, **Glossary term**, **Link to lesson** and **Footnote**.
+- **Formula** puts math in a sentence. Write it in LaTeX, such as `x^2` or `\frac{a}{b}`, with buttons for common symbols and a preview. You can also type it between two dollar signs: `$$x^2$$`. Select a formula to change it. For one on its own line, use the **Math** block.
+- **Select all the text** selects everything in the field.
 - **Clear formatting** goes back to the block's own look. Links, terms, footnotes and languages stay.
 
 In headings, names and captions, lists, terms and footnotes aren't offered: they're one line. Titles of accordion sections, tabs, steps and sorting categories are plain text. Text you paste from Word or a web page keeps its bold, italic, links and lists, and takes on your course's look for the rest.

@@ -1,5 +1,5 @@
 import "@carmia/schema/labels/print";
-import { LabelsProvider, LessonBlocks, PrintContext, RuntimeProvider, Said, sanitize } from "@carmia/blocks";
+import { Html, LabelsProvider, LessonBlocks, PrintContext, RuntimeProvider, Said } from "@carmia/blocks";
 import { makeT } from "@carmia/schema/labels";
 import type { PreparedThemes } from "@carmia/design";
 import { MotionProvider } from "@carmia/motion";
@@ -59,7 +59,7 @@ export function PrintCourse({ course, themes }: { course: Course; themes: Prepar
               {c.logo && <img className="cf-print__logo" src={c.logo.src} alt={c.logo.alt} />}
               {c.eyebrow && <p className="cf-cover__eyebrow"><Said text={c.eyebrow} /></p>}
               <h1 className="cf-print__title"><Said text={course.title} /></h1>
-              {course.description && <div className="cf-cover__desc" dangerouslySetInnerHTML={{ __html: sanitize(course.description) }} />}
+              {course.description && <Html className="cf-cover__desc" html={course.description} />}
               {c.image && <img className="cf-print__hero" src={c.image.src} alt={c.image.alt} />}
               <ol className="cf-print__toc">
                 {course.lessons.map((l, i) => (
@@ -84,7 +84,7 @@ export function PrintCourse({ course, themes }: { course: Course; themes: Prepar
                       })()}
                     </p>
                     <h2 className="cf-lesson-header__title"><Said text={l.title} /></h2>
-                    {l.description && <div className="cf-lesson-header__lead" dangerouslySetInnerHTML={{ __html: sanitize(l.description) }} />}
+                    {l.description && <Html className="cf-lesson-header__lead" html={l.description} />}
                   </div>
                 </header>
                 <LessonBlocks blocks={l.blocks} lessonId={l.id} />

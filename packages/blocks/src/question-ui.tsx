@@ -1,3 +1,4 @@
+import { plainWords } from "@carmia/schema/text-style";
 import "@carmia/schema/labels/questions";
 import { AnimatePresence, motion, useMotionTokens } from "@carmia/motion";
 import { ArrowDown, ArrowUp, Check, GripVertical, X } from "lucide-react";
@@ -7,6 +8,9 @@ import type { LabelKey, T } from "@carmia/schema/labels";
 import { NarrationSlot, Rich, useT, Said } from "./core.tsx";
 import { VideoSlot } from "./media-blocks.tsx";
 import { numericOf, scaleOf, shuffled, wordCount, type Answer, type QuestionData } from "./questions.ts";
+
+/** The LaTeX of an answer that is nothing but a formula: drawn math doesn't name a control. */
+const onlyMath = (html: string) => (html.includes("data-math") && !html.replace(/<[^>]*>/g, "").trim() ? plainWords(html) : undefined);
 
 /**
  * Once a question's feedback has opened, bring the row under it (Next, Try again) into view, so the feedback above
@@ -166,7 +170,7 @@ function Choices({ q, answer, onAnswer, submitted, reveal, selectedOnly, seed, s
         const state = !submitted ? (isSel ? "selected" : "idle") : !reveal ? (isSel ? "selected" : "idle") : selectedOnly ? (isSel ? (c.correct ? "correct" : "incorrect") : "idle") : c.correct ? "correct" : isSel ? "incorrect" : "idle";
         return (
           <label key={c.id} className="cf-choice" data-state={state}>
-            <input type={multiple ? "checkbox" : "radio"} name={`${uid}-q`} checked={isSel} onChange={() => pick(c.id)} className="cf-sr" />
+            <input type={multiple ? "checkbox" : "radio"} name={`${uid}-q`} checked={isSel} onChange={() => pick(c.id)} className="cf-sr" aria-label={onlyMath(c.text)} />
             <span className="cf-choice__control" data-shape={multiple ? "square" : "round"} aria-hidden>
               <AnimatePresence initial={false}>
                 {(isSel || state === "correct") && (

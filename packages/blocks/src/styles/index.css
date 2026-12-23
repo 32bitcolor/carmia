@@ -2673,3 +2673,8 @@ audio.cf-cv__media { height: auto; min-height: 54px; margin: auto 0; background:
 .cf-code[data-wrap] .cf-code__pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .cf-gallery__open > .cf-imglink { display: block; }
 .cf-hotspot [data-long] { font-size: 0.8em; }
+
+/* A formula inside a sentence. */
+.cf-inlinemath { white-space: nowrap; }
+.cf-inlinemath math { font-size: 1.06em; }
+@media (max-width: 720px) { .cf-inlinemath { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; } }

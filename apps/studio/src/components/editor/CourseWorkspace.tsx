@@ -76,7 +76,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   const outline = useOutlineActions({ doc, enabled: !!course && !!lesson, liveCourse, liveLesson, safe, step, fail, saveTemplate, setLessonId, setSelectedId, setView });
   const { bridge, ops, lessonOps, courseOps, bankOps } = useFormOps({ doc, selected, lesson, safe, step });
   const setPhrase = usePhrases({ doc, liveCourse, safe, step });
-  const richRefs = useRichRefsValue({ doc, glossary: course?.glossary, outlineLessons, readOnly, safe, step });
+  const richRefs = useRichRefsValue({ doc, fontsLocked: !!course?.theme.kit?.locks.includes("typography"), glossary: course?.glossary, outlineLessons, readOnly, safe, step });
   const library = useBankLibrary({ doc, course, view, safe, step, fail, notify });
   const { managed, setManaged, manageState, manageActions } = useManageBlocks({ doc, course, lesson, safe, step, notify, saveTemplate });
   const { show: showDialog } = dialogs;

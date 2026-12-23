@@ -1,7 +1,7 @@
 import type { CourseInput } from "@carmia/schema";
 import { describe, expect, it } from "vitest";
 import golden from "../../../examples/golden/the-art-of-feedback.json";
-import { Y, blocksToClipboard, clipboardText, createDocState, parseBlockClipboard, pasteBlocks, readCourse } from "./index.ts";
+import { Y, blocksToClipboard, clipboardText, createDocState, parseBlockClipboard, pasteBlocks, replaceTheme, readCourse } from "./index.ts";
 
 const load = (input: CourseInput) => {
   const doc = new Y.Doc();
@@ -168,5 +168,17 @@ describe("block clipboard", () => {
 
   it("refuses clipboard text over the size limit", () => {
     expect(parseBlockClipboard(" ".repeat(20_000_001))).toBeNull();
+  });
+  it("brings the fonts given to words, but only files on this server", () => {
+    const f = (family: string, src: string) => ({ family, src, weight: "400", style: "normal" as const });
+    const from = load({ id: "a", title: "A", theme: { textFonts: [f("Acme Hand", "/assets/hand.woff2"), f("Unused", "/assets/unused.woff2")] }, lessons: [{ id: "l", title: "L", blocks: [{ id: "x", type: "text", content: { body: `<p><span style="font-family: 'Acme Hand'">Hi</span></p>` } }] }] });
+    const c = blocksToClipboard(readCourse(from), ["x"]);
+    expect(c.fonts?.map((x) => x.family)).toEqual(["Acme Hand"]);
+    const to = load({ id: "b", title: "B", lessons: [{ id: "m", title: "M", blocks: [] }] });
+    pasteBlocks(to, { ...c, fonts: [...c.fonts!, f("Evil", "https://x.test/f.woff2"), f("Up", "/assets/../secret")] }, "m");
+    expect(readCourse(to).theme.textFonts?.map((x) => x.family)).toEqual(["Acme Hand"]);
+    // A new theme or brand kit keeps them.
+    replaceTheme(to, { preset: "modern", brand: {}, fonts: [] });
+    expect(readCourse(to).theme.textFonts?.map((x) => x.family)).toEqual(["Acme Hand"]);
   });
 });

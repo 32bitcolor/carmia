@@ -8,7 +8,7 @@
  * against the schema before writing. Concurrent edits to different fields or
  * blocks merge cleanly; the same field resolves last-writer-wins.
  */
-import { Block, BlockDefaults, Course, Lesson, QuestionBank, QuizSettings, restyleToDefaults, withBlockDefaults, type BlockInput, type CourseInput } from "@carmia/schema";
+import { Block, BlockDefaults, Course, Lesson, QuestionBank, QuizSettings, restyleToDefaults, withBlockDefaults, type BlockInput, type CourseInput, type FontFace } from "@carmia/schema";
 import * as Y from "yjs";
 
 const ROOT = "course";
@@ -106,12 +106,22 @@ export function setCourseFields(doc: Y.Doc, patch: Partial<Pick<CourseInput, "ti
   assertValid(doc, before);
 }
 
+/** Bring the files of a font given to some words (those the course doesn't have yet). */
+export function addTextFonts(doc: Y.Doc, faces: FontFace[]): void {
+  const has = ((root(doc).toJSON() as Course).theme?.textFonts ?? []) as FontFace[];
+  const next = [...has, ...faces.filter((f, i) => !has.some((x) => x.src === f.src) && faces.findIndex((x) => x.src === f.src) === i)];
+  if (next.length > has.length) setCourseFields(doc, { theme: { textFonts: next.slice(0, 60) } });
+}
+
 /** Replace the whole theme (applying a brand kit leaves no stale overrides behind), plus cover fields. */
 export function replaceTheme(doc: Y.Doc, theme: CourseInput["theme"], cover?: Partial<NonNullable<CourseInput["cover"]>>): void {
   const before = root(doc).toJSON();
   // The text size is the course's own setting: changing preset or brand kit keeps it.
   const kept = (before.theme as { textSize?: string } | undefined)?.textSize;
   if (theme && kept && kept !== "standard" && (!theme.textSize || theme.textSize === "standard")) theme = { ...theme, textSize: kept as typeof theme.textSize };
+  // So are the fonts given to words in its text.
+  const fonts = (before.theme as { textFonts?: FontFace[] } | undefined)?.textFonts;
+  if (theme && fonts?.length && !theme.textFonts) theme = { ...theme, textFonts: fonts };
   doc.transact(() => {
     root(doc).set("theme", toY(theme));
     if (cover) merge(root(doc), { cover });

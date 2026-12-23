@@ -1,5 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { unzipSync } from "fflate";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { settled } from "./steady.ts";
 
 async function signIn(page: Page) {
@@ -40,6 +43,8 @@ test("body text: every tool in the bar", async ({ page }) => {
   const bar = page.getByRole("toolbar", { name: "Text formatting" });
   const tool = (name: string) => bar.getByRole("button", { name, exact: true });
   await expect(bar).toBeVisible();
+  // Everything fits in two rows on a computer.
+  expect((await bar.boundingBox())!.height).toBeLessThan(90);
   const axe = await settled(() => new AxeBuilder({ page }).include('[role="toolbar"][aria-label="Text formatting"]').options({ rules: { "label-content-name-mismatch": { enabled: true } } }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
   expect(axe.violations.map((v) => v.id)).toEqual([]);
 
@@ -166,4 +171,97 @@ test("bars go away when they're not in use: one text bar, one block bar, never b
   await page.locator(".ed-block").nth(1).hover({ position: { x: 12, y: 12 } });
   await expect.poll(blockBars).toBe(1);
   await expect(page.locator(".ed-block").nth(1).locator(".ed-toolbar")).toHaveCSS("opacity", "1");
+});
+
+test("a font for some words, and a formula in the sentence", async ({ page }) => {
+  test.setTimeout(90_000);
+  const saved = await course(page);
+  const body = page.locator(".ed-block .cf-rich-edit").last();
+  const bar = page.getByRole("toolbar", { name: "Text formatting" });
+  const tool = (name: string) => bar.getByRole("button", { name, exact: true });
+  await body.click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.type("Plain words");
+  await select(page, 5);
+  await tool("Font: Usual font").click();
+  await bar.getByRole("group", { name: "Font" }).getByRole("button", { name: "Heading font" }).click();
+  await expect.poll(async () => (await saved()).body).toBe('<p>Plain <span style="font-family: heading">words</span></p>');
+  await tool("Font: Heading font").click();
+  await bar.getByRole("textbox", { name: "Search fonts" }).fill("fraun");
+  await bar.getByRole("button", { name: "Fraunces", exact: true }).click();
+  await expect.poll(async () => (await saved()).body).toBe(`<p>Plain <span style="font-family: 'Fraunces Variable'">words</span></p>`);
+  await expect(body.locator("span[style]")).toHaveCSS("font-family", /Fraunces Variable/);
+  await expect(tool("Font: Fraunces")).toBeVisible();
+
+  // A formula from the bar, starting from the selected words.
+  await tool("Clear formatting").click();
+  await tool("Formula").click();
+  const latex = page.getByRole("textbox", { name: "Formula (LaTeX)" });
+  await expect(latex).toHaveValue("words");
+  await latex.fill("\\frac{");
+  await expect(bar.getByRole("button", { name: "Add formula" })).toBeDisabled();
+  await latex.fill("a < b");
+  await expect(bar.getByLabel("Preview").locator("math")).toBeVisible();
+  const axe = await settled(() => new AxeBuilder({ page }).include('[role="toolbar"][aria-label="Text formatting"]').withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => (await saved()).body).toBe('<p>Plain <span data-math="a \\lt b"></span></p>');
+  await expect(body.locator(".ed-math math")).toBeVisible();
+
+  // Select it to change it; type one between dollar signs.
+  await body.locator(".ed-math").click();
+  await tool("Formula").click();
+  await expect(latex).toHaveValue("a \\lt b");
+  await latex.fill("x^2");
+  await bar.getByRole("button", { name: "Change formula" }).click();
+  await expect.poll(async () => (await saved()).body).toBe('<p>Plain <span data-math="x^2"></span></p>');
+  await body.click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type(" costs $5 or $6, $$y^2$$ ok");
+  await expect.poll(async () => (await saved()).body).toBe('<p>Plain <span data-math="x^2"></span> costs $5 or $6, <span data-math="y^2"></span> ok</p>');
+  await select(page, 2);
+  await tool("Select all the text").click();
+  await page.keyboard.type("New");
+  await expect.poll(async () => (await saved()).body).toBe("<p>New</p>");
+});
+
+test("an uploaded font for some words goes with the course: theme changes and packages keep it", async ({ page }) => {
+  test.setTimeout(120_000);
+  const saved = await course(page);
+  const at = page.url();
+  const id = at.split("/courses/")[1]!.split("?")[0]!;
+  // Real font files that aren't among Carmia's own.
+  const file = join(process.cwd(), "../../packages/blocks/node_modules/katex/dist/fonts/KaTeX_Script-Regular.ttf");
+  const up = await page.request.post("/api/fonts?license=1&name=KaTeX_Script-Regular.ttf", { data: readFileSync(file), headers: { "content-type": "application/octet-stream" } });
+  expect(up.ok()).toBe(true);
+  const family = ((await (await page.request.get("/api/fonts")).json()) as { families: { name: string }[] }).families.find((f) => /katex/i.test(f.name))!.name;
+  await page.goto(at);
+  await page.waitForSelector(".ed-block");
+  const body = page.locator(".ed-block .cf-rich-edit").last();
+  const bar = page.getByRole("toolbar", { name: "Text formatting" });
+  await body.click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.type("Signed by Ana");
+  await select(page, 3);
+  await bar.getByRole("button", { name: "Font: Usual font" }).click();
+  await bar.getByRole("button", { name: new RegExp(`^${family}`) }).click();
+  await expect.poll(async () => (await saved()).body).toBe(`<p>Signed by <span style="font-family: '${family}'">Ana</span></p>`);
+  type C = { theme: { preset: string; textFonts?: { family: string; src: string }[] } };
+  const json = async () => (await (await page.request.get(`/api/courses/${id}/export?format=json`)).json()) as C;
+  expect((await json()).theme.textFonts?.map((f) => f.family)).toEqual([family]);
+  await expect.poll(() => page.evaluate((f) => [...document.fonts].some((x) => x.family.replace(/"/g, "") === f && x.status === "loaded"), family)).toBe(true);
+
+  // Another theme keeps it.
+  await page.getByRole("button", { name: "Theme", exact: true }).click();
+  const dlg = page.getByRole("dialog", { name: "Theme" });
+  const look = async () => JSON.stringify({ ...(await json()).theme, textFonts: undefined });
+  const was = await look();
+  await dlg.getByRole("radiogroup", { name: "Starter themes" }).getByRole("radio", { name: /Atelier/ }).click();
+  await expect.poll(look).not.toBe(was);
+  expect((await json()).theme.textFonts?.map((f) => f.family)).toEqual([family]);
+
+  // And the package holds the file, so it shows in any LMS.
+  const zip = unzipSync(new Uint8Array(await (await page.request.get(`/api/courses/${id}/export?format=web`)).body()));
+  const src = (await json()).theme.textFonts![0]!.src.split("/").at(-1)!;
+  expect(Object.keys(zip).some((n) => n.endsWith(src))).toBe(true);
 });

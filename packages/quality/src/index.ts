@@ -1,3 +1,4 @@
+import { mathAsText } from "@carmia/schema/text-style";
 /**
  * Course quality checks: accessibility, broken references, and instructional
  * design heuristics. Pure and deterministic, so AI agents (via MCP) and the
@@ -80,7 +81,7 @@ export interface Report {
 
 const INTERACTIVE = new Set(["accordion", "tabs", "flashcards", "process", "knowledge-check", "gallery", "button", "video", "audio", "labeled-graphic", "sorting", "scenario", "code-block", "chart"]);
 const words = (html = "") => html.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
-const plain = (html = "") => html.replace(/<[^>]+>/g, "").trim();
+const plain = (html = "") => mathAsText(html).replace(/<[^>]+>/g, "").trim();
 
 /** Every Media object inside a value, with its path. */
 function media(value: unknown, path: string, out: { path: string; m: Media }[] = []) {

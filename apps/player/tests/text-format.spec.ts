@@ -62,3 +62,28 @@ test("big words fit a phone", async ({ page }) => {
   await open(page, [{ id: "t", type: "text", content: { body: '<p><span style="font-size: 96px">Transformation</span></p>' } }]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
+
+test("a font for some words, and formulas in a sentence", async ({ page }) => {
+  const formula = '<span data-math="\\frac{a}{b} \\lt x^2"></span>';
+  let katex = 0;
+  page.on("request", (r) => void (/katex/i.test(r.url()) && katex++));
+  await open(page, [{ id: "p", type: "text", content: { body: "<p>No math here</p>" } }]);
+  expect(katex).toBe(0); // courses without a formula don't fetch the code that draws them
+  await page.unrouteAll();
+  await page.goto("about:blank");
+  await open(page, [
+    { id: "t", type: "text", variant: "heading-paragraph", content: { heading: `Why ${formula}`, body: `<p>So <span style="font-family: 'Fraunces Variable'">these words</span> and ${formula} hold. <span data-math="\\href{javascript:alert(1)}{x}"></span><span data-math="\\frac{"></span></p>` } },
+    { id: "k", type: "knowledge-check", content: { question: `<p>What is ${formula}?</p>`, choices: [{ id: "a", text: `<p>${formula}</p>`, correct: true }, { id: "b", text: "<p>No</p>" }] } },
+  ]);
+  const font = await css(page, '#block-t .cf-prose span[style]', "font-family");
+  expect(font).toMatch(/^"?Fraunces Variable"?, /);
+  await expect(page.locator("#block-t p math mfrac").first()).toBeVisible();
+  await expect(page.locator("#block-t h2 math")).toHaveCount(1);
+  await expect(page.locator("#block-k math")).toHaveCount(2);
+  await expect(page.locator('a[href^="javascript"], math [href]')).toHaveCount(0);
+  await expect(page.locator("#block-t")).toContainText("\\frac{"); // one that can't be drawn shows as typed
+  const axe = await settled(() => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
+  expect(axe.violations.flatMap((v) => v.nodes.map((n) => `${v.id} ${n.html.slice(0, 260)} ${n.any[0]?.message}`))).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 700 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

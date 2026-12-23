@@ -33,7 +33,7 @@ Deleting a font from the library doesn't change courses that already use it: the
 
 ## Use your fonts
 
-Library fonts appear first in every font picker: in a brand kit's **Fonts**, and in [Theme mode](/help/theme-mode)'s **Fonts**. When you choose one, the course takes only the weights and styles it needs.
+Library fonts appear first in every font picker: in a brand kit's **Fonts**, and in [Theme mode](/help/theme-mode)'s **Fonts**. To use one for just a few words, select them and pick it under **Font** in the [formatting toolbar](/help/editor-basics#formatting-text). When you choose one, the course takes only the weights and styles it needs.
 
 When you export a course (SCORM, xAPI, cmi5 or a web package), the font files it uses go into the package, so the course looks right in any LMS, even offline.
 

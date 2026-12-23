@@ -11,7 +11,7 @@ import { withoutPastedLanguages } from "@/lib/pasted-languages";
 import { FormatToolbar, type Panel } from "./FormatToolbar";
 import { PhraseLanguage } from "./phrase-language";
 import { useRichRefs } from "./rich-refs";
-import { Letters, Paragraphs, stored, Subscript, Superscript, withoutPastedLook } from "./text-format";
+import { InlineMath, Letters, Paragraphs, stored, Subscript, Superscript, withoutPastedLook } from "./text-format";
 
 /** On the canvas the bar keeps to the page area, never over the lesson list or the settings. */
 const inCanvas = ({ elements }: { elements: { reference: unknown } }) => {
@@ -81,6 +81,7 @@ export function RichField({ html: given, onChange, className, placeholder, compa
       Highlight,
       PhraseLanguage,
       Letters,
+      InlineMath,
       Paragraphs,
       Subscript,
       Superscript,
@@ -135,7 +136,7 @@ export function RichField({ html: given, onChange, className, placeholder, compa
   if (!editor) return <div className={className} />;
   return (
     <>
-      {bar && <BubbleMenu editor={editor} appendTo={() => bar} options={{ placement: "bottom", offset: 10, flip: { padding: { top: 60, bottom: 8 } }, shift: inCanvas, strategy: "fixed" }} className="ed-textbar__bar relative z-50 max-w-[min(560px,calc(100vw-16px))] rounded-xl border border-line bg-white p-1 text-ink-2 shadow-[0_1px_2px_rgb(16_18_24/0.06),0_10px_28px_-6px_rgb(16_18_24/0.22)]">
+      {bar && <BubbleMenu editor={editor} appendTo={() => bar} options={{ placement: "bottom", offset: 10, flip: { padding: { top: 60, bottom: 8 } }, shift: inCanvas, strategy: "fixed" }} className="ed-textbar__bar relative z-50 max-w-[min(640px,calc(100vw-16px))] rounded-xl border border-line bg-white p-1 text-ink-2 shadow-[0_1px_2px_rgb(16_18_24/0.06),0_10px_28px_-6px_rgb(16_18_24/0.22)]">
         <FormatToolbar editor={editor} refs={refs} panel={panel} setPanel={setPanel} inline={inline} />
       </BubbleMenu>}
       <EditorContent editor={editor} className={className} />

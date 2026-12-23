@@ -1,14 +1,12 @@
 "use client";
 
-import { facesFor } from "@carmia/brand";
 import { fontFaceCss, FONT_PAIRINGS, usedFaces, type ThemeTokens } from "@carmia/design";
 import type { FontFace, ThemeSettings } from "@carmia/schema";
 import { Check, Lock } from "lucide-react";
 import { useMemo, useState } from "react";
-import { chooseFontAction } from "@/app/brand/actions";
 import { Seg } from "../editor/design-sections";
 import { libraryFaceCss } from "../brand/FontLibrary";
-import { cssStack, FontSelect, libraryFaces, useFontLibrary, type FontChoice, type FontFallbackName } from "./FontSelect";
+import { cssStack, facesOf, FontSelect, libraryFaces, useFontLibrary, type FontChoice, type FontFallbackName } from "./FontSelect";
 import { fontName } from "./FontSelect";
 
 type Use = "heading" | "body" | "ui";
@@ -29,17 +27,6 @@ export function FontsSection({ theme, tokens, set, at, locked, onError }: { them
   const ui = theme.brand.uiFont;
   const headingWeight = heading.headingWeight ?? 700;
   const fallbackOf = (f: { fallback: string }): FontFallbackName => (/serif/.test(f.fallback) && !/sans/.test(f.fallback) ? "serif" : /monospace/.test(f.fallback) ? "mono" : "sans");
-
-  /** Faces for one use of a choice: from the library (just what's needed) or Google Fonts (self-hosted now). */
-  const facesOf = async (c: FontChoice, use: Use, weight: number): Promise<FontFace[]> => {
-    if (c.source === "library") return facesFor(c.faces ?? [], use, weight);
-    if (c.source === "google") {
-      const r = await chooseFontAction(c.family, use === "heading" ? "heading" : "body", weight);
-      if (!r.ok) throw new Error(r.error);
-      return r.font.faces;
-    }
-    return [];
-  };
 
   /** Apply new fonts for some uses; files no use needs any more are dropped. */
   const apply = async (changes: Partial<Record<Use, { choice: FontChoice | null; weight?: number }>>) => {

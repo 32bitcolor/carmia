@@ -53,6 +53,7 @@ export const ThemeSettings = z
       .default({})
       .describe("Brand overrides on top of the preset"),
     fonts: z.array(FontFace).default([]).describe("Self-hosted font files for brand fonts"),
+    textFonts: z.array(FontFace).max(60).optional().describe("Font files for fonts given to some words in the text (font-family by name). Kept when the theme or brand kit changes"),
     swatches: z
       .array(HexColor)
       .max(24)

@@ -45,6 +45,11 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 .cf-rich-edit a[href^="#term:"] { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1.5px; text-underline-offset: 0.22em; text-decoration-color: var(--cf-accent, #3355ff); }
 .cf-rich-edit a[href^="#fn:"] { font-size: 0.72em; vertical-align: super; line-height: 0; font-weight: 700; text-decoration: none; }
 
+/* A formula in a line of text being edited: one piece, selected by a click. */
+.ed-math { cursor: pointer; border-radius: 4px; padding-inline: 1px; }
+.ed-math:hover { background: color-mix(in oklab, var(--color-accent) 10%, transparent); }
+.ed-math.ProseMirror-selectednode { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+
 /* Help center articles */
 .help-prose { font-size: 15.5px; line-height: 1.7; color: var(--color-ink-2, #3b4050); max-width: 72ch; }
 .help-prose > * + * { margin-top: 1em; }

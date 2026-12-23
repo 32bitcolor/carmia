@@ -1,4 +1,4 @@
-import { LabelsProvider, LessonBlocks, Rich, RuntimeProvider, Said, sanitize, useT } from "@carmia/blocks";
+import { Html, LabelsProvider, LessonBlocks, Rich, RuntimeProvider, Said, useT } from "@carmia/blocks";
 import { textDirection } from "@carmia/schema/labels";
 import type { QuizAttempt } from "@carmia/blocks/quiz";
 import type { PreparedTheme, PreparedThemes } from "@carmia/design";
@@ -439,7 +439,7 @@ function Cover({ course, done, locked, onOpen, onStart, learnerName, onExit, not
           </motion.h1>
           {c.showAuthor && bylineOf(course).length > 0 && <Authors course={course} />}
           {course.description && (
-            <motion.div className="cf-cover__desc" {...enter(2)} dangerouslySetInnerHTML={{ __html: sanitize(course.description) }} />
+            <Html as={motion.div} className="cf-cover__desc" {...enter(2)} html={course.description} />
           )}
           <motion.div className="cf-cover__meta" {...enter(3)}>
             {c.showLessonCount && <span>{t("lessonCount", { n: course.lessons.filter(counts).length })}</span>}
@@ -850,7 +850,7 @@ function LessonHeader({ course, lesson, micro = false }: { course: Course; lesso
         <motion.h1 className="cf-lesson-header__title" {...anim(1)}>
           <Said text={title} />
         </motion.h1>
-        {lead && <motion.div className="cf-lesson-header__lead" {...anim(2)} dangerouslySetInnerHTML={{ __html: sanitize(lead) }} />}
+        {lead && <Html as={motion.div} className="cf-lesson-header__lead" {...anim(2)} html={lead} />}
         {(d.showAuthor || (micro && course.cover.showAuthor)) && bylineOf(course, micro ? undefined : lesson).length > 0 && (
           <motion.div {...anim(3)}>
             <Authors course={course} lesson={micro ? undefined : lesson} />

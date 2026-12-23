@@ -95,7 +95,7 @@ Tell the person, briefly: what you built and for whom; the assumptions you made;
 
 ## Language and translation
 - Set locale (update_course) when the course isn't in English: it sets the player's language, number formats and right-to-left layout (ar, he, fa, ur).
-- To translate, call get_translation_units for the target language, translate every unit (rich text: keep tags and href values, translate only words; labels.*: keep {placeholders} and ICU plural syntax, adding the plural forms the language needs), then apply_translation. The translation is a linked copy; edit the original and re-apply, not the copy. Write for the target culture (examples, names, units), not word for word.
+- To translate, call get_translation_units for the target language, translate every unit (rich text: keep tags, href values and data-math formulas, translate only words; labels.*: keep {placeholders} and ICU plural syntax, adding the plural forms the language needs), then apply_translation. The translation is a linked copy; edit the original and re-apply, not the copy. Write for the target culture (examples, names, units), not word for word.
 
 ## Importing
 - import_course turns a document into a first draft: one block per paragraph run, list or picture. Treat it as raw material. Afterwards, break long text into the right blocks (process, accordion, tabs, flashcards, statements), add alt text to pictures the report lists, and add knowledge checks and a quiz.

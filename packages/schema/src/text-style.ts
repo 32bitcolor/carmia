@@ -4,7 +4,9 @@
  * style attribute ever reaches a learner.
  *
  * On a paragraph, heading or list item: text-align, line-height, margin-left (indent).
- * On a span: color, background-color, font-size, font-family (heading or body), letter-spacing.
+ * On a span: color, background-color, font-size, font-family (heading, body, or one named font), letter-spacing.
+ *
+ * A formula inside a sentence is an empty <span data-math="LaTeX"></span>.
  */
 export interface ParagraphStyle {
   align?: "left" | "center" | "right" | "justify";
@@ -18,7 +20,8 @@ export interface LetterStyle {
   highlight?: string;
   /** Pixels at the usual text size of 16. */
   size?: number;
-  font?: "heading" | "body";
+  /** The theme's heading or body font, or a font by name (its files are the theme's `textFonts`). */
+  font?: string;
   /** Pixels between letters. */
   spacing?: number;
 }
@@ -70,6 +73,17 @@ export function paragraphCss(p: ParagraphStyle): string {
   return [p.align && `text-align: ${p.align}`, p.lineHeight && `line-height: ${p.lineHeight}`, p.indent && `margin-left: ${p.indent * INDENT_EM}em`].filter(Boolean).join("; ");
 }
 
+const GENERIC_FONT = /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-[a-z-]+|math|emoji|inherit|initial|unset|revert|revert-layer|var\b.*)$/i;
+/** One font by name; null for a list of them, a generic family, or anything that isn't a name. */
+function fontName(raw: string | undefined): string | null {
+  const m = /^(["']?)([\p{L}\p{N}][\p{L}\p{N} ._&+-]{0,63})\1$/u.exec((raw ?? "").trim());
+  const name = m?.[2]!.trim();
+  if (!name || GENERIC_FONT.test(name)) return null;
+  return /^(heading|body)$/i.test(name) ? name.toLowerCase() : name;
+}
+/** A font as CSS writes it: the two theme roles bare, a name in single quotes (the attribute has the double ones). */
+const isRole = (font: string) => font === "heading" || font === "body";
+
 export function letterStyle(style: string | null | undefined, rem?: number): LetterStyle {
   const s = read(style);
   const out: LetterStyle = {};
@@ -79,28 +93,37 @@ export function letterStyle(style: string | null | undefined, rem?: number): Let
   if (highlight) out.highlight = highlight;
   const size = px(s.get("font-size"), rem);
   if (size) out.size = Math.round(Math.min(TEXT_SIZE.max, Math.max(TEXT_SIZE.min, size)));
-  const font = s.get("font-family")?.toLowerCase();
-  if (font === "heading" || font === "body") out.font = font;
+  const font = fontName(s.get("font-family"));
+  if (font) out.font = font;
   const spacing = px(s.get("letter-spacing"), rem);
   if (spacing) out.spacing = Math.round(Math.min(20, Math.max(-5, spacing)) * 2) / 2;
   if (!out.spacing) delete out.spacing;
   return out;
 }
 export function letterCss(l: LetterStyle): string {
-  return [l.color && `color: ${l.color}`, l.highlight && `background-color: ${l.highlight}`, l.size && `font-size: ${l.size}px`, l.font && `font-family: ${l.font}`, l.spacing && `letter-spacing: ${l.spacing}px`].filter(Boolean).join("; ");
+  return [l.color && `color: ${l.color}`, l.highlight && `background-color: ${l.highlight}`, l.size && `font-size: ${l.size}px`, l.font && `font-family: ${isRole(l.font) ? l.font : `'${l.font}'`}`, l.spacing && `letter-spacing: ${l.spacing}px`].filter(Boolean).join("; ");
 }
 
 /** The text colors and highlights anywhere in this JSON of rich text, for the theme to solve. */
 export function textColors(json: string): { ink: string[]; highlight: string[] } {
   const ink = new Set<string>(), highlight = new Set<string>();
   if (json.includes("style="))
-    for (const m of json.matchAll(/<span\b[^>]*?style=\\?["']([^"'\\]*)/g)) {
-      const l = letterStyle(m[1]);
+    for (const l of looks(json)) {
       if (l.color) ink.add(l.color);
       if (l.highlight) highlight.add(l.highlight);
     }
   return { ink: [...ink], highlight: [...highlight] };
 }
+/** Every span's look in this JSON of rich text. */
+const looks = (json: string) => [...json.matchAll(/<span\b[^>]*?style=(?:\\?"([^"\\]*)|'([^'\\]*))/g)].map((m) => letterStyle(m[1] ?? m[2]));
+/** The fonts chosen by name for some words, anywhere in this JSON of rich text. */
+export const namedFonts = (json: string): string[] => (json.includes("font-family") ? [...new Set(looks(json).flatMap((l) => (l.font && !isRole(l.font) ? [l.font] : [])))] : []);
+
+/** A formula's LaTeX as it's stored: short, and without the characters that would end a tag. */
+export const MAX_MATH = 500;
+export const mathSource = (latex: string | null | undefined) => (latex ?? "").replace(/</g, "\\lt ").replace(/>/g, "\\gt ").replace(/\s+/g, " ").trim().slice(0, MAX_MATH);
+/** Rich text with each formula as its LaTeX, for wherever only the words count. */
+export const mathAsText = (html: string) => (html.includes("data-math") ? html.replace(/<span\b[^>]*?\sdata-math="([^"]*)"[^>]*>[^<]*<\/span>/g, "$1") : html);
 
 /**
  * A heading, name or caption is plain words until someone formats it; only then does it hold markup. (So "a < b"
@@ -109,5 +132,5 @@ export function textColors(json: string): { ink: string[]; highlight: string[] }
 export const hasMarkup = (s: string | null | undefined) => /<\/?(?:strong|b|em|i|u|s|code|mark|sub|sup|a|span|br|p)(?:\s[^<>]*)?\/?>/i.test(s ?? "");
 export function plainWords(s: string | null | undefined): string {
   if (!s || !hasMarkup(s)) return s ?? "";
-  return s.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+  return mathAsText(s).replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 }

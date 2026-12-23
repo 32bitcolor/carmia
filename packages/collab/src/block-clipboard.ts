@@ -1,6 +1,7 @@
-import { BLOCK_CATALOG, Block, Course as CourseSchema, QuestionBank, type BlockInput, type Course } from "@carmia/schema";
+import { BLOCK_CATALOG, Block, Course as CourseSchema, FontFace, QuestionBank, type BlockInput, type Course } from "@carmia/schema";
 import * as Y from "yjs";
-import { addBlock, findLesson, root, toY } from "./index.ts";
+import { mathAsText, namedFonts } from "@carmia/schema/text-style";
+import { addBlock, addTextFonts, findLesson, root, toY } from "./index.ts";
 
 /**
  * The block clipboard (Rise's copy and paste of blocks): blocks copied out of one course, ready to paste into
@@ -19,6 +20,8 @@ export interface BlockClipboard {
   footnotes: Course["footnotes"];
   /** Words in other languages that the blocks' text has. */
   phrases: Course["phrases"];
+  /** Files of the fonts given to words in the blocks. */
+  fonts?: FontFace[];
   /** Lessons of the source course that the blocks link to (buttons, triggers, text links). */
   lessons: { id: string; title: string }[];
 }
@@ -54,6 +57,8 @@ export function blocksToClipboard(course: Course, ids: Iterable<string>, origin?
   const blocks = course.lessons.flatMap((l) => l.blocks.filter((b) => want.has(b.id)));
   if (!blocks.length) throw new Error("None of those blocks are in this course.");
   const json = JSON.stringify(blocks);
+  const families = new Set(namedFonts(json).map((f) => f.toLowerCase()));
+  const fonts = [...(course.theme.textFonts ?? []), ...course.theme.fonts].filter((f) => families.has(f.family.toLowerCase()));
   const terms = new Set<string>();
   const notes = new Set<string>();
   for (const m of json.matchAll(TERM_OR_FN)) (m[1] === "term" ? terms : notes).add(m[2]!);
@@ -69,6 +74,7 @@ export function blocksToClipboard(course: Course, ids: Iterable<string>, origin?
     footnotes: course.footnotes.filter((f) => notes.has(f.id)),
     phrases: course.phrases.filter((p) => p.text.trim() && json.includes(JSON.stringify(p.text.trim()).slice(1, -1))),
     lessons: course.lessons.filter((l) => lessonIds.has(l.id)).map((l) => ({ id: l.id, title: l.title })),
+    ...(fonts.length && { fonts }),
   };
 }
 
@@ -91,6 +97,7 @@ export function parseBlockClipboard(text: string | null | undefined): BlockClipb
       glossary: list(c.glossary),
       footnotes: list(c.footnotes),
       phrases: list(c.phrases),
+      ...(Array.isArray(c.fonts) && { fonts: c.fonts }),
       lessons: list<{ id: string; title: string }>(c.lessons).filter((l) => l && typeof l.id === "string").map((l) => ({ id: l.id, title: typeof l.title === "string" ? l.title : "" })),
     } as BlockClipboard;
   } catch {
@@ -101,7 +108,7 @@ export function parseBlockClipboard(text: string | null | undefined): BlockClipb
 /** Fields that are never text a person reads. */
 const NOT_TEXT = new Set(["id", "src", "poster", "href", "url", "icon", "color", "shape", "variant", "kind", "type", "source", "position", "side", "bankId", "lessonId", "target", "lang", "captions", "focal"]);
 const strip = (s: string) =>
-  s
+  mathAsText(s)
     .replace(/<\/(p|li|h\d)>|<br\s*\/?>/gi, "\n")
     .replace(/<[^>]+>/g, "")
     .replace(/&nbsp;/g, " ")
@@ -192,6 +199,11 @@ export function pasteBlocks(doc: Y.Doc, c: BlockClipboard, lessonId: string, ind
     return r.success ? { success: true, data: r.data[0]! } : { success: false };
   }).filter((p) => !now.phrases.some((x) => x.id === p.id || x.text.trim() === p.text.trim()));
   newPhrases.splice(Math.max(0, 200 - now.phrases.length));
+  // Only files already on this server: a font's address is fetched by every learner.
+  const newFonts = (c.fonts ?? []).flatMap((x) => {
+    const r = FontFace.safeParse(x);
+    return r.success && /^\/assets\/[\w./-]+$/.test(r.data.src) && !r.data.src.includes("..") ? [r.data] : [];
+  });
   const newBanks = clipBanks.filter((b, i) => !now.banks.some((x) => x.id === b.id) && clipBanks.findIndex((x) => x.id === b.id) === i);
   // A course holds up to 500 glossary terms and 500 footnotes.
   const room = (have: number, list: unknown[]) => {
@@ -221,6 +233,7 @@ export function pasteBlocks(doc: Y.Doc, c: BlockClipboard, lessonId: string, ind
 
   const ids: string[] = [];
   doc.transact(() => {
+    if (newFonts.length) addTextFonts(doc, newFonts);
     if (newBanks.length) {
       if (!(course.get("banks") instanceof Y.Array)) course.set("banks", new Y.Array());
       (course.get("banks") as Y.Array<unknown>).push(newBanks.map((b) => toY(b)));

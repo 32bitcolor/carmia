@@ -86,6 +86,8 @@ function authorLook(style?: string): string {
     if (Math.max(...c) - Math.min(...c) < 16 && Math.max(...c) < 140) delete l.color;
   }
   if (l.highlight === "#ffffff") delete l.highlight;
+  // A document's own fonts have no files here.
+  if (l.font !== "heading" && l.font !== "body") delete l.font;
   return letterCss(l);
 }
 /** Alignment, line height and indent, where they were chosen. */

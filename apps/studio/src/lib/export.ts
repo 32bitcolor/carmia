@@ -1,4 +1,5 @@
 import "server-only";
+import { namedFonts } from "@carmia/schema/text-style";
 import { courseBackgrounds, prepareThemes, resolveTheme, usedFaces } from "@carmia/design";
 import type { Course } from "@carmia/schema";
 import { zipSync, type Zippable } from "fflate";
@@ -44,12 +45,14 @@ async function readMedia(url: string): Promise<Uint8Array | null> {
  */
 /** Only the font files the course's heading, body and UI fonts use go into a package (a library family may carry many more). */
 export function withUsedFonts(course: Course): Course {
-  const faces = course.theme.fonts;
-  if (!faces?.length) return course;
+  const faces = course.theme.fonts ?? [];
+  const inText = course.theme.textFonts ?? [];
+  if (!faces.length && !inText.length) return course;
   const b = course.theme.brand;
   const t = resolveTheme(course.theme, courseBackgrounds(course));
   const used = usedFaces(faces, [b.headingFont, b.bodyFont, b.uiFont, t.fonts.heading.family, t.fonts.body.family, t.fonts.ui?.family]);
-  return used.length === faces.length ? course : { ...course, theme: { ...course.theme, fonts: used } };
+  const words = inText.length ? usedFaces(inText, namedFonts(JSON.stringify([course.lessons, course.description, course.banks, course.glossary, course.footnotes]))) : [];
+  return used.length === faces.length && words.length === inText.length ? course : { ...course, theme: { ...course.theme, fonts: used, ...(inText.length && { textFonts: words }) } };
 }
 
 export async function webFiles(full: Course, extraHead = "", languages: LanguageEdition[] = []): Promise<{ files: Zippable; missing: string[] }> {

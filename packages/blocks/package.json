@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./quiz": "./src/quiz.tsx",
+    "./math": "./src/math.ts",
     "./styles.css": "./src/styles/index.css",
     "./print": "./src/print.tsx",
     "./canvas": "./src/canvas-block.tsx"

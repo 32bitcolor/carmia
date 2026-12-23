@@ -1,4 +1,4 @@
-import { hasMarkup, letterStyle, paragraphCss, paragraphStyle, type LetterStyle } from "@carmia/schema/text-style";
+import { hasMarkup, letterStyle, mathAsText, mathSource, paragraphCss, paragraphStyle, type LetterStyle } from "@carmia/schema/text-style";
 import type { Block, BlockStyle, ColumnWidth, Course, QuestionBank, QuestionKind } from "@carmia/schema";
 import type { Answer } from "./questions.ts";
 import { BLOCK_CATALOG } from "@carmia/schema/catalog";
@@ -265,7 +265,7 @@ function TermPopover({ glossary }: { glossary: Course["glossary"] }) {
   return (
     <div ref={pop} id="cf-termpop" role="tooltip" className="cf-theme cf-termpop" data-surface="raised" style={{ top: pos?.top ?? -9999, left: pos?.left ?? 0 }}>
       <p className="cf-termpop__term"><Said text={term.term} /></p>
-      <div className="cf-termpop__def" dangerouslySetInnerHTML={{ __html: sanitize(term.definition) }} />
+      <Html className="cf-termpop__def" html={term.definition} />
     </div>
   );
 }
@@ -352,8 +352,8 @@ export function Txt({ format, ...p }: { value?: string; field?: FieldPath; as?: 
 
 /** A heading, name or caption's words, with any formatting they have. */
 export function Words({ text }: { text: string | undefined }) {
-  if (!text || !hasMarkup(text)) return <Said text={text} />;
-  return <span dangerouslySetInnerHTML={{ __html: sanitize(outer(text).inner) }} />;
+  const clean = useClean(text && hasMarkup(text) ? outer(text).inner : undefined);
+  return clean ? <span dangerouslySetInnerHTML={{ __html: clean }} /> : <Said text={text} />;
 }
 /** The paragraph around formatted words says how they're aligned; that goes on the heading itself. */
 function outer(text: string) {
@@ -425,12 +425,39 @@ export const buttonLook = ({ radius, width, spacing }: { radius?: number; width?
 const ALLOWED: Record<string, string[]> = {
   H2: ["style"], H3: ["style"], H4: ["style"], H5: ["style"],
   P: ["style"], BR: [], STRONG: [], B: [], EM: [], I: [], U: [], S: [], CODE: [], MARK: [], SUB: [], SUP: [],
-  UL: [], OL: [], LI: ["style"], A: ["href"], SPAN: ["lang", "style"],
+  UL: [], OL: [], LI: ["style"], A: ["href"], SPAN: ["lang", "style", "data-math"],
 };
 
 /** Size, font and spacing as learners get them: sizes follow the reader's own text size, and big ones shrink on a phone. */
 export const shownLetters = (l: LetterStyle) =>
-  [l.size && `font-size: ${l.size > 28 ? `min(${l.size / 16}rem, ${Math.round(l.size / 2 + 60) / 10}vw)` : `${l.size / 16}rem`}`, l.size && "line-height: 1.3", l.font && `font-family: var(--cf-font-${l.font})`, l.spacing && `letter-spacing: ${l.spacing / 16}em`].filter(Boolean).join("; ");
+  [l.size && `font-size: ${l.size > 28 ? `min(${l.size / 16}rem, ${Math.round(l.size / 2 + 60) / 10}vw)` : `${l.size / 16}rem`}`, l.size && "line-height: 1.3", l.font && `font-family: ${l.font === "heading" || l.font === "body" ? `var(--cf-font-${l.font})` : `'${l.font}', var(--cf-font-body)`}`, l.spacing && `letter-spacing: ${l.spacing / 16}em`].filter(Boolean).join("; ");
+
+/** Draws a formula. Loaded with the first text that has one: courses without math never fetch it. */
+let drawMath: ((latex: string) => string) | null = null;
+let loadingMath: Promise<unknown> | null = null;
+/** True once this text can be drawn as it should be (its formulas show as LaTeX until then). */
+export function useMathReady(html: string | undefined): boolean {
+  const needs = !!html && !drawMath && html.includes("data-math");
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    if (!needs) return;
+    let live = true;
+    loadingMath ??= import("./math.ts").then((m) => void (drawMath = m.mathHtml), () => void (loadingMath = null));
+    void loadingMath.then(() => live && redraw((n) => n + 1));
+    return () => void (live = false);
+  }, [needs]);
+  return !needs;
+}
+/** Rich text ready to put on the page, with any formulas drawn. */
+function useClean(html: string | undefined): string {
+  const ready = useMathReady(html);
+  return useMemo(() => (html ? sanitize(html) : ""), [html, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/** Rich text outside a block: a course's or lesson's description, a definition. */
+export function Html({ html, as: As = "div", ...props }: { html: string; as?: ElementType; className?: string } & Record<string, unknown>) {
+  return <As {...props} dangerouslySetInnerHTML={{ __html: useClean(html) }} />;
+}
 
 interface TextRefs {
   terms?: ReadonlySet<string>;
@@ -447,7 +474,7 @@ interface TextRefs {
 export function sanitize(html: string, refs?: TextRefs): string {
   // No DOM (server render): plain text only. Escape what's left, since stripping tags alone can leave a
   // fragment like `<img src=x onerror=…` that the browser would complete into a tag.
-  if (typeof DOMParser === "undefined") return html.replace(/<[^>]*>/g, "").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  if (typeof DOMParser === "undefined") return mathAsText(html).replace(/<[^>]*>/g, "").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
   const walk = (node: Element) => {
     for (const child of Array.from(node.children)) {
@@ -459,6 +486,15 @@ export function sanitize(html: string, refs?: TextRefs): string {
       }
       for (const attr of Array.from(child.attributes)) if (!allowed.includes(attr.name)) child.removeAttribute(attr.name);
       // A phrase in another language. Its direction goes with it, so an Arabic phrase reads right in an English line.
+      if (child.tagName === "SPAN" && child.hasAttribute("data-math")) {
+        const latex = mathSource(child.getAttribute("data-math"));
+        const el = doc.createElement("span");
+        el.className = "cf-inlinemath";
+        if (drawMath) el.innerHTML = drawMath(latex);
+        else el.textContent = latex;
+        child.replaceWith(el);
+        continue;
+      }
       if (child.tagName === "SPAN") {
         const lang = phraseLanguage(child.getAttribute("lang"));
         const look = letterStyle(child.getAttribute("style"));
@@ -534,7 +570,8 @@ export function Rich({ html, as: As = "div", className, field, placeholder }: { 
   const footnotes = useContext(FootnoteContext);
   const terms = useMemo(() => new Set(glossary.map((g) => g.id)), [glossary]);
   const t = useT();
-  const clean = useMemo(() => (edit ? "" : sanitize(html, { terms, footnotes, footnoteLabel: (n) => t("footnote", { n }) })), [html, edit, terms, footnotes, t]);
+  const mathReady = useMathReady(html);
+  const clean = useMemo(() => (edit ? "" : sanitize(html, { terms, footnotes, footnoteLabel: (n) => t("footnote", { n }) })), [html, edit, terms, footnotes, t, mathReady]); // eslint-disable-line react-hooks/exhaustive-deps
   if (edit) {
     const Editor = edit.bridge.RichEditor;
     const label = field ? String(field[field.length - 1]).replace(/^\d+$/, "item").replace(/^./, (c) => c.toUpperCase()) : "Text";

@@ -284,7 +284,7 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}, backgrounds:
     custom,
     accents,
     inks,
-    fonts: { heading, body, ...(brand.uiFont && { ui: { family: brand.uiFont, fallback: brand.uiFallback ? FALLBACKS[brand.uiFallback] : body.fallback } }), mono: 'ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, monospace', faces: settings.fonts ?? [] },
+    fonts: { heading, body, ...(brand.uiFont && { ui: { family: brand.uiFont, fallback: brand.uiFallback ? FALLBACKS[brand.uiFallback] : body.fallback } }), mono: 'ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, monospace', faces: [...(settings.fonts ?? []), ...(settings.textFonts ?? []).filter((f) => !settings.fonts?.some((x) => x.src === f.src))] },
     shape,
     radius: RADIUS[shape],
     headingScale: preset.headingScale,
