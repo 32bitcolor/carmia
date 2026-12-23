@@ -1,6 +1,6 @@
 import "server-only";
 import nodemailer, { type Transporter } from "nodemailer";
-import { open } from "./capture";
+import { open } from "./secrets";
 import { prisma } from "./db";
 import { activeOrgId } from "./org-context";
 import { activeMemberWhere } from "./members";

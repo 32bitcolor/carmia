@@ -52,7 +52,6 @@ services:
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-}
       # Screen capture is pulled while it's fixed; 1 turns it back on (apps/studio/src/lib/features.ts).
-      FEATURE_SCREEN_CAPTURE: ${FEATURE_SCREEN_CAPTURE:-}
       # Server recapture (Admin → Settings): off turns it off for every organization on this server.
       SERVER_RECAPTURE: ${SERVER_RECAPTURE:-}
       # Test servers only: serves the stand-in sign-in app at /e2e/portal for the server recapture e2e.

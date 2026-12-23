@@ -4,8 +4,8 @@ import {
   AlertTriangle,
   Archive,
   ArchiveRestore,
-  Camera,
   Check,
+  CircleDashed,
   ChevronDown,
   ChevronRight,
   Folder,
@@ -18,9 +18,6 @@ import {
   List,
   Loader2,
   Pencil,
-  History,
-  RefreshCw,
-  ScanSearch,
   Search,
   Tag,
   Trash2,
@@ -28,14 +25,10 @@ import {
   X,
 } from "lucide-react";
 import { AnimatePresence } from "motion/react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { startRefreshAction } from "@/app/capture-actions";
 import { createFolderAction, deleteFolderAction, deleteImagesAction, moveFolderAction, organizeImagesAction, renameFolderAction } from "@/app/image-actions";
 import { ageLabel, PAGE, SORTS, type FolderView, type LibraryFilters, type LibraryItem } from "@/lib/image-library-types";
-import { CaptureDialog, RefreshAllButton, type RecipeView } from "../capture/CaptureTools";
-import { CrawlDialog } from "../capture/CrawlDialog";
 import { Modal } from "../library/Modal";
 import { fmtBytes, folderOptions, ItemDetails, LocalDate } from "./ItemDetails";
 import { keepOriginalImages, setKeepOriginalImages } from "@/lib/upload";
@@ -47,16 +40,8 @@ export interface LibraryProps {
   totals: { all: number; unfiled: number; archived: number; stale: number; unused: number };
   folders: FolderView[];
   labels: { label: string; count: number }[];
-  apps: { id: string; name: string }[];
   staleAfterDays: number;
-  /** Screen capture is on (lib/features.ts): show run history, new screenshots and refreshes. */
-  capture: boolean;
-  recipes: Record<string, RecipeView>;
-  profiles: { id: string; name: string; startUrl: string }[];
   canEdit: boolean;
-  isOwner: boolean;
-  /** A screenshot run in progress (refresh, schedule or capture every page). */
-  activeRun?: { id: string; text: string; pct: number | null } | null;
 }
 
 const DRAG = "application/x-courseforge-images";
@@ -143,8 +128,6 @@ export function Library(p: LibraryProps) {
   const [details, setDetails] = useState<LibraryItem | null>(() => p.items.find((i) => i.id === params.get("open")) ?? null);
   // Below 1024px the folder list folds away behind a toggle so the pictures come first.
   const [foldersOpen, setFoldersOpen] = useState(false);
-  const [editing, setEditing] = useState<RecipeView | "new" | null>(null);
-  const [crawling, setCrawling] = useState(false);
   const [dialog, setDialog] = useState<null | { kind: "new-folder" | "rename" | "move-folder" | "delete-folder" }>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
@@ -247,7 +230,7 @@ export function Library(p: LibraryProps) {
         }
       : {};
 
-  const filterCount = [f.type !== "all", !!f.app, f.labels.length > 0, !!f.added, !!f.fresh, !!f.usage, !!f.q].filter(Boolean).length;
+  const filterCount = [f.type !== "all", f.labels.length > 0, !!f.added, !!f.fresh, !!f.usage, !!f.q].filter(Boolean).length;
   const navLink = (key: string, label: string, icon: ReactNode, count: number, href: Record<string, string | null>, target?: string | null) => {
     const active = key === f.folder || (key === "stale" && f.fresh === "stale" && f.folder === "all") || (key === "unused" && f.usage === "unused" && f.folder === "all");
     const plain = key === "all" ? active && !f.fresh && !f.usage : active;
@@ -292,20 +275,9 @@ export function Library(p: LibraryProps) {
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div>
           <h1 className="text-[28px] font-bold tracking-tight">Images</h1>
-          <p className="mt-1 max-w-2xl text-sm text-ink-2">{p.capture ? "Every picture in your courses and screenshots of your apps, in folders and with labels." : "Every picture in your courses, in folders and with labels."} Stale images (not updated or checked in {p.staleAfterDays} days) are flagged.</p>
+          <p className="mt-1 max-w-2xl text-sm text-ink-2">Every picture in your courses, in folders and with labels. Stale images (not updated or checked in {p.staleAfterDays} days) are flagged.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {p.capture && (
-            <Link href="/images/runs" className="btn-ghost h-9 px-3 text-[13.5px]">
-              <History size={15} aria-hidden /> Run history
-            </Link>
-          )}
-          {p.isOwner && Object.keys(p.recipes).length > 0 && <RefreshAllButton />}
-          {p.isOwner && p.profiles.length > 0 && (
-            <button type="button" className="btn-ghost h-9 border border-line bg-white px-3 text-[13.5px]" onClick={() => setCrawling(true)}>
-              <ScanSearch size={15} aria-hidden /> Capture every page
-            </button>
-          )}
           {p.canEdit && (
             <>
               <button type="button" className="btn-ghost h-9 border border-line bg-white px-3 text-[13.5px]" onClick={() => fileInput.current?.click()} disabled={!!uploading}>
@@ -315,27 +287,10 @@ export function Library(p: LibraryProps) {
               <label className="flex items-center gap-1.5 text-[12.5px] text-ink-2" title="Optimized uploads are resized to 2400 px at most, metadata stripped, and saved as WebP. Keep the original for pixel-exact screenshots and diagrams.">
                 <input type="checkbox" checked={keep} onChange={(e) => (setKeep(e.target.checked), setKeepOriginalImages(e.target.checked))} /> Keep original
               </label>
-              {p.capture && <button type="button" className="btn-primary h-9 px-3.5 text-[13.5px]" onClick={() => setEditing("new")} disabled={!p.profiles.length} title={p.profiles.length ? undefined : "An organization owner adds apps to capture in Admin → Screen capture"}>
-                <Camera size={16} aria-hidden /> New screenshot
-              </button>}
             </>
           )}
         </div>
       </div>
-
-      {p.activeRun && (
-        <Link href={`/images/runs/${p.activeRun.id}`} className="card flex flex-wrap items-center gap-x-4 gap-y-2 border-accent/40 px-4 py-3 hover:border-accent">
-          <Loader2 size={16} className="animate-spin text-accent" aria-hidden />
-          <span className="text-[13.5px] font-semibold">Screenshot run in progress</span>
-          <span className="text-[13px] text-ink-2">{p.activeRun.text}</span>
-          {p.activeRun.pct !== null && (
-            <span className="h-1.5 w-40 overflow-hidden rounded-full bg-canvas ring-1 ring-line" aria-hidden>
-              <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.max(p.activeRun.pct, 3)}%` }} />
-            </span>
-          )}
-          <span className="ml-auto text-[13px] font-semibold text-accent">View progress →</span>
-        </Link>
-      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
         <div className="lg:sticky lg:top-6 lg:self-start">
@@ -355,7 +310,7 @@ export function Library(p: LibraryProps) {
             {navLink("all", "All images", <Images size={14} aria-hidden />, p.totals.all, { folder: null })}
             {navLink("unfiled", "Not in a folder", <Inbox size={14} aria-hidden />, p.totals.unfiled, { folder: "unfiled" }, null)}
             {navLink("stale", "Stale", <AlertTriangle size={14} aria-hidden />, p.totals.stale, { folder: null, fresh: "stale" })}
-            {navLink("unused", "Not used in courses", <ScanSearch size={14} aria-hidden />, p.totals.unused, { folder: null, usage: "unused" })}
+            {navLink("unused", "Not used in courses", <CircleDashed size={14} aria-hidden />, p.totals.unused, { folder: null, usage: "unused" })}
           </ul>
           <div>
             <div className="mb-1 flex items-center justify-between px-2">
@@ -448,19 +403,9 @@ export function Library(p: LibraryProps) {
             </label>
             <select aria-label="Type" className={sel} value={f.type} onChange={(e) => set({ type: e.target.value === "all" ? null : e.target.value })}>
               <option value="all">All types</option>
-              <option value="screenshots">Screenshots</option>
+              <option value="screenshots">Saved from captures</option>
               <option value="images">Uploads and imports</option>
             </select>
-            {p.apps.length > 0 && (
-              <select aria-label="App" className={sel} value={f.app} onChange={(e) => set({ app: e.target.value || null })}>
-                <option value="">Any app</option>
-                {p.apps.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name}
-                  </option>
-                ))}
-              </select>
-            )}
             <select aria-label="Added" className={sel} value={f.added} onChange={(e) => set({ added: e.target.value || null })}>
               <option value="">Added any time</option>
               <option value="7">Added in the last 7 days</option>
@@ -560,20 +505,6 @@ export function Library(p: LibraryProps) {
               <Popover label="Label" icon={<Tag size={14} />} disabled={busy}>
                 {(close) => <LabelPicker labels={labelNames} selected={selItems} onAdd={(l) => (close(), void bulk(() => organizeImagesAction(ids, { addLabels: [l] }), `Labeled ${ids.length} “${l}”.`))} onRemove={(l) => (close(), void bulk(() => organizeImagesAction(ids, { removeLabels: [l] }), `Removed “${l}” from ${ids.length}.`))} />}
               </Popover>
-              {p.capture && p.isOwner && selItems.some((i) => i.kind === "screenshot") && (
-                <button
-                  type="button"
-                  className="btn-ghost h-8 px-2.5 text-[13px]"
-                  disabled={busy}
-                  onClick={async () => {
-                    const r = await startRefreshAction({ recipeIds: selItems.flatMap((i) => (i.recipeId ? [i.recipeId] : [])) });
-                    if (r.ok) router.push(`/images/runs/${r.data!.runId}`);
-                    else setNote(r.error);
-                  }}
-                >
-                  <RefreshCw size={14} /> Refresh screenshots
-                </button>
-              )}
               {f.folder === "archived" ? (
                 <button type="button" className="btn-ghost h-8 px-2.5 text-[13px]" disabled={busy} onClick={() => bulk(() => organizeImagesAction(ids, { archived: false }), `Restored ${ids.length}.`)}>
                   <ArchiveRestore size={14} /> Restore
@@ -632,7 +563,7 @@ export function Library(p: LibraryProps) {
                     <span className="block space-y-0.5 px-3 py-2">
                       <span className="block truncate text-[13.5px] font-semibold">{it.name}</span>
                       <span className="block truncate text-[12px] text-ink-3">
-                        {it.kind === "screenshot" ? `${it.app?.name} · checked ${ageLabel(it.ageDays)}` : <>Added <LocalDate iso={it.addedAt} /></>}
+                        {it.kind === "screenshot" ? `${it.capture?.collection} · checked ${ageLabel(it.ageDays)}` : <>Added <LocalDate iso={it.addedAt} /></>}
                       </span>
                       {it.labels.length > 0 && (
                         <span className="flex flex-wrap gap-1 pt-0.5">
@@ -686,8 +617,8 @@ export function Library(p: LibraryProps) {
                         </button>
                       </td>
                       <td className="px-3 py-2 text-ink-2">
-                        {it.kind === "screenshot" ? "Screenshot" : "Upload"}
-                        {it.app && <span className="block max-w-40 truncate text-[12px] text-ink-3">{it.app.name}</span>}
+                        {it.capture ? "Capture" : "Upload"}
+                        {it.capture && <span className="block max-w-40 truncate text-[12px] text-ink-3">{it.capture.collection}</span>}
                       </td>
                       <td className="px-3 py-2 text-ink-2">{it.folderId ? folderById.get(it.folderId)?.name : "—"}</td>
                       <td className="px-3 py-2 text-ink-2">{it.labels.join(", ") || "—"}</td>
@@ -719,18 +650,14 @@ export function Library(p: LibraryProps) {
           <ItemDetails
             key={details.id}
             item={details}
-            recipe={details.recipeId ? p.recipes[details.recipeId] : undefined}
             folders={p.folders}
             labels={labelNames}
             staleAfterDays={p.staleAfterDays}
             canEdit={p.canEdit}
             onClose={() => setDetails(null)}
             onChanged={refresh}
-            onEditRecipe={details.recipeId && p.recipes[details.recipeId] ? () => (setEditing(p.recipes[details.recipeId!]!), setDetails(null)) : undefined}
           />
         )}
-        {editing && <CaptureDialog recipe={editing === "new" ? undefined : editing} profiles={p.profiles} onClose={() => setEditing(null)} onSaved={refresh} />}
-        {crawling && <CrawlDialog profiles={p.profiles} onClose={() => setCrawling(false)} />}
         {dialog?.kind === "new-folder" && <NameDialog title={current ? `New folder in ${current.name}` : "New folder"} action={async (n) => { const r = await createFolderAction(n, current?.id ?? null); if (r.ok) refresh(); return r; }} onClose={() => setDialog(null)} />}
         {dialog?.kind === "rename" && current && <NameDialog title={`Rename ${current.name}`} initial={current.name} action={async (n) => { const r = await renameFolderAction(current.id, n); if (r.ok) refresh(); return r; }} onClose={() => setDialog(null)} />}
         {dialog?.kind === "move-folder" && current && <MoveFolderDialog folder={current} folders={p.folders} onClose={() => (setDialog(null), refresh())} />}

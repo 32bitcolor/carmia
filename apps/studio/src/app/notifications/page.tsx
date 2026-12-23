@@ -1,30 +1,22 @@
 import { Bell, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
-import { MarkAllRead } from "@/components/capture/MarkAllRead";
+import { MarkAllRead } from "@/components/MarkAllRead";
 import { requireUser } from "@/lib/auth";
 import { relative } from "@/lib/course-library";
 import { prisma } from "@/lib/db";
-import { captureErrorSummary, stripAnsi } from "@/lib/friendly-error";
 
 export const metadata = { title: "Notifications" };
 
 /**
  * Everything that concerns this person: review comments, shared courses,
- * images to review and screenshot refreshes that failed. Each one links to
- * where it can be dealt with.
+ * images and recaptured screens to look at. Each one links to where it can be
+ * dealt with.
  */
 export default async function NotificationsPage() {
   const user = await requireUser();
   const items = await prisma.notification.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 100 });
   const unread = items.filter((n) => !n.readAt).length;
-  // Older refresh failures stored the raw automation log; show them in plain words.
-  const body = (n: (typeof items)[number]) => {
-    if (!n.body) return null;
-    if (n.kind !== "refresh-failed") return stripAnsi(n.body);
-    const [names, ...rest] = stripAnsi(n.body).split(/\.\s/);
-    return `${names}. ${captureErrorSummary(rest.join(". "))}`;
-  };
   return (
     <AppShell user={user} active="notifications">
       <main className="mx-auto max-w-6xl space-y-6 px-6 py-8 lg:py-10">
@@ -57,7 +49,7 @@ export default async function NotificationsPage() {
                       {n.title}
                       {!n.readAt && <span className="sr-only"> (unread)</span>}
                     </p>
-                    {n.body && <p className="mt-0.5 line-clamp-2 text-[13px] text-ink-2">{body(n)}</p>}
+                    {n.body && <p className="mt-0.5 line-clamp-2 text-[13px] text-ink-2">{n.body}</p>}
                     <p className="mt-1 text-[12px] text-ink-3">
                       <time dateTime={n.createdAt.toISOString()} title={n.createdAt.toUTCString()}>
                         {relative(n.createdAt)}

@@ -37,6 +37,7 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "brand.fonts.uploaded": "Uploaded fonts to the font library",
   "brand.fonts.renamed": "Renamed a font family",
   "brand.fonts.deleted": "Deleted a font family",
+  // Screenshot recipes, removed in 2.5: nothing writes these any more, but the audit log still shows old entries.
   "capture.profile-saved": "Saved a capture profile",
   "capture.profile-deleted": "Deleted a capture profile",
   "capture.taken": "Captured a screenshot",

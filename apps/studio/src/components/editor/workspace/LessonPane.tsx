@@ -127,7 +127,7 @@ export function ManageBlocksControl({
   );
 }
 
-/** Image updates from a screenshot refresh are waiting: the course can't be published until they're reviewed. */
+/** Image updates are waiting: the course can't be published until they're reviewed. */
 export function PendingImagesBanner({ count, canReview, onReview }: { count: number; canReview: boolean; onReview: () => void }) {
   return (
     <div role="status" className="mx-auto mb-4 flex max-w-[1100px] flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-[13.5px] text-amber-950">
@@ -135,7 +135,7 @@ export function PendingImagesBanner({ count, canReview, onReview }: { count: num
         <strong>
           {count} image update{count === 1 ? "" : "s"}
         </strong>{" "}
-        from a screenshot refresh {count === 1 ? "is" : "are"} waiting for review. The course can&apos;t be published until {canReview ? "you sign off" : "its owner signs off"}.
+        {count === 1 ? "is" : "are"} waiting for review. The course can&apos;t be published until {canReview ? "you sign off" : "its owner signs off"}.
       </span>
       <button type="button" className="btn-ghost h-8 border border-amber-300 bg-white px-3 text-[13px]" onClick={onReview}>
         Review images

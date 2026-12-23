@@ -4,7 +4,7 @@ import { createRemoteJWKSet, exportJWK, generateKeyPair, importJWK, jwtVerify, S
 import { requireCourse } from "./access";
 import type { SessionUser } from "./auth";
 import { audit } from "./audit";
-import { open, seal } from "./capture";
+import { open, seal } from "./secrets";
 import { prisma, rootPrisma } from "./db";
 import { withOrg } from "./org-context";
 import { liveStats, recordAnswers, recordSurveyResponse } from "./live-packages";

@@ -8,7 +8,7 @@
 //   sign-out link and a "danger" link the crawler must not follow (GET /__visits lists what was opened).
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
-import { totp } from "../capture.mjs";
+import { totp } from "../sign-in.mjs";
 
 const PORT = Number(process.argv[2] ?? 4600);
 const SECRET = "JBSWY3DPEHPK3PXP";

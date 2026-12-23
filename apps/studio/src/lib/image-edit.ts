@@ -9,7 +9,7 @@ import { ASSET_DIR, contentType, saveAsset } from "./assets";
 import type { SessionUser } from "./auth";
 import { audit } from "./audit";
 import { listKits, type KitRow } from "./brand-kits";
-import { replaceImageInDoc } from "./capture-refresh";
+import { replaceImageInDoc } from "./replace-image";
 import { prisma } from "./db";
 import { findImageUsage } from "./image-usage";
 import { DEFAULT_FONT, fontFaces, frameOf, Markup, markupInner, OWN_FONTS, scaleMarkup, type MarkupFont } from "./image-markup";
@@ -169,7 +169,7 @@ export async function saveImageEdit(user: SessionUser, key: string, input: unkno
       try {
         const places = await withLiveDoc(courseId, user, "Image edit", (doc) => replaceImageInDoc(doc, new Set([`/assets/${key}`]), { src, width: made.width!, height: made.height! }), { write: true });
         if (!places.length) continue;
-        await prisma.courseImageUpdate.create({ data: { courseId, captureId: old.captureId, recipeName: made.name.replace(/\.webp$/, ""), fromSrc: places[0]!.was, toSrc: src, places: places.map(({ was: _, ...p }) => p) } });
+        await prisma.courseImageUpdate.create({ data: { courseId, captureId: old.captureId, imageName: made.name.replace(/\.webp$/, ""), fromSrc: places[0]!.was, toSrc: src, places: places.map(({ was: _, ...p }) => p) } });
         courses++;
       } catch {
         skipped++;

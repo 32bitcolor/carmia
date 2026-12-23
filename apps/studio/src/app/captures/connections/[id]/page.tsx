@@ -5,7 +5,7 @@ import { CheckNow, ConnectionForm } from "@/components/captures/ConnectionForm";
 import { LiveSignIn } from "@/components/captures/LiveSignIn";
 import { SavedSignIn } from "@/components/captures/SavedSignIn";
 import { connectionState, mayManage, savedSignInAllowed, serverRecaptureOn, type Credentials } from "@/lib/app-connections";
-import { open } from "@/lib/capture";
+import { open } from "@/lib/secrets";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { timeAgo } from "@/lib/format";

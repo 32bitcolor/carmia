@@ -20,7 +20,7 @@
 // holds the connection's hosts. Downloads are refused. Idle sessions close after 10 minutes.
 import { patchesFor, quiet, recorder, serialize } from "./recapture.mjs";
 import { guardedContextOptions } from "./guard-proxy.mjs";
-import { appHosts, autoLogin, hostMatches, isPublic, settle, signInState } from "./capture.mjs";
+import { appHosts, autoLogin, hostMatches, isPublic, settle, signInState } from "./sign-in.mjs";
 
 const ALLOW_PRIVATE = process.env.CAPTURE_ALLOW_PRIVATE === "1";
 const MAX_SESSIONS = Number(process.env.LIVE_MAX_SESSIONS ?? 4);

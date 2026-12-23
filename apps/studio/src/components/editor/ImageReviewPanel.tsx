@@ -2,13 +2,13 @@
 
 import { Check, Loader2, RotateCcw, Send, ShieldCheck, X } from "lucide-react";
 import { useState } from "react";
-import { keepImageAction, revertImageAction, signOffImagesAction, type ImageUpdateView } from "@/app/capture-actions";
+import { keepImageAction, revertImageAction, signOffImagesAction, type ImageUpdateView } from "@/app/image-review-actions";
 import { livePackagesAction, publishLivePackageAction } from "@/app/courses/live-actions";
 
 const STATUS: Record<string, string> = { kept: "Kept", reverted: "Reverted" };
 
 /**
- * Image updates (newer versions of Carmia Capture screens, or screenshot refresh runs): before and after for each, keep or revert, then
+ * Image updates (newer versions of Carmia Capture screens or edited images): before and after for each, keep or revert, then
  * sign off so the course can be published to an LMS again. Course owners and organization
  * owners review; others see the list.
  */
@@ -46,19 +46,19 @@ export function ImageReviewPanel({ courseId, updates, canReview, onChanged, onCl
           {updates.map((u) => (
             <li key={u.id} className={`space-y-2 rounded-lg border p-3 ${u.status === "pending" ? "border-amber-300 bg-amber-50/50" : "border-line"}`}>
               <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-[13.5px] font-semibold">{u.recipeName}</h3>
+                <h3 className="text-[13.5px] font-semibold">{u.imageName}</h3>
                 {u.status !== "pending" && <span className="text-[12px] font-semibold text-ink-3">{STATUS[u.status]}</span>}
               </div>
               <p className="text-[12px] text-ink-3">In {[...new Set(u.places.map((p) => p.lessonTitle ?? "course settings"))].join(", ")}</p>
               <div className="grid grid-cols-2 gap-2">
                 <figure>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={u.fromSrc} alt={`${u.recipeName}: before`} className="w-full rounded-md border border-line bg-canvas" />
+                  <img src={u.fromSrc} alt={`${u.imageName}: before`} className="w-full rounded-md border border-line bg-canvas" />
                   <figcaption className="mt-0.5 text-[11.5px] text-ink-3">Before</figcaption>
                 </figure>
                 <figure>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={u.toSrc} alt={`${u.recipeName}: after`} className="w-full rounded-md border border-line bg-canvas" />
+                  <img src={u.toSrc} alt={`${u.imageName}: after`} className="w-full rounded-md border border-line bg-canvas" />
                   <figcaption className="mt-0.5 text-[11.5px] text-ink-3">After (in the course now)</figcaption>
                 </figure>
               </div>

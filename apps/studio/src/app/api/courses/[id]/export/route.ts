@@ -35,7 +35,7 @@ async function handle(req: Request, { params }: { params: Promise<{ id: string }
   const slug = course.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "course";
   const format = new URL(req.url).searchParams.get("format");
   const who = await currentUser();
-  // Publishing waits for image updates to be reviewed (screen capture refresh runs).
+  // Publishing waits for image updates to be reviewed.
   if (course && format && format !== "json") {
     const { PUBLISH_BLOCKED } = await import("@/lib/image-review");
     if (await prisma.courseImageUpdate.count({ where: { courseId: id, status: "pending" } })) return Response.json({ error: PUBLISH_BLOCKED }, { status: 409 });

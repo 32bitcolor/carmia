@@ -6,7 +6,7 @@ import { audit } from "@/lib/audit";
 import { setDefaultKit } from "@/lib/brand-kits";
 import { emailConfigured, sendEmail } from "@/lib/notify";
 import { orgSettings, updateOrgSettings } from "@/lib/org";
-import { isTimeZone } from "@/lib/schedule";
+import { isTimeZone } from "@/lib/timezone";
 import { addSampleCourse, inviteTeam, type Invited, type Invitee } from "@/lib/welcome";
 import { isRole } from "@/lib/access-rules";
 

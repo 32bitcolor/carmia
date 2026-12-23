@@ -128,7 +128,6 @@ jobs:
           --health-cmd "pg_isready -U courseforge" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://courseforge:courseforge@localhost:5433/courseforge
-      FEATURE_SCREEN_CAPTURE: "1" # pulled in production, still tested
       CI_LOGS: ${{ github.workspace }}/ci-logs
     steps:
       - uses: actions/checkout@v4

@@ -74,7 +74,7 @@ vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
   return new Response(JSON.stringify(state.renderer), { status: 200 });
 });
 
-const { seal } = await import("./capture");
+const { seal } = await import("./secrets");
 const { captureFromServer, captureLive, recaptureFromServer } = await import("./server-recapture");
 const user = { id: "u1", name: "Ed", email: "ed@x", role: "EDITOR", orgId: "org1" } as never;
 

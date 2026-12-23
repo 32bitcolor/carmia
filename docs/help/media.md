@@ -19,14 +19,14 @@ In an image field you can **Upload** (or drop or paste a file; you can also drag
 
 ## The image library
 
-**Images** in the sidebar holds every picture in Carmia: uploads and images from imported courses. Everyone can browse it; editors and owners organize it.
+**Images** in the sidebar holds every picture in Carmia: uploads, pictures saved from [captured screens](/help/web-captures), and images from imported courses. Everyone can browse it; editors and owners organize it.
 
 - **Folders** (left) can be nested. Select **New folder**, or **New subfolder** inside one; **Rename**, **Move** and **Delete** are above a folder's images. Deleting a folder never deletes images: they move up to its parent. Drag images onto a folder to file them.
 - **Upload** puts images straight into the folder you're viewing (you can also drop files onto the page).
 - **Labels** tag images across folders ("admin portal", "onboarding"). Select images and use **Label** to add or remove one; select a label on the left to filter by it.
-- **Search** looks in names, alt text, labels, screenshot pages and apps. Filter by type, app, when it was added, freshness and whether courses use it, and sort by newest, oldest, recently updated, stalest, name or size. Filters live in the address, so you can bookmark or share a view. Switch between **grid** and **list**.
-- **Stale** images haven't been updated in a while: screenshots count from when a capture or refresh last checked them, other images from when they were uploaded. The limit (90 days by default) is set by owners in **Admin → Settings → Image library**. **Not used in courses** lists images no course uses.
-- Select an image for its **details**: rename it, give it **alt text** (used when someone picks it from the library in a course), labels and a folder, see when it was added and by whom, when it was last checked, where it's used, and a screenshot's versions.
+- **Search** looks in names, alt text, labels, and the captured screens pictures were saved from. Filter by type, when it was added, freshness and whether courses use it, and sort by newest, oldest, stalest, name or size. Filters live in the address, so you can bookmark or share a view. Switch between **grid** and **list**.
+- **Stale** images haven't been updated in a while: pictures saved from captured screens count from when the screen was last compared with the app, other images from when they were uploaded. The limit (90 days by default) is set by owners in **Admin → Settings → Image library**. **Not used in courses** lists images no course uses.
+- Select an image for its **details**: rename it, give it **alt text** (used when someone picks it from the library in a course), labels and a folder, see when it was added and by whom, when it was last checked, where it's used, and the captured screen it came from.
 - **Archive** hides images from the library without breaking courses that use them (find them under **Archived**, and **Restore** them). **Delete unused** removes only images no course uses.
 
 In a course, **Library** in an image field opens the library with the same search, folders and labels, and fills in the image's saved alt text.

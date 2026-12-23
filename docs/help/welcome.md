@@ -25,7 +25,7 @@ The sidebar on the left takes you everywhere. It's grouped by what you came to d
 
 - **Courses**: the courses you can open, in tabs (All, My courses, Team folders, Shared with me, Shortcuts, Deleted) and folders. New courses are private until you share them: see [Folders, sharing and shortcuts](/help/folders-and-sharing). Search by title, description or lesson title, filter by owner, status (draft, in review, live in an LMS, translations) or type (courses or [microlearning](/help/microlearning)), sort, and switch between a grid and a list. The address keeps your search and filters, so you can bookmark or share a filtered view.
 - **In review**: courses shared for review, with their open comments, newest feedback first. Open one to go straight to its comments.
-- **Notifications**: comments on your courses, courses shared with you, and screenshot refreshes to review. See [Your account](/help/your-account#notifications).
+- **Notifications**: comments on your courses, courses shared with you, and updated images to review. See [Your account](/help/your-account#notifications).
 
 **Library**: what the whole team shares.
 

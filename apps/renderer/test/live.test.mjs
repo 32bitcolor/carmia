@@ -5,7 +5,7 @@
 // Usage: node test/live.test.mjs (with Playwright's Chromium installed).
 import { execFileSync, spawn } from "node:child_process";
 import { chromium } from "playwright-core";
-import { appHosts, autoLogin, hostMatches, totp } from "../capture.mjs";
+import { appHosts, autoLogin, hostMatches, totp } from "../sign-in.mjs";
 import { keepHosts } from "../live.mjs";
 
 const R = new URL("..", import.meta.url).pathname.replace(/\/$/, "");

@@ -2,7 +2,7 @@
 
 import { CheckCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { markNotificationsReadAction } from "@/app/capture-actions";
+import { markNotificationsReadAction } from "@/app/notification-actions";
 
 export function MarkAllRead() {
   const router = useRouter();

@@ -54,10 +54,6 @@ model Organization {
   blockTemplates        BlockTemplate[]
   libraryBanks          LibraryBank[]
   auditEvents           AuditEvent[]
-  captureProfiles       CaptureProfile[]
-  captureRecipes        CaptureRecipe[]
-  captureVersions       CaptureVersion[]
-  captureRuns           CaptureRun[]
   appConnections        AppConnection[]
   serverRecaptureRuns   ServerRecaptureRun[]
   courseImageUpdates    CourseImageUpdate[]
@@ -144,11 +140,8 @@ model User {
   courseShares          CourseShare[]          @relation("SharedWith")
   sharedByMe            CourseShare[]          @relation("SharedBy")
   shortcuts             Shortcut[]
-  captureRuns           CaptureRun[]
   notifications         Notification[]
   imageReviews          CourseImageUpdate[]    @relation("ImageReviewer")
-  captureProfiles       CaptureProfile[]
-  captureRecipes        CaptureRecipe[]
   deckPresentations     DeckPresentation[]
   fontFamilies          FontFamily[]
   webCaptureCollections WebCaptureCollection[]
@@ -355,7 +348,6 @@ model ImageFolder {
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
   assets      Asset[]
-  recipes     CaptureRecipe[]
 
   @@index([parentId])
   @@index([orgId])
@@ -967,145 +959,17 @@ model OrgSettings {
   updatedAt                 DateTime     @updatedAt
 }
 
-/// A web app Carmia can screenshot (e.g. a demo tenant's admin portal). Owners only.
-model CaptureProfile {
-  id              String          @id @default(cuid())
-  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
-  orgId           String          @default(dbgenerated())
-  org             Organization    @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  name            String
-  startUrl        String
-  /// Hosts captures may navigate to (subresources from other public hosts still load).
-  allowedHosts    String[]
-  /// auto: fill the first email/username, password and one-time-code fields; steps: loginSteps; none.
-  loginMode       String          @default("auto")
-  loginSteps      Json?
-  /// Encrypted { username, password, totp } (AES-256-GCM, key derived from SESSION_SECRET).
-  credentials     Bytes?
-  /// Encrypted Playwright storage state, so captures reuse the signed-in session.
-  session         Bytes?
-  sessionAt       DateTime?
-  /// Before each screenshot: hide in-app messaging, toasts, cookie notices, trial/upgrade banners and pop-ups.
-  cleanup         Boolean         @default(true)
-  /// CSS selectors always hidden in this app's screenshots.
-  hideSelectors   String[]        @default([])
-  /// Also hide banners and pop-ups mentioning these words or phrases.
-  hideWords       String[]        @default([])
-  /// Scheduled refresh runs: off | daily | weekly, at scheduleHour (0–23) in the organization's time zone; weekly on scheduleDay (0 = Sunday).
-  schedule        String          @default("off")
-  scheduleHour    Int             @default(6)
-  scheduleDay     Int             @default(1)
-  lastScheduledAt DateTime?
-  createdById     String
-  createdBy       User            @relation(fields: [createdById], references: [id])
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
-  recipes         CaptureRecipe[]
-
-  @@index([orgId])
-}
-
-/// How to take one screenshot: where to go, what to do, what to frame, mark and hide.
-model CaptureRecipe {
-  id          String           @id @default(cuid())
-  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
-  orgId       String           @default(dbgenerated())
-  org         Organization     @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  profileId   String
-  profile     CaptureProfile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  name        String
-  url         String
-  steps       Json             @default("[]")
-  width       Int              @default(1440)
-  height      Int              @default(900)
-  scale       Float            @default(2)
-  crop        String?
-  highlights  Json             @default("[]")
-  redactions  Json             @default("[]")
-  ignore      Json             @default("[]")
-  /// CSS selectors hidden in this screenshot only (on top of the profile's cleanup).
-  hide        Json             @default("[]")
-  alt         String           @default("")
-  /// Image library organization.
-  folderId    String?
-  folder      ImageFolder?     @relation(fields: [folderId], references: [id], onDelete: SetNull)
-  labels      String[]         @default([])
-  archivedAt  DateTime?
-  /// Last time the app was captured and compared (whether or not it changed): how fresh the screenshot is known to be.
-  checkedAt   DateTime?
-  createdById String
-  createdBy   User             @relation(fields: [createdById], references: [id])
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
-  versions    CaptureVersion[]
-
-  @@index([orgId])
-}
-
-/// One captured image of a recipe. The newest is current; older ones stay for comparison.
-model CaptureVersion {
-  id          String        @id @default(cuid())
-  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
-  orgId       String        @default(dbgenerated())
-  org         Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  recipeId    String
-  recipe      CaptureRecipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
-  version     Int
-  assetKey    String        @unique
-  /// Share of pixels that differ from the previous version (0–1), outside ignore regions.
-  diff        Float?
-  runId       String?
-  /// Ignore regions in this image (image pixels), for the next comparison.
-  ignoreRects Json          @default("[]")
-  createdAt   DateTime      @default(now())
-
-  @@unique([recipeId, version])
-  @@index([orgId])
-}
-
-/// A refresh run: re-capture screenshots, keep the ones that changed, update the courses that use them.
-model CaptureRun {
-  id          String              @id @default(cuid())
-  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
-  orgId       String              @default(dbgenerated())
-  org         Organization        @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  startedById String
-  startedBy   User                @relation(fields: [startedById], references: [id])
-  /// running | done | failed
-  status      String              @default("running")
-  /// manual | scheduled
-  trigger     String              @default("manual")
-  /// Share of pixels that must differ for a new version (0–1).
-  threshold   Float               @default(0.00002)
-  /// Which recipes: { profileId? , recipeIds? } (empty: all).
-  scope       Json                @default("{}")
-  /// Live progress: { phase: finding|capturing|done, found, checking, total, done, current, capturingSince }.
-  progress    Json                @default("{}")
-  /// Per recipe: { recipeId, name, profile, status: changed|unchanged|failed, diff, from, to, error }.
-  results     Json                @default("[]")
-  startedAt   DateTime            @default(now())
-  finishedAt  DateTime?
-  updates     CourseImageUpdate[]
-
-  @@index([orgId])
-}
-
-/// One course whose image was updated by a refresh run, waiting for (or after) review.
+/// One course whose image was brought up to a newer version, waiting for (or after) review.
 model CourseImageUpdate {
   id           String       @id @default(cuid())
   /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
   orgId        String       @default(dbgenerated())
   org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  /// The screenshot refresh run that made it (screenshot recipes), or null for a Carmia Capture screen update.
-  runId        String?
-  run          CaptureRun?  @relation(fields: [runId], references: [id], onDelete: Cascade)
   courseId     String
-  /// The screenshot recipe (refresh runs) or, with captureId, empty.
-  recipeId     String       @default("")
   /// The Carmia Capture screen whose newer version this is (Update courses after a recapture or edit).
   captureId    String?
-  /// Screen or screenshot name, shown in the review.
-  recipeName   String
+  /// Screen or image name, shown in the review.
+  imageName    String
   fromSrc      String
   toSrc        String
   /// Where in the course: [{ lessonId?, lessonTitle?, blockId?, path }].

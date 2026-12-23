@@ -107,3 +107,17 @@ export async function pickLibraryImagesAction(f: { q?: string; folder?: string; 
     return fail(e);
   }
 }
+
+/** Where an image is used, in courses the person can open. */
+export async function imageUsageAction(src: string): Promise<Result<{ courseId: string; courseTitle: string; lessonTitle?: string; blockId?: string }[]>> {
+  try {
+    const user = await requireUser();
+    const { accessibleCourses } = await import("@/lib/access");
+    const { findImageUsage } = await import("@/lib/image-usage");
+    const ids = [...(await accessibleCourses(user)).keys()];
+    const uses = (await findImageUsage([src], ids)).get(src) ?? [];
+    return { ok: true, data: uses.map(({ courseId, courseTitle, lessonTitle, blockId }) => ({ courseId, courseTitle, lessonTitle, blockId })) };
+  } catch (e) {
+    return fail(e);
+  }
+}

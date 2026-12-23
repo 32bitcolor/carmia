@@ -18,7 +18,7 @@
 // through the guard proxy (public addresses only), downloads are refused.
 import { readFileSync } from "node:fs";
 import { guardedContextOptions } from "./guard-proxy.mjs";
-import { appHosts, hostMatches, isPublic, settle, signInState } from "./capture.mjs";
+import { appHosts, hostMatches, isPublic, settle, signInState } from "./sign-in.mjs";
 import { keepHosts } from "./live.mjs";
 
 const ALLOW_PRIVATE = process.env.CAPTURE_ALLOW_PRIVATE === "1";

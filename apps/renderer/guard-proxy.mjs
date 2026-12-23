@@ -1,6 +1,6 @@
 // A local forward proxy for browsing untrusted sites (brand scrapes, app captures).
 //
-// The route checks in scrape.mjs / capture.mjs look a hostname up and refuse private addresses, but Chromium
+// The route checks in scrape.mjs / sign-in.mjs look a hostname up and refuse private addresses, but Chromium
 // then resolves the name again itself: a hostname that answers with a public address first and a private one
 // second (DNS rebinding) would slip through. Behind this proxy Chromium does no DNS of its own: every
 // request (http, https via CONNECT, websockets) is resolved here once, refused if any address is private, and

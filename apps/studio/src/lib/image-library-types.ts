@@ -1,8 +1,9 @@
 /** Image library types and filter parsing, shared by the page, the client and the MCP server. Safe to import anywhere. */
 
 export interface LibraryItem {
-  /** "s:<recipe id>" for a screenshot, "i:<asset key>" for an uploaded or imported image. */
+  /** "i:<asset key>". */
   id: string;
+  /** A picture saved from a Carmia Capture screen, or an uploaded or imported image. */
   kind: "screenshot" | "image";
   name: string;
   src: string;
@@ -13,23 +14,17 @@ export interface LibraryItem {
   labels: string[];
   folderId: string | null;
   archived: boolean;
-  /** When it was added (uploaded, imported, or first captured). */
+  /** When it was added (uploaded, imported, or saved from a screen). */
   addedAt: string;
   addedBy: string;
-  /** When the image last changed (a screenshot's newest version). */
-  updatedAt: string;
-  /** When it was last known to be current: a screenshot's last capture or comparison; an image's upload. */
+  /** When it was last known to be current: the last time its screen was compared with the app, or its upload. */
   checkedAt: string;
   ageDays: number;
   stale: boolean;
-  /** Courses using it (any version, for screenshots). */
+  /** Courses using it. */
   courses: number;
-  app?: { id: string; name: string };
-  recipeId?: string;
-  versions?: number;
-  url?: string;
   /** An image saved from a Carmia Capture screen: the screen, the version saved and the screen's latest. */
-  capture?: { href: string; name: string; version: number; latest: number };
+  capture?: { id: string; href: string; name: string; collection: string; version: number; latest: number };
 }
 
 export interface FolderView {
@@ -45,12 +40,11 @@ export interface LibraryFilters {
   type: "all" | "screenshots" | "images";
   /** "all", "unfiled", "archived" or a folder id. */
   folder: string;
-  app: string;
   labels: string[];
   added: "" | "7" | "30" | "90" | "365" | "older";
   fresh: "" | "stale" | "fresh";
   usage: "" | "used" | "unused";
-  sort: "added" | "added-asc" | "updated" | "stalest" | "name" | "size";
+  sort: "added" | "added-asc" | "stalest" | "name" | "size";
   view: "grid" | "list";
   limit: number;
 }
@@ -72,12 +66,11 @@ export function parseFilters(sp: Record<string, string | string[] | undefined>):
     q: str("q").slice(0, 100),
     type: one(sp.type, ["all", "screenshots", "images"] as const, "all"),
     folder: str("folder") || "all",
-    app: str("app"),
     labels,
     added: one(sp.added, ["", "7", "30", "90", "365", "older"] as const, ""),
     fresh: one(sp.fresh, ["", "stale", "fresh"] as const, ""),
     usage: one(sp.usage, ["", "used", "unused"] as const, ""),
-    sort: one(sp.sort, ["added", "added-asc", "updated", "stalest", "name", "size"] as const, "added"),
+    sort: one(sp.sort, ["added", "added-asc", "stalest", "name", "size"] as const, "added"),
     view: one(sp.view, ["grid", "list"] as const, "grid"),
     limit: Math.min(Math.max(Number(str("limit")) || PAGE, PAGE), 2000),
   };
@@ -99,7 +92,6 @@ export function cleanLabels(input: string[]): string[] {
 export const SORTS: [LibraryFilters["sort"], string][] = [
   ["added", "Newest first"],
   ["added-asc", "Oldest first"],
-  ["updated", "Recently updated"],
   ["stalest", "Stalest first"],
   ["name", "Name (A–Z)"],
   ["size", "Largest first"],

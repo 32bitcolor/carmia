@@ -2,10 +2,10 @@
 
 /** Server-side review data the editor shows beside the course: screenshot image updates and comments. */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { imageReviewsAction, type ImageUpdateView } from "@/app/capture-actions";
+import { imageReviewsAction, type ImageUpdateView } from "@/app/image-review-actions";
 import type { ThreadComment } from "../../review/Thread";
 
-/** Image updates from screenshot refresh runs, waiting for review (or recently reviewed). */
+/** Image updates (newer screens or edited images), waiting for review (or recently reviewed). */
 export function useImageReview(courseId: string, openPanel: (open: boolean) => void) {
   const [imageReview, setImageReview] = useState<{ canReview: boolean; updates: ImageUpdateView[] } | null>(null);
   const loadImageReview = useCallback(() => {

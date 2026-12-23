@@ -5,7 +5,7 @@
 // Usage: node test/recapture.test.mjs (builds the bundles first; Playwright's Chromium installed).
 import { spawn, execFileSync } from "node:child_process";
 import { chromium } from "playwright-core";
-import { totp } from "../capture.mjs";
+import { totp } from "../sign-in.mjs";
 
 const R = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
 execFileSync(process.execPath, ["build.mjs", "--server"], { cwd: `${R}/../capture-extension`, stdio: "ignore" });

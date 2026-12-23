@@ -3,17 +3,12 @@
 //   POST /render  { course, lessonId, device: desktop|tablet|mobile, section }  → image/jpeg
 //   POST /pdf     { course, format: A4|Letter }  → application/pdf (the whole course, print mode)
 //   POST /scrape  { url }  → SiteFacts JSON (brand import; see scrape.mjs)
-//   POST /inspect { profile, recipe, points, texts } → element chains under points, where texts appear, frames
-//   GET /progress?id=<jobId> → a discovery's progress { phase, found, queued, checking }
-//   POST /discover { profile, maxPages, maxDepth, budgetMs, exclude, jobId } → { pages: [{ url, route, title, heading, depth }], truncated, skipped, session }
 //   POST /snapshot { html, viewport, scroll, mark, png?, scale? } → { image (base64 JPEG, or PNG with png), outline, marked } (a Carmia Capture screen; see snapshot.mjs)
-//   POST /capture { profile, recipe } → { image (base64 PNG), session, url, title, ignore } (see capture.mjs)
 //   POST /live/start, /live/frame, /live/input, /live/finish, /live/close, /session/check → live sign-in for server recapture (see live.mjs)
 //   POST /recapture { url, allowedHosts, session, viewport, scroll } → a captured screen (cf-capture/1) and its files (see recapture.mjs)
 import { createServer } from "node:http";
 import { chromium } from "playwright-core";
 import { scrape } from "./scrape.mjs";
-import { capture, discover, discoveryProgress, inspect } from "./capture.mjs";
 import { guardProxy } from "./guard-proxy.mjs";
 import { snapshot } from "./snapshot.mjs";
 import { liveCapture, liveClose, liveFinish, liveFrame, liveInput, liveStart, sessionCheck } from "./live.mjs";
@@ -143,23 +138,9 @@ async function pdf({ course, format = "A4" }) {
   }
 }
 
-/** A capture or discovery error: plain text, or JSON with a (fields-masked) screenshot of where sign-in stopped. */
-function failed(res, e) {
-  const message = String(e?.message ?? e).slice(0, 700);
-  if (!e?.screenshot) return (res.statusCode = 422), res.end(message);
-  res.writeHead(422, { "content-type": "application/json" });
-  return res.end(JSON.stringify({ error: message, screenshot: e.screenshot.toString("base64") }));
-}
-
 createServer(async (req, res) => {
   if (req.method === "GET" && req.url === "/health") return res.end("ok");
-  if (req.method === "GET" && req.url?.startsWith("/progress?")) {
-    if (!SECRET || req.headers["x-internal-secret"] !== SECRET) return (res.statusCode = 403), res.end("forbidden");
-    const id = new URL(req.url, "http://x").searchParams.get("id") ?? "";
-    res.writeHead(200, { "content-type": "application/json" });
-    return res.end(JSON.stringify(discoveryProgress.get(id) ?? null));
-  }
-  if (req.method !== "POST" || !(["/render", "/scrape", "/pdf", "/capture", "/discover", "/inspect", "/snapshot"].includes(req.url) || req.url in LIVE)) return (res.statusCode = 404), res.end();
+  if (req.method !== "POST" || !(["/render", "/scrape", "/pdf", "/snapshot"].includes(req.url) || req.url in LIVE)) return (res.statusCode = 404), res.end();
   if (!SECRET || req.headers["x-internal-secret"] !== SECRET) return (res.statusCode = 403), res.end("forbidden");
   let body = "";
   for await (const chunk of req) {
@@ -186,15 +167,6 @@ createServer(async (req, res) => {
       return res.end(String(e?.message ?? e).slice(0, 300));
     }
   }
-  if (req.url === "/capture") {
-    try {
-      const r = await capture(getBrowser, JSON.parse(body));
-      res.writeHead(200, { "content-type": "application/json" });
-      return res.end(JSON.stringify({ ...r, image: r.image.toString("base64") }));
-    } catch (e) {
-      return failed(res, e);
-    }
-  }
   if (req.url === "/snapshot") {
     try {
       const r = await snapshot(getBrowser, JSON.parse(body));
@@ -203,24 +175,6 @@ createServer(async (req, res) => {
     } catch (e) {
       res.statusCode = 422;
       return res.end(String(e?.message ?? e).slice(0, 300));
-    }
-  }
-  if (req.url === "/inspect") {
-    try {
-      const r = await inspect(getBrowser, JSON.parse(body));
-      res.writeHead(200, { "content-type": "application/json" });
-      return res.end(JSON.stringify(r));
-    } catch (e) {
-      return failed(res, e);
-    }
-  }
-  if (req.url === "/discover") {
-    try {
-      const r = await discover(getBrowser, JSON.parse(body));
-      res.writeHead(200, { "content-type": "application/json" });
-      return res.end(JSON.stringify(r));
-    } catch (e) {
-      return failed(res, e);
     }
   }
   if (req.url === "/scrape") {

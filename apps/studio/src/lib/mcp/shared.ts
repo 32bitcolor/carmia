@@ -1,5 +1,4 @@
 import "server-only";
-import { CAPTURE_TOOLS, screenCaptureEnabled } from "../features";
 import { PRESETS } from "@carmia/design";
 import { BLOCK_CATALOG, Block, Course, type BlockType } from "@carmia/schema";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -116,9 +115,7 @@ export function toolContext(auth: TokenAuth, server: McpServer) {
   };
   type ToolConfig = { title?: string; description?: string; inputSchema?: Record<string, z.ZodType>; annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean }; _meta?: Record<string, unknown> };
   const tool = (name: string, config: ToolConfig, run: (args: never) => Promise<Result>) =>
-    CAPTURE_TOOLS.has(name) && !screenCaptureEnabled()
-      ? undefined // screen capture is pulled (lib/features.ts)
-      : server.registerTool(name, config as never, (async (args: never) => {
+    server.registerTool(name, config as never, (async (args: never) => {
       try {
         return await run(args);
       } catch (e) {

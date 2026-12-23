@@ -1,12 +1,10 @@
 "use client";
 
-import { Archive, ArchiveRestore, Brush, Copy, ExternalLink, History, Loader2, Pencil, Trash2, X } from "lucide-react";
+import { Archive, ArchiveRestore, Brush, Copy, ExternalLink, Loader2, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { imageUsageAction } from "@/app/capture-actions";
-import { deleteImagesAction, organizeImagesAction, updateImageAction } from "@/app/image-actions";
+import { deleteImagesAction, imageUsageAction, organizeImagesAction, updateImageAction } from "@/app/image-actions";
 import { ageLabel, type FolderView, type LibraryItem } from "@/lib/image-library-types";
-import { RecaptureButton, type RecipeView } from "../capture/CaptureTools";
 import { Modal } from "../library/Modal";
 
 const DAY = { day: "numeric", month: "short", year: "numeric" } as const;
@@ -73,27 +71,23 @@ export function LabelInput({ id, value, onChange, suggestions }: { id: string; v
   );
 }
 
-/** One image: preview, editable details, dates and freshness, where it's used, versions. */
+/** One image: preview, editable details, dates and freshness, where it's used. */
 export function ItemDetails({
   item,
-  recipe,
   folders,
   labels,
   staleAfterDays,
   canEdit,
   onClose,
   onChanged,
-  onEditRecipe,
 }: {
   item: LibraryItem;
-  recipe?: RecipeView;
   folders: FolderView[];
   labels: string[];
   staleAfterDays: number;
   canEdit: boolean;
   onClose: () => void;
   onChanged: () => void;
-  onEditRecipe?: () => void;
 }) {
   const [name, setName] = useState(item.name);
   const [alt, setAlt] = useState(item.alt);
@@ -121,9 +115,8 @@ export function ItemDetails({
   };
   const shot = item.kind === "screenshot";
   const facts: [string, React.ReactNode][] = [
-    ["Type", shot ? `Screenshot of ${item.app?.name}` : item.capture ? "Saved from a capture" : "Uploaded or imported image"],
+    ["Type", shot ? "Saved from a capture" : "Uploaded or imported image"],
     ["Added", <span key="a"><LocalDate iso={item.addedAt} /> by {item.addedBy}</span>],
-    ...(shot ? ([["Image updated", <span key="iu"><LocalDate iso={item.updatedAt} /> (version {item.versions})</span>]] as [string, React.ReactNode][]) : []),
     [
       shot ? "Last checked" : "Age",
       <span key="f" className={item.stale ? "font-semibold text-amber-800" : ""}>
@@ -149,7 +142,6 @@ export function ItemDetails({
           ],
         ] as [string, React.ReactNode][])
       : []),
-    ...(shot && item.url ? ([["Page", <code key="u" className="break-all font-mono text-[12px]">{item.url}</code>]] as [string, React.ReactNode][]) : []),
   ];
 
   return (
@@ -176,7 +168,7 @@ export function ItemDetails({
                 className="btn-ghost h-9 text-[13px] text-red-700 hover:bg-red-50"
                 disabled={!!busy}
                 onClick={() => {
-                  if (!confirm(`Delete “${item.name}”? It isn't used in any course.${shot ? " Its earlier versions are archived." : ""}`)) return;
+                  if (!confirm(`Delete “${item.name}”? It isn't used in any course.`)) return;
                   void run("delete", () => deleteImagesAction([item.id]), "Deleted.", true);
                 }}
               >
@@ -202,41 +194,12 @@ export function ItemDetails({
             <a className="btn-ghost h-8 px-2.5 text-[12.5px]" href={item.src} target="_blank" rel="noopener">
               <ExternalLink size={13} /> Open
             </a>
-            {canEdit && !shot && !item.archived && (
+            {canEdit && !item.archived && (
               <Link className="btn-primary h-8 px-3 text-[12.5px]" href={`/images/edit/${item.src.replace("/assets/", "")}`}>
                 <Brush size={13} aria-hidden="true" /> Edit image
               </Link>
             )}
           </div>
-          {shot && recipe && canEdit && (
-            <div className="flex flex-wrap gap-1">
-              <RecaptureButton recipe={recipe} onDone={onChanged} />
-              {onEditRecipe && (
-                <button type="button" className="btn-ghost h-8 px-2 text-[12.5px]" onClick={onEditRecipe}>
-                  <Pencil size={13} /> Edit recipe
-                </button>
-              )}
-            </div>
-          )}
-          {recipe && recipe.versions.length > 1 && (
-            <div>
-              <h3 className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold">
-                <History size={14} aria-hidden /> Versions
-              </h3>
-              <ol className="flex gap-2 relative overflow-x-auto pb-1">
-                {recipe.versions.map((v) => (
-                  <li key={v.version} className="w-32 shrink-0 text-[11.5px] text-ink-3">
-                    <a href={v.src} target="_blank" rel="noopener" className="block overflow-hidden rounded-md border border-line">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={v.src} alt={`Version ${v.version}`} className="aspect-video w-full object-cover object-top" loading="lazy" />
-                    </a>
-                    v{v.version} · <LocalDate iso={v.at} />
-                    {v.diff !== null && ` · ${Math.round(v.diff * 1000) / 10}% changed`}
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
         </div>
 
         <div className="space-y-4">
@@ -296,7 +259,7 @@ export function ItemDetails({
                 ))}
               </ul>
             ) : (
-              <p className="text-[13px] text-ink-3">{item.courses ? "Earlier versions are used in courses you can't open." : "Not used in any course you can open."}</p>
+              <p className="text-[13px] text-ink-3">{item.courses ? "Used in courses you can't open." : "Not used in any course you can open."}</p>
             )}
           </div>
           {error && (

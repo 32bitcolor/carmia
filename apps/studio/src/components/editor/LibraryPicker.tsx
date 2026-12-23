@@ -66,7 +66,7 @@ export function LibraryPicker({ onPick, onClose }: { onPick: (m: LibraryMedia) =
           )}
           <select aria-label="Type" className={sel} value={type} onChange={(e) => (setType(e.target.value), setLimit(60))}>
             <option value="all">All types</option>
-            <option value="screenshots">Screenshots</option>
+            <option value="screenshots">Saved from captures</option>
             <option value="images">Uploads and imports</option>
           </select>
         </div>
@@ -88,7 +88,7 @@ export function LibraryPicker({ onPick, onClose }: { onPick: (m: LibraryMedia) =
                 <span className="block truncate px-2 pt-1.5 text-[12.5px] font-medium">{it.name}</span>
                 <span className="flex items-center gap-1 truncate px-2 pb-1.5 text-[11.5px] text-ink-3">
                   {it.folderId && <Folder size={11} aria-hidden />}
-                  {it.kind === "screenshot" ? it.app?.name : `${it.width} × ${it.height}`}
+                  {it.kind === "screenshot" ? it.capture?.collection : `${it.width} × ${it.height}`}
                   {it.stale && <span className="ml-auto rounded-full bg-amber-100 px-1.5 font-semibold text-amber-900">Stale</span>}
                 </span>
               </button>

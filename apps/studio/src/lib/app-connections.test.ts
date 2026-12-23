@@ -37,7 +37,7 @@ vi.stubGlobal("fetch", async (url: string, init: { body: string }) => {
   return new Response(JSON.stringify(renderer(path, JSON.parse(init.body))), { status: 200 });
 });
 
-const { seal, open } = await import("./capture");
+const { seal, open } = await import("./secrets");
 const lib = await import("./app-connections");
 
 const conn = (extra: Partial<Conn> = {}): Conn => ({

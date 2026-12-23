@@ -3,7 +3,7 @@ import type { SessionUser } from "./auth";
 import { audit } from "./audit";
 import { saveCaptureAsImage, type View } from "./capture-image";
 import { captureHtml } from "./web-captures";
-import { replaceImageInDoc } from "./capture-refresh";
+import { replaceImageInDoc } from "./replace-image";
 import { carryMarkup } from "./image-edit";
 import { prisma } from "./db";
 import { findImageUsage } from "./image-usage";
@@ -15,8 +15,7 @@ import { withLiveDoc } from "./live-docs";
  * "Save as image" puts a screen in the image library at the version it shows. After the screen is recaptured
  * or edited, those images are behind. Updating renders the screen's current version once per image (same name,
  * alt text, folder and click outline), points every course that uses the old image at the new one, and records
- * each change as a pending image update: the course's owner reviews it (keep or revert) and signs off, as after
- * a screenshot refresh, before the course is published to an LMS or a live package again.
+ * each change as a pending image update: the course's owner reviews it (keep or revert) and signs off before the course is published to an LMS or a live package again.
  */
 
 export interface OutdatedImage {
@@ -115,7 +114,7 @@ export async function updateCaptureCourses(user: SessionUser, captureId: string)
       try {
         const places = await withLiveDoc(c.id, user, "Screen update", (doc) => replaceImageInDoc(doc, from, { src: fresh.src, width: fresh.width, height: fresh.height }), { write: true });
         if (!places.length) continue;
-        await prisma.courseImageUpdate.create({ data: { courseId: c.id, captureId, recipeName: screenName, fromSrc: places[0]!.was, toSrc: fresh.src, places: places.map(({ was: _, ...p }) => p) } });
+        await prisma.courseImageUpdate.create({ data: { courseId: c.id, captureId, imageName: screenName, fromSrc: places[0]!.was, toSrc: fresh.src, places: places.map(({ was: _, ...p }) => p) } });
         const d = done.get(c.id) ?? { id: c.id, title: c.title, places: 0 };
         d.places += places.length;
         done.set(c.id, d);

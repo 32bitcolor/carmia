@@ -37,7 +37,7 @@ The **name** and **logo** shown at the top of the sidebar and on the sign-in pag
 
 ### Image library
 
-**Flag images as stale after** (90 days by default): images older than this are marked *Stale* in **Images**. Screenshots count from when a capture or refresh last checked them; other images from when they were uploaded. See [The image library](/help/media#the-image-library).
+**Flag images as stale after** (90 days by default): images older than this are marked *Stale* in **Images**. Pictures saved from captured screens count from when the screen was last compared with the app; other images from when they were uploaded. See [The image library](/help/media#the-image-library).
 
 ### Notifications
 
@@ -45,8 +45,8 @@ Every notification appears in each person's **Notifications** in the sidebar. Th
 
 | Kind | Who gets it |
 |---|---|
-| Images to review | The course's owner and organization owners, after a screenshot refresh updates a course. |
-| Screenshot refresh problems | Organization owners and whoever started the run, when screenshots couldn't be captured. |
+| Images to review | The course's owner and organization owners, after a newer version of a screen is brought into a course. |
+| Server recaptures | Whoever started the run or looks after the collection, when screens changed or couldn't be reached. |
 | Review comments | The course's owner, and members earlier in the conversation, when someone comments or replies. |
 | Courses shared with you | The person a course is shared with (or whose access changes). |
 

@@ -13,7 +13,7 @@ import { captureBlockedReason, parseHtml, pathTo, printOf, replaceUrls, type Ele
 import { checkConnection, ConnectionError, mayManage, remindReconnect, renderLive, savedSignInAllowed, serverRecaptureOn, type Session } from "./app-connections";
 import { audit } from "./audit";
 import type { SessionUser } from "./auth";
-import { open, seal } from "./capture";
+import { open, seal } from "./secrets";
 import { editChain, type V } from "./capture-chain";
 import { sameScreen } from "./capture-same";
 import { createRecapture, recaptureSummary } from "./capture-recapture";

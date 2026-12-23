@@ -37,7 +37,7 @@ Choose **Forgot password?** on the sign-in page and enter your email. If it belo
 
 ## Notifications
 
-Everything that concerns you appears under **Notifications** in the sidebar. Here you choose which kinds are also emailed to you: images to review after a screenshot refresh, screenshot refresh problems, review comments on your courses, and courses shared with you. Email works once an organization owner has [turned it on](/help/admin-settings#notifications).
+Everything that concerns you appears under **Notifications** in the sidebar. Here you choose which kinds are also emailed to you: images to review after a screen update, screens to recapture, server recaptures, review comments on your courses, and courses shared with you. Email works once an organization owner has [turned it on](/help/admin-settings#notifications).
 
 ## Your data
 

@@ -81,7 +81,6 @@ A lesson is a vertical stack of blocks that you edit in place, on the real rende
 - **Format presets and block defaults.** Decide how every new course, microlearning and deck starts (theme, cover, navigation), and how new blocks of each type look. Restyle a course's existing blocks in one step. [More](docs/help/format-presets.md)
 - **Source content.** Attach reference files (policies, decks, transcripts) to a course, so your team and AI assistants build from them. [More](docs/help/source-content.md)
 - **Media.** Upload images, video and audio (or drag files straight onto the lesson), pick from free stock photos, or use the shared image library with folders and labels. Every image needs alt text, unless you mark it decorative.
-- **Screen capture** *(temporarily turned off while it's being fixed; `FEATURE_SCREEN_CAPTURE=1` turns it back on)*. Carmia can sign in to a web app in a headless browser and take product screenshots for you. Each one keeps its recipe, so a single click re-captures every screenshot when the app's UI changes. [More](docs/help/screen-capture.md)
 - **Narration.** Add an audio track and a transcript to any block, or to individual tabs, steps and markers. [More](docs/help/narration.md)
 - **Glossary and footnotes.** Link terms and add footnotes from the text toolbar. Learners see them inline and in a glossary panel.
 - **Snapshots, undo and find-and-replace.** Save named versions and restore any of them; undo and redo cover every kind of edit; find and replace works across the whole course.
@@ -275,7 +274,7 @@ Assistants act as you, with your role and permissions. Their edits go through th
 - **Sharing.** New courses are private until you share them with people, teams or the whole organization. Sharing folders shares everything in them.
 - **Roles.** Owner, editor and viewer (viewers preview and comment). Owners manage members, organization settings, AI access and the audit log.
 - **Single sign-on and provisioning.** Sign people in with any OpenID Connect provider (JumpCloud, Okta, Entra ID), map identity-provider groups to roles, and let SCIM 2.0 create, update and suspend accounts. Password sign-in can be limited to owners. [More](docs/help/single-sign-on.md)
-- **Notifications.** In-app, email and Slack notifications for review comments, finished reviews, courses shared with you and screenshot refreshes.
+- **Notifications.** In-app, email and Slack notifications for review comments, finished reviews, courses shared with you and screens that changed.
 
 <table>
   <tr>
@@ -315,7 +314,7 @@ Afterwards, `sudo carmia status`, `carmia upgrade`, `carmia backup` and `carmia 
 | `packages/collab` | The course as a Yjs document + validated edit operations | MIT |
 | `apps/studio` | Authoring app (Next.js) | AGPL-3.0 |
 | `apps/collab` | Real-time collaboration server (Hocuspocus) | AGPL-3.0 |
-| `apps/renderer` | Headless Chromium: lesson screenshots, screen capture and brand scraping | AGPL-3.0 |
+| `apps/renderer` | Headless Chromium: lesson previews, PDFs, server recapture and brand imports | AGPL-3.0 |
 | `docs/` | Help center and docs (`docs/help`), design and motion specs, research and plan, ADRs | — |
 | `deploy/selfhost` | The one-line installer, the `carmia` command, compose file and Caddy edge for self-hosting | — |
 | `examples/` | The golden sample course (visual tests) and the showcase demo course | — |

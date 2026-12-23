@@ -14,7 +14,7 @@ import { registerDeckTools } from "./tools/deck";
 import { registerMediaTools } from "./tools/media";
 import { registerCaptureTools } from "./tools/captures";
 import { registerCaptureEditingTools } from "./tools/capture-editing";
-import { registerScreenshotTools } from "./tools/screenshots";
+import { registerImageTools } from "./tools/images";
 import { registerDeliveryTools } from "./tools/delivery";
 import { registerLmsTools } from "./tools/lms";
 import { registerReviewTools } from "./tools/reviews";
@@ -37,7 +37,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
   registerMediaTools(ctx);
   registerCaptureTools(ctx);
   registerCaptureEditingTools(ctx);
-  registerScreenshotTools(ctx);
+  registerImageTools(ctx);
   registerDeliveryTools(ctx);
   registerLmsTools(ctx);
   registerReviewTools(ctx);

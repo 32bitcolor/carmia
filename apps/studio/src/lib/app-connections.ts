@@ -14,7 +14,7 @@
 import { randomUUID } from "node:crypto";
 import { captureBlockedReason, parseDomains } from "@carmia/capture";
 import type { SessionUser } from "./auth";
-import { open, seal } from "./capture";
+import { open, seal } from "./secrets";
 import { prisma } from "./db";
 import { activeOrgId } from "./org-context";
 import { capturePolicy } from "./web-captures";

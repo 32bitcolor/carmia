@@ -5,11 +5,11 @@ import { parseDomains } from "@carmia/capture";
 import { audit } from "@/lib/audit";
 import { ownerOrThrow } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { open, seal } from "@/lib/capture";
+import { open, seal } from "@/lib/secrets";
 import { KIND_IDS } from "@/lib/notification-kinds";
 import { emailConfigured, postSlack, sendEmail, vetWebhook } from "@/lib/notify";
 import { orgSettings, updateOrgSettings } from "@/lib/org";
-import { isTimeZone } from "@/lib/schedule";
+import { isTimeZone } from "@/lib/timezone";
 import { hasTwoFactor } from "@/lib/two-factor";
 
 const owner = () => ownerOrThrow();

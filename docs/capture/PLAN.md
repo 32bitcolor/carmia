@@ -4,7 +4,7 @@ A Chrome extension captures screens of any web app as **editable HTML**. Authors
 
 **Scope (decided 2026-12-20):** Carmia Capture is for course screenshots kept up to date. It is **not** for building simulations or interactive demos: no simulation grouping, no Simulation block. Navattic is the reference for capture quality and editing, not for its demo features. Research: `docs/research/navattic-capture-research.md`.
 
-It replaces the headless screenshot feature (`FEATURE_SCREEN_CAPTURE`, off) once it covers it.
+It replaced the headless screenshot feature (capture profiles and recipes), removed in 2.5.
 
 ## Principles
 

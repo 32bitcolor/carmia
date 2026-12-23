@@ -40,10 +40,6 @@ export const ORG_SCOPE: Record<Prisma.ModelName, Scope> = {
   Session: "global", // a signed-in browser (one person, any of their organizations)
   AuditEvent: "org",
   OrgSettings: "org-id",
-  CaptureProfile: "org",
-  CaptureRecipe: "org",
-  CaptureVersion: "org",
-  CaptureRun: "org",
   CourseImageUpdate: "org",
   Notification: "org",
   CourseSnapshot: "org",

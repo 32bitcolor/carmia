@@ -4,7 +4,7 @@
 import type { ThemeTokens } from "@carmia/design";
 import type { Block, BlockDefaults, Course } from "@carmia/schema";
 import type { ReactNode } from "react";
-import type { ImageUpdateView } from "@/app/capture-actions";
+import type { ImageUpdateView } from "@/app/image-review-actions";
 import { CommentsPanel } from "../../review/CommentsPanel";
 import type { ThreadComment } from "../../review/Thread";
 import { CheckPanel } from "../CheckPanel";
