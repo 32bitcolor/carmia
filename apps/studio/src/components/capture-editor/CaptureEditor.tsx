@@ -15,6 +15,7 @@ import { BottomBar } from "./BottomBar";
 import { ElementTree } from "./ElementTree";
 import { TextBar, Toolbar, type AdvancedAction, type MoreAction } from "./Toolbar";
 import { VersionsPanel } from "./Versions";
+import { useAutosave, type SaveState } from "./use-autosave";
 import { AnimatePanel, BackgroundPanel, BlurPanel, EmbedPanel, FindPanel, HtmlPanel, OverlayPanel, PickPanel, ScrollPanel, UpToDatePanel, colorHex, type PanelCtx } from "./panels";
 import { Dialog, Kbd, MenuItem, menuBox, menuHeading, useMenu } from "./ui";
 
@@ -30,7 +31,6 @@ interface EditorCapture {
 }
 
 type PanelKind = "html" | "style" | "versions" | "find" | "blur" | "background" | "scroll" | "uptodate" | "tether" | "sync" | "animate" | "embed" | "overlay";
-type SaveState = "idle" | "dirty" | "saving" | "saved" | "error";
 type Confirm = { kind: "discard" } | { kind: "restore"; n: number } | { kind: "blur" } | { kind: "shortcuts" } | { kind: "reselect" } | null;
 
 const BLUR_WARNED = "cf-capture-editor:blur-warned";
@@ -77,7 +77,6 @@ export function CaptureEditor({ capture, captures, initialVersions, image }: { i
   const [preview, setPreview] = useState<number | null>(null);
   const [picking, setPicking] = useState<{ prompt: string; onPick: (el: HTMLElement) => void } | null>(null);
   const [toast, setToast] = useState<{ msg: string; undo?: boolean } | null>(null);
-  const [save, setSave] = useState<SaveState>("idle");
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [busy, setBusy] = useState<"publish" | "discard" | "restore" | null>(null);
   const [announce, setAnnounce] = useState("");
@@ -99,6 +98,9 @@ export function CaptureEditor({ capture, captures, initialVersions, image }: { i
     return () => clearTimeout(t);
   }, [toast]);
 
+  /* ---------------------------------------------------------------- autosave */
+  const { save, flush, scheduleSave, markSaved, markClean, dropDraft } = useAutosave({ id, ops: () => hist.current.ops, base: () => baseRef.current, onStale: setStale, say });
+
   /* ---------------------------------------------------------------- load the draft */
   useEffect(() => {
     let off = false;
@@ -111,7 +113,7 @@ export function CaptureEditor({ capture, captures, initialVersions, image }: { i
         if (s.draft && s.draft.ops.length) {
           hist.current = emptyHistory(s.draft.ops);
           setBase(s.draft.baseVersion);
-          setSave("saved");
+          markSaved();
           if (s.draft.baseVersion !== s.capture.version) setStale(s.capture.version);
         } else setBase(s.capture.version);
         setLoaded(true);
@@ -124,59 +126,7 @@ export function CaptureEditor({ capture, captures, initialVersions, image }: { i
     return () => {
       off = true;
     };
-  }, [id, say]);
-
-  /* ---------------------------------------------------------------- autosave */
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const dirty = useRef(false);
-  const inflight = useRef<Promise<void> | null>(null);
-
-  const flush = useCallback(async (keepalive = false): Promise<boolean> => {
-    clearTimeout(timer.current);
-    if (inflight.current) await inflight.current;
-    if (!dirty.current) return true;
-    dirty.current = false;
-    setSave("saving");
-    const list = hist.current.ops;
-    let ok = true;
-    inflight.current = (list.length ? api.saveDraft(id, baseRef.current, list, { keepalive }).then(() => undefined) : api.deleteDraft(id))
-      .then(() => {
-        if (!dirty.current) setSave(list.length ? "saved" : "idle");
-      })
-      .catch((e: unknown) => {
-        ok = false;
-        dirty.current = true;
-        if (e instanceof api.StaleDraftError) {
-          setSave("dirty");
-          setStale(Number.isFinite(e.current) ? e.current : baseRef.current + 1);
-        } else {
-          setSave("error");
-          if (!(e instanceof api.ApiError && e.status === 404)) say(e instanceof Error ? e.message : "Couldn't save your draft.");
-        }
-      })
-      .finally(() => {
-        inflight.current = null;
-      });
-    await inflight.current;
-    return ok;
-  }, [id, say]);
-
-  const scheduleSave = useCallback(() => {
-    dirty.current = true;
-    setSave("dirty");
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => void flush(), 700);
-  }, [flush]);
-
-  useEffect(() => {
-    const before = (e: BeforeUnloadEvent) => {
-      if (!dirty.current && !inflight.current) return;
-      void flush(true);
-      e.preventDefault();
-    };
-    window.addEventListener("beforeunload", before);
-    return () => window.removeEventListener("beforeunload", before);
-  }, [flush]);
+  }, [id, say, markSaved]);
 
   /* ---------------------------------------------------------------- the live document */
   const onReady = (d: Document) => {
@@ -407,8 +357,7 @@ export function CaptureEditor({ capture, captures, initialVersions, image }: { i
       if (!(await flush())) return;
       const n = await api.publish(id);
       setHist(emptyHistory());
-      dirty.current = false;
-      setSave("idle");
+      markClean();
       keepView.current = docRef.current ? readScroll(docRef.current) : null;
       setBase(n);
       setCurrent(n);
@@ -438,12 +387,8 @@ export function CaptureEditor({ capture, captures, initialVersions, image }: { i
     setConfirm(null);
     setBusy("discard");
     try {
-      clearTimeout(timer.current);
-      if (inflight.current) await inflight.current;
-      await api.deleteDraft(id);
-      dirty.current = false;
+      await dropDraft();
       setHist(emptyHistory());
-      setSave("idle");
       if (base !== current) setBase(current);
       else rebuild();
       say("Changes discarded");
@@ -459,14 +404,10 @@ export function CaptureEditor({ capture, captures, initialVersions, image }: { i
     setBusy("restore");
     try {
       if (hist.current.ops.length) {
-        clearTimeout(timer.current);
-        if (inflight.current) await inflight.current;
-        await api.deleteDraft(id);
-        dirty.current = false;
+        await dropDraft();
         setHist(emptyHistory());
       }
       const v = await api.restoreVersion(id, n);
-      setSave("idle");
       setPreview(null);
       setBase(v);
       setCurrent(v);
@@ -485,10 +426,9 @@ export function CaptureEditor({ capture, captures, initialVersions, image }: { i
     const to = stale!;
     setStale(null);
     if (!keep) {
-      dirty.current = false;
+      markClean();
       setHist(emptyHistory());
       void api.deleteDraft(id).catch(() => {});
-      setSave("idle");
     }
     setCurrent(to);
     setBase(to);
