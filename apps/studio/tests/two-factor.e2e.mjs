@@ -212,7 +212,13 @@ try {
   await signIn(f);
   await f.waitForURL("**/login/verify");
   await f.goto(`${base}/login/verify?with=recovery`);
-  for (let i = 0; i < 5; i++) (await enter(f, "aaaa-aaaa-aaaa-aaaa"), await f.waitForTimeout(400));
+  for (let i = 0; i < 5; i++) {
+    // Each try answered before the next: one sent while the button is busy isn't a try.
+    const answered = f.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/login/verify"));
+    await enter(f, "aaaa-aaaa-aaaa-aaaa");
+    await answered;
+    if (i < 4) await f.waitForFunction(() => !document.querySelector("form button")?.disabled && document.querySelector('p[role="alert"]'));
+  }
   await f.waitForURL("**/login?expired=1");
   await f.waitForTimeout(500);
   check(mailed === 1 && (await mails(email)).filter((m) => /finish signing in as you/.test(JSON.stringify(m))).length === 1, "at most one warning email an hour");
