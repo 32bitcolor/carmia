@@ -267,7 +267,7 @@ export function registerCaptureEditingTools({ user, agent, tool }: ToolContext) 
     {
       title: "Recapture a screen from Carmia's server",
       description:
-        "Server recapture (when the organization has it on and the screen's collection has an app connection that's signed in): Carmia's server opens the screen's address in the app with the saved session and captures it again. Its edits carry over where their elements are found, and it waits like any recapture: check it with get_recapture, then keep_recapture or discard_recapture. By address only: a screen reached by clicking (an open menu or dialog) comes back without it. If the app signed Carmia out, the result says so with reconnect_url: a person must sign in again there (only they can).",
+        "Server recapture (when the organization has it on and the screen's collection has an app connection that's signed in): Carmia's server opens the screen's address in the app with the saved session and captures it again. Its edits carry over where their elements are found, and it waits like any recapture: check it with get_recapture, then keep_recapture or discard_recapture. A screen reached by clicking (an open menu or dialog) is reached by the clicks recorded with it, only ones that clearly just open something; otherwise the result says where it stopped, and it needs Chrome. If the app signed Carmia out, the result says so with reconnect_url: a person must sign in again there (only they can).",
       inputSchema: { capture_id: z.string() },
     },
     async ({ capture_id }: { capture_id: string }) => {
@@ -278,6 +278,39 @@ export function registerCaptureEditingTools({ user, agent, tool }: ToolContext) 
       const r = await recaptureFromServer(user, capture_id);
       if (!r.ok) return fail(r.signedOut && r.connectionId ? `${r.error} Reconnect: ${PUBLIC_URL}/captures/connections/${r.connectionId}?connect=1` : r.error);
       return ok({ waiting: true, edits: { total: r.total, carried: r.carried, lost: r.lost }, missing_files: r.missing, compare_url: `${PUBLIC_URL}${r.compareUrl}` }, `Recaptured from the server; ${r.carried} of ${r.total} edits carried over. It waits for keep_recapture or discard_recapture.`);
+    },
+  );
+
+  tool(
+    "recapture_collection_from_server",
+    {
+      title: "Recapture a whole collection from Carmia's server",
+      description:
+        "Start (or, with run_id, check on) recapturing every screen of a collection from Carmia's server, in the background. Screens that haven't changed are left alone; changed ones wait in review like any recapture (get_recapture, then keep_recapture or discard_recapture). Returns run_id and each screen's state: waiting, changed, unchanged, failed (with why) or skipped. A run takes up to a minute or so per screen: check back rather than waiting.",
+      inputSchema: { collection_id: z.string().optional().describe("Start a run for this collection"), run_id: z.string().optional().describe("Check on a run already started") },
+    },
+    async ({ collection_id, run_id }: { collection_id?: string; run_id?: string }) => {
+      const denied = noViewers();
+      if (denied) return denied;
+      const { countsOf, itemsOf, RunError, startRun } = await import("../../server-recapture-runs");
+      let id = run_id;
+      if (!id) {
+        if (!collection_id) return fail("Give collection_id to start a run, or run_id to check on one.");
+        try {
+          id = await startRun(user, collection_id);
+        } catch (e) {
+          if (e instanceof RunError) return fail(e.message);
+          throw e;
+        }
+      }
+      const run = await prisma.serverRecaptureRun.findUnique({ where: { id } });
+      if (!run) return fail("No such run.");
+      const items = itemsOf(run);
+      const c = countsOf(items);
+      return ok(
+        { run_id: run.id, status: run.status, note: run.note || undefined, counts: c, screens: items.map((i) => ({ capture_id: i.id, position: i.position, name: i.name, state: i.state, why: i.note })), report_url: `${PUBLIC_URL}/captures/${run.collectionId}/runs/${run.id}` },
+        run.status === "running" ? `Recapturing: ${c.done} of ${c.total} done.` : `${c.changed} changed, ${c.unchanged} unchanged, ${c.failed} not recaptured.`,
+      );
     },
   );
 

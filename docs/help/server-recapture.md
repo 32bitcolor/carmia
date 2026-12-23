@@ -7,13 +7,11 @@ order: 15.5
 
 **Server recapture** lets Carmia's own browser, on the server, open your app and recapture screens without you clicking through it in Chrome. It's off until an owner turns it on.
 
-This is being built in stages. Today you can:
+With it, you can:
 
 - **connect apps**: sign Carmia's server in to each app, see whether the session is still signed in, and get a notice when it isn't;
 - **capture new screens in Carmia**, from a live view of your app, or by address through an AI assistant;
-- **recapture screens from the server**, by each screen's address.
-
-Screens you reached by clicking (an open menu or a dialog) come back without it for now. Recapture those in Chrome with [Carmia Capture](/help/web-captures).
+- **recapture screens from the server**, one or a whole collection, when you ask or on a schedule.
 
 ## Turn it on
 
@@ -105,19 +103,35 @@ The screen is the same editable web page Carmia Capture makes in Chrome. It show
 
 With the collection's app chosen and signed in:
 
-- On the collection's page, choose **Recapture all from server**. Carmia's server opens each screen's address in the app, one after another, and captures it again. Keep the page open until it finishes.
+- On the collection's page, choose **Recapture all from server**. It runs in the background: you can leave the page, and you get a notification if anything changed.
 - On a screen's page, **From server** recaptures just that screen.
 
-The server captures screens exactly as Carmia Capture does in Chrome: the same editable web page, with the app's pictures, fonts and styles copied. It uses the screen's own size, and goes back to where the page was scrolled. It doesn't click anything.
+The server captures screens exactly as Carmia Capture does in Chrome: the same editable web page, with the app's pictures, fonts and styles copied. It uses the screen's own size, and goes back to where the page was scrolled.
 
-Nothing changes in your screens or courses yet. Each recapture waits in **Review recaptures**, as a recapture from Chrome does:
+### Menus and dialogs
 
-- your edits are carried over where their elements are still there;
-- you compare the old and new screen, then keep or discard it.
+A screen's address opens most screens. For one you reached by clicking, such as an open menu, the server repeats the clicks you made on the way there, starting from the last screen with its own address. It finds each button again by its name and what's around it, so it copes when a page has been rearranged.
 
-If the app has signed Carmia out, recapturing stops and offers **Reconnect**. Sign in again, then run it again.
+It repeats a click **only when it clearly just opens something**: a menu, a tab, a dialog, a link. It never presses anything that looks like it changes something, such as Save, Delete, Send or Submit, and it leaves alone any button it can't make sense of. While it's repeating clicks, Carmia also blocks requests that would change something in the app. These safeguards are strong but can't foresee every app, so connect an account made for capturing, with only the access your screenshots need.
 
-AI assistants can do the same with the `recapture_from_server` tool, then `get_recapture` and `keep_recapture` or `discard_recapture`.
+When it can't get to a screen, the report says which click stopped it and why, with a picture of the page, and offers **Recapture in Chrome**. This also happens to screens where you typed something first: typing isn't repeated.
+
+### The report
+
+Each run has a page that lists every screen:
+
+- **Changed**: it waits in **Review recaptures**. Your edits are carried over where their elements are still there. Compare the old and new screen, then keep or discard it. The report names the courses that use it.
+- **No change**: nothing to do. It counts as checked in **Screens by age**.
+- **Not recaptured**: why, and where it stopped.
+- **Skipped**: a recapture of it is already waiting for review.
+
+Nothing changes in your screens or courses until you keep a recapture. If the app signs Carmia out, the run stops and offers **Reconnect**.
+
+### On a schedule
+
+On the collection's page, set **Do this by itself** to **Every week** or **Every 30 days**. Carmia then recaptures the collection and tells you only when something changed or couldn't be reached. While the app is signed out, it waits until someone reconnects it.
+
+AI assistants can do the same with `recapture_from_server` (one screen) and `recapture_collection_from_server` (a whole collection, and how it went).
 
 ## Who can do what
 

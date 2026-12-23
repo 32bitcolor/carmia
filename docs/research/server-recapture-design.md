@@ -115,8 +115,13 @@ in the review.
    builds them), `apps/renderer/recapture.mjs` (+ `test/recapture.test.mjs`), `lib/server-recapture.ts` (+ tests),
    "Recapture all from server" / "From server" buttons, MCP `recapture_from_server`. Restores the page's own scroll,
    not inner panels'; no clicks (phase 3).
-3. Paths: replay recorded clicks with re-anchoring; extension records steps.
-4. Runs, schedule, report, notifications; remove the old recipe screenshot system once nothing uses it.
+3. Paths: replay recorded clicks with re-anchoring. **Built 2026-12-23**: `packages/capture` `path.ts` (which clicks lead
+   to a screen), `reanchor.ts` `printOf`/`findElement` (the same button on the live page), `click-safety.ts` (which
+   clicks may be repeated: only ones that open something, by the maintainer's decision, with no override), and a guard
+   in `recapture.mjs` that refuses requests that would change something. Typed text isn't recorded or repeated.
+4. Runs, schedule, report, notifications. **Built 2026-12-23**: `lib/server-recapture-runs.ts`,
+   `/captures/[id]/runs/[runId]`, `capture-same.ts` (unchanged screens aren't put up for review). The old recipe
+   screenshot system is removed.
 
 ## Verification
 
