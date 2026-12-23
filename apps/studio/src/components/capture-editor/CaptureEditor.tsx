@@ -63,6 +63,8 @@ export function CaptureEditor({ capture, captures, initialVersions, image }: { i
   const setHist = (h: Hist) => ((hist.current = h), setHistTick((t) => t + 1));
   const docRef = useRef<Document | null>(null);
   const pristine = useRef<Element | null>(null);
+  /** The edits the document was last drawn with, whole. */
+  const drawn = useRef<CaptureOp[] | null>(null);
   const [rev, setRev] = useState(0);
   const bump = () => setRev((r) => r + 1);
   const [selId, setSelId] = useState<string | null>(null);
@@ -185,6 +187,7 @@ export function CaptureEditor({ capture, captures, initialVersions, image }: { i
       pristine.current = d.documentElement.cloneNode(true) as Element;
       restoreScroll(d, capture.scroll);
       const skipped = applyOps(d, hist.current.ops);
+      drawn.current = hist.current.ops;
       if (keepView.current) setView(d, keepView.current);
       keepView.current = null;
       if (skipped.length) say(`${skipped.length} change${skipped.length === 1 ? "" : "s"} no longer match this screen and ${skipped.length === 1 ? "was" : "were"} skipped.`);
@@ -201,10 +204,16 @@ export function CaptureEditor({ capture, captures, initialVersions, image }: { i
     d.replaceChild(pristine.current.cloneNode(true), d.documentElement);
     restoreScroll(d, capture.scroll);
     applyOps(d, hist.current.ops);
+    drawn.current = hist.current.ops;
     if (keep) setView(d, view);
     setHoverEl(null);
     bump();
   };
+
+  // The screen and its draft load side by side. When the screen came first, it's showing without the draft's edits.
+  useEffect(() => {
+    if (loaded && preview === null && drawn.current && drawn.current !== hist.current.ops) rebuild();
+  }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps -- once, when the draft arrives
 
   const commit = (op: CaptureOp, opts: { coalesce?: boolean } = {}) => {
     const d = docRef.current;

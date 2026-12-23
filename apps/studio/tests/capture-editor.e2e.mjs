@@ -213,14 +213,22 @@ check(true, "autosaved (Draft saved)");
 await page.reload();
 await frame.locator(`[data-cf="${TITLE}"]`).waitFor();
 // The draft is applied once it loads (slower from far away): wait for it rather than a fixed pause.
-const draftBack = await (async () => {
+const draftShows = async () => {
   for (let i = 0; i < 40; i++) {
     if ((await frame.locator(`[data-cf="${TITLE}"]`).textContent()) === "Team members" && !(await frame.locator(`[data-cf="${PROMO}"]`).isVisible())) return true;
     await page.waitForTimeout(250);
   }
   return false;
-})();
+};
+const draftBack = await draftShows();
 check(draftBack, "the draft is back after a reload");
+// The draft can arrive after the screen itself (a slow connection): its edits are drawn then.
+const slowDraft = (u) => /\/api\/captures\/[^/]+\/(edit|draft)$/.test(u.pathname);
+await page.route(slowDraft, async (r) => { if (r.request().method() === "GET") await new Promise((done) => setTimeout(done, 2000)); await r.continue(); });
+await page.reload();
+await frame.locator(`[data-cf="${TITLE}"]`).waitFor();
+check(await draftShows(), "the draft shows even when it loads after the screen");
+await page.unroute(slowDraft);
 check(await page.getByRole("button", { name: /Publish changes/ }).isEnabled(), "Publish is offered");
 
 // Publish.
