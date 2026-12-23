@@ -116,6 +116,58 @@ try {
   await tool("Blur");
   await drag(320, 830, 760, 900);
   await page.keyboard.press("Escape");
+
+  /* ---- with single clicks alone: nothing needs dragging */
+  const shape = () => canvas.locator("[data-id]").last();
+  const where = async (l) => {
+    const [b, c] = [await l.boundingBox(), await canvas.boundingBox()];
+    const k = size.w / c.width;
+    return { x: (b.x - c.x) * k, y: (b.y - c.y) * k, w: b.width * k, h: b.height * k };
+  };
+  const near = (a, b, by = 14) => Math.abs(a - b) <= by;
+  const count = await canvas.locator("[data-id]").count();
+  await tool("Line");
+  await click(1000, 700);
+  check((await canvas.locator("[data-id]").count()) === count && (await page.getByText("Click where the other end goes").count()) === 1, "a line: the first click places one end, and it says what's next");
+  await click(1300, 900);
+  let w = await where(shape());
+  check((await canvas.locator("[data-id]").count()) === count + 1 && near(w.x, 1000) && near(w.x + w.w, 1300) && near(w.y + w.h, 900), `…the second click the other (${Object.values(w).map(Math.round)})`);
+  await click(1300, 900); // its end's handle
+  await click(1200, 960);
+  w = await where(shape());
+  check(near(w.x + w.w, 1200) && near(w.y + w.h, 960), "a handle: click it, then where it goes");
+  await page.getByRole("button", { name: "Move", exact: true }).click();
+  await click(1100, 500);
+  w = await where(shape());
+  check(near(w.x + w.w / 2, 1100) && near(w.y + w.h / 2, 500), `Move: then click where the middle goes (${Object.values(w).map(Math.round)})`);
+  await page.getByRole("button", { name: "Move", exact: true }).click();
+  await page.mouse.move(...(await at(600, 600)));
+  await page.keyboard.press("Escape");
+  const still = await where(shape());
+  check(near(still.x, w.x, 1) && near(still.y, w.y, 1), "Escape leaves it where it was");
+  await page.keyboard.press("Delete");
+  await tool("Box");
+  await click(1100, 600);
+  w = await where(shape());
+  await click(w.x + w.w - 3, w.y + w.h - 3);
+  await click(1300, 800);
+  const box = await where(shape());
+  check(near(box.x, w.x) && near(box.x + box.w, 1300) && near(box.y + box.h, 800), "a box: one click makes it, two more size it");
+  await page.keyboard.press("Delete");
+  await tool("Crop");
+  await click(1600 - 2, 1000 - 2);
+  await click(1400, 900);
+  const kept = (await page.getByText(/^\d+ × \d+ px$/).textContent()).match(/\d+/g).map(Number);
+  check(near(kept[0], 1400, 4) && near(kept[1], 900, 4), `crop: a corner by clicks (${kept})`);
+  await page.getByRole("button", { name: "Move", exact: true }).click();
+  await click(900, 550);
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  const view = (await canvas.getAttribute("viewBox")).split(" ").map(Number);
+  check(near(view[0], 200, 6) && near(view[1], 100, 6) && view[2] === kept[0] && view[3] === kept[1], `…and what's kept moves by a click (${view})`);
+  await tool("Crop");
+  await page.getByRole("button", { name: "Whole image" }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await tool("Select");
   if (shots) await page.screenshot({ path: `${shots}/editor.png` });
   const ax = await new AxeBuilder({ page }).exclude("svg[data-editor-canvas]").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   check(ax.violations.length === 0, `the editor has no accessibility violations ${ax.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(", ")}`).join("; ")}`);

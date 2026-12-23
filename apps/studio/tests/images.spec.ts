@@ -64,7 +64,7 @@ test("folders, uploads, labels, details, freshness, archive and delete", async (
   await expect(grid.getByText(label)).toHaveCount(2);
 
   // Details: rename one and give it alt text; search finds it by alt text.
-  await grid.getByRole("button", { name: `Details: red-${stamp}` }).click();
+  await grid.getByRole("button", { name: `red-${stamp}` }).click();
   const details = page.getByRole("dialog", { name: `red-${stamp}` });
   await details.getByLabel("Name").fill(`Red swatch ${stamp}`);
   await details.getByLabel(/^Alt text/).fill(`A solid red rectangle ${stamp}`);
@@ -135,7 +135,7 @@ test("an image block can use a library image, with its saved alt text", async ({
   await page.waitForLoadState("networkidle");
   await page.locator('input[type="file"]').setInputFiles([{ name: `pick-${stamp}.png`, mimeType: "image/png", buffer: await png(30, 160, 90) }]);
   await expect(page.getByRole("status").filter({ hasText: "Uploaded 1 image" })).toBeVisible({ timeout: 20_000 });
-  await page.getByRole("button", { name: `Details: pick-${stamp}` }).click();
+  await page.getByRole("button", { name: `pick-${stamp}` }).click();
   await page.getByRole("dialog").getByLabel(/^Alt text/).fill(`A green swatch ${stamp}`);
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("dialog").getByRole("status")).toHaveText("Saved.");

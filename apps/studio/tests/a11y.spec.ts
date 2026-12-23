@@ -4,11 +4,12 @@ import { settled } from "./steady.ts";
 
 // Accessibility gate for the authoring UI (not just the learner player):
 // zero WCAG 2.2 AA violations on every studio surface.
+// Plus label in name (2.5.3), which axe counts as experimental: a control is named with the text it shows.
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 async function scan(page: Page, label: string, include?: string, exclude?: string) {
   const r = await settled(() => {
-    let b = new AxeBuilder({ page }).withTags(TAGS);
+    let b = new AxeBuilder({ page }).options({ rules: { "label-content-name-mismatch": { enabled: true } } }).withTags(TAGS);
     if (include) b = b.include(include);
     if (exclude) b = b.exclude(exclude);
     return b.analyze();
@@ -96,6 +97,13 @@ test("settings pages and an editor with every block type have no violations", as
   await scan(page, "account");
   await page.goto("/settings/connections");
   await scan(page, "connections");
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+  await page.request.post(`/api/assets?name=a11y-${Date.now()}.png`, { headers: { "content-type": "image/png" }, data: png });
+  for (const path of ["/images", "/images?view=list", "/captures", "/banks", "/reviews", "/brand"]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    await scan(page, path);
+  }
   // OAuth consent screen (as Claude.ai would open it).
   const reg = await (await page.request.post("/oauth/register", { data: { client_name: "Claude", redirect_uris: ["https://claude.ai/api/mcp/auth_callback"] } })).json();
   await page.goto(`/oauth/authorize?response_type=code&client_id=${reg.client_id}&redirect_uri=${encodeURIComponent("https://claude.ai/api/mcp/auth_callback")}&code_challenge=abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG&code_challenge_method=S256&state=s`);

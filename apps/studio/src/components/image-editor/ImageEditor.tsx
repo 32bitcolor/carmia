@@ -3,14 +3,14 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, BringToFront, Copy, Crop, Droplets, EyeOff, Highlighter, ListOrdered, Loader2, MessageSquare, Minus, MousePointer2, MoveUpRight, Pencil, Redo2, Square, Circle, Focus, Trash2, Type, Undo2, type LucideIcon } from "lucide-react";
+import { ArrowLeft, BringToFront, Copy, Crop, Droplets, EyeOff, Highlighter, ListOrdered, Loader2, MessageSquare, Minus, MousePointer2, Move, MoveUpRight, Pencil, Redo2, Square, Circle, Focus, Trash2, Type, Undo2, type LucideIcon } from "lucide-react";
 import { DEFAULT_FONT, fontFaces, frameOf, LINE, markupInner, renumber, textOn, unit, type Markup, type Shape } from "@/lib/image-markup";
 import type { EditKit } from "@/lib/image-edit";
 import { handles, hasText, isBox, isLine, make, moveBy, newId, pull, resizeBox, strokeOf, textOf, type Style, type Tool, growBy, makeInMiddle } from "./tools";
 
 const TOOLS: { id: Tool; label: string; key: string; icon: LucideIcon; hint: string }[] = [
-  { id: "select", label: "Select", key: "V", icon: MousePointer2, hint: "Click something to change it; drag to move it" },
-  { id: "arrow", label: "Arrow", key: "A", icon: MoveUpRight, hint: "Drag from the tail to the point. Shift keeps it straight" },
+  { id: "select", label: "Select", key: "V", icon: MousePointer2, hint: "Click something to change or move it" },
+  { id: "arrow", label: "Arrow", key: "A", icon: MoveUpRight, hint: "Drag from the tail to the point, or click each. Shift keeps it straight" },
   { id: "callout", label: "Callout", key: "C", icon: MessageSquare, hint: "Drag from what it points at to where the words go" },
   { id: "text", label: "Text", key: "T", icon: Type, hint: "Click where the words go, and type" },
   { id: "step", label: "Step number", key: "N", icon: ListOrdered, hint: "Click to place 1, then 2, 3…" },
@@ -18,11 +18,11 @@ const TOOLS: { id: Tool; label: string; key: string; icon: LucideIcon; hint: str
   { id: "ellipse", label: "Circle", key: "O", icon: Circle, hint: "Drag around something. Shift makes a circle" },
   { id: "highlight", label: "Highlight", key: "H", icon: Highlighter, hint: "Drag over words to highlight them" },
   { id: "spotlight", label: "Spotlight", key: "S", icon: Focus, hint: "Drag over what matters: everything else dims" },
-  { id: "line", label: "Line", key: "L", icon: Minus, hint: "Drag to draw a line. Shift keeps it straight" },
+  { id: "line", label: "Line", key: "L", icon: Minus, hint: "Drag from end to end, or click each. Shift keeps it straight" },
   { id: "pen", label: "Pen", key: "P", icon: Pencil, hint: "Draw freehand" },
   { id: "blur", label: "Blur", key: "B", icon: Droplets, hint: "Drag over something to soften it. For private details, use Redact" },
   { id: "redact", label: "Redact", key: "X", icon: EyeOff, hint: "Drag over private details to cover them completely" },
-  { id: "crop", label: "Crop", key: "K", icon: Crop, hint: "Drag the edges to what you want to keep" },
+  { id: "crop", label: "Crop", key: "K", icon: Crop, hint: "Drag an edge to what you want to keep, or click it and then where it goes" },
 ];
 const NEUTRALS = ["#e11d48", "#f59e0b", "#fde047", "#111827", "#ffffff"];
 /** Neutral colors when there's no brand kit. */
@@ -33,8 +33,11 @@ type Drag =
   | { kind: "draw"; from: Pt; to: Pt; even: boolean }
   | { kind: "pen"; points: Pt[] }
   | { kind: "move"; id: string; from: Pt; shape: Shape; moved: boolean }
-  | { kind: "pull"; id: string; handle: string; shape: Shape }
-  | { kind: "crop"; handle: string; start: { x: number; y: number; w: number; h: number }; from: Pt };
+  | { kind: "pull"; id: string; handle: string; from: Pt; shape: Shape; moved: boolean }
+  | { kind: "crop"; handle: string; start: { x: number; y: number; w: number; h: number }; from: Pt; moved: boolean }
+  | { kind: "place" };
+/** What the next click places: dragging is never the only way (WCAG 2.5.7). */
+type Placing = { what: "line"; from: Pt } | { what: "handle"; handle: string } | { what: "move"; from: Pt };
 
 export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }: { imageKey: string; name: string; baseSrc: string; initial: Markup; courses: number; kits: EditKit[] }) {
   const router = useRouter();
@@ -47,7 +50,8 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
   const [sel, setSel] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
-  const [live, setLive] = useState<Markup | null>(null); // while dragging
+  const [live, setLive] = useState<Markup | null>(null); // while dragging or placing
+  const [placing, setPlacing] = useState<Placing | null>(null);
   const [style, setStyle] = useState<Style>({ color: first?.colors[0] ?? PLAIN[0]!, weight: 1, textSize: 1, bold: true, fill: false });
   const [busy, setBusy] = useState<"replace" | "copy" | null>(null);
   const [error, setError] = useState("");
@@ -61,9 +65,10 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
 
   const shown = live ?? doc;
   const dirty = hist.past.length > 0;
-  const commit = useCallback((m: Markup) => setHist((h) => ({ past: [...h.past.slice(-199), h.now], now: m, next: [] })), []);
-  const undo = () => (setEditing(null), setHist((h) => (h.past.length ? { past: h.past.slice(0, -1), now: h.past.at(-1)!, next: [h.now, ...h.next] } : h)));
-  const redo = () => (setEditing(null), setHist((h) => (h.next.length ? { past: [...h.past, h.now], now: h.next[0]!, next: h.next.slice(1) } : h)));
+  const settle = useCallback(() => (setPlacing(null), setLive(null)), []);
+  const commit = useCallback((m: Markup) => (settle(), setHist((h) => ({ past: [...h.past.slice(-199), h.now], now: m, next: [] }))), [settle]);
+  const undo = () => (settle(), setEditing(null), setHist((h) => (h.past.length ? { past: h.past.slice(0, -1), now: h.past.at(-1)!, next: [h.now, ...h.next] } : h)));
+  const redo = () => (settle(), setEditing(null), setHist((h) => (h.next.length ? { past: [...h.past, h.now], now: h.next[0]!, next: h.next.slice(1) } : h)));
   const selected = doc.shapes.find((s) => s.id === sel) ?? null;
   const change = (s: Shape) => commit({ ...doc, shapes: doc.shapes.map((x) => (x.id === s.id ? s : x)) });
   const remove = (id: string) => {
@@ -123,6 +128,9 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
     setBox({ x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) });
   }, [shownSel, scale, inner]);
 
+  // Choosing something else, or typing, drops what was being placed.
+  useEffect(settle, [sel, tool, editing, settle]);
+
   /* ---- pointer */
   const pick = (e: React.PointerEvent) => (e.target as Element).closest?.("[data-id]")?.getAttribute("data-id") ?? null;
   const down = (e: React.PointerEvent) => {
@@ -133,8 +141,9 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
     svg.current!.setPointerCapture(e.pointerId);
     const p = at(e);
     const handle = (e.target as Element).getAttribute?.("data-handle");
-    if (cropping) return setDrag({ kind: "crop", handle: handle ?? "move", start: frameOf(doc), from: p });
-    if (handle && selected) return setDrag({ kind: "pull", id: selected.id, handle, shape: selected });
+    if (placing) return (setDrag({ kind: "place" }), setLive(placed(placing, p, e.shiftKey)));
+    if (cropping) return setDrag({ kind: "crop", handle: handle ?? "move", start: frameOf(doc), from: p, moved: false });
+    if (handle && selected) return setDrag({ kind: "pull", id: selected.id, handle, from: p, shape: selected, moved: false });
     if (tool === "select") {
       const id = pick(e);
       setSel(id);
@@ -144,6 +153,39 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
     }
     setSel(null);
     setDrag(tool === "pen" ? { kind: "pen", points: [p] } : { kind: "draw", from: p, to: p, even: e.shiftKey });
+  };
+  /** The crop with one of its handles, or all of it, at a point. */
+  const cropAt = (s: { x: number; y: number; w: number; h: number }, handle: string, p: Pt, from: Pt): Markup => {
+    const c =
+      handle === "move"
+        ? { ...s, x: Math.max(0, Math.min(doc.width - s.w, s.x + p[0] - from[0])), y: Math.max(0, Math.min(doc.height - s.h, s.y + p[1] - from[1])) }
+        : resizeBox(s, handle, Math.max(0, Math.min(doc.width, p[0])), Math.max(0, Math.min(doc.height, p[1])));
+    return { ...doc, crop: { x: Math.round(c.x), y: Math.round(c.y), w: Math.max(16, Math.round(c.w)), h: Math.max(16, Math.round(c.h)) } };
+  };
+  const whole = (m: Markup): Markup => (m.crop && m.crop.w >= doc.width && m.crop.h >= doc.height ? { ...m, crop: null } : m);
+  /** The picture once what's being placed is put at a point; null when that makes nothing (both ends in one place). */
+  const placed = (w: Placing, p: Pt, even: boolean): Markup | null => {
+    if (w.what === "line") {
+      const s = make(tool, doc, styleFor(tool), w.from, p, { even });
+      return s && { ...doc, shapes: [...doc.shapes, s] };
+    }
+    if (cropping) {
+      const c = frameOf(doc);
+      return cropAt(c, w.what === "move" ? "move" : w.handle, p, w.what === "move" ? w.from : p);
+    }
+    if (!selected) return null;
+    const s = w.what === "handle" ? pull(selected, w.handle, p[0], p[1], even) : moveBy(selected, p[0] - w.from[0], p[1] - w.from[1], false);
+    return { ...doc, shapes: doc.shapes.map((x) => (x.id === selected.id ? s : x)) };
+  };
+  /** The picture with a mark or the crop dragged to a point. */
+  const dragged = (d: Extract<Drag, { kind: "move" | "pull" | "crop" }>, p: Pt, even: boolean): Markup => {
+    if (d.kind === "crop") return cropAt(d.start, d.handle, p, d.from);
+    const s = d.kind === "move" ? moveBy(d.shape, p[0] - d.from[0], p[1] - d.from[1], false) : pull(d.shape, d.handle, p[0], p[1], even);
+    return { ...doc, shapes: doc.shapes.map((x) => (x.id === d.id ? s : x)) };
+  };
+  const place = (what: Placing) => {
+    setPlacing(what);
+    setSay(what.what === "line" ? "One end is placed. Click where the other goes." : "Click where it goes, or use the arrow keys.");
   };
   const preview = (d: Drag, e: { shiftKey: boolean }): Markup | null => {
     if (d.kind === "draw") {
@@ -155,8 +197,14 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
     return null;
   };
   const move = (e: React.PointerEvent) => {
-    if (!drag) return;
+    if (placing && (!drag || drag.kind === "place")) return setLive(placed(placing, at(e), e.shiftKey));
+    if (!drag || drag.kind === "place") return;
     const p = at(e);
+    // A press that hasn't gone anywhere is a click.
+    if ((drag.kind === "pull" || drag.kind === "crop") && !drag.moved) {
+      if (Math.hypot(p[0] - drag.from[0], p[1] - drag.from[1]) * scale < 3) return;
+      setDrag({ ...drag, moved: true });
+    }
     if (drag.kind === "draw") {
       const d = { ...drag, to: p, even: e.shiftKey };
       setDrag(d);
@@ -171,17 +219,9 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
       const [dx, dy] = [p[0] - drag.from[0], p[1] - drag.from[1]];
       if (!drag.moved && Math.hypot(dx, dy) * scale < 3) return;
       if (!drag.moved) setDrag({ ...drag, moved: true });
-      setLive({ ...doc, shapes: doc.shapes.map((s) => (s.id === drag.id ? moveBy(drag.shape, dx, dy, false) : s)) });
-    } else if (drag.kind === "pull") {
-      setLive({ ...doc, shapes: doc.shapes.map((s) => (s.id === drag.id ? pull(drag.shape, drag.handle, p[0], p[1], e.shiftKey) : s)) });
+      setLive(dragged(drag, p, e.shiftKey));
     } else {
-      const s = drag.start;
-      let c =
-        drag.handle === "move"
-          ? { ...s, x: Math.max(0, Math.min(doc.width - s.w, s.x + p[0] - drag.from[0])), y: Math.max(0, Math.min(doc.height - s.h, s.y + p[1] - drag.from[1])) }
-          : resizeBox(s, drag.handle, Math.max(0, Math.min(doc.width, p[0])), Math.max(0, Math.min(doc.height, p[1])));
-      c = { x: Math.round(c.x), y: Math.round(c.y), w: Math.max(16, Math.round(c.w)), h: Math.max(16, Math.round(c.h)) };
-      setLive({ ...doc, crop: c });
+      setLive(dragged(drag, p, e.shiftKey));
     }
   };
   const up = (e: React.PointerEvent) => {
@@ -189,9 +229,21 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
     const d = drag;
     setDrag(null);
     setLive(null);
+    if (d.kind === "place") {
+      const next = placing && placed(placing, at(e), e.shiftKey);
+      if (!next) return;
+      commit(whole(next));
+      if (placing.what === "line") {
+        setSel(next.shapes.at(-1)!.id);
+        setTool("select");
+      }
+      return setSay(placing.what === "line" ? `Added ${tool}` : "Placed");
+    }
+    if ((d.kind === "pull" || (d.kind === "crop" && d.handle !== "move")) && !d.moved) return place({ what: "handle", handle: d.handle });
     if (d.kind === "draw") {
       const s = make(tool, doc, styleFor(tool), d.from, at(e), { even: e.shiftKey });
-      if (!s) return;
+      // A line takes two clicks; everything else is there after one.
+      if (!s) return place({ what: "line", from: d.from });
       commit({ ...doc, shapes: [...doc.shapes, s] });
       setSel(s.id);
       setSay(`Added ${TOOLS.find((t) => t.id === tool)!.label.toLowerCase()}`);
@@ -200,7 +252,7 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
       if (tool !== "step") setTool("select");
     } else if (d.kind === "pen") {
       commit({ ...doc, shapes: [...doc.shapes, { type: "pen", id: newId(), points: d.points, color: style.color, width: strokeOf(doc, style) }] });
-    } else if (live) commit(live.crop && live.crop.w >= doc.width && live.crop.h >= doc.height ? { ...live, crop: null } : live);
+    } else if (d.moved) commit(whole(dragged(d, at(e), e.shiftKey))); // where it was let go: the last move seen can be short of it
   };
 
   /* ---- keyboard */
@@ -214,7 +266,7 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
     if (mod && k === "y") return (e.preventDefault(), redo());
     if (mod && k === "d" && selected) return (e.preventDefault(), duplicate(selected));
     if (mod || (e.altKey && !e.key.startsWith("Arrow"))) return;
-    if (e.key === "Escape") return drag ? (setDrag(null), setLive(null)) : sel ? setSel(null) : setTool("select");
+    if (e.key === "Escape") return placing ? (settle(), setDrag(null), setSay("Not placed")) : drag ? (setDrag(null), setLive(null)) : sel ? setSel(null) : setTool("select");
     if (selected && (e.key === "Delete" || e.key === "Backspace")) return (e.preventDefault(), remove(selected.id));
     if (selected && e.key === "Enter" && hasText(selected) && !t.closest("button")) return (e.preventDefault(), setEditing(selected.id));
     // On the picture itself: everything a mouse can do there. (Letters only here, so dictation can't set them off.)
@@ -272,6 +324,7 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
   const [marker, setMarker] = useState("#fde047");
   const styleFor = (t: Tool): Style => (t === "highlight" ? { ...style, color: marker } : style);
   const choose = (t: Tool) => {
+    settle();
     setTool(t);
     setEditing(null);
     if (t !== "select") setSel(null);
@@ -332,6 +385,20 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
   const editShape = editing ? doc.shapes.find((s) => s.id === editing) : null;
   const crop = frameOf(shown);
   const hs = 9 / (scale || 1);
+  const reach = Math.max(hs * 0.65, Math.min(12 / (scale || 1), box && shownSel && isBox(shownSel) ? Math.min(box.w, box.h) / 4 : Infinity));
+
+  const moving = () => {
+    // From where its middle is now, not where the preview takes it.
+    const b = cropping ? crop : box;
+    if (placing?.what === "move" || !b) return settle();
+    place({ what: "move", from: [b.x + b.w / 2, b.y + b.h / 2] });
+  };
+  const moveButton = (
+    <button type="button" className={`btn-ghost h-8 px-2 text-[13px] ${placing?.what === "move" ? "bg-accent/15 text-accent" : ""}`} aria-pressed={placing?.what === "move"} title="Move: then click where it goes" onClick={(e) => (moving(), e.detail === 0 && svg.current?.focus({ preventScroll: true }))}>
+      <Move size={14} aria-hidden="true" /> Move
+    </button>
+  );
+  const tip = placing ? (placing.what === "line" ? "Click where the other end goes. Esc cancels." : "Click where it goes. Esc cancels.") : active && !drag && !editing && handles(active, 0).length > 0 ? "Drag a handle, or click it and then where it goes." : "";
 
   return (
     <div className="grid h-dvh grid-rows-[56px_minmax(0,1fr)] overflow-hidden bg-canvas text-ink">
@@ -395,6 +462,7 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
             )}
             {active && (
               <div className="flex items-center gap-0.5">
+                {moveButton}
                 {hasText(active) && <button type="button" className="btn-ghost h-8 px-2 text-[13px]" onClick={() => setEditing(active.id)}><Type size={14} aria-hidden="true" /> Edit words</button>}
                 <button type="button" className="btn-ghost h-8 px-2" aria-label="Duplicate" title={`Duplicate (${mac ? "⌘" : "Ctrl+"}D)`} onClick={() => duplicate(active)}><Copy size={15} /></button>
                 <button type="button" className="btn-ghost h-8 px-2" aria-label="Bring to front" title="Bring to front" onClick={() => commit({ ...doc, shapes: [...doc.shapes.filter((s) => s.id !== active.id), active] })}><BringToFront size={15} /></button>
@@ -404,6 +472,7 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
             {cropping && (
               <div className="flex items-center gap-2 text-[13px]">
                 <span className="tabular-nums text-ink-2">{Math.round(crop.w)} × {Math.round(crop.h)} px</span>
+                {doc.crop && moveButton}
                 <button type="button" className="btn-ghost h-8 px-2.5" disabled={!doc.crop} onClick={() => commit({ ...doc, crop: null })}>Whole image</button>
                 <button type="button" className="btn-primary h-8 px-3" onClick={() => setTool("select")}>Done</button>
               </div>
@@ -436,12 +505,13 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
                   viewBox={`${frame.x} ${frame.y} ${frame.w} ${frame.h}`}
                   width="100%"
                   height="100%"
-                  className={`block touch-none select-none outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${tool === "select" ? "[&_[data-id]]:cursor-move" : cropping ? "" : "cursor-crosshair"}`}
+                  className={`block touch-none select-none outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${tool === "select" ? "[&_[data-id]]:cursor-move" : cropping ? "" : "cursor-crosshair"} ${placing ? "cursor-crosshair [&_*]:!cursor-crosshair" : ""}`}
                   style={{ isolation: "isolate", overflow: cropping ? "visible" : "hidden" /* handles on the edge can be grabbed whole */ }}
                   onPointerDown={down}
                   onPointerMove={move}
                   onPointerUp={up}
                   onPointerCancel={() => (setDrag(null), setLive(null))}
+                  onPointerLeave={() => !drag && placing && setLive(null)}
                   onDoubleClick={(e) => {
                     const id = (e.target as Element).closest?.("[data-id]")?.getAttribute("data-id");
                     const s = doc.shapes.find((x) => x.id === id);
@@ -454,18 +524,23 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
                     <g>
                       {!isLine(shownSel) && <rect x={box.x} y={box.y} width={box.w} height={box.h} fill="none" stroke="#2f6fed" strokeWidth={1.5 / scale} strokeDasharray={`${4 / scale} ${3 / scale}`} pointerEvents="none" />}
                       {handles(shownSel, box.h).map((h) => (
-                        <circle key={h.id} data-handle={h.id} cx={h.x} cy={h.y} r={hs * 0.65} fill="#fff" stroke="#2f6fed" strokeWidth={2 / scale} style={{ cursor: h.cursor }}>
-                          <title>{h.label}</title>
-                        </circle>
+                        <g key={h.id}>
+                          {/* Easier to hit than it looks, without covering a small mark. */}
+                          <circle data-handle={h.id} cx={h.x} cy={h.y} r={reach} fill="transparent" style={{ cursor: h.cursor }}>
+                            <title>{h.label}</title>
+                          </circle>
+                          <circle cx={h.x} cy={h.y} r={hs * 0.65} fill={placing?.what === "handle" && placing.handle === h.id ? "#2f6fed" : "#fff"} stroke="#2f6fed" strokeWidth={2 / scale} pointerEvents="none" />
+                        </g>
                       ))}
                     </g>
                   )}
+                  {placing?.what === "line" && <circle cx={placing.from[0]} cy={placing.from[1]} r={hs * 0.65} fill="#2f6fed" stroke="#fff" strokeWidth={2 / scale} pointerEvents="none" />}
                   {cropping && (
                     <g>
                       <path fillRule="evenodd" fill="#0b1020" opacity={0.55} d={`M0 0H${doc.width}V${doc.height}H0ZM${crop.x} ${crop.y}V${crop.y + crop.h}H${crop.x + crop.w}V${crop.y}Z`} pointerEvents="none" />
                       <rect x={crop.x} y={crop.y} width={crop.w} height={crop.h} fill="transparent" stroke="#fff" strokeWidth={2 / scale} style={{ cursor: "move" }} />
                       {handles({ type: "spotlight", id: "crop", ...crop }, crop.h).map((h) => (
-                        <rect key={h.id} data-handle={h.id} x={h.x - hs} y={h.y - hs} width={hs * 2} height={hs * 2} rx={hs * 0.4} fill="#fff" stroke="#2f6fed" strokeWidth={2 / scale} style={{ cursor: h.cursor }} />
+                        <rect key={h.id} data-handle={h.id} x={h.x - hs} y={h.y - hs} width={hs * 2} height={hs * 2} rx={hs * 0.4} fill={placing?.what === "handle" && placing.handle === h.id ? "#2f6fed" : "#fff"} stroke="#2f6fed" strokeWidth={2 / scale} style={{ cursor: h.cursor }} />
                       ))}
                     </g>
                   )}
@@ -490,6 +565,7 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
                 )}
               </div>
             )}
+            {tip && <p className="pointer-events-none absolute inset-x-0 bottom-0.5 truncate px-2 text-center text-[12px] text-ink-2">{tip}</p>}
           </div>
         </main>
       </div>

@@ -24,9 +24,20 @@ Pick a tool, then drag on the image. Each tool has a letter key, shown when you 
 - **Highlight**: drag over words.
 - **Spotlight**: drag over what matters. Everything else dims.
 - **Pen**: draw freehand.
-- **Crop**: drag the edges to what you want to keep. **Whole image** undoes it.
+- **Crop**: drag the edges to what you want to keep, or click an edge and then where it goes. **Whole image** undoes it.
 
 To change something, choose **Select** and click it. Drag it to move it, or drag its handles to resize it. Double-click words to edit them. Dragging a callout's bubble leaves it pointing at the same place.
+
+## Without dragging
+
+Everything but the pen also works with single clicks:
+
+- **Arrow** and **Line**: click where it starts, then where it ends.
+- **Everything else**: click once to add it at its usual size.
+- **Resize**: click one of its handles, then where that handle goes.
+- **Move**: choose **Move** above the picture, then click where the middle goes.
+
+**Escape** cancels the second click.
 
 ## Without a mouse
 

@@ -555,15 +555,12 @@ export function Library(p: LibraryProps) {
                       <input type="checkbox" className="size-4 accent-[var(--color-accent)]" checked={selected.has(it.id)} onChange={() => toggle(it.id)} aria-label={`Select ${it.name}`} />
                     </label>
                   )}
-                  <button type="button" className="block w-full text-left" onClick={() => setDetails(it)} aria-label={`Details: ${it.name}`}>
-                    <span className="relative block aspect-[4/3] overflow-hidden border-b border-line bg-canvas">
+                  {/* Named by the text it shows, name first (WCAG 2.5.3): the badges sit on the picture but come last. */}
+                  <button type="button" className="grid w-full grid-cols-1 text-left" onClick={() => setDetails(it)}>
+                    <span className="col-start-1 row-start-1 block aspect-[4/3] overflow-hidden border-b border-line bg-canvas">
                       <img src={it.src} alt="" className={`h-full w-full ${it.kind === "screenshot" ? "object-cover object-top" : "object-contain"}`} loading="lazy" />
-                      <span className="absolute bottom-1.5 right-1.5 flex gap-1">
-                        {it.stale && <Badge tone="amber">Stale</Badge>}
-                        {!it.courses && <Badge tone="gray">Unused</Badge>}
-                      </span>
                     </span>
-                    <span className="block space-y-0.5 px-3 py-2">
+                    <span className="row-start-2 block min-w-0 space-y-0.5 px-3 py-2">
                       <span className="block truncate text-[13.5px] font-semibold">{it.name}</span>
                       <span className="block truncate text-[12px] text-ink-3">
                         {it.kind === "screenshot" ? `${it.capture?.collection} · checked ${ageLabel(it.ageDays)}` : <>Added <LocalDate iso={it.addedAt} /></>}
@@ -578,6 +575,10 @@ export function Library(p: LibraryProps) {
                           {it.labels.length > 3 && <span className="text-[11px] text-ink-3">+{it.labels.length - 3}</span>}
                         </span>
                       )}
+                    </span>
+                    <span className="z-[1] col-start-1 row-start-1 flex gap-1 self-end justify-self-end p-1.5">
+                      {it.stale && <Badge tone="amber">Stale</Badge>}
+                      {!it.courses && <Badge tone="gray">Unused</Badge>}
                     </span>
                   </button>
                 </li>
