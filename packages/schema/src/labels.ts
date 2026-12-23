@@ -73,6 +73,7 @@ export const CORE_LABELS = {
   backToText: "Back to the text",
   footnote: "Footnote {n}",
   continue: "Continue",
+  mustAnswer: "Answer correctly to continue.",
   tryAgain: "Try again",
   correct: "Correct",
   incorrect: "Incorrect",

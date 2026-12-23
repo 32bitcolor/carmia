@@ -118,4 +118,10 @@ test("columns, tables, charts, markers and dividers", async ({ page }) => {
   await expect(page.locator(".cf-divider__numbered span")).toHaveText(["1", "2"]);
   await side.getByRole("textbox", { name: "Number" }).fill("7");
   await expect(page.locator(".cf-divider__numbered span")).toHaveText(["1", "7"]);
+
+  await add("Knowledge check");
+  await side.getByRole("switch", { name: /Must answer correctly/ }).click();
+  await expect.poll(async () => (await content()).requireCorrect).toBe(true);
+  await expect(side.getByLabel("Tries after the first")).toHaveCount(0); // they can always try again
+  await expect(page.locator(".ed-block").last().getByText("Answer correctly to continue.")).toBeVisible();
 });

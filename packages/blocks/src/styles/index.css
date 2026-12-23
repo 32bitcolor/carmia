@@ -2678,3 +2678,11 @@ audio.cf-cv__media { height: auto; min-height: 54px; margin: auto 0; background:
 .cf-inlinemath { white-space: nowrap; }
 .cf-inlinemath math { font-size: 1.06em; }
 @media (max-width: 720px) { .cf-inlinemath { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; } }
+
+/* Scenario: a sharp background, and words that set the scene rather than being said. */
+.cf-scenario__bg[data-sharp] { filter: none; transform: none; }
+.cf-scenario__bubble[data-aside] { border-end-start-radius: var(--cf-radius-lg); }
+
+/* A question that must be answered correctly, and the end of the lesson while it waits. */
+.cf-kc__must { display: flex; align-items: center; gap: 0.45em; margin-top: 0.35em; font-size: var(--cf-step-small); font-weight: 600; color: var(--cf-fg-muted); }
+.cf-lesson-held { display: flex; align-items: center; justify-content: center; gap: 0.5em; padding: var(--cf-pad-M) var(--cf-gutter) var(--cf-pad-L); text-align: center; font-size: var(--cf-step-small); font-weight: 600; color: var(--cf-fg-muted); }

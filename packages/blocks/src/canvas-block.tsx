@@ -7,6 +7,7 @@ import { useMotionTokens } from "@carmia/motion";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from "react";
 import { Frame, LessonIdContext, Rich, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
 import { Icon } from "./icons.tsx";
+import { useNoSkip } from "./media-guard.ts";
 import { LineArt, SHAPE_PATHS, ShapeArt } from "./canvas-shapes.tsx";
 
 type CB = BlockOf<"canvas">;
@@ -74,12 +75,10 @@ function CanvasEl({
       )}
       {drawn && <ShapeArt e={e} filled={!!look.surface && look.surface !== "none"} outline={!!look.outline} gradient={e.kind === "shape" && !!e.gradient && !hasText} />}
       {e.kind === "line" && <LineArt e={e} label={e.label} />}
-      {e.kind === "audio" && (e.audio ? <audio className="cf-cv__media" controls preload="metadata" src={e.audio} aria-label={e.label || "Audio"} /> : edit ? <span className="cf-cv__placeholder">Audio: add a file</span> : null)}
+      {e.kind === "audio" && (e.audio ? <CanvasMedia e={e} /> : edit ? <span className="cf-cv__placeholder">Audio: add a file</span> : null)}
       {e.kind === "video" &&
         (e.video ? (
-          <video className="cf-cv__media" controls preload="metadata" playsInline src={e.video} aria-label={e.label || "Video"}>
-            {e.captionsSrc && <track kind="captions" src={e.captionsSrc} default />}
-          </video>
+          <CanvasMedia e={e} />
         ) : edit ? (
           <span className="cf-cv__placeholder">Video: add a file</span>
         ) : null)}
@@ -144,6 +143,7 @@ function CanvasEl({
 export { RATIO as CANVAS_RATIO };
 
 export function CanvasBlock({ block }: BlockProps<CB>) {
+  const t = useT();
   const c = block.content;
   const editing = useEditing();
   const { reduced } = useMotionTokens();
@@ -240,6 +240,17 @@ export function CanvasBlock({ block }: BlockProps<CB>) {
         onHover={onHover}
         announce={announce}
       />
+      {c.elements.map((e) =>
+        (e.audio || e.video) && e.transcript && plain(e.transcript) ? (
+          <details key={e.id} className="cf-transcript">
+            <summary>
+              {t("transcript")}
+              {e.label && `: ${e.label}`}
+            </summary>
+            <Rich html={e.transcript} className="cf-prose" />
+          </details>
+        ) : null,
+      )}
     </Frame>
   );
 }
@@ -303,5 +314,17 @@ export function CanvasStage({
         </p>
       )}
     </div>
+  );
+}
+
+/** An audio or video element's player. */
+function CanvasMedia({ e }: { e: CanvasElement }) {
+  const ref = useRef<HTMLVideoElement & HTMLAudioElement>(null);
+  useNoSkip(ref, e.preventSkip);
+  if (e.kind === "audio") return <audio ref={ref} className="cf-cv__media" controls preload="metadata" src={e.audio} aria-label={e.label || "Audio"} />;
+  return (
+    <video ref={ref} className="cf-cv__media" controls preload="metadata" playsInline src={e.video} aria-label={e.label || "Video"}>
+      {e.captionsSrc && <track kind="captions" src={e.captionsSrc} default />}
+    </video>
   );
 }

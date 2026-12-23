@@ -153,7 +153,7 @@ export const PANEL_META: Partial<Record<BlockType, PanelMeta>> = {
     covers: ["source", "src", "title", "poster", "captions", "caption", "transcript", "preventSkip"],
   },
   "knowledge-check": {
-    covers: ["kind", "question", "image", "video", "narration", "choices", "answers", "caseSensitive", "pairs", "sequence", "regions", "numeric", "scale", "sampleAnswer", "minWords", "confidence", "feedbackMode", "feedback", "allowRetry", "retries", "answerReveal", "colors", "bankId", "fixedColumn"],
+    covers: ["kind", "question", "image", "video", "narration", "choices", "answers", "caseSensitive", "pairs", "sequence", "regions", "numeric", "scale", "sampleAnswer", "minWords", "confidence", "feedbackMode", "feedback", "allowRetry", "retries", "answerReveal", "colors", "bankId", "fixedColumn", "requireCorrect"],
   },
   table: {
     layouts: [

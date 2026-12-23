@@ -31,6 +31,14 @@ Everything on the map can also be done in the side panel, so the map works by ke
 
 In **Cast and variables**, add characters once, with a picture per expression: neutral, happy, concerned, upset and surprised. **More expressions** adds Rise's finer poses (talking, asking, thinking, worried, confused, stressed, alarmed, angry and disappointed); a pose without its own picture uses the closest of the five, so you only add the ones you need. Rise imports bring every pose across. Each scene then picks who's speaking and how they look. Learners see the expression change, and screen readers hear it ("Maya (looks upset)").
 
+Each scene also has:
+
+- **Soften the background**: on, the picture is blurred a little so people and words stand out. Off shows it sharp.
+- **The character says this**: turn it off when the words set the scene. The character is still shown, without their name on the words.
+- **Narration**: audio for the scene, with a transcript.
+
+A choice's feedback can have an **expression** of its own, so a character can look pleased or worried about what the learner just did. If the choice leads back to the same scene, its button says **Try again**.
+
 ## Variables and decisions
 
 Variables are numbers that choices change, such as Trust, Score or Time.

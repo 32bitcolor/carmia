@@ -227,6 +227,8 @@ interface RiseScene {
   id: string;
   title?: string;
   background?: { media?: RiseMedia };
+  /** Rise blurs a scene's background unless this is false. */
+  blurBackground?: boolean;
   character?: { id?: string; name?: string; poses?: Record<string, { key?: string; src?: string } | undefined> };
   slides?: {
     id: string;
@@ -235,9 +237,11 @@ interface RiseScene {
     description?: string;
     emotion?: string;
     hasCharacter?: boolean;
+    /** Narration for this slide. */
+    media?: RiseMedia;
     goTo?: string;
     nextSlide?: { scene?: string; slide?: string } | null;
-    responses?: { id: string; description?: string; feedback?: string | null; action?: string; goTo?: string; nextSlide?: { slide?: string } | null }[];
+    responses?: { id: string; emotion?: string; description?: string; feedback?: string | null; action?: string; goTo?: string; nextSlide?: { slide?: string } | null }[];
   }[];
 }
 
@@ -360,7 +364,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
   };
 
   /** A Rise scenario (scenes of slides; dialogue slides have responses) → one Carmia scenario. */
-  const scenario = (riseScenes: RiseScene[]) => {
+  const scenario = (riseScenes: RiseScene[], audioPosition?: string) => {
     const slides = riseScenes.flatMap((scene, si) => (scene.slides ?? []).map((slide, j) => ({ scene, si, j, slide, id: id() })));
     if (!slides.length) return null;
     const byRise = new Map(slides.map((x) => [x.slide.id, x.id]));
@@ -384,11 +388,12 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
       const title = plainText(slide.title ?? "");
       const text = `${title ? `<p><strong>${title.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</strong></p>` : ""}${rich(slide.description).body}` || "<p></p>";
       const responses = slide.responses ?? [];
+      const said = slide.media?.audio ? narrationOf(slide.media.audio, audioPosition) : undefined;
       const choices = responses.length
         ? responses.slice(0, 4).map((resp) => ({
             id: id(),
             text: plainText(resp.description ?? "") || "Continue",
-            ...(resp.feedback && plainText(resp.feedback) && { feedback: rich(resp.feedback).body }),
+            ...(resp.feedback && plainText(resp.feedback) && { feedback: rich(resp.feedback).body, ...(who && resp.emotion && EMOTION_FOR[resp.emotion] && { emotion: EMOTION_FOR[resp.emotion] }) }),
             next: resp.action === "tryAgain" ? sid : target(resp.goTo, resp.nextSlide, k),
           }))
         : slide.goTo === "end" || target(slide.goTo, slide.nextSlide, k) === "end"
@@ -399,6 +404,9 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
         id: sid,
         label: [plainText(scene.title ?? ""), title || `Slide ${j + 1}`].filter(Boolean).join(" · ").slice(0, 80),
         ...(bg && { background: bg }),
+        ...(bg && scene.blurBackground === false && { blur: false }),
+        ...(who && slide.type === "text" && { speaking: false }),
+        ...(said && { narration: said }),
         ...(who && { characterId: who.id, emotion: EMOTION_FOR[slide.emotion ?? ""] ?? "neutral" }),
         text,
         choices: choices.map((ch) => (ch.next !== "end" && !slides.slice(0, 60).some((x) => x.id === ch.next) ? { ...ch, next: "end" } : ch)),
@@ -677,7 +685,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
           return out({ type: "sorting", variant: "default", content: { categories: piles.slice(0, 12).map(({ id: cid, title }) => ({ id: cid, title })), items: cards.slice(0, 30), feedback: {} } });
         }
         if (v === "scenario") {
-          const sc = scenario(items as unknown as RiseScene[]);
+          const sc = scenario(items as unknown as RiseScene[], b.settings?.audioPosition);
           if (!sc) break;
           // The start card (title, text, image, button) and the chat style. Rise's field names for these
           // haven't been seen in a real export yet, so the likely spellings are all accepted.

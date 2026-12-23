@@ -4,6 +4,7 @@ import type { QuizAttempt } from "@carmia/blocks/quiz";
 import type { PreparedTheme, PreparedThemes } from "@carmia/design";
 import { MotionProvider, motion, useMotionTokens } from "@carmia/motion";
 import type { Course, Lesson } from "@carmia/schema";
+import { mustAnswer } from "@carmia/schema/completion";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BookOpen, Check, CheckCircle2, Circle, Clock, LogOut, Menu, Moon, PanelLeft, Search, Sun, X } from "lucide-react";
 import { useScroll, useSpring } from "motion/react";
 import { Suspense, lazy, type CSSProperties, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
@@ -184,7 +185,7 @@ function Player({ course, tracker, dark, onToggleDark, reduceMotion, onToggleRed
   }, [target, shownId, reduced]);
 
   const glossary = shown.view === "glossary";
-  const firstLocked = course.navigation.restricted ? course.lessons.findIndex((l) => !done.includes(l.id)) + 1 : Infinity;
+  const firstLocked = lockedFrom(course, done);
   const isLocked = (id: string) => course.lessons.findIndex((l) => l.id === id) >= firstLocked;
   if (course.format === "deck") {
     return (
@@ -360,6 +361,15 @@ function Player({ course, tracker, dark, onToggleDark, reduceMotion, onToggleRed
       </main>
     </div>
   );
+}
+
+/**
+ * The first lesson that's closed: after the first unfinished one when lessons go in order, or after an unfinished one
+ * with a question learners must answer correctly.
+ */
+function lockedFrom(course: Course, done: string[]): number {
+  const at = course.lessons.findIndex((l) => !done.includes(l.id) && (course.navigation.restricted || mustAnswer(l.blocks, course.banks).length > 0));
+  return at < 0 ? Infinity : at + 1;
 }
 
 /* ---------------------------------------------------------------- glossary */
@@ -620,7 +630,7 @@ function Sidebar(p: SidebarProps) {
   const t = useT();
   const { course, activeId, done } = p;
   const pct = progressOf(course, done);
-  const firstLocked = course.navigation.restricted ? course.lessons.findIndex((l) => !done.includes(l.id)) + 1 : Infinity;
+  const firstLocked = lockedFrom(course, done);
   const menuImage = course.navigation.type === "overlay" ? course.navigation.overlayImage : undefined;
   // Opened as a menu: the keyboard goes into it (it can sit far from its button in Tab order), Escape closes it, and
   // the keyboard comes back to the button. Choosing a lesson moves on instead: focus isn't dragged back.
@@ -894,7 +904,7 @@ function LessonView({ course, lesson, index, onDone, done, onMarkDone, onNext, o
     <article className="cf-lesson" style={{ viewTransitionName: "lesson" }}>
       <ScrollProgress />
       <LessonHeader course={course} lesson={lesson} micro={micro} />
-      <LessonBlocks blocks={lesson.blocks} lessonId={lesson.id} onFullyRevealed={setRevealed} onEnd={!isQuiz && !manual && !micro && onNext ? () => (onDone(), onNext()) : undefined} stepped={course.navigation.blocks === "step"} indicator={course.navigation.stepIndicator} />
+      <LessonBlocks blocks={lesson.blocks} lessonId={lesson.id} onFullyRevealed={setRevealed} finished={done} onEnd={!isQuiz && !manual && !micro && onNext ? () => (onDone(), onNext()) : undefined} stepped={course.navigation.blocks === "step"} indicator={course.navigation.stepIndicator} />
       {/* In an LMS's review mode a quiz result isn't recorded: say so where it matters. */}
       {isQuiz && revealed && notice && (
         <p className="cf-lesson-notice" role="note">

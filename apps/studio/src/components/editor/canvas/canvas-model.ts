@@ -31,7 +31,7 @@ export function newElement(kind: Kind, n: number): CanvasElement {
     id: uid(), kind, text: "", textSize: "m", align: "start", valign: "start", fit: "cover", shape: "rect", surface: "none", outline: false, shadow: false, opacity: 1, hidden: false, states: {},
     entrance: { effect: "none", delay: 0, duration: 0.6 },
     line: { direction: "horizontal", dash: "solid", weight: 3, color: "text", start: "none", end: "arrow" },
-    audio: "", video: "", captionsSrc: "", devices: {},
+    audio: "", video: "", captionsSrc: "", preventSkip: false, devices: {},
   } as const;
   switch (kind) {
     case "text":

@@ -38,6 +38,7 @@ describe("a Rise block's settings", () => {
     expect(apply("knowledge-check", { retryCount: 3, revealAnswers: "incorrect", incorrectAnswerColor: "#aa1177" })).toEqual({ retries: 3, answerReveal: "selected", colors: { incorrect: "#aa1177" } });
     expect(apply("knowledge-check", { retryCount: 0, revealAnswers: "none" })).toEqual({ allowRetry: false, answerReveal: "none" });
     expect(apply("knowledge-check", { retryCount: -1 })).toEqual({});
+    expect(apply("knowledge-check", { requireCorrectAnswer: true })).toEqual({ requireCorrect: true });
     expect(apply("accordion", { accordionBehavior: "onlyOne", headingLevel: 5 })).toEqual({ headingLevel: "h5" });
     expect(apply("accordion", {})).toEqual({ allowMultiple: true }); // Rise's own default
     expect(apply("process", { headingLevel: 4 }, { rise: "timeline", variant: "timeline" })).toEqual({ headingLevel: "h5" });
@@ -100,5 +101,26 @@ describe("what a Rise block's items carry", () => {
     expect((map!.content.markers as { mark?: string; icon?: string; side?: string }[]).map((x) => [x.mark, x.icon, x.side])).toEqual([["2", undefined, "right"], [undefined, "arrow-left", undefined], ["0", undefined, undefined]]);
     expect((cols!.content.columnImages as { image?: object }[]).map((x) => !!x.image)).toEqual([true, false]);
     expect([chart!.content.categoryLabel, chart!.content.valueLabel]).toEqual(["Month", "Tickets"]);
+  });
+  it("scenes: background, narration, who's speaking, and the expression with each feedback", () => {
+    const poses = { neutral: { key: "n.png" }, happy: { key: "h.png" }, disappointed: { key: "d.png" } };
+    const c = convert([
+      {
+        id: "s", type: "interactive", family: "interactive-fullscreen", variant: "scenario", settings: { audioPosition: "top" },
+        items: [{
+          id: "one", title: "Scene 1", blurBackground: false, background: { media: image() }, character: { id: "x", name: "Ana", poses },
+          slides: [
+            { id: "a", type: "text", title: "Start", description: "<p>Monday.</p>", emotion: "neutral", hasCharacter: true, goTo: "next", responses: [], media: { audio: { key: "a.mp3", transcript: "Monday." } } },
+            { id: "b", type: "dialogue", description: "<p>Hi</p>", emotion: "neutral", hasCharacter: true, responses: [{ id: "r", action: "continue", goTo: "end", emotion: "happy", feedback: "<p>Yes</p>", description: "<p>Good</p>" }, { id: "q", action: "tryAgain", emotion: "disappointed", feedback: "<p>No</p>", description: "<p>Bad</p>" }] },
+          ],
+        }],
+      },
+    ]).lessons[0]!.blocks[0]!;
+    type Sc = { id: string; blur: boolean; speaking: boolean; narration?: { src: string; position: string }; choices: { emotion?: string; next: string }[] };
+    const [a, b] = (c.content as unknown as { scenes: Sc[] }).scenes;
+    expect([a!.blur, a!.speaking, b!.speaking]).toEqual([false, false, true]);
+    expect(a!.narration).toMatchObject({ src: expect.stringContaining("a.mp3"), position: "top" });
+    expect(b!.choices.map((x) => x.emotion)).toEqual(["happy", "disappointed"]);
+    expect(b!.choices[1]!.next).toBe(b!.id);
   });
 });

@@ -263,7 +263,7 @@ function sceneSchema(schema: JsonSchema, hideOneOff: boolean): JsonSchema {
 }
 
 function newScene(kind: "scene" | "decision" | "ending", id: string, pos: { x: number; y: number }): Scene {
-  const base = { id, emotion: "neutral" as const, choices: [], routes: [], pos };
+  const base = { id, emotion: "neutral" as const, blur: true, speaking: true, choices: [], routes: [], pos };
   if (kind === "decision") return { ...base, label: "Decision", text: "", next: "end" };
   if (kind === "ending") return { ...base, label: "Ending", text: "<p>How it turned out.</p>", ending: "neutral" };
   return { ...base, text: "<p>What happens next?</p>", choices: [{ id: uid(), text: "A response", next: "end", effects: [] }] };

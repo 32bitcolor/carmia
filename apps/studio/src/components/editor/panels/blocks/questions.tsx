@@ -234,6 +234,7 @@ export function KnowledgeCheckPanel() {
   const { banks } = usePanel();
   const [retry, setRetry] = useField<boolean>("allowRetry");
   const [retries, setRetries] = useField<number | undefined>("retries");
+  const [must, setMust] = useField<boolean>("requireCorrect");
   const [reveal, setReveal] = useField<"all" | "selected" | "none" | undefined>("answerReveal");
   const [bank, setBank] = useField<string | undefined>("bankId");
   return (
@@ -245,14 +246,15 @@ export function KnowledgeCheckPanel() {
       )}
       {!bank && <QuestionEditor at={[]} />}
       <Section>
-        <Select
+        <Switch label="Must answer correctly" hint="Until they do, learners can't finish this lesson, go on to the next one or use a Continue below." on={!!must} onChange={setMust} />
+        {!must && <Select
           label="Tries after the first"
           value={retry === false ? "0" : retries ? String(retries) : undefined}
           empty="No limit"
           options={[{ id: "0", label: "None" }, ...Array.from({ length: 10 }, (_, i) => ({ id: String(i + 1), label: String(i + 1) }))]}
           onChange={(v) => (setRetry(v !== "0"), setRetries(v && v !== "0" ? Number(v) : undefined))}
           hint={retry === false || retries ? "If a Continue below needs the right answer, learners can keep trying until they get it." : undefined}
-        />
+        />}
         <Select
           label="After they answer, show"
           value={reveal}

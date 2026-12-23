@@ -372,6 +372,10 @@ export const KnowledgeCheckBlock = block(
       ...questionFields,
       allowRetry: z.boolean().default(true),
       retries: z.number().int().min(1).max(10).optional().describe("With allowRetry: how many times learners may try again (leave out for no limit)"),
+      requireCorrect: z
+        .boolean()
+        .default(false)
+        .describe("Learners must answer correctly: until they do, the lesson isn't finished, lessons after it stay closed and any Continue below waits. They can always try again"),
       answerReveal: AnswerReveal.optional().describe("What learners see after submitting: all (the right answers are marked), selected (only whether their own choices were right) or none. Leave out to show the right answer once they've got it or have no tries left"),
       colors: AnswerColors.optional().describe("Colors for correct and incorrect answers (contrast is solved; icons still say which is which)"),
       bankId: z.string().optional().describe("Instead of the question above, show a random question from this question bank"),
@@ -580,16 +584,20 @@ export const ScenarioBlock = block(
           ...ItemId,
           label: PlainText.optional().describe("Short name for the scene in the editor's map (not shown to learners)"),
           background: Media.optional(),
+          blur: z.boolean().default(true).meta({ title: "Soften the background" }).describe("Blur the background a little, so the people and words stand out. Off shows it sharp"),
           characterId: z.string().optional().describe("A character from the cast"),
           emotion: Emotion.default("neutral"),
           character: z.object({ name: PlainText, image: Media.optional() }).optional().describe("A one-off speaker (prefer the cast and characterId)"),
           text: RichText.describe("What the character says or what happens. {{Variable name}} shows a variable's value"),
+          speaking: z.boolean().default(true).meta({ title: "The character says this" }).describe("Off: the words set the scene, and the character is only shown"),
+          ...ItemNarration,
           choices: z
             .array(
               z.object({
                 ...ItemId,
                 text: PlainText,
                 feedback: RichText.optional(),
+                emotion: Emotion.optional().meta({ title: "Expression with the feedback" }).describe("The character's expression while the feedback shows (default: the scene's)"),
                 next: z.string().describe("Scene id to go to, or 'end'"),
                 effects: z
                   .array(z.object({ ...ItemId, variableId: VarRef, op: z.enum(["add", "set"]).default("add"), value: z.number() }))
@@ -930,6 +938,8 @@ export const CanvasBlock = block(
           audio: z.string().default("").describe("Audio file (MP3, M4A, OGG, WAV)").meta({ showWhen: { kind: ["audio"] } }),
           video: z.string().default("").describe("Video file (MP4, WebM)").meta({ showWhen: { kind: ["video"] } }),
           captionsSrc: z.string().default("").describe("WebVTT captions for the video").meta({ showWhen: { kind: ["video"] } }),
+          transcript: RichText.optional().describe("What the audio or video says, in words: shown under the canvas for learners to open").meta({ showWhen: { kind: ["audio", "video"] } }),
+          preventSkip: z.boolean().default(false).describe("Learners can't skip ahead past the furthest point they've played").meta({ showWhen: { kind: ["audio", "video"] } }),
           surface: CanvasSurface.default("none").describe("Background from the theme. Text color follows it, so contrast is always solved"),
           outline: z.boolean().default(false),
           shadow: z.boolean().default(false),

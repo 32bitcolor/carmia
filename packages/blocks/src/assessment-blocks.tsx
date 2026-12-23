@@ -2,7 +2,7 @@ import "@carmia/schema/labels/questions";
 import type { BlockOf } from "@carmia/schema";
 import { AnimatePresence, motion, useMotionTokens } from "@carmia/motion";
 import { useAnimate } from "motion/react";
-import { CircleCheck, CircleX, MessageSquareText, RotateCcw } from "lucide-react";
+import { Lock, CircleCheck, CircleX, MessageSquareText, RotateCcw } from "lucide-react";
 import { useContext, useRef, useState } from "react";
 import { Frame, LessonIdContext, MustPassContext, Rich, useRuntime, useT, type BlockProps } from "./core.tsx";
 import { ConfidencePicker, promptHint, QuestionInput, QuestionMedia, type Confidence, useAnswerColors, useFeedbackInView } from "./question-ui.tsx";
@@ -31,14 +31,14 @@ export function KnowledgeCheckBlock({ block }: BlockProps<KC>) {
   );
 }
 
-function Check({ q, id, blockId, settings }: { q: QuestionData; id: string; blockId: string; settings: Pick<KC["content"], "allowRetry" | "retries" | "answerReveal" | "colors"> }) {
+function Check({ q, id, blockId, settings }: { q: QuestionData; id: string; blockId: string; settings: Pick<KC["content"], "requireCorrect" | "allowRetry" | "retries" | "answerReveal" | "colors"> }) {
   const { tokens, reduced } = useMotionTokens();
   const { markComplete, track } = useRuntime();
   const t = useT();
   const lessonId = useContext(LessonIdContext);
-  // A Continue gate below needs this answered correctly: a wrong answer doesn't complete it, and
+  // The author, or a Continue gate below, needs this answered correctly: a wrong answer doesn't complete it, and
   // the learner can always try again (otherwise they'd be stuck), without being shown the answer.
-  const mustPass = useContext(MustPassContext).has(blockId);
+  const mustPass = useContext(MustPassContext).has(blockId) || settings.requireCorrect;
   const [attempt, setAttempt] = useState(0);
   /** Tries left after this one; null without a limit. */
   const triesLeft = mustPass ? null : !settings.allowRetry ? 0 : settings.retries ? Math.max(0, settings.retries - attempt) : null;
@@ -85,6 +85,11 @@ function Check({ q, id, blockId, settings }: { q: QuestionData; id: string; bloc
   return (
     <div ref={scope} className="cf-kc" data-surface="raised" data-answer-colors={colors ? "" : undefined} style={colors ?? undefined} data-result={submitted ? (!scored ? "neutral" : result ? "correct" : "incorrect") : undefined}>
       <p className="cf-kc__eyebrow">{promptHint(q, t)}</p>
+      {settings.requireCorrect && scored && !result && (
+        <p className="cf-kc__must">
+          <Lock size="1em" aria-hidden /> {t("mustAnswer")}
+        </p>
+      )}
       <Rich html={q.question} className="cf-kc__question" field={["content", "question"]} />
       {q.image && q.kind !== "hotspot" && <img className="cf-kc__image" src={q.image.src} alt={q.image.alt} />}
       <QuestionMedia q={q} />

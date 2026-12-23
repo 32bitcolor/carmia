@@ -85,7 +85,7 @@ export function applyRiseSettings(riseVariant: string, s: Settings | undefined, 
     case "knowledge-check": {
       const n = num(s.retryCount);
       const colors = { ...(hex(s.correctAnswerColor) && { correct: hex(s.correctAnswerColor) }), ...(hex(s.incorrectAnswerColor) && { incorrect: hex(s.incorrectAnswerColor) }) };
-      put(c, { allowRetry: n === 0 ? false : undefined, retries: n && n > 0 ? Math.min(10, n) : undefined, answerReveal: REVEAL[String(s.revealAnswers)], colors: Object.keys(colors).length ? colors : undefined });
+      put(c, { requireCorrect: s.requireCorrectAnswer === true || undefined, allowRetry: n === 0 ? false : undefined, retries: n && n > 0 ? Math.min(10, n) : undefined, answerReveal: REVEAL[String(s.revealAnswers)], colors: Object.keys(colors).length ? colors : undefined });
       break;
     }
     case "table": {

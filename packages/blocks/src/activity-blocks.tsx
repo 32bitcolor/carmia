@@ -409,7 +409,7 @@ export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
   const record = (...lines: { who: "them" | "you"; name?: string; html: string }[]) => setLog((l) => [...l, ...lines.map((x, i) => ({ ...x, key: l.length + i }))]);
   const pick = (id: string) => {
     const ch = scene.choices.find((x) => x.id === id)!;
-    record({ who: "them", name: speaker?.name, html: text(scene.text) }, { who: "you", html: `<p>${ch.text.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</p>` });
+    record({ who: "them", name: speaking ? speaker?.name : undefined, html: text(scene.text) }, { who: "you", html: `<p>${ch.text.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</p>` });
     const next = applyEffects(values, ch.effects);
     // Tell screen-reader users what changed in the visible counters.
     setSaid(variables.filter((v) => v.show && next[v.id] !== values[v.id]).map((v) => `${v.name} is now ${next[v.id]}`).join(". "));
@@ -426,9 +426,13 @@ export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
     go(first.id, v);
   };
 
+  // Feedback can come with an expression of its own.
+  const emotion = (choice?.feedback && choice.emotion) || scene.emotion;
+  /** The scene's words are the character's own (feedback always is). */
+  const speaking = !!choice || scene.speaking !== false;
   // The speaker: a cast member with this scene's expression, or a one-off character.
   const cast = characters.find((x) => x.id === scene.characterId);
-  const speaker = cast ? { name: cast.name, image: emotionImage(cast.images, scene.emotion) } : scene.character;
+  const speaker = cast ? { name: cast.name, image: emotionImage(cast.images, emotion) } : scene.character;
   const bg = scene.background ?? first.background;
   const shown = variables.filter((v) => v.show);
   const text = (html: string) => (editing ? html : interpolate(html, variables, values));
@@ -438,7 +442,7 @@ export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
       <div className="cf-scenario__stage" data-has-bg={bg ? "" : undefined}>
         {bg && (
           <AnimatePresence initial={false}>
-            <motion.img key={bg.src} src={bg.src} alt="" className="cf-scenario__bg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: tokens.durationBase * 1.5 }} />
+            <motion.img key={bg.src} src={bg.src} alt="" className="cf-scenario__bg" data-sharp={(scene.background ? scene : first).blur === false || undefined} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: tokens.durationBase * 1.5 }} />
           </AnimatePresence>
         )}
         {!started && c.intro ? (
@@ -513,32 +517,33 @@ export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
             >
               <div className="cf-scenario__speaker">
                 {speaker?.image ? (
-                  <motion.img key={speaker.image.src} src={speaker.image.src} alt="" className="cf-scenario__avatar" data-emotion={cast ? scene.emotion : undefined} initial={reduced ? false : { scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 380, damping: 22 }} />
+                  <motion.img key={speaker.image.src} src={speaker.image.src} alt="" className="cf-scenario__avatar" data-emotion={cast ? emotion : undefined} initial={reduced ? false : { scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 380, damping: 22 }} />
                 ) : speaker ? (
                   <span className="cf-scenario__avatar cf-scenario__avatar--initial" aria-hidden>
                     {speaker.name.slice(0, 1)}
                   </span>
                 ) : null}
-                <div className="cf-scenario__bubble" data-surface="raised" tabIndex={-1} ref={focusBubble} aria-live="polite">
-                  {speaker && (
+                <div className="cf-scenario__bubble" data-surface="raised" data-aside={!speaking || undefined} tabIndex={-1} ref={focusBubble} aria-live="polite">
+                  {speaker && speaking && (
                     <p className="cf-scenario__name">
                       <Said text={speaker.name} />
-                      {cast && scene.emotion !== "neutral" && <span className="cf-sr"> {t("looks", { emotion: t(`emotion_${scene.emotion}` as LabelKey) })}</span>}
+                      {cast && emotion !== "neutral" && <span className="cf-sr"> {t("looks", { emotion: t(`emotion_${emotion}` as LabelKey) })}</span>}
                     </p>
                   )}
                   {choice ? <Rich html={text(choice.feedback!)} className="cf-prose" /> : <Rich html={text(scene.text)} className="cf-prose" field={["content", "scenes", index, "text"]} />}
+                  {!choice && <NarrationSlot key={scene.id} narration={scene.narration} label={speaker?.name ?? title ?? t("conversation")} />}
                 </div>
               </div>
               {choice ? (
                 <div className="cf-scenario__choices">
                   <p className="cf-scenario__you">{t("youSaid", { text: choice.text })}</p>
                   <button className="cf-btn" onClick={() => (record({ who: "them", name: speaker?.name, html: text(choice.feedback!) }), go(choice.next, values))}>
-                    {t("continue")} <ArrowRight size="1em" aria-hidden />
+                    {choice.next === scene.id ? <>{t("tryAgain")} <RotateCcw size="1em" aria-hidden /></> : <>{t("continue")} <ArrowRight size="1em" aria-hidden /></>}
                   </button>
                 </div>
               ) : decision ? (
                 <div className="cf-scenario__choices">
-                  <button className="cf-btn" onClick={() => (record({ who: "them", name: speaker?.name, html: text(scene.text) }), go(routeFrom(scene, values), values))} disabled={editing}>
+                  <button className="cf-btn" onClick={() => (record({ who: "them", name: speaking ? speaker?.name : undefined, html: text(scene.text) }), go(routeFrom(scene, values), values))} disabled={editing}>
                     {t("continue")} <ArrowRight size="1em" aria-hidden />
                   </button>
                 </div>

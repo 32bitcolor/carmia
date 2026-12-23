@@ -11,6 +11,7 @@ order: 1
   - **Tries after the first** sets how often they can try again: none, 1 to 10, or no limit.
   - **After they answer, show** sets what they see: the right answer straight away, only whether they were right, or nothing. Normally the right answer shows once they have it or run out of tries.
   - **Correct** and **Incorrect answer color** replace the theme's. Carmia adjusts them if they'd be hard to read.
+  - Turn on **Must answer correctly** to hold learners until they get it right. The lesson isn't finished, the lessons after it stay closed and any Continue below waits. They can always try again, and the question says so.
   - If a **Continue** below needs the right answer, learners can keep trying until they get it, whatever the limit.
 - A **Quiz** lesson is scored: one question at a time, then a results screen with a score, a review and (optionally) a retry. Its result can decide whether the course is passed in your LMS.
 

@@ -1,5 +1,5 @@
 import type { Block, BlockOf, BlockType } from "@carmia/schema";
-import { gateBlocks } from "@carmia/schema/completion";
+import { gateBlocks, mustAnswer } from "@carmia/schema/completion";
 import { motion, useMotionTokens } from "@carmia/motion";
 import { ArrowDown, Lock } from "lucide-react";
 import { useContext, Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
@@ -154,7 +154,8 @@ function ContinueGate({ gate, blocks, onContinue }: { gate: BlockOf<"continue">;
   const previous = blocks[blocks.indexOf(gate) - 1];
   const left = gateBlocks(blocks, blocks.indexOf(gate), banks).filter((b) => !completed.has(b.id));
   // The question above is what's left: say so. Otherwise say how many activities are.
-  const correct = needsCorrect(gate, previous) && left.length === 1 && left[0] === previous;
+  const only = left.length === 1 ? left[0] : undefined;
+  const correct = !!only && only.type === "knowledge-check" && (only.content.requireCorrect || (needsCorrect(gate, previous) && only === previous));
   return (
     <motion.div
       className="cf-continue"
@@ -190,7 +191,8 @@ export function slideGroups(blocks: Block[]): Block[][] {
 // The step navigator (indicator, arrows, restart) loads only for stepped lessons.
 const StepNav = lazy(() => import("./stepper.tsx"));
 
-export function LessonBlocks({ blocks, lessonId, onFullyRevealed, onEnd, stepped: steppedProp = false, indicator = "dots" }: { blocks: Block[]; lessonId: string; onFullyRevealed?: (revealed: boolean) => void; /** A Continue that ends the lesson (nothing after it) goes on to the next lesson with this. */ onEnd?: () => void; stepped?: boolean; indicator?: "dots" | "numbers" | "none" }) {
+export function LessonBlocks({ blocks, lessonId, onFullyRevealed, finished = false, onEnd, stepped: steppedProp = false, indicator = "dots" }: { blocks: Block[]; lessonId: string; onFullyRevealed?: (revealed: boolean) => void; /** The learner has finished this lesson before: nothing holds its end back. */ finished?: boolean; /** A Continue that ends the lesson (nothing after it) goes on to the next lesson with this. */ onEnd?: () => void; stepped?: boolean; indicator?: "dots" | "numbers" | "none" }) {
+  const t = useT();
   const print = usePrint();
   const editing = useEditing();
   // Step pacing (Rise's Stepped): one screen per block, snapping as the learner scrolls.
@@ -198,8 +200,10 @@ export function LessonBlocks({ blocks, lessonId, onFullyRevealed, onEnd, stepped
   const segments = segment(blocks);
   const [unlocked, setUnlocked] = useState(print ? Infinity : 0);
   const anchors = useRef<(HTMLDivElement | null)[]>([]);
-  const fully = unlocked >= segments.length - 1;
-  const { footnotes } = useRuntime();
+  const { footnotes, banks, completed } = useRuntime();
+  // Questions that must be answered correctly hold the lesson's end (and so its completion) back.
+  const held = !print && !editing && !finished && mustAnswer(blocks, banks).some((b) => !completed.has(b.id));
+  const fully = unlocked >= segments.length - 1 && !held;
   const numbers = useMemo(() => numberFootnotes(blocks, footnotes), [blocks, footnotes]);
   const outer = useContext(DividerContext);
   const dividers = useMemo(() => outer ?? numberDividers([{ blocks }]), [outer, blocks]);
@@ -257,6 +261,11 @@ export function LessonBlocks({ blocks, lessonId, onFullyRevealed, onEnd, stepped
           )}
         </div>
       ))}
+      {held && unlocked >= segments.length - 1 && (
+        <p className="cf-lesson-held" role="note">
+          <Lock size="1em" aria-hidden /> {t("continueGateCorrect")}
+        </p>
+      )}
       {fully && numbers.size > 0 && <LessonFootnotes numbers={numbers} />}
       {stepped && (
         <Suspense fallback={null}>

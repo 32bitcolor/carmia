@@ -56,3 +56,11 @@ An export stores a setting only once someone has changed it, and the coverage co
 - Any color still goes through the contrast solver. Correct and incorrect also keep their icons, never color alone.
 - Heading level changes the level, not the size.
 - Each setting lands in the schema, editor panel, player, print, Rise import, AI assistant tools, help and tests.
+
+## Scenario and custom block (checked later the same day)
+Read from the data format in Rise's own exported player, which lists every setting, and from Articulate's pages. The panels themselves weren't opened.
+
+- **Scenario, was missing:** background blur on or off, audio on a scene, text that sets the scene (not said by the character), an expression with each response's feedback, a "Try again" button. All added. Carmia goes further on variables, decision scenes, endings, chat style and four choices (Rise: three).
+- **Custom block, was missing:** transcript and no-skip on audio and video. Added. Rise's data format also has media triggers (when a clip plays, pauses or ends) and slides inside a container, but its editor only offers show, hide and toggle on click. Carmia has states, variables, hover, timed and conditional triggers, which Rise's editor doesn't.
+- **Knowledge check, was missing:** must answer correctly. Added; holds the lesson and those after it, as in Rise.
+- **Import:** a Rise custom block isn't converted (the import says so). No export with one in it has been available to work from.
