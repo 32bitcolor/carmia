@@ -141,6 +141,7 @@ test("an image block can use a library image, with its saved alt text", async ({
   await expect(page.getByRole("dialog").getByRole("status")).toHaveText("Saved.");
 
   // A course with an image block; choose the picture from the library.
+  await page.waitForLoadState("networkidle"); // saving refreshes the library: let it finish before leaving
   await page.goto("/");
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "New course" }).click();

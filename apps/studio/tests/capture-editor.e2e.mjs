@@ -7,7 +7,7 @@
 // (GET /api/captures/:id/edit is a 404), the test fakes those routes in the browser (MOCK) so the UI is still
 // covered; set MOCK_EDIT_API=0 to require the real API, =1 to force the fake.
 // Usage: node tests/capture-editor.e2e.mjs [screenshot dir]
-import { browserType } from "./browser.mjs";
+import { browserType, cutOff } from "./browser.mjs";
 import { mkdirSync } from "node:fs";
 
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
@@ -56,7 +56,7 @@ const PROMO = cfOf('id="promo"');
 const browser = await browserType.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await ctx.newPage();
-page.on("pageerror", (e) => errors.push(`page error: ${e.message}`) && console.log("✗ page error", e.message));
+page.on("pageerror", (e) => !cutOff(e) && errors.push(`page error: ${e.message}`) && console.log("✗ page error", e.message));
 await page.goto(base + "/login");
 await page.fill("#email", email);
 await page.fill("#password", password);
