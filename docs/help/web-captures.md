@@ -109,7 +109,9 @@ Everything still goes into the same collection. If Carmia Capture doesn't have a
 
 ### This session's captures
 
-Select the captures button (**▦**) on the bar to see this session's captures, with thumbnails and what you clicked on each. Open one to see it larger, or **Delete capture** if you didn't mean to take it.
+Select the captures button (**▦**) on the bar to see this session's captures, with thumbnails and what you clicked on each. Select one to see it larger, or **Delete capture** if you didn't mean to take it. **Open in a new tab** shows the capture itself in Carmia, while capturing goes on where you were.
+
+The pictures here are only previews, kept in the browser's memory until you finish. In a long session the oldest ones go back to their small size. The captures themselves are always complete.
 
 ### Screen size
 

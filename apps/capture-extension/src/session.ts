@@ -266,23 +266,46 @@ async function grabVisible(windowId: number): Promise<string> {
   }
 }
 
-async function thumbnail(dataUrl: string): Promise<string> {
-  const bmp = await createImageBitmap(await (await fetch(dataUrl)).blob());
-  const w = 320, h = Math.max(1, Math.round((bmp.height / bmp.width) * w));
+/** A picture of the tab at this width (never enlarged), as JPEG in base64. */
+async function shrink(bmp: ImageBitmap, width: number, quality: number): Promise<string> {
+  const w = Math.min(width, bmp.width), h = Math.max(1, Math.round((bmp.height / bmp.width) * w));
   const c = new OffscreenCanvas(w, h);
-  c.getContext("2d")!.drawImage(bmp, 0, 0, w, h);
-  const blob = await c.convertToBlob({ type: "image/jpeg", quality: 0.72 });
+  const g = c.getContext("2d")!;
+  g.imageSmoothingQuality = "high"; // the default turns small text to mush
+  g.drawImage(bmp, 0, 0, w, h);
+  const blob = await c.convertToBlob({ type: "image/jpeg", quality });
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let bin = "";
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(bin);
 }
 
-const THUMBS = "thumbs";
+/** For the list, and for looking at one closely. In the browser's memory only, gone when the session ends. */
+const THUMBS = "thumbs", PREVIEWS = "preview", SHOTS = "previewOrder";
 async function clearThumbs() {
   const all = await chrome.storage.session.get(null);
-  await chrome.storage.session.remove(Object.keys(all).filter((k) => k.startsWith(`${THUMBS}:`)));
+  await chrome.storage.session.remove(Object.keys(all).filter((k) => k.startsWith(`${THUMBS}:`) || k.startsWith(`${PREVIEWS}:`) || k === SHOTS));
   grabs.clear();
+}
+
+/** Keep both sizes. Chrome allows an extension 10 MB here, so when it's full the oldest large ones go (their small ones stay). */
+async function keepPictures(ref: string, png: string) {
+  const bmp = await createImageBitmap(await (await fetch(png)).blob());
+  await chrome.storage.session.set({ [`${THUMBS}:${ref}`]: await shrink(bmp, 480, 0.85) }).catch(() => {});
+  const large = await shrink(bmp, 1920, 0.88);
+  bmp.close();
+  let order = ((await chrome.storage.session.get(SHOTS))[SHOTS] as string[] | undefined) ?? [];
+  for (;;) {
+    try {
+      await chrome.storage.session.set({ [`${PREVIEWS}:${ref}`]: large, [SHOTS]: [...order.filter((r) => r !== ref), ref] });
+      return;
+    } catch {
+      if (!order.length) return;
+      const drop = order.slice(0, Math.max(1, Math.ceil(order.length / 4)));
+      await chrome.storage.session.remove(drop.map((r) => `${PREVIEWS}:${r}`));
+      order = order.slice(drop.length);
+    }
+  }
 }
 
 /** Picture of the visible tab, for a thumbnail (and, for a screenshot, kept to be saved). */
@@ -291,7 +314,7 @@ async function grab(tabId: number, ref: string, full: boolean): Promise<{ ok: bo
   try {
     const png = await grabVisible(tab.windowId);
     if (full) grabs.set(ref, png);
-    await chrome.storage.session.set({ [`${THUMBS}:${ref}`]: await thumbnail(png) }).catch(() => {});
+    await keepPictures(ref, png).catch((e) => note("Couldn't keep a preview", { error: errorText(e) }, "warn"));
     return { ok: true };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
@@ -435,7 +458,7 @@ export async function handleSessionMessage(m: { type: string }, sender: Sender):
   // Carmia Capture's own pages (the popup) may act on the session too; web pages only from the captured tab.
   if ((m as { type: string }).type === "shortcut") return captureShortcut();
   if (msg.type === "session") return fromTab !== undefined && fromTab === s?.tabId ? s : null;
-  const known = ["set-click-to-capture", "finish", "set-mode", "pause", "grab", "save-screenshot", "thumbs", "delete-capture", "cancel", "resize", "session-flag", "request-access", "recapture-skip", "recapture-goto", "tabs", "use-tab", "show-tab"];
+  const known = ["set-click-to-capture", "finish", "set-mode", "pause", "grab", "save-screenshot", "thumbs", "preview", "open-capture", "delete-capture", "cancel", "resize", "session-flag", "request-access", "recapture-skip", "recapture-goto", "tabs", "use-tab", "show-tab"];
   if (!known.includes(msg.type)) return undefined;
   if (!s) return fail("No capture session is running.");
   const ownPage = !!sender.url?.startsWith(chrome.runtime.getURL(""));
@@ -488,6 +511,18 @@ export async function handleSessionMessage(m: { type: string }, sender: Sender):
       const got = await chrome.storage.session.get(keys);
       return Object.fromEntries(Object.entries(got).map(([k, v]) => [k.slice(THUMBS.length + 1), v]));
     }
+    case "preview": {
+      const key = `${PREVIEWS}:${msg.ref}`;
+      return ((await chrome.storage.session.get(key))[key] as string | undefined) ?? null;
+    }
+    case "open-capture": {
+      // The capture itself, in Carmia, in a tab of its own beside this one. Capturing goes on here.
+      const c = s.captures.find((x) => x.id === msg.id);
+      if (!c || !conn) return fail("That capture isn't in this session any more.");
+      const from = await chrome.tabs.get(s.tabId).catch(() => null);
+      await chrome.tabs.create({ url: `${conn.server}/captures/${encodeURIComponent(s.collectionId)}/${encodeURIComponent(c.id)}`, index: from ? from.index + 1 : undefined, windowId: from?.windowId });
+      return { ok: true };
+    }
     case "delete-capture": {
       if (!conn) return fail("Carmia Capture isn't connected.");
       let count: number;
@@ -502,7 +537,7 @@ export async function handleSessionMessage(m: { type: string }, sender: Sender):
         // Screens after it moved up one.
         if (gone) for (const c of x.captures) if (c.position > gone.position) c.position--;
         x.count = count;
-        if (gone) await chrome.storage.session.remove(`${THUMBS}:${gone.ref}`);
+        if (gone) await chrome.storage.session.remove([`${THUMBS}:${gone.ref}`, `${PREVIEWS}:${gone.ref}`]);
       });
     }
     case "finish":

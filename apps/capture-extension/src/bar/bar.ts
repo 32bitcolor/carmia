@@ -31,6 +31,7 @@ const ICON: Record<string, string> = {
   tabs: '<path d="M4 9h13M13.5 5.5L17 9l-3.5 3.5"/><path d="M20 15H7M10.5 11.5L7 15l3.5 3.5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  open: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   back: '<path d="M15 6l-6 6 6 6"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
 };
@@ -86,6 +87,7 @@ export class Bar {
   private tabs: OpenTab[] | null = null;
   private detail: string | null = null;
   private thumbs = new Map<string, ImageBitmap | null>();
+  private large: { ref: string; bmp: ImageBitmap | null } | null = null;
   private returnFocus: HTMLElement | null = null;
 
   constructor(private deps: BarDeps) {
@@ -442,13 +444,14 @@ export class Bar {
             ...caps.map((c) =>
               h(
                 "li",
-                {},
+                { class: "cap" },
                 h(
                   "button",
                   { type: "button", class: "item", "data-capture": c.id, "aria-label": `Screen ${c.position}: ${c.title || "Untitled"}`, onclick: () => this.openDetail(c.id) },
                   this.thumb(c),
                   h("span", { class: "meta" }, h("span", { class: "t" }, `${c.position}. ${c.title || "Untitled"}`), h("span", { class: "s" }, c.kind === "image" ? "Screenshot" : c.clicked ? `Clicked ${c.clicked}` : "Web capture")),
                 ),
+                h("button", { type: "button", class: "ib open", "aria-label": `Open screen ${c.position} in a new tab`, title: "Open in a new tab", onclick: () => void this.openCapture(c.id) }, icon("open")),
               ),
             ),
           ),
@@ -459,8 +462,28 @@ export class Bar {
     return el;
   }
 
+  /** The capture itself, in Carmia: every pixel, and its text and menus alive. */
+  private async openCapture(id: string) {
+    const r = await this.deps.send<{ ok: boolean; error?: string }>({ type: "open-capture", id }).catch(() => null);
+    if (!r?.ok) this.say(r?.error ?? "Couldn't open that capture.", true, "Not opened");
+  }
+
+  private async loadLarge(ref: string) {
+    const b64 = await this.deps.send<string | null>({ type: "preview", ref }).catch(() => null);
+    if (!b64) return;
+    const bmp = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0))], { type: "image/jpeg" })).catch(() => null);
+    this.large?.bmp?.close();
+    this.large = { ref, bmp };
+    const at = this.session?.captures.find((c) => c.id === this.detail);
+    if (at?.ref !== ref || this.panel !== "list") return;
+    // Swapped in place, so the keyboard stays where it was.
+    this.panelEl?.querySelector(".detail .big")?.replaceWith(this.thumb(at, true));
+  }
+
   private openDetail(id: string) {
     this.detail = id;
+    const c = this.session?.captures.find((x) => x.id === id);
+    if (c && this.large?.ref !== c.ref) void this.loadLarge(c.ref);
     this.renderPanel();
     this.panelEl?.querySelector<HTMLElement>(".back")?.focus();
   }
@@ -496,7 +519,7 @@ export class Bar {
         { class: "detail" },
         big,
         h("p", { class: "facts" }, c.kind === "image" ? "Screenshot" : "Web capture", c.clicked ? ` · clicked ${c.clicked}` : ""),
-        h("div", { class: "row" }, h("button", { type: "button", class: "btn danger del", onclick: del }, "Delete capture"), h("span", { class: "spacer" }), h("button", { type: "button", class: "btn primary back", onclick: back }, "Back to captures")),
+        h("div", { class: "row" }, h("button", { type: "button", class: "btn danger del", onclick: del }, "Delete capture"), h("span", { class: "spacer" }), h("button", { type: "button", class: "btn back", onclick: back }, "Back to captures"), h("button", { type: "button", class: "btn primary open", onclick: () => void this.openCapture(id) }, icon("open"), "Open in a new tab")),
       ),
     );
   }
@@ -504,7 +527,7 @@ export class Bar {
 
   /** A capture's thumbnail (a canvas: page CSP can't block it), or its screen number when there's none. */
   private thumb(c: SessionCapture, big = false) {
-    const bmp = this.thumbs.get(c.ref);
+    const bmp = (big && this.large?.ref === c.ref ? this.large.bmp : null) ?? this.thumbs.get(c.ref);
     if (!bmp) return h("span", { class: `thumb ph${big ? " big" : ""}`, "data-ref": c.ref, "aria-hidden": "true" }, String(c.position));
     const cv = h("canvas", { class: `thumb${big ? " big" : ""}`, width: bmp.width, height: bmp.height, "aria-hidden": "true" });
     cv.getContext("2d")!.drawImage(bmp, 0, 0);

@@ -126,6 +126,7 @@ test.beforeAll(async () => {
       return a ? [200, { "content-type": a.mime }, a.buf] : [404, {}, ""];
     }
     if (/^\/captures\/col1(\/[\w]+)?\/recapture$/.test(u.pathname)) return [200, { "content-type": "text/html" }, "<!doctype html><title>Compare</title>"];
+    if (/^\/captures\/col1\/cap\d+$/.test(u.pathname)) return [200, { "content-type": "text/html" }, "<!doctype html><title>A capture</title>"];
     if (u.pathname === "/captures/col1") return [200, { "content-type": "text/html" }, "<!doctype html><title>The collection</title>"];
     if (u.pathname === "/captures/col1/capture") {
       const again = u.searchParams.get("recapture");
@@ -511,6 +512,65 @@ test("capturing moves to another tab and back, and Finish leaves that tab alone"
   await expect(bar(two)).toHaveCount(0);
   await one.close();
   await two.close();
+});
+
+test("captures can be looked at closely from the bar, and opened in a new tab", async () => {
+  const page = await ctx.newPage();
+  await startSession(page, `http://127.0.0.1:${A}/`);
+  await page.bringToFront();
+  const n = uploads.length;
+  await page.keyboard.press("Alt+Shift+C");
+  await waitUpload(n + 1);
+  await expect.poll(() => barText(page), { timeout: 10_000 }).toContain("Captured");
+  await inBar(page, `(r) => r.querySelector('[data-k="list"]').click()`);
+  const size = (sel: string) => inBar<number[] | null>(page, `(r) => { const c = r.querySelector(${JSON.stringify(sel)}); return c ? [c.width, Math.round(c.getBoundingClientRect().width)] : null; }`);
+  // At least two picture pixels for each one shown.
+  await expect.poll(() => size(".items canvas.thumb"), { timeout: 10_000 }).toEqual([480, 160]);
+  await page.screenshot({ path: OUT + "bar-captures.png" });
+  await inBar(page, `(r) => r.querySelector(".item").click()`);
+  await expect.poll(async () => (await size(".detail canvas.big"))?.[0], { timeout: 10_000 }).toBeGreaterThanOrEqual(1280);
+  const [pixels, shown] = (await size(".detail canvas.big")) as [number, number];
+  expect(shown).toBeGreaterThan(800);
+  expect(pixels).toBeGreaterThanOrEqual(shown);
+  const box = await inBar<{ left: number; right: number; top: number }>(page, `(r) => { const b = r.querySelector(".detail-panel").getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top }; }`);
+  expect(box.left).toBeGreaterThanOrEqual(0);
+  expect(box.top).toBeGreaterThanOrEqual(0);
+  expect(box.right).toBeLessThanOrEqual(1280);
+  await page.screenshot({ path: OUT + "bar-capture-detail.png" });
+  const [tab] = await Promise.all([ctx.waitForEvent("page"), inBar(page, `(r) => r.querySelector(".detail .btn.open").click()`)]);
+  await expect.poll(() => tab.url()).toContain(`:${C}/captures/col1/cap${uploads.length}`);
+  // Looking at one doesn't move or end the session.
+  await expect(tab.locator("carmia-capture-bar")).toHaveCount(0);
+  await expect(page.locator("carmia-capture-bar")).toHaveCount(1);
+  await tab.close();
+  await finish();
+  await page.close();
+});
+
+test("the previews make room when Chrome's storage for them is full", async () => {
+  const page = await ctx.newPage();
+  await startSession(page, `http://127.0.0.1:${A}/`);
+  await page.bringToFront();
+  await sw.evaluate(async () => {
+    const filler = Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`preview:old${i}`, "x".repeat(1024 * 1024)]));
+    await chrome.storage.session.set({ ...filler, previewOrder: Object.keys(filler).map((k) => k.slice(8)) });
+    await chrome.storage.session.set({ pad: "x".repeat(700 * 1024) });
+  });
+  const n = uploads.length;
+  for (let i = 1; i <= 3; i++) {
+    await page.keyboard.press("Alt+Shift+C");
+    await waitUpload(n + i);
+    await page.waitForTimeout(1300);
+  }
+  const kept = await sw.evaluate(async () => Object.keys(await chrome.storage.session.get(null)));
+  expect(kept.filter((k) => k.startsWith("thumbs:")).length).toBeGreaterThanOrEqual(3);
+  const order = (await sw.evaluate(async () => (await chrome.storage.session.get("previewOrder")).previewOrder)) as string[];
+  expect(order.slice(-3).every((r) => kept.includes(`preview:${r}`))).toBe(true);
+  // Finishing clears them all.
+  await sw.evaluate(() => chrome.storage.session.remove("pad"));
+  await inBar(page, `(r) => r.querySelector('[data-k="finish"]').click()`);
+  await expect.poll(() => sw.evaluate(async () => Object.keys(await chrome.storage.session.get(null)).filter((k) => /^(thumbs|preview)/.test(k)).length)).toBe(0);
+  await page.close();
 });
 
 test("a page where Chrome allows no extensions is refused before anything starts", async () => {

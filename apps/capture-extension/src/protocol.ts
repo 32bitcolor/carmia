@@ -180,6 +180,9 @@ export type SessionMessage =
   | { type: "grab"; ref: string; full: boolean }
   | { type: "save-screenshot"; ref: string; url: string; title: string; viewport: RawCapture["viewport"]; click: { x: number; y: number } | null }
   | { type: "thumbs"; refs: string[] }
+  /** One capture's large picture (base64 JPEG, or null), and opening the capture itself in Carmia. */
+  | { type: "preview"; ref: string }
+  | { type: "open-capture"; id: string }
   | { type: "delete-capture"; id: string }
   | { type: "cancel" }
   | { type: "resize"; width: number; height: number; inner: { width: number; height: number }; screen?: { left: number; top: number; width: number; height: number } }
