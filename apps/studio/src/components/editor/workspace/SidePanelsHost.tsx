@@ -5,14 +5,16 @@ import type { ThemeTokens } from "@carmia/design";
 import type { Block, BlockDefaults, Course } from "@carmia/schema";
 import type { ReactNode } from "react";
 import type { ImageUpdateView } from "@/app/image-review-actions";
-import { CommentsPanel } from "../../review/CommentsPanel";
 import type { ThreadComment } from "../../review/Thread";
-import { CheckPanel } from "../CheckPanel";
-import { DesignPanel } from "../DesignPanel";
-import { ImageReviewPanel } from "../ImageReviewPanel";
-import { Inspector } from "../Inspector";
 import type { FormOps } from "../SchemaForm";
 import type { Dialogs, SidePanels } from "./use-workspace-panels";
+import { later } from "../../later";
+
+const CommentsPanel = later(() => import("../../review/CommentsPanel").then((m) => m.CommentsPanel));
+const CheckPanel = later(() => import("../CheckPanel").then((m) => m.CheckPanel));
+const DesignPanel = later(() => import("../DesignPanel").then((m) => m.DesignPanel));
+const ImageReviewPanel = later(() => import("../ImageReviewPanel").then((m) => m.ImageReviewPanel));
+const Inspector = later(() => import("../Inspector").then((m) => m.Inspector));
 
 /**
  * Which side panel shows. One at a time: Images, then Comments or Check, then Design, then the block's

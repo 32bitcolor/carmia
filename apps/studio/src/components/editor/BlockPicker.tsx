@@ -7,7 +7,9 @@ import {
 } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CanvasGallery } from "./CanvasGallery";
+import { later } from "../later";
+
+const CanvasGallery = later(() => import("./CanvasGallery").then((m) => m.CanvasGallery));
 
 export const BLOCK_ICONS: Record<BlockType, LucideIcon> = {
   survey: ClipboardList,

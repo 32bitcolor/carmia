@@ -5,22 +5,25 @@ import type { Y } from "@carmia/collab";
 import type { ThemeTokens } from "@carmia/design";
 import type { Block, BlockDefaults, Course } from "@carmia/schema";
 import { AnimatePresence } from "motion/react";
-import { ShareCourseDialog } from "../../library/ShareCourseDialog";
-import { ReviewDialog } from "../../review/ReviewDialog";
-import { CourseThemeMode } from "../../theme/CourseThemeMode";
-import { CanvasEditor } from "../CanvasEditor";
-import { FindReplaceDialog } from "../FindReplaceDialog";
-import { LmsExportDialog } from "../LmsExportDialog";
-import { LtiLinkDialog } from "../LtiLinkDialog";
-import { PreviewOverlay } from "../PreviewOverlay";
-import { ScenarioMap } from "../ScenarioMap";
+import type { ComponentProps } from "react";
 import type { FormOps } from "../SchemaForm";
-import { ShareLinkDialog } from "../ShareLinkDialog";
-import { SnapshotsDialog } from "../SnapshotsDialog";
-import { SourceContentDialog } from "../SourceContentDialog";
 import type { KitOption } from "../ThemePicker";
-import { TranslationsDialog } from "../TranslationsDialog";
 import type { Dialogs } from "./use-workspace-panels";
+import { later, useLoadTheRest } from "../../later";
+
+const ShareCourseDialog = later(() => import("../../library/ShareCourseDialog").then((m) => m.ShareCourseDialog));
+const ReviewDialog = later(() => import("../../review/ReviewDialog").then((m) => m.ReviewDialog));
+const CourseThemeMode = later(() => import("../../theme/CourseThemeMode").then((m) => m.CourseThemeMode));
+const CanvasEditor = later(() => import("../CanvasEditor").then((m) => m.CanvasEditor));
+const FindReplaceDialog = later(() => import("../FindReplaceDialog").then((m) => m.FindReplaceDialog));
+const LmsExportDialog = later(() => import("../LmsExportDialog").then((m) => m.LmsExportDialog));
+const LtiLinkDialog = later(() => import("../LtiLinkDialog").then((m) => m.LtiLinkDialog));
+const PreviewOverlay = later(() => import("../PreviewOverlay").then((m) => m.PreviewOverlay));
+const ScenarioMap = later(() => import("../ScenarioMap").then((m) => m.ScenarioMap));
+const ShareLinkDialog = later(() => import("../ShareLinkDialog").then((m) => m.ShareLinkDialog));
+const SnapshotsDialog = later(() => import("../SnapshotsDialog").then((m) => m.SnapshotsDialog));
+const SourceContentDialog = later(() => import("../SourceContentDialog").then((m) => m.SourceContentDialog));
+const TranslationsDialog = later(() => import("../TranslationsDialog").then((m) => m.TranslationsDialog));
 
 export function WorkspaceDialogs({
   dialogs,
@@ -60,9 +63,10 @@ export function WorkspaceDialogs({
   setTracking: (patch: Partial<Course["tracking"]>) => void;
   onError: (e: unknown) => void;
   onReviewClosed: () => void;
-  onShowHit: Parameters<typeof FindReplaceDialog>[0]["onShow"];
+  onShowHit: ComponentProps<typeof FindReplaceDialog>["onShow"];
 }) {
   const { is, hide } = dialogs;
+  useLoadTheRest();
   return (
     <>
       {is("scenarioMap") && selected?.type === "scenario" && ops && <ScenarioMap block={selected} ops={ops} readOnly={readOnly} onClose={() => hide("scenarioMap")} />}
