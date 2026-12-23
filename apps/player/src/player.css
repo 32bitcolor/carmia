@@ -141,6 +141,8 @@ body { background: #000; }
 
 .cf-shell { --cf-nav-w: 320px; }
 .cf-main { min-width: 0; transition: margin var(--cf-dur) var(--cf-ease); }
+/* Turning a tablet or narrowing the window: the lesson takes its place at once. Only the menu's own button slides it. */
+@media (max-width: 1023px) { .cf-main { transition: none; } }
 @media (min-width: 1024px) {
   .cf-shell[data-nav="open"] .cf-main { margin-inline-start: var(--cf-nav-w); }
 }

@@ -737,7 +737,7 @@
   background: var(--cf-accent);
 }
 .cf-tabs__panelwrap { padding-top: clamp(22px, 3vw, 34px); }
-.cf-tabs__panel:focus-visible { outline-offset: 8px; }
+.cf-tabs__panelwrap:focus-visible { outline-offset: 8px; }
 .cf-tabs__grid { display: grid; grid-template-columns: 0.9fr 1fr; gap: clamp(22px, 4vw, 48px); align-items: start; }
 .cf-tabs__media { display: block; width: 100%; height: auto; border-radius: var(--cf-radius-lg); }
 @media (max-width: 720px) { .cf-tabs__grid { grid-template-columns: 1fr; } }

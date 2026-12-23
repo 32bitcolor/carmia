@@ -49,6 +49,7 @@ test("continue gate and accordion (Enter / Space)", async ({ page }) => {
 
 test("tabs: arrow keys, Home and End move selection and focus", async ({ page }) => {
   await page.goto("/#/lesson/l2");
+  await page.getByRole("tab").first().waitFor(); // under a loaded run, Tab can run out before the lesson exists
   await tabTo(page, focusedIs(page, '[role="tab"][aria-selected="true"]'));
   const tabs = page.getByRole("tab");
   await page.keyboard.press("ArrowRight");

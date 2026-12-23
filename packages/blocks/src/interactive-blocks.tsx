@@ -165,14 +165,11 @@ export function TabsBlock({ block }: BlockProps<BlockOf<"tabs">>) {
             </button>
           ))}
         </div>
-        <div className="cf-tabs__panelwrap">
+        {/* The panel stays put while its content changes: focus sent to it mid-change isn't lost with the old content. */}
+        <div className="cf-tabs__panelwrap" id={`${uid}-panel`} role="tabpanel" aria-labelledby={`${uid}-tab-${active}`} tabIndex={0}>
           <AnimatePresence mode="wait" initial={false} custom={dir}>
             <motion.div
               key={active}
-              id={`${uid}-panel`}
-              role="tabpanel"
-              aria-labelledby={`${uid}-tab-${active}`}
-              tabIndex={0}
               className="cf-tabs__panel"
               custom={dir}
               variants={{
