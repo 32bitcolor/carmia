@@ -75,8 +75,8 @@ test("a font for some words, and formulas in a sentence", async ({ page }) => {
     { id: "t", type: "text", variant: "heading-paragraph", content: { heading: `Why ${formula}`, body: `<p>So <span style="font-family: 'Fraunces Variable'">these words</span> and ${formula} hold. <span data-math="\\href{javascript:alert(1)}{x}"></span><span data-math="\\color{yellow}{y}"></span> <span data-math="\\frac{"></span></p>` } },
     { id: "k", type: "knowledge-check", content: { question: `<p>What is ${formula}?</p>`, choices: [{ id: "a", text: `<p>${formula}</p>`, correct: true }, { id: "b", text: "<p>No</p>" }] } },
   ]);
-  const font = await css(page, '#block-t .cf-prose span[style]', "font-family");
-  expect(font).toMatch(/^"?Fraunces Variable"?, /);
+  // (Retried: the text is drawn again once the code for formulas arrives.)
+  await expect(page.locator("#block-t .cf-prose span[style]").first()).toHaveCSS("font-family", /^"?Fraunces Variable"?, /);
   await expect(page.locator("#block-t p math mfrac").first()).toBeVisible();
   await expect(page.locator("#block-t h2 math")).toHaveCount(1);
   await expect(page.locator("#block-k math")).toHaveCount(2);
