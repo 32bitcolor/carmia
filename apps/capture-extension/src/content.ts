@@ -127,7 +127,7 @@ function start() {
     );
     // A thumbnail for the bar's list, without the bar (Chrome allows it with all-sites access, or after the toolbar
     // button). The page still shows the screen as captured: the click hasn't been handled yet.
-    if (session()?.thumbs !== false) void bar.hiddenWhile(() => send({ type: "grab", ref, full: false })).catch(() => {}).finally(() => bar.flash());
+    if (session()?.thumbs !== false) void bar.hiddenWhile(() => send({ type: "grab", ref, full: false })).catch(() => {}).finally(() => (bar.flash(), void bar.previewReady()));
     else bar.flash();
     bar.busy++;
     bar.renderBar();

@@ -534,7 +534,18 @@ export class Bar {
     return cv;
   }
 
-  private async loadThumbs(caps: SessionCapture[]) {
+  /** A preview was just taken: show it, if the list was opened before it was ready. */
+  async previewReady() {
+    await this.loading;
+    if (this.panel === "list" && this.session) await this.loadThumbs(this.session.captures);
+  }
+
+  private loading: Promise<void> = Promise.resolve();
+  private loadThumbs(caps: SessionCapture[]) {
+    return (this.loading = this.fetchThumbs(caps));
+  }
+
+  private async fetchThumbs(caps: SessionCapture[]) {
     const want = caps.map((c) => c.ref).filter((r) => !this.thumbs.has(r));
     if (!want.length) return;
     for (const r of want) this.thumbs.set(r, null);

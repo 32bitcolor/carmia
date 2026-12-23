@@ -547,6 +547,27 @@ test("captures can be looked at closely from the bar, and opened in a new tab", 
   await page.close();
 });
 
+test("a preview that's slow to arrive shows in a list that's already open", async () => {
+  const page = await ctx.newPage();
+  await startSession(page, `http://127.0.0.1:${A}/`);
+  await page.bringToFront();
+  await sw.evaluate(() => {
+    const g = globalThis as unknown as { __grab: typeof chrome.tabs.captureVisibleTab };
+    g.__grab = chrome.tabs.captureVisibleTab.bind(chrome.tabs);
+    chrome.tabs.captureVisibleTab = (async (...a: Parameters<typeof g.__grab>) => (await new Promise((r) => setTimeout(r, 2500)), g.__grab(...a))) as typeof chrome.tabs.captureVisibleTab;
+  });
+  const n = uploads.length;
+  await page.keyboard.press("Alt+Shift+C");
+  await waitUpload(n + 1);
+  await inBar(page, `(r) => r.querySelector('[data-k="list"]').click()`);
+  const has = (sel: string) => inBar<boolean>(page, `(r) => !!r.querySelector(${JSON.stringify(sel)})`);
+  await expect.poll(() => has(".items .thumb.ph")).toBe(true);
+  await expect.poll(() => has(".items canvas.thumb"), { timeout: 10_000 }).toBe(true);
+  await sw.evaluate(() => void (chrome.tabs.captureVisibleTab = (globalThis as unknown as { __grab: typeof chrome.tabs.captureVisibleTab }).__grab));
+  await finish();
+  await page.close();
+});
+
 test("the previews make room when Chrome's storage for them is full", async () => {
   const page = await ctx.newPage();
   await startSession(page, `http://127.0.0.1:${A}/`);
