@@ -1,12 +1,13 @@
 import "@carmia/schema/labels/questions";
 import type { BlockOf } from "@carmia/schema";
 import { AnimatePresence, motion, useMotionTokens } from "@carmia/motion";
-import { ArrowRight, ArrowUpRight, CircleCheck, CircleX, FileText, Play, RotateCcw, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CircleCheck, CircleX, Play, RotateCcw, X } from "lucide-react";
 import { useNoSkip } from "./media-guard.ts";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Frame, LessonIdContext, Rich, useEditing, useRuntime, useT, type BlockProps, Said } from "./core.tsx";
 import { promptHint, QuestionInput } from "./question-ui.tsx";
 import { choiceList, correctAnswer, describeAnswer, feedbackFor, gradeQuestion, initialAnswer, isAnswered, isScored, itemIds, questionText, type Answer } from "./questions.ts";
+import { Transcript } from "./transcript.tsx";
 
 type IV = BlockOf<"interactive-video">;
 type VQ = IV["content"]["questions"][number];
@@ -204,14 +205,7 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
             {hotspots.length > 0 && t("selectMarkers")}
           </p>
         )}
-        {transcript && (
-          <details className="cf-transcript">
-            <summary>
-              <FileText size="1em" aria-hidden /> {t("transcript")}
-            </summary>
-            <Rich html={transcript} className="cf-prose" field={["content", "transcript"]} />
-          </details>
-        )}
+        <Transcript html={transcript} />
       </figure>
     </Frame>
   );

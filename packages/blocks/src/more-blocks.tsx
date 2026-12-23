@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { BlockHeading, buttonLook, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps, Words } from "./core.tsx";
 import { ImageLink, Img } from "./media-blocks.tsx";
 import { useFinish, useNoSkip, useResumePosition } from "./media-guard.ts";
+import { Transcript } from "./transcript.tsx";
 
 /* ---------------------------------------------------------------- gallery */
 
@@ -376,14 +377,7 @@ export function VideoBlock({ block }: BlockProps<BlockOf<"video">>) {
           )}
         </div>
         {(caption || editing) && <Txt format as="figcaption" className="cf-figure__caption" value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />}
-        {transcript && (
-          <details className="cf-transcript">
-            <summary>
-              <FileText size="1em" aria-hidden /> {t("transcript")}
-            </summary>
-            <Rich html={transcript} className="cf-prose" field={["content", "transcript"]} />
-          </details>
-        )}
+        <Transcript html={transcript} />
       </figure>
     </Frame>
   );

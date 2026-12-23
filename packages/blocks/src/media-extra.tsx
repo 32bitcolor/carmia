@@ -5,6 +5,7 @@ import { Check, Copy, Download, FileArchive, FileSpreadsheet, FileText, FileType
 import { useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Frame, LessonIdContext, Rich, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
 import { useFinish, useNoSkip } from "./media-guard.ts";
+import { Transcript } from "./transcript.tsx";
 
 /* ------------------------------------------------------------------ audio */
 
@@ -106,14 +107,7 @@ export function AudioBlock({ block }: BlockProps<BlockOf<"audio">>) {
           <p className="cf-audio__empty">{editing ? "Upload an audio file in the block settings" : t("audioUnavailable")}</p>
         )}
         {(caption || editing) && <Txt format as="figcaption" className="cf-figure__caption" value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />}
-        {transcript && (
-          <details className="cf-transcript">
-            <summary>
-              <FileText size="1em" aria-hidden /> {t("transcript")}
-            </summary>
-            <Rich html={transcript} className="cf-prose" field={["content", "transcript"]} />
-          </details>
-        )}
+        <Transcript html={transcript} />
       </figure>
     </Frame>
   );

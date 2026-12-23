@@ -3,25 +3,8 @@
 import { Loader2, Search, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import type { StockImage, StockMedia } from "@/lib/stock";
 import { useDialog } from "../use-dialog";
-
-interface StockImage {
-  id: string;
-  title: string;
-  thumb: string;
-  width: number | null;
-  height: number | null;
-  creator: string | null;
-  license: string;
-  provider: string;
-}
-export interface StockMedia {
-  src: string;
-  width: number;
-  height: number;
-  alt: string;
-  credit: string;
-}
 
 const SUGGESTIONS = ["teamwork", "office meeting", "laptop", "mountains", "city", "handshake", "classroom", "abstract"];
 
