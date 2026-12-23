@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { z } from "zod";
 import { SchemaForm, type FormOps, type JsonSchema } from "./SchemaForm";
+import { uid } from "@/lib/uid";
 
 const KINDS: { id: QuestionKind; label: string; icon: typeof CircleDot }[] = [
   { id: "single", label: "Single choice", icon: CircleDot },
@@ -20,7 +21,6 @@ const KINDS: { id: QuestionKind; label: string; icon: typeof CircleDot }[] = [
 ];
 const kindOf = (k: QuestionKind) => KINDS.find((x) => x.id === k)!;
 const plain = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
-const uid = () => Math.random().toString(36).slice(2, 10);
 
 /** JSON Schema of one question, without `kind` (picked with the segmented control instead). */
 function useQuestionSchema(): JsonSchema {

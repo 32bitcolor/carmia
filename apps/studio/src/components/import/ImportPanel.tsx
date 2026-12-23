@@ -8,10 +8,10 @@ import { batchSummary, isFinished, jobProgress, type BatchView, type JobView } f
 import { cancelJob, cancelRemaining, dismissBatch, provideFile, refreshImports, retryJob, setMinimized, stageText, useImports } from "@/lib/import-client";
 import { warningSummary } from "@/lib/import-warnings";
 import { resultLine, WarningList } from "./ImportReport";
+import { percent } from "@/lib/format";
 
 let loadedOnce = false;
 
-const pct = (n: number) => `${Math.round(n * 100)}%`;
 
 /**
  * The bulk import status panel: bottom right on wide screens, a bottom sheet on phones. Shows every
@@ -322,7 +322,7 @@ function Ring({ value, status }: { value: number; status: "active" | "done" | "f
     <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden className="shrink-0 -rotate-90">
       <circle cx="12" cy="12" r={r} fill="none" stroke="currentColor" strokeWidth="3" className="text-black/[0.08]" />
       <circle cx="12" cy="12" r={r} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - value)} className={`${status === "failed" ? "text-amber-600" : "text-accent"}`} />
-      <title>{pct(value)}</title>
+      <title>{percent(value)}</title>
     </svg>
   );
 }

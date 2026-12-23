@@ -3,13 +3,14 @@ import { BLOCK_SCHEMAS, type BlockOf, type CanvasDevice, type CanvasElement, typ
 import { AudioLines, Film, Image as ImageIcon, Monitor, MousePointerClick, MoveRight, Smartphone, Sparkles, Square, Tablet, Type, type LucideIcon } from "lucide-react";
 import { z } from "zod";
 import type { JsonSchema } from "../SchemaForm";
+import { uid } from "@/lib/uid";
+export { uid };
 
 export type Content = BlockOf<"canvas">["content"];
 export type Frame = CanvasElement["frame"];
 export type Kind = CanvasElement["kind"];
 export type Handle = "move" | "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 
-export const uid = () => Math.random().toString(36).slice(2, 9);
 export const KIND_ICON: Record<Kind, LucideIcon> = { text: Type, image: ImageIcon, shape: Square, button: MousePointerClick, icon: Sparkles, line: MoveRight, audio: AudioLines, video: Film };
 export const KIND_LABEL: Record<Kind, string> = { text: "Text", image: "Image", shape: "Shape", button: "Button", icon: "Icon", line: "Line", audio: "Audio", video: "Video" };
 export const DEVICE_ICON: Record<CanvasDevice, LucideIcon> = { desktop: Monitor, tablet: Tablet, phone: Smartphone };

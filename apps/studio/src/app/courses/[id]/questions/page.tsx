@@ -5,10 +5,10 @@ import { courseAccess } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { questionResults } from "@/lib/question-results";
+import { percent } from "@/lib/format";
 
 export const metadata = { title: "Question results" };
 
-const pct = (n: number) => `${Math.round(n * 100)}%`;
 const LABEL: Record<string, string> = { web: "Share link", lti: "LMS link (LTI)", scorm12: "SCORM 1.2", scorm2004: "SCORM 2004", xapi: "xAPI", cmi5: "cmi5" };
 
 /** How learners did on each knowledge check and quiz question (Rise's question analytics), most-missed first. */
@@ -84,7 +84,7 @@ export default async function QuestionResultsPage({ params, searchParams }: { pa
                         <p className="text-[13px] text-ink-2">
                           Most-picked wrong answer: <b className="font-semibold text-ink">{q.topWrong.answer}</b>{" "}
                           <span className="text-ink-3">
-                            ({q.topWrong.count}×, {pct(q.topWrong.ofWrong)} of wrong answers)
+                            ({q.topWrong.count}×, {percent(q.topWrong.ofWrong)} of wrong answers)
                           </span>
                         </p>
                       )}
@@ -99,13 +99,13 @@ export default async function QuestionResultsPage({ params, searchParams }: { pa
                     </div>
                     <dl className="grid grid-cols-2 gap-x-3 gap-y-1 self-start text-[12.5px]">
                       <dt className="col-span-2 flex items-center justify-between text-ink-2">
-                        Right first try <span className="text-[15px] font-bold tabular-nums text-ink">{pct(q.firstTry)}</span>
+                        Right first try <span className="text-[15px] font-bold tabular-nums text-ink">{percent(q.firstTry)}</span>
                       </dt>
                       <dd className="col-span-2 mb-1 h-2 overflow-hidden rounded-full bg-black/[0.07]" aria-hidden>
-                        <span className={`block h-full rounded-full ${tone}`} style={{ width: pct(q.firstTry) }} />
+                        <span className={`block h-full rounded-full ${tone}`} style={{ width: percent(q.firstTry) }} />
                       </dd>
                       <dt className="text-ink-3">Right eventually</dt>
-                      <dd className="text-right tabular-nums">{pct(q.eventually)}</dd>
+                      <dd className="text-right tabular-nums">{percent(q.eventually)}</dd>
                       <dt className="text-ink-3">Learners</dt>
                       <dd className="text-right tabular-nums">{q.learners}</dd>
                       <dt className="text-ink-3">Answers</dt>

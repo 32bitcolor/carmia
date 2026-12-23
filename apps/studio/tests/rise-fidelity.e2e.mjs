@@ -11,7 +11,11 @@ import { browserType } from "./browser.mjs";
 
 const zip = process.argv[2];
 const dir = process.argv[3];
-if (!zip) throw new Error("usage: node tests/rise-fidelity.e2e.mjs <rise-export.zip> [screens-dir]");
+// The runners pass every script a folder for its output; this one only makes sense with a real export.
+if (!zip?.endsWith(".zip")) {
+  console.log("skipped: usage: node tests/rise-fidelity.e2e.mjs <rise-export.zip> [screens-dir]");
+  process.exit(0);
+}
 if (dir) mkdirSync(dir, { recursive: true });
 const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) process.exitCode = 1; };

@@ -9,10 +9,10 @@ import { chooseFontAction } from "@/app/brand/actions";
 import { Seg } from "../editor/design-sections";
 import { libraryFaceCss } from "../brand/FontLibrary";
 import { cssStack, FontSelect, libraryFaces, useFontLibrary, type FontChoice, type FontFallbackName } from "./FontSelect";
+import { fontName } from "./FontSelect";
 
 type Use = "heading" | "body" | "ui";
-const display = (f: string) => f.replace(/ Variable$/, "");
-const same = (a?: string, b?: string) => !!a && !!b && display(a).toLowerCase() === display(b).toLowerCase();
+const same = (a?: string, b?: string) => !!a && !!b && fontName(a).toLowerCase() === fontName(b).toLowerCase();
 const WEIGHTS = [300, 400, 500, 600, 700, 800, 900];
 
 /**
@@ -102,7 +102,7 @@ export function FontsSection({ theme, tokens, set, at, locked, onError }: { them
                 type="button"
                 role="radio"
                 aria-checked={on}
-                aria-label={`${p.name}: ${display(p.heading.family)} and ${display(p.body.family)}`}
+                aria-label={`${p.name}: ${fontName(p.heading.family)} and ${fontName(p.body.family)}`}
                 disabled={locked || busy}
                 onClick={() =>
                   void apply({
@@ -120,8 +120,8 @@ export function FontsSection({ theme, tokens, set, at, locked, onError }: { them
                   {p.mood}. Body text reads like this.
                 </span>
                 <span className="mt-1.5 block truncate text-[10.5px] text-ink-3">
-                  {display(p.heading.family)}
-                  {!same(p.heading.family, p.body.family) && ` + ${display(p.body.family)}`}
+                  {fontName(p.heading.family)}
+                  {!same(p.heading.family, p.body.family) && ` + ${fontName(p.body.family)}`}
                 </span>
               </button>
             );
@@ -158,7 +158,7 @@ export function FontsSection({ theme, tokens, set, at, locked, onError }: { them
           </div>
         </div>
         <FontSelect label="Body text" value={body.family} fallback={fallbackOf(body)} disabled={locked || busy} onPick={(c) => (c ? apply({ body: { choice: c } }) : undefined)} />
-        <FontSelect label="Buttons, menus and labels" value={ui} fallback={theme.brand.uiFallback} allowDefault defaultLabel={`Same as body text (${display(body.family)})`} disabled={locked || busy} onPick={(c) => apply({ ui: { choice: c } })} />
+        <FontSelect label="Buttons, menus and labels" value={ui} fallback={theme.brand.uiFallback} allowDefault defaultLabel={`Same as body text (${fontName(body.family)})`} disabled={locked || busy} onPick={(c) => apply({ ui: { choice: c } })} />
         <div className="rounded-lg border border-line p-3" aria-hidden>
           <p className="truncate text-[22px] leading-tight" style={{ fontFamily: cssStack(heading.family, fallbackOf(heading)), fontWeight: headingWeight }}>
             Meetings that matter

@@ -3,6 +3,7 @@
 import { Check, Trash2 } from "lucide-react";
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { FormOps, Path } from "./SchemaForm";
+import { uid } from "@/lib/uid";
 
 interface Region {
   id: string;
@@ -17,7 +18,6 @@ interface Region {
 const MIN = 0.03;
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const round = (v: number) => +v.toFixed(3);
-const uid = () => Math.random().toString(36).slice(2, 9);
 const input = "h-8 w-full rounded-md border border-control bg-white px-2.5 text-[13px] outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/15";
 
 type Drag = { kind: "draw"; x0: number; y0: number } | { kind: "move" | "resize"; i: number; x0: number; y0: number; start: Region };

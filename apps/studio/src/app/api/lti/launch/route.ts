@@ -1,7 +1,7 @@
 import { messageType, startDeepLink, startLearnerLaunch, verifyLaunch } from "@/lib/lti";
 import { PUBLIC_URL } from "@/lib/public-url";
 import { LTI_HEADERS, ltiError, pickerPage } from "@/lib/lti-pages";
-import { loaderHtml } from "@/lib/share-links";
+import { loaderHtml } from "@/lib/live-loader";
 import { errorText } from "@/lib/error-text";
 
 /**
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     }
     if (type !== "LtiResourceLinkRequest") return ltiError(`Carmia can't handle a ${type || "message of unknown type"}.`);
     const l = await startLearnerLaunch(platform, claims);
-    const html = loaderHtml(l.title, l.packageToken, { standard: "lti", activityId: "", live: true, events: `${PUBLIC_URL}/api/lti/events`, lti: l.sessionToken, state: l.state ?? null }, "LTI");
+    const html = loaderHtml({ title: l.title, token: l.packageToken, kind: "LTI", config: { standard: "lti", activityId: "", live: true, events: `${PUBLIC_URL}/api/lti/events`, lti: l.sessionToken, state: l.state ?? null } });
     return new Response(html, { headers: { ...LTI_HEADERS, "content-security-policy": "frame-ancestors *" } });
   } catch (e) {
     return ltiError(errorText(e));

@@ -2,10 +2,10 @@ import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { requireUser } from "@/lib/auth";
 import { analyticsOverview, presentations } from "@/lib/analytics";
+import { percent } from "@/lib/format";
 
 export const metadata = { title: "Analytics" };
 
-const pct = (n: number | null) => (n === null ? "–" : `${Math.round(n * 100)}%`);
 const when = (d: Date | null) => (d ? d.toLocaleDateString(undefined, { dateStyle: "medium" }) : "–");
 
 export default async function AnalyticsPage() {
@@ -28,7 +28,7 @@ export default async function AnalyticsPage() {
         </div>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {stat("Learners", t.learners, `${t.recentLearners} started in the last ${a.days} days`)}
-          {stat("Completion rate", pct(t.completionRate), `${t.finished} finished`)}
+          {stat("Completion rate", percent(t.completionRate), `${t.finished} finished`)}
           {stat("Average score", t.avgScore === null ? "–" : `${t.avgScore}%`, "best quiz score per learner")}
           {stat("Survey responses", t.surveyResponses, `${t.recentSurveyResponses} in the last ${a.days} days`)}
         </div>
@@ -94,7 +94,7 @@ export default async function AnalyticsPage() {
                       <td className="px-4 py-2 text-right tabular-nums">{d.views}</td>
                       <td className="px-4 py-2 text-right tabular-nums">{d.learners}</td>
                       <td className="px-4 py-2 text-right tabular-nums">
-                        {pct(d.completionRate)}
+                        {percent(d.completionRate)}
                         <span className="block text-[11.5px] text-ink-3">{d.expectedAudience ? `${d.finished} of ${d.expectedAudience}` : `${d.finished} of ${d.learners}`}</span>
                       </td>
                       <td className="px-4 py-2 text-right tabular-nums">{d.avgScore === null ? "–" : `${d.avgScore}%`}</td>

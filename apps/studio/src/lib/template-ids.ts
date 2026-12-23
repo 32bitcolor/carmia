@@ -1,6 +1,6 @@
 import type { BlockInput } from "@carmia/schema";
+import { uid } from "./uid";
 
-const newId = () => Math.random().toString(36).slice(2, 10);
 
 /** Fresh ids for every block and nested item, with references (scene `next`, `start`, `categoryId`; canvas trigger `element`, `target`, `variableId`, the `focusOrder` list) remapped to match. */
 export function instantiate(blocks: unknown[]): BlockInput[] {
@@ -9,7 +9,7 @@ export function instantiate(blocks: unknown[]): BlockInput[] {
     if (Array.isArray(v)) v.forEach(collect);
     else if (v && typeof v === "object")
       for (const [k, x] of Object.entries(v)) {
-        if (k === "id" && typeof x === "string" && !map.has(x)) map.set(x, newId());
+        if (k === "id" && typeof x === "string" && !map.has(x)) map.set(x, uid());
         collect(x);
       }
   };

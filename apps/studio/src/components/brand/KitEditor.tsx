@@ -9,6 +9,7 @@ import { AlertTriangle, Check, Download, Image as ImageIcon, ImageUp, Loader2, L
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { chooseFontAction, confirmSiteFontAction, deleteKitAction, saveKitAction, setDefaultKitAction } from "@/app/brand/actions";
+import { fontName } from "../theme/FontSelect";
 
 type Role = "primary" | "secondary" | "accent" | "neutral";
 const ROLES: { id: Role; label: string; hint: string }[] = [
@@ -26,7 +27,6 @@ const LOCKS: { id: KitLock; label: string }[] = [
   { id: "logo", label: "Logo" },
 ];
 const SOURCE_LABEL: Record<BrandFont["source"], string> = { bundled: "Built in", google: "Google Fonts", upload: "Uploaded", site: "From website", system: "System font" };
-const display = (f: string) => f.replace(/ Variable$/, "");
 
 type KitSection = "colors" | "fonts" | "logo" | "style" | "voice" | "settings";
 const SECTIONS: { id: KitSection; label: string; icon: React.ReactNode }[] = [
@@ -589,7 +589,7 @@ function FontCard({ role, font, check, disabled, onChange }: { role: "heading" |
             {role === "heading" ? "Headings" : "Body text"} {check && <CheckBadge />}
           </p>
           <p className="truncate text-[15px] font-semibold" style={{ fontFamily: `"${font.family}"` }}>
-            {display(font.family)}
+            {fontName(font.family)}
           </p>
           <p className="text-[12px] text-ink-3">
             {SOURCE_LABEL[font.source]}
@@ -610,7 +610,7 @@ function FontCard({ role, font, check, disabled, onChange }: { role: "heading" |
       {font.intended && (
         <div className="mt-3 rounded-lg bg-canvas p-2.5 text-[12.5px] text-ink-2">
           <p>
-            Your brand uses <strong>{font.intended}</strong>. It isn’t open source, so {display(font.family)} stands in for it.
+            Your brand uses <strong>{font.intended}</strong>. It isn’t open source, so {fontName(font.family)} stands in for it.
           </p>
           {font.siteFiles.length > 0 && !disabled && (
             <div className="mt-2 space-y-2">

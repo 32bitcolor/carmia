@@ -10,6 +10,8 @@ import { createContext, useContext, useId, useMemo, useState, type ReactNode } f
 import { z } from "zod";
 import { RichField } from "../RichField";
 import { SchemaForm, type FormOps, type JsonSchema, type Path } from "../SchemaForm";
+import { uid as newId } from "@/lib/uid";
+export { newId };
 
 /* ------------------------------------------------------------------ context */
 
@@ -266,7 +268,6 @@ export function schemaAt(type: Block["type"], rel: Path): JsonSchema | undefined
 
 /** Plain text of rich text, for item rows. */
 export const plain = (html?: string) => (html ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
-export const newId = () => Math.random().toString(36).slice(2, 10);
 /** A copy with new ids all the way down (nested items too), for Duplicate. */
 export function freshIds<T>(v: T): T {
   const walk = (x: unknown, key?: string): unknown => (key === "id" && typeof x === "string" ? newId() : Array.isArray(x) ? x.map((y) => walk(y)) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, walk(y, k)])) : x);

@@ -5,7 +5,8 @@ import { requireCourse } from "./access";
 import { hashPassword, type SessionUser } from "./auth";
 import { audit } from "./audit";
 import { prisma } from "./db";
-import { liveCourseUrl, liveEventsUrl, liveStats, packageEditions, type LiveStats } from "./live-packages";
+import { liveEventsUrl, loaderHtml } from "./live-loader";
+import { liveStats, packageEditions, type LiveStats } from "./live-packages";
 import type { LanguageSelection } from "./multilang";
 import { readLiveCourse } from "./live-docs";
 import { decrypt, encrypt } from "./reviews";
@@ -268,75 +269,5 @@ export async function signGuestbook(token: string, rawName: string, rawEmail: st
 
 /** The share page's HTML: the same loader as a live package, set up for the web (no LMS). */
 export function shareHtml(title: string, token: string, session?: string) {
-  return loaderHtml(title, token, { standard: "web", activityId: "", live: true, events: liveEventsUrl(token), ...(session && { session }) }, "share link");
-}
-
-/** The live loader page: fetches the published course for this token, then the player, with `cfg` as its LMS config. */
-export function loaderHtml(title: string, token: string, cfg: object, kind: string) {
-  const esc = (s: string) => s.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
-  const config = JSON.stringify(cfg).replace(/</g, "\\u003c");
-  const src = JSON.stringify(liveCourseUrl(token));
-  return `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="robots" content="noindex" />
-    <meta name="generator" content="Carmia (${esc(kind)})" />
-    <title>${esc(title)}</title>
-    <script id="cf-lms" type="application/json">${config}</script>
-    <style>
-      :root { color-scheme: light dark; }
-      .cf-live-msg { font: 1rem/1.5 system-ui, sans-serif; max-width: 34rem; margin: 18vh auto 0; padding: 0 1.5rem; }
-      .cf-live-msg h1 { font-size: 1.375rem; margin: 0 0 0.5rem; }
-      .cf-live-msg button { font: inherit; margin-top: 1rem; padding: 0.5rem 1.1rem; border-radius: 0.5rem; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; }
-    </style>
-  </head>
-  <body>
-    <div id="root"><p class="cf-live-msg" role="status">Loading the course…</p></div>
-    <script>
-      (function () {
-        var root = document.getElementById("root");
-        function fail(message) {
-          var box = document.createElement("div");
-          box.className = "cf-live-msg";
-          box.setAttribute("role", "alert");
-          var h = document.createElement("h1");
-          h.textContent = "This course couldn't load";
-          var p = document.createElement("p");
-          p.textContent = message;
-          var b = document.createElement("button");
-          b.type = "button";
-          b.textContent = "Try again";
-          b.onclick = function () { location.reload(); };
-          box.appendChild(h); box.appendChild(p); box.appendChild(b);
-          root.innerHTML = "";
-          root.appendChild(box);
-        }
-        var offline = "Check your internet connection, then try again.";
-        fetch(${src}, { cache: "no-store", credentials: "same-origin" })
-          .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw { shown: j && j.error }; return j; }); })
-          .then(function (j) {
-            var data = document.createElement("script");
-            data.id = "cf-course";
-            data.type = "application/json";
-            data.textContent = JSON.stringify({ course: j.course, themes: j.themes, live: j.live }).replace(/</g, "\\\\u003c");
-            document.head.appendChild(data);
-            var css = document.createElement("link");
-            css.rel = "stylesheet";
-            css.href = j.player.css;
-            css.onload = css.onerror = function () {
-              var js = document.createElement("script");
-              js.src = j.player.js;
-              js.onerror = function () { fail(offline); };
-              document.body.appendChild(js);
-            };
-            document.head.appendChild(css);
-          })
-          .catch(function (e) { fail((e && e.shown) || offline); });
-      })();
-    </script>
-  </body>
-</html>
-`;
+  return loaderHtml({ title, token, kind: "share link", config: { standard: "web", activityId: "", live: true, events: liveEventsUrl(token), ...(session && { session }) } });
 }

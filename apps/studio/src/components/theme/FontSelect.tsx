@@ -20,7 +20,8 @@ export interface FontChoice {
 
 const GENERIC: Record<FontFallbackName, string> = { sans: "sans-serif", serif: "serif", mono: "monospace" };
 export const cssStack = (family: string, fallback: FontFallbackName = "sans") => `"${family}", ${GENERIC[fallback]}`;
-const display = (f: string) => f.replace(/ Variable$/, "");
+/** A font family as people know it: "Inter Variable" → "Inter". */
+export const fontName = (f: string) => f.replace(/ Variable$/, "");
 const bundledFallback = (f: string): FontFallbackName => (/fraunces/i.test(f) ? "serif" : "sans");
 
 /** The organization's font library, fetched once per page. */
@@ -95,7 +96,7 @@ export function FontSelect({ label, value, fallback, onPick, disabled, allowDefa
   };
 
   const opt = "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left hover:bg-canvas focus-visible:bg-canvas focus-visible:outline-none disabled:opacity-50";
-  const current = (f: string) => !!value && display(value).toLowerCase() === display(f).toLowerCase();
+  const current = (f: string) => !!value && fontName(value).toLowerCase() === fontName(f).toLowerCase();
 
   return (
     <div ref={root} className="relative">
@@ -112,7 +113,7 @@ export function FontSelect({ label, value, fallback, onPick, disabled, allowDefa
         className="flex h-10 w-full items-center gap-2 rounded-lg border border-line bg-white px-3 text-left transition hover:border-ink-3/40 disabled:opacity-60"
       >
         <span id={`${id}-v`} className="min-w-0 flex-1 truncate text-[15px]" style={{ fontFamily: value ? cssStack(value, fallback) : undefined }}>
-          {value ? display(value) : defaultLabel ?? "Theme default"}
+          {value ? fontName(value) : defaultLabel ?? "Theme default"}
         </span>
         {busy ? <Loader2 size={15} className="animate-spin text-ink-3" /> : <ChevronDown size={15} className="text-ink-3" aria-hidden />}
       </button>
@@ -144,7 +145,7 @@ export function FontSelect({ label, value, fallback, onPick, disabled, allowDefa
             {bundled.map((f) => (
               <button key={f} type="button" disabled={!!busy} className={opt} onClick={() => pick({ family: f, fallback: bundledFallback(f), source: "bundled" }, f)}>
                 <span className="min-w-0 flex-1 truncate text-[16px]" style={{ fontFamily: cssStack(f, bundledFallback(f)) }}>
-                  {display(f)}
+                  {fontName(f)}
                 </span>
                 {current(f) && <Check size={14} className="text-accent" aria-hidden />}
               </button>

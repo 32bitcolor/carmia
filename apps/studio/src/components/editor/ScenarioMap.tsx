@@ -11,9 +11,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { SchemaForm, type FormOps, type JsonSchema, type ScenarioRefs } from "./SchemaForm";
 import { useDialog } from "../use-dialog";
+import { uid } from "@/lib/uid";
 
 type Content = BlockOf<"scenario">["content"];
-const uid = () => Math.random().toString(36).slice(2, 9);
 const plain = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 const COL = 330;
 const ROW = 230;

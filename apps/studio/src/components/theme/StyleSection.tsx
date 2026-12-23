@@ -5,8 +5,8 @@ import type { ThemeSettings } from "@carmia/schema";
 import { Check, ExternalLink, Loader2, Lock, RefreshCw, Star } from "lucide-react";
 import { useMemo } from "react";
 import type { KitOption } from "../editor/ThemePicker";
+import { fontName } from "./FontSelect";
 
-const display = (f: string) => f.replace(/ Variable$/, "");
 const stack = (t: ThemeTokens, which: "heading" | "body") => `"${t.fonts[which].family}", ${t.fonts[which].fallback}`;
 
 /** A miniature course cover in a theme's own colors and fonts. */
@@ -126,8 +126,8 @@ export function StyleSection({ theme, kits, busy, locked, onKit, onPreset, canMa
                   ))}
                 </span>
                 <span className="block truncate px-2.5 pt-1.5 text-[11px] text-ink-3">
-                  {display(k.heading?.family ?? "")}
-                  {k.body && k.body.family !== k.heading?.family && ` + ${display(k.body.family)}`}
+                  {fontName(k.heading?.family ?? "")}
+                  {k.body && k.body.family !== k.heading?.family && ` + ${fontName(k.body.family)}`}
                 </span>
               </Card>
             ))}

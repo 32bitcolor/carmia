@@ -167,7 +167,7 @@ try {
 
   /* ------------------------------------------------------------------ a course and two translations */
   let L = null;
-  if (["publish-languages", "translations-together", "player-language-picker", "player-arabic", "review-suggestion", "apply-suggestion"].some(want)) {
+  if (["publish-languages", "player-language-picker", "player-arabic", "review-suggestion", "apply-suggestion"].some(want)) {
     const T = unique("Giving great feedback");
     const c = await make(T, { lessons: [
       { title: "Why it matters", blocks: [text("Feedback is a gift", "<p>Good feedback is specific, timely and kind.</p>")] },
@@ -196,34 +196,20 @@ try {
     L = { course: c, tr };
   }
 
-  if (L && (want("publish-languages") || want("translations-together"))) {
+  if (L && want("publish-languages")) {
     await page.goto(`${base}/courses/${L.course.id}`);
     await page.locator(".ed-blocks > .ed-block").first().waitFor();
-    if (want("publish-languages")) {
-      await page.getByRole("button", { name: "Export" }).click();
-      await page.getByRole("menuitem", { name: /Share link/ }).click();
-      const dlg = page.getByRole("dialog", { name: "Share link" });
-      const g = dlg.getByRole("group", { name: "Languages" });
-      await g.waitFor();
-      await settled(page);
-      await g.getByRole("checkbox", { name: /French/ }).check();
-      await g.getByRole("checkbox", { name: /Arabic/ }).check();
-      await g.scrollIntoViewIfNeeded();
-      await shotOf(page, "publish-languages", g, 20);
-      await dlg.getByRole("button", { name: "Close" }).click();
-    }
-    if (want("translations-together")) {
-      await page.getByRole("button", { name: "Export" }).click();
-      await page.getByRole("menuitem", { name: /Language and translations/ }).click();
-      const dlg = page.getByRole("dialog", { name: "Language and translations" });
-      await dlg.waitFor();
-      await settled(page);
-      const s = dlg.locator('section[aria-labelledby="tr-together"]');
-      await s.waitFor();
-      await s.scrollIntoViewIfNeeded();
-      await shotOf(page, "translations-together", s, 16);
-      await page.keyboard.press("Escape");
-    }
+    await page.getByRole("button", { name: "Export" }).click();
+    await page.getByRole("menuitem", { name: /Share link/ }).click();
+    const dlg = page.getByRole("dialog", { name: "Share link" });
+    const g = dlg.getByRole("group", { name: "Languages" });
+    await g.waitFor();
+    await settled(page);
+    await g.getByRole("checkbox", { name: /French/ }).check();
+    await g.getByRole("checkbox", { name: /Arabic/ }).check();
+    await g.scrollIntoViewIfNeeded();
+    await shotOf(page, "publish-languages", g, 20);
+    await dlg.getByRole("button", { name: "Close" }).click();
   }
 
   if (L && (want("player-language-picker") || want("player-arabic"))) {

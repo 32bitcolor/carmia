@@ -18,6 +18,7 @@ import { languageEditions, publishableLanguages, type LanguageEdition, type Lang
 import { decrypt, encrypt } from "./reviews";
 import { PUBLIC_URL } from "./public-url";
 import { sha256 } from "./hash";
+import { liveEventsUrl, loaderHtml } from "./live-loader";
 
 /*
  * Live packages (Rise calls them connected packages): the LMS gets a tiny
@@ -27,8 +28,6 @@ import { sha256 } from "./hash";
  * Updating the course is "Publish update"; nothing is re-uploaded to the LMS.
  */
 
-export const liveCourseUrl = (token: string) => `${PUBLIC_URL}/api/live/${token}/course`;
-export const liveEventsUrl = (token: string) => `${PUBLIC_URL}/api/live/${token}/events`;
 const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "course";
 
 function assertEditor(user: SessionUser) {
@@ -292,81 +291,16 @@ export async function liveStats(packageIds: string[]): Promise<Map<string, LiveS
   return out;
 }
 
-const esc = (s: string) => s.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
-
-/** The package's whole front end: fetch the course, then the player; a plain message if the server can't be reached. */
-function shimHtml(course: Course, standard: LmsStandard, token: string) {
-  const config = JSON.stringify({ standard, activityId: activityIri(course), live: true, events: liveEventsUrl(token) }).replace(/</g, "\\u003c");
-  const src = JSON.stringify(liveCourseUrl(token));
-  const host = JSON.stringify(new URL(PUBLIC_URL).host);
-  return `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="generator" content="Carmia (live package)" />
-    <title>${esc(course.title)}</title>
-    <script id="cf-lms" type="application/json">${config}</script>
-    <style>
-      :root { color-scheme: light dark; }
-      .cf-live-msg { font: 1rem/1.5 system-ui, sans-serif; max-width: 34rem; margin: 18vh auto 0; padding: 0 1.5rem; }
-      .cf-live-msg h1 { font-size: 1.375rem; margin: 0 0 0.5rem; }
-      .cf-live-msg button { font: inherit; margin-top: 1rem; padding: 0.5rem 1.1rem; border-radius: 0.5rem; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; }
-    </style>
-  </head>
-  <body>
-    <div id="root"><p class="cf-live-msg" role="status">Loading the course…</p></div>
-    <script>
-      (function () {
-        var src = ${src};
-        var root = document.getElementById("root");
-        function fail(message) {
-          var box = document.createElement("div");
-          box.className = "cf-live-msg";
-          box.setAttribute("role", "alert");
-          var h = document.createElement("h1");
-          h.textContent = "This course couldn't load";
-          var p = document.createElement("p");
-          p.textContent = message;
-          var b = document.createElement("button");
-          b.type = "button";
-          b.textContent = "Try again";
-          b.onclick = function () { location.reload(); };
-          box.appendChild(h); box.appendChild(p); box.appendChild(b);
-          root.innerHTML = "";
-          root.appendChild(box);
-        }
-        var offline = "Check your internet connection, then try again. The course is loaded from " + ${host} + ".";
-        fetch(src, { cache: "no-store", credentials: "omit" })
-          .then(function (r) {
-            return r.json().then(function (j) {
-              if (!r.ok) throw { shown: j && j.error };
-              return j;
-            });
-          })
-          .then(function (j) {
-            var data = document.createElement("script");
-            data.id = "cf-course";
-            data.type = "application/json";
-            data.textContent = JSON.stringify({ course: j.course, themes: j.themes, live: j.live }).replace(/</g, "\\\\u003c");
-            document.head.appendChild(data);
-            var css = document.createElement("link");
-            css.rel = "stylesheet";
-            css.href = j.player.css;
-            css.onload = css.onerror = function () {
-              var js = document.createElement("script");
-              js.src = j.player.js;
-              js.onerror = function () { fail(offline); };
-              document.body.appendChild(js);
-            };
-            document.head.appendChild(css);
-          })
-          .catch(function (e) { fail((e && e.shown) || offline); });
-      })();
-    </script>
-  </body>
-</html>
-`;
+/** The package's whole front end: the loader, set up for the LMS. */
+export function shimHtml(course: Course, standard: LmsStandard, token: string) {
+  return loaderHtml({
+    title: course.title,
+    token,
+    kind: "live package",
+    elsewhere: true,
+    offline: `Check your internet connection, then try again. The course is loaded from ${new URL(PUBLIC_URL).host}.`,
+    config: { standard, activityId: activityIri(course), live: true, events: liveEventsUrl(token) },
+  });
 }
 
 /** The package to upload to the LMS: the shim and the standard's manifest. */

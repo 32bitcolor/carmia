@@ -15,3 +15,6 @@ export function timeAgo(when: Date | string | null | undefined, now = Date.now()
 }
 
 export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** 0.756 → "76%"; nothing measured yet → "–". */
+export const percent = (n: number | null) => (n === null ? "–" : `${Math.round(n * 100)}%`);

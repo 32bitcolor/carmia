@@ -8,6 +8,7 @@ import { createShareLinkAction, deleteShareLinkAction, publishShareLinkAction, s
 import type { Guestbook, ShareLinkRow } from "@/lib/share-links";
 import { PackageLanguages, PublishLanguages, useTranslations } from "./PublishLanguages";
 import { useDialog } from "../use-dialog";
+import { percent } from "@/lib/format";
 
 const BOOKS: { id: Guestbook; label: string; hint: string }[] = [
   { id: "off", label: "No guestbook", hint: "Anyone with the link starts straight away. Results are anonymous." },
@@ -22,7 +23,6 @@ const day = (d: Date | string | null) => {
 };
 /** The end of a chosen day in the author's own time zone, as an instant the server can store. */
 const endOfDay = (d: string) => new Date(`${d}T23:59:59`).toISOString();
-const pct = (n: number | null) => (n === null ? "–" : `${Math.round(n * 100)}%`);
 
 /** Rise's Quick Share: a public link to the published course, with an optional guestbook, and its results. */
 export function ShareLinkDialog({ courseId, courseLocale = "en", readOnly, onClose }: { courseId: string; courseLocale?: string; readOnly: boolean; onClose: () => void }) {
@@ -190,7 +190,7 @@ export function ShareLinkDialog({ courseId, courseLocale = "en", readOnly, onClo
                         {l.hasPassword && " · password"}
                         <br />
                         {l.views} view{l.views === 1 ? "" : "s"} · {learners} learner{learners === 1 ? "" : "s"} · {finished} finished
-                        {l.expectedAudience ? ` of ${l.expectedAudience} expected (${pct(Math.min(1, finished / l.expectedAudience))})` : ""}
+                        {l.expectedAudience ? ` of ${l.expectedAudience} expected (${percent(Math.min(1, finished / l.expectedAudience))})` : ""}
                         {l.stats?.avgScore != null && ` · average score ${l.stats.avgScore}%`}
                       </p>
                       {!readOnly && l.status !== "off" && (

@@ -17,15 +17,15 @@ export interface ItemSchema {
 
 import { starterQuestion } from "@carmia/schema";
 import { escapeHtml } from "./escape";
+import { uid } from "./uid";
 
-const newId = () => Math.random().toString(36).slice(2, 10);
 const PLACEHOLDER_IMAGE = { src: "/golden/valley.jpg", alt: "", focal: { x: 0.5, y: 0.5 } };
 const isMedia = (s: ItemSchema) => s.type === "object" && !!s.properties?.src && !!s.properties?.focal;
 const isRich = (s: ItemSchema) => (s as { "x-cf-rich"?: boolean })["x-cf-rich"] === true || (s.description?.startsWith("Restricted HTML") ?? false);
 
 /** A minimal valid value for a schema node (used when there's no item to copy). */
 function fromSchema(s: ItemSchema, key?: string): unknown {
-  if (key === "id") return newId();
+  if (key === "id") return uid();
   if (s.default !== undefined) return structuredClone(s.default);
   if (isMedia(s)) return { ...PLACEHOLDER_IMAGE };
   if (s.enum) return s.enum[0];
@@ -62,7 +62,7 @@ export function freshItem(template: unknown, schema: ItemSchema): unknown {
   if (template === undefined && p?.kind && p.question && p.choices) return { ...(fromSchema(schema) as object), ...starterQuestion("single") };
   if (template === undefined) return fromSchema(schema);
   const walk = (v: unknown, key?: string): unknown => {
-    if (key === "id") return newId();
+    if (key === "id") return uid();
     if (Array.isArray(v)) return v.map((x) => walk(x));
     if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, k)]));
     if (typeof v === "string" && (key === "title" || key === "label" || key === "text")) return key === "text" ? "<p>New item</p>" : "New item";

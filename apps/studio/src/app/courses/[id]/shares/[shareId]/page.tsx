@@ -4,6 +4,7 @@ import { AppShell } from "@/components/AppShell";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { shareResults } from "@/lib/share-links";
+import { percent } from "@/lib/format";
 
 export const metadata = { title: "Share link results" };
 
@@ -13,7 +14,6 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   failed: { label: "Failed", cls: "bg-red-100 text-red-800" },
   incomplete: { label: "In progress", cls: "bg-canvas text-ink-2" },
 };
-const pct = (n: number | null) => (n === null ? "–" : `${Math.round(n * 100)}%`);
 const when = (d: Date | null) => (d ? d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "–");
 
 /** Rise's share-link analytics: views, completion against the expected audience, scores, and each learner. */
@@ -58,7 +58,7 @@ export default async function ShareResultsPage({ params }: { params: Promise<{ i
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {stat("Views", r.views, "times the course was opened")}
           {stat("Learners", r.learners, r.lti ? "named by the LMS" : r.guestbook === "off" ? "one per browser" : "from the guestbook")}
-          {stat("Completion rate", pct(r.completionRate), r.expectedAudience ? `${r.finished} of ${r.expectedAudience} expected` : `${r.finished} of ${r.learners} who started`)}
+          {stat("Completion rate", percent(r.completionRate), r.expectedAudience ? `${r.finished} of ${r.expectedAudience} expected` : `${r.finished} of ${r.learners} who started`)}
           {stat("Average score", r.avgScore === null ? "–" : `${r.avgScore}%`, r.passed + r.failed ? `${r.passed} passed · ${r.failed} failed` : undefined)}
         </div>
         <section className="card overflow-hidden" aria-labelledby="learners">
@@ -105,7 +105,7 @@ export default async function ShareResultsPage({ params }: { params: Promise<{ i
                       <td className="px-4 py-2">
                         <span className={`rounded px-1.5 py-0.5 text-[11.5px] font-semibold ${STATUS[x.status]?.cls ?? ""}`}>{STATUS[x.status]?.label ?? x.status}</span>
                       </td>
-                      <td className="px-4 py-2 text-right tabular-nums">{pct(x.progress)}</td>
+                      <td className="px-4 py-2 text-right tabular-nums">{percent(x.progress)}</td>
                       <td className="px-4 py-2 text-right tabular-nums">{x.score === null ? "–" : `${x.score}%`}</td>
                       <td className="px-4 py-2 whitespace-nowrap text-ink-2">{when(x.startedAt)}</td>
                       <td className="px-4 py-2 whitespace-nowrap text-ink-2">{when(x.lastActiveAt)}</td>

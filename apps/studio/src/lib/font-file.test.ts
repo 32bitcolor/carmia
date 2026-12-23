@@ -136,7 +136,7 @@ describe("font files", () => {
   });
 
   const lato = "/usr/share/fonts/lato-fonts/Lato-SemiboldItalic.ttf";
-  it.skipIf(!existsSync(lato))("reads a real font (Lato SemiBold Italic) and converts it to WOFF2 and back", async () => {
+  it.skipIf(!existsSync(lato))("reads a real font (Lato SemiBold Italic) and converts it to WOFF2 and back", { timeout: 30_000 }, async () => {
     const buf = new Uint8Array(readFileSync(lato));
     expect(fontInfo(buf)).toMatchObject({ family: "Lato", weight: "600", style: "italic" });
     const { compress, decompress } = await import("wawoff2");

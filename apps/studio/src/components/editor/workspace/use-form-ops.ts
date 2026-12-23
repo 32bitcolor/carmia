@@ -14,6 +14,7 @@ import { RichField } from "../RichField";
 import type { RichRefs } from "../rich-refs";
 import type { FormOps } from "../SchemaForm";
 import type { Guard } from "./use-edit-guards";
+import { uid } from "@/lib/uid";
 
 export function useFormOps({ doc, selected, lesson, safe, step }: { doc: Y.Doc; selected: Block | null; lesson: Lesson | undefined; safe: Guard; step: Guard }) {
   const bridge: EditBridge = useMemo(
@@ -79,13 +80,13 @@ export function useRichRefsValue({ doc, glossary, outlineLessons, readOnly, safe
             glossary: glossary.map((g) => ({ id: g.id, term: g.term })),
             lessons: outlineLessons.map((l) => ({ id: l.id, title: l.title })),
             addTerm: (term, definition) => {
-              const id = Math.random().toString(36).slice(2, 10);
+              const id = uid();
               let ok = false;
               step(safe(() => (editCourseArray(doc, ["glossary"], { insert: { id, term, definition } }), (ok = true))))();
               return ok ? id : undefined;
             },
             addFootnote: (text) => {
-              const id = Math.random().toString(36).slice(2, 10);
+              const id = uid();
               let ok = false;
               step(safe(() => (editCourseArray(doc, ["footnotes"], { insert: { id, text } }), (ok = true))))();
               return ok ? id : undefined;
