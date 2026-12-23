@@ -165,15 +165,15 @@ function Question({ block, q, index, value, invalid, onChange }: { block: BlockO
                   <span className="cf-likert__dot" aria-hidden>
                     {q.kind === "sentiment" && Face ? <Face size="1.3em" strokeWidth={1.8} /> : v}
                   </span>
-                  <span className={shown ? "cf-likert__face-label" : "cf-sr"}>{name}</span>
+                  <span className={shown ? "cf-likert__face-label" : "cf-sr"}><Said text={name} /></span>
                 </label>
               );
             })}
           </div>
           {q.kind === "scale" && (q.lowLabel || q.highLabel) && (
             <div className="cf-likert__ends" aria-hidden>
-              <span>{q.lowLabel}</span>
-              <span>{q.highLabel}</span>
+              <span><Said text={q.lowLabel} /></span>
+              <span><Said text={q.highLabel} /></span>
             </div>
           )}
         </>

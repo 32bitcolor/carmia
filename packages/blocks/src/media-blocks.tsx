@@ -2,7 +2,7 @@ import type { BlockOf, Media } from "@carmia/schema";
 import { RevealItem, motion, useCountUp, useMotionTokens } from "@carmia/motion";
 import { useScroll, useTransform } from "motion/react";
 import { lazy, Suspense, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
+import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps, Said } from "./core.tsx";
 
 // Icons load with the first block that shows one, so they stay out of the initial bundle.
 const LazyIcon = lazy(() => import("./icons.tsx").then((m) => ({ default: m.Icon })));
@@ -180,11 +180,15 @@ function Stat({ item, card, index }: { item: BlockOf<"stats">["content"]["items"
         </span>
       )}
       <p className="cf-stat__value">
-        <span className="cf-sr">{`${item.prefix}${item.value.toLocaleString(undefined, { minimumFractionDigits: item.decimals, maximumFractionDigits: item.decimals })}${item.suffix}`}</span>
+        <span className="cf-sr">
+          <Said text={item.prefix} />
+          {item.value.toLocaleString(undefined, { minimumFractionDigits: item.decimals, maximumFractionDigits: item.decimals })}
+          <Said text={item.suffix} />
+        </span>
         <span aria-hidden>
-          {item.prefix}
+          <Said text={item.prefix} />
           <span ref={ref as React.RefObject<HTMLSpanElement>}>{text}</span>
-          {item.suffix}
+          <Said text={item.suffix} />
         </span>
       </p>
       <Txt as="p" className="cf-stat__label" value={item.label} field={["content", "items", index, "label"]} />

@@ -145,7 +145,7 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
                       <X size="1.1em" />
                     </button>
                     <p className="cf-ivideo__eyebrow">{t("at", { time: clock(time) })}</p>
-                    <h3 className="cf-ivideo__title">{spot.label}</h3>
+                    <h3 className="cf-ivideo__title"><Said text={spot.label} /></h3>
                     {spot.body && <Rich html={spot.body} className="cf-prose" />}
                     <button type="button" className="cf-btn" onClick={() => (setSpot(null), resume())}>
                       <Play size="1em" aria-hidden /> {t("resumeVideo")}

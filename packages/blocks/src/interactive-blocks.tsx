@@ -159,7 +159,7 @@ export function TabsBlock({ block }: BlockProps<BlockOf<"tabs">>) {
               {i === active && (
                 <motion.span layoutId={`${uid}-ind`} className="cf-tabs__indicator" transition={reduced ? { duration: 0 } : spring} />
               )}
-              <span className="cf-tabs__label">{t.title}</span>
+              <span className="cf-tabs__label"><Said text={t.title} /></span>
             </button>
           ))}
         </div>

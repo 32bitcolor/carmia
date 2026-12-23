@@ -2,7 +2,7 @@ import type { Block, BlockOf, BlockType } from "@carmia/schema";
 import { motion, useMotionTokens } from "@carmia/motion";
 import { ArrowDown, Lock } from "lucide-react";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
-import { FootnoteContext, LessonIdContext, MustPassContext, numberFootnotes, Rich, useEditing, usePrint, useRuntime, useT, type BlockProps, type FootnoteNumbers } from "./core.tsx";
+import { FootnoteContext, LessonIdContext, MustPassContext, numberFootnotes, Rich, useEditing, usePrint, useRuntime, useT, type BlockProps, type FootnoteNumbers, Said } from "./core.tsx";
 import { AccordionBlock, ProcessBlock, TabsBlock } from "./interactive-blocks.tsx";
 import { ImageBlock, StatsBlock } from "./media-blocks.tsx";
 import { DividerBlock, ListBlock, NoteBlock, QuoteBlock, StatementBlock, TextBlock } from "./text-blocks.tsx";
@@ -136,7 +136,7 @@ export function ContinueButton({ gate, locked = false, correct = false, onContin
         data-full={gate.content.fullWidth || undefined}
         onClick={onContinue} disabled={locked} tabIndex={onContinue ? undefined : -1} aria-describedby={locked ? `hint-${gate.id}` : undefined}>
         {locked ? <Lock size="1em" aria-hidden /> : null}
-        {gate.content.label}
+        <Said text={gate.content.label} />
         {!locked && <ArrowDown size="1em" aria-hidden className="cf-btn__arrow" />}
       </button>
       {locked && (

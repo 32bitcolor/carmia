@@ -4,7 +4,7 @@ import { motion, useMotionTokens } from "@carmia/motion";
 import { ArrowDown, ArrowUp, ArrowUpDown, Table2 } from "lucide-react";
 import { useInView } from "motion/react";
 import { useMemo, useRef, useState } from "react";
-import { Frame, Rich, Txt, useEditing, useT, type BlockProps } from "./core.tsx";
+import { Frame, Rich, Txt, useEditing, useT, type BlockProps, Said } from "./core.tsx";
 
 /* ------------------------------------------------------------------ table */
 
@@ -324,7 +324,7 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
             {series.map((s, j) => (
               <li key={s.id}>
                 <span className="cf-chart__swatch" style={{ background: seriesColor(j) }} />
-                {s.name}
+                <Said text={s.name} />
               </li>
             ))}
           </ul>
@@ -343,7 +343,7 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
                   </th>
                   {series.map((s) => (
                     <th key={s.id} scope="col" data-numeric>
-                      {s.name}
+                      <Said text={s.name} />
                     </th>
                   ))}
                 </tr>
@@ -351,7 +351,7 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
               <tbody>
                 {labels.map((l, i) => (
                   <tr key={l + i}>
-                    <th scope="row">{l}</th>
+                    <th scope="row"><Said text={l} /></th>
                     {series.map((s) => (
                       <td key={s.id} data-numeric>
                         {fmt(s.values[i] ?? 0, unit)}

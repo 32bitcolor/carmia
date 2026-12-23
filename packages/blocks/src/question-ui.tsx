@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, Check, GripVertical, X } from "lucide-react";
 import { Reorder, useDragControls } from "motion/react";
 import { Suspense, lazy, useEffect, useId, useMemo, useState, type CSSProperties, type RefObject } from "react";
 import type { LabelKey, T } from "@carmia/schema/labels";
-import { NarrationSlot, Rich, useT } from "./core.tsx";
+import { NarrationSlot, Rich, useT, Said } from "./core.tsx";
 import { numericOf, scaleOf, shuffled, wordCount, type Answer, type QuestionData } from "./questions.ts";
 
 /**
@@ -203,7 +203,7 @@ function Matching({ q, answer, onAnswer, submitted, reveal, seed }: QuestionInpu
           <div key={p.id} className="cf-match__row" data-state={state}>
             <label className="cf-match__prompt" htmlFor={`${uid}-${i}`}>
               {p.image && <img src={p.image.src} alt={p.image.alt} className="cf-match__img" />}
-              <span>{p.prompt}</span>
+              <span><Said text={p.prompt} /></span>
             </label>
             <span className="cf-match__arrow" aria-hidden>
               →
@@ -269,7 +269,7 @@ function OrderItem({ id, index, count, label, submitted, correct, reveal, correc
         {index + 1}
       </span>
       <span className="cf-order__text">
-        {label}
+        <Said text={label} />
         {submitted && !correct && reveal && <span className="cf-order__hint"> {t("belongsAt", { n: correctIndex + 1 })}</span>}
         {submitted && <span className="cf-sr">{correct ? ", correct position" : ", wrong position"}</span>}
       </span>
@@ -314,7 +314,7 @@ function Hotspot({ q, answer, onAnswer, submitted, reveal, selectedOnly }: Quest
             <label key={r.id} className="cf-hsq__region" data-state={state} style={{ left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%` }}>
               <input type={multiple ? "checkbox" : "radio"} name={`${uid}-h`} className="cf-sr" checked={isSel} onChange={() => pick(r.id)} />
               <span className="cf-sr">
-                {r.label}
+                <Said text={r.label} />
                 {submitted && reveal && (r.correct ? " (correct answer)" : isSel ? " (your answer, incorrect)" : "")}
               </span>
               {(isSel || state === "correct") && (
@@ -342,11 +342,11 @@ function NumericInput({ q, answer, onAnswer, submitted, reveal }: QuestionInputP
       {n.input === "slider" ? (
         <div className="cf-numeric__slider" data-untouched={value === "" || undefined}>
           <label htmlFor={id} className="cf-sr">
-            {n.unit ? t("answerIn", { unit: n.unit }) : t("yourAnswer")}
+            <Said text={n.unit ? t("answerIn", { unit: n.unit }) : t("yourAnswer")} />
           </label>
           <output className="cf-numeric__value" htmlFor={id} aria-live="off">
             {value === "" ? "–" : value}
-            {n.unit && <span className="cf-numeric__unit">{n.unit}</span>}
+            {n.unit && <span className="cf-numeric__unit"><Said text={n.unit} /></span>}
           </output>
           <input
             id={id}
@@ -370,10 +370,10 @@ function NumericInput({ q, answer, onAnswer, submitted, reveal }: QuestionInputP
       ) : (
         <div className="cf-numeric__field">
           <label htmlFor={id} className="cf-sr">
-            {n.unit ? t("answerIn", { unit: n.unit }) : t("yourAnswer")}
+            <Said text={n.unit ? t("answerIn", { unit: n.unit }) : t("yourAnswer")} />
           </label>
           <input id={id} className="cf-fillin__input cf-numeric__input" type="number" inputMode="decimal" step="any" value={value} disabled={submitted} autoComplete="off" onChange={(e) => onAnswer(e.target.value)} />
-          {n.unit && <span className="cf-numeric__unit">{n.unit}</span>}
+          {n.unit && <span className="cf-numeric__unit"><Said text={n.unit} /></span>}
         </div>
       )}
       {submitted && reveal && !right && (

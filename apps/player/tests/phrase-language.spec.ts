@@ -1,4 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { BLOCK_CATALOG, Course, type BlockType, type CourseInput } from "@carmia/schema";
+import { starterBlock, starterQuestion } from "@carmia/schema";
+import { applyText, extractText } from "@carmia/schema/translate";
 
 // A phrase in another language (WCAG 3.1.2): the learner's page says which, with its direction, and nothing else gets through.
 test("phrases carry their language and direction, and only that", async ({ page }) => {
@@ -42,4 +45,62 @@ test("titles and headings say the course's phrases in their language, everywhere
   // A split title still takes the room of one.
   const plain = await page.getByRole("button", { name: "Plain", exact: true }).boundingBox();
   expect((await row.boundingBox())!.height).toBeCloseTo(plain!.height, -1);
+});
+
+/** Text on the page with the word in it that doesn't say it's in another language. */
+const missed = (page: Page) =>
+  page.evaluate(() => {
+    const out = new Set<string>();
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      const p = n.parentElement!;
+      // Pictures of charts are hidden from screen readers (the data table says it), and code (and its file's name) is code.
+      if (!n.nodeValue!.includes("Zorvl") || p.closest('[lang="eo"], script, style, svg[aria-hidden], code, pre, option, .cf-code__file')) continue;
+      const block = p.closest("[data-cf-block]")?.getAttribute("data-cf-block") ?? "page";
+      out.add(`${block}: <${p.tagName.toLowerCase()} class="${p.className}"> ${n.nodeValue!.trim().slice(0, 40)}`);
+    }
+    return [...out];
+  });
+
+test("no block shows a title or label without the language of its words", async ({ page }) => {
+  test.setTimeout(90_000);
+  const types = (Object.keys(BLOCK_CATALOG) as BlockType[]).filter((t) => t !== "continue");
+  const kinds = ["single", "multiple", "fill-in", "matching", "ordering", "numeric", "categorize", "true-false"] as const;
+  const questions = kinds.flatMap((kind) => {
+    try {
+      return [{ id: `q-${kind}`, type: "knowledge-check", content: starterQuestion(kind as never) }];
+    } catch {
+      return [];
+    }
+  });
+  const blocks = [...types.map((type) => ({ ...starterBlock(type), id: `b-${type}` })), ...questions, { ...starterBlock("continue"), id: "b-continue" }];
+  const parsed = Course.parse({ id: "every", title: "Every block", cover: { eyebrow: "Start" }, phrases: [{ id: "p", text: "Zorvl", lang: "eo" }], glossary: [{ id: "g", term: "Term", definition: "<p>D</p>" }], lessons: [{ id: "l1", title: "One", blocks }, { id: "l2", title: "Two", blocks: [] }] } as unknown as CourseInput);
+  const plain = extractText(parsed, { labels: false }).filter((u) => u.kind === "plain" && u.text.trim());
+  expect(plain.length).toBeGreaterThan(80);
+  const course = applyText(parsed, Object.fromEntries(plain.map((u) => [u.id, `Zorvl ${u.text}`])));
+  await page.route((u) => u.pathname === "/_test/every.json", (r) => r.fulfill({ json: course }));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/?src=/_test/every.json");
+  await expect(page.locator("h1")).toContainText("Zorvl");
+  const all = new Set(await missed(page));
+  await page.goto("/?src=/_test/every.json#/lesson/l1");
+  await page.locator('[data-cf-block="text"]').first().waitFor();
+  for (let y = 0, h = 1; y < h; y += 600) {
+    h = await page.evaluate((y) => (scrollTo(0, y), document.documentElement.scrollHeight), y);
+    await page.waitForTimeout(40);
+  }
+  // Open what opens: accordions and transcripts, a scenario, tabs' other panels are there already.
+  await page.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)));
+  for (const b of await page.locator('[data-cf-block] button[aria-expanded="false"]').all()) await b.click({ timeout: 1000 }).catch(() => {});
+  await page.waitForTimeout(500);
+  expect(await page.locator('[lang="eo"]').count()).toBeGreaterThan(40);
+  for (const x of await missed(page)) all.add(x);
+  // The printed course, as the studio sends it.
+  await page.goto("/?embed&print");
+  await page.waitForLoadState("networkidle");
+  await page.evaluate((course) => postMessage({ type: "cf:course", course }, location.origin), course as never);
+  await page.locator(".cf-print__title").waitFor();
+  await page.waitForTimeout(500);
+  for (const x of await missed(page)) all.add(`print ${x}`);
+  expect([...all]).toEqual([]);
 });

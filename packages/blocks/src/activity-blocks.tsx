@@ -4,7 +4,7 @@ import type { BlockOf } from "@carmia/schema";
 import { AnimatePresence, motion, useMotionTokens } from "@carmia/motion";
 import { ArrowRight, Check, ChevronLeft, ChevronRight, CircleCheck, CircleQuestionMark, CircleX, Heart, Info, MapPin, MessageCircle, Plus, RotateCcw, Search, Star, X } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { Frame, Rich, Txt, useBlockSetter, useEditing, useLocale, useRuntime, useT, type BlockProps, NarrationSlot } from "./core.tsx";
+import { Frame, Rich, Txt, useBlockSetter, useEditing, useLocale, useRuntime, useT, type BlockProps, NarrationSlot, Said } from "./core.tsx";
 import { shuffled } from "./questions.ts";
 import { ZoomImg } from "./media-blocks.tsx";
 import { applyEffects, emotionImage, initialValues, interpolate, isDecision, isEnding, routeFrom, startScene, type Values } from "@carmia/schema/scenario";
@@ -338,7 +338,7 @@ function SortItem(p: { id: string; text: string; layoutId?: string; state?: "cor
       onClick={p.onSelect}
       transition={{ type: "spring", stiffness: 500, damping: 36 }}
     >
-      {p.text}
+      <Said text={p.text} />
       {p.state === "correct" && <Check size="0.95em" strokeWidth={3} aria-label={t("correct")} />}
       {p.state === "incorrect" && <X size="0.95em" strokeWidth={3} aria-label={t("incorrect")} />}
     </motion.button>
@@ -463,7 +463,7 @@ export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
               <dl className="cf-scenario__vars" aria-label={t("yourProgress")}>
                 {shown.map((v) => (
                   <div key={v.id} className="cf-scenario__var">
-                    <dt>{v.name}</dt>
+                    <dt><Said text={v.name} /></dt>
                     <dd>
                       <motion.span key={values[v.id]} initial={reduced ? false : { scale: 1.35 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 18 }}>
                         {values[v.id] ?? v.initial}
@@ -517,7 +517,7 @@ export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
                 <div className="cf-scenario__bubble" data-surface="raised" tabIndex={-1} ref={focusBubble} aria-live="polite">
                   {speaker && (
                     <p className="cf-scenario__name">
-                      {speaker.name}
+                      <Said text={speaker.name} />
                       {cast && scene.emotion !== "neutral" && <span className="cf-sr"> {t("looks", { emotion: t(`emotion_${scene.emotion}` as LabelKey) })}</span>}
                     </p>
                   )}
@@ -555,7 +555,7 @@ export function ScenarioBlock({ block }: BlockProps<BlockOf<"scenario">>) {
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: reduced ? 0 : 0.25 + i * tokens.stagger, duration: tokens.durationBase, ease: tokens.ease }}
                     >
-                      <MessageCircle size="1em" aria-hidden /> {ch.text}
+                      <MessageCircle size="1em" aria-hidden /> <Said text={ch.text} />
                     </motion.button>
                   ))}
                 </div>

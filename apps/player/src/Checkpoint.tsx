@@ -1,4 +1,4 @@
-import { useT } from "@carmia/blocks";
+import { Said, useT } from "@carmia/blocks";
 import { Check, Eye, EyeOff, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -78,7 +78,7 @@ export default function Checkpoint({ courseId, presentationId, blockId, onClose 
           <p className="cf-checkpoint__wait">…</p>
         ) : (
           <>
-            <h2 className="cf-checkpoint__q">{q.prompt}</h2>
+            <h2 className="cf-checkpoint__q"><Said text={q.prompt} /></h2>
             <ul className="cf-checkpoint__bars">
               {q.choices.map((c) => {
                 const n = s!.counts[c.id] ?? 0;
@@ -89,7 +89,7 @@ export default function Checkpoint({ courseId, presentationId, blockId, onClose 
                     <span className="cf-checkpoint__fill" style={{ transform: `scaleX(${pct / 100})` }} aria-hidden />
                     <span className="cf-checkpoint__label">
                       {right && <Check size="1em" aria-label={t("deckPollCorrect")} />}
-                      {c.text}
+                      <Said text={c.text} />
                     </span>
                     <span className="cf-checkpoint__pct">{pct}%</span>
                   </li>

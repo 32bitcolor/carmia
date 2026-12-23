@@ -90,29 +90,29 @@ function QuestionBody({ q }: { q: Pick<BlockOf<"knowledge-check">["content"], "k
         <>
           <ul className="cf-print__choices">
             {q.pairs.map((p) => (
-              <li key={p.id}>{p.prompt} → ______________</li>
+              <li key={p.id}><Said text={p.prompt} /> → ______________</li>
             ))}
           </ul>
-          <p className="cf-print__note">{t("printOptions")} {[...q.pairs].reverse().map((p) => p.match).join(" · ")}</p>
+          <p className="cf-print__note">{t("printOptions")} <Said text={[...q.pairs].reverse().map((p) => p.match).join(" · ")} /></p>
         </>
       )}
       {q.kind === "hotspot" && q.image && (
         <>
           <img className="cf-kc__image" src={q.image.src} alt={q.image.alt} />
-          <p className="cf-print__note">{t("printChoose")} {(q.regions ?? []).map((r) => r.label).join(" · ")}</p>
+          <p className="cf-print__note">{t("printChoose")} <Said text={(q.regions ?? []).map((r) => r.label).join(" · ")} /></p>
         </>
       )}
-      {q.kind === "numeric" && <p className="cf-print__blank">{t("answer")} ____________ {q.numeric?.unit}</p>}
+      {q.kind === "numeric" && <p className="cf-print__blank">{t("answer")} ____________ <Said text={q.numeric?.unit} /></p>}
       {q.kind === "likert" && (
         <p className="cf-print__note">
-          {q.scale?.low} {Array.from({ length: q.scale?.points ?? 5 }, (_, i) => `☐ ${i + 1}`).join("  ")} {q.scale?.high}
+          <Said text={q.scale?.low} /> {Array.from({ length: q.scale?.points ?? 5 }, (_, i) => `☐ ${i + 1}`).join("  ")} <Said text={q.scale?.high} />
         </p>
       )}
       {q.kind === "reflection" && <div className="cf-print__lines" aria-hidden />}
       {q.kind === "ordering" && (
         <ul className="cf-print__choices">
           {[...q.sequence].reverse().map((s) => (
-            <li key={s.id}>{s.text}</li>
+            <li key={s.id}><Said text={s.text} /></li>
           ))}
         </ul>
       )}
@@ -129,7 +129,7 @@ function Quote({ block }: BlockProps<BlockOf<"quote">>) {
           <blockquote className="cf-quote__text">
             <Rich html={q.text} />
           </blockquote>
-          {(q.name || q.role) && <figcaption className="cf-quote__by">{[q.name, q.role].filter(Boolean).join(", ")}</figcaption>}
+          {(q.name || q.role) && <figcaption className="cf-quote__by"><Said text={[q.name, q.role].filter(Boolean).join(", ")} /></figcaption>}
         </figure>
       ))}
     </Frame>
@@ -151,7 +151,7 @@ function Hotspots({ block }: BlockProps<BlockOf<"labeled-graphic">>) {
       <ol className="cf-print__legend">
         {markers.map((m) => (
           <li key={m.id}>
-            <strong>{m.title}</strong> <Rich html={m.body} as="span" />
+            <strong><Said text={m.title} /></strong> <Rich html={m.body} as="span" />
           </li>
         ))}
       </ol>
@@ -165,7 +165,7 @@ function Sorting({ block }: BlockProps<BlockOf<"sorting">>) {
   return (
     <Frame block={block}>
       {instructions && <Rich html={instructions} className="cf-prose" />}
-      <p className="cf-print__note">{t("printSort")} {items.map((i) => i.text).join(" · ")}</p>
+      <p className="cf-print__note">{t("printSort")} <Said text={items.map((i) => i.text).join(" · ")} /></p>
       <div className="cf-print__cats">
         {categories.map((c) => (
           <div key={c.id} className="cf-print__cat">
@@ -187,22 +187,22 @@ function Scenario({ block }: BlockProps<BlockOf<"scenario">>) {
   const OPS = { gte: "≥", gt: ">", lte: "≤", lt: "<", eq: "=" } as const;
   return (
     <Frame block={block}>
-      {(title || block.content.intro?.heading) && <H>{(block.content.intro?.heading || title)!}</H>}
+      {(title || block.content.intro?.heading) && <H><Said text={block.content.intro?.heading || title} /></H>}
       {block.content.intro?.body && <Rich html={block.content.intro.body} />}
-      {variables.length > 0 && <p className="cf-print__note">{t("printTracks")} {variables.map((v) => t("printStartsAt", { name: v.name, n: v.initial })).join(", ")}</p>}
+      {variables.length > 0 && <p className="cf-print__note">{t("printTracks")} <Said text={variables.map((v) => t("printStartsAt", { name: v.name, n: v.initial })).join(", ")} /></p>}
       <ol className="cf-print__scenes">
         {scenes.map((s) => {
           const who = characters.find((c) => c.id === s.characterId)?.name ?? s.character?.name;
           return (
             <li key={s.id} id={`scene-${block.id}-${s.id}`}>
-              {who && <strong>{who}: </strong>}
+              {who && <strong><Said text={who} />: </strong>}
               <Rich html={s.text} as="span" />
               {s.choices.length > 0 ? (
                 <ul>
                   {s.choices.map((c) => (
                     <li key={c.id}>
-                      “{c.text}” → {to(c.next)}
-                      {c.effects.length > 0 && <span> [{c.effects.map((e) => `${varName(e.variableId)} ${e.op === "set" ? "=" : e.value >= 0 ? "+" : ""}${e.value}`).join(", ")}]</span>}
+                      “<Said text={c.text} />” → {to(c.next)}
+                      {c.effects.length > 0 && <span> [<Said text={c.effects.map((e) => `${varName(e.variableId)} ${e.op === "set" ? "=" : e.value >= 0 ? "+" : ""}${e.value}`).join(", ")} />]</span>}
                       {c.feedback && <em> ({plain(c.feedback)})</em>}
                     </li>
                   ))}
@@ -211,7 +211,7 @@ function Scenario({ block }: BlockProps<BlockOf<"scenario">>) {
                 <ul>
                   {s.routes.map((r) => (
                     <li key={r.id}>
-                      {t("printIf")} {varName(r.variableId)} {OPS[r.op]} {r.value} → {to(r.next)}
+                      {t("printIf")} <Said text={varName(r.variableId)} /> {OPS[r.op]} {r.value} → {to(r.next)}
                     </li>
                   ))}
                   {s.next && <li>{t("printOtherwise")} {to(s.next)}</li>}
@@ -233,7 +233,7 @@ function MediaNote({ block, kind, title, transcript, href, online }: { block: Bl
     <Frame block={block}>
       <div className="cf-print__media" data-surface="subtle">
         <p>
-          <strong>{t(kind)}:</strong> {title || t("printUntitled")}
+          <strong>{t(kind)}:</strong> <Said text={title || t("printUntitled")} />
           {online && ` ${t("printOnline")}`}
           {href && <span className="cf-print__url"> ({href})</span>}
         </p>
@@ -256,7 +256,7 @@ const BeforeAfter = ({ block }: BlockProps<BlockOf<"before-after">>) => {
         {([[c.before, c.beforeLabel], [c.after, c.afterLabel]] as const).map(([m, label]) => (
           <figure key={label}>
             <img src={m.src} alt={m.alt} />
-            <figcaption className="cf-print__note">{label}</figcaption>
+            <figcaption className="cf-print__note"><Said text={label} /></figcaption>
           </figure>
         ))}
       </div>
@@ -273,9 +273,9 @@ const InteractiveVideo = ({ block }: BlockProps<BlockOf<"interactive-video">>) =
     <Frame block={block}>
       <div className="cf-print__media" data-surface="raised">
         <p>
-          <strong>{t("printInteractiveVideo")}</strong> {c.title || t("printUntitled")} {t("printOnline")}
+          <strong>{t("printInteractiveVideo")}</strong> <Said text={c.title || t("printUntitled")} /> {t("printOnline")}
         </p>
-        {c.chapters.length > 0 && <p className="cf-print__note">{t("printChapters")} {[...c.chapters].sort((a, b) => a.time - b.time).map((ch) => `${clock(ch.time)} ${ch.title}`).join(" · ")}</p>}
+        {c.chapters.length > 0 && <p className="cf-print__note">{t("printChapters")} <Said text={[...c.chapters].sort((a, b) => a.time - b.time).map((ch) => `${clock(ch.time)} ${ch.title}`).join(" · ")} /></p>}
         {c.questions.map((q, i) => (
           <div key={q.id} className="cf-print__question">
             <p className="cf-print__note">
@@ -299,12 +299,12 @@ const Canvas = ({ block }: BlockProps<BlockOf<"canvas">>) => {
     <Frame block={block}>
       <div className="cf-print__media" data-surface="raised">
         <p>
-          <strong>{t("printInteractive")}</strong> {c.title || t("interactiveCanvas")} {t("printFullyOnline")}
+          <strong>{t("printInteractive")}</strong> <Said text={c.title || t("interactiveCanvas")} /> {t("printFullyOnline")}
         </p>
         {canvasReadingOrder(c).map((e) => {
           const note = e.hidden ? <p className="cf-print__note">{t("printRevealed")}</p> : null;
           if (e.kind === "image" && e.image) return <figure key={e.id}>{note}<img src={e.image.src} alt={e.image.decorative ? "" : e.image.alt} /></figure>;
-          if (e.kind === "button") return <p key={e.id} className="cf-print__note">{t("printButton")} {plain(e.text) || e.label}</p>;
+          if (e.kind === "button") return <p key={e.id} className="cf-print__note">{t("printButton")} <Said text={plain(e.text) || e.label} /></p>;
           if (e.kind === "icon" || !plain(e.text)) return null;
           return <div key={e.id}>{note}<Rich html={shown(e.text)} className="cf-prose" /></div>;
         })}

@@ -3,7 +3,7 @@ import type { BlockOf, Media } from "@carmia/schema";
 import { RevealItem, motion, useMotionTokens } from "@carmia/motion";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
+import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps, Said } from "./core.tsx";
 import { Icon } from "./icons.tsx";
 import { Img } from "./media-blocks.tsx";
 
@@ -58,10 +58,10 @@ export function BeforeAfterBlock({ block }: BlockProps<BlockOf<"before-after">>)
               <Img media={before} />
             </div>
             <span className="cf-ba__tag" data-side="before" aria-hidden>
-              {beforeLabel}
+              <Said text={beforeLabel} />
             </span>
             <span className="cf-ba__tag" data-side="after" aria-hidden>
-              {afterLabel}
+              <Said text={afterLabel} />
             </span>
             <span className="cf-ba__divider" aria-hidden>
               <span className="cf-ba__handle">
@@ -71,7 +71,7 @@ export function BeforeAfterBlock({ block }: BlockProps<BlockOf<"before-after">>)
             </span>
             {/* A real range input over the images: drag, click, or arrow keys. */}
             <label className="cf-sr" htmlFor={id}>
-              {t("compare", { before: beforeLabel, after: afterLabel })}
+              <Said text={t("compare", { before: beforeLabel, after: afterLabel })} />
             </label>
             <input
               id={id}
@@ -190,11 +190,11 @@ export function HeroBlock({ block }: BlockProps<BlockOf<"hero">>) {
         <motion.div className="cf-herob__cta" {...rise(3)}>
           {go?.onClick ? (
             <button type="button" className="cf-btn cf-btn--cta" onClick={go.onClick} disabled={editing}>
-              {cta.label} <ArrowRight size="1em" aria-hidden className="cf-btn__arrow" />
+              <Said text={cta.label} /> <ArrowRight size="1em" aria-hidden className="cf-btn__arrow" />
             </button>
           ) : (
             <a className="cf-btn cf-btn--cta" href={editing ? undefined : go?.href} target={go?.external ? "_blank" : undefined} rel={go?.external ? "noopener noreferrer" : undefined} aria-disabled={!go || undefined}>
-              {cta.label} <ArrowUpRight size="1em" aria-hidden className="cf-btn__arrow" />
+              <Said text={cta.label} /> <ArrowUpRight size="1em" aria-hidden className="cf-btn__arrow" />
             </a>
           )}
         </motion.div>
@@ -294,7 +294,7 @@ export function ScrollytellingBlock({ block }: BlockProps<BlockOf<"scrollytellin
               )}
               <div className="cf-scrolly__card" data-surface="raised">
                 <Rich html={s.text} className="cf-prose" field={["content", "steps", i, "text"]} placeholder="What happens in this step…" />
-                {!editing && s.image && !s.image.decorative && <span className="cf-sr">{t("printImage")} {s.image.alt}</span>}
+                {!editing && s.image && !s.image.decorative && <span className="cf-sr">{t("printImage")} <Said text={s.image.alt} /></span>}
               </div>
             </li>
           ))}
