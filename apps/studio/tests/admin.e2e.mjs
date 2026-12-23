@@ -115,6 +115,7 @@ await second.waitForURL(base + "/");
 await member.goto(base + "/settings/account?tab=security");
 check((await member.locator("text=This browser").count()) === 1 && (await member.getByRole("button", { name: /^Sign out .+/ }).count()) >= 1, "signed-in browsers lists both, marking this one");
 await member.click("button:has-text('Sign out everywhere else')");
+await member.getByRole("dialog").getByRole("button", { name: "Sign out the others" }).click();
 await member.getByRole("button", { name: "Sign out everywhere else" }).waitFor({ state: "detached" });
 await second.goto(base + "/settings/account");
 check(/\/login/.test(second.url()), "“Sign out everywhere else” ends the other browser's session");
@@ -192,7 +193,7 @@ await owner.locator("form", { has: owner.getByLabel("Allow AI assistants") }).ge
 await owner.waitForTimeout(500);
 check((await mcp(token)).status() === 200, "turning it back on restores them");
 await owner.goto(base + "/admin/ai");
-await owner.getByRole("button", { name: /Revoke Admin e2e/ }).click();
+await owner.getByRole("button", { name: /Revoke Admin e2e/ }).click().then(() => owner.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click());
 await owner.getByRole("button", { name: /Revoke Admin e2e/ }).waitFor({ state: "detached", timeout: 15_000 });
 check((await mcp(token)).status() === 401, "owner revokes a token from AI access");
 

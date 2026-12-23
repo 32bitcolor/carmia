@@ -153,7 +153,7 @@ for (const x of left.banks.filter((x) => x.title.startsWith(tag))) {
 }
 await client.close();
 await page.goto(base + "/settings/connections");
-await page.getByRole("button", { name: `Revoke ${tokenName}` }).click();
+await page.getByRole("button", { name: `Revoke ${tokenName}` }).click().then(() => page.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click());
 await page.getByRole("button", { name: `Revoke ${tokenName}` }).waitFor({ state: "detached" });
 await b.close();
 console.log(`\n${pass} passed, ${fail} failed`);

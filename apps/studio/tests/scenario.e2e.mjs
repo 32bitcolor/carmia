@@ -119,6 +119,6 @@ await call("delete_course", { course_id: course.id, confirm_title: TITLE });
 void blockId;
 await client.close();
 await page.goto(base + "/settings/connections");
-await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).click();
+await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).click().then(() => page.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click());
 await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).waitFor({ state: "detached" });
 await b.close();

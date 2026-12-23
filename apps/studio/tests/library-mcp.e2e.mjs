@@ -132,7 +132,7 @@ if (A && dup?.data) await A("delete_course", { course_id: dup.data.id, confirm_t
 for (const [page, label] of [[owner, "owner-lib"], [ada, "ada-lib"]]) {
   if (!page) continue;
   await page.goto(base + "/settings/connections");
-  await page.getByRole("button", { name: `Revoke ${label} ${stamp}` }).click();
+  await page.getByRole("button", { name: `Revoke ${label} ${stamp}` }).click().then(() => page.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click());
   await page.getByRole("button", { name: `Revoke ${label} ${stamp}` }).waitFor({ state: "detached" });
 }
 

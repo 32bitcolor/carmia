@@ -155,7 +155,7 @@ check(pdf.headers()["content-type"] === "application/pdf" && bytes.subarray(0, 5
 
 await call("delete_course", { course_id: course.id, confirm_title: title });
 await mcp.close();
-await team.goto(base + "/settings/connections"); await team.getByRole("button", { name: `Revoke ${tokenName}` }).click();
+await team.goto(base + "/settings/connections"); await team.getByRole("button", { name: `Revoke ${tokenName}` }).click().then(() => team.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click());
 await team.getByRole("button", { name: `Revoke ${tokenName}` }).waitFor({ state: "detached" });
 await browser.close();
 console.log(failures ? `${failures} check(s) failed` : "all checks passed");

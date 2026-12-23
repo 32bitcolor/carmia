@@ -18,7 +18,7 @@ const SCRIPTS = [
   "quiz", "questions-t2", "question-results", "scenario", "story", "storyline", "storyline-tracking", "translations", "multilang", "glossaries", "suggestions",
   "source-content", "review", "review-requests", "share-links", "live", "deck", "deck-editor", "deck-checkpoints", "admin",
   "password-reset", "two-factor", "passkeys", "two-factor-required", "sso", "block-clipboard", "server-recapture", "capture-wysiwyg", "image-editor",
-  "capture-editor", "capture-courses", "canvas-reading-order",
+  "capture-editor", "capture-courses", "canvas-reading-order", "confirm-actions",
   // Loads the Chrome extension, so only there.
   ...((process.env.BROWSER || "chromium") === "chromium" ? ["web-capture"] : []),
 ];

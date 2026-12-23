@@ -134,7 +134,7 @@ try {
 } finally {
   await call("delete_course", { course_id: course.id, confirm_title: TITLE }).catch((e) => console.log("cleanup:", e.message));
   await mcp.close();
-  await page.goto(base + "/settings/connections"); await page.getByRole("button", { name: `Revoke ${tokenName}` }).click();
+  await page.goto(base + "/settings/connections"); await page.getByRole("button", { name: `Revoke ${tokenName}` }).click().then(() => page.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click());
   await page.getByRole("button", { name: `Revoke ${tokenName}` }).waitFor({ state: "detached" });
   await browser.close();
 }

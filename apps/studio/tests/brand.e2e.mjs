@@ -45,7 +45,7 @@ const deleteKit = async (id) => {
 const cleanUp = async () => {
   for (const id of kits) await deleteKit(id).catch((e) => check(false, `delete brand kit ${id}: ${e.message.split("\n")[0]}`));
   await client.close();
-  await page.goto(base + "/settings/connections"); await page.getByRole("button", { name: `Revoke ${tokenName}` }).click();
+  await page.goto(base + "/settings/connections"); await page.getByRole("button", { name: `Revoke ${tokenName}` }).click().then(() => page.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click());
   await page.getByRole("button", { name: `Revoke ${tokenName}` }).waitFor({ state: "detached" });
   await b.close();
 };

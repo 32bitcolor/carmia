@@ -227,7 +227,7 @@ try {
   await mcp.close();
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto(base + "/settings/connections");
-  await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).click();
+  await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).click().then(() => page.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click());
   await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).waitFor({ state: "detached" });
   await browser.close();
 }

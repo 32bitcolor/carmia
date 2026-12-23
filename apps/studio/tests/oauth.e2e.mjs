@@ -94,7 +94,7 @@ check(new URL(page.url()).origin === new URL(base).origin, "sign-in with next=//
 
 // 12 revoke in the UI → token stops working
 await page.goto(`${base}/settings/connections`);
-await page.click(`button[aria-label="Revoke ${APP}"]`); await page.waitForTimeout(500);
+await page.click(`button[aria-label="Revoke ${APP}"]`).then(() => page.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click()); await page.waitForTimeout(500);
 const after = await fetch(prm.resource, { method: "POST", headers: { authorization: `Bearer ${r1.access_token}`, "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) });
 log("12 after revoke:", after.status);
 check(after.status === 401, "revoking the connection in Settings stops its tokens");

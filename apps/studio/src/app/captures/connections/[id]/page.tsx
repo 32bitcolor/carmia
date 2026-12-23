@@ -1,3 +1,4 @@
+import { ConfirmButton } from "@/components/ConfirmButton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
@@ -112,10 +113,22 @@ export default async function ConnectionPage({ params, searchParams }: { params:
             </h2>
             <ConnectionForm connection={{ id: c.id, name: c.name, startUrl: c.startUrl, allowedHosts: c.allowedHosts.join(", "), width: c.viewportWidth, height: c.viewportHeight }} />
             <p className="text-[12.5px] text-ink-3">Changing the app's site or sites signs it out and deletes its saved sign-in (they belong to the old ones).</p>
-            <form action={deleteConnectionAction} className="border-t border-line pt-4">
-              <input type="hidden" name="id" value={c.id} />
-              <button className="btn-ghost h-9 border border-red-200 px-3 text-[13px] text-red-700 hover:bg-red-50">Delete connection and its session</button>
-            </form>
+            <div className="border-t border-line pt-4">
+              <ConfirmButton label="Delete connection and its session" className="btn-ghost h-9 border border-red-200 px-3 text-[13px] text-red-700 hover:bg-red-50" title={`Delete the connection to ${c.name}?`} confirm="Delete connection" action={deleteConnectionAction} fields={{ id: c.id }}>
+                <p>
+                  Carmia&apos;s server is signed out of {c.name}{creds ? ", and the saved sign-in is deleted" : ""}.
+                  {c.collections.length > 0 && ` It can't recapture the screens in ${c.collections.length === 1 ? `“${c.collections[0]!.name}”` : `these ${c.collections.length} collections`} any more, on a schedule or by hand:`}
+                </p>
+                {c.collections.length > 1 && (
+                  <ul className="max-h-32 list-disc overflow-y-auto pl-5 text-ink">
+                    {c.collections.map((x) => (
+                      <li key={x.id}>{x.name}</li>
+                    ))}
+                  </ul>
+                )}
+                <p>The screens themselves stay. This can&apos;t be undone: to use the app again, add it and sign in.</p>
+              </ConfirmButton>
+            </div>
           </section>
         )}
       </main>

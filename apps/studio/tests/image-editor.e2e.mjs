@@ -271,7 +271,7 @@ try {
   // Out of the library's way (courses in the trash still count as using theirs).
   if (mcp) await mcp.callTool({ name: "organize_images", arguments: { image_ids: made.map((k) => `i:${k}`), archived: true } }).catch(() => {});
   await page.goto(base + "/settings/connections").catch(() => {});
-  await page.locator("li, tr").filter({ hasText: tokenName }).first().getByRole("button", { name: /Revoke/ }).click({ timeout: 5000 }).catch(() => {});
+  await page.locator("li, tr").filter({ hasText: tokenName }).first().getByRole("button", { name: /Revoke/ }).click({ timeout: 5000 }).then(() => page.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click()).catch(() => {});
   await page.waitForTimeout(500);
   await mcp?.close().catch(() => {});
   await browser.close();

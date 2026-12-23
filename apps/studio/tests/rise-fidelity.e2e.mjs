@@ -98,7 +98,7 @@ try {
     console.log(r.isError ? `couldn't delete course ${id}` : "cleaned up the imported course");
   }
   await page.goto(base + "/settings/connections");
-  await page.locator("li, tr").filter({ hasText: TOKEN_NAME }).first().getByRole("button", { name: /Revoke/ }).click().catch(() => {});
+  await page.locator("li, tr").filter({ hasText: TOKEN_NAME }).first().getByRole("button", { name: /Revoke/ }).click().then(() => page.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click()).catch(() => {});
   await mcp.close().catch(() => {});
   await browser.close();
 }

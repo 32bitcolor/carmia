@@ -1,3 +1,4 @@
+import { ConfirmButton } from "@/components/ConfirmButton";
 import { AdminShell, ago } from "@/components/admin/AdminShell";
 import { LtiUrl } from "@/components/admin/LtiForms";
 import { PasswordSignInSwitch, ScimTokenButton, SsoSettingsForm } from "@/components/admin/SsoForms";
@@ -72,9 +73,15 @@ export default async function SsoAdmin() {
         <div className="mt-3 flex flex-wrap items-start gap-3">
           <ScimTokenButton has={Boolean(org.scimTokenHash)} />
           {org.scimTokenHash && (
-            <form action={revokeScimTokenAction}>
-              <button className="btn-ghost h-9 border border-line px-3 text-[13px] text-red-700 hover:bg-red-50">Revoke the token</button>
-            </form>
+            <ConfirmButton label="Revoke the token" className="btn-ghost h-9 border border-line px-3 text-[13px] text-red-700 hover:bg-red-50" title="Revoke the SCIM token?" confirm="Revoke the token" action={revokeScimTokenAction}>
+              <p>
+                Your identity provider can&apos;t manage members here any more. New people won&apos;t be added, and changes to names, emails and groups won&apos;t arrive.
+              </p>
+              <p>
+                <strong>People you remove there won&apos;t be suspended here:</strong> do that yourself in Members until it&apos;s connected again.
+              </p>
+              <p>Members keep their accounts and courses. To connect again, make a new token and paste it into your provider.</p>
+            </ConfirmButton>
           )}
         </div>
         {org.scimTokenHash && (

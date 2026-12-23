@@ -22,6 +22,10 @@ Use it instead of an [LMS package](/help/lms-packages) when your LMS supports LT
 
 If your LMS can't use a registration link, set Carmia up by hand. Register it in the LMS with the **Tool details** shown on the same page (login URL, redirect URL, keyset URL). Then copy the LMS's details into **Connect by hand**.
 
+## Disconnect an LMS
+
+**Disconnect** next to an LMS in **Admin → LMS connections** stops its Carmia courses from opening and stops results going to its gradebook. Nothing is deleted. Choose **Reconnect** to switch it on again: learners carry on where they were.
+
 ## Offer a course to your LMSs
 
 In the course, choose **Export → LMS link (LTI)…** and then **Offer to LMSs**. The course is now in the list instructors pick from. It's the published version. Changes you make afterwards reach learners when you choose **Publish update**, in every LMS at once. **Turn off** stops the course from opening anywhere.

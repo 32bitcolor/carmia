@@ -98,6 +98,6 @@ for (const c of COURSES) {
 }
 await mcp.close();
 await page.goto(base + "/settings/connections");
-await page.getByRole("button", { name: `Revoke ${tokenName}`, exact: true }).click();
+await page.getByRole("button", { name: `Revoke ${tokenName}`, exact: true }).click().then(() => page.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click());
 await page.getByRole("button", { name: `Revoke ${tokenName}`, exact: true }).waitFor({ state: "detached" });
 await browser.close();

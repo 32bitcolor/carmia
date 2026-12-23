@@ -1,5 +1,6 @@
+import { ConfirmButton } from "@/components/ConfirmButton";
+import { RevokeToken } from "@/components/RevokeToken";
 import Link from "next/link";
-import { revokeTokenAction } from "@/app/actions";
 import { AdminShell, ago } from "@/components/admin/AdminShell";
 import { LtiUrl } from "@/components/admin/LtiForms";
 import { GatewayClientForm } from "@/components/admin/SsoForms";
@@ -24,6 +25,9 @@ export default async function AiAdmin() {
     rootPrisma.oAuthClient.findMany({ where: { secretHash: { not: null }, orgId: user.orgId }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, redirectUris: true, createdAt: true } }),
   ]);
   // One row per OAuth connection (its short-lived access tokens collapse into one).
+  // Whoever can still connect through a gateway, including those whose hour-long token has run out (they renew it).
+  const via = await prisma.apiToken.findMany({ where: { clientId: { in: gateways.map((g) => g.id) } }, distinct: ["userId", "clientId"], select: { clientId: true } });
+  const through = (clientId: string) => via.filter((t) => t.clientId === clientId).length;
   const seen = new Set<string>();
   const rows = tokens.filter((t) => {
     const k = t.clientId ? `${t.userId}:${t.clientId}` : t.id;
@@ -75,12 +79,7 @@ export default async function AiAdmin() {
                 <td className="px-4 py-3 text-ink-2">{ago(t.createdAt)}</td>
                 <td className="px-4 py-3 text-ink-2">{ago(t.lastUsedAt)}</td>
                 <td className="px-4 py-3 text-right">
-                  <form action={revokeTokenAction}>
-                    <input type="hidden" name="id" value={t.id} />
-                    <button className="btn-ghost h-8 px-2.5 text-[12.5px] text-red-700 hover:bg-red-50" aria-label={`Revoke ${t.client?.name ?? t.name} for ${t.user.name}`}>
-                      Revoke
-                    </button>
-                  </form>
+                  <RevokeToken id={t.id} name={t.client?.name ?? t.name} app={!!t.clientId} owner={t.user.name} />
                 </td>
               </tr>
             ))}
@@ -114,12 +113,12 @@ export default async function AiAdmin() {
                     Client ID <span className="font-mono">{c.id}</span> · added {ago(c.createdAt)} · {c.redirectUris.join(", ")}
                   </p>
                 </div>
-                <form action={deleteGatewayClientAction}>
-                  <input type="hidden" name="id" value={c.id} />
-                  <button className="btn-ghost h-8 px-2.5 text-[12.5px] text-red-700 hover:bg-red-50" aria-label={`Remove ${c.name}`}>
-                    Remove
-                  </button>
-                </form>
+                <ConfirmButton label="Remove" ariaLabel={`Remove ${c.name}`} className="btn-ghost h-8 px-2.5 text-[12.5px] text-red-700 hover:bg-red-50" title={`Remove ${c.name}?`} confirm="Remove gateway" action={deleteGatewayClientAction} fields={{ id: c.id }}>
+                  <p>
+                    {through(c.id) ? `${through(c.id) === 1 ? "One person who connects" : `The ${through(c.id)} people who connect`} an AI assistant through this gateway ${through(c.id) === 1 ? "is" : "are"} disconnected at once.` : "Nobody can connect an AI assistant through this gateway any more."}
+                  </p>
+                  <p>This can&apos;t be undone. To use the gateway again, add it here for a new client ID and secret, put those into the gateway, and have everyone connect again.</p>
+                </ConfirmButton>
               </li>
             ))}
           </ul>

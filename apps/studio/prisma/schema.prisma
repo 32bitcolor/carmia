@@ -1229,6 +1229,8 @@ model LtiPlatform {
   createdAt     DateTime      @default(now())
   lastLaunchAt  DateTime?
   launches      Int           @default(0)
+  /// Switched off then. Kept, because learners are recognized by this row's id: reconnecting brings them back.
+  disconnectedAt DateTime?
   sessions      LiveSession[]
 
   @@unique([issuer, clientId])

@@ -301,7 +301,7 @@ try {
   }
   if (created.length) check((await api(`/api/file-reviews/${created[0]}`)).status() === 404, "delete removes the review");
   if (tokenMade) {
-    await page.goto(base + "/settings/connections"); await page.getByRole("button", { name: `Revoke ${tokenName}` }).click();
+    await page.goto(base + "/settings/connections"); await page.getByRole("button", { name: `Revoke ${tokenName}` }).click().then(() => page.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click());
     await page.getByRole("button", { name: `Revoke ${tokenName}` }).waitFor({ state: "detached" });
   }
   await browser.close();

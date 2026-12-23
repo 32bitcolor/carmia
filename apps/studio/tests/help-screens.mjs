@@ -324,6 +324,7 @@ await shotOf("lti-dialog", page.getByRole("dialog", { name: /LMS link/ }));
 await page.keyboard.press("Escape");
 await page.goto(base + "/admin/lti");
 await page.getByRole("button", { name: "Disconnect Fernwood Moodle" }).click();
+await page.getByRole("dialog").getByRole("button", { name: "Disconnect", exact: true }).click();
 await page.waitForTimeout(800);
 
 // Language and translations, with a French translation.

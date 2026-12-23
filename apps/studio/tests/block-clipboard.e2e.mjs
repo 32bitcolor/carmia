@@ -243,7 +243,7 @@ try {
   for (const [id, title] of made) await call("delete_course", { course_id: id, confirm_title: title }).catch((e) => console.log("cleanup:", e.message));
   await client.close();
   await page.goto(base + "/settings/connections");
-  await page.getByRole("button", { name: `Revoke ${tokenName}` }).click();
+  await page.getByRole("button", { name: `Revoke ${tokenName}` }).click().then(() => page.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click());
   await page.getByRole("button", { name: `Revoke ${tokenName}` }).waitFor({ state: "detached" });
   await b.close();
 }

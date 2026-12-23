@@ -162,7 +162,7 @@ try {
   if (courseId) await call("delete_course", { course_id: courseId, confirm_title: courseTitle }).catch((e) => console.log("cleanup:", e.message));
   await page.goto(base + "/settings/connections");
   const row = page.locator("li, tr").filter({ hasText: TOKEN_NAME }).first();
-  await row.getByRole("button", { name: /Revoke/ }).click().catch(() => {});
+  await row.getByRole("button", { name: /Revoke/ }).click().then(() => row.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click()).catch(() => {});
   await browser.close();
 }
 console.log(failures ? `\n${failures} check(s) failed` : "\ncapture courses e2e passed");

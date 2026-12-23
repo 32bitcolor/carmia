@@ -79,6 +79,6 @@ await page.screenshot({ path: `${out}/t2-quiz-editor.png`, fullPage: true });
 
 await call("delete_course", { course_id: course.id, confirm_title: title });
 await client.close();
-await page.goto(base + "/settings/connections"); await page.getByRole("button", { name: `Revoke ${tokenName}` }).click();
+await page.goto(base + "/settings/connections"); await page.getByRole("button", { name: `Revoke ${tokenName}` }).click().then(() => page.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click());
 await page.getByRole("button", { name: `Revoke ${tokenName}` }).waitFor({ state: "detached" });
 await b.close();

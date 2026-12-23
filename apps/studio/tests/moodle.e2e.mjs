@@ -324,7 +324,7 @@ for (const kind of ["scorm12", "scorm2004", "live"]) {
 await call("delete_course", { course_id: course.id, confirm_title: TITLE }).catch((e) => console.log("cleanup:", e.message));
 await mcp.close();
 await studio.goto(base + "/settings/connections");
-await studio.getByRole("button", { name: `Revoke ${TOKEN_NAME}`, exact: true }).click().catch((e) => console.log("cleanup:", e.message));
+await studio.getByRole("button", { name: `Revoke ${TOKEN_NAME}`, exact: true }).click().then(() => studio.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click()).catch((e) => console.log("cleanup:", e.message));
 await studio.waitForTimeout(500);
 await browser.close();
 if (failures) process.exitCode = 1;

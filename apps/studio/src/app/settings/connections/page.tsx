@@ -1,3 +1,4 @@
+import { RevokeToken } from "@/components/RevokeToken";
 import { AppShell } from "@/components/AppShell";
 import { TerminalSetup } from "@/components/TerminalSetup";
 import { CopyButton } from "@/components/CopyButton";
@@ -5,7 +6,6 @@ import { TokenForm } from "@/components/TokenForm";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { PUBLIC_URL } from "@/lib/public-url";
-import { revokeTokenAction } from "../../actions";
 import { timeAgo } from "@/lib/format";
 
 export const metadata = { title: "AI connections" };
@@ -71,12 +71,7 @@ export default async function ConnectionsPage() {
                   <td className="px-4 py-3 text-ink-2">{t.clientId ? "Connected app (OAuth)" : "Personal token"}</td>
                   <td className="px-4 py-3 text-ink-2">{ago(t.lastUsedAt)}</td>
                   <td className="px-4 py-3 text-right">
-                    <form action={revokeTokenAction}>
-                      <input type="hidden" name="id" value={t.id} />
-                      <button className="btn-ghost h-8 px-2.5 text-[12.5px] text-red-700 hover:bg-red-50" aria-label={`Revoke ${t.client?.name ?? t.name}`}>
-                        Revoke
-                      </button>
-                    </form>
+                    <RevokeToken id={t.id} name={t.client?.name ?? t.name} app={!!t.clientId} />
                   </td>
                 </tr>
               ))}

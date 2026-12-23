@@ -1,3 +1,4 @@
+import { ConfirmButton } from "@/components/ConfirmButton";
 import { Download, Monitor } from "lucide-react";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
@@ -74,9 +75,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
                   <p className="text-[12.5px] text-ink-2">Sign out of anywhere you don&apos;t recognize. Browsers stay signed in for {org.sessionDays} days.</p>
                 </div>
                 {sessions.length > 1 && (
-                  <form action={signOutOtherSessionsAction}>
-                    <button className="btn-ghost h-8 border border-line px-2.5 text-[12.5px]">Sign out everywhere else</button>
-                  </form>
+                  <ConfirmButton label="Sign out everywhere else" className="btn-ghost h-8 border border-line px-2.5 text-[12.5px]" title="Sign out everywhere else?" confirm="Sign out the others" action={signOutOtherSessionsAction}>
+                    <p>{sessions.length === 2 ? "The other browser has" : `The other ${sessions.length - 1} browsers have`} to sign in again. This one stays signed in.</p>
+                  </ConfirmButton>
                 )}
               </div>
               <ul>
@@ -94,12 +95,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
                       </p>
                     </div>
                     {s.id !== user.sessionId && (
-                      <form action={revokeSessionAction}>
-                        <input type="hidden" name="id" value={s.id} />
-                        <button className="btn-ghost h-8 px-2.5 text-[12.5px] text-red-700 hover:bg-red-50" aria-label={`Sign out ${device(s.userAgent)}`}>
-                          Sign out
-                        </button>
-                      </form>
+                      <ConfirmButton label="Sign out" ariaLabel={`Sign out ${device(s.userAgent)}`} className="btn-ghost h-8 px-2.5 text-[12.5px] text-red-700 hover:bg-red-50" title={`Sign out ${device(s.userAgent)}?`} confirm="Sign it out" action={revokeSessionAction} fields={{ id: s.id }}>
+                        <p>Whoever is using it has to sign in again. If you don&apos;t recognize it, change your password too.</p>
+                      </ConfirmButton>
                     )}
                   </li>
                 ))}

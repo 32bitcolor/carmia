@@ -165,7 +165,7 @@ check("a bad zip shows a helpful error", true);
 await call("delete_course", { course_id: cid, confirm_title: `Storyline course ${stamp}` });
 await client.close();
 await page.goto(base + "/settings/connections");
-await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).click();
+await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).click().then(() => page.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click());
 await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).waitFor({ state: "detached" });
 console.log(`\n${pass} passed, ${failN} failed`);
 await browser.close();

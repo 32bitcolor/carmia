@@ -184,7 +184,7 @@ check(!au.lessons[0].authorId, "author_id \"\" goes back to every author");
 await call("delete_course", { course_id: courseId, confirm_title: title });
 await client.close();
 await page.goto(base + "/settings/connections");
-await page.getByRole("button", { name: `Revoke ${tokenName}` }).click();
+await page.getByRole("button", { name: `Revoke ${tokenName}` }).click().then(() => page.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click());
 await page.getByRole("button", { name: `Revoke ${tokenName}` }).waitFor({ state: "detached" });
 await b.close();
 console.log(failed ? `${failed} check(s) failed` : "all checks passed");

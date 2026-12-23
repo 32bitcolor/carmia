@@ -1,5 +1,6 @@
 "use client";
 
+import { ConfirmButton } from "../ConfirmButton";
 import { KeyRound, Plus } from "lucide-react";
 import { startTransition, useActionState, useOptimistic } from "react";
 import { createGatewayClientAction, createScimTokenAction, saveSsoAction, setPasswordSignInAction, type SsoState } from "@/app/admin/sso-actions";
@@ -173,11 +174,17 @@ export function ScimTokenButton({ has }: { has: boolean }) {
   const [state, action, pending] = useActionState<SsoState, FormData>(createScimTokenAction, undefined);
   return (
     <div>
-      <form action={action}>
-        <button className="btn-primary h-9" disabled={pending}>
-          <KeyRound size={15} /> {pending ? "Making…" : has ? "Replace the token" : "Make a SCIM token"}
-        </button>
-      </form>
+      {has ? (
+        <ConfirmButton label={<><KeyRound size={15} /> {pending ? "Making…" : "Replace the token"}</>} className="btn-primary h-9" title="Replace the SCIM token?" confirm="Replace the token" action={action}>
+          <p>The token your identity provider uses now stops working at once. Until you paste the new one into it, it can&apos;t add, update or suspend members here.</p>
+        </ConfirmButton>
+      ) : (
+        <form action={action}>
+          <button className="btn-primary h-9" disabled={pending}>
+            <KeyRound size={15} /> {pending ? "Making…" : "Make a SCIM token"}
+          </button>
+        </form>
+      )}
       {state?.token && (
         <div role="status" className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
           <p className="font-semibold">SCIM token (shown once{state.replaced ? "; the old one stopped working" : ""})</p>

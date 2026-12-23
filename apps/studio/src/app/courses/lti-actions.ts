@@ -17,7 +17,7 @@ export async function ltiLinksAction(courseId: string): Promise<Result<{ links: 
   const user = await requireUser();
   try {
     await requireCourse(user, courseId, "view");
-    return { ok: true, data: { links: await listLtiLinks(courseId), platforms: await prisma.ltiPlatform.count() } };
+    return { ok: true, data: { links: await listLtiLinks(courseId), platforms: await prisma.ltiPlatform.count({ where: { disconnectedAt: null } }) } };
   } catch (e) {
     return fail(e);
   }

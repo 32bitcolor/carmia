@@ -93,7 +93,7 @@ try {
   if (glossaryId) await call("delete_translation_glossary", { glossary_id: glossaryId, confirm_name: GLOSSARY }).catch((e) => console.log("cleanup:", e.message));
   await mcp.close();
   await page.goto(base + "/settings/connections");
-  await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).click();
+  await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).click().then(() => page.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click());
   await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).waitFor({ state: "detached" });
   await browser.close();
 }

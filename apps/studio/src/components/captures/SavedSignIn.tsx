@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Loader2 } from "lucide-react";
+import { ConfirmButton } from "../ConfirmButton";
 import { removeSignInAction, saveSignInAction, type ConnectionFormState } from "@/app/captures/connections/actions";
 
 /**
@@ -20,10 +21,10 @@ export function SavedSignIn({ id, saved, mine, savedNote, hasAuthenticator }: { 
           <p className="text-[13px] text-emerald-900">
             A sign-in is saved{hasAuthenticator ? ", with an authenticator secret" : ""}. {savedNote}
           </p>
-          <form action={removeSignInAction}>
-            <input type="hidden" name="id" value={id} />
-            <button className="btn-ghost h-8 border border-red-200 px-2.5 text-[13px] text-red-700 hover:bg-red-50">Remove saved sign-in</button>
-          </form>
+          <ConfirmButton label="Remove saved sign-in" className="btn-ghost h-8 border border-red-200 px-2.5 text-[13px] text-red-700 hover:bg-red-50" title="Remove the saved sign-in?" confirm="Remove sign-in" action={removeSignInAction} fields={{ id }}>
+            <p>Carmia forgets the username and password{hasAuthenticator && ", and the authenticator secret"}. When the app signs Carmia out, someone has to sign in by hand before its screens can be recaptured from the server.</p>
+            <p>Carmia never shows a saved sign-in, so you&apos;ll need to type it again to put it back.</p>
+          </ConfirmButton>
         </div>
       )}
       <form action={action} className="space-y-4" autoComplete="off">

@@ -65,7 +65,7 @@ check(!v.length, `editor: no axe violations ${v.map((x) => `${x.id} ${x.nodes[0]
 await call("delete_course", { course_id: course.id, confirm_title: TITLE });
 await mcp.close();
 await page.goto(base + "/settings/connections");
-await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).click();
+await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).click().then(() => page.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click());
 await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).waitFor({ state: "detached" });
 await browser.close();
 console.log(failures ? `${failures} check(s) failed` : "all checks passed");

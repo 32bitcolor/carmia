@@ -81,6 +81,6 @@ log("errors:", JSON.stringify(errs));
 // Clean up: the course and the token.
 await call("delete_course", { course_id: courseId, confirm_title: title });
 await client.close();
-await page.goto(base + "/settings/connections"); await page.getByRole("button", { name: `Revoke ${tokenName}` }).click();
+await page.goto(base + "/settings/connections"); await page.getByRole("button", { name: `Revoke ${tokenName}` }).click().then(() => page.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click());
 await page.getByRole("button", { name: `Revoke ${tokenName}` }).waitFor({ state: "detached" });
 await b.close();

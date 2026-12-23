@@ -258,7 +258,7 @@ try {
   await mcp.close();
   // Revoke the token this run made.
   await page.goto(base + "/settings/connections");
-  await page.getByRole("button", { name: `Revoke ${TOKEN_NAME}`, exact: true }).click().catch((e) => console.log("cleanup:", e.message));
+  await page.getByRole("button", { name: `Revoke ${TOKEN_NAME}`, exact: true }).click().then(() => page.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click()).catch((e) => console.log("cleanup:", e.message));
   await page.waitForTimeout(500);
   await browser.close();
 }

@@ -140,6 +140,6 @@ check(still.count === 0, "only_untranslated is empty after a complete translatio
 for (const [id, title] of [[arId, ar2.title], [applied.courseId, de.title], [other.id, "Other course"], [course.id, TITLE]]) await call("delete_course", { course_id: id, confirm_title: title });
 await mcp.close();
 await page.goto(base + "/settings/connections");
-await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).click();
+await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).click().then(() => page.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click());
 await page.getByRole("button", { name: `Revoke ${TOKEN}`, exact: true }).waitFor({ state: "detached" });
 await browser.close();

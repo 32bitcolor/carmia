@@ -460,6 +460,7 @@ try {
 
     await page.goto(connectionUrl);
     await page.getByRole("button", { name: "Remove saved sign-in" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Remove sign-in" }).click();
     await page.getByRole("button", { name: "Save sign-in" }).waitFor();
     check(!(await page.getByText("A sign-in is saved").count()), "Remove saved sign-in deletes it");
 
@@ -480,6 +481,7 @@ try {
 
   await page.goto(connectionUrl);
   await page.click("button:has-text('Delete connection and its session')");
+  await page.getByRole("dialog").getByRole("button", { name: "Delete connection", exact: true }).click();
   await page.waitForURL(/\/captures\/connections$/);
   check(!(await page.locator("main").getByRole("link", { name: NAME }).count()), "deleting the connection removes it");
   connectionUrl = "";
@@ -496,12 +498,12 @@ try {
   }
   if (tokenName) {
     await page.goto(base + "/settings/connections").catch(() => {});
-    await page.locator("li, tr").filter({ hasText: tokenName }).first().getByRole("button", { name: /Revoke/ }).click({ timeout: 5000 }).catch(() => {});
+    await page.locator("li, tr").filter({ hasText: tokenName }).first().getByRole("button", { name: /Revoke/ }).click({ timeout: 5000 }).then(() => page.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click()).catch(() => {});
   }
   await mcp?.close().catch(() => {});
   if (connectionUrl) {
     await page.goto(connectionUrl).catch(() => {});
-    await page.click("button:has-text('Delete connection and its session')", { timeout: 5000 }).catch(() => {});
+    await page.click("button:has-text('Delete connection and its session')", { timeout: 5000 }).then(() => page.getByRole("dialog").getByRole("button", { name: "Delete connection", exact: true }).click()).catch(() => {});
   }
   await browser.close();
 }

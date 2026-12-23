@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
-import { addPlatform, createRegistrationLink, removePlatform } from "@/lib/lti";
+import { addPlatform, createRegistrationLink, removePlatform, reconnectPlatform } from "@/lib/lti";
 
 export type LtiState = { error?: string; link?: { url: string; expiresAt: string }; added?: string } | undefined;
 
@@ -28,5 +28,9 @@ export async function addLtiPlatformAction(_: LtiState, form: FormData): Promise
 
 export async function removeLtiPlatformAction(form: FormData) {
   await removePlatform(await requireUser(), String(form.get("id")));
+  revalidatePath("/admin/lti");
+}
+export async function reconnectLtiPlatformAction(form: FormData) {
+  await reconnectPlatform(await requireUser(), String(form.get("id")));
   revalidatePath("/admin/lti");
 }

@@ -353,6 +353,7 @@ const tools = await (await mcp({ jsonrpc: "2.0", id: 3, method: "tools/list" }))
 check((tools.result?.tools?.length ?? 0) > 5 && tools.result.tools.every((t) => t.name.length <= 40), `tools/list works (${tools.result?.tools?.length} tools, short names for a gateway prefix)`);
 await admin.goto(`${base}/admin/ai`);
 await admin.getByRole("button", { name: "Remove E2E gateway" }).click();
+await admin.getByRole("dialog").getByRole("button", { name: "Remove gateway" }).click();
 await admin.getByRole("button", { name: "Remove E2E gateway" }).waitFor({ state: "detached", timeout: 10_000 }).catch(() => {});
 check((await db.query(`SELECT count(*)::int n FROM "OAuthClient" WHERE id=$1`, [GW_ID])).rows[0].n === 0 && (await mcp({ jsonrpc: "2.0", id: 4, method: "tools/list" })).status === 401, "removing the gateway client disconnects everyone who used it");
 

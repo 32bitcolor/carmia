@@ -21,7 +21,7 @@ export function registerLmsTools({ user, tool, assertCourse }: ToolContext) {
     results: l.stats ? { learners: l.stats.sessions, finished: l.stats.completed + l.stats.passed + l.stats.failed, passed: l.stats.passed, failed: l.stats.failed, average_score: l.stats.avgScore } : null,
   });
   const checkLanguages = async (course_id: string, languages: string[]) => (await import("../../multilang")).checkLanguages(course_id, languages, (id) => assertCourse(id));
-  const lmsConnections = async () => (await import("../../lti")).listPlatforms().then((ps) => ps.map((p) => ({ name: p.name, issuer: p.issuer, launches: p.launches, last_launch_at: p.lastLaunchAt })));
+  const lmsConnections = async () => (await import("../../lti")).listPlatforms().then((ps) => ps.filter((p) => !p.disconnectedAt).map((p) => ({ name: p.name, issuer: p.issuer, launches: p.launches, last_launch_at: p.lastLaunchAt })));
 
   tool(
     "list_lms_links",

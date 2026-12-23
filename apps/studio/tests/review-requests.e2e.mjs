@@ -157,7 +157,7 @@ check((await call("list_review_requests", { course_id: course.id, link_id: link.
 
 await call("delete_course", { course_id: course.id, confirm_title: title });
 await mcp.close();
-await team.goto(base + "/settings/connections"); await team.getByRole("button", { name: `Revoke ${tokenName}` }).click();
+await team.goto(base + "/settings/connections"); await team.getByRole("button", { name: `Revoke ${tokenName}` }).click().then(() => team.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click());
 await team.getByRole("button", { name: `Revoke ${tokenName}` }).waitFor({ state: "detached" });
 await browser.close();
 await db?.end();

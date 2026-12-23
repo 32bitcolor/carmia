@@ -1,14 +1,17 @@
+import { ConfirmButton } from "@/components/ConfirmButton";
 import { AdminShell, ago } from "@/components/admin/AdminShell";
 import { LtiUrl, ManualPlatformForm, RegistrationLink } from "@/components/admin/LtiForms";
 import { requireOwner } from "@/lib/auth";
-import { listPlatforms, LTI_URLS } from "@/lib/lti";
-import { removeLtiPlatformAction } from "../lti-actions";
+import { listPlatforms, platformUse, LTI_URLS } from "@/lib/lti";
+import { reconnectLtiPlatformAction, removeLtiPlatformAction } from "../lti-actions";
 
 export const metadata = { title: "LMS connections · Admin" };
 
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
 export default async function LtiAdmin() {
   const user = await requireOwner();
-  const platforms = await listPlatforms();
+  const [platforms, use] = await Promise.all([listPlatforms(), platformUse()]);
   return (
     <AdminShell
       user={user}
@@ -43,6 +46,7 @@ export default async function LtiAdmin() {
               <tr key={p.id} className="border-t border-line">
                 <td className="px-4 py-2.5">
                   <span className="font-semibold">{p.name}</span>
+                  {p.disconnectedAt && <span className="ml-2 rounded-full bg-black/[0.06] px-2 py-0.5 text-[11.5px] font-semibold text-ink-2">Disconnected {ago(p.disconnectedAt).toLowerCase()}</span>}
                   <span className="block text-[12px] text-ink-3">
                     {p.issuer} · {p.source === "dynamic" ? "registration link" : "by hand"}
                   </span>
@@ -51,12 +55,22 @@ export default async function LtiAdmin() {
                 <td className="px-4 py-2.5 tabular-nums">{p.launches}</td>
                 <td className="px-4 py-2.5 text-ink-2">{p.lastLaunchAt ? ago(p.lastLaunchAt) : "Never"}</td>
                 <td className="px-4 py-2.5 text-right">
-                  <form action={removeLtiPlatformAction}>
-                    <input type="hidden" name="id" value={p.id} />
-                    <button className="btn-ghost h-8 border border-line px-2.5 text-[12.5px]" aria-label={`Disconnect ${p.name}`}>
-                      Disconnect
-                    </button>
-                  </form>
+                  {p.disconnectedAt ? (
+                    <form action={reconnectLtiPlatformAction}>
+                      <input type="hidden" name="id" value={p.id} />
+                      <button className="btn-ghost h-8 border border-line px-2.5 text-[12.5px]" aria-label={`Reconnect ${p.name}`}>
+                        Reconnect
+                      </button>
+                    </form>
+                  ) : (
+                    <ConfirmButton label="Disconnect" ariaLabel={`Disconnect ${p.name}`} className="btn-ghost h-8 border border-line px-2.5 text-[12.5px] text-red-700 hover:bg-red-50" title={`Disconnect ${p.name}?`} confirm="Disconnect" action={removeLtiPlatformAction} fields={{ id: p.id }}>
+                      <p>
+                        Carmia courses in this LMS stop opening, and results stop going to its gradebook.
+                        {(use.get(p.id)?.learners ?? 0) > 0 && ` ${plural(use.get(p.id)!.learners, "learner has", "learners have")} opened ${plural(use.get(p.id)!.courses, "course", "courses")} from it.`}
+                      </p>
+                      <p>Nothing is deleted. Reconnect it here at any time, and learners carry on where they were.</p>
+                    </ConfirmButton>
+                  )}
                 </td>
               </tr>
             ))}

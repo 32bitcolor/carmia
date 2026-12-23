@@ -105,15 +105,39 @@ export async function addPlatform(user: SessionUser, input: PlatformInput, sourc
     jwksUrl: httpUrl(input.jwksUrl, "The public keyset URL"),
     source,
   };
-  const row = await prisma.ltiPlatform.upsert({ where: { issuer_clientId: { issuer, clientId } }, create: { issuer, clientId, ...data }, update: data });
+  await freeForUs(user.orgId, issuer, clientId);
+  const row = await prisma.ltiPlatform.upsert({ where: { issuer_clientId: { issuer, clientId } }, create: { issuer, clientId, ...data }, update: { ...data, disconnectedAt: null } });
   await audit(user, "lti.platform-added", { type: "lti", id: row.id, label: row.name }, { issuer, source });
   return row;
 }
 
 export async function removePlatform(user: SessionUser, id: string) {
   if (user.role !== "OWNER") throw new Error("Only an owner can disconnect an LMS.");
-  const row = await prisma.ltiPlatform.delete({ where: { id } });
+  const row = await prisma.ltiPlatform.update({ where: { id }, data: { disconnectedAt: new Date() } });
   await audit(user, "lti.platform-removed", { type: "lti", id, label: row.name });
+}
+
+/** Switch a disconnected LMS on again: its links work, and learners carry on where they were. */
+export async function reconnectPlatform(user: SessionUser, id: string) {
+  if (user.role !== "OWNER") throw new Error("Only an owner can connect an LMS.");
+  const row = await prisma.ltiPlatform.update({ where: { id }, data: { disconnectedAt: null } });
+  await audit(user, "lti.platform-added", { type: "lti", id, label: row.name }, { issuer: row.issuer, source: "reconnected" });
+}
+
+/** An LMS belongs to one organization at a time. One that another organization has disconnected is free to connect. */
+const freeForUs = (orgId: string, issuer: string, clientId: string) => rootPrisma.ltiPlatform.deleteMany({ where: { issuer, clientId, orgId: { not: orgId }, disconnectedAt: { not: null } } });
+
+/** What disconnecting each LMS would interrupt: how many learners have opened courses from it, and how many courses. */
+export async function platformUse(): Promise<Map<string, { learners: number; courses: number }>> {
+  const rows = await prisma.liveSession.findMany({ where: { ltiPlatformId: { not: null } }, select: { ltiPlatformId: true, ltiUser: true, livePackageId: true } });
+  const by = new Map<string, { learners: Set<string>; courses: Set<string> }>();
+  for (const r of rows) {
+    const x = by.get(r.ltiPlatformId!) ?? { learners: new Set(), courses: new Set() };
+    x.learners.add(r.ltiUser ?? "");
+    x.courses.add(r.livePackageId);
+    by.set(r.ltiPlatformId!, x);
+  }
+  return new Map([...by].map(([k, v]) => [k, { learners: v.learners.size, courses: v.courses.size }]));
 }
 
 /* --------------------------------------------------- dynamic registration */
@@ -191,7 +215,7 @@ async function registerWith(reg: { tokenHash: string; createdById: string }, ope
   const name = `${family ? family[0]!.toUpperCase() + family.slice(1) : "LMS"} (${new URL(cfg.issuer).host})`;
   const issuer = cfg.issuer;
   const data = { name, deploymentIds: deploymentId ? [deploymentId] : [], authLoginUrl: cfg.authorization_endpoint, authTokenUrl: cfg.token_endpoint, jwksUrl: cfg.jwks_uri, source: "dynamic" };
-  const row = await prisma.ltiPlatform.upsert({ where: { issuer_clientId: { issuer, clientId: out.client_id } }, create: { issuer, clientId: out.client_id, ...data }, update: data });
+  const row = await prisma.ltiPlatform.upsert({ where: { issuer_clientId: { issuer, clientId: out.client_id } }, create: { issuer, clientId: out.client_id, ...data }, update: { ...data, disconnectedAt: null } });
   await prisma.ltiRegistration.update({ where: { tokenHash: reg.tokenHash }, data: { usedAt: new Date(), platformId: row.id } });
   await audit({ id: reg.createdById, name: "LTI registration" }, "lti.platform-added", { type: "lti", id: row.id, label: row.name }, { issuer, source: "dynamic" });
   return row;
@@ -206,7 +230,7 @@ export async function loginRedirect(p: URLSearchParams): Promise<string> {
   const loginHint = p.get("login_hint");
   if (!iss || !loginHint) throw new Error("The LMS's login request is missing iss or login_hint.");
   // Issuer + client id are unique across the install, so the LMS names its organization.
-  const platforms = await rootPrisma.ltiPlatform.findMany({ where: { issuer: iss, ...(clientId && { clientId }), org: { status: "ACTIVE" } } });
+  const platforms = await rootPrisma.ltiPlatform.findMany({ where: { issuer: iss, disconnectedAt: null, ...(clientId && { clientId }), org: { status: "ACTIVE" } } });
   if (platforms.length !== 1) throw new Error(platforms.length ? "More than one connection matches this LMS: it must send its client_id." : "This LMS isn't connected to Carmia. Ask a Carmia owner to connect it (Admin → LMS connections).");
   const platform = platforms[0]!;
   const state = randomBytes(24).toString("base64url");
@@ -231,7 +255,7 @@ export async function verifyLaunch(idToken: string, state: string): Promise<{ pl
   const st = await prisma.ltiState.findUnique({ where: { state } });
   if (!st || st.usedAt || Date.now() - st.createdAt.getTime() > STATE_MINUTES * 60_000) throw new Error("This launch has expired. Go back to your course and open the activity again.");
   await prisma.ltiState.update({ where: { state }, data: { usedAt: new Date() } });
-  const platform = await rootPrisma.ltiPlatform.findFirst({ where: { id: st.platformId, org: { status: "ACTIVE" } } });
+  const platform = await rootPrisma.ltiPlatform.findFirst({ where: { id: st.platformId, disconnectedAt: null, org: { status: "ACTIVE" } } });
   if (!platform) throw new Error("This LMS is no longer connected to Carmia.");
   let set = jwkSets.get(platform.jwksUrl);
   if (!set) jwkSets.set(platform.jwksUrl, (set = createRemoteJWKSet(new URL(platform.jwksUrl), { [customFetch]: connectionFetch })));
@@ -305,7 +329,7 @@ async function deepLink(platform: Platform, c: LaunchClaims) {
 export async function deepLinkResponse(token: string, packageId: string | null) {
   const ctx = await verifyLocal<DeepLinkContext>(token, "lti-deeplink");
   if (!ctx) throw new Error("This page has expired. Start again from your LMS.");
-  const platform = await rootPrisma.ltiPlatform.findFirst({ where: { id: ctx.pid, org: { status: "ACTIVE" } } });
+  const platform = await rootPrisma.ltiPlatform.findFirst({ where: { id: ctx.pid, disconnectedAt: null, org: { status: "ACTIVE" } } });
   if (!platform) throw new Error("This LMS is no longer connected to Carmia.");
   const pkg = packageId ? await withOrg(platform.orgId, () => prisma.livePackage.findUnique({ where: { id: packageId }, select: { id: true, title: true, standard: true, revokedAt: true } })) : null;
   if (packageId && (!pkg || pkg.standard !== "lti" || pkg.revokedAt)) throw new Error("That course isn't available to LMSs any more.");
@@ -391,7 +415,7 @@ async function accessToken(p: Platform): Promise<string> {
 /** Post a session's result to its LMS grade column (Assignment and Grade Services), if it changed. */
 async function sendGrade(sessionId: string) {
   const s = await prisma.liveSession.findUnique({ where: { id: sessionId }, include: { ltiPlatform: true } });
-  if (!s?.ltiLineItem || !s.ltiPlatform || !s.ltiUser) return false;
+  if (!s?.ltiLineItem || !s.ltiPlatform || s.ltiPlatform.disconnectedAt || !s.ltiUser) return false;
   const grade = gradeFor(s);
   const key = JSON.stringify(grade);
   if (key === s.ltiScoreSent) return false;
