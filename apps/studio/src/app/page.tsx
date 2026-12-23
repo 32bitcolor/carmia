@@ -214,7 +214,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               {importedIds
                 ? `${courses.length} course${courses.length === 1 ? "" : "s"} from your import`
                 : all === 0 && !folder
-                ? "Create your first course to get started."
+                ? user.role === "VIEWER" ? "" : "Create your first course, or bring in ones you have."
                 : folder
                   ? `${courses.length} course${courses.length === 1 ? "" : "s"}${folders.length ? `, ${folders.length} folder${folders.length === 1 ? "" : "s"}` : ""}${folder.kind === "TEAM" ? (folder.everyone ? " · shared with everyone" : ` · shared with ${folder.members + 1} member${folder.members === 0 ? "" : "s"}`) : " · private"}`
                   : filtered
@@ -315,8 +315,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         ) : nothing ? (
           <div className="card mt-6 grid place-items-center gap-2 px-6 py-16 text-center">
             {filtered ? <SearchX size={28} className="text-ink-3" aria-hidden /> : tab === "team" ? <Users size={28} className="text-ink-3" aria-hidden /> : <BookOpen size={28} className="text-ink-3" aria-hidden />}
-            <p className="text-[15px] font-semibold">{filtered ? "No courses match" : folder ? "This folder is empty" : `Nothing in ${tabInfo.label} yet`}</p>
-            <p className="max-w-md text-sm text-ink-2">{filtered ? "Try other words, or clear the filters. Search looks at course titles, descriptions and lesson titles." : folder ? "Create a course here, or move one in from its ⋯ menu." : tabInfo.empty}</p>
+            <p className="text-[15px] font-semibold">{filtered ? "No courses match" : folder ? "This folder is empty" : tab === "all" ? "No courses yet" : `Nothing in ${tabInfo.label} yet`}</p>
+            <p className="max-w-md text-sm text-ink-2">{filtered ? "Try other words, or clear the filters. Search looks at course titles, descriptions and lesson titles." : folder ? "Create a course here, or move one in from its ⋯ menu." : tab === "all" && user.role !== "VIEWER" ? "Start with New course, or use Import to bring in Rise 360 courses, Word, PowerPoint, PDF or Markdown files." : tabInfo.empty}</p>
+            {!filtered && !folder && tab === "all" && user.role !== "VIEWER" && (
+              <p className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
+                <Link href="/help/first-course" className="underline underline-offset-2">Create your first course</Link>
+                <Link href="/help/switching-from-rise" className="underline underline-offset-2">Switching from Rise</Link>
+              </p>
+            )}
             {filtered && (
               <Link href={keep({ tab: tab === "all" ? undefined : tab, folder: folder?.id })} className="btn-ghost mt-2 h-9 border border-line px-3 text-sm">
                 Clear filters

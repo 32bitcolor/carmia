@@ -25,7 +25,7 @@ What comes across: lessons, sections, quizzes with their settings, every Rise bl
 
 ## 3. Check each course
 
-- **Alt text.** Rise exports never include it. The **Check** panel lists every picture without it, or ask a connected AI assistant to fill it in.
+- **Alt text.** The Rise exports we've tested didn't include it, so expect to add it. Any an export does include is kept. The **Check** panel lists every picture without it, or ask a connected AI assistant to fill it in.
 - **Storyline blocks.** A Rise export doesn't hold the Storyline project, so these aren't imported. Publish the interaction from Storyline and add it with a [Storyline block](/help/media#storyline-content).
 - **The import notes.** Open the course from the status panel: it lists anything left out (usually blocks that were empty in Rise) and anything worth checking.
 - **A second pair of eyes.** Send a [review link](/help/preview-and-review) to a subject-matter expert before you republish.

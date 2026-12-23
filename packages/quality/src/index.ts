@@ -5,7 +5,7 @@ import { mathAsText } from "@carmia/schema/text-style";
  * studio get the same answers.
  */
 export * from "./coverage";
-import { analyzeCanvas, analyzeScenario, extractText, phraseLanguage, splitPhrases, STORYLINE_SRC, type Block, type Course, type Media, type Question } from "@carmia/schema";
+import { BLOCK_CATALOG, analyzeCanvas, analyzeScenario, extractText, phraseLanguage, splitPhrases, STORYLINE_SRC, type Block, type Course, type Media, type Question } from "@carmia/schema";
 import { gateBlocks } from "@carmia/schema/completion";
 
 type QuestionLike = Pick<Question, "kind" | "question" | "choices" | "answers" | "pairs" | "sequence" | "feedback"> & Partial<Pick<Question, "regions" | "image" | "numeric" | "scale">>;
@@ -210,13 +210,13 @@ export function validateCourse(course: Course): Report {
       if (b.type === "statement") statements++;
 
       for (const { path, m } of media(b.content, "content")) {
-        if (!m.decorative && !m.alt.trim()) add("error", "alt-missing", `Image in a ${b.type} block has no alt text (or mark it decorative).`, { ...bat, path });
+        if (!m.decorative && !m.alt.trim()) add("error", "alt-missing", `${BLOCK_CATALOG[b.type].label} block: a picture has no alt text (or mark it decorative).`, { ...bat, path });
       }
 
       // Glossary and footnote references must point at entries that exist.
       for (const m of JSON.stringify(b.content).matchAll(/#(term|fn):([A-Za-z0-9_-]+)/g)) {
         const list = m[1] === "term" ? course.glossary : course.footnotes;
-        if (!list.some((x) => x.id === m[2])) add("error", m[1] === "term" ? "term-missing" : "footnote-missing", `A ${b.type} block links to a ${m[1] === "term" ? "glossary term" : "footnote"} ("${m[2]}") that doesn't exist.`, bat);
+        if (!list.some((x) => x.id === m[2])) add("error", m[1] === "term" ? "term-missing" : "footnote-missing", `${BLOCK_CATALOG[b.type].label} block: a link points to a ${m[1] === "term" ? "glossary term" : "footnote"} ("${m[2]}") that doesn't exist.`, bat);
       }
       if (b.type === "hero" && lesson.blocks[0]?.id !== b.id) add("suggestion", "hero-position", `The hero in "${lesson.title}" isn't the first block; heroes work best as a lesson's opening.`, bat);
       if (b.type === "hero" && lesson.blocks.filter((x) => x.type === "hero").length > 1 && lesson.blocks.find((x) => x.type === "hero")!.id !== b.id) add("warning", "hero-many", `Lesson "${lesson.title}" has more than one hero; use one per lesson.`, bat);
@@ -366,7 +366,7 @@ export function validateCourse(course: Course): Report {
         case "tabs":
         case "accordion":
         case "process":
-          b.content.items.forEach((it, i) => !plain(it.body) && add("warning", "item-empty", `${b.type} item "${it.title}" has no content.`, { ...bat, path: `content.items.${i}` }));
+          b.content.items.forEach((it, i) => !plain(it.body) && add("warning", "item-empty", `${BLOCK_CATALOG[b.type].label} item "${it.title}" has no content.`, { ...bat, path: `content.items.${i}` }));
           break;
       }
     }

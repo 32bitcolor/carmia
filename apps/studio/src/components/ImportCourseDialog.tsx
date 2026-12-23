@@ -151,7 +151,7 @@ function Dialog({ folder, folders, kits, onClose }: { folder?: ImportTarget; fol
           }}
         >
           <p className="text-[13px] text-ink-2">
-            Word, PowerPoint, PDF, Markdown or HTML become new courses: headings become lessons and sections, and pictures, tables and lists come along. Rise 360 exports (the .zip from Export → Web, SCORM or xAPI) keep their blocks. Choose as many as you like, a zip of several, or a whole folder.
+            Word, PowerPoint, PDF, Markdown or HTML become new courses: headings become lessons and sections, and pictures, tables and lists come along. Rise 360 courses keep their blocks: in Rise, select Publish, then Web or LMS, and choose the .zip it downloads. Choose as many as you like, a zip of several, or a whole folder.
           </p>
           <div className={`grid place-items-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center transition ${drag ? "border-accent bg-accent/5" : "border-line"}`}>
             <FileUp size={22} className="text-ink-3" aria-hidden />
