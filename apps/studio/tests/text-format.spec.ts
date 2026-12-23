@@ -147,6 +147,11 @@ test("bars go away when they're not in use: one text bar, one block bar, never b
     await expect(bars.filter({ visible: true })).toHaveCount(1);
     await expect.poll(blockBars).toBe(0);
   }
+  // It keeps to the page: never over the lesson list or the settings.
+  await word(body, 20);
+  const [bar, canvas] = [(await bars.filter({ visible: true }).boundingBox())!, (await page.locator('main[aria-label="Lesson canvas"]').boundingBox())!];
+  expect(bar.x).toBeGreaterThanOrEqual(canvas.x);
+  expect(bar.x + bar.width).toBeLessThanOrEqual(canvas.x + canvas.width + 1);
   // Escape puts it away; so does the empty canvas, and a field in the side panel.
   await page.keyboard.press("Escape");
   await expect(bars.filter({ visible: true })).toHaveCount(0);

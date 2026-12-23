@@ -60,7 +60,7 @@ test("owner adds members; editor co-edits live; viewer is read-only; removal sig
   await expect(owner.locator('[role="group"][aria-label$="editor"] span').first()).toHaveAttribute("title", "Eddie Editor");
 
   // Editor types; owner sees it live.
-  const h = editor.locator(".ed-block h2.cf-editable").first();
+  const h = editor.locator(".ed-block h2 .cf-rich-edit").first();
   await h.click();
   await editor.keyboard.press("Control+a");
   await editor.keyboard.type("Edited by Eddie");

@@ -84,7 +84,7 @@ await p.click('[role="radio"]:has-text("Mobile")'); await p.waitForTimeout(600);
 log("preview width (mobile):", await p.locator('iframe[title="Learner preview"]').evaluate((f) => Math.round(f.getBoundingClientRect().width)));
 await p.screenshot({ path: S + "/preview.png" });
 await p.keyboard.press("Escape");
-await p.locator(".ed-block h2.cf-editable").first().waitFor();
+await p.locator(".ed-block h2 .cf-rich-edit").first().waitFor();
 await p.click('button:has-text("Preview")'); await frame.locator("h1").first().waitFor();
 log("errors:", JSON.stringify(errs.slice(0, 5)));
 // Clean up: this run's course goes to the trash.

@@ -17,13 +17,13 @@ const blocks = () => p.locator(".ed-block").count();
 const check = (ok, msg, detail = "") => { console.log(`${ok ? "✓" : "✗"} ${msg}${ok || detail === "" ? "" : ` (${detail})`}`); if (!ok) process.exitCode = 1; };
 
 // 1. Edit the heading inline.
-const h = p.locator(".ed-block h2.cf-editable").first();
+const h = p.locator(".ed-block h2 .cf-rich-edit").first();
 await h.click(); await p.keyboard.press("Control+a"); await p.keyboard.type("Inline edited heading");
 await watcher.waitForFunction(() => document.querySelector(".ed-block h2")?.textContent === "Inline edited heading", null, { timeout: 5000 });
 check(true, "1 a heading typed in place reaches the other editor");
 
 // 2. Rich text: type and bold via keyboard.
-const body = p.locator(".ed-block .cf-rich-edit").first();
+const body = p.locator(".ed-block").first().locator(".cf-rich-edit").last(); // after the heading
 await body.click(); await p.keyboard.press("Control+a"); await p.keyboard.type("Plain then ");
 await p.keyboard.press("Control+b"); await p.keyboard.type("bold"); await p.keyboard.press("Control+b");
 await watcher.waitForFunction(() => document.querySelector(".ed-block .cf-rich-edit strong")?.textContent === "bold", null, { timeout: 5000 });
