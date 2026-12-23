@@ -154,9 +154,9 @@ test("videos inside an accordion, tabs, a process and a marker", async ({ page }
   await expect(page.locator('[data-cf-block="process"] video')).toHaveCount(2);
   for (const width of [1280, 375]) {
     await page.setViewportSize({ width, height: 800 });
-    await page.waitForTimeout(300);
-    const over = await page.locator("video").evaluateAll((vs) => vs.map((v) => v.getBoundingClientRect()).filter((r) => r.left < 0 || r.right > innerWidth + 1 || r.width < 150).map((r) => [r.left, r.right, r.width].map(Math.round).join()));
-    expect(over, `at ${width}`).toEqual([]);
+    // The menu folds away a moment after the window narrows.
+    const over = () => page.locator("video").evaluateAll((vs) => vs.map((v) => v.getBoundingClientRect()).filter((r) => r.left < 0 || r.right > innerWidth + 1 || r.width < 150).map((r) => [r.left, r.right, r.width].map(Math.round).join()));
+    await expect.poll(over, { message: `at ${width}` }).toEqual([]);
   }
   expect(await axe(page)).toEqual([]);
 });
