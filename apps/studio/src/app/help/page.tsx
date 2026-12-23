@@ -50,7 +50,6 @@ export default async function HelpIndex() {
               <li key={s.slug}>
                 <Link href={`/help/${s.slug}`} className="group flex items-center gap-4 sm:block">
                   <span className="block aspect-[16/10] w-28 shrink-0 overflow-hidden rounded-xl border border-line bg-canvas transition group-hover:border-accent/50 group-hover:shadow-lg motion-reduce:transition-none sm:w-full">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={`/help/${s.image}`} alt="" loading="lazy" className={`size-full object-cover object-top ${s.crop}`} />
                   </span>
                   <span className="block sm:mt-3.5">
