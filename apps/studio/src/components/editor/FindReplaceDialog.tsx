@@ -4,7 +4,8 @@ import { findInCourse, replaceInCourse, type FindHit, type Y } from "@carmia/col
 import { BLOCK_CATALOG, type Course } from "@carmia/schema";
 import { Replace, Search, X } from "lucide-react";
 import { motion } from "motion/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useDialog } from "../use-dialog";
 
 /**
  * Course-wide find and replace (Rise's Find and replace): titles, headings, body text, items and captions.
@@ -17,12 +18,7 @@ export function FindReplaceDialog({ doc, course, readOnly, onShow, onClose }: { 
   const [wholeWord, setWholeWord] = useState(false);
   const [note, setNote] = useState("");
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    input.current?.focus();
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [onClose]);
+  const box = useDialog(onClose);
   const hits = useMemo(() => findInCourse(course, find, { matchCase, wholeWord }), [course, find, matchCase, wholeWord]);
   const total = hits.reduce((n, h) => n + h.count, 0);
   const where = (h: FindHit) => (h.lessonId === null ? "Course title" : h.blockId === null ? "Lesson title" : (BLOCK_CATALOG[h.blockType as keyof typeof BLOCK_CATALOG]?.label ?? "Block"));
@@ -38,6 +34,7 @@ export function FindReplaceDialog({ doc, course, readOnly, onShow, onClose }: { 
   return (
     <motion.div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <motion.div
+        ref={box}
         role="dialog"
         aria-modal="true"
         aria-labelledby="fr-title"

@@ -12,6 +12,7 @@ import { canvasFormSchemas, clamp, DEVICE_ICON, DEVICE_LABEL, DEVICE_WIDTH, KIND
 import { btn, DeviceLayoutBar, ElementPanel } from "./canvas/CanvasPanels";
 import { CanvasSidePanel, type SideTab } from "./canvas/CanvasReadingOrder";
 import { WIDE } from "./use-course-doc";
+import { useDialog } from "../use-dialog";
 
 /**
  * The custom canvas editor: the real canvas renderer with selection boxes on
@@ -243,6 +244,7 @@ export function CanvasEditor({
     else if (e.key === "[") restack(id, e.shiftKey ? -Infinity : -1);
   };
 
+  const box = useDialog(undefined, { panel: true });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
@@ -268,7 +270,7 @@ export function CanvasEditor({
   const handlePos: Record<Handle, string> = { move: "", nw: "-left-1.5 -top-1.5 cursor-nwse-resize", n: "left-1/2 -top-1.5 -translate-x-1/2 cursor-ns-resize", ne: "-right-1.5 -top-1.5 cursor-nesw-resize", e: "-right-1.5 top-1/2 -translate-y-1/2 cursor-ew-resize", se: "-right-1.5 -bottom-1.5 cursor-nwse-resize", s: "left-1/2 -bottom-1.5 -translate-x-1/2 cursor-ns-resize", sw: "-left-1.5 -bottom-1.5 cursor-nesw-resize", w: "-left-1.5 top-1/2 -translate-y-1/2 cursor-ew-resize" };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Canvas editor" className="fixed inset-0 z-40 grid grid-rows-[52px_auto_1fr] bg-white lg:grid-rows-[52px_1fr]">
+    <div ref={box} role="dialog" aria-modal="true" aria-label="Canvas editor" className="outline-none fixed inset-0 z-40 grid grid-rows-[52px_auto_1fr] bg-white lg:grid-rows-[52px_1fr]">
       <header className="relative flex min-w-0 items-center gap-2 border-b border-line pl-3 pr-2 lg:pr-3">
         <Shapes size={17} className="shrink-0 text-ink-3 max-sm:hidden" />
         <h2 className="mr-1 min-w-0 max-w-[34%] shrink-0 truncate text-[14px] font-bold lg:mr-2 lg:max-w-[40%]">{content.title || "Custom canvas"}</h2>

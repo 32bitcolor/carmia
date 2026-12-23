@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createBlankKitAction } from "@/app/brand/actions";
+import { useDialog } from "../use-dialog";
 
 type Tab = "url" | "file" | "paste" | "blank";
 
@@ -48,11 +49,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
     return () => clearInterval(t);
   }, [busy, tab]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !busy && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [busy, onClose]);
+  const box = useDialog(onClose, { busy: !!busy });
 
   const submit = async () => {
     setError("");
@@ -88,6 +85,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
       onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}
     >
       <motion.div
+        ref={box}
         role="dialog"
         aria-modal="true"
         aria-labelledby="kit-dialog-title"

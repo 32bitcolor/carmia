@@ -7,7 +7,7 @@ import {
 } from "@/app/actions";
 import { isRole, ROLES, type Role } from "@/lib/access-rules";
 
-export interface MemberRow {
+interface MemberRow {
   id: string;
   name: string;
   email: string;

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { CaptureOp } from "@carmia/capture";
 import { COALESCE_MS, coalesceKey, describeOp, emptyHistory, push, redo, undo } from "./history";
 import { detectDate, toHex } from "./dom";
-import { hexToRgb, textPattern } from "./engine";
+import { textPattern } from "./engine";
 
 const hide: CaptureOp = { op: "HIDE", id: "4", hidden: true };
 const red: CaptureOp = { op: "STYLE", id: "7", set: [{ property: "color", value: "red" }] };
@@ -87,7 +87,6 @@ describe("capture editor helpers", () => {
     expect(toHex("rgb(26, 122, 114)")).toBe("#1a7a72");
     expect(toHex("rgba(0, 0, 0, 0)")).toBeNull();
     expect(toHex("#AABBCC")).toBe("#aabbcc");
-    expect(hexToRgb("#fff")).toEqual([255, 255, 255]);
   });
 
   it("matches text with case and whole-word options", () => {

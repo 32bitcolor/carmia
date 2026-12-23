@@ -3,6 +3,7 @@
 import { Loader2, Search, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { useDialog } from "../use-dialog";
 
 interface StockImage {
   id: string;
@@ -41,11 +42,7 @@ export function StockPicker({ initialQuery = "", onPick, onClose }: { initialQue
   const [used, setUsed] = useState<{ source: string; fellBack: boolean } | null>(null);
   const seq = useRef(0);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !importing && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, importing]);
+  const box = useDialog(onClose, { busy: !!importing });
 
   const run = async (query: string, p: number) => {
     const my = ++seq.current;
@@ -96,6 +93,7 @@ export function StockPicker({ initialQuery = "", onPick, onClose }: { initialQue
       onMouseDown={(e) => e.target === e.currentTarget && !importing && onClose()}
     >
       <motion.div
+        ref={box}
         role="dialog"
         aria-modal="true"
         aria-label="Search free images"

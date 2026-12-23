@@ -10,7 +10,7 @@ const display = (f: string) => f.replace(/ Variable$/, "");
 const stack = (t: ThemeTokens, which: "heading" | "body") => `"${t.fonts[which].family}", ${t.fonts[which].fallback}`;
 
 /** A miniature course cover in a theme's own colors and fonts. */
-export function MiniCover({ t, logo }: { t: ThemeTokens; logo?: string }) {
+function MiniCover({ t, logo }: { t: ThemeTokens; logo?: string }) {
   const p = t.palettes.primary;
   const page = t.surfaces.page;
   return (

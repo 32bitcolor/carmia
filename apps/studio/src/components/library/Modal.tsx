@@ -2,36 +2,15 @@
 
 import { X } from "lucide-react";
 import { motion } from "motion/react";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
+import { useDialog } from "../use-dialog";
 
 /**
- * A dialog: focus moves in on open (first field, else first button), stays
- * inside while it's open, Escape or the backdrop closes it, and focus goes
- * back to whatever opened it.
+ * A dialog. Escape or the backdrop closes it (not while busy); useDialog keeps the keyboard inside.
  */
 export function Modal({ title, onClose, children, footer, width = 520, busy = false }: { title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; width?: number; busy?: boolean }) {
   const id = useId();
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    const el = box.current;
-    (el?.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea") ?? el?.querySelector<HTMLElement>("button:not([aria-label=Close])"))?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !busy) onClose();
-      if (e.key === "Tab" && el) {
-        const f = [...el.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea")].filter((x) => x.offsetParent !== null);
-        const [a, z] = [f[0], f[f.length - 1]];
-        if (e.shiftKey && document.activeElement === a) (e.preventDefault(), z?.focus());
-        else if (!e.shiftKey && document.activeElement === z) (e.preventDefault(), a?.focus());
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      opener?.focus?.();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const box = useDialog(onClose, { busy });
   return (
     <motion.div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
       <motion.div

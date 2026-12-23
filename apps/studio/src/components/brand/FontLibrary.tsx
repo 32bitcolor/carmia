@@ -3,12 +3,13 @@
 import { fontFaceCss } from "@carmia/design";
 import { AlertTriangle, Check, FileArchive, Loader2, Pencil, Trash2, Upload, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { deleteFamilyAction, renameFamilyAction, setFamilyFallbackAction } from "@/app/brand/fonts/actions";
 import type { LibraryFace, LibraryFamily } from "@/lib/font-library";
+import { refreshFontLibrary } from "../theme/FontSelect";
 
 const WEIGHT_NAMES: [number, string][] = [[100, "Thin"], [200, "ExtraLight"], [300, "Light"], [400, "Regular"], [500, "Medium"], [600, "SemiBold"], [700, "Bold"], [800, "ExtraBold"], [900, "Black"]];
-export const weightLabel = (w: number) => WEIGHT_NAMES.reduce((a, b) => (Math.abs(b[0] - w) < Math.abs(a[0] - w) ? b : a))[1];
+const weightLabel = (w: number) => WEIGHT_NAMES.reduce((a, b) => (Math.abs(b[0] - w) < Math.abs(a[0] - w) ? b : a))[1];
 const kb = (n: number) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const ACCEPT = ".ttf,.otf,.woff,.woff2,.zip";
 
@@ -39,6 +40,8 @@ export function FontLibrary({ initial, canManage }: { initial: LibraryFamily[]; 
   const [summary, setSummary] = useState<{ text: string; error?: boolean } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const css = useMemo(() => libraryFaceCss(families), [families]);
+  // Font pickers keep the library for as long as the tab lives: have them fetch it again after a visit here.
+  useEffect(() => () => void refreshFontLibrary(), []);
 
   const upload = async (files: File[]) => {
     if (!files.length) return;

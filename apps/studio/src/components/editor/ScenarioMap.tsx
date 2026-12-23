@@ -10,6 +10,7 @@ import { AlertTriangle, Flag, GitFork, LayoutGrid, MessageSquare, Plus, Split, T
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { SchemaForm, type FormOps, type JsonSchema, type ScenarioRefs } from "./SchemaForm";
+import { useDialog } from "../use-dialog";
 
 type Content = BlockOf<"scenario">["content"];
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -308,6 +309,7 @@ export function ScenarioMap({ block, ops, readOnly, onClose }: { block: BlockOf<
   const index = content.scenes.findIndex((s) => s.id === selected);
   const scene = content.scenes[index];
 
+  const box = useDialog(undefined, { panel: true });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && !(e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) && !(e.target as HTMLElement)?.isContentEditable && onClose();
     window.addEventListener("keydown", onKey);
@@ -328,7 +330,7 @@ export function ScenarioMap({ block, ops, readOnly, onClose }: { block: BlockOf<
   const btn = "btn-ghost h-8 border border-line px-2.5 text-[12.5px]";
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Scenario map" className="fixed inset-0 z-40 grid grid-rows-[52px_1fr] bg-white">
+    <div ref={box} role="dialog" aria-modal="true" aria-label="Scenario map" className="outline-none fixed inset-0 z-40 grid grid-rows-[52px_1fr] bg-white">
       <header className="flex items-center gap-2 border-b border-line px-3">
         <GitFork size={17} className="text-ink-3" />
         <h2 className="mr-2 truncate text-[14px] font-bold">{content.title || "Scenario"} · map</h2>

@@ -13,7 +13,7 @@ export interface ManageBlockActions {
 }
 
 /** The block clipboard for the ticked blocks: paste goes after the last ticked one (or at the end of the lesson). */
-export interface ManageClipboard {
+interface ManageClipboard {
   copy: () => void;
   cut: () => void;
   paste: () => void;

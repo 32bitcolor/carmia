@@ -4,7 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
 import { checkConnectionAction, createConnectionAction, updateConnectionAction, type ConnectionFormState } from "@/app/captures/connections/actions";
 
-export type ConnectionFields = { id: string; name: string; startUrl: string; allowedHosts: string; width: number; height: number };
+type ConnectionFields = { id: string; name: string; startUrl: string; allowedHosts: string; width: number; height: number };
 
 /** Add an app connection (then sign it in), or change one. */
 export function ConnectionForm({ connection }: { connection?: ConnectionFields }) {

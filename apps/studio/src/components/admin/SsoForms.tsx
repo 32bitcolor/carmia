@@ -6,7 +6,7 @@ import { createGatewayClientAction, createScimTokenAction, saveSsoAction, setPas
 import { LtiUrl } from "./LtiForms";
 import { ROLES } from "@/lib/access-rules";
 
-export type SsoValues = {
+type SsoValues = {
   ssoEnabled: boolean;
   ssoIssuer: string;
   ssoClientId: string;

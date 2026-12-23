@@ -26,7 +26,7 @@ export function visiblePanels(p: SidePanels, o: { hasImageReview: boolean; hasSe
   const any = showInspector || commentsOpen || checkOpen || showDesign || showImages;
   return { showImages, showDesign, showInspector, any };
 }
-export type VisiblePanels = ReturnType<typeof visiblePanels>;
+type VisiblePanels = ReturnType<typeof visiblePanels>;
 
 export function SidePanelsHost({
   wide,

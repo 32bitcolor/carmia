@@ -15,7 +15,7 @@ export interface Peer {
   blockId?: string;
 }
 
-export const PEER_COLORS = ["#e5484d", "#f76b15", "#ffb224", "#30a46c", "#0090ff", "#8e4ec6", "#d6409f", "#12a594"];
+const PEER_COLORS = ["#e5484d", "#f76b15", "#ffb224", "#30a46c", "#0090ff", "#8e4ec6", "#d6409f", "#12a594"];
 
 /** One connection per course: Yjs doc + Hocuspocus provider + derived course JSON + undo. */
 export function useCourseDoc(courseId: string, collabUrl: string, user: { id: string; name: string }) {

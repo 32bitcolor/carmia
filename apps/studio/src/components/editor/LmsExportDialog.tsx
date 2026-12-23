@@ -6,6 +6,7 @@ import { motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { createLivePackageAction, livePackagesAction, publishLivePackageAction, revokeLivePackageAction, setLivePackageOptionsAction } from "@/app/courses/live-actions";
 import { PackageLanguages, PublishLanguages, useTranslations } from "./PublishLanguages";
+import { useDialog } from "../use-dialog";
 
 const STANDARDS = [
   { id: "scorm12", label: "SCORM 1.2", hint: "Works in nearly every LMS. The safest choice when unsure." },
@@ -62,16 +63,13 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
   const storylines = course.lessons.flatMap((l) => l.blocks.filter((b) => b.type === "storyline").map((b) => ({ id: b.id, lesson: l.title, name: (b.content as { title?: string; package?: { name?: string } }).title || (b.content as { package?: { name?: string } }).package?.name || "Storyline block" })));
   const byStoryline = t.completeBy === "storyline" && storylines.length > 0;
 
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [onClose]);
+  const box = useDialog(onClose);
 
   const label = "mb-1.5 block text-[13px] font-semibold text-ink-2";
   return (
     <motion.div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <motion.div
+        ref={box}
         role="dialog"
         aria-modal="true"
         aria-labelledby="lms-title"

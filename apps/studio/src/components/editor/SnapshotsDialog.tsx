@@ -5,6 +5,7 @@ import type { SnapshotInfo } from "@/lib/snapshots";
 import { History, Trash2, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useDialog } from "../use-dialog";
 
 /** Rise's snapshots: save the course as a named version, and put an earlier version back. */
 export function SnapshotsDialog({ courseId, readOnly, onClose }: { courseId: string; readOnly: boolean; onClose: () => void }) {
@@ -14,19 +15,13 @@ export function SnapshotsDialog({ courseId, readOnly, onClose }: { courseId: str
   const [confirm, setConfirm] = useState<string | null>(null);
   const [note, setNote] = useState<{ text: string; error?: boolean } | null>(null);
   const first = useRef<HTMLInputElement>(null);
-  const dialog = useRef<HTMLDivElement>(null);
+  const dialog = useDialog(onClose);
   const reload = useCallback(async () => {
     const r = await listSnapshotsAction(courseId);
     if (r.ok) setList(r.data ?? []);
     else setNote({ text: r.error, error: true });
   }, [courseId]);
-  useEffect(() => {
-    void reload();
-    first.current?.focus();
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [reload, onClose]);
+  useEffect(() => void reload(), [reload]);
 
   const act = async (id: string, fn: () => Promise<{ ok: boolean; error?: string }>, done: string) => {
     setBusy(id);

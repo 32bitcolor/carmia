@@ -10,7 +10,7 @@ import { fromDrop, fromInput, prepare, type Picked } from "@/lib/import-files";
 import { Modal } from "./library/Modal";
 import { resultLine, WarningList } from "./import/ImportReport";
 
-export interface ImportTarget {
+interface ImportTarget {
   id: string;
   name: string;
 }

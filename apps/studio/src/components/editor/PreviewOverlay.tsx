@@ -4,6 +4,7 @@ import type { Course } from "@carmia/schema";
 import { ExternalLink, Monitor, Smartphone, Tablet, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { useDialog } from "../use-dialog";
 
 const DEVICES = [
   { id: "desktop", label: "Desktop", width: 1280, icon: Monitor },
@@ -29,17 +30,15 @@ export function PreviewOverlay({ course, lessonId, onClose }: { course: Course; 
 
   useEffect(() => {
     const onMsg = (e: MessageEvent) => e.origin === location.origin && e.data?.type === "cf:ready" && setReady(true);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     const onResize = () => setVw(window.innerWidth);
     window.addEventListener("message", onMsg);
-    window.addEventListener("keydown", onKey);
     window.addEventListener("resize", onResize);
     return () => {
       window.removeEventListener("message", onMsg);
-      window.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", onResize);
     };
-  }, [onClose]);
+  }, []);
+  const box = useDialog(onClose, { guard: true });
 
   useEffect(() => {
     if (!ready) return;
@@ -49,7 +48,8 @@ export function PreviewOverlay({ course, lessonId, onClose }: { course: Course; 
 
   return (
     <motion.div
-      role="dialog"
+      ref={box}
+        role="dialog"
       aria-modal="true"
       aria-label="Learner preview"
       initial={{ opacity: 0 }}

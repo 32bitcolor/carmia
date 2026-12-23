@@ -32,7 +32,7 @@ export function folderOptions(folders: FolderView[]): { id: string; label: strin
 }
 
 /** Labels as removable chips plus a text box (Enter or comma adds one), with suggestions. */
-export function LabelInput({ id, value, onChange, suggestions }: { id: string; value: string[]; onChange: (v: string[]) => void; suggestions: string[] }) {
+function LabelInput({ id, value, onChange, suggestions }: { id: string; value: string[]; onChange: (v: string[]) => void; suggestions: string[] }) {
   const [text, setText] = useState("");
   const add = (raw: string) => {
     const l = raw.replace(/\s+/g, " ").trim().slice(0, 40);

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { setLocaleAction, translationsAction } from "@/app/courses/translation-actions";
 import { glossariesAction } from "@/app/brand/glossaries/actions";
 import { PublishLanguages } from "./PublishLanguages";
+import { useDialog } from "../use-dialog";
 
 /** Common course languages (any BCP 47 tag works; "Other" takes one). */
 const LANGS = ["en", "en-GB", "fr", "fr-CA", "de", "es", "es-MX", "pt-BR", "pt-PT", "it", "nl", "sv", "da", "nb", "fi", "pl", "cs", "hu", "ro", "el", "tr", "ru", "uk", "ar", "he", "fa", "ur", "hi", "bn", "th", "vi", "id", "ms", "fil", "zh-Hans", "zh-Hant", "ja", "ko", "sw"];
@@ -50,11 +51,7 @@ export function TranslationsDialog({ course, readOnly, onClose }: { course: Cour
     if (r.ok) setInfo(r.data!);
   }, [course.id]);
   useEffect(() => void reload(), [reload]);
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [onClose]);
+  const box = useDialog(onClose);
 
   async function changeLocale(l: string) {
     setLocale(l);
@@ -86,6 +83,7 @@ export function TranslationsDialog({ course, readOnly, onClose }: { course: Cour
   return (
     <motion.div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <motion.div
+        ref={box}
         role="dialog"
         aria-modal="true"
         aria-labelledby="tr-title"

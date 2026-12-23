@@ -9,7 +9,7 @@ import { Seg } from "../editor/design-sections";
 const HEX = /^#[0-9a-f]{6}$/i;
 
 /** A hex text field that commits valid colors only (Enter or leaving the field). */
-export function HexInput({ label, value, onCommit, disabled, placeholder = "#rrggbb" }: { label: string; value?: string; onCommit: (hex: string | undefined) => void; disabled?: boolean; placeholder?: string }) {
+function HexInput({ label, value, onCommit, disabled, placeholder = "#rrggbb" }: { label: string; value?: string; onCommit: (hex: string | undefined) => void; disabled?: boolean; placeholder?: string }) {
   const [text, setText] = useState(value ?? "");
   useEffect(() => setText(value ?? ""), [value]);
   const commit = () => {

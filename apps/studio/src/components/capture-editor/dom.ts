@@ -88,12 +88,6 @@ export function shortLabel(el: Element): string {
   return tagOf(el);
 }
 
-/** Visible enough to select: has a box. */
-export const hasBox = (el: Element) => {
-  const r = el.getBoundingClientRect();
-  return r.width > 0 || r.height > 0;
-};
-
 /**
  * "This element is likely an overlay": it, or an ancestor, is a fixed or absolute layer covering most of
  * the viewport (a modal backdrop, a cookie wall, a loading veil). Returns that layer.
@@ -115,7 +109,7 @@ export function likelyOverlay(el: Element): HTMLElement | null {
 
 /* ---------------------------------------------------------------- Find & replace */
 
-export interface TextMatch {
+interface TextMatch {
   id: string;
   before: string;
   match: string;

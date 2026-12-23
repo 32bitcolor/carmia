@@ -340,7 +340,7 @@ export function BackgroundPanel({ ctx }: { ctx: PanelCtx }) {
 /* ================================================================== Scroll settings */
 
 /** The element that actually scrolls: the selection or its nearest scrollable ancestor, else the page. */
-export function scrollTarget(el: HTMLElement): HTMLElement {
+function scrollTarget(el: HTMLElement): HTMLElement {
   const win = el.ownerDocument.defaultView!;
   for (let e: HTMLElement | null = el; e && e !== el.ownerDocument.body; e = e.parentElement) {
     const cs = win.getComputedStyle(e);

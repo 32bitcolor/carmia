@@ -38,7 +38,7 @@ const SECTIONS: { id: KitSection; label: string; icon: React.ReactNode }[] = [
   { id: "settings", label: "Settings", icon: <Settings2 size={17} /> },
 ];
 
-export interface KitEditorProps {
+interface KitEditorProps {
   id: string;
   initial: BrandKit;
   version: number;

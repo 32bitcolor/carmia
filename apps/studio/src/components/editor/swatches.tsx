@@ -7,7 +7,7 @@ import { createContext, useContext } from "react";
  * which applying a brand kit fills from its palette. Provided by the course editor.
  */
 export const SwatchesContext = createContext<string[]>([]);
-export const useSwatches = () => useContext(SwatchesContext);
+const useSwatches = () => useContext(SwatchesContext);
 
 /** One-click brand colors under a color field. */
 export function SwatchRow({ value, label, onPick }: { value?: string; label: string; onPick: (hex: string) => void }) {

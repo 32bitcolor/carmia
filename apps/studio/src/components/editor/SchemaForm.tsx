@@ -102,7 +102,7 @@ const LABELS: Record<string, string> = { colors: "Colors", color: "Color", more:
 const humanize = (k: string) => LABELS[k] ?? k.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
 /** The noun on a list's "Add …" button, from the list's field name. */
 const IRREGULAR: Record<string, string> = { series: "series", more: "quote", sequence: "item", colors: "color", when: "condition", cells: "cell" };
-export function singular(name: string): string {
+function singular(name: string): string {
   if (IRREGULAR[name]) return IRREGULAR[name]!;
   const words = humanize(name).toLowerCase();
   if (/ies$/.test(words)) return words.replace(/ies$/, "y");

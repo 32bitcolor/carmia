@@ -14,7 +14,7 @@ import { Thread, type ThreadComment } from "./Thread";
  */
 
 type Kind = "video" | "pdf" | "image";
-export interface FileVersion {
+interface FileVersion {
   number: number;
   src: string;
   name: string;

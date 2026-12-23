@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { RequestReview } from "./RequestReview";
 import { createReviewLinkAction, refreshReviewLinkAction, reviewCommentsAction, reviewLinksAction, revokeReviewLinkAction } from "@/app/courses/review-actions";
+import { useDialog } from "../use-dialog";
 
 type Link = { id: string; title: string; url: string; hasPassword: boolean; expiresAt: Date | null; revoked: boolean; commentsOff: boolean; version: number; updatedAt: Date; comments: number };
 
@@ -20,12 +21,8 @@ export function ReviewDialog({ courseId, courseTitle, onClose }: { courseId: str
     if (r.ok) setLinks(r.data as Link[]);
     else setError(r.error);
   }, [courseId]);
-  useEffect(() => {
-    void load();
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [load, onClose]);
+  useEffect(() => void load(), [load]);
+  const box = useDialog(onClose);
   const copy = async (l: Link) => {
     await navigator.clipboard.writeText(l.url).catch(() => {});
     setCopied(l.id);
@@ -42,7 +39,7 @@ export function ReviewDialog({ courseId, courseTitle, onClose }: { courseId: str
 
   return (
     <motion.div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <motion.div role="dialog" aria-modal="true" aria-labelledby="rv-title" initial={{ y: 16, scale: 0.98 }} animate={{ y: 0, scale: 1 }} exit={{ y: 8, scale: 0.98 }} transition={{ type: "spring", stiffness: 420, damping: 34 }} className="max-h-[90vh] w-[min(640px,100%)] overflow-y-auto rounded-2xl bg-white shadow-[0_40px_100px_-20px_rgb(0_0_0/0.45)]">
+      <motion.div ref={box} role="dialog" aria-modal="true" aria-labelledby="rv-title" initial={{ y: 16, scale: 0.98 }} animate={{ y: 0, scale: 1 }} exit={{ y: 8, scale: 0.98 }} transition={{ type: "spring", stiffness: 420, damping: 34 }} className="max-h-[90vh] w-[min(640px,100%)] overflow-y-auto rounded-2xl bg-white shadow-[0_40px_100px_-20px_rgb(0_0_0/0.45)]">
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
           <h2 id="rv-title" className="text-[15px] font-semibold">
             Share for review

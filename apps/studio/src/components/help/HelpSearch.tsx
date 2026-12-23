@@ -4,7 +4,7 @@ import { Search } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-export interface HelpIndexEntry {
+interface HelpIndexEntry {
   slug: string;
   title: string;
   summary: string;

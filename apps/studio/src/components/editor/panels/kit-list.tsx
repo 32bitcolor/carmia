@@ -7,6 +7,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 import { itemsFromLines, pasteKey } from "@/lib/form-items";
 import type { Path } from "../SchemaForm";
 import { freshIds, inputCls, schemaAt, usePanel, valueAt } from "./kit-base";
+import { useMenu } from "../../use-menu";
 
 interface ItemRowInfo {
   title: string;
@@ -163,6 +164,7 @@ function Row({ id, info, index, count, noun, open, canRemove, canAdd, onToggle, 
 }) {
   const drag = useDragControls();
   const [menu, setMenu] = useState(false);
+  const menuRef = useMenu(menu, () => setMenu(false));
   const bodyId = useId();
   return (
     <Reorder.Item value={id} dragListener={false} dragControls={drag} onDragEnd={onDragEnd} className={`rounded-xl border bg-white transition-shadow ${open ? "border-accent/40 shadow-sm" : "border-line"}`}>
@@ -183,14 +185,13 @@ function Row({ id, info, index, count, noun, open, canRemove, canAdd, onToggle, 
           </span>
         </button>
         {accessory}
-        <div className="relative" onKeyDown={(e) => e.key === "Escape" && menu && (e.stopPropagation(), setMenu(false))}>
+        <div ref={menuRef} className="relative">
           <button type="button" aria-label={`${noun} ${index + 1} actions`} aria-haspopup="menu" aria-expanded={menu} className="grid size-8 place-items-center rounded-md text-ink-3 hover:bg-black/5 hover:text-ink" onClick={() => setMenu((m) => !m)}>
             <MoreHorizontal size={15} />
           </button>
           {menu && (
             <>
-              <div className="fixed inset-0 z-10" aria-hidden onClick={() => setMenu(false)} />
-              <div role="menu" className="absolute top-9 right-0 z-20 grid w-40 rounded-lg border border-line bg-white p-1 shadow-lg" onClick={() => setMenu(false)}>
+              <div role="menu" aria-label={`${noun} ${index + 1} actions`} className="absolute top-9 right-0 z-20 grid w-40 rounded-lg border border-line bg-white p-1 shadow-lg" onClick={() => setMenu(false)}>
                 <button type="button" role="menuitem" disabled={index === 0} className="btn-ghost h-8 justify-start gap-2 px-2 text-[13px] disabled:opacity-40" onClick={() => onMove(index - 1)}>
                   <ArrowUp size={14} /> Move up
                 </button>

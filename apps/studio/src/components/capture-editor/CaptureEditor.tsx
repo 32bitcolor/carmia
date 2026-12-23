@@ -18,7 +18,7 @@ import { VersionsPanel } from "./Versions";
 import { AnimatePanel, BackgroundPanel, BlurPanel, EmbedPanel, FindPanel, HtmlPanel, OverlayPanel, PickPanel, ScrollPanel, UpToDatePanel, colorHex, type PanelCtx } from "./panels";
 import { Dialog, Kbd, MenuItem, menuBox, menuHeading, useMenu } from "./ui";
 
-export interface EditorCapture {
+interface EditorCapture {
   id: string;
   name: string;
   url: string;

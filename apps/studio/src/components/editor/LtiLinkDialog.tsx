@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { createLtiLinkAction, ltiLinksAction, publishLtiLinkAction, turnOffLtiLinkAction } from "@/app/courses/lti-actions";
 import { PackageLanguages, PublishLanguages, useTranslations } from "./PublishLanguages";
+import { useDialog } from "../use-dialog";
 
 type Row = { id: string; title: string; version: number; publishedAt: Date; off: boolean; launches: number; lastLaunchAt: Date | null; languages: string[]; stats: { sessions: number; completed: number; passed: number; failed: number } | null };
 
@@ -23,11 +24,7 @@ export function LtiLinkDialog({ courseId, courseLocale = "en", readOnly, isOwner
     else setNote({ text: r.error, error: true });
   }, [courseId]);
   useEffect(() => void reload(), [reload]);
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [onClose]);
+  const box = useDialog(onClose);
   async function run(key: string, fn: () => Promise<{ ok: boolean; error?: string }>, done: string) {
     setBusy(key);
     setNote(null);
@@ -41,6 +38,7 @@ export function LtiLinkDialog({ courseId, courseLocale = "en", readOnly, isOwner
   return (
     <motion.div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <motion.div
+        ref={box}
         role="dialog"
         aria-modal="true"
         aria-labelledby="lti-title"

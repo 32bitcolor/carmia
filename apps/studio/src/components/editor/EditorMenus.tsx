@@ -3,30 +3,20 @@
 import { BlockRenderer } from "@carmia/blocks";
 import { type Course } from "@carmia/schema";
 import { Download, MoreHorizontal } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { useMenu } from "../use-menu";
 
 export function ExportMenu({ courseId, onLms, onShareLink, onLti, onTranslate }: { courseId: string; onLms: () => void; onShareLink: () => void; onLti: () => void; onTranslate: () => void }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const down = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("mousedown", down);
-    window.addEventListener("keydown", key);
-    return () => {
-      window.removeEventListener("mousedown", down);
-      window.removeEventListener("keydown", key);
-    };
-  }, [open]);
-  const item = "flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left hover:bg-black/[0.05]";
+  const ref = useMenu(open, () => setOpen(false));
+  const item = "flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left hover:bg-black/[0.05] focus:bg-black/[0.05] focus:outline-none";
   return (
     <div ref={ref} className="relative">
       <button className="btn-ghost shrink-0 max-xl:px-2" aria-haspopup="menu" aria-expanded={open} aria-label="Export" title="Export" onClick={() => setOpen((o) => !o)}>
         <Download size={15} /> <span className="max-xl:hidden">Export</span>
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-10 z-40 w-72 rounded-xl border border-line bg-white p-1.5 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)]">
+        <div role="menu" aria-label="Export" className="absolute right-0 top-10 z-40 w-72 rounded-xl border border-line bg-white p-1.5 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)]">
           <button role="menuitem" className={item} onClick={() => (setOpen(false), onShareLink())}>
             <span>
               <span className="block text-sm font-semibold">Share link…</span>
@@ -86,24 +76,7 @@ export function LessonCanvasReadOnly({ blocks }: { blocks: Course["lessons"][num
 /** The editor bar's "More" menu on narrow windows (actions that don't fit). */
 export function MoreMenu({ items, className = "" }: { items: { label: string; icon: React.ReactNode; onSelect?: () => void; href?: string; disabled?: boolean; className?: string }[]; className?: string }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    [...(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])') ?? [])].find((e) => e.offsetParent !== null)?.focus();
-    const down = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") (setOpen(false), ref.current?.querySelector<HTMLElement>("button")?.focus());
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        const els = [...(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])') ?? [])].filter((e) => e.offsetParent !== null);
-        const i = els.indexOf(document.activeElement as HTMLElement);
-        els[(i + (e.key === "ArrowDown" ? 1 : -1) + els.length) % els.length]?.focus();
-      }
-    };
-    window.addEventListener("mousedown", down);
-    window.addEventListener("keydown", key);
-    return () => (window.removeEventListener("mousedown", down), window.removeEventListener("keydown", key));
-  }, [open]);
+  const ref = useMenu(open, () => setOpen(false));
   const item = "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] text-ink-2 hover:bg-black/[0.04] hover:text-ink focus:bg-black/[0.04] focus:outline-none";
   return (
     <div ref={ref} className={`relative shrink-0 ${className}`}>

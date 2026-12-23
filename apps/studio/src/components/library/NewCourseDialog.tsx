@@ -7,7 +7,7 @@ import { useFormStatus } from "react-dom";
 import { createCourseAction } from "@/app/actions";
 import { Modal } from "./Modal";
 
-export interface StartOption {
+interface StartOption {
   id: string;
   label: string;
   description: string;

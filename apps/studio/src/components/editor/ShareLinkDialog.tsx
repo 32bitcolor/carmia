@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createShareLinkAction, deleteShareLinkAction, publishShareLinkAction, shareLinksAction, turnOffShareLinkAction, updateShareLinkAction } from "@/app/courses/share-actions";
 import type { Guestbook, ShareLinkRow } from "@/lib/share-links";
 import { PackageLanguages, PublishLanguages, useTranslations } from "./PublishLanguages";
+import { useDialog } from "../use-dialog";
 
 const BOOKS: { id: Guestbook; label: string; hint: string }[] = [
   { id: "off", label: "No guestbook", hint: "Anyone with the link starts straight away. Results are anonymous." },
@@ -45,11 +46,7 @@ export function ShareLinkDialog({ courseId, courseLocale = "en", readOnly, onClo
     else setNote({ text: r.error, error: true });
   }, [courseId]);
   useEffect(() => void reload(), [reload]);
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [onClose]);
+  const box = useDialog(onClose);
 
   async function run(key: string, fn: () => Promise<{ ok: boolean; error?: string }>, done: string) {
     setBusy(key);
@@ -72,6 +69,7 @@ export function ShareLinkDialog({ courseId, courseLocale = "en", readOnly, onClo
   return (
     <motion.div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <motion.div
+        ref={box}
         role="dialog"
         aria-modal="true"
         aria-labelledby="share-title"

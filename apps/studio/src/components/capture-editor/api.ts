@@ -10,7 +10,7 @@ export interface VersionInfo {
   createdBy: { name: string; email: string } | null;
 }
 
-export interface EditState {
+interface EditState {
   capture: { id: string; title: string; url: string; viewport: { width: number; height: number }; version: number; collectionId: string };
   draft: CaptureDraft | null;
   versions: VersionInfo[];

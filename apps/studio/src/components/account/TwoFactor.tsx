@@ -8,7 +8,7 @@ import { askConfirmAction, confirmAppAction, finishPasskeyAction, newRecoveryCod
 import { copyText } from "@/components/CopyButton";
 import { isMovingOn, passkeyProblem } from "./passkey-client";
 
-export type PasskeyRow = { id: string; name: string; since: string; used: string | null };
+type PasskeyRow = { id: string; name: string; since: string; used: string | null };
 type Task = { do: "app" } | { do: "passkey" } | { do: "codes" } | { do: "off" } | { do: "remove-app" } | { do: "remove-passkey"; id: string; name: string };
 type Step = { at: "idle"; note?: string } | { at: "identify"; task: Task } | { at: "scan"; app: AppKey } | { at: "make"; options: PublicKeyCredentialCreationOptionsJSON } | { at: "codes"; codes: string[]; fresh: boolean };
 

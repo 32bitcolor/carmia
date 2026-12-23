@@ -25,6 +25,7 @@ import { BookA, BookmarkPlus, Copy, FileText, GripVertical, Heading, LayoutTempl
 import { AnimatePresence, Reorder, motion, useDragControls } from "motion/react";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { BlockPicker } from "./BlockPicker";
+import { useMenu } from "../use-menu";
 
 export interface OutlineActions {
   select: (id: string) => void;
@@ -45,25 +46,13 @@ export interface OutlineActions {
   move: (id: string, toIndex: number) => void;
 }
 
-function LessonMenu({ onRename, onSection, onRemoveSection, hasSection, onDuplicate, onSaveTemplate, onDelete, canDelete, onClose }: { onRename: () => void; onSection: () => void; onRemoveSection: () => void; hasSection: boolean; onDuplicate: () => void; onSaveTemplate: () => void; onDelete: () => void; canDelete: boolean; onClose: () => void }) {
+function LessonMenu({ onRename, onSection, onRemoveSection, hasSection, onDuplicate, onSaveTemplate, onDelete, canDelete }: { onRename: () => void; onSection: () => void; onRemoveSection: () => void; hasSection: boolean; onDuplicate: () => void; onSaveTemplate: () => void; onDelete: () => void; canDelete: boolean }) {
   const [confirm, setConfirm] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const down = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && onClose();
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("mousedown", down);
-    window.addEventListener("keydown", key);
-    ref.current?.querySelector("button")?.focus();
-    return () => {
-      window.removeEventListener("mousedown", down);
-      window.removeEventListener("keydown", key);
-    };
-  }, [onClose]);
   const item = "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] text-ink-2 hover:bg-black/[0.05] disabled:opacity-40";
   return (
     <motion.div
-      ref={ref}
       role="menu"
+      aria-label="Lesson options"
       initial={{ opacity: 0, scale: 0.96, y: -4 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.96 }}
@@ -104,6 +93,7 @@ function LessonMenu({ onRename, onSection, onRemoveSection, hasSection, onDuplic
 const LessonRow = memo(function LessonRow({ lesson, index, active, total, actions, readOnly, onDragEnd, editSection = false, onSectionEdited }: { lesson: OutlineLesson; index: number; active: boolean; total: number; actions: OutlineActions; readOnly: boolean; onDragEnd: (id: string) => void; editSection?: boolean; onSectionEdited?: () => void }) {
   const controls = useDragControls();
   const [menu, setMenu] = useState(false);
+  const menuRef = useMenu<HTMLLIElement>(menu, () => setMenu(false));
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(lesson.title);
   const [sectionEditing, setSectionEditing] = useState(false);
@@ -132,7 +122,7 @@ const LessonRow = memo(function LessonRow({ lesson, index, active, total, action
   }, [editSection]);
 
   return (
-    <Reorder.Item value={lesson.id} as="li" dragListener={false} dragControls={controls} onDragEnd={() => onDragEnd(lesson.id)} className="group relative list-none" layout="position" transition={{ type: "spring", stiffness: 500, damping: 40 }}>
+    <Reorder.Item ref={menuRef} value={lesson.id} as="li" dragListener={false} dragControls={controls} onDragEnd={() => onDragEnd(lesson.id)} className="group relative list-none" layout="position" transition={{ type: "spring", stiffness: 500, damping: 40 }}>
       {sectionEditing ? (
         <input
           autoFocus
@@ -229,7 +219,6 @@ const LessonRow = memo(function LessonRow({ lesson, index, active, total, action
         {menu && (
           <LessonMenu
             canDelete={total > 1}
-            onClose={() => setMenu(false)}
             onRename={() => (setMenu(false), setEditing(true))}
             hasSection={!!lesson.section}
             onSection={() => (setMenu(false), setSectionDraft(lesson.section ?? ""), setSectionEditing(true))}

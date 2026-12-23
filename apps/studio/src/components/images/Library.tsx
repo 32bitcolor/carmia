@@ -33,7 +33,7 @@ import { Modal } from "../library/Modal";
 import { fmtBytes, folderOptions, ItemDetails, LocalDate } from "./ItemDetails";
 import { keepOriginalImages, setKeepOriginalImages } from "@/lib/upload";
 
-export interface LibraryProps {
+interface LibraryProps {
   filters: LibraryFilters;
   items: LibraryItem[];
   total: number;

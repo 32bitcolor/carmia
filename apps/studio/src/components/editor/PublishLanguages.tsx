@@ -24,7 +24,7 @@ export function languageName(locale: string) {
 }
 
 /** The languages a published package holds, for its list row: "English, French and German". */
-export function languagesSummary(sourceLocale: string, languages: readonly string[]) {
+function languagesSummary(sourceLocale: string, languages: readonly string[]) {
   const names = [sourceLocale, ...languages].map((l) => languageName(l).replace(/ \(.*\)$/, ""));
   return new Intl.ListFormat("en", { type: "conjunction" }).format(names);
 }

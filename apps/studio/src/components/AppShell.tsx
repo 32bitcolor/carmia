@@ -8,7 +8,7 @@ import { orgSettings } from "@/lib/org";
 import { ImportPanel } from "./import/ImportPanel";
 import { Sidebar, type NavSection } from "./Sidebar";
 
-export const NAV_COOKIE = "cf_nav";
+const NAV_COOKIE = "cf_nav";
 
 /**
  * The signed-in studio layout: a left sidebar (collapsible on wide screens,

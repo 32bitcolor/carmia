@@ -9,6 +9,7 @@ import { LibraryPicker } from "../LibraryPicker";
 import type { Path } from "../SchemaForm";
 import { StockPicker } from "../StockPicker";
 import { Field, inputCls, More, Switch, TextInput, usePanel, valueAt } from "./kit-base";
+import { useMenu } from "../../use-menu";
 
 interface MediaValue {
   src?: string;
@@ -30,6 +31,7 @@ export function ImagePicker({ label = "Image", path, optional = false, aspect = 
   const focal = v.focal ?? { x: 0.5, y: 0.5 };
   const [picker, setPicker] = useState<null | "stock" | "library">(null);
   const [menu, setMenu] = useState(false);
+  const menuRef = useMenu(menu, () => setMenu(false));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [over, setOver] = useState(false);
@@ -52,13 +54,13 @@ export function ImagePicker({ label = "Image", path, optional = false, aspect = 
   };
   const sources = (
     <>
-      <button type="button" className="btn-ghost h-8 justify-start gap-2 px-2.5 text-[13px]" onClick={() => (setMenu(false), file.current?.click())}>
+      <button type="button" role="menuitem" className="btn-ghost h-8 justify-start gap-2 px-2.5 text-[13px]" onClick={() => (setMenu(false), file.current?.click())}>
         <ImageUp size={15} /> Upload
       </button>
-      <button type="button" className="btn-ghost h-8 justify-start gap-2 px-2.5 text-[13px]" onClick={() => (setMenu(false), setPicker("stock"))}>
+      <button type="button" role="menuitem" className="btn-ghost h-8 justify-start gap-2 px-2.5 text-[13px]" onClick={() => (setMenu(false), setPicker("stock"))}>
         <Images size={15} /> Free photos
       </button>
-      <button type="button" className="btn-ghost h-8 justify-start gap-2 px-2.5 text-[13px]" onClick={() => (setMenu(false), setPicker("library"))}>
+      <button type="button" role="menuitem" className="btn-ghost h-8 justify-start gap-2 px-2.5 text-[13px]" onClick={() => (setMenu(false), setPicker("library"))}>
         <FolderOpen size={15} /> Your library
       </button>
     </>
@@ -93,14 +95,13 @@ export function ImagePicker({ label = "Image", path, optional = false, aspect = 
               <span className="pointer-events-none absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-white/20 shadow-[0_0_0_1px_rgb(0_0_0/0.35),0_2px_6px_rgb(0_0_0/0.3)]" style={{ left: `${focal.x * 100}%`, top: `${focal.y * 100}%` }} />
             </button>
             <div className="absolute top-2 right-2 flex gap-1 opacity-100 transition sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
-              <div className="relative" onKeyDown={(e) => e.key === "Escape" && menu && (e.stopPropagation(), setMenu(false))}>
+              <div ref={menuRef} className="relative">
                 <button type="button" className="inline-flex h-7 items-center gap-1 rounded-md bg-white/95 px-2 text-[12px] font-semibold text-ink shadow-sm ring-1 ring-black/10 hover:bg-white" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
                   {busy ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} Replace
                 </button>
                 {menu && (
                   <>
-                    <div className="fixed inset-0 z-10" aria-hidden onClick={() => setMenu(false)} />
-                    <div role="menu" className="absolute top-8 right-0 z-20 grid w-44 rounded-lg border border-line bg-white p-1 shadow-lg">
+                    <div role="menu" aria-label="Choose a picture" className="absolute top-8 right-0 z-20 grid w-44 rounded-lg border border-line bg-white p-1 shadow-lg">
                       {sources}
                     </div>
                   </>
@@ -114,14 +115,13 @@ export function ImagePicker({ label = "Image", path, optional = false, aspect = 
             </div>
           </div>
         ) : optional ? (
-          <div className="relative" onKeyDown={(e) => e.key === "Escape" && menu && (e.stopPropagation(), setMenu(false))}>
+          <div ref={menuRef} className="relative">
             <button type="button" className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line text-[13px] font-semibold text-ink-2 transition hover:border-accent hover:text-accent" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
               {busy ? <Loader2 size={15} className="animate-spin" /> : <ImageUp size={15} />} Add a picture
             </button>
             {menu && (
               <>
-                <div className="fixed inset-0 z-10" aria-hidden onClick={() => setMenu(false)} />
-                <div role="menu" className="absolute top-11 left-1/2 z-20 grid w-44 -translate-x-1/2 rounded-lg border border-line bg-white p-1 shadow-lg">
+                <div role="menu" aria-label="Choose a picture" className="absolute top-11 left-1/2 z-20 grid w-44 -translate-x-1/2 rounded-lg border border-line bg-white p-1 shadow-lg">
                   {sources}
                 </div>
               </>

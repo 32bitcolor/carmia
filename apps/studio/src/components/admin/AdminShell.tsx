@@ -16,7 +16,7 @@ const NAV = [
   { id: "audit", href: "/admin/audit", label: "Audit log", icon: ScrollText },
   { id: "settings", href: "/admin/settings", label: "Settings", icon: Settings2 },
 ] as const;
-export type AdminSection = (typeof NAV)[number]["id"];
+type AdminSection = (typeof NAV)[number]["id"];
 
 /** Owner-only administration: a section nav beside the page. */
 export function AdminShell({ user, active, title, intro, children, actions }: { user: SessionUser; active: AdminSection; title: string; intro?: ReactNode; children: ReactNode; actions?: ReactNode }) {

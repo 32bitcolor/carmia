@@ -10,7 +10,7 @@ import { canvas, chart, interactiveVideo, labeledGraphic, scenario, table } from
 import { PANEL_META, type PanelMeta } from "./meta";
 
 /** A block's own settings panel: its content editor, plus its layouts and covered fields (meta.ts). */
-export interface BlockPanel extends PanelMeta {
+interface BlockPanel extends PanelMeta {
   Content: ComponentType;
 }
 

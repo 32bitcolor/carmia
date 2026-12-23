@@ -89,7 +89,7 @@ export function Cards<T extends string>({ label, value, options, onChange, theme
   );
 }
 
-export const HEADER_SURFACES = [
+const HEADER_SURFACES = [
   { id: "page", label: "Page" },
   { id: "subtle", label: "Subtle" },
   { id: "brand-tint", label: "Tint" },
@@ -99,7 +99,7 @@ export const HEADER_SURFACES = [
   { id: "custom", label: "Custom" },
   { id: "image", label: "Image" },
 ] as const;
-export const BUTTON_SURFACES = [
+const BUTTON_SURFACES = [
   { id: "raised", label: "White" },
   { id: "subtle", label: "Gray" },
   { id: "brand-tint", label: "Tint" },

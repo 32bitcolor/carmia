@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 type Course = { id: string; title: string; places?: number };
-export interface ScreenCourses {
+interface ScreenCourses {
   version: number;
   outdated: { key: string; name: string; version: number; courses: Course[] }[];
   courses: Course[];

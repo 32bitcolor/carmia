@@ -7,7 +7,7 @@ import type { FolderView, LibraryItem } from "@/lib/image-library-types";
 import { folderOptions } from "../images/ItemDetails";
 import { Modal } from "../library/Modal";
 
-export interface LibraryMedia {
+interface LibraryMedia {
   src: string;
   width: number;
   height: number;

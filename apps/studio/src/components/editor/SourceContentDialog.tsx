@@ -4,6 +4,7 @@ import { deleteSourceAction, listSourcesAction, readSourceAction } from "@/app/c
 import { Download, FileText, Loader2, Trash2, Upload, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useDialog } from "../use-dialog";
 
 type Source = { id: string; name: string; size: number; chars: number; note: string | null; file: boolean; createdAt: Date; preview: string };
 const ACCEPT = ".pdf,.docx,.pptx,.xlsx,.txt,.md,.csv,.tsv,.html,.htm,.json,.xml,.rtf,.vtt,.srt,.zip,.mp3,.m4a,.wav,.mp4,.webm,.story";
@@ -20,23 +21,14 @@ export function SourceContentDialog({ courseId, readOnly, onClose }: { courseId:
   const [open, setOpen] = useState<{ id: string; text: string; more: boolean } | null>(null);
   const [note, setNote] = useState<{ text: string; error?: boolean } | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const dialog = useRef<HTMLDivElement>(null);
+  const dialog = useDialog(onClose);
   const first = useRef<HTMLButtonElement>(null);
   const reload = useCallback(async () => {
     const r = await listSourcesAction(courseId);
     if (r.ok) setList((r.data ?? []) as Source[]);
     else setNote({ text: r.error, error: true });
   }, [courseId]);
-  // The workspace re-renders often (live editing): keep onClose in a ref so focus isn't reset each time.
-  const close = useRef(onClose);
-  close.current = onClose;
-  useEffect(() => {
-    void reload();
-    (first.current ?? dialog.current)?.focus();
-    const key = (e: KeyboardEvent) => e.key === "Escape" && close.current();
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [reload]);
+  useEffect(() => void reload(), [reload]);
 
   const upload = async (files: FileList) => {
     setNote(null);

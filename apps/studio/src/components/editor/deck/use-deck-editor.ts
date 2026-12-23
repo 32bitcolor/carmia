@@ -16,7 +16,7 @@ import { deckNumbers } from "./slides";
 export type DeckView = "slides" | "stacked";
 
 export const NOTES_MIN = 72;
-export const NOTES_DEFAULT = 168;
+const NOTES_DEFAULT = 168;
 
 /** Remembered per person and browser. */
 const viewKey = (userId: string) => `carmia:deck-view:${userId}`;

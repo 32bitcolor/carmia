@@ -5,7 +5,7 @@ import { WARNING_LABEL, type ImportWarning, type ImportWarningKind } from "@/lib
 
 const ORDER: ImportWarningKind[] = ["unsupported", "missing-media", "changed", "duplicate", "check"];
 
-export const FORMAT: Record<string, string> = { markdown: "Markdown", html: "HTML", docx: "Word", pptx: "PowerPoint", pdf: "PDF", rise: "Rise 360" };
+const FORMAT: Record<string, string> = { markdown: "Markdown", html: "HTML", docx: "Word", pptx: "PowerPoint", pdf: "PDF", rise: "Rise 360" };
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 /** "From Word: 2 lessons, 4 blocks, 1 picture." */
