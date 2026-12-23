@@ -554,7 +554,7 @@ test("a preview that's slow to arrive shows in a list that's already open", asyn
   await sw.evaluate(() => {
     const g = globalThis as unknown as { __grab: typeof chrome.tabs.captureVisibleTab };
     g.__grab = chrome.tabs.captureVisibleTab.bind(chrome.tabs);
-    chrome.tabs.captureVisibleTab = (async (...a: Parameters<typeof g.__grab>) => (await new Promise((r) => setTimeout(r, 2500)), g.__grab(...a))) as typeof chrome.tabs.captureVisibleTab;
+    chrome.tabs.captureVisibleTab = (async (...a: Parameters<typeof g.__grab>) => (await new Promise((r) => setTimeout(r, 2500)), g.__grab(...a))) as unknown as typeof chrome.tabs.captureVisibleTab;
   });
   const n = uploads.length;
   await page.keyboard.press("Alt+Shift+C");
