@@ -54,6 +54,8 @@ const exp = await pc.request.get(url.replace("/courses/", "/api/courses/") + "/e
 const j = await exp.json(); console.log("export:", exp.status(), j.title, j.theme.preset, j.lessons.length, "lessons");
 check(exp.status() === 200 && j.title === renamed && j.theme.preset === "nocturne" && j.lessons.length === lessonsBefore + 1, "the export has them too");
 // Clean up: delete this run's course from the library.
+// Close both editors first: an open one keeps asking whether it may still edit, and a deleted course answers 404.
+await pa.close(); await pb.close();
 await pc.goto(`${base}/?q=${run}`); await pc.waitForLoadState("networkidle");
 await pc.getByRole("button", { name: `Actions for ${renamed}`, exact: true }).click();
 await pc.getByRole("button", { name: "Delete…" }).click();
