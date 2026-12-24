@@ -22,7 +22,7 @@ Upload `carmia-capture-<version>.zip`. The manifest's version must be higher tha
 >
 > CAPTURE AS YOU CLICK
 > • Use the app as usual: every click saves the screen just before the click, and marks what you clicked.
-> • Prefer to choose? Capture with the bar's button, Shift+click, or Alt+Shift+C (handy for open menus).
+> • Prefer to choose? Capture with the bar's button, Shift+click, or a keyboard shortcut you can change (handy for open menus).
 > • Sessions follow you across pages, new tabs and pop-up windows. The capture bar is never in the capture.
 > • Need a plain picture instead (a video or a remote desktop)? Switch to screenshot mode at any time.
 >

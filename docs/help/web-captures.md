@@ -85,8 +85,8 @@ Choose one when you start; you can switch on the bar at any time.
 | Mode | What it does |
 |---|---|
 | **Click to capture** (recommended) | Every click saves the screen *as it was just before the click*, and marks what you clicked. If the page is still loading when you click, the bar says "Waiting for the page to finish loading…" and holds your click (up to 5 seconds) until it has loaded, captures, then passes the click on to the app. Select **⏸** on the bar to pause (the bar says "Click to capture paused. Click ▶ to resume capturing"), and **▶** to resume. |
-| **Manual capture** | Nothing is captured until you ask: the bar's **Capture** button, **Shift+click** or **Alt+Shift+C**. |
-| **Screenshot** | A picture of the visible part of the page (without the bar), with the bar's **Screenshot** button, Shift+click or Alt+Shift+C. |
+| **Manual capture** | Nothing is captured until you ask: the bar's **Capture** button, **Shift+click** or the shortcut (**Alt+Shift+C** unless you change it). |
+| **Screenshot** | A picture of the visible part of the page (without the bar), with the bar's **Screenshot** button, Shift+click or the shortcut. |
 | **Click to screenshot** | A picture on every click. |
 
 Screenshots are pictures: you can't edit their words the way you can a captured page. Use them for things a web capture can't hold, such as a video playing or a remote desktop. (Recording video is coming later.)

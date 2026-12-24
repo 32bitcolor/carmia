@@ -12,8 +12,8 @@ import { CircleAlert, CircleCheck, ExternalLink, Loader2 } from "lucide-react";
 /** Capture modes (as in the extension's popup). Screenshots are pictures of the visible area, not editable pages. */
 const MODES = [
   { id: "click", label: "Click to capture", help: "Each click captures the screen just before it and marks what you clicked." },
-  { id: "manual", label: "Manual capture", help: "Capture with the bar's button, Shift+click or Alt+Shift+C." },
-  { id: "screenshot", label: "Screenshot", help: "A picture of the visible area, with the bar's button or Alt+Shift+C." },
+  { id: "manual", label: "Manual capture", help: "Capture with the bar's button, Shift+click or your shortcut (Alt+Shift+C unless you've changed it)." },
+  { id: "screenshot", label: "Screenshot", help: "A picture of the visible area, with the bar's button or your shortcut (Alt+Shift+C unless you've changed it)." },
   { id: "click-screenshot", label: "Click to screenshot", help: "A picture of the visible area on each click." },
 ] as const;
 
