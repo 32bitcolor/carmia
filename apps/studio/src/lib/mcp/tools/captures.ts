@@ -4,7 +4,7 @@ import { CAPTURE_TRASH_DAYS, CaptureTrashError, deleteCapture, deleteCollection,
 import { prisma } from "../../db";
 import { audit } from "../../audit";
 import { captureHelpers } from "./capture-helpers";
-import { OffsetArg, type ToolContext, fail, ok, page } from "../shared";
+import { OffsetArg, type ToolContext, fail, ok, okList, page } from "../shared";
 
 export function registerCaptureTools({ user, agent, tool }: ToolContext) {
   /* ------------------------------------------------------- web captures (Carmia Capture) */
@@ -19,7 +19,7 @@ export function registerCaptureTools({ user, agent, tool }: ToolContext) {
       const words = (query ?? "").split(/\s+/).filter(Boolean).map((w) => ({ contains: w, mode: "insensitive" as const }));
       const rows = await prisma.webCaptureCollection.findMany({ where: { AND: words.map((w) => ({ OR: [{ name: w }, { appUrl: w }] })) }, orderBy: { updatedAt: "desc" }, include: { _count: { select: { captures: { where: { deletedAt: null } } } }, createdBy: { select: { name: true } } } });
       const p = page(rows, offset, limit);
-      return ok(p.items.map((r) => ({ id: r.id, name: r.name, screens: r._count.captures, app_url: r.appUrl || undefined, captured_by: r.createdBy.name, updated_at: r.updatedAt.toISOString(), url: captureUrl(r.id), capture_link: captureLink(r.id) })), p.note);
+      return okList(p.items.map((r) => ({ id: r.id, name: r.name, screens: r._count.captures, app_url: r.appUrl || undefined, captured_by: r.createdBy.name, updated_at: r.updatedAt.toISOString(), url: captureUrl(r.id), capture_link: captureLink(r.id) })), p.note);
     },
   );
 

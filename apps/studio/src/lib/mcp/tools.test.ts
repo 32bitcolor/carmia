@@ -66,3 +66,12 @@ describe("the MCP tool list", () => {
     expect([...new Set(said)].filter((w) => !named(w) && !inputs.has(w) && !other.has(w))).toEqual([]);
   });
 });
+
+it("a list with more to come is still only its data first, for scripts that read it", async () => {
+  const { okList, page } = await import("./shared");
+  const p = page([1, 2, 3], 0, 2);
+  const { content } = okList(p.items, p.note);
+  expect(JSON.parse((content[0] as { text: string }).text)).toEqual([1, 2]);
+  expect((content[1] as { text: string }).text).toContain("pass offset 2 for more");
+  expect(okList([1]).content).toHaveLength(1);
+});

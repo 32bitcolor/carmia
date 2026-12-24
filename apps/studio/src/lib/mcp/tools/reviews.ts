@@ -1,6 +1,6 @@
 import { readCourse } from "@carmia/collab";
 import { z } from "zod";
-import { OffsetArg, type ToolContext, fail, ok, page } from "../shared";
+import { OffsetArg, type ToolContext, fail, ok, okList, page } from "../shared";
 
 export function registerReviewTools({ user, agent, tool, live, assertCourse }: ToolContext) {
   /* -------------------------------------------------------------- reviews */
@@ -25,7 +25,7 @@ export function registerReviewTools({ user, agent, tool, live, assertCourse }: T
       if (format === "csv") return { content: [{ type: "text" as const, text: await commentsCsv(course_id, await live(course_id, (doc) => readCourse(doc)), status === "ALL" ? undefined : status) }] };
       const list = await listComments({ courseId: course_id, ...(status !== "ALL" && { status }) });
       const p = page(list, offset, limit);
-      return ok(p.items.map((c) => ({ id: c.id, status: c.status, block_id: c.blockId, lesson_id: c.lessonId, on: c.context, author: c.authorName, from_team: c.fromStudio, version: c.version, body: c.body, ...(c.suggestion && { suggestion: { text_id: c.suggestion.unit, current: c.suggestion.from, suggested: c.suggestion.to, applied: !!c.appliedAt } }), replies: c.replies.map((r) => ({ author: r.authorName, body: r.body })), via: c.link })), p.note);
+      return okList(p.items.map((c) => ({ id: c.id, status: c.status, block_id: c.blockId, lesson_id: c.lessonId, on: c.context, author: c.authorName, from_team: c.fromStudio, version: c.version, body: c.body, ...(c.suggestion && { suggestion: { text_id: c.suggestion.unit, current: c.suggestion.from, suggested: c.suggestion.to, applied: !!c.appliedAt } }), replies: c.replies.map((r) => ({ author: r.authorName, body: r.body })), via: c.link })), p.note);
     },
   );
 

@@ -3,7 +3,7 @@ import { prisma } from "../../db";
 import { accessibleCourses, listedCourseIds } from "../../access";
 import { PUBLIC_URL } from "../../public-url";
 import { audit } from "../../audit";
-import { OffsetArg, type ToolContext, editorUrl, fail, ok, page } from "../shared";
+import { OffsetArg, type ToolContext, editorUrl, fail, ok, okList, page } from "../shared";
 
 export function registerImageTools({ user, agent, tool }: ToolContext) {
   tool(
@@ -35,7 +35,7 @@ export function registerImageTools({ user, agent, tool }: ToolContext) {
       const found = lib.items.filter((i) => Date.parse(i.addedAt) >= since);
       const p = page(found, a.offset, a.limit);
       const folders = new Map(lib.folders.map((x) => [x.id, x.name]));
-      return ok(
+      return okList(
         {
           total: found.length,
           stale_after_days: lib.staleAfterDays,

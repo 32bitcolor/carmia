@@ -1,7 +1,7 @@
 import { SignJWT } from "jose";
 import { z } from "zod";
 import { PUBLIC_URL } from "../../public-url";
-import { LanguagesArg, OffsetArg, type ToolContext, ok, page } from "../shared";
+import { LanguagesArg, OffsetArg, type ToolContext, ok, okList, page } from "../shared";
 import { sessionKey } from "../../session-secret";
 
 export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext) {
@@ -70,7 +70,7 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
         const g = await getGlossary(glossary_id);
         glossary = { id: g.id, name: g.name, terms: termsForCourse(g.entries, r.units, r.trg) };
       }
-      return ok(
+      return okList(
         { source_language: r.course.locale || "en", target_language: r.trg, existing_translation_id: r.existingId ?? null, count: units.length, total: all.length, ...(next < all.length && { next_offset: next }), units, ...(glossary !== undefined && { glossary }) },
         [next < all.length ? `Units ${offset + 1} to ${next} of ${all.length}: translate and apply these, then call again with offset ${next}.` : "", glossary_id ? "Use each glossary term's translation wherever the term appears; keep do_not_translate terms exactly as written. Terms with translation null have no approved translation yet in this language." : ""].filter(Boolean).join(" ") || undefined,
       );
@@ -142,7 +142,7 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
       const { getGlossary } = await import("../../translation-glossaries");
       const g = glossaryOut(await getGlossary(glossary_id), true);
       const p = page(g.entries ?? [], offset, limit);
-      return ok({ ...g, entries: p.items, ...(p.next_offset !== undefined && { next_offset: p.next_offset }) }, p.note);
+      return okList({ ...g, entries: p.items, ...(p.next_offset !== undefined && { next_offset: p.next_offset }) }, p.note);
     },
   );
 

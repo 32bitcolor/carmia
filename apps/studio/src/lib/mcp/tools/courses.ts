@@ -9,7 +9,7 @@ import { assertCanAddTo } from "../../library-ops";
 import { DESIGN_GUIDANCE } from "../guidance";
 import { IGNORED_NOTE, saidIgnored, unknownPaths } from "../given";
 import { compactSchema } from "../schema-text";
-import { BLOCK_TYPES, LessonArg, type LessonArgs, OffsetArg, ThemeArg, type ToolContext, editorUrl, fail, missingFonts, ok, outline, page, prepBlock, readBlocks, uid, withIds } from "../shared";
+import { BLOCK_TYPES, LessonArg, type LessonArgs, OffsetArg, ThemeArg, type ToolContext, editorUrl, fail, missingFonts, ok, okList, outline, page, prepBlock, readBlocks, uid, withIds } from "../shared";
 
 export function registerCourseTools({ user, tool, live }: ToolContext) {
   /* ------------------------------------------------------------ discovery */
@@ -64,13 +64,13 @@ export function registerCourseTools({ user, tool, live }: ToolContext) {
         const words = (a.query ?? "").split(/\s+/).filter(Boolean);
         const rows = await prisma.course.findMany({ where: { deletedAt: null, AND: words.map((w) => ({ title: { contains: w, mode: "insensitive" as const } })) }, orderBy: a.sort === "title" ? { title: "asc" } : a.sort === "created" ? { createdAt: "desc" } : { updatedAt: "desc" }, select: { id: true, title: true, visibility: true, folderId: true, updatedAt: true, owner: { select: { name: true } } } });
         const p = page(rows, a.offset, a.limit);
-        return ok(p.items.map((r) => ({ id: r.id, title: r.title, owner: r.owner.name, access: "manage", visibility: r.visibility === "ORG" ? "everyone" : "private", folder_id: r.folderId, updated_at: r.updatedAt.toISOString(), editor_url: editorUrl(r.id) })), p.note);
+        return okList(p.items.map((r) => ({ id: r.id, title: r.title, owner: r.owner.name, access: "manage", visibility: r.visibility === "ORG" ? "everyone" : "private", folder_id: r.folderId, updated_at: r.updatedAt.toISOString(), editor_url: editorUrl(r.id) })), p.note);
       }
       const { listLibrary } = await import("../../course-library");
       const lib = await listLibrary(user, { view: a.view === "mine" ? "all" : a.view, ...(a.view === "mine" && { owner: "me" }), q: a.query, folder: a.folder_id, status: a.status, type: a.format, sort: a.sort });
       if (a.folder_id && !lib.folder) return fail(`No folder with id ${a.folder_id} that you can see. Use list_folders.`);
       const p = page(lib.courses, a.offset, a.limit);
-      return ok(
+      return okList(
         p.items.map((c) => ({
           id: c.id,
           title: c.title,

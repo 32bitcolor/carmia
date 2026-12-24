@@ -20,6 +20,11 @@ export type Result = { content: ({ type: "text"; text: string } | { type: "image
 export const ok = (data: unknown, note?: string): Result => ({
   content: [{ type: "text", text: (note ? `${note}\n\n` : "") + JSON.stringify(data) }],
 });
+/**
+ * An answer that has always been only its data, and may now have more to come: the data stays first and by itself, so a
+ * script that reads it goes on working, and the sentence follows.
+ */
+export const okList = (data: unknown, note?: string): Result => ({ content: [...ok(data).content, ...(note ? [{ type: "text" as const, text: note }] : [])] });
 export const fail = (message: string): Result => ({ content: [{ type: "text", text: message }], isError: true });
 
 /** Zod errors as "path: message" lines an agent can act on. */
