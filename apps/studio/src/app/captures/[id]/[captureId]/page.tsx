@@ -7,7 +7,7 @@ import { SaveAsImage } from "@/components/captures/SaveAsImage";
 import { ServerRecapture } from "@/components/captures/ServerRecapture";
 import { serverRecaptureOn } from "@/lib/app-connections";
 import { ScreenInCourses } from "@/components/captures/ScreenInCourses";
-import { captureCourseStatus } from "@/lib/capture-course-updates";
+import { captureCoursesFor } from "@/lib/capture-course-updates";
 import { requireUser } from "@/lib/auth";
 import { pendingOf } from "@/lib/capture-recapture";
 import { prisma } from "@/lib/db";
@@ -34,7 +34,7 @@ export default async function CapturePage({ params }: { params: Promise<{ id: st
   const canEdit = user.role === "OWNER" || cap.createdById === user.id;
   const waiting = pendingOf(cap.recapture);
   // Courses that still show an older version of this screen (Save as image), for Update courses.
-  const inCourses = user.role !== "VIEWER" ? await captureCourseStatus(cap.id) : null;
+  const inCourses = user.role !== "VIEWER" ? await captureCoursesFor(user, cap.id) : null;
   const nav = (to: { id: string } | null, label: string, Icon: typeof ChevronLeft) =>
     to ? (
       <Link href={`/captures/${id}/${to.id}`} className="btn-ghost h-9 border border-line" aria-label={label}>
@@ -77,7 +77,7 @@ export default async function CapturePage({ params }: { params: Promise<{ id: st
               </Link>
             )}
             {canEdit && (
-              <DeleteCaptures kind="screen" id={cap.id} name={cap.name} courses={(await captureUses({ id: cap.id })).courses} />
+              <DeleteCaptures kind="screen" id={cap.id} name={cap.name} {...(await captureUses(user, { id: cap.id }))} screens={1} />
             )}
           </div>
         </div>

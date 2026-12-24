@@ -35,7 +35,8 @@ const Problem = ({ text }: { text: string }) =>
   ) : null;
 
 /** Delete a collection or a screen: says what goes, what stays and how long it can be restored, and asks. */
-export function DeleteCaptures({ kind, id, name, screens = 1, courses }: { kind: Kind; id: string; name: string; screens?: number; /** Courses showing pictures taken from it. */ courses: { id: string; title: string }[] }) {
+export function DeleteCaptures({ kind, id, name, screens = 1, courses, others }: { kind: Kind; id: string; name: string; screens?: number; /** Courses showing pictures taken from it. */ courses: { id: string; title: string }[]; /** How many more, that this person can't open. */ others: number }) {
+  const uses = courses.length + others;
   const [open, setOpen] = useState(false);
   const { busy, error, setError, run } = useRun();
   const close = () => (setOpen(false), setError(""));
@@ -76,15 +77,16 @@ export function DeleteCaptures({ kind, id, name, screens = 1, courses }: { kind:
                 )}{" "}
                 You can restore it for 30 days. After that it&apos;s gone for good.
               </p>
-              {courses.length > 0 && (
+              {uses > 0 && (
                 <div>
                   <p>
-                    {courses.length === 1 ? "One course shows" : `${courses.length} courses show`} pictures taken from {kind === "collection" ? "these screens" : "this screen"}. The pictures stay in {courses.length === 1 ? "the course" : "the courses"}, but can&apos;t be updated from here while it&apos;s deleted:
+                    {uses === 1 ? "One course shows" : `${uses} courses show`} pictures taken from {kind === "collection" ? "these screens" : "this screen"}. The pictures stay in {uses === 1 ? "the course" : "the courses"}, but can&apos;t be updated from here while it&apos;s deleted:
                   </p>
                   <ul className="mt-1.5 max-h-32 list-disc overflow-y-auto pl-5 text-ink">
                     {courses.map((c) => (
                       <li key={c.id}>{c.title}</li>
                     ))}
+                    {others > 0 && <li>{courses.length ? `${others} more you can't open` : others === 1 ? "A course you can't open" : `${others} courses you can't open`}</li>}
                   </ul>
                 </div>
               )}

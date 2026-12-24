@@ -1,7 +1,9 @@
 import "server-only";
 import { audit } from "./audit";
+import type { SessionUser } from "./auth";
 import { prisma } from "./db";
 import { findImageUsage } from "./image-usage";
+import { courseNamer, type NamedCourses } from "./named-courses";
 
 /**
  * Deleted captures: a screen or a whole collection goes to Deleted, as courses do, and can be restored for 30 days.
@@ -16,13 +18,13 @@ const may = (user: Actor, createdById: string) => user.role === "OWNER" || (user
 const NOT_YOURS = "Only an owner or the person who made this can do that.";
 const IN_TRASH = { deletedAt: { not: null } } as const;
 
-/** What deleting these would touch: how many screens, and the courses showing pictures taken from them. */
-export async function captureUses(where: { collectionId: string } | { id: string }): Promise<{ screens: number; courses: { id: string; title: string }[] }> {
+/** What deleting these would touch: how many screens, and the courses showing pictures taken from them (those this person can't open are only counted). */
+export async function captureUses(user: Pick<SessionUser, "id" | "role">, where: { collectionId: string } | { id: string }): Promise<{ screens: number } & NamedCourses<{ id: string; title: string }>> {
   const caps = await prisma.webCapture.findMany({ where, select: { id: true } });
   const assets = await prisma.asset.findMany({ where: { captureId: { in: caps.map((c) => c.id) } }, select: { key: true } });
   const usage = await findImageUsage(assets.map((a) => `/assets/${a.key}`));
   const courses = new Map([...usage.values()].flat().map((u) => [u.courseId, u.courseTitle]));
-  return { screens: caps.length, courses: [...courses].map(([id, title]) => ({ id, title })) };
+  return { screens: caps.length, ...(await courseNamer(user))([...courses].map(([id, title]) => ({ id, title }))) };
 }
 
 export async function deleteCollection(user: Actor, id: string, via?: string): Promise<{ name: string; screens: number }> {

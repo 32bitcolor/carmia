@@ -90,6 +90,15 @@ async function viewOnVersion(captureId: string, view: View | null, from: number 
   return view.flatMap((s) => (map[s.cf] ? [{ ...s, cf: map[s.cf]! }] : []));
 }
 
+/** captureCourseStatus for someone to read: courses they can't open are counted, not named. */
+export async function captureCoursesFor(user: SessionUser, captureId: string) {
+  const s = await captureCourseStatus(captureId);
+  if (!s) return null;
+  const { courseNamer } = await import("./named-courses");
+  const name = await courseNamer(user);
+  return { version: s.version, outdated: s.outdated.map((o) => ({ ...o, ...name(o.courses) })), ...name(s.courses) };
+}
+
 /**
  * Bring every course that uses an older version of the screen up to date. Each changed course gets a pending
  * image update (review, then sign off) and its owner is told. Courses the person can't edit are skipped.

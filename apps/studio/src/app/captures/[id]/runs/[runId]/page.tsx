@@ -8,6 +8,7 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { timeAgo } from "@/lib/format";
 import { screensReport } from "@/lib/capture-report";
+import { courseNamer } from "@/lib/named-courses";
 import { countsOf, itemsOf, type ItemState } from "@/lib/server-recapture-runs";
 
 export const metadata = { title: "Server recapture" };
@@ -30,7 +31,8 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   const c = countsOf(items);
   const going = run.status === "running";
   // Which courses each changed screen is used in: that's who's waiting for it.
-  const uses = c.changed ? new Map((await screensReport({ collectionId: id })).map((r) => [r.id, r.courses])) : new Map<string, { id: string; title: string }[]>();
+  const name = await courseNamer(user);
+  const uses = new Map(c.changed ? (await screensReport({ collectionId: id })).map((r) => [r.id, name(r.courses)] as const) : []);
   const app = run.collection.appConnection;
   return (
     <AppShell user={user} active="captures">
@@ -89,7 +91,8 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         <ol className="divide-y divide-line rounded-2xl border border-line bg-white" aria-label="Screens">
           {items.map((i) => {
             const st = STATES[i.state];
-            const courses = i.state === "changed" ? (uses.get(i.id) ?? []) : [];
+            const { courses, others } = uses.get(i.id) ?? { courses: [], others: 0 };
+            const used = [...courses.map((x) => x.title), ...(others ? [`${others} course${s(others)} you can't open`] : [])];
             return (
               <li key={i.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3.5">
                 <span className="grid size-6 shrink-0 place-items-center rounded-full bg-canvas text-[12px] font-bold text-ink-2">{i.position}</span>
@@ -102,7 +105,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                     <p className="text-[13px] text-ink-2">
                       {i.lost ? `${i.lost} edit${s(i.lost)} couldn't be carried over. ` : ""}
                       {i.missing ? `${i.missing} file${s(i.missing)} couldn't be copied. ` : ""}
-                      {courses.length ? `Used in ${courses.map((x) => x.title).join(", ")}.` : "Not used in a course."}
+                      {used.length ? `Used in ${used.join(", ")}.` : "Not used in a course."}
                     </p>
                   )}
                   {i.picture && (

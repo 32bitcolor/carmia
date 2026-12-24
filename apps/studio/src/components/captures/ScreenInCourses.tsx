@@ -9,12 +9,17 @@ interface ScreenCourses {
   version: number;
   outdated: { key: string; name: string; version: number; courses: Course[] }[];
   courses: Course[];
+  /** How many more there are that this person can't open. */
+  others: number;
 }
-type Result = { version: number; images: number; courses: (Course & { places: number })[]; skipped: Course[] };
+type Result = { version: number; images: number; courses: (Course & { places: number })[]; skipped: Course[]; othersSkipped: number };
 
-const list = (cs: Course[]) => {
+/** “A”, “B” and 2 more; courses the person can't open are "2 you can't open". */
+const list = (cs: Course[], others = 0) => {
   const names = cs.slice(0, 3).map((c) => `“${c.title}”`);
-  return cs.length > 3 ? `${names.join(", ")} and ${cs.length - 3} more` : names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
+  if (cs.length > 3) names.push(`${cs.length - 3} more`);
+  if (others) names.push(cs.length ? `${others} you can't open` : others === 1 ? "A course you can't open" : `${others} courses you can't open`);
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
 };
 
 /**
@@ -25,7 +30,7 @@ export function ScreenInCourses({ captureId, status }: { captureId: string; stat
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState<Result | null>(null);
-  if (!done && !status.courses.length) return null;
+  if (!done && !status.courses.length && !status.others) return null;
 
   async function update() {
     setBusy(true);
@@ -55,18 +60,18 @@ export function ScreenInCourses({ captureId, status }: { captureId: string; stat
             ))}
           </ul>
         )}
-        {done.skipped.length > 0 && <p className="text-ink-3">Not changed, because you can&apos;t edit them: {list(done.skipped)}. Ask their owners, or an organization owner, to update them.</p>}
+        {(done.skipped.length > 0 || done.othersSkipped > 0) && <p className="text-ink-3">Not changed, because you can&apos;t edit them: {list(done.skipped, done.othersSkipped)}. Ask their owners, or an organization owner, to update them.</p>}
       </div>
     );
 
-  const n = status.courses.length;
+  const n = status.courses.length + status.others;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/40 bg-white px-4 py-3 text-sm shadow-sm">
       <p>
         <span className="font-semibold">
           {n === 1 ? "A course shows" : `${n} courses show`} an older version of this screen.
         </span>{" "}
-        {list(status.courses)} {n === 1 ? "uses" : "use"} an image saved from version {Math.min(...status.outdated.map((o) => o.version)) || 1}; this screen is at version {status.version}.
+        {list(status.courses, status.others)} {n === 1 ? "uses" : "use"} an image saved from version {Math.min(...status.outdated.map((o) => o.version)) || 1}; this screen is at version {status.version}.{!status.courses.length && " Ask an organization owner to update them."}
       </p>
       <div className="flex items-center gap-2">
         {error && (
@@ -74,9 +79,11 @@ export function ScreenInCourses({ captureId, status }: { captureId: string; stat
             {error}
           </span>
         )}
-        <button type="button" className="btn-primary h-9" disabled={busy} onClick={update}>
-          {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="size-4" aria-hidden="true" />} Update {n === 1 ? "course" : `${n} courses`}
-        </button>
+        {status.courses.length > 0 && (
+          <button type="button" className="btn-primary h-9" disabled={busy} onClick={update}>
+            {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="size-4" aria-hidden="true" />} Update {status.courses.length === 1 ? "course" : `${status.courses.length} courses`}
+          </button>
+        )}
       </div>
     </div>
   );

@@ -66,7 +66,7 @@ export default async function CollectionPage({
   const connections = server ? await prisma.appConnection.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }) : [];
   const runs = server ? await prisma.serverRecaptureRun.findMany({ where: { collectionId: id }, orderBy: { startedAt: "desc" }, take: 3, select: { id: true, status: true, startedAt: true, items: true } }) : [];
   const canEdit = user.role === "OWNER" || (user.role !== "VIEWER" && col.createdById === user.id);
-  const uses = canEdit ? await captureUses({ collectionId: id }) : { courses: [] };
+  const uses = canEdit ? await captureUses(user, { collectionId: id }) : { courses: [], others: 0 };
   const gone = (await searchParams).deleted;
   const deleted = typeof gone === "string" ? (await listDeletedCaptures(user)).find((d) => d.id === gone && d.kind === "screen") : undefined;
   const waiting = col.captures.filter((c) => c.recapture !== null).length;
@@ -146,7 +146,7 @@ export default async function CollectionPage({
                 </Link>
               )}
               {canEdit && (
-                <DeleteCaptures kind="collection" id={col.id} name={col.name} screens={col.captures.length} courses={uses.courses} />
+                <DeleteCaptures kind="collection" id={col.id} name={col.name} screens={col.captures.length} courses={uses.courses} others={uses.others} />
               )}
             </div>
           </div>

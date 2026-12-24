@@ -342,12 +342,10 @@ export function registerCaptureEditingTools({ user, agent, tool }: ToolContext) 
     async ({ capture_id }: { capture_id: string }) => {
       await findCapture(capture_id);
       const { captureCourseStatus } = await import("../../capture-course-updates");
-      const { accessibleCourses } = await import("../../access");
-      const open = await accessibleCourses(user);
+      const name = await (await import("../../named-courses")).courseNamer(user);
       const s = (await captureCourseStatus(capture_id))!;
-      const mine = <T extends { id: string }>(list: T[]) => list.filter((c) => open.has(c.id));
-      const courses = mine(s.courses);
-      return ok({ version: s.version, outdated: s.outdated.map((o) => ({ ...o, courses: mine(o.courses) })).filter((o) => o.courses.length), courses, ...(courses.length < s.courses.length && { other_courses: s.courses.length - courses.length }) });
+      const { courses, others } = name(s.courses);
+      return ok({ version: s.version, outdated: s.outdated.map((o) => ({ ...o, courses: name(o.courses).courses })).filter((o) => o.courses.length), courses, ...(others > 0 && { other_courses: others }) });
     },
   );
 
@@ -364,11 +362,10 @@ export function registerCaptureEditingTools({ user, agent, tool }: ToolContext) 
       if (denied) return denied;
       await findCapture(capture_id);
       const { updateCaptureCourses } = await import("../../capture-course-updates");
-      const { accessibleCourses } = await import("../../access");
-      const open = await accessibleCourses(user);
+      const name = await (await import("../../named-courses")).courseNamer(user);
       const { skipped, ...r } = await updateCaptureCourses(user, capture_id);
-      const named = skipped.filter((c) => open.has(c.id));
-      return ok({ ...r, skipped: named, ...(named.length < skipped.length && { other_skipped: skipped.length - named.length }) }, r.courses.length ? `Updated ${r.courses.length} course(s) to version ${r.version}; each waits for its owner's sign-off.` : "No course needed updating.");
+      const { courses: named, others } = name(skipped);
+      return ok({ ...r, skipped: named, ...(others > 0 && { other_skipped: others }) }, r.courses.length ? `Updated ${r.courses.length} course(s) to version ${r.version}; each waits for its owner's sign-off.` : "No course needed updating.");
     },
   );
 

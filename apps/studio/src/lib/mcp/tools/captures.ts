@@ -167,16 +167,15 @@ export function registerCaptureTools({ user, agent, tool }: ToolContext) {
     },
     async (a: { collection_id?: string; older_than_days: number; in_courses_only: boolean; behind_only: boolean; limit: number; offset: number }) => {
       const { screensReport } = await import("../../capture-report");
-      const { accessibleCourses } = await import("../../access");
-      const open = await accessibleCourses(user);
+      const name = await (await import("../../named-courses")).courseNamer(user);
       const rows = (await screensReport({ collectionId: a.collection_id })).filter((r) => r.days >= a.older_than_days && (!a.in_courses_only || r.courses.length) && (!a.behind_only || r.behind));
       const p = page(rows, a.offset, a.limit);
       return ok(
         {
           total: rows.length,
           screens: p.items.map((r) => {
-            const courses = r.courses.filter((c) => open.has(c.id));
-            return { capture_id: r.id, collection_id: r.collection.id, collection: r.collection.name, screen: r.position, name: r.name, page_url: r.url, days_since_taken: r.days, version: r.version, ...(r.waiting && { recapture_waiting: true }), courses, ...(courses.length < r.courses.length && { other_courses: r.courses.length - courses.length }), ...(r.behind && { courses_showing_older_version: r.behind }), ...(r.livePackages && { live_packages: r.livePackages }) };
+            const { courses, others } = name(r.courses);
+            return { capture_id: r.id, collection_id: r.collection.id, collection: r.collection.name, screen: r.position, name: r.name, page_url: r.url, days_since_taken: r.days, version: r.version, ...(r.waiting && { recapture_waiting: true }), courses, ...(others > 0 && { other_courses: others }), ...(r.behind && { courses_showing_older_version: r.behind }), ...(r.livePackages && { live_packages: r.livePackages }) };
           }),
           ...(p.next_offset !== undefined && { next_offset: p.next_offset }),
         },
