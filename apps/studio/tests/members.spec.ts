@@ -5,6 +5,9 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 // viewer can't edit, and removing a member signs them out.
 const stamp = Date.now();
 
+// Windows left open would live on through the other files' tests, and show up as "the page" when one of those fails.
+test.afterEach(async ({ browser }) => void (await Promise.all(browser.contexts().map((c) => c.close()))));
+
 async function signIn(browser: Browser, email: string, password: string): Promise<Page> {
   const page = await (await browser.newContext({ viewport: { width: 1500, height: 950 } })).newPage();
   await page.goto("/login");

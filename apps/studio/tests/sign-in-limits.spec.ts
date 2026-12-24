@@ -54,7 +54,10 @@ test("Forgot password takes no longer for an address with an account", async ({ 
     await page.goto("/forgot");
     await page.fill("#email", address);
     const [r] = await Promise.all([page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/forgot")), page.click("form button")]);
-    await r.finished();
+    // What the person waits for. The browser may report the reply as finished later than that, or not at all: say so.
+    await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible({ timeout: 15_000 });
+    const ended = await Promise.race([r.finished().then((e) => e?.message ?? ""), new Promise<string>((done) => setTimeout(done, 5_000, "still open after 5 s"))]);
+    if (ended) console.log(`the reply for ${address} (${r.status()} ${r.request().resourceType()}): ${ended}`);
     return r.request().timing().responseStart;
   };
   await ask(`warm-up-${s}@example.com`);
