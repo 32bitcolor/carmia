@@ -149,6 +149,12 @@ export async function moveCourse(user: Actor, courseId: string, folderId: string
   return { title: course.title };
 }
 
+/** Check that this person may put a new course of theirs in a folder. */
+export async function assertCanAddTo(user: Actor, folderId: string) {
+  const f = await prisma.folder.findUnique({ where: { id: folderId }, select: { kind: true, ownerId: true } });
+  if (!f || !atLeast(await folderAccess(user, folderId), "edit") || (f.kind === "PRIVATE" && f.ownerId !== user.id)) throw new AccessError("You can't add courses to that folder.");
+}
+
 /** Folders a course can be moved to, for the Move dialog. */
 export async function moveTargets(user: Actor, courseId: string) {
   await requireCourse(user, courseId, "manage");
@@ -259,12 +265,12 @@ export async function duplicateCourse(user: SessionUser, courseId: string) {
 }
 
 /** Move a course to Deleted: nobody can open it, and its review links and live packages stop working, until it's restored. */
-export async function deleteCourse(user: Actor, courseId: string) {
+export async function deleteCourse(user: Actor, courseId: string, via?: string) {
   assertEditor(user);
   await requireCourse(user, courseId, "manage");
   const c = await prisma.course.update({ where: { id: courseId }, data: { deletedAt: new Date(), deletedById: user.id } });
   await prisma.shortcut.deleteMany({ where: { courseId } });
-  await audit(user, "course.deleted", { type: "course", id: courseId, label: c.title });
+  await audit(user, "course.deleted", { type: "course", id: courseId, label: c.title }, via ? { via } : undefined);
   return { title: c.title };
 }
 

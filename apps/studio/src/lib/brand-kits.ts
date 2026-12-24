@@ -1,6 +1,7 @@
 import "server-only";
 import { applyKit, BrandKit, contrastReport, type BrandFont } from "@carmia/brand";
 import { readCourse, replaceTheme } from "@carmia/collab";
+import type { CourseInput, ThemeSettings } from "@carmia/schema";
 import type { SessionUser } from "./auth";
 import { audit } from "./audit";
 import { prisma } from "./db";
@@ -126,6 +127,48 @@ export async function fontFromGoogle(family: string, role: "heading" | "body", u
   if (!g) throw new Error(`${family} isn't on Google Fonts. Upload its files instead.`);
   const faces = await importGoogleFont(g, role === "heading" ? [w!] : [400, 600, 700], role === "body", uploaderId);
   return { family: g.family, fallback: categoryFallback(g.category), ...(w && { weight: w }), source: "google", faces, license: "open", siteFiles: [] };
+}
+
+/**
+ * A font by name for a kit or a course: the organization's own library first (what the font menus offer first), then
+ * the built-in families and Google Fonts. Only the files the use needs come along.
+ */
+export async function findFont(family: string, role: "heading" | "body" | "ui", uploaderId: string, weight?: number): Promise<BrandFont> {
+  const { listFamilies } = await import("./font-library");
+  const own = (await listFamilies()).find((f) => f.name.toLowerCase() === family.trim().toLowerCase());
+  if (!own) return fontFromGoogle(family.trim(), role === "heading" ? "heading" : "body", uploaderId, weight);
+  const { facesFor } = await import("@carmia/brand");
+  const w = role === "heading" ? (weight ?? 700) : undefined;
+  const all = own.faces.map((f) => ({ family: own.name, src: f.src, weight: f.weight, style: f.style }));
+  return { family: own.name, fallback: own.fallback, ...(w && { weight: w }), source: "upload", faces: facesFor(all, role, w), license: "confirmed", siteFiles: [] };
+}
+
+/**
+ * The fonts named in a theme's brand settings, with their files: what the course's Fonts settings save. A font whose
+ * files can't be found keeps its name, for learners whose device has it, and is added to `missing`.
+ */
+export async function withFontFiles<T extends NonNullable<CourseInput["theme"]>>(theme: T, before: ThemeSettings | undefined, uploaderId: string, missing: string[] = []): Promise<T> {
+  const b = theme.brand;
+  if (!b?.headingFont && !b?.bodyFont && !b?.uiFont) return theme;
+  const brand: Record<string, unknown> = { ...b };
+  const faces = [...(before?.fonts ?? [])];
+  for (const [role, key] of [["heading", "headingFont"], ["body", "bodyFont"], ["ui", "uiFont"]] as const) {
+    const name = b[key];
+    if (!name) continue;
+    const font = await findFont(name, role, uploaderId, role === "heading" ? (b.headingWeight ?? before?.brand.headingWeight) : undefined).catch(() => null);
+    if (!font) {
+      missing.push(name);
+      continue;
+    }
+    brand[key] = font.family;
+    brand[`${role}Fallback`] = font.fallback;
+    if (font.weight) brand.headingWeight = font.weight;
+    faces.push(...font.faces);
+  }
+  const { usedFaces } = await import("@carmia/design");
+  const now = { ...before?.brand, ...brand } as ThemeSettings["brand"];
+  const unique = faces.filter((f, i) => faces.findIndex((x) => x.src === f.src) === i);
+  return { ...theme, brand, fonts: usedFaces(unique, [now.headingFont, now.bodyFont, now.uiFont]) };
 }
 
 /** A person confirmed their organization licenses the site font for embedding: import its files. */

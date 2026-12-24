@@ -144,7 +144,7 @@ export const Course = z
     labels: z
       .record(z.string(), PlainText)
       .default({})
-      .describe("Overrides for the player's own text (buttons, messages, screen-reader labels), by key. See get_course_labels for the keys and English defaults"),
+      .describe("Overrides for the player's own text (buttons, messages, screen-reader labels), by key. The MCP tool get_translation_units lists every key with its English text"),
     translation: z
       .object({ sourceId: z.string(), sourceLocale: z.string() })
       .optional()

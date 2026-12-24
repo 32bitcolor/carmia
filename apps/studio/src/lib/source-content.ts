@@ -1,7 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { copyFile, mkdir, readFile, rename, rm, stat } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { SessionUser } from "./auth";
 import { requireCourse } from "./access";
@@ -130,6 +130,18 @@ export async function addSourceFile(user: SessionUser, courseId: string, name: s
   } finally {
     await rm(tmp, { force: true });
   }
+}
+
+/** Add a file from a public https address (fetched like every untrusted URL), for AI assistants. */
+export async function addSourceFromUrl(user: SessionUser, courseId: string, name: string, url: string) {
+  await canAdd(user, courseId);
+  const { safeFetch } = await import("./net");
+  const r = await safeFetch(url, { maxBytes: SOURCE_MAX, timeoutMs: 60_000 });
+  const { ASSET_DIR } = await import("./assets");
+  await mkdir(ASSET_DIR, { recursive: true });
+  const tmp = join(ASSET_DIR, `.upload-${Date.now()}-${randomBytes(6).toString("hex")}`);
+  await writeFile(tmp, r.body);
+  return addSourceFile(user, courseId, name.trim(), tmp);
 }
 
 /** Add text directly (an agent's notes, a pasted transcript). */
