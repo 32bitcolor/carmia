@@ -1,7 +1,7 @@
 "use client";
 
-import { setBankField, setBlockField, setCourseFields, setLessonField, type Y } from "@carmia/collab";
-import { coursePictures, needsAlt, type CoursePicture } from "@carmia/quality";
+import { setPictureAlt, type Y } from "@carmia/collab";
+import { coursePictures, needsAlt } from "@carmia/quality";
 import type { Course } from "@carmia/schema";
 import { CheckCircle2, Maximize2, Minimize2 } from "lucide-react";
 import Link from "next/link";
@@ -9,18 +9,6 @@ import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { Modal } from "../library/Modal";
 
 type Patch = { alt?: string; decorative?: boolean };
-
-/** Change a picture's alt text wherever it is. */
-function setPicture(doc: Y.Doc, p: CoursePicture, patch: Patch) {
-  const o = p.owner;
-  if (o.kind === "cover") return setCourseFields(doc, { cover: { image: patch } } as Parameters<typeof setCourseFields>[1]);
-  const path = p.path.split(".").map((s) => (/^\d+$/.test(s) ? Number(s) : s));
-  for (const [k, v] of Object.entries(patch)) {
-    if (o.kind === "block") setBlockField(doc, o.blockId, [...path, k], v);
-    else if (o.kind === "lesson") setLessonField(doc, o.lessonId, [...path, k], v);
-    else setBankField(doc, o.bankId, [...path, k], v);
-  }
-}
 
 /**
  * Every picture in the course next to its alt text, to work straight down the list (an imported Rise course has none).
@@ -44,7 +32,7 @@ export function AltTextDialog({ doc, course, readOnly, onError, onShow, onClose 
     if (!p) return;
     try {
       doc.transact(() => {
-        for (const x of alsoSame ? pictures.filter((x) => x.key !== key && x.src === p.src && needsAlt(x)) : [p]) setPicture(doc, x, patch);
+        for (const x of alsoSame ? pictures.filter((x) => x.key !== key && x.src === p.src && needsAlt(x)) : [p]) setPictureAlt(doc, x, patch);
       });
     } catch (e) {
       onError(e);

@@ -45,7 +45,8 @@ function same(a: unknown, b: unknown): boolean {
 
 const json = (v: unknown) => (v instanceof Y.AbstractType ? v.toJSON() : v);
 
-function syncMap(map: Y.Map<unknown>, want: Obj) {
+/** Make a Y.Map read as `want`, writing only what differs. */
+export function syncMap(map: Y.Map<unknown>, want: Obj) {
   for (const k of [...map.keys()]) if (want[k] === undefined) map.delete(k);
   for (const [k, v] of Object.entries(want)) {
     if (v === undefined) continue;

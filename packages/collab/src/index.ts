@@ -10,6 +10,7 @@
  */
 import { Block, BlockDefaults, Course, Lesson, QuestionBank, QuizSettings, restyleToDefaults, withBlockDefaults, type BlockInput, type CourseInput, type FontFace } from "@carmia/schema";
 import * as Y from "yjs";
+import { syncMap } from "./reconcile.ts";
 
 const ROOT = "course";
 
@@ -256,10 +257,7 @@ export function mutateBlock(doc: Y.Doc, blockId: string, fn: (block: Y.Map<unkno
   doc.transact(() => fn(block));
   const r = Block.safeParse(block.toJSON());
   if (!r.success) {
-    doc.transact(() => {
-      for (const k of [...block.keys()]) block.delete(k);
-      for (const [k, v] of Object.entries(before)) block.set(k, toY(v));
-    });
+    doc.transact(() => syncMap(block, before));
     throw new Error(`Invalid block update: ${r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
   }
 }
@@ -331,10 +329,7 @@ function mutateNode(doc: Y.Doc, node: Y.Map<unknown>, schema: { safeParse: (v: u
   doc.transact(() => fn(node));
   const r = schema.safeParse(node.toJSON());
   if (!r.success) {
-    doc.transact(() => {
-      for (const k of [...node.keys()]) node.delete(k);
-      for (const [k, v] of Object.entries(before)) node.set(k, toY(v));
-    });
+    doc.transact(() => syncMap(node, before));
     throw new Error(`Invalid update: ${r.error!.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
   }
 }
@@ -394,6 +389,9 @@ function bankIndex(doc: Y.Doc, bankId: string): number {
   if (i < 0) throw new Error(`No question bank ${bankId}`);
   return i;
 }
+export function findBank(doc: Y.Doc, bankId: string): Y.Map<unknown> {
+  return banks(doc).get(bankIndex(doc, bankId));
+}
 export function deleteBank(doc: Y.Doc, bankId: string): void {
   const i = bankIndex(doc, bankId);
   doc.transact(() => banks(doc).delete(i, 1));
@@ -427,18 +425,39 @@ export function editCourseArray(doc: Y.Doc, path: Path, op: ArrayOp): void {
   assertValid(doc, before);
 }
 
-/** Roll back a course-level change that made the document invalid. */
+/** Roll back a course-level change that made the document invalid: only what changed, so co-editors keep their work. */
 function assertValid(doc: Y.Doc, before: Record<string, Json | unknown>) {
   const r = Course.safeParse(root(doc).toJSON());
   if (r.success) return;
-  initDoc(doc, before as CourseInput);
+  doc.transact(() => syncMap(root(doc), before));
   throw new Error(`Invalid change: ${r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
+}
+
+/**
+ * Run several changes as one: co-editors see them arrive together, and if any of them fails, none stays. What `fn`
+ * returns is returned; what it throws is thrown once the document is back as it was.
+ */
+export function atomic<T>(doc: Y.Doc, fn: () => T): T {
+  const before = root(doc).toJSON();
+  let result: { value: T } | { error: unknown } | undefined;
+  doc.transact(() => {
+    try {
+      result = { value: fn() };
+    } catch (error) {
+      syncMap(root(doc), before);
+      result = { error };
+    }
+  });
+  if (!result || "error" in result) throw result?.error;
+  return result.value;
 }
 
 export { Y };
 export * from "./find-replace.ts";
 export * from "./manage-blocks.ts";
 export * from "./table.ts";
+export * from "./edit-fields.ts";
+export * from "./pictures.ts";
 export * from "./block-clipboard.ts";
 export * from "./deck.ts";
 export * from "./reconcile.ts";
