@@ -132,3 +132,10 @@ describe("phrases in plain text", () => {
     expect(extractText(c, { labels: false }).map((u) => u.text)).toEqual(["Hygge at work", "L"]);
   });
 });
+
+it("a course's language is always one browsers know: anything else would stop the course from opening", async () => {
+  const { Course } = await import("./course.ts");
+  const locale = (v?: string) => Course.parse({ id: "c", title: "T", lessons: [{ id: "l", title: "L", blocks: [] }], ...(v !== undefined && { locale: v }) }).locale;
+  expect([locale(), locale("fr-ca"), locale("ar"), locale("zh-Hans")]).toEqual(["en", "fr-CA", "ar", "zh-Hans"]);
+  for (const bad of ["", "not a language", "<script>", "en_US!", "x".repeat(500)]) expect(() => new Intl.NumberFormat(locale(bad))).not.toThrow();
+});

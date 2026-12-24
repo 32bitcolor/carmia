@@ -5,6 +5,7 @@ import { Check, Copy, Download, FileArchive, FileSpreadsheet, FileText, FileType
 import { useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Frame, LessonIdContext, Rich, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
 import { useFinish, useNoSkip } from "./media-guard.ts";
+import { safeHref } from "./href.ts";
 import { Transcript } from "./transcript.tsx";
 
 /* ------------------------------------------------------------------ audio */
@@ -199,7 +200,8 @@ export function StorylineBlock({ block }: BlockProps<BlockOf<"storyline">>) {
   }, [editing, pkg.src, block.id, lessonId, track, markComplete]);
   const label = title || t("interactiveActivity");
   const style = aspect === "fixed" ? { height } : { aspectRatio: aspect.replace(":", " / ") };
-  const ready = !!pkg.src;
+  const address = safeHref(pkg.src);
+  const ready = !!address;
   // Opened straight from disk (a web export on someone's computer) there is no origin worth protecting, and
   // browsers refuse to load file:// subresources into an opaque-origin frame. Over http(s) it stays isolated.
   const fromDisk = typeof location !== "undefined" && location.protocol === "file:";
@@ -208,7 +210,7 @@ export function StorylineBlock({ block }: BlockProps<BlockOf<"storyline">>) {
       <figure className="cf-embed__figure cf-storyline">
         <div className="cf-embed__frame" style={style}>
           {ready && !editing ? (
-            <iframe ref={frame} src={pkg.src} title={label} loading="lazy" referrerPolicy="no-referrer" allow="fullscreen; autoplay" allowFullScreen sandbox={`allow-scripts allow-forms allow-popups allow-downloads allow-presentation${fromDisk ? " allow-same-origin" : ""}`} />
+            <iframe ref={frame} src={address} title={label} loading="lazy" referrerPolicy="no-referrer" allow="fullscreen; autoplay" allowFullScreen sandbox={`allow-scripts allow-forms allow-popups allow-downloads allow-presentation${fromDisk ? " allow-same-origin" : ""}`} />
           ) : (
             <div className="cf-embed__placeholder">
               <Presentation size="1.6em" aria-hidden />
@@ -217,7 +219,7 @@ export function StorylineBlock({ block }: BlockProps<BlockOf<"storyline">>) {
           )}
         </div>
         {ready && !editing && (
-          <a className="cf-embed__open" href={pkg.src} target="_blank" rel="noopener noreferrer">
+          <a className="cf-embed__open" href={address} target="_blank" rel="noopener noreferrer">
             {t("openInNewTab")}
           </a>
         )}
@@ -256,8 +258,8 @@ export function AttachmentBlock({ block }: BlockProps<BlockOf<"attachment">>) {
           {(description || editing) && <Rich html={description ?? ""} className="cf-prose cf-attachment__desc" field={["content", "description"]} placeholder="Description (optional)" />}
           <p className="cf-attachment__meta">{[ext, sizeText(file.size)].filter(Boolean).join(" · ") || (editing ? "Upload a file in the block settings" : "")}</p>
         </div>
-        {file.src && (
-          <a className="cf-btn" href={file.src} download={file.name || true}>
+        {safeHref(file.src) && (
+          <a className="cf-btn" href={safeHref(file.src)} download={file.name || true}>
             <Download size="1em" aria-hidden /> {t("download")}<span className="cf-sr"> {title || file.name}</span>
           </a>
         )}

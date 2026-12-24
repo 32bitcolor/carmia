@@ -2,6 +2,7 @@ import type { Course } from "@carmia/schema";
 import { isoDuration } from "./interactions.ts";
 import { decodeState, encodeState, type ProgressState, type Summary } from "./state.ts";
 import type { LmsAdapter } from "./tracker.ts";
+import { safeHref } from "@carmia/blocks/href";
 import { contentLanguage } from "./lang.ts";
 import { answerResult, interactionActivity, lessonActivity, Lrs, verb, type StoredState } from "./xapi.ts";
 import { xapiSurveyStatement } from "./survey.ts";
@@ -156,6 +157,7 @@ export function cmi5Adapter(course: Course): LmsAdapter {
       lrs.flushNow();
       void save(state, true);
     },
-    exitTarget: () => launch?.returnURL,
+    // The launch details come from whatever server the page's address names, so this could be anything.
+    exitTarget: () => safeHref(launch?.returnURL),
   };
 }

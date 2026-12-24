@@ -1,3 +1,4 @@
+import { safeHref } from "./href.ts";
 import "@carmia/schema/labels/blocks";
 import {
   accessibleName, canvasRatio, canvasText, clickElement, frameOn, hiddenOn, type CanvasDevice, clickTargets, completionRule, canvasReadingOrder, initialCanvasState, interactiveIds, runTriggers,
@@ -174,7 +175,10 @@ export function CanvasBlock({ block }: BlockProps<CB>) {
         else if (fx.kind === "next-lesson") {
           const next = lessonIds[lessonIds.indexOf(lessonId ?? "") + 1];
           if (next) goToLesson?.(next);
-        } else if (fx.kind === "open-url") window.open(fx.url, "_blank", "noopener,noreferrer");
+        } else if (fx.kind === "open-url") {
+          const to = safeHref(fx.url);
+          if (to) window.open(to, "_blank", "noopener,noreferrer");
+        }
         else if (fx.kind === "replay") {
           setEntered(false);
           requestAnimationFrame(() => requestAnimationFrame(() => setEntered(true)));

@@ -319,7 +319,7 @@ async function deepLink(platform: Platform, c: LaunchClaims) {
   const s = (c[`${DL}deep_linking_settings`] ?? {}) as { deep_link_return_url?: string; data?: string; accept_types?: string[] };
   if (!s.deep_link_return_url) throw new Error("The LMS didn't say where to return the chosen course.");
   if (s.accept_types && !s.accept_types.includes("ltiResourceLink")) throw new Error("This LMS placement doesn't accept links to courses.");
-  const ctx: DeepLinkContext = { pid: platform.id, dep: String(c[`${C}deployment_id`]), ret: s.deep_link_return_url, ...(s.data && { data: s.data }) };
+  const ctx: DeepLinkContext = { pid: platform.id, dep: String(c[`${C}deployment_id`]), ret: httpUrl(s.deep_link_return_url, "The LMS's return address"), ...(s.data && { data: s.data }) };
   const packages = await prisma.livePackage.findMany({ where: { standard: "lti", revokedAt: null, course: { deletedAt: null } }, orderBy: { title: "asc" }, select: { id: true, title: true, version: true, publishedAt: true } });
   return { token: await signLocal(ctx as unknown as JWTPayload, "lti-deeplink", "1h"), packages };
 }
