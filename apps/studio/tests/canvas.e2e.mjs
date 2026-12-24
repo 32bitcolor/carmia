@@ -251,8 +251,11 @@ await page.getByRole("button", { name: "Add block" }).last().click();
 await page.getByRole("dialog", { name: "Insert block" }).getByRole("option", { name: /Custom canvas/ }).click();
 await gal.getByRole("navigation", { name: "Categories" }).getByRole("button", { name: /^Interactive/ }).click();
 await gal.locator('[data-layout="builtin:canvas-tabs"]').click();
-await page.waitForTimeout(1200);
-const ins = (await full()).lessons[0].blocks.find((x) => x.type === "canvas" && x.content.title === "Before, during, after");
+let ins;
+for (let i = 0; i < 40 && !ins; i++) {
+  await page.waitForTimeout(250);
+  ins = (await full()).lessons[0].blocks.find((x) => x.type === "canvas" && x.content.title === "Before, during, after");
+}
 check(!!ins && ins.content.triggers.length === 4 && ins.content.elements.every((e) => !/^[a-z]\d?$/.test(e.id) || e.id.length > 3), "picking Tabs inserts the layout with fresh ids and working triggers");
 const v2 = await call("validate_course", { course_id: course.id });
 check(!v2.issues.some((i) => i.block === ins?.id), "the inserted layout validates cleanly");

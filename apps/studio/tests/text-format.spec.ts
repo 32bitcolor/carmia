@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { paste } from "./paste";
 import { unzipSync } from "fflate";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -110,16 +111,11 @@ test("a heading has the bar too, stays one line, and is plain words until format
   await expect(page.locator('aside[aria-label="Block settings"]').getByRole("textbox", { name: "Heading" })).toHaveText("Q&A for <new> people");
 });
 
-test("pasting from Word or a web page brings the words, not the look", async ({ page, browserName }) => {
-  test.skip(browserName === "firefox", "Firefox empties a clipboard event made by a script");
+test("pasting from Word or a web page brings the words, not the look", async ({ page }) => {
   const saved = await course(page);
   await page.locator(".ed-block .cf-rich-edit").last().click();
   await page.keyboard.press("Control+a");
-  await page.evaluate(() => {
-    const dt = new DataTransfer();
-    dt.setData("text/html", '<p class="MsoNormal" style="text-align:center;color:red"><span style="font-size:40px" lang="de">Big</span> <b style="color:blue">bold</b></p>');
-    document.activeElement!.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
-  });
+  await paste(page.locator(":focus"), { text: "Big bold", html: '<p class="MsoNormal" style="text-align:center;color:red"><span style="font-size:40px" lang="de">Big</span> <b style="color:blue">bold</b></p>' });
   await expect.poll(async () => (await saved()).body).toBe("<p>Big <strong>bold</strong></p>");
 });
 

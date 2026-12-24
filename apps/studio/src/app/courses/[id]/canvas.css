@@ -132,6 +132,8 @@ kbd { font: 600 10.5px/1 ui-monospace, monospace; padding: 2px 5px; border: 1px 
 .ed-table__at--row { transform: translate(-82%, -50%); }
 .ed-table__at--row[data-rtl] { transform: translate(-18%, -50%); }
 .ed-table__at--col { transform: translate(-50%, -78%); }
+/* Under a caption, midway between its words and the headings. */
+.ed-table:has(caption) .ed-table__at--col { transform: translate(-50%, -60%); }
 .ed-table__grip, .ed-table__add { display: grid; place-items: center; flex: none; padding: 0; border: 1px solid #d5d8de; background: #fff; color: #4a4f59; cursor: pointer; pointer-events: auto; box-shadow: 0 1px 2px rgb(16 18 24 / 0.1), 0 4px 12px -4px rgb(16 18 24 / 0.2); }
 .ed-table__grip { width: 24px; height: 28px; border-radius: 7px; }
 .ed-table__grip--col { width: 32px; height: 24px; }

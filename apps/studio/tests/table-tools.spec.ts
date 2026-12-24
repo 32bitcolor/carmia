@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { paste as pasteInto } from "./paste";
 
 /** A table's rows and columns are changed on the table itself, with the mouse, the keyboard or a spreadsheet's cells. */
 async function withTable(page: Page) {
@@ -100,7 +101,7 @@ test("cells copied from a spreadsheet fill the table from where they're pasted",
   await withTable(page);
   const paste = async (row: number, col: number, html: string, text: string) => {
     await cell(page, row, col).click();
-    await cell(page, row, col).evaluate((el, [html, text]) => { const d = new DataTransfer(); if (html) d.setData("text/html", html); d.setData("text/plain", text!); el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true })); }, [html, text]);
+    await pasteInto(cell(page, row, col), { html, text });
   };
   await paste(3, 1, `<html><body><!--StartFragment--><table><tr><td>Up to 5,000</td><td>Phone<br>and chat</td><td>$99</td></tr><tr><td>"No" limit</td><td>A &lt; B</td><td></td></tr></table><!--EndFragment--></body></html>`, "Up to 5,000\tPhone and chat\t$99\n");
   await expect.poll(async () => (await cells(page)).slice(3).map((r) => r.replace(/\s+/g, " "))).toEqual(["Enterprise|Up to 5,000|Phone and chat|$99", `|"No" limit|A < B|`]);
@@ -194,7 +195,9 @@ test("right to left: the row's button is at the row's start; a whole spreadsheet
     const d = new DataTransfer();
     d.setData("text/plain", Array.from({ length: 50_000 }, (_, i) => Array.from({ length: 20 }, (_, j) => `${i}.${j}`).join("\t")).join("\n"));
     const t = performance.now();
-    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true }));
+    const e = new ClipboardEvent("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(e, "clipboardData", { value: d }); // see paste.ts
+    el.dispatchEvent(e);
     return performance.now() - t;
   });
   expect(ms).toBeLessThan(4000);

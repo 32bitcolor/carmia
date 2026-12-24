@@ -146,6 +146,10 @@ try {
   const BIG = 100 * 1024 * 1024;
   b = await boxes();
   await page.evaluate(() => { window.__pct = new Set(); new MutationObserver(() => { const t = document.querySelector(".ed-upload__pct")?.textContent; if (t) window.__pct.add(t); }).observe(document.body, { subtree: true, childList: true, characterData: true }); });
+  // A quick machine finishes before its progress can be looked at: the end of the upload waits until it has been.
+  let looked, sent = 0;
+  const held = new Promise((r) => (looked = r));
+  await page.route(/\/api\/assets\/uploads\//, async (r) => { if (++sent > 1) await held; await r.continue(); });
   await drag([], b[2].x, Math.round(b[2].bottom + 30), true, BIG);
   await page.waitForSelector(".ed-upload", { timeout: 10000 });
   await page.locator(".ed-upload").scrollIntoViewIfNeeded();
@@ -154,6 +158,7 @@ try {
   check(/Uploading big-walkthrough\.mp4\s*\d+%/.test(status), `a big video shows its progress on the block ("${status}")`);
   const axe = await new AxeBuilder({ page }).include(".ed-upload").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   check(axe.violations.length === 0, `axe: the progress bar has no violations (${axe.violations.map((v) => v.id)})`);
+  looked();
   await settle();
   const seen = new Set(await page.evaluate(() => [...window.__pct]));
   await sleep(800);

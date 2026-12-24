@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { paste as pasteInto } from "./paste";
 
 /** Empty video, audio, embed, Storyline and attachment blocks are filled right on the page: upload, paste a link, or drop a file. */
 const golden = new URL("../../player/public/golden/", import.meta.url);
@@ -80,7 +81,7 @@ test("links: pasted, typed, or wrong", async ({ page }) => {
   await expect(box).toHaveValue("");
 
   // Pasting a whole link is enough.
-  const paste = (field: Locator, text: string) => field.evaluate((el, t) => { const d = new DataTransfer(); d.setData("text/plain", t); el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true })); }, text);
+  const paste = (field: Locator, text: string) => pasteInto(field, { text });
   await paste(box, " https://vimeo.com/76979871 ");
   await expect(box).toHaveCount(0);
 
