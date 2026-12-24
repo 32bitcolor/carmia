@@ -6,6 +6,7 @@ import type { TokenAuth } from "../tokens";
 import { SERVER_INSTRUCTIONS } from "./guidance";
 import { plainSchema } from "./schema-text";
 import { toolContext } from "./shared";
+import { registerAccountTools } from "./tools/account";
 import { registerCourseTools } from "./tools/courses";
 import { registerPreviewTools } from "./tools/preview";
 import { registerFolderTools } from "./tools/folders";
@@ -46,6 +47,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
   registerLmsTools(ctx);
   registerReviewTools(ctx);
   registerFileReviewTools(ctx);
+  registerAccountTools(ctx);
 
   // The SDK's own list, with each input schema said more briefly.
   const handlers = (server.server as unknown as { _requestHandlers?: Map<string, (req: unknown, extra: unknown) => Promise<unknown>> })._requestHandlers;
