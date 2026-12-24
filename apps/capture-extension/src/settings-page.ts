@@ -8,7 +8,7 @@ import type { CaptureMode, Connection } from "./protocol";
 import { DEFAULT_SETTINGS, getSettings, setSettings, type Settings } from "./settings";
 import { ALL } from "./siteAccess";
 import { currentVersion, storeInstall } from "./update";
-import { showUpdate } from "./update-ui";
+import { lookForUpdate, showUpdate } from "./update-ui";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const all = <T extends HTMLElement>(q: string) => [...document.querySelectorAll<T>(q)];
@@ -196,15 +196,8 @@ $<HTMLAnchorElement>("report").href = `https://github.com/32bitcolor/carmia/issu
 /* ------------------------------------------------------------------ about */
 
 $("version").textContent = currentVersion();
-if (storeInstall()) {
-  $("check-update").hidden = true;
-  $("check-result").textContent = "From the Chrome Web Store: Chrome keeps it up to date.";
-}
-$("check-update").addEventListener("click", async () => {
-  $("check-result").textContent = "Checking…";
-  const { newer, reached } = await showUpdate(true);
-  $("check-result").textContent = newer ? `Version ${newer.latest} is available.` : reached ? "You have the latest version." : "Couldn't reach your Carmia to check.";
-});
+if (storeInstall()) $("check-result").textContent = "From the Chrome Web Store: Chrome keeps it up to date.";
+$("check-update").addEventListener("click", () => void lookForUpdate($("check-result")));
 
 go(false);
 void getSettings().then(render);

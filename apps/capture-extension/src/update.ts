@@ -63,6 +63,26 @@ export async function checkForUpdate(force = false): Promise<UpdateInfo | null> 
   }
 }
 
+/** What the Chrome Web Store has: Chrome fetches a newer version right away, instead of within its usual few hours. */
+export async function askStore(): Promise<{ status: "none" } | { status: "throttled" } | { status: "failed" } | { status: "ready"; version: string } | { status: "coming"; version: string }> {
+  // Listening first: a small update can be here before the answer is.
+  let arrived: (version: string) => void = () => {};
+  const here = new Promise<string>((r) => (arrived = r));
+  const on = (d: chrome.runtime.UpdateAvailableDetails) => arrived(d.version);
+  chrome.runtime.onUpdateAvailable.addListener(on);
+  try {
+    const r = await chrome.runtime.requestUpdateCheck();
+    if (r.status === "throttled") return { status: "throttled" };
+    if (r.status !== "update_available") return { status: "none" };
+    const version = await Promise.race([here, new Promise<null>((r) => setTimeout(() => r(null), 30_000))]);
+    return version ? { status: "ready", version } : { status: "coming", version: r.version ?? "" };
+  } catch {
+    return { status: "failed" };
+  } finally {
+    chrome.runtime.onUpdateAvailable.removeListener(on);
+  }
+}
+
 /** The newer version your Carmia offers, if there is one (cached answer only: no network). */
 export async function pendingUpdate(): Promise<UpdateInfo | null> {
   if (storeInstall()) return null;

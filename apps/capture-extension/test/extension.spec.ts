@@ -935,7 +935,7 @@ test("updates: the popup offers a newer version from your Carmia, and the bar me
   await expect(p.locator("#version")).toHaveText(mine);
   await expect(p.locator("#update")).toBeVisible(); // still what it heard last
   await p.click("#check-update");
-  await expect(p.locator("#check-result")).toHaveText("You have the latest version.");
+  await expect(p.locator("#check-result")).toHaveText(`You have the latest version, ${mine}.`);
   await expect(p.locator("#update")).toBeHidden();
   await p.close();
   offered = "0.0.1";
@@ -954,7 +954,7 @@ test("the popup's menu, by mouse and by keyboard, opens the settings page where 
   await button.focus();
   await p.keyboard.press("Enter");
   const items = p.getByRole("menuitem");
-  await expect(items).toHaveCount(5);
+  await expect(items).toHaveCount(6);
   await expect(items.first()).toBeFocused();
   await p.keyboard.press("ArrowUp"); // around the end
   await expect(p.getByRole("menuitem", { name: "Disconnect" })).toBeFocused();
@@ -1223,4 +1223,53 @@ test("the bar moves by dragging, by keyboard and from its menu, stays on the scr
   await sw.evaluate(() => chrome.storage.local.remove("barPlace"));
   await finish();
   await page.close();
+});
+
+test("Check for updates, in the popup's menu: from your Carmia, or from the Chrome Web Store", async () => {
+  const mine = await sw.evaluate(() => chrome.runtime.getManifest().version);
+  const popup = sw.url().replace("background.js", "popup.html");
+  const p = await ctx.newPage();
+  await p.setViewportSize({ width: 340, height: 700 });
+  const check = async () => {
+    await p.click("#menu-button");
+    await p.getByRole("menuitem", { name: "Check for updates" }).click();
+    await expect(p.locator("#menu")).toBeHidden();
+  };
+  const said = p.locator("#updated");
+  offered = mine;
+  await p.goto(popup);
+  await check();
+  await expect(said).toHaveText(`You have the latest version, ${mine}.`);
+  offered = "9.9.9";
+  await check();
+  await expect(said).toHaveText("Version 9.9.9 is available.");
+  await expect(p.locator("#update-download")).toBeVisible();
+  offered = "0.0.1";
+  await sw.evaluate(() => chrome.storage.local.remove("update"));
+
+  // A copy from the store (stood in for here: its manifest has an update_url, and Chrome does the asking).
+  await p.addInitScript(() => {
+    const w = window as unknown as { answer: { status: string; version?: string }; arrives?: string };
+    const manifest = chrome.runtime.getManifest();
+    chrome.runtime.getManifest = () => ({ ...manifest, update_url: "https://clients2.google.com/service/update2/crx" });
+    let hear: ((d: { version: string }) => void) | undefined;
+    Object.defineProperty(chrome.runtime, "onUpdateAvailable", { value: { addListener: (f: typeof hear) => (hear = f), removeListener: () => {} } });
+    chrome.runtime.requestUpdateCheck = (async () => (w.arrives && setTimeout(() => hear?.({ version: w.arrives! }), 50), w.answer)) as never;
+  });
+  await p.goto(popup);
+  const answer = (a: { status: string; version?: string }, arrives?: string) => p.evaluate(([a, v]) => Object.assign(window, { answer: a, arrives: v }), [a, arrives] as const);
+  await answer({ status: "no_update" });
+  await check();
+  await expect(said).toHaveText(`You have the latest version, ${mine}.`);
+  await answer({ status: "throttled" });
+  await check();
+  await expect(said).toContainText("Chrome has just checked");
+  await answer({ status: "update_available", version: "9.9.9" }, "9.9.9");
+  await check();
+  await expect(said).toContainText("Version 9.9.9 is ready.");
+  await expect(said.getByRole("button", { name: "Update now" })).toBeVisible();
+  await p.screenshot({ path: OUT + "popup-store-update.png" });
+  await p.click("#menu-button");
+  await p.screenshot({ path: OUT + "popup-menu-update.png" });
+  await p.close();
 });

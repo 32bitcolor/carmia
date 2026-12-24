@@ -6,7 +6,7 @@ import { openSettings, type SettingsSection } from "./open-settings";
 import { getSettings } from "./settings";
 import { offLimits } from "./siteAccess";
 import { currentVersion, DEFAULT_SERVER } from "./update";
-import { showUpdate } from "./update-ui";
+import { lookForUpdate, showUpdate } from "./update-ui";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const get = async <T>(key: string) => (await chrome.storage.local.get(key))[key] as T | undefined;
@@ -268,6 +268,11 @@ const goTo = (id: string, section: SettingsSection) => $(id).addEventListener("c
 goTo("open-settings", "capturing");
 goTo("open-shortcuts", "shortcuts");
 goTo("open-help", "help");
+$("check-update").addEventListener("click", () => {
+  toggleMenu(false);
+  $("updated").hidden = false;
+  void lookForUpdate($("updated"));
+});
 $("open-carmia").addEventListener("click", async () => {
   const conn = await get<Connection>("connection");
   if (conn) await chrome.tabs.create({ url: `${conn.server}/captures` });

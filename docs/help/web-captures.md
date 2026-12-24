@@ -24,6 +24,8 @@ Chrome keeps it up to date for you. The extension also works in Microsoft Edge a
 
 **Already installed it from the zip?** Remove that copy in `chrome://extensions` before you add the one from the store, so you don't have two. Then connect it again.
 
+Chrome keeps a copy from the store up to date by itself, usually within a few hours of a new version. To get it now, open Carmia Capture's menu (**☰**) and select **Check for updates**, then **Update now** if there is one.
+
 ### Install it without the store
 
 If your organization blocks the Chrome Web Store, your Carmia has a copy too:
@@ -38,7 +40,7 @@ A copy installed this way doesn't update itself. It checks your Carmia for a new
 2. Unzip the download, and replace the files in your Carmia Capture folder with the new ones.
 3. Select **Reload** in the popup. The popup then says **Updated to X**.
 
-Reload waits while you're capturing: it would end the session, so finish first. To check now, open the popup's menu, choose **Settings**, then **About**, and select **Check for updates**.
+Reload waits while you're capturing: it would end the session, so finish first. To check now, open the popup's menu (**☰**) and select **Check for updates**.
 
 ## Connect it to Carmia
 
