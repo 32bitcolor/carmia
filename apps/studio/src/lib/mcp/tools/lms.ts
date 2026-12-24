@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LanguagesArg, type ToolContext, ok } from "../shared";
+import { LanguagesArg, OffsetArg, type ToolContext, ok } from "../shared";
 
 export function registerLmsTools({ user, tool, assertCourse }: ToolContext) {
   /* LMS links (LTI 1.3): the course offered to connected LMSs; instructors add it from the LMS, grades go back. */
@@ -70,10 +70,10 @@ export function registerLmsTools({ user, tool, assertCourse }: ToolContext) {
       title: "Get LMS link results",
       description:
         "An LMS link's results for analysis: launches, learners, completion rate, average score, and one row per learner (name and email as the LMS sent them, status, progress 0..1, best score, started and last active). The same grade also went to the LMS gradebook. Survey answers are in get_survey_results.",
-      inputSchema: { course_id: z.string(), link_id: z.string(), limit: z.number().int().min(1).max(1000).default(200) },
+      inputSchema: { course_id: z.string(), link_id: z.string(), limit: z.number().int().min(1).max(1000).default(200), offset: OffsetArg },
       annotations: { readOnlyHint: true },
     },
-    async ({ course_id, link_id, limit }: { course_id: string; link_id: string; limit: number }) => {
+    async ({ course_id, link_id, limit, offset }: { course_id: string; link_id: string; limit: number; offset: number }) => {
       await assertCourse(course_id);
       await lmsOf(course_id, link_id);
       const { shareResults } = await import("../../share-links");
@@ -87,8 +87,9 @@ export function registerLmsTools({ user, tool, assertCourse }: ToolContext) {
         failed: r.failed,
         average_score: r.avgScore,
         average_progress: r.avgProgress,
-        learner_rows: r.rows.slice(0, limit).map((x) => ({ name: x.name, ...(r.showsEmails && { email: x.email }), status: x.status, progress: x.progress, score: x.score, version: x.version, started_at: x.startedAt, last_active_at: x.lastActiveAt })),
-        truncated: r.rows.length > limit,
+        learner_rows: r.rows.slice(offset, offset + limit).map((x) => ({ name: x.name, ...(r.showsEmails && { email: x.email }), status: x.status, progress: x.progress, score: x.score, version: x.version, started_at: x.startedAt, last_active_at: x.lastActiveAt })),
+        truncated: r.rows.length > offset + limit,
+        ...(r.rows.length > offset + limit && { next_offset: offset + limit }),
       });
     },
   );
@@ -126,7 +127,7 @@ export function registerLmsTools({ user, tool, assertCourse }: ToolContext) {
     "get_survey_results",
     {
       title: "Get survey results",
-      description: "Anonymous responses to the course's Survey blocks, collected through live packages: per question, a tally (scale points, faces or options), the average for scale and sentiment, and written answers.",
+      description: "Anonymous responses to the course's Survey blocks, from its share links, live packages and LMS links: per question, a tally (scale points, faces or options), the average for scale and sentiment, and written answers.",
       inputSchema: { course_id: z.string() },
       annotations: { readOnlyHint: true },
     },

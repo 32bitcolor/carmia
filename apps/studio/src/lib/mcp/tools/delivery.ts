@@ -1,7 +1,7 @@
 import { SignJWT } from "jose";
 import { z } from "zod";
 import { PUBLIC_URL } from "../../public-url";
-import { LanguagesArg, type ToolContext, ok } from "../shared";
+import { LanguagesArg, OffsetArg, type ToolContext, ok, page } from "../shared";
 import { sessionKey } from "../../session-secret";
 
 export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext) {
@@ -15,18 +15,19 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
     {
       title: "Export course",
       description: "Get a download link (valid 1 hour): an LMS package (scorm12, scorm2004 in the edition set by tracking.scormEdition, xapi, cmi5), a self-contained website (web, opens offline), a printable PDF (pdf) or the course file (json). LMS packages report progress, quiz scores and question-level answers as set by the course's tracking settings (update_course tracking). Websites and LMS packages can hold the course's translations too (languages): one multi-language package.",
-      inputSchema: { course_id: z.string(), format: z.enum(["web", "json", "scorm12", "scorm2004", "xapi", "cmi5", "pdf"]).default("web"), languages: LanguagesArg },
+      inputSchema: { course_id: z.string(), format: z.enum(["web", "json", "scorm12", "scorm2004", "xapi", "cmi5", "pdf"]).default("web"), languages: LanguagesArg, paper: z.enum(["A4", "Letter"]).default("A4").describe("For pdf") },
       annotations: { readOnlyHint: true },
     },
-    async ({ course_id, format, languages }: { course_id: string; format: string; languages?: string[] }) => {
+    async ({ course_id, format, languages, paper }: { course_id: string; format: string; languages?: string[]; paper: "A4" | "Letter" }) => {
       await assertCourse(course_id);
+      if (format !== "json") await (await import("../../image-review")).assertNoPendingImages(course_id);
       let langs: string[] = [];
       if (languages?.length) {
         if (format !== "web" && !["scorm12", "scorm2004", "xapi", "cmi5"].includes(format)) throw new Error("Only websites (web) and LMS packages hold several languages. Export each translation's PDF or course file from that translation.");
         langs = await checkLanguages(course_id, languages);
       }
       const sig = await new SignJWT({ course: course_id, format, ...(langs.length && { languages: langs }) }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("1h").setAudience("export").sign(sessionKey());
-      return ok({ url: `${PUBLIC_URL}/api/courses/${course_id}/export?format=${format}${langs.length ? `&languages=${encodeURIComponent(langs.join(","))}` : ""}&sig=${sig}`, expires_in_minutes: 60, ...(langs.length && { languages: langs }) });
+      return ok({ url: `${PUBLIC_URL}/api/courses/${course_id}/export?format=${format}${langs.length ? `&languages=${encodeURIComponent(langs.join(","))}` : ""}${format === "pdf" && paper === "Letter" ? "&paper=Letter" : ""}&sig=${sig}`, expires_in_minutes: 60, ...(langs.length && { languages: langs }) });
     },
   );
 
@@ -37,24 +38,32 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
     {
       title: "Get text to translate",
       description:
-        "Every piece of learner-facing text in the course as translation units { id, kind: plain|rich, text }, plus the player's own interface text (ids labels.*), with the existing translation into target_language where there is one. Translate each text (rich text: keep the HTML tags and href values exactly, translate only the words; labels: keep {placeholders} and ICU plural syntax {n, plural, one {…} other {…}}, adding the plural categories the language needs) and send them back with apply_translation. Use only_untranslated to continue a partial translation.",
+        "Every piece of learner-facing text in the course as translation units { id, kind: plain|rich, text }, plus the player's own interface text (ids labels.*), with the existing translation into target_language where there is one. Translate each text (rich text: keep the HTML tags and href values exactly, translate only the words; labels: keep {placeholders} and ICU plural syntax {n, plural, one {…} other {…}}, adding the plural categories the language needs) and send them back with apply_translation. A long course comes in parts: apply what you have, then call again with next_offset (or with only_untranslated, which leaves out what's done).",
       inputSchema: {
         course_id: z.string(),
         target_language: z.string().describe("BCP 47 tag: fr, de, es-MX, ar, ja…"),
         only_untranslated: z.boolean().default(false),
         include_labels: z.boolean().default(true),
+        offset: OffsetArg,
+        limit: z.number().int().min(1).max(5000).optional().describe("At most this many units (default: as many as fit in one answer)"),
         glossary_id: z.string().optional().describe("A translation glossary (list_translation_glossaries) to follow: returns the terms this course uses with their approved translations, and the ones to keep as they are"),
       },
       annotations: { readOnlyHint: true },
     },
-    async ({ course_id, target_language, only_untranslated, include_labels, glossary_id }: { course_id: string; target_language: string; only_untranslated: boolean; include_labels: boolean; glossary_id?: string }) => {
+    async ({ course_id, target_language, only_untranslated, include_labels, offset, limit, glossary_id }: { course_id: string; target_language: string; only_untranslated: boolean; include_labels: boolean; offset: number; limit?: number; glossary_id?: string }) => {
       await assertCourse(course_id);
       const { translationUnits } = await import("../../translations");
       const r = await translationUnits(user, course_id, target_language);
-      const units = r.units
+      const all = r.units
         .filter((u) => include_labels || !u.id.startsWith("labels."))
         .filter((u) => !only_untranslated || !r.targets.has(u.id))
         .map((u) => ({ id: u.id, kind: u.kind, text: u.text, ...(r.targets.has(u.id) && { translation: r.targets.get(u.id) }) }));
+      // As many as an assistant can take in at once: a client cuts off a longer answer without saying so.
+      let room = 60_000;
+      const from = all.slice(offset, limit ? offset + limit : undefined);
+      const fits = from.findIndex((u) => (room -= JSON.stringify(u).length) < 0);
+      const units = fits > 0 ? from.slice(0, fits) : fits === 0 ? from.slice(0, 1) : from;
+      const next = offset + units.length;
       let glossary: unknown;
       if (glossary_id) {
         const { getGlossary, termsForCourse } = await import("../../translation-glossaries");
@@ -62,8 +71,8 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
         glossary = { id: g.id, name: g.name, terms: termsForCourse(g.entries, r.units, r.trg) };
       }
       return ok(
-        { source_language: r.course.locale || "en", target_language: r.trg, existing_translation_id: r.existingId ?? null, count: units.length, units, ...(glossary !== undefined && { glossary }) },
-        glossary_id ? "Use each glossary term's translation wherever the term appears; keep do_not_translate terms exactly as written. Terms with translation null have no approved translation yet in this language." : undefined,
+        { source_language: r.course.locale || "en", target_language: r.trg, existing_translation_id: r.existingId ?? null, count: units.length, total: all.length, ...(next < all.length && { next_offset: next }), units, ...(glossary !== undefined && { glossary }) },
+        [next < all.length ? `Units ${offset + 1} to ${next} of ${all.length}: translate and apply these, then call again with offset ${next}.` : "", glossary_id ? "Use each glossary term's translation wherever the term appears; keep do_not_translate terms exactly as written. Terms with translation null have no approved translation yet in this language." : ""].filter(Boolean).join(" ") || undefined,
       );
     },
   );
@@ -128,10 +137,12 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
 
   tool(
     "get_translation_glossary",
-    { title: "Get translation glossary", description: "A translation glossary's terms: each term, its approved translations by language, do_not_translate and a note.", inputSchema: { glossary_id: z.string() }, annotations: { readOnlyHint: true } },
-    async ({ glossary_id }: { glossary_id: string }) => {
+    { title: "Get translation glossary", description: "A translation glossary's terms: each term, its approved translations by language, do_not_translate and a note.", inputSchema: { glossary_id: z.string(), limit: z.number().int().min(1).max(5000).default(500), offset: OffsetArg }, annotations: { readOnlyHint: true } },
+    async ({ glossary_id, limit, offset }: { glossary_id: string; limit: number; offset: number }) => {
       const { getGlossary } = await import("../../translation-glossaries");
-      return ok(glossaryOut(await getGlossary(glossary_id), true));
+      const g = glossaryOut(await getGlossary(glossary_id), true);
+      const p = page(g.entries ?? [], offset, limit);
+      return ok({ ...g, entries: p.items, ...(p.next_offset !== undefined && { next_offset: p.next_offset }) }, p.note);
     },
   );
 
@@ -150,6 +161,7 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
         remove: z.array(z.string()).max(5000).optional(),
         csv: z.string().max(2_000_000).optional(),
       },
+      annotations: { destructiveHint: true },
     },
     async (a: { glossary_id?: string; name?: string; source_language?: string; entries?: z.infer<typeof GlossaryEntryArg>[]; upsert?: z.infer<typeof GlossaryEntryArg>[]; remove?: string[]; csv?: string }) => {
       const { saveGlossary } = await import("../../translation-glossaries");
@@ -168,7 +180,7 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
 
   tool(
     "delete_translation_glossary",
-    { title: "Delete translation glossary", description: "Delete a translation glossary for everyone in the organization. Translations already made aren't changed. Confirm with the user first.", inputSchema: { glossary_id: z.string(), confirm_name: z.string().describe("The glossary's exact name, as a safety check") } },
+    { title: "Delete translation glossary", description: "Delete a translation glossary for everyone in the organization. Translations already made aren't changed. Confirm with the user first.", inputSchema: { glossary_id: z.string(), confirm_name: z.string().describe("The glossary's exact name, as a safety check") }, annotations: { destructiveHint: true } },
     async ({ glossary_id, confirm_name }: { glossary_id: string; confirm_name: string }) => {
       const { deleteGlossary, getGlossary } = await import("../../translation-glossaries");
       if ((await getGlossary(glossary_id)).name !== confirm_name) throw new Error("confirm_name doesn't match the glossary's name.");
@@ -201,11 +213,14 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
 
   tool(
     "list_live_packages",
-    { title: "List live packages", description: "The course's live LMS packages: standard, published version and date, launches, whether each is turned off, its update options (notify_updates, reset_on_update), the translations published with it (languages), and anonymous results the players reported (finished includes passed and failed; average score).", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
+    { title: "List live packages", description: "The course's live LMS packages: standard, published version and date, launches, whether each is turned off, its update options, the translations published with it (languages), anonymous results the players reported (finished includes passed and failed), and, for people who can edit the course, download_url to get its zip again (valid 1 hour).", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
     async ({ course_id }: { course_id: string }) => {
-      await assertCourse(course_id);
+      const mayDownload = (await assertCourse(course_id)) !== "view" && user.role !== "VIEWER";
       const { listLivePackages } = await import("../../live-packages");
-      return ok((await listLivePackages(course_id)).map((p) => ({ id: p.id, title: p.title, standard: p.standard, version: p.version, published_at: p.publishedAt, launches: p.launches, turned_off: p.revoked, notify_updates: p.notifyUpdates, reset_on_update: p.resetOnUpdate, languages: p.languages, results: p.stats ? { launches_reported: p.stats.sessions, finished: p.stats.completed + p.stats.passed + p.stats.failed, passed: p.stats.passed, failed: p.stats.failed, average_score: p.stats.avgScore } : null })));
+      const urls = new Map<string, string>();
+      const packages = await listLivePackages(course_id);
+      if (mayDownload) for (const p of packages) if (!p.revoked) urls.set(p.id, await liveDownload(course_id, p.id));
+      return ok(packages.map((p) => ({ id: p.id, ...(urls.has(p.id) && { download_url: urls.get(p.id) }), title: p.title, standard: p.standard, version: p.version, published_at: p.publishedAt, launches: p.launches, turned_off: p.revoked, notify_updates: p.notifyUpdates, reset_on_update: p.resetOnUpdate, languages: p.languages, results: p.stats ? { launches_reported: p.stats.sessions, finished: p.stats.completed + p.stats.passed + p.stats.failed, passed: p.stats.passed, failed: p.stats.failed, average_score: p.stats.avgScore } : null })));
     },
   );
 
@@ -312,10 +327,10 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
       title: "Get share link results",
       description:
         "A share link's results for analysis: views, learners, completion rate (against the expected audience when set), average score, and one row per learner (name from the guestbook, email only for owners and the link's creator, status, progress 0..1, best score, started and last active). Use it to summarize how a course is doing and suggest improvements. Survey answers are in get_survey_results.",
-      inputSchema: { course_id: z.string(), share_id: z.string(), limit: z.number().int().min(1).max(1000).default(200) },
+      inputSchema: { course_id: z.string(), share_id: z.string(), limit: z.number().int().min(1).max(1000).default(200), offset: OffsetArg },
       annotations: { readOnlyHint: true },
     },
-    async ({ course_id, share_id, limit }: { course_id: string; share_id: string; limit: number }) => {
+    async ({ course_id, share_id, limit, offset }: { course_id: string; share_id: string; limit: number; offset: number }) => {
       await assertCourse(course_id);
       await shareOf(course_id, share_id);
       const { shareResults } = await import("../../share-links");
@@ -333,8 +348,9 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
         completion_rate: r.completionRate,
         average_score: r.avgScore,
         average_progress: r.avgProgress,
-        learner_rows: r.rows.slice(0, limit).map((x) => ({ name: x.name, ...(r.showsEmails && { email: x.email }), status: x.status, progress: x.progress, score: x.score, version: x.version, started_at: x.startedAt, last_active_at: x.lastActiveAt })),
-        truncated: r.rows.length > limit,
+        learner_rows: r.rows.slice(offset, offset + limit).map((x) => ({ name: x.name, ...(r.showsEmails && { email: x.email }), status: x.status, progress: x.progress, score: x.score, version: x.version, started_at: x.startedAt, last_active_at: x.lastActiveAt })),
+        truncated: r.rows.length > offset + limit,
+        ...(r.rows.length > offset + limit && { next_offset: offset + limit }),
       });
     },
   );
@@ -343,7 +359,7 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
     "update_share_link",
     {
       title: "Update share link",
-      description: "Change a share link's settings: guestbook (off, name, email), expected_audience (null clears it), expires_at (ISO date-time; null clears it), notify_updates and reset_on_update (what returning learners get after publish_share_link), password (sets or changes it, 4–200 characters; null removes it; changing or removing it signs out everyone who entered the old one).",
+      description: "Change a share link's settings: guestbook (off, name, email), expected_audience (null clears it), expires_at (ISO date-time; null clears it), notify_updates and reset_on_update (what returning learners get after publish_share_link), password (sets or changes it, 8–200 characters; null removes it; changing or removing it signs out everyone who entered the old one).",
       inputSchema: { course_id: z.string(), share_id: z.string(), guestbook: z.enum(["off", "name", "email"]).optional(), expected_audience: z.number().int().min(1).nullable().optional(), expires_at: z.string().nullable().optional(), notify_updates: z.boolean().optional(), reset_on_update: z.boolean().optional(), password: z.string().min(8).max(200).nullable().optional() },
     },
     async (a: { course_id: string; share_id: string; guestbook?: "off" | "name" | "email"; expected_audience?: number | null; expires_at?: string | null; notify_updates?: boolean; reset_on_update?: boolean; password?: string | null }) => {

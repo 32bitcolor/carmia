@@ -38,6 +38,8 @@ export function registerCaptureEditingTools({ user, agent, tool }: ToolContext) 
     z.object({ op: z.literal("ANIMATE_TEXT"), id: ID, delay: z.number().min(0).max(60).nullable() }).describe("Type the element's text out when it comes into view, after delay seconds. null removes"),
   ]);
   const OPS = z.array(CaptureOpArg).min(1).max(500).describe("Edits, applied in order. Ids come from get_capture_outline (or resolve_capture_anchor)");
+  // The same edits, checked by the same rules (checkOps), described once: every app reads every tool's inputs.
+  const SAME_OPS = z.array(z.record(z.string(), z.unknown())).min(1).max(500).describe("Edits, exactly as apply_capture_edits takes them");
   const EDIT_RULES =
     "HIDE and BLUR only change how it looks: the data stays in the capture. REDACT and DELETE remove it for good (use them for personal data). Edits whose id doesn't exist are skipped and reported, not fatal.";
   const findCapture = async (capture_id: string) => {
@@ -125,7 +127,7 @@ export function registerCaptureEditingTools({ user, agent, tool }: ToolContext) 
     {
       title: "Stage capture edits (draft)",
       description: `Add edits to a captured screen's draft without publishing them: the person sees them in the capture editor (editor_url) and publishes or discards them. ${EDIT_RULES} Returns which edits wouldn't apply. See the result with view_capture (draft: true); publish with publish_capture_draft.`,
-      inputSchema: { capture_id: z.string(), ops: OPS, expected_version: z.number().int().positive().optional() },
+      inputSchema: { capture_id: z.string(), ops: SAME_OPS, expected_version: z.number().int().positive().optional() },
     },
     async ({ capture_id, ops, expected_version }: { capture_id: string; ops: unknown[]; expected_version?: number }) => {
       const denied = noViewers();
@@ -286,14 +288,16 @@ export function registerCaptureEditingTools({ user, agent, tool }: ToolContext) 
     {
       title: "Recapture a whole collection from Carmia's server",
       description:
-        "Start (or, with run_id, check on) recapturing every screen of a collection from Carmia's server, in the background. Screens that haven't changed are left alone; changed ones wait in review like any recapture (get_recapture, then keep_recapture or discard_recapture). Returns run_id and each screen's state: waiting, changed, unchanged, failed (with why) or skipped. A run takes up to a minute or so per screen: check back rather than waiting.",
-      inputSchema: { collection_id: z.string().optional().describe("Start a run for this collection"), run_id: z.string().optional().describe("Check on a run already started") },
+        "Start (or, with run_id, check on) recapturing every screen of a collection from Carmia's server, in the background. Screens that haven't changed are left alone; changed ones wait in review like any recapture (get_recapture, then keep_recapture or discard_recapture). Returns run_id and each screen's state: waiting, changed, unchanged, failed (with why) or skipped. A run takes up to a minute or so per screen: check back rather than waiting. cancel with run_id stops it; screens already done stay.",
+      inputSchema: { collection_id: z.string().optional().describe("Start a run for this collection"), run_id: z.string().optional().describe("Check on a run already started"), cancel: z.boolean().default(false).describe("With run_id: stop the run") },
     },
-    async ({ collection_id, run_id }: { collection_id?: string; run_id?: string }) => {
+    async ({ collection_id, run_id, cancel }: { collection_id?: string; run_id?: string; cancel: boolean }) => {
       const denied = noViewers();
       if (denied) return denied;
-      const { countsOf, itemsOf, RunError, startRun } = await import("../../server-recapture-runs");
+      const { cancelRun, countsOf, itemsOf, RunError, startRun } = await import("../../server-recapture-runs");
       let id = run_id;
+      if (cancel && !id) return fail("Give run_id, the run to stop.");
+      if (cancel) await cancelRun(user, id!);
       if (!id) {
         if (!collection_id) return fail("Give collection_id to start a run, or run_id to check on one.");
         try {
@@ -309,7 +313,7 @@ export function registerCaptureEditingTools({ user, agent, tool }: ToolContext) 
       const c = countsOf(items);
       return ok(
         { run_id: run.id, status: run.status, note: run.note || undefined, counts: c, screens: items.map((i) => ({ capture_id: i.id, position: i.position, name: i.name, state: i.state, why: i.note })), report_url: `${PUBLIC_URL}/captures/${run.collectionId}/runs/${run.id}` },
-        run.status === "running" ? `Recapturing: ${c.done} of ${c.total} done.` : `${c.changed} changed, ${c.unchanged} unchanged, ${c.failed} not recaptured.`,
+        run.status === "canceled" ? "The run is stopped." : run.status === "running" ? `Recapturing: ${c.done} of ${c.total} done.` : `${c.changed} changed, ${c.unchanged} unchanged, ${c.failed} not recaptured.`,
       );
     },
   );
@@ -334,11 +338,16 @@ export function registerCaptureEditingTools({ user, agent, tool }: ToolContext) 
 
   tool(
     "get_capture_courses",
-    { title: "Courses showing an older screen", description: "Which courses still show an older version of a captured screen (images saved from it with save_capture_as_image before the screen was edited or recaptured), and the screen's current version. Bring them up to date with update_capture_courses.", inputSchema: { capture_id: z.string() }, annotations: { readOnlyHint: true } },
+    { title: "Courses showing an older screen", description: "Which of the courses you can open still show an older version of a captured screen (images saved from it with save_capture_as_image before the screen was edited or recaptured), and the screen's current version. Bring them up to date with update_capture_courses.", inputSchema: { capture_id: z.string() }, annotations: { readOnlyHint: true } },
     async ({ capture_id }: { capture_id: string }) => {
       await findCapture(capture_id);
       const { captureCourseStatus } = await import("../../capture-course-updates");
-      return ok(await captureCourseStatus(capture_id));
+      const { accessibleCourses } = await import("../../access");
+      const open = await accessibleCourses(user);
+      const s = (await captureCourseStatus(capture_id))!;
+      const mine = <T extends { id: string }>(list: T[]) => list.filter((c) => open.has(c.id));
+      const courses = mine(s.courses);
+      return ok({ version: s.version, outdated: s.outdated.map((o) => ({ ...o, courses: mine(o.courses) })).filter((o) => o.courses.length), courses, ...(courses.length < s.courses.length && { other_courses: s.courses.length - courses.length }) });
     },
   );
 
@@ -347,7 +356,7 @@ export function registerCaptureEditingTools({ user, agent, tool }: ToolContext) 
     {
       title: "Update courses to a screen's latest version",
       description:
-        "After a screen is edited or a recapture is kept: render its current version once per saved image (same name, alt text, folder and click outline) and point every course that used the older image at the new one. Each changed course gets a pending image update that its owner reviews and signs off (the course can't be published to an LMS or a live package until then); after sign-off, publish_live_package sends it to learners. Courses you can't edit are skipped and listed.",
+        "After a screen is edited or a recapture is kept: render its current version once per saved image (same name, alt text, folder and click outline) and point every course that used the older image at the new one. Each changed course gets a pending image update that its owner reviews and signs off (the course can't be published to an LMS or a live package until then); after sign-off, publish_live_package sends it to learners. Courses you can't edit are skipped.",
       inputSchema: { capture_id: z.string() },
     },
     async ({ capture_id }: { capture_id: string }) => {
@@ -355,8 +364,11 @@ export function registerCaptureEditingTools({ user, agent, tool }: ToolContext) 
       if (denied) return denied;
       await findCapture(capture_id);
       const { updateCaptureCourses } = await import("../../capture-course-updates");
-      const r = await updateCaptureCourses(user, capture_id);
-      return ok(r, r.courses.length ? `Updated ${r.courses.length} course(s) to version ${r.version}; each waits for its owner's sign-off.` : "No course needed updating.");
+      const { accessibleCourses } = await import("../../access");
+      const open = await accessibleCourses(user);
+      const { skipped, ...r } = await updateCaptureCourses(user, capture_id);
+      const named = skipped.filter((c) => open.has(c.id));
+      return ok({ ...r, skipped: named, ...(named.length < skipped.length && { other_skipped: skipped.length - named.length }) }, r.courses.length ? `Updated ${r.courses.length} course(s) to version ${r.version}; each waits for its owner's sign-off.` : "No course needed updating.");
     },
   );
 
@@ -391,7 +403,7 @@ export function registerCaptureEditingTools({ user, agent, tool }: ToolContext) 
 
   tool(
     "discard_recapture",
-    { title: "Discard a recapture", description: "Throw away the screen's waiting recapture; the screen stays as it is.", inputSchema: { capture_id: z.string() } },
+    { title: "Discard a recapture", description: "Throw away the screen's waiting recapture; the screen stays as it is.", inputSchema: { capture_id: z.string() }, annotations: { destructiveHint: true } },
     async ({ capture_id }: { capture_id: string }) => {
       const denied = noViewers();
       if (denied) return denied;

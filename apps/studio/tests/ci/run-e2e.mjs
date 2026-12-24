@@ -13,7 +13,7 @@ import { join } from "node:path";
  * rise-fidelity (a real Rise export), selfhost-smoke (Docker), studio-step4 (needs an UPLOAD_FILE) and perf.bench.
  */
 const SCRIPTS = [
-  "help", "keep-original", "security", "oauth", "mcp", "mcp-app", "mcp-parity", "library-mcp", "library-banks",
+  "help", "keep-original", "security", "oauth", "mcp", "mcp-app", "mcp-parity", "mcp-editing", "library-mcp", "library-banks",
   "studio-editor", "studio-collab", "authors-menu", "canvas", "drop-media", "format-presets", "import", "parity",
   "quiz", "questions-t2", "question-results", "scenario", "story", "storyline", "storyline-tracking", "translations", "multilang", "glossaries", "suggestions",
   "source-content", "review", "review-requests", "share-links", "live", "deck", "deck-editor", "deck-checkpoints", "admin",

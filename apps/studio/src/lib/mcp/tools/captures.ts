@@ -1,9 +1,10 @@
+import { VIEWPORT_LIMITS } from "@carmia/capture";
 import { z } from "zod";
 import { CAPTURE_TRASH_DAYS, CaptureTrashError, deleteCapture, deleteCollection, listDeletedCaptures, restoreCapture, restoreCollection } from "../../capture-trash";
 import { prisma } from "../../db";
 import { audit } from "../../audit";
 import { captureHelpers } from "./capture-helpers";
-import { type ToolContext, fail, ok } from "../shared";
+import { OffsetArg, type ToolContext, fail, ok, page } from "../shared";
 
 export function registerCaptureTools({ user, agent, tool }: ToolContext) {
   /* ------------------------------------------------------- web captures (Carmia Capture) */
@@ -13,18 +14,20 @@ export function registerCaptureTools({ user, agent, tool }: ToolContext) {
 
   tool(
     "list_capture_collections",
-    { title: "List capture collections", description: `Collections of web captures: screens of a web app captured as real, editable web pages with the Carmia Capture extension, each click marking the element clicked next. ${CAPTURES_HELP}`, annotations: { readOnlyHint: true } },
-    async () => {
-      const rows = await prisma.webCaptureCollection.findMany({ orderBy: { updatedAt: "desc" }, take: 200, include: { _count: { select: { captures: { where: { deletedAt: null } } } }, createdBy: { select: { name: true } } } });
-      return ok(rows.map((r) => ({ id: r.id, name: r.name, screens: r._count.captures, app_url: r.appUrl || undefined, captured_by: r.createdBy.name, updated_at: r.updatedAt.toISOString(), url: captureUrl(r.id), capture_link: captureLink(r.id) })));
+    { title: "List capture collections", description: `Collections of web captures: screens of a web app captured as real, editable web pages with the Carmia Capture extension, each click marking the element clicked next. ${CAPTURES_HELP}`, inputSchema: { query: z.string().max(200).optional().describe("Words in the name or the app's address"), limit: z.number().int().min(1).max(200).default(100), offset: OffsetArg }, annotations: { readOnlyHint: true } },
+    async ({ query, limit, offset }: { query?: string; limit: number; offset: number }) => {
+      const words = (query ?? "").split(/\s+/).filter(Boolean).map((w) => ({ contains: w, mode: "insensitive" as const }));
+      const rows = await prisma.webCaptureCollection.findMany({ where: { AND: words.map((w) => ({ OR: [{ name: w }, { appUrl: w }] })) }, orderBy: { updatedAt: "desc" }, include: { _count: { select: { captures: { where: { deletedAt: null } } } }, createdBy: { select: { name: true } } } });
+      const p = page(rows, offset, limit);
+      return ok(p.items.map((r) => ({ id: r.id, name: r.name, screens: r._count.captures, app_url: r.appUrl || undefined, captured_by: r.createdBy.name, updated_at: r.updatedAt.toISOString(), url: captureUrl(r.id), capture_link: captureLink(r.id) })), p.note);
     },
   );
 
   tool(
     "get_capture_collection",
-    { title: "Get capture collection", description: "A collection's screens in order: each screen's page, and what the person clicked next. Look at a screen with view_capture. capture_link starts capturing more into it.", inputSchema: { collection_id: z.string() }, annotations: { readOnlyHint: true } },
+    { title: "Get capture collection", description: "A collection's screens in order: each screen's page, and what the person clicked next. Look at a screen with view_capture. capture_link starts capturing more into it. Also its settings: screen size, reminders to recapture, the app Carmia's server signs in to, and its schedule and last run (update_capture_collection).", inputSchema: { collection_id: z.string() }, annotations: { readOnlyHint: true } },
     async ({ collection_id }: { collection_id: string }) => {
-      const col = await prisma.webCaptureCollection.findUnique({ where: { id: collection_id }, include: { createdBy: { select: { name: true } }, captures: { where: { deletedAt: null }, orderBy: { position: "asc" }, select: { id: true, position: true, name: true, url: true, title: true, click: true, version: true, viewport: true, kind: true, recapture: true } } } });
+      const col = await prisma.webCaptureCollection.findUnique({ where: { id: collection_id }, include: { createdBy: { select: { name: true } }, appConnection: { select: { id: true, name: true } }, serverRuns: { orderBy: { startedAt: "desc" }, take: 1, select: { id: true, status: true, startedAt: true } }, captures: { where: { deletedAt: null }, orderBy: { position: "asc" }, select: { id: true, position: true, name: true, url: true, title: true, click: true, version: true, viewport: true, kind: true, recapture: true } } } });
       if (!col) return fail(`No capture collection with id ${collection_id}. Use list_capture_collections.`);
       const { captureHtml, describeElement } = await import("../../web-captures");
       const screens = await Promise.all(
@@ -35,7 +38,7 @@ export function registerCaptureTools({ user, agent, tool }: ToolContext) {
           return { id: c.id, screen: c.position, name: c.name, kind: c.kind === "image" ? "screenshot" : "web", page_url: c.url, page_title: c.title || undefined, viewport: c.viewport, clicked_next, version: c.version, url: captureUrl(col.id, c.id), recapture_link: `${captureLink(col.id)}?recapture=${c.id}`, recapture_waiting: c.recapture !== null || undefined };
         }),
       );
-      return ok({ id: col.id, name: col.name, app_url: col.appUrl || undefined, captured_by: col.createdBy.name, screens, url: captureUrl(col.id), capture_link: captureLink(col.id), recapture_all_link: `${captureLink(col.id)}?recapture=all` });
+      return ok({ id: col.id, name: col.name, app_url: col.appUrl || undefined, captured_by: col.createdBy.name, screen_size: { width: col.viewportWidth, height: col.viewportHeight }, remind_every_days: col.recaptureEveryDays ?? undefined, app_connection: col.appConnection ?? undefined, server_recapture: col.serverSchedule === "off" ? undefined : col.serverSchedule, last_server_run: col.serverRuns[0] && { run_id: col.serverRuns[0].id, status: col.serverRuns[0].status, started_at: col.serverRuns[0].startedAt.toISOString() }, screens, url: captureUrl(col.id), capture_link: captureLink(col.id), recapture_all_link: `${captureLink(col.id)}?recapture=all` });
     },
   );
 
@@ -85,7 +88,7 @@ export function registerCaptureTools({ user, agent, tool }: ToolContext) {
 
   tool(
     "find_captures",
-    { title: "Find captures", description: "Search the words on every captured screen (and screen names and page addresses), e.g. to find the screen with an 'Add user' button.", inputSchema: { query: z.string().min(2) }, annotations: { readOnlyHint: true } },
+    { title: "Find captures", description: "Search the words on every captured screen (and screen names and page addresses), e.g. to find the screen with an 'Add user' button. Returns up to 30 screens, from the 500 changed last.", inputSchema: { query: z.string().min(2) }, annotations: { readOnlyHint: true } },
     async ({ query }: { query: string }) => {
       const { captureHtml, captureWords } = await import("../../web-captures");
       const q = query.toLowerCase();
@@ -105,7 +108,7 @@ export function registerCaptureTools({ user, agent, tool }: ToolContext) {
 
   tool(
     "create_capture_collection",
-    { title: "Create capture collection", description: `Start an empty collection for the person to capture into (they choose it in the Carmia Capture extension). ${CAPTURES_HELP}`, inputSchema: { name: z.string().min(1).max(200), app_url: z.string().url().optional().describe("The app's address, for reference") } },
+    { title: "Create capture collection", description: `Start an empty collection for the person to capture into (they choose it in the Carmia Capture extension), or for capture_from_server. How capturing works is in list_capture_collections.`, inputSchema: { name: z.string().min(1).max(200), app_url: z.string().url().optional().describe("The app's address, for reference") } },
     async ({ name, app_url }: { name: string; app_url?: string }) => {
       const denied = noViewers();
       if (denied) return denied;
@@ -118,14 +121,67 @@ export function registerCaptureTools({ user, agent, tool }: ToolContext) {
 
   tool(
     "update_capture_collection",
-    { title: "Rename capture collection", description: "Rename a capture collection.", inputSchema: { collection_id: z.string(), name: z.string().min(1).max(200) } },
-    async ({ collection_id, name }: { collection_id: string; name: string }) => {
+    {
+      title: "Change a capture collection",
+      description: "Rename a capture collection, or change how its screens are kept current: the screen size capturing offers, reminders to recapture screens not taken for a while, the app connection Carmia's server signs in with (list_app_connections), and recapturing them all from the server by itself every week or month (results wait for review).",
+      inputSchema: {
+        collection_id: z.string(),
+        name: z.string().min(1).max(200).optional(),
+        screen_size: z.object({ width: z.number().int().min(VIEWPORT_LIMITS.minWidth).max(VIEWPORT_LIMITS.maxWidth), height: z.number().int().min(VIEWPORT_LIMITS.minHeight).max(VIEWPORT_LIMITS.maxHeight) }).optional(),
+        remind_every_days: z.union([z.literal(30), z.literal(60), z.literal(90), z.literal(180)]).nullable().optional().describe("null: no reminders"),
+        app_connection_id: z.string().nullable().optional().describe("null: none"),
+        server_recapture: z.enum(["off", "weekly", "monthly"]).optional(),
+      },
+    },
+    async (a: { collection_id: string; name?: string; screen_size?: { width: number; height: number }; remind_every_days?: number | null; app_connection_id?: string | null; server_recapture?: "off" | "weekly" | "monthly" }) => {
       const denied = noViewers();
       if (denied) return denied;
-      const col = await prisma.webCaptureCollection.findUnique({ where: { id: collection_id }, select: { id: true } });
-      if (!col) return fail(`No capture collection with id ${collection_id}.`);
-      await prisma.webCaptureCollection.update({ where: { id: collection_id }, data: { name: name.trim() } });
-      return ok({ id: collection_id, name: name.trim() });
+      const col = await prisma.webCaptureCollection.findUnique({ where: { id: a.collection_id }, select: { id: true, name: true, appConnectionId: true } });
+      if (!col) return fail(`No capture collection with id ${a.collection_id}. Use list_capture_collections.`);
+      const { serverRecaptureOn } = await import("../../app-connections");
+      if ((a.app_connection_id || (a.server_recapture && a.server_recapture !== "off")) && !(await serverRecaptureOn())) return fail("Server recapture is off for this organization (an owner turns it on in Admin → Settings).");
+      if (a.app_connection_id && !(await prisma.appConnection.findUnique({ where: { id: a.app_connection_id }, select: { id: true } }))) return fail(`No app connection with id ${a.app_connection_id}. Use list_app_connections.`);
+      const connection = a.app_connection_id === undefined ? col.appConnectionId : a.app_connection_id;
+      if (a.server_recapture && a.server_recapture !== "off" && !connection) return fail("Choose the collection's app first (app_connection_id): the server signs in with it.");
+      const data = {
+        ...(a.name && { name: a.name.trim() }),
+        ...(a.screen_size && { viewportWidth: a.screen_size.width, viewportHeight: a.screen_size.height }),
+        ...(a.remind_every_days !== undefined && { recaptureEveryDays: a.remind_every_days, recaptureRemindedAt: null }),
+        ...(a.app_connection_id !== undefined && { appConnectionId: a.app_connection_id }),
+      };
+      if (!Object.keys(data).length && !a.server_recapture) return fail("Nothing to change: give a name or a setting.");
+      if (Object.keys(data).length) await prisma.webCaptureCollection.update({ where: { id: col.id }, data });
+      if (a.server_recapture) await (await import("../../server-recapture-runs")).setRunSchedule(user, col.id, a.server_recapture);
+      const { collection_id: id, ...changed } = a;
+      return ok({ id, ...changed, name: a.name?.trim() ?? col.name });
+    },
+  );
+
+  tool(
+    "list_screens_by_age",
+    {
+      title: "Captured screens by age",
+      description: "Which captured screens may no longer match the app: every screen, the longest since it was taken first, with the courses that use it, whether any still shows an older version (update_capture_courses fixes that), and whether a recapture waits for review. Use it to decide what to recapture.",
+      inputSchema: { collection_id: z.string().optional(), older_than_days: z.number().int().min(0).default(0), in_courses_only: z.boolean().default(false), behind_only: z.boolean().default(false).describe("Only screens a course shows an older version of"), limit: z.number().int().min(1).max(200).default(50), offset: OffsetArg },
+      annotations: { readOnlyHint: true },
+    },
+    async (a: { collection_id?: string; older_than_days: number; in_courses_only: boolean; behind_only: boolean; limit: number; offset: number }) => {
+      const { screensReport } = await import("../../capture-report");
+      const { accessibleCourses } = await import("../../access");
+      const open = await accessibleCourses(user);
+      const rows = (await screensReport({ collectionId: a.collection_id })).filter((r) => r.days >= a.older_than_days && (!a.in_courses_only || r.courses.length) && (!a.behind_only || r.behind));
+      const p = page(rows, a.offset, a.limit);
+      return ok(
+        {
+          total: rows.length,
+          screens: p.items.map((r) => {
+            const courses = r.courses.filter((c) => open.has(c.id));
+            return { capture_id: r.id, collection_id: r.collection.id, collection: r.collection.name, screen: r.position, name: r.name, page_url: r.url, days_since_taken: r.days, version: r.version, ...(r.waiting && { recapture_waiting: true }), courses, ...(courses.length < r.courses.length && { other_courses: r.courses.length - courses.length }), ...(r.behind && { courses_showing_older_version: r.behind }), ...(r.livePackages && { live_packages: r.livePackages }) };
+          }),
+          ...(p.next_offset !== undefined && { next_offset: p.next_offset }),
+        },
+        rows.length ? p.note : "No screens match.",
+      );
     },
   );
 

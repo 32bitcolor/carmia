@@ -24,7 +24,7 @@ export function registerFileReviewTools({ user, agent, tool }: ToolContext) {
     {
       title: "Share a file for review",
       description:
-        "Share a video (MP4, WebM), a PDF or an image (PNG, JPEG, WebP, GIF, up to 20 MB) for review on its own, outside a course (Review 360's file review), from a public https URL (up to 95 MB this way; bigger videos, up to 1 GB, can be uploaded in the studio). Returns the review link to send to reviewers: they open it without an account and comment at a moment in the video, or pinned to a spot on a PDF page or the image. The org's review-link rules apply (password required, longest expiry).",
+        "Share a video (MP4, WebM), a PDF or an image (PNG, JPEG, WebP, GIF, up to 20 MB) for review on its own, outside a course, from a public https URL (up to 95 MB this way; bigger videos, up to 1 GB, can be uploaded in the studio). Returns the review link to send to reviewers: they open it without an account and comment at a moment in the video, or pinned to a spot on a PDF page or the image. The org's review-link rules apply (password required, longest expiry).",
       inputSchema: { url: z.string().url(), title: z.string().max(120).optional(), password: z.string().min(8).max(200).optional(), expires_days: z.number().int().min(1).max(365).optional() },
     },
     async ({ url, title, password, expires_days }: { url: string; title?: string; password?: string; expires_days?: number }) => {
@@ -119,6 +119,7 @@ export function registerFileReviewTools({ user, agent, tool }: ToolContext) {
       title: "Change a file review",
       description: "Change a file review's title, password (null removes it), expiry (expires_days from today; null for never), whether reviewers can comment, or turn the link off or back on. delete: true removes it with its files and comments (only the person who shared it or an organization owner).",
       inputSchema: { file_review_id: z.string(), title: z.string().max(120).optional(), password: z.string().min(8).max(200).nullable().optional(), expires_days: z.number().int().min(1).max(365).nullable().optional(), comments_off: z.boolean().optional(), turned_off: z.boolean().optional(), delete: z.boolean().optional() },
+      annotations: { destructiveHint: true },
     },
     async (a: { file_review_id: string; title?: string; password?: string | null; expires_days?: number | null; comments_off?: boolean; turned_off?: boolean; delete?: boolean }) => {
       const { deleteFileReview, updateFileReview, getFileReview } = await fileReviews();

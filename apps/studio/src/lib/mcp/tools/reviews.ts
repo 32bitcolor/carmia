@@ -1,6 +1,6 @@
 import { readCourse } from "@carmia/collab";
 import { z } from "zod";
-import { type ToolContext, fail, ok } from "../shared";
+import { OffsetArg, type ToolContext, fail, ok, page } from "../shared";
 
 export function registerReviewTools({ user, agent, tool, live, assertCourse }: ToolContext) {
   /* -------------------------------------------------------------- reviews */
@@ -18,13 +18,14 @@ export function registerReviewTools({ user, agent, tool, live, assertCourse }: T
 
   tool(
     "list_review_comments",
-    { title: "List review comments", description: "Comment threads on a course (from review links and the team), with the block each is pinned to. Use them to revise the course, then resolve_comment. A reviewer's suggested wording comes as suggestion (text_id, current, suggested): apply it with apply_review_suggestion. format 'csv' returns every comment and reply as CSV text instead, e.g. to hand to someone as a spreadsheet.", inputSchema: { course_id: z.string(), status: z.enum(["OPEN", "RESOLVED", "ALL"]).default("OPEN"), format: z.enum(["json", "csv"]).default("json") }, annotations: { readOnlyHint: true } },
-    async ({ course_id, status, format }: { course_id: string; status: "OPEN" | "RESOLVED" | "ALL"; format?: "json" | "csv" }) => {
+    { title: "List review comments", description: "Comment threads on a course (from review links and the team), with the block each is pinned to. Use them to revise the course, then resolve_comment. A reviewer's suggested wording comes as suggestion (text_id, current, suggested): apply it with apply_review_suggestion. format 'csv' returns every comment and reply as CSV text instead, e.g. to hand to someone as a spreadsheet.", inputSchema: { course_id: z.string(), status: z.enum(["OPEN", "RESOLVED", "ALL"]).default("OPEN"), format: z.enum(["json", "csv"]).default("json"), limit: z.number().int().min(1).max(500).default(200).describe("Threads (json only)"), offset: OffsetArg }, annotations: { readOnlyHint: true } },
+    async ({ course_id, status, format, limit, offset }: { course_id: string; status: "OPEN" | "RESOLVED" | "ALL"; format?: "json" | "csv"; limit: number; offset: number }) => {
       await assertCourse(course_id);
       const { listComments, commentsCsv } = await import("../../reviews");
       if (format === "csv") return { content: [{ type: "text" as const, text: await commentsCsv(course_id, await live(course_id, (doc) => readCourse(doc)), status === "ALL" ? undefined : status) }] };
       const list = await listComments({ courseId: course_id, ...(status !== "ALL" && { status }) });
-      return ok(list.map((c) => ({ id: c.id, status: c.status, block_id: c.blockId, lesson_id: c.lessonId, on: c.context, author: c.authorName, from_team: c.fromStudio, version: c.version, body: c.body, ...(c.suggestion && { suggestion: { text_id: c.suggestion.unit, current: c.suggestion.from, suggested: c.suggestion.to, applied: !!c.appliedAt } }), replies: c.replies.map((r) => ({ author: r.authorName, body: r.body })), via: c.link })));
+      const p = page(list, offset, limit);
+      return ok(p.items.map((c) => ({ id: c.id, status: c.status, block_id: c.blockId, lesson_id: c.lessonId, on: c.context, author: c.authorName, from_team: c.fromStudio, version: c.version, body: c.body, ...(c.suggestion && { suggestion: { text_id: c.suggestion.unit, current: c.suggestion.from, suggested: c.suggestion.to, applied: !!c.appliedAt } }), replies: c.replies.map((r) => ({ author: r.authorName, body: r.body })), via: c.link })), p.note);
     },
   );
 
@@ -56,7 +57,7 @@ export function registerReviewTools({ user, agent, tool, live, assertCourse }: T
 
   tool(
     "update_review_link",
-    { title: "Publish changes to a review link", description: "Publish the course as it is now to a review link as a new version (Review 360's versions). Reviewers see the new version straight away; earlier versions stay readable, and each comment records the version it was made on. Use it after revising the course from review comments.", inputSchema: { course_id: z.string(), link_id: z.string() } },
+    { title: "Publish changes to a review link", description: "Publish the course as it is now to a review link as a new version. Reviewers see the new version straight away; earlier versions stay readable, and each comment records the version it was made on. Use it after revising the course from review comments.", inputSchema: { course_id: z.string(), link_id: z.string() } },
     async ({ course_id, link_id }: { course_id: string; link_id: string }) => {
       await assertCourse(course_id, "edit");
       const { listReviewLinks, refreshReviewLink } = await import("../../reviews");
@@ -166,14 +167,29 @@ export function registerReviewTools({ user, agent, tool, live, assertCourse }: T
     "add_source_content",
     {
       title: "Add source content",
-      description: "Attach text to the course as source content (for example the person's notes, a transcript, or a summary of a meeting they pasted), so it's kept with the course for the team and later sessions. Files are added in the editor (Source content).",
-      inputSchema: { course_id: z.string(), name: z.string().min(1).max(200), text: z.string().min(1).max(1_000_000) },
+      description: "Attach source material to the course, so it's kept with it for the team and later sessions: text (the person's notes, a transcript, a meeting summary they pasted), or a file from a public https address (file_url: PDF, Word, PowerPoint, Excel, text, captions…; its text is extracted). People attach files of their own in the editor (Source content).",
+      inputSchema: { course_id: z.string(), name: z.string().min(1).max(200).describe("With file_url: the file's name, with its extension"), text: z.string().min(1).max(1_000_000).optional(), file_url: z.string().url().optional() },
     },
-    async ({ course_id, name, text }: { course_id: string; name: string; text: string }) => {
+    async ({ course_id, name, text, file_url }: { course_id: string; name: string; text?: string; file_url?: string }) => {
       await assertCourse(course_id, "edit");
-      const { addSourceText } = await import("../../source-content");
-      const r = await addSourceText(user, course_id, name, text);
-      return ok({ id: r.id, name: r.name, chars: r.chars });
+      if (!text === !file_url) return fail("Give text or file_url, one of them.");
+      const { addSourceFromUrl, addSourceText } = await import("../../source-content");
+      const r = file_url ? await addSourceFromUrl(user, course_id, name, file_url) : await addSourceText(user, course_id, name, text!);
+      return ok({ id: r.id, name: r.name, chars: r.chars, ...(r.note && { note: r.note }) });
+    },
+  );
+
+  tool(
+    "delete_source_content",
+    { title: "Remove source content", description: "Remove a source file from the course, for everyone. The course itself doesn't change. It can't be undone: confirm with the user first.", inputSchema: { course_id: z.string(), source_id: z.string(), confirm_name: z.string().describe("The source's exact name, as a safety check") }, annotations: { destructiveHint: true } },
+    async ({ course_id, source_id, confirm_name }: { course_id: string; source_id: string; confirm_name: string }) => {
+      await assertCourse(course_id, "edit");
+      const { deleteSource, listSources } = await import("../../source-content");
+      const s = (await listSources(user, course_id)).find((x) => x.id === source_id);
+      if (!s) return fail("This course has no source with that id. Use list_source_content.");
+      if (s.name !== confirm_name) return fail(`confirm_name doesn't match. The source is named "${s.name}".`);
+      await deleteSource(user, course_id, source_id);
+      return ok({ deleted: source_id });
     },
   );
 
@@ -181,7 +197,7 @@ export function registerReviewTools({ user, agent, tool, live, assertCourse }: T
     "request_review",
     {
       title: "Request review",
-      description: "Ask people to review a review link (Review 360's Request review): each email address gets its own invite link, emailed with your message and due date when the server can send email. They're reminded the day before the due date; you hear when each finishes and if the date passes. Returns each person's invite link (share it yourself if emailed is false). Confirm the addresses with the user first.",
+      description: "Ask people to review a review link: each email address gets its own invite link, emailed with your message and due date when the server can send email. They're reminded the day before the due date; you hear when each finishes and if the date passes. Returns each person's invite link (share it yourself if emailed is false). Confirm the addresses with the user first.",
       inputSchema: { course_id: z.string(), link_id: z.string(), emails: z.array(z.string()).min(1).max(50), message: z.string().max(2000).optional(), due_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("YYYY-MM-DD") },
     },
     async ({ course_id, link_id, emails, message, due_date }: { course_id: string; link_id: string; emails: string[]; message?: string; due_date?: string }) => {
@@ -203,6 +219,21 @@ export function registerReviewTools({ user, agent, tool, live, assertCourse }: T
       if (!(await listReviewLinks(course_id)).some((l) => l.id === link_id)) throw new Error("That review link doesn't belong to this course. Use list_review_links.");
       const { listReviewRequests } = await import("../../review-requests");
       return ok((await listReviewRequests(link_id)).map((r) => ({ id: r.id, email: r.email, status: r.status, due_at: r.dueAt, emailed: !!r.emailedAt, opened_at: r.openedAt, done_at: r.doneAt, comments: r.comments, url: r.url })));
+    },
+  );
+
+  tool(
+    "cancel_review_request",
+    { title: "Cancel a review request", description: "Withdraw one person's request to review: they get no more reminders and their invite stops identifying them. The review link itself still works for anyone who has it (revoke_review_link turns it off), and their comments stay. Confirm with the user first.", inputSchema: { course_id: z.string(), link_id: z.string(), request_id: z.string().describe("From list_review_requests") }, annotations: { destructiveHint: true } },
+    async ({ course_id, link_id, request_id }: { course_id: string; link_id: string; request_id: string }) => {
+      await assertCourse(course_id, "edit");
+      const { listReviewLinks } = await import("../../reviews");
+      if (!(await listReviewLinks(course_id)).some((l) => l.id === link_id)) throw new Error("That review link doesn't belong to this course. Use list_review_links.");
+      const { cancelReviewRequest, listReviewRequests } = await import("../../review-requests");
+      const r = (await listReviewRequests(link_id)).find((x) => x.id === request_id);
+      if (!r) throw new Error("There's no such request on this link. Use list_review_requests.");
+      await cancelReviewRequest(user, request_id);
+      return ok({ canceled: request_id, email: r.email });
     },
   );
 
