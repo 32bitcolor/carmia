@@ -51,6 +51,10 @@ let offered = "0.0.1";
 let zipHits = 0;
 /** Carmia is down (a proxy answers for it). */
 let refuse = false;
+/** The collection was deleted in Carmia: what was made instead, and what was saved where. */
+let gone = false;
+const made: string[] = [];
+const moved: { to: string; upload: Upload }[] = [];
 /** How each request to Carmia said who it was from. */
 const auths: string[] = [];
 let ctx: BrowserContext;
@@ -101,6 +105,17 @@ test.beforeAll(async () => {
     if (u.pathname === "/api/captures/session") return json({ name: "Test", email: "t@example.com", org: "Org" });
     if (u.pathname === "/downloads/carmia-capture.json") return json({ version: offered });
     if (u.pathname === "/downloads/carmia-capture.zip") return (zipHits++, [200, { "content-type": "application/zip", "content-disposition": 'attachment; filename="carmia-capture.zip"' }, Buffer.from("PK\x05\x06" + "\0".repeat(18), "binary")]);
+    // Deleted in Carmia (tests set `gone`): nothing can be saved to it.
+    if (gone && u.pathname.startsWith("/api/captures/collections/col1")) return [404, { "content-type": "application/json" }, JSON.stringify({ error: "That collection doesn't exist any more." })];
+    if (u.pathname === "/api/captures/collections" && req.method === "POST") return made.push((JSON.parse(body.toString()) as { name: string }).name), json({ id: "col2" });
+    if (u.pathname === "/api/captures/collections/col2") return json({ id: "col2", name: "Fixture", count: moved.length, viewport: { width: 1280, height: 800 } });
+    if (u.pathname === "/api/captures/collections/col3") return json({ id: "col3", name: "Other screens", count: 4, viewport: { width: 1280, height: 800 } });
+    const to = /^\/api\/captures\/collections\/(col[23])\/captures$/.exec(u.pathname);
+    if (to) {
+      const plain = body[0] === 0x1f ? gunzipSync(body) : body;
+      moved.push({ to: to[1]!, upload: JSON.parse(plain.toString()) as Upload });
+      return json({ id: `moved${moved.length}`, position: moved.length, count: moved.length });
+    }
     if (u.pathname === "/api/captures/collections/col1") {
       const want = u.searchParams.get("recapture");
       const items = RECAPTURE(`http://127.0.0.1:${A}/fidelity/slow.html`).filter((x) => want === "all" || want?.split(",").includes(x.id));
@@ -111,7 +126,7 @@ test.beforeAll(async () => {
       recaptures.push({ id: re[1]!, upload: JSON.parse(gunzipSync(body).toString()) as Upload });
       return json({ id: re[1], position: Number(re[1]!.slice(3)) + 2, waiting: true, edits: { total: 2, carried: 1, lost: [{ edit: 2 }] } });
     }
-    if (u.pathname === "/api/captures/collections") return json({ collections: [{ id: "col1", name: "Fixture", count: uploads.length }] });
+    if (u.pathname === "/api/captures/collections") return json({ collections: gone ? [{ id: "col3", name: "Other screens", count: 4 }] : [{ id: "col1", name: "Fixture", count: uploads.length }] });
     if (refuse && u.pathname.startsWith("/api/captures/")) return [503, { "content-type": "text/html" }, "<h1>Service unavailable</h1>"];
     if (u.pathname === "/api/captures/assets/check") return json({ missing: (JSON.parse(body.toString()) as { sha256: string[] }).sha256.filter((s) => !assets.has(s)) });
     if (u.pathname.startsWith("/api/captures/assets/")) {
@@ -1071,4 +1086,65 @@ test("the bar's menu: screen size, settings, help and cancel", async () => {
   expect(uploads.length).toBe(n); // nothing in the menu captured anything
   await finish();
   await page.close();
+});
+
+test("the collection is deleted while capturing: captures are kept, and go to a new collection or another one", async () => {
+  await settings({});
+  const page = await ctx.newPage();
+  const url = `http://127.0.0.1:${A}/fidelity/popup.html`;
+  await startSession(page, url);
+  const press = (label: string) => inBar(page, `(r) => [...r.querySelectorAll(".act")].find((b) => b.textContent === ${JSON.stringify(label)}).click()`);
+  const count = uploads.length;
+  try {
+    gone = true;
+    await page.keyboard.press("Alt+Shift+C");
+    await expect.poll(() => barText(page), { timeout: 10_000 }).toContain("“Fixture” was deleted in Carmia");
+    expect(await barText(page)).toContain("Your capture is kept here for now");
+    await page.waitForTimeout(800); // the bar hides for a moment while the thumbnail is taken
+    await page.screenshot({ path: OUT + "bar-collection-gone.png" });
+    // The question is still there on the app's next page, and another capture waits too.
+    await page.reload();
+    await page.locator("carmia-capture-bar").waitFor({ state: "attached" });
+    await expect.poll(() => barText(page), { timeout: 10_000 }).toContain("was deleted in Carmia");
+    await page.waitForTimeout(600);
+    await page.keyboard.press("Alt+Shift+C");
+    await expect.poll(() => barText(page), { timeout: 10_000 }).toContain("Your 2 captures are kept");
+    // Finish would lose them, so it asks.
+    await inBar(page, `(r) => [...r.querySelectorAll(".bar button")].find((b) => /Finish/.test(b.textContent)).click()`);
+    await expect.poll(() => barText(page)).toContain("Finish without saving");
+    expect(moved.length).toBe(0);
+
+    await press("New collection");
+    await expect.poll(() => moved.length, { timeout: 10_000 }).toBe(2);
+    await expect.poll(() => barText(page)).toContain("2 captures saved. Now capturing to “Fixture”");
+    expect(made).toEqual(["Fixture"]);
+    expect(moved.map((m) => m.to)).toEqual(["col2", "col2"]);
+    expect(moved.every((m) => m.upload.html.includes("<html") && m.upload.url === url)).toBe(true);
+    // Capturing goes on there.
+    await page.waitForTimeout(600);
+    await page.keyboard.press("Alt+Shift+C");
+    await expect.poll(() => moved.length, { timeout: 10_000 }).toBe(3);
+    expect(moved[2]!.to).toBe("col2");
+    await finish();
+
+    // Or in a collection there is already.
+    gone = false;
+    await startSession(page, url);
+    gone = true;
+    await page.waitForTimeout(600);
+    await page.keyboard.press("Alt+Shift+C");
+    await expect.poll(() => barText(page), { timeout: 10_000 }).toContain("was deleted in Carmia");
+    await press("Choose another");
+    await expect.poll(() => barText(page)).toContain("Other screens");
+    await press("Other screens");
+    await expect.poll(() => moved.length, { timeout: 10_000 }).toBe(4);
+    expect(moved[3]!.to).toBe("col3");
+    await expect.poll(() => barText(page)).toContain("Now capturing to “Other screens”");
+    expect(uploads.length).toBe(count);
+    expect(made).toHaveLength(1);
+  } finally {
+    gone = false;
+    await finish();
+    await page.close();
+  }
 });

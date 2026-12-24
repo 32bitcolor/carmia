@@ -6,7 +6,8 @@
  */
 import { assetUrls, fillSheets, replaceUrls } from "@carmia/capture";
 import { errorText, note, tidy, type LogMessage } from "./activity-log";
-import { api, SignedOutError } from "./api";
+import { api } from "./api";
+import type { WaitingCapture } from "./waiting";
 import type { CaptureResult, Connection, RawCapture, Session, ToBar, ToWorker } from "./protocol";
 import { rewriteStates } from "./css-states";
 import { CaptureLog, writeDebugBundle } from "./debug";
@@ -17,7 +18,7 @@ import { absoluteCssUrls } from "./serialize";
 import { injectFidelity, watchSessionScripts } from "./session-scripts";
 import { openSettings } from "./open-settings";
 import { getSettings } from "./settings";
-import { blockedReason, configureSession, handleSessionMessage, onSessionTabLoaded, readSession, recordCapture, uploadCapture, uploadTarget, moveToTab } from "./session";
+import { blockedReason, configureSession, handleSessionMessage, onSessionTabLoaded, readSession, notSaved, recordCapture, uploadCapture, uploadTarget, moveToTab } from "./session";
 import { originsWithoutAccess } from "./siteAccess";
 
 const sessionTab = async () => (await get<Session>("session"))?.tabId;
@@ -123,6 +124,7 @@ async function save(raw: RawCapture, tabId: number): Promise<CaptureResult> {
   if (frames.timedOut.length) note("Some frames didn't answer", { frames: frames.timedOut.length }, "warn");
   const facts = { site: new URL(raw.url).origin, elements: raw.elements, size: `${raw.viewport.width}x${raw.viewport.height}`, files: files.size, missing };
   const shas = [...new Set([...files.values()].map((f) => f.sha))];
+  let sent: WaitingCapture | null = null;
   try {
     const { missing: need } = shas.length ? await api<{ missing: string[] }>(conn, "/api/captures/assets/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sha256: shas }) }) : { missing: [] };
     const want = new Set(need);
@@ -143,11 +145,9 @@ async function save(raw: RawCapture, tabId: number): Promise<CaptureResult> {
       capturedAt: raw.capturedAt,
       extension: VERSION,
     };
-    const up = await uploadCapture(conn, session, {
-      method: "POST",
-      headers: { "content-type": "application/json", "content-encoding-cf": "gzip" },
-      body: await gzip(JSON.stringify(body)),
-    });
+    const zipped = await gzip(JSON.stringify(body));
+    sent = { body: zipped, headers: { "content-type": "application/json", "content-encoding-cf": "gzip" }, shown: { ref: raw.ref, url: raw.url, title: raw.title } };
+    const up = await uploadCapture(conn, session, { method: "POST", headers: sent.headers, body: zipped });
     if (settings.verbose) await writeDebugBundle(tabId, rawHtml, log).catch((e) => console.warn("Carmia Capture: debug bundle", e));
     if (up.kind === "recapture") {
       log.add("recaptured", up.recaptured);
@@ -162,7 +162,7 @@ async function save(raw: RawCapture, tabId: number): Promise<CaptureResult> {
     log.add("failed", String(e));
     note("A capture didn't save", { ...facts, ms: Date.now() - started, error: errorText(e) }, "error");
     if (settings.verbose) await writeDebugBundle(tabId, rawHtml, log).catch(() => {});
-    return { ok: false, signedOut: e instanceof SignedOutError, error: e instanceof Error ? e.message : "That capture didn't save." };
+    return notSaved(e, session, sent, "That capture didn't save.");
   }
 }
 

@@ -133,7 +133,8 @@ function start() {
     bar.renderBar();
     try {
       const r = await saving;
-      if (r.signedOut) signedOut();
+      if (r.gone && r.session) bar.setSession(r.session), bar.collectionGone();
+      else if (r.signedOut) signedOut();
       else if (!r.ok) say(r.error ?? "That capture didn't save.", true);
       else {
         if (r.session) bar.setSession(r.session);
@@ -174,7 +175,8 @@ function start() {
     bar.renderBar();
     try {
       const r = await send<CaptureResult>({ type: "save-screenshot", ref, url: location.href, title: document.title, viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio }, click: point && { x: Math.round(point.x), y: Math.round(point.y) } });
-      if (r.signedOut) signedOut();
+      if (r.gone && r.session) bar.setSession(r.session), bar.collectionGone();
+      else if (r.signedOut) signedOut();
       else if (!r.ok) say(r.error ?? "That screenshot didn't save.", true);
       else {
         if (r.session) bar.setSession(r.session);

@@ -7,7 +7,8 @@
  * captures saved in parallel don't overwrite each other's bookkeeping.
  */
 import { errorText, note } from "./activity-log";
-import { api, SignedOutError } from "./api";
+import { api, RefusedError, SignedOutError } from "./api";
+import { clearWaiting, dropWaiting, keepWaiting, readWaiting, waitingKeys, type WaitingCapture } from "./waiting";
 import { addSessionOrigin, syncSessionScripts } from "./session-scripts";
 import { captureBlockedReason, isSafeImage, VIEWPORT_LIMITS } from "@carmia/capture";
 import type { CaptureMode, CaptureResult, Connection, OpenTab, RecaptureItem, Session, SessionCapture, SessionMessage, ToBar } from "./protocol";
@@ -160,6 +161,7 @@ async function beginSession(opts: { tabId: number; collectionId: string; mode: C
   };
   await chrome.storage.session.remove(["askedOrigins"]);
   await clearThumbs();
+  await clearWaiting();
   await chrome.storage.local.set({ session });
   note("Capture session started", { mode: opts.mode, from: opts.fromPage ? "Carmia" : "popup", site: opts.navigateTo ? originOf(opts.navigateTo) : undefined, recapturing: items?.length, policy: policy ? "yes" : undefined });
   // Page patches and header rules must be in place before the app's next page load.
@@ -228,11 +230,63 @@ async function recordRecapture(item: RecaptureItem, a: RecaptureAnswer): Promise
   return { session, recaptured };
 }
 
+type NewCapture = { id: string; position: number; count: number; kind?: "web" | "image"; clicked?: string | null };
+
+/**
+ * A capture didn't save. When that's because the collection was deleted in Carmia, keep the capture and mark the
+ * session: the bar asks where it should go. Otherwise, what to say.
+ */
+export async function notSaved(e: unknown, s: Session, sent: WaitingCapture | null, otherwise: string) {
+  if (sent && !s.recapture && e instanceof RefusedError && e.status === 404) {
+    const waiting = await keepWaiting(sent).catch(() => 0);
+    if (waiting) {
+      note("The collection was deleted in Carmia; the capture is kept", { waiting }, "warn");
+      const session = await mutate((x) => void (x.gone = { ...x.gone, waiting }));
+      return { ok: false, gone: true, session: session ?? undefined };
+    }
+  }
+  return { ok: false, signedOut: e instanceof SignedOutError, error: e instanceof Error ? e.message : otherwise };
+}
+
+/** The collection is gone: go on in another one (null: a new one with the same name), and save what waited there. */
+async function moveToCollection(conn: Connection, s: Session, id: string | null) {
+  try {
+    id ??= s.gone?.to ?? null; // trying again: not another new collection
+    if (!id) {
+      const tab = await chrome.tabs.get(s.tabId).catch(() => null);
+      id = (await api<{ id: string }>(conn, "/api/captures/collections", json("POST", { name: s.collectionName, appUrl: tab?.url, viewport: s.collectionViewport }))).id;
+    }
+    const col = await api<CollectionInfo>(conn, `/api/captures/collections/${encodeURIComponent(id)}`);
+    // The old collection's captures went with it, so the session's list starts again.
+    await mutate((x) => {
+      Object.assign(x, { collectionId: col.id, collectionName: col.name, count: col.count, collectionViewport: col.viewport, captures: [] });
+      if (x.gone) x.gone.to = col.id;
+    });
+    await clearThumbs();
+    let saved = 0;
+    for (const key of await waitingKeys()) {
+      const c = await readWaiting(key);
+      if (c) {
+        const r = await api<NewCapture>(conn, `/api/captures/collections/${col.id}/captures`, { method: "POST", headers: c.headers, body: c.body });
+        await recordCapture(r, c.shown);
+        saved++;
+      }
+      await dropWaiting(key);
+      await mutate((x) => void (x.gone &&= { ...x.gone, waiting: Math.max(0, x.gone.waiting - 1) }));
+    }
+    const session = await mutate((x) => void delete x.gone);
+    note("Went on in another collection", { saved });
+    return { ok: true, saved, session };
+  } catch (e) {
+    return { ok: false, signedOut: e instanceof SignedOutError, error: e instanceof Error ? e.message : "Couldn't reach Carmia." };
+  }
+}
+
 /** Save to wherever the session sends captures: a new screen, or the one being recaptured. */
 export async function uploadCapture(conn: Connection, s: Session, init: RequestInit) {
   const t = uploadTarget(s);
   if ("error" in t) throw new Error(t.error);
-  if (!t.item) return { kind: "new" as const, r: await api<{ id: string; position: number; count: number; kind?: "web" | "image"; clicked?: string | null }>(conn, t.path, init) };
+  if (!t.item) return { kind: "new" as const, r: await api<NewCapture>(conn, t.path, init) };
   const a = await api<RecaptureAnswer>(conn, t.path, init);
   return { kind: "recapture" as const, ...(await recordRecapture(t.item, a)) };
 }
@@ -342,17 +396,20 @@ async function saveScreenshot(m: Extract<SessionMessage, { type: "save-screensho
   const buf = await blob.arrayBuffer();
   const sha = await sha256(buf);
   const mime = isSafeImage(blob.type) ? blob.type : "image/png";
+  let sent: WaitingCapture | null = null;
   try {
     const { missing } = await api<{ missing: string[] }>(conn, "/api/captures/assets/check", json("POST", { sha256: [sha] }));
     if (missing.includes(sha)) await api(conn, `/api/captures/assets/${sha}`, { method: "PUT", headers: { "content-type": mime }, body: buf });
     const body = { format: "cf-capture/1", kind: "image", image: { sha256: sha, mime }, url: m.url, title: m.title, viewport: m.viewport, click: m.click, capturedAt: new Date().toISOString(), extension: VERSION };
-    const up = await uploadCapture(conn, s, json("POST", body));
+    const init = json("POST", body);
+    sent = { body: init.body as string, headers: init.headers as Record<string, string>, shown: { ref: m.ref, url: m.url, title: m.title } };
+    const up = await uploadCapture(conn, s, init);
     if (up.kind === "recapture") return { ok: true, session: up.session ?? undefined, recaptured: up.recaptured };
     const session = await recordCapture({ ...up.r, kind: "image" }, { ref: m.ref, url: m.url, title: m.title });
     note("Screenshot captured", { site: originOf(m.url), kb: Math.round(buf.byteLength / 1024) });
     return { ok: true, count: up.r.count, session };
   } catch (e) {
-    return { ok: false, signedOut: e instanceof SignedOutError, error: e instanceof Error ? e.message : "That screenshot didn't save." };
+    return notSaved(e, s, sent, "That screenshot didn't save.");
   }
 }
 
@@ -408,12 +465,13 @@ export async function moveToTab(tabId: number): Promise<{ ok: boolean; error?: s
 async function end(s: Session, opts: { toCollection: boolean }) {
   await chrome.storage.local.remove("session");
   await clearThumbs();
+  await clearWaiting();
   await badge(s.tabId, false);
   const conn = await get<Connection>("connection");
   if (!conn || !opts.toCollection) return;
   // A recapture session ends where its new screens are compared: one screen's compare page, or the collection's list.
   const done = s.recapture?.done ?? [];
-  const url = `${conn.server}/captures/${s.collectionId}${done.length === 1 ? `/${done[0]!.id}/recapture` : done.length ? "/recapture" : ""}`;
+  const url = s.gone ? `${conn.server}/captures` : `${conn.server}/captures/${s.collectionId}${done.length === 1 ? `/${done[0]!.id}/recapture` : done.length ? "/recapture" : ""}`;
   // Started from a Carmia page: bring that tab back to the collection (an assistant keeps its tab).
   // Only that tab: capturing may have moved on to another one, which stays as it is.
   const start = s.startTabId ?? s.tabId;
@@ -453,7 +511,7 @@ export async function handleSessionMessage(m: { type: string }, sender: Sender):
   // Carmia Capture's own pages (the popup) may act on the session too; web pages only from the captured tab.
   if ((m as { type: string }).type === "shortcut") return captureShortcut();
   if (msg.type === "session") return fromTab !== undefined && fromTab === s?.tabId ? s : null;
-  const known = ["set-click-to-capture", "finish", "set-mode", "pause", "grab", "save-screenshot", "thumbs", "preview", "open-capture", "delete-capture", "cancel", "resize", "session-flag", "request-access", "recapture-skip", "recapture-goto", "tabs", "use-tab", "show-tab"];
+  const known = ["set-click-to-capture", "finish", "set-mode", "pause", "grab", "save-screenshot", "thumbs", "preview", "open-capture", "delete-capture", "cancel", "collections", "move-to-collection", "resize", "session-flag", "request-access", "recapture-skip", "recapture-goto", "tabs", "use-tab", "show-tab"];
   if (!known.includes(msg.type)) return undefined;
   if (!s) return fail("No capture session is running.");
   const ownPage = !!sender.url?.startsWith(chrome.runtime.getURL(""));
@@ -540,6 +598,11 @@ export async function handleSessionMessage(m: { type: string }, sender: Sender):
       await end(s, { toCollection: true });
       await pushStatus(null, s.tabId);
       return { ok: true };
+    case "collections":
+      if (!conn) return [];
+      return (await api<{ collections: { id: string; name: string }[] }>(conn, "/api/captures/collections").catch(() => ({ collections: [] }))).collections.slice(0, 5).map((c) => ({ id: c.id, name: c.name }));
+    case "move-to-collection":
+      return conn ? moveToCollection(conn, s, msg.id) : fail("Carmia Capture isn't connected.");
     case "cancel":
       note("Capture session canceled", { captured: s.captures.length });
       await end(s, { toCollection: false });

@@ -110,6 +110,8 @@ export interface Session {
   clickToCapture?: boolean;
   /** Started from a Carmia start page (Finish then returns this tab to the collection). */
   fromPage?: boolean;
+  /** The collection was deleted in Carmia: this many captures wait for a new one (waiting.ts). */
+  gone?: { waiting: number; /** Already moved to this collection, but not everything saved there yet. */ to?: string };
   /** Recapturing screens instead of adding new ones. */
   recapture?: RecaptureRun;
   /** Captures taken in this session, oldest first. */
@@ -187,6 +189,9 @@ export type SessionMessage =
   | { type: "open-capture"; id: string }
   | { type: "delete-capture"; id: string }
   | { type: "cancel" }
+  /** The collection is gone: the ones to choose from, and going on in one of them (or a new one). */
+  | { type: "collections" }
+  | { type: "move-to-collection"; id: string | null }
   | { type: "resize"; width: number; height: number; inner: { width: number; height: number }; screen?: { left: number; top: number; width: number; height: number } }
   | { type: "session-flag"; flag: "resizeOffered" | "hintDismissed" | "dismissed"; value?: string }
   | { type: "request-access"; all?: boolean; origins?: string[] }
@@ -211,6 +216,8 @@ export interface CaptureResult {
   needAccess?: string[];
   /** Not saved because the person is signed out of Carmia. */
   signedOut?: boolean;
+  /** Not saved because the collection was deleted. The capture is kept (`session.gone`). */
+  gone?: boolean;
   session?: Session;
   /** A recapture was saved: which screen, and how many of its edits carried over. */
   recaptured?: { position: number; carried: number; total: number; lost: number };

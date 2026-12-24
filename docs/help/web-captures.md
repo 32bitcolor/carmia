@@ -122,6 +122,7 @@ When a session starts in a tab whose size differs from the collection's, the bar
 ### Finish or cancel
 
 - **Finish** ends the session and opens the collection in Carmia (in the same tab if you started there). Your captures are saved as you take them.
+- If the collection is deleted while you're capturing, the bar says so and keeps your new captures. Choose **New collection** or **Choose another**, and they're saved there.
 - **Cancel session**, in the bar's menu (**⋯**), asks "Cancel session?". The captures you've taken so far are kept either way: **Continue capturing** goes back, **Cancel capturing** ends the session where you are.
 
 ### Settings

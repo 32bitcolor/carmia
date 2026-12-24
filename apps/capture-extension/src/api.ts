@@ -11,6 +11,13 @@ export class SignedOutError extends Error {
   }
 }
 
+/** Carmia said no. `status` tells why, where it matters. */
+export class RefusedError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
 /** Who a request goes as: the pasted token, or the person signed in to Carmia in this browser. Never both. */
 export const asUser = (conn: Connection, init: RequestInit = {}): RequestInit =>
   conn.token ? { ...init, credentials: "omit", headers: { authorization: `Bearer ${conn.token}`, ...(init.headers ?? {}) } } : { ...init, credentials: "include" };
@@ -31,7 +38,7 @@ export async function api<T>(conn: Connection, path: string, init: RequestInit =
     const said = (body as { error?: string } | null)?.error;
     note("Carmia refused a request", { request: what, status: r.status, ms: Date.now() - started, answer: said }, "error");
     if (r.status === 401 && !conn.token) throw new SignedOutError();
-    throw new Error(said ?? `Carmia answered ${r.status}.`);
+    throw new RefusedError(said ?? `Carmia answered ${r.status}.`, r.status);
   }
   // A sign-in page or a proxy's error page instead of Carmia's answer.
   if (body === null) note("Carmia's answer wasn't readable", { request: what, status: r.status, type: r.headers.get("content-type") }, "warn");

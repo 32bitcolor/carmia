@@ -129,6 +129,7 @@ export class Bar {
     this.setSession(session);
     this.renderNotes();
     this.recaptureIntro();
+    this.collectionGone();
     this.offerResize();
     this.checkSize();
   }
@@ -185,6 +186,55 @@ export class Bar {
       this.setSession(r);
       this.recaptureIntro();
     }
+  }
+
+  /** The collection was deleted in Carmia while capturing: nothing is lost, but it needs somewhere to go. */
+  collectionGone(finishing = false) {
+    const s = this.session;
+    if (!s?.gone) return;
+    const n = s.gone.waiting;
+    const leave = finishing ? [{ label: "Finish without saving", run: () => void this.finish(true) }] : [];
+    if (s.gone.to)
+      return this.notify({
+        id: "gone",
+        kind: "err",
+        title: "Not everything is saved yet",
+        text: `${n} capture${n === 1 ? "" : "s"} still ${n === 1 ? "waits" : "wait"} to go to “${s.collectionName}”.`,
+        actions: [{ label: "Try again", primary: true, run: () => void this.moveTo(null) }, ...leave],
+      });
+    this.notify({
+      id: "gone",
+      kind: "err",
+      title: `“${s.collectionName}” was deleted in Carmia`,
+      text: n ? `${n === 1 ? "Your capture is" : `Your ${n} captures are`} kept here for now. Choose where ${n === 1 ? "it goes" : "they go"}, and capturing goes on there.` : "Choose where capturing goes on.",
+      actions: [
+        { label: "New collection", primary: true, run: () => void this.moveTo(null) },
+        { label: "Choose another", run: () => void this.chooseCollection() },
+        ...leave,
+      ],
+    });
+  }
+
+  private async chooseCollection() {
+    const list = await this.deps.send<{ id: string; name: string }[]>({ type: "collections" }).catch(() => []);
+    if (!Array.isArray(list) || !list.length) return this.collectionGone(), this.say("There are no other collections yet. Choose New collection.");
+    this.notify({
+      id: "gone",
+      kind: "err",
+      title: "Go on in which collection?",
+      text: "The ones used most recently:",
+      actions: [...list.map((c) => ({ label: c.name.length > 32 ? `${c.name.slice(0, 31)}…` : c.name, run: () => void this.moveTo(c.id) })), { label: "Back", run: () => this.collectionGone() }],
+    });
+  }
+
+  private async moveTo(id: string | null) {
+    const r = await this.deps.send<{ ok: boolean; error?: string; saved?: number; session?: Session }>({ type: "move-to-collection", id }).catch(() => null);
+    if (r?.ok && r.session) {
+      this.setSession(r.session);
+      return this.say(`${r.saved ? `${r.saved === 1 ? "Capture" : `${r.saved} captures`} saved. ` : ""}Now capturing to “${r.session.collectionName}”.`);
+    }
+    this.collectionGone();
+    this.say(r?.error ?? "Carmia Capture didn't answer. Try again.", true);
   }
 
   /** A recapture saved: how its edits fared, then the next screen (or Finish). */
@@ -706,7 +756,8 @@ export class Bar {
   }
 
   /** Finish: end the session; the captures are already saved in the collection. */
-  async finish() {
+  async finish(anyway = false) {
+    if (this.session?.gone?.waiting && !anyway) return this.collectionGone(true);
     await this.deps.send({ type: "finish" });
     this.unmount();
   }
