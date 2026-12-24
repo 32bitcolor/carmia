@@ -27,7 +27,8 @@ export function Toast({ text }: { text: string | null }) {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 12 }}
-          className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-[#16181d] px-4 py-2.5 text-sm text-white shadow-lg"
+          // Only words: presses and dropped files go to what it covers.
+          className="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-[#16181d] px-4 py-2.5 text-sm text-white shadow-lg"
         >
           {text}
         </motion.div>
