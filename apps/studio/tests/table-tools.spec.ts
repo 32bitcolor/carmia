@@ -147,3 +147,56 @@ test("accessible; the settings add a column in one undo; usable on a phone", asy
   await pick(page, "Row 3 options", "Delete row");
   await expect.poll(async () => (await cells(page)).length).toBe(3);
 });
+
+test("with a co-editor: the menu keeps to its row, and nobody's cursor is moved", async ({ page, browser }) => {
+  await withTable(page);
+  const other = await (await browser.newContext({ storageState: await page.context().storageState() })).newPage();
+  await other.goto(page.url());
+  await other.locator(".ed-block table").waitFor();
+  // I open Team's menu; meanwhile a row is added above it.
+  await cell(page, 2, 0).hover();
+  await page.getByRole("button", { name: "Row 3 options" }).click();
+  await cell(other, 0, 0).hover();
+  await pick(other, "Row 1 options", "Insert row below");
+  await expect.poll(async () => (await cells(page)).length).toBe(5);
+  await page.getByRole("menuitem", { name: "Delete row" }).click();
+  await expect.poll(() => cells(page)).toEqual([START[0], "||", START[1], START[3]]);
+  // Clearing an empty row changes nothing; the next change elsewhere must not pull the cursor there.
+  await cell(page, 1, 0).hover();
+  await pick(page, "Row 2 options", "Clear row");
+  await expect(cell(page, 1, 0)).toBeFocused();
+  await page.getByRole("textbox", { name: "Lesson title" }).click();
+  await cell(other, 3, 0).hover();
+  await pick(other, "Row 4 options", "Duplicate row");
+  await expect.poll(async () => (await cells(page)).length).toBe(5);
+  await page.waitForTimeout(400);
+  await expect(page.getByRole("textbox", { name: "Lesson title" })).toBeFocused();
+  // The row whose menu is open is deleted: the menu goes with it.
+  await cell(page, 4, 0).hover();
+  await page.getByRole("button", { name: "Row 5 options" }).click();
+  await cell(other, 4, 0).hover();
+  await pick(other, "Row 5 options", "Delete row");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await other.context().close();
+});
+
+test("right to left: the row's button is at the row's start; a whole spreadsheet pasted by mistake is quick", async ({ page }) => {
+  await withTable(page);
+  await page.locator(".ed-canvas").evaluate((el) => el.setAttribute("dir", "rtl"));
+  await cell(page, 2, 0).hover();
+  const [grip, first, table] = await Promise.all([page.getByRole("button", { name: "Row 3 options" }).boundingBox(), cell(page, 2, 0).boundingBox(), page.locator(".ed-block table").boundingBox()]);
+  expect(grip!.x).toBeGreaterThan(first!.x);
+  expect(Math.abs(grip!.x - (table!.x + table!.width))).toBeLessThan(24);
+  expect(await covered(page)).toEqual([]);
+  await page.locator(".ed-canvas").evaluate((el) => el.setAttribute("dir", "ltr"));
+  await cell(page, 0, 0).click();
+  const ms = await cell(page, 0, 0).evaluate((el) => {
+    const d = new DataTransfer();
+    d.setData("text/plain", Array.from({ length: 50_000 }, (_, i) => Array.from({ length: 20 }, (_, j) => `${i}.${j}`).join("\t")).join("\n"));
+    const t = performance.now();
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true }));
+    return performance.now() - t;
+  });
+  expect(ms).toBeLessThan(4000);
+  await expect.poll(async () => (await cells(page)).length).toBe(60);
+});

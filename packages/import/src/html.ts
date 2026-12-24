@@ -110,7 +110,9 @@ export function inline(nodes: ChildNode[], r: Report, look = false): string {
       else if (n.name === "a") {
         const href = safeHref(n.attribs.href ?? "");
         const inner = inline(n.children, r, look);
-        out += href && inner.trim() ? `<a href="${escAttr(href)}">${inner}</a>` : inner;
+        // Links open in a new tab here; one that says otherwise keeps that.
+        const same = /^https?:/i.test(href ?? "") && /^_(self|top|parent)$/i.test(n.attribs.target ?? "");
+        out += href && inner.trim() ? `<a href="${escAttr(href)}"${same ? ' data-open="same"' : ""}>${inner}</a>` : inner;
       } else if (INLINE[n.name]) {
         const inner = inline(n.children, r, look);
         out += inner.trim() ? `<${INLINE[n.name]}>${inner}</${INLINE[n.name]}>` : inner;

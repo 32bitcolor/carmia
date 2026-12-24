@@ -11,7 +11,7 @@ import { withoutPastedLanguages } from "@/lib/pasted-languages";
 import { FormatToolbar, type Panel } from "./FormatToolbar";
 import { PhraseLanguage } from "./phrase-language";
 import { useRichRefs } from "./rich-refs";
-import { InlineMath, Letters, Paragraphs, stored, Subscript, Superscript, withoutPastedLook } from "./text-format";
+import { InlineMath, Letters, LinkOpensIn, Paragraphs, stored, Subscript, Superscript, withoutPastedLook } from "./text-format";
 
 /** On the canvas the bar keeps to the page area, never over the lesson list or the settings. */
 const inCanvas = ({ elements }: { elements: { reference: unknown } }) => {
@@ -81,6 +81,7 @@ export function RichField({ html: given, onChange, className, placeholder, compa
       Highlight,
       PhraseLanguage,
       Letters,
+      LinkOpensIn,
       InlineMath,
       Paragraphs,
       Subscript,

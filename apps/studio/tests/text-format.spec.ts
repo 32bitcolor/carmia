@@ -265,3 +265,51 @@ test("an uploaded font for some words goes with the course: theme changes and pa
   const src = (await json()).theme.textFonts![0]!.src.split("/").at(-1)!;
   expect(Object.keys(zip).some((n) => n.endsWith(src))).toBe(true);
 });
+
+test("a link to a website opens in a new tab, a new window or the same tab", async ({ page }) => {
+  const saved = await course(page);
+  const body = page.locator(".ed-block .cf-rich-edit").last();
+  await body.click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.type("Plain words");
+  await select(page, 5);
+  const bar = page.getByRole("toolbar", { name: "Text formatting" });
+  const link = bar.getByRole("button", { name: "Link", exact: true });
+  const address = bar.getByRole("textbox", { name: "Web address or email" });
+  const choice = (name: string) => bar.getByRole("radio", { name });
+  await link.click();
+  await expect(choice("New tab")).toBeChecked();
+  await address.fill("example.com/guide");
+  await bar.getByText("New window").click();
+  await expect(bar).toContainText("Phones open a tab instead");
+  const axe = await settled(() => new AxeBuilder({ page }).include('[role="toolbar"][aria-label="Text formatting"]').withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+  await bar.getByRole("button", { name: "Add link" }).click();
+  await expect.poll(async () => (await saved()).body).toBe('<p>Plain <a href="https://example.com/guide" data-open="window">words</a></p>');
+
+  // Opened again it says what it is; by keyboard, the arrows change it.
+  await body.locator("a").dblclick();
+  await link.click();
+  await expect(choice("New window")).toBeChecked();
+  await choice("New window").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(choice("Same tab")).toBeChecked();
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => (await saved()).body).toContain('data-open="same"');
+  // Kept through a reload, bold on top of it, and undone in one step.
+  await page.reload();
+  await page.locator(".ed-block .cf-rich-edit").last().locator("a").dblclick();
+  await bar.getByRole("button", { name: "Bold", exact: true }).click();
+  await expect.poll(async () => (await saved()).body).toContain('data-open="same"');
+  await link.click();
+  await expect(choice("Same tab")).toBeChecked();
+  await bar.getByText("New tab", { exact: true }).click();
+  await bar.getByRole("button", { name: "Change link" }).click();
+  await expect.poll(async () => (await saved()).body).not.toContain("data-open"); // the usual isn't written down
+  // An email has nowhere to choose.
+  await link.click();
+  await address.fill("help@example.com");
+  await expect(choice("New tab")).toHaveCount(0);
+  await bar.getByRole("button", { name: "Change link" }).click();
+  await expect.poll(async () => (await saved()).body).toContain('href="mailto:help@example.com"');
+});

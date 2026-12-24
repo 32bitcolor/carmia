@@ -1,6 +1,7 @@
 import { hasMarkup, letterStyle, mathAsText, mathSource, paragraphCss, paragraphStyle, type LetterStyle } from "@carmia/schema/text-style";
 import type { Block, BlockStyle, ColumnWidth, Course, QuestionBank, QuestionKind } from "@carmia/schema";
 import type { Answer } from "./questions.ts";
+import { followLink, LINK_TARGET, linkOpens } from "./links.ts";
 import { BLOCK_CATALOG } from "@carmia/schema/catalog";
 import { makeT, phraseLanguage, splitPhrases, textDirection, type Labels, type Phrase, type T } from "@carmia/schema/labels";
 import { Reveal, type EntranceName, type StaggerName } from "@carmia/motion";
@@ -156,6 +157,10 @@ export function RuntimeProvider({
     },
     [onComplete],
   );
+  useEffect(() => {
+    document.addEventListener("click", followLink);
+    return () => document.removeEventListener("click", followLink);
+  }, []);
   const trackFn = useCallback((e: TrackEvent) => track?.(e), [track]);
   const value = useMemo(() => ({ courseId, completed, markComplete, goToLesson, lessonIds, banks, track: trackFn, glossary, footnotes, presentation }), [courseId, completed, markComplete, goToLesson, lessonIds, banks, trackFn, glossary, footnotes, presentation]);
   return (
@@ -441,7 +446,7 @@ export const buttonLook = ({ radius, width, spacing }: { radius?: number; width?
 const ALLOWED: Record<string, string[]> = {
   H2: ["style"], H3: ["style"], H4: ["style"], H5: ["style"],
   P: ["style"], BR: [], STRONG: [], B: [], EM: [], I: [], U: [], S: [], CODE: [], MARK: [], SUB: [], SUP: [],
-  UL: [], OL: [], LI: ["style"], A: ["href"], SPAN: ["lang", "style", "data-math"],
+  UL: [], OL: [], LI: ["style"], A: ["href", "data-open"], SPAN: ["lang", "style", "data-math"],
 };
 
 /** Size, font and spacing as learners get them: sizes follow the reader's own text size, and big ones shrink on a phone. */
@@ -464,10 +469,16 @@ export function useMathReady(html: string | undefined): boolean {
   }, [needs]);
   return !needs;
 }
+/** "(opens in a new tab)": the words a labeled link has, without its name. */
+function useLinkNote() {
+  const t = useT();
+  return useCallback((opens: "tab" | "window") => t(opens === "tab" ? "linkNewTab" : "linkNewWindow", { name: "" }).trim(), [t]);
+}
 /** Rich text ready to put on the page, with any formulas drawn. */
 function useClean(html: string | undefined): string {
   const ready = useMathReady(html);
-  return useMemo(() => (html ? sanitize(html) : ""), [html, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  const linkNote = useLinkNote();
+  return useMemo(() => (html ? sanitize(html, { linkNote }) : ""), [html, ready, linkNote]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** Rich text outside a block: a course's or lesson's description, a definition. */
@@ -480,6 +491,8 @@ interface TextRefs {
   footnotes?: FootnoteNumbers | null;
   /** The accessible name of footnote n (translated). */
   footnoteLabel?: (n: number) => string;
+  /** Said after a link's words when it opens somewhere else (translated). */
+  linkNote?: (opens: "tab" | "window") => string;
 }
 
 /**
@@ -536,6 +549,8 @@ export function sanitize(html: string, refs?: TextRefs): string {
       }
       if (child.tagName === "A") {
         const href = child.getAttribute("href") ?? "";
+        const opens = linkOpens(child.getAttribute("data-open"));
+        child.removeAttribute("data-open");
         const term = /^#term:(.+)$/.exec(href)?.[1];
         const fn = /^#fn:(.+)$/.exec(href)?.[1];
         if (term !== undefined || fn !== undefined) {
@@ -570,8 +585,16 @@ export function sanitize(html: string, refs?: TextRefs): string {
         }
         if (!/^(https?:|mailto:|#)/i.test(href)) child.removeAttribute("href");
         else if (/^https?:/i.test(href)) {
-          child.setAttribute("target", "_blank");
+          child.setAttribute("target", LINK_TARGET[opens]);
           child.setAttribute("rel", "noopener noreferrer");
+          if (opens !== "tab") child.setAttribute("data-open", opens);
+          const note = opens !== "same" && child.textContent?.trim() && refs?.linkNote?.(opens);
+          if (note) {
+            const said = doc.createElement("span");
+            said.className = "cf-sr";
+            said.textContent = ` ${note}`;
+            child.append(said);
+          }
         }
       }
     }
@@ -586,8 +609,9 @@ export function Rich({ html, as: As = "div", className, field, placeholder, labe
   const footnotes = useContext(FootnoteContext);
   const terms = useMemo(() => new Set(glossary.map((g) => g.id)), [glossary]);
   const t = useT();
+  const linkNote = useLinkNote();
   const mathReady = useMathReady(html);
-  const clean = useMemo(() => (edit ? "" : sanitize(html, { terms, footnotes, footnoteLabel: (n) => t("footnote", { n }) })), [html, edit, terms, footnotes, t, mathReady]); // eslint-disable-line react-hooks/exhaustive-deps
+  const clean = useMemo(() => (edit ? "" : sanitize(html, { terms, footnotes, footnoteLabel: (n) => t("footnote", { n }), linkNote })), [html, edit, terms, footnotes, t, linkNote, mathReady]); // eslint-disable-line react-hooks/exhaustive-deps
   if (edit) {
     const Editor = edit.bridge.RichEditor;
     const label = name ?? (field ? String(field[field.length - 1]).replace(/^\d+$/, "item").replace(/^./, (c) => c.toUpperCase()) : "Text");

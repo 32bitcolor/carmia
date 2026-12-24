@@ -1,10 +1,11 @@
 "use client";
 
 /** The bar over selected text: everything a selection can be given, for any rich text field and any formattable heading. */
-import { AArrowDown, AArrowUp, AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowLeft, Asterisk, Baseline, BookA, Bold, Highlighter, IndentDecrease, IndentIncrease, Italic, Languages, Link as LinkIcon, List, ListOrdered, MoveHorizontal, MoveVertical, RemoveFormatting, Sigma, TextSelect, Check, ChevronDown, SquareArrowRight, Strikethrough, Subscript as SubIcon, Superscript as SupIcon, Underline } from "lucide-react";
+import { linkOpens, type LinkOpens } from "@carmia/blocks";
+import { AArrowDown, AArrowUp, AlignCenter, AppWindow, SquarePlus, AlignJustify, AlignLeft, AlignRight, ArrowLeft, Asterisk, Baseline, BookA, Bold, Highlighter, IndentDecrease, IndentIncrease, Italic, Languages, Link as LinkIcon, List, ListOrdered, MoveHorizontal, MoveVertical, RemoveFormatting, Sigma, TextSelect, Check, ChevronDown, SquareArrowRight, Strikethrough, Subscript as SubIcon, Superscript as SupIcon, Underline } from "lucide-react";
 import { LETTER_SPACINGS, LINE_HEIGHTS, mathSource, MAX_MATH, TEXT_SIZE } from "@carmia/schema/text-style";
 import { type useEditor, useEditorState } from "@tiptap/react";
-import { memo, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { LanguagePanel } from "./phrase-language";
 import type { RichRefs } from "./rich-refs";
 import { SwatchesContext } from "./swatches";
@@ -275,17 +276,47 @@ function MathPanel({ editor, onDone }: { editor: Ed; onDone: () => void }) {
 }
 
 /** A web address, email or page for the selection. */
+/** Sets a link's address and, for a website, where it opens. */
+const linkTo = (href: string, opens: LinkOpens = "tab") => ({ href, opens: opens === "tab" ? null : opens }) as { href: string };
+const OPENS: { id: LinkOpens; label: string; icon: typeof LinkIcon; about: string }[] = [
+  { id: "tab", label: "New tab", icon: SquarePlus, about: "The course stays open in its own tab." },
+  { id: "window", label: "New window", icon: AppWindow, about: "A smaller window over the course. Phones open a tab instead." },
+  { id: "same", label: "Same tab", icon: SquareArrowRight, about: "Learners leave the course, and Back returns to it. In the preview it opens a new tab, so you keep your place." },
+];
+
 function LinkPanel({ editor, onDone }: { editor: Ed; onDone: () => void }) {
-  const [{ from, to, href }] = useState(() => ({ from: editor.state.selection.from, to: editor.state.selection.to, href: String(editor.getAttributes("link").href ?? "") }));
+  const [{ from, to, href, was }] = useState(() => {
+    const { from, to } = editor.state.selection;
+    const a = editor.getAttributes("link") as { href?: string; opens?: string | null };
+    return { from, to, href: String(a.href ?? ""), was: linkOpens(a.opens) };
+  });
   const [url, setUrl] = useState(href.startsWith("#") ? "" : href);
+  const [opens, setOpens] = useState<LinkOpens>(was);
+  const group = useId();
   const full = /^(https?:|mailto:)/i.test(url.trim()) ? url.trim() : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(url.trim()) ? `mailto:${url.trim()}` : /^[^\s]+\.[^\s]{2,}/.test(url.trim()) ? `https://${url.trim()}` : "";
+  // An email opens the learner's mail app: there's nothing to choose.
+  const web = !/^mailto:/i.test(full);
   const range = () => editor.chain().focus().setTextSelection({ from, to }).extendMarkRange("link");
   return (
-    <form className={`${under} w-[300px] space-y-2`} onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onDone())} onSubmit={(e) => (e.preventDefault(), full && (range().setLink({ href: full }).run(), onDone()))}>
+    <form className={`${under} w-[320px] max-w-full space-y-2.5`} onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onDone())} onSubmit={(e) => (e.preventDefault(), full && (range().setLink(linkTo(full, web ? opens : "tab")).run(), onDone()))}>
       <label className="block text-[12px] font-semibold text-ink-2">
         Web address or email
         <input autoFocus className="mt-1 w-full rounded-md border border-control bg-white px-2 py-1.5 text-[13px] font-normal outline-none focus:border-accent" value={url} placeholder="https://example.com" onChange={(e) => setUrl(e.target.value)} />
       </label>
+      {web && (
+        <fieldset>
+          <legend className="mb-1 text-[12px] font-semibold text-ink-2">Opens in</legend>
+          <div className="grid grid-cols-3 gap-0.5 rounded-lg bg-canvas p-0.5">
+            {OPENS.map((o) => (
+              <label key={o.id} className="flex h-8 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-[12px] font-semibold text-ink-2 hover:text-ink has-[:checked]:bg-white has-[:checked]:text-ink has-[:checked]:shadow-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
+                <input type="radio" name={group} className="sr-only" checked={opens === o.id} aria-describedby={`${group}-about`} onChange={() => setOpens(o.id)} />
+                <o.icon size={13} aria-hidden /> {o.label}
+              </label>
+            ))}
+          </div>
+          <p id={`${group}-about`} className="mt-1.5 text-[11.5px] leading-snug text-ink-3">{OPENS.find((o) => o.id === opens)!.about}</p>
+        </fieldset>
+      )}
       <div className="flex justify-between">
         <button className="btn-primary h-7 px-2.5 text-[12px]" disabled={!full}>{href ? "Change link" : "Add link"}</button>
         {href && <button type="button" className="btn-ghost h-7 px-2 text-[12px]" onClick={() => (range().unsetLink().run(), onDone())}>Remove link</button>}
@@ -305,7 +336,7 @@ function RefPanel({ kind, editor, refs, onDone }: { kind: "term" | "note"; edito
   const matches = refs.glossary.filter((g) => g.term.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6);
   const exact = refs.glossary.some((g) => g.term.toLowerCase() === q.trim().toLowerCase());
   const link = (id: string) => {
-    editor.chain().focus().setTextSelection({ from, to }).setLink({ href: `#term:${id}` }).run();
+    editor.chain().focus().setTextSelection({ from, to }).setLink(linkTo(`#term:${id}`)).run();
     onDone();
   };
   const field = "w-full rounded-md border border-control bg-white px-2 py-1.5 text-[13px] outline-none focus:border-accent";
@@ -390,7 +421,7 @@ function LessonLinkPanel({ editor, lessons, onDone }: { editor: Ed; lessons: { i
               type="button"
               autoFocus={i === 0}
               className="w-full rounded-md px-2 py-1 text-left hover:bg-accent/10 focus-visible:bg-accent/10"
-              onClick={() => (editor.chain().focus().setTextSelection({ from, to }).setLink({ href: `#lesson:${l.id}` }).run(), onDone())}
+              onClick={() => (editor.chain().focus().setTextSelection({ from, to }).setLink(linkTo(`#lesson:${l.id}`)).run(), onDone())}
             >
               {i + 1}. {l.title || "Untitled lesson"}
             </button>

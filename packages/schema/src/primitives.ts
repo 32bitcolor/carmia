@@ -4,7 +4,7 @@ export const Id = z.string().min(1).max(64).describe("Stable unique id (any stri
 
 /**
  * Rich text is a restricted HTML subset so that humans, Tiptap and LLMs can all
- * read and write it. Allowed: p, br, strong, em, u, s, a[href], code, mark, sub,
+ * read and write it. Allowed: p, br, strong, em, u, s, a[href, data-open], code, mark, sub,
  * sup, ul, ol, li, h2 to h5, span[lang] for a phrase in another language, and the formatting in text-style.ts. Anything else is stripped by the player's sanitizer.
  */
 // Marker checks (they always pass) identify text fields to translation tools, and,
@@ -18,7 +18,7 @@ export const RichText = z
   .refine(RICH_TEXT_MARK)
   // "x-cf-rich" survives a field's own .describe(), so the editor still knows it's rich text.
   .meta({ "x-cf-rich": true })
-  .describe("Restricted HTML: p, h2 to h5, br, strong, em, u, s, a[href], code, mark, sub, sup, ul, ol, li. Formatting, used sparingly: <p style=\"text-align: center\"> (left, center, right, justify; line-height 1 to 3; margin-left in steps of 2em) and <span style=\"color: #0f766e; background-color: #fef08a; font-size: 24px; font-family: heading; letter-spacing: 1px\">; colors are adjusted for contrast. Put a formula in a sentence with <span data-math=\"x^2\"></span> (LaTeX, the element left empty; use the math block for one on its own line). Mark a word or phrase that isn't in the course's language with <span lang=\"fr\">déjà vu</span> (its BCP 47 code), so screen readers say it properly; not names, or words English has adopted. Link a glossary term with <a href=\"#term:ID\">word</a> and a footnote with <a href=\"#fn:ID\">*</a> (ids from the course glossary / footnotes). Link to a lesson with <a href=\"#lesson:LESSON_ID\">text</a> (or #lesson:LESSON_ID/BLOCK_ID for one block)");
+  .describe("Restricted HTML: p, h2 to h5, br, strong, em, u, s, a[href], code, mark, sub, sup, ul, ol, li. Formatting, used sparingly: <p style=\"text-align: center\"> (left, center, right, justify; line-height 1 to 3; margin-left in steps of 2em) and <span style=\"color: #0f766e; background-color: #fef08a; font-size: 24px; font-family: heading; letter-spacing: 1px\">; colors are adjusted for contrast. Put a formula in a sentence with <span data-math=\"x^2\"></span> (LaTeX, the element left empty; use the math block for one on its own line). Mark a word or phrase that isn't in the course's language with <span lang=\"fr\">déjà vu</span> (its BCP 47 code), so screen readers say it properly; not names, or words English has adopted. Link a glossary term with <a href=\"#term:ID\">word</a> and a footnote with <a href=\"#fn:ID\">*</a> (ids from the course glossary / footnotes). A link to a website opens in a new tab; add data-open=\"window\" for a new window or data-open=\"same\" to leave the course in the same tab. Link to a lesson with <a href=\"#lesson:LESSON_ID\">text</a> (or #lesson:LESSON_ID/BLOCK_ID for one block)");
 
 export const PlainText = z.string().refine(PLAIN_TEXT_MARK).describe("Plain text, no markup");
 

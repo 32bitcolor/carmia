@@ -94,6 +94,17 @@ test("links: pasted, typed, or wrong", async ({ page }) => {
   await expect(embed).toContainText("www.youtube-nocookie.com");
 });
 
+test("typing a link in the settings isn't interrupted by the block; a bad one is explained once it's done", async ({ page }) => {
+  await newCourse(page);
+  const embed = await add(page, "Embed");
+  const field = page.getByRole("textbox", { name: "Web address", exact: true });
+  await field.pressSequentially("http://exam", { delay: 60 });
+  await expect(embed.getByRole("alert")).toHaveCount(0);
+  await expect(embed.getByRole("alert")).toContainText("https://"); // a moment after the last key
+  await field.fill("https://example.com/form");
+  await expect(embed).toContainText("example.com");
+});
+
 test("a wrong file, a failed upload and a canceled one leave the block ready to try again", async ({ page }) => {
   await newCourse(page);
   const video = await add(page, "Video");

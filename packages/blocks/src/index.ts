@@ -1,4 +1,5 @@
 export * from "./core.tsx";
+export { linkOpens, type LinkOpens } from "./links.ts";
 export * from "./lesson.tsx";
 export * from "./text-blocks.tsx";
 export * from "./media-blocks.tsx";

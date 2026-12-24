@@ -59,6 +59,7 @@ export const CORE_LABELS = {
   analyticsDecline: "Don't record my visit",
   lmsOnly: "This course can only be opened from your learning platform. Please launch it there.",
   linkNewTab: "{name} (opens in a new tab)",
+  linkNewWindow: "{name} (opens in a new window)",
   microDone: "You've finished",
   backToTop: "Back to the top",
   begin: "Begin",

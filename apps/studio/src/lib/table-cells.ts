@@ -49,7 +49,8 @@ function fromHtml(html: string): string[][] | null {
     // Line breaks in the markup itself are only spaces; those made from <br> are kept.
     return parts.length ? parts.map((p) => p.textContent ?? "").join("\n") : (cell.textContent ?? "");
   };
-  return [...table.rows].map((r) => [...r.cells].flatMap((c) => [words(c), ...Array<string>(Math.min(8, Math.max(1, c.colSpan)) - 1).fill("")]));
+  // Far more than any table takes, so a whole spreadsheet pasted by mistake costs nothing.
+  return [...table.rows].slice(0, 200).map((r) => [...r.cells].flatMap((c) => [words(c), ...Array<string>(Math.min(8, Math.max(1, c.colSpan)) - 1).fill("")]));
 }
 
 /** What's on the clipboard, if it's more than one cell. */

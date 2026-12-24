@@ -111,7 +111,8 @@ Select text to get the formatting toolbar. It works in body text, lists, table c
 - **Align**: left, center, right or justify.
 - **Lists**, and **Move in** or **Move out** to indent.
 - **Line height**, **letter spacing**, **subscript** and **superscript**.
-- **Link** (a web address or an email), **Language**, **Glossary term**, **Link to lesson** and **Footnote**.
+- **Link**: a web address or an email. A website opens in a **New tab**, a **New window** (a smaller window over the course; phones open a tab) or the **Same tab** (learners leave the course, and Back returns to it). Select a link and choose **Link** to change it.
+- **Language**, **Glossary term**, **Link to lesson** and **Footnote**.
 - **Formula** puts math in a sentence. Write it in LaTeX, such as `x^2` or `\frac{a}{b}`, with buttons for common symbols and a preview. You can also type it between two dollar signs: `$$x^2$$`. Select a formula to change it. For one on its own line, use the **Math** block.
 - **Select all the text** selects everything in the field.
 - **Clear formatting** goes back to the block's own look. Links, terms, footnotes and languages stay.

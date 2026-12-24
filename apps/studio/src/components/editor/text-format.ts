@@ -141,3 +141,20 @@ export const Superscript = simple("superscript", "sup", "subscript");
 
 /** Word and web pages bring their own look; only text copied from an editor here keeps its formatting. */
 export const withoutPastedLook = (html: string) => (/data-pm-slice/.test(html) ? html : html.replace(/(<[a-z][^>]*?)\s(?:style|class|color|bgcolor|face|align)=(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "$1").replace(/(<[a-z][^>]*?)\s(?:style|class|color|bgcolor|face|align)=(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "$1"));
+
+/** Where a web link opens (`data-open`): a new tab unless it says otherwise. */
+export const LinkOpensIn = Extension.create({
+  name: "linkOpensIn",
+  addGlobalAttributes: () => [
+    {
+      types: ["link"],
+      attributes: {
+        opens: {
+          default: null,
+          parseHTML: (el: HTMLElement) => (/^(window|same)$/.test(el.getAttribute("data-open") ?? "") ? el.getAttribute("data-open") : null),
+          renderHTML: (a: Record<string, unknown>) => (a.opens ? { "data-open": a.opens } : {}),
+        },
+      },
+    },
+  ],
+});

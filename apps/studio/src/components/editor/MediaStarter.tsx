@@ -3,7 +3,7 @@
 import { embedUrl } from "@carmia/blocks";
 import type { Block } from "@carmia/schema";
 import { FileUp, Link2, type LucideIcon, Music, Presentation, Video } from "lucide-react";
-import { createContext, useContext, useId, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { FILE_BLOCKS, isFileBlock, type FileBlock } from "@/lib/upload";
 import type { Upload } from "./LessonCanvas";
 
@@ -54,6 +54,13 @@ export function MediaStarter({ block }: { block: Block }) {
   const saved = link === "video" ? (block.content as { src: string }).src : link === "embed" ? (block.content as { url: string }).url : "";
   const [typed, setTyped] = useState<string | null>(null);
   const id = useId();
+  // A saved link that can't be shown says so, once whoever is typing it in the settings has stopped.
+  const [settled, setSettled] = useState<string | null>(saved || null);
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(saved || null), 1200);
+    return () => clearTimeout(t);
+  }, [saved]);
+  const problem = error ?? (link && typed === null && saved && settled === saved ? LINK[link].wrong : null);
   if (!ctx) return null;
   const { starters, uploads } = ctx;
   const up = UPLOAD[type];
@@ -67,8 +74,6 @@ export function MediaStarter({ block }: { block: Block }) {
     keepFocus();
     starters.link(block.id, link, url);
   };
-  // A link already saved that can't be shown says so.
-  const problem = error ?? (link && typed === null && saved ? LINK[link].wrong : null);
   const message = problem ? (
     <p id={`${id}-error`} role="alert" className="ed-starter__error">
       {problem}
