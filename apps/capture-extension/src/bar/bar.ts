@@ -8,6 +8,7 @@
 import { aspectRatio, RECOMMENDED_VIEWPORT, VIEWPORT_LIMITS, captureBlockedReason } from "@carmia/capture";
 import { CAPTURE_MODES, isClickMode, isScreenshotMode, type CaptureMode, type OpenTab, type Session, type SessionCapture, type SessionMessage, type Settings } from "../protocol";
 import { menuItems, menuKeys } from "../menu";
+import { BarMover } from "./move";
 import { BAR_CSS } from "./styles";
 
 type Child = Node | string | null | undefined | false | 0;
@@ -37,6 +38,8 @@ const ICON: Record<string, string> = {
   settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5M12 16.5h.01"/>',
   back: '<path d="M15 6l-6 6 6 6"/>',
+  grip: '<circle cx="9" cy="6" r="1.5" fill="currentColor"/><circle cx="15" cy="6" r="1.5" fill="currentColor"/><circle cx="9" cy="12" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/><circle cx="9" cy="18" r="1.5" fill="currentColor"/><circle cx="15" cy="18" r="1.5" fill="currentColor"/>',
+  move: '<path d="M12 3v18M8.5 6.5L12 3l3.5 3.5M8.5 17.5L12 21l3.5-3.5"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
 };
 function icon(name: keyof typeof ICON) {
@@ -77,6 +80,7 @@ export class Bar {
   readonly host: HTMLElement;
   private root: ShadowRoot;
   private wrap!: HTMLDivElement;
+  private mover!: BarMover;
   private notesEl!: HTMLDivElement;
   private barEl!: HTMLDivElement;
   private panelEl: HTMLDivElement | null = null;
@@ -105,6 +109,7 @@ export class Bar {
     this.notesEl = h("div", { class: "notes", "aria-live": "polite" });
     this.barEl = h("div", { class: "bar", role: "toolbar", "aria-label": "Carmia capture" });
     this.wrap.append(this.notesEl, this.barEl);
+    this.mover = new BarMover(this.host, this.wrap, this.barEl);
     this.root.append(style, this.wrap, this.flashEl);
     // Keys typed in the bar are the bar's: the app's own shortcuts never see them.
     for (const t of ["keydown", "keyup", "keypress"]) this.root.addEventListener(t, (e) => {
@@ -340,6 +345,7 @@ export class Bar {
     const clickMode = isClickMode(s.mode);
     this.barEl.replaceChildren(
       ...([
+      h("button", { type: "button", class: "grip", "data-k": "move", "aria-label": "Move the bar: arrow keys, or drag it. Home puts it back.", title: "Drag to move. Double-click to put it back.", onkeydown: (e: KeyboardEvent) => this.mover.key(e) }, icon("grip")),
       h("span", { class: "brand" }, h("span", { class: `dot${blocked ? " blocked" : clickMode && s.paused ? " paused" : ""}`, "aria-hidden": "true" }), "Carmia"),
       s.recapture &&
         h(
@@ -448,6 +454,7 @@ export class Bar {
       "div",
       { class: "panel menu", role: "menu", "aria-label": "Menu" },
       item("viewport", "screen", "Screen size", () => (this.togglePanel("viewport"), this.panelEl?.querySelector<HTMLElement>("input")?.focus()), { hint: `${innerWidth} × ${innerHeight}` }),
+      item("move-bar", "move", this.mover.atTop ? "Move bar to the bottom" : "Move bar to the top", () => (this.mover.toEdge(this.mover.atTop ? "bottom" : "top"), this.closePanel())),
       item("settings", "settings", "Settings", () => (this.closePanel(), void this.deps.send({ type: "open-settings" }))),
       item("help", "help", "Get help", () => (this.closePanel(), void this.deps.send({ type: "open-help" }))),
       h("div", { role: "separator" }),

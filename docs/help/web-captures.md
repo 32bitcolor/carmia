@@ -97,6 +97,12 @@ In every mode:
 
 A hint on the bar reminds you of the shortcuts; select **×** to hide it, or turn it off for good under **Settings → Capturing**.
 
+### Move the bar
+
+Drag the capture bar anywhere on the page when it's in your way. It stays where you leave it, on every page, until you move it again. Double-click its handle (the dots on the left) to put it back.
+
+Without dragging: select the handle and use the arrow keys (**Home** puts it back), or choose **Move bar to the top** in the bar's menu (**⋯**).
+
 ### Capture in another tab
 
 One session can take in several websites. To go on in a tab you have open, do any of these:

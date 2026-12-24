@@ -1062,7 +1062,7 @@ test("the bar's menu: screen size, settings, help and cancel", async () => {
   const focused = () => inBar<string>(page, `(r) => r.activeElement?.getAttribute("data-k") ?? r.activeElement?.id ?? ""`);
   const n = uploads.length;
   await press('[data-k="menu"]');
-  expect(await inBar(page, `(r) => [...r.querySelectorAll('[role="menuitem"]')].map((e) => e.textContent)`)).toEqual(["Screen size1280 × 800", "Settings", "Get help", "Cancel session…"]);
+  expect(await inBar(page, `(r) => [...r.querySelectorAll('[role="menuitem"]')].map((e) => e.textContent)`)).toEqual(["Screen size1280 × 800", "Move bar to the top", "Settings", "Get help", "Cancel session…"]);
   expect(await focused()).toBe("viewport");
   expect(await inBar(page, `(r) => { const m = r.querySelector(".menu"); return m.scrollWidth <= m.clientWidth; }`)).toBe(true);
   await page.screenshot({ path: OUT + "bar-menu.png" });
@@ -1147,4 +1147,80 @@ test("the collection is deleted while capturing: captures are kept, and go to a 
     await finish();
     await page.close();
   }
+});
+
+test("the bar moves by dragging, by keyboard and from its menu, stays on the screen, and is remembered", async () => {
+  await settings({});
+  const page = await ctx.newPage();
+  await startSession(page, `http://127.0.0.1:${A}/`);
+  await page.waitForTimeout(800);
+  const box = () => inBar<{ x: number; y: number; w: number; h: number }>(page, `(r) => { const b = r.querySelector(".bar").getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; }`);
+  const mid = (sel: string) => inBar<{ x: number; y: number }>(page, `(r) => { const b = r.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }`);
+  const drag = async (sel: string, dx: number, dy: number) => {
+    const m = await mid(sel);
+    await page.mouse.move(m.x, m.y);
+    await page.mouse.down();
+    await page.mouse.move(m.x + dx / 2, m.y + dy / 2, { steps: 4 });
+    await page.mouse.move(m.x + dx, m.y + dy, { steps: 4 });
+    await page.mouse.up();
+  };
+  const n = uploads.length;
+  const start = await box();
+  expect(Math.abs(start.x + start.w / 2 - 640)).toBeLessThan(12); // bottom center
+
+  // By its name, and by a button: letting go doesn't press it, and the drag isn't a click to capture.
+  await drag(".brand", -120, -300);
+  let b = await box();
+  expect(Math.abs(b.x - (start.x - 120))).toBeLessThanOrEqual(2);
+  expect(Math.abs(b.y - (start.y - 300))).toBeLessThanOrEqual(2);
+  await drag('[data-k="menu"]', 60, -40);
+  expect((await box()).x).toBeGreaterThan(b.x + 50);
+  expect(await inBar(page, `(r) => !!r.querySelector(".menu")`)).toBe(false);
+  // A plain click on it still opens the menu.
+  const m = await mid('[data-k="menu"]');
+  await page.mouse.click(m.x, m.y);
+  expect(await inBar(page, `(r) => !!r.querySelector(".menu")`)).toBe(true);
+  await page.keyboard.press("Escape");
+
+  // Far past a corner: it stops at the edge, and what opens has room below it.
+  await drag(".grip", -3000, -3000);
+  b = await box();
+  expect([Math.round(b.x), Math.round(b.y)]).toEqual([8, 8]);
+  await inBar(page, `(r) => r.querySelector('[data-k="list"]').click()`);
+  const panel = await inBar<{ top: number; bottom: number; left: number }>(page, `(r) => { const p = r.querySelector(".panel").getBoundingClientRect(); return { top: p.top, bottom: p.bottom, left: p.left }; }`);
+  expect(panel.top).toBeGreaterThan(b.y + b.h);
+  expect(panel.bottom).toBeLessThanOrEqual(800);
+  expect(panel.left).toBeGreaterThanOrEqual(0);
+  await page.screenshot({ path: OUT + "bar-moved.png" });
+  await inBar(page, `(r) => r.querySelector('[data-k="list"]').click()`);
+
+  // The app's next page, and a smaller window: still there, still whole.
+  await page.reload();
+  await page.locator("carmia-capture-bar").waitFor({ state: "attached" });
+  await expect.poll(async () => { const x = await box(); return [Math.round(x.x), Math.round(x.y)]; }).toEqual([8, 8]);
+  await drag(".brand", 3000, 3000);
+  await page.setViewportSize({ width: 700, height: 500 });
+  await expect.poll(async () => { const x = await box(); return x.x >= 0 && x.x + x.w <= 700 && x.y + x.h <= 500; }).toBe(true);
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  // Without dragging: the arrow keys, the menu, and back to its usual place.
+  await inBar(page, `(r) => r.querySelector('[data-k="move"]').focus()`);
+  b = await box();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowUp");
+  let c = await box();
+  expect([Math.round(b.x - c.x), Math.round(b.y - c.y)]).toEqual([24, 24]);
+  await page.keyboard.press("Home");
+  c = await box();
+  expect([Math.round(c.x), Math.round(c.y)]).toEqual([Math.round(start.x), Math.round(start.y)]);
+  await inBar(page, `(r) => r.querySelector('[data-k="menu"]').click()`);
+  await inBar(page, `(r) => r.querySelector('[data-k="move-bar"]').click()`);
+  expect(Math.round((await box()).y)).toBe(8);
+  await inBar(page, `(r) => r.querySelector('[data-k="menu"]').click()`);
+  await inBar(page, `(r) => r.querySelector('[data-k="move-bar"]').click()`);
+  expect(Math.round((await box()).y)).toBe(Math.round(start.y));
+  expect(uploads.length).toBe(n); // moving the bar never captured anything
+  await sw.evaluate(() => chrome.storage.local.remove("barPlace"));
+  await finish();
+  await page.close();
 });
