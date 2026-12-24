@@ -264,3 +264,39 @@ describe("Training Deck checks", () => {
     expect(issues.find((i) => i.code === "deck-continue")?.blockId).toBe("g");
   });
 });
+
+describe("empty text is judged by what the layout shows", () => {
+  const check = (blocks: object[]) => validateCourse(Course.parse({ id: "c", title: "T", description: "<p>d</p>", lessons: [{ id: "l1", title: "L", blocks: blocks.map((b, i) => ({ id: `b${i}`, ...b })) }] })).issues.filter((i) => /empty|matching/.test(i.code)).map((i) => `${i.severity} ${i.code}`);
+  const text = (variant: string, content: object) => check([{ type: "text", variant, content }]);
+  it("a heading or subheading on its own needs no body", () => {
+    expect(text("heading", { heading: "Query all installed apps" })).toEqual([]);
+    expect(text("subheading", { heading: "MacOS" })).toEqual([]);
+    expect(text("subheading", { heading: "<strong>MacOS</strong>", body: "" })).toEqual([]);
+    expect(text("paragraph", { body: "<p>Words</p>" })).toEqual([]);
+    expect(text("columns", { columns: ["<p>One</p>", ""] })).toEqual([]);
+    expect(text("columns", { columns: ["", ""], columnImages: [{ image: { src: "/a.png", alt: "A" } }, {}] })).toEqual([]);
+    expect(text("columns", { body: "<p>Shown instead</p>" })).toEqual([]);
+  });
+  it("one with nothing in it is an error, whatever its layout", () => {
+    for (const v of ["paragraph", "heading-paragraph", "heading", "columns", "subheading-paragraph", "subheading"]) expect(text(v, { heading: "<p></p>", body: "<p>&nbsp;</p>" }), v).toEqual(["error text-empty"]);
+    // Words the layout doesn't show don't count.
+    expect(text("heading", { body: "<p>Never shown</p>" })).toEqual(["error text-empty"]);
+    expect(text("paragraph", { heading: "Never shown" })).toEqual(["error text-empty"]);
+  });
+  it("half of one isn't a reason not to publish", () => {
+    expect(text("heading-paragraph", { heading: "Only this" })).toEqual(["suggestion body-empty"]);
+    expect(text("subheading-paragraph", { body: "<p>Only this</p>" })).toEqual(["warning heading-empty"]);
+  });
+  it("a picture, a video or sound is content too", () => {
+    const item = (extra: object) => ({ title: "One", body: "", ...extra });
+    const items = [item({ id: "1", media: { src: "/a.png", alt: "A" } }), item({ id: "2", video: { src: "https://youtu.be/x", title: "V" } }), item({ id: "3", narration: { src: "/a.mp3", transcript: "<p>t</p>" } })];
+    for (const type of ["accordion", "tabs", "process"]) {
+      expect(check([{ type, content: { items } }]), type).toEqual([]);
+      expect(check([{ type, content: { items: [...items, item({ id: "4" })] } }]), type).toEqual(["warning item-empty"]);
+    }
+    const pair = (id: string, extra: object) => ({ id, prompt: "", match: "Cat", ...extra });
+    const match = (pairs: object[]) => check([{ type: "knowledge-check", content: { kind: "matching", question: "<p>Match</p>", pairs } }]);
+    expect(match([pair("1", { image: { src: "/cat.png", alt: "A cat" } }), pair("2", { prompt: "Dog" })])).toEqual([]);
+    expect(match([pair("1", {}), pair("2", { prompt: "Dog" })])).toEqual(["error matching-empty"]);
+  });
+});

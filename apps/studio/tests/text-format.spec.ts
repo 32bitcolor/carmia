@@ -282,10 +282,11 @@ test("a link to a website opens in a new tab, a new window or the same tab", asy
   await address.fill("example.com/guide");
   await bar.getByText("New window").click();
   await expect(bar).toContainText("Phones open a tab instead");
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/link.png` });
   const axe = await settled(() => new AxeBuilder({ page }).include('[role="toolbar"][aria-label="Text formatting"]').withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze());
   expect(axe.violations.map((v) => v.id)).toEqual([]);
   await bar.getByRole("button", { name: "Add link" }).click();
-  await expect.poll(async () => (await saved()).body).toBe('<p>Plain <a href="https://example.com/guide" data-open="window">words</a></p>');
+  await expect.poll(async () => (await saved()).body).toBe('<p>Plain <a data-open="window" href="https://example.com/guide">words</a></p>');
 
   // Opened again it says what it is; by keyboard, the arrows change it.
   await body.locator("a").dblclick();

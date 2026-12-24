@@ -21,6 +21,24 @@ function videoIssues(v: InlineVideoLike | undefined, what: string, code: string,
   if (v.source !== "file" && !/youtu\.?be|vimeo\.com/.test(v.src)) add("error", `${code}-embed`, `${what}: only YouTube and Vimeo links can be shown.`);
 }
 
+/** A text block's words, by layout: a heading or subheading on its own has no body, and a paragraph has no heading. */
+function textIssues(b: Extract<Block, { type: "text" }>, add: (severity: Severity, code: string, message: string) => void) {
+  const { heading, body, columns, columnImages } = b.content;
+  if (b.variant === "columns") {
+    // Columns left out show the body instead, as the block does.
+    const words = columns?.length ? columns : [body];
+    if (!words.some((c) => plain(c)) && !columnImages?.some((c) => c.image?.src)) add("error", "text-empty", "A text block with columns is empty.");
+    return;
+  }
+  const small = b.variant === "subheading" || b.variant === "subheading-paragraph";
+  const takes = { heading: b.variant !== "paragraph", body: b.variant !== "heading" && b.variant !== "subheading" };
+  const has = { heading: takes.heading && !!plain(heading), body: takes.body && !!plain(body) };
+  const name = small ? "subheading" : "heading";
+  if (!has.heading && !has.body) add("error", "text-empty", takes.body ? "A text block is empty." : `A ${name} block is empty.`);
+  else if (takes.heading && !has.heading) add("warning", "heading-empty", `A text block's ${name} is empty. Write one, or use the Paragraph layout.`);
+  else if (takes.body && !has.body) add("suggestion", "body-empty", `The ${name} “${plain(heading)}” has no text under it. Write some, or use the ${small ? "Subheading" : "Heading"} layout.`);
+}
+
 /** Answer-key sanity for any question (knowledge check, quiz or bank). */
 function questionIssues(q: QuestionLike, what: string, add: (severity: Severity, code: string, message: string) => void) {
   if (!plain(q.question)) add("error", "question-empty", `${what} has no question text.`);
@@ -32,7 +50,7 @@ function questionIssues(q: QuestionLike, what: string, add: (severity: Severity,
   }
   if (q.kind === "fill-in" && !q.answers.some((a) => a.trim())) add("error", "fillin-no-answer", `${what} has no accepted answer.`);
   if (q.kind === "matching") {
-    if (q.pairs.some((p) => !p.prompt.trim() || !p.match.trim())) add("error", "matching-empty", `${what} has an incomplete pair.`);
+    if (q.pairs.some((p) => (!p.prompt.trim() && !p.image?.src) || !p.match.trim())) add("error", "matching-empty", `${what} has an incomplete pair.`);
   }
   if (q.kind === "ordering" && q.sequence.some((s) => !s.text.trim())) add("error", "ordering-empty", `${what} has an empty item.`);
   if (q.kind === "hotspot") {
@@ -83,7 +101,7 @@ export interface Report {
 
 const INTERACTIVE = new Set(["accordion", "tabs", "flashcards", "process", "knowledge-check", "gallery", "button", "video", "audio", "labeled-graphic", "sorting", "scenario", "code-block", "chart"]);
 const words = (html = "") => html.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
-const plain = (html = "") => mathAsText(html).replace(/<[^>]+>/g, "").trim();
+const plain = (html = "") => mathAsText(html).replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").trim();
 
 function blockText(b: Block): number {
   return words(JSON.stringify(b.content).replace(/"(id|src|variant|kind|url|lessonId|lang)":"[^"]*"/g, ""));
@@ -249,8 +267,7 @@ export function validateCourse(course: Course): Report {
 
       switch (b.type) {
         case "text":
-          if (b.variant !== "heading" && b.variant !== "columns" && !plain(b.content.body)) add("error", "text-empty", "Text block has no body text.", bat);
-          if (b.variant !== "paragraph" && b.variant !== "columns" && !b.content.heading?.trim()) add("warning", "heading-empty", "Text block heading is empty.", bat);
+          textIssues(b, (sev, code, msg) => add(sev, code, msg, bat));
           if (words(b.content.body) > 180) add("suggestion", "text-long", `A text block has ${words(b.content.body)} words; aim for under 150 per block.`, bat);
           break;
         case "knowledge-check": {
@@ -357,7 +374,7 @@ export function validateCourse(course: Course): Report {
         case "tabs":
         case "accordion":
         case "process":
-          b.content.items.forEach((it, i) => !plain(it.body) && add("warning", "item-empty", `${BLOCK_CATALOG[b.type].label} item "${it.title}" has no content.`, { ...bat, path: `content.items.${i}` }));
+          b.content.items.forEach((it, i) => !plain(it.body) && !it.media?.src && !it.video?.src && !it.narration?.src && add("warning", "item-empty", `${BLOCK_CATALOG[b.type].label} item "${it.title}" has no content.`, { ...bat, path: `content.items.${i}` }));
           break;
       }
     }
