@@ -616,12 +616,15 @@ test("the previews make room when Chrome's storage for them is full", async () =
   await sw.evaluate(() => chrome.storage.session.remove("pad"));
   await inBar(page, `(r) => r.querySelector('[data-k="finish"]').click()`);
   await expect.poll(() => sw.evaluate(async () => Object.keys(await chrome.storage.session.get(null)).filter((k) => /^(thumbs|preview)/.test(k)).length)).toBe(0);
+  // Finish opens the collection in this tab: closing it halfway there can hang the browser.
+  await page.waitForURL(/\/captures\/col1$/);
   await page.close();
 });
 
 test("a page where Chrome allows no extensions is refused before anything starts", async () => {
   const p = await ctx.newPage();
   await p.goto(sw.url().replace("background.js", "popup.html"));
+  await p.bringToFront(); // the popup reads the tab in front
   await expect(p.locator("#ready")).toBeVisible();
   await p.click("#go");
   await expect(p.locator("#start-err")).toContainText("one of the browser's own pages");
