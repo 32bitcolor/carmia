@@ -73,7 +73,8 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   const { safe, step } = useEditGuards(undo, fail);
   const saveTemplate = useSaveTemplate(liveLesson, notify, fail);
   const { actions, uploads } = useBlockActions({ doc, lessonKey: lesson?.id, liveLesson, safe, step, fail, show: notify, select: setSelectedId, saveTemplate });
-  const outline = useOutlineActions({ doc, enabled: !!course && !!lesson, liveCourse, liveLesson, safe, step, fail, saveTemplate, setLessonId, setSelectedId, setView });
+  const [toName, setToName] = useState<string | null>(null);
+  const outline = useOutlineActions({ titleNext: setToName, doc, enabled: !!course && !!lesson, liveCourse, liveLesson, safe, step, fail, saveTemplate, setLessonId, setSelectedId, setView });
   const { bridge, ops, lessonOps, courseOps, bankOps } = useFormOps({ doc, selected, lesson, safe, step });
   const setPhrase = usePhrases({ doc, liveCourse, safe, step });
   const richRefs = useRichRefsValue({ doc, fontsLocked: !!course?.theme.kit?.locks.includes("typography"), glossary: course?.glossary, outlineLessons, readOnly, safe, step });
@@ -200,6 +201,8 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
                 comments={panels.commentsOpen ? { counts: commentCounts, active: commentTarget ?? undefined, onComment: (id) => (setCommentTarget(id), setSelectedId(id)) } : null}
                 setCourseTitle={setCourseTitle}
                 updateLesson={(patch) => safe(updateLesson)(doc, lesson.id, patch)}
+                nameNow={toName === lesson.id}
+                onNaming={() => setToName(null)}
               >
                 {readOnly ? (
                   <LessonCanvasReadOnly blocks={lesson.blocks} />

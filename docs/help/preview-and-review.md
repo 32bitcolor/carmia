@@ -13,7 +13,7 @@ order: 1
 
 To get feedback on a video, PDF or image that isn't part of a course, see [Reviewing videos, PDFs and images](/help/file-review).
 
-**Share** creates a review link: a snapshot of the course that anyone with the link can open, without an account.
+**Share for review**, at the top of the editor, creates a review link: a snapshot of the course that anyone with the link can open, without an account.
 
 ![Review links: a password and an expiry are optional.](/help/review-dialog.png "Share for review")
 
@@ -26,7 +26,7 @@ To get feedback on a video, PDF or image that isn't part of a course, see [Revie
 
 ## Request a review
 
-To ask particular people, open **Share**, then **Request review** on a link. Enter their email addresses, an optional message (what to look at) and an optional due date, then **Send requests**. Each person gets an email with their own invite link: their email is filled in for them, and they see your message and the due date before they start.
+To ask particular people, open **Share for review**, then **Request review** on a link. Enter their email addresses, an optional message (what to look at) and an optional due date, then **Send requests**. Each person gets an email with their own invite link: their email is filled in for them, and they see your message and the due date before they start.
 
 The list under the form shows where everyone has got to: **Invited**, **Reviewing** (they've opened it), **Done** or **Overdue**, with how many comments each has left. Reviewers click **Review complete** when they've finished, and you get a notification. People who haven't finished get a reminder email the day before the due date; if the date passes, you're told who is still to finish. Use the copy button to send someone their invite link another way, and **×** to withdraw an invite.
 

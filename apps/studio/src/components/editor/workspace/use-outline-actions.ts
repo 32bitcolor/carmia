@@ -20,6 +20,7 @@ export function useOutlineActions({
   setLessonId,
   setSelectedId,
   setView,
+  titleNext,
 }: {
   doc: Y.Doc;
   /** False until the course and a lesson are loaded. */
@@ -33,6 +34,8 @@ export function useOutlineActions({
   setLessonId: (id: string) => void;
   setSelectedId: (id: string | null) => void;
   setView: (view: WorkspaceView) => void;
+  /** A lesson was just added: put the cursor in its title. */
+  titleNext: (id: string) => void;
 }) {
   return useMemo((): OutlineActions | null => {
     if (!enabled) return null;
@@ -45,10 +48,12 @@ export function useOutlineActions({
       return course.lessons.indexOf(lesson) + 1;
     };
     const pick = (id: string) => (setLessonId(id), setSelectedId(null), setView("lesson"));
+    /** Open a lesson just added, ready to be named. */
+    const name = (id: string) => (pick(id), titleNext(id));
     return {
       select: pick,
-      add: step(safe(() => pick(addLesson(doc, { title: "Untitled lesson" }, afterCurrent())))),
-      addQuiz: step(safe(() => pick(addLesson(doc, { title: "Quiz", type: "quiz" }, afterCurrent())))),
+      add: step(safe(() => name(addLesson(doc, { title: "Untitled lesson" }, afterCurrent())))),
+      addQuiz: step(safe(() => name(addLesson(doc, { title: "Quiz", type: "quiz" }, afterCurrent())))),
       addFromTemplate: (templateId: string) => {
         fetch(`/api/templates/${encodeURIComponent(templateId)}`)
           .then(async (r) => {
@@ -85,5 +90,5 @@ export function useOutlineActions({
         if (id === lesson.id) pick(course.lessons[i + 1]?.id ?? course.lessons[i - 1]!.id);
       })),
     };
-  }, [doc, enabled, liveCourse, liveLesson, safe, step, fail, saveTemplate, setLessonId, setSelectedId, setView]);
+  }, [doc, enabled, liveCourse, liveLesson, safe, step, fail, saveTemplate, setLessonId, setSelectedId, setView, titleNext]);
 }

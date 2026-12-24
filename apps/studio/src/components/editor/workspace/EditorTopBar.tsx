@@ -6,7 +6,7 @@ import type { Course } from "@carmia/schema";
 import { ArrowLeft, CircleHelp, Eye, FileStack, History, Image as ImageIcon, ListChecks, Lock, MessagesSquare, Paintbrush, Palette, PanelLeft, Presentation, Redo2, Replace, Share2, Undo2, Users } from "lucide-react";
 import Link from "next/link";
 import { ExportMenu, MoreMenu } from "../EditorMenus";
-import { ThemePicker, type KitOption } from "../ThemePicker";
+import { SyncBrand, type KitOption } from "../ThemePicker";
 import type { Peer, Status } from "../use-course-doc";
 import type { Dialogs, SidePanels } from "./use-workspace-panels";
 
@@ -81,16 +81,14 @@ export function EditorTopBar({
       </div>
       <SaveStatus status={status} />
       {!readOnly && (
-        <button className="btn-ghost h-8 shrink-0 max-sm:hidden max-2xl:px-2" aria-label="Theme" title="Theme: themes and brand kits, colors, fonts, cover and menu, with a live preview" onClick={() => show("themeMode")}>
-          <Palette size={16} /> <span className="max-2xl:hidden">Theme</span>
+        <button className="btn-ghost h-8 shrink-0 max-sm:hidden max-xl:px-2" aria-label="Theme" title="Theme: themes and brand kits, colors, fonts, cover and menu, with a live preview" onClick={() => show("themeMode")}>
+          <Palette size={16} /> <span className="max-xl:hidden">Theme</span>
         </button>
       )}
-      <div className="shrink-0 max-sm:hidden">
-        <ThemePicker doc={doc} theme={course.theme} kits={kits} readOnly={readOnly} onError={onError} />
-      </div>
+      {!readOnly && <SyncBrand className="max-sm:hidden" doc={doc} theme={course.theme} kits={kits} onError={onError} />}
       {!readOnly && (
-        <button className="btn-ghost h-8 shrink-0 max-md:hidden max-2xl:px-2" aria-pressed={panels.designOpen} aria-label="Design" title="Design: cover page, navigation, lesson headers" onClick={panels.toggleDesign}>
-          <Paintbrush size={16} /> <span className="max-2xl:hidden">Design</span>
+        <button className="btn-ghost h-8 shrink-0 max-md:hidden max-xl:px-2" aria-pressed={panels.designOpen} aria-label="Design" title="Design: cover page, navigation, lesson headers" onClick={panels.toggleDesign}>
+          <Paintbrush size={16} /> <span className="max-xl:hidden">Design</span>
         </button>
       )}
       {course.format === "deck" && (
@@ -122,8 +120,8 @@ export function EditorTopBar({
           <Users size={15} /> <span className="max-[1400px]:hidden">Collaborate</span>
         </button>
         {!readOnly && (
-          <button className="btn-ghost max-xl:px-2" onClick={() => show("review")} aria-label="Share" title="Share for review">
-            <Share2 size={15} /> <span className="max-xl:hidden">Share</span>
+          <button className="btn-ghost max-[1400px]:px-2" onClick={() => show("review")} aria-label="Share for review" title="Share for review: a link for people without an account to comment">
+            <Share2 size={15} /> <span className="max-[1400px]:hidden">Share for review</span>
           </button>
         )}
       </div>

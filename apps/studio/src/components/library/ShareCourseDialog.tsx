@@ -29,7 +29,7 @@ function Person({ name, email, children }: { name: string; email: string; childr
  * its team folder's members, and optionally everyone in the organization.
  * Changes apply straight away.
  */
-export function ShareCourseDialog({ courseId, onClose }: { courseId: string; onClose: () => void }) {
+export function ShareCourseDialog({ courseId, onClose, verb = "Share" }: { courseId: string; onClose: () => void; /** The title's first words: those of the button that opened it. */ verb?: string }) {
   const [data, setData] = useState<CourseSharing | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [error, setError] = useState("");
@@ -61,7 +61,7 @@ export function ShareCourseDialog({ courseId, onClose }: { courseId: string; onC
   const manage = !!data?.canManage;
 
   return (
-    <Modal title={data ? `Share “${data.title}”` : "Share"} onClose={onClose} width={540} footer={<button type="button" className="btn-primary h-9" onClick={onClose}>Done</button>}>
+    <Modal title={data ? `${verb} “${data.title}”` : verb} onClose={onClose} width={540} footer={<button type="button" className="btn-primary h-9" onClick={onClose}>Done</button>}>
       {!data ? (
         error ? <p className="text-sm text-red-700">{error}</p> : <Loader2 className="mx-auto my-8 animate-spin text-ink-3" aria-label="Loading" />
       ) : (

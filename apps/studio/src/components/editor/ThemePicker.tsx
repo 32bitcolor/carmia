@@ -49,6 +49,18 @@ export function useThemeChoice(doc: Y.Doc, onError: (e: unknown) => void) {
   return { busy, applyKit, applyPreset };
 }
 
+/** The course's brand kit has changed since it was applied: bring the course up to date. Nothing otherwise. */
+export const SyncBrand = memo(function SyncBrand({ className = "", doc, theme, kits, onError }: { className?: string; doc: Y.Doc; theme: ThemeSettings; kits: KitOption[]; onError: (e: unknown) => void }) {
+  const { busy, applyKit } = useThemeChoice(doc, onError);
+  const latest = kits.find((k) => k.id === theme.kit?.id);
+  if (!latest || !theme.kit || latest.version <= theme.kit.version) return null;
+  return (
+    <button className={`btn-ghost h-8 shrink-0 px-2 text-[12.5px] text-accent ${className}`} onClick={() => applyKit(latest.id)} disabled={busy} title={`${latest.name} was updated. Apply the latest version.`}>
+      <RefreshCw size={14} /> Sync brand
+    </button>
+  );
+});
+
 /**
  * Starter themes and the organization's brand kits in one menu. Picking a kit
  * snapshots it into the course (live for everyone); a locked kit can't be
@@ -59,7 +71,6 @@ export const ThemePicker = memo(function ThemePicker({ doc, theme, kits, readOnl
   const { busy, applyKit, applyPreset } = useThemeChoice(doc, onError);
   const locked = (theme.kit?.locks.length ?? 0) > 0;
   const latest = kits.find((k) => k.id === theme.kit?.id);
-  const stale = !!(latest && theme.kit && latest.version > theme.kit.version);
 
   const onChange = (value: string) => {
     if (value.startsWith("kit:")) return void applyKit(value.slice(4));
@@ -68,11 +79,7 @@ export const ThemePicker = memo(function ThemePicker({ doc, theme, kits, readOnl
 
   return (
     <div className="flex items-center gap-1.5">
-      {stale && !readOnly && (
-        <button className="btn-ghost h-8 px-2 text-[12.5px] text-accent" onClick={() => applyKit(theme.kit!.id)} disabled={busy} title={`${theme.kit!.name} was updated. Apply the latest version.`}>
-          <RefreshCw size={14} /> Sync brand
-        </button>
-      )}
+      {!readOnly && <SyncBrand doc={doc} theme={theme} kits={kits} onError={onError} />}
       <span className="relative flex items-center max-sm:flex-1">
         {locked && <Lock size={12} className="pointer-events-none absolute left-2.5 text-ink-3" aria-hidden />}
         <select

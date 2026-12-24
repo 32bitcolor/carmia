@@ -14,7 +14,7 @@ order: 3
 ![Block settings: layout, then content and style tabs.](/help/inspector.png "Block settings")
 
 
-The top bar keeps the main actions in view: **Preview**, **Check**, **Comments**, **Collaborate**, **Share** and **Export**. Occasional tools (**Find and replace**, **Snapshots**, **Source content** and **Help**) are in the **⋯ More** menu at its right end. In a narrower window the buttons shrink to icons (hover for their names). Below about 768 pixels wide, everything except **Preview** and **Export** moves into **⋯ More**; on a phone, **Undo** and **Redo** do too.
+The top bar keeps the main actions in view: **Preview**, **Check**, **Comments**, **Collaborate**, **Share for review** and **Export**. Occasional tools (**Find and replace**, **Snapshots**, **Source content** and **Help**) are in the **⋯ More** menu at its right end. In a narrower window the buttons shrink to icons (hover for their names). Below about 768 pixels wide, everything except **Preview** and **Export** moves into **⋯ More**; on a phone, **Undo** and **Redo** do too.
 
 ## Sections
 

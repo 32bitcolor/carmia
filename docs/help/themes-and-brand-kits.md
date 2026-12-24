@@ -7,7 +7,7 @@ order: 3
 
 ## Themes
 
-Every course has a theme: fonts, colors, corner shapes, light or dark, and a motion personality (calm, crisp, playful or cinematic). Pick one from the theme menu at the top of the editor: **Starter themes** or your **Brand kits**. To change everything about the look with a live preview, open [Theme mode](/help/theme-mode).
+Every course has a theme: fonts, colors, corner shapes, light or dark, and a motion personality (calm, crisp, playful or cinematic). Select **Theme** at the top of the editor to pick one of the **Starter themes** or your **Brand kits**, or to change anything about the look with a live preview. See [Theme mode](/help/theme-mode).
 
 Whatever colors you choose, Carmia solves text and button colors on every background so they meet WCAG AA contrast.
 
@@ -54,7 +54,7 @@ Owners can **lock** parts of a kit (colors, typography, shape, light/dark, motio
 
 ### Keeping courses up to date
 
-Courses keep a copy of the kit they use. When the kit changes, the theme menu shows **Sync brand** on courses using it; choose it to update that course.
+Courses keep a copy of the kit they use. When the kit changes, **Sync brand** appears at the top of the editor in courses using it; select it to update that course.
 
 ### Export a kit
 

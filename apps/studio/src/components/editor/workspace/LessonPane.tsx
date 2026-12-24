@@ -7,7 +7,7 @@ import { MotionProvider } from "@carmia/motion";
 import type { Course, Lesson } from "@carmia/schema";
 import { textDirection } from "@carmia/schema/labels";
 import { SquareCheckBig } from "lucide-react";
-import { useMemo, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from "react";
 import { ManageBlocksBar, type ManageBlockActions } from "../ManageBlocksBar";
 import type { BlockClipboardActions } from "./use-block-clipboard";
 import { lessonEyebrow } from "./derive";
@@ -21,6 +21,8 @@ export function LessonPage({
   comments,
   setCourseTitle,
   updateLesson,
+  nameNow,
+  onNaming,
   children,
 }: {
   course: Course;
@@ -31,6 +33,9 @@ export function LessonPage({
   comments: ComponentProps<typeof CommentContext.Provider>["value"];
   setCourseTitle: (title: string) => void;
   updateLesson: (patch: { title?: string; authorId?: string | null }) => void;
+  /** Just added: put the cursor in its title, with the stand-in words selected. */
+  nameNow?: boolean;
+  onNaming?: () => void;
   children: ReactNode;
 }) {
   const dividers = useMemo(() => numberDividers([lesson]), [lesson]);
@@ -40,7 +45,7 @@ export function LessonPage({
         <MotionProvider tokens={theme.motion}>
           <CommentContext.Provider value={comments}>
             <RuntimeProvider courseId={course.id} banks={course.banks} glossary={course.glossary} footnotes={course.footnotes}>
-              <LessonHeader course={course} lesson={lesson} readOnly={readOnly} setCourseTitle={setCourseTitle} updateLesson={updateLesson} />
+              <LessonHeader course={course} lesson={lesson} readOnly={readOnly} setCourseTitle={setCourseTitle} updateLesson={updateLesson} nameNow={nameNow} onNaming={onNaming} />
               <DividerContext.Provider value={dividers}>{children}</DividerContext.Provider>
             </RuntimeProvider>
           </CommentContext.Provider>
@@ -50,7 +55,14 @@ export function LessonPage({
   );
 }
 
-function LessonHeader({ course, lesson, readOnly, setCourseTitle, updateLesson }: { course: Course; lesson: Lesson; readOnly: boolean; setCourseTitle: (title: string) => void; updateLesson: (patch: { title?: string; authorId?: string | null }) => void }) {
+function LessonHeader({ course, lesson, readOnly, setCourseTitle, updateLesson, nameNow, onNaming }: { course: Course; lesson: Lesson; readOnly: boolean; setCourseTitle: (title: string) => void; updateLesson: (patch: { title?: string; authorId?: string | null }) => void; nameNow?: boolean; onNaming?: () => void }) {
+  const title = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!nameNow || !title.current) return;
+    title.current.focus();
+    title.current.select();
+    onNaming?.();
+  }, [nameNow, onNaming]);
   return (
     <header className="cf-lesson-header" data-surface="page" style={{ paddingBottom: 12 }}>
       <div className="cf-lesson-header__inner">
@@ -63,7 +75,7 @@ function LessonHeader({ course, lesson, readOnly, setCourseTitle, updateLesson }
         ) : (
           <>
             <p className="cf-lesson-header__eyebrow">{lessonEyebrow(course, lesson)}</p>
-            <input aria-label="Lesson title" className="cf-lesson-header__title w-full rounded-sm bg-transparent outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent" value={lesson.title} readOnly={readOnly} onChange={(e) => updateLesson({ title: e.target.value })} />
+            <input ref={title} aria-label="Lesson title" onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} className="cf-lesson-header__title w-full rounded-sm bg-transparent outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent" value={lesson.title} readOnly={readOnly} onChange={(e) => updateLesson({ title: e.target.value })} />
             {course.authors.length > 0 && !readOnly && (
               // A per-lesson author: this lesson's header names one person instead of everyone.
               <label className="mt-2 inline-flex items-center gap-2 font-sans text-[12.5px] text-ink-3">

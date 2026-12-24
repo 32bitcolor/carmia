@@ -31,7 +31,9 @@ console.log("presence avatars A sees:", await pa.locator('[aria-label$="editor"]
 check((await pa.locator('[aria-label$="editor"], [aria-label$="editors"]').locator("span").count()) > 0, "A sees who else is editing");
 // A edits the title and theme; B should see both without reloading.
 await pa.fill('input[aria-label="Course title"]', renamed);
-await pa.selectOption('select[aria-label="Theme"]', "nocturne");
+await pa.getByRole("button", { name: "Theme", exact: true }).click();
+await pa.getByRole("dialog", { name: "Theme" }).getByRole("radio", { name: /Nocturne/ }).click();
+await pa.getByRole("dialog", { name: "Theme" }).getByRole("button", { name: "Done" }).click();
 await pb.waitForFunction((t) => document.querySelector('input[aria-label="Course title"]')?.value === t, renamed, { timeout: 5000 });
 console.log("B sees title:", await pb.inputValue('input[aria-label="Course title"]'), "| B canvas mode:", await pb.locator(".cf-theme").getAttribute("data-mode"));
 check(true, "B sees A's new title without reloading");

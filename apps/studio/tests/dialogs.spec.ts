@@ -33,7 +33,8 @@ const DIALOGS: { menu?: string; item?: string; button?: string; name: string | R
   { menu: "More", item: "Find and replace", name: "Find and replace" },
   { menu: "More", item: "Snapshots", name: /Snapshots/ },
   { menu: "More", item: "Source content", name: /Source content/ },
-  { button: "Share", name: "Share for review" },
+  { button: "Share for review", name: "Share for review" },
+  { button: "Collaborate", name: /^Collaborate on “/ },
   { button: "Preview", name: "Learner preview" },
 ];
 

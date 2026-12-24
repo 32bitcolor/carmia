@@ -104,7 +104,7 @@ test("the editor's top bar fits at every width; tools and narrow-window actions 
       await page.keyboard.press("Escape");
     } else {
       // Main actions stay on the bar; occasional tools are in More at every width.
-      for (const name of ["Check", "Comments", "Collaborate", "Share"]) await expect(page.locator("header").getByRole("button", { name, exact: true })).toBeVisible();
+      for (const name of ["Check", "Comments", "Collaborate", "Share for review"]) await expect(page.locator("header").getByRole("button", { name, exact: true })).toBeVisible();
       await more.click();
       const menu = page.getByRole("menu", { name: "More" });
       for (const name of ["Find and replace", "Snapshots", "Source content", "Help"]) await expect(menu.getByRole("menuitem", { name })).toBeVisible();

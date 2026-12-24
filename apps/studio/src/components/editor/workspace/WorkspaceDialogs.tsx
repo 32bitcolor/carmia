@@ -76,7 +76,7 @@ export function WorkspaceDialogs({
       {is("scenarioMap") && selected?.type === "scenario" && ops && <ScenarioMap block={selected} ops={ops} readOnly={readOnly} onClose={() => hide("scenarioMap")} />}
       {is("canvasEditor") && selected?.type === "canvas" && ops && theme && <CanvasEditor block={selected} ops={ops} readOnly={readOnly} theme={theme} lessons={course.lessons.map((l) => ({ id: l.id, title: l.title }))} onClose={() => hide("canvasEditor")} />}
 
-      <AnimatePresence>{is("people") && <ShareCourseDialog courseId={courseId} onClose={() => hide("people")} />}</AnimatePresence>
+      <AnimatePresence>{is("people") && <ShareCourseDialog verb="Collaborate on" courseId={courseId} onClose={() => hide("people")} />}</AnimatePresence>
       <AnimatePresence>{is("review") && <ReviewDialog courseId={courseId} courseTitle={course.title} onClose={() => (hide("review"), onReviewClosed())} />}</AnimatePresence>
       <AnimatePresence>{is("snapshots") && <SnapshotsDialog courseId={courseId} readOnly={readOnly} onClose={() => hide("snapshots")} />}</AnimatePresence>
       <AnimatePresence>{is("sources") && <SourceContentDialog courseId={courseId} readOnly={readOnly} onClose={() => hide("sources")} />}</AnimatePresence>

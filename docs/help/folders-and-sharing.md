@@ -34,7 +34,7 @@ Under **General access**, choose **Everyone in** your organization to let everyb
 
 A person's role always caps what they can do: someone with the Viewer role can view a course shared with them for editing, but not change it. Only the course's owner (or an organization owner) can change who it's shared with, move it, or delete it. People with edit access can do everything else: edit, comment, create review links and live packages, and export.
 
-**Share** in the editor is different: it creates review links for people without an account. See [Preview and review](/help/preview-and-review).
+To get comments from people without an account, use **Share for review** in the editor instead: it creates a review link. See [Preview and review](/help/preview-and-review).
 
 ## Folders
 

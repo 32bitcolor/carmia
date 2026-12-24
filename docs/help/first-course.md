@@ -47,7 +47,7 @@ The **Templates** tab in the block picker inserts ready-made combinations such a
 
 ## 4. Style it
 
-Use the theme menu at the top of the editor to pick a starter theme or a brand kit. Colors are adjusted automatically so text always meets WCAG AA contrast. The **Design** button next to it sets the cover page, navigation, lesson headers and format (see [Cover page, navigation and lesson headers](/help/design-settings)).
+Select **Theme** at the top of the editor to pick a starter theme or a brand kit. Colors are adjusted automatically so text always meets WCAG AA contrast. The **Design** button next to it sets the cover page, navigation, lesson headers and format (see [Cover page, navigation and lesson headers](/help/design-settings)).
 
 ## 5. Check and preview
 
@@ -56,7 +56,7 @@ Use the theme menu at the top of the editor to pick a starter theme or a brand k
 
 ## 6. Share it
 
-- **Share** creates a review link for colleagues and stakeholders. They comment on blocks without an account.
+- **Share for review** creates a review link for colleagues and stakeholders. They comment on blocks without an account.
 - **Export** gives you a website, a PDF, the course file, or an LMS package. See [Export to your LMS](/help/lms-packages).
 
 Before a big rewrite, save a version with **Snapshots** (in the header's **⋯ More** menu), so you can go back to it (see [The editor](/help/editor-basics#version-history-snapshots)).

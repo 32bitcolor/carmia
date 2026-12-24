@@ -91,3 +91,34 @@ test("a quiz question has the knowledge check's settings, and its type can chang
   await expect(quiz.getByRole("spinbutton", { name: "Correct answer" })).toHaveValue("42");
   await expect(quiz.getByRole("spinbutton", { name: "Points" })).toHaveValue("3");
 });
+
+test("a new lesson or quiz is ready to be named: type, Enter, done", async ({ page }) => {
+  await newCourse(page);
+  for (const [button, name] of [["Add lesson", "Second lesson"], ["Add quiz", "Final check"]] as const) {
+    await page.getByRole("button", { name: button, exact: true }).click();
+    const title = page.getByRole("textbox", { name: "Lesson title" });
+    await expect(title).toBeFocused();
+    await page.keyboard.type(name);
+    await page.keyboard.press("Enter");
+    await expect(title).toHaveValue(name);
+    await expect(title).not.toBeFocused();
+    await expect(page.getByRole("navigation", { name: "Lessons" })).toContainText(name);
+  }
+  // Going back to a lesson leaves its title alone.
+  await page.getByRole("navigation", { name: "Lessons" }).getByText("Second lesson").click();
+  await expect(page.getByRole("textbox", { name: "Lesson title" })).toHaveValue("Second lesson");
+  await expect(page.getByRole("textbox", { name: "Lesson title" })).not.toBeFocused();
+});
+
+test("the top bar names its tools, and nothing is pushed out", async ({ page }) => {
+  await newCourse(page);
+  const bar = page.locator("header").first();
+  for (const width of [1440, 1280, 1024, 800]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}px`).toBe(0);
+    await expect(bar.getByRole("button", { name: "Export" })).toBeInViewport({ ratio: 1 });
+    expect((await box(bar.getByRole("textbox", { name: "Course title" }))).width, `${width}px`).toBeGreaterThan(90);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const name of ["Theme", "Design", "Share for review", "Collaborate"]) await expect(bar.getByRole("button", { name, exact: true }).getByText(name)).toBeVisible();
+});

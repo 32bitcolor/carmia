@@ -39,9 +39,9 @@ order: 2
 
 ## Sharing
 
-**A reviewer can't open the link.** It may have expired or been turned off, or your organization turned review links off. Create a new one with **Share**.
+**A reviewer can't open the link.** It may have expired or been turned off, or your organization turned review links off. Create a new one with **Share for review**.
 
-**Reviewers don't see my latest edits.** Review links show a published version. Use **Publish latest changes** in **Share** to give them a new version.
+**Reviewers don't see my latest edits.** Review links show a published version. Use **Publish latest changes** in **Share for review** to give them a new version.
 
 ## LMS
 
