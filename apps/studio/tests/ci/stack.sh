@@ -18,6 +18,8 @@ export PUBLIC_URL=http://localhost:3100 COLLAB_PUBLIC_URL=ws://localhost:3200 CO
 export ALLOW_PRIVATE_WEBHOOKS=1 ALLOW_PRIVATE_CONNECTIONS=1 SMTP_URL=smtp://127.0.0.1:4625 MAIL_FROM="Carmia CI <ci@courseforge.test>"
 # Review-request reminders come from the scheduler: tick every 5 s (as tests/review-requests.e2e.mjs expects).
 export SCHEDULER_TICK_MS=5000
+# Open editors show a new token this often (20 s normally), so tests/live-access.spec.ts need not wait a minute.
+export COLLAB_RECHECK_MS=2000
 # Server recapture e2e: the stand-in sign-in app (/e2e/portal) on this local stack, which the renderer may reach.
 export E2E_FIXTURES=1 CAPTURE_ALLOW_PRIVATE=1
 export ASSET_DIR=${ASSET_DIR:-$CI_LOGS/assets} SOURCE_DIR=${SOURCE_DIR:-$CI_LOGS/sources}

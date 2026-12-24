@@ -29,6 +29,18 @@ export function useCourseDoc(courseId: string, collabUrl: string, user: { id: st
   const [stack, setStack] = useState({ undo: 0, redo: 0 });
 
   useEffect(() => {
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let over = false;
+    const lost = (refused = false) => {
+      if (over) return;
+      setStatus("disconnected");
+      clearTimeout(retry);
+      if (refused) p.disconnect(); // send nothing more; what's typed meanwhile goes when it's let back in
+      retry = setTimeout(() => {
+        p.disconnect();
+        void p.connect();
+      }, 5000);
+    };
     const p = new HocuspocusProvider({
       url: collabUrl,
       name: courseId,
@@ -39,7 +51,14 @@ export function useCourseDoc(courseId: string, collabUrl: string, user: { id: st
         return (await r.json()).token as string;
       },
       onStatus: ({ status }) => setStatus(status as Status),
-      onSynced: ({ state }) => setSynced(state),
+      // The collab server asks for a new token now and then (someone's access may have ended). No token, or closed by
+      // the server: say so instead of "Saved", and keep trying, in case it was only the studio restarting.
+      onAuthenticationFailed: () => lost(true),
+      onClose: () => lost(),
+      onSynced: ({ state }) => {
+        setSynced(state);
+        if (state) clearTimeout(retry), setStatus("connected");
+      },
     });
     setProvider(p);
     const color = PEER_COLORS[[...user.id].reduce((n, c) => n + c.charCodeAt(0), 0) % PEER_COLORS.length]!;
@@ -71,6 +90,8 @@ export function useCourseDoc(courseId: string, collabUrl: string, user: { id: st
       root.unobserveDeep(onChange);
       p.awareness?.off("change", onAwareness);
       um.destroy();
+      over = true;
+      clearTimeout(retry);
       p.destroy();
     };
   }, [doc, courseId, collabUrl, user.id, user.name]);
