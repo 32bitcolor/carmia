@@ -6,6 +6,7 @@ services:
   edge:
     image: caddy:2-alpine
     restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
     ports: ["${CF_HTTP_PORT:-80}:80", "${CF_HTTPS_PORT:-443}:443", "${CF_HTTPS_PORT:-443}:443/udp"]
     environment:
       CF_SITE: ${CF_SITE:?set by install.sh}
@@ -38,6 +39,9 @@ services:
   studio:
     image: ${CF_IMAGE_PREFIX:-ghcr.io/32bitcolor/carmia}-studio:${CF_VERSION:-latest}
     restart: unless-stopped
+    # They run as an ordinary user and need no special powers, so they get none and can't gain any.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     environment:
       DATABASE_URL: "postgresql://courseforge:${POSTGRES_PASSWORD}@db:5432/courseforge"
       SESSION_SECRET: ${SESSION_SECRET:?set in .env}
@@ -67,6 +71,8 @@ services:
   collab:
     image: ${CF_IMAGE_PREFIX:-ghcr.io/32bitcolor/carmia}-collab:${CF_VERSION:-latest}
     restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     environment:
       DATABASE_URL: "postgresql://courseforge:${POSTGRES_PASSWORD}@db:5432/courseforge"
       COLLAB_SECRET: ${COLLAB_SECRET}
@@ -75,6 +81,8 @@ services:
   renderer:
     image: ${CF_IMAGE_PREFIX:-ghcr.io/32bitcolor/carmia}-renderer:${CF_VERSION:-latest}
     restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     init: true
     shm_size: 512mb
     environment:
@@ -87,6 +95,7 @@ services:
   player:
     image: ${CF_IMAGE_PREFIX:-ghcr.io/32bitcolor/carmia}-player:${CF_VERSION:-latest}
     restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
 
 volumes:
   pgdata:
