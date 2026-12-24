@@ -197,7 +197,7 @@ The contrast solver checks every text color against every surface, in light and 
 
 ## AI assistants (MCP)
 
-Carmia has a full [Model Context Protocol](https://modelcontextprotocol.io) server at `/mcp`. Connect Claude, ChatGPT, Claude Code or Codex, and they can do anything an editor can:
+Carmia has a full [Model Context Protocol](https://modelcontextprotocol.io) server at `/mcp`. Connect Claude, ChatGPT, Claude Code or Codex, and they can do almost anything an editor can:
 
 - Create whole courses in one call, or refine them block by block. They can also import documents, apply brand kits, search for and place images, write narration, and validate courses and fix what the check finds.
 - Render a lesson to see how it looks, and show you a **playable preview inline in the chat** (MCP Apps).

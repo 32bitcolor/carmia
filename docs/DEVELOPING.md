@@ -45,6 +45,7 @@ cd apps/studio && npx playwright test && node tests/ci/run-e2e.mjs   # or name s
 Stop the servers afterwards with the pids in `$CI_LOGS/pids`.
 | Brand kits (needs the renderer on :3300 and internet) | `node apps/studio/tests/brand.e2e.mjs <dir>` |
 | Editor features (Paste list, Find and replace, Survey block, survey results) | `node apps/studio/tests/parity.e2e.mjs <dir>` |
+| Editing over MCP (single fields beside someone typing, tables, alt text, glossary, images, and every course tool tried without access) | `node apps/studio/tests/mcp-editing.e2e.mjs` |
 | Quizzes over MCP | `node apps/studio/tests/quiz.e2e.mjs <dir>` |
 | Custom canvas (MCP + canvas editor) | `node apps/studio/tests/canvas.e2e.mjs <dir>` |
 | Translation (XLIFF out/in, linked Arabic course, re-import, MCP translate into German) | `node apps/studio/tests/translations.e2e.mjs` |
@@ -69,10 +70,12 @@ Update visual baselines only on purpose: `npx playwright test visual --update-sn
 
 The MCP server is `apps/studio/src/lib/mcp/`: `server.ts` builds it and registers each area's tools in a fixed order
 (the order clients list them in); the tools themselves are in `tools/<area>.ts` (courses, preview, folders, brand,
-quizzes, content, media, captures, capture-editing, screenshots, delivery, lms, reviews, file-reviews), and the
-helpers they share (`ok`, `fail`, the zod argument schemas, `toolContext`) are in `shared.ts`. Add a tool to its
-area's `register…Tools` with `tool(name, config, run)`: errors become MCP errors, and access checks go through
-`assertCourse` so MCP obeys the editor's rules. Add it to `docs/help/mcp-reference.md` too.
+quizzes, content, editing, deck, media, captures, capture-editing, images, delivery, lms, reviews, file-reviews,
+account), and the helpers they share (`ok`, `fail`, `page`, the zod argument schemas, `toolContext`) are in
+`shared.ts`. Add a tool to its area's `register…Tools` with `tool(name, config, run)`: errors become MCP errors, and
+access checks go through `assertCourse` so MCP obeys the editor's rules. Course changes go through `live(…, true)`,
+which makes them all or nothing. Say what the tool does to its surroundings in `annotations.ts`, and add it to
+`published-tools.json`; the reference in the help is made from the server itself. The conventions are in `docs/MCP.md`.
 
 ## Adding a block
 
