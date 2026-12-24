@@ -34,6 +34,10 @@ export function startScheduler() {
           for (const o of await activeOrgs()) await withOrg(o.id, () => r.recaptureReminderTick());
         })
         .catch((e) => console.error("[recapture-reminder]", e instanceof Error ? e.message : e));
+      // Apps that registered themselves and were never connected.
+      void rootPrisma.oAuthClient
+        .deleteMany({ where: { orgId: null, secretHash: null, createdAt: { lt: new Date(Date.now() - 90 * 86_400_000) }, tokens: { none: {} }, codes: { none: {} } } })
+        .catch((e) => console.error("[oauth-clients]", e instanceof Error ? e.message : e));
       // Nightly backups that stopped arriving.
       void import("./backup-watch")
         .then((b) => b.backupWatchTick())

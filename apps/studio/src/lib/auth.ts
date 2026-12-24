@@ -166,7 +166,8 @@ export const mfaRequiredFor = (s: { mfaRequired: string }, role: Role) => s.mfaR
  */
 export const currentUser = cache(async (): Promise<SessionUser | null> => {
   const s = await sessionState();
-  return s && !s.mustSetUp ? s.user : null;
+  // A temporary password (an owner made it, and may know it) opens nothing but choosing your own: see requireUser.
+  return s && !s.mustSetUp && !s.user.mustChangePassword ? s.user : null;
 });
 
 /** Who this browser belongs to, also when all they may do is set up two-factor. Never use this to open anything else. */
@@ -239,16 +240,20 @@ setRequestOrgResolver(async () => {
   return p;
 });
 
-export async function requireUser(): Promise<SessionUser> {
-  const u = await currentUser();
+/** `choosingPassword`: only for the action that replaces a temporary password. */
+export async function requireUser(opts: { choosingPassword?: boolean } = {}): Promise<SessionUser> {
+  const s = await sessionState();
+  const u = s && !s.mustSetUp ? s.user : null;
   if (!u) {
     const path = (await headers()).get("x-cf-path") ?? "/";
-    redirect((await sessionState())?.mustSetUp ? `/two-factor?next=${encodeURIComponent(path)}` : "/login");
+    redirect(s?.mustSetUp ? `/two-factor?next=${encodeURIComponent(path)}` : "/login");
   }
   // After an owner resets their password, a member must choose a new one before anything else.
   if (u.mustChangePassword) {
-    const path = (await headers()).get("x-cf-path") ?? "";
-    if (!path.startsWith("/settings/account")) redirect("/settings/account?tab=security&required=1");
+    const h = await headers();
+    // Their account page shows, but its other actions (and any action sent to that address) wait too.
+    const page = (h.get("x-cf-path") ?? "").startsWith("/settings/account") && !h.has("next-action");
+    if (!page && !opts.choosingPassword) redirect("/settings/account?tab=security&required=1");
   }
   return u;
 }

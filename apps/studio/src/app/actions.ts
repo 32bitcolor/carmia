@@ -280,7 +280,7 @@ export async function removeMemberAction(form: FormData) {
 }
 
 export async function changePasswordAction(_: FormState, form: FormData): Promise<FormState & { ok?: boolean }> {
-  const user = await requireUser();
+  const user = await requireUser({ choosingPassword: true });
   const current = String(form.get("current") ?? "");
   const next = String(form.get("next") ?? "");
   const row = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });

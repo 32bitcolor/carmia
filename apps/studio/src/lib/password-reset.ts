@@ -1,5 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
+import { after } from "next/server";
 import { audit } from "./audit";
 import { hashPassword, revokeSessions } from "./auth";
 import { rootPrisma } from "./db";
@@ -8,6 +9,7 @@ import { emailConfigured, mailer } from "./notify";
 import { orgSettingsFor, preSignInSettings } from "./org";
 import { passwordAllowed } from "./sso";
 import { PUBLIC_URL } from "./public-url";
+import { limits } from "./rate-limit";
 import { sha256 } from "./hash";
 import { escapeAttr } from "./escape";
 
@@ -24,15 +26,22 @@ const resetUrl = (token: string) => `${PUBLIC_URL}/reset/${token}`;
 export const resetAvailable = () => emailConfigured().ok;
 
 
-/** Email a reset link if the address belongs to an active member who can use a password. Always "succeeds". */
+/**
+ * Email a reset link if the address belongs to an active member who can use a password. Always "succeeds", and just as
+ * fast: whatever depends on the account happens after the answer has gone, so its timing says nothing either.
+ */
 export async function requestPasswordReset(rawEmail: string, ip: string): Promise<void> {
   if (!resetAvailable()) throw new Error("Email isn't set up on this Carmia. Ask an owner to reset your password in Admin → Members.");
   const email = rawEmail.trim().toLowerCase().slice(0, 320);
   if (!email.includes("@")) throw new Error("Enter your email address.");
-  // Limits (whether or not the account exists, so they reveal nothing): 3 links per address and 10 per network an hour.
+  // Every request counts, whether or not the account exists, so the limit reveals nothing.
+  if (!limits.forgot.take(ip)) throw new Error("Too many requests from your network. Try again in an hour.");
+  after(() => sendReset(email, ip).catch((e) => console.error("[reset]", e instanceof Error ? e.message : e)));
+}
+
+async function sendReset(email: string, ip: string): Promise<void> {
   const hour = new Date(Date.now() - 3_600_000);
-  const [byIp, user] = await Promise.all([ip ? rootPrisma.passwordReset.count({ where: { ip, createdAt: { gt: hour } } }) : 0, rootPrisma.user.findUnique({ where: { email } })]);
-  if (byIp >= 10) throw new Error("Too many requests from your network. Try again in an hour.");
+  const user = await rootPrisma.user.findUnique({ where: { email } });
   if (!user || user.disabledAt) return;
   // Members who sign in with SSO only (in every organization they belong to) don't get a password to reset
   // (silently, like an unknown address).
@@ -40,6 +49,7 @@ export async function requestPasswordReset(rawEmail: string, ip: string): Promis
   let usable = false;
   for (const m of ms) if (passwordAllowed(await orgSettingsFor(m.orgId), m.role)) usable = true;
   if (!usable) return;
+  // Three links an hour for one person.
   if ((await rootPrisma.passwordReset.count({ where: { userId: user.id, createdAt: { gt: hour } } })) >= 3) return;
   const token = randomBytes(32).toString("base64url");
   await rootPrisma.passwordReset.create({ data: { userId: user.id, tokenHash: sha256(token), expiresAt: new Date(Date.now() + TTL_MS), ip } });
