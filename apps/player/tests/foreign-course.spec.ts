@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 /** `?src=` loads a course from this site only: one from elsewhere would pass for the site's own. */
-const course = readFileSync(new URL("../../../golden/course.json", import.meta.url), "utf8");
+const course = readFileSync(new URL("./fixtures/rtl-course.json", import.meta.url), "utf8");
 
 for (const [what, src] of [["another site", "https://elsewhere.example/c.json"], ["another site, without its scheme", "//elsewhere.example/c.json"], ["the address itself", `data:application/json,${encodeURIComponent('{"title":"x"}')}`], ["a redirect to another site", "/_test/away.json"]] as const)
   test(`a course from ${what} doesn't open`, async ({ page }) => {

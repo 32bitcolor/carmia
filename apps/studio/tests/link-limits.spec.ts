@@ -24,7 +24,7 @@ test.beforeAll(async () => {
   const salt = Buffer.from("0123456789abcdef");
   const hash = `scrypt$${salt.toString("base64")}$${scryptSync(PASS, salt, 64).toString("base64")}`;
   await db.query(`INSERT INTO "Course"(id,title,"ownerId","orgId","yjsState",visibility,"updatedAt") VALUES($1,'Limits',$2,$3,'\\x0000','ORG',now())`, [course, o.id, o.org]);
-  await db.query(`INSERT INTO "ReviewLink"(id,"courseId",title,"tokenHash","tokenEnc",snapshot,"passwordHash","createdById","orgId") VALUES($1,$2,'Limits',$3,'x',$4,$5,$6,$7)`, [`lim-r-${s}`, course, sha(links[0]!.token), JSON.stringify({ id: course, title: "Limits", lessons: [] }), hash, o.id, o.org]);
+  await db.query(`INSERT INTO "ReviewLink"(id,"courseId",title,"tokenHash","tokenEnc",snapshot,"passwordHash","createdById","orgId","updatedAt") VALUES($1,$2,'Limits',$3,'x',$4,$5,$6,$7,now())`, [`lim-r-${s}`, course, sha(links[0]!.token), JSON.stringify({ id: course, title: "Limits", lessons: [] }), hash, o.id, o.org]);
   await db.query(`INSERT INTO "FileReview"(id,title,kind,"tokenHash","tokenEnc","passwordHash","ownerId","orgId","updatedAt") VALUES($1,'Limits','image',$2,'x',$3,$4,$5,now())`, [`lim-f-${s}`, sha(links[1]!.token), hash, o.id, o.org]);
 });
 test.afterAll(async () => {
