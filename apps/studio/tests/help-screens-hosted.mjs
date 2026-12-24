@@ -100,6 +100,56 @@ try {
     await shotOf(page, "deck-slide-editor", page.locator("[data-deck-editor]"), 0);
   }
 
+  /* ------------------------------------------------------------------ tables, empty media blocks, links */
+  if (want("table-tools") || want("media-starter") || want("link-panel")) {
+    const c = await make(unique("Device basics"), { lessons: [{ title: "Enrolling a device", blocks: [
+      text("Before you start", "<p>Check the requirements in our setup guide.</p>"),
+      { type: "table", variant: "striped", content: { caption: "What you need", header: true, rows: ["Device|Minimum version|Time", "Laptop|macOS 15 or Windows 11|10 minutes", "Phone|iOS 18 or Android 14|5 minutes", "Tablet|iPadOS 18|5 minutes"].map((r, i) => ({ id: `r${i}`, cells: r.split("|").map((x) => `<p>${x}</p>`) })) } },
+      { type: "video", content: { source: "embed", src: "", title: "" } },
+    ] }] });
+    await page.goto(`${base}/courses/${c.id}`);
+    const blocks = page.locator(".ed-blocks > .ed-block");
+    await blocks.nth(2).waitFor();
+    if (want("table-tools")) {
+      await blocks.nth(1).getByRole("textbox", { name: "Row 3, column 1" }).click();
+      await page.keyboard.press("Escape");
+      await blocks.nth(1).evaluate((el) => el.scrollIntoView({ block: "start" })); // room for the menu below it
+      await blocks.nth(1).getByRole("textbox", { name: "Row 3, column 1" }).hover();
+      await blocks.nth(1).getByRole("button", { name: "Row 3 options" }).click();
+      const menu = page.getByRole("menu");
+      await menu.waitFor();
+      await page.waitForTimeout(400);
+      const [t, m] = [await blocks.nth(1).boundingBox(), await menu.boundingBox()];
+      const x = Math.min(t.x, m.x) - 16;
+      await page.screenshot({ path: `${out}table-tools.png`, clip: { x, y: Math.min(t.y - 28, m.y - 12), width: t.x + t.width + 16 - x, height: Math.max(t.y + t.height, m.y + m.height) + 16 - Math.min(t.y - 28, m.y - 12) } });
+      console.log("✓ table-tools");
+      await page.keyboard.press("Escape");
+    }
+    if (want("media-starter")) {
+      await blocks.nth(2).scrollIntoViewIfNeeded();
+      await page.mouse.move(5, 500);
+      await shotOf(page, "media-starter", blocks.nth(2).locator(".cf-video__frame"), 16);
+    }
+    if (want("link-panel")) {
+      await blocks.nth(0).scrollIntoViewIfNeeded();
+      const words = blocks.nth(0).locator(".cf-prose [contenteditable=true], [contenteditable=true].cf-rich-edit").last();
+      await words.click();
+      await page.keyboard.press("End");
+      await page.keyboard.press("ArrowLeft");
+      for (let i = 0; i < "setup guide".length; i++) await page.keyboard.press("Shift+ArrowLeft");
+      const bar = page.getByRole("toolbar", { name: "Text formatting" });
+      await bar.getByRole("button", { name: "Link", exact: true }).click();
+      await bar.getByRole("textbox", { name: "Web address or email" }).fill("https://example.com/setup-guide");
+      await page.waitForTimeout(400);
+      const [w, p] = [await words.boundingBox(), await bar.locator("form").boundingBox()];
+      const b1 = await bar.boundingBox();
+      const x = Math.min(w.x, b1.x) - 20;
+      await page.screenshot({ path: `${out}link-panel.png`, clip: { x, y: Math.min(w.y, b1.y, p.y) - 20, width: b1.x + b1.width + 20 - x, height: Math.max(w.y + w.height, b1.y + b1.height, p.y + p.height) + 20 - Math.min(w.y, b1.y, p.y) + 20 } });
+      console.log("✓ link-panel");
+      await page.keyboard.press("Escape");
+    }
+  }
+
   /* ------------------------------------------------------------------ block menu, Manage blocks */
   if (want("block-menu") || want("manage-blocks-clipboard")) {
     const T = unique("Giving feedback");
@@ -122,7 +172,7 @@ try {
       await page.waitForTimeout(400);
       const x = r1.x - 16;
       const bottom = Math.max(r1.y + r1.height, r2.y + r2.height) + 16;
-      await page.screenshot({ path: `${out}block-menu.png`, clip: { x, y: r1.y - 16, width: r1.width + 32, height: bottom - r1.y + 16 } });
+      await page.screenshot({ path: `${out}block-menu.png`, clip: { x, y: r1.y - 28, width: r1.width + 32, height: bottom - r1.y + 28 } });
       console.log("✓ block-menu");
       await page.keyboard.press("Escape");
     }

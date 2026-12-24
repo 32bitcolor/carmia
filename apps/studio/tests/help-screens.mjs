@@ -269,7 +269,7 @@ await narr.click({ position: { x: 20, y: 120 } });
 await narr.locator(".cf-narration__btn[aria-expanded]").click();
 await narr.locator(".cf-narration__transcript:not([hidden])").waitFor({ timeout: 5000 });
 await page.mouse.move(0, 0);
-await shotOf("narration", narr.locator(".cf-section, section").first().or(narr).first(), 12);
+await shotOf("narration", narr.locator(".cf-section, section").first().or(narr).first(), 26); // the block toolbar sits across its top edge
 
 // Glossary and notes.
 await page.getByRole("button", { name: /Glossary and notes/ }).click();

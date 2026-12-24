@@ -297,6 +297,14 @@ test("a link to a website opens in a new tab, a new window or the same tab", asy
   await expect(choice("Same tab")).toBeChecked();
   await page.keyboard.press("Enter");
   await expect.poll(async () => (await saved()).body).toContain('data-open="same"');
+  // In the preview it opens beside the editor, so the author keeps their place.
+  await page.context().route("https://example.com/**", (r) => r.fulfill({ contentType: "text/html", body: "<p>The guide</p>" }));
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  const [beside] = await Promise.all([page.context().waitForEvent("page"), page.getByRole("dialog", { name: "Learner preview" }).frameLocator("iframe").getByRole("link", { name: "words" }).click()]);
+  await expect(beside.getByText("The guide")).toBeVisible();
+  await beside.close();
+  await expect(page.getByRole("dialog", { name: "Learner preview" })).toBeVisible();
   // Kept through a reload, bold on top of it, and undone in one step.
   await page.reload();
   await page.locator(".ed-block .cf-rich-edit").last().locator("a").dblclick();

@@ -298,7 +298,7 @@ function LinkPanel({ editor, onDone }: { editor: Ed; onDone: () => void }) {
   const web = !/^mailto:/i.test(full);
   const range = () => editor.chain().focus().setTextSelection({ from, to }).extendMarkRange("link");
   return (
-    <form className={`${under} w-[320px] max-w-full space-y-2.5`} onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onDone())} onSubmit={(e) => (e.preventDefault(), full && (range().setLink(linkTo(full, web ? opens : "tab")).run(), onDone()))}>
+    <form className={`${under} w-[360px] max-w-[calc(100vw-32px)] space-y-2.5`} onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onDone())} onSubmit={(e) => (e.preventDefault(), full && (range().setLink(linkTo(full, web ? opens : "tab")).run(), onDone()))}>
       <label className="block text-[12px] font-semibold text-ink-2">
         Web address or email
         <input autoFocus className="mt-1 w-full rounded-md border border-control bg-white px-2 py-1.5 text-[13px] font-normal outline-none focus:border-accent" value={url} placeholder="https://example.com" onChange={(e) => setUrl(e.target.value)} />

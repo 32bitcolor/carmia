@@ -10,10 +10,11 @@ const course = {
     { id: "b1", type: "text", variant: "heading-paragraph", content: { heading: `See <a href="${web}/heading" data-open="window">the heading</a>`, body: `<p><a href="${web}/usual">usual</a> <a href="${web}/window" data-open="window">window</a> <a href="${web}/same" data-open="same">same</a> <a href="${web}/odd" data-open="_parent" onclick="alert(1)">odd</a> <a href="mailto:a@b.example" data-open="window">mail</a> <a href="javascript:alert(1)" data-open="window">bad</a></p>` } },
   ] }],
 };
-async function open(page: Page, extra = "") {
+const SRC = encodeURIComponent("/_test/links.json"); // encoded, so the stand-in course file isn't served as the page
+async function open(page: Page) {
   await page.context().route(`${web}/**`, (r) => r.fulfill({ contentType: "text/html", body: `<title>Elsewhere</title><p>Elsewhere ${new URL(r.request().url()).pathname}</p>` }));
   await page.context().route("**/_test/links.json", (r) => r.fulfill({ json: course }));
-  await page.goto(`/?src=/_test/links.json${extra}#/lesson/l1`);
+  await page.goto(`/?src=${SRC}#/lesson/l1`);
   await page.getByRole("link", { name: /^usual/ }).waitFor();
 }
 
@@ -64,7 +65,7 @@ test("a window link opens as a window, not a tab", async ({ page }) => {
 
 test("inside an LMS's frame, Same tab leaves the whole page, not a site squeezed into the frame", async ({ page, baseURL }) => {
   await open(page);
-  const lms = createServer((_, res) => res.writeHead(200, { "content-type": "text/html" }).end(`<h1>LMS</h1><iframe src="${baseURL}?src=/_test/links.json#/lesson/l1" width="900" height="700"></iframe>`));
+  const lms = createServer((_, res) => res.writeHead(200, { "content-type": "text/html" }).end(`<h1>LMS</h1><iframe src="${baseURL}?src=${SRC}#/lesson/l1" width="900" height="700"></iframe>`));
   await new Promise<void>((done) => lms.listen(0, "127.0.0.1", done));
   try {
     await page.goto(`http://127.0.0.1:${(lms.address() as AddressInfo).port}/`);
