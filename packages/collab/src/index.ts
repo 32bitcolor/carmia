@@ -146,15 +146,23 @@ export function updateLesson(doc: Y.Doc, lessonId: string, patch: { title?: stri
   assertValid(doc, before);
 }
 
+/** Where a lesson is. Throws for an id that isn't there: -1 would reach another lesson instead. */
+function lessonIndex(doc: Y.Doc, lessonId: string): number {
+  const i = indexById(lessons(doc), lessonId);
+  if (i < 0) throw new Error(`No lesson ${lessonId}`);
+  return i;
+}
+
 export function deleteLesson(doc: Y.Doc, lessonId: string): void {
   const arr = lessons(doc);
+  const at = lessonIndex(doc, lessonId);
   if (arr.length <= 1) throw new Error("A course needs at least one lesson");
-  doc.transact(() => arr.delete(indexById(arr, lessonId), 1));
+  doc.transact(() => arr.delete(at, 1));
 }
 
 export function moveLesson(doc: Y.Doc, lessonId: string, toIndex: number): void {
   const arr = lessons(doc);
-  const from = indexById(arr, lessonId);
+  const from = lessonIndex(doc, lessonId);
   const json = arr.get(from).toJSON();
   doc.transact(() => {
     arr.delete(from, 1);
@@ -165,7 +173,7 @@ export function moveLesson(doc: Y.Doc, lessonId: string, toIndex: number): void 
 /** Copy a lesson (with fresh lesson and block ids) right after the original. Returns the new lesson id. */
 export function duplicateLesson(doc: Y.Doc, lessonId: string): string {
   const arr = lessons(doc);
-  const from = indexById(arr, lessonId);
+  const from = lessonIndex(doc, lessonId);
   const json = arr.get(from).toJSON() as Lesson;
   const id = newId();
   const copy = { ...json, id, title: `${json.title} (copy)`, blocks: json.blocks.map((b) => ({ ...b, id: newId() })) };

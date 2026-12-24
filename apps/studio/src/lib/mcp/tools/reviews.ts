@@ -45,11 +45,12 @@ export function registerReviewTools({ user, agent, tool, live, assertCourse }: T
 
   tool(
     "list_review_links",
-    { title: "List review links", description: "The course's review links: title, URL, the version reviewers see, password or not, expiry, whether turned off, whether reviewers can comment, and how many comments each has.", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
+    { title: "List review links", description: "The course's review links: title, URL (for people who can edit the course), the version reviewers see, password or not, expiry, whether turned off, whether reviewers can comment, and how many comments each has.", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
     async ({ course_id }: { course_id: string }) => {
-      await assertCourse(course_id);
+      const canEdit = await assertCourse(course_id, "edit").then(() => true, () => false);
+      if (!canEdit) await assertCourse(course_id);
       const { listReviewLinks } = await import("../../reviews");
-      return ok((await listReviewLinks(course_id)).map((l) => ({ id: l.id, title: l.title, url: l.revoked ? null : l.url, has_password: l.hasPassword, expires_at: l.expiresAt, turned_off: l.revoked, comments_off: l.commentsOff, version: l.version, updated_at: l.updatedAt, comments: l.comments })));
+      return ok((await listReviewLinks(course_id)).map((l) => ({ id: l.id, title: l.title, url: l.revoked || !canEdit ? null : l.url, has_password: l.hasPassword, expires_at: l.expiresAt, turned_off: l.revoked, comments_off: l.commentsOff, version: l.version, updated_at: l.updatedAt, comments: l.comments })));
     },
   );
 
