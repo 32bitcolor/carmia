@@ -317,6 +317,8 @@ export interface EditBridge {
   RichEditor: ComponentType<{ html: string; onChange: (html: string) => void; className?: string; placeholder?: string; label?: string; inline?: boolean }>;
   /** What an empty media block shows on the canvas: ways to add its file or link. */
   Starter?: ComponentType<{ block: Block }>;
+  /** Goes around a table on the canvas: menus for its rows and columns. */
+  TableTools?: ComponentType<{ block: Block; children: ReactNode }>;
 }
 
 const EditCtx = createContext<EditBridge | null>(null);
@@ -333,6 +335,12 @@ export const useEditing = () => useContext(EditCtx) !== null;
 export function useStarter(block: Block): ReactNode {
   const Starter = useContext(EditCtx)?.Starter;
   return Starter ? <Starter block={block} /> : null;
+}
+
+/** In the editor: the table with tools around it; for learners, just the table. */
+export function WithTableTools({ block, children }: { block: Block; children: ReactNode }) {
+  const Tools = useContext(EditCtx)?.TableTools;
+  return Tools ? <Tools block={block}>{children}</Tools> : children;
 }
 
 /** In the editor: write any field of the current block (null when not editing). */
@@ -572,7 +580,7 @@ export function sanitize(html: string, refs?: TextRefs): string {
   return doc.body.innerHTML;
 }
 
-export function Rich({ html, as: As = "div", className, field, placeholder }: { html: string; as?: "div" | "span" | "p"; className?: string; field?: FieldPath; placeholder?: string }) {
+export function Rich({ html, as: As = "div", className, field, placeholder, label: name }: { html: string; as?: "div" | "span" | "p"; className?: string; field?: FieldPath; placeholder?: string; /** What this text is, for screen readers in the editor. */ label?: string }) {
   const edit = useFieldSetter(field);
   const { glossary } = useContext(RuntimeCtx);
   const footnotes = useContext(FootnoteContext);
@@ -582,7 +590,7 @@ export function Rich({ html, as: As = "div", className, field, placeholder }: { 
   const clean = useMemo(() => (edit ? "" : sanitize(html, { terms, footnotes, footnoteLabel: (n) => t("footnote", { n }) })), [html, edit, terms, footnotes, t, mathReady]); // eslint-disable-line react-hooks/exhaustive-deps
   if (edit) {
     const Editor = edit.bridge.RichEditor;
-    const label = field ? String(field[field.length - 1]).replace(/^\d+$/, "item").replace(/^./, (c) => c.toUpperCase()) : "Text";
+    const label = name ?? (field ? String(field[field.length - 1]).replace(/^\d+$/, "item").replace(/^./, (c) => c.toUpperCase()) : "Text");
     return <Editor html={html} onChange={(h) => edit.set(h)} className={className} placeholder={placeholder} label={label} />;
   }
   return <As className={className} dangerouslySetInnerHTML={{ __html: clean }} />;

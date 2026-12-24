@@ -12,6 +12,7 @@ import { useCallback, useMemo } from "react";
 import type { OutlineLesson } from "../LessonOutline";
 import { MediaStarter } from "../MediaStarter";
 import { RichField } from "../RichField";
+import { TableTools } from "../TableTools";
 import type { RichRefs } from "../rich-refs";
 import type { FormOps } from "../SchemaForm";
 import type { Guard } from "./use-edit-guards";
@@ -19,7 +20,7 @@ import { uid } from "@/lib/uid";
 
 export function useFormOps({ doc, selected, lesson, safe, step }: { doc: Y.Doc; selected: Block | null; lesson: Lesson | undefined; safe: Guard; step: Guard }) {
   const bridge: EditBridge = useMemo(
-    () => ({ setField: (blockId, path, value) => safe(setBlockField)(doc, blockId, path, value), RichEditor: RichField, Starter: MediaStarter }),
+    () => ({ setField: (blockId, path, value) => safe(setBlockField)(doc, blockId, path, value), RichEditor: RichField, Starter: MediaStarter, TableTools }),
     [doc, safe],
   );
 

@@ -120,6 +120,21 @@ kbd { font: 600 10.5px/1 ui-monospace, monospace; padding: 2px 5px; border: 1px 
 .ed-upload__cancel:hover { background: #f0f1f4; }
 .ed-upload__cancel:focus-visible { outline: 2px solid var(--ed-accent); }
 
+/* Table tools: small buttons across the table's edges, for the row and column being pointed at or typed in. */
+.ed-table { position: relative; }
+.ed-table__tools { position: absolute; inset: 0; pointer-events: none; }
+.ed-table__at { position: absolute; z-index: 5; width: max-content; transform: translate(-50%, -50%); }
+/* Mostly outside the table, clear of the words in its first column and row. */
+.ed-table__at--row { transform: translate(-82%, -50%); }
+.ed-table__at--col { transform: translate(-50%, -78%); }
+.ed-table__grip, .ed-table__add { display: grid; place-items: center; flex: none; padding: 0; border: 1px solid #d5d8de; background: #fff; color: #4a4f59; cursor: pointer; pointer-events: auto; box-shadow: 0 1px 2px rgb(16 18 24 / 0.1), 0 4px 12px -4px rgb(16 18 24 / 0.2); }
+.ed-table__grip { width: 24px; height: 28px; border-radius: 7px; }
+.ed-table__grip--col { width: 32px; height: 24px; }
+.ed-table__add { width: 24px; height: 24px; border-radius: 50%; color: var(--ed-accent); }
+.ed-table__grip:hover, .ed-table__grip[aria-expanded="true"], .ed-table__add:hover { background: var(--ed-accent); border-color: var(--ed-accent); color: #fff; }
+.ed-table__grip:focus-visible, .ed-table__add:focus-visible { outline: 2px solid var(--ed-accent); outline-offset: 2px; }
+.ed-table__mark { position: absolute; z-index: 4; border-radius: 4px; background: color-mix(in oklab, var(--ed-accent) 12%, transparent); box-shadow: inset 0 0 0 2px var(--ed-accent); }
+
 /* An empty media block: upload, paste or drop. Studio chrome, so it reads on any course theme and size of text. */
 .ed-starter { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 8px; width: min(400px, 100%); font: 500 13px/1.35 "Inter Variable", ui-sans-serif, system-ui, sans-serif; letter-spacing: normal; color: #3c4049; }
 .ed-starter:not([data-type="attachment"]) { padding: 14px; border-radius: 12px; background: #fff; border: 1px solid #e6e7ea; box-shadow: 0 1px 2px rgb(16 18 24 / 0.06), 0 8px 24px -10px rgb(16 18 24 / 0.2); }

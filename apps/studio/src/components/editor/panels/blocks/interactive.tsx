@@ -8,7 +8,9 @@ import { ColorInput, FileInput, useAt } from "../extras";
 import { Auto, AutoAt, Field, HeadingLevelSelect, ImagePicker, InlineInput, inputCls, ItemList, ItemVideo, More, newId, plain, RichInput, Section, Seg, Select, Slider, StepSeg, Switch, TextArea, TextInput, useField, usePanel } from "../kit";
 import { CaptionTracks } from "./media";
 import { QuestionEditor } from "./questions";
-import { escapeHtml } from "@/lib/escape";
+import { TABLE_MAX, type TableEdit } from "@carmia/collab";
+import { cellHtml, parseCells } from "@/lib/table-cells";
+import { useEditTable } from "../../TableTools";
 
 /* --------------------------------------------------------- labeled graphic */
 
@@ -232,14 +234,16 @@ export function TablePanel() {
   const [align, setAlign] = useField<"start" | "center">("align");
   const [sortable, setSortable] = useField<boolean>("sortable");
   const [paste, setPaste] = useState("");
-  const addCol = () => rows.forEach((_, i) => ops.array(["content", "rows", i, "cells"], { insert: "" }));
-  const removeCol = (c: number) => rows.forEach((r, i) => c < r.cells.length && ops.array(["content", "rows", i, "cells"], { remove: c }));
+  const [cut, setCut] = useState(false);
+  const table = useEditTable();
+  const change = (edit: TableEdit) => table?.(block.id, edit);
   const replace = () => {
-    const lines = paste.replace(/\r/g, "").split("\n").filter((l) => l.trim()).slice(0, 60);
-    const grid = lines.map((l) => l.split(l.includes("\t") ? "\t" : ",").slice(0, 8));
+    const grid = parseCells(paste);
     const w = Math.max(1, ...grid.map((g) => g.length));
-    ops.set(["content", "rows"], grid.map((g) => ({ id: newId(), cells: Array.from({ length: w }, (_, i) => escapeHtml((g[i] ?? "").trim())) })));
+    const fits = grid.length <= TABLE_MAX.row && w <= TABLE_MAX.col;
+    ops.set(["content", "rows"], grid.slice(0, TABLE_MAX.row).map((g) => ({ id: newId(), cells: Array.from({ length: Math.min(w, TABLE_MAX.col) }, (_, i) => cellHtml(g[i] ?? "")) })));
     setPaste("");
+    setCut(!fits);
   };
   return (
     <>
@@ -248,15 +252,16 @@ export function TablePanel() {
       </Section>
       <Section title="Rows and columns">
         <div className="grid grid-cols-2 gap-2">
-          <Stepper label="Rows" value={rows.length} min={1} max={60} onDec={() => ops.array(["content", "rows"], { remove: rows.length - 1 })} onInc={() => ops.array(["content", "rows"], { insert: { id: newId(), cells: Array.from({ length: cols }, () => "") } })} />
-          <Stepper label="Columns" value={cols} min={1} max={8} onDec={() => removeCol(cols - 1)} onInc={addCol} />
+          <Stepper label="Rows" value={rows.length} min={1} max={TABLE_MAX.row} onDec={() => change({ on: "row", do: "remove", at: rows.length - 1 })} onInc={() => change({ on: "row", do: "insert", at: rows.length })} />
+          <Stepper label="Columns" value={cols} min={1} max={TABLE_MAX.col} onDec={() => change({ on: "col", do: "remove", at: cols - 1 })} onInc={() => change({ on: "col", do: "insert", at: cols })} />
         </div>
-        <p className="text-[11.5px] text-ink-3">Type into the cells on the page. Rows and columns are added and removed at the end.</p>
+        <p className="text-[11.5px] text-ink-3">These add and remove at the end. To change the table anywhere, point at a cell on the page (or press Alt+F10 in it) and use the buttons on the table’s edges. Cells copied from Excel or Sheets can be pasted straight into the table.</p>
         <More label="Paste from a spreadsheet">
           <TextArea label="Cells" value={paste} onChange={(v) => setPaste(v ?? "")} rows={5} mono placeholder={"Copy cells in Excel or Sheets and paste here"} />
           <button type="button" disabled={!paste.trim()} className="btn-primary h-8 px-3 text-[12.5px] disabled:opacity-40" onClick={replace}>
             Replace the table
           </button>
+          {cut && <p role="status" className="text-[12px] text-ink-2">A table holds up to {TABLE_MAX.row} rows and {TABLE_MAX.col} columns; the rest was left out.</p>}
         </More>
       </Section>
       <Section title="Look">

@@ -78,6 +78,18 @@ To work on several blocks at once, choose **Manage blocks** above the lesson. Ev
 
 Each action is a single undo step. <kbd>Ctrl</kbd>+<kbd>A</kbd> ticks every block, <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>X</kbd> and <kbd>V</kbd> copy, cut and paste, <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicates the ticked ones, <kbd>Delete</kbd> deletes them, and <kbd>Esc</kbd> or **Done** leaves the mode.
 
+## Tables
+
+Point at a cell, or click in it, and buttons appear on the table's edges:
+
+- The button at the start of the **row**: insert a row above or below, duplicate it, move it up or down, clear it or delete it.
+- The button at the top of the **column**: the same for the column.
+- **+** at the bottom and at the side: add a row or a column at the end.
+
+From the keyboard, press <kbd>Alt</kbd>+<kbd>F10</kbd> in a cell to go to the row's button, then an arrow key for the column's. <kbd>Esc</kbd> goes back to the cell.
+
+To fill a table from Excel, Google Sheets, Word or a web page, copy the cells there, click the cell to start from and paste. The table grows to fit, up to 60 rows and 8 columns. Each change is one undo step.
+
 ## Lists you can paste
 
 Fields that hold a list (answer choices, list items, sorting items, survey choices and so on) have **Paste list**: paste lines of text and each line becomes an item. Color fields have an **eyedropper** (in Chrome and Edge) to pick a color from anywhere on screen.

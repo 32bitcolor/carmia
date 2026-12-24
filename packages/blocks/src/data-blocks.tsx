@@ -5,7 +5,7 @@ import { motion, useMotionTokens } from "@carmia/motion";
 import { ArrowDown, ArrowUp, ArrowUpDown, Table2 } from "lucide-react";
 import { useInView } from "motion/react";
 import { useMemo, useRef, useState } from "react";
-import { Frame, Rich, Txt, useEditing, useT, type BlockProps, Said } from "./core.tsx";
+import { Frame, Rich, Txt, useEditing, useT, type BlockProps, Said, WithTableTools } from "./core.tsx";
 
 /* ------------------------------------------------------------------ table */
 
@@ -40,6 +40,7 @@ export function TableBlock({ block }: BlockProps<BlockOf<"table">>) {
   });
   return (
     <Frame block={block}>
+      <WithTableTools block={block}>
       {/* Wide tables scroll inside a focusable region so keyboard users can reach every column. */}
       <div className="cf-table__scroll" role="region" aria-label={label} tabIndex={0}>
         <table className="cf-datatable" data-align={align === "center" ? "center" : undefined} data-pad={cellPadding}>
@@ -60,7 +61,7 @@ export function TableBlock({ block }: BlockProps<BlockOf<"table">>) {
                           </span>
                         </button>
                       ) : (
-                        <Rich html={html} as="span" field={["content", "rows", 0, "cells", c]} />
+                        <Rich html={html} as="span" field={["content", "rows", 0, "cells", c]} label={`Heading of column ${c + 1}`} />
                       )}
                     </th>
                   );
@@ -74,11 +75,11 @@ export function TableBlock({ block }: BlockProps<BlockOf<"table">>) {
                 {Array.from({ length: cols }, (_, c) =>
                   c === 0 && header && rowHeaders !== false ? (
                     <th key={c} scope="row">
-                      <Rich html={r.cells[c] ?? ""} as="span" field={["content", "rows", i, "cells", c]} />
+                      <Rich html={r.cells[c] ?? ""} as="span" field={["content", "rows", i, "cells", c]} label={`Row ${i + 1}, column ${c + 1}`} />
                     </th>
                   ) : (
                     <td key={c} data-numeric={numeric[c] || undefined}>
-                      <Rich html={r.cells[c] ?? ""} as="span" field={["content", "rows", i, "cells", c]} />
+                      <Rich html={r.cells[c] ?? ""} as="span" field={["content", "rows", i, "cells", c]} label={`Row ${i + 1}, column ${c + 1}`} />
                     </td>
                   ),
                 )}
@@ -87,6 +88,7 @@ export function TableBlock({ block }: BlockProps<BlockOf<"table">>) {
           </tbody>
         </table>
       </div>
+      </WithTableTools>
     </Frame>
   );
 }

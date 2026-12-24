@@ -88,7 +88,7 @@ export function findBlock(doc: Y.Doc, blockId: string): { lesson: Y.Map<unknown>
 
 /* ------------------------------------------------------------ operations */
 
-const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+export const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
 /** Deep-merge a JSON patch into a Y.Map (objects merge, arrays and values replace). */
 function merge(map: Y.Map<unknown>, patch: Record<string, unknown>) {
@@ -250,7 +250,7 @@ function walk(block: Y.Map<unknown>, path: Path): { parent: Y.Map<unknown> | Y.A
 }
 
 /** Run a mutation on one block; roll back and throw if the block no longer validates. */
-function mutateBlock(doc: Y.Doc, blockId: string, fn: (block: Y.Map<unknown>) => void) {
+export function mutateBlock(doc: Y.Doc, blockId: string, fn: (block: Y.Map<unknown>) => void) {
   const { block } = findBlock(doc, blockId);
   const before = block.toJSON();
   doc.transact(() => fn(block));
@@ -438,6 +438,7 @@ function assertValid(doc: Y.Doc, before: Record<string, Json | unknown>) {
 export { Y };
 export * from "./find-replace.ts";
 export * from "./manage-blocks.ts";
+export * from "./table.ts";
 export * from "./block-clipboard.ts";
 export * from "./deck.ts";
 export * from "./reconcile.ts";

@@ -2,7 +2,7 @@
 
 /** The course editor: connects to the course, wires the editor's state and actions together and lays out its parts. */
 import { EditingProvider } from "@carmia/blocks";
-import { addBank, deleteBank, setBlockDefaults, setCourseFields, updateLesson } from "@carmia/collab";
+import { addBank, deleteBank, setBlockDefaults, setCourseFields, updateLesson, editTable, TABLE_MAX } from "@carmia/collab";
 import { MotionConfig } from "motion/react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { share } from "@/lib/structural-share";
@@ -11,6 +11,7 @@ import type { BlockDefaults, Course } from "@carmia/schema";
 import { LessonCanvas } from "./LessonCanvas";
 import { LessonOutline, outlineOf } from "./LessonOutline";
 import { StarterProvider } from "./MediaStarter";
+import { TableToolsProvider, type EditTable } from "./TableTools";
 import { ThemePicker, type KitOption } from "./ThemePicker";
 import { SwatchesContext } from "./swatches";
 import { BanksEditor, QuizEditor } from "./QuizEditor";
@@ -75,6 +76,19 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   const saveTemplate = useSaveTemplate(liveLesson, notify, fail);
   const { actions, uploads, starters } = useBlockActions({ doc, lessonKey: lesson?.id, liveLesson, safe, step, fail, show: notify, select: setSelectedId, saveTemplate });
   const starting = useMemo(() => ({ starters, uploads }), [starters, uploads]);
+  const changeTable: EditTable = useCallback(
+    (blockId, edit) => {
+      let done = false;
+      step(
+        safe(() => {
+          if (!editTable(doc, blockId, edit)) notify(`A table holds up to ${TABLE_MAX.row} rows and ${TABLE_MAX.col} columns, so some of those cells were left out.`, 5000);
+          done = true;
+        }),
+      )();
+      return done;
+    },
+    [doc, safe, step, notify],
+  );
   const [toName, setToName] = useState<string | null>(null);
   const outline = useOutlineActions({ titleNext: setToName, doc, enabled: !!course && !!lesson, liveCourse, liveLesson, safe, step, fail, saveTemplate, setLessonId, setSelectedId, setView });
   const { bridge, ops, lessonOps, courseOps, bankOps } = useFormOps({ doc, selected, lesson, safe, step });
@@ -136,6 +150,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
     <MotionConfig reducedMotion={prefs.reduceMotion === "always" ? "always" : "user"}>
     <SwatchesContext.Provider value={swatches}>
     <StarterProvider value={starting}>
+    <TableToolsProvider value={changeTable}>
     <RichRefsContext.Provider value={richRefs}>
     <div className="grid h-dvh grid-rows-[56px_1fr]">
       <EditorTopBar courseId={courseId} course={course} doc={doc} kits={kits} readOnly={readOnly} wide={wide} status={status} peers={peers} undo={undo} stack={stack} openComments={openComments} panels={panels} dialogs={dialogs} setTitle={setCourseTitle} onError={fail} />
@@ -286,6 +301,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
       <Toast text={toast} />
     </div>
     </RichRefsContext.Provider>
+    </TableToolsProvider>
     </StarterProvider>
     </SwatchesContext.Provider>
     </MotionConfig>
